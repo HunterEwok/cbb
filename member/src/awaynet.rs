@@ -264,6 +264,9 @@ impl Limit for Systemd {
             return Err(fail(e));
         }
         (self.systemctl)(&["daemon-reload"])?;
+        // systemd refuses a sixth start within ten seconds, and a restart
+        // does not lift that; without the count there is nothing to reset.
+        let _ = (self.systemctl)(&["reset-failed", "cbb.service"]);
         (self.systemctl)(&["restart", "cbb.service"])
     }
 
@@ -531,7 +534,7 @@ mod tests {
         assert_eq!(net.set(&client).unwrap(), (true, true));
         let text = std::fs::read_to_string(&drop_in).unwrap();
         assert!(text.contains("\nIPAddressAllow=198.51.100.9 203.0.113.7\n"), "{text}");
-        assert_eq!(*calls.borrow(), ["daemon-reload", "restart cbb.service"]);
+        assert_eq!(*calls.borrow(), ["daemon-reload", "reset-failed cbb.service", "restart cbb.service"]);
         assert!(net.granted(&Grant::default()).same(&client));
         assert_eq!(net.set(&client).unwrap(), (false, false));
         // Before the group has a hub: on, and nothing beyond the local network.
@@ -546,7 +549,7 @@ mod tests {
         assert!(net.set(&none).unwrap().0);
         assert!(net.granted(&Grant::default()).same(&none));
         net.set(&Grant::default()).unwrap();
-        assert_eq!(calls.borrow().len(), 10);
+        assert_eq!(calls.borrow().len(), 15);
         let _ = std::fs::remove_dir_all(drop_in.parent().unwrap().parent().unwrap());
     }
 

@@ -139,6 +139,8 @@ if [ -f "$share/created" ]; then
 	while read -r p; do
 		case $p in
 		/etc/tmux.conf) [ ! -f "$p" ] || grep -q '[^[:space:]]' "$p" || rm -f "$p" ;;
+		# They are polkit's own once its daemon has come after CBB.
+		/etc/polkit-1*) command -v pkaction >/dev/null 2>&1 || rmdir "$p" 2>/dev/null || true ;;
 		/etc/* | /usr/local/share/applications) rmdir "$p" 2>/dev/null || true ;;
 		esac
 	done <"$share/created"
