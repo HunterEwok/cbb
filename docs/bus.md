@@ -21,9 +21,6 @@ The bus comes from its repository at one commit, with one cipher suite, `0x0003`
 devices, ML-DSA-87 for the owner of the group, X-Wing, ChaCha20-Poly1305 and SHA-256. CBB calls its
 Rust interface; no C is built.
 
-The tests also build the bus at the last commit whose reader and writer of its messages are open,
-as `cpb-codec`: they forge messages and look into them with it. A release never has it.
-
 ## Parts of `cbb_core::bus`
 
 | Module | Holds |

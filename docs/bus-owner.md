@@ -17,23 +17,21 @@ in `engine/src/cpb/process.rs`.
 
 All these keys are ML-DSA-87, and 32 random bytes make each of them.
 
-- **Every epoch has an owner key of its own.** Each group state carries the confirmation of the key that signed it, so a
-  device needs nothing else to check it. The bus takes no second owner key in one epoch. The recovery key never becomes the
-  owner key.
-- **The first confirming key goes at once.** Otherwise a key that confirmed an owner key is kept until a copy of the group
-  is outside the host, for the case that the host is lost. A new group has its host alone: no device could have
-  such a copy, and the person makes a new group instead.
-
-- **The closure is signed at the creation.** Only the recovery key can sign it, and the host has that key
-  for the length of the creation alone. So the host can close the group later without asking for
-  the sheet.
-- **The record `Owner`** (`engine/src/cpb/owner.rs`) is sealed like every record, and what is in it once
-  more under a random key of its own. That key is wrapped by what wraps the
-  [key of the folder](bus.md#records-on-a-disk): the TPM or the Secure Enclave of the computer. On a phone
-  it is wrapped by a [key of its own](#on-a-phone). The start
-  of the group opens the outer seal only. The inner one opens for one change that the person confirmed. Under that random
-  key lie the closure and one key more, and only that one opens the owner key. So who gets the inner key can sign a change
-  and cannot end the group: this is all that the [lock of an admin](#the-locks-of-the-admins) holds.
+- **Every epoch has an owner key of its own.** Each group state carries the confirmation of the key that signed
+  it, so a device needs nothing else to check it. The bus takes no second owner key in one epoch. The recovery
+  key never becomes the owner key.
+- **The first confirming key goes at once.** Otherwise a key that confirmed an owner key is kept until a copy of
+  the group is outside the host, for the case that the host is lost. A new group has its host alone: no device
+  could have such a copy, and the person makes a new group instead.
+- **The closure is signed at the creation.** Only the recovery key can sign it, and the host has that key for
+  the length of the creation alone. So the host can close the group later without asking for the sheet.
+- **The record `Owner`** (`engine/src/cpb/owner.rs`) is sealed like every record, and what is in it once more
+  under a random key of its own. That key is wrapped by what wraps the [key of the
+  folder](bus.md#records-on-a-disk): the TPM or the Secure Enclave of the computer. On a phone it is wrapped by
+  a [key of its own](#on-a-phone). The start of the group opens the outer seal only. The inner one opens for one
+  change that the person confirmed. Under that random key lie the closure and one key more, and only that one
+  opens the owner key. So who gets the inner key can sign a change and cannot end the group: this is all that
+  the [lock of an admin](#the-locks-of-the-admins) holds.
 - **A computer without such hardware** has both keys in files that only the service and the system's administrator
   read, as `keys_in` in the [status](core-api.md) says. That needs the direct consent of the person, asked
   before anything is made: `create_group` without `keys_in_file` answers `group/keys_in_file`, and the app
@@ -44,7 +42,8 @@ All these keys are ML-DSA-87, and 32 random bytes make each of them.
 
 ## Making a group
 
-The app API opens the process `create_group` ([app API](api.md#processes)); `cbb new` and every app use it. The bus finishes its whole work before the person sees anything:
+The app API opens the process `create_group` ([app API](api.md#processes)); `cbb new` and every app use it. The
+bus finishes its whole work before the person sees anything:
 
 1. A new device key is made, and the three keys of the group owner.
 2. The recovery key proves that it exists, and the first confirming key confirms the owner key. That one signs a group
