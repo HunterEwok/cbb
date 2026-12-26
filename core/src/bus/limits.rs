@@ -78,8 +78,10 @@ pub const GIVING: usize = 24;
 pub const LOST_MS: u64 = 1_000;
 /// A content of which nothing comes for this long is asked for again.
 pub const QUIET_MS: u64 = 5_000;
-/// And after so many times no more.
-pub const QUIET_TIMES: u32 = 3;
+/// And after so many times no more: a device that is there and silent is waited
+/// for as long as one whose way is gone. A network that is cut looks like that
+/// until the connection ends, which takes 15 seconds.
+pub const QUIET_TIMES: u32 = 6;
 /// How long a device whose way is gone is waited for in the middle of a
 /// content, and one that takes nothing more of it.
 pub const CONTENT_AWAY_MS: u64 = 30_000;

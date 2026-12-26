@@ -497,6 +497,26 @@ fn after_the_end_of_a_transfer_only_the_rest_comes() {
     assert!(f.asked(ONE) - asked <= rest + 2, "{} reads for {rest} times 64 KiB", f.asked(ONE) - asked);
 }
 
+/// The network is cut in the middle of a file, and for 15 seconds nobody knows:
+/// the way is still there, and nothing comes.
+#[test]
+fn a_file_goes_on_after_the_network_was_cut() {
+    let mut f = Folder::new(&[12 << 20]);
+    f.send(TWO);
+    f.g.settle();
+    let basket = f.fetch(TWO, Basket::default());
+    f.steps();
+    f.g.net.lose(usize::MAX);
+    f.g.pass(15_500);
+    f.g.path(ONE, false);
+    f.g.net.lose(0);
+    f.g.pass(3_000);
+    assert_eq!(basket.ended(), None);
+    f.g.path(ONE, true);
+    f.g.pass(10_000);
+    f.whole(&basket);
+}
+
 /// The group owner removes another device while a file goes: the transfers of
 /// the group before are over, and the file comes whole all the same.
 #[test]
@@ -661,7 +681,7 @@ fn what_is_not_the_file_is_not_taken() {
     assert_eq!(basket.code(), "records/full");
 }
 
-/// A device that is there and stays silent is given up after three times.
+/// A device that is there and stays silent is given up after six times.
 #[test]
 fn a_source_that_does_not_answer_is_not_waited_for_for_ever() {
     let mut f = Folder::new(&[300 << 10]);
@@ -669,7 +689,7 @@ fn a_source_that_does_not_answer_is_not_waited_for_for_ever() {
     f.g.settle();
     let basket = f.fetch(TWO, Basket::default());
     f.g.members[ONE] = None;
-    f.g.pass(14_000);
+    f.g.pass(29_000);
     assert_eq!(basket.ended(), None);
     f.g.pass(2_000);
     assert_eq!(basket.code(), "clip/away");

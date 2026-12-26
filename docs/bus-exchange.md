@@ -215,8 +215,9 @@ named by its SHA-256, and the receiver asks for it.
 
 - **When a transfer ends** early, because the group changed or a device began a new session, the next `get`
   goes on where the last one stopped. A device that started anew begins from the first packet.
-- **Without a packet for 5 seconds** the receiver asks again, three times. A device whose path is gone is waited
-  for 30 seconds. Then the error is `clip/away`.
+- **Without a packet for 5 seconds** the receiver asks again, for 30 seconds: a network that was cut
+  looks like this until the connection ends. A device whose path is gone is waited for as long. Then the error is
+  `clip/away`.
 - **How many.** A fetch has 8 contents on their way at once, and a device gives 24 at once. One that asks for more hears
   that it is busy, and asks again.
 - **Files for one device.** `offer` has their list: for each its type, path, length, SHA-256, and whether it is a
