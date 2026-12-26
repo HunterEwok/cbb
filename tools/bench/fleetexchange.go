@@ -177,11 +177,7 @@ func mailboxes(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 		if _, err := send(ctx, a, b, "/tmp/over", 3*time.Minute); err != nil {
 			return err
 		}
-		got, err := pastedFile(ctx, b, time.Minute)
-		if err == nil && got != sum {
-			err = fmt.Errorf("%s has another file than %s sent over the hub", b.Name, a.Name)
-		}
-		return err
+		return saves(ctx, b, sum)
 	})
 	r.Case("fleet/Y39-started-anew", func() error {
 		if err := online(ctx, a, b, true, time.Minute); err != nil {

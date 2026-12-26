@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -275,13 +276,27 @@ func firstField(s string) string {
 	return ""
 }
 
-// pastedFile saves d's clipboard file and returns its SHA-256.
-func pastedFile(ctx context.Context, d *Device, timeout time.Duration) (string, error) {
+// pastedFiles saves all files that wait on d, or those of its clipboard, and
+// returns their SHA-256.
+func pastedFiles(ctx context.Context, d *Device, timeout time.Duration) ([]string, error) {
 	out, err := RunFor(ctx, d, "rm -rf /tmp/cbbbench-o && mkdir /tmp/cbbbench-o && cbb paste -o /tmp/cbbbench-o >/dev/null && sha256sum /tmp/cbbbench-o/*", "", timeout)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
-	return firstField(out), nil
+	var sums []string
+	for line := range strings.Lines(out) {
+		sums = append(sums, firstField(line))
+	}
+	return sums, nil
+}
+
+// saves checks that the file with the SHA-256 sum is among those that wait on d.
+func saves(ctx context.Context, d *Device, sum string) error {
+	got, err := pastedFiles(ctx, d, time.Minute)
+	if err == nil && !slices.Contains(got, sum) {
+		err = fmt.Errorf("%s saved %v, and the file sent is %s", d.Name, got, sum)
+	}
+	return err
 }
 
 // bigTransfers (E4, O7): three members send 50 MiB files to one at once and
@@ -330,11 +345,14 @@ func bigTransfers(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 			return err
 		}
 		r.Metric("E4/three-50MiB", "s", time.Since(start).Seconds())
-		sum, err := pastedFile(ctx, to, time.Minute)
-		if err == nil && !sums[sum] {
-			err = fmt.Errorf("%s saved a file that none sent: %s", to.Name, sum)
+		got, err := pastedFiles(ctx, to, time.Minute)
+		if err != nil {
+			return err
 		}
-		return err
+		if want := slices.Sorted(maps.Keys(sums)); !slices.Equal(slices.Sorted(slices.Values(got)), want) {
+			return fmt.Errorf("%s saved %v, and %v were sent", to.Name, got, want)
+		}
+		return nil
 	})
 	r.Case("fleet/E4-text-on-time", func() error {
 		return sendAll(func() error {
@@ -394,12 +412,8 @@ func bigTransfers(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 		if err := errors.Join(err, said); err != nil {
 			return err
 		}
-		got, err := pastedFile(ctx, to, time.Minute)
-		if err == nil && got != sum {
-			err = fmt.Errorf("%s saved %s, not the file sent (%s)", to.Name, got, sum)
-		}
 		sums[sum] = true
-		return err
+		return saves(ctx, to, sum)
 	})
 	for name, d := range map[string]*Device{"sender": from, "receiver": to} {
 		r.Case("fleet/O7-"+name+"-restarts", func() error {
@@ -421,15 +435,18 @@ func bigTransfers(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 				return err
 			}
 			if said == nil {
-				got, err := pastedFile(ctx, to, time.Minute)
-				if err == nil && got != sum {
-					err = fmt.Errorf("%s was told that the file is there, and %s saved %s, not %s", from.Name, to.Name, got, sum)
+				if err := saves(ctx, to, sum); err != nil {
+					return fmt.Errorf("%s was told that the file is there: %w", from.Name, err)
 				}
-				return err
+				return nil
 			}
 			// Not delivered: a file of before or none, never a part of this one.
-			if got, err := pastedFile(ctx, to, time.Minute); err == nil && got != "" && got != sum && !sums[got] {
-				return fmt.Errorf("%s saved a part of a file as a file: %s", to.Name, got)
+			if got, err := pastedFiles(ctx, to, time.Minute); err == nil {
+				for _, g := range got {
+					if g != sum && !sums[g] {
+						return fmt.Errorf("%s saved a part of a file as a file: %s", to.Name, g)
+					}
+				}
 			}
 			return online(ctx, from, to, true, time.Minute)
 		})
