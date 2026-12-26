@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 4113ab070ad8 -->
+<!-- source: 45865bc5bb6d -->
 # Pegado remoto
 
 Para cualquiera que quiera pegar texto, imágenes o archivos desde un teléfono u otro ordenador directamente en la app activa de un ordenador —por ejemplo, una contraseña en un campo de inicio de sesión, un comando en una terminal o una captura de pantalla en un chat.
@@ -52,7 +52,7 @@ cbb paste -on DEVICE -type < note.txt               # type text key by key (up t
 cbb paste -on DEVICE -enter -hidden < pass.txt      # paste a hidden text and press Enter
 cbb paste -on DEVICE photo.jpg notes/               # paste files into the focused app
 cbb paste -on DEVICE -image screenshot.png          # paste a PNG or JPEG as an image
-cbb paste -on DEVICE -copy                          # paste the group's current image or files
+cbb paste -on DEVICE -copy                          # paste this computer's image or files
 ```
 
 **Resultado:** El comando imprime `Pasted on DEVICE.` cuando el destino acepta y entrega el pegado, o informa del motivo exacto por el que el destino lo rechazó.
@@ -76,7 +76,7 @@ El ordenador elige cómo introducir el texto, para que tú no tengas que hacerlo
 - Primero **pega**. Pegar funciona en la mayoría de las apps de escritorio y admite texto (hasta 1 MiB), imágenes y archivos.
 - Si el campo no aceptó el pegado, **escribe** el texto tecla a tecla (hasta 4 KiB). Puede saberlo en macOS y en los cuadros de texto estándar de Windows; el texto con saltos de línea solo se escribe si permitiste Intro.
 - En una ventana de escritorio remoto o de máquina virtual (Escritorio remoto, VNC, Compartir pantalla, VirtualBox y similares), escribe desde el principio, porque un pegado se quedaría en este ordenador.
-- Un secreto se pega, y solo se escribe si el pegado falla.
+- Un texto oculto se pega, y solo se escribe si el pegado falla.
 
 Escribir funciona con distintas distribuciones de teclado en X11, compositores Wayland con protocolo de teclado virtual, Windows y macOS. En GNOME y KDE a través del cuadro de diálogo de control remoto del sistema, el ordenador solo pega. Desde un ordenador, `cbb paste -type` pide escribir a propósito.
 

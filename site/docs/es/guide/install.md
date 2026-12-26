@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 4c62d1021151 -->
+<!-- source: 6be0fd3dbe7f -->
 # Instalación
 
 Para cualquiera que instale, actualice, verifique o desinstale Connect Beyond Borders en un ordenador, un router o un servidor doméstico. Para las apps de teléfono, tableta, reloj y televisor, consulta [Las apps](apps.md).
@@ -156,7 +156,7 @@ También puedes instalar desde el repositorio de paquetes `apk` del proyecto par
    apk update && apk add cbb
    ```
 
-`apk del cbb` quita el paquete y conserva las claves en `/etc/cbb`. Ten en cuenta que las compilaciones para routers `mips` y `mipsle` solo sincronizan en la red local (sin sincronización por internet).
+`apk del cbb` quita el paquete y conserva las claves en `/etc/cbb`.
 
 ## FreeBSD
 

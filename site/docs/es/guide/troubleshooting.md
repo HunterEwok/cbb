@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 9a271cc0a223 -->
+<!-- source: 3d0cbdfe47d9 -->
 # Solución de problemas
 
 Para cualquiera cuyos dispositivos no se sincronicen, no consigan emparejarse o devuelvan errores. Cada entrada siguiente indica el **síntoma**, la **causa** y la **solución**.
@@ -97,18 +97,19 @@ Antes de cambiar ajustes, comprueba qué informa Connect Beyond Borders:
 
 ### Un dispositivo que se conecta por internet no puede conectarse al hub
 
-- **Causa:** Uno de cuatro problemas habituales:
-  - Tu router no redirige el puerto UDP 8764 al hub, el cortafuegos del hub lo descarta o la dirección pública dada a `cbb global hub` está detrás de un NAT de operador.
-  - El dispositivo que se conecta por internet no se ha encontrado con el hub en la red local desde que se activó la sincronización por internet o desde que el hub cambió sus ajustes del túnel (`-obfuscate`, `-vless` y sus formas `-no-`).
-  - Tu dirección IP pública cambió y la regla saliente del sistema en el ordenador solo permite todavía la dirección antigua.
-  - La red que estás visitando bloquea el tráfico WireGuard o UDP.
+- **Causa:** Una de estas:
+  - Tu router no redirige al hub su puerto TCP (8765 o el que indicaste), el cortafuegos del hub lo descarta o tu proveedor coloca tu red detrás de un NAT de operador.
+  - Tu dirección pública cambió y el hub sigue indicando la antigua.
+  - El dispositivo no se ha encontrado con el hub en la red local desde que se activó el hub o recibió otra dirección.
+  - La regla saliente de red del sistema de un ordenador todavía no incluye el hub.
+  - La red que estás visitando bloquea la conexión.
 - **Solución:**
-  1. Ejecuta `cbb global` tanto en el dispositivo que se conecta por internet como en el hub para leer el fallo exacto.
-  2. Si tu red está tras un NAT de operador o la redirección de puertos falla, cambia el hub a un reenviador (`sudo cbb global hub` para el reenviador del proyecto; consulta [Por internet](over-the-internet.md#5-when-the-internet-cannot-reach-your-network-a-forwarder)).
+  1. Ejecuta `cbb global` tanto en el dispositivo como en el hub para leer el fallo exacto.
+  2. Compara la dirección del hub con la dirección pública que muestra tu router. Si difieren, ejecuta `sudo cbb global hub ADDRESS:PORT` en el hub con la correcta. Un nombre de dominio que tu router mantenga actualizado te ahorra esto. Detrás de un NAT de operador, consulta [Por internet](over-the-internet.md#when-the-internet-cannot-reach-your-network).
   3. Si `cbb global` indica que la regla saliente de red del sistema va retrasada, ejecuta `sudo cbb global allow` en ese ordenador.
-  4. Si el dispositivo no ha estado en la red local del hub tras un cambio de ajustes, conéctalo una vez a la red local (y abre brevemente la app del teléfono).
-  5. Si la red que visitas filtra las VPN, verifica que AmneziaWG y VLESS estén activados en el hub ([Redes que bloquean las VPN](blocked-networks.md)). Si los puntos de entrada del reenviador del proyecto están desactualizados, importa puntos de entrada firmados nuevos con `sudo cbb global entries import STRING`.
-  6. Para registrar los saludos de WireGuard en Linux, establece `CBB_DEBUG=1` en el servicio y reinícialo:
+  4. Conecta el dispositivo una vez a la red local y abre brevemente la app del teléfono.
+  5. Si funciona con datos móviles y no en esta red, consulta [Redes que bloquean las conexiones](blocked-networks.md).
+  6. Para registrar los detalles en Linux, establece `CBB_DEBUG=1` en el servicio y reinícialo:
 
      ```sh
      sudo systemctl edit cbb
