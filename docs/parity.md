@@ -77,7 +77,7 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 | Group notices and removed/changed-root cards | yes | yes | yes | yes | Driven by core `notices` and `root_changed` |
 | Error details switch without developer tools | yes | yes | yes | yes | Revealed by tapping version 7 times in Settings |
 | Dynamic wallpaper color theme | yes (Material You) | **OS** | System ambience | no | Material You is Android-only |
-| Images, files, and sending remote paste to computers | yes | yes | yes | yes | Phones do not receive remote paste; iOS forbids apps from typing into other apps (**OS**) |
+| Images, files, and sending remote paste to computers | yes | yes | yes | yes | Phones send images and files and do not take any yet ([On the bus](bus.md#not-built)). Phones do not receive remote paste; iOS forbids apps from typing into other apps (**OS**) |
 | Remote invitations | not yet | not yet | not yet | not yet | Not built ([On the bus](bus.md), "Not built") |
 | Arrange tiles and local collections | yes | yes | yes | yes | Stored locally per installation; mirrored to paired watches |
 | Act as a Bluetooth LE keyboard | yes (where OEM includes HID profile) | **OS** | yes (BlueZ) | yes (HID over GATT, without LED reports) | iOS reserves Bluetooth HID for the OS |

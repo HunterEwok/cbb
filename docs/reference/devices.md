@@ -20,7 +20,7 @@ main device, an admin, or a hub.
 | Sync clipboard on the local network | Yes | Yes | Yes | Yes (one gesture or while open) | Yes | Yes |
 | Receive copies automatically | Yes | Yes | Yes (foreground service) | While app is open (iOS limit) | Yes | While app is open |
 | Send copies automatically | Yes | Yes | With accessibility service | While app is open; one gesture in background (iOS limit) | While app is open (OS limit) | While app is open (OS limit) |
-| Images and files | Yes (desktop) | Yes | Yes | Yes (while app runs) | Yes | Yes |
+| Images and files | Yes (desktop) | Yes | Sends only, for now | Sends only, for now | Sends only, for now | Sends only, for now |
 | Main device (*root*) | Yes ([Without the app](../guide/without-app.md)) | Yes | Yes | Yes | Yes | Yes |
 | Admin | Yes | Yes | Yes | Yes | Yes | Yes |
 | Hub | Yes (except Windows and rootless Linux) | Yes | No | No | No | No |
