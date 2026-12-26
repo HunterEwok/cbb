@@ -466,12 +466,44 @@ fn only_the_lost_packets_go_again() {
         f.steps();
         f.g.net.lose(0);
     }
-    f.g.pass(5_000);
+    // A transfer that is quiet for 5 seconds begins anew, which is not needed here.
+    f.g.pass(4_000);
     f.whole(&basket);
     let sent = f.g.net.sent() - before;
     // 12,288 packets of the file, a word on every 64, what was lost, and the few
     // messages around it. The bus has two messages for each such word.
     assert!((12_288..12_288 + 2 * 192 + 48 + 200).contains(&sent), "{sent} messages");
+}
+
+/// The last packet of a transfer ends it, so it goes when all the others are
+/// there: wherever one of them was lost, it goes again alone.
+#[test]
+fn the_last_packet_waits_for_all_the_others() {
+    for (lost, at) in [("the first", 0), ("one in the middle", 20), ("the last that went", 38)] {
+        let mut f = Folder::new(&[40 << 10]);
+        f.send(TWO);
+        f.g.settle();
+        let basket = f.fetch(TWO, Basket::default());
+        // The question, the transfer in which the file comes, and that it is known.
+        for d in [TWO, ONE, TWO] {
+            let now = f.g.now;
+            f.g.member(d).drive(now).unwrap();
+        }
+        f.g.net.hold();
+        let now = f.g.now;
+        f.g.member(ONE).drive(now).unwrap();
+        let sent = f.g.net.take_held();
+        assert_eq!(sent.len(), 39, "{lost}: the 40 packets of the file without the last");
+        f.g.net.release(false);
+        sent.iter().enumerate().filter(|(i, _)| *i != at).for_each(|(_, m)| f.g.net.deliver(m));
+        let before = f.g.net.sent();
+        // Sooner than a transfer that is quiet begins anew.
+        f.g.pass(4_000);
+        f.whole(&basket);
+        // The lost one, the last one, and what the device says about them.
+        let again = f.g.net.sent() - before;
+        assert!(again < 12, "{lost}: {again} messages");
+    }
 }
 
 /// After the end of a transfer the next one brings only what is missing: the
