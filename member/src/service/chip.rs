@@ -200,7 +200,7 @@ fn outcome(answer: Answer) -> Result<Answer, ChipError> {
     match answer.outcome {
         Outcome::Done => Ok(answer),
         Outcome::Declined => Err(ChipError::declined()),
-        Outcome::Lost => Err(ChipError::lost("the Secure Enclave does not have this key")),
+        Outcome::Lost => Err(ChipError::lost(why)),
         Outcome::Unsupported => Err(ChipError::Unsupported(why)),
         Outcome::Failed => Err(ChipError::now(why)),
     }

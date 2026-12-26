@@ -346,7 +346,7 @@ final class EngineTests: XCTestCase {
 
 private extension Optional {
     func unwrapped() throws -> Wrapped {
-        guard let self else { throw ChipFailure.lost }
+        guard let self else { throw ChipFailure.lost(ChipCause(type: "test", code: 0, message: "no value")) }
         return self
     }
 }

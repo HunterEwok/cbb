@@ -46,6 +46,26 @@ pub fn write_status(st: &Status, devs: &[Device], now_ms: i64, limit: &str) -> S
     if st.key_level == "proven" {
         let _ = writeln!(w, "{}", crate::cli::key_level_line(&st.key_level));
     }
+    // Only the main device has it.
+    let owner_key = match st.owner_key.as_str() {
+        "chip" => {
+            tr!("The owner key is in this device's security chip, which asks you before each change of the group.")
+        }
+        "sealed" => tr!("The owner key is sealed on this device's disk."),
+        "file" => tr!("The owner key is in a file, which the administrator of this device can read."),
+        _ => "",
+    };
+    if !owner_key.is_empty() {
+        let _ = writeln!(w, "{owner_key}");
+    }
+    // The group moved here, and its admins added devices alone before.
+    if st.notices.iter().any(|n| n["kind"] == "admins_chip_key") {
+        let _ = writeln!(
+            w,
+            "{}",
+            tr!("The owner key is in the security chip of this device, so you confirm each device yourself.")
+        );
+    }
     if st.notices.iter().any(|n| n["kind"] == "last_recovery_key") {
         let _ = writeln!(
             w,
@@ -856,6 +876,21 @@ mod tests {
         assert!(line("away").contains("5 min ago"), "{w}");
         assert!(line("gone").contains("3 days ago"), "{w}");
         assert!(line("never").contains("not seen here") && line("never").contains(" unknown "), "{w}");
+    }
+
+    /// The main device says where its owner key is, and after a move into a chip
+    /// that its admins add nothing alone.
+    #[test]
+    fn where_the_owner_key_is() {
+        let of = |at: &str, notices: Vec<serde_json::Value>| {
+            write_status(&Status { group: "g".into(), owner_key: at.into(), notices, ..Default::default() }, &[], 0, "")
+        };
+        assert!(!of("", Vec::new()).contains("owner key"));
+        for (at, says) in [("chip", "security chip, which asks you"), ("sealed", "sealed on"), ("file", "in a file")] {
+            assert!(of(at, Vec::new()).contains(says), "{at}");
+        }
+        let moved = vec![serde_json::json!({ "kind": "admins_chip_key" })];
+        assert!(of("chip", moved).contains("you confirm each device yourself"));
     }
 
     /// The key level that the main device set is said under the device's line.

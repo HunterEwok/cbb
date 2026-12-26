@@ -152,6 +152,8 @@ stay 32 random bytes: the recovery key has to go on paper, and the closure is a 
   key never goes into the chip later. The version of a system does not say what its chip can, so the engine asks
   for a key. Is there none, or does its first signature not hold, the group gets a sealed owner key as above, and the log says
   why. A chip that fails this once is an error (`owner/chip`), and no group is made.
+- **A key is lost** (`records/key_lost`) only when the chip says so. A Mac and an iPhone do not always say it: there a trial key,
+  which asks nobody, has to sign while the owner key does not. Everything else can be tried again (`owner/chip`).
 - **`owner_key`** in the [status](core-api.md) and in the group's snapshot says `chip`, `sealed` or `file`.
 - **The record `Owner`** then has what the chip knows its key by, the public key, and the closure, sealed as always.
 - **One question at a time.** The bus names the bytes to sign, and the group goes on while the person looks at the question. Another

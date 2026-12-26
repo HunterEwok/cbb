@@ -146,6 +146,17 @@ fn a_change_that_the_person_declines_changes_nothing() {
     assert_eq!((second.asked().len(), mac.svc.status().unwrap().ttl_ms), (1, before));
 }
 
+/// The person hears that the key is gone, and why.
+#[test]
+fn a_key_that_the_chip_lost_says_so() {
+    let mac = Mac::new("chip-lost");
+    let _first = mac.agent("yes");
+    mac.makes(false).unwrap();
+    let _second = mac.agent("lost");
+    let e = mac.ttl("60000ms").unwrap_err();
+    assert!(e.contains("records/key_lost") && e.contains("CryptoTokenKit -3: a trial key signed"), "{e}");
+}
+
 #[test]
 fn a_group_whose_chip_makes_no_such_key_has_it_sealed() {
     let mac = Mac::new("chip-old");

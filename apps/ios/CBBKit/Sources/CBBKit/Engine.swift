@@ -280,7 +280,7 @@ private func chipOutcome(_ failure: ChipFailure) -> (Int32, Data) {
     func text(_ c: ChipCause) -> Data { Data("\(c.type) \(c.code): \(c.message)".utf8.prefix(chipRoom)) }
     switch failure {
     case .declined: return (1, Data())
-    case .lost: return (2, Data())
+    case let .lost(c): return (2, text(c))
     case let .unsupported(c): return (3, text(c))
     case let .failed(c): return (-1, text(c))
     }

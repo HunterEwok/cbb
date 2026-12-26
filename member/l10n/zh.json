@@ -1105,5 +1105,9 @@
  "the owner key would be in this Mac's security chip, which asks the person at the screen, and nobody is signed in there; sign in there, or run it again with -sealed, which keeps the key on the disk, sealed": "所有者密钥会放在这台 Mac 的安全芯片中，芯片会询问屏幕前的人，但那里没有人登录；请在那里登录，或加上 -sealed 再运行一次，这样密钥会密封保存在磁盘上",
  "make a CBB group on this Mac": "在这台 Mac 上创建 CBB 群组",
  "make this Mac the main device of your CBB group": "让这台 Mac 成为你的 CBB 群组的主设备",
- "change your CBB group": "更改你的 CBB 群组"
+ "change your CBB group": "更改你的 CBB 群组",
+ "The owner key is in this device's security chip, which asks you before each change of the group.": "所有者密钥在此设备的安全芯片中，每次更改群组前芯片都会询问你。",
+ "The owner key is sealed on this device's disk.": "所有者密钥已加密封存在此设备的磁盘上。",
+ "The owner key is in a file, which the administrator of this device can read.": "所有者密钥在一个文件中，此设备的管理员可以读取。",
+ "The owner key is in the security chip of this device, so you confirm each device yourself.": "所有者密钥在此设备的安全芯片中，因此每台设备都由你亲自确认。"
 }

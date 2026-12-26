@@ -51,6 +51,10 @@ fn the_program() {
                 Answer { key: b64::encode(&both), public_key: b64::encode(key.public_key()), ..answer }
             }
             (Do::Sign, "declines") => refused(Outcome::Declined),
+            (Do::Sign, "lost") => {
+                let cause = Cause { r#type: "CryptoTokenKit".into(), code: -3, message: "a trial key signed".into() };
+                Answer { cause: Some(cause), ..refused(Outcome::Lost) }
+            }
             (Do::Sign, "silent") => continue,
             (Do::Sign, _) => {
                 let both = b64::decode_str(&ask.key).unwrap();

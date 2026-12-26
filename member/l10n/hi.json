@@ -1105,5 +1105,9 @@
  "the owner key would be in this Mac's security chip, which asks the person at the screen, and nobody is signed in there; sign in there, or run it again with -sealed, which keeps the key on the disk, sealed": "मालिक की कुंजी इस Mac की सुरक्षा चिप में होती, जो स्क्रीन पर मौजूद व्यक्ति से पूछती है, और वहाँ किसी ने साइन इन नहीं किया है; वहाँ साइन इन करें, या इसे -sealed के साथ फिर से चलाएँ, जो कुंजी को डिस्क पर सील करके रखता है",
  "make a CBB group on this Mac": "इस Mac पर CBB समूह बनाना",
  "make this Mac the main device of your CBB group": "इस Mac को आपके CBB समूह का मुख्य डिवाइस बनाना",
- "change your CBB group": "आपके CBB समूह को बदलना"
+ "change your CBB group": "आपके CBB समूह को बदलना",
+ "The owner key is in this device's security chip, which asks you before each change of the group.": "मालिक की कुंजी इस डिवाइस की सुरक्षा चिप में है, जो ग्रुप के हर बदलाव से पहले आपसे पूछती है।",
+ "The owner key is sealed on this device's disk.": "मालिक की कुंजी इस डिवाइस की डिस्क पर सील है।",
+ "The owner key is in a file, which the administrator of this device can read.": "मालिक की कुंजी एक फ़ाइल में है, जिसे इस डिवाइस का एडमिनिस्ट्रेटर पढ़ सकता है।",
+ "The owner key is in the security chip of this device, so you confirm each device yourself.": "मालिक की कुंजी इस डिवाइस की सुरक्षा चिप में है, इसलिए हर डिवाइस की पुष्टि आप खुद करते हैं।"
 }

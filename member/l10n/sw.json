@@ -1105,5 +1105,9 @@
  "the owner key would be in this Mac's security chip, which asks the person at the screen, and nobody is signed in there; sign in there, or run it again with -sealed, which keeps the key on the disk, sealed": "ufunguo wa mmiliki ungekuwa kwenye chipu ya usalama ya Mac hii, ambayo humuuliza mtu aliye mbele ya skrini, na hakuna aliyeingia hapo; ingia hapo, au endesha tena kwa -sealed, ambayo huhifadhi ufunguo ukiwa umefungwa kwenye diski",
  "make a CBB group on this Mac": "kuunda kikundi cha CBB kwenye Mac hii",
  "make this Mac the main device of your CBB group": "kuifanya Mac hii kuwa kifaa kikuu cha kikundi chako cha CBB",
- "change your CBB group": "kubadilisha kikundi chako cha CBB"
+ "change your CBB group": "kubadilisha kikundi chako cha CBB",
+ "The owner key is in this device's security chip, which asks you before each change of the group.": "Ufunguo wa mmiliki uko kwenye chipu ya usalama ya kifaa hiki, ambayo hukuuliza kabla ya kila badiliko la kikundi.",
+ "The owner key is sealed on this device's disk.": "Ufunguo wa mmiliki umefungwa kwa usimbaji kwenye diski ya kifaa hiki.",
+ "The owner key is in a file, which the administrator of this device can read.": "Ufunguo wa mmiliki uko kwenye faili ambayo msimamizi wa kifaa hiki anaweza kuisoma.",
+ "The owner key is in the security chip of this device, so you confirm each device yourself.": "Ufunguo wa mmiliki uko kwenye chipu ya usalama ya kifaa hiki, kwa hiyo unathibitisha kila kifaa wewe mwenyewe."
 }

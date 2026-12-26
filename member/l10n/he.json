@@ -1105,5 +1105,9 @@
  "the owner key would be in this Mac's security chip, which asks the person at the screen, and nobody is signed in there; sign in there, or run it again with -sealed, which keeps the key on the disk, sealed": "מפתח הבעלים היה נשמר בשבב האבטחה של ה-Mac הזה, ששואל את מי שיושב מול המסך, ואף אחד לא מחובר שם; התחברו שם, או הריצו שוב עם -sealed, ששומר את המפתח חתום בכונן",
  "make a CBB group on this Mac": "ליצור קבוצת CBB ב-Mac הזה",
  "make this Mac the main device of your CBB group": "להפוך את ה-Mac הזה למכשיר הראשי של קבוצת ה-CBB שלכם",
- "change your CBB group": "לשנות את קבוצת ה-CBB שלכם"
+ "change your CBB group": "לשנות את קבוצת ה-CBB שלכם",
+ "The owner key is in this device's security chip, which asks you before each change of the group.": "מפתח הבעלים נמצא בשבב האבטחה של המכשיר הזה, ששואל אתכם לפני כל שינוי בקבוצה.",
+ "The owner key is sealed on this device's disk.": "מפתח הבעלים חתום בהצפנה בדיסק של המכשיר הזה.",
+ "The owner key is in a file, which the administrator of this device can read.": "מפתח הבעלים נמצא בקובץ שמנהל המכשיר הזה יכול לקרוא.",
+ "The owner key is in the security chip of this device, so you confirm each device yourself.": "מפתח הבעלים נמצא בשבב האבטחה של המכשיר הזה, ולכן אתם מאשרים כל מכשיר בעצמכם."
 }
