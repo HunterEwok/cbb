@@ -790,8 +790,12 @@ impl Links {
         let Some(l) = self.links.get_mut(&conn).filter(|l| l.is_open()) else { return };
         l.heard = now;
         l.part.extend_from_slice(bytes);
-        if !l.held {
+        let (held, device) = (l.held, l.device.filter(|_| l.proven));
+        if !held {
             self.split(now, conn);
+        }
+        if let Some((device, _)) = device {
+            self.leave_worse(now, &device);
         }
     }
 
@@ -864,6 +868,28 @@ impl Links {
         serve.min_by_key(|(_, l)| (!l.proven, l.tag)).map(|(c, _)| *c)
     }
 
+    /// Whether the proven connection `best` to `device` said something since the
+    /// last of the others was there. Until then it may be dead: the device has a new
+    /// address, or its network came back.
+    fn lives(&self, best: &Link, device: &DeviceId) -> bool {
+        let named = self.links.values().filter(|l| l.serves(device)).filter_map(|l| l.device);
+        named.map(|(_, since)| since).max().is_none_or(|last| best.heard >= last)
+    }
+
+    /// Of the proven connections to `device` the best one stays, once it is known
+    /// to be alive.
+    fn leave_worse(&mut self, now: u64, device: &DeviceId) {
+        let Some(best) = self.way(device) else { return };
+        if !self.links.get(&best).is_some_and(|b| b.proven && self.lives(b, device)) {
+            return;
+        }
+        for (other, l) in &mut self.links {
+            if l.proven && l.serves(device) && *other != best {
+                l.leaves = Some(now.saturating_add(LEAVE_MS));
+            }
+        }
+    }
+
     /// Sends a message of the bus ([`crate::bus::transport::Transport::send`]).
     /// A message to everybody goes to the devices and to the ends this one says
     /// first who it is, never to another one that is still to show itself.
@@ -886,8 +912,9 @@ impl Links {
             }
             To::Device(d, _) => match self.way(&d) {
                 // Any of them may be somebody else's, who repeats what the
-                // device once said, so the message goes over all.
-                Some(c) if self.links.get(&c).is_some_and(|l| !l.proven) => {
+                // device once said, or the best one is dead, so the message goes
+                // over all. The bus takes it once.
+                Some(c) if self.links.get(&c).is_some_and(|l| !l.proven || !self.lives(l, &d)) => {
                     let all: Vec<Conn> = self.links.iter().filter(|(_, l)| l.serves(&d)).map(|(c, _)| *c).collect();
                     let sent: Vec<_> = all.into_iter().map(|c| self.write(now, c, message)).collect();
                     return sent.into_iter().min_by_key(Result::is_err).unwrap_or(Ok(()));
@@ -967,12 +994,7 @@ impl Links {
         if new && !proven {
             self.make_room(now, c);
         }
-        let best = self.way(&device);
-        for (other, l) in &mut self.links {
-            if l.proven && l.serves(&device) && Some(*other) != best {
-                l.leaves = Some(now.saturating_add(LEAVE_MS));
-            }
-        }
+        self.leave_worse(now, &device);
         if new
             && !knows
             && let Some(m) = self.announced.clone()

@@ -1083,6 +1083,8 @@ All notable changes to cbb are documented in this file. The format follows
 - In a small group `cbb` takes 1.5 to 2 MiB less memory at rest.
 - A file goes on after the network was cut for up to 30 seconds. The device that took it gave up after 15, in
   the moment in which its connection ended.
+- A device that comes back at another address gets what is sent to it at once. Its old connection, which ends
+  only after some seconds, took it, and the new one could end in its place.
 
 ## [0.6.3] - 2026-12-01
 

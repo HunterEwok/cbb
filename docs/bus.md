@@ -148,7 +148,8 @@ which device it is the bus proves. `cbb_core::bus::link` has the rules, `lan.rs`
   as many of its own; the next one takes the place of the oldest one from the address that has the
   most. While the host is away nothing is proven, and the devices connect again each minute.
 - **One connection** stays between two devices that connected to each other: the one whose
-  certificate has the lesser SHA-256. The other one ends 2 seconds after the bus proved the first. Beside a
+  certificate has the lesser SHA-256. The other one ends 2 seconds after the bus proved the first and something came
+  over it since: a device with a new address may have left it behind dead. Until then a message goes over both. Beside a
   proven one that is alive, one that nobody proves ends as well: the worse one after 2 seconds, the better one after 10.
 - **Connecting.** The caller names places, up to 1,024, each with up to 8 addresses (`host.found`,
   `cbb service -peer`, mDNS). A place where nobody answers is tried again after 1 second, then twice as

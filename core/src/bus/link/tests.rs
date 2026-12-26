@@ -255,8 +255,10 @@ fn one_connection_stays() {
     l.send(1, To::Device(B, None), b"1").unwrap();
     whose(&mut l, 2, low, B, false);
     l.send(2, To::Device(B, None), b"2").unwrap();
+    l.came(3, high, &frame(b""));
     whose(&mut l, 3, high, B, true);
     l.send(3, To::Device(B, None), b"3").unwrap();
+    l.came(4, low, &frame(b""));
     whose(&mut l, 4, low, B, true);
     l.send(4, To::Device(B, None), b"4").unwrap();
     let went: Vec<Conn> = acts(&mut l).iter().map(|a| if let Act::Write(c, _) = a { *c } else { 0 }).collect();
@@ -339,6 +341,33 @@ fn a_dead_connection_makes_room() {
     assert_eq!(l.reached(), path(B, false));
     whose(&mut l, 7_100, new, B, true);
     assert_eq!(l.reached(), path(B, true));
+}
+
+/// The same when the bus proves the new one before the old one ends: what goes to
+/// the device meanwhile goes over both, and the new one stays, whichever both ends
+/// would choose of two that are alive.
+#[test]
+fn a_dead_connection_takes_nothing_with_it() {
+    for (dead, alive) in [(1, 9), (9, 1)] {
+        let mut l = device();
+        let old = taken(&mut l, 0, dead);
+        whose(&mut l, 0, old, B, true);
+        let new = taken(&mut l, 1_000, alive);
+        whose(&mut l, 1_000, new, B, false);
+        l.send(1_050, To::Device(B, None), b"for b").unwrap();
+        assert!(acts(&mut l).contains(&Act::Write(new, frame(b"for b"))));
+        l.came(1_100, new, &frame(b"proof"));
+        whose(&mut l, 1_100, new, B, true);
+        l.send(1_200, To::Device(B, None), b"once more").unwrap();
+        assert!(acts(&mut l).contains(&Act::Write(new, frame(b"once more"))));
+        for at in (2_000..20_000).step_by(1_000) {
+            l.came(at, new, &frame(b""));
+            l.tick(at);
+        }
+        let closed: Vec<Act> = acts(&mut l).into_iter().filter(|a| matches!(a, Act::Close(..))).collect();
+        assert!(matches!(closed[..], [Act::Close(c, _)] if c == old), "{closed:?}");
+        assert_eq!(l.reached(), path(B, true));
+    }
 }
 
 /// Two connections of one device: each has a sign of life every second, so
