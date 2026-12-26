@@ -288,15 +288,22 @@ impl Member<'_> {
     /// same request again.
     fn leave_there(&mut self, now: u64, s: &mut Sending, x: ExchangeId, life: u64) -> Result<Option<Fate>, Error> {
         let standing = self.node.standing();
-        // The bus may have no room for it at once.
-        let most = s.asked.saturating_add(ANSWER_MS).saturating_add(s.long).saturating_add(TAKES_MS);
-        s.until = s.until.max(most);
+        // The bus may have no room for it at once, and this device may have slept
+        // since it went.
+        if s.paused == 0 {
+            s.until = s.until.max(now.saturating_add(TAKES_MS));
+        }
         if s.seal != (standing.boots, standing.group) || s.sealed.is_empty() {
             match self.node.again(now, s.to, x, Way::Held) {
                 Ok(sealed) => self.sealed(s, sealed),
-                Err(e) if e.may_pass() => {
+                Err(e) if e.may_pass() && s.until > now => {
                     s.pause(now);
                     return Ok(None);
+                }
+                Err(e) if e.may_pass() => {
+                    self.node.stop(now, x);
+                    s.exchange = None;
+                    return Ok(Some(Fate::Silent { went: s.went }));
                 }
                 // The device began a new session, and what went to it went.
                 Err(Error::Protocols { .. }) => {
