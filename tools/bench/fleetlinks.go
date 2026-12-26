@@ -455,7 +455,7 @@ func secondInstance(ctx context.Context, r *Report, f *Fleet, timeout time.Durat
 	two.Env = []string{"CBB_SOCKET=/run/cbb2.sock"}
 	if r.Do(p+"start", func() error {
 		_, err := docker(ctx, "exec", "-d", "-e", "CBB_PORT=8770", host.Container, "sh", "-c",
-			"mkdir -p /var/lib/cbb2 && exec cbb service -state /var/lib/cbb2 -socket /run/cbb2.sock >/tmp/cbb2.log 2>&1")
+			"mkdir -p /var/lib/cbb2 && exec cbb service -name "+two.Name+" -state /var/lib/cbb2 -socket /run/cbb2.sock >/tmp/cbb2.log 2>&1")
 		if err != nil {
 			return err
 		}
