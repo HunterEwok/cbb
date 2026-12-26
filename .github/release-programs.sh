@@ -10,9 +10,9 @@
 #
 #   release-programs.sh rust|go|all GOOS GOARCH
 #
-# rust: the Rust programs of packaging/build.sh's folder (cbb;
+# rust: the programs of packaging/build.sh's folder (cbb;
 # cbbw.exe on Windows; the bug report receiver cbb-bug and the collector
-# cbb-digest on Linux). go: the Go program beside cbb
+# cbb-digest on Linux; cbb-owner-key, in Swift, on a Mac). go: the Go program beside cbb
 # (cbb-helper), none on MIPS, where cbb runs alone.
 set -eu
 [ $# -eq 3 ] || { echo "usage: release-programs.sh rust|go|all GOOS GOARCH" >&2; exit 2; }
@@ -27,6 +27,8 @@ mips | mipsle) rust=cbb go= ;;
 	# cbb-bug, the project's receiver of bug reports, and cbb-digest, its
 	# collector, run on a Linux server.
 	[ "$os" != linux ] || rust="cbb cbb-bug cbb-digest"
+	# A Mac's owner key in the Secure Enclave (packaging/macos/owner-key.sh).
+	[ "$os" != darwin ] || rust="cbb cbb-owner-key"
 	;;
 esac
 case $kind in

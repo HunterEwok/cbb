@@ -19,7 +19,8 @@
 # cbb-helper (cbb-helper.exe), when it was built beside the binary, goes
 # beside cbb, where the Rust cbb looks for it (docs/design.md, "The service
 # and its helper"); so do, on Linux, cbb-bug, the receiver of bug
-# reports, and cbb-digest, the collector. Each
+# reports, and cbb-digest, the collector, and on a Mac cbb-owner-key
+# (packaging/macos/owner-key.sh). Each
 # Go program packed adds its modules' notices.
 # The binary is the Rust cbb. With RUST_NOTICES naming a file, the notices
 # of the Rust cbb's crates (packaging/notices.sh TARGET) come first.
@@ -134,6 +135,9 @@ fi
 for server in $servers; do
 	cp "$(dirname "$bin")/$server" "$work/cbb/$server"
 done
+if [ "$os" = darwin ] && [ -f "$(dirname "$bin")/cbb-owner-key" ]; then
+	cp "$(dirname "$bin")/cbb-owner-key" "$work/cbb/cbb-owner-key"
+fi
 cp -R "$root/packaging/$dir" "$root/packaging/tmux" "$root/packaging/update.sh" "$root/packaging/pair.sh" \
 	"$root/packaging/l10n.sh" "$root/packaging/l10n" "$work/cbb/packaging/"
 if [ -n "$desktop" ]; then

@@ -90,7 +90,7 @@ rm -rf "/Library/Application Support/cbb-update" "/Library/Application Support/c
 if [ -f /usr/local/bin/cbb ] && [ ! -L /usr/local/bin/cbb ]; then
 	rm -f /usr/local/bin/cbb
 fi
-for f in cbb-helper cbb-forward cbb-relay; do
+for f in cbb-helper cbb-owner-key cbb-forward cbb-relay; do
 	if [ -f "/usr/local/bin/$f" ] && [ ! -L "/usr/local/bin/$f" ]; then
 		rm -f "/usr/local/bin/$f"
 	fi

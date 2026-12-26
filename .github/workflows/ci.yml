@@ -476,7 +476,7 @@ jobs:
         if: env.CORE == 'true'
         run: |
           for a in arm64 amd64; do
-            for f in cbb cbb-helper; do
+            for f in cbb cbb-helper cbb-owner-key; do
               sh packaging/macos/sign.sh - "$RUNNER_TEMP/darwin-$a/$f"
             done
           done
@@ -667,11 +667,14 @@ jobs:
           for a in arm64 amd64; do
             cp "$RUNNER_TEMP/darwin-$a/cbb" "$RUNNER_TEMP/cbb-$a"
             cp "$RUNNER_TEMP/darwin-$a/cbb-helper" "$RUNNER_TEMP/cbb-helper-$a"
+            cp "$RUNNER_TEMP/darwin-$a/cbb-owner-key" "$RUNNER_TEMP/cbb-owner-key-$a"
             sh packaging/macos/sign.sh - "$RUNNER_TEMP/cbb-$a"
             sh packaging/macos/sign.sh - "$RUNNER_TEMP/cbb-helper-$a"
+            sh packaging/macos/sign.sh - "$RUNNER_TEMP/cbb-owner-key-$a"
           done
           lipo -create "$RUNNER_TEMP/cbb-arm64" "$RUNNER_TEMP/cbb-amd64" -output "$RUNNER_TEMP/cbb"
           lipo -create "$RUNNER_TEMP/cbb-helper-arm64" "$RUNNER_TEMP/cbb-helper-amd64" -output "$RUNNER_TEMP/cbb-helper"
+          lipo -create "$RUNNER_TEMP/cbb-owner-key-arm64" "$RUNNER_TEMP/cbb-owner-key-amd64" -output "$RUNNER_TEMP/cbb-owner-key"
           sh packaging/macos/pkg.sh 0.0.1 "$RUNNER_TEMP/cbb" "$app" "$RUNNER_TEMP/cbb-0.0.1.pkg"
           sudo installer -pkg "$RUNNER_TEMP/cbb-0.0.1.pkg" -target / -verboseR
           [ -x /Applications/CBB.app/Contents/MacOS/CBB ]
@@ -681,6 +684,7 @@ jobs:
           [ ! -e "/Library/Application Support/cbb-package" ]
           # The service's folder is the _cbb account's alone.
           [ -x /usr/local/bin/cbb-helper ] && sudo test -x "/Library/Application Support/cbb-bin/cbb-helper"
+          /usr/local/bin/cbb-owner-key version
           # cbb update takes the app alone from the package (install_app in
           # member/src/update_os.rs): the app comes back, the running
           # service stays, and the mark counts once.
@@ -696,7 +700,7 @@ jobs:
           [ ! -e "/Library/Application Support/cbb-package" ]
           sudo test ! -e "$only"
           sudo sh /usr/local/share/cbb/uninstall.sh --purge
-          for f in /Applications/CBB.app /usr/local/bin/cbb /usr/local/bin/cbb-helper "/Library/Application Support/cbb" /Library/LaunchDaemons/tools.cbb.plist /Library/LaunchDaemons/tools.cbb.hub.plist; do
+          for f in /Applications/CBB.app /usr/local/bin/cbb /usr/local/bin/cbb-helper /usr/local/bin/cbb-owner-key "/Library/Application Support/cbb" /Library/LaunchDaemons/tools.cbb.plist /Library/LaunchDaemons/tools.cbb.hub.plist; do
             if [ -e "$f" ]; then
               echo "uninstall.sh left $f" >&2
               exit 1
