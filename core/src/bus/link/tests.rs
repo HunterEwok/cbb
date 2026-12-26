@@ -262,7 +262,7 @@ fn one_connection_stays() {
     whose(&mut l, 4, low, B, true);
     l.send(4, To::Device(B, None), b"4").unwrap();
     let went: Vec<Conn> = acts(&mut l).iter().map(|a| if let Act::Write(c, _) = a { *c } else { 0 }).collect();
-    assert_eq!(went, [high, high, low, high, low], "over both while neither is proven");
+    assert_eq!(went, [high, low, high, low, high, low], "over both until the one that stays is proven");
     assert_eq!(l.reached(), path(B, true));
     l.came(5, high, &frame(b"late"));
     l.tick(4 + LEAVE_MS);
@@ -297,7 +297,8 @@ fn a_removed_device_loses_its_connections() {
 
 /// Somebody who only repeats the announcement of a device takes nothing from
 /// its connection, and ends: soon when its own is the worse one, and later when
-/// it is the better one, which a device keeps in the end.
+/// it is the better one, which a device keeps in the end. The better one gets what goes to
+/// the device for 2 seconds, sealed for it alone; then it had its time to prove itself.
 #[test]
 fn a_repeated_announcement_takes_no_place() {
     let mut l = device();
@@ -308,7 +309,10 @@ fn a_repeated_announcement_takes_no_place() {
         let liar = taken(&mut l, 0, liar);
         whose(&mut l, 0, liar, B, false);
         l.send(1, To::Device(B, None), b"for b").unwrap();
-        assert_eq!(acts(&mut l), [Act::Write(real, frame(b"for b"))]);
+        let both = [liar, real].map(|c| Act::Write(c, frame(b"for b")));
+        assert_eq!(acts(&mut l), both[usize::from(lives == LEAVE_MS)..]);
+        l.send(LEAVE_MS, To::Device(B, None), b"for b").unwrap();
+        assert_eq!(acts(&mut l), both[1..]);
         // The real one says something once a second, and the other as often.
         for at in (1_000..lives).step_by(1_000).chain([lives - 1]) {
             l.came(at, real, &frame(b""));
@@ -368,6 +372,31 @@ fn a_dead_connection_takes_nothing_with_it() {
         assert!(matches!(closed[..], [Act::Close(c, _)] if c == old), "{closed:?}");
         assert_eq!(l.reached(), path(B, true));
     }
+}
+
+/// Two devices connect to each other at one moment, and the bus proves the worse
+/// connection first. What goes to the device goes over the better one before it, so
+/// the other end has its proof over the better one, answers there, and the worse one
+/// ends after 2 seconds. Without a proof the better one would end, after 10.
+#[test]
+fn the_better_of_two_gets_its_proof() {
+    let mut l = device();
+    let worse = taken(&mut l, 0, 9);
+    whose(&mut l, 0, worse, B, true);
+    let better = taken(&mut l, 10, 1);
+    whose(&mut l, 10, better, B, false);
+    l.came(20, worse, &frame(b""));
+    acts(&mut l);
+    l.send(30, To::Device(B, None), b"for b").unwrap();
+    assert_eq!(acts(&mut l), [Act::Write(better, frame(b"for b")), Act::Write(worse, frame(b"for b"))]);
+    l.came(40, better, &frame(b"the answer"));
+    whose(&mut l, 40, better, B, true);
+    l.send(50, To::Device(B, None), b"next").unwrap();
+    assert_eq!(acts(&mut l), [Act::Write(better, frame(b"next"))]);
+    let due = l.tick(1_000).unwrap();
+    assert!(due <= 2_040);
+    l.tick(2_040);
+    assert!(acts(&mut l).contains(&Act::Close(worse, Why::Double)));
 }
 
 /// Two connections of one device: each has a sign of life every second, so
@@ -666,10 +695,12 @@ type OnTheWay = (usize, Conn, Option<Vec<u8>>);
 
 /// Two devices dial each other at once, over a network with any delays. In
 /// the end they have one connection, the same one, proven at both ends, and
-/// it stays.
+/// it stays. A message takes up to 3 seconds here, and with bad luck each new
+/// connection is the better one, so a few in a thousand need over 30 seconds.
 #[test]
 fn every_order_leaves_one() {
-    for seed in 1..400u64 {
+    let mut late = 0;
+    for seed in 1..2_000u64 {
         let mut random = seed;
         let mut delay = move || {
             // xorshift: the runs are the same each time.
@@ -741,8 +772,10 @@ fn every_order_leaves_one() {
         }
         let tags = ends.map(|e| e.links.links.values().next().unwrap().tag);
         assert_eq!(tags[0], tags[1], "seed {seed}");
-        assert!(changed < 30_000, "seed {seed}: the last change at {changed}");
+        assert!(changed < 45_000, "seed {seed}: the last change at {changed}");
+        late += u32::from(changed >= 30_000);
     }
+    assert!(late < 10, "{late} of 2,000 took over 30 seconds");
 }
 
 /// Nine in the morning, 100 seconds after a step began.

@@ -884,6 +884,14 @@ impl Links {
         named.map(|(_, since)| since).max().is_none_or(|last| best.heard >= last)
     }
 
+    /// Whether what goes to `device` goes over its best connection alone: it is
+    /// proven and lives, and no new one takes its place once that is proven too.
+    fn is_chosen(&self, now: u64, best: &Link, device: &DeviceId) -> bool {
+        let new = |l: &Link| l.device.is_some_and(|(_, since)| now < since.saturating_add(LEAVE_MS));
+        let better = |l: &Link| l.serves(device) && l.tag < best.tag && new(l);
+        best.proven && self.lives(best, device) && !self.links.values().any(better)
+    }
+
     /// Of the proven connections to `device` the best one stays, once it is known
     /// to be alive.
     fn leave_worse(&mut self, now: u64, device: &DeviceId) {
@@ -921,10 +929,15 @@ impl Links {
             To::Device(d, _) => match self.way(&d) {
                 // Any of them may be somebody else's, who repeats what the
                 // device once said, or the best one is dead, so the message goes
-                // over all. The bus takes it once.
-                Some(c) if self.links.get(&c).is_some_and(|l| !l.proven || !self.lives(l, &d)) => {
-                    let all: Vec<Conn> = self.links.iter().filter(|(_, l)| l.serves(&d)).map(|(c, _)| *c).collect();
-                    let sent: Vec<_> = all.into_iter().map(|c| self.write(now, c, message)).collect();
+                // over all. The bus takes it once. One that is to take the place
+                // of the proven one gets it first, and so its proof at the other
+                // end, which then answers over it. Later than that it gets nothing more:
+                // it may be nobody's.
+                Some(c) if self.links.get(&c).is_some_and(|l| !self.is_chosen(now, l, &d)) => {
+                    let mut all: Vec<(Option<Tag>, Conn)> =
+                        self.links.iter().filter(|(_, l)| l.serves(&d)).map(|(c, l)| (l.tag, *c)).collect();
+                    all.sort_unstable();
+                    let sent: Vec<_> = all.into_iter().map(|(_, c)| self.write(now, c, message)).collect();
                     return sent.into_iter().min_by_key(Result::is_err).unwrap_or(Ok(()));
                 }
                 way => way,

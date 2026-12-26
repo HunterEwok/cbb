@@ -1100,6 +1100,8 @@ All notable changes to cbb are documented in this file. The format follows
   the group.
 - A copy that was on its way to a main device which was lost and replaced is given up. The device tried it
   again without end and did nothing else.
+- Two devices that connect to each other at one moment and say something to each other keep one connection
+  after 2 seconds. It took up to 10.
 
 ## [0.6.3] - 2026-12-01
 
