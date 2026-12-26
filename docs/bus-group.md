@@ -22,6 +22,8 @@ whoever gives them.
 | 8 | 16 random bytes, new with each change, so that who sees the hash in a group state cannot try out which settings give it. |
 | 9 | The [cards](bus-exchange.md#over-a-server) of the devices that have a mailbox, each with the ID of its device. |
 | 10 | 1 when the host takes in what admins bring [without a question](bus-owner.md#the-locks-of-the-admins); absent otherwise. |
+| 11 | [The mark of the recovery key](protocol.md#the-recovery-key-on-a-yubikey), 16 bytes, by which every device of the group knows that key. |
+| 12 | How many devices the group has. A device makes room for them before it starts the bus. |
 
 - **Giving them out.** The host says in its [state](bus-exchange.md#the-state-of-a-device) which settings it has,
   their number and SHA-256, and says it anew when they change. A device with older ones asks for them

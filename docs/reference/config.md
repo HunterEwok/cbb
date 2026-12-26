@@ -136,3 +136,4 @@ These variables do not affect standard installations. See
 | `CBB_VERDICTS` | Cross-implementation verdict tests | Path to a `tools/difffuzz gen` corpus ([Differential fuzzing](../differential.md)). |
 | `CBB_VERDICTS_OUT` | Cross-implementation verdict tests | Output file path for verdict results (one line per case). |
 | `CBB_WATCH_TOOLCHAIN` | `ffi/bind.sh watch`, `watch-sim` | Rust toolchain that builds the Apple Watch's core from source (the nightly the script pins by default; watchOS is a tier 3 target). |
+| `CBB_WRITE_GROUP_OF_FOUR` | `cbb-core` tests | `1` has `core/tests/group_of_four.rs` write the [test group](../../testdata/bus/README.md#the-test-group) anew instead of comparing it. |

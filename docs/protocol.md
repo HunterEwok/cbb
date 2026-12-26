@@ -427,8 +427,9 @@ character, then the base32 of the secret and the mark (77 characters with one ze
 bit), 82 characters in all, read in canonical form. Another version character
 means it needs a newer cbb.
 
-**The mark** is the first 16 bytes of the hash by which the group names its recovery key (`next_owner_key_hash`
-in the format of the bus). The secret is the seed of that key, ML-DSA-87. A QR code with another mark
+**The mark** is the first 16 bytes of the SHA-256 of the text `cbb recovery key mark 1` and the public recovery
+key after it. The [settings of the group](bus-group.md#the-settings-of-the-group) have it too, under the
+signature of its owner. The secret is the seed of that key, ML-DSA-87. A QR code with another mark
 is the sheet of another group, or an earlier one of this group.
 
 The vectors are in `testdata/sheet/vectors.json`: sheets with their secret, mark (`group`), text and

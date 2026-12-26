@@ -279,7 +279,7 @@ pub(crate) fn is_word(message: &[u8]) -> bool {
 }
 
 fn is_one_of(message: &[u8], kinds: &[MessageKind]) -> bool {
-    message.get(2).is_some_and(|k| kinds.iter().any(|a| a.value() == *k))
+    MessageKind::of_message(message).is_some_and(|k| kinds.contains(&k))
 }
 
 /// Whether `message` begins the joining of a new device: everybody at its door

@@ -18,7 +18,7 @@ use cbb_api::v1::process_state::{self as state, State};
 use cbb_api::v1::{self as api, event::Event as E, response::Result as R};
 use cbb_core::bus::error::Error as BusError;
 use cbb_core::bus::group::{self, Recovery};
-use cbb_core::bus::group_copy::{Held, Recoveries};
+use cbb_core::bus::group_copy::{Edition, Held, Recoveries};
 use cbb_core::bus::node::Signer as _;
 use cbb_core::bus::owner::OwnerKey;
 use cbb_core::bus::records::{RecordName, Records as _};
@@ -40,6 +40,8 @@ pub(super) struct Begun {
     disk: Disk,
     safe: Safe,
     recovery: Recovery,
+    /// The first state of the group.
+    state: Edition,
 }
 
 impl Begun {
@@ -60,7 +62,7 @@ impl Begun {
         let recoveries = recoveries.on_yubikey(self.recovery.place);
         let name = RecordName::GroupCopy;
         let records = self.disk.load().map_err(|error| BusError::Record { name, error })?;
-        Held::of_host(&records, 0, &recoveries)
+        Held::of_host(&records, self.state, 0, &recoveries)
     }
 }
 
@@ -270,6 +272,7 @@ impl Cpb {
             disk: disk.alone().ok_or_else(|| error::bug("group/disk", "the records are still in use"))?,
             safe: Safe::new(&*vault, owner.private(), owner.public_key(), &made.closure)?,
             recovery: made.recovery,
+            state: made.state.into(),
         };
         let p = Process::new(random_id()?, sheet(&begun.recovery, &*s.place), Doing::Makes(Some(Box::new(begun))));
         let opened = p.opened();

@@ -50,7 +50,7 @@ default = ["web"]
 windowless = []
 # testhooks lets Go's service tests steer the service through their hooks
 # (CBB_TEST_*, src/testbuild.rs); never a release's.
-testhooks = ["dep:cpb"]
+testhooks = ["dep:cpb", "dep:ml-dsa"]
 # testkit opens the YubiKey of the tests (piv::recovery::fake) to the tests of
 # ffi/; never in a release.
 testkit = []
@@ -97,6 +97,7 @@ getrandom = { version = "0.4", features = ["std"] }
 zeroize = { version = "1.9", default-features = false, features = ["alloc"] }
 # The ready-made test group of a build for tests (src/service/testgroup.rs).
 cpb = { workspace = true, optional = true }
+ml-dsa = { workspace = true, optional = true }
 base64 = "0.23.1"
 # The servers' HTTPS (src/tls.rs), with the core's provider.
 rustls = { version = "0.23.46", default-features = false, features = ["std"], optional = true }
@@ -128,3 +129,4 @@ p256 = { version = "0.14", default-features = false, features = ["alloc", "arith
 getrandom = { version = "0.4", features = ["std", "sys_rng"] }
 # The tests' group of four devices (core/tests/group).
 cpb = { workspace = true }
+ml-dsa = { workspace = true }

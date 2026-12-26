@@ -11,15 +11,20 @@
 //! moment on, and not before: whatever ends it earlier leaves this device and
 //! its group as they were, and the recovery key good.
 //!
-//! A move is one change of the owner key: from the recovery key that the group
-//! named before to the new one. So the used recovery key is the owner key of the
-//! group from then on, until the next move, and whoever has it acts for the group:
-//! the person destroys it once another device has the copy of the group. When the
-//! new host is lost before that, another device repeats the move from a copy of
-//! before it: the same change first, for which it needs both recovery keys, and
-//! then one more ([`Offer::take`], `again`). When that one is lost too, the next
-//! repeats both moves, with all three keys. Without the keys of the moves
-//! before, the devices that know a lost host do not follow, and are added again.
+//! A move is one owner key update: the recovery key that the group named before
+//! begins an epoch and names the new recovery key. In that epoch the group has a
+//! new owner key, made on the new host, and the used recovery key confirms it,
+//! once. So the used recovery key is good for one thing more: whoever has it can
+//! give another owner key to a device that has not heard of the move, and the
+//! person destroys it once another device has the copy of the group. When the new
+//! host is lost before that, another device repeats the move from a copy of before
+//! it: the same update first, for which it needs both recovery keys, and then one
+//! more ([`Offer::take`], `again`). When that one is lost too, the next repeats
+//! both moves, with all three keys. The lost host may have had its owner key
+//! confirmed, and nobody confirms two in one epoch: that is what the update more is
+//! for, and why the epochs between get no group state. Without the keys of the
+//! moves before, the devices that know a lost host do not follow, and are added
+//! again.
 //!
 //! The steps, for the program around it:
 //!
@@ -29,7 +34,7 @@
 //! 3. the member of this device, if there is one, stops, so that nothing
 //!    changes the records;
 //! 4. [`Offer::take`] signs everything, after the one confirmation of the
-//!    person, and [`Moved::keep`] writes it. Then a member starts from the
+//!    person, with the new owner key too, and [`Moved::keep`] writes it. Then a member starts from the
 //!    records, as the host. After an error it starts as what it was.
 
 use alloc::boxed::Box;
@@ -45,11 +50,11 @@ use zeroize::Zeroizing;
 use crate::bus::DeviceId;
 use crate::bus::error::{Error, cause};
 use crate::bus::group::{Recovery, mark, mark_tag};
-use crate::bus::group_copy::{Held, NAME, Opens, Recoveries};
+use crate::bus::group_copy::{Edition, Held, NAME, Opens, Recoveries};
 use crate::bus::local::{self, Present, Returns};
 use crate::bus::mail::NoMail;
 use crate::bus::mark::Says;
-use crate::bus::memory::{Hosted, Memory, Room, copied, devices, next_owner};
+use crate::bus::memory::{Hosted, Memory, Room, SUITE, devices};
 use crate::bus::node::{DeviceKey, Diagnostics, Log, Node, Parts, Signer};
 use crate::bus::owner::{OwnerKey, Seed};
 use crate::bus::records::{Aside, RecordName, Records, Stored};
@@ -137,7 +142,7 @@ pub struct Key {
 impl Key {
     /// How a YubiKey names it ([`Recovery::tag`]).
     pub fn tag(&self) -> Result<String, Error> {
-        Ok(mark_tag(&mark(OwnerKey::of_seed(&self.seed)?.public_key())?))
+        Ok(mark_tag(&mark(OwnerKey::of_seed(&self.seed)?.public_key())))
     }
 
     /// The name by which the copies of a group know it.
@@ -159,9 +164,12 @@ pub struct Means {
 }
 
 /// How a YubiKey names the recovery key of the group that `kept`, the records
-/// of a device of it, are of ([`Recovery::tag`]); None without a group.
+/// of a device of it, are of ([`Recovery::tag`]); None without a group, and
+/// before its host gave the settings.
 pub fn tag(kept: &[Stored]) -> Option<String> {
-    next_owner(kept).map(|mark| mark_tag(&mark))
+    let (_, bytes) = kept.iter().find(|(name, _)| *name == RecordName::Settings)?;
+    let settings = Settings::restore(bytes).ok().filter(|s| s.number > 0)?;
+    Some(mark_tag(&settings.recovery))
 }
 
 /// A core aside, on a copy of the records.
@@ -184,8 +192,11 @@ impl<'m> Bench<'m> {
             log: Box::new(move |line| log(&format!("move: {line}"))),
             diagnostics: means.diagnostics,
         };
-        let in_copy = copied(copy.group()).map_or(0, |h| h.devices.len());
-        let most = devices(kept).max(u32::try_from(in_copy).unwrap_or(u32::MAX));
+        // Nobody checked yet what the settings beside the copy say, but it has a
+        // key of each device.
+        let keys = copy.group().len().checked_div(SUITE.lengths().device_key).unwrap_or(0);
+        let in_copy = copy.settings.devices.min(u32::try_from(keys).unwrap_or(u32::MAX));
+        let most = devices(kept).max(in_copy);
         Ok(Bench { memory: parts.memory(Room::for_devices(most))?, parts, records })
     }
 }
@@ -217,7 +228,7 @@ pub(crate) fn refused(status: Status, last: Option<&LogRecord>) -> Error {
     let last = last.filter(|l| l.status == status);
     let why = match (status, last.map(|l| l.rule)) {
         (Status::Stopped, _) | (Status::Discarded, Some(Rule::LineNotHeld)) => Refused::Removed,
-        (Status::Discarded, Some(Rule::NextOwnerKey)) => Refused::Key,
+        (Status::Discarded, Some(Rule::RecoveryKey)) => Refused::Key,
         (Status::Discarded, Some(Rule::Epoch)) => Refused::Other,
         (Status::Discarded, _) => Refused::Damaged,
         _ => return Error::bus("take the copy of the group", status, last),
@@ -261,7 +272,7 @@ pub fn look(now: u64, means: Means, kept: &[Stored], copy: Held, key: Key) -> Re
     let (node, held) = begin(now, &mut memory, parts, kept, &copy, recovery.public_key())?;
     let me = node.standing().me;
     // The bus checked every signature of it.
-    let listed = copied(copy.group()).ok_or(Error::Broken("group/copy"))?;
+    let listed = node.taken()?;
     let own = kept.iter().find(|(n, _)| *n == RecordName::Settings).map(|(_, bytes)| Settings::restore(bytes));
     let all = [Some(copy.settings.clone()), own.and_then(Result::ok)];
     // Those of a copy that somebody changed on the way are not the signed ones.
@@ -309,8 +320,9 @@ impl Offer {
         self.held > self.listed.state
     }
 
-    /// Makes this device the host of the group, aside: `next` is the new recovery
-    /// key, which the person has already. The devices of `without` are not in the
+    /// Makes this device the host of the group, aside: `owner` is its new owner key,
+    /// which never signed for this group, and `next` the new recovery key, which the
+    /// person has already. The devices of `without` are not in the
     /// group any more; the former host stays unless it is one of them. A device that
     /// was not in the group comes in as `name`.
     ///
@@ -329,6 +341,7 @@ impl Offer {
         means: Means,
         kept: &[Stored],
         again: &[Key],
+        owner: Box<dyn Signer>,
         next: &Recovery,
         without: &[DeviceId],
         name: &str,
@@ -368,12 +381,15 @@ impl Offer {
         // why the core aside may be told that the one before it is saved.
         let mut signers: Vec<Box<dyn Signer>> =
             signers.into_iter().map(|k| -> Box<dyn Signer> { Box::new(k) }).collect();
+        let owner_key = owner.public_key().to_vec();
+        signers.push(owner);
         for (from, to) in keys.iter().zip(keys.iter().skip(1)) {
-            node.owner_does(now, &mut signers, "change the owner key", |bus| bus.update_owner_key(now, from, to))?;
+            node.owner_does(now, &mut signers, "update the owner key", |bus| bus.update_owner_key(now, from, to))?;
         }
-        // Each change makes an epoch, and the settings are of the last one.
+        // Each update begins an epoch, and the settings are of the last one.
         let epoch = node.standing().group.0;
-        let settings = self.settings.clone().unwrap_or_default().next(epoch, &devices, me, says)?;
+        let settings = Settings { recovery: mark(last), ..self.settings.clone().unwrap_or_default() };
+        let settings = settings.next(epoch, &devices, me, says)?;
         node.owner_does(now, &mut signers, "approve the moved group", |bus| {
             bus.draft_begin()?;
             for device in self.listed.devices.iter().filter(|d| without.contains(d)) {
@@ -388,16 +404,13 @@ impl Offer {
                 bus.draft_set_permissions(line, 0, count, true)?;
             }
             bus.draft_set_application_data_hash(&settings.hash())?;
-            bus.approve_draft(now)
+            bus.approve_draft(now, &owner_key)
         })?;
         node.owner_does(now, &mut signers, "sign the closure", |bus| bus.sign_group_closure(last))?;
         let closure = node.made().ok_or(Error::Broken("group/closure"))?;
-        let made = node
-            .hosted()
-            .is_some_and(|h| h.devices == devices && h.state.0 > self.listed.state.0 && h.settings == settings.hash());
-        if !made {
-            return Err(Error::Broken("group/state"));
-        }
+        let whole =
+            |h: &&Hosted| h.devices == devices && h.state.0 > self.listed.state.0 && h.settings == settings.hash();
+        let state = node.hosted().filter(whole).map(|h| h.state).ok_or(Error::Broken("group/state"))?;
         drop(node);
 
         let mut set = records.all();
@@ -411,8 +424,7 @@ impl Offer {
         set.push((RecordName::Settings, settings.keep()));
         let used = |known: Recoveries, k: &&Key| known.moved(&k.seed, k.place, Some(&next.seed));
         let recoveries = given.iter().fold(self.copy.recoveries.clone(), used).on_yubikey(next.place);
-        let owner = OwnerKey::of_seed(&given.last().ok_or(Error::Broken("group/owner"))?.seed)?;
-        let mut moved = Moved { owner, closure, set, from: sorted(kept.to_vec()) };
+        let mut moved = Moved { closure, state: state.into(), set, from: sorted(kept.to_vec()) };
         moved.keep_copy(&recoveries)?;
         Ok(moved)
     }
@@ -426,10 +438,10 @@ fn sorted(mut records: Vec<Stored>) -> Vec<Stored> {
 /// A group that this device takes, all signed and not yet kept. Nothing of it
 /// may leave this device or get to its disk but by [`Moved::keep`].
 pub struct Moved {
-    /// The owner key of the group from here on: the recovery key that moved it.
-    pub owner: OwnerKey,
     /// The message that ends the group ([`crate::bus::group::Made::closure`]).
     pub closure: Zeroizing<Vec<u8>>,
+    /// The first state of the group on this host.
+    state: Edition,
     /// The records of the host.
     set: Vec<Stored>,
     /// The records it was made from.
@@ -439,7 +451,7 @@ pub struct Moved {
 impl Moved {
     /// The new host keeps a copy of the group too, and gives it to the others.
     fn keep_copy(&mut self, recoveries: &Recoveries) -> Result<(), Error> {
-        let held = Held::of_host(&self.set, 0, recoveries)?.ok_or(Error::Broken("group/copy"))?;
+        let held = Held::of_host(&self.set, self.state, 0, recoveries)?.ok_or(Error::Broken("group/copy"))?;
         self.set.retain(|(name, _)| *name != RecordName::KeptCopy);
         self.set.push((RecordName::KeptCopy, Zeroizing::new(held.record().to_vec())));
         Ok(())
@@ -453,8 +465,10 @@ impl Moved {
         self.keep_copy(&recoveries)
     }
 
-    /// Puts the group in the place of the records, with `owner`, the sealed
-    /// keys of the group owner. From here on this device is the host.
+    /// Puts the group in the place of the records, with `owner`, the sealed keys
+    /// of the group owner: without the owner key that signed the group nobody could
+    /// change it in this epoch, so both get to the disk in one step. From here on this
+    /// device is the host.
     ///
     /// Records that are not the ones the group was made from are refused: the
     /// device went on in between, and what is signed does not follow from

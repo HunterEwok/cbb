@@ -20,7 +20,7 @@ use cbb_core::bus::records::{MemoryRecords, RecordName, Records as _, Stored};
 use cbb_core::bus::transport::Nowhere;
 
 use super::{ALL, KEPT_EPOCHS, MINUTE, NAMES, OUTSIDE, World};
-use crate::group::{Change, EPOCH, Owner};
+use crate::group::{Change, Desk, EPOCH, Owner};
 
 /// The moves of a run at most: a device that sleeps through all of them still
 /// comes along.
@@ -60,9 +60,9 @@ fn held(records: &MemoryRecords) -> Option<Held> {
     Some(Held::read(record).expect("a device keeps a copy that reads"))
 }
 
-/// The recovery key of `epoch`: the owner key of the one after it.
+/// The recovery key of `epoch`.
 fn recovery(epoch: u16) -> Seed {
-    Owner::of(epoch + 1).signer().seed().unwrap()
+    Owner::recovery(epoch).seed()
 }
 
 impl World<'_> {
@@ -95,12 +95,12 @@ impl World<'_> {
             put(RecordName::GroupCopy, false, &copy);
             road.copied = copy;
         }
-        // A new owner key is a new recovery key too, and the copy that the host
-        // keeps for the others has it.
+        // Each epoch has a new recovery key, and the copy that the host keeps for the
+        // others knows it.
         let present = recovery(self.epoch);
         let first = Recoveries::new(Some(&present));
         let all = road.used.iter().fold(first, |r, e| r.moved(&recovery(*e), None, Some(&present)));
-        let made = Held::of_host(&kept(&records), 0, &all).unwrap().unwrap();
+        let made = self.g.copy_of_host(0, &all).unwrap();
         // One of the same group state that the host gave to others already stays:
         // a second one with another time would be another copy of that state.
         let is = |h: &Held| {
@@ -137,8 +137,10 @@ impl World<'_> {
         };
         let copy = if used { None } else { self.kept_copy()? };
         let with = copy.is_some();
-        let old = copy.clone().map_or_else(|| self.copy_of_host(), Ok)?;
-        let Some(offer) = self.look(d, new, used, copy)? else { return stays(self, "it is refused") };
+        let Some(old) = copy.map_or_else(|| self.copy_of_host(), |c| Ok(Some(c)))? else {
+            return stays(self, "nobody has a copy of the group in force");
+        };
+        let Some(offer) = self.look(d, new, used, Some(old.clone()))? else { return stays(self, "it is refused") };
         let mut without = Vec::new();
         for x in ALL.into_iter().filter(|x| *x != d && !self.removed[*x]) {
             if self.random.of(if x == self.g.host { 30 } else { 10 }) {
@@ -229,10 +231,14 @@ impl World<'_> {
         if self.random.of(50) { self.repeat(old, first, without) } else { Ok(()) }
     }
 
-    /// The copy of the group as the host has it.
-    fn copy_of_host(&self) -> Result<Held, String> {
-        let copy = Held::of_host(&kept(&self.g.records[self.g.host]), 0, &Recoveries::default());
-        copy.map_err(|e| format!("a broken copy: {e:?}"))?.ok_or("the host has no copy".into())
+    /// The copy of the group as the host has it. When the power or the disk
+    /// stopped a change before it came into force, the bus's copy is of that
+    /// change, and the one that the host keeps for the others is of the group.
+    fn copy_of_host(&self) -> Result<Option<Held>, String> {
+        let records = &self.g.records[self.g.host];
+        let copy = self.g.copy_of_host(0, &Recoveries::default());
+        let now = Desk::in_force(records, self.g.key())?;
+        Ok(copy.or_else(|| held(records).filter(|h| (h.edition.epoch, h.edition.state) == now)))
     }
 
     /// The copy that some device keeps, if it is of the group as the host has
@@ -281,7 +287,7 @@ impl World<'_> {
     /// What the device `d` finds in this copy, or in the one of the host. None
     /// when it is refused, as it must be.
     fn look(&mut self, d: usize, new: bool, used: bool, copy: Option<Held>) -> Result<Option<Offer>, String> {
-        let copy = copy.map_or_else(|| self.copy_of_host(), Ok)?;
+        let copy = copy.map_or_else(|| self.copy_of_host(), |c| Ok(Some(c)))?.ok_or("the host has no copy")?;
         let (now, key) = (self.g.time(d).now, Key { seed: recovery(self.epoch - u16::from(used)), place: None });
         let removed = self.removed[d] && !new;
         // A former host that did not hear of the move yet still is one, and the
@@ -319,7 +325,8 @@ impl World<'_> {
         let next = Recovery { seed: recovery(self.epoch + 1), mark: [0; 16], place: None };
         let without: Vec<DeviceId> = without.iter().map(|x| self.g.ids[*x]).collect();
         let records = kept(&self.g.records[d]);
-        let moved = offer.take(self.g.time(d).now, self.means(d), &records, again, &next, &without, "New");
+        let owner = Box::new(Owner::of(self.epoch + 1).signer());
+        let moved = offer.take(self.g.time(d).now, self.means(d), &records, again, owner, &next, &without, "New");
         moved.map_err(|e| format!("the group is not moved: {e:?}"))
     }
 

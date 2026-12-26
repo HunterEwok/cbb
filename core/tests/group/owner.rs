@@ -7,30 +7,28 @@
 use std::sync::{Arc, Mutex};
 
 use cbb_core::bus::DeviceId;
+use cbb_core::bus::group_copy::{Held, Recoveries};
 use cbb_core::bus::memory::SUITE;
 use cbb_core::bus::message::Id;
 use cbb_core::bus::node::Signer;
-use cbb_core::bus::owner::OwnerKey;
+use cbb_core::bus::owner::{OwnerKey, SEED, Seed};
 use cbb_core::bus::records::{MemoryRecords, RecordName, Records};
-use cpb::codec::{
-    Element as Encoded, EncodeError, Group as Epoch, MessageKind, NextOwnerKey, Place, RefHashInput, RefHashValue,
-    Sink, label,
-};
-use cpb::crypto::schedule::ref_hash;
-use cpb::crypto::{Signer as Whose, suite_crypto};
+use cbb_core::sheet::secret;
+use cpb::codec::MessageKind;
 use cpb::device::config::{Config, Limits};
 use cpb::device::names::{KeyLocation, RecordKind, Role, StoreOperation};
 use cpb::device::transmit::Destination;
 use cpb::device::{Core, Tables};
-use cpb::signed::sign_signed;
 use cpb::status::Status;
 
-use super::EPOCH;
+use super::{EPOCH, Group, HOST};
 
-/// The owner's key of one epoch: another one in each, naming the next. Made
-/// as the bus's own tests make them.
+/// A key of the group owner. Each epoch has two: the owner key, which signs the
+/// group states of that epoch alone, and the recovery key, which begins the epoch
+/// after it and confirms the owner key of that one.
 pub struct Owner {
-    private: Vec<u8>,
+    key: OwnerKey,
+    seed: Seed,
     pub public: Vec<u8>,
 }
 
@@ -67,86 +65,82 @@ impl Signer for Hand {
     }
 }
 
-/// Collects what the bus encodes.
-pub struct Written(pub Vec<u8>);
-
-impl Sink for Written {
-    fn put(&mut self, bytes: &[u8], _: Place) -> Result<(), EncodeError> {
-        self.0.extend_from_slice(bytes);
-        Ok(())
-    }
-}
-
 impl Owner {
+    /// The owner key of `epoch`.
     pub fn of(epoch: u16) -> Owner {
-        let crypto = suite_crypto(SUITE).unwrap();
-        let lengths = crypto.private_lengths().signature(Whose::Owner);
-        let mut candidate = vec![1; lengths.candidate];
-        for (byte, epoch) in candidate[1..3].iter_mut().zip((epoch - EPOCH).to_be_bytes()) {
-            *byte ^= epoch;
-        }
-        let (mut private, mut public) = (vec![0; lengths.private_key], vec![0; SUITE.lengths().owner_key]);
-        crypto.signature_key_pair(Whose::Owner, &candidate, &mut private, &mut public).unwrap();
-        Owner { private, public }
+        Owner::made(1, epoch)
+    }
+
+    /// The recovery key of `epoch`.
+    pub fn recovery(epoch: u16) -> Owner {
+        Owner::made(2, epoch)
+    }
+
+    /// The key that confirms the owner key of the first epoch, and nothing else.
+    pub fn first() -> Owner {
+        Owner::made(3, 0)
+    }
+
+    /// The seeds are counted: these keys protect nothing.
+    fn made(is: u8, epoch: u16) -> Owner {
+        let mut seed = [0; SEED];
+        seed[0] = is;
+        seed[1..3].copy_from_slice(&epoch.to_be_bytes());
+        let key = OwnerKey::of_seed(&seed).unwrap();
+        Owner { public: key.public_key().to_vec(), key, seed: secret(&seed) }
+    }
+
+    /// The key that the bus asks for a signature of in `epoch`: one of it, or the
+    /// one that began it.
+    fn asked(public: &[u8], epoch: u16) -> Owner {
+        let before = epoch.checked_sub(1).map_or_else(Owner::first, Owner::recovery);
+        let next = Owner::recovery(epoch + 1);
+        let all = [Owner::of(epoch), before, Owner::recovery(epoch), next];
+        all.into_iter().find(|o| o.public == public).expect("a key of the group owner")
     }
 
     /// The private key, for a test that looks where it must not be.
     pub fn private(&self) -> &[u8] {
-        &self.private
+        self.key.private()
+    }
+
+    /// The seed of the key: what the person has of a recovery key.
+    pub fn seed(&self) -> Seed {
+        self.seed.clone()
     }
 
     /// The key, as this core holds it for one change.
     pub fn signer(&self) -> OwnerKey {
-        // The bus writes what key it is before the key itself.
-        let any = OwnerKey::random().unwrap();
-        let whole = [any.private().strip_suffix(any.seed().unwrap().as_slice()).unwrap(), &self.private].concat();
-        OwnerKey::of(&whole, &self.public).unwrap()
+        OwnerKey::of(self.key.private(), &self.public).unwrap()
     }
 
-    /// The group in the epoch of this key, `next` naming the key after it.
-    pub fn group<'a>(&'a self, epoch: u16, next: &'a [u8; 32]) -> Epoch<'a> {
-        Epoch { owner_key: &self.public, epoch, next_owner_key_hash: next }
-    }
-
-    pub fn revealed(&self) -> NextOwnerKey<'_> {
-        NextOwnerKey { cipher_suite: SUITE, owner_key: &self.public }
-    }
-
-    /// The hash by which the epoch before names this key.
-    pub fn named(&self) -> [u8; 32] {
-        let mut key = Written(Vec::new());
-        Encoded::write(&self.revealed(), SUITE, &mut key).unwrap();
-        let input = RefHashInput { label: label::NEXT_OWNER_KEY, value: RefHashValue::Bytes(&key.0) };
-        let mut hash = [0; 32];
-        ref_hash(suite_crypto(SUITE).unwrap(), &input, &mut hash).unwrap();
-        hash
-    }
-
-    pub fn sign(&self, epoch: &Epoch<'_>, content: &[u8]) -> Vec<u8> {
-        let crypto = suite_crypto(SUITE).unwrap();
-        let randomness = vec![7; crypto.private_lengths().signature(Whose::Owner).randomness];
-        let mut signature = vec![0; SUITE.lengths().owner_signature];
-        sign_signed(crypto, Whose::Owner, &self.private, epoch, content, &randomness, &mut signature).unwrap();
-        signature
+    fn sign(&self, content: &[u8]) -> Vec<u8> {
+        let mut key = self.signer();
+        key.begin(0, "sign", content);
+        key.ready().unwrap().1.unwrap()
     }
 }
 
 /// What the owner changes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Change {
-    /// The owner key, once in every epoch until this one, the same devices
-    /// approved in each.
+    /// The group moves on by an owner key update, once in every epoch until this
+    /// one, the same devices approved in each with a new owner key.
     Keys(u16),
     /// This device is out of the group.
     Remove(DeviceId),
     /// Sessions last this many seconds. Made in calm only, and once.
     Sessions(u32),
+    /// The message that ends the group, which nobody gives to it yet.
+    Closure,
 }
 
 /// One thing the owner signed.
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Signed {
     kind: MessageKind,
+    /// The public key of the one that signed.
+    by: Vec<u8>,
     /// The epoch, and the number of a group state.
     number: (u16, u32),
     content: Vec<u8>,
@@ -169,6 +163,10 @@ pub struct Desk {
     pub refuses: Option<usize>,
     /// The hash of the settings that the owner signs with the group.
     pub settings: Option<[u8; 32]>,
+    /// The messages that the bus made in the last change.
+    said: Vec<Vec<u8>>,
+    /// The group is made only now: its [`EPOCH`] has no state yet either.
+    makes: bool,
 }
 
 /// Makes `$core` of the records `$from`, as the host of the test group has it:
@@ -179,20 +177,18 @@ macro_rules! lift {
         fn slots<T: Default>(n: usize) -> Vec<T> {
             std::iter::repeat_with(T::default).take(n).collect()
         }
-        let limits = Limits {
-            max_peers: 4,
-            max_open_transfers: 1,
-            max_queued_packets: 1,
-            receive_window: 64,
-            max_hosted_members: 4,
-            kept_owner_key_updates: 16,
-            max_hosted_epochs: 64,
-            max_message_part: 4096,
-            max_queued_outputs: 32,
-            max_log_records: 64,
-            max_addresses_per_peer: 1,
-            ..Limits::default()
-        };
+        let mut limits = Limits::default();
+        limits.max_peers = 4;
+        limits.max_open_transfers = 1;
+        limits.max_queued_packets = 1;
+        limits.receive_window = 64;
+        limits.max_hosted_members = 4;
+        limits.kept_owner_key_updates = 16;
+        limits.max_hosted_epochs = 64;
+        limits.max_message_part = 4096;
+        limits.max_queued_outputs = 32;
+        limits.max_log_records = 64;
+        limits.max_addresses_per_peer = 1;
         let config = Config::new(&[SUITE], limits, $key, 0).unwrap();
         let plan = config.plan().unwrap();
         let tables = Tables {
@@ -274,10 +270,30 @@ impl Desk {
         }
     }
 
+    /// The group state that is in force on a host with these records. A change
+    /// that is approved there and waits is not in force.
+    pub fn in_force(records: &MemoryRecords, key: KeyLocation) -> Result<(u16, u32), String> {
+        lift!(core, held, records, key);
+        drop(held);
+        core.start_session(1).map_err(|s| format!("the copy of the host does not start: {s:?}"))?;
+        let s = core.state();
+        Ok((s.epoch, s.group_state_number))
+    }
+
+    /// The copy of the group that a host with these records has for others; None
+    /// while they do not say of which state it is.
+    pub fn copy_of(records: &MemoryRecords, key: KeyLocation, made_ms: u64, known: &Recoveries) -> Option<Held> {
+        let state = Desk::in_force(records, key).unwrap();
+        Held::of_host(&records.clone().load().unwrap(), state.into(), made_ms, known).unwrap()
+    }
+
     /// The owner signed `content` for group state `number` on the host that is
     /// on; `there`: its records have it.
     pub fn signed_there(&mut self, number: (u16, u32), content: Vec<u8>, there: bool) -> Result<(), String> {
-        self.seal(vec![Signed { kind: MessageKind::GroupState, number, content }], there)
+        self.seal(
+            vec![Signed { kind: MessageKind::GroupState, by: Owner::of(number.0).public, number, content }],
+            there,
+        )
     }
 
     /// The signatures made for a change are with it on the disk, or gone.
@@ -287,7 +303,7 @@ impl Desk {
                 self.lost += 1;
                 continue;
             }
-            let same = |o: &&Signed| (o.kind, o.number) == (s.kind, s.number);
+            let same = |o: &&Signed| (o.kind, o.number, &o.by) == (s.kind, s.number, &s.by);
             match self.signed.iter().find(same) {
                 Some(o) if *o != s => {
                     return Err(format!("the owner signed two different {:?} of {:?}", s.kind, s.number));
@@ -299,12 +315,54 @@ impl Desk {
         Ok(())
     }
 
+    /// The message of the kind `kind` that the bus made in the last change.
+    fn has_said(&self, kind: MessageKind) -> Option<&Vec<u8>> {
+        self.said.iter().find(|m| MessageKind::of_message(m) == Some(kind))
+    }
+
+    /// The message that ends the group in `epoch`, or the one that begins that
+    /// epoch, as the owner of the test group makes it: aside, on the records of its
+    /// first host. It depends on the keys of the owner alone.
+    pub fn message(kind: MessageKind, epoch: u16) -> Vec<u8> {
+        let (records, mut desk) = (Group::new().records[HOST].clone(), Desk::default());
+        assert!(desk.change(&records, 1, Change::Keys(epoch)).unwrap());
+        if kind == MessageKind::GroupClosure {
+            assert!(desk.change(&records, 1, Change::Closure).unwrap());
+        }
+        desk.has_said(kind).expect("the bus made it").clone()
+    }
+
+    /// Makes the test group on a new device. The others come to it in its first
+    /// epoch, and `self` brings it to [`EPOCH`] then.
+    pub fn create(&mut self, records: &MemoryRecords, now: u64) -> Result<(), String> {
+        self.makes = true;
+        lift!(core, records, records, KeyLocation::InLibrary);
+        // The seed of its random values goes to the disk first.
+        assert_eq!(core.generate_device_key(SUITE.value().into()), Err(Status::SeedNotStored));
+        let mut work = Work { core, records, desk: self, fresh: Vec::new(), saved: Saved::Copy, now };
+        assert!(work.pump().unwrap());
+        work.core.generate_device_key(SUITE.value().into()).unwrap();
+        assert!(work.pump().unwrap());
+        let [first, recovery, owner] = [Owner::first(), Owner::recovery(0), Owner::of(0)].map(|o| o.public);
+        work.core.create_group(SUITE.value().into(), &first, &recovery).unwrap();
+        assert!(work.pump().unwrap());
+        work.core.draft_begin().unwrap();
+        work.core.draft_add_member(None, b"device 0").unwrap();
+        work.core.draft_set_session_lifetime(60 * 60).unwrap();
+        work.core.draft_set_group_name(b"test").unwrap();
+        work.core.approve_draft(now, &owner).unwrap();
+        work.saved = Saved::Nothing;
+        assert!(work.pump().unwrap());
+        Ok(())
+    }
+
     /// Makes `change` on the host whose records these are, going on where it
     /// stopped. False when a record could not be written or the owner
     /// refused a signature: they try again later. An error is a promise of the bus or of this core that did
     /// not hold.
     pub fn change(&mut self, records: &MemoryRecords, now: u64, change: Change) -> Result<bool, String> {
         lift!(core, records, records, KeyLocation::InLibrary);
+        self.said.clear();
         // The bus deletes a change once it took it, which the power may have
         // kept it from.
         let begun = RecordName::Bus { kind: RecordKind::ApprovedChange.value(), index: 0 };
@@ -339,16 +397,22 @@ impl Work<'_, '_> {
     fn next(&mut self, now: u64, change: Change) -> Result<bool, String> {
         let epoch = self.core.state().epoch;
         let state = self.desk.signed.iter().filter(|s| s.kind == MessageKind::GroupState).map(|s| s.number.0).max();
-        let approved = epoch == EPOCH || state == Some(epoch);
+        let approved = epoch == EPOCH && !self.desk.makes || state == Some(epoch);
         if let Change::Keys(until) = change
             && approved
         {
             if epoch >= until {
                 return Ok(true);
             }
-            let [next, after] = [1, 2].map(|n| Owner::of(epoch + n).public);
+            let [next, after] = [epoch, epoch + 1].map(|e| Owner::recovery(e).public);
             let begun = self.core.update_owner_key(now, &next, &after);
-            self.said("change the owner key", begun)?;
+            self.said("update the owner key", begun)?;
+        } else if change == Change::Closure {
+            if self.desk.has_said(MessageKind::GroupClosure).is_some() {
+                return Ok(true);
+            }
+            let begun = self.core.sign_group_closure(&Owner::recovery(epoch).public);
+            self.said("sign the closure", begun)?;
         } else {
             let begun = self.core.draft_begin();
             self.said("begin a draft", begun)?;
@@ -371,7 +435,7 @@ impl Work<'_, '_> {
                 let set = self.core.draft_set_application_data_hash(&hash);
                 self.said("set the hash of the settings", set)?;
             }
-            let approval = self.core.approve_draft(now);
+            let approval = self.core.approve_draft(now, &Owner::of(epoch).public);
             self.said("approve the draft", approval)?;
         }
         self.saved = Saved::Nothing;
@@ -437,18 +501,24 @@ impl Work<'_, '_> {
                     return Ok(false);
                 }
                 self.desk.refuses = self.desk.refuses.map(|n| n - 1);
-                let owner = (EPOCH..EPOCH + 200).map(Owner::of).find(|o| o.public == r.public_key).unwrap();
                 let content = r.signed_content.to_vec();
-                self.fresh.push(Signed { kind: r.message_kind, number: (epoch, 0), content });
-                let crypto = suite_crypto(SUITE).unwrap();
-                let randomness = vec![7; crypto.private_lengths().signature(Whose::Owner).randomness];
-                let mut signature = vec![0; SUITE.lengths().owner_signature];
-                crypto.sign(Whose::Owner, &owner.private, &[r.signed_content], &randomness, &mut signature).unwrap();
+                let signature = Owner::asked(r.public_key, epoch).sign(&content);
+                self.fresh.push(Signed {
+                    kind: r.message_kind,
+                    by: r.public_key.to_vec(),
+                    number: (epoch, 0),
+                    content,
+                });
                 let id = r.request_id;
                 self.core.supply_signature(id, &signature).unwrap();
             }
+            let mut message = Vec::new();
             while let Some(p) = self.core.poll_transmit().unwrap() {
                 moved = true;
+                message.extend_from_slice(p.part);
+                if message.len() as u64 == p.message_length {
+                    self.desk.said.push(std::mem::take(&mut message));
+                }
                 if self.saved != Saved::Copy && p.destination != Destination::Application {
                     return Err("the owner's host sends before the change and the copy of the group are saved".into());
                 }

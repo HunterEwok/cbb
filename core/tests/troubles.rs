@@ -73,6 +73,24 @@ fn a_session_whose_record_is_not_written_begins_a_little_later() {
     reaches(&mut g, ONE, TWO);
 }
 
+/// The seed of the random bytes of a start is written before the device begins:
+/// with a full disk it does not start and says why, so no message ever comes to
+/// a device without a seed.
+#[test]
+fn a_device_that_cannot_write_its_seed_does_not_start() {
+    let mut g = Group::with(&[HOST, ONE, TWO]);
+    g.stop(ONE);
+    g.records[ONE].fail(Some(28));
+    let refused = g.start(ONE).unwrap_err();
+    assert_eq!(refused.code(), "records/full", "{refused:?}");
+    g.records[ONE].fail(None);
+    g.start(ONE).unwrap();
+    g.settle();
+    assert_eq!(g.member(ONE).waiting(), None, "{}", g.log(ONE));
+    reaches(&mut g, ONE, TWO);
+    reaches(&mut g, TWO, ONE);
+}
+
 /// The same when the device key refuses to sign the announcement.
 #[test]
 fn a_session_whose_announcement_is_not_signed_begins_a_little_later() {
@@ -396,6 +414,34 @@ fn a_copy_that_was_not_noted_does_no_harm_after_a_start() {
     g.settle();
     reaches(&mut g, ONE, HOST);
     reaches(&mut g, HOST, ONE);
+}
+
+/// The host says of itself that the owner key is a later one, while the device
+/// holds a session with it: the device asks it how the group is. Whose the
+/// discarded message was, the bus says in its record of it, also in the release
+/// mode, where the text for a person is without the cause.
+#[test]
+fn a_device_asks_a_host_that_says_of_a_later_owner_key() {
+    let mut changed = Group::with(&[ONE]);
+    changed.owner(Change::Keys(EPOCH + 1)).unwrap();
+    changed.net.hold();
+    changed.start(HOST).unwrap();
+    let later = taken(&mut changed, HOST, ONE);
+    assert!(!later.is_empty());
+
+    let mut g = Group::with(&[HOST, ONE]);
+    g.pass(MINUTE);
+    g.net.hold();
+    assert!(taken(&mut g, ONE, HOST).is_empty());
+    for m in &later {
+        g.net.deliver(m);
+    }
+    assert!(!taken(&mut g, ONE, HOST).is_empty(), "{}", g.log(ONE));
+    assert!(g.log(ONE).contains("CPB_CHECK_EPOCH"), "{}", g.log(ONE));
+    g.net.release(true);
+    g.pass(MINUTE);
+    reaches(&mut g, HOST, ONE);
+    reaches(&mut g, ONE, HOST);
 }
 
 /// Somebody sends the host an old announcement of a device, and it answers
@@ -877,33 +923,6 @@ fn a_removal_the_owner_key_does_not_sign_changes_nothing() {
     g.remove(ONE).unwrap();
     g.settle();
     assert!(!g.listed(ONE));
-}
-
-/// The device key of the host refuses once, right after the removal: the
-/// certificate of the group is made later, and a device that starts gets it.
-#[test]
-fn a_certificate_the_host_did_not_sign_is_made_later() {
-    let certificate = |g: &Group| {
-        let name = RecordName::Bus { kind: RecordKind::GroupStateCertificate.value(), index: 0 };
-        g.records[HOST].clone().load().unwrap().into_iter().find(|(n, _)| *n == name).unwrap().1
-    };
-    let mut g = managed(&[HOST, ONE, TWO]);
-    g.hold_outside(HOST);
-    g.pass(MINUTE);
-    let before = certificate(&g);
-    *g.element.lock().unwrap() = Says::No;
-    g.remove(ONE).unwrap();
-    let now = g.now;
-    g.member(HOST).drive(now).unwrap();
-    *g.element.lock().unwrap() = Says::Yes;
-    g.settle();
-    assert!(certificate(&g) == before, "it was refused");
-    g.pass(2 * MINUTE);
-    assert!(certificate(&g) != before, "{}", g.log(HOST));
-    g.start(TWO).unwrap();
-    g.settle();
-    assert_eq!(g.member(TWO).waiting(), None, "{}", g.log(TWO));
-    reaches(&mut g, HOST, TWO);
 }
 
 /// Nobody but the host removes a device, and the host not itself.

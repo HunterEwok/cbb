@@ -18,7 +18,7 @@ use cbb_core::bus::mark;
 use cbb_core::bus::member::{About, Event, Member, Waiting};
 use cbb_core::bus::memory::Room;
 use cbb_core::bus::node::{DeviceKey, Diagnostics, Parts, Signer};
-use cbb_core::bus::owner::OwnerKey;
+use cbb_core::bus::owner::{OwnerKey, new_seed};
 use cbb_core::bus::records::{MemoryRecords, Records as _};
 use cbb_core::bus::transport::{Flying, Network, Nowhere, To, Transport};
 use cbb_core::random::testing::Repeats;
@@ -210,9 +210,10 @@ impl Alone {
     /// Makes a group; None when something went wrong with it, or when nobody
     /// kept its recovery key.
     fn make(&mut self) -> Result<Option<Made>, String> {
-        let key = OwnerKey::random().map_err(|e| e.to_string())?;
+        let seed = new_seed().map_err(|e| e.to_string())?;
+        let key = OwnerKey::of_seed(&seed).map_err(|e| e.to_string())?;
         self.owner = Some((key.private().to_vec().into(), key.public_key().to_vec()));
-        self.watch = Watch::of(vec![key.private().to_vec(), key.seed().unwrap().to_vec()]);
+        self.watch = Watch::of(vec![key.private().to_vec(), seed.to_vec()]);
         let mut signs = None;
         let mut trouble = "nothing";
         match self.random.below(8) {

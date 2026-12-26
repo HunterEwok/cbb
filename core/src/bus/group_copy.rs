@@ -22,13 +22,13 @@
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
+use cpb::device::names::RecordKind;
 use hkdf::Hkdf;
 use sha2::Sha256;
 use zeroize::Zeroizing;
 
 use crate::bus::error::Error;
 use crate::bus::local::{Number, Present};
-use crate::bus::memory::copied;
 use crate::bus::owner::SEED;
 use crate::bus::recognition::{Secret, keyed, mac};
 use crate::bus::records::{RecordName, Stored};
@@ -45,6 +45,9 @@ pub const MAX_COPY: usize = 16 << 20;
 const VERSION: u64 = 1;
 /// The used recovery keys a copy knows; the oldest go first.
 const MAX_USED: usize = 16;
+/// The record of a change that the group owner approved and the group has not
+/// taken yet.
+const APPROVED_CHANGE: u32 = RecordKind::ApprovedChange.value();
 /// What the key pair of a recovery key is made with, what its mark is, and what
 /// an answer is bound to beside its connection.
 const COPY_KEY: &[u8] = b"cbb group copy key v1";
@@ -66,6 +69,12 @@ pub struct Edition {
     pub epoch: u16,
     /// The number of the group state.
     pub state: u32,
+}
+
+impl From<(u16, u32)> for Edition {
+    fn from((epoch, state): (u16, u32)) -> Edition {
+        Edition { epoch, state }
+    }
 }
 
 /// What a recovery key opens an answer with, and asks for it by.
@@ -276,13 +285,27 @@ pub struct Held {
 }
 
 impl Held {
-    /// The copy in the `records` of a host; None before the bus made one.
-    pub fn of_host(records: &[Stored], made_ms: u64, recoveries: &Recoveries) -> Result<Option<Held>, Error> {
+    /// The copy in the `records` of a host whose group is in the state `edition`;
+    /// None while they do not say that it is of that state.
+    ///
+    /// The bus writes the change that the group owner approved, then the copy, and
+    /// only then the group takes the change, whose record goes last. So while that
+    /// record is there the copy may be of the state before or of the next one, and
+    /// without it the copy is of the state in force. The bus goes on with a change
+    /// that waits, also after a restart, and nobody has to do anything for it.
+    pub fn of_host(
+        records: &[Stored],
+        edition: Edition,
+        made_ms: u64,
+        recoveries: &Recoveries,
+    ) -> Result<Option<Held>, Error> {
         let of = |name| records.iter().find(|(n, _)| *n == name).map(|(_, bytes)| bytes.as_slice());
-        let Some(group) = of(RecordName::GroupCopy) else { return Ok(None) };
-        let (epoch, state) = copied(group).ok_or(Error::Broken("copy/group"))?.state;
+        let change = |name: RecordName| matches!(name, RecordName::Bus { kind, .. } if kind == APPROVED_CHANGE);
+        let Some(group) = of(RecordName::GroupCopy).filter(|_| !records.iter().any(|(name, _)| change(*name))) else {
+            return Ok(None);
+        };
         let settings = of(RecordName::Settings).map_or(Ok(Settings::default()), Settings::restore)?;
-        Held::new(Edition { epoch, state }, made_ms, &settings, recoveries, group).map(Some)
+        Held::new(edition, made_ms, &settings, recoveries, group).map(Some)
     }
 
     /// The copy `group` of the bus, which is `edition`.

@@ -19,8 +19,12 @@ use cbb_core::bus::node::joining::Shown;
 use cbb_core::bus::owner::OwnerKey;
 use cbb_core::bus::records::{MemoryRecords, RecordName, Records as _};
 use cbb_core::bus::transport::{Door, Nowhere, To, Transport};
-use cpb::codec::{MAX_SHORT_CODE_FAILURES, MessageKind};
+use cpb::codec::MessageKind;
+use cpb::device::names::RecordKind;
 use home::*;
+
+/// How often the digits of one code may be wrong (format 8.6 of the bus).
+const WRONG_DIGITS: usize = 20;
 
 impl Home {
     /// The host of another group on the same network.
@@ -432,7 +436,7 @@ fn digits_that_fit_no_device_are_wrong() {
 /// keeps its own.
 #[test]
 fn digits_are_over_after_too_many_devices() {
-    let most = usize::try_from(MAX_SHORT_CODE_FAILURES).unwrap();
+    let most = WRONG_DIGITS;
     let mut home = Home::new();
     let shown: Vec<Shown> = (0..most + 3).map(|_| home.new_device("Phone", None).1).collect();
     let mine = wrong(&shown[0].digits);
@@ -560,6 +564,41 @@ fn a_refused_device_hears_it() {
     home.run();
     assert_eq!(home.devices[new].steps(), [Step::Waits, Step::Refused]);
     // And the next one joins.
+    let (new, shown) = home.new_device("Phone", None);
+    home.take(Came::Link(&shown.link));
+    let (id, _) = home.asks();
+    home.admit(id, "Phone");
+    home.is_in(new);
+}
+
+/// The person said no, and the disk kept the record of the request: the host
+/// says no by itself after a start, and asks nobody a second time.
+#[test]
+fn a_refused_device_is_not_asked_about_again_after_a_start() {
+    let begun = |home: &Home| {
+        let kept = home.devices[HOST].records.clone().load().unwrap();
+        let asks = RecordKind::AdmissionRequest.value();
+        kept.iter().filter(|(n, _)| matches!(n, RecordName::Bus { kind, .. } if *kind == asks)).count()
+    };
+    let mut home = Home::new();
+    for _ in 0..2 {
+        let (new, shown) = home.new_device("Phone", None);
+        home.take(Came::Link(&shown.link));
+        home.asks();
+        let records = home.devices[HOST].records.clone();
+        let now = home.now;
+        records.fail(Some(28));
+        home.devices[HOST].full = true;
+        let _ = home.host().stop_joining(now);
+        home.run();
+        assert_eq!(home.devices[new].steps(), [Step::Waits, Step::Refused], "{}", home.said());
+        assert_eq!(begun(&home), 1, "the disk did not delete it");
+        records.fail(None);
+        home.devices[HOST] = home.start(&records, "host");
+        home.wait(5_000);
+        assert_eq!(home.devices[HOST].steps(), [], "{}", home.said());
+        assert_eq!((begun(&home), home.host().devices().len()), (0, 0), "{}", home.said());
+    }
     let (new, shown) = home.new_device("Phone", None);
     home.take(Came::Link(&shown.link));
     let (id, _) = home.asks();

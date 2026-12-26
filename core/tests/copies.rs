@@ -12,7 +12,7 @@ use cbb_core::bus::group_copy::{Edition, Held, Recoveries};
 use cbb_core::bus::member::{Event, Waiting};
 use cbb_core::bus::owner::SEED;
 use cbb_core::bus::records::{RecordName, Records as _};
-use cpb::device::names::StopReason;
+use cpb::device::names::{RecordKind, StopReason};
 use group::{Change, EPOCH, Group, HOST, ONE, OUTSIDE, TWO};
 
 const KEY: [u8; SEED] = [3; SEED];
@@ -26,8 +26,7 @@ fn group(devices: &[usize]) -> Group<'static> {
     g.change_owner_key(1);
     let copy = g.desk.copies.load().unwrap().pop().unwrap().1;
     g.records[HOST].write(RecordName::GroupCopy, false, &copy).unwrap();
-    let kept = g.records[HOST].load().unwrap();
-    let first = Held::of_host(&kept, 1, &Recoveries::new(Some(&KEY))).unwrap().unwrap();
+    let first = g.copy_of_host(1, &Recoveries::new(Some(&KEY))).unwrap();
     g.records[HOST].write(RecordName::KeptCopy, false, first.record()).unwrap();
     for d in devices {
         g.start(*d).unwrap();
@@ -255,25 +254,38 @@ fn a_copy_that_cannot_be_written_comes_later() {
     assert!(met >= 2, "the write of the copy failed {met} times");
 }
 
-/// The host has a state of the group and the copy that the bus made of the one
-/// before: it does not take that for a copy of now, and rests. The bus makes a
-/// copy with the next change, and that one is taken at once.
+/// The write of a change fails on the host after the owner approved it, before the
+/// bus's copy of it is on the disk or behind that: nobody knows then of which state
+/// that copy is. The host keeps the one it has, and rests until the change is in
+/// force.
 #[test]
 fn a_copy_of_the_state_before_is_waited_out() {
-    let mut g = group(&ALL);
-    let first = all_have(&mut g, &ALL);
-    g.stop(HOST);
-    assert_eq!(g.owner(Change::Sessions(80_000)), Ok(true));
-    g.start(HOST).unwrap();
-    // It fails where a device wants to be looked at without end.
-    g.pass(1_000);
-    let now = g.now;
-    assert!(g.member(HOST).drive(now).unwrap().is_none_or(|due| due > now), "{}", g.log(HOST));
-    assert!(g.member(HOST).standing().group > (first.edition.epoch, first.edition.state));
-    assert_eq!(copy(&mut g, HOST), Some(first), "{}", g.log(HOST));
-    lifetimes(&mut g, 60_000);
-    g.settle();
-    all_have(&mut g, &ALL);
+    let mut met = [0; 2];
+    for after in 0.. {
+        let mut g = group(&ALL);
+        let first = all_have(&mut g, &ALL);
+        let bus = |g: &Group<'_>| g.records[HOST].get(RecordName::GroupCopy).unwrap();
+        let before = bus(&g);
+        g.records[HOST].slip(after, 28);
+        let _ = g.set_lifetimes(Some(60_000), None);
+        g.settle();
+        if g.records[HOST].slips() {
+            break;
+        }
+        let waits = RecordName::Bus { kind: RecordKind::ApprovedChange.value(), index: 0 };
+        if g.records[HOST].get(waits).is_none() {
+            continue;
+        }
+        met[usize::from(bus(&g) != before)] += 1;
+        // It fails where a device wants to be looked at without end.
+        g.pass(1_000);
+        let now = g.now;
+        assert!(g.member(HOST).drive(now).unwrap().is_none_or(|due| due > now), "{after}: {}", g.log(HOST));
+        assert_eq!(copy(&mut g, HOST).as_ref(), Some(&first), "{after}: {}", g.log(HOST));
+        g.pass(LONG);
+        assert!(all_have(&mut g, &ALL).edition > first.edition, "{after}: {}", g.log(HOST));
+    }
+    assert!(met.iter().all(|n| *n > 0), "{met:?}");
 }
 
 /// The same settings are signed with another state of the group: the copy of

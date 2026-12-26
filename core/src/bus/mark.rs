@@ -7,6 +7,7 @@
 //! marks of the devices").
 
 use alloc::vec::Vec;
+use core::num::NonZeroU16;
 
 use crate::bus::DeviceId;
 
@@ -75,6 +76,18 @@ impl DeviceKind {
     /// watch and a small device have no room for it.
     pub const fn keeps_copy(self) -> bool {
         !matches!(self, DeviceKind::Watch | DeviceKind::Small)
+    }
+
+    /// Its number in the registry Appearance Values of Bluetooth, which the
+    /// description of a device in the bus has: a computer, a phone, a watch. A
+    /// small device that says what it is runs `cbb` and is a computer.
+    pub const fn appearance(self) -> Option<NonZeroU16> {
+        match self {
+            DeviceKind::Unknown => None,
+            DeviceKind::Computer | DeviceKind::Small => NonZeroU16::new(0x0080),
+            DeviceKind::Phone => NonZeroU16::new(0x0040),
+            DeviceKind::Watch => NonZeroU16::new(0x00C0),
+        }
     }
 
     /// The one with this number.

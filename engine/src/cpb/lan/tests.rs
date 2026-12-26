@@ -44,9 +44,10 @@ fn end(id: DeviceId, gate: impl Gate + 'static) -> End {
     let log = Arc::new(move |l: &str| lock(&to).push(l.to_owned()));
     let mut lan = Lan::new(clock, Arc::new(|| ()), Box::new(gate), log).unwrap();
     lan.recognizes(&of_group(1));
-    // A message as the bus has it, as far as the way looks into it.
-    let kind = (0..=u8::MAX).find(|k| announces(&[1, 0, *k])).unwrap();
-    let hello = [&[1, 0, kind][..], &id.0].concat();
+    // A message as the bus has it, as far as the way looks into it: the version,
+    // the kind, the length and the device.
+    let kind = (0..=u8::MAX).find(|k| announces(&[1, 0, *k, 0, 0, 0, 32])).unwrap();
+    let hello = [&[1, 0, kind, 0, 0, 0, 32][..], &id.0].concat();
     lan.send(To::All, &hello).unwrap();
     End { lan, lines, hello }
 }
@@ -65,7 +66,7 @@ impl End {
     fn takes(&mut self) -> Vec<Vec<u8>> {
         let mut got = Vec::new();
         while let Some((from, m)) = self.lan.receive() {
-            let device = m.get(3..35).and_then(|d| d.try_into().ok()).map(DeviceId);
+            let device = m.get(7..39).and_then(|d| d.try_into().ok()).map(DeviceId);
             match device {
                 Some(d) if announces(&m) => {
                     self.lan.whose(&from, d, true);

@@ -86,7 +86,10 @@ as long each time, up to a minute, and sends once more what the bus says only on
 - **Fields 3 to 5 and 7 to 12** may be absent. A state that breaks a rule is not taken, and the log names the
   field (`state/os`, `state/hub`), never what stood in it. The examples in `testdata/bus/state.json`
   hold for every reader.
-- **The version of the app** and its protocols come in the description of the bus, once for each session.
+- **The version of the app** and its protocols come in the description of the bus, once for each session. The
+  description also has the kind of the device, as Bluetooth numbers it (a computer `0x0080`, a phone `0x0040`, a
+  watch `0x00C0`), its system and the version of it, each when the device knows it. They are for people: no
+  device has a right for what it says there.
 
 ## The time of the group
 

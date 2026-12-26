@@ -262,7 +262,7 @@ impl Node<'_> {
         };
         self.make(make, "make the digits")?;
         add_entropy(&mut self.core)?;
-        let opened = self.core.open_short_code_window(now, CODE_S, name.as_bytes());
+        let opened = self.seeded(|bus| bus.open_short_code_window(now, CODE_S, name.as_bytes()))?;
         self.check("take the digits of this device", opened)?;
         self.pump(now)?;
         if let Some(n) = self.joins() {
@@ -279,18 +279,10 @@ impl Node<'_> {
         mut make: impl FnMut(&mut cpb::device::Core<'_>) -> Result<(), Status>,
         doing: &'static str,
     ) -> Result<(), Error> {
-        for last in [false, true] {
-            let made = make(&mut self.core);
-            if last || made != Err(Status::SeedNotStored) {
-                self.check(doing, made)?;
-            }
-            self.store()?;
-            self.record_error.take().map_or(Ok(()), Err)?;
-            if made.is_ok() {
-                break;
-            }
-        }
-        Ok(())
+        let made = self.seeded(&mut make)?;
+        self.check(doing, made)?;
+        self.store()?;
+        self.record_error.take().map_or(Ok(()), Err)
     }
 
     /// The host makes a code for one new device, good for `seconds`, and shows
@@ -329,7 +321,7 @@ impl Node<'_> {
         let Link::Joiner { code, addrs } = link else { return Ok(()) };
         self.close_door(now)?;
         self.room_for_code(now)?;
-        let id = self.core.accept_bootstrapping_code(now, seconds, &code);
+        let id = self.seeded(|bus| bus.accept_bootstrapping_code(now, seconds, &code))?;
         let id = self.check("take the code of a new device", id)?;
         let door = if by.is_some() { Door::Named(addrs) } else { Door::To(addrs) };
         self.visits(now, id, Word::Code(sha256(&code)), door, by)
@@ -346,7 +338,7 @@ impl Node<'_> {
         let digits = typed(digits)?;
         self.close_door(now)?;
         self.room_for_code(now)?;
-        let id = match self.core.enter_short_code(now, seconds, &digits) {
+        let id = match self.seeded(|bus| bus.enter_short_code(now, seconds, &digits))? {
             Err(Status::InvalidArgument) => return Err(NO_DIGITS),
             id => self.check("take the digits", id)?,
         };
@@ -586,7 +578,7 @@ impl Node<'_> {
         }
         (n.window, n.answer) = (false, None);
         add_entropy(&mut self.core)?;
-        let begun = self.core.start_bootstrapping(now, &code, name.as_bytes());
+        let begun = self.seeded(|bus| bus.start_bootstrapping(now, &code, name.as_bytes()))?;
         self.check("begin to join", begun)?;
         self.no_more_digits();
         self.pump(now)

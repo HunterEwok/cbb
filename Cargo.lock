@@ -134,6 +134,7 @@ dependencies = [
  "hkdf",
  "hmac",
  "hpke",
+ "ml-dsa",
  "ml-kem",
  "p256",
  "p384",
@@ -160,6 +161,7 @@ dependencies = [
  "ciphered-private-bus",
  "getrandom 0.4.4",
  "hkdf",
+ "ml-dsa",
  "prost",
  "rustls",
  "rustls-platform-verifier",
@@ -178,6 +180,7 @@ dependencies = [
  "cbb-engine",
  "cbb-member",
  "ciphered-private-bus",
+ "ml-dsa",
  "prost",
  "qrcode",
  "rqrr",
@@ -215,6 +218,7 @@ dependencies = [
  "if-addrs 0.16.0",
  "libc",
  "mdns-sd",
+ "ml-dsa",
  "p256",
  "png",
  "prost",
@@ -298,7 +302,7 @@ dependencies = [
 [[package]]
 name = "ciphered-private-bus"
 version = "0.0.0"
-source = "git+https://github.com/HunterEwok/ciphered-private-bus?rev=a56e2b3aebd519a5fafe712a32d4c7833b602ee2#a56e2b3aebd519a5fafe712a32d4c7833b602ee2"
+source = "git+https://github.com/HunterEwok/ciphered-private-bus?rev=e154534a688b7b94f2257fe7532249e563c22c41#e154534a688b7b94f2257fe7532249e563c22c41"
 dependencies = [
  "chacha20",
  "chacha20poly1305",
@@ -321,7 +325,7 @@ dependencies = [
 [[package]]
 name = "ciphered-private-bus-application-protocols"
 version = "0.0.0"
-source = "git+https://github.com/HunterEwok/ciphered-private-bus?rev=a56e2b3aebd519a5fafe712a32d4c7833b602ee2#a56e2b3aebd519a5fafe712a32d4c7833b602ee2"
+source = "git+https://github.com/HunterEwok/ciphered-private-bus?rev=e154534a688b7b94f2257fe7532249e563c22c41#e154534a688b7b94f2257fe7532249e563c22c41"
 dependencies = [
  "ciphered-private-bus",
 ]
@@ -329,7 +333,7 @@ dependencies = [
 [[package]]
 name = "ciphered-private-bus-mldsa-native"
 version = "0.0.0"
-source = "git+https://github.com/HunterEwok/ciphered-private-bus?rev=a56e2b3aebd519a5fafe712a32d4c7833b602ee2#a56e2b3aebd519a5fafe712a32d4c7833b602ee2"
+source = "git+https://github.com/HunterEwok/ciphered-private-bus?rev=e154534a688b7b94f2257fe7532249e563c22c41#e154534a688b7b94f2257fe7532249e563c22c41"
 dependencies = [
  "cc",
 ]

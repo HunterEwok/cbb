@@ -76,24 +76,24 @@ impl Member<'_> {
         if !self.keeps_copy() {
             return self.drop_copy(now);
         }
-        let Some((epoch, state)) = self.node.hosted().map(|h| h.state) else { return };
+        let Some(edition) = self.node.hosted().map(|h| Edition::from(h.state)) else { return };
         let (held, signed) = (self.keeping.held().cloned(), self.settings().hash());
         let made = self.wall_at(now).unwrap_or(0);
         // A move makes its copy without the time.
         let dated = |h: &Held| h.made_ms > 0 || made == 0;
-        let is = |h: &Held| h.edition == Edition { epoch, state } && h.settings.hash() == signed && dated(h);
+        let is = |h: &Held| h.edition == edition && h.settings.hash() == signed && dated(h);
         // The settings of the last change come a moment after it.
         if held.as_deref().is_some_and(is) || self.next().is_some_and(|next| next.hash() == self.node.settings_hash()) {
             return;
         }
         let recoveries = held.map(|h| h.recoveries.clone()).unwrap_or_default();
-        let kept = self.kept().and_then(|records| Held::of_host(&records, made, &recoveries));
+        let kept = self.kept().and_then(|records| Held::of_host(&records, edition, made, &recoveries));
         // After a failed write the disk may still have those of the state before.
         let kept = kept.map(|held| held.filter(is));
         match kept.and_then(|held| held.map(|held| self.keep_copy(held)).transpose()) {
             // The others hear that there is a newer one.
             Ok(Some(())) => return self.meet_all(now),
-            // The bus wrote none of this state yet, and it is looked at once it does.
+            // The records do not say yet that it is of this state.
             Ok(None) => {}
             Err(e) => self.problem(e),
         }

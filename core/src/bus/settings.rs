@@ -36,6 +36,9 @@ pub const DEFAULT_HIDDEN_MS: u64 = 60_000;
 const VERSION: u64 = 3;
 /// The field of [`Settings::alone`].
 const ALONE: u16 = 10;
+/// The fields of [`Settings::recovery`] and [`Settings::devices`].
+const RECOVERY: u16 = 11;
+const DEVICES: u16 = 12;
 /// How long the random bytes of the settings are.
 pub const SALT: usize = 16;
 /// The longest settings, in bytes: room for the marks of every device a group
@@ -61,6 +64,14 @@ pub struct Settings {
     /// Whether the host takes in the devices that admins bring without asking its
     /// person ([`crate::bus::locks`]). Not before the group owner says so.
     pub alone: bool,
+    /// The mark of the recovery key of the group ([`crate::bus::group::Recovery::mark`]),
+    /// by which every device of it knows that key; zeros before the host gave
+    /// any settings.
+    pub recovery: [u8; 16],
+    /// How many devices the group has with these settings, the host among them:
+    /// a device has to know it before the bus starts, which asks for its memory
+    /// first.
+    pub devices: u32,
     /// What the host notes of the devices: each device once, by its ID, and
     /// none of which nothing is noted.
     pub marks: Vec<Mark>,
@@ -76,6 +87,8 @@ impl Default for Settings {
             copy_ms: DEFAULT_COPY_MS,
             hidden_ms: DEFAULT_HIDDEN_MS,
             alone: false,
+            recovery: [0; 16],
+            devices: 0,
             marks: Vec::new(),
             cards: Vec::new(),
         }
@@ -109,6 +122,7 @@ impl Settings {
         ]);
         // It is there only when it is on.
         fields.extend(self.alone.then_some((ALONE, Value::Uint(1))));
+        fields.extend([(RECOVERY, Value::Bytes(&self.recovery)), (DEVICES, Value::Uint(self.devices.into()))]);
         Zeroizing::new(Value::Map(fields).encode())
     }
 
@@ -152,12 +166,16 @@ impl Settings {
         let cards = v.get(9).and_then(Value::as_array).ok_or(Error::Broken("settings/cards"))?;
         let cards: Option<Vec<(DeviceId, Card)>> = cards.iter().map(card).collect();
         let salt = v.get(8).and_then(Value::as_bytes).and_then(|b| b.try_into().ok());
+        let recovery = v.get(RECOVERY).and_then(Value::as_bytes).and_then(|b| b.try_into().ok());
+        let devices = uint(DEVICES).and_then(|n| u32::try_from(n).ok());
         let s = Settings {
             salt: salt.ok_or(Error::Broken("settings/salt"))?,
             number: uint(4).ok_or(Error::Broken("settings/number"))?,
             copy_ms: uint(5).filter(|ms| copy_ok(*ms)).ok_or(Error::Broken("settings/copy"))?,
             hidden_ms: uint(6).filter(|ms| hidden_ok(*ms)).ok_or(Error::Broken("settings/hidden"))?,
             alone: v.get(ALONE).is_some(),
+            recovery: recovery.ok_or(Error::Broken("settings/recovery"))?,
+            devices: devices.ok_or(Error::Broken("settings/devices"))?,
             marks: marks.filter(|_| rest.is_empty()).ok_or(Error::Broken("settings/marks"))?,
             cards: cards.ok_or(Error::Broken("settings/cards"))?,
         };
@@ -238,6 +256,7 @@ impl Settings {
         let mut s = self.with(me, |m| (m.admin, m.no_copy, m.says) = (false, false, says));
         s.marks.retain(|m| devices.contains(&m.device));
         s.cards.retain(|(d, _)| devices.contains(d));
+        s.devices = u32::try_from(devices.len()).unwrap_or(u32::MAX);
         s.number = self.number.saturating_add(1).max(first(epoch));
         crate::random::fill(&mut s.salt).map_err(|e| Error::Random(alloc::format!("{e}")))?;
         Ok(s)
@@ -340,7 +359,8 @@ mod tests {
     const PC: Says = Says { key: KeyPlace::File, kind: DeviceKind::Computer };
 
     fn marked() -> Settings {
-        let s = Settings { number: 7, salt: [9; SALT], copy_ms: 60_000, hidden_ms: 5_000, ..Settings::default() };
+        let first = Settings { number: 7, salt: [9; SALT], recovery: [6; 16], devices: 3, ..Settings::default() };
+        let s = Settings { copy_ms: 60_000, hidden_ms: 5_000, ..first };
         s.with_says(device(2), PHONE).with_admin(device(2), true).unwrap().with_says(device(1), PC)
     }
 
@@ -356,17 +376,20 @@ mod tests {
     /// The bytes themselves, which every version of the record has to write.
     #[test]
     fn the_bytes_stay() {
-        let mut bytes = vec![0xa7, 0, 3, 4, 7, 5, 0x19, 0xea, 0x60, 6, 0x19, 0x13, 0x88, 7, 0x58, 70];
+        let mut bytes = vec![0xa9, 0, 3, 4, 7, 5, 0x19, 0xea, 0x60, 6, 0x19, 0x13, 0x88, 7, 0x58, 70];
         bytes.extend([&[1; 32][..], &[0, 1, 1], &[2; 32], &[1, 2, 2], &[8, 0x50], &[9; SALT], &[9, 0x80]].concat());
+        let last = [&[11, 0x50][..], &[6; 16], &[12, 3]].concat();
+        bytes.extend(&last);
         assert_eq!(*marked().keep(), bytes);
         // The group owner signs all of it but the number.
         bytes.drain(3..5);
-        bytes[0] = 0xa6;
+        bytes[0] = 0xa8;
         assert_eq!(*marked().signed(), bytes);
         assert_eq!(marked().hash(), sha256(&bytes));
         // The admins may bring devices alone: one more field, under the hash.
-        bytes[0] = 0xa7;
-        bytes.extend([10, 1]);
+        bytes[0] = 0xa9;
+        bytes.truncate(bytes.len() - last.len());
+        bytes.extend([&[10, 1], last.as_slice()].concat());
         let alone = marked().with_alone(true);
         assert_eq!(*alone.signed(), bytes);
         assert_ne!(alone.hash(), marked().hash());
@@ -388,6 +411,7 @@ mod tests {
             let mut m = Vec::from(of);
             m.extend([(6, Value::Uint(5_000)), (7, Value::Bytes(&[])), (8, Value::Bytes(&[0; SALT]))]);
             m.push((9, Value::Array(Vec::new())));
+            m.extend([(RECOVERY, Value::Bytes(&[0; 16])), (DEVICES, Value::Uint(1))]);
             m.retain(|(k, _)| *k != key);
             m.push((key, value));
             m.sort_by_key(|(k, _)| *k);
@@ -399,7 +423,9 @@ mod tests {
         assert_eq!(one(7, Value::Bytes(&[1; 34])), Error::Broken("settings/marks"), "half a mark");
         assert_eq!(one(8, Value::Bytes(&[0; SALT - 1])), Error::Broken("settings/salt"));
         assert_eq!(one(9, Value::Uint(1)), Error::Broken("settings/cards"));
-        assert_eq!(one(11, Value::Uint(1)), Error::Broken("settings/form"), "a field nobody knows");
+        assert_eq!(one(11, Value::Bytes(&[0; 15])), Error::Broken("settings/recovery"));
+        assert_eq!(one(12, Value::Uint(1 << 32)), Error::Broken("settings/devices"));
+        assert_eq!(one(13, Value::Uint(1)), Error::Broken("settings/form"), "a field nobody knows");
         for off in [0, 2] {
             assert_eq!(one(10, Value::Uint(off)), Error::Broken("settings/form"), "it is 1 or not there");
         }
@@ -425,7 +451,7 @@ mod tests {
         assert!(read(&admins[..16]).is_ok());
         for (at, wrong) in [(32, 4), (33, 3), (34, 5)] {
             let mut bytes = marked().keep();
-            let first = bytes.len() - 2 - (2 + SALT) - 2 * MARK;
+            let first = bytes.len() - (2 + 16 + 2) - 2 - (2 + SALT) - 2 * MARK;
             bytes[first + at] = wrong;
             assert_eq!(Settings::restore(&bytes), refused, "byte {at}");
         }
@@ -457,8 +483,9 @@ mod tests {
     /// leave room for thousands of mailboxes.
     #[test]
     fn the_marks_of_a_full_group_fit() {
-        let mut s = Settings { number: cbor::MAX_INT, copy_ms: 3_600_000, alone: true, ..Settings::default() };
-        for n in 0..u32::try_from(MAX_DEVICES).unwrap() {
+        let devices = u32::try_from(MAX_DEVICES).unwrap();
+        let mut s = Settings { number: cbor::MAX_INT, copy_ms: 3_600_000, alone: true, devices, ..Settings::default() };
+        for n in 0..devices {
             let mut id = [0; 32];
             id[..4].copy_from_slice(&n.to_be_bytes());
             s.marks.push(Mark { admin: n < 16, says: PHONE, ..Mark::new(DeviceId(id)) });

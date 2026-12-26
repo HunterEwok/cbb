@@ -61,6 +61,29 @@ fn an_update_shows_its_version_to_the_others() {
     assert_eq!([HOST, TWO].map(|d| shows(&mut g, d)), ["0.7.1-rc.2", "0.7.1-rc.2"], "{}", g.log(HOST));
 }
 
+/// The description has what a device is and its system too, in the words of
+/// the bus. It is for people: the others give no right for it.
+#[test]
+fn a_device_describes_itself_in_the_words_of_the_bus() {
+    for (form, os, version, told) in [
+        ("laptop", "macos", "26.2", "0x0080, its system \"macos\" \"26.2\""),
+        ("board", "linux", "Debian 13", "0x0080, its system \"linux\" \"Debian 13\""),
+        ("phone", "ios", "26.2", "0x0040, its system \"ios\" \"26.2\""),
+        ("watch", "watchos", "26.2", "0x00c0, its system \"watchos\" \"26.2\""),
+        ("", "", "", "0x0000, its system \"\" \"\""),
+        // The bus takes no other name than one of os-release, and 32 bytes.
+        ("desktop", "Open SUSE", &"ä".repeat(20), &format!("0x0080, its system \"opensuse\" {:?}", "ä".repeat(16))),
+    ] {
+        let mut g = Group::new();
+        g.about = About { form: form.into(), os: os.into(), os_version: version.into(), ..g.about };
+        g.start(HOST).unwrap();
+        g.start(ONE).unwrap();
+        g.settle();
+        let line = format!("{:?} says that it is {told}", g.ids[ONE]);
+        assert!(g.log(HOST).contains(&line), "{line}: {}", g.log(HOST));
+    }
+}
+
 #[test]
 fn two_members_and_the_host_start_and_a_copy_reaches_both_others() {
     let mut g = Group::with(&[HOST, ONE, TWO]);
@@ -1282,12 +1305,13 @@ fn any_order_of_troubles_ends_with_the_last_copy_everywhere() {
 
 #[test]
 fn the_memory_has_room_for_the_group_the_records_hold() {
-    let g = Group::new();
-    for d in [HOST, ONE] {
-        let records = g.records[d].clone().load().unwrap();
-        assert_eq!(cbb_core::bus::memory::devices(&records), 4);
-        assert_eq!(Room::of(&records), Room::group(16), "a small group grows without a new start");
-    }
+    let kept = |name, devices| (name, Settings { devices, ..Settings::default() }.keep());
+    let small = [kept(RecordName::Settings, 4)];
+    assert_eq!(cbb_core::bus::memory::devices(&small), 4);
+    assert_eq!(Room::of(&small), Room::group(16), "a small group grows without a new start");
+    // The change that is not in force yet may be when the bus starts.
+    let grows = [kept(RecordName::Settings, 20), kept(RecordName::NextSettings, 21)];
+    assert_eq!(Room::of(&grows), Room::group(42));
     assert_eq!(cbb_core::bus::memory::devices(&[]), 0);
 }
 

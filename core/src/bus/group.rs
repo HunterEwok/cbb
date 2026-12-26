@@ -14,9 +14,6 @@ use alloc::vec;
 use alloc::vec::Vec;
 use core::net::SocketAddr;
 
-use cpb::codec::{Element as _, EncodeError, NextOwnerKey, Place, RefHashInput, RefHashValue, Sink, label};
-use cpb::crypto::schedule::ref_hash;
-use cpb::crypto::suite_crypto;
 use cpb::device::Core;
 use cpb::device::names::{RecordKind, Role};
 use cpb::status::Status;
@@ -31,10 +28,10 @@ use crate::bus::mark::Says;
 use crate::bus::member::Member;
 use crate::bus::memory::{Room, SUITE};
 use crate::bus::node::{Node, Parts, Signer};
-use crate::bus::owner::{OwnerKey, Seed};
+use crate::bus::owner::{OwnerKey, Seed, new_seed};
 use crate::bus::records::RecordName;
 use crate::bus::settings::Settings;
-use crate::bytes::hex;
+use crate::bytes::{hex, sha256};
 use crate::names::device_ok;
 use crate::sheet::yubikey::{self, TAG_LEN};
 
@@ -63,7 +60,7 @@ impl Missing {
 pub struct Recovery {
     /// The seed.
     pub seed: Seed,
-    /// The start of the hash by which the group names this key, so that each
+    /// The start of its hash. The settings of the group have it too, so that each
     /// device of the group knows a key that is its own.
     pub mark: [u8; 16],
     /// Where the person has it on a YubiKey, if it is on one.
@@ -73,9 +70,9 @@ pub struct Recovery {
 impl Recovery {
     /// A new recovery key, and the key it opens.
     pub fn random() -> Result<(Recovery, OwnerKey), Error> {
-        let key = OwnerKey::random()?;
-        let seed = key.seed().ok_or(Error::Broken("group/recovery"))?;
-        let mark = mark(key.public_key())?;
+        let seed = new_seed()?;
+        let key = OwnerKey::of_seed(&seed)?;
+        let mark = mark(key.public_key());
         Ok((Recovery { seed, mark, place: None }, key))
     }
 
@@ -99,8 +96,12 @@ pub struct Made {
     /// one. Only the recovery key can sign it, which is gone from here on, so
     /// it is kept under a key of its own that opens for the person alone.
     pub closure: Zeroizing<Vec<u8>>,
+    /// The epoch and the number of the first group state.
+    pub state: (u16, u32),
 }
 
+/// What stands before the recovery key where its mark is made.
+const MARK_LABEL: &[u8] = b"cbb recovery key mark 1";
 /// The name of a group on the bus. Nothing shows it.
 const NAME: &[u8] = b"CBB";
 /// How long a session lasts at the most, in seconds: so long a device that
@@ -138,14 +139,18 @@ pub enum Came<'a> {
 /// person got the key.
 pub fn create(now: u64, parts: Parts, owner: Box<dyn Signer>, name: &str, says: Says) -> Result<Made, Error> {
     let (recovery, key) = Recovery::random()?;
-    let (this, next) = (owner.public_key().to_vec(), key.public_key().to_vec());
-    let mut keys: Vec<Box<dyn Signer>> = vec![owner, Box::new(key)];
+    // It confirms the owner key of the first epoch and nothing else. Nobody keeps
+    // it: a group with one device has nothing yet to be restored from.
+    let confirms = OwnerKey::random()?;
+    let public = |key: &dyn Signer| key.public_key().to_vec();
+    let (first, this, next) = (public(&confirms), public(&*owner), public(&key));
+    let mut keys: Vec<Box<dyn Signer>> = vec![Box::new(confirms), owner, Box::new(key)];
 
     let mut memory = parts.memory(Room::of(&[]))?;
     let mut node = Node::fresh(&mut memory, parts, &[])?;
-    node.owner_does(now, &mut keys, "create the group", |bus| bus.create_group(SUITE.value().into(), &this, &next))?;
+    node.owner_does(now, &mut keys, "create the group", |bus| bus.create_group(SUITE.value().into(), &first, &next))?;
     let me = node.standing().me.ok_or(Error::Broken("device/key"))?;
-    let settings = Settings::default().next(0, &[me], me, says)?;
+    let settings = Settings { recovery: recovery.mark, ..Settings::default() }.next(0, &[me], me, says)?;
     let hash = settings.hash();
     node.owner_does(now, &mut keys, "approve the new group", |bus| {
         bus.draft_begin()?;
@@ -153,13 +158,12 @@ pub fn create(now: u64, parts: Parts, owner: Box<dyn Signer>, name: &str, says: 
         bus.draft_add_member(None, name.as_bytes())?;
         bus.draft_set_session_lifetime(SESSION)?;
         bus.draft_set_group_name(NAME)?;
-        bus.approve_draft(now)
+        bus.approve_draft(now, &this)
     })?;
     node.owner_does(now, &mut keys, "sign the closure", |bus| bus.sign_group_closure(&next))?;
     let closure = node.made().ok_or(Error::Broken("group/closure"))?;
-    if node.hosted().is_none_or(|h| h.settings != hash) {
-        return Err(Error::Broken("group/state"));
-    }
+    let made = node.hosted().filter(|h| h.settings == hash).map(|h| h.state);
+    let state = made.ok_or(Error::Broken("group/state"))?;
     // Who takes the group over with the recovery key finds the devices by this.
     let returns = Returns::of(&recovery.seed, core::iter::empty()).first();
     for (name, secret, bytes) in
@@ -167,30 +171,13 @@ pub fn create(now: u64, parts: Parts, owner: Box<dyn Signer>, name: &str, says: 
     {
         node.records().write(name, secret, bytes).map_err(|error| Error::Record { name, error })?;
     }
-    Ok(Made { recovery, closure })
+    Ok(Made { recovery, closure, state })
 }
 
 /// The mark of the recovery key `public` ([`Recovery::mark`]).
-pub(crate) fn mark(public: &[u8]) -> Result<[u8; 16], Error> {
-    let broken = Error::Broken("group/recovery");
-    let key = NextOwnerKey { cipher_suite: SUITE, owner_key: public };
-    let mut bytes = Bytes(Vec::new());
-    key.write(SUITE, &mut bytes).map_err(|_| broken.clone())?;
-    let input = RefHashInput { label: label::NEXT_OWNER_KEY, value: RefHashValue::Bytes(&bytes.0) };
-    let mut hash = [0; 32];
-    let crypto = suite_crypto(SUITE).ok_or_else(|| broken.clone())?;
-    ref_hash(crypto, &input, &mut hash).map_err(|_| broken.clone())?;
-    hash.first_chunk().copied().ok_or(broken)
-}
-
-/// Collects what the bus encodes.
-struct Bytes(Vec<u8>);
-
-impl Sink for Bytes {
-    fn put(&mut self, bytes: &[u8], _: Place) -> Result<(), EncodeError> {
-        self.0.extend_from_slice(bytes);
-        Ok(())
-    }
+pub(crate) fn mark(public: &[u8]) -> [u8; 16] {
+    let hash = sha256(&[MARK_LABEL, public].concat());
+    *hash.first_chunk().unwrap_or(&[0; 16])
 }
 
 /// A change of the group, by which the same one is known when it is asked for
@@ -337,12 +324,13 @@ impl Member<'_> {
         }
         let next = self.next_settings(to, &what)?;
         let hash = next.hash();
+        let key = owner.public_key().to_vec();
         self.write_next(Some(next))?;
         let done = self.node.owner_does(now, &mut vec![owner], doing, |bus| {
             bus.draft_begin()?;
             draft(bus)?;
             bus.draft_set_application_data_hash(&hash)?;
-            bus.approve_draft(now)
+            bus.approve_draft(now, &key)
         });
         let approval = RecordName::Bus { kind: RecordKind::ApprovedChange.value(), index: 0 };
         let done = match done {
@@ -448,7 +436,6 @@ impl Member<'_> {
 
 #[cfg(all(test, feature = "std"))]
 mod tests {
-    use cpb::crypto::Signer as Whose;
 
     use super::*;
     use crate::bus::mail::NoMail;
@@ -486,15 +473,9 @@ mod tests {
         let (_, copy) = kept.iter().find(|(n, _)| *n == RecordName::GroupCopy).unwrap();
         let length = u64::try_from(copy.len()).unwrap();
 
-        let crypto = suite_crypto(SUITE).unwrap();
-        let public = |seed: &[u8]| {
-            let mut private = vec![0; crypto.private_lengths().signature(Whose::Owner).private_key];
-            let mut public = vec![0; SUITE.lengths().owner_key];
-            crypto.signature_key_pair(Whose::Owner, seed, &mut private, &mut public).unwrap();
-            public
-        };
-        let recovery = public(made.recovery.seed.as_slice());
-        assert_eq!(mark(&recovery).unwrap(), made.recovery.mark);
+        let public = |seed: &[u8; SEED]| OwnerKey::of_seed(seed).unwrap().public_key().to_vec();
+        let recovery = public(&made.recovery.seed);
+        assert_eq!(mark(&recovery), made.recovery.mark);
         for (key, taken) in [(public(&[7; SEED]), Err(Status::Discarded)), (recovery, Ok(()))] {
             let parts = parts(&MemoryRecords::default());
             let mut memory = parts.memory(Room::group(4)).unwrap();

@@ -14,8 +14,9 @@ use cbb_core::bus::mail::NoMail;
 use cbb_core::bus::mark::{DeviceKind, KeyPlace, Says};
 use cbb_core::bus::member::{About, Member};
 use cbb_core::bus::memory::Room;
+use cbb_core::bus::moving;
 use cbb_core::bus::node::{DeviceKey, Diagnostics, Parts, Role, Signer};
-use cbb_core::bus::owner::OwnerKey;
+use cbb_core::bus::owner::{OwnerKey, new_seed};
 use cbb_core::bus::records::{MemoryRecords, RecordName, Records as _};
 use cbb_core::bus::transport::{Nowhere, Transport};
 use cpb::device::names::RecordKind;
@@ -77,19 +78,18 @@ fn a_new_group_has_its_host_alone_and_goes_on_after_a_start() {
 #[test]
 fn the_keys_of_the_group_owner_stay_out_of_the_records_and_the_log() {
     let (records, log) = (MemoryRecords::default(), Lines::default());
-    let key = OwnerKey::random().unwrap();
-    let seed = key.seed().unwrap();
-    assert!(key.private().ends_with(seed.as_slice()));
+    let seed = new_seed().unwrap();
+    let key = OwnerKey::of_seed(&seed).unwrap();
+    let private = key.private().to_vec();
     let made = make(&records, Box::new(key), &log).unwrap();
     assert_ne!(made.recovery.seed, seed);
     let kept = records.clone().load().unwrap();
-    let mark = |kind: RecordKind| {
-        kept.iter().find(|(n, _)| matches!(n, RecordName::Bus { kind: k, .. } if *k == kind.value())).unwrap()
-    };
-    assert!(whole(&mark(RecordKind::Group).1, &made.recovery.mark), "the group names the recovery key");
+    let settings = kept.iter().find(|(n, _)| *n == RecordName::Settings).unwrap();
+    assert!(whole(&settings.1, &made.recovery.mark), "the settings name the recovery key");
+    assert_eq!(moving::tag(&kept), Some(made.recovery.tag()));
     for (name, bytes) in &kept {
         assert!(!whole(bytes, made.recovery.seed.as_slice()), "the {name} has the recovery key");
-        assert!(!whole(bytes, seed.as_slice()), "the {name} has the owner key");
+        assert!(!whole(bytes, seed.as_slice()) && !whole(bytes, &private), "the {name} has the owner key");
         assert!(!whole(bytes, &made.closure[made.closure.len() - 64..]), "the {name} has the closure");
     }
     assert!(!log.lock().unwrap().iter().any(|l| l.contains("Mac")), "{log:?}");
@@ -203,9 +203,12 @@ fn a_name_the_bus_does_not_take_makes_no_group() {
 
 #[test]
 fn an_owner_key_comes_back_from_its_bytes() {
-    let key = OwnerKey::random().unwrap();
-    let again = OwnerKey::of(key.private(), key.public_key()).unwrap();
-    assert_eq!((again.private(), again.public_key()), (key.private(), key.public_key()));
+    let seed = new_seed().unwrap();
+    let key = OwnerKey::of_seed(&seed).unwrap();
+    for again in [OwnerKey::of(key.private(), key.public_key()).unwrap(), OwnerKey::of_seed(&seed).unwrap()] {
+        assert_eq!((again.private(), again.public_key()), (key.private(), key.public_key()));
+    }
+    assert_ne!(OwnerKey::random().unwrap().public_key(), key.public_key());
     assert!(OwnerKey::of(&key.private()[1..], key.public_key()).is_none());
     assert!(OwnerKey::of(key.private(), &[]).is_none());
 }

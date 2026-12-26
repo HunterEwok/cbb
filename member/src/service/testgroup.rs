@@ -19,8 +19,7 @@ use cbb_engine::cpb::disk::{Disk, Vault};
 use cbb_engine::cpb::owner::Safe;
 use group::{Change, EPOCH, Group, HOST, Owner};
 
-/// The keys of the group owner in the second epoch of the group: the key of
-/// the first one is not kept.
+/// The keys of the group owner in the epoch after the first one of the group.
 pub(super) fn keys(group: &Group, vault: &dyn Vault) -> Result<Safe, api::Error> {
     let key = Owner::of(EPOCH + 1).signer();
     Safe::new(vault, key.private(), key.public_key(), &group.closure_in(EPOCH + 1))
@@ -28,8 +27,7 @@ pub(super) fn keys(group: &Group, vault: &dyn Vault) -> Result<Safe, api::Error>
 
 /// Puts the records of the device `me` of the group into `dir`, as if it had
 /// joined there; a device in a group keeps its own. The host also has the keys
-/// of the group owner, whose next key has taken over; the others hear of that
-/// from it.
+/// of the group owner, in an epoch of which the others hear from it.
 pub(super) fn fill(dir: &Path, me: usize, vault: &dyn Vault) -> Result<(), api::Error> {
     let mut disk = Disk::create(dir, vault)?;
     let mut group = Group::new();

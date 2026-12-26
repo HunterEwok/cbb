@@ -5,10 +5,7 @@ use alloc::format;
 use alloc::string::ToString;
 use alloc::vec;
 
-use cpb::codec::{AnyMessage, OWN_MINOR_VERSION};
-
 use super::*;
-use crate::bus::memory::SUITE;
 
 fn places() -> Vec<SocketAddr> {
     ["192.168.1.7:8764", "[fe80::1]:8764", "[2001:db8::2]:1"].map(|a| a.parse().unwrap()).to_vec()
@@ -111,7 +108,7 @@ fn words() {
 #[test]
 fn no_message_of_the_bus_is_a_word() {
     for kind in 0..=255 {
-        assert!(!is_word(&[1, OWN_MINOR_VERSION, kind, 0, 0]));
+        assert!(!is_word(&[1, 0, kind, 0, 0]));
     }
-    assert!(AnyMessage::decode(&[0, 1, 2], SUITE).is_err(), "what begins with a zero is none of the bus");
+    assert!(MessageKind::of_message(&[0, 1, 2, 0, 0, 0, 0]).is_none(), "what begins with a zero is none of the bus");
 }

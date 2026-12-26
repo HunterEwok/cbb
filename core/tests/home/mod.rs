@@ -16,7 +16,7 @@ use cbb_core::bus::mark::KeyPlace;
 use cbb_core::bus::member::{About, Event, Member};
 use cbb_core::bus::memory::{Memory, Room};
 use cbb_core::bus::node::joining::Shown;
-use cbb_core::bus::node::{DeviceKey, Diagnostics, Parts, Signer as _};
+use cbb_core::bus::node::{DeviceKey, Diagnostics, Parts, Signer};
 use cbb_core::bus::owner::OwnerKey;
 use cbb_core::bus::records::MemoryRecords;
 use cbb_core::bus::transport::{Network, Nowhere, Transport};
@@ -103,16 +103,25 @@ pub struct Home {
     /// The windows for digits that new devices opened, each once, as the
     /// network saw them; None while nobody looks.
     pub windows: Option<Vec<Vec<u8>>>,
+    /// The device key of the next new device, when it is held outside.
+    pub outside: Option<Box<dyn Signer>>,
 }
 
 pub const HOST: usize = 0;
 
 impl Home {
     pub fn new() -> Home {
-        let (records, log) = (MemoryRecords::default(), Lines::default());
+        let records = MemoryRecords::default();
         let owner = OwnerKey::random().unwrap();
         let signs = Box::new(OwnerKey::of(owner.private(), owner.public_key()).unwrap());
-        group::create(1, parts(&records, Box::new(Nowhere), &log, "host"), signs, "Mac", laptop().says()).unwrap();
+        let parts = parts(&records, Box::new(Nowhere), &Lines::default(), "host");
+        group::create(1, parts, signs, "Mac", laptop().says()).unwrap();
+        Home::of(&records, owner)
+    }
+
+    /// The group whose host has these `records`, and its owner key.
+    pub fn of(records: &MemoryRecords, owner: OwnerKey) -> Home {
+        let log = Lines::default();
         let mut home = Home {
             net: Network::default(),
             about: phone(KeyPlace::Hardware),
@@ -121,8 +130,9 @@ impl Home {
             owner,
             devices: Vec::new(),
             windows: None,
+            outside: None,
         };
-        let host = home.start(&records, "host");
+        let host = home.start(records, "host");
         home.devices.push(host);
         home.run();
         home
@@ -148,7 +158,10 @@ impl Home {
         let records = MemoryRecords::default();
         let place = self.net.join_new();
         let addrs = place.addrs();
-        let p = parts(&records, Box::new(place), &self.log, name);
+        let mut p = parts(&records, Box::new(place), &self.log, name);
+        if let Some(key) = self.outside.take() {
+            p.key = DeviceKey::Outside(key);
+        }
         let memory: &'static mut Memory = Box::leak(Box::new(p.memory(Room::group(16)).unwrap()));
         let meet = link.map_or(Meet::Show(addrs), Meet::Link);
         let (member, shown) =

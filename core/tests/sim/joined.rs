@@ -25,7 +25,7 @@ use cbb_core::bus::member::{About, Event, Member};
 use cbb_core::bus::memory::{Memory, Plan, Room};
 use cbb_core::bus::node::joining::Shown;
 use cbb_core::bus::node::{DeviceKey, Diagnostics, Parts, Signer as _};
-use cbb_core::bus::owner::OwnerKey;
+use cbb_core::bus::owner::{OwnerKey, new_seed};
 use cbb_core::bus::records::{MemoryRecords, RecordName, Records as _};
 use cbb_core::bus::transport::{Door, Endpoint, Flying, Network, Nowhere, To, Transport};
 use cbb_core::random::testing::Repeats;
@@ -207,10 +207,11 @@ fn place(port: usize) -> Vec<SocketAddr> {
 impl<'m> House<'m> {
     fn new(number: u64, close: bool, spare: Vec<&'m mut Memory<'m>>) -> House<'m> {
         let mut random = Random(number.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1);
-        let owner = OwnerKey::random().unwrap();
+        let seed = new_seed().unwrap();
+        let owner = OwnerKey::of_seed(&seed).unwrap();
         let net = Network::default();
         net.hold();
-        let mut watch = Watch::of(vec![owner.private().to_vec(), owner.seed().unwrap().to_vec()]);
+        let mut watch = Watch::of(vec![owner.private().to_vec(), seed.to_vec()]);
         (0..MANY).for_each(|d| watch.secret(secret(d).as_bytes().to_vec()));
         House {
             now: 1 + random.below(100 * MINUTE),
@@ -276,11 +277,13 @@ impl<'m> House<'m> {
             "Mac",
             about(0).says(),
         );
-        let recovery = made.map_err(|e| format!("no group: {e:?}"))?.recovery.seed;
+        let made = made.map_err(|e| format!("no group: {e:?}"))?;
+        let recovery = made.recovery.seed;
         self.watch.secret(recovery.to_vec());
         self.opens = Some(Opens::of(&recovery));
         // What a host of CBB has too.
-        let copy = Held::of_host(&records.clone().load().unwrap(), 0, &Recoveries::new(Some(&recovery)));
+        let known = Recoveries::new(Some(&recovery));
+        let copy = Held::of_host(&records.clone().load().unwrap(), made.state.into(), 0, &known);
         let copy = copy.map_err(|e| format!("no copy: {e:?}"))?.ok_or("the bus made no copy")?;
         records.clone().write(RecordName::KeptCopy, false, copy.record()).unwrap();
         let id = {

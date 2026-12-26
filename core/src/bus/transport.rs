@@ -45,8 +45,10 @@ pub struct Path {
 
 /// Whether a message to everybody begins a session of this device.
 pub fn announces(message: &[u8]) -> bool {
-    let kinds = [MessageKind::SessionAnnouncement, MessageKind::AnnouncementWithLine];
-    message.get(2).is_some_and(|k| kinds.iter().any(|a| a.value() == *k))
+    matches!(
+        MessageKind::of_message(message),
+        Some(MessageKind::SessionAnnouncement | MessageKind::AnnouncementWithLine)
+    )
 }
 
 /// Whom a device lets near that is in no group with it: a new device, or the

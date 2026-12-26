@@ -362,7 +362,7 @@ impl<'m> Member<'m> {
         let settings = of(RecordName::Settings).map_or(Ok(Settings::default()), Settings::restore)?;
         let local = Local::restore(of(RecordName::Local), of(RecordName::Devices))?;
         parts.transport.recognizes(&local.shared());
-        memory.says(&about.version);
+        memory.says(&about);
         let node = Node::start(now, memory, parts, &records, &PROTOCOLS)?;
         let mut member = Member::around(node, local, about, times)?;
         if let Some(kept) = of(RecordName::Copies) {
@@ -405,7 +405,7 @@ impl<'m> Member<'m> {
             Meet::Show(addrs) => (None, addrs),
             Meet::Link(line) => (Some(Link::read(line)?), Vec::new()),
         };
-        memory.says(&about.version);
+        memory.says(&about);
         let mut node = Node::fresh(memory, parts, &PROTOCOLS)?;
         let shown = node.join(time.now, link, name, about.says(), addrs)?;
         let mut member = Member::around(node, Local::restore(None, None)?, about, times)?;

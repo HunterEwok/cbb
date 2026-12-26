@@ -78,9 +78,7 @@ pub struct Watch {
     to_all: BTreeSet<Vec<u8>>,
     /// The answers the devices made to each other, by the two sessions.
     answers: BTreeMap<(Session, Session), Answer>,
-    /// The owner's private keys, from the one that is the recovery key at the
-    /// beginning. The one before is a byte 32 times, as other bytes of the
-    /// test group are.
+    /// The private keys of the owner, or what is in each of them alone.
     keys: Vec<Vec<u8>>,
     pub seen: usize,
     pub sum: u64,
@@ -130,11 +128,12 @@ impl Watch {
         self.keys.push(key);
     }
 
-    /// The owner key is that of `epoch`, and the one after it the recovery
-    /// key.
+    /// The group comes to `epoch`, with the two keys of it.
     pub fn owner(&mut self, epoch: u16) {
-        let first = EPOCH + 1 + self.keys.len() as u16;
-        self.keys.extend((first..=epoch + 1).map(|e| Owner::of(e).private().to_vec()));
+        let first = EPOCH + self.keys.len() as u16 / 2;
+        let keys = (first..=epoch).flat_map(|e| [Owner::of(e), Owner::recovery(e)]);
+        // The private key as the bus writes it has the seed in it.
+        self.keys.extend(keys.map(|o| o.seed().to_vec()));
     }
 
     /// The text of copy `number`.

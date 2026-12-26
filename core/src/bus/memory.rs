@@ -8,32 +8,34 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use cpb::codec::{CipherSuite, Element as _, FullGroupState, GroupCopy, Reader, RefHashInput, RefHashValue, label};
-use cpb::crypto::schedule::ref_hash;
-use cpb::crypto::suite_crypto;
+use cpb::codec::CipherSuite;
 use cpb::device::bootstrap_admission::RequestSlot;
 use cpb::device::bootstrap_codes::CodeSlot;
 use cpb::device::bootstrap_exchange::ExchangeSlot;
 use cpb::device::config::{Config, Limits};
 use cpb::device::copied::CopiedSlot;
 use cpb::device::events::EventSlot;
-use cpb::device::group::decode_group_state;
-use cpb::device::host::decode_full_group_state;
 use cpb::device::log::LogRecord;
-use cpb::device::names::{KeyLocation, RecordKind};
+use cpb::device::names::{GroupStateSource, KeyLocation};
 use cpb::device::peers::{AddressSlot, PeerSlot};
 use cpb::device::store::StoreSlot;
 use cpb::device::taken_sessions::TakenSessionSlot;
 use cpb::device::transfers::{QueueSlot, TransferSlot};
 use cpb::device::{Core, Tables};
+use cpb::status::Status;
 use cpb_application_protocols as protocols;
-use cpb_application_protocols::{ApplicationProtocols, DescriptionTexts, MAX_DESCRIPTION_TEXT_LENGTH};
+use cpb_application_protocols::{
+    ApplicationProtocols, DescriptionTexts, MAX_DESCRIPTION_TEXT_LENGTH, MAX_OS_NAME_LENGTH, MAX_OS_VERSION_LENGTH,
+};
 
 use crate::bus::DeviceId;
 use crate::bus::error::Error;
 use crate::bus::limits::{COMMANDS, MESSAGE, STATE, WINDOW};
+use crate::bus::mark::DeviceKind;
+use crate::bus::member::About;
 use crate::bus::message::ONCE;
 use crate::bus::records::{RecordName, Stored};
+use crate::bus::settings::Settings;
 
 /// The one cipher suite of CBB: ML-DSA-65 for the devices, ML-DSA-87 for the
 /// group owner, X-Wing, ChaCha20-Poly1305 and SHA-256.
@@ -87,41 +89,14 @@ const LEAST: u32 = 16;
 /// The most devices of a group of the bus.
 const MOST: u32 = 65_535;
 
-/// The devices of the group whose state `records` hold, 0 when none of them
-/// does: a new device has none, and the bus says what is wrong with one that
-/// does not read.
+/// How many devices the group has that `records` are of, as its settings say,
+/// 0 when none do: a new device has none, and the bus says what is wrong with a
+/// record that does not read. The settings of a change that is not in force yet
+/// count too.
 pub fn devices(records: &[Stored]) -> u32 {
-    let Ok(Plan { config, .. }) = Plan::new(Room::group(LEAST), KeyLocation::InLibrary) else { return 0 };
-    let count = |(name, bytes): &Stored| {
-        let RecordName::Bus { kind, .. } = name else { return None };
-        // The host holds the whole group, a member its state alone.
-        if *kind == RecordKind::FullGroupState.value() {
-            decode_full_group_state(bytes, &config).ok().map(|(_, full, _)| full.group_state.line_count)
-        } else if *kind == RecordKind::GroupState.value() {
-            decode_group_state(bytes, &config).ok().map(|r| r.state.line_count)
-        } else {
-            None
-        }
-    };
-    records.iter().filter_map(count).max().unwrap_or(0).into()
-}
-
-/// The start of the hash by which the group of a device with these `records`
-/// names its next owner key ([`crate::bus::group::Recovery::mark`]).
-pub(crate) fn next_owner(records: &[Stored]) -> Option<[u8; 16]> {
-    let Plan { config, .. } = Plan::new(Room::group(LEAST), KeyLocation::InLibrary).ok()?;
-    let start = |(name, bytes): &Stored| {
-        let RecordName::Bus { kind, .. } = name else { return None };
-        let group = if *kind == RecordKind::FullGroupState.value() {
-            decode_full_group_state(bytes, &config).ok()?.1.group_state.group
-        } else if *kind == RecordKind::GroupState.value() {
-            decode_group_state(bytes, &config).ok()?.state.group
-        } else {
-            return None;
-        };
-        group.next_owner_key_hash.first_chunk().copied()
-    };
-    records.iter().find_map(start)
+    let settings = [RecordName::Settings, RecordName::NextSettings];
+    let of = records.iter().filter(|(name, _)| settings.contains(name));
+    of.filter_map(|(_, bytes)| Settings::restore(bytes).ok()).map(|s| s.devices).max().unwrap_or(0)
 }
 
 /// The devices of a group in one of its states.
@@ -140,38 +115,21 @@ pub struct Hosted {
     pub settings: [u8; 32],
 }
 
-/// The group a host has, from the record of its whole state; None for any
-/// other record.
-pub(crate) fn hosted(name: RecordName, bytes: &[u8]) -> Option<Hosted> {
-    if name != (RecordName::Bus { kind: RecordKind::FullGroupState.value(), index: 0 }) {
-        return None;
+/// The whole group that `source` has, as the bus tells it. It tells nothing of a
+/// group before the first session: the records are not checked until then.
+pub(crate) fn whole(core: &Core<'_>, source: GroupStateSource) -> Result<Hosted, Status> {
+    let g = core.whole_group_state(source)?;
+    let settings = g.application_data_hash.as_bytes().try_into().map_err(|_| Status::Internal)?;
+    let mut all = Hosted { state: (g.epoch, g.group_state_number), settings, ..Hosted::default() };
+    for place in 0..g.line_count {
+        let line = core.whole_group_state_line(source, place)?;
+        all.devices.push(DeviceId::from_reference(line.device.as_bytes()).ok_or(Status::Internal)?);
+        all.names.push(String::from_utf8_lossy(line.display_name).into_owned());
+        if line.is_host {
+            all.host = place.into();
+        }
     }
-    let Plan { config, .. } = Plan::new(Room::group(LEAST), KeyLocation::InLibrary).ok()?;
-    let (suite, full, _) = decode_full_group_state(bytes, &config).ok()?;
-    listed(suite, &full)
-}
-
-/// The group in a copy of it, whose signatures nobody checked here; None when
-/// it does not read.
-pub(crate) fn copied(copy: &[u8]) -> Option<Hosted> {
-    let copy = GroupCopy::read(&mut Reader::new(copy), SUITE).ok()?;
-    listed(copy.cipher_suite, &copy.full_group_state)
-}
-
-fn listed(suite: CipherSuite, full: &FullGroupState<'_>) -> Option<Hosted> {
-    let crypto = suite_crypto(suite)?;
-    let id = |key: &[u8]| {
-        let mut id = [0; 32];
-        let input = RefHashInput { label: label::KEY_REFERENCE, value: RefHashValue::Bytes(key) };
-        ref_hash(crypto, &input, &mut id).ok()?;
-        Some(DeviceId(id))
-    };
-    let devices = full.lines.iter().map(|l| id(l.ok()?.member_key)).collect::<Option<_>>()?;
-    let name = |bytes: &[u8]| String::from_utf8_lossy(bytes).into_owned();
-    let names = full.display_names.member_names.iter().map(|n| Some(name(n.ok()?.name.0))).collect::<Option<_>>()?;
-    let state = (full.group_state.group.epoch, full.group_state.group_state_number);
-    let settings = full.group_state.application_data_hash.try_into().ok()?;
-    Some(Hosted { state, devices, names, host: full.group_state.host.into(), settings })
+    Ok(all)
 }
 
 /// Packet numbers a core remembers per transfer: whatever of a message or a
@@ -187,7 +145,7 @@ const MESSAGE_PART: u32 = 4096;
 const ADDRESSES: u32 = 4;
 /// Changes of the group's owner key after which its host still brings along a
 /// device that slept through them; one that missed more joins again. A move
-/// of the host takes two.
+/// of the host takes one.
 pub(crate) const KEPT_EPOCHS: u32 = 16;
 /// Changes of the owner key after which the host still tells such a device
 /// that it cannot bring it along. One that missed more hears nothing.
@@ -232,25 +190,24 @@ impl Plan {
     /// The plan for `room`, with the device key in the records or outside.
     /// A transfer of a protocol CBB does not set a limit for is refused.
     pub fn new(room: Room, key: KeyLocation) -> Result<Plan, Error> {
-        let limits = Limits {
-            max_peers: room.devices,
-            max_open_transfers: room.transfers,
-            max_queued_packets: room.packets,
-            receive_window: RECEIVE_WINDOW,
-            max_hosted_members: if room.host { room.devices } else { 0 },
-            max_copied_keys: COPIED_KEYS,
-            max_message_part: MESSAGE_PART,
-            max_queued_outputs: QUEUED_OUTPUTS,
-            max_log_records: LOG_RECORDS,
-            max_addresses_per_peer: ADDRESSES,
-            // A device that may become the host keeps them before it is.
-            kept_owner_key_updates: if room.host { KEPT_EPOCHS } else { 0 },
-            max_hosted_epochs: if room.host { TOLD_EPOCHS } else { 0 },
-            // One new device at a time; the second place is of one that was
-            // refused, until its record is gone.
-            max_admission_requests: if room.host { 2 } else { 0 },
-            max_bootstrapping_codes: if room.host { 1 } else { 0 },
-        };
+        let mut limits = Limits::default();
+        limits.max_peers = room.devices;
+        limits.max_open_transfers = room.transfers;
+        limits.max_queued_packets = room.packets;
+        limits.receive_window = RECEIVE_WINDOW;
+        limits.max_hosted_members = if room.host { room.devices } else { 0 };
+        limits.max_copied_keys = COPIED_KEYS;
+        limits.max_message_part = MESSAGE_PART;
+        limits.max_queued_outputs = QUEUED_OUTPUTS;
+        limits.max_log_records = LOG_RECORDS;
+        limits.max_addresses_per_peer = ADDRESSES;
+        // A device that may become the host keeps them before it is.
+        limits.kept_owner_key_updates = if room.host { KEPT_EPOCHS } else { 0 };
+        limits.max_hosted_epochs = if room.host { TOLD_EPOCHS } else { 0 };
+        // One new device at a time; the second place is of one that was
+        // refused, until its record is gone.
+        limits.max_admission_requests = if room.host { 2 } else { 0 };
+        limits.max_bootstrapping_codes = if room.host { 1 } else { 0 };
         Config::new(&[SUITE], limits, key, 0)
             .map(|config| Plan { config })
             .map_err(|f| Error::failure("configure the bus", &f))
@@ -275,8 +232,23 @@ pub struct Memory<'m> {
     queue: Vec<QueueSlot>,
     bytes: Vec<u8>,
     protocols: ProtocolMemory<'m>,
-    /// The version of the app, which the bus tells who asks for it.
+    /// What the bus tells who asks what this device is.
+    described: Described,
+}
+
+/// What a device says of itself in the words of the bus. It is for people:
+/// nobody gives a device a right for it.
+#[derive(Default)]
+struct Described {
     version: String,
+    kind: DeviceKind,
+    os: String,
+    os_version: String,
+}
+
+/// The start of `text` that has at most `most` bytes.
+fn start(text: &str, most: usize) -> String {
+    text.get(..text.floor_char_boundary(most)).unwrap_or_default().into()
 }
 
 /// The memory of the application protocols.
@@ -365,14 +337,21 @@ impl<'m> Memory<'m> {
             transfers: slots(p.transfer_slots),
             queue: slots(p.queue_slots),
             bytes: alloc::vec![0; bytes],
-            version: String::new(),
+            described: Described::default(),
         })
     }
 
-    /// What the device says that its app is.
-    pub(crate) fn says(&mut self, version: &str) {
-        let end = version.floor_char_boundary(MAX_DESCRIPTION_TEXT_LENGTH);
-        self.version = version.get(..end).unwrap_or_default().into();
+    /// What the device says of itself.
+    pub(crate) fn says(&mut self, about: &About) {
+        // The bus takes the name as `ID` in the file os-release has it.
+        let named = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '.' | '_' | '-');
+        let os: String = about.os.to_ascii_lowercase().chars().filter(|c| named(*c)).collect();
+        self.described = Described {
+            version: start(&about.version, MAX_DESCRIPTION_TEXT_LENGTH),
+            kind: about.says().kind,
+            os: start(&os, MAX_OS_NAME_LENGTH),
+            os_version: start(&about.os_version, MAX_OS_VERSION_LENGTH),
+        };
     }
 
     /// How many bytes it takes.
@@ -437,8 +416,11 @@ impl<'m> Memory<'m> {
         let limits = protocols_of(self.plan.config.limits().max_peers);
         let refused = |refusal| Error::Protocols { doing: "make the application protocols", refusal };
         let mut protocols = ApplicationProtocols::new(limits, tables, &core).map_err(refused)?;
-        let texts = DescriptionTexts { manufacturer: "", model: "", software_version: &self.version };
+        let d = &self.described;
+        let texts = DescriptionTexts { manufacturer: "", model: "", software_version: &d.version };
         protocols.set_description_texts(texts).map_err(refused)?;
+        let kind = protocols::DeviceKind { appearance: d.kind.appearance(), os_name: &d.os, os_version: &d.os_version };
+        protocols.set_device_kind(kind).map_err(refused)?;
         Ok((core, protocols))
     }
 }

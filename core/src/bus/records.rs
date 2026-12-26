@@ -270,6 +270,12 @@ mod in_memory {
             self.state().slips = Some((after, code));
         }
 
+        /// The record `name`, if it is there.
+        pub fn get(&self, name: RecordName) -> Option<Zeroizing<Vec<u8>>> {
+            let s = self.state();
+            s.open.get(&name).or_else(|| s.secret.get(&name)).cloned()
+        }
+
         /// The disk says that it wrote the record `name`, and does not have
         /// it, until this is None again.
         pub fn lose(&self, name: Option<RecordName>) {

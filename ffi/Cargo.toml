@@ -35,3 +35,4 @@ zeroize = "1.9"
 cbb-member = { path = "../member", default-features = false, features = ["testkit"] }
 # The tests' group of four devices (core/tests/group).
 cpb = { workspace = true }
+ml-dsa = { workspace = true }

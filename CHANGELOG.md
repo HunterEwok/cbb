@@ -1109,6 +1109,8 @@ All notable changes to cbb are documented in this file. The format follows
   them.
 - A Mac and a Windows computer tell the other devices the version of their system, as a computer on Linux and
   a phone do: the page of the device shows "macOS 26.1" or "Windows 11".
+- A main device starts again when its disk was full while a device was refused: it refuses that device by
+  itself then, and does not ask the person a second time. It did not start any more after the next new device.
 
 ## [0.6.3] - 2026-12-01
 

@@ -699,8 +699,6 @@ fn a_device_whose_group_is_over_erases_it() {
         // The group owner did it at the host, with every other device off.
         let mut g = Group::new();
         if over == Over::Removed {
-            // The bus approves nothing before the first change of the key.
-            g.owner(Change::Keys(EPOCH + 1)).unwrap();
             let id = g.ids[ONE];
             g.owner(Change::Remove(id)).unwrap();
         } else {

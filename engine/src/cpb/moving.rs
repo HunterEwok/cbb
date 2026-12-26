@@ -27,7 +27,7 @@ use cbb_core::bus::local::Present;
 use cbb_core::bus::mark::Says;
 use cbb_core::bus::moving::{self, Key, Listed, Means, Offer, Refused};
 use cbb_core::bus::node::{DeviceKey, Role, Signer as _};
-use cbb_core::bus::owner::{SEED, Seed};
+use cbb_core::bus::owner::{OwnerKey, SEED, Seed};
 use cbb_core::bus::records::{RecordName, Records as _, Stored};
 use cbb_core::sheet;
 use cbb_core::sheet::yubikey::Which;
@@ -470,12 +470,15 @@ fn sign(
         );
     }
     let means = means(&setup.log, says);
-    let moved = group.offer.take(NOW, means, &kept, &group.again, &group.next, &group.without, name);
+    let owner = OwnerKey::random().map_err(bus)?;
+    let signs = OwnerKey::of(owner.private(), owner.public_key()).ok_or_else(|| error::bug("group/owner", "a key"))?;
+    let signs = Box::new(signs);
+    let moved = group.offer.take(NOW, means, &kept, &group.again, signs, &group.next, &group.without, name);
     let mut moved = moved.map_err(bus)?;
     if unkept {
         moved.without_recovery().map_err(bus)?;
     }
-    let mut safe = keys.close(moved.owner.private(), moved.owner.public_key(), &moved.closure)?;
+    let mut safe = keys.close(owner.private(), owner.public_key(), &moved.closure)?;
     safe.set_unkept(unkept);
     moved.keep(&mut disk, &safe.record()?).map_err(bus)?;
     disk.stand()

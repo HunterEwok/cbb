@@ -74,6 +74,8 @@ zeroize = { version = "1.9", default-features = false, features = ["alloc", "ser
 # The tests of the bus use the records and the network in memory; their
 # simulation repeats its random bytes.
 cbb-core = { path = ".", features = ["std", "testkit"] }
+# The key that a device of the test group holds outside the bus.
+ml-dsa = { workspace = true }
 # Property tests (src/cbor/tests.rs): random inputs against the reader.
 proptest = { version = "1", default-features = false, features = ["std"] }
 # The TLS tests use rustls with the standard library.

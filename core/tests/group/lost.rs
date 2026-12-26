@@ -9,7 +9,7 @@ use cbb_core::bus::group_copy::{Held, Recoveries};
 use cbb_core::bus::mark::{DeviceKind, KeyPlace, Mark, Says};
 use cbb_core::bus::moving::{Key, Means, look};
 use cbb_core::bus::node::{Diagnostics, Parts};
-use cbb_core::bus::owner::Seed;
+use cbb_core::bus::owner::{OwnerKey, Seed};
 use cbb_core::bus::records::{RecordName, Records as _};
 use cbb_core::bus::settings::Settings;
 
@@ -25,7 +25,7 @@ pub struct Kept {
 }
 
 fn recovery_key() -> Seed {
-    Owner::of(EPOCH + 2).signer().seed().unwrap()
+    Owner::recovery(EPOCH + 1).seed()
 }
 
 impl Group<'_> {
@@ -45,8 +45,7 @@ impl Group<'_> {
         let copy = self.desk.copies.load().unwrap().pop().unwrap().1;
         self.records[HOST].write(RecordName::GroupCopy, false, &copy).unwrap();
         self.records[HOST].write(RecordName::Owner, true, b"sealed").unwrap();
-        let kept = self.records[HOST].load().unwrap();
-        let first = Held::of_host(&kept, 1, &Recoveries::new(Some(&recovery_key()))).unwrap().unwrap();
+        let first = self.copy_of_host(1, &Recoveries::new(Some(&recovery_key()))).unwrap();
         self.records[HOST].write(RecordName::KeptCopy, false, first.record()).unwrap();
     }
 
@@ -71,7 +70,8 @@ impl Group<'_> {
         };
         let offer = look(self.now, means(self), &[], kept.copy, Key { seed: kept.key, place: None }).unwrap();
         let (recovery, _) = Recovery::random().unwrap();
-        let moved = offer.take(self.now, means(self), &[], &[], &recovery, &[lost], "New phone").unwrap();
+        let owner = Box::new(OwnerKey::random().unwrap());
+        let moved = offer.take(self.now, means(self), &[], &[], owner, &recovery, &[lost], "New phone").unwrap();
         moved.keep(&mut self.records[HOST], b"sealed").unwrap();
         self.start(HOST).unwrap();
         self.ids[HOST] = self.member(HOST).standing().me.unwrap();
