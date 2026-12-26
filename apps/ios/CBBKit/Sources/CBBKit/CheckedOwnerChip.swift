@@ -50,5 +50,12 @@ public struct CheckedOwnerChip: OwnerChip {
         #endif
         throw ChipFailure.unsupported(Self.old)
     }
+
+    public func trial() throws {
+        #if (os(iOS) || os(macOS)) && compiler(>=6.2)
+        if #available(iOS 26.0, macOS 26.0, *) { return try SecureEnclaveOwnerChip().trial() }
+        #endif
+        throw ChipFailure.unsupported(Self.old)
+    }
 }
 #endif
