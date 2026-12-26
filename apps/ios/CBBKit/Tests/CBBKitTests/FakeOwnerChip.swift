@@ -49,6 +49,11 @@ final class FakeOwnerChip: OwnerChip, @unchecked Sendable {
     var person = Person.confirms
     /// The error of make and of signing.
     var broken: Error?
+    /// The errors of the next signatures, before the chip signs again.
+    var refusals: [Error] = []
+    /// The error of a trial key, and how many were made.
+    var trialError: Error?
+    private(set) var trials = 0
     var publicKeyLength = 2592
     var signatureLength = 4627
     /// The keys it has.
@@ -66,10 +71,16 @@ final class FakeOwnerChip: OwnerChip, @unchecked Sendable {
 
     func confirmation() -> Confirmation { Confirmation(self) }
 
+    func trial() throws {
+        trials += 1
+        if let trialError { throw trialError }
+    }
+
     func signer(_ reference: Data, _ confirmation: Confirmation) throws -> (Data) throws -> Data {
-        guard keys.contains(reference) else { throw ChipFailure.lost }
+        guard keys.contains(reference) else { throw ChipFailure.lost(.own("no key")) }
         return { [self] bytes in
             if let broken { throw broken }
+            if !refusals.isEmpty { throw refusals.removeFirst() }
             let live = lock.withLock { () -> Bool in
                 signed.append(bytes)
                 return confirmation.confirmed && !confirmation.forgotten

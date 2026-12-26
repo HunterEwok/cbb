@@ -119,7 +119,7 @@ final class ChipOwnerKeyTests: XCTestCase {
     func testAKeyThatIsGoneAsksNobody() throws {
         let key = try owner.make().reference
         chip.lose(key)
-        XCTAssertEqual(sign(key).failure, .lost)
+        XCTAssertEqual(sign(key).failure, .lost(.own("no key")))
         XCTAssertEqual(chip.reasons, [])
     }
 
@@ -194,7 +194,48 @@ final class ChipOwnerKeyTests: XCTestCase {
         XCTAssertEqual(chip.reasons.count, 1)
     }
 
+    /// A refusal that may mean a key of another chip: a trial key tells.
+    func testARefusalInDoubtIsTriedWithAnotherKey() throws {
+        let key = try owner.make().reference
+        let doubt = ChipDoubt(ChipCause(type: "t", code: -3, message: "m"))
+        chip.refusals = [doubt, doubt]
+        XCTAssertEqual(sign(key).failure, .lost(ChipCause(type: "t", code: -3, message: "m; a trial key of this chip signed")))
+        XCTAssertEqual(chip.trials, 1)
+        // The chip signs nothing now: the key may be there.
+        chip.refusals = [doubt]
+        chip.trialError = ChipCause(type: "u", code: 5, message: "locked")
+        guard case let .failed(cause)? = sign(key).failure else { return XCTFail("no failure") }
+        XCTAssertEqual(cause.type, "t")
+        XCTAssertEqual(cause.code, -3)
+        XCTAssertTrue(cause.message.hasPrefix("m; a trial key did not sign either: "), cause.message)
+        // It refused for a moment only.
+        chip.refusals = [doubt]
+        chip.trialError = nil
+        XCTAssertNotNil(sign(key).signed)
+        XCTAssertEqual(chip.trials, 3)
+        // The second refusal says what it is.
+        chip.refusals = [doubt, ChipFailure.declined]
+        XCTAssertEqual(sign(key).failure, .declined)
+        // Any other error needs no trial.
+        chip.refusals = [doubt.cause]
+        guard case .failed? = sign(key).failure else { return XCTFail("no failure") }
+        XCTAssertEqual(chip.trials, 4)
+    }
+
     #if (os(iOS) || os(macOS)) && compiler(>=6.2)
+    /// The one refusal in doubt, by both of its codes.
+    @available(iOS 26.0, macOS 26.0, *)
+    func testWhichRefusalIsInDoubt() {
+        let doubt = { (domain: String, code: Int, info: [String: Any]) in
+            SecureEnclaveOwnerChip.doubt(NSError(domain: domain, code: code, userInfo: info))
+        }
+        XCTAssertEqual(doubt("CryptoTokenKit", -3, ["AKSError": -536_362_989])?.cause.code, -3)
+        XCTAssertNil(doubt("CryptoTokenKit", -3, ["AKSError": -536_362_988]))
+        XCTAssertNil(doubt("CryptoTokenKit", -3, [:]))
+        XCTAssertNil(doubt("CryptoTokenKit", -2, ["AKSError": -536_362_989]))
+        XCTAssertNil(doubt(NSOSStatusErrorDomain, -3, ["AKSError": -536_362_989]))
+    }
+
     /// The person's refusal is told from a fault, as of OwnerKey.
     @available(iOS 26.0, macOS 26.0, *)
     func testWhatARefusalOfTheSystemMeans() {

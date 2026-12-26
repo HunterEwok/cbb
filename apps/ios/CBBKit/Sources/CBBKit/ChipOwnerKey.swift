@@ -25,6 +25,9 @@ public struct ChipCause: Error, Equatable, Sendable, Codable {
         self.init(type: e.domain, code: e.code, message: "\(e.localizedDescription) (\(String(reflecting: error)))")
     }
 
+    /// The same, with what else is known of it.
+    func adding(_ more: String) -> ChipCause { ChipCause(type: type, code: code, message: "\(message); \(more)") }
+
     /// A fault this file finds itself.
     static func own(_ message: String) -> ChipCause { ChipCause(type: "cbb", code: 0, message: message) }
 }
@@ -33,12 +36,20 @@ public struct ChipCause: Error, Equatable, Sendable, Codable {
 public enum ChipFailure: Error, Equatable, Sendable {
     /// The person did not confirm, or the app took the question away.
     case declined
-    /// The chip does not have this key any more.
-    case lost
+    /// The chip does not have this key any more, or never had it.
+    case lost(ChipCause)
     /// This chip makes no such keys or signatures; trying again is no use.
     case unsupported(ChipCause)
     /// It did not work this time.
     case failed(ChipCause)
+}
+
+/// A signer's refusal that may mean a key of another chip, or that the chip
+/// signs nothing now: the system does not say which.
+public struct ChipDoubt: Error, Equatable, Sendable {
+    public var cause: ChipCause
+
+    public init(_ cause: ChipCause) { self.cause = cause }
 }
 
 /// A question to the person and, once they confirmed, the proof of it that
@@ -58,8 +69,12 @@ public protocol OwnerChip: Sendable {
     func make() throws -> ChipKey
     func confirmation() -> Confirmation
     /// The signer of the key that `reference` names, which signs once
-    /// `confirmation` was confirmed. Asks nobody.
+    /// `confirmation` was confirmed. Asks nobody. Signing throws ChipDoubt
+    /// when the refusal does not tell a lost key from a chip that fails.
     func signer(_ reference: Data, _ confirmation: Confirmation) throws -> (Data) throws -> Data
+    /// Makes a key like the owner's that asks nobody, signs with it and drops
+    /// it; throws when the chip does not do that now.
+    func trial() throws
 }
 
 /// A new key.
@@ -172,13 +187,31 @@ public final class ChipOwnerKey<Chip: OwnerChip>: @unchecked Sendable {
 
     private func complete(_ request: Request, _ bytes: Data, _ sign: (Data) throws -> Data) {
         do {
-            let signature = try sign(bytes)
+            let signature = try signature(bytes, sign)
             guard signature.count == Self.signatureLength else {
                 return finish(request, .failure(.unsupported(.own("a signature of \(signature.count) bytes"))))
             }
             finish(request, .success(Signed(signature: signature, confirmation: request.confirmation)))
         } catch {
             finish(request, .failure(Self.failure(error)))
+        }
+    }
+
+    /// The signature. "Lost" sends the person to move the group with its
+    /// recovery key, so a refusal in doubt means it only when the chip signs
+    /// with a new key and refuses this one again.
+    private func signature(_ bytes: Data, _ sign: (Data) throws -> Data) throws -> Data {
+        do {
+            return try sign(bytes)
+        } catch let doubt as ChipDoubt {
+            do { try chip.trial() } catch {
+                throw ChipFailure.failed(doubt.cause.adding("a trial key did not sign either: \(ChipCause(error).message)"))
+            }
+        }
+        do {
+            return try sign(bytes)
+        } catch let doubt as ChipDoubt {
+            throw ChipFailure.lost(doubt.cause.adding("a trial key of this chip signed"))
         }
     }
 
@@ -263,6 +296,7 @@ public struct NoOwnerChip: OwnerChip {
     public func make() throws -> ChipKey { throw ChipFailure.unsupported(cause) }
     public func confirmation() -> Confirmation { Confirmation() }
     public func signer(_ reference: Data, _ confirmation: Confirmation) throws -> (Data) throws -> Data { throw ChipFailure.unsupported(cause) }
+    public func trial() throws { throw ChipFailure.unsupported(cause) }
 }
 
 #if (os(iOS) || os(macOS)) && compiler(>=6.2)
@@ -298,16 +332,22 @@ public struct SecureEnclaveOwnerChip: OwnerChip {
         throw ChipFailure.unsupported(.own("a simulator keeps its keys in software"))
         #else
         guard SecureEnclave.isAvailable else { throw ChipFailure.unsupported(.own("this device has no Secure Enclave")) }
-        var error: Unmanaged<CFError>?
-        // The person each time, and never while the device is locked. A face
-        // or a finger added later keeps the key, as the passcode opens it too.
-        guard let access = SecAccessControlCreateWithFlags(nil, kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
-                                                           [.privateKeyUsage, .userPresence], &error) else {
-            throw error!.takeRetainedValue() as Error
-        }
-        let key = try SecureEnclave.MLDSA87.PrivateKey(accessControl: access)
+        // The person each time. A face or a finger added later keeps the key,
+        // as the passcode opens it too.
+        let key = try Self.key([.privateKeyUsage, .userPresence])
         return ChipKey(reference: key.dataRepresentation, publicKey: key.publicKey.rawRepresentation)
         #endif
+    }
+
+    public func trial() throws { _ = try Self.key(.privateKeyUsage).signature(for: Data("cbb".utf8)) }
+
+    /// A new key, which signs never while the device is locked.
+    static func key(_ flags: SecAccessControlCreateFlags) throws -> SecureEnclave.MLDSA87.PrivateKey {
+        var error: Unmanaged<CFError>?
+        guard let access = SecAccessControlCreateWithFlags(nil, kSecAttrAccessibleWhenUnlockedThisDeviceOnly, flags, &error) else {
+            throw error!.takeRetainedValue() as Error
+        }
+        return try SecureEnclave.MLDSA87.PrivateKey(accessControl: access)
     }
 
     public func confirmation() -> Confirmation { Confirmation() }
@@ -318,11 +358,22 @@ public struct SecureEnclaveOwnerChip: OwnerChip {
             key = try SecureEnclave.MLDSA87.PrivateKey(dataRepresentation: reference, authenticationContext: confirmation.context)
         } catch let e as NSError where e.domain == "CryptoTokenKit" && e.code == -3 {
             // TKError.corruptedData: what was kept is no reference any more.
-            throw ChipFailure.lost
+            throw ChipFailure.lost(ChipCause(e))
         }
         return { bytes in
-            do { return try key.signature(for: bytes) } catch { throw Self.failure(error) }
+            do { return try key.signature(for: bytes) } catch {
+                if let doubt = Self.doubt(error) { throw doubt }
+                throw Self.failure(error)
+            }
         }
+    }
+
+    /// The refusal of a reference that opens and does not sign, as macOS 27
+    /// gives it for one with a changed bit. Apple describes neither code.
+    static func doubt(_ error: Error) -> ChipDoubt? {
+        let e = error as NSError
+        guard e.domain == "CryptoTokenKit", e.code == -3, (e.userInfo["AKSError"] as? NSNumber)?.intValue == -536_362_989 else { return nil }
+        return ChipDoubt(ChipCause(error))
     }
 
     /// What a refusal of the system means: the person's own is no fault.

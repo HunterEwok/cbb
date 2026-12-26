@@ -177,10 +177,11 @@ class ChipOwnerKeyTest {
     fun aKeyThatIsGoneAsksNobody() {
         assertEquals(ChipFailure.Kind.LOST, kind(sign(ChipOwnerKey.PREFIX + "none")))
         val k = key.make().name
-        for (e in listOf(KeyPermanentlyInvalidatedException(), UnrecoverableKeyException())) {
-            chip.refusal = e
-            assertEquals(ChipFailure.Kind.LOST, kind(sign(k)))
-        }
+        chip.refusal = KeyPermanentlyInvalidatedException()
+        assertEquals(ChipFailure.Kind.LOST, kind(sign(k)))
+        // The Keystore names a key it lost; a key it fails to load may be there.
+        chip.refusal = UnrecoverableKeyException("Failed to parse the X.509 certificate")
+        assertEquals(ChipFailure.Kind.FAILED, kind(sign(k)))
         assertEquals(emptyList<String>(), asked)
     }
 
