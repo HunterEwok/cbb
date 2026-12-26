@@ -110,6 +110,7 @@
     <string name="devices">设备</string>
     <string name="dont_show_again">不再显示</string>
     <string name="error_action_refused">设备未运行该操作。</string>
+    <string name="error_admins_chip_key">所有者密钥在此设备的安全芯片中，因此每台设备都由你亲自确认。</string>
     <string name="error_admins_full">群组已有 16 名管理员，不能再多了。</string>
     <string name="error_arrangement">磁贴保持原样：该更改不适用。</string>
     <string name="error_chip">此手机的安全芯片没有回应。请重试。</string>
@@ -146,6 +147,7 @@
     <string name="error_nothing_to_leave">这部手机不在任何群组中，因此无需离开。</string>
     <string name="error_old_key">这部手机的群组密钥由旧版应用生成。请在这部手机上退出群组并重新设置。</string>
     <string name="error_over_limit">未发送：此文本对免费服务器来说过大。更大的文本可通过您自己的中心节点传输。</string>
+    <string name="error_owner_asking">群组的另一项更改正在等待你确认。</string>
     <string name="error_paste_refused">设备未粘贴。</string>
     <string name="error_root_leaves">这是群组的主设备：请关闭群组，而不是退出。</string>
     <string name="error_saved_damaged">此设备保存的群组已损坏。请在此处退出群组，然后重新加入。</string>

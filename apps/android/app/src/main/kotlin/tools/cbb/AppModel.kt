@@ -1350,7 +1350,9 @@ class AppModel(private val app: Context) {
                 e.code == "records/full" -> R.string.error_storage_full
                 e.code == "process/unknown" || e.code == "process/closed" -> R.string.error_not_finished
                 e.code in JOINING -> JOINING.getValue(e.code)
-                e.code == "records/key" -> R.string.error_chip
+                e.code == "records/key" || e.code == "owner/chip" -> R.string.error_chip
+                e.code == "admins/chip_key" -> R.string.error_admins_chip_key
+                e.code == "owner/asking" -> R.string.error_owner_asking
                 e.code == "owner/declined" -> R.string.error_not_authenticated
                 e.code == "group/already" -> R.string.error_in_group
                 e.code == "group/keys" -> R.string.error_group_keys

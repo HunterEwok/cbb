@@ -110,6 +110,7 @@
     <string name="devices">डिवाइस</string>
     <string name="dont_show_again">फिर से न दिखाएँ</string>
     <string name="error_action_refused">डिवाइस ने क्रिया नहीं चलाई।</string>
+    <string name="error_admins_chip_key">मालिक की कुंजी इस डिवाइस की सुरक्षा चिप में है, इसलिए हर डिवाइस की पुष्टि आप खुद करते हैं।</string>
     <string name="error_admins_full">समूह में 16 एडमिन हैं, इससे ज़्यादा नहीं हो सकते।</string>
     <string name="error_arrangement">टाइलें जैसी थीं वैसी ही रहती हैं: वह बदलाव फ़िट नहीं होता।</string>
     <string name="error_chip">इस फ़ोन की सुरक्षा चिप ने जवाब नहीं दिया। फिर से कोशिश करें।</string>
@@ -146,6 +147,7 @@
     <string name="error_nothing_to_leave">यह फ़ोन किसी समूह में नहीं है, इसलिए छोड़ने को कुछ नहीं है।</string>
     <string name="error_old_key">इस फ़ोन की समूह कुंजी ऐप के पुराने संस्करण ने बनाई थी। इस फ़ोन पर समूह छोड़ें और इसे फिर से सेट करें।</string>
     <string name="error_over_limit">नहीं भेजा गया: यह टेक्स्ट मुफ़्त सर्वर के लिए बहुत बड़ा है। इससे बड़ा आपके अपने हब से जाता है।</string>
+    <string name="error_owner_asking">समूह का एक और बदलाव आपकी पुष्टि की प्रतीक्षा कर रहा है।</string>
     <string name="error_paste_refused">डिवाइस ने पेस्ट नहीं किया।</string>
     <string name="error_root_leaves">यह समूह का मुख्य डिवाइस है: समूह छोड़ने के बजाय उसे बंद करें।</string>
     <string name="error_saved_damaged">इस डिवाइस पर सहेजा गया समूह खराब हो गया है। यहाँ समूह छोड़ें, फिर दोबारा शामिल हों।</string>

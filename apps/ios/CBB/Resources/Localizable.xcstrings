@@ -2715,6 +2715,52 @@
         }
       }
     },
+    "Another change of the group waits for your confirmation.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هناك تغيير آخر في المجموعة ينتظر تأكيدك."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otro cambio del grupo espera tu confirmación."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שינוי אחר בקבוצה ממתין לאישור שלכם."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "समूह का एक और बदलाव आपकी पुष्टि की प्रतीक्षा कर रहा है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Другое изменение группы ждёт вашего подтверждения."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Badiliko lingine la kikundi linasubiri uthibitisho wako."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "群组的另一项更改正在等待你确认。"
+          }
+        }
+      }
+    },
     "Appearance": {
       "localizations": {
         "ar": {
@@ -20332,6 +20378,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "无法连接主设备。请重新添加此设备。"
+          }
+        }
+      }
+    },
+    "The owner key is in the security chip of this device, so you confirm each device yourself.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مفتاح المالك موجود في شريحة الأمان في هذا الجهاز، لذا تؤكد كل جهاز بنفسك."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La clave del propietario está en el chip de seguridad de este dispositivo, así que tú mismo confirmas cada dispositivo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מפתח הבעלים נמצא בשבב האבטחה של המכשיר הזה, ולכן אתם מאשרים כל מכשיר בעצמכם."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "मालिक की कुंजी इस डिवाइस की सुरक्षा चिप में है, इसलिए हर डिवाइस की पुष्टि आप खुद करते हैं।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ключ владельца в чипе безопасности этого устройства, поэтому каждое устройство подтверждаете вы сами."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ufunguo wa mmiliki uko kwenye chipu ya usalama ya kifaa hiki, kwa hiyo unathibitisha kila kifaa wewe mwenyewe."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所有者密钥在此设备的安全芯片中，因此每台设备都由你亲自确认。"
           }
         }
       }

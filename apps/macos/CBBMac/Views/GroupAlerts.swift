@@ -131,6 +131,9 @@ struct GroupNotices: View {
         switch n.kind {
         case "change_arriving":
             return String(localized: "A change of the group's main device is on its way.")
+        case "admins_chip_key":
+            // The group moved here, and its admins added devices alone before.
+            return String(localized: "The owner key is in the security chip of this device, so you confirm each device yourself.")
         case "recovery_not_saved":
             return String(localized: "The group's recovery key is not saved yet: without it, losing this device means making the group again.")
         case "refused":

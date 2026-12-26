@@ -110,6 +110,7 @@
     <string name="devices">מכשירים</string>
     <string name="dont_show_again">אל תציג שוב</string>
     <string name="error_action_refused">המכשיר לא הפעיל את הפעולה.</string>
+    <string name="error_admins_chip_key">מפתח הבעלים נמצא בשבב האבטחה של המכשיר הזה, ולכן אתם מאשרים כל מכשיר בעצמכם.</string>
     <string name="error_admins_full">בקבוצה יש 16 מנהלים, ואי אפשר להוסיף עוד.</string>
     <string name="error_arrangement">האריחים נשארים כמו שהיו: השינוי הזה לא מתאים.</string>
     <string name="error_chip">שבב האבטחה של הטלפון הזה לא ענה. נסו שוב.</string>
@@ -146,6 +147,7 @@
     <string name="error_nothing_to_leave">הטלפון הזה לא בשום קבוצה, ולכן אין ממה לצאת.</string>
     <string name="error_old_key">מפתח הקבוצה של הטלפון הזה נוצר בגרסה קודמת של האפליקציה. עזבו את הקבוצה בטלפון הזה והגדירו אותו מחדש.</string>
     <string name="error_over_limit">לא נשלח: הטקסט הזה גדול מדי לשרת החינמי. טקסט גדול יותר עובר דרך הרכזת שלכם.</string>
+    <string name="error_owner_asking">שינוי אחר בקבוצה ממתין לאישור שלכם.</string>
     <string name="error_paste_refused">המכשיר לא הדביק.</string>
     <string name="error_root_leaves">זה המכשיר הראשי של הקבוצה: במקום לעזוב את הקבוצה, סגרו אותה.</string>
     <string name="error_saved_damaged">הקבוצה השמורה במכשיר הזה פגומה. צאו מהקבוצה כאן והצטרפו שוב.</string>

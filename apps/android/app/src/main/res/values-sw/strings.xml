@@ -110,6 +110,7 @@
     <string name="devices">Vifaa</string>
     <string name="dont_show_again">Usionyeshe tena</string>
     <string name="error_action_refused">Kifaa hakikuendesha kitendo.</string>
+    <string name="error_admins_chip_key">Ufunguo wa mmiliki uko kwenye chipu ya usalama ya kifaa hiki, kwa hiyo unathibitisha kila kifaa wewe mwenyewe.</string>
     <string name="error_admins_full">Kikundi kina wasimamizi 16, na hakiwezi kuwa na zaidi.</string>
     <string name="error_arrangement">Vigae vinabaki kama vilivyokuwa: badiliko hilo halifai.</string>
     <string name="error_chip">Chipu ya usalama ya simu hii haikujibu. Jaribu tena.</string>
@@ -146,6 +147,7 @@
     <string name="error_nothing_to_leave">Simu hii haiko kwenye kikundi chochote, kwa hivyo hakuna cha kuondoka.</string>
     <string name="error_old_key">Ufunguo wa kikundi wa simu hii uliundwa na toleo la awali la programu. Ondoka kwenye kikundi kwenye simu hii na uiweke upya.</string>
     <string name="error_over_limit">Haikutumwa: maandishi haya ni makubwa mno kwa seva ya bure. Makubwa zaidi hupitia kitovu chako mwenyewe.</string>
+    <string name="error_owner_asking">Badiliko lingine la kikundi linasubiri uthibitisho wako.</string>
     <string name="error_paste_refused">Kifaa hakikubandika.</string>
     <string name="error_root_leaves">Hiki ni kifaa kikuu cha kikundi: badala ya kuondoka, funga kikundi.</string>
     <string name="error_saved_damaged">Kikundi kilichohifadhiwa kwenye kifaa hiki kimeharibika. Ondoka kwenye kikundi hapa, kisha ujiunge tena.</string>

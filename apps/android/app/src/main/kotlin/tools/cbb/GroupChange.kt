@@ -80,6 +80,8 @@ private fun noticeText(n: Notice, names: Map<String, String>): String? {
         "change_arriving" -> stringResource(R.string.notice_change_arriving)
         // The device is gone from the list: its name comes with the notice.
         "device_left" -> stringResource(R.string.notice_device_left, n.args["name"] ?: device)
+        // The group moved here, and its admins added devices alone before.
+        "admins_chip_key" -> stringResource(R.string.error_admins_chip_key)
         "recovery_not_saved" -> stringResource(R.string.notice_recovery_not_saved)
         else -> null
     }

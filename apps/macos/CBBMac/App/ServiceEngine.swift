@@ -72,7 +72,12 @@ final class ServiceEngine: @unchecked Sendable {
                 throw ApiFailure(code: "engine/bug", message: "The service asks for a confirmation this app does not know.", details: how.answer)
             }
         }
-        return try exchange(request, timeout: Self.patience(op))
+        do {
+            return try exchange(request, timeout: Self.patience(op))
+        } catch let e as ApiFailure where e.code == "owner/declined" {
+            // The question of the security chip, which the service asks.
+            throw Cancelled()
+        }
     }
 
     /// How many seconds an answer to op may take, 0 for as long as it

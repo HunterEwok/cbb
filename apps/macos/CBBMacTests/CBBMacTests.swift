@@ -192,7 +192,7 @@ final class CBBMacTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(GroupNotices.text(notice("action_refused", ["device": "ab12"]), names: names)).contains("Studio"))
         XCTAssertTrue(try XCTUnwrap(GroupNotices.text(notice("action_no_answer", ["device": "cd34"]), names: names)).contains("cd34"))
         XCTAssertNil(GroupNotices.text(notice("later"), names: names))
-        for kind in ["change_arriving", "recovery_not_saved"] {
+        for kind in ["change_arriving", "recovery_not_saved", "admins_chip_key"] {
             XCTAssertNotNil(GroupNotices.text(notice(kind), names: [:]), kind)
         }
         // A refusal names its sender; Allow only where the app turns the
@@ -233,6 +233,11 @@ final class CBBMacTests: XCTestCase {
             "clip/over_limit": String(localized: "Not sent: this text is too large for the free server. More goes through your own hub."),
             "clip/no_files": String(localized: "Not sent: images and files do not go through the free server. They go inside one network or through your own hub."),
             "records/newer": String(localized: "A newer version of CBB saved this group. Update CBB on this device."),
+            "admins/chip_key": String(localized: "The owner key is in the security chip of this device, so you confirm each device yourself."),
+            "owner/asking": String(localized: "Another change of the group waits for your confirmation."),
+            "owner/chip": String(localized: "This device's security chip did not answer. Try again."),
+            "owner/nobody": String(localized: "CBB could not ask you to confirm it. Try again in a minute."),
+            "owner/other_person": String(localized: "Another user of this device made the group, so only they can confirm this here."),
             "records/older": String(localized: "An earlier version of CBB made this group."),
             "group/settings_full": String(localized: "The group has no room for another device."),
             "rights/admins": String(localized: "The group has 16 admins, and it can have no more."),

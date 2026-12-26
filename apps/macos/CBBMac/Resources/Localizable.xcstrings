@@ -2577,6 +2577,52 @@
         }
       }
     },
+    "Another change of the group waits for your confirmation.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هناك تغيير آخر في المجموعة ينتظر تأكيدك."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otro cambio del grupo espera tu confirmación."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שינוי אחר בקבוצה ממתין לאישור שלכם."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "समूह का एक और बदलाव आपकी पुष्टि की प्रतीक्षा कर रहा है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Другое изменение группы ждёт вашего подтверждения."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Badiliko lingine la kikundi linasubiri uthibitisho wako."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "群组的另一项更改正在等待你确认。"
+          }
+        }
+      }
+    },
     "Another program began to add a device, or to join a group.": {
       "localizations": {
         "ar": {
@@ -2619,6 +2665,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "另一个程序已开始添加设备或加入群组。"
+          }
+        }
+      }
+    },
+    "Another user of this device made the group, so only they can confirm this here.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أنشأ المجموعةَ مستخدمٌ آخر لهذا الجهاز، لذا لا يستطيع تأكيد ذلك هنا سواه."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otro usuario de este dispositivo creó el grupo, así que solo esa persona puede confirmarlo aquí."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "משתמש אחר במכשיר הזה יצר את הקבוצה, ולכן רק הוא יכול לאשר זאת כאן."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "समूह इस डिवाइस के किसी दूसरे उपयोगकर्ता ने बनाया है, इसलिए यहाँ इसकी पुष्टि केवल वही कर सकता है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Группу создал другой пользователь этого устройства, поэтому подтвердить это здесь может только он."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mtumiaji mwingine wa kifaa hiki ndiye aliyeunda kikundi, kwa hiyo ni yeye pekee anayeweza kuthibitisha hili hapa."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "群组由此设备的另一位用户创建，因此只有该用户能在这里确认。"
           }
         }
       }
@@ -3263,6 +3355,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "CBB 目前还无法执行此操作。"
+          }
+        }
+      }
+    },
+    "CBB could not ask you to confirm it. Try again in a minute.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذر على CBB أن يطلب تأكيدك. حاول مرة أخرى بعد دقيقة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB no pudo pedirte que lo confirmaras. Inténtalo de nuevo en un minuto."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB לא הצליח לבקש את האישור שלכם. נסו שוב בעוד דקה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB आपसे इसकी पुष्टि नहीं माँग सका। एक मिनट बाद फिर से कोशिश करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB не удалось запросить ваше подтверждение. Попробуйте снова через минуту."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB haikuweza kukuomba uthibitishe. Jaribu tena baada ya dakika moja."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB 无法请你确认此操作。请一分钟后重试。"
           }
         }
       }
@@ -16331,6 +16469,52 @@
         }
       }
     },
+    "The owner key is in the security chip of this device, so you confirm each device yourself.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مفتاح المالك موجود في شريحة الأمان في هذا الجهاز، لذا تؤكد كل جهاز بنفسك."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La clave del propietario está en el chip de seguridad de este dispositivo, así que tú mismo confirmas cada dispositivo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מפתח הבעלים נמצא בשבב האבטחה של המכשיר הזה, ולכן אתם מאשרים כל מכשיר בעצמכם."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "मालिक की कुंजी इस डिवाइस की सुरक्षा चिप में है, इसलिए हर डिवाइस की पुष्टि आप खुद करते हैं।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ключ владельца в чипе безопасности этого устройства, поэтому каждое устройство подтверждаете вы сами."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ufunguo wa mmiliki uko kwenye chipu ya usalama ya kifaa hiki, kwa hiyo unathibitisha kila kifaa wewe mwenyewe."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所有者密钥在此设备的安全芯片中，因此每台设备都由你亲自确认。"
+          }
+        }
+      }
+    },
     "The person at the main device did not let this device in.": {
       "localizations": {
         "ar": {
@@ -17753,6 +17937,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "此设备的密钥和这里的群组文件会被删除，远程粘贴和快捷操作会被关闭；其余设置保留。之后它可以加入此群组或其他群组。在管理员将它移除之前，群组仍会列出它。"
+          }
+        }
+      }
+    },
+    "This device's security chip did not answer. Try again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم تستجب شريحة الأمان في هذا الجهاز. حاول مرة أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El chip de seguridad de este dispositivo no respondió. Inténtalo de nuevo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שבב האבטחה של המכשיר הזה לא ענה. נסו שוב."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस डिवाइस की सुरक्षा चिप ने जवाब नहीं दिया। फिर से कोशिश करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чип безопасности этого устройства не ответил. Попробуйте снова."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chipu ya usalama ya kifaa hiki haikujibu. Jaribu tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此设备的安全芯片没有回应。请重试。"
           }
         }
       }

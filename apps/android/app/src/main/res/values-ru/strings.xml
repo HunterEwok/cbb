@@ -110,6 +110,7 @@
     <string name="devices">Устройства</string>
     <string name="dont_show_again">Больше не показывать</string>
     <string name="error_action_refused">Устройство не выполнило действие.</string>
+    <string name="error_admins_chip_key">Ключ владельца в чипе безопасности этого устройства, поэтому каждое устройство подтверждаете вы сами.</string>
     <string name="error_admins_full">В группе 16 администраторов, больше быть не может.</string>
     <string name="error_arrangement">Плитки остались как были: такое изменение не подходит.</string>
     <string name="error_chip">Чип безопасности этого телефона не ответил. Попробуйте снова.</string>
@@ -146,6 +147,7 @@
     <string name="error_nothing_to_leave">Этот телефон не состоит в группе, выходить неоткуда.</string>
     <string name="error_old_key">Ключ группы на этом телефоне создан прежней версией приложения. Выйдите из группы на этом телефоне и настройте её заново.</string>
     <string name="error_over_limit">Не отправлено: этот текст слишком велик для бесплатного сервера. Больше можно через свой хаб.</string>
+    <string name="error_owner_asking">Другое изменение группы ждёт вашего подтверждения.</string>
     <string name="error_paste_refused">Устройство не вставило текст.</string>
     <string name="error_root_leaves">Это главное устройство группы: вместо выхода закройте группу.</string>
     <string name="error_saved_damaged">Сохранённая группа этого устройства повреждена. Выйдите здесь из группы и вступите снова.</string>

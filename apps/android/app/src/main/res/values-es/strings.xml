@@ -110,6 +110,7 @@
     <string name="devices">Dispositivos</string>
     <string name="dont_show_again">No volver a mostrar</string>
     <string name="error_action_refused">El dispositivo no ejecutó la acción.</string>
+    <string name="error_admins_chip_key">La clave del propietario está en el chip de seguridad de este dispositivo, así que tú mismo confirmas cada dispositivo.</string>
     <string name="error_admins_full">El grupo tiene 16 administradores y no puede tener más.</string>
     <string name="error_arrangement">Los mosaicos se quedan como estaban: ese cambio no encaja.</string>
     <string name="error_chip">El chip de seguridad de este teléfono no respondió. Inténtalo de nuevo.</string>
@@ -146,6 +147,7 @@
     <string name="error_nothing_to_leave">Este teléfono no está en ningún grupo, así que no hay nada que abandonar.</string>
     <string name="error_old_key">La clave de grupo de este teléfono la creó una versión anterior de la app. Abandona el grupo en este teléfono y vuelve a configurarlo.</string>
     <string name="error_over_limit">No se envió: este texto es demasiado grande para el servidor gratuito. A través de tu propio hub caben textos mayores.</string>
+    <string name="error_owner_asking">Otro cambio del grupo espera tu confirmación.</string>
     <string name="error_paste_refused">El dispositivo no pegó.</string>
     <string name="error_root_leaves">Este es el dispositivo principal del grupo: en vez de abandonarlo, cierra el grupo.</string>
     <string name="error_saved_damaged">El grupo guardado en este dispositivo está dañado. Sal del grupo aquí y vuelve a unirte.</string>

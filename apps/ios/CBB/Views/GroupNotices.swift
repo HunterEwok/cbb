@@ -69,6 +69,9 @@ struct NoticesCard: View {
             return String(localized: "\(device) did not answer in time. Try again.", bundle: .app)
         case "cancel_refused":
             return String(localized: "\(device) refused the cancel: the change stays.", bundle: .app)
+        case "admins_chip_key":
+            // The group moved here, and its admins added devices alone before.
+            return String(localized: "The owner key is in the security chip of this device, so you confirm each device yourself.", bundle: .app)
         case "recovery_not_saved":
             return String(localized: "The group's recovery key is not saved yet: without it, losing this phone means making the group again.", bundle: .app)
         default:
