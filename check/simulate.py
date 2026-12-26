@@ -6,7 +6,9 @@ run gives way to any other program at once."""
 
 import os
 import re
+import resource
 import shutil
+import signal
 import subprocess
 import threading
 import time
@@ -17,6 +19,8 @@ from common import (
 
 SIMULATE = number("SIMULATE", 2500, 10_000)
 FIRST = int(os.environ.get("FIRST", 400_001))  # the number of the first run
+SECONDS = 120  # of a processor for one run, which takes ten at most when it ends at all
+ENOUGH = 60  # so many failures of one kind say what is wrong, and the others of it are left out
 SIMULATIONS = [
     ("a group in trouble", "a_group_in"),
     ("a group that moves", "a_group_that"),
@@ -29,12 +33,16 @@ KNOWN = {
     "a_group_in": [
         202842, 300912, 301118, 301522, 301572, 302115, 302240, 302302, 303193, 303581, 304369, 305836, 305932, 306531,
         306892, 306970, 309304, 309827, 309959, 310513, 311092, 311319, 312022, 312366, 312870, 313116, 313214, 313873,
-        314098, 314207, 315088, 315259, 315568, 315705, 315871, 317035, 317218, 317336, 319276, 319867],
+        314098, 314207, 315088, 315259, 315568, 315705, 315871, 317035, 317218, 317336, 319276, 319867, 400001, 400004,
+        400031, 402439],
     "a_group_that": [
         70216, 300063, 300212, 300265, 300451, 300574, 300926, 301050, 301597, 302666, 303156, 303519, 303651, 303924,
         304028, 304072, 304491, 304880, 304904, 304926],
     "devices_that": [
-        32, 81047, 83001, 85309, 86192, 200094, 200368, 201490, 201799, 201825, 201863, 202385, 202840, 203080, 203551],
+        32, 81047, 83001, 85309, 86192, 200094, 200368, 201490, 201799, 201825, 201863, 202385, 202840, 203080, 203551,
+        400397, 400565],
+    "devices_far": [
+        400001, 400013, 400016, 400039, 400063, 400089, 400092, 400105, 400107, 400111, 400116, 400124, 400148, 400149],
 }
 FAILED = re.compile(r"^run (\d+): (.*)$", re.M)
 
@@ -58,6 +66,13 @@ def build():
     return kept
 
 
+def modest():
+    """A run takes what the others leave, and does not go on for ever."""
+    os.sched_setscheduler(0, os.SCHED_IDLE, os.sched_param(0))
+    resource.setrlimit(resource.RLIMIT_CPU, (SECONDS, SECONDS + 5))
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+
+
 def simulate(program, test, one, slot):
     """One run in one process. Why it failed and its log, None when it did not."""
     path = WORK / f"run-{slot}.txt"
@@ -66,10 +81,11 @@ def simulate(program, test, one, slot):
         try:
             code = subprocess.run(
                 [program, test, "--nocapture"], cwd=TREE / "core", env=env, stdout=out, stderr=out, timeout=1800,
-                stdin=subprocess.DEVNULL, check=False,
-                preexec_fn=lambda: os.sched_setscheduler(0, os.SCHED_IDLE, os.sched_param(0))).returncode
+                stdin=subprocess.DEVNULL, check=False, preexec_fn=modest).returncode
         except subprocess.TimeoutExpired:
             code = "no end after 30 minutes"
+    if code == -signal.SIGXCPU:
+        code = f"no end after {SECONDS} s of a processor"
     text = path.read_text(errors="replace")
     if code == 0 and re.search(r"^test result: ok\. 1 passed;", text, re.M):
         return None
@@ -79,10 +95,11 @@ def simulate(program, test, one, slot):
 
 def run_simulations(only):
     """All the simulations by turns, one run on each processor, or only some (kind,
-    number). Those that failed, or None when they did not run to the end."""
+    number). Those that failed or were left out, or None when they did not run to the end."""
     start = time.time()
     turns = [(label, test, n) for label, test in SIMULATIONS for n in KNOWN.get(test, [])]
-    turns += [(label, test, n) for n in range(FIRST, FIRST + SIMULATE) for label, test in SIMULATIONS]
+    turns += [(label, test, n) for n in range(FIRST, FIRST + SIMULATE) for label, test in SIMULATIONS
+              if n not in KNOWN.get(test, [])]
     what = f"{SIMULATE} runs of each kind from {FIRST}, and {sum(map(len, KNOWN.values()))} that once found something"
     if only:
         kinds = dict(SIMULATIONS)
@@ -92,7 +109,7 @@ def run_simulations(only):
     if not program:
         return None
     done, failed = {label: 0 for label, _ in SIMULATIONS}, {label: [] for label, _ in SIMULATIONS}
-    left, taking = iter(turns), threading.Lock()
+    left, taking, left_out = iter(turns), threading.Lock(), {label: [] for label in done}
 
     def worker(slot):
         while not STOP.is_set():
@@ -101,6 +118,10 @@ def run_simulations(only):
             if turn is None:
                 return
             label, test, one = turn
+            if len(failed[label]) >= ENOUGH:
+                with taking:
+                    left_out[label].append((one, None))
+                continue
             try:
                 wrong = simulate(program, test, one, slot)
             except Exception as e:  # one run must not end the others
@@ -124,10 +145,12 @@ def run_simulations(only):
         w.join()
     DOING.pop(RUNS, None)
     for label, n in done.items():
-        result(f"  {'FAILED  ' if failed[label] else 'ok      '} {label}: {n} runs, {len(failed[label])} failed", RUNS)
+        rest = f", and {len(left_out[label])} left out after so many failures" if left_out[label] else ""
+        result(f"  {'FAILED  ' if failed[label] else 'ok      '} {label}: {n} runs, "
+               f"{len(failed[label])} failed{rest}", RUNS)
         for one, why in sorted(failed[label])[:20]:
             result(f"             run {one}: {why[:400]}", RUNS)
         if len(failed[label]) > 20:
             result(f"             and {len(failed[label]) - 20} more, see {LOGS}", RUNS)
     say(f"the simulations took {long(time.time() - start)}")
-    return None if STOP.is_set() else [(label, one) for label, runs in failed.items() for one, _ in runs]
+    return None if STOP.is_set() else [(label, one) for label in done for one, _ in failed[label] + left_out[label]]

@@ -188,7 +188,7 @@ def summary(ended, again, broke, took):
             lost.append("simulations")
         elif ended["simulations"]:
             next_time["simulations"] = ended["simulations"]
-            bad.append(f"{len(ended['simulations'])} simulated runs")
+            bad.append(f"{len(ended['simulations'])} simulated runs, with those left out")
     if not STOP.is_set():
         AGAIN.write_text(json.dumps(next_time))
     for what, names in (("FAILED", bad), ("FAILED beside the others, passed once more", late),

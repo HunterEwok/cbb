@@ -70,11 +70,13 @@ def sections(text):
 
 class Step:
     """One command of the check. `again` makes the command that repeats only what
-    failed, from the log."""
+    failed, from the log. What is not over after `minutes` hangs."""
 
-    def __init__(self, name, command, needs=(), after=None, env=None, cwd=".", target=TARGET, again=None):
+    def __init__(self, name, command, needs=(), after=None, env=None, cwd=".", target=TARGET, again=None,
+                 minutes=120):
         self.name, self.command, self.needs, self.after = name, command, needs, after
         self.env, self.cwd, self.target, self.again = env or {}, cwd, target, again
+        self.minutes, self.hangs = minutes, False
         self.log = LOGS / f"{slug(name)}.txt"
         self.state, self.then = "waits", None
 
@@ -90,7 +92,8 @@ class Step:
         if lost := [n for n in self.needs if not shutil.which(n)]:
             self.state = "not run"
             return result(f"  NOT RUN  {self.name}: this computer has no {', '.join(lost)}", TESTS)
-        code = run(["bash", "-c", self.command], self.log, TREE / self.cwd, environment(self.target, **self.env))
+        code = run(["bash", "-c", self.command], self.log, TREE / self.cwd, environment(self.target, **self.env),
+                   self.minutes)
         text = self.log.read_text(errors="replace")
         if STOP.is_set():
             self.state = "not run"
@@ -100,7 +103,7 @@ class Step:
             return result(f"  NOT RUN  {self.name}: this computer has no {why[-1]}", TESTS)
         self.state = "failed" if code else "ok"
         if code is None:
-            self.state = "failed"
+            self.state, self.hangs = "failed", True
         notes = "".join(f"; {n}" for n in re.findall(r"^NOTE (.+)$", text, re.M))
         head = "ok      " if self.state == "ok" else "FAILED  "
         result(f"  {head} {self.name}: {counted(text) or 'done'} ({long(time.time() - start)}){notes}", TESTS)
@@ -177,7 +180,7 @@ def rust(steps, only):
             title = f"{crate} {name}" if name != crate.replace("-", "_") else crate
             if any(s.name == title for s in steps):
                 title += " (program)"
-            steps.append(Step(title, direct(program, folder), again=only_failed(program, folder)))
+            steps.append(Step(title, direct(program, folder), again=only_failed(program, folder), minutes=30))
             if (crate, name) == ("cbb-core", "cbb_core"):
                 steps.append(Step("cbb-core, records of full size", direct(program, folder) + " records",
                                   env={"CBB_FULL_SIZE": 1}))
@@ -231,13 +234,22 @@ ANDROID = """
 if [ -n "${ANDROID_ENV:-}" ]; then . "$ANDROID_ENV"; fi
 unset CARGO_TARGET_DIR
 command -v java >/dev/null || { echo "MISSING java"; exit 77; }
-[ -n "${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}" ] || { echo "MISSING ANDROID_HOME"; exit 77; }
+if [ -z "${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}" ]; then
+    tool=$(command -v adb || command -v sdkmanager || echo /none/none/none)
+    beside=$(dirname "${ANDROID_ENV:-/none/none}")
+    for sdk in "$(dirname "$(dirname "$(readlink -f "$tool")")")" "$beside" "$beside"/{sdk,Sdk,android-sdk} \
+        "$HOME"/{Android/Sdk,android-sdk} /opt/android-sdk /usr/lib/android-sdk; do
+        if [ -d "$sdk/platforms" ]; then export ANDROID_HOME=$sdk; break; fi
+    done
+fi
+[ -n "${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}" ] || {
+    echo "MISSING ANDROID_HOME, nor an SDK where one lies usually${ANDROID_ENV:+ or beside $ANDROID_ENV}"; exit 77; }
 cd apps/android
 """
 
 
 def failed_packages(text):
-    packages = list(dict.fromkeys(re.findall(r"^FAIL\s+(\S+)\s", text, re.M)))
+    packages = list(dict.fromkeys(re.findall(r"^FAIL[ \t]+(\S+)\s", text, re.M)))
     return "go test -count=1 -timeout 60m " + (shlex.join(packages) if packages else "./...")
 
 
@@ -344,7 +356,7 @@ def once_more(steps):
     """Of what failed beside everything else only the failed tests once more, a few
     at a time. Which steps passed then."""
     passed = []
-    for s in [s for s in steps if s.state == "failed" and s.again]:
+    for s in [s for s in steps if s.state == "failed" and s.again and not s.hangs]:
         if STOP.is_set():
             break
         text = s.log.read_text(errors="replace")

@@ -15,7 +15,7 @@ from planted import PLANTED
 from suites import broken
 
 WORKERS = max(1, min(8, CPUS // 4))
-MINUTES = 30  # of the tests of one mistake, before they count as hanging
+MINUTES = 15  # of the tests of one mistake, before they count as hanging
 
 
 def planted(tree, changes):
