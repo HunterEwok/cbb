@@ -117,6 +117,7 @@ fn the_host_looks_for_the_device_of_the_digits() {
     l.set_door(1, Door::Search);
     let (x, at) = visited(&mut l, 1).unwrap();
     assert_eq!((at, visited(&mut l, 1)), (place(2), None), "one at a time");
+    assert!(l.searches());
     is_there(&mut l, 2, x, 1);
     assert_eq!((guests(&l), visited(&mut l, 2)), (vec![(x, true)], None));
     l.dismiss(3, &address(x).unwrap());
@@ -131,11 +132,31 @@ fn the_host_looks_for_the_device_of_the_digits() {
     assert_eq!(visited(&mut l, 5), None);
     let (y, at) = visited(&mut l, 5 + AGAIN_MS).unwrap();
     assert_eq!(at, place(3), "it was there");
+    assert!(l.searches(), "z had no turn");
     l.closed(2_000, y);
     // Other digits may be of the device the first ones were not of.
     l.set_door(2_000, Door::Closed);
     l.set_door(2_000, Door::Search);
     assert_eq!(visited(&mut l, 2_000).unwrap().1, place(2));
+}
+
+/// A new device had its turn once its digits did not fit, or once it did not
+/// answer: the person is not kept waiting for one that is gone.
+#[test]
+fn every_new_device_has_its_turn() {
+    let mut l = device();
+    assert!(l.found_new(0, "x", place(2)) && l.found_new(0, "y", place(3)));
+    assert!(!l.searches(), "nobody typed digits");
+    l.set_door(1, Door::Search);
+    let (x, _) = visited(&mut l, 1).unwrap();
+    is_there(&mut l, 2, x, 1);
+    l.dismiss(3, &address(x).unwrap());
+    acts(&mut l);
+    assert!(l.searches());
+    let (y, _) = visited(&mut l, 3).unwrap();
+    assert!(l.searches());
+    l.closed(4, y);
+    assert!(!l.searches());
 }
 
 /// The device of the last joining is in the group, over the same connection;

@@ -367,7 +367,7 @@ fn the_host_cleans_the_name_of_a_new_device() {
 }
 
 /// Of two devices that join at once the host finds the one whose digits were
-/// typed.
+/// typed, and says nothing of the other one: the person would type others.
 #[test]
 fn the_digits_find_their_device() {
     let mut home = Home::new();
@@ -378,13 +378,24 @@ fn the_digits_find_their_device() {
     let id = home.devices[new].id();
     assert_eq!(
         steps,
-        [Step::Wrong, Step::Asks { device: id, name: "Phone".into(), says: home.about.says(), by: None }],
+        [Step::Asks { device: id, name: "Phone".into(), says: home.about.says(), by: None }],
         "{}",
         home.said()
     );
     assert_eq!(home.devices[other].steps(), [Step::Wrong]);
     home.admit(id, "Phone");
     home.is_in(new);
+}
+
+/// Digits that fit none of two devices are wrong, once.
+#[test]
+fn digits_that_fit_no_device_are_wrong() {
+    let mut home = Home::new();
+    let (_, one) = home.new_device("One", None);
+    home.new_device("Two", None);
+    home.take(Came::Digits(&wrong(&one.digits)));
+    home.wait(20_000);
+    assert_eq!(home.devices[HOST].steps(), [Step::Wrong], "{}", home.said());
 }
 
 #[test]

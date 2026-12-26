@@ -33,6 +33,9 @@ use crate::bytes::sha256;
 /// A new session for the sake of a new connection waits this long after the
 /// one before.
 const RENEW_MS: u64 = 2_000;
+/// The host looks this often whether another new device had its turn with the
+/// digits.
+const SEARCH_MS: u64 = 500;
 /// Of so many guests the host remembers what they said of themselves.
 const SAID: usize = 16;
 
@@ -73,6 +76,9 @@ pub(super) struct Host {
     /// The device that is in the group, and until when the host waits for it to
     /// have everything.
     admitted: Option<(DeviceId, u64)>,
+    /// The digits did not fit a new device, and there are others: when to look
+    /// whether one of them is left.
+    wrong: Option<u64>,
 }
 
 /// What a new device joins with.
@@ -177,7 +183,7 @@ impl Node<'_> {
     /// When something of a joining is due.
     pub(super) fn joining_due(&self) -> Option<u64> {
         match self.joining.as_ref()? {
-            Joining::Host(h) => h.admitted.map(|(_, until)| until),
+            Joining::Host(h) => h.admitted.map(|(_, until)| until).into_iter().chain(h.wrong).min(),
             Joining::New(n) => {
                 let lost = n.alone.map(|since| since.saturating_add(LOST_MS));
                 [lost, n.renews, n.until].into_iter().flatten().min()
@@ -494,6 +500,7 @@ impl Node<'_> {
             if let Some(word) = h.word.clone() {
                 visited.iter().for_each(|a| self.tell(*a, &word));
             }
+            self.none_fits(now);
             return Ok(());
         }
         if self.joins().is_some_and(|n| n.until.is_some_and(|until| until <= now)) {
@@ -647,7 +654,7 @@ impl Node<'_> {
                 // another device nearby.
                 Word::Spent if guest && h.word == Some(Word::Digits) => {
                     self.parts.transport.dismiss(&from);
-                    self.step(Step::Wrong);
+                    self.does_not_fit(now);
                 }
                 _ => {}
             }
@@ -702,11 +709,30 @@ impl Node<'_> {
 
     /// The bus discarded a message of `from`. When its digits were the reason,
     /// both ends hear it: the bus tells it nobody.
-    pub(super) fn discarded(&mut self, from: Address) {
+    pub(super) fn discarded(&mut self, now: u64, from: Address) {
         let wrong = self.core.last_error().is_some_and(|l| l.rule == Rule::ShortCode);
         if wrong && self.lets_in().is_some() && self.is_guest(&from) {
             self.tell(from, &Word::Wrong);
             self.parts.transport.dismiss(&from);
+            self.does_not_fit(now);
+        }
+    }
+
+    /// The digits are not those of a new device the host went to. The person
+    /// hears so once they fit none of those that are there.
+    fn does_not_fit(&mut self, now: u64) {
+        if let Some(h) = self.lets_in() {
+            h.wrong = Some(now);
+        }
+        self.none_fits(now);
+    }
+
+    fn none_fits(&mut self, now: u64) {
+        let searches = self.parts.transport.searches();
+        let Some(h) = self.lets_in().filter(|h| h.wrong.is_some_and(|at| at <= now)) else { return };
+        // Its digits fit once a device asks.
+        h.wrong = (searches && h.asks.is_none()).then(|| now.saturating_add(SEARCH_MS));
+        if !searches && h.asks.is_none() {
             self.step(Step::Wrong);
         }
     }

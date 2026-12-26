@@ -886,6 +886,10 @@ impl Transport for Lan {
         self.state().links.guests()
     }
 
+    fn searches(&self) -> bool {
+        self.state().links.searches()
+    }
+
     fn dismiss(&mut self, guest: &Address) {
         let mut s = self.state();
         s.links.dismiss(self.now(), guest);

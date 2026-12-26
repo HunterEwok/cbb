@@ -119,6 +119,12 @@ pub trait Transport: Send {
         Vec::new()
     }
 
+    /// Whether there is a new device to go to that did not have its turn yet:
+    /// [`Door::Search`].
+    fn searches(&self) -> bool {
+        false
+    }
+
     /// Ends the connection with a guest, once what was sent to it is there.
     /// This device does not go to the same one again while the door stays as
     /// it is.
@@ -575,6 +581,11 @@ mod in_memory {
             let guests = (0..s.ports.len()).filter(|p| s.is_guest(self.port, *p));
             let visited = s.visits(self.port);
             guests.filter_map(|p| Some(Guest { address: address(p)?, visited: visited == Some(p) })).collect()
+        }
+
+        fn searches(&self) -> bool {
+            let s = self.net.state();
+            s.ports.get(self.port).is_some_and(|p| p.door == Door::Search) && s.visits(self.port).is_some()
         }
 
         fn dismiss(&mut self, guest: &Address) {

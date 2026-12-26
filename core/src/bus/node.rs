@@ -976,7 +976,7 @@ impl<'m> Node<'m> {
                     self.say_whose(now, &from, kind);
                 }
                 Err(Status::Discarded) if self.joining.is_some() => {
-                    self.discarded(from);
+                    self.discarded(now, from);
                     self.happened.extend(self.later(&message).map(Happened::Later));
                 }
                 Err(Status::Discarded) => self.happened.extend(self.later(&message).map(Happened::Later)),

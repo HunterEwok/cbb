@@ -635,6 +635,14 @@ impl Links {
         guests.filter_map(|(c, l)| Some(Guest { address: address(*c)?, visited: l.dialed.is_some() })).collect()
     }
 
+    /// Whether a new device did not have its turn yet
+    /// ([`crate::bus::transport::Transport::searches`]). One that does not answer
+    /// had it.
+    pub fn searches(&self) -> bool {
+        let waits = |v: &Visit| !v.over && (v.conn.is_some() || v.wait == AGAIN_MS);
+        self.door == Door::Search && self.new.values().any(waits)
+    }
+
     /// Ends the connection of a guest
     /// ([`crate::bus::transport::Transport::dismiss`]).
     pub fn dismiss(&mut self, now: u64, guest: &Address) {

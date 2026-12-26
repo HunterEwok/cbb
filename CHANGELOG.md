@@ -1085,6 +1085,8 @@ All notable changes to cbb are documented in this file. The format follows
   the moment in which its connection ended.
 - A device that comes back at another address gets what is sent to it at once. Its old connection, which ends
   only after some seconds, took it, and the new one could end in its place.
+- The main device tries typed digits at every new device in the network before it calls them wrong. With two
+  of them it said so at the first one, though the right one was next.
 
 ## [0.6.3] - 2026-12-01
 
