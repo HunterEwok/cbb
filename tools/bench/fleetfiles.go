@@ -381,6 +381,13 @@ func freshness(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 		if _, err := docker(ctx, "network", "disconnect", c.Network, c.Container); err != nil {
 			return err
 		}
+		// A copy goes out once: a that still counts on the old address would
+		// send it there.
+		for _, d := range []*Device{a, b} {
+			if err := online(ctx, d, c, false, time.Minute); err != nil {
+				return err
+			}
+		}
 		// A new lease: another member takes the old address meanwhile.
 		taker, err := f.AddOn(ctx, c.Network)
 		if err != nil {
