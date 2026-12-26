@@ -259,6 +259,31 @@ pub fn local_time() -> LocalTime {
     }
 }
 
+/// What Windows says of its own version under `name`, such as its build number.
+#[cfg(windows)]
+pub fn windows_says(name: &str) -> Option<String> {
+    use windows_sys::Win32::System::Registry::{HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ, RegGetValueW};
+    let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
+    let (key, name) = (wide(r"SOFTWARE\Microsoft\Windows NT\CurrentVersion"), wide(name));
+    let mut text = [0_u16; 128];
+    let mut bytes = size_of_val(&text) as u32;
+    // SAFETY: both names end with a zero, and `bytes` is the length of `text`,
+    // which the call does not write past.
+    let failed = unsafe {
+        RegGetValueW(
+            HKEY_LOCAL_MACHINE,
+            key.as_ptr(),
+            name.as_ptr(),
+            RRF_RT_REG_SZ,
+            std::ptr::null_mut(),
+            text.as_mut_ptr().cast(),
+            &mut bytes,
+        )
+    };
+    let end = text.iter().position(|c| *c == 0).unwrap_or(text.len());
+    (failed == 0).then(|| String::from_utf16_lossy(&text[..end]))
+}
+
 /// Makes file the process's standard error, which the children it starts
 /// inherit.
 #[cfg(unix)]

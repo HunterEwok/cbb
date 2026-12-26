@@ -1107,6 +1107,8 @@ All notable changes to cbb are documented in this file. The format follows
 - A copy or a command that was on its way while the group changed reaches its devices: it is sealed for the
   new group and goes then. In a large group, right after devices were removed, a copy did not come to some of
   them.
+- A Mac and a Windows computer tell the other devices the version of their system, as a computer on Linux and
+  a phone do: the page of the device shows "macOS 26.1" or "Windows 11".
 
 ## [0.6.3] - 2026-12-01
 
