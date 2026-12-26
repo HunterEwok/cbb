@@ -132,7 +132,7 @@ func quickActions(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 			return err
 		}
 		defer func() { _, _ = Run(ctx, t, "cbb action remove mine", "") }()
-		return actionRefused(ctx, root, t, "mine", "no one is signed in")
+		return actionRefused(ctx, root, t, "mine", "Nobody is signed in at that computer")
 	})
 	// Q7: off from afar, on one device and on all; only the device's user
 	// turns them on again.

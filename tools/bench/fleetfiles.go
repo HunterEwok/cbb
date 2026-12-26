@@ -267,7 +267,7 @@ func commandLine(ctx context.Context, r *Report, f *Fleet) {
 			if err != nil {
 				return err
 			}
-			if !strings.HasSuffix(strings.TrimSpace(out), "exit 2") {
+			if !strings.HasSuffix(strings.TrimSpace(out), "exit 0") || !strings.Contains(out, c) {
 				errs = append(errs, fmt.Errorf("cbb %s -h: %q", c, out))
 			}
 		}

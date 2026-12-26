@@ -372,7 +372,7 @@ func diskFull(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	}) != nil {
 		return
 	}
-	fails(ctx, r, p+"error-shown", d, errorCase{cmd: "cbb sync on", want: []string{"could not save its state"}, detail: true})
+	fails(ctx, r, p+"error-shown", d, errorCase{cmd: "cbb sync on", want: []string{"storage is full", "free up some space"}, detail: true})
 	r.Case(p+"group-goes-on", func() error {
 		return syncs(ctx, g, g.hub, d, "to a full disk", timeout)
 	})
