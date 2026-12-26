@@ -144,7 +144,7 @@ pub(super) struct Processes {
 }
 
 impl Processes {
-    /// Signing to carry out an answer, or to leave the process there is.
+    /// Begins to carry out an answer, or to leave the process there is.
     pub(super) fn alone(&self) -> Result<MutexGuard<'_, ()>, api::Error> {
         self.answering.try_lock().or_else(|e| match e {
             TryLockError::Poisoned(p) => Ok(p.into_inner()),
