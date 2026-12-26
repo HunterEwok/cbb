@@ -35,6 +35,8 @@ pub(super) fn error(e: api::Error) -> Error {
         "hub/system" => {
             cbb_core::en!("a Windows computer cannot be a hub: a hub runs on Linux, macOS and FreeBSD").into()
         }
+        // As when the person cancels the system's prompt.
+        "owner/declined" => crate::confirm::CANCELLED.into(),
         "group/already" => cbb_core::en!("this device is in a group already: leave it first (cbb leave)").into(),
         "group/root_leaves" => cbb_core::en!(
             "this device is the group's main device: when it leaves, the group ends for every device; close the group with cbb leave -close"
@@ -453,18 +455,23 @@ impl Service {
     }
 
     /// cbb new: the group is made, and stays once `recovery_key` says that its
-    /// recovery key is kept. The answer has the recovery key. `keys_in_file`:
-    /// the person agreed to that.
-    fn new_group(&self, keys_in_file: bool) -> Result<Message> {
-        self.keys(process_open::Kind::CreateGroup(process_open::CreateGroup { keys_in_file, ..Default::default() }))
+    /// recovery key is kept. The answer has the recovery key. The person agreed to
+    /// keys in a file (`consent`), and wants no owner key in the chip (`sealed`).
+    fn new_group(&self, h: &Header) -> Result<Message> {
+        let (keys_in_file, owner_key_sealed) = (h.consent, h.sealed);
+        self.keys(process_open::Kind::CreateGroup(process_open::CreateGroup {
+            keys_in_file,
+            owner_key_sealed,
+            ..Default::default()
+        }))
     }
 
     /// cbb recovery: this computer takes the group over once the person gave
     /// the recovery key, looked at the devices and kept the new recovery key.
-    /// They say each of it with `recovery_key`. `keys_in_file`: the person
-    /// agreed to that.
-    fn recover(&self, keys_in_file: bool) -> Result<Message> {
-        self.keys(process_open::Kind::ChangeRoot(process_open::ChangeRoot { keys_in_file, ..Default::default() }))
+    /// They say each of it with `recovery_key`. `h` is as in [`Service::new_group`].
+    fn recover(&self, h: &Header) -> Result<Message> {
+        let (keys_in_file, owner_key_sealed) = (h.consent, h.sealed);
+        self.keys(process_open::Kind::ChangeRoot(process_open::ChangeRoot { keys_in_file, owner_key_sealed }))
     }
 
     /// Opens a process about the recovery key. Nobody has to follow it: the
@@ -756,10 +763,10 @@ impl Service {
             op::NEW => {
                 // A device that may hold no key of a group's hears why first.
                 let may = if self.in_group() { Ok(()) } else { crate::admin::keys_allowed() };
-                may.and_then(|()| self.new_group(h.consent))
+                may.and_then(|()| self.new_group(h))
             }
             op::RECOVERY_KEY => self.recovery_key(h, &m.payload),
-            op::RECOVER => self.recover(h.consent),
+            op::RECOVER => self.recover(h),
             "pair" => self.pair(&m.header, &m.payload),
             "join" => self.join(h, &m.payload),
             op::PROCESS => self.process(h, &m.payload),
@@ -934,6 +941,7 @@ impl Service {
             away,
             key_level: "hardware".into(),
             keys_in: self.keys_in.lock().unwrap().clone(),
+            owner_key: g.owner_key,
             ttl_ms: ms(g.copy_ttl_ms),
             secret_ttl_ms: ms(g.secret_ttl_ms),
             admins_alone: g.admins_alone,

@@ -156,6 +156,9 @@ pub struct Header {
     /// In hubs: the table of main hubs, names or device IDs in order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hubs: Vec<String>,
+    /// In new and recover: the owner key is sealed, and not in the security chip.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub sealed: bool,
     /// In recovery_key leave: the devices that do not stay in the group, and in
     /// remove the ones beside `device`: names or device IDs.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -225,6 +228,7 @@ impl core::fmt::Debug for Header {
             .field("close", &self.close)
             .field("without_closing", &self.without_closing)
             .field("forward_only", &self.forward_only)
+            .field("sealed", &self.sealed)
             .field("hubs", &self.hubs)
             .field("keys", &self.keys)
             .field("keyboard", &self.keyboard)
@@ -459,6 +463,11 @@ pub struct Status {
     /// "secure-enclave" or "file".
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub keys_in: String,
+    /// Where the owner key is, on the group's main device: "chip", the security
+    /// chip that made it, "sealed", under a key of this computer's hardware, or
+    /// "file".
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub owner_key: String,
     /// The open port for the group's other devices; 0 when there is none.
     #[serde(default, skip_serializing_if = "is_zero_i")]
     pub port: i64,
@@ -782,6 +791,12 @@ impl<R: Read> Reader<R> {
         Reader { r: BufReader::new(Head { first: Some(first), r }) }
     }
 
+    /// What follows the messages read so far.
+    #[cfg(unix)]
+    pub fn rest(self) -> impl Read {
+        self.r
+    }
+
     /// Reads one message; None at the end of the stream.
     pub fn read(&mut self) -> Result<Option<Message>> {
         let mut line = Vec::new();
@@ -846,6 +861,7 @@ pub mod op {
     pub const RECOVERY_KEY: &str = "recovery_key";
     pub const RECOVERY_ERASE: &str = "recovery_erase";
     pub const PROCESS: &str = "process";
+    pub const OWNER_KEY: &str = "owner_key";
 }
 
 /// Whether an operation changes the group or this device's place in it, so
@@ -890,6 +906,8 @@ pub fn is_admin(op: &str) -> bool {
             | "entries_get"
             // The challenge that confirms an admin action (confirm.rs).
             | "confirm"
+            // The way to the owner key in a Mac's chip (ownerkey.rs).
+            | op::OWNER_KEY
             // The uinput helper, as root, through the socket's group; the
             // service checks that it is root.
             | "keys"

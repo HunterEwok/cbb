@@ -66,8 +66,8 @@ fn archive_of(os: &str, arch: &str) -> Option<String> {
 }
 
 /// The installed programs an update replaces and puts back, the main one
-/// first: cbb, on Windows cbbw.exe beside it, and cbb-helper beside
-/// it when there is one, so that a release goes back whole.
+/// first: cbb, on Windows cbbw.exe beside it, and beside it cbb-helper
+/// and on a Mac cbb-owner-key when they are there, so that a release goes back whole.
 pub fn programs(main: &Path) -> Vec<PathBuf> {
     let exe = std::env::consts::EXE_SUFFIX;
     let mut names = vec![];
@@ -75,6 +75,9 @@ pub fn programs(main: &Path) -> Vec<PathBuf> {
         names.push(format!("cbbw{exe}"));
     }
     names.push(format!("{}{exe}", crate::helper::PROGRAM));
+    if cfg!(target_os = "macos") {
+        names.push("cbb-owner-key".into());
+    }
     let mut out = vec![main.to_path_buf()];
     out.extend(names.into_iter().map(|n| main.with_file_name(n)).filter(|p| p.is_file()));
     out

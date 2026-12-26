@@ -118,6 +118,11 @@ impl Place for Around {
         Ok(Box::new(crate::vault::Hardware::here(s.log.clone())))
     }
 
+    #[cfg(unix)]
+    fn chip(&self) -> Result<Arc<dyn cbb_engine::cpb::chip::OwnerChip>, String> {
+        self.0.upgrade().ok_or("the engine stopped")?.chip()
+    }
+
     fn keys_in_file(&self) -> bool {
         crate::admin::keys_in_file()
     }
@@ -463,4 +468,4 @@ impl Service {
 }
 
 #[cfg(all(test, unix))]
-mod tests;
+pub(super) mod tests;

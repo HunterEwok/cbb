@@ -59,6 +59,8 @@ mod nextimage;
 #[cfg(unix)]
 mod nextlink;
 
+#[cfg(unix)]
+mod ownerkey;
 mod pair_cli;
 #[cfg(unix)]
 mod pastehelper;
@@ -659,6 +661,9 @@ pub(crate) fn open(g: &Global, h: &mut control::Header, payload: &[u8]) -> Resul
         let path = control::admin_socket(&g.socket);
         match UnixStream::connect(&path) {
             Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied && confirm::supported() => {
+                if chip_confirms(g, h)? {
+                    return connect(g);
+                }
                 // Confirmed first: the service waits a short time only for
                 // a connection's first request.
                 confirm::prepare(h, payload, &|q| request(g, &control::Message::new(q, Vec::new())).map(|m| m.header))?;
@@ -674,6 +679,17 @@ pub(crate) fn open(g: &Global, h: &mut control::Header, payload: &[u8]) -> Resul
     } else {
         connect(g)?
     })
+}
+
+/// Whether the owner key in this Mac's chip signs what `h` does: the chip asks the
+/// person then, and nothing else does.
+fn chip_confirms(g: &Global, h: &control::Header) -> Result<bool> {
+    if !cfg!(target_os = "macos") || !confirm::owner_signs(&h.op) {
+        return Ok(false);
+    }
+    let status = control::Header { op: "status".into(), ..Default::default() };
+    let status = request(g, &control::Message::new(status, Vec::new()))?.header.status;
+    Ok(status.is_some_and(|s| s.owner_key == "chip"))
 }
 
 pub(crate) fn check(m: control::Message) -> Result<control::Message> {

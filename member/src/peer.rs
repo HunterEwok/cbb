@@ -218,6 +218,13 @@ fn console_owner() -> Option<u32> {
     std::fs::metadata("/dev/console").ok().map(|m| m.uid())
 }
 
+/// The person whose session is in front at a Mac's screen; none at the login
+/// window.
+#[cfg(unix)]
+pub fn person_at_screen() -> Option<Who> {
+    console_owner().filter(|uid| *uid != 0)
+}
+
 /// Allowed only when the console's owner is known, not root (the login
 /// window), and uid.
 #[cfg(unix)]

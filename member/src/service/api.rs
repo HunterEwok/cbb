@@ -500,8 +500,14 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
                     }
                     (header("invite", args)?, none())
                 }
-                Pk::CreateGroup(c) => (header(control::op::NEW, json!({ "consent": c.keys_in_file }))?, none()),
-                Pk::ChangeRoot(c) => (header(control::op::RECOVER, json!({ "consent": c.keys_in_file }))?, none()),
+                Pk::CreateGroup(c) => (
+                    header(control::op::NEW, json!({ "consent": c.keys_in_file, "sealed": c.owner_key_sealed }))?,
+                    none(),
+                ),
+                Pk::ChangeRoot(c) => (
+                    header(control::op::RECOVER, json!({ "consent": c.keys_in_file, "sealed": c.owner_key_sealed }))?,
+                    none(),
+                ),
                 Pk::AdmitRequest(a) => (header("pair", json!({ "code": a.request }))?, none()),
             }
         }
@@ -539,6 +545,10 @@ impl Conn {
             Op::ClipSend(c) => {
                 let kind = if c.secret { Kind::Secret } else { Kind::Text };
                 Ok(R::ClipSend(api::ClipSendResult { copy: self.svc.send(c.text, kind, Via::Copy)? }))
+            }
+            // The answer that lets a new device in is a change of the group.
+            Op::ProcessAnswer(_) => {
+                self.during(&header(control::op::PROCESS, json!({}))?, || self.svc.engine().call(op))
             }
             op if is_open(&op) => self.svc.engine().call(op),
             Op::ActionsList(_) => self.actions(&self.status_json()?),
@@ -595,7 +605,7 @@ impl Conn {
                 };
                 if is_engines(&op) {
                     self.gate(&mut h, &payload)?;
-                    return self.svc.engine().call(op);
+                    return self.during(&h, || self.svc.engine().call(op));
                 }
                 let a = self.run(h, payload)?;
                 self.answer_of(op, &a)
@@ -605,6 +615,17 @@ impl Conn {
 }
 
 impl Conn {
+    /// Runs `f`, which carries out `h`: a chip that signs it says so to the person.
+    fn during<T>(&self, h: &Header, f: impl FnOnce() -> T) -> T {
+        #[cfg(unix)]
+        return super::chip::during(h, f);
+        #[cfg(not(unix))]
+        {
+            let _ = h;
+            f()
+        }
+    }
+
     /// The gate (Service::gate) for h, with the request's auth.
     fn gate(&self, h: &mut Header, payload: &[u8]) -> Ans<()> {
         let c = &self.caller;
@@ -623,7 +644,7 @@ impl Conn {
     fn message(&self, mut h: Header, payload: Vec<u8>, kind: K) -> Ans<Message> {
         self.gate(&mut h, &payload)?;
         let op = h.op.clone();
-        self.svc.request(&Message::new(h, payload)).map_err(|e| {
+        self.during(&h.clone(), || self.svc.request(&Message::new(h, payload))).map_err(|e| {
             (self.svc.log)(&cbb_core::said!("cbb: api: {op}: {}", e.for_log()));
             service_error(&e, kind)
         })
@@ -759,7 +780,12 @@ impl Conn {
                 }));
             }
         };
-        if self.caller.admin || !control::needs_admin(&h) {
+        // A chip asks for its signature itself.
+        #[cfg(unix)]
+        let chip = self.svc.chip_confirms(&h);
+        #[cfg(not(unix))]
+        let chip = false;
+        if self.caller.admin || !control::needs_admin(&h) || chip {
             return Ok(R::HostAdminConfirm(api::HostAdminConfirmResult {
                 answer: "none".into(),
                 ..Default::default()

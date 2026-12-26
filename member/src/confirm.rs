@@ -123,6 +123,13 @@ pub const KEPT: [&str; 15] = [
     "release_want",
 ];
 
+/// The operations that the owner key signs, each of them: where it is in the
+/// security chip, the person confirms them there, and nothing else asks
+/// (docs/bus-owner.md, "An owner key born in the chip").
+pub fn owner_signs(name: &str) -> bool {
+    matches!(name, op::MAKE_ADMIN | op::TAKE_ADMIN | op::GROUP_COPY | op::ADMINS_ALONE | "remove" | "ttl" | "pair")
+}
+
 /// Whether op is confirmed each time: those of EACH_TIME, and every
 /// operation but the everyday ones of KEPT.
 pub fn each_time(op: &str) -> bool {

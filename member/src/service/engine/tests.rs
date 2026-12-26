@@ -7,7 +7,7 @@ use super::*;
 use crate::vault::Hardware;
 use testgroup::group::ONE;
 
-struct Dir(PathBuf);
+pub(in crate::service) struct Dir(pub PathBuf);
 
 impl Dir {
     /// The state folder of a computer that is the device ONE of the group.
@@ -23,14 +23,14 @@ impl Dir {
     }
 
     /// The state folder of a computer in no group.
-    fn empty(name: &str) -> Dir {
+    pub fn empty(name: &str) -> Dir {
         let dir = std::env::temp_dir().join(format!("cbb-saved-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         Dir(dir)
     }
 
-    fn start(&self) -> (Arc<Service>, Arc<Mutex<Vec<String>>>) {
+    pub fn start(&self) -> (Arc<Service>, Arc<Mutex<Vec<String>>>) {
         let socket = self.0.join("cbb.sock");
         let state_dir = self.0.clone();
         let cfg = Config {

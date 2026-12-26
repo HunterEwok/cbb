@@ -25,6 +25,8 @@ use crate::uptime;
 use cbb_core::refusal;
 
 mod api;
+#[cfg(unix)]
+mod chip;
 mod clipboard;
 mod engine;
 pub(crate) mod group;
@@ -191,6 +193,9 @@ struct Service {
     watchers: Mutex<Vec<Watcher>>,
     /// The pace of each user's confirmation prompts (confirm.rs).
     prompts: crate::confirm::Pace,
+    /// What reaches the owner key in a Mac's chip (chip.rs).
+    #[cfg(unix)]
+    agents: chip::Agents,
     /// The grants of the remote pastes handed to desktop sessions, for the
     /// uinput helper's keys, by their tokens.
     grants: Mutex<HashMap<String, Grant>>,
@@ -533,6 +538,8 @@ impl Service {
             watchers: Mutex::new(Vec::new()),
             api: api::Api::default(),
             prompts: crate::confirm::Pace::new(),
+            #[cfg(unix)]
+            agents: chip::Agents::new(log.clone()),
             grants: Mutex::new(HashMap::new()),
             peripherals: Arc::new(crate::peripheral::Peripherals::new(&cfg.state_dir, &cfg.name)),
             next_watcher: AtomicUsize::new(0),
@@ -754,6 +761,10 @@ impl Service {
         if !control::needs_admin(h) || admin {
             return Ok(());
         }
+        #[cfg(unix)]
+        if self.chip_confirms(h) {
+            return crate::confirm::action_fits(h);
+        }
         let user = peer::uid(out).map(|u| u.to_string()).unwrap_or_default();
         let res = if crate::confirm::supported() {
             self.prompts.begin(&user, Instant::now()).and_then(|()| {
@@ -825,6 +836,14 @@ impl Service {
             self.watch(m, r, out);
             return;
         }
+        #[cfg(unix)]
+        if m.header.op == control::op::OWNER_KEY {
+            let answer = out.try_clone();
+            if let (Err(e), Ok(mut answer)) = (self.agents.serve(r.rest(), out), answer) {
+                let _ = control::write(&mut answer, &control::failure(&e));
+            }
+            return;
+        }
         if matches!(m.header.op.as_str(), "copy_media" | "copied_media" | "send_media") {
             let mut sends = true;
             let answer = match self.take_media(&m, &mut r, &mut sends) {
@@ -879,7 +898,11 @@ impl Service {
             }
             return;
         }
-        let answer = match self.request(&m) {
+        #[cfg(unix)]
+        let answer = chip::during(&m.header, || self.request(&m));
+        #[cfg(not(unix))]
+        let answer = self.request(&m);
+        let answer = match answer {
             Ok(a) => a,
             Err(e) => {
                 (self.log)(&cbb_core::said!("cbb: {}: {}", m.header.op, e.for_log()));

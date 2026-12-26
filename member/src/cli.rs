@@ -556,10 +556,11 @@ pub(crate) fn open_app_file(path: &Path) -> Result<std::fs::File> {
 }
 
 fn new_usage() -> &'static str {
-    tr!("cbb new [-yes | -yubikey] [-keys-in-file]
+    tr!("cbb new [-yes | -yubikey] [-keys-in-file] [-sealed]
   -yes           asks nothing: whoever reads the output keeps the recovery key
   -yubikey       puts the recovery key on the YubiKey plugged in here; it asks for the PIN
-  -keys-in-file  agrees that the group's keys lie in a file, where this computer has no hardware for them")
+  -keys-in-file  agrees that the group's keys lie in a file, where this computer has no hardware for them
+  -sealed        keeps the owner key on this Mac's disk, sealed, and not in its security chip, which signs only for the person at the screen")
 }
 
 /// This computer has no hardware for the group's keys, and the person did not
@@ -570,10 +571,11 @@ pub(crate) const NEEDS_FILE: &str = cbb_core::en!(
 
 /// Begins a group here, or its move here, as `op` says. The person agrees
 /// first to keys in a file where this computer has nothing better: `agreed`
-/// says that they did, and only one who is asked can do it now.
-fn begin(g: &Global, op: &str, mut agreed: bool, asks: bool) -> Result<Option<Message>> {
+/// says that they did, and only one who is asked can do it now. `sealed`: they
+/// want no owner key in the security chip.
+fn begin(g: &Global, op: &str, mut agreed: bool, sealed: bool, asks: bool) -> Result<Option<Message>> {
     loop {
-        match ask(g, Header { consent: agreed, ..header(op) }) {
+        match ask(g, Header { consent: agreed, sealed, ..header(op) }) {
             Err(e) if !agreed && e.details().starts_with("group/keys_in_file") => {
                 if !asks {
                     return Err(e.context(NEEDS_FILE));
@@ -588,6 +590,11 @@ Go on, with the group's keys in a file here? [y/N] "
                     return Ok(None);
                 }
             }
+            Err(e) if e.details().starts_with("owner/nobody") => {
+                return Err(e.context(tr!(
+                    "the owner key would be in this Mac's security chip, which asks the person at the screen, and nobody is signed in there; sign in there, or run it again with -sealed, which keeps the key on the disk, sealed"
+                )));
+            }
             answer => return answer.map(Some),
         }
     }
@@ -597,13 +604,14 @@ Go on, with the group's keys in a file here? [y/N] "
 /// recovery key. With -app the window that runs it shows the key: the file
 /// gets the code of the group being made, with which the window asks for it.
 pub(crate) fn new(g: &Global, args: &[String]) -> Result<()> {
-    let (mut asks, mut card, mut in_file, mut app) = (true, false, false, None);
+    let (mut asks, mut card, mut in_file, mut sealed, mut app) = (true, false, false, false, None);
     let mut it = args.iter();
     while let Some(a) = it.next() {
         match flag(a) {
             Some("yes") => asks = false,
             Some("yubikey") => card = true,
             Some("keys-in-file") => in_file = true,
+            Some("sealed") => sealed = true,
             Some("app") => app = Some(it.next().ok_or_else(|| usage(new_usage()))?),
             _ => return Err(usage(new_usage())),
         }
@@ -613,7 +621,9 @@ pub(crate) fn new(g: &Global, args: &[String]) -> Result<()> {
     }
     // A window that cannot get the code needs no group.
     let window = app.map(|a| open_app_file(Path::new(a)).map(|f| (a, f))).transpose()?;
-    let Some(m) = begin(g, crate::control::op::NEW, in_file, asks && window.is_none())? else { return none_made() };
+    let Some(m) = begin(g, crate::control::op::NEW, in_file, sealed, asks && window.is_none())? else {
+        return none_made();
+    };
     let code = m.header.code.clone();
     if let Some((app, file)) = window {
         return hand_over(app, file, &code).inspect_err(|_| {
@@ -681,13 +691,14 @@ fn read_secret_line(limit: usize) -> Result<String> {
 }
 
 fn recovery_usage() -> &'static str {
-    tr!("cbb recovery [-yes | -yubikey] [-keys-in-file] [-leave NAME]... [-again]... [-slot N]...
+    tr!("cbb recovery [-yes | -yubikey] [-keys-in-file] [-sealed] [-leave NAME]... [-again]... [-slot N]...
        cbb recovery -destroy
   It asks for the group's recovery key: type it from the sheet, or paste the text of its QR code.
   -leave         names a device that does not stay in the group, such as the lost main device
   -yubikey       reads the recovery key from the YubiKey plugged in here and puts the new one there; it asks for the PIN
   -yes           asks nothing: whoever reads the output keeps the new recovery key
   -keys-in-file  agrees that the group's keys lie in a file, where this computer has no hardware for them
+  -sealed        keeps the owner key on this Mac's disk, sealed, and not in its security chip, which signs only for the person at the screen
   -again         says that this recovery key already moved the group, to a device that is lost now: cbb reads the recovery key of that move too, on the next line with -yes; once more for each further move to a device that is lost
   -slot N        names the slot of the recovery key, such as 95, on a YubiKey that holds several; once for each key, in the order of the keys
   -destroy       erases a recovery key that moved the group here from its YubiKey, or asks whether its sheet is destroyed")
@@ -705,7 +716,7 @@ pub(crate) fn recovery(g: &Global, args: &[String]) -> Result<()> {
         return destroy(g);
     }
     let (mut asks, mut card, mut in_file, mut app, mut leave) = (true, false, false, None, Vec::new());
-    let (mut again, mut slots) = (0, Vec::new());
+    let (mut again, mut slots, mut sealed) = (0, Vec::new(), false);
     let mut it = args.iter();
     while let Some(a) = it.next() {
         match flag(a) {
@@ -716,6 +727,7 @@ pub(crate) fn recovery(g: &Global, args: &[String]) -> Result<()> {
                 leave.push(name.clone());
             }
             Some("keys-in-file") => in_file = true,
+            Some("sealed") => sealed = true,
             Some("again") => again += 1,
             Some("slot") => slots.push(it.next().ok_or_else(|| usage(recovery_usage()))?.clone()),
             Some("app") => app = Some(it.next().ok_or_else(|| usage(recovery_usage()))?),
@@ -728,7 +740,7 @@ pub(crate) fn recovery(g: &Global, args: &[String]) -> Result<()> {
     }
     // A window that cannot get the code moves nothing.
     let window = app.map(|a| open_app_file(Path::new(a)).map(|f| (a, f))).transpose()?;
-    let Some(begun) = begin(g, crate::control::op::RECOVER, in_file, asks && window.is_none())? else {
+    let Some(begun) = begin(g, crate::control::op::RECOVER, in_file, sealed, asks && window.is_none())? else {
         return nothing_changed();
     };
     let code = begun.header.code;
