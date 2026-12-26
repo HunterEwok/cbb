@@ -8,6 +8,10 @@
 //! They lie in a record of the group, sealed once more under a key of their
 //! own that the [`Vault`] keeps. The start of the group leaves them closed:
 //! they open for one change, after the person confirmed it.
+//!
+//! The vault's key opens the closure and one key more, and only that one opens
+//! the owner key. An admin's lock (`locks.rs`) holds this inner key: with it the
+//! host signs a change, and the message that ends the group stays closed.
 
 use cbb_api::v1 as api;
 use cbb_core::bus::owner::OwnerKey;
@@ -49,6 +53,7 @@ const VERSION: u32 = 1;
 const PRIVATE: &str = "owner key";
 const PUBLIC: &str = "owner public key";
 const CLOSURE: &str = "closure";
+const INNER: &str = "key of the owner key";
 
 /// The keys, sealed.
 #[derive(Serialize, Deserialize)]
@@ -56,7 +61,11 @@ pub struct Safe {
     version: u32,
     /// The person kept no recovery key.
     unkept: bool,
+    /// What opens the closure and the inner key.
     key: How,
+    /// The key that opens the two parts of the owner key, and nothing else.
+    #[serde(with = "b64")]
+    inner: Vec<u8>,
     #[serde(with = "b64")]
     private: Vec<u8>,
     #[serde(with = "b64")]
@@ -71,8 +80,8 @@ pub struct Open {
     pub key: OwnerKey,
     /// Ends the group for every device, whoever gives it to one.
     pub closure: Zeroizing<Vec<u8>>,
-    /// What the safe opened with: an admin may get a lock of its own on it.
-    pub safe: StoreKey,
+    /// What opens the owner key alone: an admin may get a lock of its own on it.
+    pub inner: StoreKey,
 }
 
 /// What a [`Safe`] closes with. The vault may ask the person for it, so it is
@@ -91,13 +100,15 @@ impl Lock {
 
     /// Closes the keys of the group owner.
     pub fn close(self, private: &[u8], public: &[u8], closure: &[u8]) -> Result<Safe, api::Error> {
-        let seal = |name, bytes: &[u8]| self.key.seal(name, bytes).map_err(|e| bus_error(&e));
+        let inner = StoreKey::random().map_err(|e| bus_error(&e))?;
+        let seal = |key: &StoreKey, name, bytes: &[u8]| key.seal(name, bytes).map_err(|e| bus_error(&e));
         Ok(Safe {
             version: VERSION,
             unkept: false,
-            private: seal(PRIVATE, private)?,
-            public: seal(PUBLIC, public)?,
-            closure: seal(CLOSURE, closure)?,
+            inner: seal(&self.key, INNER, inner.as_bytes())?,
+            private: seal(&inner, PRIVATE, private)?,
+            public: seal(&inner, PUBLIC, public)?,
+            closure: seal(&self.key, CLOSURE, closure)?,
             key: self.how,
         })
     }
@@ -139,22 +150,25 @@ impl Safe {
 
     /// Opens the keys, for one change that the person confirmed.
     pub fn open(&self, vault: &dyn Vault) -> Result<Open, api::Error> {
-        let bad = |what: &str| damaged(format!("the keys of the group owner: {what}"));
         let (key, _) = self.key.key(vault)?.ok_or_else(|| bad("they have no key"))?;
-        self.open_by(&key)
+        let inner = StoreKey::from_bytes(&part(&key, INNER, &self.inner)?).ok_or_else(|| bad("the length of a key"))?;
+        Ok(Open { key: self.open_by(&inner)?, closure: part(&key, CLOSURE, &self.closure)?, inner })
     }
 
-    /// Opens the keys with `key`, the one of this safe.
-    pub(super) fn open_by(&self, key: &StoreKey) -> Result<Open, api::Error> {
-        let bad = |what: &str| damaged(format!("the keys of the group owner: {what}"));
-        let open = |name, sealed: &[u8]| key.open(name, sealed).map_err(|e| bad(&format!("the {name}: {e:?}")));
-        let (private, public) = (open(PRIVATE, &self.private)?, open(PUBLIC, &self.public)?);
-        Ok(Open {
-            key: OwnerKey::of(&private, &public).ok_or_else(|| bad("the owner key is of another length"))?,
-            closure: open(CLOSURE, &self.closure)?,
-            safe: StoreKey::from_bytes(key.as_bytes()).ok_or_else(|| bad("the length of their key"))?,
-        })
+    /// Opens the owner key with `inner`, the key of it that this safe holds.
+    pub(super) fn open_by(&self, inner: &StoreKey) -> Result<OwnerKey, api::Error> {
+        let (private, public) = (part(inner, PRIVATE, &self.private)?, part(inner, PUBLIC, &self.public)?);
+        OwnerKey::of(&private, &public).ok_or_else(|| bad("the owner key is of another length"))
     }
+}
+
+fn bad(what: &str) -> api::Error {
+    damaged(format!("the keys of the group owner: {what}"))
+}
+
+/// What `key` sealed as `name`.
+fn part(key: &StoreKey, name: &str, sealed: &[u8]) -> Result<Zeroizing<Vec<u8>>, api::Error> {
+    key.open(name, sealed).map_err(|e| bad(&format!("the {name}: {e:?}")))
 }
 
 #[cfg(test)]
@@ -196,6 +210,19 @@ mod tests {
         let open = read.open(&Chip(None)).unwrap();
         assert_eq!((open.key.private(), open.key.public_key()), (key.private(), key.public_key()));
         assert_eq!(open.closure.as_slice(), b"the closure");
+    }
+
+    /// What an admin's lock holds signs a change, and never ends the group.
+    #[test]
+    fn the_key_of_a_lock_opens_the_owner_key_alone() {
+        let ((key, safe), (_, other)) = (safe(), safe());
+        let inner = safe.open(&Chip(None)).unwrap().inner;
+        assert_eq!(safe.open_by(&inner).unwrap().private(), key.private());
+        for (name, sealed) in [(CLOSURE, &safe.closure), (INNER, &safe.inner)] {
+            assert_eq!(part(&inner, name, sealed).err().unwrap().code, "records/damaged");
+        }
+        // Nor does the key of one safe open another.
+        assert_eq!(other.open_by(&inner).err().unwrap().code, "records/damaged");
     }
 
     #[test]

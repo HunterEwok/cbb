@@ -23,7 +23,9 @@ All owner keys are ML-DSA-87, and 32 random bytes make each of them.
   more under a random key of its own. That key is wrapped by what wraps the
   [key of the folder](bus.md#records-on-a-disk): the TPM or the Secure Enclave of the computer. On a phone
   it is wrapped by a [key of its own](#on-a-phone). The start
-  of the group opens the outer seal only. The inner one opens for one change that the person confirmed.
+  of the group opens the outer seal only. The inner one opens for one change that the person confirmed. Under that random
+  key lie the closure and one key more, and only that one opens the owner key. So who gets the inner key can sign a change
+  and cannot end the group: this is all that the [lock of an admin](#the-locks-of-the-admins) holds.
 - **A computer without such hardware** has both keys in files that only the service and the system's administrator
   read, as `keys_in` in the [status](core-api.md) says. That needs the direct consent of the person, asked
   before anything is made: `create_group` without `keys_in_file` answers `group/keys_in_file`, and the app
@@ -129,7 +131,7 @@ It is off until then, and it is a [setting of the group](bus-group.md#the-settin
 signs only what the group owner approves and leaves it to the application how the owner key asks for that
 (`api.md` of the bus, 5.4); here the person approves the device at the admin.
 
-The owner key stays one. The random key inside the record `Owner` gets one more *lock* for each admin
+The owner key stays one. The inner key of the record `Owner`, which opens the owner key and not the closure, gets one more *lock* for each admin
 (`engine/src/cpb/locks.rs`): it is sealed under a secret of the admin, and that once more under a key that the
 hardware of the host wraps and gives back without a person. It takes both to open it.
 

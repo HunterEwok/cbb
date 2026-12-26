@@ -283,7 +283,7 @@ impl Cpb {
             Ok(brought)
         })??;
         if let Some((admin, secret)) = locks {
-            s.locks(&open.safe, admin, &secret);
+            s.locks(&open.inner, admin, &secret);
         }
         done()
     }

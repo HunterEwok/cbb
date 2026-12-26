@@ -5,9 +5,9 @@
 //! host takes in a new device whose code an admin brought, without asking its own
 //! person, when the group owner allowed that.
 //!
-//! The keys of the group owner lie in a [`Safe`]. A lock is the key of that safe
-//! once more, sealed under the secret of one admin and then under the hardware of
-//! the host: it takes both to open it. The secret comes with the code, and goes
+//! The keys of the group owner lie in a [`Safe`]. A lock is the key that opens the
+//! owner key there, and not the closure, once more: sealed under the secret of one
+//! admin and then under the hardware of the host. It takes both to open it. The secret comes with the code, and goes
 //! from the host's memory once the device is in.
 //!
 //! [`ForAdmin`] is the one place that says what the host signs for an admin.
@@ -41,7 +41,7 @@ enum ForAdmin {
 
 /// The version of [`Lock`] and of [`Kept`].
 const VERSION: u32 = 1;
-/// The name the key of a safe is sealed under.
+/// The name the key of the owner key is sealed under.
 const LOCK: &str = "admin lock";
 /// What the vault of the host gives back when the device is of an admin without a
 /// lock.
@@ -53,7 +53,7 @@ struct Lock {
     version: u32,
     /// The key of the host's hardware, which asks nobody.
     key: How,
-    /// The key of the safe under the admin's secret, and that under `key`.
+    /// The key of the owner key under the admin's secret, and that under `key`.
     #[serde(with = "b64")]
     sealed: Vec<u8>,
 }
@@ -91,22 +91,22 @@ fn store_key(secret: &AdminSecret) -> Result<StoreKey, api::Error> {
 }
 
 impl Lock {
-    /// Seals `safe`, the key of the safe, for the admin with `secret`; `vault` is
-    /// the one of the host that asks nobody.
-    fn of(safe: &StoreKey, secret: &AdminSecret, vault: &dyn Vault) -> Result<Lock, api::Error> {
+    /// Seals `inner`, which opens the owner key, for the admin with `secret`;
+    /// `vault` is the one of the host that asks nobody.
+    fn of(inner: &StoreKey, secret: &AdminSecret, vault: &dyn Vault) -> Result<Lock, api::Error> {
         let key = StoreKey::random().map_err(|e| bus_error(&e))?;
-        let inner = store_key(secret)?.seal(LOCK, safe.as_bytes()).map_err(|e| bus_error(&e))?;
+        let inner = store_key(secret)?.seal(LOCK, inner.as_bytes()).map_err(|e| bus_error(&e))?;
         let sealed = key.seal(LOCK, &inner).map_err(|e| bus_error(&e))?;
         Ok(Lock { version: VERSION, key: How::of(&key, vault)?, sealed })
     }
 
-    /// The key of the safe.
+    /// The key that opens the owner key.
     fn open(&self, secret: &AdminSecret, vault: &dyn Vault) -> Result<StoreKey, api::Error> {
         let bad = |what: &str| damaged(format!("the lock of an admin: {what}"));
         let (key, _) = self.key.key(vault)?.ok_or_else(|| bad(NO_KEY))?;
         let inner = key.open(LOCK, &self.sealed).map_err(|e| bad(&format!("{e:?}")))?;
-        let safe = store_key(secret)?.open(LOCK, &inner).map_err(|_| bad("the admin has another secret now"))?;
-        StoreKey::from_bytes(&safe).ok_or_else(|| bad("the length of its key"))
+        let inner = store_key(secret)?.open(LOCK, &inner).map_err(|_| bad("the admin has another secret now"))?;
+        StoreKey::from_bytes(&inner).ok_or_else(|| bad("the length of its key"))
     }
 }
 
@@ -163,8 +163,8 @@ impl Inner {
         // The person may have to let this admin in anew, with this secret.
         let secret = &*request.secret.insert(secret);
         let opened: Lock = read("the lock of an admin", sealed)?;
-        let safe = opened.open(secret, &*self.place.home()?.vault)?;
-        let key = self.safe()?.open_by(&safe)?.key;
+        let inner = opened.open(secret, &*self.place.home()?.vault)?;
+        let key = self.safe()?.open_by(&inner)?;
         let act = ForAdmin::Admit { device: request.device, name: request.name.clone() };
         self.ask(move |m, now, _| {
             // The person may have taken it back while the hardware worked.
@@ -182,10 +182,10 @@ impl Inner {
     }
 
     /// The person let in what `admin` brought: with its `secret` it has a lock
-    /// from now on, on the safe that `key` opens. The device is in without it too.
-    pub(super) fn locks(self: &Arc<Self>, key: &StoreKey, admin: DeviceId, secret: &AdminSecret) {
+    /// from now on: `inner` opens the owner key. The device is in without it too.
+    pub(super) fn locks(self: &Arc<Self>, inner: &StoreKey, admin: DeviceId, secret: &AdminSecret) {
         let made = || {
-            let sealed = written(&Lock::of(key, secret, &*self.place.home()?.vault)?)?;
+            let sealed = written(&Lock::of(inner, secret, &*self.place.home()?.vault)?)?;
             self.ask(move |m, _, _| m.keep_lock(admin, sealed))?.map_err(|e| bus_error(&e))
         };
         if let Err(e) = made() {
