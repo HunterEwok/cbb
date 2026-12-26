@@ -24,8 +24,8 @@ use cbb_core::bus::mark::KeyPlace;
 use cbb_core::bus::member::{About, Event, Member};
 use cbb_core::bus::memory::{Memory, Plan, Room};
 use cbb_core::bus::node::joining::Shown;
-use cbb_core::bus::node::{DeviceKey, Diagnostics, Parts, Signer as _};
-use cbb_core::bus::owner::{OwnerKey, new_seed};
+use cbb_core::bus::node::{DeviceKey, Diagnostics, Parts, Signer};
+use cbb_core::bus::owner::{InChip, OwnerKey, new_seed};
 use cbb_core::bus::records::{MemoryRecords, RecordName, Records as _};
 use cbb_core::bus::transport::{Door, Endpoint, Flying, Network, Nowhere, To, Transport};
 use cbb_core::random::testing::Repeats;
@@ -63,6 +63,8 @@ pub struct Joined {
     /// The devices admitted that never came in.
     pub lost: usize,
     pub removed: usize,
+    /// The changes that waited for the person at the chip.
+    pub waited: usize,
     /// How often the power of the host went, or its disk failed.
     pub cuts: usize,
     /// The runs whose devices heard each other only in the next session.
@@ -148,6 +150,10 @@ struct House<'m> {
     /// The admin that brought it, and whether its lock is tried before the
     /// person is asked.
     brought: Option<(DeviceId, bool)>,
+    /// The owner key is in a chip. Nobody has a lock then.
+    chip: bool,
+    /// The person takes little time and confirms.
+    calm: bool,
     /// What the group owner says of the locks, in every second run: the numbers
     /// of the other ones go on as they would without.
     locks: Option<Random>,
@@ -228,6 +234,8 @@ impl<'m> House<'m> {
             full: false,
             asked: None,
             brought: None,
+            chip: super::in_chip(number),
+            calm: false,
             locks: number.is_multiple_of(2).then(|| Random(number.wrapping_mul(0xD1B5_4A32_D192_ED03) | 1)),
             came: BTreeSet::new(),
             admitted: BTreeSet::new(),
@@ -307,6 +315,7 @@ impl<'m> House<'m> {
         });
         self.start(HOST)?;
         // Some groups have devices before the troubles begin, most of them admins.
+        self.calm = true;
         for _ in 0..self.random.below(4) {
             let way = self.random.below(LAST as u64);
             self.one_joins(way)?;
@@ -315,6 +324,7 @@ impl<'m> House<'m> {
                 self.admin(last, true)?;
             }
         }
+        self.calm = false;
         for _ in 0..15 + self.random.below(35) {
             self.step()?;
             self.owner_decides()?;
@@ -426,11 +436,10 @@ impl<'m> House<'m> {
         let what = draws.below(20);
         let one = 1 + draws.below(MANY as u64) as usize;
         self.locks = Some(draws);
-        let (now, owner) = (self.now, self.signs());
         match what {
             0..4 => {
                 self.tell(format!("the devices of admins come in alone: {}", what > 0));
-                self.host(|m| m.set_alone(now, owner, what > 0))?;
+                self.changes(|m, now, owner| m.set_alone(now, owner, what > 0))?;
             }
             4 if one < self.devices.len() => {
                 let id = self.devices[one].id;
@@ -461,8 +470,7 @@ impl<'m> House<'m> {
         self.tell(format!("the lock of {} lets {name} in", self.devices[by].name));
         self.asked = None;
         self.admitted.insert(id);
-        let (now, owner) = (self.now, self.signs());
-        self.did.alone += usize::from(self.host(|m| m.admit(now, owner, id, &name))?.is_some());
+        self.did.alone += usize::from(self.changes(|m, now, owner| m.admit(now, owner, id, &name))?.is_some());
         Ok(())
     }
 
@@ -546,11 +554,11 @@ impl<'m> House<'m> {
 
     /// The person at the host makes `d` an admin, or takes that back.
     fn admin(&mut self, d: usize, on: bool) -> Result<(), String> {
-        let (now, owner, id) = (self.now, self.signs(), self.devices[d].id);
+        let id = self.devices[d].id;
         self.tell(format!("{} is an admin: {on}", self.devices[d].name));
         // It may be one although the host does not say so.
         self.devices[d].admin |= on;
-        let done = self.host(|m| m.set_admin(now, owner, id, on))?;
+        let done = self.changes(|m, now, owner| m.set_admin(now, owner, id, on))?;
         self.devices[d].admin &= on || done.is_none();
         Ok(())
     }
@@ -596,12 +604,17 @@ impl<'m> House<'m> {
             return Ok(());
         }
         self.tell(format!("the person lets {name} in: {yes}"));
-        let (now, owner) = (self.now, self.signs());
+        let now = self.now;
         if yes {
             // It may be in the group although the host does not say so.
             self.admitted.insert(id);
             let brought = self.brought.take().map(|(admin, _)| admin);
             // What came with the code gives the admin a lock, if it may have one.
+            if self.chip {
+                self.changes(|m, now, owner| m.admit(now, owner, id, &name))?;
+                return Ok(());
+            }
+            let owner = self.signs();
             self.host(|m| {
                 let secret = brought.and_then(|admin| Some((admin, m.take_secret(admin)?)));
                 m.admit(now, owner, id, &name)?;
@@ -635,8 +648,7 @@ impl<'m> House<'m> {
         let d = self.who(id);
         self.did.removed += usize::from(!self.devices[d].removed);
         self.devices[d].removed = true;
-        let (now, owner) = (self.now, self.signs());
-        self.host(|m| m.remove(now, owner, &[id]))?;
+        self.changes(|m, now, owner| m.remove(now, owner, &[id]))?;
         Ok(())
     }
 
@@ -670,6 +682,39 @@ impl<'m> House<'m> {
         };
         self.drive_all()?;
         Ok(done)
+    }
+
+    /// Has the owner key sign `change` on the host. One in a chip asks the person,
+    /// and the house goes on until they said yes or no.
+    fn changes(
+        &mut self,
+        change: impl FnOnce(&mut Member<'m>, u64, Box<dyn Signer>) -> Result<(), Error>,
+    ) -> Result<Option<()>, String> {
+        let (now, mut key) = (self.now, self.signs());
+        if !self.chip {
+            return self.host(|m| change(m, now, key));
+        }
+        let mut waits = false;
+        let done = self.host(|m| {
+            let done = change(m, now, Box::new(InChip::new(key.public_key())));
+            waits = done == Err(Error::Awaits);
+            done
+        })?;
+        if !waits {
+            return Ok(done);
+        }
+        self.did.waited += 1;
+        let (yes, most) = (self.calm || self.random.of(85), if self.calm { 2 } else { 5 });
+        let ms = self.random.one(&[0, SECOND, 20 * SECOND, 2 * MINUTE, 6 * MINUTE][..most]);
+        self.tell(format!("the chip asks the person, who confirms after {ms} ms: {yes}"));
+        self.pass(ms)?;
+        let now = self.now;
+        self.host(|m| {
+            let content = m.to_sign().ok_or(Error::Broken("test/question"))?.to_vec();
+            key.begin(0, "", &content);
+            let signature = key.ready().and_then(|(_, s)| s).filter(|_| yes);
+            m.owner_signs(now, signature.as_deref())
+        })
     }
 
     /// An error is excused by a disk that did not write, and ends the device.
@@ -1009,6 +1054,7 @@ impl<'m> House<'m> {
     /// The troubles end. Whoever still joins gives up.
     fn quiet(&mut self) -> Result<(), String> {
         self.tell("quiet".into());
+        self.calm = true;
         (self.full, self.delay, self.stranger) = (false, 10, None);
         let host = &self.devices[HOST].records;
         host.fail(None);

@@ -102,8 +102,8 @@ fn a_group_in_any_trouble_ends_as_its_owner_left_it() {
     let sum = |of: fn(&Done) -> usize| done.iter().map(of).sum::<usize>();
     println!(
         "{} runs: {} messages, {} power cuts, {} owner keys, {} devices removed, {} groups closed, \
-         {} devices left behind, {} signatures lost with the power, {} times devices that met in their next session, \
-         {} times a device that the bus stopped without a session",
+         {} devices left behind, {} signatures lost with the power, {} changes that waited for the person at a chip, \
+         {} times devices that met in their next session, {} times a device that the bus stopped without a session",
         numbers.len(),
         sum(|d| d.messages),
         sum(|d| d.cuts),
@@ -112,6 +112,7 @@ fn a_group_in_any_trouble_ends_as_its_owner_left_it() {
         sum(|d| d.closed),
         sum(|d| d.behind),
         sum(|d| d.lost_signatures),
+        sum(|d| d.waited),
         sum(|d| d.met_late),
         sum(|d| d.defects),
     );
@@ -161,7 +162,7 @@ fn a_group_made_in_any_trouble_is_whole_or_none() {
     let sum = |of: fn(&Life) -> usize| done.iter().map(of).sum::<usize>();
     println!(
         "{} new groups: {} cut short by the power, {} by a full disk or a refusal, {} without a kept recovery key; \
-         {} starts, {} power cuts, {} messages, {} groups closed",
+         {} starts, {} power cuts, {} messages, {} groups closed, {} changes that waited for the person at a chip",
         numbers.len(),
         sum(|l| l.cut),
         sum(|l| l.refused),
@@ -170,6 +171,7 @@ fn a_group_made_in_any_trouble_is_whole_or_none() {
         sum(|l| l.cuts),
         sum(|l| l.messages),
         sum(|l| l.closed),
+        sum(|l| l.waited),
     );
 }
 
@@ -187,7 +189,7 @@ fn devices_that_join_in_any_trouble_are_in_or_out() {
     println!(
         "{} groups that others join: {} devices are in, {} questions, {} of them about devices \
          whose code came over an admin ({} went out), {} devices of admins came in alone, {} times no, {} times wrong digits, \
-         {} devices let in that never came, {} removed, {} times the host lost its power, \
+         {} devices let in that never came, {} removed, {} changes that waited for the person at a chip, {} times the host lost its power, \
          {} times devices that met in their next session, {} messages",
         numbers.len(),
         sum(|j| j.inside),
@@ -199,6 +201,7 @@ fn devices_that_join_in_any_trouble_are_in_or_out() {
         sum(|j| j.wrong),
         sum(|j| j.lost),
         sum(|j| j.removed),
+        sum(|j| j.waited),
         sum(|j| j.cuts),
         sum(|j| j.met_late),
         sum(|j| j.messages),
@@ -237,7 +240,7 @@ fn devices_far_from_each_other_come_together() {
 /// The same number is the same run, to the last byte on the network.
 #[test]
 fn a_number_repeats_its_run() {
-    for n in [1, 2, 3] {
+    for n in [1, 2, 3, 7] {
         let [a, b] = [0; 2].map(|_| run(n, false).unwrap_or_else(|f| panic!("{f}")));
         assert_eq!(a, b, "run {n}");
         let [a, b] = [0; 2].map(|_| moved(n, false).unwrap_or_else(|f| panic!("{f}")));

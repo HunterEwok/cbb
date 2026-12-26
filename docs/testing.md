@@ -175,6 +175,9 @@ the middle, the servers answer nobody for a while, and a stranger puts junk into
 the runs the host is lost for good, and a device that was never in the group takes its place. No command is done
 twice, and what a device says of one is true. When all are awake, everybody gets the next copy.
 
+In every eighth run of the first four kinds the owner key is in a [chip](bus-owner.md#an-owner-key-born-in-the-chip): a change waits
+until the person confirms it or not, up to two days, while the group goes on and the power may go.
+
 `cargo test` makes 40 runs of each kind and those that found a bug before. A longer series:
 
 ```sh

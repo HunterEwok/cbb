@@ -20,6 +20,7 @@ use cbb_core::bus::error::{Error, Kind};
 use cbb_core::bus::member::{Event, Member, Waiting};
 use cbb_core::bus::memory::{Memory, Plan, Room};
 use cbb_core::bus::node::Signer;
+use cbb_core::bus::owner::InChip;
 use cbb_core::bus::records::{MemoryRecords, RecordName, Records};
 use cbb_core::bus::switch::Off;
 use cbb_core::bus::transport::Flying;
@@ -27,7 +28,7 @@ use cbb_core::random::testing::Repeats;
 use cpb::device::names::{KeyLocation, RecordKind, Role, StopReason};
 use cpb::status::Status;
 
-use crate::group::{Change, Desk, EPOCH, Group, HOST, ONE, OUTSIDE, Says, TWO, plain};
+use crate::group::{Change, Desk, EPOCH, Group, HOST, Hand, ONE, OUTSIDE, Says, TWO, plain};
 pub use distant::{Distant, distant};
 pub use joined::{Joined, joined};
 pub use made::{Life, made};
@@ -50,6 +51,12 @@ const TOLD_EPOCHS: u16 = 64;
 /// How often the devices may act at one moment before they are taken to
 /// never come to rest.
 const RESTLESS: usize = 20_000;
+
+/// Whether the owner key of this run is in a chip that asks a person, who takes a
+/// while: every eighth, and none that [`crate::FOUND`] and its like name.
+fn in_chip(number: u64) -> bool {
+    number % 8 == 7
+}
 
 /// The numbers of a run, xorshift64.
 struct Random(u64);
@@ -116,6 +123,8 @@ pub struct Done {
     pub closed: usize,
     pub behind: usize,
     pub lost_signatures: usize,
+    /// The changes that waited for the person, and what they said to it.
+    pub waited: usize,
     pub met_late: usize,
     /// How many times the bus stopped a device by its own defect: see
     /// [`World::excuse`].
@@ -202,6 +211,9 @@ struct World<'m> {
     /// How long a session lasts at most.
     session: u64,
     copies: usize,
+    /// The owner key is in a chip.
+    chip: bool,
+    waited: usize,
     /// What the device key held outside says when it signs: whether the
     /// platform says that it does so again.
     signs: Says,
@@ -248,6 +260,8 @@ impl<'m> World<'m> {
             epoch: EPOCH,
             session: HOUR,
             copies: 0,
+            chip: in_chip(number),
+            waited: 0,
             signs: if number.is_multiple_of(2) { Says::Again } else { Says::Yes },
             refused: false,
             filled: false,
@@ -271,6 +285,7 @@ impl<'m> World<'m> {
             closed: self.closure.is_some().into(),
             behind: ALL.iter().filter(|d| self.waiting(**d) == Some(Waiting::Behind)).count(),
             lost_signatures: self.g.desk.lost,
+            waited: self.waited,
             met_late: self.met_late,
             defects: self.defects,
             moves: self.road.as_ref().map_or(0, |r| r.moves),
@@ -589,7 +604,8 @@ impl<'m> World<'m> {
 
     /// The owner signs a change of the group on the host that is on. The power
     /// may go while they do, one write may fail, and they may refuse to sign,
-    /// which is an answer like any other then.
+    /// which is an answer like any other then: whether they did comes with it. A
+    /// key in a chip takes its time.
     fn signs(
         &mut self,
         change: impl FnOnce(&mut Member<'m>, u64, Box<dyn Signer>) -> Result<(), Error>,
@@ -604,15 +620,22 @@ impl<'m> World<'m> {
             (self.slipped[self.g.host], self.filled) = (true, true);
             self.g.records[self.g.host].slip(after, 28);
         }
-        let owner = self.g.hand(refuses);
-        let signed = owner.signed.clone();
+        let hand = self.g.hand(refuses);
+        let signed = hand.signed.clone();
         let (now, before) = (self.g.now + self.g.ahead[self.g.host], self.g.member(self.g.host).standing().group);
         let (host, id) = (self.g.host, self.g.ids[self.g.host]);
         let key = if host == OUTSIDE { KeyLocation::External } else { KeyLocation::InLibrary };
         let was = Desk::state_of(&self.g.records[host], key, now)?;
         self.knows[host].look(self.g.members[host].as_ref().unwrap(), id);
-        let answer = change(self.g.member(host), now, Box::new(owner));
+        let (owner, waits): (Box<dyn Signer>, _) =
+            if self.chip { (Box::new(InChip::new(hand.public_key())), Some(hand)) } else { (Box::new(hand), None) };
+        let mut answer = change(self.g.member(host), now, owner);
         self.knows[host].look(self.g.members[host].as_ref().unwrap(), id);
+        if let (Err(Error::Awaits), Some(hand)) = (&answer, waits) {
+            let Some(late) = self.confirms(hand)? else { return Ok((Ok(()), true)) };
+            answer = late;
+        }
+        let now = self.g.now + self.g.ahead[host];
         let approved = RecordName::Bus { kind: RecordKind::ApprovedChange.value(), index: 0 };
         let group = self.g.member(self.g.host).standing().group;
         let (done, stored) = (group != before, self.g.records[self.g.host].load().unwrap());
@@ -632,9 +655,38 @@ impl<'m> World<'m> {
             Err(e @ Error::Unfinished(_)) if !there => {
                 Err(format!("the host says that it goes on with a change that it did not save: {e}"))
             }
-            Err(Error::Unsigned) if refuses => Ok((Ok(()), there)),
-            _ => Ok((answer, there)),
+            Err(Error::Unsigned) if refuses => Ok((Ok(()), true)),
+            _ => Ok((answer, false)),
         }
+    }
+
+    /// The person looks at the question of the chip, and the group goes on
+    /// meanwhile. What the change came to; None when the host went off before.
+    fn confirms(&mut self, mut hand: Hand) -> Result<Option<Result<(), Error>>, String> {
+        let host = self.g.host;
+        self.tell("the chip asks the person".into());
+        self.waited += 1;
+        self.after(host)?;
+        self.drive(host)?;
+        for _ in 0..self.random.below(4) {
+            if self.random.of(50) {
+                let d = self.random.one(&ALL);
+                self.copy(d)?;
+            }
+            let ms = self.random.one(&[0, SECOND, 20 * SECOND, 5 * MINUTE, 2 * self.session]);
+            self.pass(ms)?;
+        }
+        let (now, id) = (self.g.now + self.g.ahead[host], self.g.ids[host]);
+        let Some(m) = self.g.members[host].as_mut() else {
+            self.tell("the host went off before the person said anything".into());
+            return Ok(None);
+        };
+        let content = m.to_sign().ok_or("the host does not know any more what the person is asked about")?;
+        hand.begin(0, "", content);
+        let signature = hand.ready().and_then(|(_, s)| s);
+        let answer = m.owner_signs(now, signature.as_deref());
+        self.knows[host].look(m, id);
+        Ok(Some(answer))
     }
 
     /// The owner changes the group, mostly on the host while it is off for the
@@ -706,12 +758,11 @@ impl<'m> World<'m> {
         let Some(d) = self.removing.filter(|_| self.on(self.g.host)) else { return Ok(()) };
         self.tell(format!("the owner removes {} on the host that is on", NAMES[d]));
         let id = self.g.ids[d];
-        let mut refused = false;
-        let (answer, _) = self.signs(|m, now, owner| {
-            let answer = m.remove(now, owner, &[id]);
-            refused = matches!(answer, Err(Error::Unsigned));
-            answer
-        })?;
+        let (answer, refused) = self.signs(|m, now, owner| m.remove(now, owner, &[id]))?;
+        // They remove it once more when it is on again.
+        if !self.on(self.g.host) {
+            return Ok(());
+        }
         let listed = self.g.listed(d);
         match answer {
             Ok(()) if listed && !refused => {

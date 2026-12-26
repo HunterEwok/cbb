@@ -18,13 +18,13 @@ use cbb_core::bus::mark;
 use cbb_core::bus::member::{About, Event, Member, Waiting};
 use cbb_core::bus::memory::Room;
 use cbb_core::bus::node::{DeviceKey, Diagnostics, Parts, Signer};
-use cbb_core::bus::owner::{OwnerKey, new_seed};
+use cbb_core::bus::owner::{InChip, OwnerKey, new_seed};
 use cbb_core::bus::records::{MemoryRecords, Records as _};
 use cbb_core::bus::transport::{Flying, Network, Nowhere, To, Transport};
 use cbb_core::random::testing::Repeats;
 use cpb::device::names::{Role, StopReason};
 
-use super::{DAY, Failure, MINUTE, RESTLESS, Random, watch::Watch};
+use super::{DAY, Failure, MINUTE, RESTLESS, Random, in_chip, watch::Watch};
 use crate::group::{Group, HOST, ONE, Says, plain};
 
 /// The host on the network of a run, and somebody who hears and says
@@ -47,6 +47,8 @@ pub struct Life {
     /// The power went after that.
     pub cuts: usize,
     pub closed: usize,
+    /// The changes that waited for the person at the chip.
+    pub waited: usize,
     pub messages: usize,
     /// The sum of everything that went over the network.
     pub sum: u64,
@@ -107,6 +109,8 @@ struct Alone {
     others: Group<'static>,
     /// Whether the device key is held outside.
     outside: bool,
+    /// The owner key is in a chip.
+    chip: bool,
     net: Network,
     /// Messages of another group.
     foreign: Vec<Vec<u8>>,
@@ -142,6 +146,7 @@ impl Alone {
         net.hold();
         Alone {
             outside: random.of(30),
+            chip: in_chip(number),
             now: 1 + random.below(100 * MINUTE),
             random,
             records: MemoryRecords::default(),
@@ -322,7 +327,7 @@ impl Alone {
                     self.tell(format!("a copy lives {ms} ms"));
                     let (private, public) = self.owner.as_ref().ok_or("nobody owns the group")?;
                     let owner = OwnerKey::of(private, public).ok_or("no owner key")?;
-                    let set = host.set_lifetimes(self.now, Box::new(owner), Some(ms), None);
+                    let set = self.sets(&mut host, owner, ms)?;
                     self.lifetime = set.is_ok().then_some(ms);
                     self.did(set)?;
                 }
@@ -358,6 +363,27 @@ impl Alone {
         drop(host);
         self.net.set(ME, false);
         Ok(())
+    }
+
+    /// The person sets how long a copy lives. A key in a chip asks them, while the
+    /// host goes on.
+    fn sets(&mut self, host: &mut Member<'_>, mut key: OwnerKey, ms: u64) -> Result<Result<(), Error>, String> {
+        if !self.chip {
+            return Ok(host.set_lifetimes(self.now, Box::new(key), Some(ms), None));
+        }
+        let chip = Box::new(InChip::new(key.public_key()));
+        let set = host.set_lifetimes(self.now, chip, Some(ms), None);
+        if set != Err(Error::Awaits) {
+            return Ok(set);
+        }
+        let (yes, thinks) = (self.random.of(80), self.random.one(&[0, MINUTE, 2 * DAY]));
+        self.tell(format!("the chip asks the person, who confirms after {thinks} ms: {yes}"));
+        self.life.waited += 1;
+        self.pass(host, thinks)?;
+        let content = host.to_sign().ok_or("the host does not know any more what the person is asked about")?.to_vec();
+        key.begin(0, "", &content);
+        let signature = key.ready().and_then(|(_, s)| s).filter(|_| yes);
+        Ok(host.owner_signs(self.now, signature.as_deref()))
     }
 
     fn cut(&mut self) {
