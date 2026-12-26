@@ -161,6 +161,9 @@ pub struct Ways {
     pub form: Arc<Mutex<Option<&'static str>>>,
     /// Whether it has a chip for its keys.
     pub chip: bool,
+    /// Whether the keys of a group owner lie in a file as well, and nobody is
+    /// asked for them.
+    pub all_in_files: bool,
 }
 
 impl Ways {
@@ -225,7 +228,7 @@ impl Place for Around {
     }
 
     fn owner(&self) -> Result<Box<dyn Vault>, api::Error> {
-        Ok(Box::new(self.ways.person.clone()))
+        Ok(if self.ways.all_in_files { Box::new(File) } else { Box::new(self.ways.person.clone()) })
     }
 
     fn start(&self, disk: Disk) -> Result<Start, api::Error> {
@@ -319,6 +322,11 @@ impl Device {
     /// The same, with a chip that keeps its keys.
     pub fn with_chip(tag: &str, name: &'static str) -> Device {
         Device::with(tag, name, Ways { chip: true, ..Ways::default() })
+    }
+
+    /// The same, on a device that can keep every key in a file only.
+    pub fn in_files(tag: &str, name: &'static str) -> Device {
+        Device::with(tag, name, Ways { all_in_files: true, ..Ways::default() })
     }
 
     fn with(tag: &str, name: &'static str, ways: Ways) -> Device {

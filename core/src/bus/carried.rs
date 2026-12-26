@@ -567,6 +567,27 @@ mod tests {
         }
     }
 
+    /// However a code ends, the secret that came with it is gone from the memory
+    /// of the host at once.
+    #[test]
+    fn the_secret_goes_with_the_code() {
+        let with_secret = || {
+            let mut b = Brought::default();
+            let secret = AdminSecret::from_bytes(&[0xa7; 32]);
+            assert!(secret.is_some());
+            b.takes(0, ADMIN, CODE, &Code(Zeroizing::new("12345678".to_string())), secret);
+            assert!(b.has_secret(ADMIN));
+            b
+        };
+        let mut refused = with_secret();
+        refused.ends(Stands::Closed(Why::Unsaved));
+        let mut late = with_secret();
+        late.tick(LIVES_MS);
+        for b in [refused, late] {
+            assert!(b.0.iter().all(|b| !b.is_open() && b.secret.is_none()));
+        }
+    }
+
     /// That digits are wrong shows. That something is at the address of a QR
     /// code does not.
     #[test]

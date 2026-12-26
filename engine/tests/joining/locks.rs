@@ -7,7 +7,7 @@
 use cbb_api::v1::process_answer::{LeaveOut, Sheet, sheet};
 use cbb_api::v1::process_open::ChangeRoot;
 use cbb_core::bus::recognition::Place;
-use cbb_core::bus::records::Records as _;
+use cbb_core::bus::records::{RecordName, Records as _};
 use cbb_core::bytes::b64;
 use cbb_engine::cpb::disk::{Disk, Unopened};
 use devices::File;
@@ -199,12 +199,21 @@ fn another_secret_does_not_open_a_lock() {
 /// Where the key of an admin is in a file, its host asks about each device.
 #[test]
 fn an_admin_without_a_chip_has_each_device_asked_about() {
-    let (host, admin) = with_admin("file");
+    let (host, admin) = (Device::host("file"), Device::in_files("file", "Admin"));
+    comes(&host, &admin);
+    until("they see each other", &[&host, &admin], || admin.online() == ["Admin", "Mac"]);
+    make_admin(&host, &admin, true);
     set_alone(&host, &admin, true);
     for name in ["One", "Two"] {
         assert!(!asked(&host, &admin, &Device::new("file", name)).then_alone);
         assert!(!alone(&host));
     }
+    // It made no secret, so none went to the host.
+    let line = "this admin sends no secret, so the main device asks its person: locks/in_file";
+    assert_eq!(admin.lines.lock().unwrap().iter().filter(|l| l.contains(line)).count(), 2);
+    admin.engine.close();
+    let records = Disk::open(&admin.dir, &File).unwrap().unwrap().load().unwrap();
+    assert!(!records.iter().any(|(name, _)| *name == RecordName::AdminSecret));
 }
 
 /// The locks stay behind when the group moves: the person at the new main

@@ -11,12 +11,14 @@ mod many;
 
 use std::net::Ipv4Addr;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use cbb_api::v1::engine_hello_result::Role;
 use cbb_api::v1::process_answer::{self as answer, Answer as A, Card, LeaveOut, Sheet};
 use cbb_api::v1::process_open::{ChangeRoot, Kind};
 use cbb_api::v1::process_state::{Preview, ShowRecovery, State};
 use cbb_api::v1::{self as api, event::Event as E, request::Op, response::Result as R};
+use cbb_core::bus::clip::Times;
 use cbb_core::bus::group_copy::{Answered, Held, Opens};
 use cbb_core::bus::local::Local;
 use cbb_core::bus::recognition::Place;
@@ -408,6 +410,8 @@ fn a_group_whose_new_main_device_is_lost_is_taken_with_both_keys() {
     one.restart();
     found(&one, &two);
     until("the lost device is a member", &[&one, &two], || one.hello().role() == Role::Member);
+    // A copy goes once, to those who are online then.
+    until("the two see each other", &[&one, &two], || two.online().contains(&one.name.to_owned()));
     two.copy("after both");
     until("the lost device gets a copy", &[&one, &two], || one.came("after both") == 1);
     until("both keys may go", &[&one, &two], || kinds(&two) == ["former_recovery_key"; 2]);
@@ -715,6 +719,19 @@ fn a_device_of_the_group_gives_the_copy_on_the_network() {
     // Nobody takes a group that is closed.
     one.engine.call(Op::GroupLeave(api::GroupLeave { close: true, without_closing: false })).unwrap();
     until("no copy is given any more", &[&host, &one], || asks(&one, &new).is_none() && !host.hello().in_group);
+}
+
+/// A device gives so many copies in a minute, and whoever asks once more hears
+/// nothing.
+#[test]
+fn a_device_gives_few_copies_in_a_minute() {
+    let (_, one, key) = two("asks-often");
+    let begun = Instant::now();
+    for n in 0..Times::default().copies {
+        assert!(asks(&one, &key).is_some(), "{n}");
+    }
+    let more = asks(&one, &key);
+    assert!(more.is_none() || begun.elapsed() >= Duration::from_secs(60), "{more:?}");
 }
 
 /// Somebody nearby knows a later state of the group than any copy that opens:

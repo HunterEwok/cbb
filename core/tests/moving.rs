@@ -955,6 +955,44 @@ fn the_new_host_takes_the_secret_from_before_the_move_for_35_days() {
     assert_eq!(g.member(HOST).waiting(), over, "the former host hears that it is out");
 }
 
+/// A device that slept through a repeated move, and knew only a host that is lost
+/// since, is found by the return key that this one gave it: the new host makes it
+/// from the recovery key of that host.
+#[test]
+fn a_repeated_move_finds_who_knew_only_the_lost_host() {
+    let (mut g, key) = group(&ALL);
+    let old = held(&g, HOST);
+    g.stop(HOST);
+    g.stop(OUTSIDE);
+    let first = take(&mut g, HOST, ONE, &key, &[]).recovery.seed;
+    // No secret from before the first move is left at the device.
+    g.pass(36 * DAY);
+    together(&mut g, ONE, &[ONE, TWO]);
+    g.stop(ONE);
+    g.stop(TWO);
+    take_again(&mut g, old, OUTSIDE, &key, &[&first], &[]);
+    g.start(OUTSIDE).unwrap();
+    g.pass(60_000);
+
+    let of = |name| kept(&g.records[OUTSIDE]).into_iter().find(|(n, _)| *n == name).map(|(_, b)| b.to_vec());
+    let devices = of(RecordName::Devices);
+    let mut host = Local::restore(of(RecordName::Local).as_deref(), devices.as_deref()).unwrap();
+    host.tick(g.time(OUTSIDE), &mut MemoryRecords::default()).unwrap();
+    let records = kept(&g.records[TWO]);
+    let local = records.iter().find(|(n, _)| *n == RecordName::Local).map(|(_, b)| b.as_slice());
+    let device = Local::restore(local, None).unwrap();
+    let exported = Zeroizing::new([7; 32]);
+    let (host, device) = (host.shared(), device.shared());
+    let (host, device) = (host.lock(), device.lock());
+    let mut waited = None;
+    let found = (0..host.away()).any(|_| {
+        waited = host.next_away(waited).map(|(w, _)| w);
+        waited.is_some_and(|(d, _)| d == g.ids[TWO])
+            && device.answer(&host.dial(&exported, waited), &exported).is_some()
+    });
+    assert!(found);
+}
+
 /// The power goes or the disk fails at the one write of the move: the device
 /// is the member it was, or the host.
 #[test]
