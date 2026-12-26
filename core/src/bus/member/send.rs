@@ -8,8 +8,10 @@
 //! time, or is not there, finds the same packets in its mailbox, if the thing is
 //! one that may lie there; a thing without a life is only passed on, to a device
 //! that is connected to its server. Whichever way they come, the bus takes them
-//! once. Where neither way is open the thing is forgotten: nothing waits for a
-//! device to come, and nothing goes to one again that begins a session later.
+//! once. A change of the group ends what is on its way, so the bus seals it for
+//! the new group and it goes then. Where neither way is open the thing is
+//! forgotten: nothing waits for a device to come, and nothing goes to one again
+//! that begins a session later.
 
 use alloc::format;
 use alloc::vec::Vec;
@@ -188,6 +190,15 @@ impl Member<'_> {
         });
     }
 
+    /// The group is another one now. What waits for an answer goes again once its
+    /// device says a word in the new group, for which it has as long as a thing
+    /// that did not go yet.
+    pub(super) fn group_changed(&mut self, now: u64) {
+        self.sendings.iter_mut().filter(|s| s.exchange.is_some() && s.token.is_none() && !s.lies).for_each(|s| {
+            s.until = s.until.max(now.saturating_add(TAKES_MS));
+        });
+    }
+
     /// When something of it is due.
     pub(super) fn sendings_due(&self) -> Option<u64> {
         self.sendings.iter().map(|s| s.next.min(s.until)).min()
@@ -223,6 +234,9 @@ impl Member<'_> {
         let there = s.token.is_some() || s.lies;
         let life = if there { None } else { self.life(now, s).filter(|_| self.node.card(s.to).is_some()) };
         if let Some(x) = s.exchange.filter(|_| !there) {
+            if straight && hears && !self.is_current(s) {
+                return self.send_anew(now, s, x);
+            }
             let answer = s.asked.saturating_add(ANSWER_MS).saturating_add(s.long);
             if let Some(life) = life.filter(|_| answer <= now || !straight) {
                 if self.fits(s) {
@@ -272,6 +286,46 @@ impl Member<'_> {
         }
     }
 
+    /// Whether the devices take what the bus sealed for `s`: they do in one
+    /// session and one state of the group.
+    fn is_current(&self, s: &Sending) -> bool {
+        let standing = self.node.standing();
+        s.seal == (standing.boots, standing.group)
+    }
+
+    /// The group changed while the request was on its way, so the bus ended it
+    /// there: it goes in the new group. A device that took it before takes it no
+    /// second time, and answers.
+    fn send_anew(&mut self, now: u64, s: &mut Sending, x: ExchangeId) -> Result<Option<Fate>, Error> {
+        match self.node.again(now, s.to, x, Way::Now) {
+            Ok(sealed) => self.sealed(s, sealed),
+            Err(e) if e.may_pass() && s.until > now => {
+                s.pause(now);
+                return Ok(None);
+            }
+            Err(Error::Protocols { .. }) => {
+                self.node.stop(now, x);
+                s.exchange = None;
+                return Ok(Some(Fate::Silent { went: s.went }));
+            }
+            Err(e) => return Err(e),
+        }
+        self.is_on_its_way(now, s);
+        Ok(None)
+    }
+
+    /// The request just went out: when to look for its answer, and until when.
+    fn is_on_its_way(&self, now: u64, s: &mut Sending) {
+        (s.asked, s.paused) = (now, 0);
+        // The outcome of a command is its answer, and what the device has to ask
+        // for takes as long as that.
+        let slow = s.asks_back || matches!(s.what, What::Do(_));
+        let more = if slow { OUTCOME_MS } else { ANSWER_MS };
+        s.until = now.saturating_add(more).saturating_add(s.long);
+        // The next look says how long the answer is waited for.
+        s.next = now;
+    }
+
     /// Keeps what the bus sealed.
     fn sealed(&self, s: &mut Sending, sealed: Vec<Vec<u8>>) {
         let standing = self.node.standing();
@@ -287,13 +341,12 @@ impl Member<'_> {
     /// another group state the device takes them no longer, and the bus seals the
     /// same request again.
     fn leave_there(&mut self, now: u64, s: &mut Sending, x: ExchangeId, life: u64) -> Result<Option<Fate>, Error> {
-        let standing = self.node.standing();
         // The bus may have no room for it at once, and this device may have slept
         // since it went.
         if s.paused == 0 {
             s.until = s.until.max(now.saturating_add(TAKES_MS));
         }
-        if s.seal != (standing.boots, standing.group) || s.sealed.is_empty() {
+        if !self.is_current(s) || s.sealed.is_empty() {
             match self.node.again(now, s.to, x, Way::Held) {
                 Ok(sealed) => self.sealed(s, sealed),
                 Err(e) if e.may_pass() && s.until > now => {
@@ -362,12 +415,8 @@ impl Member<'_> {
             Err(e) => return Err(e),
         };
         self.sealed(s, sealed);
-        (s.exchange, s.asked, s.paused) = (Some(x), now, 0);
-        // The outcome of a command is its answer, and what the device has to ask
-        // for takes as long as that.
-        let slow = s.asks_back || matches!(s.what, What::Do(_));
-        let more = if slow { OUTCOME_MS } else { ANSWER_MS };
-        s.until = now.saturating_add(more).saturating_add(s.long);
+        s.exchange = Some(x);
+        self.is_on_its_way(now, s);
         if let Some(life) = life {
             return Ok(self.post(now, s, x, life));
         }
@@ -375,8 +424,6 @@ impl Member<'_> {
         if let (What::Code(Asks::Code(number)), Some(c)) = (&s.what, &mut self.carrying) {
             c.went(now, s.to, *number);
         }
-        // The next look says how long the answer is waited for.
-        s.next = now;
         Ok(None)
     }
 

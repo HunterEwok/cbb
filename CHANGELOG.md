@@ -1104,6 +1104,9 @@ All notable changes to cbb are documented in this file. The format follows
   after 2 seconds. It took up to 10.
 - The main device says that digits are wrong only after it looked for their device for 5 seconds. With a
   second new device nearby it said so of right digits, before the network had found their device.
+- A copy or a command that was on its way while the group changed reaches its devices: it is sealed for the
+  new group and goes then. In a large group, right after devices were removed, a copy did not come to some of
+  them.
 
 ## [0.6.3] - 2026-12-01
 

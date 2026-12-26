@@ -127,6 +127,9 @@ A copy, a command and its outcome, an offer of files or a word that a device lea
 - **A device without a session** gets nothing: a copy goes to those that have one when it is made. Who begins a
   session later, new or started again, gets nothing of before: what lay in its mailbox does not open.
 - **A session that changed** ends what was on its way in it, and nothing goes again in the new one.
+- **A group that changed** ends what was on its way too: a device takes nothing that was sealed for the group before.
+  The bus seals the same request for the new group, and it goes once the device takes it. One that took it before
+  the change only answers.
 - **What did not go out yet** waits up to 10 seconds, because the bus has no room for it, the group is changing,
   or the device has not said what it takes. That is no second time. A device takes nothing of the others, apart from
   the host, before the host certified the group state for its session, and sends nothing until then: so what is for

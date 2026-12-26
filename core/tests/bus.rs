@@ -266,7 +266,7 @@ fn sent(g: &mut Group, device: usize) -> Vec<(cbb_core::bus::message::Id, bool)>
 }
 
 /// A copy goes once. Where nobody has a mailbox, one whose answer did not come
-/// within two seconds is given up, and the person hears it, whether the copy
+/// within two seconds is given up, and the device says so, whether the copy
 /// arrived or not.
 #[test]
 fn a_copy_goes_once_whatever_is_lost() {
@@ -295,7 +295,7 @@ fn a_copy_goes_once_whatever_is_lost() {
     }
 }
 
-/// The person hears once that a copy reached somebody, however many devices
+/// The device says once that a copy reached somebody, however many devices
 /// took it.
 #[test]
 fn the_first_device_that_takes_a_copy_counts() {
@@ -306,6 +306,32 @@ fn the_first_device_that_takes_a_copy_counts() {
     g.pass(60_000);
     assert_eq!((sent(&mut g, ONE), g.member(ONE).unsent()), (vec![(id, true)], false));
     assert_eq!((g.shown(HOST).as_deref(), g.shown(TWO)), (Some("for who is there"), None));
+}
+
+/// The group changes while a copy is on its way: the device that has it already
+/// drops what was sealed for the group before. The copy goes in the new group once
+/// its sender is there too, and is taken once.
+#[test]
+fn a_copy_goes_on_in_the_new_group() {
+    for text in ["short".to_owned(), "long ".repeat(20_000)] {
+        let mut g = Group::managed(&[HOST, ONE, TWO]);
+        g.settle();
+        // The host is out of reach of one of them while it changes the group.
+        let (host, one) = (g.ids[HOST], g.ids[ONE]);
+        g.net.part(host, one, true);
+        g.set_lifetimes(Some(600_000), None).unwrap();
+        g.settle();
+        assert_ne!(g.member(ONE).standing().group, g.member(TWO).standing().group);
+        g.copy(ONE, &text);
+        g.settle();
+        assert_eq!(g.shown(TWO), None, "it is of the group before");
+        g.net.part(host, one, false);
+        g.pass(1_500);
+        assert_eq!(g.member(ONE).standing().group, g.member(TWO).standing().group);
+        g.pass(1_000);
+        assert_eq!(g.shown(TWO), Some(text), "{}", g.log(ONE));
+        assert_eq!(g.arrived(TWO).len(), 1);
+    }
 }
 
 /// A copy goes out once: whoever is not there and has no mailbox does not get
@@ -325,7 +351,7 @@ fn a_device_that_was_away_gets_the_next_copy() {
 }
 
 /// A copy waits for no path, a hidden one as little: without one and without a
-/// mailbox the person hears at once that it was not sent, and it goes to nobody
+/// mailbox the device says at once that nobody has it, and it goes to nobody
 /// later.
 #[test]
 fn a_copy_made_without_a_path_goes_to_nobody() {
@@ -796,7 +822,7 @@ fn the_records_with_keys_and_seeds_are_kept_apart() {
     g.set_lifetimes(Some(60_000), None).unwrap();
     g.settle();
     let bus = |kind| RecordName::Bus { kind, index: 0 };
-    let secret = [bus(1), bus(2), RecordName::Settings, RecordName::Local];
+    let secret = [bus(1), bus(2), RecordName::Settings, RecordName::Local, RecordName::KeptCopy];
     assert_eq!(g.records[ONE].secret(), secret);
 }
 

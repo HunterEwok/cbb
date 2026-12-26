@@ -21,7 +21,7 @@ use crate::bus::card::Card;
 use crate::bus::content::object;
 use crate::bus::error::Error;
 use crate::bus::group_time::{Clock, Host, Reading};
-use crate::bus::limits::{CLOCK_WAIT_MS, RELAY_LOOK_MS, STATE_AGAIN_MS, STATE_MOST_MS};
+use crate::bus::limits::{CLOCK_WAIT_MS, RELAY_LOOK_MS, STATE_AGAIN_MS, STATE_MOST_MS, room_again};
 use crate::bus::local::{Number, Time};
 use crate::bus::mark::{DeviceKind, KeyPlace, Says};
 use crate::bus::message::{self, LocalSecret, Object, Request, State, Takes};
@@ -43,6 +43,8 @@ pub(super) struct Meeting {
     /// When it goes, or goes again, and the wait after that.
     next: u64,
     wait: u64,
+    /// How long it waited for the bus last.
+    paused: u64,
     exchange: Option<ExchangeId>,
     /// The other device said its own state since: that may be a later one than
     /// what it answers.
@@ -51,7 +53,7 @@ pub(super) struct Meeting {
 
 impl Meeting {
     pub fn new(now: u64) -> Meeting {
-        Meeting { next: now, wait: STATE_AGAIN_MS, exchange: None, overtaken: false }
+        Meeting { next: now, wait: STATE_AGAIN_MS, paused: 0, exchange: None, overtaken: false }
     }
 
     pub fn due(&self) -> u64 {
@@ -100,7 +102,10 @@ impl Member<'_> {
             if let Some(x) = exchange {
                 match self.node.again(now, d, x, Way::Now) {
                     Ok(_) => continue,
-                    Err(e) if e.may_pass() => continue,
+                    Err(e) if e.may_pass() => {
+                        self.meet_soon(now, d);
+                        continue;
+                    }
                     Err(Error::Protocols { .. }) => {}
                     Err(e) => return Err(e),
                 }
@@ -109,7 +114,10 @@ impl Member<'_> {
             let on = (request.protocol(), request.answer());
             let asked = match self.node.ask(now, d, on, &request.encode(), Way::Now) {
                 Ok((x, _)) => Some(x),
-                Err(e) if e.may_pass() => None,
+                Err(e) if e.may_pass() => {
+                    self.meet_soon(now, d);
+                    None
+                }
                 Err(e @ Error::Protocols { .. }) => {
                     self.problem(e);
                     None
@@ -121,6 +129,17 @@ impl Member<'_> {
             }
         }
         Ok(moved)
+    }
+
+    /// The bus did not take the state for `to`: right after a change of the group
+    /// the two do not have each other's line yet. It goes in a moment, as if it had
+    /// not been tried, and later at the usual times.
+    fn meet_soon(&mut self, now: u64, to: DeviceId) {
+        let Some(m) = self.others.get_mut(&to).and_then(|o| o.meeting.as_mut()) else { return };
+        m.paused = room_again(m.paused);
+        if m.paused < STATE_AGAIN_MS {
+            (m.next, m.wait) = (now.saturating_add(m.paused), STATE_AGAIN_MS);
+        }
     }
 
     /// What this device says of itself now.

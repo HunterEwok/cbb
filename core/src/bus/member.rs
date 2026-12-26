@@ -1455,6 +1455,7 @@ impl<'m> Member<'m> {
             Happened::Ready | Happened::Group | Happened::Suspended(_) => {
                 if matches!(h, Happened::Group) {
                     self.others.values_mut().for_each(|o| o.hears = false);
+                    self.group_changed(now);
                 }
                 self.meet_all(now);
                 let all: Vec<DeviceId> = self.others.keys().copied().collect();
