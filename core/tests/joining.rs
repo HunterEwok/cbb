@@ -450,6 +450,37 @@ fn a_device_comes_back_to_the_door() {
     }
 }
 
+/// The same after any message once the person decided: what was on its way is
+/// lost, and the device is in as soon as it is back.
+#[test]
+fn a_joining_goes_on_after_a_break_at_any_time() {
+    for messages in 0..40 {
+        let mut home = Home::new();
+        let (new, shown) = home.new_device("Phone", None);
+        home.take(Came::Link(&shown.link));
+        let (id, _) = home.asks();
+        home.net.hold();
+        home.admit(id, "Phone");
+        let mut left = messages;
+        while left > 0 {
+            home.drive();
+            let held = home.net.take_held();
+            if held.is_empty() {
+                break;
+            }
+            held.iter().take(left).for_each(|m| home.net.deliver(m));
+            left = left.saturating_sub(held.len());
+        }
+        home.part(new, true);
+        home.net.take_held();
+        home.net.release(false);
+        home.wait(1_000);
+        home.part(new, false);
+        home.wait(20_000);
+        home.is_in(new);
+    }
+}
+
 /// A host that is gone for good is not waited for.
 #[test]
 fn a_new_device_gives_up_a_host_that_is_gone() {

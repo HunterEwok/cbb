@@ -226,9 +226,9 @@ struct Other {
     proven: bool,
     /// There is none, and its server passes on what is for it now.
     relay: bool,
-    /// It takes what this device says: one of the two is the host, or it said a
-    /// word in this session and this group state. Before that it may have no
-    /// certificate of the group yet, and loses what comes to it.
+    /// It takes what this device says: it said a word in this session and this
+    /// group state. Before that it may have no certificate of the group yet, or on
+    /// its way into the group not even its state, and loses what comes to it.
     hears: bool,
     /// What it takes; None until it said so.
     takes: Option<Takes>,
@@ -1420,6 +1420,7 @@ impl<'m> Member<'m> {
         }
         for d in meets.union(&ways) {
             self.meet(now, *d);
+            self.ask_anew(now, *d);
             self.wake(now, *d);
         }
         for d in ways {
@@ -1468,11 +1469,10 @@ impl<'m> Member<'m> {
             }
             Happened::Session(d) => {
                 let boots = self.node.peers().iter().find(|p| p.id == d).map(|p| p.boots);
-                let host = self.node.standing().role == Role::Host || self.is_host(d);
                 let o = self.others.entry(d).or_default();
                 let left = o.left && boots.is_none_or(|b| b == o.boots);
                 o.begins(boots.unwrap_or(o.boots));
-                (o.session, o.hears, o.left) = (true, host, left);
+                (o.session, o.hears, o.left) = (true, false, left);
                 if let Some(c) = &mut self.carrying {
                     c.met(now, d);
                 }

@@ -1087,6 +1087,8 @@ All notable changes to cbb are documented in this file. The format follows
   only after some seconds, took it, and the new one could end in its place.
 - The main device tries typed digits at every new device in the network before it calls them wrong. With two
   of them it said so at the first one, though the right one was next.
+- A new device whose connection broke right after the person let it in is there a few seconds after it is
+  back, not after a minute.
 
 ## [0.6.3] - 2026-12-01
 

@@ -13,7 +13,7 @@ use alloc::vec::Vec;
 use cpb::device::names::Role;
 
 use super::files::Thing;
-use super::send::{Fate, What};
+use super::send::{Fate, Sending, What};
 use super::{About, Event, Member, NOTE_MS, Waiting};
 use crate::bus::DeviceId;
 use crate::bus::away::{Away, Hub};
@@ -418,6 +418,25 @@ impl Member<'_> {
                 self.send(now, d, What::Secret(number));
             }
         }
+    }
+
+    /// The way to `d` is another one, or `d` began again: what this device asked
+    /// it before gets no answer any more, and what it does not know yet it asks at
+    /// once.
+    pub(in crate::bus) fn ask_anew(&mut self, now: u64, d: DeviceId) {
+        let old = |s: &mut Sending| {
+            s.to == d && s.exchange.is_some() && matches!(s.what, What::Clock | What::Version | What::Secret(_))
+        };
+        let old: Vec<Sending> = self.sendings.extract_if(.., old).collect();
+        let Some(o) = self.others.get_mut(&d) else { return };
+        o.secret_next = o.secret_next.min(now);
+        if o.version_next < u64::MAX {
+            o.version_next = now;
+        }
+        if o.clock.is_none() || old.iter().any(|s| s.what == What::Clock) {
+            o.clock_next = now;
+        }
+        old.into_iter().filter_map(|s| s.exchange).for_each(|x| self.node.stop(now, x));
     }
 
     /// When [`Member::ask_around`] has something to do.

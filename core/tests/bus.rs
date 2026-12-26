@@ -1304,14 +1304,17 @@ fn the_host_gives_every_device_the_local_secret() {
 /// host tries again by itself.
 #[test]
 fn a_local_secret_that_cannot_be_written_is_not_given() {
-    let mut g = Group::with(&[HOST]);
-    g.start(ONE).unwrap();
-    g.records[ONE].fail(Some(28));
-    g.settle();
-    let told = |e: &Event| matches!(e, Event::Problem(Error::Record { name: RecordName::Local, .. }));
-    assert!(g.events[ONE].iter().any(told), "{:?}", g.events[ONE]);
+    // The bus has its own records to write before that.
+    let fails = |after| {
+        let mut g = Group::with(&[HOST]);
+        g.start(ONE).unwrap();
+        g.records[ONE].slip(after, 28);
+        g.settle();
+        let told = |e: &Event| matches!(e, Event::Problem(Error::Record { name: RecordName::Local, .. }));
+        g.events[ONE].iter().any(told).then_some(g)
+    };
+    let mut g = (0..32).find_map(fails).expect("no write of the local secret failed");
     assert_eq!((given(&mut g), g.member(ONE).local_number()), (Some((3, 0)), None));
-    g.records[ONE].fail(None);
     g.pass(60_000);
     assert_eq!(given(&mut g), Some((3, 1)));
 }
