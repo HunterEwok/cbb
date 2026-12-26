@@ -105,6 +105,10 @@ typedef struct _cbb_api_v1_ProcessOpen_CreateGroup {
  it, a computer that has no hardware for them refuses with
  group/keys_in_file, and the app asks. */
     bool keys_in_file;
+    /* Keep the owner key sealed on the disk, not born in the security chip,
+ which asks the person before each change: for a computer where nobody is
+ signed in. */
+    bool owner_key_sealed;
 } cbb_api_v1_ProcessOpen_CreateGroup;
 
 /* Make this device the main device with the recovery key, whether it is
@@ -115,6 +119,8 @@ typedef struct _cbb_api_v1_ProcessOpen_ChangeRoot {
     /* The person agreed that the keys of the group lie in a file, as with
  create_group. */
     bool keys_in_file;
+    /* As with create_group. */
+    bool owner_key_sealed;
 } cbb_api_v1_ProcessOpen_ChangeRoot;
 
 /* process.open */
@@ -494,8 +500,8 @@ extern "C" {
 #define cbb_api_v1_ProcessOpen_Join_OwnCode_init_default {0}
 #define cbb_api_v1_ProcessOpen_Invite_init_default {0, NULL}
 #define cbb_api_v1_ProcessOpen_AdmitRequest_init_default {NULL}
-#define cbb_api_v1_ProcessOpen_CreateGroup_init_default {NULL, 0}
-#define cbb_api_v1_ProcessOpen_ChangeRoot_init_default {0}
+#define cbb_api_v1_ProcessOpen_CreateGroup_init_default {NULL, 0, 0}
+#define cbb_api_v1_ProcessOpen_ChangeRoot_init_default {0, 0}
 #define cbb_api_v1_ProcessOpenResult_init_default {NULL, false, cbb_api_v1_ProcessState_init_default}
 #define cbb_api_v1_ProcessReadInvite_init_default {NULL}
 #define cbb_api_v1_ProcessReadInviteResult_init_default {0}
@@ -534,8 +540,8 @@ extern "C" {
 #define cbb_api_v1_ProcessOpen_Join_OwnCode_init_zero {0}
 #define cbb_api_v1_ProcessOpen_Invite_init_zero  {0, NULL}
 #define cbb_api_v1_ProcessOpen_AdmitRequest_init_zero {NULL}
-#define cbb_api_v1_ProcessOpen_CreateGroup_init_zero {NULL, 0}
-#define cbb_api_v1_ProcessOpen_ChangeRoot_init_zero {0}
+#define cbb_api_v1_ProcessOpen_CreateGroup_init_zero {NULL, 0, 0}
+#define cbb_api_v1_ProcessOpen_ChangeRoot_init_zero {0, 0}
 #define cbb_api_v1_ProcessOpenResult_init_zero   {NULL, false, cbb_api_v1_ProcessState_init_zero}
 #define cbb_api_v1_ProcessReadInvite_init_zero   {NULL}
 #define cbb_api_v1_ProcessReadInviteResult_init_zero {0}
@@ -585,7 +591,9 @@ extern "C" {
 #define cbb_api_v1_ProcessOpen_AdmitRequest_request_tag 1
 #define cbb_api_v1_ProcessOpen_CreateGroup_name_tag 1
 #define cbb_api_v1_ProcessOpen_CreateGroup_keys_in_file_tag 2
+#define cbb_api_v1_ProcessOpen_CreateGroup_owner_key_sealed_tag 3
 #define cbb_api_v1_ProcessOpen_ChangeRoot_keys_in_file_tag 1
+#define cbb_api_v1_ProcessOpen_ChangeRoot_owner_key_sealed_tag 2
 #define cbb_api_v1_ProcessOpen_add_device_tag    1
 #define cbb_api_v1_ProcessOpen_join_tag          2
 #define cbb_api_v1_ProcessOpen_invite_tag        3
@@ -737,12 +745,14 @@ X(a, POINTER,  SINGULAR, STRING,   request,           1)
 
 #define cbb_api_v1_ProcessOpen_CreateGroup_FIELDLIST(X, a) \
 X(a, POINTER,  SINGULAR, STRING,   name,              1) \
-X(a, STATIC,   SINGULAR, BOOL,     keys_in_file,      2)
+X(a, STATIC,   SINGULAR, BOOL,     keys_in_file,      2) \
+X(a, STATIC,   SINGULAR, BOOL,     owner_key_sealed,   3)
 #define cbb_api_v1_ProcessOpen_CreateGroup_CALLBACK NULL
 #define cbb_api_v1_ProcessOpen_CreateGroup_DEFAULT NULL
 
 #define cbb_api_v1_ProcessOpen_ChangeRoot_FIELDLIST(X, a) \
-X(a, STATIC,   SINGULAR, BOOL,     keys_in_file,      1)
+X(a, STATIC,   SINGULAR, BOOL,     keys_in_file,      1) \
+X(a, STATIC,   SINGULAR, BOOL,     owner_key_sealed,   2)
 #define cbb_api_v1_ProcessOpen_ChangeRoot_CALLBACK NULL
 #define cbb_api_v1_ProcessOpen_ChangeRoot_DEFAULT NULL
 
@@ -1115,7 +1125,7 @@ extern const pb_msgdesc_t cbb_api_v1_ProcessState_Closed_msg;
 /* cbb_api_v1_ProcessState_Closed_size depends on runtime parameters */
 #define cbb_api_v1_ProcessAnswerResult_size      0
 #define cbb_api_v1_ProcessCloseResult_size       0
-#define cbb_api_v1_ProcessOpen_ChangeRoot_size   2
+#define cbb_api_v1_ProcessOpen_ChangeRoot_size   4
 #define cbb_api_v1_ProcessOpen_Join_OwnCode_size 0
 #define cbb_api_v1_ProcessReadInviteResult_size  0
 #define cbb_api_v1_ProcessState_NeedCode_size    0

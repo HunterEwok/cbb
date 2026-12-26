@@ -277,7 +277,9 @@ public struct SecureEnclaveOwnerChip: OwnerChip {
     /// Face ID, Touch ID or the passcode, asked once for the context, which
     /// every key opened with it then takes.
     public final class Confirmation: ChipConfirmation, @unchecked Sendable {
-        public let context = LAContext()
+        public let context: LAContext
+
+        public init(_ context: LAContext = LAContext()) { self.context = context }
 
         public func ask(_ reason: String, _ answered: @escaping @Sendable (ChipFailure?) -> Void) {
             context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason) { confirmed, error in

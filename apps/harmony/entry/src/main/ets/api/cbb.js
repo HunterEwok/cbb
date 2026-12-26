@@ -11021,6 +11021,7 @@ GroupSnapshotResult.prototype.keyLevel = 0;
 GroupSnapshotResult.prototype.hardwareForHelpers = false;
 GroupSnapshotResult.prototype.changeArriving = false;
 GroupSnapshotResult.prototype.adminsAlone = false;
+GroupSnapshotResult.prototype.ownerKey = "";
 
 GroupSnapshotResult.create = function create(properties) {
 return new GroupSnapshotResult(properties);
@@ -11059,6 +11060,8 @@ if (message.changeArriving != null && Object.hasOwnProperty.call(message, "chang
 writer.uint32(112).bool(message.changeArriving);
 if (message.adminsAlone != null && Object.hasOwnProperty.call(message, "adminsAlone"))
 writer.uint32(128).bool(message.adminsAlone);
+if (message.ownerKey != null && Object.hasOwnProperty.call(message, "ownerKey"))
+writer.uint32(138).string(message.ownerKey);
 return writer;
 };
 
@@ -11135,6 +11138,10 @@ break;
 }
 case 16: {
 message.adminsAlone = reader.bool();
+break;
+}
+case 17: {
+message.ownerKey = reader.string();
 break;
 }
 default:
@@ -20143,6 +20150,7 @@ this[keys[i]] = properties[keys[i]];
 
 CreateGroup.prototype.name = "";
 CreateGroup.prototype.keysInFile = false;
+CreateGroup.prototype.ownerKeySealed = false;
 
 CreateGroup.create = function create(properties) {
 return new CreateGroup(properties);
@@ -20159,6 +20167,8 @@ if (message.name != null && Object.hasOwnProperty.call(message, "name"))
 writer.uint32(10).string(message.name);
 if (message.keysInFile != null && Object.hasOwnProperty.call(message, "keysInFile"))
 writer.uint32(16).bool(message.keysInFile);
+if (message.ownerKeySealed != null && Object.hasOwnProperty.call(message, "ownerKeySealed"))
+writer.uint32(24).bool(message.ownerKeySealed);
 return writer;
 };
 
@@ -20191,6 +20201,10 @@ break;
 }
 case 2: {
 message.keysInFile = reader.bool();
+break;
+}
+case 3: {
+message.ownerKeySealed = reader.bool();
 break;
 }
 default:
@@ -20226,6 +20240,7 @@ this[keys[i]] = properties[keys[i]];
 }
 
 ChangeRoot.prototype.keysInFile = false;
+ChangeRoot.prototype.ownerKeySealed = false;
 
 ChangeRoot.create = function create(properties) {
 return new ChangeRoot(properties);
@@ -20240,6 +20255,8 @@ if (q > $util.recursionLimit)
 throw Error("max depth exceeded");
 if (message.keysInFile != null && Object.hasOwnProperty.call(message, "keysInFile"))
 writer.uint32(8).bool(message.keysInFile);
+if (message.ownerKeySealed != null && Object.hasOwnProperty.call(message, "ownerKeySealed"))
+writer.uint32(16).bool(message.ownerKeySealed);
 return writer;
 };
 
@@ -20268,6 +20285,10 @@ break;
 switch (tag >>> 3) {
 case 1: {
 message.keysInFile = reader.bool();
+break;
+}
+case 2: {
+message.ownerKeySealed = reader.bool();
 break;
 }
 default:

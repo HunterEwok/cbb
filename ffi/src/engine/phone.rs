@@ -22,6 +22,7 @@ use cbb_core::bus::moving::Key;
 use cbb_core::bytes::b64;
 use cbb_core::sheet::secret;
 use cbb_core::sheet::yubikey::{self, Which};
+use cbb_engine::cpb::chip::OwnerChip;
 use cbb_engine::cpb::disk::{Disk, KeyStore, Over, Vault};
 use cbb_engine::cpb::lan::{Home as Local, Lan, PORT};
 use cbb_engine::cpb::moving::Copies;
@@ -34,6 +35,7 @@ use cbb_member::nearby::{self, Around, of_phone};
 use serde_json::{Value, json};
 use zeroize::Zeroizing;
 
+use super::chip::Chip;
 use super::near::{Near, Own, OwnNetworks};
 use super::owner::Person;
 use super::{Host, host};
@@ -45,6 +47,7 @@ const ARRANGEMENT: &str = "arrangement.json";
 struct App {
     dir: PathBuf,
     host: Host,
+    chip: Option<Arc<Chip>>,
     log: Log,
     bugs: Bugs,
     os: String,
@@ -62,11 +65,19 @@ struct App {
 }
 
 impl App {
-    fn new(c: &api::EngineConfig, host: Host, dir: PathBuf, own: Own, near: Option<Near>) -> Result<App, api::Error> {
+    fn new(
+        c: &api::EngineConfig,
+        host: Host,
+        chip: Option<Arc<Chip>>,
+        dir: PathBuf,
+        own: Own,
+        near: Option<Near>,
+    ) -> Result<App, api::Error> {
         Ok(App {
             bugs: Bugs::in_app(&dir),
             dir,
             host,
+            chip,
             log: host.log(),
             os: c.os.clone(),
             os_version: c.os_version.clone(),
@@ -151,7 +162,7 @@ fn about(c: &api::EngineConfig) -> About {
     }
 }
 
-pub(super) fn open(c: &api::EngineConfig, host: Host) -> Result<Cpb, api::Error> {
+pub(super) fn open(c: &api::EngineConfig, host: Host, chip: Option<Arc<Chip>>) -> Result<Cpb, api::Error> {
     if c.dir.is_empty() {
         return Err(error::refused("api/args", "The engine needs the app's folder."));
     }
@@ -169,7 +180,7 @@ pub(super) fn open(c: &api::EngineConfig, host: Host) -> Result<Cpb, api::Error>
         Some(Ok(s)) => near(s, c, own.clone(), &log)?,
         _ => None,
     };
-    let app = App::new(c, host, dir, own, near)?;
+    let app = App::new(c, host, chip, dir, own, near)?;
     // A report the person allowed always goes now, one the core would not
     // make again stops waiting.
     app.bugs.start(&[], &*log);
@@ -283,6 +294,11 @@ impl Place for App {
             return Err(error::refused("group/keys", m));
         }
         Ok(Box::new(Person(self.host)))
+    }
+
+    fn chip(&self) -> Result<Arc<dyn OwnerChip>, String> {
+        let chip = self.chip.clone().ok_or("the app of this system uses no chip that makes such keys")?;
+        Ok(chip)
     }
 
     fn copies(&self) -> Box<dyn Copies> {

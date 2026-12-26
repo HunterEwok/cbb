@@ -37,6 +37,30 @@ public final class Engine: @unchecked Sendable {
         func ownerKey(open: Bool, _ bytes: Data) throws -> Data
     }
 
+    /// What a signature of the owner key is for.
+    public enum ChipPurpose: Int32, Sendable {
+        /// A group is made here, or moves here: the person is asked anew.
+        case create = 0, move = 1
+        /// The group changes: a confirmation of the last 30 seconds does.
+        case change = 2
+    }
+
+    /// A host whose device may have a chip that makes the owner key of a
+    /// group and never lets it out (docs/bus-owner.md, "An owner key born in
+    /// the chip"). A device without one throws `ChipFailure.unsupported`.
+    public protocol ChipHost: OwnerHost {
+        /// Makes a key without asking the person.
+        func chipMake() throws -> ChipKey
+        /// Signs `bytes` with the key of `reference` once the person
+        /// confirmed it. Returns at once and calls `answer` later, once, on
+        /// any thread.
+        func chipSign(_ bytes: Data, with reference: Data, for purpose: ChipPurpose, answer: @escaping @Sendable (Result<Data, ChipFailure>) -> Void)
+        /// Takes the question from the screen.
+        func chipCancel()
+        /// Erases every owner key in the chip but these.
+        func chipKeepOnly(_ references: [Data])
+    }
+
     /// An error answer (CBBModel's ApiFailure), shared with the Mac app's
     /// engine in the service.
     public typealias Failure = ApiFailure
@@ -59,9 +83,15 @@ public final class Engine: @unchecked Sendable {
         // The engine may call the host for the rest of the process.
         let ctx = Unmanaged.passRetained(Box(host)).toOpaque()
         var h = cbb_host(ctx: ctx, event: engineEvent, log: engineLog, transmit: engineTransmit,
-                         owner: nil)
+                         owner: nil, chip_make: nil, chip_sign: nil, chip_cancel: nil, chip_keep_only: nil)
         // Xcode takes a C function only by its name, not out of a condition.
         if host is OwnerHost { h.owner = engineOwner }
+        if host is ChipHost {
+            h.chip_make = engineChipMake
+            h.chip_sign = engineChipSign
+            h.chip_cancel = engineChipCancel
+            h.chip_keep_only = engineChipKeepOnly
+        }
         let bytes = try config.serializedData()
         var answer: UnsafeMutablePointer<UInt8>?
         var count = 0
@@ -239,4 +269,68 @@ func engineOwner(_ ctx: UnsafeMutableRawPointer?, _ open: Int32, _ bytes: Unsafe
         default: return -1
         }
     }
+}
+
+/// The room the core gives a chip's reference, or the cause of its failure, in
+/// bytes.
+private let chipRoom = 16384
+
+/// The outcome of a failure for the core, and its cause as text.
+private func chipOutcome(_ failure: ChipFailure) -> (Int32, Data) {
+    func text(_ c: ChipCause) -> Data { Data("\(c.type) \(c.code): \(c.message)".utf8.prefix(chipRoom)) }
+    switch failure {
+    case .declined: return (1, Data())
+    case .lost: return (2, Data())
+    case let .unsupported(c): return (3, text(c))
+    case let .failed(c): return (-1, text(c))
+    }
+}
+
+func engineChipMake(_ ctx: UnsafeMutableRawPointer?, _ out: UnsafeMutablePointer<UInt8>?, _ outLen: UnsafeMutablePointer<Int>?,
+                    _ publicKey: UnsafeMutablePointer<UInt8>?) -> Int32 {
+    guard let h = host(ctx) as? Engine.ChipHost, let out, let outLen, let publicKey else { return -1 }
+    func said(_ outcome: Int32, _ bytes: Data) -> Int32 {
+        bytes.copyBytes(to: out, count: bytes.count)
+        outLen.pointee = bytes.count
+        return outcome
+    }
+    do {
+        let key = try h.chipMake()
+        guard key.reference.count <= chipRoom, key.publicKey.count == 2592 else {
+            let cause = ChipCause.own("a reference of \(key.reference.count) bytes and a public key of \(key.publicKey.count)")
+            let (outcome, why) = chipOutcome(.unsupported(cause))
+            return said(outcome, why)
+        }
+        key.publicKey.copyBytes(to: publicKey, count: key.publicKey.count)
+        return said(0, key.reference)
+    } catch {
+        let (outcome, why) = chipOutcome(error as? ChipFailure ?? .failed(ChipCause(error)))
+        return said(outcome, why)
+    }
+}
+
+func engineChipSign(_ ctx: UnsafeMutableRawPointer?, _ request: UInt64, _ purpose: Int32, _ reference: UnsafePointer<UInt8>?, _ referenceLen: Int,
+                    _ bytes: UnsafePointer<UInt8>?, _ len: Int) {
+    let answer: @Sendable (Result<Data, ChipFailure>) -> Void = { result in
+        let (outcome, said) = switch result {
+        case let .success(signature): (Int32(0), signature)
+        case let .failure(failure): chipOutcome(failure)
+        }
+        said.withUnsafeBytes { raw in
+            cbb_chip_signed(request, outcome, raw.bindMemory(to: UInt8.self).baseAddress, raw.count)
+        }
+    }
+    guard let h = host(ctx) as? Engine.ChipHost, let reference, let bytes, let purpose = Engine.ChipPurpose(rawValue: purpose) else {
+        return answer(.failure(.failed(.own("a request of the core that does not read"))))
+    }
+    h.chipSign(Data(bytes: bytes, count: len), with: Data(bytes: reference, count: referenceLen), for: purpose, answer: answer)
+}
+
+func engineChipCancel(_ ctx: UnsafeMutableRawPointer?) { (host(ctx) as? Engine.ChipHost)?.chipCancel() }
+
+func engineChipKeepOnly(_ ctx: UnsafeMutableRawPointer?, _ references: UnsafePointer<UnsafePointer<UInt8>?>?, _ lens: UnsafePointer<Int>?,
+                        _ count: Int) {
+    guard let h = host(ctx) as? Engine.ChipHost else { return }
+    guard count > 0, let references, let lens else { return h.chipKeepOnly([]) }
+    h.chipKeepOnly((0 ..< count).compactMap { i in references[i].map { Data(bytes: $0, count: lens[i]) } })
 }

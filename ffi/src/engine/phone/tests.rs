@@ -19,9 +19,7 @@ use prost::Message;
 
 use crate::engine::{Engine, Host};
 
-fn host() -> Host {
-    Host { ctx: core::ptr::null_mut(), event: None, log: None, transmit: None, owner: None }
-}
+mod chip;
 
 fn response(b: &[u8]) -> R {
     api::Response::decode(b).unwrap().result.unwrap()
@@ -53,7 +51,7 @@ struct Calls {
 
 impl Calls {
     fn open(cfg: api::EngineConfig) -> Calls {
-        let (e, a) = Engine::open(&cfg.encode_to_vec(), host());
+        let (e, a) = Engine::open(&cfg.encode_to_vec(), Host::default());
         assert!(matches!(response(&a), R::Done(_)));
         Calls { e: e.unwrap(), id: 0 }
     }
@@ -135,6 +133,7 @@ struct Phone {
     sealed: Mutex<Vec<u8>>,
     /// The YubiKey at the phone; None when it left.
     card: Mutex<Option<Yubi>>,
+    chip: chip::Fake,
 }
 
 /// The app opens other bytes than it sealed.
@@ -148,7 +147,7 @@ impl Phone {
             ctx: core::ptr::from_ref(self).cast_mut().cast(),
             owner: Some(owner),
             transmit: Some(transmit),
-            ..host()
+            ..Default::default()
         }
     }
 
@@ -338,7 +337,7 @@ fn a_computer_opens_the_yubikey_a_phone_sealed_and_a_phone_a_computers() {
     c.done();
 
     // For a move: a device of the group names it, one in no group cannot.
-    let app = super::App::new(&config(&d), phone.host(), d.clone().into(), Default::default(), None).unwrap();
+    let app = super::App::new(&config(&d), phone.host(), None, d.clone().into(), Default::default(), None).unwrap();
     let card = Card { pin: PIN.into(), ..Default::default() };
     for tag in [Some(tag.as_str()), None] {
         let key = app.unseal(&card, of(tag)).unwrap();
@@ -377,7 +376,7 @@ impl cbb_member::piv::Card for Reader {
 fn a_new_group_is_on_the_local_network_at_once() {
     use super::Place as _;
     let d = dir("near");
-    let app = super::App::new(&config(&d), host(), d.clone().into(), Default::default(), None).unwrap();
+    let app = super::App::new(&config(&d), Host::default(), None, d.clone().into(), Default::default(), None).unwrap();
     assert_eq!(app.exchanges(true), None, "on the network in no group");
     let started = app.start(saved(&d));
     assert_eq!(app.exchanges(true), Some(true), "not on the network, or not on the screen");
@@ -435,7 +434,7 @@ fn an_app_with_a_key_for_a_group_may_make_one() {
 
 #[test]
 fn an_engine_needs_the_apps_folder() {
-    let (e, a) = Engine::open(&config("").encode_to_vec(), host());
+    let (e, a) = Engine::open(&config("").encode_to_vec(), Host::default());
     assert!(e.is_none());
     assert!(matches!(response(&a), R::Error(err) if err.code == "api/args"));
 }
@@ -536,7 +535,7 @@ fn a_yubikey_is_reached_through_the_app() {
     // This app gave no way to a card.
     assert_eq!(c.code(open()), "engine/unavailable");
     c.done();
-    let (e, _) = Engine::open(&config(&d).encode_to_vec(), Host { transmit: Some(gone), ..host() });
+    let (e, _) = Engine::open(&config(&d).encode_to_vec(), Host { transmit: Some(gone), ..Default::default() });
     let mut c = Calls { e: e.unwrap(), id: 0 };
     let left = c.call(open()).unwrap_err();
     assert_eq!(left.code, "core/failed");
@@ -668,7 +667,7 @@ fn an_app_goes_on_in_the_group_its_folder_keeps() {
     c.done();
     // The key store does not answer: the app opens the engine again later.
     let locked = api::EngineConfig { folder_key: Vec::new(), ..config(&d) };
-    let (e, a) = Engine::open(&locked.encode_to_vec(), host());
+    let (e, a) = Engine::open(&locked.encode_to_vec(), Host::default());
     let R::Error(e) = (match e {
         None => response(&a),
         Some(_) => panic!("the engine opened without its key"),

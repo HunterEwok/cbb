@@ -250,11 +250,17 @@ final class LiveGroup: GroupController {
     /// What the phone does for the engine (Engine.Host): it seals and opens
     /// the keys of the group owner only while an action the person asked for
     /// holds their key unlocked; it passes the engine's events on in order,
-    /// logs its lines, and carries APDUs to the YubiKey of a card step.
-    final class PhoneHost: Engine.OwnerHost, @unchecked Sendable {
+    /// logs its lines, and carries APDUs to the YubiKey of a card step. The
+    /// owner key itself is born in the Secure Enclave from iOS 26 on, and
+    /// signs under the same check.
+    final class PhoneHost: Engine.ChipHost, @unchecked Sendable {
         private let lock = NSLock()
         private var owner: [UUID: LAContext] = [:]
         private var card: SmartCard?
+        /// Each signature takes the check of the action it is for, so that
+        /// none lasts longer than the check.
+        private lazy var chip = ChipOwnerKey(CheckedOwnerChip { [weak self] in self?.check })
+        private var check: LAContext? { lock.withLock { owner.values.first } }
         private let yield: AsyncStream<ApiEvent>.Continuation
         /// The engine's events, in the order it sent them.
         let events: AsyncStream<ApiEvent>
@@ -262,6 +268,8 @@ final class LiveGroup: GroupController {
         init() {
             let (s, c) = AsyncStream<ApiEvent>.makeStream()
             (events, yield) = (s, c)
+            // Here, before the engine's threads come.
+            _ = chip
         }
 
         /// Lets the engine seal and open the keys of the group owner by the
@@ -289,7 +297,7 @@ final class LiveGroup: GroupController {
         /// that is gone is none, and the engine says so (records/key_lost):
         /// a new one would open nothing.
         func ownerKey(open: Bool, _ bytes: Data) throws -> Data {
-            guard let check = lock.withLock({ owner.values.first }) else {
+            guard let check else {
                 throw Engine.Failure(code: "app/locked", kind: .refused,
                                      message: "The group's key opens only for an action the person asked for.")
             }
@@ -297,6 +305,20 @@ final class LiveGroup: GroupController {
             let k = try OwnerKey(KeychainIdentity.loadKey(label: LiveGroup.caLabel, context: check))
             return try open ? k.open(bytes) : k.seal(bytes)
         }
+
+        func chipMake() throws -> ChipKey { try chip.make() }
+
+        /// The person was asked before the engine was (`unlockOwnerKey`),
+        /// anew for a group that is made or moves here.
+        func chipSign(_ bytes: Data, with reference: Data, for _: Engine.ChipPurpose,
+                      answer: @escaping @Sendable (Result<Data, ChipFailure>) -> Void) {
+            chip.sign(bytes, with: reference, reason: "", askAgain: true) { result in answer(result.map(\.signature)) }
+        }
+
+        func chipCancel() { chip.cancel() }
+
+        /// The Secure Enclave keeps nothing: a key is gone with its reference.
+        func chipKeepOnly(_: [Data]) {}
 
         func event(_ event: ApiEvent) { yield.yield(event) }
 
@@ -714,9 +736,11 @@ final class LiveGroup: GroupController {
 
     /// Lets the engine use the key of the keys of the group owner after Face
     /// ID, until host.lock. The phone makes no key here: a new one comes when
-    /// the engine asks to seal (PhoneHost.ownerKey).
-    private func unlockOwnerKey(reason: String) async throws -> UUID {
+    /// the engine asks to seal (PhoneHost.ownerKey). With `anew`, for a group
+    /// that is made or moves here, an earlier check does not do.
+    private func unlockOwnerKey(reason: String, anew: Bool = false) async throws -> UUID {
         guard Self.secureEnclave else { throw Self.keysInFile }
+        if anew { authorization.end() }
         // For the watch the phone may be locked in a pocket: the password
         // the watch sent opens the key, and nothing is asked here.
         if let password = Self.watchPassword {
@@ -815,7 +839,7 @@ final class LiveGroup: GroupController {
     /// did; an app that ends before leaves no group.
     func newGroup() async throws -> RecoverySheet {
         guard !inGroup, engine != nil else { throw Failure.noGroup }
-        let token = try await unlockOwnerKey(reason: String(localized: "Create a group", bundle: .app))
+        let token = try await unlockOwnerKey(reason: String(localized: "Create a group", bundle: .app), anew: true)
         defer { host.lock(token) }
         var open = Cbb_Api_V1_ProcessOpen()
         open.createGroup.name = Self.validName(UIDevice.current.name)
@@ -1408,7 +1432,7 @@ final class LiveGroup: GroupController {
         _ = try await changePreview(recovery, leaveOut: leaveOut, plugged: {})
         guard let c = changing else { throw Failure.unreachable }
         let p = c.process
-        let token = try await unlockOwnerKey(reason: String(localized: "Make this phone the group's main device", bundle: .app))
+        let token = try await unlockOwnerKey(reason: String(localized: "Make this phone the group's main device", bundle: .app), anew: true)
         defer { host.lock(token) }
         var a = Cbb_Api_V1_ProcessAnswer()
         (a.process, a.version, a.confirm) = (p, c.version, true)
@@ -1438,7 +1462,7 @@ final class LiveGroup: GroupController {
     /// phone its main device. Every device stays; the group runs at once.
     func restoreGroup(_ recovery: RecoveryInput) async throws {
         guard !inGroup, engine != nil else { return }
-        let token = try await unlockOwnerKey(reason: String(localized: "Make this phone the group's main device", bundle: .app))
+        let token = try await unlockOwnerKey(reason: String(localized: "Make this phone the group's main device", bundle: .app), anew: true)
         defer { host.lock(token) }
         do {
             var open = Cbb_Api_V1_ProcessOpen()

@@ -273,6 +273,11 @@ public nonisolated struct Cbb_Api_V1_ProcessOpen: Sendable {
     /// group/keys_in_file, and the app asks.
     public var keysInFile: Bool = false
 
+    /// Keep the owner key sealed on the disk, not born in the security chip,
+    /// which asks the person before each change: for a computer where nobody is
+    /// signed in.
+    public var ownerKeySealed: Bool = false
+
     public var unknownFields = SwiftProtobuf.UnknownStorage()
 
     public init() {}
@@ -290,6 +295,9 @@ public nonisolated struct Cbb_Api_V1_ProcessOpen: Sendable {
     /// The person agreed that the keys of the group lie in a file, as with
     /// create_group.
     public var keysInFile: Bool = false
+
+    /// As with create_group.
+    public var ownerKeySealed: Bool = false
 
     public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -1587,7 +1595,7 @@ nonisolated extension Cbb_Api_V1_ProcessOpen.AdmitRequest: SwiftProtobuf.Message
 
 nonisolated extension Cbb_Api_V1_ProcessOpen.CreateGroup: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = Cbb_Api_V1_ProcessOpen.protoMessageName + ".CreateGroup"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{3}keys_in_file\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{3}keys_in_file\0\u{3}owner_key_sealed\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1597,6 +1605,7 @@ nonisolated extension Cbb_Api_V1_ProcessOpen.CreateGroup: SwiftProtobuf.Message,
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.name) }()
       case 2: try { try decoder.decodeSingularBoolField(value: &self.keysInFile) }()
+      case 3: try { try decoder.decodeSingularBoolField(value: &self.ownerKeySealed) }()
       default: break
       }
     }
@@ -1609,12 +1618,16 @@ nonisolated extension Cbb_Api_V1_ProcessOpen.CreateGroup: SwiftProtobuf.Message,
     if self.keysInFile != false {
       try visitor.visitSingularBoolField(value: self.keysInFile, fieldNumber: 2)
     }
+    if self.ownerKeySealed != false {
+      try visitor.visitSingularBoolField(value: self.ownerKeySealed, fieldNumber: 3)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Cbb_Api_V1_ProcessOpen.CreateGroup, rhs: Cbb_Api_V1_ProcessOpen.CreateGroup) -> Bool {
     if lhs.name != rhs.name {return false}
     if lhs.keysInFile != rhs.keysInFile {return false}
+    if lhs.ownerKeySealed != rhs.ownerKeySealed {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -1622,7 +1635,7 @@ nonisolated extension Cbb_Api_V1_ProcessOpen.CreateGroup: SwiftProtobuf.Message,
 
 nonisolated extension Cbb_Api_V1_ProcessOpen.ChangeRoot: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = Cbb_Api_V1_ProcessOpen.protoMessageName + ".ChangeRoot"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}keys_in_file\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}keys_in_file\0\u{3}owner_key_sealed\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1631,6 +1644,7 @@ nonisolated extension Cbb_Api_V1_ProcessOpen.ChangeRoot: SwiftProtobuf.Message, 
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularBoolField(value: &self.keysInFile) }()
+      case 2: try { try decoder.decodeSingularBoolField(value: &self.ownerKeySealed) }()
       default: break
       }
     }
@@ -1640,11 +1654,15 @@ nonisolated extension Cbb_Api_V1_ProcessOpen.ChangeRoot: SwiftProtobuf.Message, 
     if self.keysInFile != false {
       try visitor.visitSingularBoolField(value: self.keysInFile, fieldNumber: 1)
     }
+    if self.ownerKeySealed != false {
+      try visitor.visitSingularBoolField(value: self.ownerKeySealed, fieldNumber: 2)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Cbb_Api_V1_ProcessOpen.ChangeRoot, rhs: Cbb_Api_V1_ProcessOpen.ChangeRoot) -> Bool {
     if lhs.keysInFile != rhs.keysInFile {return false}
+    if lhs.ownerKeySealed != rhs.ownerKeySealed {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

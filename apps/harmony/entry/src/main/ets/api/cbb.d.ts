@@ -2237,6 +2237,7 @@ export namespace cbb {
                 hardwareForHelpers?: (boolean|null);
                 changeArriving?: (boolean|null);
                 adminsAlone?: (boolean|null);
+                ownerKey?: (string|null);
             }
 
             class GroupSnapshotResult implements IGroupSnapshotResult {
@@ -2254,6 +2255,7 @@ export namespace cbb {
                 public hardwareForHelpers: boolean;
                 public changeArriving: boolean;
                 public adminsAlone: boolean;
+                public ownerKey: string;
                 public static create(properties?: cbb.api.v1.IGroupSnapshotResult): cbb.api.v1.GroupSnapshotResult;
                 public static encode(message: cbb.api.v1.IGroupSnapshotResult, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.GroupSnapshotResult;
@@ -3880,12 +3882,14 @@ export namespace cbb {
                 interface ICreateGroup {
                     name?: (string|null);
                     keysInFile?: (boolean|null);
+                    ownerKeySealed?: (boolean|null);
                 }
 
                 class CreateGroup implements ICreateGroup {
                     constructor(properties?: cbb.api.v1.ProcessOpen.ICreateGroup);
                     public name: string;
                     public keysInFile: boolean;
+                    public ownerKeySealed: boolean;
                     public static create(properties?: cbb.api.v1.ProcessOpen.ICreateGroup): cbb.api.v1.ProcessOpen.CreateGroup;
                     public static encode(message: cbb.api.v1.ProcessOpen.ICreateGroup, writer?: $protobuf.Writer): $protobuf.Writer;
                     public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessOpen.CreateGroup;
@@ -3894,11 +3898,13 @@ export namespace cbb {
 
                 interface IChangeRoot {
                     keysInFile?: (boolean|null);
+                    ownerKeySealed?: (boolean|null);
                 }
 
                 class ChangeRoot implements IChangeRoot {
                     constructor(properties?: cbb.api.v1.ProcessOpen.IChangeRoot);
                     public keysInFile: boolean;
+                    public ownerKeySealed: boolean;
                     public static create(properties?: cbb.api.v1.ProcessOpen.IChangeRoot): cbb.api.v1.ProcessOpen.ChangeRoot;
                     public static encode(message: cbb.api.v1.ProcessOpen.IChangeRoot, writer?: $protobuf.Writer): $protobuf.Writer;
                     public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessOpen.ChangeRoot;

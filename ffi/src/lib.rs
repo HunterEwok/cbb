@@ -311,6 +311,28 @@ pub unsafe extern "C" fn cbb_engine_close(e: *mut engine::Engine) {
     }
 }
 
+/// Answers the `request` of `cbb_host.chip_sign` (docs/core-api.md): with
+/// `outcome` 0 the `len` bytes at `bytes` are the signature; 1 says that the person
+/// did not confirm, 2 that the chip does not have the key any more, 3 that it
+/// makes no such signature, and another number that it did not work this time;
+/// `bytes` are then the cause as UTF-8 text, or nothing. From any thread, also
+/// inside `chip_sign`, after `chip_cancel` and after `cbb_engine_close`: an answer
+/// that nobody waits for goes nowhere.
+///
+/// # Safety
+///
+/// `bytes` must point to `len` readable bytes, or be null with `len` 0.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn cbb_chip_signed(request: u64, outcome: i32, bytes: *const u8, len: usize) {
+    let bytes: &[u8] = if bytes.is_null() || len == 0 {
+        &[]
+    } else {
+        // SAFETY: the caller gives len readable bytes at bytes, not null.
+        unsafe { core::slice::from_raw_parts(bytes, len) }
+    };
+    guard::or(|| (), || engine::signed(request, outcome, bytes));
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

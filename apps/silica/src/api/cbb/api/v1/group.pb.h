@@ -62,6 +62,10 @@ typedef struct _cbb_api_v1_GroupSnapshotResult {
     /* The main device may take in what admins bring without asking its person
  (admins.alone). */
     bool admins_alone;
+    /* On the main device: where its owner key is. "chip": it was born in the
+ security chip and never leaves it; "sealed": on the disk, under a key of
+ the chip; "file": open in a file. Empty on every other device. */
+    char *owner_key;
 } cbb_api_v1_GroupSnapshotResult;
 
 /* group.notices */
@@ -330,7 +334,7 @@ extern "C" {
 
 /* Initializer values for message structs */
 #define cbb_api_v1_GroupSnapshot_init_default    {0}
-#define cbb_api_v1_GroupSnapshotResult_init_default {NULL, false, cbb_api_v1_DeviceRef_init_default, 0, _cbb_api_v1_EngineHelloResult_Role_MIN, false, cbb_api_v1_Rights_init_default, 0, 0, 0, 0, _cbb_api_v1_KeyLevel_MIN, 0, 0, 0}
+#define cbb_api_v1_GroupSnapshotResult_init_default {NULL, false, cbb_api_v1_DeviceRef_init_default, 0, _cbb_api_v1_EngineHelloResult_Role_MIN, false, cbb_api_v1_Rights_init_default, 0, 0, 0, 0, _cbb_api_v1_KeyLevel_MIN, 0, 0, 0, NULL}
 #define cbb_api_v1_GroupNotices_init_default     {0}
 #define cbb_api_v1_GroupNoticesResult_init_default {0, NULL}
 #define cbb_api_v1_Notice_init_default           {NULL, NULL, 0, NULL, 0}
@@ -365,7 +369,7 @@ extern "C" {
 #define cbb_api_v1_AdminsAskAgainResult_init_default {false, cbb_api_v1_DeviceRef_init_default}
 #define cbb_api_v1_Command_init_default          {0}
 #define cbb_api_v1_GroupSnapshot_init_zero       {0}
-#define cbb_api_v1_GroupSnapshotResult_init_zero {NULL, false, cbb_api_v1_DeviceRef_init_zero, 0, _cbb_api_v1_EngineHelloResult_Role_MIN, false, cbb_api_v1_Rights_init_zero, 0, 0, 0, 0, _cbb_api_v1_KeyLevel_MIN, 0, 0, 0}
+#define cbb_api_v1_GroupSnapshotResult_init_zero {NULL, false, cbb_api_v1_DeviceRef_init_zero, 0, _cbb_api_v1_EngineHelloResult_Role_MIN, false, cbb_api_v1_Rights_init_zero, 0, 0, 0, 0, _cbb_api_v1_KeyLevel_MIN, 0, 0, 0, NULL}
 #define cbb_api_v1_GroupNotices_init_zero        {0}
 #define cbb_api_v1_GroupNoticesResult_init_zero  {0, NULL}
 #define cbb_api_v1_Notice_init_zero              {NULL, NULL, 0, NULL, 0}
@@ -414,6 +418,7 @@ extern "C" {
 #define cbb_api_v1_GroupSnapshotResult_hardware_for_helpers_tag 13
 #define cbb_api_v1_GroupSnapshotResult_change_arriving_tag 14
 #define cbb_api_v1_GroupSnapshotResult_admins_alone_tag 16
+#define cbb_api_v1_GroupSnapshotResult_owner_key_tag 17
 #define cbb_api_v1_GroupNoticesResult_notices_tag 1
 #define cbb_api_v1_Notice_id_tag                 1
 #define cbb_api_v1_Notice_kind_tag               2
@@ -477,7 +482,8 @@ X(a, STATIC,   SINGULAR, UINT64,   secret_ttl_ms,    11) \
 X(a, STATIC,   SINGULAR, UENUM,    key_level,        12) \
 X(a, STATIC,   SINGULAR, BOOL,     hardware_for_helpers,  13) \
 X(a, STATIC,   SINGULAR, BOOL,     change_arriving,  14) \
-X(a, STATIC,   SINGULAR, BOOL,     admins_alone,     16)
+X(a, STATIC,   SINGULAR, BOOL,     admins_alone,     16) \
+X(a, POINTER,  SINGULAR, STRING,   owner_key,        17)
 #define cbb_api_v1_GroupSnapshotResult_CALLBACK NULL
 #define cbb_api_v1_GroupSnapshotResult_DEFAULT NULL
 #define cbb_api_v1_GroupSnapshotResult_root_MSGTYPE cbb_api_v1_DeviceRef

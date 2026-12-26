@@ -131,6 +131,14 @@ public nonisolated struct Cbb_Api_V1_GroupSnapshotResult: @unchecked Sendable {
     set {_uniqueStorage()._adminsAlone = newValue}
   }
 
+  /// On the main device: where its owner key is. "chip": it was born in the
+  /// security chip and never leaves it; "sealed": on the disk, under a key of
+  /// the chip; "file": open in a file. Empty on every other device.
+  public var ownerKey: String {
+    get {_storage._ownerKey}
+    set {_uniqueStorage()._ownerKey = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -767,7 +775,7 @@ nonisolated extension Cbb_Api_V1_GroupSnapshot: SwiftProtobuf.Message, SwiftProt
 
 nonisolated extension Cbb_Api_V1_GroupSnapshotResult: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".GroupSnapshotResult"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}group\0\u{1}root\0\u{3}root_generation\0\u{1}role\0\u{1}rights\0\u{2}\u{3}halted\0\u{3}update_needed\0\u{3}copy_ttl_ms\0\u{3}secret_ttl_ms\0\u{3}key_level\0\u{3}hardware_for_helpers\0\u{3}change_arriving\0\u{4}\u{2}admins_alone\0\u{b}frozen\0\u{b}stop\0\u{b}conflicts\0\u{c}\u{6}\u{1}\u{c}\u{7}\u{1}\u{c}\u{f}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}group\0\u{1}root\0\u{3}root_generation\0\u{1}role\0\u{1}rights\0\u{2}\u{3}halted\0\u{3}update_needed\0\u{3}copy_ttl_ms\0\u{3}secret_ttl_ms\0\u{3}key_level\0\u{3}hardware_for_helpers\0\u{3}change_arriving\0\u{4}\u{2}admins_alone\0\u{3}owner_key\0\u{b}frozen\0\u{b}stop\0\u{b}conflicts\0\u{c}\u{6}\u{1}\u{c}\u{7}\u{1}\u{c}\u{f}\u{1}")
 
   fileprivate class _StorageClass {
     var _group: String = String()
@@ -783,6 +791,7 @@ nonisolated extension Cbb_Api_V1_GroupSnapshotResult: SwiftProtobuf.Message, Swi
     var _hardwareForHelpers: Bool = false
     var _changeArriving: Bool = false
     var _adminsAlone: Bool = false
+    var _ownerKey: String = String()
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -806,6 +815,7 @@ nonisolated extension Cbb_Api_V1_GroupSnapshotResult: SwiftProtobuf.Message, Swi
       _hardwareForHelpers = source._hardwareForHelpers
       _changeArriving = source._changeArriving
       _adminsAlone = source._adminsAlone
+      _ownerKey = source._ownerKey
     }
   }
 
@@ -837,6 +847,7 @@ nonisolated extension Cbb_Api_V1_GroupSnapshotResult: SwiftProtobuf.Message, Swi
         case 13: try { try decoder.decodeSingularBoolField(value: &_storage._hardwareForHelpers) }()
         case 14: try { try decoder.decodeSingularBoolField(value: &_storage._changeArriving) }()
         case 16: try { try decoder.decodeSingularBoolField(value: &_storage._adminsAlone) }()
+        case 17: try { try decoder.decodeSingularStringField(value: &_storage._ownerKey) }()
         default: break
         }
       }
@@ -888,6 +899,9 @@ nonisolated extension Cbb_Api_V1_GroupSnapshotResult: SwiftProtobuf.Message, Swi
       if _storage._adminsAlone != false {
         try visitor.visitSingularBoolField(value: _storage._adminsAlone, fieldNumber: 16)
       }
+      if !_storage._ownerKey.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._ownerKey, fieldNumber: 17)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -910,6 +924,7 @@ nonisolated extension Cbb_Api_V1_GroupSnapshotResult: SwiftProtobuf.Message, Swi
         if _storage._hardwareForHelpers != rhs_storage._hardwareForHelpers {return false}
         if _storage._changeArriving != rhs_storage._changeArriving {return false}
         if _storage._adminsAlone != rhs_storage._adminsAlone {return false}
+        if _storage._ownerKey != rhs_storage._ownerKey {return false}
         return true
       }
       if !storagesAreEqual {return false}

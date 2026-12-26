@@ -87,17 +87,58 @@ uint8_t *cbb_qr_make(const uint8_t *text, size_t len, size_t *answer_len);
  * when it did, 1 when the person declined, 2 when the hardware has no such
  * key any more, another number for a failure of the moment. A device without
  * such hardware leaves owner NULL and makes no group.
+ *
+ * The four chip callbacks are the security chip that makes the owner key of a
+ * group and never lets it out (docs/bus-owner.md, "An owner key born in the
+ * chip"); an app whose system has none leaves all four NULL.
+ * chip_make makes a key without asking the person: the reference that the chip
+ * knows it by goes to out (16384 bytes of room) and its length to out_len, the
+ * public key to public_key (2592 bytes, ML-DSA-87). It returns 0; or 2 when a
+ * key is gone, 3 when this device makes no such keys and never will, another
+ * number for a failure of the moment, and then writes the cause to out as
+ * UTF-8 text.
+ * chip_sign signs the len bytes at bytes, as they are and with an empty
+ * context, with the key of reference, once the person confirmed it. It copies
+ * what it was given and returns at once; cbb_chip_signed brings the answer to
+ * this request, once. purpose says what the person reads: 0 a group is made
+ * here, 1 a group moves here, and for both they are asked anew; 2 the group
+ * changes, for which a confirmation of the last 30 seconds does. One signature
+ * is asked for at a time.
+ * chip_cancel takes the question from the screen; the engine waits for no
+ * answer any more.
+ * chip_keep_only erases every owner key in the chip but the count ones whose
+ * references are at references, with their lengths at lens. Never while
+ * chip_make runs.
  */
 typedef void (*cbb_bytes_fn)(void *ctx, const uint8_t *bytes, size_t len);
 typedef int32_t (*cbb_owner_key_fn)(void *ctx, int32_t open, const uint8_t *bytes, size_t len, uint8_t *out,
                                     size_t *out_len);
+typedef int32_t (*cbb_chip_make_fn)(void *ctx, uint8_t *out, size_t *out_len, uint8_t *public_key);
+typedef void (*cbb_chip_sign_fn)(void *ctx, uint64_t request, int32_t purpose, const uint8_t *reference,
+                                 size_t reference_len, const uint8_t *bytes, size_t len);
+typedef void (*cbb_chip_cancel_fn)(void *ctx);
+typedef void (*cbb_chip_keep_only_fn)(void *ctx, const uint8_t *const *references, const size_t *lens, size_t count);
 typedef struct cbb_host {
     void *ctx;
     cbb_bytes_fn event;
     cbb_bytes_fn log;
     cbb_transmit_fn transmit;
     cbb_owner_key_fn owner;
+    cbb_chip_make_fn chip_make;
+    cbb_chip_sign_fn chip_sign;
+    cbb_chip_cancel_fn chip_cancel;
+    cbb_chip_keep_only_fn chip_keep_only;
 } cbb_host;
+
+/*
+ * The answer to a request of chip_sign, from any thread, also inside chip_sign,
+ * after chip_cancel and after cbb_engine_close. outcome 0: the len bytes at
+ * bytes are the signature. 1 when the person did not confirm, 2 when the chip
+ * has no such key any more, 3 when it makes no such signature, another number
+ * for a failure of the moment; bytes are then the cause as UTF-8 text, or
+ * nothing.
+ */
+void cbb_chip_signed(uint64_t request, int32_t outcome, const uint8_t *bytes, size_t len);
 
 /*
  * cbb_engine_open writes a Response (done, or the error) to answer and
