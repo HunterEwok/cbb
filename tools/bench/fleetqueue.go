@@ -32,6 +32,9 @@ func memoryOf(ctx context.Context, d *Device) (int, error) {
 	return strconv.Atoi(strings.TrimSpace(out))
 }
 
+// notTaken is what the log of a device says of a copy that nobody took.
+const notTaken = "the copy made here reached no other device"
+
 // slowPeer (D14): a device whose peer stops reading holds a few of the copies
 // it makes, not all of them, and ends the connection after 15 seconds of silence;
 // its log says that nobody took them, and the peer, back, gets the next copy.
@@ -48,7 +51,8 @@ func slowPeer(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	var before int
 	if r.Do(p+"connected", func() error {
 		// The same copies with a peer that reads: what the service holds then
-		// has nothing to do with the peer.
+		// has nothing to do with the peer. It takes every one of them.
+		start := time.Now()
 		if _, err := RunFor(ctx, a, script, "", 3*time.Minute); err != nil {
 			return err
 		}
@@ -58,7 +62,13 @@ func slowPeer(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		if err := oneLink(ctx, a, b, nil, timeout); err != nil {
 			return err
 		}
-		var err error
+		logs, err := docker(ctx, "logs", "--since", start.UTC().Format(time.RFC3339Nano), a.Container)
+		if err != nil {
+			return err
+		}
+		if n := strings.Count(logs, notTaken); n > 0 {
+			return fmt.Errorf("%s says of %d of %d copies that no other device has them, and %s was there all the time", a.Name, n, copies, b.Name)
+		}
 		before, err = memoryOf(ctx, a)
 		return err
 	}) != nil {
@@ -99,7 +109,7 @@ func slowPeer(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 			if !strings.Contains(logs, "the connection with "+ip+" is closed: it is silent") {
 				return fmt.Errorf("%s did not end the connection to %s, which reads nothing", a.Name, b.Name)
 			}
-			if !strings.Contains(logs, "the copy made here reached no other device") {
+			if !strings.Contains(logs, notTaken) {
 				return fmt.Errorf("the log of %s does not say that %s, which reads nothing, has no copy", a.Name, b.Name)
 			}
 			return nil
