@@ -12,6 +12,9 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import cbb.api.v1.EngineConfig
 import cbb.api.v1.EngineHello
+import cbb.api.v1.GroupSnapshot
+import com.sun.jna.Memory
+import com.sun.jna.Native
 import cbb.api.v1.Event
 import cbb.api.v1.Request
 import kotlin.test.Test
@@ -96,7 +99,7 @@ class EngineTest {
      * a new key to seal, in place of the one before. The number of the key
      * goes before the bytes, whose bits it turns over, unless it [fails].
      */
-    private class Keeper : Engine.OwnerHost {
+    private open class Keeper : Engine.OwnerHost {
         @Volatile var fails: Exception? = null
         @Volatile private var made: Byte = 0
 
@@ -183,5 +186,97 @@ class EngineTest {
         } finally {
             dir.deleteRecursively()
         }
+    }
+
+    /** A phone with a chip whose signatures are none: the core finds that out. */
+    private class Chipped : Keeper(), Engine.ChipHost {
+        @Volatile var makes: Engine.ChipError.Outcome? = null
+        @Volatile var says: Engine.ChipError.Outcome? = null
+        val asked = java.util.Collections.synchronizedList(ArrayList<Engine.ChipPurpose>())
+        val signed = java.util.Collections.synchronizedList(ArrayList<ByteArray>())
+        val kept = java.util.Collections.synchronizedList(ArrayList<List<String>>())
+        @Volatile var cancelled = 0
+
+        override fun chipMake(): Engine.ChipKey {
+            makes?.let { throw Engine.ChipError(it, "KeyMint 4") }
+            return Engine.ChipKey("cbb.owner.1".toByteArray(), ByteArray(2592) { 7 })
+        }
+
+        override fun chipSign(bytes: ByteArray, reference: ByteArray, purpose: Engine.ChipPurpose, answer: (Result<ByteArray>) -> Unit) {
+            asked.add(purpose)
+            signed.add(bytes)
+            assertEquals("cbb.owner.1", String(reference))
+            val r = says?.let { Result.failure(Engine.ChipError(it, "KeyMint 4")) } ?: Result.success(ByteArray(4627))
+            Thread { answer(r) }.start()
+        }
+
+        override fun chipCancel() {
+            cancelled++
+        }
+
+        override fun chipKeepOnly(references: List<ByteArray>) {
+            kept.add(references.map { String(it) })
+        }
+    }
+
+    /**
+     * The core asks the phone's chip for the owner key first. What the chip
+     * cannot do leaves the key sealed; everything else makes no group.
+     */
+    @Test
+    fun aPhoneAsksItsChipFirst() {
+        for (cannot in listOf<Chipped.() -> Unit>({ makes = Engine.ChipError.Outcome.UNSUPPORTED }, { says = Engine.ChipError.Outcome.UNSUPPORTED }, {})) {
+            val dir = Files.createTempDirectory("cbb-kit-chip").toFile()
+            try {
+                val config = EngineConfig(
+                    dir = dir.path, name = "Pixel", os = "android", version = "0.7.0",
+                    folder_key = ByteArray(32) { 7 }.toByteString(), no_mdns = true,
+                )
+                val phone = Chipped()
+                Engine.open(config, phone).use { e ->
+                    val create = Request(process_open = ProcessOpen(create_group = ProcessOpen.CreateGroup()))
+                    val fails = listOf(
+                        Engine.ChipError.Outcome.DECLINED to "owner/declined",
+                        Engine.ChipError.Outcome.LOST to "records/key_lost",
+                        Engine.ChipError.Outcome.FAILED to "owner/chip",
+                    )
+                    for ((why, code) in fails) {
+                        phone.says = why
+                        val f = assertFailsWith<Engine.Failure> { e.call(create) }
+                        assertEquals(code, f.code)
+                        assertTrue(why == Engine.ChipError.Outcome.DECLINED || "KeyMint 4" in f.error.details, "$why: ${f.error}")
+                    }
+                    assertEquals(List(3) { Engine.ChipPurpose.CREATE }, phone.asked.toList())
+                    assertTrue(phone.signed.all { it.isNotEmpty() })
+                    phone.says = null
+                    phone.cannot()
+                    val opened = e.call(create).process_open!!
+                    e.call(Request(process_answer = ProcessAnswer(process = opened.process, saved = true)))
+                    assertEquals("sealed", e.call(Request(group_snapshot = GroupSnapshot())).group_snapshot!!.owner_key)
+                    assertEquals(emptyList(), phone.kept.last(), "a key without a group goes")
+                    assertTrue(phone.lines.any { "not in the security chip" in it }, "the log says why: ${phone.lines}")
+                }
+            } finally {
+                dir.deleteRecursively()
+            }
+        }
+    }
+
+    /** The references of the keys that stay come as the core gives them. */
+    @Test
+    fun theChipHearsWhichKeysStay() {
+        val phone = Chipped()
+        val names = listOf("cbb.owner.1", "cbb.owner.another").map { it.toByteArray() }
+        val at = names.map { n -> Memory(n.size.toLong()).also { it.write(0, n, 0, n.size) } }
+        val pointers = Memory(2L * Native.POINTER_SIZE)
+        val lens = Memory(2L * Native.SIZE_T_SIZE)
+        names.forEachIndexed { i, n ->
+            pointers.setPointer(i.toLong() * Native.POINTER_SIZE, at[i])
+            lens.setLong(i.toLong() * Native.SIZE_T_SIZE, n.size.toLong())
+        }
+        val f = Engine.chipKeepOnlyFn(phone)
+        f.invoke(null, pointers, lens, Engine.SizeT(2))
+        f.invoke(null, null, null, Engine.SizeT(0))
+        assertEquals(listOf(names.map { String(it) }, emptyList()), phone.kept.toList())
     }
 }

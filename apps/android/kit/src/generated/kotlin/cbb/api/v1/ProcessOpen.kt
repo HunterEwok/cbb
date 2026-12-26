@@ -1087,6 +1087,19 @@ public class ProcessOpen(
       schemaIndex = 1,
     )
     public val keys_in_file: Boolean = false,
+    /**
+     * Keep the owner key sealed on the disk, not born in the security chip,
+     * which asks the person before each change: for a computer where nobody is
+     * signed in.
+     */
+    @field:WireField(
+      tag = 3,
+      adapter = "com.squareup.wire.ProtoAdapter#BOOL",
+      label = WireField.Label.OMIT_IDENTITY,
+      jsonName = "ownerKeySealed",
+      schemaIndex = 2,
+    )
+    public val owner_key_sealed: Boolean = false,
     unknownFields: ByteString = ByteString.EMPTY,
   ) : Message<CreateGroup, Nothing>(ADAPTER, unknownFields) {
     @Deprecated(
@@ -1101,6 +1114,7 @@ public class ProcessOpen(
       if (unknownFields != other.unknownFields) return false
       if (name != other.name) return false
       if (keys_in_file != other.keys_in_file) return false
+      if (owner_key_sealed != other.owner_key_sealed) return false
       return true
     }
 
@@ -1110,6 +1124,7 @@ public class ProcessOpen(
         result = unknownFields.hashCode()
         result = result * 37 + name.hashCode()
         result = result * 37 + keys_in_file.hashCode()
+        result = result * 37 + owner_key_sealed.hashCode()
         super.hashCode = result
       }
       return result
@@ -1119,14 +1134,16 @@ public class ProcessOpen(
       val result = mutableListOf<String>()
       result += """name=${sanitize(name)}"""
       result += """keys_in_file=$keys_in_file"""
+      result += """owner_key_sealed=$owner_key_sealed"""
       return result.joinToString(prefix = "CreateGroup{", separator = ", ", postfix = "}")
     }
 
     public fun copy(
       name: String = this.name,
       keys_in_file: Boolean = this.keys_in_file,
+      owner_key_sealed: Boolean = this.owner_key_sealed,
       unknownFields: ByteString = this.unknownFields,
-    ): CreateGroup = CreateGroup(name, keys_in_file, unknownFields)
+    ): CreateGroup = CreateGroup(name, keys_in_file, owner_key_sealed, unknownFields)
 
     public companion object {
       @JvmField
@@ -1146,6 +1163,9 @@ public class ProcessOpen(
           if (value.keys_in_file != false) {
             size += ProtoAdapter.BOOL.encodedSizeWithTag(2, value.keys_in_file)
           }
+          if (value.owner_key_sealed != false) {
+            size += ProtoAdapter.BOOL.encodedSizeWithTag(3, value.owner_key_sealed)
+          }
           return size
         }
 
@@ -1156,11 +1176,17 @@ public class ProcessOpen(
           if (value.keys_in_file != false) {
             ProtoAdapter.BOOL.encodeWithTag(writer, 2, value.keys_in_file)
           }
+          if (value.owner_key_sealed != false) {
+            ProtoAdapter.BOOL.encodeWithTag(writer, 3, value.owner_key_sealed)
+          }
           writer.writeBytes(value.unknownFields)
         }
 
         override fun encode(writer: ReverseProtoWriter, `value`: CreateGroup) {
           writer.writeBytes(value.unknownFields)
+          if (value.owner_key_sealed != false) {
+            ProtoAdapter.BOOL.encodeWithTag(writer, 3, value.owner_key_sealed)
+          }
           if (value.keys_in_file != false) {
             ProtoAdapter.BOOL.encodeWithTag(writer, 2, value.keys_in_file)
           }
@@ -1172,10 +1198,11 @@ public class ProcessOpen(
         override fun decode(reader: ProtoReader): CreateGroup {
           var name: String = ""
           var keys_in_file: Boolean = false
+          var owner_key_sealed: Boolean = false
           val unknownFields = reader.forEachTag { tag ->
             if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
               when (tag) {
-                2 -> {
+                2, 3 -> {
                   reader.readUnknownField(tag)
                   return@forEachTag Unit
                 }
@@ -1184,12 +1211,14 @@ public class ProcessOpen(
             when (tag) {
               1 -> name = ProtoAdapter.STRING.decode(reader)
               2 -> keys_in_file = ProtoAdapter.BOOL.decode(reader)
+              3 -> owner_key_sealed = ProtoAdapter.BOOL.decode(reader)
               else -> reader.readUnknownField(tag)
             }
           }
           return CreateGroup(
             name = name,
             keys_in_file = keys_in_file,
+            owner_key_sealed = owner_key_sealed,
             unknownFields = unknownFields
           )
         }
@@ -1222,6 +1251,17 @@ public class ProcessOpen(
       schemaIndex = 0,
     )
     public val keys_in_file: Boolean = false,
+    /**
+     * As with create_group.
+     */
+    @field:WireField(
+      tag = 2,
+      adapter = "com.squareup.wire.ProtoAdapter#BOOL",
+      label = WireField.Label.OMIT_IDENTITY,
+      jsonName = "ownerKeySealed",
+      schemaIndex = 1,
+    )
+    public val owner_key_sealed: Boolean = false,
     unknownFields: ByteString = ByteString.EMPTY,
   ) : Message<ChangeRoot, Nothing>(ADAPTER, unknownFields) {
     @Deprecated(
@@ -1235,6 +1275,7 @@ public class ProcessOpen(
       if (other !is ChangeRoot) return false
       if (unknownFields != other.unknownFields) return false
       if (keys_in_file != other.keys_in_file) return false
+      if (owner_key_sealed != other.owner_key_sealed) return false
       return true
     }
 
@@ -1243,6 +1284,7 @@ public class ProcessOpen(
       if (result == 0) {
         result = unknownFields.hashCode()
         result = result * 37 + keys_in_file.hashCode()
+        result = result * 37 + owner_key_sealed.hashCode()
         super.hashCode = result
       }
       return result
@@ -1251,10 +1293,15 @@ public class ProcessOpen(
     override fun toString(): String {
       val result = mutableListOf<String>()
       result += """keys_in_file=$keys_in_file"""
+      result += """owner_key_sealed=$owner_key_sealed"""
       return result.joinToString(prefix = "ChangeRoot{", separator = ", ", postfix = "}")
     }
 
-    public fun copy(keys_in_file: Boolean = this.keys_in_file, unknownFields: ByteString = this.unknownFields): ChangeRoot = ChangeRoot(keys_in_file, unknownFields)
+    public fun copy(
+      keys_in_file: Boolean = this.keys_in_file,
+      owner_key_sealed: Boolean = this.owner_key_sealed,
+      unknownFields: ByteString = this.unknownFields,
+    ): ChangeRoot = ChangeRoot(keys_in_file, owner_key_sealed, unknownFields)
 
     public companion object {
       @JvmField
@@ -1271,6 +1318,9 @@ public class ProcessOpen(
           if (value.keys_in_file != false) {
             size += ProtoAdapter.BOOL.encodedSizeWithTag(1, value.keys_in_file)
           }
+          if (value.owner_key_sealed != false) {
+            size += ProtoAdapter.BOOL.encodedSizeWithTag(2, value.owner_key_sealed)
+          }
           return size
         }
 
@@ -1278,11 +1328,17 @@ public class ProcessOpen(
           if (value.keys_in_file != false) {
             ProtoAdapter.BOOL.encodeWithTag(writer, 1, value.keys_in_file)
           }
+          if (value.owner_key_sealed != false) {
+            ProtoAdapter.BOOL.encodeWithTag(writer, 2, value.owner_key_sealed)
+          }
           writer.writeBytes(value.unknownFields)
         }
 
         override fun encode(writer: ReverseProtoWriter, `value`: ChangeRoot) {
           writer.writeBytes(value.unknownFields)
+          if (value.owner_key_sealed != false) {
+            ProtoAdapter.BOOL.encodeWithTag(writer, 2, value.owner_key_sealed)
+          }
           if (value.keys_in_file != false) {
             ProtoAdapter.BOOL.encodeWithTag(writer, 1, value.keys_in_file)
           }
@@ -1290,10 +1346,11 @@ public class ProcessOpen(
 
         override fun decode(reader: ProtoReader): ChangeRoot {
           var keys_in_file: Boolean = false
+          var owner_key_sealed: Boolean = false
           val unknownFields = reader.forEachTag { tag ->
             if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
               when (tag) {
-                1 -> {
+                1, 2 -> {
                   reader.readUnknownField(tag)
                   return@forEachTag Unit
                 }
@@ -1301,11 +1358,13 @@ public class ProcessOpen(
             }
             when (tag) {
               1 -> keys_in_file = ProtoAdapter.BOOL.decode(reader)
+              2 -> owner_key_sealed = ProtoAdapter.BOOL.decode(reader)
               else -> reader.readUnknownField(tag)
             }
           }
           return ChangeRoot(
             keys_in_file = keys_in_file,
+            owner_key_sealed = owner_key_sealed,
             unknownFields = unknownFields
           )
         }

@@ -446,13 +446,49 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     @Volatile private var card: CardLink? = null
 
     /** What the phone does for the engine (Engine.Host). */
-    private inner class Host : Engine.OwnerHost {
+    private inner class Host : Engine.ChipHost {
+        /** The owner key that the Keystore makes itself, under the same confirmation as the key that seals. */
+        private val chip = ChipOwnerKey(KeystoreOwnerChip(context), OwnerKey.window) { ask(asked().reason) }
+
+        private fun asked() = signing.latest() ?: throw IllegalStateException("the group's key opens only for an action the person asked for")
+
         override fun ownerKey(open: Boolean, bytes: ByteArray): ByteArray = OwnerKey.used {
-            val s = signing.latest() ?: throw IllegalStateException("the group's key opens only for an action the person asked for")
+            val s = asked()
             // The engine asks for a seal only where no group of this phone has a key yet.
             if (!open) Keys.makeOwner(context)
             val key = Keys.owner(context) { ask(s.reason) } ?: throw Engine.OwnerKeyLost()
             if (open) key.open(bytes) else key.seal(bytes)
+        }
+
+        override fun chipMake(): Engine.ChipKey {
+            if (Keys.asksNobody(context)) throw Engine.ChipError(Engine.ChipError.Outcome.UNSUPPORTED, "this phone has no screen lock")
+            val key = try {
+                chip.make()
+            } catch (e: ChipFailure) {
+                throw told(e)
+            }
+            return Engine.ChipKey(key.name.toByteArray(), key.publicKey)
+        }
+
+        override fun chipSign(bytes: ByteArray, reference: ByteArray, purpose: Engine.ChipPurpose, answer: (Result<ByteArray>) -> Unit) {
+            asked()
+            chip.sign(bytes, String(reference), reason = "", askAgain = purpose != Engine.ChipPurpose.CHANGE) { r ->
+                answer(r.recoverCatching { throw if (it is ChipFailure) told(it) else it })
+            }
+        }
+
+        override fun chipCancel() = chip.cancel()
+
+        override fun chipKeepOnly(references: List<ByteArray>) = chip.keepOnly(references.map { String(it) })
+
+        private fun told(e: ChipFailure): Engine.ChipError {
+            val outcome = when (e.kind) {
+                ChipFailure.Kind.DECLINED -> Engine.ChipError.Outcome.DECLINED
+                ChipFailure.Kind.LOST -> Engine.ChipError.Outcome.LOST
+                ChipFailure.Kind.UNSUPPORTED -> Engine.ChipError.Outcome.UNSUPPORTED
+                ChipFailure.Kind.FAILED -> Engine.ChipError.Outcome.FAILED
+            }
+            return Engine.ChipError(outcome, e.message, e)
         }
 
         override fun event(event: Event) {
@@ -689,6 +725,8 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         check(!hasGroup) { "this phone is in a group already" }
         Log.i(TAG, "making a group")
         Keys.checkOwner(context)
+        // A new group asks anew, whatever the person confirmed before.
+        OwnerKey.window.close()
         return asking(R.string.create_group) {
             val opened = call(Request(process_open = ProcessOpen(create_group = ProcessOpen.CreateGroup(name = validName(deviceName))))).process_open
                 ?: throw Failure(Failure.Kind.UNREACHABLE)
@@ -1325,6 +1363,8 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     suspend fun changeRoot() {
         val p = changing ?: throw Failure(Failure.Kind.UNREACHABLE)
         Keys.checkOwner(context)
+        // It asks anew, whatever the person confirmed before.
+        OwnerKey.window.close()
         asking(R.string.reason_change_root) {
             call(Request(process_answer = ProcessAnswer(process = p, version = changeVersion, confirm = true)))
             val st = call(Request(process_next = ProcessNext(process = p, version = 0, timeout_ms = 0))).process_state

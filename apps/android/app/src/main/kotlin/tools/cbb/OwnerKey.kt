@@ -39,8 +39,11 @@ class OwnerKey(private val key: SecretKey, private val authorize: (() -> Unit)?)
         private const val IV = 12
         private const val TAG_BITS = 128
 
-        /** The app's own KEEP_SECONDS after its prompt. */
-        private val window = KeepWindow(Keys.KEEP_SECONDS * 1000L)
+        /**
+         * The app's own KEEP_SECONDS after its prompt, for the owner key in the
+         * chip too ([ChipOwnerKey]): one confirmation serves both.
+         */
+        val window = KeepWindow(Keys.KEEP_SECONDS * 1000L)
 
         /**
          * Runs init, which readies the key, after the user confirmed. The

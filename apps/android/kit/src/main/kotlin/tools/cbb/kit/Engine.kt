@@ -54,6 +54,59 @@ class Engine private constructor(private val handle: Pointer, @Suppress("unused"
         fun ownerKey(open: Boolean, bytes: ByteArray): ByteArray
     }
 
+    /** What a signature of the owner key is for. */
+    enum class ChipPurpose {
+        /** A group is made here, or moves here: the person is asked anew. */
+        CREATE,
+        MOVE,
+
+        /** The group changes: a confirmation of the last 30 seconds does. */
+        CHANGE,
+    }
+
+    /** A new owner key in the chip: what the chip knows it by, and its public key. */
+    class ChipKey(val reference: ByteArray, val publicKey: ByteArray)
+
+    /** Why the chip gave no key or no signature; the message is the cause, as the system said it. */
+    class ChipError(val outcome: Outcome, why: String?, cause: Throwable? = null) : Exception(why, cause) {
+        /** [code] as cbb_core.h has it. */
+        enum class Outcome(val code: Int) {
+            /** The person did not confirm. */
+            DECLINED(1),
+
+            /** The chip does not have the key any more. */
+            LOST(2),
+
+            /** This device makes no such keys and never will. */
+            UNSUPPORTED(3),
+
+            /** It did not work this time. */
+            FAILED(-1),
+        }
+    }
+
+    /**
+     * A host whose device may have a chip that makes the owner key of a group
+     * and never lets it out (docs/bus-owner.md, "An owner key born in the
+     * chip"). A device without one throws [ChipError] with UNSUPPORTED.
+     */
+    interface ChipHost : OwnerHost {
+        /** Makes a key without asking the person. */
+        fun chipMake(): ChipKey
+
+        /**
+         * Signs [bytes] with the key of [reference] once the person confirmed
+         * it. Returns at once and calls [answer] later, once, on any thread.
+         */
+        fun chipSign(bytes: ByteArray, reference: ByteArray, purpose: ChipPurpose, answer: (Result<ByteArray>) -> Unit)
+
+        /** Takes the question from the screen. */
+        fun chipCancel()
+
+        /** Erases every owner key in the chip but these; never while [chipMake] runs. */
+        fun chipKeepOnly(references: List<ByteArray>)
+    }
+
     class OwnerKeyDeclined(cause: Throwable? = null) : Exception("the person did not confirm", cause)
 
     class OwnerKeyLost(cause: Throwable? = null) : Exception("the system has no such key", cause)
@@ -103,6 +156,8 @@ class Engine private constructor(private val handle: Pointer, @Suppress("unused"
         fun cbb_engine_close(e: Pointer)
 
         fun cbb_free(answer: Pointer?, len: SizeT)
+
+        fun cbb_chip_signed(request: Long, outcome: Int, bytes: ByteArray, len: SizeT)
     }
 
     fun interface BytesFn : Callback {
@@ -117,8 +172,24 @@ class Engine private constructor(private val handle: Pointer, @Suppress("unused"
         fun invoke(ctx: Pointer?, open: Int, bytes: Pointer, len: SizeT, out: Pointer, outLen: Pointer): Int
     }
 
+    fun interface ChipMakeFn : Callback {
+        fun invoke(ctx: Pointer?, out: Pointer, outLen: Pointer, publicKey: Pointer): Int
+    }
+
+    fun interface ChipSignFn : Callback {
+        fun invoke(ctx: Pointer?, request: Long, purpose: Int, reference: Pointer, referenceLen: SizeT, bytes: Pointer, len: SizeT)
+    }
+
+    fun interface ChipCancelFn : Callback {
+        fun invoke(ctx: Pointer?)
+    }
+
+    fun interface ChipKeepOnlyFn : Callback {
+        fun invoke(ctx: Pointer?, references: Pointer?, lens: Pointer?, count: SizeT)
+    }
+
     /** cbb_host, as ffi/include/cbb_core.h declares it. */
-    @Structure.FieldOrder("ctx", "event", "log", "transmit", "owner")
+    @Structure.FieldOrder("ctx", "event", "log", "transmit", "owner", "chipMake", "chipSign", "chipCancel", "chipKeepOnly")
     class HostStruct : Structure() {
         @JvmField var ctx: Pointer? = null
 
@@ -129,6 +200,14 @@ class Engine private constructor(private val handle: Pointer, @Suppress("unused"
         @JvmField var transmit: TransmitFn? = null
 
         @JvmField var owner: OwnerKeyFn? = null
+
+        @JvmField var chipMake: ChipMakeFn? = null
+
+        @JvmField var chipSign: ChipSignFn? = null
+
+        @JvmField var chipCancel: ChipCancelFn? = null
+
+        @JvmField var chipKeepOnly: ChipKeepOnlyFn? = null
     }
 
     companion object {
@@ -188,6 +267,12 @@ class Engine private constructor(private val handle: Pointer, @Suppress("unused"
                 0
             }
             if (host is OwnerHost) s.owner = ownerKeyFn(host)
+            if (host is ChipHost) {
+                s.chipMake = chipMakeFn(host)
+                s.chipSign = chipSignFn(host) { request, outcome, bytes -> lib.cbb_chip_signed(request, outcome, bytes, SizeT(bytes.size.toLong())) }
+                s.chipCancel = ChipCancelFn { host.chipCancel() }
+                s.chipKeepOnly = chipKeepOnlyFn(host)
+            }
             s.write()
             hosts.add(s)
             hosts.add(host)
@@ -225,6 +310,59 @@ class Engine private constructor(private val handle: Pointer, @Suppress("unused"
                     is OwnerKeyLost -> 2
                     else -> -1
                 }
+            }
+        }
+
+        /** The room the core gives a chip's reference, or the cause of its failure, in bytes. */
+        private const val CHIP_ROOM = 16384
+
+        /** The public key of ML-DSA-87, in bytes. */
+        private const val CHIP_PUBLIC = 2592
+
+        /** The outcome of a failure for the core, and its cause as text. */
+        private fun chipOutcome(e: Throwable): Pair<Int, ByteArray> {
+            val outcome = (e as? ChipError)?.outcome ?: ChipError.Outcome.FAILED
+            val why = if (e is ChipError) e.message.orEmpty() else e.toString()
+            return outcome.code to why.toByteArray().let { it.copyOf(minOf(it.size, CHIP_ROOM)) }
+        }
+
+        internal fun chipMakeFn(host: ChipHost) = ChipMakeFn { _, out, outLen, publicKey ->
+            val (outcome, bytes) = try {
+                val key = host.chipMake()
+                if (key.reference.size > CHIP_ROOM || key.publicKey.size != CHIP_PUBLIC) {
+                    val m = "a reference of ${key.reference.size} bytes and a public key of ${key.publicKey.size}"
+                    throw ChipError(ChipError.Outcome.UNSUPPORTED, m)
+                }
+                publicKey.write(0, key.publicKey, 0, CHIP_PUBLIC)
+                0 to key.reference
+            } catch (e: Exception) {
+                chipOutcome(e)
+            }
+            out.write(0, bytes, 0, bytes.size)
+            putSize(outLen, bytes.size.toLong())
+            outcome
+        }
+
+        internal fun chipSignFn(host: ChipHost, signed: (Long, Int, ByteArray) -> Unit) = ChipSignFn { _, request, purpose, reference, referenceLen, bytes, len ->
+            val answer = { result: Result<ByteArray> ->
+                val (outcome, said) = result.fold({ 0 to it }, ::chipOutcome)
+                signed(request, outcome, said)
+            }
+            try {
+                val content = bytes.getByteArray(0, len.toInt())
+                host.chipSign(content, reference.getByteArray(0, referenceLen.toInt()), ChipPurpose.entries[purpose], answer)
+            } catch (e: Exception) {
+                answer(Result.failure(e))
+            }
+        }
+
+        internal fun chipKeepOnlyFn(host: ChipHost) = ChipKeepOnlyFn { _, references, lens, count ->
+            try {
+                val n = count.toInt()
+                val all = if (n == 0 || references == null || lens == null) emptyArray() else references.getPointerArray(0, n)
+                host.chipKeepOnly(all.mapIndexed { i, p -> p.getByteArray(0, size(lens!!.share(i.toLong() * Native.SIZE_T_SIZE)).toInt()) })
+            } catch (e: Exception) {
+                host.log("engine: the owner keys that nobody needs stay in the chip: $e")
             }
         }
 

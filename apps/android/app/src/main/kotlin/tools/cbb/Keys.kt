@@ -160,6 +160,9 @@ object Keys {
         }
     }
 
+    /** Whether the keys of the group owner ask nobody: in a debug build on a phone without a screen lock ([checkOwner]). */
+    fun asksNobody(context: Context) = !isSecure(context)
+
     private fun isSecure(context: Context) = context.getSystemService(KeyguardManager::class.java).isDeviceSecure
 
     /**
@@ -319,5 +322,10 @@ class KeepWindow(private val keepMs: Long) {
 
     fun opened(now: Long) {
         since = now
+    }
+
+    /** The app asks before the key opens again. */
+    fun close() {
+        since = null
     }
 }

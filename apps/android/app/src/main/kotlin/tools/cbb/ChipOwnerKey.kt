@@ -147,7 +147,7 @@ class ChipOwnerKey(
     }
 
     /** Asks before the next signature, though the window is open. */
-    fun forgetConfirmation() = window.opened(NEVER)
+    fun forgetConfirmation() = window.close()
 
     /** Deletes the key under name; nothing when there is none. */
     fun forget(name: String) {
@@ -210,9 +210,6 @@ class ChipOwnerKey(
 
         /** The most bytes to sign. */
         const val MOST = 64 shl 10
-
-        /** A time that no clock reaches: a window opened then is closed. */
-        private const val NEVER = Long.MAX_VALUE
 
         private fun own(kind: ChipFailure.Kind, message: String) = ChipFailure(kind, IllegalStateException(message))
 

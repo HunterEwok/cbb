@@ -161,6 +161,19 @@ public class GroupSnapshotResult(
     schemaIndex = 12,
   )
   public val admins_alone: Boolean = false,
+  /**
+   * On the main device: where its owner key is. "chip": it was born in the
+   * security chip and never leaves it; "sealed": on the disk, under a key of
+   * the chip; "file": open in a file. Empty on every other device.
+   */
+  @field:WireField(
+    tag = 17,
+    adapter = "com.squareup.wire.ProtoAdapter#STRING",
+    label = WireField.Label.OMIT_IDENTITY,
+    jsonName = "ownerKey",
+    schemaIndex = 13,
+  )
+  public val owner_key: String = "",
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<GroupSnapshotResult, Nothing>(ADAPTER, unknownFields) {
   @Deprecated(
@@ -186,6 +199,7 @@ public class GroupSnapshotResult(
     if (hardware_for_helpers != other.hardware_for_helpers) return false
     if (change_arriving != other.change_arriving) return false
     if (admins_alone != other.admins_alone) return false
+    if (owner_key != other.owner_key) return false
     return true
   }
 
@@ -206,6 +220,7 @@ public class GroupSnapshotResult(
       result = result * 37 + hardware_for_helpers.hashCode()
       result = result * 37 + change_arriving.hashCode()
       result = result * 37 + admins_alone.hashCode()
+      result = result * 37 + owner_key.hashCode()
       super.hashCode = result
     }
     return result
@@ -226,6 +241,7 @@ public class GroupSnapshotResult(
     result += """hardware_for_helpers=$hardware_for_helpers"""
     result += """change_arriving=$change_arriving"""
     result += """admins_alone=$admins_alone"""
+    result += """owner_key=${sanitize(owner_key)}"""
     return result.joinToString(prefix = "GroupSnapshotResult{", separator = ", ", postfix = "}")
   }
 
@@ -243,8 +259,9 @@ public class GroupSnapshotResult(
     hardware_for_helpers: Boolean = this.hardware_for_helpers,
     change_arriving: Boolean = this.change_arriving,
     admins_alone: Boolean = this.admins_alone,
+    owner_key: String = this.owner_key,
     unknownFields: ByteString = this.unknownFields,
-  ): GroupSnapshotResult = GroupSnapshotResult(group, root, root_generation, role, rights, halted, update_needed, copy_ttl_ms, secret_ttl_ms, key_level, hardware_for_helpers, change_arriving, admins_alone, unknownFields)
+  ): GroupSnapshotResult = GroupSnapshotResult(group, root, root_generation, role, rights, halted, update_needed, copy_ttl_ms, secret_ttl_ms, key_level, hardware_for_helpers, change_arriving, admins_alone, owner_key, unknownFields)
 
   public companion object {
     @JvmField
@@ -298,6 +315,9 @@ public class GroupSnapshotResult(
         if (value.admins_alone != false) {
           size += ProtoAdapter.BOOL.encodedSizeWithTag(16, value.admins_alone)
         }
+        if (value.owner_key != "") {
+          size += ProtoAdapter.STRING.encodedSizeWithTag(17, value.owner_key)
+        }
         return size
       }
 
@@ -341,11 +361,17 @@ public class GroupSnapshotResult(
         if (value.admins_alone != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 16, value.admins_alone)
         }
+        if (value.owner_key != "") {
+          ProtoAdapter.STRING.encodeWithTag(writer, 17, value.owner_key)
+        }
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: GroupSnapshotResult) {
         writer.writeBytes(value.unknownFields)
+        if (value.owner_key != "") {
+          ProtoAdapter.STRING.encodeWithTag(writer, 17, value.owner_key)
+        }
         if (value.admins_alone != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 16, value.admins_alone)
         }
@@ -401,6 +427,7 @@ public class GroupSnapshotResult(
         var hardware_for_helpers: Boolean = false
         var change_arriving: Boolean = false
         var admins_alone: Boolean = false
+        var owner_key: String = ""
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
             when (tag) {
@@ -432,6 +459,7 @@ public class GroupSnapshotResult(
             13 -> hardware_for_helpers = ProtoAdapter.BOOL.decode(reader)
             14 -> change_arriving = ProtoAdapter.BOOL.decode(reader)
             16 -> admins_alone = ProtoAdapter.BOOL.decode(reader)
+            17 -> owner_key = ProtoAdapter.STRING.decode(reader)
             else -> reader.readUnknownField(tag)
           }
         }
@@ -449,6 +477,7 @@ public class GroupSnapshotResult(
           hardware_for_helpers = hardware_for_helpers,
           change_arriving = change_arriving,
           admins_alone = admins_alone,
+          owner_key = owner_key,
           unknownFields = unknownFields
         )
       }
