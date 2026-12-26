@@ -498,6 +498,9 @@ fn the_new_main_device_can_change_the_group() {
 }
 
 fn exchange_two(a: &Device, b: &Device) {
+    // A copy goes once, to those who are online then.
+    let sees = |a: &Device, b: &Device| a.online().contains(&b.name.to_owned());
+    until("the two see each other", &[a, b], || sees(a, b) && sees(b, a));
     a.copy("one way");
     until("the copy of the main device", &[a, b], || b.came("one way") == 1);
     b.copy("the other way");
