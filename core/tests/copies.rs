@@ -13,7 +13,7 @@ use cbb_core::bus::member::{Event, Waiting};
 use cbb_core::bus::owner::SEED;
 use cbb_core::bus::records::{RecordName, Records as _};
 use cpb::device::names::StopReason;
-use group::{EPOCH, Group, HOST, ONE, OUTSIDE, TWO};
+use group::{Change, EPOCH, Group, HOST, ONE, OUTSIDE, TWO};
 
 const KEY: [u8; SEED] = [3; SEED];
 const ALL: [usize; 4] = [HOST, ONE, TWO, OUTSIDE];
@@ -253,6 +253,44 @@ fn a_copy_that_cannot_be_written_comes_later() {
         }
     }
     assert!(met >= 2, "the write of the copy failed {met} times");
+}
+
+/// The host has a state of the group and the copy that the bus made of the one
+/// before: it does not take that for a copy of now, and rests. The bus makes a
+/// copy with the next change, and that one is taken at once.
+#[test]
+fn a_copy_of_the_state_before_is_waited_out() {
+    let mut g = group(&ALL);
+    let first = all_have(&mut g, &ALL);
+    g.stop(HOST);
+    assert_eq!(g.owner(Change::Sessions(80_000)), Ok(true));
+    g.start(HOST).unwrap();
+    // It fails where a device wants to be looked at without end.
+    g.pass(1_000);
+    let now = g.now;
+    assert!(g.member(HOST).drive(now).unwrap().is_none_or(|due| due > now), "{}", g.log(HOST));
+    assert!(g.member(HOST).standing().group > (first.edition.epoch, first.edition.state));
+    assert_eq!(copy(&mut g, HOST), Some(first), "{}", g.log(HOST));
+    lifetimes(&mut g, 60_000);
+    g.settle();
+    all_have(&mut g, &ALL);
+}
+
+/// The same settings are signed with another state of the group: the copy of
+/// the state before is none of now, and the host takes the new one.
+#[test]
+fn a_new_state_with_the_settings_of_before_gets_its_copy() {
+    let mut g = group(&ALL);
+    let first = all_have(&mut g, &ALL);
+    g.stop(HOST);
+    assert_eq!(g.owner(Change::Sessions(80_000)), Ok(true));
+    let made = g.desk.copies.load().unwrap().pop().unwrap().1;
+    g.records[HOST].write(RecordName::GroupCopy, false, &made).unwrap();
+    g.start(HOST).unwrap();
+    g.settle();
+    let second = all_have(&mut g, &ALL);
+    assert_eq!((second.group(), &second.settings), (&made[..], &first.settings));
+    assert!(second.edition > first.edition);
 }
 
 /// The write failed, and then the person closes the group: there is nothing to

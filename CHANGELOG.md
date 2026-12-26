@@ -738,7 +738,7 @@ All notable changes to cbb are documented in this file. The format follows
   runs on this device already.", when CBB was starting another program at that moment.
 - A text of more than 32 KB reaches a device that sleeps: all of its packets go into the mailbox, and not only the
   first 32. A device that wakes up keeps what half came until it has its mailbox, where the rest may lie.
-- The main device rests when it has no copy of the group to give, and when the group is closed after a write of that
+- The main device rests when it has no copy of the group as it is now to give, and when the group is closed after a write of that
   copy failed. It looked for one without end, and the processor was busy.
 - Of two copies made within one second of each other, the later one stays on every device of a group on
   the bus. When two devices met just then, the earlier one could win on one of them, and the two

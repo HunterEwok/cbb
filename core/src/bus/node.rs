@@ -402,6 +402,8 @@ pub struct Node<'m> {
     /// The device has no session: its record was not written, or its
     /// announcement not signed. The bus begins none itself then.
     unbegun: bool,
+    /// The bus wrote its copy of the group since somebody last asked.
+    copied: bool,
     /// A device did not get the answer to its session, which the device key
     /// did not sign. The bus makes no other one before the next session.
     unanswered: bool,
@@ -540,6 +542,7 @@ impl<'m> Node<'m> {
             announced: None,
             announcing: None,
             unbegun: false,
+            copied: false,
             unanswered: false,
             signed: false,
             locked: false,
@@ -718,6 +721,11 @@ impl<'m> Node<'m> {
         let s = self.core.state();
         let current = |h: &&Hosted| h.state == (s.epoch, s.group_state_number);
         self.hosted.as_ref().filter(|_| s.role == Role::Host).filter(current)
+    }
+
+    /// Whether the bus wrote its copy of the group since the last call.
+    pub(super) fn copied(&mut self) -> bool {
+        core::mem::take(&mut self.copied)
     }
 
     /// The hash of the settings that belong to the group state this device has;
@@ -1235,6 +1243,7 @@ impl<'m> Node<'m> {
             {
                 self.hosted = Some(h);
             }
+            self.copied |= done.is_ok() && operation == StoreOperation::Write && name == RecordName::GroupCopy;
             if done.is_ok() {
                 self.finish_wait = 0;
                 self.failed.retain(|f| *f != name);

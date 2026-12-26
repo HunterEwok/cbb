@@ -67,7 +67,8 @@ impl Member<'_> {
     /// The host keeps the bus's copy of the group as it is now, if the last one
     /// is of another time.
     pub(super) fn renew_copy(&mut self, now: u64) {
-        if self.keeping.again.is_some_and(|at| at > now) {
+        let copied = self.node.copied();
+        if !copied && self.keeping.again.is_some_and(|at| at > now) {
             return;
         }
         // Whatever is still to be done now is done, or says anew when it goes on.
@@ -80,17 +81,19 @@ impl Member<'_> {
         let made = self.wall_at(now).unwrap_or(0);
         // A move makes its copy without the time.
         let dated = |h: &Held| h.made_ms > 0 || made == 0;
-        let is = |h: &Arc<Held>| h.edition == Edition { epoch, state } && h.settings.hash() == signed && dated(h);
+        let is = |h: &Held| h.edition == Edition { epoch, state } && h.settings.hash() == signed && dated(h);
         // The settings of the last change come a moment after it.
-        if held.as_ref().is_some_and(is) || self.next().is_some_and(|next| next.hash() == self.node.settings_hash()) {
+        if held.as_deref().is_some_and(is) || self.next().is_some_and(|next| next.hash() == self.node.settings_hash()) {
             return;
         }
         let recoveries = held.map(|h| h.recoveries.clone()).unwrap_or_default();
         let kept = self.kept().and_then(|records| Held::of_host(&records, made, &recoveries));
+        // After a failed write the disk may still have those of the state before.
+        let kept = kept.map(|held| held.filter(is));
         match kept.and_then(|held| held.map(|held| self.keep_copy(held)).transpose()) {
             // The others hear that there is a newer one.
             Ok(Some(())) => return self.meet_all(now),
-            // The bus wrote none yet.
+            // The bus wrote none of this state yet, and it is looked at once it does.
             Ok(None) => {}
             Err(e) => self.problem(e),
         }
