@@ -299,8 +299,8 @@ EOF
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
-The limits keep what a stranger makes the forwarder hold small (docs/relay-budget.md,
-"XHTTP"); `client_max_body_size` matches the forwarder's largest upload, 32 KiB. On a server
+The limits keep what a stranger makes the forwarder hold small (docs/relay-budget.md
+of release 0.6.3, "XHTTP"); `client_max_body_size` matches the forwarder's largest upload, 32 KiB. On a server
 set up before them, add the five `limit_` lines, `client_max_body_size` and the `X-Real-IP` line
 (the client's address, which the forwarder charges) to the location in
 `/etc/nginx/cbb-vless-location.conf`, and the zones from `deploy/nginx.conf` to the site's

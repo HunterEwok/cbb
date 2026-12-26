@@ -15,8 +15,8 @@ and OpenWrt. Its short name is CBB and its command-line tool is `cbb`.
 > Aurora OS, and a Raspberry Pi Zero W. Windows is tested in a virtual machine, and Android,
 > HarmonyOS, FreeBSD, and OpenWrt are tested in CI. See [Status](#status).
 >
-> This page describes release 0.6.3. The code on `main` stands on a new core and does not create or
-> join a group or sync over the internet yet: see [On the bus](docs/bus.md#not-built).
+> This page describes release 0.6.3. The code on `main` stands on a new core, whose devices do not sync
+> with those of 0.6.3: see [On the bus](docs/bus.md), and what it [cannot do yet](docs/bus.md#not-built).
 
 ![The phone adds each computer to its group by the code the computer shows; then the devices share one clipboard](docs/images/group.svg)
 
@@ -173,7 +173,7 @@ For planned features, see [What is planned](docs/planned.md).
 - **User guides:** [Quick start](docs/guide/quickstart.md), [How it works](docs/guide/how-it-works.md),
   [Installing](docs/guide/install.md), [The apps](docs/guide/apps.md),
   [Over the internet](docs/guide/over-the-internet.md),
-  [Networks that block VPNs](docs/guide/blocked-networks.md),
+  [Networks that block connections](docs/guide/blocked-networks.md),
   [Images, files and formatted text](docs/guide/images-and-files.md),
   [Remote paste](docs/guide/remote-paste.md), [Quick actions](docs/guide/quick-actions.md),
   [Keys and attestation](docs/guide/keys.md),

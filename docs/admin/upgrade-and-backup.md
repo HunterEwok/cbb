@@ -49,7 +49,7 @@ directories.
 | **Main phone** | No | Its main key lives in security hardware (Secure Enclave, Android Keystore, OP-TEE, or HUKS) and cannot be exported; keep the recovery key and another device in the group instead |
 | **Main computer** (`cbb new`) | No | Its group does not take it back from an older copy; keep the recovery key and another device in the group instead |
 | **Admin or ordinary member** | No | Pairing a replacement device is faster and avoids copying keys or creating conflicting signed histories |
-| **Forwarder or blind relay** | **Yes** (key file and `.env`) | A new server key requires updating every hub or group that pins it; see [Running your own servers: updating](self-hosting.md#updating) |
+| **Forwarder or blind relay** | **Yes** (key file and `.env`) | A new server key requires updating every hub or group that pins it; see [Running your own servers: updating](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/admin/self-hosting.md#updating) of release 0.6 |
 
 Leave the folder `bus` of the state directory out of every backup: it holds the group's records, and a
 device that goes on from older ones looks to its group like a copied key and is stopped. On a Mac,
@@ -99,14 +99,11 @@ sudo cbb global move DEVICE
 
 Requirements and behavior:
 
-- `DEVICE` must be a hub-capable computer in the group (with syncing over the internet
-  turned on): the main computer, an admin computer, or a computer listed in the group's hubs record
-  (`sudo cbb global hubs`).
-- The new hub inherits the current hub's forwarder unless you pass `-forwarder` (with
-  `-forwarder-key` for your own forwarder) or a direct `ADDRESS:PORT`.
-- The retiring hub keeps serving clients over the internet until the new hub starts serving, and then for up to
-  5 minutes before switching to a client. Devices that connect over the internet that have already met the new hub (on the local network
-  or through a blind relay) switch automatically; devices that connect over the internet that have never met the new hub
-  connect to it once they connect once to its local network or at the group's relay ([Command reference](../reference/cli.md),
-  [Protocol](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 11, "Moving the hub").
+- `DEVICE` is a computer of the group whose own user has turned syncing over the internet on, and an address leads to
+  it ([The address of the hub](../guide/over-the-internet.md)). Set an address of its own there first:
+  `sudo cbb global hub ADDRESS:PORT`.
+- The current hub ends as soon as the other one has said yes.
+- To keep devices that are away from missing the change, let both be hubs for a few days, then stop the
+  first one with `sudo cbb global hub off`: a device learns of a new hub from the other devices when it meets
+  them, on the local network or at the first hub ([The hub](../bus-group.md#the-hub)).
 - Never copy a hub's state directory onto another computer.

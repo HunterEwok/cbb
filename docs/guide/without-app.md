@@ -102,6 +102,6 @@ YubiKey). See [If a device is lost or stolen](lost-device.md) for the complete p
 
 ## Joining from another network
 
-An [invitation through a hub](over-the-internet.md#a-computer-that-is-not-on-the-local-network-an-invitation)
-adds a computer that is not on the local network. The version after 0.6.3
-[cannot do that yet](../bus-joining.md#not-built): there, add the computer while it is on the local network.
+CBB cannot add a computer from another network yet: add it while it is on the local network of the main
+device ([A computer that is not on the local
+network](over-the-internet.md#a-computer-that-is-not-on-the-local-network-an-invitation)).

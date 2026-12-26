@@ -7,8 +7,8 @@ along with how it runs and any hardware, account, or dependency it requires. Cas
 hardware, account, or dependency is absent stay in the catalogue and list the requirement in the
 **Needs** column so coverage reports track them as skipped with a reason.
 
-The cases of [section 10](#10-over-the-internet-w) wait for the exchange over the server with mailboxes
-([On the bus](../../docs/bus.md#not-built)); what the fleet runs of it is in section 5.5.
+No scenario runs the cases of [section 10](#10-over-the-internet-w) yet; what the fleet runs of the server with
+mailboxes is in section 5.5.
 
 Product functions mapped to these cases live in [testbench-functions.md](testbench-functions.md).
 `go run ./tools/bench coverage` parses both documents and reports how many functions have a case,

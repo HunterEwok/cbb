@@ -184,17 +184,9 @@ var tunnelFiles = []string{
 	// types name too.
 	"api/proto/",
 	"apps/ios/CBBKit/Sources/CBBAPI/",
-	// The guides and pictures of release 0.6.3 and their index, until those of
-	// the next release take their place.
-	"docs/README.md",
-	"docs/admin/",
-	"docs/design.md",
-	"docs/guide/",
-	"docs/images/",
-	"docs/relay-budget.md",
+	// The translated guides, until they follow the English ones.
 	"site/docs/",
 	"site/l10n/",
-	"tools/diagrams/",
 	// VLESS as the tunnel had it, until it carries a TCP connection.
 	"core/src/vless.rs",
 	// The bench's cases of the tunnel.

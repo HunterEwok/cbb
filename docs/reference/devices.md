@@ -5,16 +5,14 @@ For users and administrators checking platform capabilities, network ports, and 
 locations. For the engineering capability matrix and platform gaps, see
 [Platform parity](../parity.md).
 
-**This page describes release 0.6.3.** The version after it does not create or join a group or sync
-over the internet yet; see [On the bus](../bus.md#not-built).
+**What the code on `main` cannot do yet** is in [On the bus](../bus.md#not-built).
 
 ## What each device can do
 
 In the table below, **Computers** covers Linux, Windows, FreeBSD, OpenWrt, and OPNsense. Small
 devices such as Raspberry Pi boards and routers typically install `cbb` without `cbb-helper`
 (`get.sh --no-helper`; see [Small devices](../../member/README.md)): they store keys in files
-(so they are never admins, though one can be a forwarding-only hub), omit `cbb keyboard` and `cbb remote`, and on MIPS routers do not sync
-over the internet. Rootless Linux installs (`install.sh --rootless`) sync like any member but cannot be the
+(so they are never admins, though one can be a hub), and omit `cbb keyboard` and `cbb remote`. Rootless Linux installs (`install.sh --rootless`) sync like any member but cannot be the
 main device, an admin, or a hub.
 
 | Capability | Computers | macOS | Android | iPhone | Aurora OS / Sailfish OS | HarmonyOS |
@@ -25,10 +23,10 @@ main device, an admin, or a hub.
 | Images and files | Yes (desktop) | Yes | Yes | Yes (while app runs) | Yes | Yes |
 | Main device (*root*) | Yes ([Without the app](../guide/without-app.md)) | Yes | Yes | Yes | Yes | Yes |
 | Admin | Yes | Yes | Yes | Yes | Yes | Yes |
-| Hub | Yes (except rootless Linux and MIPS routers) | Yes | No | No | No | No |
-| Sync over the internet (**Internet**) | Yes (except MIPS routers) | Yes | Yes (including background) | While app is open | While app runs | While app runs (or continuous task) |
-| Join from afar by invitation | Yes | Yes | Yes | Yes | Yes | Yes |
-| Use a blind relay | Yes | Yes | Yes | Yes | Yes | Yes |
+| Hub | Yes (except Windows and rootless Linux) | Yes | No | No | No | No |
+| Sync over the internet (**Internet**) | Yes | Yes | Yes (including background) | While app is open | While app runs | While app runs (or continuous task) |
+| Join from afar by invitation | Release 0.6.3 only | Release 0.6.3 only | Release 0.6.3 only | Release 0.6.3 only | Release 0.6.3 only | Release 0.6.3 only |
+| Use a blind relay | Release 0.6.3 only | Release 0.6.3 only | Release 0.6.3 only | Release 0.6.3 only | Release 0.6.3 only | Release 0.6.3 only |
 | Receive remote paste | Yes (X11, Wayland, GNOME/KDE, Windows, tmux, Linux text console) | Yes (through Mac app) | No | No (iOS limit) | No | No |
 | Run quick actions | Yes (presets and custom) | Yes | No | No | No | No |
 | Act as a Bluetooth keyboard | Linux with `cbb-helper` and BlueZ 5.50+ | No (OS limit) | Yes (where supported) | No (OS limit) | Yes (BlueZ) | Yes (HID over GATT) |
@@ -46,7 +44,7 @@ quick actions remain disabled on every device until that device's own user enabl
 | TCP `8764` | Every computer and small device | Local network | TLS connections between the group's devices (`cbb/5`). Configurable via `--port` / `CBB_PORT`. |
 | UDP `5353` | Every device | Local network | Local network discovery (mDNS). |
 | TCP `8765` | Hub | Internet | The [server with mailboxes](https://github.com/HunterEwok/cbb/blob/main/docs/mailbox.md) of its group (HTTPS). Behind a router the port is forwarded. Another port stands in the hub's address. |
-| UDP and TCP `8765` | Project open blind relay (`cbb.tools:8765`) | Internet | Default open blind relay for groups without a hub. |
+| UDP and TCP `8765` | Project open blind relay of release 0.6 (`cbb.tools:8765`) | Internet | For groups of that release without a hub. |
 | TCP `8767` | Push service of release 0.6 | Internet | Sealed wake-up push relay for closed phone apps. |
 | TCP `8791` | Bug report receiver (`cbb-bug`) | Loopback only | Sealed bug report intake behind nginx (`packaging/linux/cbb-bug.service`). |
 | TCP `8792` | Bug report receiver's feed (`cbb-bug -feed`) | Loopback only | The sealed reports, for the collector. |

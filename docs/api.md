@@ -150,7 +150,7 @@ Every app shows `bus/not_built` and `engine/not_written` as "CBB cannot do this 
 kind `REFUSED`, but no device refused anything.
 
 [On the bus](bus.md#not-built) lists both. The way between the devices is [the local network](bus.md#over-the-local-network), where the engine
-[finds them](bus.md#finding-each-other) itself. An app says when it comes to the screen and leaves it
+[finds them](bus.md#finding-each-other) itself, and [a server](bus-exchange.md#over-a-server) over the internet. An app says when it comes to the screen and leaves it
 (`host.resume`, `host.pause`); one that opens a group is not on the screen until it says so. A host
 with `EngineConfig.no_mdns`, such as the watch and the tests, names the places itself (`host.found`,
 `host.lost`) and opens the port itself (`host.listen`).

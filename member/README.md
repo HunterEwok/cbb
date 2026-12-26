@@ -10,8 +10,7 @@ It runs on the [bus](../docs/bus.md) like any computer and
   ([keys](../docs/guide/keys.md#admins-and-attestation));
 - has no desktop clipboard of its own: other programs use `copy`, `paste` and `watch`.
 
-Making and joining a group, the way over the local network and the way over the internet are not
-built on the bus yet ([Not built](../docs/bus.md#not-built)); their commands say so.
+What it cannot do yet is in [Not built](../docs/bus.md#not-built); those commands say so.
 
 The protocol core is its own crate, [`core`](../core) (`cbb_core`): certificates, records,
 the hybrid clock, the copies sealed end to end and the rule of incoming copies, the frames

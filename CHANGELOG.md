@@ -1091,6 +1091,9 @@ All notable changes to cbb are documented in this file. The format follows
   back, not after a minute.
 - Of two devices that join by digits at the same time in two groups, at least one joins at the first try.
   A device that joins already tells another main device that its digits are of no use to it.
+- The documentation and its pictures describe the way over the internet that there is: a hub of the group with
+  a server with mailboxes, over TLS 1.3 on TCP port 8765. The pages say which commands CBB cannot do yet, and
+  the parts of release 0.6.3 link to its own pages.
 
 ## [0.6.3] - 2026-12-01
 

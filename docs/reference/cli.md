@@ -63,8 +63,8 @@ Place global flags before the command name:
 ## cbb
 
 Commands are listed in alphabetical order. The core cannot do some of them yet: these answer
-"CBB cannot do this yet." and change nothing. They change a group (`invite`, `rename`, `recovery`), set which keys may be an admin (`keys`),
-or use the internet (`global`). [On the bus](../bus.md#not-built) lists what is not built.
+"CBB cannot do this yet." and change nothing: `invite`, `rename`, a new level with `keys`, and of `global` the
+relay, the order of the hubs and `-forward-only`. [On the bus](../bus.md#not-built) lists what is not built.
 
 | Command | What it does |
 |---|---|
@@ -89,13 +89,13 @@ or use the internet (`global`). [On the bus](../bus.md#not-built) lists what is 
 | `cbb global hub allow [on\|off]` | Shows or sets the Hub setting: on, this computer is one of the group's hubs while sync over the internet is on here, with no command; off, it is none. On from the join; each change is confirmed by this computer's user (Touch ID, polkit or Windows Hello), and leaving the group deletes it. A hub command turns it on, and stopping the hub turns it off. The apps' **Advanced** settings call it **Hub**. |
 | `cbb global hub off [-on DEVICE] [-yes]` | Stops this device from acting as a hub, or stops `DEVICE`. Connected clients move to the next hub. Refuses to stop the group's only hub unless `-yes` is passed. |
 | `cbb global hub -on DEVICE [-forward-only]` | Makes `DEVICE` a hub, while its own user has sync over the internet on. With `-forward-only`, it passes copies on and reads none (not written yet). |
-| `cbb global hubs NAME...` | On the main device or a hub-capable admin: sets 1 to 256 primary hubs (by name or device ID) in priority order, before the others ([Protocol](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 11, "Several hubs"). The main device's list takes precedence over an admin's. |
-| `cbb global move DEVICE` | On a hub: hands the hub role to `DEVICE`. |
+| `cbb global hubs NAME...` | On the main device or a hub-capable admin: sets 1 to 256 primary hubs (by name or device ID) in priority order, before the others (not written yet). |
+| `cbb global move DEVICE` | On a hub: hands the hub role to `DEVICE`, whose own user has sync over the internet on. |
 | `cbb global off` | Turns sync over the internet off on this device. |
 | `cbb global off -on DEVICE` | On an admin: turns sync over the internet off on `DEVICE` |
 | `cbb global on [-yes] [-firewall ask\|yes\|no]` | Turns sync over the internet on for this device, after a confirmation unless `-yes` is passed. `-firewall` as in `cbb global hub`. |
-| `cbb global relay ADDRESS:PORT` | On the main device: sets the relay where the group's devices meet over the internet. |
-| `cbb global relay off` | On the main device: removes the relay from the group's settings. |
+| `cbb global relay ADDRESS:PORT` | On the main device: sets the relay where the group's devices meet over the internet (not written yet). |
+| `cbb global relay off` | On the main device: removes the relay from the group's settings (not written yet). |
 | `cbb help [advanced\|all\|COMMAND]` | Prints the short command summary (also `-h`, `-help`, `--help`, and `cbb` alone, which exits with code 2); `advanced` adds the admins', internet-sync and remote-control commands, `all` lists every command a person types, `COMMAND` its entries. |
 | `cbb install [options]` | Windows only: runs `packaging\windows\install.ps1` beside `cbb.exe` in an administrator terminal, forwarding installer options (for example `-Express`, `-Port N`, `-HomeCgnat on`). Use after `winget install` or `winget upgrade`. |
 | `cbb invite [-for DURATION] [-o FILE \| -app FILE -answers FILE] [-hub DEVICE]` | On the main device or an admin: creates a single-use remote invitation through this hub or a connected hub (`-hub` picks a specific hub). Writes the invitation file (`cbb.cbbinvite`, overridden by `-o`) and prints its QR code: any device joins by it, as a plain member. Valid for `1h` by default, up to `24h` (`-for`). Waits for the joining device, displays its key fingerprint, and admits it after you type `yes`. `-app` and `-answers` provide JSON status and answer files for desktop apps. |

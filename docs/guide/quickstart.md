@@ -142,5 +142,5 @@ Once your first phone and computer are syncing, consider these two additions:
 - [How it works](how-it-works.md): Understand group roles, encryption, and how devices connect on the local network and over the internet.
 - [The apps](apps.md): Explore what the phone, watch, TV, and desktop apps show and do.
 - [Over the internet](over-the-internet.md): Sync your clipboard outside your local network through a
-  hub or blind relay.
+  hub.
 - [Troubleshooting](troubleshooting.md): Diagnose connection, firewall, and pairing issues.

@@ -87,16 +87,11 @@ Both features remain off on every device until that device's own user turns them
   interfaces are excluded ([Routers and FreeBSD](routers.md),
   [Settings and environment variables](../reference/config.md)).
 - **Turn syncing over the internet off where it is not needed.** Run `sudo cbb global off` on devices
-  that never leave the local network so they keep no tunnel keys and stay confined to the local network. On an
+  that never leave the local network, so they stay confined to it. On an
   admin, run `sudo cbb global off -on NAME` to disable it remotely on a lost device.
-- **Prefer a direct hub or your own servers.** Port forwarding or IPv6 to your own hub avoids
-  internet servers altogether. When you need a server on the internet, running your own forwarder
-  or blind relay keeps connection times and IP addresses off `cbb.tools`
-  ([Running your own servers](self-hosting.md)). A hub with a forwarder reveals less metadata than
-  a blind relay.
-- **Disguise tunnels on monitored networks.** Keep AmneziaWG enabled (the default on hubs) and use
-  VLESS over XHTTP behind your own forwarder's website when operating on networks that inspect or
-  block VPN traffic ([Networks that block VPNs](../guide/blocked-networks.md)).
+- **Know what a hub opens.** One TCP port of it faces the internet. The server behind that port is a program apart, with a
+  user of its own and none of the group's keys ([The server on a hub](../mailbox-hub.md)). A computer that need not be a
+  hub: `sudo cbb global hub allow off`.
 
 ## Keep software verified and current
 

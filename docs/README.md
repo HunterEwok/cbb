@@ -13,8 +13,8 @@ User guides in plain language for anyone sharing a clipboard across phones and c
 | [How it works](guide/how-it-works.md) | Group roles, end-to-end encryption, and diagrams of how devices connect on the local network and over the internet. |
 | [Installing](guide/install.md) | Install, update, verify checksums, configure firewalls, and uninstall on Linux, macOS, Windows, FreeBSD, OpenWrt, and Docker. |
 | [The apps](guide/apps.md) | Phone, tablet, watch, Android TV, and desktop apps across all platforms. |
-| [Over the internet](guide/over-the-internet.md) | Set up a hub, configure a forwarder or blind relay, and invite remote devices. |
-| [Networks that block VPNs](guide/blocked-networks.md) | Disguise the group's internet traffic with AmneziaWG and VLESS over XHTTP. |
+| [Over the internet](guide/over-the-internet.md) | Make a computer the hub, so that your devices sync outside the local network too. |
+| [Networks that block connections](guide/blocked-networks.md) | What a network sees of the way to the hub, and what helps where it blocks it. |
 | [Images, files and formatted text](guide/images-and-files.md) | Supported content types, per-device size limits, and sending or saving files. |
 | [Remote paste](guide/remote-paste.md) | Paste text, images, or files from an admin device into the focused app on another computer. |
 | [Keyboards and TVs](guide/keyboards-and-tvs.md) | Type into a TV, tablet, game console, or computer as a Bluetooth or USB keyboard, or as a TV remote. |
@@ -33,7 +33,7 @@ devices.
 
 | Document | Contents |
 |---|---|
-| [Running your own servers](admin/self-hosting.md) | Run a self-hosted forwarder or blind relay with Docker or systemd, including VLESS over XHTTP. |
+| [Running your own servers](admin/self-hosting.md) | Which servers a group needs, and the forwarder and blind relay of release 0.6.3. |
 | [Upgrades and backups](admin/upgrade-and-backup.md) | Upgrade releases, choose what to back up, recover a lost device or main device, and move a hub. |
 | [Routers and FreeBSD](admin/routers.md) | Install, configure interfaces and firewalls, and verify Connect Beyond Borders on OpenWrt, OPNsense, and FreeBSD. |
 | [Hardening](admin/hardening.md) | Strengthen a group beyond default security settings, with trade-offs for each option. |
@@ -88,4 +88,4 @@ implementers, and security reviewers.
 | [Contributing](../CONTRIBUTING.md) | Repository conventions, build commands, and test suites for every component. |
 | [Releases and their checks](releases.md) | How to check the signatures of a release by hand, and what GitHub checks. |
 | [Your own build and your own keys](own-build.md) | How to replace pinned release keys and update addresses in a custom build, and how to verify reproducible releases. |
-| [The servers' budget](relay-budget.md) | Resource caps, payer levels, XHTTP limits, traffic monitoring, and abuse handling for the open relay and forwarder. |
+| [The servers' budget](relay-budget.md) | What strangers can make the project's servers do, how their traffic is watched, and how abuse is handled. |

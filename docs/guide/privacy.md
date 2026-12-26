@@ -57,23 +57,15 @@ your explicit choice:
 
 When syncing over the internet is off, the background service communicates only on the local network.
 When syncing over the internet is on, the service communicates only with your local network and your
-group's own hub, forwarder, and relay (enforced in code on every OS and by system firewall/sandbox
+group's own hubs (enforced in code on every OS and by system firewall/sandbox
 rules on Linux and Windows).
-
-Neither a forwarder nor a blind relay ever sees your group's device list, device names, or
-permanent device IDs. Instead, your group generates separate temporary **server credentials** for
-each server and rotates them every 30 days (and on device removal), so two servers cannot link
-your group's traffic together.
 
 The table below lists every party outside your group that can observe any traffic or metadata:
 
 | Party | What they can see | How to avoid or limit it |
 |---|---|---|
 | **Other devices on the local network** | mDNS broadcasts showing that devices run Connect Beyond Borders, and their port, under a random name that changes at each start; which local IP addresses connect and how much data moves. Never device names or clipboard contents | Computers announce themselves only on trusted networks; on unfamiliar Wi-Fi they only ask whether your devices are near |
-| **Other networks** (café, hotel, mobile operator, ISP) | Encrypted WireGuard/AmneziaWG UDP packets—or with VLESS, an HTTPS connection to the forwarder's domain (visible in TLS SNI)—plus timing and traffic volume | Run a system VPN on your device to hide destinations and timing |
-| **Forwarder** (the project's at `cbb.tools`, or your own) | IP addresses exchanging encrypted WireGuard packets with your hub, packet times, and packet sizes; rotating server-credential tags only, never device names, group membership, or clipboard contents | Forward UDP port 8764 directly to your hub so no forwarder is used, or [run your own forwarder](../admin/self-hosting.md#a-forwarder) |
-| **Blind relay** (the project's at `cbb.tools`, or your own) | Rotating device pseudonyms online at the same time, their IP addresses, which pseudonyms talk to each other, timing, and volume (kept in memory only, never written to logs). Never clipboard contents or device names | Use a hub of your own instead of a blind relay, or [run your own relay](../admin/self-hosting.md#a-blind-relay) |
-| **Hosting provider of a forwarder or relay** | IP addresses connecting to the server, connection times, and traffic volume | Use a system VPN on your devices, or self-host at a provider you choose |
+| **Other networks** (café, hotel, mobile operator, ISP) | An encrypted HTTPS connection (TLS 1.3) to your hub: its address and port, timing and traffic volume. Nothing disguises it ([Networks that block connections](blocked-networks.md)) | Run a system VPN on your device to hide destinations and timing |
 | **Project push service** (`cbb.tools`) | Phone push token, rotating group face tag, sender IP address, and notification timestamp when waking a closed phone app. Each push body is sealed to the phone and padded to a fixed size, so the service cannot read it | Off until you turn on **Push notifications** (iPhone) or **Notify me when the app is closed** (Android) in phone **Settings** |
 | **Phone push platforms** (Apple APNs, Google FCM, or your UnifiedPush distributor such as ntfy) | That a push notification was sent to Connect Beyond Borders on your phone, and when; never the sealed contents | Off until you turn on **Push notifications** (iPhone) or **Notify me when the app is closed** (Android) in phone **Settings**; or use the F-Droid Android build with your own UnifiedPush server instead of Google FCM |
 | **Update servers** (GitHub Releases, `raw.githubusercontent.com`, `dl.cbb.tools`, and `cbb.tools/openwrt` for the OpenWrt feed) | Your IP address and that you checked for or downloaded a Connect Beyond Borders release; nothing about your group or copies | Turn off automatic updates (`sudo cbb update -auto off`, or in Android **Settings > About**), or point updates to your own HTTPS mirror (`sudo cbb update -mirror https://...`) |
@@ -87,9 +79,8 @@ app settings) adds underlying error details locally and never sends them anywher
 
 ## More detail
 
-- What a forwarder and a blind relay store on disk:
-  [Running your own servers: what the server keeps](../admin/self-hosting.md#what-the-server-keeps).
-- Exact wire fields seen by servers and push services:
-  [Protocol](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), sections 13 and 14.
+- What the server of a hub keeps: [The server with mailboxes](../mailbox.md).
+- What the forwarder and the blind relay of release 0.6.3 see:
+  [its own page](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/guide/privacy.md).
 - Threats defended against and residual risks:
   [Threat model](../threat-model.md).

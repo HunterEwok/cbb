@@ -242,8 +242,8 @@ In the user interface, the device that holds the group's root key is called the 
      **Require attestation**), and **Lab** (Android, Aurora OS, HarmonyOS). Brief inline tips explain complex
      settings until dismissed (`TipKit` on iOS).
    - **Over the internet:** The globe on Home is the one switch; turning it on asks for consent,
-     and Home says where it stands. The way there is not written yet
-     ([On the bus](bus.md#not-built)), so the apps say that CBB cannot do this yet.
+     and Home says where it stands. The devices meet at [a hub of the group](bus-group.md#the-hub), which **Make it a
+     hub** on a computer's page turns on.
    - **Remote invitations:** On the main phone, **+ > Send an invitation** (or the pull-down menu on
      Aurora OS) creates a 1-hour single-use invitation through a connected hub
      ([protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 12), displays its QR code, and shares `cbb.cbbinvite`

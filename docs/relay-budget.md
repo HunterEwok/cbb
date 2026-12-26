@@ -1,23 +1,17 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # The servers' budget
 
-For engineers and security reviewers: what unauthenticated or unknown clients can make the open
-blind relay and the forwarder allocate or compute, how multi-level accounting bounds that cost,
-how `cbb.tools` monitors traffic, and how abuse reports are handled.
+For engineers and security reviewers: how the project's servers bound what strangers can make them allocate or
+compute, how their traffic is watched, and how reports of abuse are handled.
 
-Both the open blind relay (`cbb relay -open`) and the forwarder (`cbb forward`) serve any
-registering group without accounts. To protect existing groups against resource exhaustion, every
-state allocation and unit of work is charged to its source across multiple network-prefix levels,
-and full caps reject new requests without evicting existing groups.
-
-The project's servers run release 0.6, which does this accounting. The [server with
-mailboxes](mailbox.md#shares-of-a-source) takes their place and keeps the same rules. The wire
-protocols of 0.6 are in [Protocol](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), sections 13 and 14.
+A server serves any group without accounts, so every state and unit of work is charged to its source, at several
+levels of the network at once. The numbers for the [server with mailboxes](mailbox.md#shares-of-a-source) are in [its
+settings](mailbox-settings.md). The project's servers still run the forwarder and the blind relay of release 0.6.3, whose
+numbers are in [that release's budget](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/relay-budget.md).
 
 ## Payers
 
-Every source IP address pays simultaneously at each prefix level below, plus a global cap across
-all sources:
+Every source IP address pays at each prefix level below, and in a cap over all sources:
 
 | Level | IPv4 | IPv6 | Represents |
 |---|---|---|---|
@@ -27,145 +21,16 @@ all sources:
 | Provider | (same `/16`) | `/32` | Single IPv6 provider (an IPv4 `/16` is its own provider and pays once) |
 | All | — | — | All sources combined |
 
-A charge is checked against every level of its source at once and rejected without charging
-anything if any level would exceed its cap. Selected resources are also charged per group (its
-devices or calls) or per VLESS user ID (its handshakes).
+A charge is checked against every level of its source at once, and rejected without charging anything if one of them
+would exceed its cap.
 
 ## Accounting rules
 
-1. **Reject new work when full.** Full caps reject incoming registrations or allocations; the
-   server never evicts an existing group or source to make room.
-2. **Rejections leave no state.** A refused registration stores nothing about the refused group
-   (no period, version, or counter) and leaves existing registrations untouched.
-3. **Caps resist horizontal spreading.** Gaining more capacity requires more wide networks (not
-   more addresses within one) and, over IPv6, more `/32` providers (not more `/48` prefixes inside
-   one `/32`). Every wide-network cap sits under an IPv6 provider cap.
-4. **Idle state expires.** Registrations end when their TCP connection closes; a group's period
-   entry on the relay and credential versions on the forwarder expire with their newest
-   credential (at most 35 days), also while no device of the group is connected, so that a member
-   cannot take the period's tag with a key of its own while the group is away.
-
-## The relay
-
-| State or work | Cost | Lifetime | Charged to | Cap per payer | Global cap | When full |
-|---|---|---|---|---|---|---|
-| Registration setup | OS thread (256 KiB stack) and TLS handshake; one ECDH | 15 s max | address, network, wide network, provider | 16, 64, 128, 128 | 256 | Connection closed |
-| Setup work rate | 4 units per setup | — | address, network, wide network, provider | 64, 256, 1,024, 2,048 units/s (bursts: 1,536, 4,096, 8,192, 16,384) | — | Connection closed |
-| Registered device (open relay) | Tunnel peer and entry (~2 KiB) | Duration of registration TCP connection | address, network, wide network, provider; group | 16, 64, 256, 1,024; 64 per group | 4,096 groups; 4,096 devices | Refused |
-| Period entry | Period key, versions, member list | Until newest credential expires (35 days max) | group; source that registered it first (open relay): network, wide network, provider | 1 per period tag; 256, 1,024, 4,096 | 100,000 | Refused |
-| In-tunnel request being read | OS thread (256 KiB stack) | 5 s max | device, group; registration source (address, network, wide, provider) | 16, 32; 32, 64, 64, 128 | 256 | Connection closed |
-| Pending call waiting for answer | Ticket | 10 s max | called device | 16 | — | Refused |
-| Joined call pairs | Two forwarding streams | While both ends stay connected | group | 256 | — | Refused |
-| Call connection, waiting or joined (open relay) | Tunnel socket, two 64 KiB buffers | While open | group; each end's registration source (address, network, wide, provider) | 512 per group; 128, 256, 1,024, 2,048 | 4,096 (half of tunnel connections) | Refused |
-| Tunnel TCP connection (opening or open) | Tunnel socket, two 64 KiB buffers, 3 open file descriptors | Opening: 5 s max; half-closed drain: 10 s max | device; beyond first 2 per device: registration source (address, network, wide, provider); opening also by source | 80 per device (first 2 guaranteed regardless of load; 4 opening); beyond first 2: 296, 592, 2,368, 4,736; opening: 8, 32, 128, 256 | 9,472 plus 2 per device; 1,024 opening | Ignored |
-| WireGuard handshake initiation | One Diffie-Hellman (~50 µs) | — | source network, wide network, provider; for a client's last-seen IP: address and network | Valid `mac1` required first; above 512 DH/s, cookie required for unknown IPs; 32, 128, 512/s for unknown IPs; 4 and 32/s for known client IPs | 1,536/s unknown + 512/s known client IPs | Dropped |
-| Data forwarding | Bandwidth | — | group | 1 MiB/s (2 s burst) | — | Throttled |
-| Queued watch note | Queued line | Until sent | watching device | 32 | — | Watch closed |
-| Source rate-limit bucket | ~150 bytes per payer | Until refilled (<30 s) | self | — | Swept past 4,096 entries when full | Evicted when full |
-
-### Relay guarantees
-
-- **No eviction**: No volume of unknown registrations evicts a previously registered device or
-  period.
-- **Registration headroom**: Exhausting 4,096 groups requires holding connections open from at
-  least 16 wide networks (`4,096 / 256`) or 4 IPv6 providers (`4,096 / 1,024`).
-- **Short-lived slots**: Exhausting all 256 request slots requires at least 4 wide networks
-  (`256 / 64`) or 2 IPv6 providers (`256 / 128`), and each slot clears within 5 s. Exhausting all
-  256 setup slots requires at least 2 wide networks or 2 IPv6 providers, and each clears within
-  15 s. Allowing one provider up to half of these short-lived slots is an accepted bound; lasting
-  registration state requires at least 4 providers.
-- **Tunnel sockets and open files**: Because the open relay registers at most half as many devices
-  (4,096) as its base tunnel connections (8,192), every registered device keeps room for its watch
-  connection, while the other half serves calls. Taking all 4,096 call slots requires at least 4
-  wide networks or 2 IPv6 providers. Every device's first 2 connections bypass shared caps so its
-  watch and one call survive full load; additional connections charge the registration source
-  (296 / 592 / 2,368 / 4,736). Connections ended by the relay terminate 10 s after the last read
-  even if the peer keeps TCP alive. Worst-case memory is `(9,472 + 2 × 4,096)` sockets of two
-  64 KiB buffers (~2.2 GiB plus bridge queues) and ~57,600 file descriptors. At startup, the relay
-  raises its soft `RLIMIT_NOFILE` to the hard limit (`LimitNOFILE=65536` in
-  the relay's systemd unit, `ulimits` in its Compose file) and
-  scales down tunnel connections and device caps if the OS grants fewer (`limits_fit_the_open_files`).
-  Unrecognized loopback connections to the tunnel stream port are closed immediately: only one
-  from 127.0.0.1, by the relay's own user, from a port the hub noted for its dial
-  (`stream_port_knows_only_the_hub_s_connections`, `only_the_hubs_own_dial_names_a_tunnel_address`).
-- **Handshake CPU protection**: WireGuard initiations require a valid `mac1` under the relay's
-  public key before costing a Diffie-Hellman. Above 512 DH/s, unknown source IPs must also echo a
-  stateless cookie. Unknown sources share 1,536 DH/s (32 / 128 / 512 per network / wide /
-  provider), while 512 DH/s (4 per IP, 32 per network) are reserved for clients' last-seen IPs so
-  existing clients can rekey during floods. A spoofed flood from a client's IP consumes only that
-  IP's 4/s and network's 32/s share. Device hubs apply the same limits (AmneziaWG hubs omit cookies
-  while keeping the same per-source caps), and charge an initiation one more Diffie-Hellman for
-  each tunnel of its client that tries it, up to six
-  (`an_initiation_pays_for_each_tunnel_it_is_tried_in`).
-- **No lingering state**: After unknown devices disconnect, only temporary rate buckets remain,
-  which sweep once full (`open_relay_forgets_strangers`).
-
-A private relay (`cbb relay -group`) enforces the per-group and setup/request/call caps and
-refuses all unlisted groups.
-
-## The forwarder
-
-| State or work | Cost | Lifetime | Charged to | Cap per payer | Global cap | When full |
-|---|---|---|---|---|---|---|
-| Registration (setup or active) | Goroutine and TLS connection | Duration of registration TCP connection | address, network, wide network, provider (including over VLESS) | 16, 64, 256, 1,024 | 256 in setup; 100,000 groups | Closed / refused |
-| Client state per group | Entry per client address, pending handshake, and session | 10 s handshake, 200 s session | group, client address | 16 client addresses, 64 pending handshakes, 256 sessions; 32 sessions per client address | — | Dropped; a new session past a cap replaces the oldest |
-| Packet forwarding | Bandwidth and packet rate | — | group | 1,000 packets/s and 2 MiB/s | — | Dropped |
-| Credential version (period entry) | ~400 bytes RAM, ~200 bytes disk | Until newest credential expires (35 days max) | network, wide network, provider | 256, 1,024, 4,096 | 100,000 | Refused |
-| VLESS user ID | Xray user entry | Duration of registration | registration | 1 per group | Same as registrations (1,024 over VLESS) | Refused |
-| Handshake from unknown IP | One keyed BLAKE2s per registered group | — | source address, network, all | 10/s per IP; 1/16 of global per network | 500,000 checks/s | Dropped |
-| Handshake over VLESS | One check against user ID's group | — | VLESS user ID | 10/s | — | Dropped |
-| Handshake from IP with active session | One check per group on that IP | — | source address and group, after its `mac1` matches | 10/s | — | Dropped |
-| Source and network rate-limit LRUs | One bucket entry each | Until evicted | — | — | `4 × Groups` entries | Oldest evicted |
-
-### Forwarder guarantees
-
-- **No eviction or record storage**: Unknown traffic never evicts an active hub registration or
-  credential version. The forwarder stores no device lists or group records
-  (`TestRegistrationKeepsNoRecords`).
-- **Period renewal headroom**: Filling the 100,000-entry version table requires at least 98 wide
-  networks (`100,000 / 1,024`) or 25 IPv6 providers (`100,000 / 4,096`) holding entries across
-  their 35-day lifetime (`TestVersionsProviderLeavesRoom`). Every new version entry requires a full
-  registration.
-- **Active clients stay unaffected**: Rekey handshakes from an IP with an existing session check
-  that group directly without spending the global scan budget, and are charged to that address
-  with that group only once their `mac1` matches, so handshakes forged from the address cannot
-  spend them (`TestForgedHandshakesSpareAClient`). VLESS clients route directly by user ID (one
-  check), isolating them from UDP handshake floods. A hello never takes the address of another
-  hub or of a client with sessions (`TestHelloTakesNoOnesAddress`).
-- **New client scan budget**: An initial UDP handshake from a new IP must scan registered groups
-  and shares the 500,000 checks/s budget (each network is capped at 1/16). Because UDP source IPs
-  can be spoofed, floods can delay new UDP clients until the flood pauses and clients retry every
-  5 s; this is an accepted bound.
-- **Bounded memory**: Stored version state is bounded by 100,000 entries of ~400 bytes
-  (`TestVersionsMemoryBounded`).
-
-### XHTTP
-
-VLESS over XHTTP behind a front-end web server (`cbb forward -vless-xhttp`) can queue uploads in
-Xray before identifying the VLESS user and retain unopened sessions for 30 s. Because the front-end
-web server connects over loopback, it passes the client IP in `X-Real-IP`, and the forwarder's
-HTTP front enforces upload budgets before forwarding to Xray:
-
-| Resource | Limit | Enforced by |
-|---|---|---|
-| Single upload body | 32 KiB (`MaxPostBytes`) | Forwarder and web server (`client_max_body_size`) |
-| Queued uploads per session | 8 (`MaxBufferedPosts`, 256 KiB per session for 30 s) | Forwarder |
-| Uploads to sessions without an open download (`GET`) | 32/s per IP and network, 64/s per wide network, 128/s per IPv6 provider, 256/s global (bursts: 64, 64, 128, 256, 512) | Forwarder HTTP front |
-| HTTP requests | 150/s per IP (burst 300) | Web server |
-| Concurrent HTTP requests | 16 per IP, 1,024 global | Web server |
-
-Uploads to a session whose `GET` download stream is already open drain immediately and cost
-nothing. Unopened-session uploads are capped at `(512 + 30 × 256) × 32 KiB ≈ 256 MiB` across all
-sources—fitting within `GOMEMLIMIT=768MiB` and `MemoryMax=1G` in the
-forwarder's systemd unit. A single IP or network can hold at most ~30 MiB, and filling
-the global share requires at least 2 wide networks or 2 IPv6 providers. Legitimate clients open
-their `GET` download on startup and send uploads of at most 32 KiB, so floods delay at most their
-initial few uploads.
-
-Hub registrations over VLESS (`RegistrationID`) share the same setup slots and per-source caps
-using the client IP from `X-Real-IP`. If the web server does not supply a client IP, VLESS
-registrations share at most 1/8 of setup slots so direct registrations keep headroom, and total
-VLESS registrations are capped at 1,024.
+1. **Reject new work when full.** The server never evicts an existing group or source to make room.
+2. **Rejections leave no state.** A refused request stores nothing and leaves everybody else untouched.
+3. **Caps resist horizontal spreading.** More capacity takes more wide networks, not more addresses within one, and
+   over IPv6 more providers, not more `/48` prefixes inside one `/32`.
+4. **Idle state expires.**
 
 ## Money and traffic
 

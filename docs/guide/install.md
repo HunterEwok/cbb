@@ -201,8 +201,7 @@ You can also install from the project's `apk` package feed so `apk upgrade` keep
    apk update && apk add cbb
    ```
 
-`apk del cbb` removes the package and keeps the keys in `/etc/cbb`. Note that `mips` and `mipsle`
-router builds sync on the local network only (no sync over the internet).
+`apk del cbb` removes the package and keeps the keys in `/etc/cbb`.
 
 ## FreeBSD
 

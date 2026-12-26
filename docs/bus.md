@@ -365,7 +365,6 @@ The rest that CBB has not written yet:
 - an action that another program of the same user follows or answers;
 - the proof that a device's key is in its hardware;
 - a hub at a server that is not in the group, and one that hides what it is;
-- a user of its own for the server of a hub;
 - pushes and waking: the phones hand their push token to the core already, and a sleeping phone gets
   what lies in its mailbox once it wakes up by itself.
 

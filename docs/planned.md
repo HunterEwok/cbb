@@ -40,7 +40,6 @@ intends to build. It is no promise, and the order may change. What works today i
 
 - **One switch.** The apps pick the hub, the server and the way through a blocked network
   themselves, once the user of each computer has agreed.
-- **More ways through blocked networks** for the blind relay, and encryption inside VLESS that
-  resists quantum computers.
+- **More ways through blocked networks.**
 
 To suggest something or to help, see [Contributing](../CONTRIBUTING.md).

@@ -198,13 +198,12 @@ Release 0.6: [its protocol, section 5](https://github.com/HunterEwok/cbb/blob/v0
 
 ## 6. Pairing a computer
 
-A device joins through the bus, which cannot do it yet ([On the bus](bus.md#not-built)).
+A device joins through the bus ([Joining a group](bus-joining.md)).
 Release 0.6: [its protocol, section 6](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md#6-pairing-a-computer).
 
 ## 7. The join QR code
 
-The codes for joining are the bus's, which cannot make them yet ([On the
-bus](bus.md#not-built)).
+The codes for joining are the bus's ([Joining a group](bus-joining.md)).
 Release 0.6: [its protocol, section 7](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md#7-the-join-qr-code).
 
 ## 8. Local control socket
@@ -523,9 +522,9 @@ Release 0.6: [its protocol, section 10](https://github.com/HunterEwok/cbb/blob/v
 
 ## 11. VLESS
 
-Source: `core/src/vless.rs`. Where a network passes nothing but HTTPS to websites, a device reaches
-a server inside VLESS over XHTTP. The way over the internet that uses it is not written yet ([On the
-bus](bus.md#not-built)). Release 0.6 carries its tunnel in it: [its protocol, section
+Source: `core/src/vless.rs`. It carries a connection to a server inside ordinary HTTPS requests to a
+website, VLESS over XHTTP. Nothing in the program uses it yet ([On the bus](bus.md#not-built)).
+Release 0.6: [its protocol, section
 11](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md#11-tunnel-keys).
 
 A link has these settings:
@@ -542,7 +541,7 @@ A link has these settings:
 - A client runs VLESS without encryption in XHTTP's `packet-up` mode (plain HTTP requests, which any
   web server and proxy passes) on `path`, with `host` as the host, over TLS with the site's
   certificate checked against the public CAs for `host`. Each request carries padding of random
-  length. Each upload carries at most 32 KiB ([relay-budget.md](relay-budget.md#xhttp)).
+  length. Each upload carries at most 32 KiB ([the servers' budget of release 0.6](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/relay-budget.md#xhttp)).
 - A receiver MUST refuse settings that do not have this form.
 
 ## 12. Remote invitations
@@ -552,14 +551,12 @@ Release 0.6: [its protocol, section 12](https://github.com/HunterEwok/cbb/blob/v
 
 ## 13. The forwarder
 
-The [server with mailboxes](mailbox.md) takes its place. The devices do not use it yet ([On the
-bus](bus.md#not-built)).
+The [server with mailboxes](mailbox.md) of a hub takes its place ([Over a server](bus-exchange.md#over-a-server)).
 Release 0.6: [its protocol, section 13](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md#13-the-forwarder).
 
 ## 14. The blind relay
 
-The [server with mailboxes](mailbox.md) takes its place. The devices do not use it yet ([On the
-bus](bus.md#not-built)).
+The [server with mailboxes](mailbox.md) of a hub takes its place ([Over a server](bus-exchange.md#over-a-server)).
 Release 0.6: [its protocol, section 14](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md#14-the-blind-relay).
 
 ## 15. Commands

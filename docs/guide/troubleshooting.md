@@ -127,26 +127,24 @@ Before changing settings, check what Connect Beyond Borders reports:
 
 ### A device that connects over the internet cannot connect to the hub
 
-- **Cause:** One of four common issues:
-  - Your router does not forward UDP port 8764 to the hub, the hub's firewall drops it, or the
-    public address given to `cbb global hub` is behind carrier-grade NAT.
-  - The device that connects over the internet has not met the hub on the local network since syncing over the internet was
-    turned on or since the hub changed its tunnel settings (`-obfuscate`, `-vless` and their `-no-` forms).
-  - Your public IP address changed and the computer's system outbound rule still allows only the old
-    address.
-  - The network you are visiting blocks WireGuard or UDP traffic.
+- **Cause:** One of these:
+  - Your router does not forward the hub's TCP port (8765, or the one you gave) to it, the firewall of the hub drops
+    it, or your provider puts your network behind carrier-grade NAT.
+  - Your public address changed, and the hub still names the old one.
+  - The device has not met the hub on the local network since the hub was turned on or got another address.
+  - The system's outbound network rule of a computer does not have the hub yet.
+  - The network you are visiting blocks the connection.
 - **Fix:**
-  1. Run `cbb global` on both the device that connects over the internet and the hub to read the exact failure.
-  2. If your network is behind carrier-grade NAT or port forwarding fails, switch the hub to a
-     forwarder (`sudo cbb global hub` for the project's forwarder; see
-     [Over the internet](over-the-internet.md#5-when-the-internet-cannot-reach-your-network-a-forwarder)).
-  3. If `cbb global` says the system's outbound network rule lags behind, run `sudo cbb global
+  1. Run `cbb global` on both the device and the hub to read the exact failure.
+  2. Compare the hub's address with the public address that your router shows. When they differ, run `sudo cbb global hub
+     ADDRESS:PORT` on the hub with the right one. A domain name that your router keeps up to date spares you this. Behind carrier-grade NAT, see
+     [Over the internet](over-the-internet.md#when-the-internet-cannot-reach-your-network).
+  3. If `cbb global` says that the system's outbound network rule lags behind, run `sudo cbb global
      allow` on that computer.
-  4. If the device has not been on the hub's local network since a settings change, connect it to the local network once (and open the phone app briefly).
-  5. If the visited network filters VPNs, verify AmneziaWG and VLESS are enabled on the hub
-     ([Networks that block VPNs](blocked-networks.md)). If the project's forwarder entry points
-     are stale, import fresh signed entry points with `sudo cbb global entries import STRING`.
-  6. To log WireGuard handshakes on Linux, set `CBB_DEBUG=1` on the service and restart it:
+  4. Connect the device to the local network once, and open the phone app briefly.
+  5. If it works on mobile data and not on this network, see
+     [Networks that block connections](blocked-networks.md).
+  6. To log the details on Linux, set `CBB_DEBUG=1` on the service and restart it:
 
      ```sh
      sudo systemctl edit cbb
