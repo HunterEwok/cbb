@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 HunterEwok
+
+[package]
+name = "check-signature"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+cpb = { package = "ciphered-private-bus", git = "https://github.com/HunterEwok/ciphered-private-bus", rev = "e154534a688b7b94f2257fe7532249e563c22c41", default-features = false, features = ["suite-0x0003", "key-in-library"] }
+
+[workspace]
