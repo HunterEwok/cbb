@@ -93,7 +93,7 @@ public final class ChipOwnerKey<Chip: OwnerChip>: @unchecked Sendable {
 
     public typealias Answer = @Sendable (Result<Signed, ChipFailure>) -> Void
 
-    private final class Request {
+    private final class Request: Sendable {
         let confirmation: Chip.Confirmation
         let answer: Answer
         init(_ confirmation: Chip.Confirmation, _ answer: @escaping Answer) { (self.confirmation, self.answer) = (confirmation, answer) }
@@ -127,7 +127,7 @@ public final class ChipOwnerKey<Chip: OwnerChip>: @unchecked Sendable {
     }
 
     /// Signs `bytes` as they are with the key of `reference`, and answers
-    /// exactly once, on another thread. The person reads `reason`; with
+    /// exactly once, on any thread. The person reads `reason`; with
     /// `askAgain` they are asked also within the 30 seconds.
     public func sign(_ bytes: Data, with reference: Data, reason: String, askAgain: Bool, answer: @escaping Answer) {
         guard bytes.count <= Self.most else {
@@ -311,7 +311,13 @@ public struct SecureEnclaveOwnerChip: OwnerChip {
     public func confirmation() -> Confirmation { Confirmation() }
 
     public func signer(_ reference: Data, _ confirmation: Confirmation) throws -> (Data) throws -> Data {
-        let key = try SecureEnclave.MLDSA87.PrivateKey(dataRepresentation: reference, authenticationContext: confirmation.context)
+        let key: SecureEnclave.MLDSA87.PrivateKey
+        do {
+            key = try SecureEnclave.MLDSA87.PrivateKey(dataRepresentation: reference, authenticationContext: confirmation.context)
+        } catch let e as NSError where e.domain == "CryptoTokenKit" && e.code == -3 {
+            // TKError.corruptedData: what was kept is no reference any more.
+            throw ChipFailure.lost
+        }
         return { bytes in
             do { return try key.signature(for: bytes) } catch { throw Self.failure(error) }
         }
