@@ -79,7 +79,7 @@ the state folder of the service or the folder of the app.
 
 | File | Holds |
 |---|---|
-| `KIND-INDEX.record`, `copies.record`, `local.record`, `devices.record`, `settings.record`, `next-settings.record`, `switch.record`, `away.record`, `owner.record`, `locks.record`, `admin-secret.record`, `group-copy.record`, `kept-copy.record` | One record each. |
+| `KIND-INDEX.record`, `copies.record`, `local.record`, `devices.record`, `known.record`, `settings.record`, `next-settings.record`, `switch.record`, `away.record`, `owner.record`, `locks.record`, `admin-secret.record`, `group-copy.record`, `kept-copy.record` | One record each. |
 | `index` | The names of the records there are, and the number of their set. |
 | `key.json` | The key the other files are sealed with. |
 | `lock` | Nothing: the program that runs has it locked. |

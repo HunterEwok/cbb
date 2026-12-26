@@ -6,13 +6,17 @@
 
 use cbb_core::bus::group::Recovery;
 use cbb_core::bus::group_copy::{Held, Recoveries};
-use cbb_core::bus::mark::Says;
+use cbb_core::bus::mark::{DeviceKind, KeyPlace, Mark, Says};
 use cbb_core::bus::moving::{Key, Means, look};
 use cbb_core::bus::node::{Diagnostics, Parts};
 use cbb_core::bus::owner::Seed;
 use cbb_core::bus::records::{RecordName, Records as _};
+use cbb_core::bus::settings::Settings;
 
 use super::{EPOCH, Group, HOST, Owner};
+
+/// What each device said when it was let in.
+const SAYS: Says = Says { key: KeyPlace::Hardware, kind: DeviceKind::Computer };
 
 /// What the owner has of the group: a copy of it, and the recovery key.
 pub struct Kept {
@@ -28,7 +32,16 @@ impl Group<'_> {
     /// The group, off, gets a recovery key and a host with the records that a
     /// host of CBB has.
     pub fn recoverable(&mut self) {
+        // Every device was let in, and the settings have a mark of each.
+        let mut ids = self.ids;
+        ids.sort();
+        let marks = ids.map(|device| Mark { device, admin: false, no_copy: false, says: SAYS }).into();
+        let settings = Settings { marks, ..Settings::default() };
+        let settings = settings.next(EPOCH + 1, &ids, self.ids[HOST], SAYS).unwrap();
+        self.desk.settings = Some(settings.hash());
         self.change_owner_key(1);
+        self.desk.settings = None;
+        self.records[HOST].write(RecordName::Settings, true, &settings.keep()).unwrap();
         let copy = self.desk.copies.load().unwrap().pop().unwrap().1;
         self.records[HOST].write(RecordName::GroupCopy, false, &copy).unwrap();
         self.records[HOST].write(RecordName::Owner, true, b"sealed").unwrap();
@@ -54,7 +67,7 @@ impl Group<'_> {
         self.new_device(HOST);
         let means = |g: &Group<'_>| {
             let Parts { key, log, .. } = g.parts(HOST);
-            Means { key, log, diagnostics: Diagnostics::Debug, says: Says::default() }
+            Means { key, log, diagnostics: Diagnostics::Debug, says: SAYS }
         };
         let offer = look(self.now, means(self), &[], kept.copy, Key { seed: kept.key, place: None }).unwrap();
         let (recovery, _) = Recovery::random().unwrap();

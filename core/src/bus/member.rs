@@ -376,8 +376,8 @@ impl<'m> Member<'m> {
             member.settings_bytes = member.settings.keep();
         }
         member.node.mailbox(member.away.card().cloned());
-        member.know_cards();
         member.known = of(RecordName::Known).map_or(Ok(Known::default()), Known::restore)?;
+        member.know_cards();
         member.keeping = Keeping::restore(&records)?;
         member.locks = Locks::restore(&records)?;
         member.hosting = [RecordName::GroupCopy, RecordName::NextSettings, RecordName::Locks, RecordName::Owner].into();

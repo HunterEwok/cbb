@@ -185,6 +185,8 @@ pub struct Desk {
     copied: bool,
     /// The owner refuses after so many more signatures, once.
     pub refuses: Option<usize>,
+    /// The hash of the settings that the owner signs with the group.
+    pub settings: Option<[u8; 32]>,
 }
 
 /// How far a change is.
@@ -349,6 +351,10 @@ impl Work<'_, '_> {
                 }
                 let set = self.core.draft_set_session_lifetime(seconds);
                 self.said("set how long a session lasts", set)?;
+            }
+            if let Some(hash) = self.desk.settings {
+                let set = self.core.draft_set_application_data_hash(&hash);
+                self.said("set the hash of the settings", set)?;
             }
             let approval = self.core.approve_draft(now);
             self.said("approve the draft", approval)?;

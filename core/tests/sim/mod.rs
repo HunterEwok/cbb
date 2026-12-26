@@ -407,7 +407,8 @@ impl<'m> World<'m> {
     /// The device whose key is held outside is a phone. Another device starts
     /// while it is locked, so that it owes it an answer, and then the person
     /// unlocks it for some seconds. While it is locked it keeps its session,
-    /// unless a change of the owner key ends it (format 7.1 of the bus).
+    /// unless a change of the owner key ends it (format 7.1 of the bus). When the
+    /// disk did not take the record of a session, there is none to keep.
     fn unlocked(&mut self) -> Result<(), String> {
         if self.signs != Says::Again || self.full[OUTSIDE] {
             return Ok(());
@@ -423,6 +424,7 @@ impl<'m> World<'m> {
         self.refused = true;
         *self.g.element.lock().unwrap() = Says::Locked;
         self.start(other)?;
+        let fails = self.g.records[OUTSIDE].slips();
         for (says, ms) in [(Says::Locked, 10_000), (Says::Again, seconds * 1_000), (Says::Locked, 3 * MINUTE)] {
             *self.g.element.lock().unwrap() = says;
             let session = |w: &Self| w.g.members[OUTSIDE].as_ref().map(|m| (m.standing().boots, m.standing().group.0));
@@ -430,7 +432,8 @@ impl<'m> World<'m> {
             self.drive(OUTSIDE)?;
             self.pass(ms)?;
             let same_epoch = |(_, epoch)| before.is_none_or(|(_, e)| e == epoch);
-            if says == Says::Locked && session(self).is_some_and(|s| Some(s) != before && same_epoch(s)) {
+            let failed = fails && !self.g.records[OUTSIDE].slips();
+            if says == Says::Locked && !failed && session(self).is_some_and(|s| Some(s) != before && same_epoch(s)) {
                 return Err("three is locked and ends its session".into());
             }
         }

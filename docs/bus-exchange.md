@@ -155,7 +155,8 @@ A device whose user allows the internet has a mailbox at the [server](mailbox.md
 
 - **Who has it.** A device says its card in its state. The host puts the cards of all devices into the
   [settings of the group](bus-group.md#the-settings-of-the-group), which the owner key signs with the next change, so
-  two devices that never met find each other.
+  two devices that never met find each other. A device keeps the cards that others said to it in its record `known`,
+  sealed, so two that met once find each other over their servers after a start too.
 - **A unit** holds one packet of the bus as it is, under a wrapper: 1 byte for the version, 32 random bytes, and a
   ChaCha20-Poly1305 box whose key and nonce are HKDF-SHA256 of the card's key with those bytes as the
   salt and the info `cbb mailbox unit`. Inside stand the ID of the sender, the kind of the unit, and the

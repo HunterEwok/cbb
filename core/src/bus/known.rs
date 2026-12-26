@@ -2,9 +2,10 @@
 // Copyright (C) 2026 HunterEwok
 
 //! What a device remembers of the others over a restart: what they are called,
-//! which one is the host, which copy of the group each keeps, and whose key is
-//! copied. The bus says none of it before the device meets them again, and the host may be off for
-//! days.
+//! which one is the host, which copy of the group each keeps, whose key is
+//! copied, and where the mailbox of each is. The bus says none of it before the
+//! device meets them again, and the host may be off for days. Two devices that
+//! only a server connects would never meet again without the last.
 //!
 //! Who is in the group say the settings, which have a mark of each device. A
 //! device without one is remembered no longer than it is seen. The host is
@@ -16,8 +17,10 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 use cpb::device::names::Role;
+use zeroize::Zeroizing;
 
 use crate::bus::DeviceId;
+use crate::bus::card::Card;
 use crate::bus::error::Error;
 use crate::bus::group_copy::Edition;
 use crate::bus::mark::DeviceKind;
@@ -39,6 +42,8 @@ struct Kept {
     copy: Option<Edition>,
     /// Another device uses its key too, as the bus said.
     copied: bool,
+    /// Its mailbox, as it said itself.
+    card: Option<Card>,
 }
 
 /// The devices of the group as this one met them.
@@ -54,20 +59,21 @@ pub(super) struct Known {
 }
 
 impl Known {
-    /// The record as bytes.
-    fn keep(&self) -> Vec<u8> {
+    /// The record as bytes. The cards in it are secret.
+    fn keep(&self) -> Zeroizing<Vec<u8>> {
         let one = |(id, k): (&'_ DeviceId, &'_ Kept)| {
             let mut fields = Vec::from([(1, Value::Uint(k.host.into()))]);
             if let Some(e) = k.copy {
                 fields.extend([(2, Value::Uint(e.epoch.into())), (3, Value::Uint(e.state.into()))]);
             }
             fields.extend(k.copied.then_some((6, Value::Uint(1))));
-            (id.0, k.name.clone(), fields)
+            (id.0, k.name.clone(), k.card.as_ref().map(Card::encode), fields)
         };
         let all: Vec<_> = self.devices.iter().map(one).collect();
-        let devices = all.iter().map(|(id, name, fields)| {
+        let devices = all.iter().map(|(id, name, card, fields)| {
             let mut fields = fields.clone();
             fields.extend([(4, Value::Bytes(id)), (5, Value::Text(name))]);
+            fields.extend(card.as_ref().map(|c| (7, Value::Bytes(c))));
             fields.sort_by_key(|(key, _)| *key);
             Value::Map(fields)
         });
@@ -77,7 +83,7 @@ impl Known {
             (2, Value::Array(devices.collect())),
         ]);
         m.extend(self.placed.map(|e| (3, Value::Uint(e.into()))));
-        Value::Map(m).encode()
+        Zeroizing::new(Value::Map(m).encode())
     }
 
     /// What [`Known::keep`] wrote.
@@ -102,7 +108,11 @@ impl Known {
                 Some(1) => true,
                 Some(_) => return None,
             };
-            Some((id, Kept { name: v.get(5)?.as_text()?.to_string(), host: uint(v, 1)? == 1, copy, copied }))
+            let card = match v.get(7) {
+                Some(card) => Some(Card::read(card.as_bytes()?)?),
+                None => None,
+            };
+            Some((id, Kept { name: v.get(5)?.as_text()?.to_string(), host: uint(v, 1)? == 1, copy, copied, card }))
         };
         let mut devices = BTreeMap::new();
         for v in v.get(2)?.as_array()? {
@@ -121,6 +131,11 @@ impl Known {
         self.devices.iter_mut().filter(|(d, _)| !settings.lets_keep(**d)).for_each(|(_, k)| k.copy = None);
     }
 
+    /// The mailboxes, as the devices said themselves.
+    pub fn cards(&self) -> impl Iterator<Item = (DeviceId, &Card)> {
+        self.devices.iter().filter_map(|(d, k)| Some((*d, k.card.as_ref()?)))
+    }
+
     /// When to write it.
     pub fn due(&self) -> Option<u64> {
         self.due
@@ -135,6 +150,7 @@ impl Member<'_> {
         }
         let Some(peer) = self.node.peer(device) else { return };
         let (epoch, copy) = (self.node.standing().group.0, self.copy_of(device));
+        let said = self.said_card(device).map(|card| card.cloned());
         let known = &mut self.known;
         if peer.host || known.epoch != epoch {
             // Another one than the host of before, or nobody knows yet which.
@@ -144,7 +160,12 @@ impl Member<'_> {
         let before = known.devices.get(&device);
         let name = if peer.name.is_empty() { before.map(|k| k.name.clone()).unwrap_or_default() } else { peer.name };
         let copied = peer.copied || before.is_some_and(|k| k.copied);
-        let is = Kept { name, host: peer.host, copy: copy.or(before.and_then(|k| k.copy)), copied };
+        // One that said nothing of itself yet has the mailbox it had.
+        let card = match said {
+            Some(card) => card,
+            None => before.and_then(|k| k.card.clone()),
+        };
+        let is = Kept { name, host: peer.host, copy: copy.or(before.and_then(|k| k.copy)), copied, card };
         if before != Some(&is) {
             known.devices.insert(device, is);
             known.due.get_or_insert(now.saturating_add(NOTE_MS));
@@ -182,7 +203,7 @@ impl Member<'_> {
         let gone: Vec<DeviceId> = self.known.devices.keys().copied().filter(gone).collect();
         gone.iter().for_each(|d| drop(self.known.devices.remove(d)));
         self.known.due = None;
-        if let Err(error) = self.node.records().write(name, false, &self.known.keep()) {
+        if let Err(error) = self.node.records().write(name, true, &self.known.keep()) {
             self.known.due = Some(now.saturating_add(MAX_AGAIN_MS));
             self.problem(Error::Record { name, error });
         }
@@ -271,10 +292,22 @@ impl Member<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::mailbox::address::Address;
+    use crate::mailbox::names::Name;
 
     #[test]
     fn a_record_reads_back() {
-        let kept = |name: &str, host, copy| Kept { name: name.into(), host, copy, copied: !host };
+        let card = Card {
+            number: 2,
+            address: Address::typed("hub.example.org:8765").unwrap(),
+            name: Name([1; 32]),
+            token: Zeroizing::new([2; 32]),
+            packets: 64,
+            key: Zeroizing::new([3; 32]),
+            push: Zeroizing::default(),
+        };
+        let mailbox = |host: bool| host.then(|| card.clone());
+        let kept = |name: &str, host, copy| Kept { name: name.into(), host, copy, copied: !host, card: mailbox(host) };
         let copy = Edition { epoch: 3, state: 9 };
         let mut known = Known { epoch: 3, placed: Some(2), ..Known::default() };
         known.devices.insert(DeviceId([7; 32]), kept("\u{414}\u{43e}\u{43c}", true, None));

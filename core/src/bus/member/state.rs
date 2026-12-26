@@ -232,14 +232,21 @@ impl Member<'_> {
         }
     }
 
+    /// What `device` said of its mailbox in this session; None before it said a word.
+    pub(in crate::bus) fn said_card(&self, device: DeviceId) -> Option<Option<&Card>> {
+        self.others.get(&device).filter(|o| o.hears).map(|o| o.card.as_ref())
+    }
+
     /// The mailboxes of the others, for the bus: as the host has them, and as
-    /// each device says itself, which is newer.
+    /// each device says itself, which is newer: now, or before the last start.
     pub(super) fn know_cards(&mut self) {
         let me = self.node.standing().me;
         let mut cards: BTreeMap<DeviceId, Card> = self.settings.cards.iter().cloned().collect();
-        for (d, o) in &self.others {
-            if let Some(said) = o.card.as_ref().filter(|c| cards.get(d).is_none_or(|k| k.number < c.number)) {
-                cards.insert(*d, said.clone());
+        let before = self.known.cards().filter(|(d, _)| self.settings.mark(*d).is_some());
+        let now = self.others.iter().filter_map(|(d, o)| Some((*d, o.card.as_ref()?)));
+        for (d, said) in before.chain(now) {
+            if cards.get(&d).is_none_or(|k| k.number < said.number) {
+                cards.insert(d, said.clone());
             }
         }
         cards.retain(|d, _| Some(*d) != me);

@@ -224,6 +224,31 @@ fn devices_in_other_networks_exchange_over_their_servers() {
     assert_eq!(sees(&mut g, ONE, TWO), (true, false));
 }
 
+/// The devices leave home, and two of them start again: only their servers
+/// connect them, and each still knows where the mailbox of the other is, as it
+/// said at home. The owner signed nothing since that would tell it.
+#[test]
+fn devices_in_other_networks_find_each_other_after_a_start() {
+    let mut g = Group::new();
+    g.recoverable();
+    THREE.into_iter().for_each(|d| g.start(d).unwrap());
+    g.settle();
+    THREE.into_iter().for_each(|d| g.internet(d));
+    g.pass(MINUTE);
+    g.away(HOST, true);
+    for d in [ONE, TWO] {
+        g.away(d, false);
+        g.start(d).unwrap();
+        g.away(d, true);
+    }
+    g.pass(3 * MINUTE);
+    assert!(g.member(ONE).settings().cards.is_empty(), "the owner signed them");
+    assert_eq!((sees(&mut g, ONE, TWO), sees(&mut g, TWO, ONE)), ((true, true), (true, true)), "{}", g.log(ONE));
+    g.copy(ONE, "from far away");
+    g.pass(3 * SECOND);
+    assert_eq!(g.shown(TWO).as_deref(), Some("from far away"), "{}", g.log(ONE));
+}
+
 /// A text longer than the free server takes goes to nobody who is only there,
 /// and the person hears how long it is and how long one may be. Formatting that
 /// makes it longer stays behind.
@@ -397,6 +422,21 @@ fn a_new_phone_takes_the_group_over_the_servers() {
     g.internet(HOST);
     g.away(HOST, true);
     g.pass(5 * MINUTE);
+    together(&mut g, &THREE);
+}
+
+/// The host is lost right after a copy that it did not answer, and a new one
+/// takes the group: the bus seals nothing for the lost one any more. The device
+/// gives that up and rests, and does not try again without end.
+#[test]
+fn a_copy_for_a_host_that_is_lost_is_given_up() {
+    let (mut g, kept) = recoverable();
+    g.net.hold();
+    g.copy(ONE, "for nobody");
+    g.net.release(true);
+    g.recover(kept);
+    // It fails where a device wants to be looked at without end.
+    g.pass(MINUTE);
     together(&mut g, &THREE);
 }
 

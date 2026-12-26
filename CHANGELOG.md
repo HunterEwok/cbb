@@ -738,8 +738,8 @@ All notable changes to cbb are documented in this file. The format follows
   runs on this device already.", when CBB was starting another program at that moment.
 - A text of more than 32 KB reaches a device that sleeps: all of its packets go into the mailbox, and not only the
   first 32. A device that wakes up keeps what half came until it has its mailbox, where the rest may lie.
-- The main device rests when it has no copy of the group as it is now to give, and when the group is closed after a write of that
-  copy failed. It looked for one without end, and the processor was busy.
+- The main device rests when it has no copy of the group as it is now, and when the group is closed after a write
+  of that copy failed. It looked for one without end, and the processor was busy.
 - Of two copies made within one second of each other, the later one stays on every device of a group on
   the bus. When two devices met just then, the earlier one could win on one of them, and the two
   showed different copies.
@@ -1094,6 +1094,11 @@ All notable changes to cbb are documented in this file. The format follows
 - The documentation and its pictures describe the way over the internet that there is: a hub of the group with
   a server with mailboxes, over TLS 1.3 on TCP port 8765. The pages say which commands CBB cannot do yet, and
   the parts of release 0.6.3 link to its own pages.
+- Two devices that only their servers connect find each other after a start too: each keeps where the other's
+  mailbox is, as the other said it, sealed in its record. Before, they met again only after the next change of
+  the group.
+- A copy that was on its way to a main device which was lost and replaced is given up. The device tried it
+  again without end and did nothing else.
 
 ## [0.6.3] - 2026-12-01
 
