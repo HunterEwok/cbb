@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -398,17 +399,60 @@ func lateCodes(ctx context.Context, r *Report, f *Fleet) {
 	})
 }
 
-// twoAtOnce (G7): two main devices let a new device in each at the same time
-// on one network. The digits lead each to its own one.
+// asksOrNotRE is either end of a try with digits, on the main device.
+var asksOrNotRE = regexp.MustCompile(asksRE.String() + `|` + notThoseRE.String())
+
+// tried waits for what became of the digits typed on the main device: it asks
+// about the new device, or both devices say that the digits were wrong.
+func (p *pairing) tried() (asks bool, err error) {
+	m, err := p.main.see(asksOrNotRE, joinTime, p.new)
+	if err != nil {
+		return false, err
+	}
+	if m[1] != "" {
+		p.name = m[1]
+		return true, nil
+	}
+	_, err = p.new.see(otherTypedRE, joinTime)
+	return false, err
+}
+
+// again has the person at the new device ask for other digits, which the main
+// device takes: with those it asks about the new device.
+func (p *pairing) again() error {
+	if _, err := p.main.see(typesRE, joinTime); err != nil {
+		return err
+	}
+	if m := p.new.next(digitsRE); m != nil {
+		return p.new.failed(errors.New("it showed other digits before its person asked for them"))
+	}
+	if err := p.new.say(""); err != nil {
+		return err
+	}
+	fresh, err := byDigits.showCode(p.new)
+	if err != nil {
+		return err
+	}
+	if err := p.main.say(fresh); err != nil {
+		return err
+	}
+	return p.asked()
+}
+
+// twoAtOnce (G7): two devices join by digits at the same time on one network,
+// in two groups and in one. A main device tries its digits on every new device
+// it finds, and a new device takes one try, so digits may be used up by the
+// other joining: then both devices say so, and new digits work.
 func twoAtOnce(ctx context.Context, r *Report, f *Fleet) {
 	const p = "fleet/G7-two-at-once/"
 	var hubs, news [2]*Device
+	var late *Device
 	if r.Do(p+"groups", func() error {
-		ds, err := f.AddN(ctx, 4)
+		ds, err := f.AddN(ctx, 5)
 		if err != nil {
 			return err
 		}
-		hubs, news = [2]*Device(ds[:2]), [2]*Device(ds[2:])
+		hubs, news, late = [2]*Device(ds[:2]), [2]*Device(ds[2:4]), ds[4]
 		for _, h := range hubs {
 			if _, err := Run(ctx, h, "cbb new -yes -keys-in-file", ""); err != nil {
 				return err
@@ -418,48 +462,142 @@ func twoAtOnce(ctx context.Context, r *Report, f *Fleet) {
 	}) != nil {
 		return
 	}
-	r.Case(p+"each-to-its-own", func() error {
-		// Both show their digits before a main device looks for any.
-		var showing [2]*talk
-		var digits [2]string
-		for i, d := range news {
-			var err error
-			if showing[i], digits[i], err = showPair(ctx, d, byDigits); err != nil {
-				return err
-			}
-			defer showing[i].stop()
+	r.Case(p+"each-to-its-own", func() error { return twoGroupsAtOnce(ctx, hubs, news) })
+	r.Case(p+"one-main-device", func() error { return oneOfTwo(ctx, f, hubs[0], late) })
+}
+
+// twoGroupsAtOnce: each of hubs lets one of news in at the same time. At least
+// one of them joins by its first digits, the other one by those or by new
+// ones, and none is ever in the other group.
+func twoGroupsAtOnce(ctx context.Context, hubs, news [2]*Device) error {
+	// Both show their digits before a main device looks for any.
+	var prs [2]*pairing
+	for i, d := range news {
+		showing, digits, err := showPair(ctx, d, byDigits)
+		if err != nil {
+			return err
 		}
-		var prs [2]*pairing
-		for i, h := range hubs {
-			typing, err := typeCode(ctx, h, digits[i])
-			if err != nil {
-				return err
-			}
-			prs[i] = &pairing{main: typing, new: showing[i]}
-			defer typing.stop()
+		defer showing.stop()
+		prs[i] = &pairing{new: showing, code: digits}
+	}
+	var errs [2]error
+	var wg sync.WaitGroup
+	for i, h := range hubs {
+		wg.Go(func() { prs[i].main, errs[i] = typeCode(ctx, h, prs[i].code) })
+	}
+	wg.Wait()
+	for _, pr := range prs {
+		if pr.main != nil {
+			defer pr.main.stop()
 		}
-		for i, pr := range prs {
-			if err := pr.asked(); err != nil {
-				return err
-			}
-			if pr.name != news[i].Name {
-				return pr.main.failed(fmt.Errorf("it asks about %q, not %q", pr.name, news[i].Name))
+	}
+	if err := errors.Join(errs[:]...); err != nil {
+		return err
+	}
+	var asks [2]bool
+	for i, pr := range prs {
+		wg.Go(func() { asks[i], errs[i] = pr.tried() })
+	}
+	wg.Wait()
+	if err := errors.Join(errs[:]...); err != nil {
+		return err
+	}
+	if !asks[0] && !asks[1] {
+		return errors.New("both main devices say that the digits were wrong: neither device joins at the first try")
+	}
+	for i, pr := range prs {
+		if !asks[i] {
+			if err := pr.again(); err != nil {
+				return fmt.Errorf("with new digits: %w", err)
 			}
 		}
-		for i, pr := range prs {
-			if err := pr.admit(); err != nil {
-				return err
-			}
-			want, err := groupOf(ctx, hubs[i])
-			if err != nil {
-				return err
-			}
-			if err := isInGroup(ctx, news[i], want); err != nil {
-				return err
-			}
+		if pr.name != news[i].Name {
+			return pr.main.failed(fmt.Errorf("it asks about %q, not %q", pr.name, news[i].Name))
 		}
-		return nil
-	})
+	}
+	for _, pr := range prs {
+		if err := pr.admit(); err != nil {
+			return err
+		}
+	}
+	for i, d := range news {
+		want, err := groupOf(ctx, hubs[i])
+		if err != nil {
+			return err
+		}
+		if err := isInGroup(ctx, d, want); err != nil {
+			return err
+		}
+		if row, err := statusRow(ctx, hubs[1-i], d.Name); err == nil {
+			return fmt.Errorf("%s lists %s, which joined the other group: %s", hubs[1-i].Name, d.Name, row)
+		}
+	}
+	return nil
+}
+
+// oneOfTwo: two new devices show their digits to one main device. The one
+// whose digits are typed joins by them. When the main device tried them on the
+// other one first, that one says so at once, and joins by new ones.
+func oneOfTwo(ctx context.Context, f *Fleet, hub, first *Device) error {
+	second, err := f.Add(ctx)
+	if err != nil {
+		return err
+	}
+	pr := &pairing{}
+	if pr.new, pr.code, err = showPair(ctx, first, byDigits); err != nil {
+		return err
+	}
+	defer pr.new.stop()
+	other := &pairing{}
+	if other.new, other.code, err = showPair(ctx, second, byDigits); err != nil {
+		return err
+	}
+	defer other.new.stop()
+	if pr.main, err = typeCode(ctx, hub, pr.code); err != nil {
+		return err
+	}
+	defer pr.main.stop()
+	asks, err := pr.tried()
+	if err != nil {
+		return err
+	}
+	if !asks {
+		return pr.main.failed(fmt.Errorf("it says that the digits of %s are wrong", first.Name))
+	}
+	if pr.name != first.Name {
+		return pr.main.failed(fmt.Errorf("it asks about %q, not %q", pr.name, first.Name))
+	}
+	if err := pr.admit(); err != nil {
+		return err
+	}
+	// The main device asked once its digits had their turn everywhere before.
+	lost := other.new.next(otherTypedRE) != nil
+	if other.main, err = typeCode(ctx, hub, other.code); err != nil {
+		return err
+	}
+	defer other.main.stop()
+	if lost {
+		if _, err := other.main.see(notThoseRE, joinTime, other.new); err != nil {
+			return err
+		}
+		err = other.again()
+	} else if asks, err = other.tried(); err == nil && !asks {
+		err = other.new.failed(errors.New("its digits were used up, and it said nothing of it before they were typed"))
+	}
+	if err != nil {
+		return err
+	}
+	if other.name != second.Name {
+		return other.main.failed(fmt.Errorf("it asks about %q, not %q", other.name, second.Name))
+	}
+	if err := other.admit(); err != nil {
+		return err
+	}
+	want, err := groupOf(ctx, hub)
+	if err != nil {
+		return err
+	}
+	return errors.Join(isInGroup(ctx, first, want), isInGroup(ctx, second, want))
 }
 
 // keepDoorOpen has hub let new devices in until stop: it begins again when

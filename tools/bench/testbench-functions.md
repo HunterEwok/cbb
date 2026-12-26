@@ -101,7 +101,7 @@ catalogue.
 | G.16 | Another code ends the joining before it | G6 |
 | G.17 | 20 wrong tries end the digits of a window | G8 |
 | G.18 | Limits on guests at the door | G8 |
-| G.19 | Two groups let devices in at once | G7 |
+| G.19 | Two devices join at once, in two groups or in one | G7 |
 | G.20 | One guess for each digits | G5, G8 |
 | G.21 | The door is shut while no code is shown | G8, S20 |
 | G.22 | `cbb pair` on a member that is neither the main device nor an admin | G9 |
