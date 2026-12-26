@@ -63,8 +63,8 @@ PLANTED = [
     ]),
     ("copy 11: a copy of another edition counts", [CORE], {}, [
         ("core/src/bus/keeping.rs",
-         "h.edition == Edition { epoch, state } && h.settings.hash() == signed && dated(h)",
-         "h.edition.epoch == epoch && h.settings.hash() == signed && dated(h)"),
+         "h.edition == edition && h.settings.hash() == signed && dated(h)",
+         "h.edition.epoch == edition.epoch && h.settings.hash() == signed && dated(h)"),
     ]),
     ("copy 12: the copy stays when it may not", [CORE], {}, [
         ("core/src/bus/keeping.rs", "return self.drop_copy(now);", "return;"),
@@ -188,8 +188,8 @@ PLANTED = [
          "let inner = store_key(secret)?.seal(",
          "let _ = secret;\n        let inner = store_key(&AdminSecret::from_bytes(&[0; 32]).unwrap())?.seal("),
         ("engine/src/cpb/locks.rs",
-         "let safe = store_key(secret)?.open(",
-         "let _ = secret;\n        let safe = store_key(&AdminSecret::from_bytes(&[0; 32]).unwrap())?.open("),
+         "let inner = store_key(secret)?.open(",
+         "let _ = secret;\n        let inner = store_key(&AdminSecret::from_bytes(&[0; 32]).unwrap())?.open("),
     ]),
     ("lock 9: a lock with the key of its safe in the open", [ENGINE], {}, [
         ("engine/src/cpb/locks.rs",

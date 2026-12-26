@@ -19,7 +19,11 @@ from common import (
 
 SIMULATE = number("SIMULATE", 2500, 10_000)
 FIRST = int(os.environ.get("FIRST", 400_001))  # the number of the first run
-SECONDS = 120  # of a processor for one run, which takes ten at most when it ends at all
+SECONDS = 120  # of a processor for one run; most take a few
+# Of a processor for a run that did not end in SECONDS, once more: some send much for
+# days, as to a device with a full disk, and one that does not end now hangs.
+LONGER = 1200
+SLOW = "slow"
 ENOUGH = 60  # so many failures of one kind say what is wrong, and the others of it are left out
 SIMULATIONS = [
     ("a group in trouble", "a_group_in"),
@@ -66,26 +70,28 @@ def build():
     return kept
 
 
-def modest():
+def modest(seconds):
     """A run takes what the others leave, and does not go on for ever."""
     os.sched_setscheduler(0, os.SCHED_IDLE, os.sched_param(0))
-    resource.setrlimit(resource.RLIMIT_CPU, (SECONDS, SECONDS + 5))
+    resource.setrlimit(resource.RLIMIT_CPU, (seconds, seconds + 5))
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
 
 
-def simulate(program, test, one, slot):
+def simulate(program, test, one, slot, seconds):
     """One run in one process. Why it failed and its log, None when it did not."""
     path = WORK / f"run-{slot}.txt"
     env = dict(os.environ, CBB_SIM_FIRST=str(one), CBB_SIM_RUNS="1")
     with path.open("w") as out:
         try:
             code = subprocess.run(
-                [program, test, "--nocapture"], cwd=TREE / "core", env=env, stdout=out, stderr=out, timeout=1800,
-                stdin=subprocess.DEVNULL, check=False, preexec_fn=modest).returncode
+                [program, test, "--nocapture"], cwd=TREE / "core", env=env, stdout=out, stderr=out, timeout=7200,
+                stdin=subprocess.DEVNULL, check=False, preexec_fn=lambda: modest(seconds)).returncode
         except subprocess.TimeoutExpired:
-            code = "no end after 30 minutes"
+            code = "no end after 2 hours"
     if code == -signal.SIGXCPU:
-        code = f"no end after {SECONDS} s of a processor"
+        code = f"no end after {seconds} s of a processor"
+        if seconds == SECONDS:
+            return SLOW
     text = path.read_text(errors="replace")
     if code == 0 and re.search(r"^test result: ok\. 1 passed;", text, re.M):
         return None
@@ -110,11 +116,14 @@ def run_simulations(only):
         return None
     done, failed = {label: 0 for label, _ in SIMULATIONS}, {label: [] for label, _ in SIMULATIONS}
     left, taking, left_out = iter(turns), threading.Lock(), {label: [] for label in done}
+    slow, slowly = [], {label: 0 for label in done}
 
     def worker(slot):
         while not STOP.is_set():
             with taking:
-                turn = next(left, None)
+                turn, seconds = next(left, None), SECONDS
+                if turn is None and slow:
+                    turn, seconds = slow.pop(), LONGER
             if turn is None:
                 return
             label, test, one = turn
@@ -123,9 +132,16 @@ def run_simulations(only):
                     left_out[label].append((one, None))
                 continue
             try:
-                wrong = simulate(program, test, one, slot)
+                wrong = simulate(program, test, one, slot, seconds)
             except Exception as e:  # one run must not end the others
                 wrong = repr(e), b""
+            if wrong == SLOW:
+                with taking:
+                    slowly[label] += 1
+                    if slowly[label] <= ENOUGH:
+                        slow.append(turn)
+                        continue
+                wrong = f"no end after {SECONDS} s of a processor, as {ENOUGH} others", b""
             why = None
             if wrong:
                 why = (wrong[0].splitlines() or ["no word"])[0]
@@ -146,8 +162,9 @@ def run_simulations(only):
     DOING.pop(RUNS, None)
     for label, n in done.items():
         rest = f", and {len(left_out[label])} left out after so many failures" if left_out[label] else ""
+        took = f", {slowly[label]} took over {SECONDS} s" if slowly[label] else ""
         result(f"  {'FAILED  ' if failed[label] else 'ok      '} {label}: {n} runs, "
-               f"{len(failed[label])} failed{rest}", RUNS)
+               f"{len(failed[label])} failed{took}{rest}", RUNS)
         for one, why in sorted(failed[label])[:20]:
             result(f"             run {one}: {why[:400]}", RUNS)
         if len(failed[label]) > 20:
