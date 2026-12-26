@@ -579,6 +579,28 @@ fn only_what_cbb_put_there_is_erased() {
             }),
             NOT_THAT_KEY,
         ),
+        (
+            "the certificate of another recovery key",
+            Box::new(move |y, _| {
+                let other = y.objects[&cert_object(0x94)].clone();
+                y.objects.insert(cert_object(slot), other);
+            }),
+            NOT_THAT_KEY,
+        ),
+        (
+            "only the certificate of another recovery key",
+            Box::new(move |y, _| {
+                let other = y.objects[&cert_object(0x94)].clone();
+                y.objects.insert(cert_object(slot), other);
+                y.slots.remove(&slot);
+            }),
+            NOT_THAT_KEY,
+        ),
+        (
+            "another key that cbb asked for",
+            Box::new(move |y, _| y.slots.get_mut(&slot).unwrap().key = scalar(0x77)),
+            NOT_THAT_KEY,
+        ),
         ("a noted key that is another", Box::new(|_, at| at.key[0] ^= 1), NOT_THAT_KEY),
         (
             "a key with other policies",
