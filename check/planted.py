@@ -162,7 +162,8 @@ PLANTED = [
         ("core/src/bus/locks.rs", "self.settings().alone && self.may_bring(admin)", "self.may_bring(admin)"),
     ]),
     ("lock 2: also with a key in a file", [CORE], {}, [
-        ("core/src/bus/locks.rs", "&& one && hardware", "&& one && (hardware || one)"),
+        ("core/src/bus/locks.rs", "&& !self.is_copied(admin) && hardware",
+         "&& !self.is_copied(admin) && (hardware || true)"),
     ]),
     ("lock 3: also for a member that is no admin", [CORE], {}, [
         ("core/src/bus/locks.rs", "&& self.may_bring(admin) &&", "&&"),
