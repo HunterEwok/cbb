@@ -161,13 +161,25 @@ fn frames() {
     assert_eq!(acts(&mut l), []);
 }
 
-/// A stranger has few messages, short ones, and little time.
+/// A stranger has few messages, no more bytes than anybody unproven, and little
+/// time.
 #[test]
 fn what_a_stranger_may_do() {
-    let long = u32::try_from(MAX_STRANGE_MESSAGE + 1).unwrap().to_be_bytes();
+    let long = u32::try_from(MAX_MESSAGE + 1).unwrap().to_be_bytes();
     let mut l = device();
     let c = taken(&mut l, 0, 1);
     l.came(1, c, &long);
+    assert_eq!(acts(&mut l), [Act::Close(c, Why::Broken)]);
+
+    // The way of a new host to a former one, which does not know it.
+    let c = taken(&mut l, 0, 1);
+    let way = vec![1; 180 << 10];
+    for _ in 0..2 {
+        l.came(1, c, &frame(&way));
+        assert_eq!(received(&mut l), std::slice::from_ref(&way));
+    }
+    assert_eq!(acts(&mut l), []);
+    l.came(1, c, &frame(&way));
     assert_eq!(acts(&mut l), [Act::Close(c, Why::Broken)]);
 
     let c = taken(&mut l, 0, 1);

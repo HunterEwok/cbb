@@ -52,10 +52,11 @@ pub type Tag = [u8; 32];
 /// The length before each message.
 const HEAD: usize = 4;
 /// The longest message: the way of a host to a device that slept through 16
-/// owner keys has less than 180 KiB.
+/// owner keys has less than 180 KiB. A former host gets it from a device that it
+/// does not know yet.
 pub const MAX_MESSAGE: usize = 256 << 10;
-/// The same from an end nobody knows yet. An announcement with the group
-/// state of its device has less than 23 KiB.
+/// The same from a guest at the door. An announcement with the group state of its
+/// device has less than 23 KiB.
 pub const MAX_STRANGE_MESSAGE: usize = 32 << 10;
 /// The messages an end may send before the bus knows its device.
 const MAX_STRANGE_MESSAGES: usize = 8;
@@ -321,7 +322,7 @@ impl Link {
         }
         let (long, messages, bytes) = match self.device {
             None if self.is_at_door() => (MAX_STRANGE_MESSAGE, MAX_GUEST_MESSAGES, MAX_UNPROVEN_BYTES),
-            None => (MAX_STRANGE_MESSAGE, MAX_STRANGE_MESSAGES, MAX_UNPROVEN_BYTES),
+            None => (MAX_MESSAGE, MAX_STRANGE_MESSAGES, MAX_UNPROVEN_BYTES),
             Some(_) => (MAX_MESSAGE, MAX_UNPROVEN_MESSAGES, MAX_UNPROVEN_BYTES),
         };
         length > long || self.messages >= messages || self.bytes.saturating_add(length) > bytes
