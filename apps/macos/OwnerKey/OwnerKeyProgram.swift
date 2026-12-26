@@ -32,7 +32,7 @@
 //   was answered before.
 // - Every make and sign has one answer, in any order. The outcomes are done,
 //   declined, lost (the chip does not have this key), unsupported (it makes no
-//   such keys) and failed (this time). The last two carry the system's cause.
+//   such keys) and failed (this time). The last three carry the system's cause.
 //
 // The program ends when standard input closes, which takes a question from
 // the screen, and 30 seconds after the last confirmation. A request without an
@@ -75,7 +75,7 @@ extension OwnerKeyAnswer {
     init(id: UInt64, _ failure: ChipFailure) {
         switch failure {
         case .declined: self.init(id: id, outcome: .declined)
-        case .lost: self.init(id: id, outcome: .lost)
+        case let .lost(cause): self.init(id: id, outcome: .lost, cause: cause)
         case let .unsupported(cause): self.init(id: id, outcome: .unsupported, cause: cause)
         case let .failed(cause): self.init(id: id, outcome: .failed, cause: cause)
         }

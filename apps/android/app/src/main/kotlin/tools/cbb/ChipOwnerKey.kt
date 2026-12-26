@@ -21,7 +21,6 @@ import java.security.NoSuchAlgorithmException
 import java.security.PrivateKey
 import java.security.SecureRandom
 import java.security.Signature
-import java.security.UnrecoverableKeyException
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
@@ -229,8 +228,6 @@ class ChipOwnerKey(
             e is Authenticator.Cancelled -> ChipFailure.Kind.DECLINED
             // The screen lock was removed.
             e is KeyPermanentlyInvalidatedException -> ChipFailure.Kind.LOST
-            // The same, of a key that is loaded; any other reason has a cause.
-            e is UnrecoverableKeyException && e.cause == null -> ChipFailure.Kind.LOST
             // An Android without these keys, and a chip that says so itself.
             e is NoSuchAlgorithmException || chain(e).any(::unimplemented) -> ChipFailure.Kind.UNSUPPORTED
             else -> ChipFailure.Kind.FAILED

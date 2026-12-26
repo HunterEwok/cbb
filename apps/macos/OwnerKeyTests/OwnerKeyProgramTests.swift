@@ -58,7 +58,7 @@ final class OwnerKeyProgramTests: XCTestCase {
     func testEachOutcome() throws {
         let r = Running(), cause = ChipCause(type: "t", code: -1004, message: "m")
         try r.send(sign)
-        XCTAssertEqual(try r.answer(), OwnerKeyAnswer(id: 2, outcome: .lost))
+        XCTAssertEqual(try r.answer(), OwnerKeyAnswer(id: 2, outcome: .lost, cause: .own("no key")))
         r.chip.broken = ChipFailure.unsupported(cause)
         try r.send(#"{"id":3,"do":"make"}"#)
         XCTAssertEqual(try r.answer(), OwnerKeyAnswer(id: 3, outcome: .unsupported, cause: cause))
