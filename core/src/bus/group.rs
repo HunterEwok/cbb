@@ -294,7 +294,7 @@ impl Member<'_> {
 
     /// Goes on with an earlier change that is signed, before the next one. What
     /// is left of it is given back: the bus says whether the next one can be
-    /// signed all the same. When that earlier change is the one asked for now, as
+    /// signed all the same. When that earlier change is the one that is asked now, as
     /// `there` says, a record that fails behind it is no answer to the person:
     /// the next drive tries it again.
     fn go_on(&mut self, now: u64, there: impl Fn(&Self) -> bool) -> Result<Option<Error>, Error> {
