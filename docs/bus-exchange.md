@@ -133,13 +133,16 @@ A copy, a command and its outcome, an offer of files or a word that a device lea
 - **A device that wakes up** takes its mailbox first and waits up to 2 seconds for it before it hears the others.
   Otherwise an older copy could come after a newer one, and what the bus says of a new session could end
   the one that the mailbox needs.
+- **What only asks** goes again without an answer: the state as [above](#the-state-of-a-device), the clock, the
+  description of the bus and the [local secret](bus.md#the-local-secret) after a minute, and the clock after a second
+  while something waits for it. It carries nothing that would come twice.
+- **The code of a new device** that an admin sends waits up to 5 minutes for the host, as long as the code is good.
 - **What is too long** for the mailbox of a sleeping device goes there without its formatting, and if that is
   still too long, not at all: the person gets `clip/over_limit` with both lengths.
 
 ## Over a server
 
-A device whose user allows the internet has a mailbox at a [server](mailbox.md): that of a hub of the group, or
-one of the project's. The others know it by its **card**.
+A device whose user allows the internet has a mailbox at the [server](mailbox.md) of a hub of the group. The others know it by its **card**.
 
 | Field of a card | Holds |
 |---|---|
@@ -185,7 +188,10 @@ knew then. Of two alike, the greater ID wins.
 - **Two copies made at once** on two devices, within some tens of milliseconds, may stand in the other order: no
   clock is better than that.
 - **An unsent copy** is one that no device and no mailbox took. The person hears so at once, or after the 2
-  seconds of the answer, and it stays on this device.
+  seconds of the answer, and it stays on this device. It is one too when all other devices have the exchange
+  off.
+- **A group that changes** in the milliseconds in which the answer is on its way may lose that answer: then the
+  person hears that the copy was not sent, though it arrived.
 - **Only text goes to all.** Images and files that somebody copies stay on that device until the person sends
   them to another one.
 
