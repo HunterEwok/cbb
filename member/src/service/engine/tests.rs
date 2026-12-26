@@ -70,8 +70,6 @@ fn the_service_goes_on_in_its_group_after_a_restart() {
     }
 }
 
-/// LV4: files of the group that do not read stop neither the service nor
-/// what else it does; it says why, and leaves the files as they are.
 /// A hidden text is copied again without the mark, by `cbb copy` or in a program:
 /// this computer hides it still. In a group of one nobody else gets it.
 #[test]
@@ -100,6 +98,8 @@ fn a_hidden_text_stays_hidden_when_it_is_copied_again() {
     cbb_engine::Engine::close(svc.engine());
 }
 
+/// LV4: files of the group that do not read stop neither the service nor
+/// what else it does; it says why, and leaves the files as they are.
 #[test]
 fn a_damaged_group_is_said_and_the_service_runs() {
     let dir = Dir::new("damaged");

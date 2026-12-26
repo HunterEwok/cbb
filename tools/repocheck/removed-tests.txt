@@ -5,6 +5,7 @@
 
 core/src/bus/joining/tests.rs only_messages_of_a_joining_pass: the bus gets every message of a guest and decides itself; no_message_of_the_bus_is_a_word keeps the rest
 core/tests/joining.rs a_guest_says_nothing_else_to_the_bus: the bus gets every message of a guest; the_bus_decides_about_every_message_of_a_guest
+core/tests/joining.rs a_group_without_room_in_its_settings_takes_no_device: the settings no longer go in one message, so no group is too large for one more device; core/src/bus/settings.rs the_marks_of_a_full_group_fit
 internal/service/service_test.go TestAdminsShareTheIPhoneCA: no iPhone CA is shared now; TestAnAdminRemovesAnAdmin keeps its check on removing admins
 apps/android/kit/src/test/kotlin/tools/cbb/kit/CoreTest.kt panicIsAnAnswer: its place is taken by ffi/src/guard.rs a_panic_is_an_answer
 apps/ios/CBBKit/Tests/CBBKitTests/CoreTests.swift testPanicIsAnAnswer: its place is taken by ffi/src/guard.rs a_panic_is_an_answer
@@ -1893,6 +1894,7 @@ core/src/bus/message.rs a_copy_of_other_content_is_not_understood_and_not_misrea
 core/src/bus/message.rs a_hello_names_its_system_or_is_refused: a_state_names_its_system_or_is_refused in core/src/bus/message/tests.rs tests the same now
 core/src/bus/message.rs a_local_secret_is_whole_and_never_shown: core/src/bus/message/tests.rs every_message_reads_back and a_message_never_shows_what_is_in_it
 core/src/bus/message.rs a_secret_fits_its_protocol_and_is_never_shown: core/src/bus/message/tests.rs every_message_reads_back and a_message_never_shows_what_is_in_it
+core/src/bus/message.rs settings_go_as_their_record: a message names the settings, and they come as content of any length; core/tests/bus.rs settings_that_a_member_offers_are_not_taken
 core/src/bus/message.rs unknown_fields_are_passed_over_and_unknown_kinds_named: unknown_fields_are_passed_over_and_unknown_requests_named in core/src/bus/message/tests.rs tests the same now
 core/src/mailbox/answer.rs a_head_has_the_id_and_the_time: nothing on the server is asked for by its ID
 core/src/mailbox/ask.rs only_a_message_is_not_asked_twice: every request may be asked twice, for the bus drops what comes again; every_request_of_a_mailbox_may_be_asked_twice
@@ -1906,6 +1908,7 @@ core/tests/bus.rs a_long_secret_waits_longer_for_its_answer: every text has one 
 core/tests/bus.rs a_message_whose_packets_stop_gives_its_place_back: messages_whose_packets_stop_give_their_place_back tests it with many of them
 core/tests/bus.rs a_secret_made_alone_goes_while_it_lives: an unsent copy stays on its device; a_copy_made_without_a_path_goes_to_nobody
 core/tests/bus.rs a_secret_reaches_the_others_and_ends_after_a_minute: a_hidden_text_reaches_the_others_and_ends_after_a_minute tests the same now
+core/tests/bus.rs an_answer_that_is_lost_brings_the_copy_again_and_it_is_taken_once: a copy goes once, whatever is lost; a_copy_goes_once_whatever_is_lost
 core/tests/bus.rs only_its_source_gives_a_secret: a hidden text goes to each device like any other; a_hidden_text_goes_once
 core/tests/bus.rs the_longest_secret_goes_whole_and_a_longer_one_is_refused: the_longest_hidden_text_goes_whole_and_a_longer_one_is_refused tests the same now
 core/tests/bus.rs two_copies_at_almost_the_same_moment_end_with_the_last_that_arrived: the order is that of the making; two_copies_at_almost_the_same_moment_end_with_the_last_that_was_made
@@ -1956,6 +1959,7 @@ member/tests/cli_commands.rs copy_files: files_go_to_a_device tests the same now
 core/src/bus/local/tests.rs a_former_host_is_found_after_two_moves: the return secrets of former hosts come from their recovery keys; the_recovery_keys_find_the_devices_of_the_hosts_before
 core/src/bus/local/tests.rs a_host_after_a_move_knows_the_devices_by_the_earlier_one: the return secret comes from the recovery key; the_recovery_keys_find_the_devices_of_the_hosts_before
 core/src/bus/settings.rs a_host_begins_each_epoch_and_forgets_who_left: the group owner signs the settings with each change of the group; the_next_settings_are_of_the_devices_that_stay
+core/src/bus/settings.rs no_settings_are_longer_than_the_longest: the settings no longer go in one message, and a group of any size has room for its marks; the_marks_of_a_full_group_fit
 core/tests/moving.rs the_newer_settings_go_along: those that the group owner signed with the copy count, not the newer ones; the_settings_that_were_signed_with_the_copy_go_along
 core/tests/moving.rs the_return_secrets_go_along: the copy of the group holds none, they come from the recovery keys; a_device_that_slept_through_a_removal_and_a_move_comes_back
 member/tests/cli_commands.rs stop_lines: no group stops until somebody decides, and cbb status has no such line

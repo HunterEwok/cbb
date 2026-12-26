@@ -1527,6 +1527,25 @@ fn a_device_says_for_the_worse_where_its_key_is() {
     assert_eq!(lines(&g, "is in a file from now on"), 1);
 }
 
+/// Where a key is shows at once, though the disk of the host takes nothing now, and
+/// is noted with the first change that it takes.
+#[test]
+fn a_key_in_a_file_is_noted_once_the_disk_takes_it() {
+    let mut g = Group::managed(&[HOST]);
+    let one = g.ids[ONE];
+    g.about.key = KeyPlace::File;
+    g.records[HOST].fail(Some(28));
+    g.start(ONE).unwrap();
+    g.settle();
+    assert_eq!(g.member(HOST).says_now(one).key, KeyPlace::File);
+    assert!(g.set_lifetimes(Some(60_000), None).is_err());
+    assert_eq!(g.member(HOST).settings().says(one).key, KeyPlace::Unknown);
+    g.records[HOST].fail(None);
+    g.set_lifetimes(Some(60_000), None).unwrap();
+    g.settle();
+    assert_eq!(g.member(HOST).settings().says(one).key, KeyPlace::File);
+}
+
 /// A device whose settings are those of an earlier version does not start, and
 /// says why.
 #[test]
