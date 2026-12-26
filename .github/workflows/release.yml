@@ -188,8 +188,8 @@ jobs:
         run: |
           rustup toolchain install
           dir=$(CBB_VERSION="${TAG#v}" sh packaging/build.sh "$GOOS/$GOARCH${GOARM:+/$GOARM}")
-          # The target's Rust programs (.github/release-programs.sh): cbb,
-          # and cbbw.exe on Windows.
+          # The target's programs (.github/release-programs.sh): cbb,
+          # cbbw.exe on Windows, and cbb-owner-key on a Mac.
           for p in $(sh .github/release-programs.sh rust "$GOOS" "$GOARCH"); do
             cp "$dir/$p" "$RUNNER_TEMP/"
           done
@@ -257,7 +257,7 @@ jobs:
         run: |
           if [ -z "$P12" ] || [ -z "$ASC_KEY" ]; then
             echo "::warning::no CBB_APPLE_DEVID_APP_P12 or CBB_ASC_KEY in the secrets; cbb for macOS is not signed with the Developer ID"
-            for f in cbb cbb-helper; do
+            for f in cbb cbb-helper cbb-owner-key; do
               sh packaging/macos/sign.sh - "$RUNNER_TEMP/$f"
             done
             exit 0
@@ -265,7 +265,7 @@ jobs:
           sh packaging/macos/keychain.sh create "$RUNNER_TEMP/signing"
           trap 'sh packaging/macos/keychain.sh delete "$RUNNER_TEMP/signing"' EXIT
           id=$(sh packaging/macos/keychain.sh import "$RUNNER_TEMP/signing" "Developer ID Application" U2ZJ8F2JCJ)
-          for f in cbb cbb-helper; do
+          for f in cbb cbb-helper cbb-owner-key; do
             sh packaging/macos/sign.sh "$id" "$RUNNER_TEMP/$f"
             sh packaging/macos/notarize.sh "$RUNNER_TEMP/$f"
           done
@@ -322,7 +322,8 @@ jobs:
           # Each slice keeps the signature (and notarization) of its own build.
           lipo -create arm64/cbb/cbb amd64/cbb/cbb -output "$RUNNER_TEMP/cbb"
           lipo -create arm64/cbb/cbb-helper amd64/cbb/cbb-helper -output "$RUNNER_TEMP/cbb-helper"
-          for f in cbb cbb-helper; do
+          lipo -create arm64/cbb/cbb-owner-key amd64/cbb/cbb-owner-key -output "$RUNNER_TEMP/cbb-owner-key"
+          for f in cbb cbb-helper cbb-owner-key; do
             codesign --verify --strict --verbose=2 "$RUNNER_TEMP/$f"
             "$RUNNER_TEMP/$f" version
           done

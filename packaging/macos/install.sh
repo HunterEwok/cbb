@@ -182,6 +182,13 @@ else
 	if [ -f "$(dirname "$bin")/cbb-helper" ]; then
 		install -m 0755 "$(dirname "$bin")/cbb-helper" /usr/local/bin/cbb-helper
 	fi
+	# cbb-owner-key too, which the agent runs in the user's session: never one
+	# of another release, so an archive without it takes it away.
+	if [ -f "$(dirname "$bin")/cbb-owner-key" ]; then
+		install -m 0755 "$(dirname "$bin")/cbb-owner-key" /usr/local/bin/cbb-owner-key
+	else
+		rm -f /usr/local/bin/cbb-owner-key
+	fi
 	# Two servers that an install of 0.6 left there and nothing runs any more.
 	rm -f /usr/local/bin/cbb-forward /usr/local/bin/cbb-relay
 fi
