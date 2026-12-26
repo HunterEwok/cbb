@@ -749,6 +749,8 @@ fn the_memory_follows_the_devices_and_the_host_takes_more() {
     };
     assert!(size(4, false) < size(4, true));
     assert!(size(4, true) < size(64, true));
+    // The bus writes to all of it at the start, and a router has 128 MiB.
+    assert!(size(16, true) < 11 << 19, "{} bytes for a small group", size(16, true));
 }
 
 /// What CBB cannot do yet has one honest answer, and leaves the device

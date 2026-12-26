@@ -49,10 +49,13 @@ twice as many devices as it knows, 16 at least. The stack comes on top.
 
 | Devices of the group | A device that may be the host | Any other |
 |---|---|---|
-| 16 | 1.4 MiB | 0.6 MiB |
-| 256 | 5.9 MiB | 2.7 MiB |
-| 4,096 | 84 MiB | 37 MiB |
+| 16 | 5.3 MiB | 4.5 MiB |
+| 256 | 11 MiB | 8.2 MiB |
+| 4,096 | 90 MiB | 44 MiB |
 | 65,535 | 2.7 GiB | 0.6 GiB |
+
+Of this, 3.5 MiB in a small group and 5 MiB in others are the places for messages of 128 KiB: 12 or 16 for the
+requests a device waits on, 16 or 24 for what comes to it.
 
 - **Records.** The bus gives a record to write, and sends nothing that depends on it before the
   store confirms it. Eight records are CBB's own: `Copies` has the newest stamp and the correction of the clock,

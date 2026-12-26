@@ -1080,6 +1080,7 @@ All notable changes to cbb are documented in this file. The format follows
   they were there, and asked its person again about each device they add.
 - A hidden text that is copied again without the mark stays hidden on the computer that copied it too: `cbb
   paste -terminal` printed it there. A watcher of the clipboard that starts again takes no mark off either.
+- In a small group `cbb` takes 1.5 to 2 MiB less memory at rest.
 
 ## [0.6.3] - 2026-12-01
 

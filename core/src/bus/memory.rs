@@ -31,7 +31,7 @@ use cpb_application_protocols::{ApplicationProtocols, DescriptionTexts, MAX_DESC
 
 use crate::bus::DeviceId;
 use crate::bus::error::Error;
-use crate::bus::limits::{MESSAGE, STATE, WINDOW};
+use crate::bus::limits::{COMMANDS, MESSAGE, STATE, WINDOW};
 use crate::bus::message::ONCE;
 use crate::bus::records::{RecordName, Stored};
 
@@ -198,17 +198,23 @@ const COPIED_KEYS: u32 = 4;
 /// What the application protocols of a device have room for in a group of
 /// `devices`. The bus passes over what must not be done twice of a device that it
 /// has no place to remember, so there is one for every device.
+///
+/// The longest messages take the most of it: 128 KiB for each exchange that this
+/// device begins and for each message that comes, and the bus writes to all of it
+/// at the start, so a small group gets fewer of them. [`COMMANDS`] may wait for a
+/// person, and copies need places beside them; what finds none waits a moment.
 fn protocols_of(devices: u32) -> protocols::Limits {
+    let devices = usize::try_from(devices).unwrap_or(usize::MAX);
     protocols::Limits {
-        max_exchanges: 16,
+        max_exchanges: (devices / 2).clamp(COMMANDS + 4, 16),
         longest_request_sent: MESSAGE,
         max_outgoing_messages: 48,
         longest_message_sent: STATE,
-        max_incoming_messages: 24,
+        max_incoming_messages: devices.clamp(2 * COMMANDS, 24),
         longest_message_taken: MESSAGE,
         max_messages_per_sender: 12,
         max_request_records: 256,
-        max_request_sources: usize::try_from(devices).unwrap_or(usize::MAX).saturating_mul(ONCE),
+        max_request_sources: devices.saturating_mul(ONCE),
         max_remembered_transfers: 0,
         max_protocols: 8,
         max_exceptions: 0,
