@@ -1419,6 +1419,7 @@ fn a_mute_shows_on_both_ends_and_the_device_ends_it() {
     ] {
         a.call(tell(&a.id(ONE), command)).unwrap();
         assert_eq!(standing(&a).sync_off, off);
+        assert_eq!(a.devices()[0].standing.as_ref().is_some_and(|s| s.sync_off), off, "its own row says so");
     }
 }
 
