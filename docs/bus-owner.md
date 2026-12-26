@@ -3,18 +3,26 @@
 
 For engineers who work on the core. A group on the [Ciphered Private Bus](bus.md) belongs to its
 *group owner*, a person. Their owner key signs every change of the group; the host keeps it and
-signs nothing without the person. The calls are in `core/src/bus/group.rs`, their use on a computer or a phone
+signs nothing without the person. Another host has another owner key, and the recovery key begins its time. The calls are in `core/src/bus/group.rs`, their use on a computer or a phone
 in `engine/src/cpb/process.rs`.
 
 ## The keys of the group owner
 
 | Key | Does | Kept |
 |---|---|---|
-| Owner key | Signs every change of the group | On the host, sealed, in the record `Owner` |
-| Recovery key, which the bus calls the next owner key | Moves the group to another host, ends the group; after the move it is the owner key | By the person alone, on paper or a YubiKey |
+| Owner key | Signs every change of the group, from its creation or its last move to the next one: the bus calls that time an epoch | On the host, sealed, in the record `Owner` |
+| Recovery key | Moves the group to another host, where it confirms the owner key of the new epoch, once; signs the closure | By the person alone, on paper or a YubiKey |
+| The first confirming key | Confirms the owner key of a new group, and nothing else | In memory, for the length of the creation |
 | Closure: a message and no key | Ends the group for every device | On the host, beside the owner key |
 
-All owner keys are ML-DSA-87, and 32 random bytes make each of them.
+All these keys are ML-DSA-87, and 32 random bytes make each of them.
+
+- **Every epoch has an owner key of its own.** Each group state carries the confirmation of the key that signed it, so a
+  device needs nothing else to check it. The bus takes no second owner key in one epoch. The recovery key never becomes the
+  owner key.
+- **The first confirming key goes at once.** Otherwise a key that confirmed an owner key is kept until a copy of the group
+  is outside the host, for the case that the host is lost. A new group has its host alone: no device could have
+  such a copy, and the person makes a new group instead.
 
 - **The closure is signed at the creation.** Only the recovery key can sign it, and the host has that key
   for the length of the creation alone. So the host can close the group later without asking for
@@ -38,8 +46,9 @@ All owner keys are ML-DSA-87, and 32 random bytes make each of them.
 
 The app API opens the process `create_group` ([app API](api.md#processes)); `cbb new` and every app use it. The bus finishes its whole work before the person sees anything:
 
-1. A new device key and the two owner keys are made.
-2. The owner key signs a group with this device as its host and only member. Its sessions last a day at
+1. A new device key is made, and the three keys of the group owner.
+2. The recovery key proves that it exists, and the first confirming key confirms the owner key. That one signs a group
+   with this device as its host and only member. Its sessions last a day at
    most. The bus calls the group `CBB`; nobody sees that name.
 3. The recovery key signs the closure.
 4. The person sees the recovery key: the text and the QR code of the
@@ -243,12 +252,12 @@ Until step 4 the device goes on as it is, and closing the process forgets both k
 person sees the list again and keeps the new recovery key they have. A list that changed meanwhile is
 shown anew, and signed only after another `confirm`.
 
-**What is signed.** One change of the owner key: the recovery key, which the group knows as the next owner key,
-becomes the owner key and names the new recovery key. Then come the list of devices, signed by the same key, and the
-closure signed by the new recovery key.
+**What is signed.** The recovery key signs one *owner key update*, which begins the next epoch and names the new recovery
+key. It confirms the new owner key, which this device made a moment ago. The owner key signs the list of devices, and the
+new recovery key signs the closure.
 
-**When the used key goes.** The used recovery key is the owner key now, on the new host as at
-[a new group](#the-keys-of-the-group-owner). So the person destroys the sheet, but not at once: until another phone or
+**When the used key goes.** The used recovery key is nowhere on the new host. The person destroys the sheet, but not at
+once: until another phone or
 computer of the group has the new [copy](#the-copy-of-the-group), it is needed to replace a new host that is lost.
 The host says which one holds:
 
@@ -260,13 +269,19 @@ The host says which one holds:
 ### When the new host is lost too
 
 When a device of the group has its copy, the new recovery key moves the group as always. Before that only the old copies are
-left, so the move is made again with the used key. The bus knows a change of the owner key by the two keys
-in it: the second move has to begin with the same change, and for that it needs the recovery key which the lost host made.
+left, so the move is made again with the used key. The bus knows an owner key update by the two recovery keys
+in it: the second move has to begin with the same update, and for that it needs the recovery key which the lost host made.
 
 - **Both keys.** At the list of devices the person gives that one too (`sheet` or `card` again; `again` in `preview`).
-  The move is then two changes of the owner key: the one of the lost host, and one that names a new recovery key.
+  The move is then two updates: the one of the lost host, and one more that names a new recovery key.
   When several hosts were lost in a row, the person gives the key of each in turn. The devices that know a lost host
   follow, and so does that host when it is found.
+- **Why one more.** The lost host may have had its owner key confirmed by the used recovery key, and one key confirms one
+  owner key only: a device that saw the first takes no other in that epoch. So the epoch of the lost host gets no
+  group state here, and the owner key of this device is of the next one. The update more is not needed when the lost host
+  signed nothing; nobody can know that, and it does no harm. The bus leaves it to the application, because it lets the
+  new host change the group only after the copy is saved elsewhere. CBB does not wait for that
+  ([a change waits for nobody](#the-copy-of-the-group)), so it repeats the move this way.
 - **The program cannot know** whether there was such a move, so it asks. Without the key it makes a second group: the
   devices that heard of the first move do not follow, say `not_met` after 3 days, and are added again. If one of them
   is on in the same network, the move ends before that (`move/used`).
@@ -278,8 +293,8 @@ in it: the second move has to begin with the same change, and for that it needs 
 **After the move the person looks at the list of devices again**, whatever the copy said of its age: a device
 that was removed while nobody here heard of it is in the group again, and is removed again.
 
-**When it is approved.** The group owner may never approve two different successors of one key
-(`goals.md` of the bus, assumption 1). By its `format.md`, 11.3 and 11.4, an approval is made when what is
+**When it is approved.** The group owner may never sign two different updates with one recovery key, nor confirm two
+owner keys with it (`goals.md` of the bus, assumption 1). By its `format.md`, 11.3 and 11.4, an approval is made when what is
 signed lies in storage that outlives a power cut; a signature that is gone before that leaves nothing
 behind. CBB signs everything in a core aside, whose records are in memory and which has no way to the
 network. Until `keep` nothing signed is on the disk, in the log or in an error, so a move that ends early
@@ -289,7 +304,9 @@ approved nothing, and the recovery key stays good. With `keep` the move is appro
   settings and the new copy of the group take the place of the old records in one step
   ([Records on a disk](bus.md#records-on-a-disk)). A power cut leaves all the old ones or all the new
   ones.
-- **The copy of the group.** The bus asks after each change whether the new copy is saved. The core aside says yes
+- **The new owner key** gets to the disk in that one step, with the group that it signed. Without it nobody could change
+  the group in this epoch.
+- **The copy of the group.** The bus asks after each update whether the new copy is saved. The core aside says yes
   for the ones in between: only the last one is ever used, and it has all the changes in it.
 - **The recovery key in memory.** Its seed and the private key made from it are overwritten once the process
   ends, whichever way.
@@ -303,7 +320,7 @@ approved nothing, and the recovery key stays good. With `keep` the move is appro
   [return key](bus.md#the-local-secret). The host has such a key for itself too, for the time when it is a
   member.
 
-**What a move cannot do.** The new host has the changes of the owner key that are in the copy and those it made. A
+**What a move cannot do.** The new host has the owner key updates that are in the copy and those it made. A
 device that misses an older one cannot follow, and is added again. A former host that is taken out while
 it is off hears of it when it meets the new one, as any removed device. It goes on as the host of the old group,
 alone or with devices that were taken out too, when it sleeps through more than 16 moves, or

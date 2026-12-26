@@ -79,7 +79,8 @@ All notable changes to cbb are documented in this file. The format follows
 - The main device takes in the devices that admins add without a question there, once the group owner allows it with
   `cbb admin -alone on` ([docs/bus-owner.md](docs/bus-owner.md), "The locks of the admins"). It is off by default. The
   main device asks once for each admin, and again after a move of the group; `cbb admin -ask` has it ask about one
-  admin again. The key of the group opens for that only with what the admin sends, after its person confirmed it. An admin
+  admin again. The key of the group opens for that only with what the admin sends, after its person confirmed it, and
+  what ends the group stays closed. An admin
   with its keys in a file is always asked about. The apps have no screens for it yet.
 - A new device says what it is and where its key is. The main device shows both with the question whether
   to add it, then on the device's page and in `cbb devices`, as the device's own word
@@ -135,6 +136,9 @@ All notable changes to cbb are documented in this file. The format follows
 - CBB remembers on which YubiKey and in which slot it put a recovery key. After a move the new key goes into another
   slot, and `cbb recovery -destroy` erases the used one, that slot alone and only while it holds that key, or
   asks whether the sheet is destroyed. `cbb status` says so once another device has the new copy of the group.
+- Every main device makes an owner key of its own ([docs/bus-owner.md](docs/bus-owner.md), "The keys of the group
+  owner"), and the recovery key confirms it once. A used recovery key is no key of the new main device. Groups made
+  before this are left and made anew.
 - A device that slept through a removal and then through a move of the group finds the new main device on the home
   network again.
 - The phones and computers of a group keep the copy of the group that a move needs
