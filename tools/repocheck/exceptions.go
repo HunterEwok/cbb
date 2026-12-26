@@ -327,7 +327,8 @@ func checkExceptions(files map[string][]byte) []string {
 		return append(problems, err.Error())
 	}
 	listed := map[exceptionKey]int{}
-	day := today().Truncate(24 * time.Hour)
+	// The file has dates without a time zone, which the decoder reads as local.
+	day := today().Format(time.DateOnly)
 	for i, e := range doc.Exception {
 		k := exceptionKey{e.Kind, e.File, e.What}
 		at := fmt.Sprintf("%s: entry %d (%s)", exceptionsFile, i+1, k)
@@ -353,8 +354,8 @@ func checkExceptions(files map[string][]byte) []string {
 		}
 		if e.Review.IsZero() {
 			problems = append(problems, at+": no review date")
-		} else if e.Review.Before(day) {
-			problems = append(problems, fmt.Sprintf("%s: review date %s has passed: remove the exception, fix its cause or give a new reason and date", at, e.Review.Format("2006-01-02")))
+		} else if e.Review.Format(time.DateOnly) < day {
+			problems = append(problems, fmt.Sprintf("%s: review date %s has passed: remove the exception, fix its cause or give a new reason and date", at, e.Review.Format(time.DateOnly)))
 		}
 		if n := found[k]; n != count && !kind.elsewhere {
 			problems = append(problems, fmt.Sprintf("%s: lists %d, the file has %d", at, count, n))
