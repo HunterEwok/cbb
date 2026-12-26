@@ -21,6 +21,8 @@ use cbb_core::bus::records::Records as _;
 use cbb_core::bus::transport::{Door, Flying};
 use home::*;
 
+/// The host says that digits are wrong once it looked for their device so long.
+const LOOKS: u64 = 5_500;
 const LIVES: u64 = CODE_S as u64 * 1_000;
 const OPEN: Carried = Carried::Stands(Stands::Open { wrong: false });
 const WRONG: Carried = Carried::Stands(Stands::Open { wrong: true });
@@ -311,6 +313,7 @@ fn wrong_digits_make_room_for_other_ones() {
     let mut home = Home::with_admins(&["Admin", "Other"]);
     let (new, shown) = home.new_device("Phone", None);
     home.carry(1, &Came::Digits(&wrong(&shown.digits))).unwrap();
+    home.wait(LOOKS);
     assert_eq!(home.heard(1).last(), Some(&WRONG));
     home.carry(2, &Came::Digits(&shown.digits)).unwrap();
     assert_eq!(home.heard(2).last(), Some(&Carried::NotTaken(NotTaken::Busy)), "not for another admin");
@@ -340,6 +343,7 @@ fn an_admin_gets_no_more_tries_with_digits() {
     let (_, shown) = home.new_device("Phone", None);
     home.count_windows();
     home.carry(1, &Came::Digits(&wrong(&shown.digits))).unwrap();
+    home.wait(LOOKS);
     assert_eq!(home.heard(1).last(), Some(&Carried::Stands(Stands::Open { wrong: true })));
     // The right ones come too late, and the same ones once more.
     for _ in 0..2 {
