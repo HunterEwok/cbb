@@ -192,6 +192,17 @@ pub(super) enum Change {
     Settings(Settings),
 }
 
+/// A change that waits for the signature of an owner key that is away.
+pub(super) struct Awaited {
+    what: Change,
+    /// The hash of the settings that are signed with it.
+    hash: [u8; 32],
+}
+
+/// What a second change hears while one waits.
+const ASKING: Error =
+    Error::Rule { code: "owner/asking", message: "Another change of the group waits for your confirmation." };
+
 /// What the group owner does on the host.
 impl Member<'_> {
     /// Makes a code for one new device, good for `seconds`, and gives the line of
@@ -273,10 +284,38 @@ impl Member<'_> {
                 Ok(())
             })?;
         }
+        self.is_admitted(now, device, name)
+    }
+
+    fn is_admitted(&mut self, now: u64, device: DeviceId, name: &str) -> Result<(), Error> {
         self.brought.ends(Stands::In { name: name.into(), device });
         self.node.admitted(now);
         self.drive(now)?;
         Ok(())
+    }
+
+    /// What the group owner is to sign: the last change ended with
+    /// [`Error::Awaits`], and [`Member::owner_signs`] goes on with it.
+    pub fn to_sign(&self) -> Option<&[u8]> {
+        self.awaited.as_ref().and_then(|_| self.node.to_sign())
+    }
+
+    /// The `signature` over [`Member::to_sign`]; None when the person did not confirm it or
+    /// the chip gave none. The change is made or not from here on: the errors are those of the call that
+    /// began it.
+    pub fn owner_signs(&mut self, now: u64, signature: Option<&[u8]>) -> Result<(), Error> {
+        let Some(Awaited { what, hash }) = self.awaited.take() else {
+            return Err(Error::Rule { code: "owner/no_change", message: "No change of the group waits." });
+        };
+        let done = self.node.owner_gives(now, signature);
+        self.is_signed(now, what.clone(), hash, done)?;
+        match what {
+            Change::Device(device) => {
+                let name = self.node.hosted().and_then(|h| h.name(device)).cloned().unwrap_or_default();
+                self.is_admitted(now, device, &name)
+            }
+            Change::Removal(_) | Change::Settings(_) => self.drive(now).map(|_| ()),
+        }
     }
 
     /// Goes on with an earlier change that is signed, before the next one. What
@@ -310,6 +349,9 @@ impl Member<'_> {
         to: &Settings,
         draft: impl FnOnce(&mut Core<'_>) -> Result<(), Status>,
     ) -> Result<(), Error> {
+        if self.awaited.is_some() {
+            return Err(ASKING);
+        }
         // The settings of an earlier change that waits stay the next ones: the
         // bus begins no draft then.
         let begun = self.node.owner_does(now, &mut Vec::new(), doing, |bus| bus.draft_begin());
@@ -332,6 +374,15 @@ impl Member<'_> {
             bus.draft_set_application_data_hash(&hash)?;
             bus.approve_draft(now, &key)
         });
+        if done == Err(Error::Awaits) {
+            self.awaited = Some(Awaited { what, hash });
+            return Err(Error::Awaits);
+        }
+        self.is_signed(now, what, hash, done)
+    }
+
+    /// The change `what`, with the settings of `hash`, ended with `done`.
+    fn is_signed(&mut self, now: u64, what: Change, hash: [u8; 32], done: Result<(), Error>) -> Result<(), Error> {
         let approval = RecordName::Bus { kind: RecordKind::ApprovedChange.value(), index: 0 };
         let done = match done {
             // What failed comes after the change, such as the certificate of
@@ -382,7 +433,8 @@ impl Member<'_> {
     /// [`Signer::begin`]. Every device that hears the host then knows of it,
     /// and the removed ones learn it from the host.
     ///
-    /// After [`Error::Unfinished`] the removal is signed and waits for its
+    /// With a key that is away ([`Signer::is_away`]) it ends with [`Error::Awaits`]
+    /// ([`Member::to_sign`]). After [`Error::Unfinished`] the removal is signed and waits for its
     /// records: this device goes on with it by itself, also after a restart,
     /// and at once when it is asked again. Any other error means that it was
     /// not signed now, for example because an earlier change still waits.
@@ -421,6 +473,10 @@ impl Member<'_> {
             return Ok(());
         }
         self.node.check_host()?;
+        // Nobody signs another change of a group that ends.
+        if self.awaited.is_some() {
+            let _unsigned = self.owner_signs(now, None);
+        }
         // A device that asks to join hears that it is refused.
         self.brought.ends(Stands::Closed(Why::Ended));
         self.node.close_door(now)?;

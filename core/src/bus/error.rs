@@ -95,6 +95,9 @@ pub enum Error {
     Unsaved,
     /// The owner key did not sign a change of the group, which stays undone.
     Unsigned,
+    /// The owner key is in a chip that asks the person first, and the change waits
+    /// for that ([`Member::to_sign`](crate::bus::member::Member::to_sign)).
+    Awaits,
     /// The owner key signed a change of the group, this one or an earlier one,
     /// and this device could not save all of it: for this reason. It goes on
     /// with that change by itself.
@@ -178,6 +181,7 @@ impl Error {
             Error::Keep(_) => "clip/keep".into(),
             Error::Unsaved => "clip/names".into(),
             Error::Unsigned => "group/unsigned".into(),
+            Error::Awaits => "group/awaits".into(),
             Error::Unfinished(_) => "group/unfinished".into(),
             Error::NotMoved { why, .. } => why.code().into(),
             Error::Rule { code, .. } => (*code).into(),
@@ -207,6 +211,7 @@ impl Error {
             | Error::NoFiles
             | Error::Unsaved
             | Error::Unsigned
+            | Error::Awaits
             | Error::NotMoved { .. }
             | Error::Rule { .. } => Kind::Refused,
             Error::Record { .. }
@@ -252,6 +257,7 @@ impl Error {
             Error::Keep(_) => "This device could not save the files.".into(),
             Error::Unsaved => "Files with these names cannot be sent.".into(),
             Error::Unsigned => "The change of the group was not confirmed.".into(),
+            Error::Awaits => "The change of the group waits for your confirmation.".into(),
             Error::Unfinished(_) => "The change is not saved yet. CBB will finish it by itself.".into(),
             Error::NotMoved { why, .. } => why.message().into(),
             Error::Rule { message, .. } => (*message).into(),
@@ -280,6 +286,7 @@ impl Error {
             Error::Keep(e) => format!("the content: {e}"),
             Error::Unsaved => "the list breaks the rules of a manifest (docs/bus.md, \"Images and files\")".into(),
             Error::Unsigned => "the owner key gave no signature that holds".into(),
+            Error::Awaits => "the owner key signs once the person confirmed it".into(),
             Error::Unfinished(e) => format!("the change waits for its record; {}: {}", e.code(), e.details()),
             Error::NotMoved { cause, .. } => format!("move the group: {cause}"),
             Error::Rule { .. } => "a rule of the group's settings (docs/bus-group.md)".into(),
@@ -362,6 +369,7 @@ mod tests {
             (Error::Keep(full), "records/full", Some(Kind::Failed), "the content: write, code 28"),
             (Error::Unsaved, "clip/names", Some(Kind::Refused), "the list"),
             (Error::Unsigned, "group/unsigned", Some(Kind::Refused), "the owner key"),
+            (Error::Awaits, "group/awaits", Some(Kind::Refused), "the owner key"),
             (
                 Error::Unfinished(Box::new(Error::Away)),
                 "group/unfinished",

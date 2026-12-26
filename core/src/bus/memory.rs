@@ -115,6 +115,13 @@ pub struct Hosted {
     pub settings: [u8; 32],
 }
 
+impl Hosted {
+    /// The name the group owner gave `device`.
+    pub fn name(&self, device: DeviceId) -> Option<&String> {
+        self.devices.iter().zip(&self.names).find(|(d, _)| **d == device).map(|(_, name)| name)
+    }
+}
+
 /// The whole group that `source` has, as the bus tells it. It tells nothing of a
 /// group before the first session: the records are not checked until then.
 pub(crate) fn whole(core: &Core<'_>, source: GroupStateSource) -> Result<Hosted, Status> {

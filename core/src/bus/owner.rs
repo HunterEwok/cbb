@@ -93,3 +93,31 @@ impl Signer for OwnerKey {
         self.signed.pop_front()
     }
 }
+
+/// The owner key of a chip that asks a person: only its public part is here, and
+/// the signature comes by [`Member::owner_signs`](crate::bus::member::Member::owner_signs).
+pub struct InChip {
+    public: Vec<u8>,
+}
+
+impl InChip {
+    pub fn new(public: &[u8]) -> InChip {
+        InChip { public: public.to_vec() }
+    }
+}
+
+impl Signer for InChip {
+    fn public_key(&self) -> &[u8] {
+        &self.public
+    }
+
+    fn begin(&mut self, _: u32, _: &'static str, _: &[u8]) {}
+
+    fn ready(&mut self) -> Option<(u32, Option<Vec<u8>>)> {
+        None
+    }
+
+    fn is_away(&self) -> bool {
+        true
+    }
+}

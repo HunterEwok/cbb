@@ -867,6 +867,13 @@ review = 2027-06-01
 
 [[exception]]
 kind = "rust-allow"
+file = "core/tests/owner_chip.rs"
+what = "dead_code"
+reason = "the group of core/tests/home is shared; each test file uses a part of it"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
 file = "core/tests/moving.rs"
 what = "dead_code"
 reason = "the ready-made group of core/tests/group is shared; each test file uses a part of it"

@@ -91,6 +91,12 @@ pub trait Signer: Send {
     fn signs(&mut self) -> Option<bool> {
         None
     }
+    /// Of a key of the group owner: whether its signature comes later, by
+    /// [`Member::owner_signs`](crate::bus::member::Member::owner_signs), because a chip
+    /// asks the person for it. The group goes on meanwhile.
+    fn is_away(&self) -> bool {
+        false
+    }
 }
 
 /// Where the private key of this device is.
@@ -435,6 +441,8 @@ pub struct Node<'m> {
     asked: Vec<u32>,
     /// One of them did not sign, so the bus undid what it was asked for.
     unsigned: bool,
+    /// The signature of a key that is away: the request and what is to be signed.
+    away: Option<(u32, Vec<u8>)>,
     /// What the bus made for the group owner to keep.
     made: Option<Zeroizing<Vec<u8>>>,
     /// The joining that goes on.
@@ -552,6 +560,7 @@ impl<'m> Node<'m> {
             owners: Vec::new(),
             asked: Vec::new(),
             unsigned: false,
+            away: None,
             made: None,
             joining: None,
             came: None,
@@ -562,7 +571,8 @@ impl<'m> Node<'m> {
 
     /// Does what the group owner decided: `change` calls the bus, which asks
     /// `owners` for its signatures. It is over with this call, so a key signs in
-    /// [`Signer::begin`]. An error leaves the group as it was, unless the
+    /// [`Signer::begin`]; for one that is away ([`Signer::is_away`]) it ends with
+    /// [`Error::Awaits`], and [`Node::owner_gives`] goes on. Any other error leaves the group as it was, unless the
     /// power or the disk failed after the change was approved: then the next
     /// start goes on with it.
     pub(crate) fn owner_does(
@@ -576,11 +586,34 @@ impl<'m> Node<'m> {
         let done = change(&mut self.core);
         let mut done = self.check(doing, done).and_then(|()| self.pump(now));
         *owners = core::mem::take(&mut self.owners);
+        self.asked.retain(|r| self.away.as_ref().is_none_or(|(away, _)| away != r));
+        if done.is_ok() && self.away.is_some() {
+            return Err(Error::Awaits);
+        }
+        if let Some((request, _)) = self.away.take() {
+            self.asked.push(request);
+        }
         // The bus takes no other change while it waits for a signature.
         while let Some(request) = self.asked.pop() {
             done = done.and_then(|()| self.unsigned(request)).and_then(|()| self.pump(now));
         }
         done?;
+        self.record_error.take().map_or(Ok(()), Err)?;
+        if self.unsigned { Err(Error::Unsigned) } else { Ok(()) }
+    }
+
+    /// What the owner key that is away is to sign, while the bus waits for it.
+    pub(crate) fn to_sign(&self) -> Option<&[u8]> {
+        self.away.as_ref().map(|(_, content)| content.as_slice())
+    }
+
+    /// The signature of the owner key that is away, or None when there is none:
+    /// the bus undoes the change then, as after one that does not hold.
+    pub(crate) fn owner_gives(&mut self, now: u64, signature: Option<&[u8]>) -> Result<(), Error> {
+        let Some((request, _)) = self.away.take() else { return Err(Error::Unsigned) };
+        self.unsigned = false;
+        self.supply_owner(request, signature)?;
+        self.pump(now)?;
         self.record_error.take().map_or(Ok(()), Err)?;
         if self.unsigned { Err(Error::Unsigned) } else { Ok(()) }
     }
@@ -698,10 +731,7 @@ impl<'m> Node<'m> {
     fn peer_at(&self, i: u32, only: Option<DeviceId>) -> Option<Peer> {
         // The bus names a device once it checked the name in the session it has.
         // On the host the group state says it before.
-        let named = |id: DeviceId| {
-            let h = self.hosted()?;
-            h.devices.iter().zip(&h.names).find(|(d, _)| **d == id).map(|(_, name)| name.clone())
-        };
+        let named = |id: DeviceId| self.hosted()?.name(id).cloned();
         let p = self.core.peer(i).ok().filter(|p| in_group(p.link))?;
         let id = DeviceId::from_reference(p.device.as_bytes()).filter(|id| only.is_none_or(|d| d == *id))?;
         Some(Peer {
@@ -1474,6 +1504,9 @@ impl<'m> Node<'m> {
                 _ => {
                     let owner = self.owners.iter_mut().find(|o| o.public_key() == r.public_key);
                     self.asked.extend(owner.as_ref().map(|_| r.request_id));
+                    if owner.as_ref().is_some_and(|o| o.is_away()) {
+                        self.away = Some((r.request_id, r.signed_content.to_vec()));
+                    }
                     owner
                 }
             };
@@ -1497,17 +1530,21 @@ impl<'m> Node<'m> {
         while let Some((request, signature)) = self.owners.iter_mut().find_map(|o| o.ready()) {
             moved = true;
             self.asked.retain(|r| *r != request);
-            let given = signature.map(|s| self.core.supply_signature(request, &s));
-            if given == Some(Ok(())) {
-                continue;
-            }
-            if let Some(Err(s)) = given {
+            self.supply_owner(request, signature.as_deref())?;
+        }
+        Ok(moved)
+    }
+
+    fn supply_owner(&mut self, request: u32, signature: Option<&[u8]>) -> Result<(), Error> {
+        match signature.map(|s| self.core.supply_signature(request, s)) {
+            Some(Ok(())) => return Ok(()),
+            Some(Err(s)) => {
                 let e = Error::bus("give a signature of the owner key", s, self.core.last_error());
                 self.say(&format!("bus: {}", e.details()));
             }
-            self.unsigned(request)?;
+            None => {}
         }
-        Ok(moved)
+        self.unsigned(request)
     }
 
     /// Tells the bus that a signature will not come: it undoes what it was

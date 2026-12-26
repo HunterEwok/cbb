@@ -29,7 +29,7 @@ use crate::bus::clip::{self, Clip, Content, Held, Stamp, Taken, Times};
 use crate::bus::command::{Commands, End, Order, Outcome, Paste, Set, Switch, What as Pastes};
 use crate::bus::content::{Contents, Fetch, Giving, media_ok};
 use crate::bus::error::Error;
-use crate::bus::group::{Came, Change, Meet};
+use crate::bus::group::{Awaited, Came, Change, Meet};
 use crate::bus::group_copy::Edition;
 use crate::bus::group_time::{Clock, GroupTime};
 use crate::bus::joining::{self, CODE_S, Link};
@@ -328,6 +328,8 @@ pub struct Member<'m> {
     /// On the host, the settings of the change that the group owner signs, until
     /// the group has it.
     next: Option<Settings>,
+    /// The change whose signature comes later ([`Signer::is_away`]).
+    pub(super) awaited: Option<Awaited>,
     away: Away,
     /// The time of day, and when it was said.
     wall: Option<(u64, u64)>,
@@ -467,6 +469,7 @@ impl<'m> Member<'m> {
             hosting: Vec::new(),
             listed,
             signed: None,
+            awaited: None,
             next: None,
             away: Away::default(),
             wall: None,
