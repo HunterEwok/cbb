@@ -205,10 +205,19 @@ struct Work<'a, 'm> {
 }
 
 impl Desk {
-    /// The owner signed `contents` for a group state on the host that is on;
+    /// The owner signed `content` for a group state on the host that is on;
     /// `there`: its records have it.
-    pub fn signed_there(&mut self, contents: Vec<Vec<u8>>, there: bool) -> Result<(), String> {
-        self.seal(contents.iter().map(|c| Signed::of(MessageKind::GroupState, c)).collect(), there)
+    pub fn signed_there(&mut self, content: Vec<u8>, there: bool) -> Result<(), String> {
+        self.seal(vec![Signed::of(MessageKind::GroupState, &content)], there)
+    }
+
+    /// Whether a host that holds the group state `held`, and has `waits` as the
+    /// record of a change that is not in force yet, has the group state that
+    /// `content` was signed for.
+    pub fn has(content: &[u8], held: (u16, u32), waits: Option<&[u8]>) -> bool {
+        let s = Signed::of(MessageKind::GroupState, content);
+        let message = &content[2 + SUITE.lengths().owner_key + 2 + 32..];
+        s.number <= held || waits.is_some_and(|r| r.windows(message.len()).any(|w| w == message))
     }
 
     /// The signatures made for a change are with it on the disk, or gone.

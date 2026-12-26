@@ -27,7 +27,7 @@ use cbb_core::random::testing::Repeats;
 use cpb::device::names::{KeyLocation, RecordKind, Role, StopReason};
 use cpb::status::Status;
 
-use crate::group::{Change, EPOCH, Group, HOST, ONE, OUTSIDE, Says, TWO, plain};
+use crate::group::{Change, Desk, EPOCH, Group, HOST, ONE, OUTSIDE, Says, TWO, plain};
 pub use distant::{Distant, distant};
 pub use joined::{Joined, joined};
 pub use made::{Life, made};
@@ -598,10 +598,18 @@ impl<'m> World<'m> {
         let (now, before) = (self.g.now + self.g.ahead[self.g.host], self.g.member(self.g.host).standing().group);
         let answer = change(self.g.member(self.g.host), now, Box::new(owner));
         let approved = RecordName::Bus { kind: RecordKind::ApprovedChange.value(), index: 0 };
-        let done = self.g.member(self.g.host).standing().group != before;
-        let there = done || self.g.records[self.g.host].load().unwrap().iter().any(|(name, _)| *name == approved);
+        let group = self.g.member(self.g.host).standing().group;
+        let (done, stored) = (group != before, self.g.records[self.g.host].load().unwrap());
+        let waits = stored.iter().find(|(name, _)| *name == approved).map(|(_, record)| &record[..]);
+        // What came into force may be the change of before, which the host made
+        // first: a signature is there once its own state is, or its record.
         let signed = std::mem::take(&mut *signed.lock().unwrap());
-        self.g.desk.signed_there(signed, there)?;
+        let mut there = signed.is_empty() && (done || waits.is_some());
+        for content in signed {
+            let has = Desk::has(&content, group, waits);
+            there |= has;
+            self.g.desk.signed_there(content, has)?;
+        }
         self.tell(format!("the host answers {answer:?}, refused: {refuses}, it is in force: {done}"));
         match &answer {
             Err(e @ Error::Unfinished(_)) if !there => {
@@ -957,7 +965,8 @@ impl<'m> World<'m> {
             self.g.ahead[d] += d as u64 * SECOND;
             self.drive(d)?;
         }
-        Ok(())
+        // One whose session began anew for it is ready in a moment.
+        self.pass(MINUTE)
     }
 
     /// Whether two devices do not hear each other because the group changed

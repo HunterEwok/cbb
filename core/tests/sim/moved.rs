@@ -101,7 +101,15 @@ impl World<'_> {
         let first = Recoveries::new(Some(&present));
         let all = road.used.iter().fold(first, |r, e| r.moved(&recovery(*e), None, Some(&present)));
         let made = Held::of_host(&kept(&records), 0, &all).unwrap().unwrap();
-        put(RecordName::KeptCopy, false, made.record());
+        // One of the same group state that the host gave to others already stays:
+        // a second one with another time would be another copy of that state.
+        let is = |h: &Held| {
+            let same = h.edition == made.edition && h.recoveries == made.recoveries;
+            same && h.settings.hash() == made.settings.hash()
+        };
+        if !held(&records).as_ref().is_some_and(is) {
+            put(RecordName::KeptCopy, false, made.record());
+        }
     }
 
     fn means(&self, d: usize) -> Means {
