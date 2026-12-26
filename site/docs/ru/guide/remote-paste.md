@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 4113ab070ad8 -->
+<!-- source: 45865bc5bb6d -->
 # Удалённая вставка
 
 Для всех, кто хочет вставить текст, изображения или файлы с телефона или другого компьютера
@@ -67,7 +67,7 @@ cbb paste -on DEVICE -type < note.txt               # type text key by key (up t
 cbb paste -on DEVICE -enter -hidden < pass.txt      # paste a hidden text and press Enter
 cbb paste -on DEVICE photo.jpg notes/               # paste files into the focused app
 cbb paste -on DEVICE -image screenshot.png          # paste a PNG or JPEG as an image
-cbb paste -on DEVICE -copy                          # paste the group's current image or files
+cbb paste -on DEVICE -copy                          # paste this computer's image or files
 ```
 
 **Результат:** Команда выведет `Pasted on DEVICE.`, когда целевое устройство примет и выполнит
@@ -103,7 +103,7 @@ cbb paste -on DEVICE -copy                          # paste the group's current 
 - В окно удалённого рабочего стола или виртуальной машины (Удалённый рабочий стол, VNC, Общий
   экран, VirtualBox и подобные) он сразу набирает текст, потому что вставка осталась бы на этом
   компьютере.
-- Секрет вставляется; набирается он, только если вставка не удалась.
+- Скрытый текст вставляется; набирается он, только если вставка не удалась.
 
 Набор работает независимо от раскладки клавиатуры в X11, композиторах Wayland с протоколом
 виртуальной клавиатуры, Windows и macOS. В GNOME и KDE через системное окно удалённого управления
