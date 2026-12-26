@@ -114,13 +114,15 @@ impl World {
                 to.iter().all(|t| t.online().contains(&d.name.to_owned()) && d.online().contains(&t.name.to_owned()))
             });
             // A person does not copy on two devices in the same moment, and this
-            // test may: then the copy goes again.
+            // test may: then the one of the other device is the newer one, there
+            // or here already, and this one goes again.
             loop {
                 self.texts += 1;
                 let text = format!("text {}", self.texts);
                 let what = format!("run {}: {text} of {}", self.run, d.name);
                 let before: Vec<_> = to.iter().map(|t| t.older()).collect();
-                let late = || to.iter().zip(&before).any(|(t, n)| t.older() > *n);
+                let others = d.arrived();
+                let late = || d.arrived() > others || to.iter().zip(&before).any(|(t, n)| t.older() > *n);
                 d.copy(&text);
                 until(&what, &all, || late() || to.iter().all(|t| t.came(&text) == 1));
                 if !late() {
@@ -169,7 +171,14 @@ impl World {
         let broken = {
             let mut b = now.clone();
             let copy = &mut b.iter_mut().find(|(n, _)| *n == RecordName::GroupCopy).unwrap().1;
-            let bit = self.draws.below(copy.len() - 1);
+            // The bus reads a message with a later minor version too, and nothing signs that number in the
+            // headers of a group copy (0x20), its full group state (0x02) and its display names (0x03): with
+            // another number there the copy is still whole.
+            let minor = |b: &[u8], at: usize| matches!(b[at.saturating_sub(1)..], [1, 0, 0x20 | 0x02 | 0x03, 0, ..]);
+            let mut bit = self.draws.below(copy.len() - 1);
+            while minor(copy, bit) {
+                bit = self.draws.below(copy.len() - 1);
+            }
             copy[bit] ^= 1;
             b
         };

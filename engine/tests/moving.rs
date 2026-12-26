@@ -62,8 +62,13 @@ fn records(d: &Device) -> Vec<Stored> {
 /// has for the recovery key with the `seed`.
 fn kept(host: &[Stored], ms: u64, from: &str, seed: &[u8; 32]) -> Option<Found> {
     let (_, record) = host.iter().find(|(n, _)| *n == RecordName::KeptCopy).unwrap();
-    let recoveries = Held::read(record).unwrap().recoveries;
-    let held = Held::of_host(host, ms, &recoveries).unwrap().unwrap();
+    let own = Held::read(record).unwrap();
+    // A copy that was damaged may no longer say which one it is. A device gets it all the same.
+    let damaged = || {
+        let (_, group) = host.iter().find(|(n, _)| *n == RecordName::GroupCopy).unwrap();
+        Held::new(own.edition, ms, &own.settings, &own.recoveries, group).unwrap()
+    };
+    let held = Held::of_host(host, ms, &own.recoveries).map_or_else(|_| damaged(), Option::unwrap);
     let (state, name) = ((held.edition.epoch, held.edition.state), Opens::of(seed).name());
     let used = held.is_used(&name);
     let local = host.iter().find(|(n, _)| *n == RecordName::Local).map(|(_, b)| b.as_slice());

@@ -470,6 +470,11 @@ impl Device {
         self.lines.lock().unwrap().iter().filter(|l| l.ends_with("is older than the one here")).count()
     }
 
+    /// How many copies of others came.
+    pub fn arrived(&self) -> usize {
+        self.events.lock().unwrap().iter().filter(|e| matches!(e, E::ClipArrived(_))).count()
+    }
+
     /// How often the copy `text` came.
     pub fn came(&self, text: &str) -> usize {
         self.events.lock().unwrap().iter().filter(|e| matches!(e, E::ClipArrived(c) if c.text == text)).count()
