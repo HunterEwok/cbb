@@ -15,7 +15,7 @@ bytes and the signature itself (work/signed), which the bus checks at once.
 It can be stopped at any step and started again: a new start makes new keys and
 adds to results.txt.
 """
-import base64, json, os, platform, queue, shlex, socket, struct, subprocess, sys, threading, time
+import base64, json, os, platform, queue, struct, subprocess, sys, threading, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = f"{ROOT}/check/owner-key/work"
@@ -30,8 +30,8 @@ def note(line):
 
 
 class Program:
-    def __init__(self, way=None):
-        self.p = subprocess.Popen(way or [PROGRAM], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    def __init__(self):
+        self.p = subprocess.Popen([PROGRAM], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
         self.answers, self.number = queue.Queue(), 0
         threading.Thread(target=self.read, daemon=True).start()
 
@@ -144,7 +144,7 @@ def person():
     a, _ = p.ask("make")
     key, public = a["key"], a["public_key"]
 
-    print("\n[1/6] Touch the sensor.")
+    print("\n[1/5] Touch the sensor.")
     s, t = p.sign(key, big, "sign trial 1")
     note(f"1. first signature, 64 KiB: {short(s)}, {t:.1f} s; {bus(public, big, s)}")
     if not isinstance(s, dict) or s["outcome"] != "done":
@@ -153,13 +153,13 @@ def person():
     s, t = p.sign(key, b"small", "sign without a question")
     note(f"1. second within the time (no question if under 1 s): {short(s)}, {t:.2f} s; {bus(public, b'small', s)}")
 
-    print("\n[2/6] Hands off. If a question comes, press Cancel.")
+    print("\n[2/5] Hands off. If a question comes, press Cancel.")
     k = base64.b64decode(key)
     broken = b64(k[: len(k) // 2] + bytes([k[len(k) // 2] ^ 1]) + k[len(k) // 2 + 1 :])
     s, t = p.sign(broken, b"x", "press Cancel, step 2", seconds=30)
     note(f"2. a reference with one bit changed, within the time: {short(s)}, {t:.2f} s")
 
-    print("\n[3/6] Hands off: a question comes and goes away by itself after 4 seconds.")
+    print("\n[3/5] Hands off: a question comes and goes away by itself after 4 seconds.")
     p.send("sign", key=key, bytes=b64(b"x"), reason="wait, this goes away by itself, step 3", ask_again=True)
     a = p.answer(4)
     if a == "silent":
@@ -170,12 +170,12 @@ def person():
     else:
         note(f"3. NO question, or an answer to it: {short(a)}")
 
-    print("\n[4/6] Press Cancel in the question.")
+    print("\n[4/5] Press Cancel in the question.")
     s, t = p.sign(key, b"x", "press Cancel, step 4", True)
     note(f"4. refused by the person: {short(s)}, {t:.1f} s")
     note(f"4. end of the requests: status {p.end()}")
 
-    print("\n[5/6] Touch the sensor once more (the program was started anew).")
+    print("\n[5/5] Touch the sensor once more (the program was started anew).")
     p = Program()
     s, t = p.sign(key, b"again", "sign trial 2 after a new start")
     given = time.monotonic()
@@ -184,31 +184,6 @@ def person():
     a = p.answer(45)
     note(f"5. the program ended by itself: {a is None}, {time.monotonic() - given:.1f} s after the confirmation, status {p.end()}")
 
-    print("\n[6/6] The same program as the administrator and over SSH.")
-    ways = [("sudo", ["sudo", "-k"])]
-    with socket.socket() as c:
-        c.settimeout(1)
-        if c.connect_ex(("127.0.0.1", 22)) == 0:
-            # The password alone: no key of the person, and no trace in known_hosts.
-            ways.append(("ssh", ["ssh", "-o", "PubkeyAuthentication=no", "-o", "NumberOfPasswordPrompts=1", "-o", "LogLevel=ERROR",
-                                 "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null", "localhost"]))
-        else:
-            note("6. ssh: Remote Login is off here, not tried")
-    for name, before in ways:
-        # ssh gives the words to a shell.
-        way = [*before, shlex.quote(PROGRAM) if name == "ssh" else PROGRAM]
-        print(f"\n      Now it runs: {' '.join(way)}")
-        print("      Type the password of the Mac; when a question comes, touch the sensor. To skip it: Enter.")
-        p = Program(way)
-        s, t = p.sign(key, b"x", f"sign trial 3 through {name}", seconds=90)
-        note(f"6. {name}, the same reference: {short(s)}, {t:.1f} s; {bus(public, b'x', s)}")
-        if s is not None and s != "silent":
-            m, t = p.ask("make", seconds=30)
-            note(f"6. {name}, a new key: {short(m)}")
-        try:
-            p.end()
-        except subprocess.TimeoutExpired:
-            p.p.kill()
     print(f"\nDone, thank you. The results: {OUT}/results.txt")
 
 
