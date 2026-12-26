@@ -32,7 +32,7 @@ use cbb_core::random::testing::Repeats;
 use cpb::device::names::{KeyLocation, StopReason};
 use zeroize::Zeroizing;
 
-use super::{DAY, Failure, MINUTE, RESTLESS, Random, SECOND, watch::Watch, watch::holds};
+use super::{DAY, Failure, MINUTE, RESTLESS, Random, SECOND, watch::Knows, watch::Watch, watch::holds};
 use crate::group::plain;
 
 const HOST: usize = 0;
@@ -104,6 +104,7 @@ struct Device<'m> {
     admin: bool,
     /// What it heard last of the code that it carries, while its person looks.
     carried: Option<Carried>,
+    knows: Knows,
 }
 
 /// Runs number `number`; `close`: its history has each message.
@@ -299,6 +300,7 @@ impl<'m> House<'m> {
             removed: false,
             admin: false,
             carried: None,
+            knows: Knows::default(),
         });
         self.start(HOST)?;
         // Some groups have devices before the troubles begin, most of them admins.
@@ -504,6 +506,7 @@ impl<'m> House<'m> {
             removed: false,
             admin: false,
             carried: None,
+            knows: Knows::default(),
         });
         self.drive_all()?;
         Ok(Some(d))
@@ -710,6 +713,7 @@ impl<'m> House<'m> {
             removed: false,
             admin: false,
             carried: None,
+            knows: Knows::default(),
         });
         self.drive_all()
     }
@@ -758,7 +762,12 @@ impl<'m> House<'m> {
         self.net.set(id, true);
         let parts = self.parts(&records, Box::new(place), &self.devices[d].name);
         match Member::start(self.time(), memory, parts, self.devices[d].about.clone(), Times::default()) {
-            Ok(m) => (self.devices[d].member, self.devices[d].due) = (Some(m), Some(self.now)),
+            Ok(m) => {
+                let device = &mut self.devices[d];
+                device.knows.starts();
+                device.knows.look(&m, id);
+                (device.member, device.due) = (Some(m), Some(self.now));
+            }
             Err(e) if self.full && d == HOST => {
                 self.net.set(id, false);
                 self.tell(format!("it does not start: {e}"));
@@ -773,8 +782,11 @@ impl<'m> House<'m> {
     }
 
     fn drive(&mut self, d: usize) -> Result<(), String> {
-        let Some(m) = &mut self.devices[d].member else { return Ok(()) };
-        match m.drive(self.now) {
+        let Device { member: Some(m), knows, id, .. } = &mut self.devices[d] else { return Ok(()) };
+        knows.look(m, *id);
+        let driven = m.drive(self.now);
+        knows.look(m, *id);
+        match driven {
             Ok(due) => self.devices[d].due = due,
             Err(e) => self.excuse(d, &e)?,
         }
@@ -813,9 +825,10 @@ impl<'m> House<'m> {
             return Err("the digits of a new device are on the network".into());
         }
         let (from, to) = (self.who(m.from), self.who(m.to));
+        self.watch.sends(&m, &self.devices[from].knows, self.devices[to].id)?;
         if self.close {
             let (a, b) = (self.devices[from].name.clone(), self.devices[to].name.clone());
-            self.tell(format!("  {a} to {b}: {}", super::watch::look(&m.bytes)));
+            self.tell(format!("  {a} to {b}: {}", super::watch::look(&m)));
         }
         if self.past.len() < 200 {
             self.past.push(m.bytes.clone());
@@ -836,7 +849,7 @@ impl<'m> House<'m> {
         }
         for f in [nobody(from), self.devices[from].id] {
             for t in [nobody(to), self.devices[to].id] {
-                self.net.deliver(&Flying { from: f, to: t, bytes: m.bytes.clone() });
+                self.net.deliver(&Flying { from: f, to: t, ..m.clone() });
             }
         }
         self.drive(to)

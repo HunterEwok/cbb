@@ -4,32 +4,78 @@
 //! What somebody who hears every message, and somebody who reads every
 //! disk, must never see.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
-use cbb_core::bus::memory::SUITE;
+use cbb_core::bus::DeviceId;
+use cbb_core::bus::member::Member;
 use cbb_core::bus::records::{MemoryRecords, Records};
-use cbb_core::bus::transport::Flying;
+use cbb_core::bus::transport::{Flying, announces};
 use cbb_core::bytes::hex;
-use cpb::codec::{
-    AddressedSessionAnnouncement, Announcement, AnnouncementWithLine, Element, Reader, RefHashInput, RefHashValue,
-    SessionAnnouncement, label,
-};
-use cpb::crypto::schedule::ref_hash;
-use cpb::crypto::suite_crypto;
+use cpb::codec::MessageKind;
 
 use crate::group::{EPOCH, Owner};
 
 /// A device and the number of one of its sessions.
 pub type Session = (Vec<u8>, u32);
 
+/// Where an announcement names the group state of its line: the epoch and the
+/// number, behind its header (format 7.5 of the bus).
+const NAMED: std::ops::Range<usize> = 7..13;
+
+/// What a device knows that sends something: its session, the group state of its
+/// line and the sessions of the others.
+#[derive(Clone, Debug, Default)]
+pub struct Knows {
+    session: Session,
+    /// The session of before, if this one began since the look before.
+    was: Option<Session>,
+    /// How often it was turned on, now and when somebody looked last.
+    starts: u32,
+    looked: u32,
+    /// The epoch it is in and the number of its group state, when somebody looked
+    /// before and now.
+    groups: [(u16, u32); 2],
+    /// The last session of each other device it took. It keeps their
+    /// announcements over its own starts, and answers them again.
+    others: BTreeMap<Vec<u8>, Session>,
+}
+
+impl Knows {
+    /// The device was turned on.
+    pub fn starts(&mut self) {
+        self.starts += 1;
+    }
+
+    /// Looks at the device again.
+    pub fn look(&mut self, m: &Member<'_>, id: DeviceId) {
+        let s = m.standing();
+        let session = (id.0.to_vec(), s.boots);
+        let on = std::mem::replace(&mut self.looked, self.starts) == self.starts;
+        let before = std::mem::replace(&mut self.session, session);
+        let new = before != self.session;
+        self.was = (on && new).then_some(before);
+        self.groups = [if new { s.group } else { self.groups[1] }, s.group];
+        let others = m.devices().into_iter().map(|d| (d.peer.id.0.to_vec(), d.peer.boots));
+        self.others.extend(others.filter(|(_, boots)| *boots > 0).map(|s| (s.0.clone(), s)));
+    }
+
+    /// The group state of its line, which the announcement `m` names: the one it
+    /// has, or while it waits for one after a new owner key, that of an epoch before.
+    fn state(&self, m: &Flying) -> Option<(u16, u32)> {
+        let named = m.bytes.get(NAMED)?;
+        let mut had = self.groups.iter().flat_map(|&(epoch, number)| (0..=epoch).rev().map(move |e| (e, number)));
+        had.find(|(epoch, number)| named == [&epoch.to_be_bytes()[..], &number.to_be_bytes()].concat())
+    }
+}
+
 /// Every text of a copy begins with it.
 const MARK: &str = "the text of a copy in the simulation";
 
 pub struct Watch {
-    /// The key of each session, by its device and number.
-    sessions: BTreeMap<Session, Vec<u8>>,
-    /// The sessions by the reference that names them (format 7.2 of the bus).
-    named: BTreeMap<Vec<u8>, Session>,
+    /// In which start of its device each session was announced.
+    announced: BTreeMap<Session, u32>,
+    /// The announcements that went to every device.
+    to_all: BTreeSet<Vec<u8>>,
     /// The answers the devices made to each other, by the two sessions.
     answers: BTreeMap<(Session, Session), Answer>,
     /// The owner's private keys, from the one that is the recovery key at the
@@ -50,35 +96,10 @@ struct Answer {
     taken: bool,
 }
 
-/// The announcement in a message, with the group state of its line.
-fn announcement(bytes: &[u8]) -> Option<(Announcement<'_>, Option<(u16, u32)>)> {
-    let read = &mut Reader::new(bytes);
-    if let Ok(a) = AnnouncementWithLine::read(read, SUITE) {
-        return Some((a.announcement, Some((a.group_state_epoch, a.group_state_number))));
-    }
-    if let Ok(a) = SessionAnnouncement::read(&mut Reader::new(bytes), SUITE) {
-        return Some((Announcement::Session(a), None));
-    }
-    let a = AddressedSessionAnnouncement::read(&mut Reader::new(bytes), SUITE).ok()?;
-    Some((Announcement::Addressed(a), None))
-}
-
 /// A message in a few words.
-pub fn look(bytes: &[u8]) -> String {
-    let what = match announcement(bytes) {
-        Some((Announcement::Session(a), line)) => {
-            format!("session {} of {:02x?} in epoch {}, line of {line:?}", a.boot_count, &a.device[..2], a.epoch)
-        }
-        Some((Announcement::Addressed(a), line)) => format!(
-            "answer of session {} of {:02x?} to {:02x?} in epoch {}, line of {line:?}",
-            a.boot_count,
-            &a.device[..2],
-            &a.addressee[..2],
-            a.epoch
-        ),
-        None => format!("message of kind {}", bytes.get(2).copied().unwrap_or_default()),
-    };
-    format!("{what}, {} bytes", bytes.len())
+pub fn look(m: &Flying) -> String {
+    let (kind, to) = (m.bytes.get(2).copied().unwrap_or_default(), if m.all { ", to all" } else { "" });
+    format!("message of kind {kind}, {} bytes{to}", m.bytes.len())
 }
 
 pub fn holds(bytes: &[u8], part: &[u8]) -> bool {
@@ -95,8 +116,8 @@ impl Watch {
     /// Of a group with these private keys of its owner.
     pub fn of(keys: Vec<Vec<u8>>) -> Watch {
         Watch {
-            sessions: BTreeMap::new(),
-            named: BTreeMap::new(),
+            announced: BTreeMap::new(),
+            to_all: BTreeSet::new(),
             answers: BTreeMap::new(),
             keys,
             seen: 0,
@@ -133,25 +154,37 @@ impl Watch {
         if self.keys.iter().any(|k| holds(&m.bytes, k)) {
             return Err("a key of the owner is on the network".into());
         }
-        // Not always the sender's own: a device that hears of an earlier session
-        // sends back the later announcement it holds (format 7.1 of the bus).
-        let Some((a, state)) = announcement(&m.bytes) else { return Ok(()) };
-        let (device, boots, key) = match &a {
-            Announcement::Session(a) => (a.device, a.boot_count, a.session_key),
-            Announcement::Addressed(a) => (a.device, a.boot_count, a.session_key),
-        };
-        let session = (device.to_vec(), boots);
-        if self.sessions.entry(session.clone()).or_insert_with(|| key.to_vec()) != key {
-            // It went out before its number was on the disk.
-            return Err(format!("{} announced two different sessions number {boots}", hex(&device[..4])));
+        Ok(())
+    }
+
+    /// A message goes from a device of the group, which knew `from` when it
+    /// made it, to the device `to`.
+    pub fn sends(&mut self, m: &Flying, from: &Knows, to: DeviceId) -> Result<(), String> {
+        if m.all && announces(&m.bytes) {
+            // The same number after another start: the session went out before
+            // its number was on the disk.
+            let (device, boots) = &from.session;
+            if *self.announced.entry(from.session.clone()).or_insert(from.starts) != from.starts {
+                return Err(format!("{} announced two different sessions number {boots}", hex(&device[..4])));
+            }
         }
-        let mut name = [0; 32];
-        let input = RefHashInput { label: label::SESSION_REFERENCE, value: RefHashValue::Bytes(key) };
-        ref_hash(suite_crypto(SUITE).unwrap(), &input, &mut name).unwrap();
-        self.named.insert(name.to_vec(), session.clone());
-        if let (Announcement::Addressed(a), Some(state)) = (a, state)
-            && let Some(to) = self.named.get(a.addressee_session)
-        {
+        if m.bytes.get(2) != Some(&MessageKind::AnnouncementWithLine.value()) {
+            return Ok(());
+        }
+        if m.all {
+            self.to_all.insert(m.bytes.clone());
+            return Ok(());
+        }
+        // An announcement that goes to one device alone is an answer, unless it
+        // went to all before: a device that hears of an earlier session sends
+        // back the later announcement it holds (format 7.1 of the bus).
+        let old = self.to_all.contains(&m.bytes) || self.answers.values().any(|a| a.signed == m.bytes);
+        if let Some(to) = from.others.get(&to.0[..]).filter(|_| !old) {
+            let state = from.state(m).ok_or("a device names a group state for its line that it did not have")?;
+            // What it made before its new session goes before the announcement
+            // of that one.
+            let was = from.was.as_ref().filter(|_| !self.announced.contains_key(&from.session));
+            let session = was.unwrap_or(&from.session).clone();
             let answer = Answer { state, signed: m.bytes.clone(), taken: false };
             self.answers.entry((session, to.clone())).or_insert(answer);
         }

@@ -32,7 +32,7 @@ pub use distant::{Distant, distant};
 pub use joined::{Joined, joined};
 pub use made::{Life, made};
 use moved::Road;
-use watch::Watch;
+use watch::{Knows, Watch};
 
 const ALL: [usize; 4] = [HOST, ONE, TWO, OUTSIDE];
 const NAMES: [&str; 4] = ["the host", "one", "two", "three"];
@@ -218,6 +218,7 @@ struct World<'m> {
     /// Whether the history is a close one, and what of each log is in it.
     close: bool,
     logged: [usize; 4],
+    knows: [Knows; 4],
 }
 
 impl<'m> World<'m> {
@@ -257,6 +258,7 @@ impl<'m> World<'m> {
             history: Vec::new(),
             close,
             logged: [0; 4],
+            knows: Default::default(),
         }
     }
 
@@ -499,6 +501,9 @@ impl<'m> World<'m> {
             self.g.stop(d);
             return self.excuse(d, "start", &e);
         }
+        let id = self.g.ids[d];
+        self.knows[d].starts();
+        self.knows[d].look(self.g.members[d].as_ref().unwrap(), id);
         self.after(d)?;
         self.drive(d)
     }
@@ -530,9 +535,12 @@ impl<'m> World<'m> {
         d: usize,
         what: impl FnOnce(&mut cbb_core::bus::member::Member<'m>, u64) -> Result<(), Error>,
     ) -> Result<(), String> {
-        let now = self.g.now + self.g.ahead[d];
+        let (now, id) = (self.g.now + self.g.ahead[d], self.g.ids[d]);
         let Some(m) = self.g.members[d].as_mut() else { return Ok(()) };
-        match what(m, now) {
+        self.knows[d].look(m, id);
+        let done = what(m, now);
+        self.knows[d].look(m, id);
+        match done {
             // A rule of CBB refused it, and said so.
             Err(e) if e.kind() != Kind::Refused => self.excuse(d, "do it", &e)?,
             _ => {}
@@ -599,19 +607,25 @@ impl<'m> World<'m> {
         let owner = self.g.hand(refuses);
         let signed = owner.signed.clone();
         let (now, before) = (self.g.now + self.g.ahead[self.g.host], self.g.member(self.g.host).standing().group);
-        let answer = change(self.g.member(self.g.host), now, Box::new(owner));
+        let (host, id) = (self.g.host, self.g.ids[self.g.host]);
+        let key = if host == OUTSIDE { KeyLocation::External } else { KeyLocation::InLibrary };
+        let was = Desk::state_of(&self.g.records[host], key, now)?;
+        self.knows[host].look(self.g.members[host].as_ref().unwrap(), id);
+        let answer = change(self.g.member(host), now, Box::new(owner));
+        self.knows[host].look(self.g.members[host].as_ref().unwrap(), id);
         let approved = RecordName::Bus { kind: RecordKind::ApprovedChange.value(), index: 0 };
         let group = self.g.member(self.g.host).standing().group;
         let (done, stored) = (group != before, self.g.records[self.g.host].load().unwrap());
-        let waits = stored.iter().find(|(name, _)| *name == approved).map(|(_, record)| &record[..]);
+        let waits = stored.iter().any(|(name, _)| *name == approved);
         // What came into force may be the change of before, which the host made
-        // first: a signature is there once its own state is, or its record.
+        // first: a signature is there once its records lead to its own state.
         let signed = std::mem::take(&mut *signed.lock().unwrap());
-        let mut there = signed.is_empty() && (done || waits.is_some());
-        for content in signed {
-            let has = Desk::has(&content, group, waits);
+        let mut there = signed.is_empty() && (done || waits);
+        let is = Desk::state_of(&self.g.records[self.g.host], key, now)?;
+        for (number, content) in (was.1 + 1..).zip(signed) {
+            let has = (was.0, number) <= is;
             there |= has;
-            self.g.desk.signed_there(content, has)?;
+            self.g.desk.signed_there((was.0, number), content, has)?;
         }
         self.tell(format!("the host answers {answer:?}, refused: {refuses}, it is in force: {done}"));
         match &answer {
@@ -750,8 +764,12 @@ impl<'m> World<'m> {
     fn drive(&mut self, d: usize) -> Result<(), String> {
         let ahead = self.g.ahead[d];
         let now = self.g.now + ahead;
+        let id = self.g.ids[d];
         let Some(m) = self.g.members[d].as_mut() else { return Ok(()) };
-        match m.drive(now) {
+        self.knows[d].look(m, id);
+        let driven = m.drive(now);
+        self.knows[d].look(m, id);
+        match driven {
             Ok(due) => self.due[d] = due.map(|t| t.saturating_sub(ahead)),
             Err(e) => {
                 self.excuse(d, "go on", &e)?;
@@ -771,10 +789,11 @@ impl<'m> World<'m> {
         }
         for m in self.g.net.take_held() {
             self.watch.message(&m)?;
+            self.watch.sends(&m, &self.knows[d], m.to)?;
             if self.close {
                 // A device that comes anew has another key.
                 let of = |id| self.g.ids.iter().position(|i| *i == id).map_or("one that is gone", |d| NAMES[d]);
-                self.tell(format!("  {} to {}: {}", of(m.from), of(m.to), watch::look(&m.bytes)));
+                self.tell(format!("  {} to {}: {}", of(m.from), of(m.to), watch::look(&m)));
             }
             // As many of late as of early.
             if self.past.len() < 200 {

@@ -163,7 +163,7 @@ pub use in_memory::{Endpoint, Flying, Network};
 
 #[cfg(feature = "std")]
 mod in_memory {
-    use std::collections::VecDeque;
+    use std::collections::{BTreeSet, VecDeque};
     use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
     use std::vec::Vec;
 
@@ -206,7 +206,10 @@ mod in_memory {
         lose: usize,
         /// Whether messages are held back, and those that are.
         hold: bool,
-        held: Vec<(usize, Address, Vec<u8>)>,
+        held: Vec<(usize, Address, bool, Vec<u8>)>,
+        /// What each port said to every device since the messages are held
+        /// back, also when nobody was there.
+        said: BTreeSet<(usize, Vec<u8>)>,
         /// The pairs of ports with no path between them.
         parted: Vec<(usize, usize)>,
         /// Those whose connection one of them closed.
@@ -227,6 +230,9 @@ mod in_memory {
         pub from: DeviceId,
         /// Who gets it.
         pub to: DeviceId,
+        /// Whether it is one that its sender says to every device: it went to all
+        /// at once, or did before.
+        pub all: bool,
         /// The message.
         pub bytes: Vec<u8>,
     }
@@ -299,7 +305,7 @@ mod in_memory {
             self.named.retain(|(a, b)| !of(*a, *b) && !of(*b, *a));
         }
 
-        fn put(&mut self, to: usize, from: Address, message: &[u8]) {
+        fn put(&mut self, to: usize, from: Address, all: bool, message: &[u8]) {
             self.sent = self.sent.saturating_add(1);
             if self.lose > 0 {
                 self.lose = self.lose.saturating_sub(1);
@@ -310,7 +316,7 @@ mod in_memory {
                 return;
             }
             if self.hold {
-                self.held.push((to, from, message.to_vec()));
+                self.held.push((to, from, all, message.to_vec()));
             } else if let Some(p) = self.ports.get_mut(to).filter(|p| p.up) {
                 p.take(from, message.to_vec());
             }
@@ -426,7 +432,7 @@ mod in_memory {
             if reversed {
                 held.reverse();
             }
-            for (to, from, m) in held {
+            for (to, from, _, m) in held {
                 if let Some(p) = s.ports.get_mut(to).filter(|p| p.up) {
                     p.take(from, m);
                 }
@@ -438,9 +444,9 @@ mod in_memory {
             let mut s = self.state();
             let held = std::mem::take(&mut s.held);
             let port = |p: usize| s.ports.get(p).map(|p| p.device);
-            let flying = held.into_iter().filter_map(|(to, from, bytes)| {
+            let flying = held.into_iter().filter_map(|(to, from, all, bytes)| {
                 let from = from.as_bytes().first().map(|p| usize::from(*p))?;
-                Some(Flying { from: port(from)?, to: port(to)?, bytes })
+                Some(Flying { from: port(from)?, to: port(to)?, all, bytes })
             });
             flying.collect()
         }
@@ -530,8 +536,13 @@ mod in_memory {
                     }
                 })
                 .collect();
+            let said = (self.port, message.to_vec());
+            let all = to == To::All || s.said.contains(&said);
+            if all && s.hold {
+                s.said.insert(said);
+            }
             for p in ports {
-                s.put(p, from, message);
+                s.put(p, from, all, message);
             }
             Ok(())
         }

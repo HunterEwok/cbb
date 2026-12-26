@@ -152,24 +152,6 @@ struct Signed {
     content: Vec<u8>,
 }
 
-impl Signed {
-    /// `content` is what the bus gives to sign: the group, then the message,
-    /// which names the group again and then, in a group state, its number.
-    fn of(kind: MessageKind, content: &[u8]) -> Signed {
-        let group = SUITE.lengths().owner_key + 2 + 32;
-        let named = &content[2..2 + group];
-        let epoch = &named[SUITE.lengths().owner_key..][..2];
-        let after = content[2 + group..].windows(group).position(|w| w == named).expect("the message names its group");
-        let at = 2 + 2 * group + after;
-        let number = if kind == MessageKind::GroupState { &content[at..at + 4] } else { &[0; 4] };
-        Signed {
-            kind,
-            number: (u16::from_be_bytes(epoch.try_into().unwrap()), u32::from_be_bytes(number.try_into().unwrap())),
-            content: content.to_vec(),
-        }
-    }
-}
-
 /// Where the owner changes the group: on the host alone, with a copy of the
 /// group kept elsewhere.
 #[derive(Default)]
@@ -189,6 +171,58 @@ pub struct Desk {
     pub settings: Option<[u8; 32]>,
 }
 
+/// Makes `$core` of the records `$from`, as the host of the test group has it:
+/// `$records` are the same, to write to.
+macro_rules! lift {
+    ($core:ident, $records:ident, $from:expr, $key:expr) => {
+        let mut $records = $from.clone();
+        fn slots<T: Default>(n: usize) -> Vec<T> {
+            std::iter::repeat_with(T::default).take(n).collect()
+        }
+        let limits = Limits {
+            max_peers: 4,
+            max_open_transfers: 1,
+            max_queued_packets: 1,
+            receive_window: 64,
+            max_hosted_members: 4,
+            kept_owner_key_updates: 16,
+            max_hosted_epochs: 64,
+            max_message_part: 4096,
+            max_queued_outputs: 32,
+            max_log_records: 64,
+            max_addresses_per_peer: 1,
+            ..Limits::default()
+        };
+        let config = Config::new(&[SUITE], limits, $key, 0).unwrap();
+        let plan = config.plan().unwrap();
+        let tables = Tables {
+            store: &mut slots(plan.store_slots),
+            events: &mut slots(plan.event_slots),
+            log: &mut slots(plan.log_slots),
+            peers: &mut slots(plan.peer_slots),
+            addresses: &mut slots(plan.address_slots),
+            copied: &mut slots(plan.copied_slots),
+            taken_sessions: &mut slots(plan.taken_session_slots),
+            transfers: &mut slots(plan.transfer_slots),
+            queue: &mut slots(plan.queue_slots),
+            codes: &mut slots(plan.code_slots),
+            exchanges: &mut slots(plan.exchange_slots),
+            requests: &mut slots(plan.request_slots),
+            bytes: &mut slots(plan.areas.total().unwrap()),
+        };
+        let mut $core = Core::new(config, tables).unwrap();
+        for _ in 0..4 {
+            $core.add_entropy(&Id::random().unwrap().0).unwrap();
+        }
+        for (name, bytes) in $records.load().unwrap() {
+            let RecordName::Bus { kind, index } = name else { continue };
+            let given = $core.load_record(kind, index, bytes.len() as u64, 0, &bytes);
+            given
+                .map_err(|s| format!("the owner's host does not take {name} back: {s:?}, {:?}", $core.last_error()))?;
+        }
+    };
+}
+
 /// How far a change is.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Saved {
@@ -204,22 +238,46 @@ struct Work<'a, 'm> {
     desk: &'a mut Desk,
     fresh: Vec<Signed>,
     saved: Saved,
+    now: u64,
 }
 
 impl Desk {
-    /// The owner signed `content` for a group state on the host that is on;
-    /// `there`: its records have it.
-    pub fn signed_there(&mut self, content: Vec<u8>, there: bool) -> Result<(), String> {
-        self.seal(vec![Signed::of(MessageKind::GroupState, &content)], there)
+    /// The group state that a host with these records comes to: a change that is
+    /// approved there is taken first. Nothing of that is written, and nobody hears
+    /// of it.
+    pub fn state_of(records: &MemoryRecords, key: KeyLocation, now: u64) -> Result<(u16, u32), String> {
+        lift!(core, held, records, key);
+        drop(held);
+        if core.state().role != Role::HostWithoutGroupState {
+            core.start_session(now).map_err(|s| format!("the copy of the host does not start: {s:?}"))?;
+        }
+        core.handle_timeout(now).map_err(|s| format!("the copy of the host does not go on: {s:?}"))?;
+        loop {
+            let mut moved = false;
+            while let Some(p) = core.poll_store().unwrap() {
+                moved = true;
+                if p.offset + p.part.len() as u64 == p.record_length || p.operation == StoreOperation::Delete {
+                    let id = p.store_id;
+                    core.confirm_store(id, 0, 0).unwrap();
+                }
+            }
+            while core.poll_transmit().unwrap().is_some() {
+                moved = true;
+            }
+            while core.poll_event().unwrap().is_some() {
+                moved = true;
+            }
+            if !moved {
+                let s = core.state();
+                return Ok((s.epoch, s.group_state_number));
+            }
+        }
     }
 
-    /// Whether a host that holds the group state `held`, and has `waits` as the
-    /// record of a change that is not in force yet, has the group state that
-    /// `content` was signed for.
-    pub fn has(content: &[u8], held: (u16, u32), waits: Option<&[u8]>) -> bool {
-        let s = Signed::of(MessageKind::GroupState, content);
-        let message = &content[2 + SUITE.lengths().owner_key + 2 + 32..];
-        s.number <= held || waits.is_some_and(|r| r.windows(message.len()).any(|w| w == message))
+    /// The owner signed `content` for group state `number` on the host that is
+    /// on; `there`: its records have it.
+    pub fn signed_there(&mut self, number: (u16, u32), content: Vec<u8>, there: bool) -> Result<(), String> {
+        self.seal(vec![Signed { kind: MessageKind::GroupState, number, content }], there)
     }
 
     /// The signatures made for a change are with it on the disk, or gone.
@@ -246,56 +304,13 @@ impl Desk {
     /// refused a signature: they try again later. An error is a promise of the bus or of this core that did
     /// not hold.
     pub fn change(&mut self, records: &MemoryRecords, now: u64, change: Change) -> Result<bool, String> {
-        fn slots<T: Default>(n: usize) -> Vec<T> {
-            std::iter::repeat_with(T::default).take(n).collect()
-        }
-        let limits = Limits {
-            max_peers: 4,
-            max_open_transfers: 1,
-            max_queued_packets: 1,
-            receive_window: 64,
-            max_hosted_members: 4,
-            kept_owner_key_updates: 16,
-            max_hosted_epochs: 64,
-            max_message_part: 4096,
-            max_queued_outputs: 32,
-            max_log_records: 64,
-            max_addresses_per_peer: 1,
-            ..Limits::default()
-        };
-        let config = Config::new(&[SUITE], limits, KeyLocation::InLibrary, 0).unwrap();
-        let plan = config.plan().unwrap();
-        let tables = Tables {
-            store: &mut slots(plan.store_slots),
-            events: &mut slots(plan.event_slots),
-            log: &mut slots(plan.log_slots),
-            peers: &mut slots(plan.peer_slots),
-            addresses: &mut slots(plan.address_slots),
-            copied: &mut slots(plan.copied_slots),
-            taken_sessions: &mut slots(plan.taken_session_slots),
-            transfers: &mut slots(plan.transfer_slots),
-            queue: &mut slots(plan.queue_slots),
-            codes: &mut slots(plan.code_slots),
-            exchanges: &mut slots(plan.exchange_slots),
-            requests: &mut slots(plan.request_slots),
-            bytes: &mut slots(plan.areas.total().unwrap()),
-        };
-        let mut core = Core::new(config, tables).unwrap();
-        for _ in 0..4 {
-            core.add_entropy(&Id::random().unwrap().0).unwrap();
-        }
-        let mut records = records.clone();
-        for (name, bytes) in records.load().unwrap() {
-            let RecordName::Bus { kind, index } = name else { continue };
-            let given = core.load_record(kind, index, bytes.len() as u64, 0, &bytes);
-            given.map_err(|s| format!("the owner's host does not take {name} back: {s:?}, {:?}", core.last_error()))?;
-        }
+        lift!(core, records, records, KeyLocation::InLibrary);
         // The bus deletes a change once it took it, which the power may have
         // kept it from.
         let begun = RecordName::Bus { kind: RecordKind::ApprovedChange.value(), index: 0 };
         let waits = records.load().unwrap().iter().any(|(n, _)| *n == begun);
         let saved = if waits && !self.copied { Saved::Change } else { Saved::Copy };
-        let mut work = Work { core, records, desk: self, fresh: Vec::new(), saved };
+        let mut work = Work { core, records, desk: self, fresh: Vec::new(), saved, now };
         // A host whose new epoch has no group state yet begins no session.
         if work.core.state().role != Role::HostWithoutGroupState {
             let started = work.core.start_session(now);
@@ -391,6 +406,12 @@ impl Work<'_, '_> {
                     (RecordKind::ApprovedChange, StoreOperation::Write) => {
                         let there = has(&mut self.records);
                         self.desk.copied &= !there;
+                        if there && self.fresh.iter().any(|s| s.kind == MessageKind::GroupState) {
+                            // Its number is what the host comes to with it.
+                            let number = Desk::state_of(&self.records, KeyLocation::InLibrary, self.now)?;
+                            let states = self.fresh.iter_mut().filter(|s| s.kind == MessageKind::GroupState);
+                            states.for_each(|s| s.number = number);
+                        }
                         self.desk.seal(std::mem::take(&mut self.fresh), there)?;
                     }
                     (RecordKind::GroupCopy, StoreOperation::Write) => self.desk.copied |= has(&mut self.desk.copies),
@@ -407,6 +428,7 @@ impl Work<'_, '_> {
                 whole.clear();
                 self.core.confirm_store(id, 0, 0).unwrap();
             }
+            let epoch = self.core.state().epoch;
             while let Some(r) = self.core.poll_signature_request().unwrap() {
                 moved = true;
                 if self.desk.refuses.take_if(|n| *n == 0).is_some() {
@@ -416,7 +438,8 @@ impl Work<'_, '_> {
                 }
                 self.desk.refuses = self.desk.refuses.map(|n| n - 1);
                 let owner = (EPOCH..EPOCH + 200).map(Owner::of).find(|o| o.public == r.public_key).unwrap();
-                self.fresh.push(Signed::of(r.message_kind, r.signed_content));
+                let content = r.signed_content.to_vec();
+                self.fresh.push(Signed { kind: r.message_kind, number: (epoch, 0), content });
                 let crypto = suite_crypto(SUITE).unwrap();
                 let randomness = vec![7; crypto.private_lengths().signature(Whose::Owner).randomness];
                 let mut signature = vec![0; SUITE.lengths().owner_signature];
