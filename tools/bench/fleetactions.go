@@ -86,22 +86,10 @@ func quickActions(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 		defer func() { _, _ = Run(ctx, t, "cbb action disable reboot", "") }()
 		return actionRefused(ctx, root, t, "reboot", "whose keys are in hardware")
 	})
-	r.Case("fleet/Q4-by", func() error {
-		if err := succeeds(ctx, t, "cbb action enable restart -yes -by root", "", "restart: on, for root"); err != nil {
-			return err
-		}
-		if err := actionRefused(ctx, m, t, "restart", "only for other devices"); err != nil {
-			return err
-		}
-		return succeeds(ctx, root, "cbb action -on "+t.Name+" restart", "", "ran restart")
-	})
-	// restarts runs the action restart on the device on, which has it off
-	// before, and waits until both have each other again: the service restarts a
-	// moment after its answer went out.
+	// restarts runs the action restart, which is on, on the device on, and waits
+	// until both have each other again: the service restarts a moment after its
+	// answer went out, and until then nothing else reaches it.
 	restarts := func(by, on *Device) error {
-		if err := succeeds(ctx, on, "cbb action enable restart -yes", "", "restart: on, for every device of the group"); err != nil {
-			return err
-		}
 		before, err := servicePID(ctx, on)
 		if err != nil {
 			return err
@@ -120,10 +108,30 @@ func quickActions(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 		}
 		return eventually(ctx, timeout, func() error { return syncs(ctx, g, by, on, "after a restart", timeout) })
 	}
+	r.Case("fleet/Q4-by", func() error {
+		if err := succeeds(ctx, t, "cbb action enable restart -yes -by root", "", "restart: on, for root"); err != nil {
+			return err
+		}
+		if err := actionRefused(ctx, m, t, "restart", "only for other devices"); err != nil {
+			return err
+		}
+		return restarts(root, t)
+	})
+	// allowed switches the action restart on, and has by run it.
+	allowed := func(by, on *Device) error {
+		if err := succeeds(ctx, on, "cbb action enable restart -yes", "", "restart: on, for every device of the group"); err != nil {
+			return err
+		}
+		// Each has the other again after the restart before.
+		if err := syncs(ctx, g, by, on, "before a restart", timeout); err != nil {
+			return err
+		}
+		return restarts(by, on)
+	}
 	// Q6: the restart runs, and the device is back in the group. No device is
 	// refused for what it is: only -by does that.
-	r.Case(p+"restart-runs", func() error { return restarts(m, t) })
-	r.Case(p+"any-device", func() error { return restarts(t, m) })
+	r.Case(p+"restart-runs", func() error { return allowed(m, t) })
+	r.Case(p+"any-device", func() error { return allowed(t, m) })
 	// Q5: an action of the user's own takes a full path and runs in the
 	// user's session, which a container has not.
 	fails(ctx, r, "fleet/Q5-relative-path", t, errorCase{cmd: "cbb action add mine -yes -- bin/true", want: []string{"full path"}})

@@ -95,19 +95,7 @@ func tmuxPaste(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 		return refused("", text, "Nothing on that device can paste now")
 	})
 	// A client attached on a terminal of its own.
-	if r.Do(p+"attach", func() error {
-		_, err := docker(ctx, "exec", "-d", "-e", "TERM=xterm", b.Container, "sh", "-c", `sleep infinity | script -qfc "tmux attach -t cbb" /dev/null`)
-		if err != nil {
-			return err
-		}
-		return eventually(ctx, 10*time.Second, func() error {
-			out, err := Run(ctx, b, "tmux list-clients", "")
-			if err == nil && strings.TrimSpace(out) == "" {
-				err = errors.New("no tmux client attached")
-			}
-			return err
-		})
-	}) != nil {
+	if r.Do(p+"attach", func() error { return attachTmux(ctx, b) }) != nil {
 		return
 	}
 	r.Case(p+"paste", func() error {
@@ -275,5 +263,20 @@ func tmuxPaste(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 			}
 			return err
 		})
+	})
+}
+
+// attachTmux has somebody look at d's tmux session cbb, on a terminal of its own:
+// a session that nobody looks at takes no paste.
+func attachTmux(ctx context.Context, d *Device) error {
+	if _, err := docker(ctx, "exec", "-d", "-e", "TERM=xterm", d.Container, "sh", "-c", `sleep infinity | script -qfc "tmux attach -t cbb" /dev/null`); err != nil {
+		return err
+	}
+	return eventually(ctx, 10*time.Second, func() error {
+		out, err := Run(ctx, d, "tmux list-clients", "")
+		if err == nil && strings.TrimSpace(out) == "" {
+			err = errors.New("no tmux client attached")
+		}
+		return err
 	})
 }

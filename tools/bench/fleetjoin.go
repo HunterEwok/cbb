@@ -236,8 +236,9 @@ func hangUp(ctx context.Context, d, peer *Device) error {
 	if err != nil {
 		return err
 	}
-	out, err := Run(ctx, d, "ss -tHK dst "+ip+"; ss -tnH state established dst "+ip, "")
-	if err == nil && strings.Count(out, ip) > 1 {
+	// What it ends it lists too, and two devices may have had two connections.
+	out, err := Run(ctx, d, "ss -tHK dst "+ip+" >/dev/null; ss -tnH state established dst "+ip, "")
+	if err == nil && strings.TrimSpace(out) != "" {
 		err = fmt.Errorf("%s keeps connections with %s: %s", d.Name, peer.Name, out)
 	}
 	return err

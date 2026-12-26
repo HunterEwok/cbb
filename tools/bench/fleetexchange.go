@@ -262,6 +262,9 @@ func mailboxes(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 		if _, err := Run(ctx, b, "tmux new-session -d -s cbb -x 120 -y 30 && tmux run-shell -b 'cbb paste-helper tmux >/tmp/cbb-helper.log 2>&1 || true' && cbb paste-receive on -console", ""); err != nil {
 			return err
 		}
+		if err := attachTmux(ctx, b); err != nil {
+			return err
+		}
 		pane := func(t string) (bool, error) {
 			out, err := Run(ctx, b, "tmux capture-pane -p -J -t cbb", "")
 			return strings.Contains(out, t), err
