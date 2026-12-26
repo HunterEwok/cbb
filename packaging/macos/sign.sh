@@ -7,6 +7,7 @@
 #
 #   sh packaging/macos/sign.sh IDENTITY path/to/cbb
 #   sh packaging/macos/sign.sh IDENTITY path/to/cbb-helper
+#   sh packaging/macos/sign.sh IDENTITY path/to/cbb-owner-key
 #   sh packaging/macos/sign.sh IDENTITY path/to/CBB.app
 #
 # IDENTITY is a Developer ID Application identity in a keychain (its SHA-1
@@ -16,7 +17,8 @@
 # signature carries a secure timestamp, which notarization requires; an ad hoc
 # one cannot. The binary keeps its identifier tools.cbb.cli, so that every
 # release is the same program to macOS; cbb-helper, the Go helper cbb starts
-# as its child, keeps tools.cbb.helper. An app, built by xcodebuild without
+# as its child, keeps tools.cbb.helper, and cbb-owner-key, which cbb agent
+# starts, tools.cbb.owner-key. An app, built by xcodebuild without
 # signing, is signed from the inside out: its nested code first, then the
 # bundle, which keeps the identifier of its Info.plist.
 #
@@ -25,7 +27,7 @@
 set -eu
 
 if [ $# -ne 2 ]; then
-	echo "usage: sh packaging/macos/sign.sh IDENTITY|- path/to/cbb|path/to/cbb-helper|path/to/CBB.app" >&2
+	echo "usage: sh packaging/macos/sign.sh IDENTITY|- path/to/cbb|path/to/cbb-helper|path/to/cbb-owner-key|path/to/CBB.app" >&2
 	exit 2
 fi
 identity=$1
@@ -59,6 +61,7 @@ esac
 identifier=tools.cbb.cli
 case $bin in
 */cbb-helper | cbb-helper | */cbb-helper-* | cbb-helper-*) identifier=tools.cbb.helper ;;
+*/cbb-owner-key | cbb-owner-key | */cbb-owner-key-* | cbb-owner-key-*) identifier=tools.cbb.owner-key ;;
 esac
 sign "$bin" --identifier "$identifier"
 codesign --verify --strict --verbose=2 "$bin"
@@ -94,6 +97,10 @@ tools.cbb.relay)
 esac
 out=$("$bin" version)
 echo "$out"
+if [ "$identifier" = tools.cbb.owner-key ]; then
+	echo "$out" | grep -q '^cbb-owner-key '
+	exit 0
+fi
 if [ "$identifier" = tools.cbb.helper ]; then
 	# The helper says only its version; the rules it runs are checked in cbb.
 	echo "$out" | grep -q '^cbb '
