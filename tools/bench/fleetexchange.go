@@ -266,7 +266,7 @@ func mailboxes(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 			out, err := Run(ctx, b, "tmux capture-pane -p -J -t cbb", "")
 			return strings.Contains(out, t), err
 		}
-		if err := succeedsSoon(ctx, a, "sleep 1.2; echo "+shellQuote(text("in time"))+" | cbb paste -on "+b.Name, "Pasted on", timeout); err != nil {
+		if err := succeedsSoon(ctx, a, "sleep 1.2; printf %s "+shellQuote(text("in time"))+" | cbb paste -on "+b.Name, "Pasted on", timeout); err != nil {
 			return err
 		}
 		t := text("too late")
