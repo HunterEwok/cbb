@@ -796,7 +796,9 @@ impl Inner {
     }
 
     fn group(&self) -> Result<Arc<Running>, api::Error> {
-        lock(&self.group).clone().ok_or_else(error::no_group)
+        let group = lock(&self.group).clone();
+        // An engine that closes lets go of the group, which is there all the same.
+        group.ok_or_else(|| self.open().err().unwrap_or_else(error::no_group))
     }
 
     /// The thread of the group, or of the device that joins one.
