@@ -888,10 +888,10 @@ mod tests {
         }
     }
 
-    /// Whoever comes to the door may say something, so the host keeps the word
-    /// of those alone that are there.
+    /// Whoever comes to the door may say something, so the host keeps the words
+    /// of the last ones alone.
     #[test]
-    fn the_word_of_a_guest_goes_with_it() {
+    fn the_word_of_a_guest_stays_for_its_request_and_only_the_last_ones_do() {
         let (records, net) = (MemoryRecords::default(), Network::default());
         let about = About { form: "laptop".into(), key: KeyPlace::File, ..About::default() };
         let owner = Box::new(OwnerKey::random().unwrap());
@@ -906,16 +906,16 @@ mod tests {
         host.drive(1_000).unwrap();
 
         let words = |host: &mut Member<'_>| host.node.lets_in().unwrap().said.len();
-        let mut guests: Vec<_> = (0..2).map(|_| net.join_new()).collect();
-        for guest in &mut guests {
+        // The bus may still have to look at the request of a guest that is gone.
+        for (now, words_then) in (1_001..).zip((1..=SAID).chain([SAID, SAID])) {
+            let mut guest = net.join_new();
             guest.door(Door::To(vec![at]));
             let there = guest.guests()[0].address;
             guest.send(To::Reply(there), &[0, 7, 1, 4]).unwrap();
+            host.drive(now).unwrap();
+            guest.door(Door::Closed);
+            host.drive(now).unwrap();
+            assert_eq!(words(&mut host), words_then);
         }
-        host.drive(1_001).unwrap();
-        assert_eq!(words(&mut host), 2);
-        guests[0].door(Door::Closed);
-        host.drive(1_002).unwrap();
-        assert_eq!(words(&mut host), 1);
     }
 }
