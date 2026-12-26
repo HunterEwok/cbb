@@ -314,7 +314,7 @@ fn the_main_device_manages_and_the_group_reports_it() {
             _ => None,
         })
         .collect();
-    assert_eq!(changes.len(), 3, "admin rights, lifetimes, removal");
+    assert_eq!(changes.len(), 5, "admins alone, asking again, admin rights, lifetimes, removal");
     assert_eq!(*changes.last().unwrap(), 600_000);
 
     let others: Vec<String> = app.devices().iter().filter(|d| !d.self_).map(|d| d.name.clone()).collect();

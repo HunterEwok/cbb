@@ -228,6 +228,7 @@ impl State {
             key: api::KeyLevel::KeyHardware as i32,
             self_: d.id == self.me().id,
             actions: self.actions(d),
+            adds_alone: d.adds_alone,
             ..Default::default()
         }
     }
