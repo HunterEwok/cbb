@@ -327,7 +327,7 @@ pub const KEY_LOST: &str = "records/key_lost";
 
 /// The error of a vault that does not take a key, or that has it `by`
 /// something and does not give it back.
-fn unopened(by: &str, why: Unopened) -> api::Error {
+pub(super) fn unopened(by: &str, why: Unopened) -> api::Error {
     let (e, why) = match why {
         Unopened::Now(why) => (vault_error(""), why),
         Unopened::Lost(why) => {

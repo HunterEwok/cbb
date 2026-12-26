@@ -6,6 +6,8 @@
 
 #[allow(dead_code, reason = "the tests of a joining use the rest of it")]
 mod devices;
+#[path = "moving/in_chip.rs"]
+mod in_chip;
 #[path = "moving/many.rs"]
 mod many;
 
@@ -31,7 +33,7 @@ use cbb_engine::whole::faults::{self, How};
 use cbb_engine::{Engine, error};
 use devices::{Device, ERASED, File, SERIAL, exchange, let_in, scanned, until};
 
-const CHANGE: Kind = Kind::ChangeRoot(ChangeRoot { keys_in_file: true });
+const CHANGE: Kind = Kind::ChangeRoot(ChangeRoot { keys_in_file: true, owner_key_sealed: false });
 
 fn typed(key: &str) -> A {
     A::Sheet(Sheet { sheet: Some(answer::sheet::Sheet::Text(key.into())) })

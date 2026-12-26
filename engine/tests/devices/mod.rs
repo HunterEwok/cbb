@@ -3,6 +3,8 @@
 
 //! Devices with a disk and real connections, as their apps see them.
 
+pub mod chip;
+
 use std::net::{Ipv4Addr, SocketAddr};
 use std::ops::Deref;
 use std::path::{Path, PathBuf};
@@ -20,6 +22,7 @@ use cbb_core::bus::member::About;
 use cbb_core::bus::moving::Key;
 use cbb_core::sheet::Secret;
 use cbb_core::sheet::yubikey::{self, Which};
+use cbb_engine::cpb::chip::OwnerChip;
 use cbb_engine::cpb::disk::{Disk, FOLDER, Over, Unopened, Vault, Wrapped};
 use cbb_engine::cpb::lan::{Home as Gate, Lan};
 use cbb_engine::cpb::moving::{Copies, Found, Own};
@@ -164,6 +167,8 @@ pub struct Ways {
     /// Whether the keys of a group owner lie in a file as well, and nobody is
     /// asked for them.
     pub all_in_files: bool,
+    /// What makes and keeps its owner keys, if it can.
+    pub owner_chip: Option<chip::FakeChip>,
 }
 
 impl Ways {
@@ -229,6 +234,11 @@ impl Place for Around {
 
     fn owner(&self) -> Result<Box<dyn Vault>, api::Error> {
         Ok(if self.ways.all_in_files { Box::new(File) } else { Box::new(self.ways.person.clone()) })
+    }
+
+    fn chip(&self) -> Result<Arc<dyn OwnerChip>, String> {
+        let chip = self.ways.owner_chip.clone().ok_or("it has no chip for that")?;
+        Ok(Arc::new(chip))
     }
 
     fn start(&self, disk: Disk) -> Result<Start, api::Error> {
@@ -329,6 +339,12 @@ impl Device {
         Device::with(tag, name, Ways { all_in_files: true, ..Ways::default() })
     }
 
+    /// The same, with a chip that makes owner keys.
+    pub fn with_owner_chip(tag: &str, name: &'static str) -> (Device, chip::FakeChip) {
+        let chip = chip::FakeChip::default();
+        (Device::with(tag, name, Ways { owner_chip: Some(chip.clone()), ..Ways::default() }), chip)
+    }
+
     fn with(tag: &str, name: &'static str, ways: Ways) -> Device {
         let dir = std::env::temp_dir().join(format!("cbb-engine-{tag}-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
@@ -346,7 +362,7 @@ impl Device {
     pub fn host_and_key(tag: &str) -> (Device, String) {
         let d = Device::new(tag, "Mac");
         let (process, state) =
-            d.open_process(Kind::CreateGroup(CreateGroup { name: String::new(), keys_in_file: true })).unwrap();
+            d.open_process(Kind::CreateGroup(CreateGroup { keys_in_file: true, ..Default::default() })).unwrap();
         let State::ShowRecovery(r) = state else { panic!("{state:?}") };
         d.answer(&process, 1, A::Saved(true)).unwrap();
         (d, r.text.join("\n"))

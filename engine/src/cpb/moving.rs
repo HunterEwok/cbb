@@ -26,17 +26,18 @@ use cbb_core::bus::group_copy::{Held, Opens};
 use cbb_core::bus::local::Present;
 use cbb_core::bus::mark::Says;
 use cbb_core::bus::moving::{self, Key, Listed, Means, Offer, Refused};
-use cbb_core::bus::node::{DeviceKey, Role, Signer as _};
-use cbb_core::bus::owner::{OwnerKey, SEED, Seed};
+use cbb_core::bus::node::{DeviceKey, Role};
+use cbb_core::bus::owner::{SEED, Seed};
 use cbb_core::bus::records::{RecordName, Records as _, Stored};
 use cbb_core::sheet;
 use cbb_core::sheet::yubikey::Which;
 
-use super::disk::Disk;
+use super::chip::{NewOwner, Purpose, Signing, Unmade};
+use super::disk::{Disk, Vault};
 use super::owner::Lock;
 use super::process::{Doing, NOW, Process, random_id, sheet, unfit, unknown};
 use super::running::{Running, diagnostics, says};
-use super::{Cpb, Home, Inner, Setup, bus_error, device_id, done, lock};
+use super::{Cpb, Home, Inner, bus_error, device_id, done, lock};
 use crate::error;
 use crate::{Answer, Log};
 
@@ -78,6 +79,8 @@ pub(super) struct Takes {
     me: api::DeviceRef,
     /// The person agreed that the keys of the group lie in a file.
     in_file: bool,
+    /// The person wants no owner key in the chip.
+    sealed: bool,
     /// The group, once a recovery key opened it.
     group: Option<Group>,
 }
@@ -167,9 +170,8 @@ fn read(sheet: &api::process_answer::Sheet) -> Result<Seed, api::Error> {
 }
 
 impl Cpb {
-    /// This device begins to take a group over. `in_file`: the person agreed
-    /// that the keys of the group lie in a file.
-    pub(super) fn change_root(&self, in_file: bool) -> Answer {
+    /// This device begins to take a group over.
+    pub(super) fn change_root(&self, c: &api::process_open::ChangeRoot) -> Answer {
         let s = &self.inner;
         let copies = s.place.copies();
         let _held = lock(&s.processes.making);
@@ -191,8 +193,9 @@ impl Cpb {
             }
         }
         // Whether this device may have the keys of a group owner.
-        s.owner_vault(in_file)?;
-        let takes = Takes { copies, me, in_file, group: None };
+        s.owner_vault(c.keys_in_file)?;
+        let (in_file, sealed) = (c.keys_in_file, c.owner_key_sealed);
+        let takes = Takes { copies, me, in_file, sealed, group: None };
         let p = Process::new(random_id()?, takes.state(s), Doing::Takes(Some(Box::new(takes))));
         let opened = p.opened();
         s.processes.begin(p);
@@ -298,7 +301,7 @@ impl Inner {
         };
         // They have it from here on: what fails now does not ask for it again.
         group.asks = Asks::Again { without };
-        let taken = self.take(process, group, &takes.me.name, takes.in_file, without);
+        let taken = self.take(process, group, &takes.me.name, (takes.in_file, takes.sealed), without);
         let changed = |e: &api::Error| e.code == Refused::Changed.code();
         if taken.as_ref().is_err_and(changed) {
             let key = group.key.clone();
@@ -391,47 +394,100 @@ impl Inner {
     fn take(
         self: &Arc<Self>,
         process: &str,
-        group: &Group,
+        group: &mut Group,
         name: &str,
-        in_file: bool,
+        (in_file, sealed): (bool, bool),
         unkept: bool,
     ) -> Result<(), api::Error> {
         let (home, vault) = (self.place.home()?, self.owner_vault(in_file)?);
-        // Here the person confirms it, while the device goes on.
-        let keys = Lock::new(&*vault)?;
+        let owner = self.new_owner(sealed)?;
+        // Here the person confirms a sealed key, while the device goes on. A chip
+        // asks them once it has what it is to sign.
+        let keys = if owner.is_in_chip() { None } else { Some(Lock::new(&*vault)?) };
         // Nobody closes the process from here on.
         let _making = lock(&self.processes.making);
         self.processes.with(|p| p.id == process, |_| ()).ok_or_else(unknown)?;
         let _leaving = lock(&self.leaving);
-        let inside = self.in_group();
-        let signed = {
+        let to = To { home: &home, vault: &*vault, inside: self.in_group(), name, unkept };
+        let (signed, in_chip) = {
             let _erasing = lock(&self.erasing);
             self.open()?;
-            if inside {
+            if to.inside {
                 self.pause();
             }
-            sign(&home, inside, group, keys, name, unkept, &self.setup)
+            match self.sign_move(&to, group, &owner, keys) {
+                Err(Unmade::ChipCannot(why)) => {
+                    self.without_chip(&why);
+                    let signed = NewOwner::sealed().map_err(Unmade::Failed);
+                    (signed.and_then(|owner| self.sign_move(&to, group, &owner, None)), false)
+                }
+                signed => (signed, owner.is_in_chip()),
+            }
         };
         // The disk says what this device is now, also when the write failed.
         match Disk::open(&home.dir, &*home.vault) {
             Ok(None) => *lock(&self.group) = None,
             Ok(Some(disk)) => {
                 self.run(self.place.start(disk));
-                self.place.runs(!inside);
+                self.place.runs(!to.inside);
             }
             Err(e) => self.run(Err(e)),
         }
+        // The record names its key by now, or the chip erases it.
+        drop(owner);
         self.open().inspect_err(|_| self.stop())?;
         self.poke();
         self.count();
         if let Err(e) = signed {
+            let e = api::Error::from(e);
             let hosts = self.ask(|m, _, _| m.standing().role == Role::Host);
             if !hosts.unwrap_or(false) {
                 return Err(e);
             }
             (self.setup.log)(&cbb_core::said!("the group is here, although: {} ({})", e.code, e.details));
         }
+        if in_chip && group.offer.is_alone() {
+            *lock(&self.asks_each_time) = Some(process.to_owned());
+        }
         Ok(())
+    }
+
+    /// Signs the move aside with the new `owner` and writes it. `keys` closes the
+    /// record of the owner key; without it the vault is asked once all is signed.
+    fn sign_move(
+        self: &Arc<Self>,
+        to: &To<'_>,
+        group: &mut Group,
+        owner: &NewOwner,
+        keys: Option<Lock>,
+    ) -> Result<(), Unmade> {
+        let To { home, vault, inside, name, unkept } = *to;
+        let mut disk = if inside {
+            Disk::open(&home.dir, &*home.vault)?.ok_or_else(error::no_group)?
+        } else {
+            Disk::create(&home.dir, &*home.vault)?
+        };
+        let bus = |e: BusError| bus_error(&e);
+        let kept = disk.load().map_err(|error| bus(BusError::Record { name: RecordName::GroupCopy, error }))?;
+        let says = says(&disk, &self.setup.about.form);
+        if !group.offer.has_settings() {
+            (self.setup.log)(
+                "the settings of the group did not come with its copy; it goes on with the first ones, without admins",
+            );
+        }
+        let means = means(&self.setup.log, says);
+        group.offer.can_alone(!owner.is_in_chip());
+        let Signing { signer, why } = owner.begins(self, Purpose::Move)?;
+        let moved = group.offer.take(NOW, means, &kept, &group.again, signer, &group.next, &group.without, name);
+        let mut moved = moved.map_err(|e| why.unmade(&e))?;
+        if unkept {
+            moved.without_recovery().map_err(bus)?;
+        }
+        let keys = keys.map_or_else(|| Lock::new(vault), Ok)?;
+        let mut safe = owner.close(keys, &moved.closure)?;
+        safe.set_unkept(unkept);
+        moved.keep(&mut disk, &safe.record()?).map_err(bus)?;
+        Ok(disk.stand()?)
     }
 
     /// Stops the group for a moment. Whoever asks for it meanwhile hears so.
@@ -446,42 +502,17 @@ impl Inner {
     }
 }
 
-/// Signs the move aside and writes it.
-fn sign(
-    home: &Home,
+/// Where a group moves to.
+struct To<'a> {
+    home: &'a Home,
+    /// What keeps the keys of the group owner.
+    vault: &'a dyn Vault,
+    /// This device is in the group.
     inside: bool,
-    group: &Group,
-    keys: Lock,
-    name: &str,
+    /// What it calls itself when it is not.
+    name: &'a str,
+    /// The person kept no recovery key.
     unkept: bool,
-    setup: &Setup,
-) -> Result<(), api::Error> {
-    let mut disk = if inside {
-        Disk::open(&home.dir, &*home.vault)?.ok_or_else(error::no_group)?
-    } else {
-        Disk::create(&home.dir, &*home.vault)?
-    };
-    let bus = |e: BusError| bus_error(&e);
-    let kept = disk.load().map_err(|error| bus(BusError::Record { name: RecordName::GroupCopy, error }))?;
-    let says = says(&disk, &setup.about.form);
-    if !group.offer.has_settings() {
-        (setup.log)(
-            "the settings of the group did not come with its copy; it goes on with the first ones, without admins",
-        );
-    }
-    let means = means(&setup.log, says);
-    let owner = OwnerKey::random().map_err(bus)?;
-    let signs = OwnerKey::of(owner.private(), owner.public_key()).ok_or_else(|| error::bug("group/owner", "a key"))?;
-    let signs = Box::new(signs);
-    let moved = group.offer.take(NOW, means, &kept, &group.again, signs, &group.next, &group.without, name);
-    let mut moved = moved.map_err(bus)?;
-    if unkept {
-        moved.without_recovery().map_err(bus)?;
-    }
-    let mut safe = keys.close(owner.private(), owner.public_key(), &moved.closure)?;
-    safe.set_unkept(unkept);
-    moved.keep(&mut disk, &safe.record()?).map_err(bus)?;
-    disk.stand()
 }
 
 fn means(log: &Log, says: Says) -> Means {

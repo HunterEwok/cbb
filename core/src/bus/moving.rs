@@ -261,6 +261,8 @@ pub struct Offer {
     me: Option<DeviceId>,
     /// The state of the group this device was in.
     held: (u16, u32),
+    /// See [`Offer::can_alone`].
+    can_alone: bool,
 }
 
 /// Checks that the recovery key `key` opens `copy`, and that
@@ -279,7 +281,7 @@ pub fn look(now: u64, means: Means, kept: &[Stored], copy: Held, key: Key) -> Re
     // Without any the group goes on with the first settings, and without admins.
     let signed = all.into_iter().flatten().filter(|s| s.hash() == listed.settings);
     let settings = signed.max_by_key(|s| s.number);
-    Ok(Offer { settings, local: None, copy, key, listed, me, held })
+    Ok(Offer { settings, local: None, copy, key, listed, me, held, can_alone: true })
 }
 
 impl Offer {
@@ -312,6 +314,18 @@ impl Offer {
     /// them.
     pub fn has_settings(&self) -> bool {
         self.settings.is_some()
+    }
+
+    /// Whether the group owner lets the host take in what admins bring without its
+    /// person.
+    pub fn is_alone(&self) -> bool {
+        self.settings.as_ref().is_some_and(|s| s.alone)
+    }
+
+    /// Whether the new host can do that. When it cannot, the change that brings the
+    /// group here ends the permission too.
+    pub fn can_alone(&mut self, can: bool) {
+        self.can_alone = can;
     }
 
     /// Whether this device knows a later state of the group than the copy has:
@@ -389,6 +403,7 @@ impl Offer {
         // Each update begins an epoch, and the settings are of the last one.
         let epoch = node.standing().group.0;
         let settings = Settings { recovery: mark(last), ..self.settings.clone().unwrap_or_default() };
+        let settings = settings.with_alone(settings.alone && self.can_alone);
         let settings = settings.next(epoch, &devices, me, says)?;
         node.owner_does(now, &mut signers, "approve the moved group", |bus| {
             bus.draft_begin()?;

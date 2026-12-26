@@ -228,7 +228,8 @@ fn the_locks_do_not_move_with_the_group() {
     until("the copy of the group", &[&host, &tab], || device(&host, "iPad").group_copy());
     host.engine.close();
 
-    let (moves, _) = tab.open_process(Kind::ChangeRoot(ChangeRoot { keys_in_file: true })).unwrap();
+    let (moves, _) =
+        tab.open_process(Kind::ChangeRoot(ChangeRoot { keys_in_file: true, ..Default::default() })).unwrap();
     tab.answer(&moves, 0, A::Sheet(Sheet { sheet: Some(sheet::Sheet::Text(key)) })).unwrap();
     let list = |s: &State| if let State::Preview(p) = s { Some(p.clone()) } else { None };
     let (_, p) = tab.follow(&moves, "list", list);

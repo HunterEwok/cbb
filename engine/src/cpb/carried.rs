@@ -232,8 +232,10 @@ impl Inner {
                 return self.emit(E::EngineBug(e));
             }
         };
-        let request = Request { id, device, name, says, by, admin, then_alone: m.gives_lock(admin), secret: None };
-        match m.lock_of(admin) {
+        let opens = self.safe().is_ok_and(|s| s.opens_for_admins());
+        let then_alone = opens && m.gives_lock(admin);
+        let request = Request { id, device, name, says, by, admin, then_alone, secret: None };
+        match m.lock_of(admin).filter(|_| opens) {
             Some(lock) => self.unlocks(request, lock.clone()),
             None => self.asks(request),
         }

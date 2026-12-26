@@ -111,6 +111,10 @@ message ProcessOpen {
     // it, a computer that has no hardware for them refuses with
     // group/keys_in_file, and the app asks.
     bool keys_in_file = 2;
+    // Keep the owner key sealed on the disk, not born in the security chip,
+    // which asks the person before each change: for a computer where nobody is
+    // signed in.
+    bool owner_key_sealed = 3;
   }
 
   // Make this device the main device with the recovery key, whether it is
@@ -121,6 +125,8 @@ message ProcessOpen {
     // The person agreed that the keys of the group lie in a file, as with
     // create_group.
     bool keys_in_file = 1;
+    // As with create_group.
+    bool owner_key_sealed = 2;
   }
 }
 

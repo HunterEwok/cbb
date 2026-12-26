@@ -103,7 +103,8 @@ fn nothing_of_the_recovery_key_stays() {
     let nothing = [("the seed", 0), ("the key of the copy", 0)];
     assert_eq!(stays(&used), nothing, "the group is made");
     let shown = || {
-        let (process, _) = one.open_process(Kind::ChangeRoot(ChangeRoot { keys_in_file: true })).unwrap();
+        let (process, _) =
+            one.open_process(Kind::ChangeRoot(ChangeRoot { keys_in_file: true, ..Default::default() })).unwrap();
         let text = answer::sheet::Sheet::Text(key.clone());
         one.answer(&process, 0, A::Sheet(Sheet { sheet: Some(text) })).unwrap();
         let (version, State::Preview(_)) = state(&one, &process) else { panic!() };

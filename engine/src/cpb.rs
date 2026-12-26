@@ -44,6 +44,7 @@ use crate::{Answer, Engine, Events, Log};
 mod away;
 mod button;
 mod carried;
+pub mod chip;
 pub mod content;
 pub mod disk;
 mod files;
@@ -61,6 +62,7 @@ mod show;
 mod tiles;
 
 use away::{Mail, Want};
+use chip::OwnerChip;
 use content::{Fetched, Outgoing, Shelf};
 use disk::{Disk, Over, Vault};
 use lan::Lan;
@@ -141,6 +143,12 @@ pub trait Place: Send + Sync {
     /// them. On a phone it asks the person each time it opens them.
     fn owner(&self) -> Result<Box<dyn Vault>, api::Error> {
         Err(error::unavailable("a new group"))
+    }
+
+    /// The security chip that makes owner keys here, or why there is none, for the
+    /// log.
+    fn chip(&self) -> Result<Arc<dyn OwnerChip>, String> {
+        Err("this device has none that makes such keys".into())
     }
 
     /// Whether the person allowed the keys of a group in a file on this device
@@ -300,6 +308,12 @@ pub fn bus_error(e: &BusError) -> api::Error {
     api::Error { code: e.code(), kind: kind as i32, message: e.message(), details: e.details() }
 }
 
+/// Why the host takes in nothing of an admin without its person.
+fn asks_each_time() -> api::Error {
+    let m = "The owner key is in the security chip of this device, so you confirm each device yourself.";
+    error::refused("admins/chip_key", m)
+}
+
 fn device_id(bytes: &[u8]) -> Result<DeviceId, api::Error> {
     DeviceId::from_reference(bytes).ok_or_else(|| args("This is no ID of a device."))
 }
@@ -318,6 +332,11 @@ struct Inner {
     shelf: Mutex<Option<Shelf>>,
     /// On the host, the keys of the group owner.
     owner: Mutex<Option<Arc<Safe>>>,
+    chip_keys: Mutex<chip::Needed>,
+    /// The group moved here with the permission of its admins to add devices
+    /// alone, which ended with that: the process that did it, until the person
+    /// closes the notice.
+    asks_each_time: Mutex<Option<String>>,
     offers: files::Offers,
     processes: process::Processes,
     /// On the host, the new device that came by the code of an admin.
@@ -398,6 +417,8 @@ impl Cpb {
             lan: Mutex::default(),
             shelf: Mutex::default(),
             owner: Mutex::default(),
+            chip_keys: Mutex::default(),
+            asks_each_time: Mutex::default(),
             offers: files::Offers::default(),
             processes: process::Processes::default(),
             request: Mutex::default(),
@@ -417,8 +438,9 @@ impl Cpb {
         inner.received().iter().for_each(received::Received::clean);
         // A group that is over from its start is erased once it is here.
         let leaving = lock(&inner.leaving);
-        if let Some(start) = start {
-            inner.run(start);
+        match start {
+            Some(start) => inner.run(start),
+            None => inner.keeps_key(Some(None)),
         }
         drop(leaving);
         Cpb { inner }
@@ -451,6 +473,10 @@ impl Inner {
             }
         };
         let about = self.setup.about.clone();
+        self.keeps_key(start.as_ref().ok().map(|s| {
+            let named = s.owner.as_ref().and_then(Safe::chip_key);
+            named.map(|(reference, _)| reference.to_vec())
+        }));
         let running = start.and_then(|mut s| {
             let shelf = Shelf::new(s.content.clone());
             *lock(&self.lan) = s.lan.clone();
@@ -542,9 +568,14 @@ impl Inner {
             }
             Event::Standing | Event::Devices | Event::Settings => {
                 self.gives(m);
-                self.emit(E::GroupChanged(show::snapshot(m, &self.names(m))));
+                self.emit(E::GroupChanged(self.snapshot(m)));
             }
             Event::Ended(_) => {}
+            Event::HandedOver => {
+                *lock(&self.owner) = None;
+                *lock(&self.asks_each_time) = None;
+                self.keeps_key(Some(None));
+            }
             Event::Switch => {
                 self.exchanges(m.off().is_none());
                 self.emit(E::ClipStanding(show::standing(m, &self.names(m))));
@@ -626,6 +657,8 @@ impl Inner {
         *lock(&self.lan) = None;
         *lock(&self.shelf) = None;
         *lock(&self.owner) = None;
+        *lock(&self.asks_each_time) = None;
+        self.keeps_key(Some(None));
         lock(&self.near).clear();
         self.lets_nobody_in(&error::no_group());
         self.exchanges(false);
@@ -809,12 +842,20 @@ impl Inner {
         })
     }
 
-    /// What the group owner keeps here, open for one thing that they do. The
-    /// person may take a while to confirm it, and the app asks for other
-    /// things meanwhile.
-    fn opened(&self) -> Result<owner::Open, api::Error> {
+    /// The message that ends the group. The person may take a while to confirm
+    /// it, and the app asks for other things meanwhile.
+    fn closure(&self) -> Result<Zeroizing<Vec<u8>>, api::Error> {
         let vault = self.place.owner()?;
-        self.safe()?.open(&*vault)
+        self.safe()?.closure(&*vault)
+    }
+
+    /// What an app shows of the group.
+    fn snapshot(&self, m: &Member<'_>) -> api::GroupSnapshotResult {
+        let mut shown = show::snapshot(m, &self.names(m));
+        if m.standing().role == BusRole::Host {
+            shown.owner_key = lock(&self.owner).as_ref().map(|s| s.place().to_owned()).unwrap_or_default();
+        }
+        shown
     }
 
     /// What the group tells the person, but what they closed.
@@ -827,6 +868,7 @@ impl Inner {
             notices.extend((!kept).then(|| show::recovery_not_saved(m)));
             notices
         })?;
+        notices.extend(lock(&self.asks_each_time).as_ref().map(|p| show::asks_each_time(p)));
         let closed = lock(&self.closed_notices);
         notices.retain(|n| !closed.contains(&n.id));
         drop(closed);
@@ -975,7 +1017,8 @@ impl Engine for Cpb {
                 };
                 // The screens read the list again, as when a device comes
                 // or goes.
-                if changed && let Ok(g) = s.ask(|m, _, names| show::snapshot(m, names)) {
+                let me = s.clone();
+                if changed && let Ok(g) = s.ask(move |m, _, _| me.snapshot(m)) {
                     s.emit(E::GroupChanged(g));
                     s.poke();
                 }
@@ -1030,6 +1073,8 @@ impl Engine for Cpb {
         if self.inner.closed.swap(true, Ordering::SeqCst) {
             return;
         }
+        // Whoever waits for the person goes on.
+        self.inner.unasks();
         // A group that was only begun goes, and a joining ends.
         self.inner.end_process();
         self.inner.stop();
@@ -1306,28 +1351,35 @@ impl Cpb {
         self.inner.ask(f)?.map_err(|e| bus_error(&e))
     }
 
-    /// The keys of the group owner, for a change of the group on its host. The
-    /// person confirmed it to the program around the engine, so they open.
-    fn signs(&self) -> Result<Box<dyn Signer>, api::Error> {
+    /// Has the group owner sign what `begins` changes in the group on its host,
+    /// and gives what `ends` says of it then. The person confirmed it to the program
+    /// around the engine, so a sealed key opens; a chip asks them itself.
+    fn sign<T: Send + 'static>(
+        &self,
+        begins: impl FnOnce(&mut Member<'_>, u64, Box<dyn Signer>) -> Result<(), BusError> + Send + 'static,
+        ends: impl FnOnce(&Member<'_>, &show::Names) -> T + Send + 'static,
+    ) -> Result<T, api::Error> {
         self.host()?;
-        Ok(Box::new(self.inner.opened()?.key))
+        self.inner.signed(self.inner.hand()?, begins, move |m, names, done| done.map(|()| ends(m, names)))
     }
 
     /// Makes a device an admin, or takes that back.
     fn admin(&self, device: &[u8], on: bool) -> Result<api::DeviceRef, api::Error> {
-        let (key, id) = (self.signs()?, device_id(device)?);
-        self.set(move |m, now, names| m.set_admin(now, key, id, on).map(|()| names.device(id)))
+        self.host()?;
+        let id = device_id(device)?;
+        self.sign(move |m, now, key| m.set_admin(now, key, id, on), move |_, names| names.device(id))
     }
 
     /// Removes devices from the group, in one change.
     fn remove(&self, r: &api::MembersRemove) -> Result<api::MembersRemoveResult, api::Error> {
-        let key = self.signs()?;
+        self.host()?;
         let ids = [&r.device].into_iter().chain(&r.others).map(|d| device_id(d)).collect::<Result<Vec<_>, _>>()?;
-        let mut removed = self.set(move |m, now, names| {
-            let removed = ids.iter().map(|d| names.device(*d)).collect::<Vec<_>>();
-            m.remove(now, key, &ids).map(|()| removed.into_iter())
-        })?;
-        Ok(api::MembersRemoveResult { device: removed.next(), others: removed.collect() })
+        // Their names go with them.
+        let of = ids.clone();
+        let mut removed = self.inner.ask(move |_, _, names| of.iter().map(|d| names.device(*d)).collect::<Vec<_>>())?;
+        self.sign(move |m, now, key| m.remove(now, key, &ids), |_, _| ())?;
+        let others = removed.split_off(removed.len().min(1));
+        Ok(api::MembersRemoveResult { device: removed.pop(), others })
     }
 
     /// This device leaves its group: it tells the devices it reaches, stops,
@@ -1363,13 +1415,13 @@ impl Cpb {
                 BusRole::HostAfterClosure => {}
                 BusRole::Host if others.is_empty() => {}
                 BusRole::Host if close => {
-                    let open = s.opened()?;
-                    self.set(move |m, now, _| m.close(now, &open.closure))?;
+                    let closure = s.closure()?;
+                    self.set(move |m, now, _| m.close(now, &closure))?;
                     s.lets_nobody_in(&error::group_closed());
                     (s.setup.log)("the group is closed; this device stays in it to tell the others");
                     return Ok(true);
                 }
-                BusRole::Host if without_closing => match s.opened() {
+                BusRole::Host if without_closing => match s.closure() {
                     Err(e) if e.code == disk::KEY_LOST => {
                         (s.setup.log)("the keys of the group owner are gone; the group goes on without this device")
                     }
@@ -1389,7 +1441,10 @@ impl Cpb {
         let s = &self.inner;
         Ok(match op {
             Op::GroupSnapshot(_) if !s.in_group() => R::GroupSnapshot(api::GroupSnapshotResult::default()),
-            Op::GroupSnapshot(_) => R::GroupSnapshot(s.ask(|m, _, names| show::snapshot(m, names))?),
+            Op::GroupSnapshot(_) => {
+                let me = s.clone();
+                R::GroupSnapshot(s.ask(move |m, _, _| me.snapshot(m))?)
+            }
             Op::GroupNotices(_) => {
                 let mut notices = s.notices()?;
                 notices.extend(s.place.notices());
@@ -1417,29 +1472,30 @@ impl Cpb {
                 R::Done(api::Done {})
             }
             Op::GroupLeave(l) => R::GroupLeave(api::GroupLeaveResult { closed: self.leave(l)? }),
-            Op::GroupLifetimes(l) => {
-                let key = self.signs()?;
-                R::GroupLifetimes(self.set(move |m, now, _| {
-                    m.set_lifetimes(now, key, l.copy_ms, l.secret_ms)?;
-                    Ok(api::GroupLifetimesResult { copy_ms: m.settings().copy_ms, secret_ms: m.settings().hidden_ms })
-                })?)
-            }
+            Op::GroupLifetimes(l) => R::GroupLifetimes(self.sign(
+                move |m, now, key| m.set_lifetimes(now, key, l.copy_ms, l.secret_ms),
+                |m, _| api::GroupLifetimesResult { copy_ms: m.settings().copy_ms, secret_ms: m.settings().hidden_ms },
+            )?),
             Op::GroupKeyLevel(_) => {
                 self.host()?;
                 return Err(not_written("the proof that a device's key is in its hardware"));
             }
             Op::MembersRemove(r) => R::MembersRemove(self.remove(&r)?),
             Op::MembersKeepCopy(k) => {
-                let (key, id) = (self.signs()?, device_id(&k.device)?);
+                self.host()?;
+                let id = device_id(&k.device)?;
                 let device =
-                    self.set(move |m, now, names| m.set_copy(now, key, id, k.on).map(|()| names.device(id)))?;
+                    self.sign(move |m, now, key| m.set_copy(now, key, id, k.on), move |_, names| names.device(id))?;
                 R::MembersKeepCopy(api::MembersKeepCopyResult { device: Some(device) })
             }
             Op::AdminsMake(a) => R::AdminsMake(api::AdminsMakeResult { device: Some(self.admin(&a.device, true)?) }),
             Op::AdminsTake(a) => R::AdminsTake(api::AdminsTakeResult { device: Some(self.admin(&a.device, false)?) }),
             Op::AdminsAlone(a) => {
-                let key = self.signs()?;
-                self.set(move |m, now, _| m.set_alone(now, key, a.on))?;
+                self.host()?;
+                if a.on && !s.safe()?.opens_for_admins() {
+                    return Err(asks_each_time());
+                }
+                self.sign(move |m, now, key| m.set_alone(now, key, a.on), |_, _| ())?;
                 R::AdminsAlone(api::AdminsAloneResult { on: a.on })
             }
             Op::AdminsAskAgain(a) => {
@@ -1486,7 +1542,7 @@ impl Cpb {
             },
             // The recovery key moves the group to a device of the group, or
             // to one that is in none.
-            K::ChangeRoot(c) => self.change_root(c.keys_in_file),
+            K::ChangeRoot(c) => self.change_root(&c),
             K::Invite(_) => {
                 self.host()?;
                 Err(not_written("invitations"))

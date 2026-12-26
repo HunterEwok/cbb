@@ -464,7 +464,7 @@ impl Service {
     /// They say each of it with `recovery_key`. `keys_in_file`: the person
     /// agreed to that.
     fn recover(&self, keys_in_file: bool) -> Result<Message> {
-        self.keys(process_open::Kind::ChangeRoot(process_open::ChangeRoot { keys_in_file }))
+        self.keys(process_open::Kind::ChangeRoot(process_open::ChangeRoot { keys_in_file, ..Default::default() }))
     }
 
     /// Opens a process about the recovery key. Nobody has to follow it: the

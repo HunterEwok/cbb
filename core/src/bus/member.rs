@@ -139,6 +139,9 @@ pub enum Event {
     /// This device exchanges with the group, or stopped to: see
     /// [`Member::waiting`].
     Standing,
+    /// Another device is the host now, and the record of the group owner's keys is
+    /// gone from this one.
+    HandedOver,
     /// A device came or went, or its name or what it says of itself came.
     Devices,
     /// A copy of another device is on the clipboard; of a hidden text that this
@@ -1364,6 +1367,9 @@ impl<'m> Member<'m> {
             self.node.records().delete(name).map_err(|error| Error::Record { name, error })?;
             self.hosting.pop();
             self.node.log(&format!("this device is the host no longer: the {name} is gone"));
+            if name == RecordName::Owner {
+                self.events.push_back(Event::HandedOver);
+            }
         }
         Ok(())
     }

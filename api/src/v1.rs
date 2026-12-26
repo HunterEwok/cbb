@@ -1567,6 +1567,11 @@ pub struct GroupSnapshotResult {
     /// (admins.alone).
     #[prost(bool, tag = "16")]
     pub admins_alone: bool,
+    /// On the main device: where its owner key is. "chip": it was born in the
+    /// security chip and never leaves it; "sealed": on the disk, under a key of
+    /// the chip; "file": open in a file. Empty on every other device.
+    #[prost(string, tag = "17")]
+    pub owner_key: ::prost::alloc::string::String,
 }
 /// group.notices
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2596,6 +2601,11 @@ pub mod process_open {
         /// group/keys_in_file, and the app asks.
         #[prost(bool, tag = "2")]
         pub keys_in_file: bool,
+        /// Keep the owner key sealed on the disk, not born in the security chip,
+        /// which asks the person before each change: for a computer where nobody is
+        /// signed in.
+        #[prost(bool, tag = "3")]
+        pub owner_key_sealed: bool,
     }
     /// Make this device the main device with the recovery key, whether it is
     /// in the group or in none. The app answers need_key with the key, preview
@@ -2607,6 +2617,9 @@ pub mod process_open {
         /// create_group.
         #[prost(bool, tag = "1")]
         pub keys_in_file: bool,
+        /// As with create_group.
+        #[prost(bool, tag = "2")]
+        pub owner_key_sealed: bool,
     }
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
     pub enum Kind {

@@ -41,6 +41,10 @@ message GroupSnapshotResult {
   // The main device may take in what admins bring without asking its person
   // (admins.alone).
   bool admins_alone = 16;
+  // On the main device: where its owner key is. "chip": it was born in the
+  // security chip and never leaves it; "sealed": on the disk, under a key of
+  // the chip; "file": open in a file. Empty on every other device.
+  string owner_key = 17;
 }
 
 // group.notices

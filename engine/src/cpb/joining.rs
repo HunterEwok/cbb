@@ -21,6 +21,7 @@ use cbb_core::bus::group::Came;
 use cbb_core::bus::joining::{CODE_S, Over, Step};
 use cbb_core::bus::mark::Says;
 use cbb_core::bus::member::{Event, Member};
+use cbb_core::bus::node::Signer;
 use cbb_core::names::device_ok;
 use zeroize::Zeroizing;
 
@@ -257,18 +258,27 @@ impl Cpb {
             s.end(process, State::Closed(state::Closed { reason: "refused".into() }));
             return done();
         }
-        let open = s.opened()?;
-        let (me, id, owner) = (s.clone(), process.to_owned(), open.key);
-        let locks = s.ask(move |m, now, _| {
-            // Whose code it is, with what may open the lock of that one.
-            let brought = lock(&me.request).as_mut().filter(|r| r.device == device).map(|r| (r.admin, r.secret.take()));
-            let brought = brought.and_then(|(admin, s)| Some((admin, s.or_else(|| m.take_secret(admin))?)));
-            if let Err(e) = m.admit(now, Box::new(owner), device, &name) {
+        let mut hand = s.hand()?;
+        let inner = hand.inner.take();
+        let (me, id, told) = (s.clone(), process.to_owned(), name.clone());
+        let locks = inner.is_some();
+        // Whose code it is, with what may open the lock of that one.
+        let brought = Arc::new(Mutex::new(None));
+        let (of, put) = (s.clone(), brought.clone());
+        let begins = move |m: &mut Member<'_>, now: u64, owner: Box<dyn Signer>| {
+            let by =
+                lock(&of.request).as_mut().filter(|r| locks && r.device == device).map(|r| (r.admin, r.secret.take()));
+            *lock(&put) = by.and_then(|(admin, s)| Some((admin, s.or_else(|| m.take_secret(admin))?)));
+            m.admit(now, owner, device, &name)
+        };
+        let brought = s.signed(hand, begins, move |_, _, done| {
+            let brought = lock(&brought).take();
+            if let Err(e) = done {
                 // The person may try again.
                 if let (Some((_, s)), Some(r)) = (brought, &mut *lock(&me.request)) {
                     r.secret = Some(s);
                 }
-                return Err(bus_error(&e));
+                return Err(e);
             }
             *lock(&me.request) = None;
             me.processes.with(
@@ -277,13 +287,13 @@ impl Cpb {
                     if let Doing::LetsIn(l) = &mut p.doing {
                         (l.asks, l.admitted) = (None, true);
                     }
-                    p.go(State::Connecting(state::Connecting { name }));
+                    p.go(State::Connecting(state::Connecting { name: told }));
                 },
             );
             Ok(brought)
-        })??;
-        if let Some((admin, secret)) = locks {
-            s.locks(&open.inner, admin, &secret);
+        })?;
+        if let (Some(inner), Some((admin, secret))) = (inner, brought) {
+            s.locks(&inner, admin, &secret);
         }
         done()
     }

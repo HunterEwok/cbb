@@ -205,7 +205,7 @@ impl Device {
 
     /// `keys_in_file`: the person agreed to that.
     fn create_with(&self, keys_in_file: bool) -> Result<(String, ShowRecovery), api::Error> {
-        let kind = Some(Kind::CreateGroup(CreateGroup { name: "Mac".into(), keys_in_file }));
+        let kind = Some(Kind::CreateGroup(CreateGroup { name: "Mac".into(), keys_in_file, ..Default::default() }));
         let R::ProcessOpen(p) = self.engine.call(Op::ProcessOpen(api::ProcessOpen { kind, ..Default::default() }))?
         else {
             panic!()

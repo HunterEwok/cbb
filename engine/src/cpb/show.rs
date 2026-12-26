@@ -291,6 +291,13 @@ pub fn notices(m: &Member<'_>) -> Vec<api::Notice> {
     last.into_iter().chain(former).chain(copied).chain(left).collect()
 }
 
+/// The admins of a group that moved here may add no device alone any more, since
+/// the owner key is in the chip.
+pub fn asks_each_time(process: &str) -> api::Notice {
+    let kind = "admins_chip_key";
+    api::Notice { id: format!("{kind}/{process}"), kind: kind.into(), args: Default::default(), dismissable: true }
+}
+
 /// The recovery keys that moved the group here act for it until the person is
 /// rid of them, which they can be once another device has the copy that the new
 /// one opens.
