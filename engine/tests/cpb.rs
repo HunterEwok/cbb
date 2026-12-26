@@ -25,12 +25,14 @@ use cbb_core::bus::message::{Arrived, Carries, Purpose};
 use cbb_core::bus::node::{Signer as _, StopReason};
 use cbb_core::bus::records::{RecordName, Records as _};
 use cbb_core::bus::transport::{Address, Path, SendError, To, Transport};
+#[cfg(not(windows))]
 use cbb_core::mailbox::address::Address as Where;
 use cbb_core::media::Manifest;
 use cbb_engine::cpb::content::Shelf;
 use cbb_engine::cpb::disk::{Over, Unopened, Vault, Wrapped};
 use cbb_engine::cpb::owner::Safe;
 use cbb_engine::cpb::{Command, Commander, Cpb, Door, Home, Place, Setup, Start};
+#[cfg(not(windows))]
 use cbb_engine::error::Details;
 use cbb_engine::state::{Keeper, Stateful, Timing};
 use cbb_engine::{API, Answer, Dispatcher, Engine, error};
@@ -1693,12 +1695,14 @@ fn a_closed_engine_answers_that_it_stopped() {
     a.d.close();
 }
 
-/// The server of a hub, and its folder.
+/// The server of a hub, and its folder. Windows runs none.
+#[cfg(not(windows))]
 struct Server {
     runs: Option<cbb_mailbox::server::Server>,
     _folder: Folder,
 }
 
+#[cfg(not(windows))]
 impl Server {
     fn new(entry: [u8; 32]) -> Server {
         use cbb_mailbox::server as mailbox;
@@ -1724,6 +1728,7 @@ impl Server {
     }
 }
 
+#[cfg(not(windows))]
 impl App {
     fn away(&self) -> api::Away {
         match self.call(Op::AwayStatus(api::AwayStatus {})) {
@@ -1738,6 +1743,7 @@ impl App {
 }
 
 /// The device `d` of the test is a hub with this server.
+#[cfg(not(windows))]
 fn serves(a: &mut App, d: usize) -> Server {
     let now = a.group.now;
     a.group.member(d).serve(now, true).unwrap();
@@ -1747,6 +1753,7 @@ fn serves(a: &mut App, d: usize) -> Server {
     server
 }
 
+#[cfg(not(windows))]
 #[test]
 fn a_device_keeps_its_mailbox_open_at_a_hub_while_the_person_wants_it() {
     let mut a = App::start(ONE, &[HOST]);
@@ -1779,6 +1786,7 @@ fn a_device_keeps_its_mailbox_open_at_a_hub_while_the_person_wants_it() {
     assert_eq!(a.away(), api::Away::default());
 }
 
+#[cfg(not(windows))]
 #[test]
 fn a_device_is_a_hub_while_its_setting_and_the_way_are_on() {
     let mut a = App::start(ONE, &[HOST]);

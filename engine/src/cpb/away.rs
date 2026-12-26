@@ -431,7 +431,8 @@ impl Cpb {
     }
 }
 
-#[cfg(test)]
+// Windows runs no server.
+#[cfg(all(test, not(windows)))]
 mod tests {
     use std::path::PathBuf;
     use std::sync::Condvar;

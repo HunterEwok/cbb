@@ -5,7 +5,9 @@
 //! entries in `cbb help all`, or how a command is called that systems and
 //! installers start.
 
-use crate::{global_cli, hub};
+use crate::global_cli;
+#[cfg(not(windows))]
+use crate::hub;
 
 /// Whether an argument asks for help, which no device's name or ID can be
 /// taken for.
@@ -48,6 +50,7 @@ fn started_by_system(cmd: &str) -> Option<&'static str> {
             "cbb service [-name NAME] [-state DIR] [-socket PATH] [-user USER] [-port PORT] [-no-listen] [-no-mdns] [-peer HOST:PORT]... [-hub-socket PATH]"
         }
         "agent" => "cbb agent",
+        #[cfg(not(windows))]
         hub::COMMAND => "cbb hub-server [-for USER -dir DIR [-socket PATH]] [-log FILE]",
         "next" => crate::next::USAGE,
         #[cfg(unix)]
