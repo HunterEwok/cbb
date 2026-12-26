@@ -362,6 +362,16 @@ fn err(e: &str) -> Value {
     json!({ "error": e })
 }
 
+/// The status of a group with the admin desk, on its main device or on another.
+fn admins(main: bool) -> Value {
+    let mut answer = status(json!({"group": "g"}));
+    answer["devices"] = json!([
+        {"id": "a", "name": "pi", "self": main, "root": true},
+        {"id": "b", "name": "desk", "self": !main, "admin": true},
+    ]);
+    answer
+}
+
 #[test]
 fn device_commands() {
     let refused = err("only the group's main device makes admins");
@@ -499,8 +509,25 @@ fn device_commands() {
                 ..Case::default()
             },
             Case {
-                name: "admin without a device",
+                name: "the admins",
                 args: &["admin"],
+                answer: admins(true),
+                sent: Some(("status", None)),
+                stdout: "Admins: desk.\nThis device asks you about each device that an admin adds",
+                ..Case::default()
+            },
+            Case {
+                name: "the admins away from the main device",
+                args: &["admin"],
+                answer: admins(false),
+                sent: Some(("status", None)),
+                code: 1,
+                stderr: "Only the main device of the group decides about its admins.",
+                ..Case::default()
+            },
+            Case {
+                name: "an admin less without its name",
+                args: &["admin", "-revoke"],
                 code: 2,
                 stderr: "usage: cbb admin",
                 ..Case::default()
