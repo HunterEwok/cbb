@@ -232,7 +232,7 @@ socket's and makes again at each start unless the system, the administrators or 
 it), with mode 0600: only root and the
 service's user (on Windows the system, administrators and the service's account) can
 connect. The control socket takes only
-`copy`, `paste`, `copy_media`, `copied_media`, `paste_media` (with their `part` and `data`), `config`, `status`, `version`, `devices`, `view`, `arrange`, `muted`, `dismiss`, `sync` without `device`, `release`, `release_get`, `release_held`, `entries`, `entries_get`, `keys` (from root only), `confirm`, `bug`, `bug_allow` and `bug_cancel` (the last two from the user at the screen only), and `watch` (with
+`copy`, `paste`, `copy_media`, `copied_media`, `paste_media` (with their `part` and `data`), `config`, `status`, `version`, `devices`, `view`, `arrange`, `muted`, `dismiss`, `sync` without `device`, `release`, `release_get`, `release_held`, `entries`, `entries_get`, `keys` (from root only), `confirm`, `owner_key` (on a Mac), `bug`, `bug_allow` and `bug_cancel` (the last two from the user at the screen only), and `watch` (with
 the watcher's `copied`, `clipboard`, `answer`, `reply`, `write`, `inject`, `injected`, `act` and `acted`), and every other operation only once the user at the screen
 confirmed it with the system's prompt, which the service checks itself (below); the admin socket takes them
 all without one, and MUST be the only other way to them. So a program of a user in the group can use the clipboard but cannot admit, remove,
@@ -265,7 +265,9 @@ the header carries as ` field=value` (a text in quotes, anything else as JSON), 
 them, and a control character or one with no width shows as `\u{HEX}`. Nothing is cut: a
 request whose `device`, `name`, `new_name` or `value` is longer than 64 bytes is refused.
 `mute` and `unmute` of the device itself, by the user at the screen, need no `auth` unless
-another admin muted it. A refusal says
+another admin muted it. While the [owner key is in the chip](bus-owner.md#an-owner-key-born-in-the-chip) of a Mac, the
+operations that it signs (`make_admin`, `take_admin`, `group_copy`, `admins_alone`, `remove`, `ttl` and `pair`) need no `auth`: the chip
+asks the person. A refusal says
 `the confirmation was cancelled` when the user cancelled the prompt, and `this computer cannot
 confirm the admin action for this user, so only the administrator may run it` when nothing
 confirms it.

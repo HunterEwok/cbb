@@ -822,6 +822,9 @@ the admin socket is out of reach, and the service takes it once confirmed:
   service checks that the user still is one: a user taken out of it loses the key. The key is
   an RSA key of 2048 bits or more; `cbb confirm-key -remove SID` removes one.
 
+While the owner key is in a Mac's chip, a change that it signs has no other prompt than the
+[chip's](bus-owner.md#on-a-mac): two questions about one change would teach people to confirm without reading.
+
 Where nothing confirms (no polkit, a session without an agent, an SSH login, a user who may
 not), `cbb` exits with 77 and the apps run it as the administrator; a cancelled
 prompt exits with 75 and the apps say nothing. What needs root itself still does: installing
@@ -985,7 +988,8 @@ All of a person's devices, phones and computers alike, join one group, and every
 **Keys.** No key leaves the chip where it was made, so two devices never share one. The **main device**
 (*root*) alone holds the [keys of the group owner](bus-owner.md), which sign every change of the group:
 a device added or removed, the group closed. They sign only after the person confirms with the face, the finger or the passcode, so a
-locked phone in a thief's hand signs nothing. Aurora OS gives an app none of these, so its app asks for a PIN
+locked phone in a thief's hand signs nothing. Where the chip can make such a key, the
+owner key is [born in it](bus-owner.md#an-owner-key-born-in-the-chip). Aurora OS gives an app none of these, so its app asks for a PIN
 of its own, which the TEE checks and counts. The **recovery key**, on paper or a YubiKey, is the only way to
 another main device.
 

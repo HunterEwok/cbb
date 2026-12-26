@@ -61,6 +61,7 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 | Capability | Android | iPhone | Aurora OS | HarmonyOS | Notes |
 |---|---|---|---|---|---|
 | Create a group, its keys behind the hardware | yes (StrongBox or TEE behind biometrics/lock); no where the Keystore has no such hardware | yes (Secure Enclave behind Face ID/passcode) | yes (OP-TEE behind app PIN on Aurora 5); no on Aurora 4 / Sailfish OS, whose keys are in a file | yes (HUKS behind User Authentication Kit) | Not tried on real phones yet ([On a phone](bus-owner.md#on-a-phone)); Aurora 5.1.5 exposes no OS biometric API to regular apps |
+| Owner key [born in the chip](bus-owner.md#an-owner-key-born-in-the-chip) | yes, with KeyMint 5 | yes, with iOS 26 | no: OP-TEE does not know ML-DSA | no: HUKS does not know ML-DSA | Not tried on a real phone yet. Elsewhere the owner key is sealed on the disk. A Mac with macOS 26 has it too |
 | Add a device by its QR code or digits, on the main device | yes | yes | yes | yes | [Through an admin](bus-joining.md#an-admin-carries-the-code) only with `cbb pair`; not tried on real phones yet; core QR reader used on Aurora OS |
 | Join another group as a member | yes | yes | yes | yes | Not tried on real phones yet; every phone joins as a member; main device promotes admins afterward |
 | Manage devices (make admin, remove, make hub) | yes | yes | yes | yes | Only the main device; not tried on real phones yet |

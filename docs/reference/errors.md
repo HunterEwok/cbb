@@ -122,7 +122,7 @@ say how that ended.
 | `0` | Command succeeded. |
 | `1` | Command failed or user declined a confirmation prompt. |
 | `2` | Invalid command, missing or invalid flag, or usage error (prints usage to standard error). `-h` is no error: it prints the usage to standard output and ends with `0`. |
-| `75` | Interactive admin confirmation prompt (polkit, Touch ID, or Windows Hello) was cancelled. |
+| `75` | Interactive admin confirmation prompt (polkit, Touch ID, the Mac's security chip, or Windows Hello) was cancelled. |
 | `77` | Interactive admin confirmation is unavailable for this user; rerun with `sudo` or as administrator. |
 | `78` | `cbb leave -close -yes` on a main device that does not have the key for closing the group any more. |
 | `79` | `cbb new -yes` or `-app` on a computer that keeps no keys in hardware, without `-keys-in-file`. |

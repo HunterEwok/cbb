@@ -146,6 +146,10 @@ All notable changes to cbb are documented in this file. The format follows
   group is in force at once, also when no other device is on; the main device shows which devices have the newest copy
   (`cbb status`, `cbb group-copy`), and its person may take a device off those that keep one. A device in no
   group, such as a new phone, asks for the copy on the home network with the recovery key alone.
+- The owner key of a group is born in the security chip and never leaves it, where the chip can do that: an iPhone and an iPad with
+  iOS 26, a Mac with macOS 26, and an Android phone with KeyMint 5 ([docs/bus-owner.md](docs/bus-owner.md), "An owner key born in the
+  chip"). Its host confirms each device that an admin adds. On a Mac with nobody at the screen `cbb new -sealed` keeps the
+  key sealed on the disk. `cbb status` says where it is. Not tried on real devices yet.
 - The group owner signs the settings of the group: how long copies live, who is an admin and which devices keep a
   copy of the group ([docs/bus-group.md](docs/bus-group.md), "The settings of the group"). Each change of them asks
   for the confirmation of the main device's person.

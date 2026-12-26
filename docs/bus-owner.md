@@ -10,12 +10,12 @@ in `engine/src/cpb/process.rs`.
 
 | Key | Does | Kept |
 |---|---|---|
-| Owner key | Signs every change of the group, from its creation or its last move to the next one: the bus calls that time an epoch | On the host, sealed, in the record `Owner` |
+| Owner key | Signs every change of the group, from its creation or its last move to the next one: the bus calls that time an epoch | On the host: [in its chip](#an-owner-key-born-in-the-chip), or sealed in the record `Owner` |
 | Recovery key | Moves the group to another host, where it confirms the owner key of the new epoch, once; signs the closure | By the person alone, on paper or a YubiKey |
 | The first confirming key | Confirms the owner key of a new group, and nothing else | In memory, for the length of the creation |
 | Closure: a message and no key | Ends the group for every device | On the host, beside the owner key |
 
-All these keys are ML-DSA-87, and 32 random bytes make each of them.
+All these keys are ML-DSA-87, and 32 random bytes make each of them that is not born in a chip.
 
 - **Every epoch has an owner key of its own.** Each group state carries the confirmation of the key that signed
   it, so a device needs nothing else to check it. The bus takes no second owner key in one epoch. The recovery
@@ -80,7 +80,11 @@ touch: then it is refused until that ended.
 | `group/unsigned` | A key of the group owner did not sign. Nothing changed. |
 | `group/keys_in_file` | No hardware here keeps the keys of the group owner, and the person has not agreed to a file. Nothing was made. |
 | `group/keys` | This device keeps no such keys: a container without `CBB_KEYS_IN_FILE=yes`, a service without root, or a phone without hardware for them. |
-| `owner/declined` | The person did not confirm on the phone. Nothing changed. |
+| `owner/declined` | The person did not confirm. Nothing changed. |
+| `owner/chip` | The security chip did not make a key or did not sign now; it can be tried again. |
+| `owner/asking` | The question about another change is on the screen, or several were declined in a row. |
+| `owner/nobody` | A Mac: nobody is at its screen with CBB running, and the [owner key in its chip](#an-owner-key-born-in-the-chip) is confirmed there. |
+| `owner/other_person` | A Mac: another user than the one who made the group is at the screen. |
 | `records/key` | The hardware did not answer now; it can be tried again. |
 | `records/key_lost` | The hardware does not have the key of the owner's keys any more. |
 | `records/full` | The disk has no room for a record. |
@@ -130,6 +134,56 @@ recovery key. Without one the phone can only
 | Another passcode or screen lock | stays | stays | stays | nothing changes |
 | No passcode or screen lock any more | serves nobody until there is one again | gone, also when an administrator resets it | gone | nothing changes |
 | Seven wrong PINs of the app | | | | gone: its token is locked for good |
+
+## An owner key born in the chip
+
+Some security chips make keys of ML-DSA-87 themselves. There the owner key is born in the chip and never leaves it,
+so nobody can copy it, not with the whole disk and not with a changed program. The other keys of the group owner
+stay 32 random bytes: the recovery key has to go on paper, and the closure is a message.
+
+| System | The key | Confirms |
+|---|---|---|
+| iPhone, iPad with iOS 26 | Secure Enclave (`ChipOwnerKey.swift`) | Face ID, Touch ID or the passcode |
+| Mac with macOS 26 | Secure Enclave, through the program `cbb-owner-key` | Touch ID, Apple Watch or the password |
+| Android with KeyMint 5 | Keystore, in StrongBox or else in the TEE (`ChipOwnerKey.kt`) | Fingerprint, face or the screen lock |
+| HarmonyOS, Aurora OS, Linux, Windows | None: HUKS, OP-TEE and the TPM do not know ML-DSA | |
+
+- **The way is chosen once**, when a group is made or moves here (`new_owner` in `engine/src/cpb/chip.rs`), and a sealed
+  key never goes into the chip later. The version of a system does not say what its chip can, so the engine asks
+  for a key. Is there none, or does its first signature not hold, the group gets a sealed owner key as above, and the log says
+  why. A chip that fails this once is an error (`owner/chip`), and no group is made.
+- **`owner_key`** in the [status](core-api.md) and in the group's snapshot says `chip`, `sealed` or `file`.
+- **The record `Owner`** then has what the chip knows its key by, the public key, and the closure, sealed as always.
+- **One question at a time.** The bus names the bytes to sign, and the group goes on while the person looks at the question. Another
+  change waits its turn. A person who declines changed nothing (`owner/declined`).
+- **A confirmation** does for 30 seconds of changes. Making and moving a group ask anew each time. On a phone that one also
+  seals the closure.
+- **The chip cannot tell what it signs.** The question says what the program tells it. So a changed program on the host can have another
+  change signed than the one the person reads, but only while they confirm.
+- **Admins add nothing alone.** A lock opens a key that is on the disk, and here is none. `admins.alone` answers
+  `admins/chip_key`. When a group with that setting moves here, the signature that begins the epoch
+  turns it off, and the notice `admins_chip_key` says so.
+- **Keys that no record names** are erased (`keep_only`): at the start, after a group ended, and after a making that was not finished.
+
+### On a Mac
+
+The service has no screen, and Apple gives such keys to Swift alone. So three programs do it:
+
+1. The service (`member/src/service/chip.rs`) sends a request to `cbb agent` of the person at the screen, down a
+   connection that the agent opened with the operation `owner_key`. The service checks the signature of the program at the other end.
+2. The agent (`member/src/ownerkey.rs`) starts `cbb-owner-key` and puts the question in the language of the session.
+3. `cbb-owner-key` (`apps/macos/OwnerKey`) asks, signs, and ends by itself 30 seconds after a confirmation. It has no network and no
+   files. The request is four bytes of length and JSON of at most 128 KiB, both ways.
+
+- **The key belongs to the person who made the group.** Its record has their user ID, and nobody else is asked
+  (`owner/other_person`).
+- **Making and moving a group ask twice**: the service asks whether this program may do it, as for every
+  [admin action](design.md#confirming-admin-actions), and then the chip. The service cannot tell whether a public key comes from a chip, so
+  without the first question any program in the session could begin a group with a key of its own.
+- **A change asks once.** The chip's question takes the place of the system's prompt, also for an administrator: `sudo` does not get
+  around it.
+- **Nobody at the screen**, as over SSH: `owner/nobody`, and nothing is made. `cbb new -sealed` and `cbb recovery -sealed` keep the
+  owner key sealed on such a computer; the program never chooses that by itself.
 
 ## The locks of the admins
 
@@ -364,5 +418,7 @@ changes. Once CBB does it, its line leaves this table.
   `moving/many.rs` moves a group again and again [in any trouble](testing.md#the-simulation).
 - `core/tests/carried/locks.rs` and `engine/tests/joining/locks.rs`: who has a lock, what opens it and when it goes.
 - `ffi/src/engine/phone/tests.rs`: a phone whose key seals, declines, fails or is lost.
+- `engine/tests/moving/in_chip.rs` and `ffi/src/engine/phone/tests/chip.rs`: groups whose owner key is in a chip;
+  `member/src/service/chip/tests.rs` and `member/src/ownerkey/tests.rs`: the way to it on a Mac.
 - Each app has tests of its own key and of the sheet that stays after an error.
 - `core/tests/simulation.rs`: groups made, moved and living [in any trouble](testing.md#the-simulation).

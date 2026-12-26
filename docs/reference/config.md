@@ -79,6 +79,7 @@ These variables do not affect standard installations. See
 | `CBB_DEVICE` | `apps/ios/device.sh` | Target iPhone identifier when multiple devices are connected. |
 | `CBB_FAKE_HELPER` | `cbb` unit tests | Causes the test binary to act as a fake `cbb-helper` for IPC tests. |
 | `CBB_FAKE_HELPER_MODE` | `cbb` fault tests (`member/tests/helper_faults.rs`) | Selects fake helper behavior (`crash`, `silent`, `garbage`, `hang`, `die-on-call`, or `serve`). |
+| `CBB_FAKE_OWNER_KEY`, `CBB_FAKE_OWNER_KEY_FOLDER` | `cbb` unit tests | What the test binary does as a stand-in for `cbb-owner-key`, and the folder where it writes the requests down. |
 | `CBB_FFI_LIB` | Aurora and HarmonyOS host tests (`apps/silica/tests/qt/run.sh`, `apps/harmony/nodetest/run.sh`) | Path to a prebuilt host `libcbb_ffi.a` instead of rebuilding with Cargo. |
 | `CBB_FULL_SIZE` | `cbb-core` record tests | `1` runs record tests at full production size limits. |
 | `CBB_HELPER` | `cbb` (`testhooks` build only) | Path to `cbb-helper` binary instead of the binary beside `cbb` (empty string disables helper). Subject to the same ownership check as the default helper. Ignored in release builds. |

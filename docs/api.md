@@ -92,6 +92,9 @@ each callable from any thread with its `ctx`, also briefly after `cbb_engine_clo
 
 - `owner` seals and opens the keys of the group owner with a key that serves only after the person
   confirms ([On a phone](bus-owner.md#on-a-phone)).
+- `chip_make`, `chip_sign`, `chip_cancel` and `chip_keep_only` are the security chip that makes the owner key itself
+  ([An owner key born in the chip](bus-owner.md#an-owner-key-born-in-the-chip)); an app whose system has none leaves them empty.
+  `chip_sign` returns at once, and the app brings the signature later with `cbb_chip_signed`.
 - `event` gets each encoded `Event`; `log` each log line.
 - `transmit` carries APDUs to a YubiKey (`recovery.card`).
 - `host.near` names the devices the app reaches now over a link of its own that wakes their
@@ -137,6 +140,8 @@ what this device can do.
 | `recovery/no_yubikey`, `recovery/card`, `notice/unknown` | `recovery.erase`: the key of the notice is on no YubiKey; the YubiKey refused, `details` says why; there is no such notice. |
 | `group/…`, `process/…`, `owner/declined`, `recovery/card` | About [making a group](bus-owner.md#making-a-group); `group/unsigned` and `owner/declined` also when a device is removed, `owner/declined` also when the group is closed. |
 | `group/keys_in_file` | `create_group` without `keys_in_file` on a computer with no hardware for the keys: the client asks the person and opens it again ([The keys of the group owner](bus-owner.md)). |
+| `owner/chip`, `owner/asking`, `owner/nobody`, `owner/other_person` | About the [owner key in the chip](bus-owner.md#making-a-group). |
+| `admins/chip_key` | `group.admins_alone`: the owner key is in the chip, so [admins add no device alone](bus-owner.md#an-owner-key-born-in-the-chip). |
 | `rights/admins` | The group has 16 admins already. |
 | `records/older` | An earlier version of CBB made the group: it is left on every device and made anew. |
 | `clip/over_limit` | A text is longer than the mailbox of a sleeping device takes: it did not go to that device. `details` has both lengths. |
