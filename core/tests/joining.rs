@@ -12,10 +12,11 @@ use cbb_core::bus::group::{self, Came};
 use cbb_core::bus::joining::{CODE_S, Link, Over, Step};
 use cbb_core::bus::mark::{KeyPlace, Says};
 use cbb_core::bus::node::Signer as _;
+use cbb_core::bus::node::joining::Shown;
 use cbb_core::bus::owner::OwnerKey;
 use cbb_core::bus::records::{MemoryRecords, RecordName, Records as _};
 use cbb_core::bus::transport::{Door, Nowhere, To, Transport};
-use cpb::codec::MessageKind;
+use cpb::codec::{MAX_SHORT_CODE_FAILURES, MessageKind};
 use home::*;
 
 impl Home {
@@ -396,6 +397,62 @@ fn digits_that_fit_no_device_are_wrong() {
     home.take(Came::Digits(&wrong(&one.digits)));
     home.wait(20_000);
     assert_eq!(home.devices[HOST].steps(), [Step::Wrong], "{}", home.said());
+}
+
+/// The host goes on to the next new device only as long as the bus has tries
+/// left for the digits. Then they are over, and a device it did not get to
+/// keeps its own.
+#[test]
+fn digits_are_over_after_too_many_devices() {
+    let most = usize::try_from(MAX_SHORT_CODE_FAILURES).unwrap();
+    let mut home = Home::new();
+    let shown: Vec<Shown> = (0..most + 3).map(|_| home.new_device("Phone", None).1).collect();
+    let mine = wrong(&shown[0].digits);
+    assert!(shown.iter().all(|s| *s.digits != mine));
+    home.take(Came::Digits(&mine));
+    home.wait(20_000);
+    assert_eq!(home.devices[HOST].steps(), [Step::Over(Over::Tried)], "{}", home.said());
+    let heard: Vec<usize> = (1..=most + 3).filter(|d| home.devices[*d].steps() == [Step::Wrong]).collect();
+    assert_eq!(heard.len(), most);
+    let left = (1..=most + 3).find(|d| !heard.contains(d)).unwrap();
+    // Those that heard it say so at the first word: their digits are used up.
+    home.take(Came::Digits(&shown[left - 1].digits));
+    home.wait(10_000);
+    let (id, _) = home.asks();
+    assert_eq!(id, home.devices[left].id());
+    home.admit(id, "Phone");
+    home.is_in(left);
+}
+
+/// Two new devices show digits to one host. The one whose digits were not
+/// typed says so itself, at once and once; it shows others only when its
+/// person asks for them, and joins with those.
+#[test]
+fn a_device_whose_try_was_lost_says_so() {
+    let mut home = Home::new();
+    home.count_windows();
+    let (other, old) = home.new_device("Other", None);
+    let (new, shown) = home.new_device("Phone", None);
+    home.take(Came::Digits(&shown.digits));
+    let (id, _) = home.asks();
+    assert_eq!((id, home.devices[other].steps()), (home.devices[new].id(), vec![Step::Wrong]));
+    home.admit(id, "Phone");
+    home.is_in(new);
+    let windows = |home: &Home| home.windows.as_ref().map(Vec::len);
+    let before = windows(&home);
+    home.wait(30_000);
+    home.take(Came::Digits(&old.digits));
+    home.wait(10_000);
+    assert_eq!(home.devices[HOST].steps(), [Step::Wrong], "{}", home.said());
+    assert_eq!((home.devices[other].steps(), windows(&home)), (vec![], before));
+    let now = home.now;
+    let digits = home.devices[other].member.show_digits(now).unwrap();
+    assert_ne!(*digits, *old.digits);
+    home.take(Came::Digits(&digits));
+    let (id, _) = home.asks();
+    assert_eq!(id, home.devices[other].id(), "{}", home.said());
+    home.admit(id, "Other");
+    home.is_in(other);
 }
 
 #[test]
