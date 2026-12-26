@@ -7,6 +7,7 @@
 //! are the engine's threads, its disk and real connections, so a number
 //! repeats what the people do and not the order in which it arrives.
 
+use cbb_core::bus::local::Number;
 use cbb_core::bus::owner::SEED;
 
 use super::*;
@@ -130,6 +131,11 @@ impl World {
                 }
             }
         }
+        // The next move may come at once. A device that has not heard the secret of this
+        // host by then finds the one after it no more, and would be added again.
+        until(&format!("run {}: all have the secret of {}", self.run, host.name), &all, || {
+            others.iter().all(|d| secret(d) == secret(host))
+        });
         // No recovery key is anywhere on a disk or in a log.
         for key in self.used.iter().chain([&self.key]) {
             let seed: [u8; SEED] = **sheet::read(key).unwrap().secret;
@@ -281,18 +287,14 @@ impl World {
                 // It comes in and leaves again, so that the list is the same.
                 let guest = self.device();
                 let (host, d) = (&self.all[0], &self.all[at]);
-                let number = |d: &Device| {
-                    let kept = records(d).into_iter().find(|(n, _)| *n == RecordName::Local);
-                    kept.and_then(|(_, b)| Local::restore(Some(&b), None).unwrap().number())
-                };
                 joins(host, &guest);
-                let was = number(host);
+                let was = secret(host);
                 remove(host, me(&guest)).unwrap();
                 // The secret of the local network is another one now. A device
                 // that missed that and then the move would be added again.
                 let others: Vec<_> = self.all.iter().filter(|d| host.online().contains(&d.name.to_owned())).collect();
                 until("they have the new secret", &[host, d], || {
-                    number(host) != was && others.iter().all(|d| number(d) == number(host))
+                    secret(host) != was && others.iter().all(|d| secret(d) == secret(host))
                 });
                 let now = records(host);
                 finds(d, &[(&now, 1, "now")]);
@@ -332,6 +334,12 @@ impl World {
         assert!(matches!(state(d, &process).1, State::Done(_)), "{what}");
         Some(key)
     }
+}
+
+/// Which secret of the local network a device has.
+fn secret(d: &Device) -> Option<Number> {
+    let kept = records(d).into_iter().find(|(n, _)| *n == RecordName::Local);
+    kept.and_then(|(_, b)| Local::restore(Some(&b), None).unwrap().number())
 }
 
 fn number(name: &str) -> Option<u64> {
