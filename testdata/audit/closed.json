@@ -5,7 +5,7 @@
    {
     "lang": "rust",
     "file": "core/tests/commands.rs",
-    "name": "a_command_whose_messages_get_lost_happens_once"
+    "name": "a_command_whose_messages_get_lost_goes_once"
    },
    {
     "lang": "rust",
@@ -60,7 +60,7 @@
    {
     "lang": "rust",
     "file": "core/tests/commands.rs",
-    "name": "a_command_whose_messages_get_lost_happens_once"
+    "name": "a_command_whose_messages_get_lost_goes_once"
    },
    {
     "lang": "rust",
@@ -115,7 +115,7 @@
    {
     "lang": "rust",
     "file": "core/tests/commands.rs",
-    "name": "a_command_whose_messages_get_lost_happens_once"
+    "name": "a_command_whose_messages_get_lost_goes_once"
    },
    {
     "lang": "rust",
@@ -170,7 +170,7 @@
    {
     "lang": "rust",
     "file": "core/tests/commands.rs",
-    "name": "a_command_whose_messages_get_lost_happens_once"
+    "name": "a_command_whose_messages_get_lost_goes_once"
    },
    {
     "lang": "rust",
@@ -365,7 +365,7 @@
    {
     "lang": "rust",
     "file": "core/tests/commands.rs",
-    "name": "a_command_whose_messages_get_lost_happens_once"
+    "name": "a_command_whose_messages_get_lost_goes_once"
    },
    {
     "lang": "rust",
@@ -420,7 +420,7 @@
    {
     "lang": "rust",
     "file": "core/tests/commands.rs",
-    "name": "a_command_whose_messages_get_lost_happens_once"
+    "name": "a_command_whose_messages_get_lost_goes_once"
    },
    {
     "lang": "rust",
@@ -475,7 +475,7 @@
    {
     "lang": "rust",
     "file": "core/tests/commands.rs",
-    "name": "a_command_whose_messages_get_lost_happens_once"
+    "name": "a_command_whose_messages_get_lost_goes_once"
    },
    {
     "lang": "rust",
@@ -530,7 +530,7 @@
    {
     "lang": "rust",
     "file": "core/tests/commands.rs",
-    "name": "a_command_whose_messages_get_lost_happens_once"
+    "name": "a_command_whose_messages_get_lost_goes_once"
    },
    {
     "lang": "rust",
@@ -585,7 +585,7 @@
    {
     "lang": "rust",
     "file": "core/tests/commands.rs",
-    "name": "a_command_whose_messages_get_lost_happens_once"
+    "name": "a_command_whose_messages_get_lost_goes_once"
    },
    {
     "lang": "rust",
@@ -640,7 +640,7 @@
    {
     "lang": "rust",
     "file": "core/tests/commands.rs",
-    "name": "a_command_whose_messages_get_lost_happens_once"
+    "name": "a_command_whose_messages_get_lost_goes_once"
    },
    {
     "lang": "rust",
