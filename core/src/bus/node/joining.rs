@@ -36,6 +36,11 @@ const RENEW_MS: u64 = 2_000;
 /// The host looks this often whether another new device had its turn with the
 /// digits.
 const SEARCH_MS: u64 = 500;
+/// The digits of a new device were used up by another host, which goes on to the
+/// next device now: this one gives it so much of a start. So the first of the
+/// hosts that look at once gets to its own device before others use up its
+/// digits too.
+const START_MS: u64 = 1_000;
 /// Of so many guests the host remembers what they said of themselves.
 const SAID: usize = 16;
 
@@ -79,6 +84,9 @@ pub(super) struct Host {
     /// The digits did not fit a new device, and there are others: when to look
     /// whether one of them is left.
     wrong: Option<u64>,
+    /// The new device whose digits are used up, and until when the host stays
+    /// there.
+    spent: Option<(Address, u64)>,
 }
 
 /// What a new device joins with.
@@ -183,7 +191,10 @@ impl Node<'_> {
     /// When something of a joining is due.
     pub(super) fn joining_due(&self) -> Option<u64> {
         match self.joining.as_ref()? {
-            Joining::Host(h) => h.admitted.map(|(_, until)| until).into_iter().chain(h.wrong).min(),
+            Joining::Host(h) => {
+                let until = h.admitted.map(|(_, until)| until);
+                [until, h.wrong, h.spent.map(|(_, until)| until)].into_iter().flatten().min()
+            }
             Joining::New(n) => {
                 let lost = n.alone.map(|since| since.saturating_add(LOST_MS));
                 [lost, n.renews, n.until].into_iter().flatten().min()
@@ -500,6 +511,10 @@ impl Node<'_> {
             if let Some(word) = h.word.clone() {
                 visited.iter().for_each(|a| self.tell(*a, &word));
             }
+            if let Some((from, _)) = self.lets_in().and_then(|h| h.spent.take_if(|(_, until)| *until <= now)) {
+                self.parts.transport.dismiss(&from);
+                self.does_not_fit(now);
+            }
             self.none_fits(now);
             return Ok(());
         }
@@ -585,15 +600,19 @@ impl Node<'_> {
         }
     }
 
+    fn reaches(&self, device: DeviceId) -> bool {
+        self.parts.transport.reached().iter().any(|p| p.device == device)
+    }
+
     /// The host may be at `a` again. It may lack the last answer of this device,
     /// or have it and take nothing but a new session: the answer goes first, as
     /// a new session would end what it belongs to.
     fn call_host(&mut self, now: u64, a: Address) {
-        let known = self.parts.transport.reached();
-        let Some(n) = self.joins() else { return };
-        if known.iter().any(|p| Some(p.device) == n.host) {
+        let Some(host) = self.joins().and_then(|n| n.host) else { return };
+        if self.reaches(host) {
             return;
         }
+        let Some(n) = self.joins() else { return };
         if !n.hears.contains(&a) {
             n.hears.push(a);
         }
@@ -652,14 +671,14 @@ impl Node<'_> {
                 }
                 // The person has to type other ones, unless they are those of
                 // another device nearby.
-                Word::Spent if guest && h.word == Some(Word::Digits) => {
-                    self.parts.transport.dismiss(&from);
-                    self.does_not_fit(now);
+                Word::Spent if guest && h.word == Some(Word::Digits) && h.asks.is_none() && h.admitted.is_none() => {
+                    h.spent = Some((from, now.saturating_add(START_MS)));
                 }
                 _ => {}
             }
             return Ok(());
         }
+        let host_there = self.joins().and_then(|n| n.host).is_some_and(|host| self.reaches(host));
         let Some(n) = self.joins() else { return Ok(()) };
         match (word, n.host) {
             (Word::Refused, Some(host)) => {
@@ -668,6 +687,8 @@ impl Node<'_> {
                     self.over(Step::Refused);
                 }
             }
+            // Its own host is there: this is another one.
+            (Word::Digits, Some(_)) if guest && host_there => self.tell(from, &Word::Spent),
             (Word::Code(_) | Word::Digits, Some(_)) if guest => self.call_host(now, from),
             // Whoever does not have the code ends no try with the digits.
             (Word::Code(hash), None) if guest && matches!(&n.by, By::Own(code) if sha256(code) == hash) => {

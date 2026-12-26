@@ -247,8 +247,9 @@ fn wrong_digits_need_other_ones() {
     assert_eq!(home.devices[new].steps(), [Step::Wrong]);
 
     // The right ones come too late, as a window takes one try. The host hears
-    // so at once.
+    // so in a moment.
     home.take(Came::Digits(&shown.digits));
+    home.wait(1_000);
     assert_eq!(home.devices[HOST].steps(), [Step::Wrong], "{}", home.said());
     home.wait(20_000);
     assert_eq!((home.devices[HOST].steps(), home.devices[new].steps()), (vec![], vec![]));
@@ -274,6 +275,7 @@ fn digits_that_a_neighbour_tried_are_said_to_be_wrong() {
     home.run();
     assert_eq!((home.devices[near].steps(), home.devices[new].steps()), (vec![Step::Wrong], vec![Step::Wrong]));
     home.take(Came::Digits(&shown.digits));
+    home.wait(1_000);
     assert_eq!(home.devices[HOST].steps(), [Step::Wrong], "{}", home.said());
 
     let now = home.now;
@@ -293,7 +295,7 @@ fn a_new_device_serves_one_host_with_digits() {
     let (new, shown) = home.new_device("Phone", None);
     home.gets(near, Came::Digits(&shown.digits));
     home.gets(HOST, Came::Digits(&shown.digits));
-    home.run();
+    home.wait(1_000);
     let steps = [near, HOST].map(|h| home.devices[h].steps());
     let asked = |s: &[Step]| matches!(s, [Step::Asks { device, .. }] if *device == home.devices[new].id());
     assert_eq!(steps.iter().filter(|s| asked(s)).count(), 1, "{steps:?}\n{}", home.said());
@@ -417,11 +419,77 @@ fn digits_are_over_after_too_many_devices() {
     let left = (1..=most + 3).find(|d| !heard.contains(d)).unwrap();
     // Those that heard it say so at the first word: their digits are used up.
     home.take(Came::Digits(&shown[left - 1].digits));
-    home.wait(10_000);
+    home.wait(30_000);
     let (id, _) = home.asks();
     assert_eq!(id, home.devices[left].id());
     home.admit(id, "Phone");
     home.is_in(left);
+}
+
+/// Two hosts of two groups let a new device in each at the same time. One of
+/// them may use up the digits that the other one was given, but not both: the
+/// first to begin gets to its own device. The others say that the digits were
+/// wrong, on the new device and on the host, and join with new ones. Whoever is
+/// in, is in the group whose host had its digits.
+#[test]
+fn two_hosts_find_their_devices() {
+    for (crossed, second_first) in [(false, false), (false, true), (true, false), (true, true)] {
+        let mut home = Home::new();
+        let hosts = [HOST, home.neighbour()];
+        let mut news = [home.new_device("One", None), home.new_device("Two", None)];
+        if crossed {
+            news.reverse();
+        }
+        home.run();
+        let order = if second_first { [1, 0] } else { [0, 1] };
+        for i in order {
+            home.gets(hosts[i], Came::Digits(&news[i].1.digits));
+        }
+        home.wait(10_000);
+        let mut joined = 0;
+        for i in [0, 1] {
+            let (host, new) = (home.devices[hosts[i]].steps(), home.devices[news[i].0].steps());
+            let id = home.devices[news[i].0].id();
+            let said = format!("crossed {crossed}, second first {second_first}: {host:?} {new:?}\n{}", home.said());
+            match &host[..] {
+                [Step::Asks { device, .. }] => {
+                    assert_eq!((*device, &new[..]), (id, &[Step::Waits][..]), "{said}");
+                    joined += 1;
+                }
+                [Step::Wrong] => assert_eq!(new, [Step::Wrong], "{said}"),
+                _ => panic!("{said}"),
+            }
+            if new == [Step::Wrong] {
+                let now = home.now;
+                let digits = home.devices[news[i].0].member.show_digits(now).unwrap();
+                home.gets(hosts[i], Came::Digits(&digits));
+                home.wait(10_000);
+                let steps = home.devices[hosts[i]].steps();
+                assert!(matches!(&steps[..], [Step::Asks { device, .. }] if *device == id), "{steps:?} {said}");
+            }
+        }
+        assert!(joined > 0, "crossed {crossed}, second first {second_first}: {}", home.said());
+    }
+}
+
+/// Where another host used up the digits, that one is on its way to the next
+/// device: this one gives it a start.
+#[test]
+fn a_host_gives_the_one_before_it_a_start() {
+    let mut home = Home::new();
+    let (_, first) = home.new_device("One", None);
+    let (new, _) = home.new_device("Two", None);
+    home.take(Came::Digits(&wrong(&first.digits)));
+    home.wait(1_000);
+    assert_eq!((home.devices[HOST].steps(), home.devices[new].steps()), (vec![Step::Wrong], vec![Step::Wrong]));
+    let now = home.now;
+    let digits = home.devices[new].member.show_digits(now).unwrap();
+    home.take(Came::Digits(&digits));
+    home.wait(900);
+    assert_eq!(home.devices[HOST].steps(), [], "{}", home.said());
+    home.wait(200);
+    let (id, _) = home.asks();
+    assert_eq!(id, home.devices[new].id());
 }
 
 /// Two new devices show digits to one host. The one whose digits were not

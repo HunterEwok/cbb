@@ -1089,6 +1089,8 @@ All notable changes to cbb are documented in this file. The format follows
   of them it said so at the first one, though the right one was next.
 - A new device whose connection broke right after the person let it in is there a few seconds after it is
   back, not after a minute.
+- Of two devices that join by digits at the same time in two groups, at least one joins at the first try.
+  A device that joins already tells another main device that its digits are of no use to it.
 
 ## [0.6.3] - 2026-12-01
 
