@@ -184,7 +184,6 @@
   "No permission to use the service: add your user to the cbb group and sign in again.": "אין הרשאה להשתמש בשירות: הוסיפו את המשתמש שלכם לקבוצה cbb והתחברו מחדש.",
   "Not authorized to run cbb as the administrator.": "אין הרשאה להריץ את cbb כמנהל מערכת.",
   "Not sent: images and files do not go through the free server. They go inside one network or through your own hub.": "לא נשלח: תמונות וקבצים לא עוברים דרך השרת החינמי. הם עוברים בתוך רשת אחת או דרך הרכזת שלכם.",
-  "Not sent: no other device got this copy.": "לא נשלח: אף מכשיר אחר לא קיבל את ההעתקה הזו.",
   "Not sent: this text is too large for the free server. More goes through your own hub.": "לא נשלח: הטקסט הזה גדול מדי לשרת החינמי. טקסט גדול יותר עובר דרך הרכזת שלכם.",
   "Not this one": "לא זה",
   "OK": "אישור",

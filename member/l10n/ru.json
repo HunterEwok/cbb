@@ -991,7 +991,6 @@
  "a paste is a text or a hidden text, not {}": "вставка может быть текстом или скрытым текстом, а не {}",
  "files go to another device; this one has them": "файлы отправляются на другое устройство; на этом они уже есть",
  "Not sent: images and files do not go through the free server. They go inside one network or through your own hub.": "Не отправлено: картинки и файлы через бесплатный сервер не идут. Они идут внутри одной сети или через свой хаб.",
- "Not sent: no other device got this copy.": "Не отправлено: копию не получило ни одно другое устройство.",
  "Not sent: the text is {} KB, and the free server passes up to {} KB. More goes through your own hub.": "Не отправлено: в тексте {} КБ, а через бесплатный сервер проходит до {} КБ. Больше можно через свой хаб.",
  "Created the group {}; this computer is its main device.": "Создана группа {}; этот компьютер — её главное устройство.",
  "The group's keys are in a file here: guard this computer, since whoever copies the file can act as the group's main device. A group made on a phone keeps them in the phone's hardware.": "Ключ главного устройства группы лежит здесь в файле: берегите этот компьютер, ведь кто скопирует файл, сможет действовать как главное устройство группы. Группа, созданная на телефоне, хранит этот ключ в аппаратном хранилище телефона.",

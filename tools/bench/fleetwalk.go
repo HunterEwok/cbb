@@ -90,14 +90,14 @@ func randomWalk(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 		return Copy(ctx, w.d, text)
 	}
 	// copyPast copies on from while w hears nothing. A copy goes once, so w may
-	// have it or not, and with nobody else there cbb says that it went nowhere.
+	// have it or not.
 	copyPast := func(step int, w, from *walker) error {
 		text := fmt.Sprintf("cbb-bench G40 step %d from %s", step, from.name)
 		for _, x := range live {
 			x.text = text
 		}
 		w.text = ""
-		return copyAlone(ctx, from.d, text, true)
+		return Copy(ctx, from.d, text)
 	}
 	drop := func(w *walker) {
 		live = slices.DeleteFunc(slices.Clone(live), func(x *walker) bool { return x == w })

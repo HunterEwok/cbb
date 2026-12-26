@@ -23,7 +23,7 @@ use cbb_core::sheet::yubikey::{self, Which};
 use cbb_engine::cpb::disk::{Disk, FOLDER, Over, Vault};
 use cbb_engine::cpb::lan::Lan;
 use cbb_engine::cpb::moving::{Copies, Own};
-use cbb_engine::cpb::{Command, Commander, Cpb, Home, Place, Setup, Start};
+use cbb_engine::cpb::{Command, Commander, Copied, Cpb, Home, Place, Setup, Start};
 use cbb_engine::error::{self, Details};
 use cbb_engine::{Answer, Engine, capability};
 
@@ -327,7 +327,7 @@ impl Service {
     /// clipboard, unless it is there.
     pub(super) fn send(&self, text: String, kind: Kind, via: Via) -> Result<Option<api::Copy>, api::Error> {
         crate::clip::check_text(&text).map_err(|e| error::refused("clip/text", e.message()).details(e.details()))?;
-        let (copy, sent) = self.engine().copy_text(text.clone(), kind == Kind::Secret)?;
+        let Copied { copy, over_limit } = self.engine().copy_text(text.clone(), kind == Kind::Secret)?;
         // One that was hidden lately stays hidden, whatever the person says now.
         let kind = copy.as_ref().filter(|c| c.kind() == api::CopyKind::Secret).map_or(kind, |_| Kind::Secret);
         if self.clipboard.write(&text, kind) {
@@ -336,9 +336,8 @@ impl Service {
         if let Some(c) = &copy {
             self.clipboard.lives(c);
         }
-        // It is this computer's copy also when nobody else gets it.
-        sent.wait()?;
-        Ok(copy)
+        // It is this computer's copy also when it is too long for the others.
+        over_limit.map_or(Ok(copy), Err)
     }
 
     /// A watcher reported a copy of this computer's user.
@@ -347,9 +346,9 @@ impl Service {
         if !self.clipboard.copied(text, kind) || !self.in_group() {
             return Ok(());
         }
-        // Nobody waits here to hear whether a device got it; the log says that.
-        let (copy, _) = self.engine().copy_text(text.to_owned(), kind == Kind::Secret).map_err(group::error)?;
-        copy.iter().for_each(|c| self.clipboard.lives(c));
+        // Nobody is here to hear that it is too long for the others; the log says that.
+        let copied = self.engine().copy_text(text.to_owned(), kind == Kind::Secret).map_err(group::error)?;
+        copied.copy.iter().for_each(|c| self.clipboard.lives(c));
         Ok(())
     }
 

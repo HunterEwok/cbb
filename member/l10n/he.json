@@ -991,7 +991,6 @@
  "a paste is a text or a hidden text, not {}": "הדבקה היא טקסט או טקסט מוסתר, לא {}",
  "files go to another device; this one has them": "קבצים נשלחים למכשיר אחר; במכשיר הזה הם כבר נמצאים",
  "Not sent: images and files do not go through the free server. They go inside one network or through your own hub.": "לא נשלח: תמונות וקבצים לא עוברים דרך השרת החינמי. הם עוברים בתוך רשת אחת או דרך הרכזת שלכם.",
- "Not sent: no other device got this copy.": "לא נשלח: אף מכשיר אחר לא קיבל את ההעתקה הזו.",
  "Not sent: the text is {} KB, and the free server passes up to {} KB. More goes through your own hub.": "לא נשלח: בטקסט {} KB, והשרת החינמי מעביר עד {} KB. טקסט גדול יותר עובר דרך הרכזת שלכם.",
  "Created the group {}; this computer is its main device.": "נוצרה הקבוצה {}; המחשב הזה הוא המכשיר הראשי שלה.",
  "The group's keys are in a file here: guard this computer, since whoever copies the file can act as the group's main device. A group made on a phone keeps them in the phone's hardware.": "מפתח המכשיר הראשי שלה הוא קובץ כאן: שמרו על המחשב הזה, כי מי שמעתיק את הקובץ יכול לפעול כמכשיר הראשי של הקבוצה. קבוצה שנוצרה בטלפון שומרת את מפתח המכשיר הראשי שלה בחומרה של הטלפון.",

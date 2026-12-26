@@ -157,7 +157,6 @@
     <string name="error_unavailable_here">यह फ़ोन अभी ऐसा नहीं कर सकता।</string>
     <string name="error_unfinished">बदलाव अभी सहेजा नहीं गया है। CBB इसे अपने-आप पूरा कर देगा।</string>
     <string name="error_unreachable">कंप्यूटर तक नहीं पहुँच सका। क्या वह इस फ़ोन वाले नेटवर्क पर है, और क्या उसका फ़ायरवॉल CBB को आने देता है?</string>
-    <string name="error_unsent">नहीं भेजा गया: किसी दूसरे डिवाइस को यह कॉपी नहीं मिली।</string>
     <string name="error_yubikey">YubiKey ने अपेक्षित जवाब नहीं दिया। इसे फ़ोन से सटाकर स्थिर रखें और दोबारा कोशिश करें।</string>
     <string name="error_yubikey_blocked">YubiKey का PIN ब्लॉक है। Yubico Authenticator में उसके PUK से इसे अनब्लॉक करें, फिर दोबारा कोशिश करें।</string>
     <string name="error_yubikey_holds_one">इस YubiKey पर इस समूह की रिकवरी कुंजी पहले से है।</string>

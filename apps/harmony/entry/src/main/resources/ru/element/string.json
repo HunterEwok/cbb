@@ -149,7 +149,6 @@
     {"name": "error_too_long", "value": "Этот текст слишком длинный."},
     {"name": "error_unavailable_here", "value": "Этот телефон пока так не умеет."},
     {"name": "error_unfinished", "value": "Изменение ещё не сохранено. CBB завершит его автоматически."},
-    {"name": "error_unsent", "value": "Не отправлено: копию не получило ни одно другое устройство."},
     {"name": "error_yubikey", "value": "YubiKey ответил не так, как ожидалось. Держите его неподвижно у телефона и попробуйте снова."},
     {"name": "error_yubikey_blocked", "value": "PIN YubiKey заблокирован. Разблокируйте его PUK-кодом в Yubico Authenticator и попробуйте снова."},
     {"name": "error_yubikey_holds_one", "value": "На этом YubiKey уже есть ключ восстановления этой группы."},

@@ -131,12 +131,10 @@ impl World {
         self.group.ids[device].0.to_vec()
     }
 
-    /// The person copies `text` with `h`, while the others work.
-    pub fn copy(&mut self, h: Header, text: &[u8]) -> Result<Message> {
-        let (svc, m) = (self.svc.clone(), Message::new(h, text.to_vec()));
-        let asked = std::thread::spawn(move || svc.request(&m));
-        self.until("the copy went", |_| asked.is_finished().then_some(()));
-        asked.join().unwrap()
+    /// The person copies `text` with `h`. Nobody else works meanwhile, so a copy
+    /// that waited for one of them would never end.
+    pub fn copy(&self, h: Header, text: &[u8]) -> Result<Message> {
+        self.svc.request(&Message::new(h, text.to_vec()))
     }
 
     /// Runs a request of the JSON table.

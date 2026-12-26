@@ -991,7 +991,6 @@
  "a paste is a text or a hidden text, not {}": "पेस्ट टेक्स्ट या छिपा हुआ टेक्स्ट होता है, {} नहीं",
  "files go to another device; this one has them": "फ़ाइलें किसी दूसरे डिवाइस को जाती हैं; इस पर वे पहले से हैं",
  "Not sent: images and files do not go through the free server. They go inside one network or through your own hub.": "नहीं भेजा गया: तस्वीरें और फ़ाइलें मुफ़्त सर्वर से नहीं जातीं। वे एक ही नेटवर्क के अंदर या आपके अपने हब से जाती हैं।",
- "Not sent: no other device got this copy.": "नहीं भेजा गया: किसी दूसरे डिवाइस को यह कॉपी नहीं मिली।",
  "Not sent: the text is {} KB, and the free server passes up to {} KB. More goes through your own hub.": "नहीं भेजा गया: टेक्स्ट {} KB का है, और मुफ़्त सर्वर {} KB तक ले जाता है। इससे बड़ा आपके अपने हब से जाता है।",
  "Created the group {}; this computer is its main device.": "समूह {} बनाया गया; यह कंप्यूटर उसका मुख्य डिवाइस है।",
  "The group's keys are in a file here: guard this computer, since whoever copies the file can act as the group's main device. A group made on a phone keeps them in the phone's hardware.": "समूह के मुख्य डिवाइस की कुंजी यहाँ एक फ़ाइल में है: इस कंप्यूटर की रक्षा करें, क्योंकि जो भी फ़ाइल कॉपी करता है वह समूह के मुख्य डिवाइस की तरह काम कर सकता है। फ़ोन पर बना समूह यह कुंजी फ़ोन के हार्डवेयर में रखता है।",

@@ -88,7 +88,6 @@ A refusal its user can lift (`paste_off`, `enter_off`, `console_off`, `app_close
 
 | Code | Meaning | What to do |
 |---|---|---|
-| `clip/unsent` | No other device was there to take the copy, and no mailbox was. It stays on this device, and nothing sends it later. | Connect a device and copy it again. |
 | `clip/over_limit` | A device sleeps, and its mailbox takes no text of this length: 64 KB on the project's server. The devices that are connected have it. | Open CBB on that device, or run a hub of your own. |
 | `clip/no_files` | Files for a device that is reached only over a server with a limit. | Put both on one network, or run a hub of your own. |
 | `hub/system` | A hub needs Linux, macOS or FreeBSD. | Make such a computer the hub. |

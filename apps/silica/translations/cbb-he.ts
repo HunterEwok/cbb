@@ -593,10 +593,6 @@
         <translation>לא נשלח: תמונות וקבצים לא עוברים דרך השרת החינמי. הם עוברים בתוך רשת אחת או דרך הרכזת שלכם.</translation>
     </message>
     <message>
-        <source>Not sent: no other device got this copy.</source>
-        <translation>לא נשלח: אף מכשיר אחר לא קיבל את ההעתקה הזו.</translation>
-    </message>
-    <message>
         <source>Not sent: this text is too large for the free server. More goes through your own hub.</source>
         <translation>לא נשלח: הטקסט הזה גדול מדי לשרת החינמי. טקסט גדול יותר עובר דרך הרכזת שלכם.</translation>
     </message>

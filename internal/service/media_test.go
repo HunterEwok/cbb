@@ -28,9 +28,20 @@ func file(path string, data []byte) sentPart {
 // copyMedia sends a copy as cbb copy FILE does.
 func (s *testService) copyMedia(t *testing.T, text string, parts ...sentPart) error {
 	t.Helper()
+	return s.givesMedia(t, control.Header{Op: control.OpCopyMedia}, text, parts...)
+}
+
+// sendMedia sends images or files to a device as cbb send -on does.
+func (s *testService) sendMedia(t *testing.T, device string, parts ...sentPart) error {
+	t.Helper()
+	return s.givesMedia(t, control.Header{Op: control.OpSendMedia, Device: device}, "", parts...)
+}
+
+func (s *testService) givesMedia(t *testing.T, h control.Header, text string, parts ...sentPart) error {
+	t.Helper()
 	c := s.dial(t)
 	defer func() { _ = c.Close() }()
-	if err := c.Send(&control.Message{Header: control.Header{Op: control.OpCopyMedia}, Payload: []byte(text)}); err != nil {
+	if err := c.Send(&control.Message{Header: h, Payload: []byte(text)}); err != nil {
 		t.Fatal(err)
 	}
 	for _, p := range parts {
@@ -93,9 +104,10 @@ func randomBytes(n int) []byte {
 	return b
 }
 
-// TestMedia: files and images copied on one device are pasted on another
-// whole, a watcher hears of what its clipboard takes, and a copy over a
-// device's limit does not come.
+// TestMedia: files and images copied on a device are pasted there whole and go
+// to no other one by themselves; sent to one, they wait there whole. A watcher
+// hears of what its clipboard takes, and what is over a device's limit does not
+// come.
 func TestMedia(t *testing.T) {
 	a := startMember(t, "host", "-port", "0")
 	b := startMember(t, "one", "-no-listen", "-peer", a.addr(t))
@@ -113,10 +125,30 @@ func TestMedia(t *testing.T) {
 	if err := a.copyMedia(t, "photos, notes.txt", sent...); err != nil {
 		t.Fatal(err)
 	}
-	for _, s := range []*testService{a, b} {
-		waitFor(t, s.name+" has the text of the copy", func() bool { return s.paste(t) == "photos, notes.txt" })
-		s.pastes(t, "photos, notes.txt", sent...)
+	a.pastes(t, "photos, notes.txt", sent...)
+	if err := a.sendMedia(t, a.nameOf(t, b), sent...); err != nil {
+		t.Fatal(err)
 	}
+	if p := b.paste(t); p != "" {
+		t.Errorf("a copy of files put %q on the clipboard of another device", p)
+	}
+	wait := b.must(t, control.Header{Op: control.OpFiles}, "")
+	if wait.Value == "" || wait.Name != b.nameOf(t, a) {
+		t.Fatalf("the files that wait: %+v", wait.Header)
+	}
+	_, got, err := b.pasteMediaOf(t, wait.Value)
+	if err != nil {
+		t.Fatal(err)
+	}
+	same(t, b.name, got, sent)
+	b.must(t, control.Header{Op: control.OpFilesTook, Value: wait.Value}, "")
+	if m := b.must(t, control.Header{Op: control.OpFiles}, ""); m.Value != "" {
+		t.Errorf("files that were taken wait still: %+v", m.Header)
+	}
+	if err := b.copyMedia(t, "photos, notes.txt", sent...); err != nil {
+		t.Fatal(err)
+	}
+	b.pastes(t, "photos, notes.txt", sent...)
 
 	// A watcher whose clipboard takes images hears of the image; one that
 	// takes text alone hears the next text and nothing before it. The first
@@ -127,7 +159,7 @@ func TestMedia(t *testing.T) {
 	}
 	texts := b.watches(t, control.Header{Op: control.OpWatch})
 	png := sentPart{Part: control.Part{Type: clip.TypePNG, Size: 1 << 20}, data: randomBytes(1 << 20)}
-	if err := a.copyMedia(t, "", png); err != nil {
+	if err := b.copyMedia(t, "", png); err != nil {
 		t.Fatal(err)
 	}
 	if m, err := images.Receive(); err != nil || m.Op != control.OpWrite || m.Kind != control.KindMedia {
@@ -148,15 +180,17 @@ func TestMedia(t *testing.T) {
 			t.Errorf("config %s %s succeeded", bad[0], bad[1])
 		}
 	}
+	large := file("large.bin", randomBytes(3<<20))
+	if err := b.copyMedia(t, "large", large); err != nil {
+		t.Fatal(err)
+	}
 	m := b.must(t, control.Header{Op: control.OpConfig, Name: "max-copy", Value: "2MiB"}, "")
 	if m.Status.Media.MaxCopy != 2<<20 || m.Status.Media.MaxCopyAway != 2<<20 {
 		t.Fatalf("config max-copy 2MiB: %+v", m.Status.Media)
 	}
-	large := file("large.bin", randomBytes(3<<20))
-	if err := a.copyMedia(t, "large", large); err != nil {
-		t.Fatal(err)
+	if err := a.sendMedia(t, a.nameOf(t, b), large); err == nil || !strings.Contains(err.Error(), "larger than that device takes") {
+		t.Errorf("sending files over the limit: %v", err)
 	}
-	waitFor(t, "the text of the large copy", func() bool { return b.paste(t) == "large" })
 	if _, _, err := b.pasteMedia(t); err == nil || !strings.Contains(err.Error(), "limit of 2 MiB") {
 		t.Errorf("paste -o of a copy over the limit: %v", err)
 	}
@@ -186,12 +220,21 @@ func (s *testService) pastes(t *testing.T, text string, want ...sentPart) {
 	if err != nil {
 		t.Fatalf("paste -o on %s: %v", s.name, err)
 	}
-	if gotText != text || len(got) != len(want) {
-		t.Fatalf("paste -o on %s: %q, %d parts", s.name, gotText, len(got))
+	if gotText != text {
+		t.Fatalf("paste -o on %s: %q", s.name, gotText)
+	}
+	same(t, s.name, got, want)
+}
+
+// same checks that the parts got on the device name are the parts want.
+func same(t *testing.T, name string, got, want []sentPart) {
+	t.Helper()
+	if len(got) != len(want) {
+		t.Fatalf("%s has %d parts, want %d", name, len(got), len(want))
 	}
 	for i, p := range got {
 		if p.Part != want[i].Part || !bytes.Equal(p.data, want[i].data) {
-			t.Errorf("part %d on %s: %+v with %d bytes, want %+v", i, s.name, p.Part, len(p.data), want[i].Part)
+			t.Errorf("part %d on %s: %+v with %d bytes, want %+v", i, name, p.Part, len(p.data), want[i].Part)
 		}
 	}
 }

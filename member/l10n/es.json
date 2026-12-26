@@ -991,7 +991,6 @@
  "a paste is a text or a hidden text, not {}": "un pegado es un texto o un texto oculto, no {}",
  "files go to another device; this one has them": "los archivos van a otro dispositivo; este ya los tiene",
  "Not sent: images and files do not go through the free server. They go inside one network or through your own hub.": "No se envió: las imágenes y los archivos no pasan por el servidor gratuito. Van dentro de una misma red o a través de tu propio hub.",
- "Not sent: no other device got this copy.": "No se envió: ningún otro dispositivo recibió esta copia.",
  "Not sent: the text is {} KB, and the free server passes up to {} KB. More goes through your own hub.": "No se envió: el texto ocupa {} KB y el servidor gratuito deja pasar hasta {} KB. A través de tu propio hub caben textos mayores.",
  "Created the group {}; this computer is its main device.": "Creado el grupo {}; este ordenador es su dispositivo principal.",
  "The group's keys are in a file here: guard this computer, since whoever copies the file can act as the group's main device. A group made on a phone keeps them in the phone's hardware.": "Las claves del grupo están aquí en un archivo: protege este ordenador, ya que quien copie el archivo puede actuar como el dispositivo principal del grupo. Un grupo creado en un teléfono las guarda en el hardware del teléfono.",

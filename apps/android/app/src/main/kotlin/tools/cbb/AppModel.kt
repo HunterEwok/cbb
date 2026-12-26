@@ -1342,7 +1342,6 @@ class AppModel(private val app: Context) {
                 e.code == "bus/not_built" || e.code == "engine/not_written" -> R.string.error_not_yet
                 e.code == "clip/too_long" -> R.string.error_too_long
                 e.code == "clip/over_limit" -> R.string.error_over_limit
-                e.code == "clip/unsent" -> R.string.error_unsent
                 e.code == "clip/no_files" -> R.string.error_no_files
                 e.code == "records/newer" -> R.string.error_saved_newer
                 e.code == "records/older" -> R.string.why_group_older_t

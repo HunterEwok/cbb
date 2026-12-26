@@ -198,12 +198,6 @@ impl Device {
         self.call(Op::ClipSend(api::ClipSend { text: text.into(), secret: false }));
     }
 
-    /// Copies `text` while nobody is there to take it.
-    fn copies_alone(&self, text: &str) {
-        let op = Op::ClipSend(api::ClipSend { text: text.into(), secret: false });
-        assert_eq!(self.engine.as_ref().unwrap().call(op).unwrap_err().code, "clip/unsent");
-    }
-
     fn has(&self, text: &str) -> bool {
         self.copies.lock().unwrap().iter().any(|c| c == text)
     }
@@ -288,7 +282,7 @@ fn a_pause() {
     meet(&[&host, &one]);
     one.call(Op::HostPause(api::HostPause {}));
     until("both know", &[&host, &one], || !host.sees(&one) && !one.sees(&host));
-    host.copies_alone("meanwhile");
+    host.copy("meanwhile");
     one.call(Op::HostResume(api::HostResume {}));
     meet(&[&host, &one]);
     host.copy("the next one");
@@ -328,7 +322,7 @@ fn the_exchange_is_off() {
     until("the host knows", &[&host, &one], || why(&host).contains(&off));
     let R::DevicesList(l) = host.call(Op::DevicesList(api::DevicesList::default())) else { panic!("no list") };
     assert!(l.devices.iter().any(|d| d.id == one.id && d.online && d.standing.as_ref().is_some_and(|s| s.sync_off)));
-    host.copies_alone("not for one");
+    host.copy("not for one");
     one.off();
     one.on();
     one.found("host", at);
@@ -370,7 +364,7 @@ fn a_phone_with_its_exchange_off_is_away() {
     one.off();
     one.on();
     away(&one);
-    host.copies_alone("meanwhile");
+    host.copy("meanwhile");
     switch(&one, true);
     meet(&[&host, &one]);
     host.copy("the next one");

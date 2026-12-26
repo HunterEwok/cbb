@@ -593,10 +593,6 @@
         <translation>No se envió: las imágenes y los archivos no pasan por el servidor gratuito. Van dentro de una misma red o a través de tu propio hub.</translation>
     </message>
     <message>
-        <source>Not sent: no other device got this copy.</source>
-        <translation>No se envió: ningún otro dispositivo recibió esta copia.</translation>
-    </message>
-    <message>
         <source>Not sent: this text is too large for the free server. More goes through your own hub.</source>
         <translation>No se envió: este texto es demasiado grande para el servidor gratuito. A través de tu propio hub caben textos mayores.</translation>
     </message>

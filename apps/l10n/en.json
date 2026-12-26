@@ -601,7 +601,6 @@
   "Not now": {"in": ["android:not_now"]},
   "Not running": {"in": ["aurora:CoverPage"]},
   "Not sent: images and files do not go through the free server. They go inside one network or through your own hub.": {"in": ["android:error_no_files", "aurora:Errors", "harmony:error_no_files", "ios", "mac", "tray"]},
-  "Not sent: no other device got this copy.": {"in": ["android:error_unsent", "aurora:Errors", "harmony:error_unsent", "ios", "mac", "tray"]},
   "Not sent: this text is too large for the free server. More goes through your own hub.": {"in": ["android:error_over_limit", "aurora:Errors", "harmony:error_over_limit", "ios", "mac", "tray"]},
   "Not this one": {"in": ["aurora:InvitePage", "harmony:invite_not_this", "mac", "tray"]},
   "Not this one [ios]": {"en": "Not this one", "in": ["android:invite_decline", "ios"]},

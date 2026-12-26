@@ -111,8 +111,9 @@ A copy, a command and its outcome, an offer of files or a word that a device lea
    go to the mailbox of the device, one time, with the time the thing has left. When both arrive, the bus
    drops the second.
 3. **Then it is forgotten.** Where the device has no mailbox, or the server does not answer, nobody tries
-   again. The person hears that a copy that no device and no mailbox took was not sent, that the device of a command
-   is away, or that a command that went out may have been carried out.
+   again. A copy that was made is made, whoever got it: nobody waits for that, and it is no error. The log
+   says when no device and no mailbox took it. The person hears that the device of a command is away, or that
+   a command that went out may have been carried out.
 4. **Without a life there** a thing is only passed on, to a device that is connected to its server now: the
    clocks, the states, files, and what the bus itself says.
 
@@ -188,11 +189,8 @@ knew then. Of two alike, the greater ID wins.
   say, counted by each device from the age in the message.
 - **Two copies made at once** on two devices, within some tens of milliseconds, may stand in the other order: no
   clock is better than that.
-- **An unsent copy** is one that no device and no mailbox took. The person hears so at once, or after the 2
-  seconds of the answer, and it stays on this device. It is one too when all other devices have the exchange
-  off.
-- **A group that changes** in the milliseconds in which the answer is on its way may lose that answer: then the
-  person hears that the copy was not sent, though it arrived.
+- **A copy that nobody took** stays on this device, and a line of the log says so. It is one too when all
+  other devices have the exchange off.
 - **Only text goes to all.** Images and files that somebody copies stay on that device until the person sends
   them to another one.
 

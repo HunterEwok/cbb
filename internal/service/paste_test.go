@@ -38,9 +38,12 @@ func (s *testService) pasteTarget(t *testing.T, h control.Header, answer func(*c
 			if m.Op != control.OpInject {
 				continue
 			}
-			why := answer(m)
+			reason, why := answer(m), ""
+			if reason == sessionLocked {
+				why = "locked"
+			}
 			got <- m
-			_ = w.Send(&control.Message{Header: control.Header{Op: control.OpInjected, Seq: m.Seq, Error: why, Refused: why != ""}})
+			_ = w.Send(&control.Message{Header: control.Header{Op: control.OpInjected, Seq: m.Seq, Error: reason, Refused: reason != "", Why: why}})
 		}
 	}()
 	waitFor(t, s.name+" offers "+h.Inject, func() bool {
@@ -59,6 +62,10 @@ func (s *testService) pasteTarget(t *testing.T, h control.Header, answer func(*c
 }
 
 func taken(*control.Message) string { return "" }
+
+// sessionLocked is what a paste target answers while its session is locked; it
+// sends the word for it too, which the device that pastes shows.
+const sessionLocked = "the session is locked"
 
 // logEntry is an entry of the log of pastes or of actions.
 type logEntry struct {
@@ -110,7 +117,7 @@ func TestRemotePaste(t *testing.T) {
 
 	got := deck.pasteTarget(t, control.Header{Inject: targetDesktop}, func(m *control.Message) string {
 		if string(m.Payload) == "locked" {
-			return "the session is locked"
+			return sessionLocked
 		}
 		return ""
 	})
@@ -124,7 +131,7 @@ func TestRemotePaste(t *testing.T) {
 	_, err := host.do(t, control.Header{Op: control.OpPasteOn, Device: name}, "ls")
 	wantRefused("too fast", err, "Too many")
 	wantRefused("Enter", paste(control.Header{Enter: true}, "ls"), "Enter")
-	wantRefused("locked", paste(control.Header{}, "locked"), "refused it")
+	wantRefused("locked", paste(control.Header{}, "locked"), "That device is locked")
 	<-got
 	if err := paste(control.Header{Kind: control.KindSecret}, "hunter2"); err != nil {
 		t.Fatal(err)

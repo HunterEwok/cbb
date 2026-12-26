@@ -1125,7 +1125,6 @@ final class MacModel: ObservableObject {
         case "commands/not_done": return String(localized: "The device is not connected. Try again when it shows as connected.")
         case "clip/too_long": return String(localized: "This text is too long.")
         case "clip/over_limit": return String(localized: "Not sent: this text is too large for the free server. More goes through your own hub.")
-        case "clip/unsent": return String(localized: "Not sent: no other device got this copy.")
         case "clip/no_files": return String(localized: "Not sent: images and files do not go through the free server. They go inside one network or through your own hub.")
         case "process/unknown": return String(localized: "This was not finished. Start it again.")
         case "records/newer": return String(localized: "A newer version of CBB saved this group. Update CBB on this device.")

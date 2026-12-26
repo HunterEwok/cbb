@@ -593,10 +593,6 @@
         <translation>لم يُرسل: لا تمر الصور والملفات عبر الخادم المجاني. يمكن إرسالها داخل شبكة واحدة أو عبر محورك الخاص.</translation>
     </message>
     <message>
-        <source>Not sent: no other device got this copy.</source>
-        <translation>لم يُرسل: لم يتلقَّ أي جهاز آخر هذه النسخة.</translation>
-    </message>
-    <message>
         <source>Not sent: this text is too large for the free server. More goes through your own hub.</source>
         <translation>لم يُرسل: هذا النص أكبر مما يمرّره الخادم المجاني. يمكن إرسال نصوص أكبر عبر محورك الخاص.</translation>
     </message>

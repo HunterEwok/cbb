@@ -692,7 +692,6 @@ final class AppModelTests: XCTestCase {
         let own = [
             "clip/too_long": String(localized: "This text is too long.", bundle: .app),
             "clip/over_limit": String(localized: "Not sent: this text is too large for the free server. More goes through your own hub.", bundle: .app),
-            "clip/unsent": String(localized: "Not sent: no other device got this copy.", bundle: .app),
             "clip/no_files": String(localized: "Not sent: images and files do not go through the free server. They go inside one network or through your own hub.", bundle: .app),
             "records/newer": String(localized: "A newer version of CBB saved this group. Update CBB on this device.", bundle: .app),
             "commands/not_done": String(localized: "The device is not connected. Try again when it shows as connected.", bundle: .app),

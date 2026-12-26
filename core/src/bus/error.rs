@@ -87,9 +87,6 @@ pub enum Error {
     NoFiles,
     /// No device that is here has the images or files of a copy.
     Away,
-    /// A copy made here reached no other device and no mailbox, and goes to
-    /// nobody any more.
-    Unsent,
     /// What came is not what the copy lists.
     Damaged,
     /// What came could not be kept.
@@ -177,7 +174,6 @@ impl Error {
             Error::OverLimit { .. } => "clip/over_limit".into(),
             Error::NoFiles => "clip/no_files".into(),
             Error::Away => "clip/away".into(),
-            Error::Unsent => "clip/unsent".into(),
             Error::Damaged => "clip/damaged".into(),
             Error::Keep(_) => "clip/keep".into(),
             Error::Unsaved => "clip/names".into(),
@@ -216,7 +212,6 @@ impl Error {
             Error::Record { .. }
             | Error::Random(_)
             | Error::Away
-            | Error::Unsent
             | Error::Damaged
             | Error::Keep(_)
             | Error::Unfinished(_) => Kind::Failed,
@@ -253,7 +248,6 @@ impl Error {
             )
             .into(),
             Error::Away => "The device that has these files is not here now.".into(),
-            Error::Unsent => crate::en!("Not sent: no other device got this copy.").into(),
             Error::Damaged => "The files did not come whole.".into(),
             Error::Keep(_) => "This device could not save the files.".into(),
             Error::Unsaved => "Files with these names cannot be sent.".into(),
@@ -282,7 +276,6 @@ impl Error {
             }
             Error::NoFiles => "the only way to the device is a server with a limit".into(),
             Error::Away => "no device near has the content of the copy".into(),
-            Error::Unsent => "no device answered, and no mailbox took it".into(),
             Error::Damaged => "the SHA-256 of what came is another one".into(),
             Error::Keep(e) => format!("the content: {e}"),
             Error::Unsaved => "the list breaks the rules of a manifest (docs/bus.md, \"Images and files\")".into(),
@@ -364,7 +357,6 @@ mod tests {
             (Error::Broken("copies/seen"), "bus/broken_record", Some(Kind::Bug), "breaks copies/seen"),
             (Error::TooLong { length: 9, limit: 8 }, "clip/too_long", Some(Kind::Refused), "9 bytes, at most 8"),
             (Error::Away, "clip/away", Some(Kind::Failed), "no device near"),
-            (Error::Unsent, "clip/unsent", Some(Kind::Failed), "no device answered"),
             (Error::Damaged, "clip/damaged", Some(Kind::Failed), "the SHA-256"),
             (Error::Keep(failed), "clip/keep", Some(Kind::Failed), "the content: write, code 5"),
             (Error::Keep(full), "records/full", Some(Kind::Failed), "the content: write, code 28"),

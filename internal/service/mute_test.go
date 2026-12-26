@@ -28,6 +28,9 @@ func TestMute(t *testing.T) {
 	}
 	waitFor(t, "the host lists the mute", listed(true))
 	_, _ = one.do(t, control.Header{Op: control.OpCopy}, "noise")
+	// Two copies made within some tens of milliseconds may stand in the other
+	// order (docs/bus-exchange.md, "Which copy is current").
+	time.Sleep(200 * time.Millisecond)
 	host.must(t, control.Header{Op: control.OpCopy}, "from the host")
 	waitFor(t, "the muted device has the host's copy", func() bool { return one.paste(t) == "from the host" })
 

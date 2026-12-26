@@ -617,7 +617,6 @@ final class AppModel: ObservableObject {
         if let live = group as? LiveGroup {
             live.onPanic = { [weak self] details in self?.broke(kind: "panic", name: "panic", details: details) }
             live.onReceived = { [weak self] r in self?.received = r }
-            live.onUnsent = { [weak self] e in self?.message = Self.describe(e) }
             // Reports that waited for the network go now, and one that
             // waits for the person's answer is asked about.
             let bugs = self.bugs
@@ -2071,7 +2070,6 @@ final class AppModel: ObservableObject {
             case "commands/not_done": return String(localized: "The device is not connected. Try again when it shows as connected.", bundle: .app)
             case "clip/too_long": return String(localized: "This text is too long.", bundle: .app)
             case "clip/over_limit": return String(localized: "Not sent: this text is too large for the free server. More goes through your own hub.", bundle: .app)
-            case "clip/unsent": return String(localized: "Not sent: no other device got this copy.", bundle: .app)
             case "clip/no_files": return String(localized: "Not sent: images and files do not go through the free server. They go inside one network or through your own hub.", bundle: .app)
             case "records/newer": return String(localized: "A newer version of CBB saved this group. Update CBB on this device.", bundle: .app)
             case "records/older": return String(localized: "An earlier version of CBB made this group.", bundle: .app)

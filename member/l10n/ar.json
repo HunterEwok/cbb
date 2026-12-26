@@ -991,7 +991,6 @@
  "a paste is a text or a hidden text, not {}": "اللصق يكون نصًا أو نصًا مخفيًا، وليس {}",
  "files go to another device; this one has them": "تُرسل الملفات إلى جهاز آخر؛ فهي موجودة على هذا الجهاز",
  "Not sent: images and files do not go through the free server. They go inside one network or through your own hub.": "لم يُرسل: لا تمر الصور والملفات عبر الخادم المجاني. يمكن إرسالها داخل شبكة واحدة أو عبر محورك الخاص.",
- "Not sent: no other device got this copy.": "لم يُرسل: لم يتلقَّ أي جهاز آخر هذه النسخة.",
  "Not sent: the text is {} KB, and the free server passes up to {} KB. More goes through your own hub.": "لم يُرسل: حجم النص {} كيلوبايت، ويمرّر الخادم المجاني حتى {} كيلوبايت. يمكن إرسال نصوص أكبر عبر محورك الخاص.",
  "Created the group {}; this computer is its main device.": "أُنشئت المجموعة {}؛ هذا الحاسوب هو جهازها الرئيسي.",
  "The group's keys are in a file here: guard this computer, since whoever copies the file can act as the group's main device. A group made on a phone keeps them in the phone's hardware.": "مفتاح جهازها الرئيسي ملف هنا: احمِ هذا الحاسوب، فمن ينسخ الملف يستطيع التصرف كالجهاز الرئيسي للمجموعة. المجموعة التي تُنشأ على هاتف تحفظ مفتاح جهازها الرئيسي في عتاد الهاتف.",

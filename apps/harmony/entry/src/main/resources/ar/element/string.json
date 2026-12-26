@@ -149,7 +149,6 @@
     {"name": "error_too_long", "value": "هذا النص طويل جدًا."},
     {"name": "error_unavailable_here", "value": "لا يستطيع هذا الهاتف فعل ذلك بعد."},
     {"name": "error_unfinished", "value": "لم يُحفظ التغيير بعد. سيُكمله CBB تلقائيًا."},
-    {"name": "error_unsent", "value": "لم يُرسل: لم يتلقَّ أي جهاز آخر هذه النسخة."},
     {"name": "error_yubikey", "value": "لم يُجب YubiKey كما هو متوقع. أبقِه ثابتًا على الهاتف وحاول مرة أخرى."},
     {"name": "error_yubikey_blocked", "value": "رمز PIN لـ YubiKey محظور. ألغِ حظره بالـ PUK الخاص به في Yubico Authenticator، ثم حاول مرة أخرى."},
     {"name": "error_yubikey_holds_one", "value": "يحمل هذا الـ YubiKey مفتاح الاسترداد لهذه المجموعة بالفعل."},

@@ -17,7 +17,7 @@
 use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
+use std::sync::mpsc::channel;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError, Weak};
 use std::time::{Duration, Instant};
 
@@ -72,8 +72,6 @@ pub use running::{Clock, Door, Start, Waker};
 
 /// How long a device that leaves its group waits until the others know it.
 const FAREWELL: Duration = Duration::from_secs(3);
-/// The core knows what became of a copy long before this.
-const SENDS: Duration = Duration::from_secs(120);
 
 /// Where a device that comes into a group keeps it.
 pub struct Home {
@@ -337,9 +335,6 @@ struct Inner {
     tiles: Mutex<()>,
     /// The devices the app reaches now over a link of its own (host.near).
     near: Mutex<Vec<Vec<u8>>>,
-    /// The copy made here last, and who waits to hear whether it reached a
-    /// device.
-    sending: Mutex<Option<(Id, Sender<bool>)>>,
     /// Under it lie the files that others sent, until the person has them.
     received_key: received::Key,
     /// The IDs of the group's notices that the person closed.
@@ -372,34 +367,20 @@ fn route(what: &str) -> api::Error {
     error::bug("engine/route", format!("not an operation of {what}"))
 }
 
-/// What becomes of a copy that was made here.
+/// A copy that was made here. It is made whoever has it: it goes out once, and
+/// nobody waits to hear what became of it.
 #[must_use]
-pub enum Sent {
-    /// It goes to nobody, and that is right: it stays on this device, or there is
-    /// no other one.
-    Done,
-    /// It goes to nobody, for this reason.
-    Failed(api::Error),
-    /// This hears whether a device got it.
-    Hears(Receiver<bool>),
+pub struct Copied {
+    /// The copy of this device now.
+    pub copy: Option<api::Copy>,
+    /// It is longer than the only way to the others takes, and went nowhere.
+    pub over_limit: Option<api::Error>,
 }
 
-impl Sent {
-    /// Waits until a device or its mailbox has the copy; the error says that none
-    /// got it. One in whose place a newer one came is done as well.
-    pub fn wait(self) -> Result<(), api::Error> {
-        let hears = match self {
-            Sent::Done => return Ok(()),
-            Sent::Failed(e) => return Err(e),
-            Sent::Hears(hears) => hears,
-        };
-        match hears.recv_timeout(SENDS) {
-            Ok(true) | Err(RecvTimeoutError::Disconnected) => Ok(()),
-            Ok(false) => Err(bus_error(&BusError::Unsent)),
-            Err(RecvTimeoutError::Timeout) => {
-                Err(error::bug("engine/copy", "nothing says whether the copy reached a device"))
-            }
-        }
+impl Copied {
+    /// The copy, or the error that says why it did not go.
+    fn went(self) -> Result<Option<api::Copy>, api::Error> {
+        self.over_limit.map_or(Ok(self.copy), Err)
     }
 }
 
@@ -426,7 +407,6 @@ impl Cpb {
             own: button::Own::default(),
             tiles: Mutex::default(),
             near: Mutex::default(),
-            sending: Mutex::default(),
             received_key: received::Key::default(),
             closed_notices: Mutex::default(),
             poke: Mutex::default(),
@@ -509,7 +489,6 @@ impl Inner {
     fn stop(&self) {
         let _erasing = lock(&self.erasing);
         let group = lock(&self.group).take();
-        *lock(&self.sending) = None;
         if let Some(g) = group {
             // The port is free before the records are, which the next service
             // waits for.
@@ -551,10 +530,12 @@ impl Inner {
     /// asks the group nothing.
     fn told(self: &Arc<Self>, m: &Member<'_>, now: u64, e: Event) {
         match e {
-            Event::Sent { id, reached } => self.sent(id, reached),
+            Event::Sent { reached, .. } => {
+                if !reached && !m.devices().is_empty() {
+                    (self.setup.log)(&cbb_core::said!("the copy made here reached no other device and no mailbox"));
+                }
+            }
             Event::Arrived(id) => {
-                // A copy made here before it matters no more.
-                *lock(&self.sending) = None;
                 if let Some(h) = m.current().filter(|h| h.id == id) {
                     self.emit(E::ClipArrived(show::copy(m, h, now, &self.names(m))));
                 }
@@ -586,27 +567,11 @@ impl Inner {
 
     /// The person copied `c` here. One that is longer than the only way to the
     /// others takes is the copy of this device all the same.
-    fn copies(&self, m: &mut Member<'_>, now: u64, c: Content) -> Result<Sent, BusError> {
+    fn copies(m: &mut Member<'_>, now: u64, c: Content) -> Result<Option<api::Error>, BusError> {
         match m.copy(now, c) {
-            Ok(id) => Ok(self.goes(m, id)),
-            Err(e @ BusError::OverLimit { .. }) => Ok(Sent::Failed(bus_error(&e))),
+            Ok(_) => Ok(None),
+            Err(e @ BusError::OverLimit { .. }) => Ok(Some(bus_error(&e))),
             Err(e) => Err(e),
-        }
-    }
-
-    /// What becomes of the copy `id`, which was just made here.
-    fn goes(&self, m: &Member<'_>, id: Id) -> Sent {
-        let goes = m.current().is_some_and(|h| h.id == id && !h.stays()) && !m.devices().is_empty();
-        let (tell, hears) = channel();
-        *lock(&self.sending) = goes.then_some((id, tell));
-        if goes { Sent::Hears(hears) } else { Sent::Done }
-    }
-
-    /// The copy `id` reached a device or its mailbox, or nobody gets it any more.
-    fn sent(&self, id: Id, reached: bool) {
-        if let Some((_, tell)) = lock(&self.sending).take_if(|(of, _)| *of == id) {
-            // Err: whoever made it does not wait for it.
-            let _ = tell.send(reached);
         }
     }
 
@@ -1164,46 +1129,40 @@ impl Cpb {
     /// no images: they stay on this device until they are sent to another one. A
     /// text with its formatting goes to the group. What the current copy has
     /// already is copied only with `again`.
-    pub fn copy_media(
-        &self,
-        text: String,
-        media: Outgoing,
-        again: bool,
-    ) -> Result<(Option<api::Copy>, Sent), api::Error> {
+    pub fn copy_media(&self, text: String, media: Outgoing, again: bool) -> Result<Copied, api::Error> {
         let s = &self.inner;
         let shelf = s.shelf()?;
         let media = shelf.put(media)?;
         let text = Zeroizing::new(text);
         let html = shelf.html(&media).filter(|_| !text.is_empty());
         let media = html.is_none().then_some(media);
-        let me = s.clone();
-        let (copy, key, sent) = s
+        let (copy, key, over_limit) = s
             .ask(move |m, now, names| {
                 let same = |h: &&Held| match &media {
                     Some(media) => h.media.as_ref().is_some_and(|m| m.key() == media.key()),
                     None => (h.text.as_ref(), h.html.as_ref()) == (Some(&text), html.as_ref()),
                 };
-                let mut sent = Sent::Done;
-                if again || m.shown(now).filter(same).is_none() {
-                    sent = me.copies(m, now, Content { text, html, hidden: false, media })?;
-                }
+                let over = if again || m.shown(now).filter(same).is_none() {
+                    Inner::copies(m, now, Content { text, html, hidden: false, media })?
+                } else {
+                    None
+                };
                 let (copy, key) = m.current().map(|h| (show::copy(m, h, now, names), button::key(h))).unzip();
-                Ok((copy, key, sent))
+                Ok((copy, key, over))
             })?
             .map_err(|e: BusError| bus_error(&e))?;
         s.own.sent_media(key.flatten());
-        Ok((copy, sent))
+        Ok(Copied { copy, over_limit })
     }
 
     /// The person copied `text` here: it is on this device at once, as the copy
     /// this gives, and goes to the group.
-    pub fn copy_text(&self, text: String, hidden: bool) -> Result<(Option<api::Copy>, Sent), api::Error> {
+    pub fn copy_text(&self, text: String, hidden: bool) -> Result<Copied, api::Error> {
         let (s, text) = (&self.inner, Zeroizing::new(text));
         s.own.sent(Some(text.to_string()));
-        let me = s.clone();
         s.ask(move |m, now, names| {
-            let sent = me.copies(m, now, Content { text, html: None, hidden, media: None })?;
-            Ok((m.current().map(|h| show::copy(m, h, now, names)), sent))
+            let over_limit = Inner::copies(m, now, Content { text, html: None, hidden, media: None })?;
+            Ok(Copied { copy: m.current().map(|h| show::copy(m, h, now, names)), over_limit })
         })?
         .map_err(|e: BusError| bus_error(&e))
     }
@@ -1251,16 +1210,14 @@ impl Cpb {
         if !m.device.is_empty() {
             return self.send_files(&m.device, media).map(|()| None);
         }
-        let (copy, sent) = self.copy_media(m.text, media, true)?;
-        sent.wait().map(|()| copy)
+        self.copy_media(m.text, media, true)?.went()
     }
 
     fn clip(&self, op: Op) -> Answer {
         let s = &self.inner;
         Ok(match op {
             Op::ClipSend(c) => {
-                let (copy, sent) = self.copy_text(c.text, c.secret)?;
-                sent.wait()?;
+                let copy = self.copy_text(c.text, c.secret)?.went()?;
                 R::ClipSend(api::ClipSendResult { copy })
             }
             Op::ClipSendMedia(m) => R::ClipSendMedia(api::ClipSendMediaResult { copy: self.send_media(m)? }),
