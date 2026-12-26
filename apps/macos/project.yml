@@ -98,6 +98,11 @@ targets:
     platform: macOS
     sources:
       - CBBMacTests
+      # cbb-owner-key (packaging/macos/owner-key.sh) without its main.swift.
+      - OwnerKeyTests
+      - OwnerKey/OwnerKeyProgram.swift
+      - ../ios/CBBKit/Sources/CBBKit/ChipOwnerKey.swift
+      - ../ios/CBBKit/Tests/CBBKitTests/FakeOwnerChip.swift
     dependencies:
       - target: CBBMac
     settings:

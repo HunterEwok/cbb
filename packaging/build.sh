@@ -13,7 +13,8 @@
 # with zig (cargo-zigbuild), and FreeBSD's ARM64, Tier 3 in Rust, builds the
 # standard library from source on the nightly Rust that mips.sh pins; the
 # routers' MIPS builds are mips.sh's, without sync over the internet; macOS's
-# build on a Mac with Apple's linker. CBB_VERSION and CBB_SOURCE, when set,
+# build on a Mac with Apple's linker, with cbb-owner-key beside cbb
+# (packaging/macos/owner-key.sh). CBB_VERSION and CBB_SOURCE, when set,
 # name the version and the commit that cbb version prints.
 set -eu
 
@@ -22,7 +23,7 @@ nightly=$(sed -n 's/^nightly="\(.*\)"$/\1/p' packaging/mips.sh)
 # The Rust that builds the release's programs and phone libraries: the one
 # of rust-toolchain.toml, with which CI tests them.
 rust=$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)
-tool=build toolchain=$rust std='' features='' flags=''
+tool=build toolchain=$rust std='' features='' flags='' swift=''
 case ${1:-} in
 linux/amd64) target=x86_64-unknown-linux-musl ;;
 linux/arm64) target=aarch64-unknown-linux-musl ;;
@@ -37,8 +38,8 @@ linux/mips | linux/mipsle)
 	;;
 freebsd/amd64) target=x86_64-unknown-freebsd tool=zigbuild ;;
 freebsd/arm64) target=aarch64-unknown-freebsd tool=zigbuild toolchain=$nightly std=-Zbuild-std=std,panic_abort ;;
-darwin/amd64) target=x86_64-apple-darwin ;;
-darwin/arm64) target=aarch64-apple-darwin ;;
+darwin/amd64) target=x86_64-apple-darwin swift=x86_64 ;;
+darwin/arm64) target=aarch64-apple-darwin swift=arm64 ;;
 windows/amd64) target=x86_64-pc-windows-gnu tool=zigbuild features=windowless ;;
 windows/arm64)
 	# Rust's std for gnullvm unwinds through LLVM's libunwind, which zig
@@ -69,4 +70,5 @@ remap="--remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo"
 cargo "+$toolchain" "$tool" --locked --release -p cbb-member --target "$target" \
 	--config "target.$target.rustflags=[\"$remap\"$flags]" \
 	${std} ${features:+--features "$features"} >&2
+[ -z "$swift" ] || sh packaging/macos/owner-key.sh "$swift" "target/$target/release" >&2
 echo "target/$target/release"
