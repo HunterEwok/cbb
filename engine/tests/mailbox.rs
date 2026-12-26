@@ -163,6 +163,11 @@ fn a_mailbox_from_its_opening_to_its_end() {
         c.erase(&me, n).unwrap();
     }
     assert!(lies(&hub, &me) == [(last, unit(b"card"))]);
+    // The server may still count on the connection of the last look.
+    let end = Instant::now() + Duration::from_secs(60);
+    while let Ok(passed) = sender.put(&to, 0, &unit(b"hello")) {
+        assert!(passed && Instant::now() < end, "a unit that may not lie goes to nobody");
+    }
     assert!(sender.put(&to, 0, &unit(b"hello")).unwrap_err().is(Code::Away));
     c.close(&me).unwrap();
     assert!(c.erase(&me, last).unwrap_err().is(Code::Closed));
