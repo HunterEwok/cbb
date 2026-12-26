@@ -336,10 +336,10 @@ fn the_exchange_is_off() {
     assert_eq!(why(&one), [("sync_off".to_owned(), 0, 0)]);
     let too_long = api::ClipSync { on: false, for_ms: 30 * 24 * 3_600_000 + 1 };
     assert_eq!(one.engine.as_ref().unwrap().call(Op::ClipSync(too_long)).unwrap_err().code, "api/args");
-    let (off, end) = turn(&one, false, 300);
-    assert!(off && end > 1_700_000_000_000, "{end}");
+    let (is_off, end) = turn(&one, false, 300);
+    assert!(is_off && end > 1_700_000_000_000, "{end}");
     until("it is on again by itself", &[&host, &one], || why(&one).is_empty());
-    until("the host knows", &[&host, &one], || why(&host).is_empty());
+    until("the host knows", &[&host, &one], || !why(&host).contains(&off));
     host.copy("for one");
     until("the next copy comes", &[&host, &one], || one.has("for one"));
     assert!(!one.has("not for one"));

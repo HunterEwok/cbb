@@ -58,10 +58,12 @@ fn alone(host: &Device) -> bool {
     admin.adds_alone
 }
 
-/// The admin brings the code of `new`, whose process this is, and its own one.
+/// The admin brings the digits of `new`, whose process this is, and its own one.
+/// The host goes to no address of its own that a QR code names over an admin, and
+/// here all have one address.
 fn brings(host: &Device, admin: &Device, new: &Device) -> (String, String) {
     let (joins, code) = new.shows();
-    let (adds, _) = admin.open_process(scanned(&code.qr)).unwrap();
+    let (adds, _) = admin.open_process(typed(&code.digits)).unwrap();
     host.hears_of(new);
     (joins, adds)
 }

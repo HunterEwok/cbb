@@ -67,8 +67,8 @@ fn the_host_scans_the_code_of_a_new_device() {
     let (version, _) = host.asked(&adds);
     assert_eq!(host.answer(&adds, version - 1, A::Confirm(true)).unwrap_err().code, "process/stale");
     let_in((&host, &adds), (&new, &joins));
-    until("the copy from before", &[&host, &new], || new.came("copied before") == 1);
     exchange(&host, &new, "first");
+    assert_eq!(new.came("copied before"), 0, "a copy goes once, to those who are there");
 
     // The group is on the disk of the new device. It has no address of the host
     // but the one that found it.
