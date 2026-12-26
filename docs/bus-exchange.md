@@ -66,7 +66,8 @@ it takes in its description, protocol `0x0002` of the bus, where the version of 
 Two devices that meet send each other `state`, and the answer is the state of the other one. A device
 sends it again when something in it changes. Without an answer it asks after 3 seconds, then after twice
 as long each time, up to a minute, and sends once more what the bus says only once
-([Joining the exchange](bus.md#joining-the-exchange)).
+([Joining the exchange](bus.md#joining-the-exchange)). A device whose disk is full asks the
+host for the group state again and again; of those answers, each with all of the state, the host sends the last two.
 
 | Field | Holds |
 |---|---|

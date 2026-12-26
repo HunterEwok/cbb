@@ -72,6 +72,14 @@ const UNANSWERED_MS: u64 = 60 * 60_000;
 /// to a new group state. The host of a closed group has the closure and each
 /// change of the owner key that the device missed, all apart.
 const MAX_KEPT: usize = KEPT_EPOCHS as usize + 4;
+/// How many packets of one length above [`LONG`] are kept among them. A
+/// device that cannot store the group state asks for it again and again, and
+/// each answer brings all of it: the last one is enough. The one before it
+/// stays too, since the requests may come in another order.
+const MAX_LONG: usize = 2;
+/// A longer packet carries a signature of the owner key or a device key and
+/// what it signs; the bus makes few of them.
+const LONG: usize = 4627;
 
 /// Signs with a key held outside the bus: a device key in a secure element, a
 /// TPM or an Android Keystore, or a key of the group owner. A signature may
@@ -315,6 +323,23 @@ struct Kept {
     answer: Option<Vec<u8>>,
     /// What came after it, mostly packets under the keys it made.
     rest: VecDeque<Vec<u8>>,
+}
+
+impl Kept {
+    /// Keeps what came after the answer, and gives up what is of no use any more.
+    fn later(&mut self, message: &[u8]) {
+        let rest = &mut self.rest;
+        rest.retain(|m| m != message);
+        let same = |m: &Vec<u8>| m.len() == message.len() && is(m, MessageKind::Packet);
+        if message.len() > LONG && rest.iter().filter(|m| same(m)).count() >= MAX_LONG {
+            let first = rest.iter().position(same);
+            first.and_then(|i| rest.remove(i));
+        }
+        if rest.len() >= MAX_KEPT {
+            rest.pop_front();
+        }
+        rest.push_back(message.to_owned());
+    }
 }
 
 /// Whether `message` is one of `kind`.
@@ -882,14 +907,7 @@ impl<'m> Node<'m> {
             }
             // What the layer above sends it repeats itself.
             To::Device(..) if is(MessageKind::Packet) && self.fed => {}
-            To::Device(d, _) => {
-                let rest = &mut self.kept.entry(d).or_default().rest;
-                rest.retain(|m| m != message);
-                if rest.len() >= MAX_KEPT {
-                    rest.pop_front();
-                }
-                rest.push_back(message.to_owned());
-            }
+            To::Device(d, _) => self.kept.entry(d).or_default().later(message),
             // Anything else is on its own and answers what comes again.
             To::All | To::Reply(_) => {}
         }
@@ -1636,6 +1654,31 @@ impl<'m> Node<'m> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The same long answer over and over leaves the last two of itself and
+    /// everything else; short packets and what is no packet are not counted so.
+    #[test]
+    fn a_device_that_asks_again_and_again_costs_two_answers() {
+        let message = |kind: MessageKind, length: usize, n: usize| {
+            let mut m = vec![0; length];
+            (m[0], m[2]) = (1, kind.value());
+            m[length - 1] = u8::try_from(n).unwrap();
+            m
+        };
+        let packet = |length, n| message(MessageKind::Packet, length, n);
+        assert!(is(&packet(40, 0), MessageKind::Packet));
+        let other = [packet(LONG, 0), packet(LONG + 2, 0), message(MessageKind::OwnerKeyUpdate, LONG + 1, 0)];
+        let mut kept = Kept::default();
+        other.iter().for_each(|m| kept.later(m));
+        (0..3 * MAX_KEPT).for_each(|n| kept.later(&packet(LONG + 1, n)));
+        let last = [3 * MAX_KEPT - 2, 3 * MAX_KEPT - 1].map(|n| packet(LONG + 1, n));
+        assert!(kept.rest.iter().eq(other.iter().chain(&last)));
+        // The same packet once more is no other one.
+        kept.later(&last[0]);
+        assert_eq!(kept.rest.len(), other.len() + 2);
+        (0..MAX_KEPT).for_each(|n| kept.later(&packet(LONG, n)));
+        assert_eq!(kept.rest.len(), MAX_KEPT);
+    }
 
     /// One more message than may wait: the oldest goes, and it is said which.
     #[test]
