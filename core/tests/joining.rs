@@ -6,6 +6,9 @@
 
 mod home;
 
+/// The host says that digits are wrong once it looked for their device so long.
+const LOOKS: u64 = 5_500;
+
 use cbb_core::bus::DeviceId;
 use cbb_core::bus::error::Error;
 use cbb_core::bus::group::{self, Came};
@@ -243,13 +246,14 @@ fn wrong_digits_need_other_ones() {
     let mut home = Home::new();
     let (new, shown) = home.new_device("Phone", None);
     home.take(Came::Digits(&wrong(&shown.digits)));
+    // The new device knows it at once; the host looks for another one first.
+    assert_eq!((home.devices[HOST].steps(), home.devices[new].steps()), (vec![], vec![Step::Wrong]));
+    home.wait(LOOKS);
     assert_eq!(home.devices[HOST].steps(), [Step::Wrong], "{}", home.said());
-    assert_eq!(home.devices[new].steps(), [Step::Wrong]);
 
-    // The right ones come too late, as a window takes one try. The host hears
-    // so in a moment.
+    // The right ones come too late, as a window takes one try.
     home.take(Came::Digits(&shown.digits));
-    home.wait(1_000);
+    home.wait(LOOKS);
     assert_eq!(home.devices[HOST].steps(), [Step::Wrong], "{}", home.said());
     home.wait(20_000);
     assert_eq!((home.devices[HOST].steps(), home.devices[new].steps()), (vec![], vec![]));
@@ -273,9 +277,11 @@ fn digits_that_a_neighbour_tried_are_said_to_be_wrong() {
     let (new, shown) = home.new_device("Phone", None);
     home.gets(near, Came::Digits(&wrong(&shown.digits)));
     home.run();
-    assert_eq!((home.devices[near].steps(), home.devices[new].steps()), (vec![Step::Wrong], vec![Step::Wrong]));
+    assert_eq!(home.devices[new].steps(), [Step::Wrong]);
+    home.wait(LOOKS);
+    assert_eq!(home.devices[near].steps(), [Step::Wrong]);
     home.take(Came::Digits(&shown.digits));
-    home.wait(1_000);
+    home.wait(LOOKS);
     assert_eq!(home.devices[HOST].steps(), [Step::Wrong], "{}", home.said());
 
     let now = home.now;
@@ -295,7 +301,7 @@ fn a_new_device_serves_one_host_with_digits() {
     let (new, shown) = home.new_device("Phone", None);
     home.gets(near, Came::Digits(&shown.digits));
     home.gets(HOST, Came::Digits(&shown.digits));
-    home.wait(1_000);
+    home.wait(LOOKS);
     let steps = [near, HOST].map(|h| home.devices[h].steps());
     let asked = |s: &[Step]| matches!(s, [Step::Asks { device, .. }] if *device == home.devices[new].id());
     assert_eq!(steps.iter().filter(|s| asked(s)).count(), 1, "{steps:?}\n{}", home.said());
@@ -390,6 +396,26 @@ fn the_digits_find_their_device() {
     home.is_in(new);
 }
 
+/// The host finds the device of the digits only after it went to another one: the
+/// network tells it of a new device some moments late. It says nothing of wrong
+/// digits meanwhile.
+#[test]
+fn the_digits_wait_for_their_device() {
+    let mut home = Home::new();
+    let (other, _) = home.new_device("Other", None);
+    let (new, shown) = home.new_device("Phone", None);
+    home.part(new, true);
+    home.take(Came::Digits(&shown.digits));
+    home.wait(3_000);
+    assert_eq!((home.devices[other].steps(), home.devices[HOST].steps()), (vec![Step::Wrong], vec![]));
+    home.part(new, false);
+    home.wait(1_000);
+    let (id, _) = home.asks();
+    assert_eq!(id, home.devices[new].id());
+    home.admit(id, "Phone");
+    home.is_in(new);
+}
+
 /// Digits that fit none of two devices are wrong, once.
 #[test]
 fn digits_that_fit_no_device_are_wrong() {
@@ -480,7 +506,7 @@ fn a_host_gives_the_one_before_it_a_start() {
     let (_, first) = home.new_device("One", None);
     let (new, _) = home.new_device("Two", None);
     home.take(Came::Digits(&wrong(&first.digits)));
-    home.wait(1_000);
+    home.wait(LOOKS);
     assert_eq!((home.devices[HOST].steps(), home.devices[new].steps()), (vec![Step::Wrong], vec![Step::Wrong]));
     let now = home.now;
     let digits = home.devices[new].member.show_digits(now).unwrap();

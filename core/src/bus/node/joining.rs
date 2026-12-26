@@ -36,6 +36,10 @@ const RENEW_MS: u64 = 2_000;
 /// The host looks this often whether another new device had its turn with the
 /// digits.
 const SEARCH_MS: u64 = 500;
+/// So long after the digits were typed the host looks for their device before it
+/// says that they are wrong: the network may not have found it yet, or its first
+/// answer was lost.
+const LOOK_MS: u64 = 5_000;
 /// The digits of a new device were used up by another host, which goes on to the
 /// next device now: this one gives it so much of a start. So the first of the
 /// hosts that look at once gets to its own device before others use up its
@@ -67,6 +71,8 @@ pub(super) struct Host {
     code: Option<u32>,
     /// What it says first to a device it went to.
     word: Option<Word>,
+    /// When the digits came.
+    typed: u64,
     /// The admin that brought it.
     by: Option<DeviceId>,
     /// The code it shows, without the secret, by the SHA-256 of the whole.
@@ -348,7 +354,8 @@ impl Node<'_> {
     }
 
     fn visits(&mut self, now: u64, id: u32, word: Word, door: Door, by: Option<DeviceId>) -> Result<(), Error> {
-        self.joining = Some(Joining::Host(Host { code: Some(id), word: Some(word), by, ..Host::default() }));
+        self.joining =
+            Some(Joining::Host(Host { code: Some(id), word: Some(word), typed: now, by, ..Host::default() }));
         self.parts.transport.door(door);
         self.pump(now)
     }
@@ -752,8 +759,9 @@ impl Node<'_> {
         let searches = self.parts.transport.searches();
         let Some(h) = self.lets_in().filter(|h| h.wrong.is_some_and(|at| at <= now)) else { return };
         // Its digits fit once a device asks.
-        h.wrong = (searches && h.asks.is_none()).then(|| now.saturating_add(SEARCH_MS));
-        if !searches && h.asks.is_none() {
+        let looks = searches || now < h.typed.saturating_add(LOOK_MS);
+        h.wrong = (looks && h.asks.is_none()).then(|| now.saturating_add(SEARCH_MS));
+        if !looks && h.asks.is_none() {
             self.step(Step::Wrong);
         }
     }

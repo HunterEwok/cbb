@@ -1102,6 +1102,8 @@ All notable changes to cbb are documented in this file. The format follows
   again without end and did nothing else.
 - Two devices that connect to each other at one moment and say something to each other keep one connection
   after 2 seconds. It took up to 10.
+- The main device says that digits are wrong only after it looked for their device for 5 seconds. With a
+  second new device nearby it said so of right digits, before the network had found their device.
 
 ## [0.6.3] - 2026-12-01
 
