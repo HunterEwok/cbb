@@ -29,7 +29,7 @@ take them yet.
 ## Send and save from the command line
 
 Run these commands on any computer or small device without `sudo`. Both devices have to be connected, on one
-network or by a hub of your group: the project's server passes no files.
+network or by a [server of your own](over-the-internet.md#a-server-of-your-own): `cbb.tools` passes no files.
 
 1. **Send files and folders to a device:**
 

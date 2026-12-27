@@ -7,7 +7,7 @@
 **One encrypted clipboard for all your devices, with no cloud.**
 
 Connect Beyond Borders shares one end-to-end encrypted clipboard across your own phones, computers,
-and small devices with no account, no cloud service, and no central server. Copy on your phone and
+and small devices with no account and no cloud. Copy on your phone and
 paste on your laptop across Android, iPhone, Aurora OS, HarmonyOS, Linux, macOS, Windows, FreeBSD,
 and OpenWrt. Its short name is CBB and its command-line tool is `cbb`.
 
@@ -15,8 +15,9 @@ and OpenWrt. Its short name is CBB and its command-line tool is `cbb`.
 > Aurora OS, and a Raspberry Pi Zero W. Windows is tested in a virtual machine, and Android,
 > HarmonyOS, FreeBSD, and OpenWrt are tested in CI. See [Status](#status).
 >
-> This page describes release 0.6.3. The code on `main` stands on a new core, whose devices do not sync
-> with those of 0.6.3: see [On the bus](docs/bus.md), and what it [cannot do yet](docs/bus.md#not-built).
+> This page describes the code on `main`. It stands on a new core, whose devices do not sync with those of the latest
+> release, 0.6.3: see [On the bus](docs/bus.md), and what it [cannot do yet](docs/bus.md#not-built). That release has
+> [a page of its own](https://github.com/HunterEwok/cbb/blob/v0.6.3/README.md).
 
 ![The phone adds each computer to its group by the code the computer shows; then the devices share one clipboard](docs/images/group.svg)
 
@@ -48,9 +49,9 @@ and OpenWrt. Its short name is CBB and its command-line tool is `cbb`.
    device**) in the phone app, and scan the code the computer shows. Copies
    then sync both ways; run `cbb sync off` to keep that computer's clipboard private.
 
-You can also create a group of phones alone (meeting through a blind relay) or run a group held by
-a computer without a phone app. Adding a computer that stays on gives you direct local syncing and
-syncing over the internet at any time ([Two kinds of group](docs/guide/how-it-works.md#two-kinds-of-group)).
+You can also create a group of phones alone, or run a group held by
+a computer without a phone app. Adding a computer that stays on gives you a device that is always there to sync
+with ([Two kinds of group](docs/guide/how-it-works.md#two-kinds-of-group)).
 
 For a step-by-step walkthrough, read [Quick start](docs/guide/quickstart.md). For Homebrew, winget,
 Docker, firewall rules, ports, and uninstalling, see [Installing](docs/guide/install.md) and
@@ -72,9 +73,10 @@ sync. On Linux, `cbb` supports X11 and Wayland desktops as well as headless mach
 
 Additional capabilities:
 
-- **Internet**: Keep syncing outside your local network through a computer or small board on the local network acting as a **hub**, or through a **blind relay** ([Over the internet](docs/guide/over-the-internet.md)).
-- **Images, files, and formatted text**: Sync images, files, folders, and HTML up to per-device
-  size limits ([Images, files and formatted text](docs/guide/images-and-files.md)).
+- **Internet**: Keep syncing outside your local network over a server that cannot read your copies: `cbb.tools`, or
+  one of your own ([Over the internet](docs/guide/over-the-internet.md)).
+- **Images, files, and formatted text**: Send images, files, and folders to a device, up to its
+  size limit, and formatting with a text ([Images, files and formatted text](docs/guide/images-and-files.md)).
 - **Remote paste and quick actions**: Paste from another device into the focused window on a
   computer, or run user-approved actions such as locking the screen
   ([Remote paste](docs/guide/remote-paste.md), [Quick actions](docs/guide/quick-actions.md)).
@@ -86,11 +88,11 @@ Additional capabilities:
 ## Principles
 
 - **Your devices only.** On the local network, devices discover each other and connect
-  directly. Over the internet, they connect through your own hub
+  directly. Over the internet, they meet at a server that reads nothing
   ([How it works](docs/guide/how-it-works.md)). No cloud, no accounts, and no telemetry.
 - **End-to-end encrypted.** Every copy—text, images, and files—is sealed on the copying device for
-  only the reading devices in your group and signed with the sender's key. Hubs that only pass
-  copies on, forwarders, and blind relays cannot read, modify, or forge copies
+  only the reading devices in your group and signed with the sender's key. The server
+  that passes them on over the internet cannot read, modify, or forge copies
   ([Who can read what](#who-can-read-what)).
 - **Verified peer connections.** Devices communicate over mutual TLS 1.3 and verify each peer's key
   against the group's signed device records. A device joins once, by a QR code or eight digits.
@@ -107,16 +109,13 @@ Additional capabilities:
 |---|---|---|---|
 | **Main device** (*root*) | Group root key (in security hardware where available) | Yes | Yes, and chooses admins |
 | **Admin** | Own device key (no separate admin key; marked as admin in the group's settings) | Yes | No: it forwards the code of a new device, and a person confirms it on the main device |
-| **Member** (including a **hub that reads copies**) | Own member key | Yes | No |
-| **Hub that only passes copies on** | Own member key | No (no copy is sealed to it) | No |
-| **Forwarder** (yours, or the project's at `cbb.tools`) | No group key | No (sees encrypted packet addresses, timing, and sizes) | No |
-| **Blind relay** | No group key | No (sees temporary pseudonyms online together, addresses, timing, and volume) | No |
+| **Member** | Own member key | Yes | No |
+| **Server** (`cbb.tools`, or one of your own) | No key of the group | No (sees addresses, timing, and amounts) | No |
 
-Each copy is encrypted with a fresh random key wrapped for each reading device using X-Wing
-(a post-quantum hybrid KEM) and signed with the sender's member key. Intermediaries forward the
-sealed bytes unchanged: they see only which device sent a copy, when, to which devices, and its
-rounded size—never its type, text, or file names
-([Privacy: who sees what](docs/guide/privacy.md#what-the-devices-in-between-see)). Admin commands
+The bus encrypts each copy for each device on its own, with keys of today and post-quantum ones, and proves to each
+device which device sent it. The server passes the sealed packets on unchanged: it sees when something comes for a device
+and a rounded amount, never the text or the name of a file
+([Privacy: who sees what](docs/guide/privacy.md#what-the-server-in-between-sees)). Admin commands
 (remote paste and quick actions) are sealed to their target device. While a device
 joins, show its QR code and digits to nobody else, and confirm only the device you are adding. For details, see
 [Privacy: who sees what](docs/guide/privacy.md), [Keys and attestation](docs/guide/keys.md), and
@@ -127,7 +126,7 @@ joins, show its QR code and digits to nobody else, and confirm only the device y
 - [KDE Connect](https://apps.kde.org/kdeconnect) shares clipboards across Linux, Android, iOS,
   macOS, and Windows along with notifications and media controls, pairing devices two by two.
   Connect Beyond Borders focuses on clipboard sharing across one signed device group, keeps the
-  main key in phone security hardware, and syncs over the internet through your own hub.
+  main key in phone security hardware, and syncs over the internet too.
 - [ClipCascade](https://github.com/Sathvik-Rao/ClipCascade) syncs clipboards across Windows, macOS,
   Linux, and Android with end-to-end encryption through a server or peer to peer. Connect Beyond
   Borders needs no server or account on the local network and includes native iPhone, Aurora OS, and HarmonyOS
@@ -146,7 +145,7 @@ Connect Beyond Borders is early software not yet tested on every hardware platfo
 | macOS (14 or later) | Service, pasteboard agent, Mac menu bar app |
 | Windows 10 (1809+) and 11 (x86-64, ARM64) | Service, clipboard agent, tray app |
 | FreeBSD 15 and OPNsense (x86-64, ARM64) | Service |
-| OpenWrt 25.12+ (ARM64, ARMv7, MIPS, x86-64) | Service (always-on member; hub on non-MIPS builds) |
+| OpenWrt 25.12+ (ARM64, ARMv7, MIPS, x86-64) | Service (always-on member), and the server on all but MIPS |
 | Android (10+) and Android TV | Native app (full APK and reproducible F-Droid APK) |
 | iOS and iPadOS (17+) | Native app |
 | Aurora OS (4, 5.1.5) and Sailfish OS (4.6) | Native Silica app (`apps/silica`) |
@@ -159,7 +158,7 @@ Connect Beyond Borders is early software not yet tested on every hardware platfo
 - **Tested on real devices:** Linux computers (including Raspberry Pi and Steam Deck), macOS
   service and Mac app, iPhone app as main device (Secure Enclave and Face ID), Apple Watch app,
   Aurora OS 5.1.5 app (on an F+ R570E), Raspberry Pi Zero W without helper, phone sync over the
-  internet through a Mac hub and the `cbb.tools` forwarder, remote paste from iPhone to Mac, and
+  internet in release 0.6.3, remote paste from iPhone to Mac, and
   typing on an Apple TV 4K.
 - **Built and tested in CI (not yet on physical hardware):** Windows (tested in an Arm Windows 11
   virtual machine), Android (CI emulator), HarmonyOS, FreeBSD, OpenWrt, Sailfish OS, Linux tray
@@ -180,7 +179,8 @@ For planned features, see [What is planned](docs/planned.md).
   [If a device is lost or stolen](docs/guide/lost-device.md),
   [Without the app](docs/guide/without-app.md), [The lab](docs/guide/lab.md), and
   [Troubleshooting](docs/guide/troubleshooting.md).
-- **Administrators:** [Running your own servers](docs/admin/self-hosting.md),
+- **Administrators:** [A server of your own](docs/admin/server.md),
+  [Running your own servers](docs/admin/self-hosting.md),
   [Upgrades and backups](docs/admin/upgrade-and-backup.md),
   [Routers and FreeBSD](docs/admin/routers.md), [Hardening](docs/admin/hardening.md),
   [Docker image](packaging/docker/README.md), and [Small devices](member/README.md).

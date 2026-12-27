@@ -38,8 +38,8 @@ intends to build. It is no promise, and the order may change. What works today i
 
 ## Sync over the internet
 
-- **One switch.** The apps pick the way through a blocked network
-  themselves, once the user of each computer has agreed.
-- **More ways through blocked networks.**
+- **A connection like that of a browser.** Whoever watches the network cannot tell the way to the server from a visit to
+  a website.
+- **A server of your own from the phone.** The app of the main phone takes the server's link.
 
 To suggest something or to help, see [Contributing](../CONTRIBUTING.md).

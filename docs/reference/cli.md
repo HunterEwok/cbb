@@ -63,8 +63,7 @@ Place global flags before the command name:
 ## cbb
 
 Commands are listed in alphabetical order. The core cannot do some of them yet: these answer
-"CBB cannot do this yet." and change nothing: `invite`, `rename`, a new level with `keys`, and of `global` the
-relay, the order of the hubs and `-forward-only`. [On the bus](../bus.md#not-built) lists what is not built.
+"CBB cannot do this yet." and change nothing: `invite`, `rename`, and a new level with `keys`. [On the bus](../bus.md#not-built) lists what is not built.
 
 | Command | What it does |
 |---|---|

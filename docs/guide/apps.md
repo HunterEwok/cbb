@@ -31,7 +31,7 @@ For which apps have been tested on real hardware versus emulators and CI, see
 
 ### Start or join a group
 
-When you open the app with no group configured, you have three choices:
+When you open the app with no group configured, you have two choices:
 
 - **Create a group:** The app creates the group's main key inside your phone's security hardware
   (Secure Enclave on iPhone, Keystore on Android, OP-TEE on Aurora OS 5, or HUKS on HarmonyOS)
@@ -42,11 +42,8 @@ When you open the app with no group configured, you have three choices:
 - **Join a group:** Opens the camera to scan the code that **Add a device** shows on the group's
   main device. **Show QR Code** shows this phone's own QR code and eight digits instead, for the main
   device to scan or type. A phone always joins as a member; the main device can promote it to an admin afterward.
-- **Join with an invitation:** Scans an invitation QR code, pastes its text, or opens an
-  invitation file to join a group over the internet through the group's hub.
 
-To add a device from **Home** on the main device, tap **+** and choose **Add a device** or **Send an
-invitation** (for a device over the internet). **Add a device** opens the camera to scan the new
+To add a device from **Home** on the main device, tap **+** and choose **Add a device**. It opens the camera to scan the new
 device's code. You can also type the eight digits the new device shows, or let a new device with a
 camera scan this phone's code (**Show QR Code**). The app then asks about the new device by its name.
 
@@ -98,7 +95,7 @@ How copying and pasting work depends on your phone's operating system:
   (iOS 18 or later) to toggle sync on or off. **Share → Connect Beyond Borders** queues
   text, links, images, or files (up to 50 MB together) and sends them the next time you open
   **CBB**. On iOS 17 or later, Dynamic Island and the Lock Screen show active pairing, the
-  time connected through the hub, and sync confirmation (never clipboard text).
+  time connected to the server, and sync confirmation (never clipboard text).
 - **Android:** Copies from your computers arrive on your phone's clipboard automatically in the
   background. To send copies from your phone automatically too, turn on **Clipboard sync** in
   **Settings** (an accessibility service; on Android 13 or later, APK installs require **Allow
@@ -153,8 +150,6 @@ A device's page has the buttons that your phone may use on it:
   Windows PCs with a TPM keep them in the TPM. Whoever copies the keys of a device that keeps them in a
   file can act as this admin, and the app says so first
   ([Keys and attestation](keys.md#admins-and-attestation)).
-- **Make it a hub:** Turn an admin computer into a hub for syncing over the internet (a phone is
-  never a hub).
 - **Rename** and **Remove** (main device only): Give a device another name, or remove it from the
   group.
 
@@ -162,8 +157,7 @@ Every action that changes the group asks for your face, fingerprint, passcode, o
 admin PIN. The phone's secure element enforces the PIN, and
 seven wrong PINs permanently lock the key storage behind it. The phone cannot change the group any
 more. Because the lock outlives leaving the group, the phone can be a main device again only after
-**CBB** is reinstalled. On the main device, the app also asks to renew the group's server
-credentials for sync over the internet every 30 days.
+**CBB** is reinstalled.
 
 ### A second phone and a lost phone
 
@@ -187,7 +181,7 @@ Basic settings appear first on the **Settings** screen:
   (Simplified), Spanish, Russian, Arabic, Swahili, Hebrew, and Hindi. Arabic and Hebrew lay out
   the interface right to left.
 - **Notifications:** Turn individual switches on or off for devices joining or leaving, admin
-  changes, main-device changes, and hub connection problems (on iPhone, under
+  changes, main-device changes, and problems with the connection to the server (on iPhone, under
   **Advanced settings**, **Notify me when**). On Android, **Notify me when the app is closed**
   enables sealed push notices that wake the phone without revealing your copies; the switch says
   what Google and the project's push service learn. On iPhone, **Turn on notifications** shows
@@ -244,8 +238,8 @@ as the iPhone, how many devices are online, and two buttons: a power symbol for 
 and a globe for **Internet**. If something is wrong, it says what; tap the symbol for more. Turn the
 Digital Crown for the devices.
 
-On Apple Watch every device opens its card, where the iPhone's admin and hub actions (make it an
-admin or a hub, or take that back) ask your iPhone to do them; open CBB on the iPhone if it says
+On Apple Watch every device opens its card, where the iPhone's admin actions (make it an
+admin, or take that back) ask your iPhone to do them; open CBB on the iPhone if it says
 so.
 
 To add an Apple Watch, open CBB on the watch and tap **Join a group**: it shows a code, which you
@@ -265,10 +259,10 @@ Both desktop apps provide:
   and **collections**, shows group notices and alerts, and opens a device's details pane beside
   the list.
 - **Onboarding and pairing:** When not in a group, offers **Create a group**, **Join a group**,
-  **Join with an invitation**, and **Move the group to this computer** (using a recovery key).
+  and **Move the group to this computer** (using a recovery key).
   On the group's main device, **+** adds a device by the eight digits it shows, or shows a QR
-  code for a phone to scan, or sends an invitation.
-- **Admin and hub controls:** Lets you mute devices and configure the computer as a hub. On the main
+  code for a phone to scan.
+- **Admin controls:** Lets you mute devices. On the main
   device it also removes and renames devices, makes admins, and sets the group's lifetimes and
   attestation. Actions that change the group ask for your administrator password or
   system confirmation (Touch ID, Windows Hello, or polkit).

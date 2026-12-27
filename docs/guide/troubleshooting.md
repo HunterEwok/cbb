@@ -79,7 +79,7 @@ Before changing settings, check what Connect Beyond Borders reports:
 
 - **Cause:** Local network discovery (mDNS) does not cross routers between separate subnets (for
   example, `192.168.0.x` and `192.168.20.x`).
-- **Fix:** Connect both networks through a hub ([Over the internet](over-the-internet.md)), run `cbb` on
+- **Fix:** Turn **Internet** on, on the devices of both networks ([Over the internet](over-the-internet.md)), run `cbb` on
   a router connected to both subnets, or pass `-peer HOST:PORT` to the service on a small device
   ([Small devices](../../member/README.md#install)).
 
@@ -125,25 +125,26 @@ Before changing settings, check what Connect Beyond Borders reports:
 
 ## Sync over the internet
 
-### A device that connects over the internet cannot connect to the hub
+### A device does not reach the server
 
 - **Cause:** One of these:
-  - Your router does not forward the hub's TCP port (8765, or the one you gave) to it, the firewall of the hub drops
-    it, or your provider puts your network behind carrier-grade NAT.
-  - Your public address changed, and the hub still names the old one.
-  - The device has not met the hub on the local network since the hub was turned on or got another address.
-  - The system's outbound network rule of a computer does not have the hub yet.
-  - The network you are visiting blocks the connection.
+  - **Internet** or **Sync** is off on the device, or the device has no internet.
+  - The network you are visiting blocks the connection, or wants you to sign in on a web page first.
+  - The system's outbound network rule of a computer does not have the server yet.
+  - The clock of the device is wrong, so it does not take the certificate of the server.
+  - A server of your own is off, its port is closed, or your public address changed.
 - **Fix:**
-  1. Run `cbb global` on both the device and the hub to read the exact failure.
-  2. Compare the hub's address with the public address that your router shows. When they differ, run `sudo cbb global hub
-     ADDRESS:PORT` on the hub with the right one. A domain name that your router keeps up to date spares you this. Behind carrier-grade NAT, see
-     [Over the internet](over-the-internet.md#when-the-internet-cannot-reach-your-network).
-  3. If `cbb global` says that the system's outbound network rule lags behind, run `sudo cbb global
+  1. Run `cbb global` on a computer to read which server the group has and the exact failure. On a phone, open
+     **Why it does not sync**.
+  2. If `cbb global` says that the system's outbound network rule lags behind, run `sudo cbb global
      allow` on that computer.
-  4. Connect the device to the local network once, and open the phone app briefly.
-  5. If it works on mobile data and not on this network, see
+  3. If it works on mobile data and not on this network, see
      [Networks that block connections](blocked-networks.md).
+  4. Check a server of your own: that it runs, that the machine's firewall and your router let its TCP port through
+     (8765, or the one you gave), and that the address in its link is the public address your router shows now. A domain
+     name that your router keeps up to date spares you a new link. See [A server of your own](../admin/server.md).
+  5. If the device was off for long while the group got another server, connect it to the local network once, next to
+     another device of the group.
   6. To log the details on Linux, set `CBB_DEBUG=1` on the service and restart it:
 
      ```sh
@@ -162,6 +163,16 @@ Before changing settings, check what Connect Beyond Borders reports:
      ```
 
      Then inspect `journalctl -u cbb`.
+
+### The server is connected, but a copy does not arrive
+
+- **Cause:** One of these:
+  - The other device has **Internet** off.
+  - The two devices never met on the local network.
+  - The device slept longer than the copy lives, 5 minutes by default.
+  - It is an image or a file, and your group uses `cbb.tools`, which carries none.
+- **Fix:** Turn **Internet** on there. Bring both devices to one local network once, with **Internet** on. Send images and
+  files on the local network or over [a server of your own](over-the-internet.md#a-server-of-your-own).
 
 ## Phones
 

@@ -25,7 +25,7 @@ Release builds ignore them.
 | `HKLM\SYSTEM\CurrentControlSet\Services\cbb` (`Environment` multi-string value) | Windows | `install.ps1` (`-Port`, `-HomeCgnat`); `CBB_INTERFACES` by hand (preserved by `install.ps1`) | Same `NAME=value` entries as `cbb.env`. |
 | `/etc/config/cbb` | OpenWrt | Package/installer, then you (UCI) | `port`, firewall `zone` list (translated into `CBB_INTERFACES`), and `wait_ntp` (delay start until NTP sets the clock). Apply changes with `/etc/init.d/cbb reload`. |
 
-Group settings (sync mode, remote paste, quick actions, hubs, relays, copy lifetimes, key level,
+Group settings (sync mode, remote paste, quick actions, the server of the group, copy lifetimes, key level,
 and sync over the internet) live in the state directory and are modified through `cbb` commands or
 the apps.
 

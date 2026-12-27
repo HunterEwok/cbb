@@ -9,17 +9,23 @@ or a school.
 
 ## What a network sees
 
-A device reaches your [hub](over-the-internet.md) over one connection: HTTPS with TLS 1.3, on the TCP port of the
-hub, 8765 or the one you chose. The network sees the address of the hub, the port, when the devices talk and how
-much. It sees none of your copies. Nothing disguises the connection, so a network that wants to block it can.
+A device reaches the [server of your group](over-the-internet.md) over HTTPS with TLS 1.3: `cbb.tools` on TCP port 443,
+the port of every website, or a server of your own on its port, 8765 unless you chose another. The network sees the
+address of the server, the port, when a device talks and how much. It sees none of your copies. A close look can tell the
+connection from that of a browser, so a network that wants to block it can.
 
 ## What helps
 
 | The network | What helps |
 |---|---|
 | asks you to sign in on a web page first | Open a browser and sign in |
-| blocks the port of the hub | Another port ([Over the internet](over-the-internet.md#2-turn-it-on-on-the-hub)), above 1023. Bring each device to the local network once afterwards, so that it learns the new address |
-| lets only websites or a list of addresses through | Mobile data, another network, or a VPN that your system runs and that the network allows |
+| blocks the port of your own server | Port 443. Put the server [behind a web server](../admin/server.md#behind-a-web-server) with a site and a certificate, and give the group the new link |
+| blocks the address of the server | A server of your own at another address, mobile data, or a VPN that your system runs and that the network allows |
+| lets only a list of addresses through | Mobile data, another network, or such a VPN |
 
-Two devices on the same network do not need the hub: they connect directly where the network lets devices reach
+A server of your own looks like a website only behind a real one on port 443, with a certificate of a public CA. With the
+certificate that it makes itself, whoever connects to it can tell that it is no website. The secret path in its link then
+keeps strangers out and hides nothing.
+
+Two devices on the same network do not need the server: they connect directly where the network lets devices reach
 each other.
