@@ -53,6 +53,8 @@ All notable changes to cbb are documented in this file. The format follows
 - The computers and small devices of a group have a signed release for each other
   ([docs/bus-exchange.md](docs/bus-exchange.md#releases)): `cbb update` takes the archive from a device that has it,
   and downloads it when none does. A computer without a way to the update servers updates from the group too.
+- The way to a server works with web servers that take only the key exchange P-256 or P-384, or only
+  AES-256-GCM.
 - When a device's key was copied, the other devices of its group say so, and `cbb status` says what to
   do ([docs/bus-group.md](docs/bus-group.md#a-key-that-is-copied)).
 - The devices of a group tell each other their system, its version and, on Linux, the MAC address of

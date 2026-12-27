@@ -19,15 +19,20 @@ use crypto_bigint::{BoxedUint, Odd};
 use der::asn1::UintRef;
 use der::{Decode, Reader, SliceReader};
 use rustls::SignatureScheme;
-use rustls::crypto::{CryptoProvider, WebPkiSupportedAlgorithms};
+use rustls::crypto::{CryptoProvider, SupportedKxGroup, WebPkiSupportedAlgorithms};
 use rustls::pki_types::{AlgorithmIdentifier, InvalidSignature, SignatureVerificationAlgorithm, alg_id};
 use sha2::{Digest, Sha256, Sha384, Sha512};
 
-use super::provider::EcdsaP256Sha256;
+use super::provider::{EcdsaP256Sha256, TLS13_AES_256_GCM_SHA384};
 
-/// The members' provider that also verifies a public web server.
+/// The members' provider that also connects to a public web server and verifies
+/// it: with AES-256-GCM and SHA-384, and with P-256 and P-384 for a server that
+/// asks for them.
 pub fn provider() -> CryptoProvider {
-    CryptoProvider { signature_verification_algorithms: ALGORITHMS, ..super::provider() }
+    let mut p = super::provider();
+    p.cipher_suites.push(TLS13_AES_256_GCM_SHA384);
+    p.kx_groups.extend([&super::nist::P256 as &dyn SupportedKxGroup, &super::nist::P384]);
+    CryptoProvider { signature_verification_algorithms: ALGORITHMS, ..p }
 }
 
 static ALGORITHMS: WebPkiSupportedAlgorithms = WebPkiSupportedAlgorithms {
