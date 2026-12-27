@@ -107,7 +107,7 @@ fn an_app_in_no_group_hears_what_cbb_cannot_do_yet() {
     let invite = api::process_open::join::Code::Invite("x".into());
     let join = K::Join(api::process_open::Join { code: Some(invite), ..Default::default() });
     let e = c.call(process(join)).unwrap_err();
-    assert_eq!((e.code.as_str(), e.message.as_str()), ("engine/not_written", "CBB cannot do this yet."));
+    assert_eq!((e.code.as_str(), e.message.as_str()), ("join/not_invite", "This is not an invitation of CBB."));
     // To take a group over it asks for the recovery key first.
     let R::ProcessOpen(o) = c.ok(process(K::ChangeRoot(Default::default()))) else { panic!("no process") };
     let asks = o.state.and_then(|s| s.state);
