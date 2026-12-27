@@ -107,7 +107,7 @@ func roles(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	})
 	r.Case(p+"no-such-device", func() error {
 		for _, cmd := range []string{"cbb admin nobody", "cbb remove nobody", "cbb sync -on nobody off"} {
-			if err := errorShown(ctx, root, errorCase{cmd: cmd, want: []string{`no device "nobody" in the group`}}); err != nil {
+			if err := errorShown(ctx, root, errorCase{cmd: cmd, want: []string{`this computer knows no device "nobody"`}}); err != nil {
 				return err
 			}
 		}

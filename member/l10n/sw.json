@@ -753,7 +753,7 @@
  "checking the signature of {}": "kukagua sahihi ya {}",
  "cannot make /usr/local/etc/cron.d": "haiwezi kuunda /usr/local/etc/cron.d",
  "copying cbb to {}": "kunakili cbb kwenye {}",
- "no device {} in the group; cbb status lists them": "hakuna kifaa {} katika kikundi; cbb status huviorodhesha",
+ "this computer knows no device {}; cbb status lists those it knows": "kompyuta hii haikijui kifaa {}; cbb status huorodhesha vile inavyovijua",
  "several devices fit {}; name one by its ID: {}": "vifaa kadhaa vinalingana na {}; taja kimoja kwa kitambulisho chake: {}",
  "Refused.": "Imekataliwa.",
  "Sync is on on {} now.": "Usawazishaji sasa umewashwa kwenye {}.",

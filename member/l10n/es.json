@@ -753,7 +753,7 @@
  "checking the signature of {}": "al comprobar la firma de {}",
  "cannot make /usr/local/etc/cron.d": "no se puede crear /usr/local/etc/cron.d",
  "copying cbb to {}": "al copiar cbb a {}",
- "no device {} in the group; cbb status lists them": "no existe el dispositivo {} en el grupo; cbb status los lista",
+ "this computer knows no device {}; cbb status lists those it knows": "este ordenador no conoce el dispositivo {}; cbb status muestra los que conoce",
  "several devices fit {}; name one by its ID: {}": "varios dispositivos coinciden con {}; indica uno por su ID: {}",
  "Refused.": "Rechazado.",
  "Sync is on on {} now.": "La sincronización en {} está activada.",

@@ -753,7 +753,7 @@
  "checking the signature of {}": "проверка подписи {}",
  "cannot make /usr/local/etc/cron.d": "не удалось создать /usr/local/etc/cron.d",
  "copying cbb to {}": "копирование cbb в {}",
- "no device {} in the group; cbb status lists them": "устройства {} нет в группе; их список показывает cbb status",
+ "this computer knows no device {}; cbb status lists those it knows": "этот компьютер не знает устройства {}; те, что он знает, показывает cbb status",
  "several devices fit {}; name one by its ID: {}": "под {} подходят несколько устройств; укажите одно по ID: {}",
  "Refused.": "Отклонено.",
  "Sync is on on {} now.": "Синхронизация на {} теперь включена.",

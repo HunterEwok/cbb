@@ -753,7 +753,7 @@
  "checking the signature of {}": "בדיקת החתימה של {}",
  "cannot make /usr/local/etc/cron.d": "אי אפשר ליצור את /usr/local/etc/cron.d",
  "copying cbb to {}": "העתקת cbb אל {}",
- "no device {} in the group; cbb status lists them": "אין מכשיר {} בקבוצה; cbb status מציג אותם",
+ "this computer knows no device {}; cbb status lists those it knows": "המחשב הזה לא מכיר את המכשיר {}; cbb status מציג את אלה שהוא מכיר",
  "several devices fit {}; name one by its ID: {}": "כמה מכשירים מתאימים ל־{}; ציינו אחד לפי המזהה שלו: {}",
  "Refused.": "נדחה.",
  "Sync is on on {} now.": "הסנכרון מופעל כעת ב־{}.",

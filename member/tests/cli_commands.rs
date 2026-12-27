@@ -389,10 +389,10 @@ fn device_commands() {
             Case {
                 name: "remove refused",
                 args: &["remove", "laptop"],
-                answer: err("no device laptop in the group"),
+                answer: err("this computer knows no device laptop"),
                 sent: Some(("remove", None)),
                 code: 1,
-                stderr: "no device laptop in the group",
+                stderr: "this computer knows no device laptop",
                 ..Case::default()
             },
             Case {

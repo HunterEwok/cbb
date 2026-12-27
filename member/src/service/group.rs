@@ -393,7 +393,10 @@ impl Service {
             return Err(error(cbb_engine::error::group_closed()));
         }
         fits.cloned().ok_or_else(|| {
-            Error::msg(cbb_core::en!("no device {} in the group; cbb status lists them", format!("{:?}", t)))
+            Error::msg(cbb_core::en!(
+                "this computer knows no device {}; cbb status lists those it knows",
+                format!("{:?}", t)
+            ))
         })
     }
 

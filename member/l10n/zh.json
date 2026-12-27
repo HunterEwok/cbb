@@ -753,7 +753,7 @@
  "checking the signature of {}": "检查 {} 的签名",
  "cannot make /usr/local/etc/cron.d": "无法创建 /usr/local/etc/cron.d",
  "copying cbb to {}": "将 cbb 复制到 {}",
- "no device {} in the group; cbb status lists them": "群组中没有设备 {}；运行 cbb status 可列出所有设备",
+ "this computer knows no device {}; cbb status lists those it knows": "此电脑不认识设备 {}；cbb status 会列出它认识的设备",
  "several devices fit {}; name one by its ID: {}": "有多台设备匹配 {}；请通过其 ID 指定其中一台：{}",
  "Refused.": "已拒绝。",
  "Sync is on on {} now.": "{} 上的同步现已打开。",

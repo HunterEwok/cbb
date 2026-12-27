@@ -753,7 +753,7 @@
  "checking the signature of {}": "{} का हस्ताक्षर जाँचा जा रहा है",
  "cannot make /usr/local/etc/cron.d": "/usr/local/etc/cron.d नहीं बना सकते",
  "copying cbb to {}": "cbb को {} में कॉपी करना",
- "no device {} in the group; cbb status lists them": "समूह में कोई डिवाइस {} नहीं; cbb status उनकी सूची दिखाता है",
+ "this computer knows no device {}; cbb status lists those it knows": "यह कंप्यूटर डिवाइस {} को नहीं जानता; cbb status वे डिवाइस दिखाता है जिन्हें यह जानता है",
  "several devices fit {}; name one by its ID: {}": "कई डिवाइस {} से मेल खाते हैं; उसकी ID से एक का नाम दें: {}",
  "Refused.": "अस्वीकृत।",
  "Sync is on on {} now.": "{} पर अब सिंक चालू है।",
