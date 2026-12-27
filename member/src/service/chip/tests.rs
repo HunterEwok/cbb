@@ -43,8 +43,8 @@ impl Mac {
     fn agent(&self, says: &str) -> Stand {
         let stand = Stand::new(says);
         let mut conn = self.conn();
-        control::write(&mut conn, &Message::new(super::super::world::op(op::OWNER_KEY), Vec::new())).unwrap();
         let before = self.svc.agents.links.lock().unwrap().len();
+        control::write(&mut conn, &Message::new(super::super::world::op(op::OWNER_KEY), Vec::new())).unwrap();
         stand.serves(conn);
         let end = Instant::now() + Duration::from_secs(60);
         while self.svc.agents.links.lock().unwrap().len() == before {
