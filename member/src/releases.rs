@@ -204,9 +204,9 @@ impl Releases {
         }
         write_atomic(&self.dir.join(FILE), v.get().as_bytes(), 0o600)?;
         let keep: Vec<String> = h.files.iter().map(|f| f.sha256.clone()).collect();
-        *held = Some(h);
-        drop(held);
+        // Who sees the new release may bring an archive of it at once.
         self.prune(&keep);
+        *held = Some(h);
         Ok(true)
     }
 
