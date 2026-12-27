@@ -134,7 +134,7 @@ impl Client {
 
     /// The connection that carries the owner's live answer from now on; the
     /// next request gets another one.
-    fn live(&mut self, owner: &Owner) -> Result<Conn, Failure> {
+    pub(crate) fn live(&mut self, owner: &Owner) -> Result<Conn, Failure> {
         let ask = owner.live();
         let head = self.on(true, |c, to| {
             let head = c.begin(to, &ask, &[])?;

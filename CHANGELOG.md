@@ -194,7 +194,8 @@ All notable changes to cbb are documented in this file. The format follows
   `cbb.tools`, or [one of your own](docs/admin/server.md), which any Linux, macOS, FreeBSD or OpenWrt machine runs, in
   the group or not. `cbb global server LINK` on the main device gives the group its server for all devices at once, and
   the owner confirms it; `-` reads the link, which is a secret, from standard input, and `default` goes back to
-  `cbb.tools`. A device that slept through the change comes along. `cbb global` and `cbb status` say which server it is
+  `cbb.tools`. A device that slept through the change comes along. The mailbox of a device at the server before is
+  closed, and so is that of a device that leaves the group, so nobody hears that a copy waits where no one looks. `cbb global` and `cbb status` say which server it is
   and why it is out of reach; no device goes to another one by itself. On Linux and Windows `cbb global allow` lets the
   service reach the server as it is now. No computer of a group is a hub any more, and the Hub setting is gone.
 - `get.sh --server` installs or updates [a server of your own](docs/admin/server.md) on Linux, macOS, FreeBSD and

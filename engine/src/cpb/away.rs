@@ -52,11 +52,26 @@ struct At {
 #[derive(Default)]
 struct State {
     want: Want,
+    /// The mailbox that was wanted last, also while none is.
+    last: Option<(Address, Owner)>,
+    /// Those before it: this device looks into them no more, and closes them.
+    former: Vec<(Address, Owner)>,
     at: Option<At>,
     opened: u64,
     /// This device is not on the network now: a phone whose app is not on
     /// the screen.
     quiet: bool,
+}
+
+impl State {
+    fn wants(&mut self, want: Want) {
+        if let Some(new) = &want.0 {
+            let other = |m: &(Address, Owner)| m.0 != new.0 || m.1.name() != new.1.name();
+            self.former.extend(self.last.replace(new.clone()));
+            self.former.retain(other);
+        }
+        self.want = want;
+    }
 }
 
 /// What the app shows of the mailbox.
@@ -89,7 +104,7 @@ impl Mail {
 
     /// The switch or the server changed.
     pub fn want(&self, want: Want) {
-        self.settle(|s| s.want = want);
+        self.settle(|s| s.wants(want));
     }
 
     /// This device leaves the network, or is back on it.
@@ -110,6 +125,17 @@ impl Mail {
             self.0.posts.tell(Came::Open(at.clone(), tier));
         }
         Box::new(Carrier(self.0.clone()))
+    }
+
+    /// This device is in the group no more: nobody gets a word that something
+    /// lies in its mailbox, where nobody looks for it.
+    pub fn over(&self) {
+        self.close();
+        let mut s = lock(&self.0.state);
+        let mut mailboxes = core::mem::take(&mut s.former);
+        mailboxes.extend(s.last.take());
+        drop(s);
+        self.0.shut(mailboxes);
     }
 
     /// The end, with the connection.
@@ -218,7 +244,11 @@ impl Shared {
             let mut s = lock(&self.state);
             let Some(at) = s.at.as_mut().filter(|at| at.number == number) else { return };
             match news {
-                News::Open(tier) => return at.tier = Some(tier),
+                News::Open(tier) => {
+                    at.tier = Some(tier);
+                    let former = core::mem::take(&mut s.former);
+                    return self.shut(former);
+                }
                 News::Here => {
                     (at.connected, at.error) = (true, None);
                     // The mailbox was opened just before.
@@ -237,6 +267,12 @@ impl Shared {
             }
         }
         (self.changed)();
+    }
+
+    /// Closes mailboxes that this device had, once: who does not know yet that it
+    /// moved hears that nothing is taken there.
+    fn shut(&self, mailboxes: Vec<(Address, Owner)>) {
+        mailboxes.into_iter().for_each(|(at, owner)| self.posts.close(at, owner));
     }
 
     /// The server erases what this device has, up to this number.
@@ -306,12 +342,18 @@ mod tests {
     use std::sync::Condvar;
     use std::time::{Duration, Instant};
 
+    use cbb_core::mailbox::ask::Putter;
     use cbb_core::mailbox::names::Token;
+    use cbb_core::mailbox::unit::UNIT;
 
     use super::*;
     use crate::mailbox::tests::Serves;
 
     const LONG: Duration = Duration::from_secs(60);
+
+    fn own(secret: u8) -> Owner {
+        Owner::new(Token::new([secret; 32]))
+    }
 
     /// A mailbox, whose news wake the test.
     struct Watched(Mail, Arc<(Mutex<u64>, Condvar)>);
@@ -328,7 +370,7 @@ mod tests {
         }
 
         fn want(&self, server: Address, secret: u8) {
-            self.0.want(Want(Some((server, Owner::new(Token::new([secret; 32]))))));
+            self.0.want(Want(Some((server, own(secret)))));
         }
 
         #[track_caller]
@@ -371,5 +413,53 @@ mod tests {
         mail.until(|l| l.connected);
         mail.0.close();
         assert_eq!(mail.0.link(), Link::default(), "nothing is wanted any more");
+    }
+
+    /// Waits until the mailbox of `secret` at `server` is closed, and has a
+    /// neighbour that knows nothing of it put something there.
+    #[track_caller]
+    fn closed(server: &Serves, secret: u8, to: &Putter) {
+        let mut owner = server.client();
+        // It is closed already, or the last frame says when.
+        match owner.live(&own(secret)) {
+            Err(f) => assert_eq!(f.code, "mailbox/closed"),
+            Ok(mut c) => {
+                let end = Instant::now() + LONG;
+                while c.more(end).unwrap() {
+                    c.take();
+                }
+            }
+        }
+        let refused = server.client().put(to, 3600, &[7; UNIT]).unwrap_err();
+        // The server tells nobody but the owner that the mailbox was there.
+        assert_eq!(refused.code, "access/refused");
+    }
+
+    /// A neighbour that did not hear yet that the group has another server is
+    /// refused at the one before, and does not hear that its text lies there. So
+    /// it is when this device leaves the group. One that only stops keeps its
+    /// mailbox.
+    #[test]
+    fn a_mailbox_that_nobody_looks_into_takes_nothing() {
+        let (one, two) = (Serves::new(), Serves::new());
+        let mail = Watched::new();
+        let neighbour = |s: &Serves, secret| own(secret).putter(&s.client().open(&own(secret)).unwrap());
+        mail.want(one.address(), 1);
+        mail.until(|l| l.connected);
+        let to = neighbour(&one, 1);
+        assert!(one.client().put(&to, 3600, &[7; UNIT]).unwrap());
+        // It stays while the next server does not answer.
+        mail.want(Address::typed("127.0.0.1:1").unwrap(), 2);
+        mail.until(|l| l.error.is_some());
+        assert!(one.client().put(&to, 3600, &[7; UNIT]).is_ok());
+        mail.want(two.address(), 3);
+        mail.until(|l| l.connected);
+        closed(&one, 1, &to);
+
+        let to = neighbour(&two, 3);
+        mail.0.close();
+        assert!(two.client().put(&to, 3600, &[7; UNIT]).is_ok());
+        mail.0.over();
+        closed(&two, 3, &to);
     }
 }

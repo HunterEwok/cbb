@@ -390,8 +390,10 @@ impl<'m> Group<'m> {
         assert_eq!(there.place(), server);
         let mut desk = there.desk(secret);
         [&self.own, &self.office].into_iter().for_each(|o| desk.reaches(o));
-        if let Some(old) = self.posts[device].0.lock().unwrap().replace(desk) {
-            old.connect(false);
+        let old = self.posts[device].0.lock().unwrap().replace(desk);
+        if let Some(old) = old {
+            // Another one has the engine close the one before.
+            if old.name() == self.mailbox(device) { old.connect(false) } else { old.close() }
         }
         self.connected(device, true);
     }
