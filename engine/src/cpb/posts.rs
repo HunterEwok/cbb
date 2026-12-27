@@ -54,18 +54,18 @@ struct Line {
     waiting: VecDeque<Post>,
     short: usize,
     long: usize,
-    /// Units of this owner are being erased, and up to which number the next ones
-    /// are.
-    erases: Option<(Owner, Option<u64>)>,
+    /// The owners whose units are being erased, and up to which number the next
+    /// ones are.
+    erases: Vec<(Owner, Option<u64>)>,
 }
 
 impl Line {
     fn new(at: Address) -> Line {
-        Line { at, waiting: VecDeque::new(), short: 0, long: 0, erases: None }
+        Line { at, waiting: VecDeque::new(), short: 0, long: 0, erases: Vec::new() }
     }
 
     fn is_over(&self) -> bool {
-        self.waiting.is_empty() && self.short + self.long == 0 && self.erases.is_none()
+        self.waiting.is_empty() && self.short + self.long == 0 && self.erases.is_empty()
     }
 
     /// The next post that has room.
@@ -197,11 +197,11 @@ impl Posts {
         {
             let mut i = lock(&self.inside);
             let l = i.line(at);
-            if let Some((_, next)) = l.erases.as_mut().filter(|(of, _)| of.name() == owner.name()) {
+            if let Some((_, next)) = l.erases.iter_mut().find(|(of, _)| of.name() == owner.name()) {
                 *next = Some(next.map_or(upto, |n| n.max(upto)));
                 return;
             }
-            l.erases = Some((owner.clone(), None));
+            l.erases.push((owner.clone(), None));
         }
         self.erases(at, owner, upto);
     }
@@ -212,10 +212,10 @@ impl Posts {
             let next = {
                 let mut i = lock(&me.inside);
                 let l = i.line(&there);
-                let mine = l.erases.as_mut().filter(|(now, _)| now.name() == of.name());
+                let mine = l.erases.iter_mut().find(|(now, _)| now.name() == of.name());
                 let next = mine.and_then(|(_, next)| next.take()).filter(|_| r.is_ok());
                 if next.is_none() {
-                    l.erases.take_if(|(now, _)| now.name() == of.name());
+                    l.erases.retain(|(now, _)| now.name() != of.name());
                 }
                 i.lines.retain(|l| !l.is_over());
                 next
@@ -230,16 +230,14 @@ impl Posts {
         });
     }
 
-    /// Closes a mailbox that this device had.
-    pub fn close(&self, at: &Address, owner: &Owner) {
+    /// Closes a mailbox that this device had. `closed` says whether it is.
+    pub fn close(&self, at: &Address, owner: &Owner, closed: impl FnOnce(bool) + Send + 'static) {
         let (me, there) = (self.clone(), at.clone());
         self.clients.to(at).closes(owner, move |r| {
             // It may have been closed before, or its time was over.
-            if let Err(f) = r
-                && !f.is(Code::Closed)
-            {
-                me.say(&there, &f);
-            }
+            let failed = r.err().filter(|f| !f.is(Code::Closed));
+            failed.iter().for_each(|f| me.say(&there, f));
+            closed(failed.is_none());
         });
     }
 

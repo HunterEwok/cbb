@@ -169,7 +169,7 @@ fn a_new_device_joins_by_an_invitation_and_sees_the_fingerprint_to_compare() {
     let p = app.open(api::process_open::Kind::Join(Join {
         code: Some(Code::Invite("cbb://join#fake".into())),
         name: "Pixel".into(),
-        consent: false,
+        consent: true,
     }));
     let mut version = 1;
     let mut seen = Vec::new();
@@ -180,7 +180,7 @@ fn a_new_device_joins_by_an_invitation_and_sees_the_fingerprint_to_compare() {
     }
     assert!(matches!(seen[0], Ps::Connecting(_)));
     let Ps::ShowFingerprint(f) = &seen[1] else { panic!("{seen:?}") };
-    assert_eq!(f.fingerprint.split(' ').count(), 4, "four groups of five digits");
+    assert_eq!(f.fingerprint.split(' ').count(), 6, "six groups of five digits");
     let Ps::Done(d) = &seen[2] else { panic!("{seen:?}") };
     assert_eq!(d.admitted_by.as_ref().unwrap().name, "Mac");
     assert!(app.hello().in_group);
@@ -220,7 +220,9 @@ fn a_declined_device_stays_out() {
     app.next(&p.process, s.version);
     app.answer(&p.process, api::process_answer::Answer::Confirm(false)).unwrap();
     let last = app.process_events().pop().unwrap();
-    assert!(matches!(last.state, Some(Ps::Closed(c)) if c.reason == "declined"));
+    // The invitation is used, so it says what comes next.
+    let Some(Ps::Failed(f)) = &last.state else { panic!("{last:?}") };
+    assert_eq!((f.error.as_ref().unwrap().code.as_str(), f.retry), ("join/invite_refused", false));
     // It is the end: no later step puts the device in after all.
     for _ in 0..3 {
         assert_eq!(app.next(&p.process, last.version).version, last.version);

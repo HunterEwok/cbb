@@ -13,18 +13,19 @@
 use std::net::{IpAddr, SocketAddr};
 use std::sync::{Arc, Mutex};
 
-use cbb_api::v1::process_open::{AddDevice, Join, join::Code};
+use cbb_api::v1::process_open::{AddDevice, Invite, Join, join::Code};
 use cbb_api::v1::process_state::{self as state, ShowCode, State};
-use cbb_api::v1::{self as api, event::Event as E};
+use cbb_api::v1::{self as api, event::Event as E, response::Result as R};
 use cbb_core::bus::DeviceId;
 use cbb_core::bus::group::Came;
-use cbb_core::bus::joining::{CODE_S, Over, Step};
+use cbb_core::bus::joining::{CODE_S, INVITE_MAX_S, INVITE_S, Invite as Invitation, Over, Step};
 use cbb_core::bus::mark::Says;
 use cbb_core::bus::member::{Event, Member};
 use cbb_core::bus::node::Signer;
 use cbb_core::names::device_ok;
 use zeroize::Zeroizing;
 
+use super::away::agreed;
 use super::carried::over as request_over;
 use super::content::Shelf;
 use super::disk::{Begins, Disk};
@@ -33,7 +34,7 @@ use super::process::{Doing, Process, random_id, unfit, unknown};
 use super::running::{Joins, Running};
 use super::{Cpb, Inner, args, bus_error, done, lock, show};
 use crate::Answer;
-use crate::error::{self, not_written};
+use crate::error;
 
 /// What the host does with a new device.
 #[derive(Default)]
@@ -47,20 +48,39 @@ pub(super) struct LetsIn {
     admitted: bool,
     /// An admin brought its code, so the request does not go with the screen.
     of_admin: bool,
+    /// It comes with an invitation.
+    invited: bool,
 }
 
 impl LetsIn {
     /// The answer to a request that an admin brought.
     pub fn of_admin(device: DeviceId, name: String) -> LetsIn {
-        LetsIn { begun: true, asks: Some((device, name)), admitted: false, of_admin: true }
+        LetsIn { begun: true, asks: Some((device, name)), admitted: false, of_admin: true, invited: false }
     }
+}
+
+/// This invitation serves nobody any more: the server says so.
+fn invite_over() -> api::Error {
+    error::failed("join/invite_over", "This invitation is no longer valid. Ask for a new one.")
+}
+
+/// Its time passed, by the clock of this device.
+fn invite_late() -> api::Error {
+    error::failed("join/invite_late", "The time of this invitation is over. Ask for a new one.")
 }
 
 /// Asks the person about a new device, whose code the admin `by` brought, which
 /// may add devices alone after a yes (`then_alone`).
-pub(super) fn question(name: &str, says: Says, by: Option<api::DeviceRef>, then_alone: bool) -> State {
+pub(super) fn question(
+    name: &str,
+    says: Says,
+    by: Option<api::DeviceRef>,
+    then_alone: bool,
+    fingerprint: String,
+) -> State {
     let (key, kind) = (show::key(says.key) as i32, show::kind(says.kind) as i32);
-    State::Confirm(state::Confirm { name: name.into(), key, kind, accepted_by: by, then_alone, ..Default::default() })
+    let (name, accepted_by) = (name.into(), by);
+    State::Confirm(state::Confirm { name, key, kind, accepted_by, then_alone, fingerprint, ..Default::default() })
 }
 
 pub(super) fn wrong_digits() -> api::Error {
@@ -75,11 +95,37 @@ pub(super) struct New {
     begins: Begins,
     shelf: Shelf,
     early: Arc<Early>,
+    /// It has an invitation.
+    invited: bool,
 }
 
 /// What happened in the group before the device stood in it, in order; None
 /// from then on.
 struct Early(Mutex<Option<Vec<Event>>>);
+
+/// The person said no to who came: the one that the invitation was for needs another
+/// one, since this one is used.
+fn invite_refused() -> api::Error {
+    let m = "The device was not let in, and the invitation is no longer valid. Make a new one.";
+    error::failed("join/invite_refused", m)
+}
+
+fn refused() -> State {
+    State::Closed(state::Closed { reason: "refused".into() })
+}
+
+/// Whether it is an invitation, whatever is wrong with it.
+fn is_invite(line: &str) -> bool {
+    !matches!(read_invite(line), Err(e) if e.code == "join/not_invite")
+}
+
+/// Reads the text of an invitation, all of it secret.
+pub fn read_invite(line: &str) -> Result<Invitation, api::Error> {
+    Invitation::read(line, show::wall_ms()).map_err(|e| match bus_error(&e) {
+        e if e.code == "join/invite_late" => invite_late(),
+        e => e,
+    })
+}
 
 fn failed(e: api::Error, retry: bool) -> State {
     State::Failed(state::Failed { error: Some(e), retry })
@@ -142,14 +188,22 @@ impl Cpb {
         if !device_ok(&name) {
             return Err(error::refused("devices/name", "A device cannot have this name."));
         }
+        let mut invited = false;
         let link = match j.code {
-            Some(Code::Qr(line)) => Some(Zeroizing::new(line)),
+            // An invitation is one however it came, also from a camera.
+            Some(Code::Qr(line)) if !is_invite(&line) => Some(Zeroizing::new(line)),
             Some(Code::OwnCode(_)) => None,
+            Some(Code::Qr(line) | Code::Invite(line)) => {
+                let line = Zeroizing::new(line);
+                read_invite(&line)?;
+                agreed(j.consent)?;
+                invited = true;
+                Some(line)
+            }
             Some(Code::Digits(_)) => {
                 let m = "Type the digits of the new device on the main device of the group.";
                 return Err(error::refused("join/host_digits", m));
             }
-            Some(Code::Invite(_)) => return Err(not_written("invitations")),
             None => return Err(args("Say how to join.")),
         };
         let _held = lock(&s.processes.making);
@@ -169,7 +223,7 @@ impl Cpb {
         };
         let id = random_id()?;
         s.processes.begin(Process::new(id.clone(), first, Doing::Joins(None)));
-        let begun = s.begin_joining(&id, disk, name, link).and_then(|()| s.open());
+        let begun = s.begin_joining(&id, disk, name, link, invited).and_then(|()| s.open());
         if let Err(e) = begun {
             match s.processes.take(|p| p.id == id).map(|p| p.doing) {
                 Some(Doing::Joins(Some(new))) => s.stop_joining(new),
@@ -200,6 +254,51 @@ impl Cpb {
         });
         shown?.map_err(|e| bus_error(&e))?;
         done()
+    }
+
+    /// What a person has in hand, before the device joins by it.
+    pub(super) fn read_invite(&self, invite: String) -> Answer {
+        read_invite(&Zeroizing::new(invite))?;
+        Ok(R::ProcessReadInvite(api::ProcessReadInviteResult {}))
+    }
+
+    /// This host invites a device that is on another network. Without the server
+    /// nobody could come, so that opens the door first.
+    pub(super) fn invite(&self, i: Invite) -> Answer {
+        let s = &self.inner;
+        let _held = lock(&s.processes.making);
+        {
+            let _alone = s.processes.alone()?;
+            s.end_process();
+        }
+        let seconds = if i.expires_s == 0 { INVITE_S } else { i.expires_s.min(INVITE_MAX_S) };
+        let secret = s.ask(|m, now, _| m.open_door(now))?.map_err(|e| bus_error(&e))?;
+        let tier = s.mail.opens(secret);
+        let (me, id) = (s.clone(), random_id()?);
+        s.ask(move |m, now, _| {
+            let made = tier.and_then(|tier| m.invite(now, seconds, &tier).map_err(|e| bus_error(&e)));
+            let line = match made {
+                Ok(line) => line,
+                Err(e) => {
+                    // The door goes, whatever became of it.
+                    let closed = m.stop_joining(now);
+                    closed.iter().for_each(|()| (me.setup.log)("the invitation came to nothing"));
+                    return Err(e);
+                }
+            };
+            *lock(&me.request) = None;
+            let shown = ShowCode {
+                modules: me.place.qr_rows(&line),
+                invite: line.to_string(),
+                expires_ms: late(seconds),
+                ..Default::default()
+            };
+            let lets = LetsIn { begun: true, invited: true, ..LetsIn::default() };
+            let p = Process::new(id, State::ShowCode(shown), Doing::LetsIn(lets));
+            let opened = p.opened();
+            me.processes.begin(p);
+            opened
+        })?
     }
 
     /// This host lets a new device in.
@@ -248,14 +347,14 @@ impl Cpb {
                     let m = "The question this answers has changed: answer the one shown now.";
                     return Err(error::refused("process/stale", m));
                 }
-                l.asks.clone().ok_or_else(unfit)
+                l.asks.clone().map(|asks| (asks, l.invited)).ok_or_else(unfit)
             },
         );
-        let (device, name) = asks.ok_or_else(unknown)??;
+        let ((device, name), invited) = asks.ok_or_else(unknown)??;
         if !yes {
             s.ask(|m, now, _| m.refuse(now))?.map_err(|e| bus_error(&e))?;
             *lock(&s.request) = None;
-            s.end(process, State::Closed(state::Closed { reason: "refused".into() }));
+            s.end(process, if invited { failed(invite_refused(), false) } else { refused() });
             return done();
         }
         let mut hand = s.hand()?;
@@ -319,6 +418,7 @@ impl Inner {
         disk: Disk,
         name: String,
         link: Option<Zeroizing<String>>,
+        invited: bool,
     ) -> Result<(), api::Error> {
         let begins = disk.begins();
         let mut start = self.place.start(disk)?;
@@ -336,7 +436,7 @@ impl Inner {
         let (engine, of, kept) = (Arc::downgrade(self), id.to_owned(), early.clone());
         let told = move |m: &Member<'_>, now: u64, e: Event| {
             if let Some(inner) = engine.upgrade() {
-                inner.joins(m, now, e, &of, &kept);
+                inner.joins(m, now, e, (&of, invited), &kept);
             }
         };
         let (engine, of, kept) = (Arc::downgrade(self), id.to_owned(), early.clone());
@@ -353,7 +453,7 @@ impl Inner {
         let (told, broke) = (Box::new(told), Box::new(broke));
         let begun = Running::begin(start, Some(joins), self.setup.about.clone(), shelf.clone(), told, broke);
         let (running, shown) = begun?;
-        let mut new = Some(New { running: Arc::new(running), begins, shelf, early });
+        let mut new = Some(New { running: Arc::new(running), begins, shelf, early, invited });
         let modules = shown.as_ref().map(|c| self.place.qr_rows(&c.link)).unwrap_or_default();
         self.processes.with_any(id, |p| {
             p.doing = Doing::Joins(new.take());
@@ -392,7 +492,11 @@ impl Inner {
 
     /// Something happened on a device that joins, or on one that joined. It runs
     /// on the device's thread.
-    fn joins(self: &Arc<Self>, m: &Member<'_>, now: u64, e: Event, id: &str, early: &Early) {
+    fn joins(self: &Arc<Self>, m: &Member<'_>, now: u64, e: Event, (id, invited): (&str, bool), early: &Early) {
+        // Its mailbox is how the host answers.
+        if invited && matches!(e, Event::Away) {
+            self.away_came(m);
+        }
         let step = match e {
             Event::Joining(step) => step,
             // The person has no other word of it.
@@ -416,13 +520,24 @@ impl Inner {
                 });
             }
             Step::Waits => {
-                let waits = |p: &mut Process| p.go(State::SentToRoot(state::SentToRoot::default()));
-                self.processes.with(|p| p.id == id, waits);
+                let me = m.standing().me.filter(|_| invited);
+                let waits = me.map_or_else(
+                    || State::SentToRoot(state::SentToRoot::default()),
+                    |me| State::ShowFingerprint(state::ShowFingerprint { fingerprint: me.fingerprint() }),
+                );
+                self.processes.with(|p| p.id == id, |p| p.go(waits));
                 return;
             }
             Step::In(_) => None,
             Step::Refused => {
                 Some(error::refused("join/refused", "The person at the main device did not let this device in."))
+            }
+            // The server answers, or that it does not is why nobody came.
+            Step::Over(Over::Late) if invited => Some(self.mail.link().error.unwrap_or_else(invite_late)),
+            Step::Over(Over::Closed) => Some(invite_over()),
+            Step::Over(Over::Used) => {
+                let m = "Another device used this invitation first. Tell the person who invited you, and ask for a new one.";
+                Some(error::failed("join/invite_used", m))
             }
             // Whatever became of the code, this device hears nothing of it.
             Step::Over(Over::Late) => {
@@ -435,6 +550,15 @@ impl Inner {
             }
         };
         self.settle(id.to_owned(), end);
+    }
+
+    /// The mailbox has news. A device with an invitation that never reached the server
+    /// says why: its person may try again, as nobody used the invitation yet.
+    pub(super) fn no_server(self: &Arc<Self>) {
+        let link = self.mail.link();
+        let Some(e) = link.error.filter(|_| link.never) else { return };
+        let id = self.processes.with(|p| matches!(&p.doing, Doing::Joins(Some(new)) if new.invited), |p| p.id.clone());
+        id.into_iter().for_each(|id| self.settle(id, Some(e.clone())));
     }
 
     /// Ends the joining of this device: it is in the group, or it failed by
@@ -501,6 +625,8 @@ impl Inner {
     /// Forgets what the place has for a joining that ended.
     fn leave_door(&self) {
         self.way(Lan::close);
+        // Nobody puts anything where nobody looks.
+        self.mail.over();
         // Why the last group was over is said still.
         if let Err(e) = self.place.forget_group(self.place.over()) {
             (self.setup.log)(&cbb_core::said!("what a joining left stays: {}: {}", e.code, e.details));
@@ -533,7 +659,8 @@ impl Inner {
         }
         let state = |l: &mut LetsIn, was: &State| match step {
             Step::Asks { device, name, says, by: _ } => {
-                let asks = question(&name, says, None, false);
+                let fingerprint = if l.invited { device.fingerprint() } else { String::new() };
+                let asks = question(&name, says, None, false, fingerprint);
                 l.asks = Some((device, name));
                 Some(asks)
             }
@@ -552,6 +679,10 @@ impl Inner {
                         let m =
                             "The device is in the group, but it did not get all it needs. Remove it, and add it again.";
                         error::failed("join/unfinished", m)
+                    }
+                    Over::Closed | Over::Used => {
+                        let m = "The invitation is no longer valid: this device does not use its server any more. Make a new one.";
+                        error::failed("join/invite_ended", m)
                     }
                 };
                 Some(failed(e, false))

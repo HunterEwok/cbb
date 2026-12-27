@@ -188,7 +188,7 @@ describe('the app on the fake engine', () => {
     assert.strictEqual(a.join.state, 'dialing');
     await steps(a.member, a.join.process);
     await until(() => a.join.state === 'joined');
-    assert.strictEqual(a.join.fingerprint, '31415 92653 58979 32384');
+    assert.strictEqual(a.join.fingerprint, '31415 92653 58979 32384 62643 38327');
     await until(() => a.membership !== undefined);
     assert.strictEqual(a.membership.member.group, GROUP);
   });

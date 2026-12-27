@@ -299,8 +299,8 @@ typedef struct _cbb_api_v1_ProcessState_Connecting {
 typedef struct _cbb_api_v1_ProcessState_Confirm {
     char *name;
     char *os;
-    /* Fingerprint of the new device's key, to compare (empty with core 0.6
- on the local network). */
+    /* Fingerprint of the new device's key, which that device shows as well;
+ empty unless it came with an invitation. */
     char *fingerprint;
     /* The admin that brought the code of the new device; absent when the
  person has it from the device itself. */

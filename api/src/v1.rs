@@ -2670,8 +2670,8 @@ pub mod process_state {
         pub name: ::prost::alloc::string::String,
         #[prost(string, tag = "2")]
         pub os: ::prost::alloc::string::String,
-        /// Fingerprint of the new device's key, to compare (empty with core 0.6
-        /// on the local network).
+        /// Fingerprint of the new device's key, which that device shows as well;
+        /// empty unless it came with an invitation.
         #[prost(string, tag = "3")]
         pub fingerprint: ::prost::alloc::string::String,
         /// The admin that brought the code of the new device; absent when the

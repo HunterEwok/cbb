@@ -905,8 +905,8 @@ public nonisolated struct Cbb_Api_V1_ProcessState: Sendable {
 
     public var os: String = String()
 
-    /// Fingerprint of the new device's key, to compare (empty with core 0.6
-    /// on the local network).
+    /// Fingerprint of the new device's key, which that device shows as well;
+    /// empty unless it came with an invitation.
     public var fingerprint: String = String()
 
     /// The admin that brought the code of the new device; absent when the

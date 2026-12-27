@@ -35,7 +35,7 @@ pub const NOW_MS: u64 = 1_800_000_000_000;
 const COPY_TTL_MS: u64 = 300_000;
 const SECRET_TTL_MS: u64 = 60_000;
 const GROUP: &str = "7f3a 91c2 0b44 e8d1";
-const FINGERPRINT: &str = "31415 92653 58979 32384";
+const FINGERPRINT: &str = "31415 92653 58979 32384 62643 38327";
 /// The digits that a new device shows.
 const DIGITS: &str = "12345678";
 /// The request of a new device whose code an admin brought.
@@ -704,7 +704,7 @@ fn script(st: &State, kind: &api::process_open::Kind) -> Result<(Kind, Vec<Step>
             )
         }
         K::Invite(_) => {
-            st.admin()?;
+            st.root()?;
             let code = Ps::ShowCode(s::ShowCode {
                 invite: "cbb://join#fake".into(),
                 expires_ms: NOW_MS + 3_600_000,
@@ -732,6 +732,10 @@ fn script(st: &State, kind: &api::process_open::Kind) -> Result<(Kind, Vec<Step>
                 Some(Code::Digits(_)) => {
                     let m = "Type the digits of the new device on the main device of the group.";
                     return Err(error::refused("join/host_digits", m));
+                }
+                Some(Code::Invite(_)) if !j.consent => {
+                    let m = "Agree to reach a server on the internet first.";
+                    return Err(error::refused("away/consent", m));
                 }
                 Some(Code::Invite(_)) => vec![
                     step(Ps::Starting(s::Starting {})),
@@ -841,7 +845,12 @@ impl Fake {
                 ));
             }
             let mut events = Vec::new();
-            let next = if matches!(answer, A::Confirm(false)) {
+            let next = if matches!((&p.kind, &answer), (Kind::Invite, A::Confirm(false))) {
+                // Who has the text came once: it serves nobody after that.
+                let m = "The device was not let in, and the invitation is no longer valid. Make a new one.";
+                let error = Some(error::failed("join/invite_refused", m));
+                step(Ps::Failed(api::process_state::Failed { error, retry: false }))
+            } else if matches!(answer, A::Confirm(false)) {
                 let brought = matches!(&p.state, Ps::Confirm(c) if c.accepted_by.is_some());
                 let reason = if brought { "refused" } else { "declined" };
                 step(Ps::Closed(api::process_state::Closed { reason: reason.into() }))
