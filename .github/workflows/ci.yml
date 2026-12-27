@@ -479,6 +479,8 @@ jobs:
             for f in cbb cbb-helper cbb-owner-key; do
               sh packaging/macos/sign.sh - "$RUNNER_TEMP/darwin-$a/$f"
             done
+            tar -xzf "$RUNNER_TEMP/dist/cbb-mailbox-darwin-$a.tar.gz" -C "$RUNNER_TEMP/darwin-$a"
+            sh packaging/macos/sign.sh - "$RUNNER_TEMP/darwin-$a/cbb-mailbox/cbb-mailbox"
           done
           "$RUNNER_TEMP/darwin-arm64/cbb" version
       # The job "a release build ignores the test hooks" on macOS, on the
@@ -576,6 +578,15 @@ jobs:
             exit 1
           fi
           brew uninstall cbb
+      - name: get.sh --server installs a server of one's own on a Mac, updates it and removes it
+        if: env.CORE == 'true'
+        run: |
+          rel="$RUNNER_TEMP/server"
+          mkdir -p "$rel"
+          cp "$RUNNER_TEMP/dist/cbb-mailbox-darwin-arm64.tar.gz" "$rel/"
+          (cd "$rel" && shasum -a 256 -- *.tar.gz >SHA256SUMS)
+          sh packaging/l10n-embed.sh packaging/get.sh >"$rel/get.sh"
+          sudo sh tools/e2e/server.sh "$rel" || { sudo cat /Library/Logs/cbb-mailbox/server.log; exit 1; }
       - name: get.sh installs a release archive on a Mac and refuses a changed one
         if: env.CORE == 'true'
         run: |
@@ -786,6 +797,10 @@ jobs:
           mkdir -p freebsd-bin
           cp "$dir/cbb" freebsd-bin/cbb
           CGO_ENABLED=0 GOOS=freebsd GOARCH=amd64 go build -trimpath -o freebsd-bin/cbb-helper ./cmd/cbb-helper
+          # A server of one's own, as a release has it.
+          sh .github/server-archive.sh freebsd/amd64 freebsd-bin/rel
+          (cd freebsd-bin/rel && sha256sum -- *.tar.gz >SHA256SUMS)
+          sh packaging/l10n-embed.sh packaging/get.sh >freebsd-bin/rel/get.sh
       - name: go test in a FreeBSD 15.1 virtual machine
         uses: vmactions/freebsd-vm@ce0e1b31d546d0c27ad43c9ec18f10bca2487915 # v1.6.1
         with:
@@ -857,6 +872,7 @@ jobs:
             if [ -e /usr/local/bin/cbb ] || [ -e /var/db/cbb ]; then exit 1; fi
             if grep -q cbb /etc/rc.conf; then exit 1; fi
             if [ -e /usr/local/etc/xdg/autostart/cbb-desktop.desktop ]; then exit 1; fi
+            sh tools/e2e/server.sh "$PWD/freebsd-bin/rel" || { grep cbb-mailbox /var/log/messages | tail -n 40; exit 1; }
             # OPNsense, played by its version file and a configctl that loads a
             # ruleset naming the anchor, as the plugin hook makes OPNsense's.
             mkdir -p /usr/local/opnsense/version
@@ -924,6 +940,7 @@ jobs:
           cp target/x86_64-unknown-linux-musl/release/cbb "$RUNNER_TEMP/full/cbb"
           CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/full/cbb-helper" ./cmd/cbb-helper
           sh packaging/archive.sh "$RUNNER_TEMP/full/cbb" linux amd64 "$rel"
+          sh .github/server-archive.sh linux/amd64 "$rel"
           (cd "$rel" && sha256sum -- *.tar.gz >SHA256SUMS)
           # get.sh as the release publishes it, with its translations.
           sh packaging/l10n-embed.sh packaging/get.sh >"$rel/get.sh"
@@ -1136,6 +1153,27 @@ jobs:
             echo "get.sh installed an archive that does not match SHA256SUMS" >&2
             exit 1
           fi
+      - name: get.sh --server installs a server of one's own, updates it and removes it
+        run: |
+          rel="$RUNNER_TEMP/server"
+          sh .github/server-archive.sh linux/amd64 "$rel"
+          (cd "$rel" && sha256sum -- *.tar.gz >SHA256SUMS)
+          sh packaging/l10n-embed.sh packaging/get.sh >"$rel/get.sh"
+          sudo sh tools/e2e/server.sh "$rel" || { journalctl -u cbb-mailbox --no-pager; exit 1; }
+          # A user of that name that is somebody else's gets no key.
+          sudo useradd -M -c "someone else" cbb-mailbox
+          if sudo CBB_VERIFY=skip CBB_RELEASE_DIR="$rel" sh packaging/get.sh --server 2>"$RUNNER_TEMP/err"; then
+            echo "install.sh took over another account named cbb-mailbox" >&2
+            exit 1
+          fi
+          grep -q "is not this server's" "$RUNNER_TEMP/err"
+          sudo userdel cbb-mailbox
+          sudo systemd-sysusers "$PWD/packaging/mailbox/cbb-mailbox.sysusers"
+          tar -xzOf "$rel/cbb-mailbox-linux-amd64.tar.gz" cbb-mailbox/cbb-mailbox | sudo install -m 0755 /dev/stdin /usr/local/bin/cbb-mailbox
+          systemd-analyze verify packaging/mailbox/cbb-mailbox.service
+          systemd-analyze security --offline=true packaging/mailbox/cbb-mailbox.service --threshold=20
+          sudo rm /usr/local/bin/cbb-mailbox
+          sudo userdel cbb-mailbox
       - name: get.sh checks the release's signature
         run: |
           # A release signed with throwaway keys (tools/release-sign drill).

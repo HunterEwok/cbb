@@ -37,7 +37,7 @@ while IFS=/ read -r os arch _; do
 done <"$work/release"
 # The release copies, builds and checks by the list, as CI's builds do.
 for f in "$release" .github/build-targets.sh; do
-	for k in "release-programs.sh rust " "release-programs.sh all " "release-go.sh "; do
+	for k in "release-programs.sh rust " "release-programs.sh all " "release-programs.sh server " "release-go.sh "; do
 		grep -qF "$k" "$f" || { echo "release-targets.sh: $f does not use $k" >&2; exit 1; }
 	done
 done

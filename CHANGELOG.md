@@ -197,6 +197,9 @@ All notable changes to cbb are documented in this file. The format follows
   `cbb.tools`. A device that slept through the change comes along. `cbb global` and `cbb status` say which server it is
   and why it is out of reach; no device goes to another one by itself. On Linux and Windows `cbb global allow` lets the
   service reach the server as it is now. No computer of a group is a hub any more, and the Hub setting is gone.
+- `get.sh --server` installs or updates [a server of your own](docs/admin/server.md) on Linux, macOS, FreeBSD and
+  OpenWrt, with the release's signatures checked, and says what to open and how to print its link. Its user reads
+  nothing else on the machine. A release has it in archives of its own, `cbb-mailbox-*.tar.gz`.
 - A Mac with a camera offers **Scan QR Code** on **Join a group** and **Add a device**; computers
   still show their own code or the window first. The app asks for the camera only then.
 - The group's recovery key restores the group on a device in no group, without joining first, with the

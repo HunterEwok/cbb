@@ -1,0 +1,63 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 HunterEwok
+
+# A server of one's own (docs/admin/server.md), which the group's devices
+# reach from the internet. It has a user and a folder of its own: the keys
+# and the clipboard of a cbb.service on the same machine are out of its reach.
+[Unit]
+Description=CBB server
+Documentation=https://github.com/HunterEwok/cbb/blob/main/docs/admin/server.md
+After=network-online.target
+Wants=network-online.target
+# A port that is taken for a while does not end the tries.
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/cbb-mailbox
+Restart=on-failure
+RestartSec=5
+# Settings that it does not take: a new start would not either.
+RestartPreventExitStatus=2
+User=cbb-mailbox
+Group=cbb-mailbox
+StateDirectory=cbb-mailbox
+StateDirectoryMode=0700
+UMask=0077
+
+# It needs no privileges: it listens on a port above 1024.
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+DevicePolicy=closed
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RemoveIPC=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+# With Landlock it closes itself to all but its folder and its port.
+SystemCallFilter=@system-service landlock_create_ruleset landlock_add_rule landlock_restrict_self
+SystemCallFilter=~@privileged
+SystemCallErrorNumber=EPERM
+# Secrets live only in memory; none of it goes to swap.
+MemorySwapMax=0
+# No accounting of the addresses it talks to.
+IPAccounting=no
+
+[Install]
+WantedBy=multi-user.target

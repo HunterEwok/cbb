@@ -21,6 +21,8 @@
 # pairing as soon as it runs in no group and takes a pairing window's six
 # digits; --no-pair,
 # for a scripted install, leaves that for later.
+# --server, alone, installs or updates cbb-mailbox instead, a server of one's
+# own for a group (docs/admin/server.md), beside cbb or without it.
 # --rootless, run without sudo (curl ... | sh -s -- --rootless), installs cbb
 # for the user who runs it, on Linux only. CBB_ATTESTATION=require refuses to
 # install unless GitHub's build provenance attestation of the archive checks
@@ -89,8 +91,12 @@ firewall=${CBB_FIREWALL:-ask}
 nohelper=
 nopair=
 rootless=
+server=
+others=
 while [ $# -gt 0 ]; do
+	[ "$1" = --server ] || others=yes
 	case $1 in
+	--server) server=yes ;;
 	--console) console=--console ;;
 	--uinput) uinput=--uinput ;;
 	--port)
@@ -125,7 +131,7 @@ while [ $# -gt 0 ]; do
 	--no-pair) nopair=--no-pair ;;
 	--rootless) rootless=--rootless ;;
 	*)
-		note get.sh "unknown option %s (known: --no-helper, --no-pair, --rootless, --console, --uinput, --port N, --home-cgnat on|off, --auto-update on|off, --express, --no-firewall)" "$1"
+		note get.sh "unknown option %s (known: --no-helper, --no-pair, --rootless, --console, --uinput, --port N, --home-cgnat on|off, --auto-update on|off, --express, --no-firewall, --server)" "$1"
 		exit 2
 		;;
 	esac
@@ -138,6 +144,9 @@ fail() {
 	exit 1
 }
 
+if [ -n "$server" ] && [ -n "$others" ]; then
+	fail "--server goes with no other option"
+fi
 if [ -n "$rootless" ]; then
 	[ "$(id -u)" -ne 0 ] || fail "--rootless installs for your own user: run it without sudo: %s" "curl -fsSL $repo/releases/latest/download/get.sh | sh -s -- --rootless"
 	if [ "$(uname -s)" != Linux ] || [ -f /etc/openwrt_release ]; then
@@ -168,6 +177,7 @@ Linux)
 	if [ -f /etc/openwrt_release ]; then
 		os=openwrt
 		if [ "${arch%le}" = mips ]; then
+			[ -z "$server" ] || fail "there is no server for MIPS"
 			note get.sh "cbb for MIPS has no sync over the internet yet."
 		fi
 		[ -z "$console" ] || fail "--console is not for a router"
@@ -238,6 +248,10 @@ esac
 archive=cbb-$os-$arch.tar.gz
 [ "$os" != openwrt ] || archive=cbb-linux-$arch.tar.gz
 dir=cbb
+if [ -n "$server" ]; then
+	archive=cbb-mailbox-${archive#cbb-}
+	dir=cbb-mailbox
+fi
 
 # The project's release root keys (docs/protocol.md, section 16), which sign
 # keys.json: two YubiKeys, each with its ES256 half and its SLH-DSA half
@@ -610,7 +624,9 @@ fi
 # -o: the files are root's, not those of the uid that packed them.
 tar -xzof "$tmp/$archive" -C "$tmp"
 
-if [ "$os" = darwin ]; then
+if [ -n "$server" ]; then
+	sh "$tmp/$dir/packaging/mailbox/install.sh" "$tmp/$dir/cbb-mailbox"
+elif [ "$os" = darwin ]; then
 	# shellcheck disable=SC2086 # $port, $cgnat and $auto are words or none
 	CBB_FIREWALL=$firewall sh "$tmp/$dir/packaging/macos/install.sh" $port $cgnat $auto "$tmp/$dir/cbb"
 elif [ "$os" = freebsd ]; then

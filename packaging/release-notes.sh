@@ -126,6 +126,7 @@ gh attestation verify cbb-linux-arm64.tar.gz --repo HunterEwok/cbb
 | \`cbb-linux-mipsle.tar.gz\` | Linux, little-endian MIPS, the same |
 | \`cbb-darwin-arm64.tar.gz\` | macOS, Apple silicon |
 | \`cbb-darwin-amd64.tar.gz\` | macOS, Intel |
+| \`cbb-mailbox-linux-*.tar.gz\`, \`cbb-mailbox-darwin-*.tar.gz\`, \`cbb-mailbox-freebsd-*.tar.gz\` | [a server of your own]($repo/blob/$tag/docs/admin/server.md), which \`get.sh --server\` installs |
 | \`cbb-windows-amd64.zip\` | Windows 10 (1809 or later) and 11, x86-64 |
 | \`cbb-windows-arm64.zip\` | Windows 10 (1809 or later) and 11, ARM64 |
 | \`cbb-$version.apk\` | Android 10 and later, signed with the project's release key |

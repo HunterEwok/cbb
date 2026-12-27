@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Copyright (C) 2026 HunterEwok -->
+<!-- A server of one's own (docs/admin/server.md), a LaunchDaemon under the
+     hidden _cbb-mailbox user, who reads nothing of the service tools.cbb. -->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>tools.cbb.mailbox</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/usr/local/bin/cbb-mailbox</string>
+	</array>
+	<key>UserName</key>
+	<string>_cbb-mailbox</string>
+	<key>GroupName</key>
+	<string>_cbb-mailbox</string>
+	<key>Umask</key>
+	<integer>63</integer>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<true/>
+	<key>StandardErrorPath</key>
+	<string>/Library/Logs/cbb-mailbox/server.log</string>
+</dict>
+</plist>

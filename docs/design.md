@@ -548,7 +548,7 @@ setting.
 
 ### The server with mailboxes
 
-`mailbox/` is a Rust library and the program `cbb-mailbox`. Only the [format](mailbox.md) ties it to
+`mailbox/` is a Rust library and the program `cbb-mailbox`, which `packaging/mailbox/` installs. Only the [format](mailbox.md) ties it to
 the core, whose module `mailbox` both ends share: it links nothing of the group's code. A blocking thread serves each connection, and the
 long *live* ones move to a few poll loops. `Gate` charges everything to its source, `Boxes` keeps
 the mailboxes and the units on the disk. The [device's

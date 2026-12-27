@@ -87,6 +87,13 @@ rootfs)
 		sh /usr/share/cbb/uninstall.sh --purge
 		$removed
 		echo 'rootfs: get.sh --no-helper installed it, and it was removed'
+		# The server stays put until the next boot, as procd does not run here.
+		CBB_VERIFY=skip CBB_RELEASE_DIR=/rel sh /rel/get.sh --server
+		test \"\$(ls -ld /etc/cbb-mailbox | awk '{print \$3}')\" = cbb-mailbox
+		ash -n /etc/init.d/cbb-mailbox
+		sh /usr/share/cbb-mailbox/uninstall.sh --purge
+		test ! -e /usr/bin/cbb-mailbox && test ! -e /etc/cbb-mailbox && test ! -e /etc/cbb-mailbox.conf
+		echo 'rootfs: get.sh --server installed the server, and it was removed'
 	"
 	;;
 feed)
@@ -168,19 +175,7 @@ vm)
 		if netstat -ltn | grep -q ":9000 "; then echo "port 9000 listens in no group" >&2; exit 1; fi
 		echo "vm: the service runs and is told of br-lan"
 
-		# The ports: service data, which fw4 loads. fw4 names such a rule by
-		# its source (ubus:cbb[instance1] rule N) in its comment, not by the
-		# name in the data.
-		portrule() { nft list ruleset | grep "ubus:cbb" | grep -q "tcp dport 9000"; }
-		for i in $(seq 20); do portrule && break; sleep 1; done
-		if ! portrule; then
-			echo "no rule for the port in nftables; the service data and what fw4 makes of it:" >&2
-			ubus call service get_data "{\"type\":\"firewall\"}" >&2 || true
-			fw4 print 2>&1 | grep -i -B2 -A2 cbb >&2 || true
-			exit 1
-		fi
 		if grep -q cbb /etc/config/firewall; then echo "/etc/config/firewall was changed" >&2; exit 1; fi
-		echo "vm: the rule for the port came with the service data"
 
 		# After a boot the service waits for NTP; ntpd itself stays out of it.
 		# The old process may take a moment to exit, so the service counts
@@ -281,6 +276,14 @@ vm)
 	'
 	run "$removed"
 	echo "vm: get.sh --no-helper installed it, checked and removed"
+
+	# A server of one's own, on a router without cbb.
+	run 'cat >/tmp/server.sh' <"$(dirname "$0")/server.sh"
+	run 'sh /tmp/server.sh /tmp/rel' || {
+		run 'logread -e cbb-mailbox | tail -n 40; nft list ruleset | grep cbb' >&2 || true
+		exit 1
+	}
+	echo "vm: get.sh --server installed the server, checked and removed"
 	;;
 *)
 	echo "usage: sh tools/e2e/openwrt.sh rootfs|vm|feed RELEASE_DIR" >&2

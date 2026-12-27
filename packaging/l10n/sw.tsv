@@ -37,7 +37,7 @@ CBB is removed. Its keys stay in /var/db/cbb for a reinstall; --purge removes th
 --port needs a port number	--port inahitaji namba ya mlango
 --home-cgnat needs on or off	--home-cgnat inahitaji on au off
 --auto-update needs on or off	--auto-update inahitaji on au off
-unknown option %s (known: --no-helper, --no-pair, --rootless, --console, --uinput, --port N, --home-cgnat on|off, --auto-update on|off, --express, --no-firewall)	chaguo lisilojulikana %s (yanayojulikana: --no-helper, --no-pair, --rootless, --console, --uinput, --port N, --home-cgnat on|off, --auto-update on|off, --express, --no-firewall)
+unknown option %s (known: --no-helper, --no-pair, --rootless, --console, --uinput, --port N, --home-cgnat on|off, --auto-update on|off, --express, --no-firewall, --server)	chaguo lisilojulikana %s (yanayojulikana: --no-helper, --no-pair, --rootless, --console, --uinput, --port N, --home-cgnat on|off, --auto-update on|off, --express, --no-firewall, --server)
 --rootless installs for your own user: run it without sudo: %s	--rootless husakinisha kwa mtumiaji wako mwenyewe: iendeshe bila sudo: %s
 --rootless is for Linux computers	--rootless ni kwa kompyuta za Linux
 run it with sudo: %s	iendeshe kwa sudo: %s
@@ -249,3 +249,16 @@ Windows Firewall is on: CBB allowed the group's devices through it%s and keeps t
 Windows Firewall is on and blocks CBB, so the group's devices cannot reach this computer. To allow them, run in an administrator PowerShell:	Windows Firewall imewashwa na inazuia CBB, kwa hiyo vifaa vya kikundi haviwezi kufikia kompyuta hii. Ili kuviruhusu, endesha katika PowerShell ya msimamizi:
 Or run the installer again with -Express ($env:CBB_FIREWALL = "express" for get.ps1), and CBB does it for you.	Au endesha kisakinishi tena kwa -Express ($env:CBB_FIREWALL = "express" kwa get.ps1), na CBB itakufanyia.
 Another cbb is at %s: the cbb command may run it instead of %s. Remove it (a Homebrew copy: brew uninstall cbb).	Kuna cbb nyingine kwenye %s: amri ya cbb inaweza kuiendesha badala ya %s. Iondoe (nakala ya Homebrew: brew uninstall cbb).
+the server runs on Linux, macOS, FreeBSD and OpenWrt	seva inaendeshwa kwenye Linux, macOS, FreeBSD na OpenWrt
+an account named %s exists here and is not this server's; it would get the server's key. Rename or remove it, then run install.sh again.	kuna akaunti yenye jina %s hapa ambayo si ya seva hii; ingepata ufunguo wa seva. Ibadilishe jina au iondoe, kisha endesha install.sh tena.
+The server is installed; procd is not running here, so it starts at the next boot.	Seva imesakinishwa; procd haiendeshwi hapa, kwa hiyo itaanza mfumo utakapowashwa tena.
+the server does not run; its log says why: %s	seva haiendeshwi; sababu iko kwenye kumbukumbu zake: %s
+The server runs on TCP port %s.	Seva inaendeshwa kwenye mlango wa TCP %s.
+While it runs, this router lets connections from the internet to that port.	Inapoendeshwa, ruta hii inaruhusu miunganisho kutoka intaneti kwenye mlango huo.
+Open that port to the internet in this machine's firewall, and forward it in the router if the machine is behind one.	Fungua mlango huo kwa intaneti kwenye firewall ya mashine hii, na uuelekeze kwenye ruta ikiwa mashine iko nyuma ya ruta.
+Next, print the link for the group's main device, with the name or address of this machine on the internet: %s	Kisha, chapisha kiungo cha kifaa kikuu cha kikundi, kwa jina au anwani ya mashine hii kwenye intaneti: %s
+To remove the server: %s	Kuondoa seva: %s
+The server is removed, with its key: its link does not work any more.	Seva imeondolewa pamoja na ufunguo wake: kiungo chake hakifanyi kazi tena.
+The server is removed. Its key and the path of its link stay in %s for a reinstall; --purge removes them.	Seva imeondolewa. Ufunguo wake na njia ya kiungo chake vinabaki katika %s kwa usakinishaji mpya; --purge huviondoa.
+--server goes with no other option	--server haitumiki pamoja na chaguo lingine
+there is no server for MIPS	hakuna seva ya MIPS

@@ -1378,6 +1378,41 @@ review = 2027-06-01
 
 [[exception]]
 kind = "lint"
+file = "packaging/mailbox/archive.sh"
+what = "shellcheck SC2086"
+reason = "$owner is several words"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "packaging/mailbox/cbb-mailbox.init"
+what = "shellcheck SC2034"
+reason = "rc.common reads these"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "packaging/mailbox/cbb-mailbox.init"
+what = "shellcheck SC3043"
+reason = "busybox ash has local"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "packaging/mailbox/cbb_mailbox"
+what = "shellcheck SC1091,SC2034"
+reason = "rc.subr is FreeBSD's, and rc reads the variables it sets"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "packaging/mailbox/install.sh"
+what = "shellcheck SC1091"
+reason = "the sourced file exists only on the target system (OpenWrt)"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
 file = "packaging/openwrt/cbb.init"
 what = "shellcheck SC2034"
 reason = "rc.common reads these"

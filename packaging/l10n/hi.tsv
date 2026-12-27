@@ -37,7 +37,7 @@ CBB is removed. Its keys stay in /var/db/cbb for a reinstall; --purge removes th
 --port needs a port number	--port को पोर्ट संख्या चाहिए
 --home-cgnat needs on or off	--home-cgnat को on या off चाहिए
 --auto-update needs on or off	--auto-update को on या off चाहिए
-unknown option %s (known: --no-helper, --no-pair, --rootless, --console, --uinput, --port N, --home-cgnat on|off, --auto-update on|off, --express, --no-firewall)	अज्ञात विकल्प %s (ज्ञात: --no-helper, --no-pair, --rootless, --console, --uinput, --port N, --home-cgnat on|off, --auto-update on|off, --express, --no-firewall)
+unknown option %s (known: --no-helper, --no-pair, --rootless, --console, --uinput, --port N, --home-cgnat on|off, --auto-update on|off, --express, --no-firewall, --server)	अज्ञात विकल्प %s (ज्ञात: --no-helper, --no-pair, --rootless, --console, --uinput, --port N, --home-cgnat on|off, --auto-update on|off, --express, --no-firewall, --server)
 --rootless installs for your own user: run it without sudo: %s	--rootless आपके अपने उपयोगकर्ता के लिए इंस्टॉल करता है: इसे sudo के बिना चलाएँ: %s
 --rootless is for Linux computers	--rootless Linux कंप्यूटरों के लिए है
 run it with sudo: %s	इसे sudo के साथ चलाएँ: %s
@@ -249,3 +249,16 @@ Windows Firewall is on: CBB allowed the group's devices through it%s and keeps t
 Windows Firewall is on and blocks CBB, so the group's devices cannot reach this computer. To allow them, run in an administrator PowerShell:	Windows Firewall चालू है और CBB को रोकता है, इसलिए समूह के डिवाइस इस कंप्यूटर तक नहीं पहुँच सकते। अनुमति देने के लिए, व्यवस्थापक PowerShell में चलाएँ:
 Or run the installer again with -Express ($env:CBB_FIREWALL = "express" for get.ps1), and CBB does it for you.	या इंस्टॉलर -Express के साथ फिर से चलाएँ (get.ps1 के लिए $env:CBB_FIREWALL = "express"), और CBB यह आपके लिए कर देगा।
 Another cbb is at %s: the cbb command may run it instead of %s. Remove it (a Homebrew copy: brew uninstall cbb).	%s पर एक और cbb है: cbb कमांड %s की जगह उसे चला सकता है। उसे हटाएँ (Homebrew की कॉपी: brew uninstall cbb)।
+the server runs on Linux, macOS, FreeBSD and OpenWrt	सर्वर Linux, macOS, FreeBSD और OpenWrt पर चलता है
+an account named %s exists here and is not this server's; it would get the server's key. Rename or remove it, then run install.sh again.	यहाँ %s नाम का एक खाता मौजूद है जो इस सर्वर का नहीं है; उसे सर्वर की कुंजी मिल जाएगी। उसका नाम बदलें या उसे हटाएँ, फिर install.sh दोबारा चलाएँ।
+The server is installed; procd is not running here, so it starts at the next boot.	सर्वर इंस्टॉल हो गया है; यहाँ procd नहीं चल रहा, इसलिए यह अगले बूट पर शुरू होगा।
+the server does not run; its log says why: %s	सर्वर नहीं चल रहा; कारण उसके लॉग में है: %s
+The server runs on TCP port %s.	सर्वर TCP पोर्ट %s पर चल रहा है।
+While it runs, this router lets connections from the internet to that port.	जब तक यह चलता है, यह राउटर इंटरनेट से उस पोर्ट तक कनेक्शन आने देता है।
+Open that port to the internet in this machine's firewall, and forward it in the router if the machine is behind one.	इस मशीन के फ़ायरवॉल में वह पोर्ट इंटरनेट के लिए खोलें, और अगर मशीन राउटर के पीछे है तो राउटर में उसे फ़ॉरवर्ड करें।
+Next, print the link for the group's main device, with the name or address of this machine on the internet: %s	इसके बाद, इंटरनेट पर इस मशीन के नाम या पते के साथ, समूह के मुख्य डिवाइस के लिए लिंक प्रिंट करें: %s
+To remove the server: %s	सर्वर हटाने के लिए: %s
+The server is removed, with its key: its link does not work any more.	सर्वर अपनी कुंजी सहित हटा दिया गया: उसका लिंक अब काम नहीं करता।
+The server is removed. Its key and the path of its link stay in %s for a reinstall; --purge removes them.	सर्वर हटा दिया गया। उसकी कुंजी और उसके लिंक का पथ दोबारा इंस्टॉल करने के लिए %s में रहते हैं; --purge उन्हें हटा देता है।
+--server goes with no other option	--server के साथ कोई और विकल्प नहीं दिया जा सकता
+there is no server for MIPS	MIPS के लिए कोई सर्वर नहीं है
