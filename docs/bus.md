@@ -363,6 +363,8 @@ Changing a group: [the calls that CBB cannot do yet](bus-owner.md#not-built).
 The rest that CBB has not written yet:
 
 - everything allowed on a new device by default;
+- an invitation for a device in another network (`cbb invite`): a device joins in the local network, by the code or the
+  digits of the main device or an admin;
 - the apps' screens for files that a phone takes: the engine takes them once an app has one
   ([Files on a phone](api.md#files-on-a-phone));
 - the proof that a device's key is in its hardware;
