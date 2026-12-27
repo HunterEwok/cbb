@@ -141,7 +141,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [announcement, api, cbor, connection, mailbox, message, release, sheet, vless, wire, yubikey_object]
+        target: [announcement, api, cbor, connection, mailbox, message, release, sheet, wire, yubikey_object]
     defaults:
       run:
         working-directory: core/
@@ -163,8 +163,8 @@ jobs:
       - name: fuzz for ten minutes
         env:
           TARGET: ${{ matrix.target }}
-        # A target with no seed among the vectors, such as vless, starts
-        # from an empty corpus.
+        # A target with no seed among the vectors starts from an empty
+        # corpus.
         run: |
           mkdir -p "fuzz/corpus/$TARGET"
           cargo +nightly fuzz run "$TARGET" "fuzz/corpus/$TARGET" -- -max_total_time=600 -rss_limit_mb=2048

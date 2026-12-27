@@ -358,7 +358,6 @@ it is the group's own hub or the project's.
 | W31 | The free limit: a text of 64 packets (65,465 bytes) goes, a longer one does not, and the sender hears its size and the limit; what was sent before arrives all the same | fleet | |
 | W32 | The server's numbers are in its settings file: another free limit holds after a restart of the server, with the same build of the devices | fleet | |
 | W33 | Two groups at one server: neither gets anything of the other [S8] | fleet | |
-| W34 | The connection to the server inside VLESS over XHTTP, on a network that lets only HTTPS through; anybody else gets the web server's site | real, fleet | not built |
 | W40 | The server's log has no address, name of a mailbox, token or anything of a body, in debug mode either; the units' exposure score [S18] | real, fleet | |
 | W41 | The push sender: an encrypted push reaches the iPhone and wakes it; cbb.tools stores nothing | ui, real | Apple account |
 | W42 | Phones over the internet: the mailbox first when the app wakes; Android in the background; the iPhone while the app runs | ui | |

@@ -126,5 +126,4 @@ pub mod tls;
 mod vectors;
 #[cfg(test)]
 mod verdicts;
-pub mod vless;
 pub mod why;

@@ -23,7 +23,7 @@ std = ["getrandom/std"]
 # The key exchange is X25519MLKEM768 with X25519 beside it (ml-kem).
 tls = ["dep:rustls", "dep:aes-gcm", "dep:ml-kem"]
 # web adds to the TLS what a public web server's certificate needs (RSA,
-# P-384), for the VLESS client behind a TLS web server (src/tls/web.rs).
+# P-384), for a server with mailboxes behind a website (src/tls/web.rs).
 web = ["tls", "dep:crypto-bigint", "dep:p384"]
 # fuzzing opens the readers of network input to the cargo fuzz targets in
 # fuzz/; nothing else turns it on.

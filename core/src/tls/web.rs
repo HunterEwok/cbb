@@ -4,8 +4,8 @@
 //! The provider of provider.rs with what a public web server's certificate
 //! needs as well: RSA signatures (PKCS #1 v1.5 in certificates, PSS in the
 //! TLS 1.3 handshake) with SHA-256, SHA-384 or SHA-512, and ECDSA on P-384
-//! and with SHA-384. The VLESS client (crate::vless) checks the TLS web
-//! server in front of a forwarder with it, against the roots of the system.
+//! and with SHA-384. A device checks a server with mailboxes that has the
+//! certificate of a website with it, against the roots of the system.
 //!
 //! RSA only verifies here: the public key's power of the signature, then
 //! the encoding of RFC 8017 compared in full. Every input is public, so

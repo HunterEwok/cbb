@@ -29,7 +29,7 @@ them. A section whose subject is the bus's now, or is not written yet, says so i
 - [8. Local control socket](#8-local-control-socket)
 - [9. The recovery key](#9-the-recovery-key)
 - [10. Records](#10-records)
-- [11. VLESS](#11-vless)
+- [11. The tunnel](#11-the-tunnel)
 - [12. Remote invitations](#12-remote-invitations)
 - [13. The forwarder](#13-the-forwarder)
 - [14. The blind relay](#14-the-blind-relay)
@@ -523,29 +523,11 @@ The bus keeps the group: one state that the group owner signs, with every device
 [records of the core](bus-group.md#the-settings-of-the-group).
 Release 0.6: [its protocol, section 10](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md#10-records).
 
-## 11. VLESS
+## 11. The tunnel
 
-Source: `core/src/vless.rs`. It carries a connection to a server inside ordinary HTTPS requests to a
-website, VLESS over XHTTP. Nothing in the program uses it yet ([On the bus](bus.md#not-built)).
-Release 0.6: [its protocol, section
-11](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md#11-tunnel-keys).
-
-A link has these settings:
-
-| Field | Name | Meaning |
-|-------|------|---------|
-| 1 | `user` | the VLESS user ID, 16 random bytes (a UUID of version 4) |
-| 2 | `port` | the web server's TCP port at the server's address; absent, the endpoint's |
-| 3 | `host` | the site whose name the TLS handshake carries and its certificate must carry |
-| 4 | `path` | the path the web server passes, a slash and 8 to 64 of `A-Z a-z 0-9 - _`, then the user's own part |
-
-- The user's own part of the path is the first 16 bytes of SHA-256 over `cbb group path`, a zero
-  byte and the user ID, in unpadded base64url (`vless::group_path`).
-- A client runs VLESS without encryption in XHTTP's `packet-up` mode (plain HTTP requests, which any
-  web server and proxy passes) on `path`, with `host` as the host, over TLS with the site's
-  certificate checked against the public CAs for `host`. Each request carries padding of random
-  length. Each upload carries at most 32 KiB ([the servers' budget of release 0.6](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/relay-budget.md#xhttp)).
-- A receiver MUST refuse settings that do not have this form.
+There is none. The bus seals each message between two devices, and a device reaches a server over TLS 1.3
+([The server with mailboxes](mailbox.md#a-servers-address)).
+Release 0.6: [its protocol, section 11](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md#11-tunnel-keys).
 
 ## 12. Remote invitations
 
@@ -796,7 +778,7 @@ those ways change when a network starts to block one. So the project signs their
 `entries.json`, with a release key or the channel key, beside `keys.json` in the branch `channel`
 and at the top of every mirror (`https://cbb.tools/channel/entries.json`, renewed with the channel
 file); a device trusts the signature, wherever the list came from. It lists, for each server of the
-project, where it is reached and its ways in over VLESS (section 11).
+project, where it is reached and its ways in over VLESS, which only release 0.6 takes.
 
 - A device MUST take a list only when its `keys.json` passes step 1 of the check above, and
   `entries.json` verifies under a release or channel key of that `keys.json`, decodes as an
@@ -912,7 +894,6 @@ unless its section says it refuses it. The names between devices are on
 |---|---|---|
 | `cbb recovery sheet v1`, `cbb recovery sheet v1 whole` | the checks of the recovery sheet's lines and of the whole | 9 |
 | `cbb recovery yubikey v1` | HKDF info and associated data of the secret on a YubiKey | 9 |
-| `cbb group path` | the user's own part of a VLESS path | 11 |
 | `cbb release v1` | a release file's signatures | 16 |
 | `cbb attest v1` | the attestation challenge's prefix | 17 |
 | `cbb sekey seal v1` | a secret sealed by a Secure Enclave | 17 |

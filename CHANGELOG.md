@@ -710,7 +710,7 @@ All notable changes to cbb are documented in this file. The format follows
   can: these commands answer "CBB cannot do this yet."
 - The way over the internet of 0.6: the WireGuard and AmneziaWG tunnel, hubs, the VLESS transport,
   the forwarder `cbb forward` and the blind relay `cbb-relay`, in Rust and in Go, with their
-  packages, settings and test hooks. Servers of 0.6 stay on release 0.6.3.
+  packages, settings and test hooks. Servers of 0.6 stay on release 0.6.3. A device reaches a server over TLS alone.
 - The options that nothing reads any more: `cbb pair -name`, `cbb service -peer`, `-no-listen`,
   `-tunnel-via`, `cbb next link -window` and `-fp`.
 - The core's records, joining, copies, commands, push bodies and the rest of the format of 0.6, with

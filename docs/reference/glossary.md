@@ -39,4 +39,3 @@ first, with the protocol or CLI term in parentheses. Entries are in alphabetical
 | **server credentials** | Of release 0.6: short-lived, per-server cryptographic credentials rotated about once a month (and on device removal) so forwarders and blind relays never see permanent device IDs, device names, or group membership lists. |
 | **service** | Background daemon (`cbb service`) on computers and small devices, managed by systemd, launchd, rc.d, procd, or Windows Service Manager. |
 | **Sync** (*sync*) | Per-device switch (`cbb sync`) controlling whether that device's clipboard exchanges copies with the group. When off, the local clipboard stays private while the device remains connected. |
-| **VLESS** | Protocol that carries a connection to a server inside ordinary HTTPS requests to a website (VLESS over XHTTP), for networks that pass nothing else. Nothing uses it yet. See [Protocol](../protocol.md#11-vless). |
