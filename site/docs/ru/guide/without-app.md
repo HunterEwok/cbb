@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 539675427434 -->
+<!-- source: 4f9fa39715cc -->
 # Без приложения
 
 Для всех, кто хочет создать группу Connect Beyond Borders и управлять ею только с компьютеров, без
@@ -108,6 +108,6 @@ sudo cbb recovery -leave LOST-DEVICE
 
 ## Вступление из другой сети
 
-CBB пока не может добавить компьютер из другой сети: добавляйте его, пока он находится в локальной сети
-главного устройства ([Компьютер не в локальной
+Выполните `sudo cbb invite` на главном устройстве и `sudo cbb pair -invite FILE` на новом компьютере
+([Компьютер не в локальной
 сети](over-the-internet.md#a-computer-that-is-not-on-the-local-network-an-invitation)).

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 98ebb423f0aa -->
+<!-- source: d5447c4949ea -->
 # Claves y atestación
 
 Para cualquiera que quiera entender dónde guarda cada dispositivo sus claves criptográficas, cómo demuestran los dispositivos que sus claves viven en hardware de seguridad y cuándo **exigir atestación** en su grupo. Para la especificación completa del protocolo, consulta [Protocolo](../protocol.md), sección 17, y [Criptografía](../cryptography.md).
@@ -18,17 +18,17 @@ La lista de dispositivos en las apps y la columna `KEYS` de `cbb status` muestra
 | **Teléfono con Aurora OS 5** | Elemento seguro OP-TEE (hardware) | PIN de administrador propio de la app, solo en el dispositivo principal (al menos 6 dígitos al crearlo; 7 intentos fallidos bloquean la clave principal para siempre) | `hardware` | Nada que copiar; la clave de miembro sincroniza sin PIN y la clave principal requiere PIN |
 | **Teléfono con Aurora OS 4 y Sailfish OS** | Archivo de la app en el teléfono | Ninguna por hardware | `in a file` | Una copia del archivo de clave, utilizable en cualquier sitio hasta que se quite el dispositivo |
 | **Teléfono o tableta con HarmonyOS 5+** | HUKS (TEE, hardware) | Rostro, huella o PIN (User Authentication Kit) | `hardware` | Nada que copiar; las claves solo firman en ese dispositivo tras autenticarse |
-| **Mac con Apple silicon o chip T2** | Secure Enclave (hardware); secretos locales y del túnel sellados por el Secure Enclave | Touch ID de macOS o contraseña de administrador mediante el aviso del sistema | `hardware` | Nada que copiar; las claves solo firman en ese Mac |
+| **Mac con Apple silicon o chip T2** | Secure Enclave (hardware): sella la clave de los registros del grupo, que contienen las claves del ordenador | Touch ID de macOS o contraseña de administrador mediante el aviso del sistema | `hardware` | Nada que copiar; las claves solo firman en ese Mac |
 | **Mac con Intel sin chip T2** | Archivos de estado del servicio (`/Library/Application Support/cbb/state`) | Contraseña de administrador de macOS | `in a file` | Una copia de los archivos de clave si se puede leer el disco; cífralo con FileVault |
-| **PC Linux o Windows con TPM 2.0** | TPM 2.0 (hardware); secretos locales y del túnel sellados por el TPM | polkit en Linux o Windows Hello / aviso de administrador | `proven hardware` (con certificado EK en el chip) o `hardware` | Nada que copiar; las claves solo firman en ese PC |
+| **PC Linux o Windows con TPM 2.0** | TPM 2.0 (hardware): sella la clave de los registros del grupo, que contienen las claves del ordenador | polkit en Linux o Windows Hello / aviso de administrador | `proven hardware` (con certificado EK en el chip) o `hardware` | Nada que copiar; las claves solo firman en ese PC |
 | **PC Linux o Windows sin TPM, FreeBSD, OpenWrt, OPNsense, dispositivos pequeños, Docker** | Archivos de estado del servicio (legibles solo por la cuenta del servicio) | Privilegios de administrador (`sudo` o terminal de administrador) | `in a file` | Una copia de los archivos de clave si se puede leer el disco o volumen; cifra el disco (LUKS, BitLocker) |
-| **Instalación sin root en Linux (`--rootless`)** | Archivos de usuario en `~/.local/state/cbb` | Ninguna (cualquier programa de tu usuario puede leerlos) | `in a file, rootless` | Cualquier programa que se ejecute bajo tu cuenta puede copiar los archivos de clave; nunca dispositivo principal, administrador ni hub |
+| **Instalación sin root en Linux (`--rootless`)** | Archivos de usuario en `~/.local/state/cbb` | Ninguna (cualquier programa de tu usuario puede leerlos) | `in a file, rootless` | Cualquier programa que se ejecute bajo tu cuenta puede copiar los archivos de clave; nunca dispositivo principal ni administrador |
 
 Un iPhone que se unió a su grupo con una versión anterior a la 0.6.4 conserva su clave de miembro en el llavero, no en el Secure Enclave, hasta que abandone el grupo; la app crea la clave de nuevo en el Secure Enclave antes de que vuelva a unirse. Su registro sigue indicando `hardware`.
 
-Configurar `CBB_TPM=off` en un ordenador guarda las claves recién generadas en archivos en lugar de en hardware. Un contenedor Docker rechaza guardar la clave principal salvo que definas `CBB_KEYS_IN_FILE=yes` en su entorno.
+Un contenedor Docker rechaza guardar la clave principal salvo que definas `CBB_KEYS_IN_FILE=yes` en su entorno.
 
-Un ordenador guarda una clave en un archivo solo cuando no tiene TPM ni Secure Enclave, cuando `cbb` no tiene permiso para abrir el TPM (como en la mayoría de las instalaciones sin root) o con `CBB_TPM=off`. Si el hardware está presente y falla, `cbb` informa del error y no escribe ninguna clave en un archivo.
+Un ordenador guarda una clave en un archivo solo cuando no tiene TPM ni Secure Enclave, o cuando `cbb` no tiene permiso para abrir el TPM (como en la mayoría de las instalaciones sin root). Si el hardware está presente y falla, `cbb` informa del error y no escribe ninguna clave en un archivo.
 
 ### La clave de recuperación
 
@@ -45,11 +45,15 @@ Cualquier dispositivo puede afirmar que su clave vive en hardware, y un programa
 
 ## Administradores y atestación
 
-Cada dispositivo guarda sus claves en el mejor almacén que tiene, y ahí se quedan: una clave creada en hardware nunca pasa a un archivo, y una clave en un archivo nunca pasa al hardware. Solo un dispositivo cuyas claves viven en hardware (`hardware` o `proven`) puede ser **administrador** o **hub que lee las copias**. Un dispositivo cuyas claves viven en un archivo puede ser miembro o **hub que solo reenvía las copias**, pero nunca administrador. Un **miembro sin root** nunca puede ser dispositivo principal, administrador ni hub.
+Cada dispositivo guarda sus claves en el mejor almacén que tiene, y ahí se quedan: una clave creada en hardware nunca pasa a un archivo, y una clave en un archivo nunca pasa al hardware. Un **miembro sin root** nunca puede ser el dispositivo principal ni un administrador.
 
-Un hub que solo reenvía las copias no necesita una clave en hardware porque cada copia va sellada de extremo a extremo sin incluirlo: un atacante que copie sus claves puede retrasar el tráfico y observar metadatos (consulta [Privacidad: qué ven los dispositivos intermedios](privacy.md#what-the-devices-in-between-see)), pero no puede leer ni falsificar copias.
+Un dispositivo nuevo indica dónde está su clave, y el dispositivo principal lo muestra junto a la pregunta de si añadirlo, luego en la página del dispositivo y en `cbb devices`. Es la propia palabra del dispositivo: un programa modificado podría decir «hardware» de una clave en un archivo. Un dispositivo que no lo indicó muestra **Ubicación de las claves desconocida**.
 
-Un grupo creado en un ordenador sin TPM ni Secure Enclave guarda la clave de su dispositivo principal en un archivo: `cbb new` lo advierte, y ese ordenador necesita el mismo cuidado que el propio archivo.
+Puedes hacer administrador a un dispositivo que guarda sus claves en un archivo. La app te explica antes qué significa eso: quien copie ese archivo puede actuar como este administrador.
+
+El [servidor](over-the-internet.md) donde se encuentran tus dispositivos por internet no guarda ninguna clave del grupo. Quien entre en él puede retrasar o descartar lo que pasa y ver [qué ve el servidor intermedio](privacy.md#what-the-server-in-between-sees), pero no puede leer ni falsificar copias.
+
+Un ordenador sin TPM ni Secure Enclave guarda en un archivo las claves de un grupo creado en él, y solo si lo aceptas: la app y `cbb new` preguntan antes de crear el grupo. Quien copie ese archivo puede actuar como el dispositivo principal del grupo, así que el ordenador necesita el mismo cuidado que el propio archivo. Un grupo creado en un teléfono guarda sus claves en el hardware del teléfono.
 
 ### Exigir atestación
 

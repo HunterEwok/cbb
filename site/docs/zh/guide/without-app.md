@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 539675427434 -->
+<!-- source: 4f9fa39715cc -->
 # 不用应用
 
 写给只想用电脑、不使用手机应用来创建和管理 Connect Beyond Borders 群组的人。在本页中，你会在一台电脑上创建群组、添加本地网络中的更多电脑，并设置第二台管理员。
@@ -83,4 +83,4 @@ sudo cbb recovery -leave LOST-DEVICE
 
 ## 从其他网络加入
 
-CBB 目前还不能从其他网络添加电脑：请在它位于主设备的本地网络中时添加它（[不在本地网络中的电脑](over-the-internet.md#a-computer-that-is-not-on-the-local-network-an-invitation)）。
+在主设备上运行 `sudo cbb invite`，并在新电脑上运行 `sudo cbb pair -invite FILE`（[不在本地网络中的电脑](over-the-internet.md#a-computer-that-is-not-on-the-local-network-an-invitation)）。

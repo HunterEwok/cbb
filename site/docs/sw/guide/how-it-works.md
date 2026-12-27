@@ -1,8 +1,8 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 7d42453c372b -->
+<!-- source: c9f8fb83e865 -->
 # Jinsi inavyofanya kazi
 
-Kwa yeyote anayetaka kuelewa kinachotokea kwa nakala zake na jinsi Connect Beyond Borders inavyounganisha vifaa vyake. Connect Beyond Borders hushiriki ubao mmoja wa kunakili kati ya vifaa vyako mwenyewe bila akaunti, huduma ya wingu, wala seva kuu.
+Kwa yeyote anayetaka kuelewa kinachotokea kwa nakala zake na jinsi Connect Beyond Borders inavyounganisha vifaa vyake. Connect Beyond Borders hushiriki ubao mmoja wa kunakili kati ya vifaa vyako mwenyewe bila akaunti na bila wingu linalohifadhi nakala zako.
 
 Kile ambacho msimbo kwenye `main` bado hauwezi kufanya kiko katika [Kwenye basi](../bus.md#not-built).
 
@@ -10,7 +10,7 @@ Kwa hatua za usanidi, tazama [Kuanza haraka](quickstart.md). Kwa maelezo ya kiha
 
 ## Kinachotokea unaponakili
 
-Unaponakili maandishi, picha, au faili kwenye kifaa kimoja, Connect Beyond Borders husimba nakala hiyo kwa ajili ya vifaa vyako vingine na kuituma kupitia mtandao wa karibu—au kupitia handaki lililosimbwa la kikundi chako unapokuwa nje ya mtandao wa karibu.
+Unaponakili maandishi kwenye kifaa kimoja, Connect Beyond Borders husimba nakala hiyo kwa ajili ya vifaa vyako vingine na kuituma kupitia mtandao wa karibu. Kupitia intaneti hupitia kwenye seva isiyoweza kuisoma.
 
 Jinsi kila kifaa kinavyotuma na kupokea nakala inategemea kile mfumo wake wa uendeshaji unachoruhusu:
 
@@ -28,7 +28,7 @@ Connect Beyond Borders hulinda kila nakala kwa tabaka kadhaa:
 
 ## Kikundi
 
-Vifaa vyako huunda **kikundi** kinachoshiriki ubao mmoja wa kunakili. Kila kifaa huhifadhi nakala ya rekodi za vifaa za kikundi zilizotiwa sahihi, zinazoorodhesha kila kifaa kwenye kikundi, jukumu lake, na vifaa vyovyote vilivyoondolewa. Kwa sababu kila kifaa huthibitisha rekodi hizi zilizotiwa sahihi chenyewe, kikundi chako hakihitaji seva kuu.
+Vifaa vyako huunda **kikundi** kinachoshiriki ubao mmoja wa kunakili. Kila kifaa huhifadhi nakala ya rekodi za vifaa za kikundi zilizotiwa sahihi, zinazoorodhesha kila kifaa kwenye kikundi, jukumu lake, na vifaa vyovyote vilivyoondolewa. Kwa sababu kila kifaa huthibitisha rekodi hizi zilizotiwa sahihi chenyewe, hakuna seva inayoamua ni nani aliye katika kikundi chako.
 
 Kikundi ni cha mtu mmoja. Watu wawili wanaotaka mbao tofauti za kunakili huunda vikundi viwili.
 
@@ -41,8 +41,9 @@ Kila kifaa kina jukumu katika kikundi:
 | **Kifaa kikuu** (kinaitwa *root* katika zana za mstari wa amri) | Simu inayounda kikundi, au kompyuta unapoendesha [bila programu](without-app.md) | Hushikilia ufunguo mkuu wa kikundi, huongeza na kuondoa vifaa, huchagua wasimamizi, na kuweka kanuni za kikundi |
 | **Msimamizi** | Simu nyingine au kompyuta iliyochaguliwa na kifaa kikuu | Kompyuta huanza kuongeza kifaa kwa `cbb pair`: hupokea msimbo wa kifaa kipya, nawe [unakithibitisha kwenye kifaa kikuu](without-app.md#3-add-a-second-admin-and-keep-your-recovery-sheet-safe). Hutuma vitendo kama [kubandika kwa mbali](remote-paste.md). Haondoi, habadilishi jina wala haaliki yeyote |
 | **Mwanachama** | Kila kompyuta, simu, na kifaa kidogo (kama kipanga njia au Raspberry Pi; tazama [vifaa vidogo](../../member/README.md)) | Husawazisha ubao wa kunakili |
-| **Mwanachama bila root** | Kompyuta ya Linux iliyosakinishwa bila haki za msimamizi (`sudo`) | Husawazisha kama mwanachama yeyote, lakini haiwezi kuwa kifaa kikuu, msimamizi, wala kitovu ([wanachama bila root](#rootless-members)) |
-| **Kitovu** | Kompyuta, kipanga njia, au bodi ndogo kwenye mtandao wa karibu | Huendesha seva ambayo vifaa vyako hukutana kupitia kwayo vikiwa nje ya mtandao wa karibu. Hupata nakala kama mwanachama yeyote |
+| **Mwanachama bila root** | Kompyuta ya Linux iliyosakinishwa bila haki za msimamizi (`sudo`) | Husawazisha kama mwanachama yeyote, lakini haiwezi kuwa kifaa kikuu wala msimamizi ([wanachama bila root](#rootless-members)) |
+
+[Seva](#over-the-internet-the-server) ambako vifaa vyako hukutana kupitia intaneti haina jukumu katika kikundi. Si kifaa cha kikundi na haipati nakala zozote.
 
 Apple Watch, saa ya Wear OS, au saa ya HarmonyOS iliyooanishwa hufanya kazi kupitia simu yake kuonyesha vifaa vya kikundi na kuwasha au kuzima usawazishaji kupitia intaneti; tazama [Programu](apps.md).
 
@@ -57,7 +58,7 @@ Kwa maelezo kamili kuhusu uhifadhi na uthibitishaji wa funguo, tazama [Funguo na
 
 Usakinishaji wa kawaida wa Linux huomba haki za msimamizi (`sudo`) mara moja ili Connect Beyond Borders iweze kufanya kazi chini ya akaunti yake ya mfumo ndani ya mazingira finyu yaliyotengwa. Utengaji huo huzuia kivinjari chako, michezo, na programu nyingine kusoma funguo za kifaa chako.
 
-Kwenye kompyuta ya Linux ambapo huna `sudo` (kama kompyuta ya kazini), usakinishaji bila root hufanya kazi chini ya akaunti yako mwenyewe ya mtumiaji. Husawazisha kama mwanachama yeyote, lakini programu yoyote unayoiendesha inaweza kunakili faili zake za funguo na kujifanya kifaa hicho. Kwa sababu hiyo, mwanachama bila root hawezi kamwe kuwa kifaa kikuu, msimamizi, wala kitovu. Orodha ya vifaa humwekea lebo **Mwanachama, bila root**.
+Kwenye kompyuta ya Linux ambapo huna `sudo` (kama kompyuta ya kazini), usakinishaji bila root hufanya kazi chini ya akaunti yako mwenyewe ya mtumiaji. Husawazisha kama mwanachama yeyote, lakini programu yoyote unayoiendesha inaweza kunakili faili zake za funguo na kujifanya kifaa hicho. Kwa sababu hiyo, mwanachama bila root hawezi kamwe kuwa kifaa kikuu wala msimamizi. Orodha ya vifaa humwekea lebo **Mwanachama, bila root**.
 
 Steam Deck inasaidia usakinishaji wa kawaida kwa sababu mtumiaji wake ana `sudo`; tazama [Kusakinisha kwenye SteamOS](install.md#steamos-steam-deck).
 
@@ -69,12 +70,11 @@ Kikundi kinaweza kujumuisha angalau kompyuta moja au kifaa kidogo, au kinaweza k
 |---|---|---|
 | Kifaa kikuu | Simu (ndani ya maunzi yake ya usalama), au kompyuta [bila programu](without-app.md) | Simu (ndani ya maunzi yake ya usalama) |
 | Usawazishaji kwenye mtandao wa karibu | Miunganisho ya moja kwa moja iliyosimbwa | Miunganisho ya moja kwa moja iliyosimbwa wakati programu ziko wazi |
-| Usawazishaji kupitia intaneti | Kupitia kompyuta au kifaa kidogo kinachofanya kazi kama kitovu | Hapana |
-| Kifaa cha ziada kinachohitajika | Kompyuta, kipanga njia, au bodi ndogo | Hakuna |
+| Usawazishaji kupitia intaneti | Ndiyo | Wakati programu zinaruhusiwa kuendeshwa: simu iliyolala hupata nakala inapoamka kwa wakati |
 
 Simu hupokea miunganisho wakati programu yake iko kwenye skrini pekee, kwa sababu mifumo ya uendeshaji ya simu hairuhusu programu kuisubiri chinichini. Kompyuta na vifaa vidogo hupokea miunganisho kila wakati.
 
-Kuongeza kompyuta inayobaki imewashwa—kama kompyuta ya mezani, seva ya nyumbani, kipanga njia, au Raspberry Pi—hukupa kifaa ambacho kipo kila wakati kusawazisha nacho. Unaweza pia kuifanya kompyuta hiyo kuwa kitovu, ili usawazishaji ufanye kazi kupitia intaneti.
+Kuongeza kompyuta inayobaki imewashwa, kama kompyuta ya mezani, seva ya nyumbani, kipanga njia, au Raspberry Pi, hukupa kifaa ambacho kipo kila wakati kusawazisha nacho.
 
 ## Kwenye mtandao wa karibu
 
@@ -88,37 +88,37 @@ Kwenye mtandao wa karibu, vifaa vyako hupatana kiotomatiki kupitia ugunduzi wa m
 
 - Endesha Connect Beyond Borders kwenye kipanga njia kilichounganishwa na mitandao yote miwili.
 - Ipe kompyuta au kifaa kidogo anwani ya kompyuta iliyo kwenye mtandao mwingine ([vifaa vidogo](../../member/README.md#install)).
-- Unganisha mitandao yote miwili kupitia kitovu ([kupitia intaneti](#over-the-internet-the-hub)).
+- Washa **Intaneti** kwenye vifaa vya mitandao yote miwili ([kupitia intaneti](#over-the-internet-the-server)).
 
-## Kupitia intaneti: kitovu
+## Kupitia intaneti: seva
 
-Kompyuta mpakato au simu inapoondoka kwenye mtandao wako wa karibu, haiwezi kupata vifaa vyako vingine kupitia ugunduzi wa ndani. Ili kuendelea kusawazisha, mojawapo ya kompyuta, vipanga njia, au bodi zako ndogo hufanya kazi kama **kitovu**. Huendesha seva ndogo yenye **sanduku la barua** kwa kila kifaa cha kikundi chako.
+Kompyuta mpakato au simu inapoondoka kwenye mtandao wako wa karibu, haiwezi kupata vifaa vyako vingine kupitia ugunduzi wa ndani. Ili kuendelea kusawazisha, vifaa vyako hukutana kwenye **seva**: `cbb.tools`, ambayo mradi unaiendesha, au [yako mwenyewe](over-the-internet.md#a-server-of-your-own). Kikundi hutumia seva moja, na vifaa vyake vyote hutumia hiyohiyo.
 
-![Kupitia intaneti, kompyuta mpakato na simu huunganishwa na kitovu kwenye mtandao wa karibu kupitia TLS 1.3, ambacho husawazisha na kompyuta ya mezani na Raspberry Pi kwenye mtandao wa karibu](../images/hub.svg)
+![Kupitia intaneti, kompyuta mpakato na simu huunganishwa na seva kupitia TLS 1.3, na vivyo hivyo kompyuta ya mezani na Raspberry Pi kwenye mtandao wa karibu. Seva haisomi chochote](../images/server.svg)
 
-1. Kifaa ambacho hakiko kwenye mtandao wa karibu huweka muunganisho mmoja wa HTTPS kwenda kwenye kitovu.
-2. Kile ambacho kifaa kingine hukitumia huingia kwenye sanduku lake la barua, kikiwa kimefungwa kwa ajili ya kifaa hiki kimoja tu. Kifaa kikiwa kimeunganishwa, hukipata mara moja.
-3. Kifaa kinapolala, nakala hubaki kwenye sanduku la barua hadi kifaa kiamke au muda wa nakala uishe, dakika 5 isipokuwa uubadilishe. Kitendo cha haraka au kubandika kwa mbali husubiri sekunde 10.
+Seva hufanya mambo mawili:
 
-- **Seva haiwezi kusoma chochote.** Ni programu yake yenyewe kwenye kitovu, yenye mtumiaji wake mwenyewe na bila funguo za kikundi. Kitovu chenyewe ni kifaa chako na hupata nakala zako kama kifaa kingine chochote.
-- **Kufikia kitovu.** Kitovu kinahitaji anwani yake yenyewe ya umma ya IPv4, au kipanga njia kinachoelekeza mlango mmoja wa TCP (8765 kwa chaguo-msingi) kwake.
-- **Kitovu kikiwa kimezimwa,** vifaa vilivyo kwenye mtandao wa karibu huendelea kusawazisha moja kwa moja bila hicho.
-- **Vitovu kadhaa.** Kitovu kisipojibu kwa dakika moja, kifaa huenda kwenye kitovu kinachofuata kinachokijua.
-- **Simu pekee** hazina kitovu: simu hulala, hubadilisha mitandao, na haziwezi kupokea miunganisho chinichini. Husawazisha kwenye mtandao mmoja wa karibu programu zake zikiwa wazi.
+1. **Hupitisha vitu.** Kila kifaa chenye **Intaneti** imewashwa huweka muunganisho mmoja wa HTTPS kwenda kwenye seva. Kile ambacho kifaa kingine hukitumia hufika mara moja.
+2. **Huwa na sanduku la barua kwa kila kifaa.** Kifaa kinapolala, nakala husubiri kwenye sanduku lake la barua hadi kifaa kiamke au muda wa nakala uishe, dakika 5 isipokuwa uubadilishe. Kitendo cha haraka au kubandika kwa mbali husubiri sekunde 10, na hakuna kinachokaa zaidi ya saa moja.
+
+- **Seva haiwezi kusoma chochote.** Vifaa vyako hufunga kila kitu kwa ajili ya kila kimoja kabla ya kukituma, na seva haina ufunguo wowote kati ya funguo zake. Si kifaa cha kikundi chako.
+- **Picha na faili** hupitia kwenye seva yako mwenyewe pekee. `cbb.tools` hubeba maandishi, kubandika kwa mbali na vitendo vya haraka.
+- **Kwenye mtandao wa karibu** vifaa vyako huunganishwa moja kwa moja. Kile tu ambacho kifaa kilicholala kinakosa ndicho huenda kwenye sanduku lake la barua.
+- **Seva isipojibu,** vifaa vyako husema hivyo na huendelea kusawazisha kwenye mtandao wa karibu.
 
 Kwa hatua za usanidi, tazama [Kupitia intaneti](over-the-internet.md).
 
-## Seva ya kitovu inaweza kuona nini
+## Seva inaweza kuona nini
 
 | | |
 |---|---|
 | Nakala zako, faili na amri | Hapana |
 | Ni kifaa kipi kilituma kitu | Hapana |
-| Majina ya vifaa, kikundi kina vifaa vingapi kwa jina | Hapana |
+| Majina ya vifaa, jina au funguo za kikundi chako | Hapana |
 | Anwani ya mtandao ya kila kifaa, na wakati kimeunganishwa | Ndiyo |
 | Wakati kitu kinapofika kwa kifaa, na takriban ni kiasi gani | Ndiyo |
 
-Connect Beyond Borders haitumii akaunti, hifadhi ya wingu, wala telemetria. Usawazishaji kupitia intaneti ukiwa umezimwa, huduma kwenye kompyuta huwasiliana kwenye mtandao wa karibu pekee. Usawazishaji kupitia intaneti ukiwa umewashwa, huduma huwasiliana na mtandao wako wa karibu na vitovu vya kikundi chako pekee. Programu hutekeleza mpaka huu kwenye kila mfumo, na Linux na Windows pia huutekeleza kwa kanuni za mtandao za mfumo.
+Connect Beyond Borders haitumii akaunti, hifadhi ya wingu, wala telemetria. Usawazishaji kupitia intaneti ukiwa umezimwa, huduma kwenye kompyuta huwasiliana kwenye mtandao wa karibu pekee. Usawazishaji kupitia intaneti ukiwa umewashwa, huduma huwasiliana na mtandao wako wa karibu na seva ya kikundi chako pekee. Programu hutekeleza mpaka huu kwenye kila mfumo, na Linux na Windows pia huutekeleza kwa kanuni za mtandao za mfumo.
 
 Programu ya simu ikiwa imefungwa na arifa zikiwa zimewashwa, vifaa vyako vinaweza kuiamsha simu kwa arifa iliyofungwa inayotumwa kupitia `cbb.tools` na huduma ya arifa ya simu. Ni simu yako pekee inayoweza kufungua arifa hiyo; hakuna huduma yoyote ya arifa kati ya hizo mbili inayoweza kusoma nakala zako.
 

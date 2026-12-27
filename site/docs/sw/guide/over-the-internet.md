@@ -1,55 +1,31 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: e79996fc56c4 -->
+<!-- source: 17c2ca2ea6b6 -->
 # Kupitia intaneti
 
-Kwa yeyote anayetaka vifaa vyake viendelee kusawazisha nje ya mtandao wake wa karibu. Kwenye ukurasa huu, unaifanya mojawapo ya kompyuta zako kuwa **kitovu** na unawasha usawazishaji kupitia intaneti kwenye vifaa vyako vingine.
+Kwa yeyote anayetaka vifaa vyake viendelee kusawazisha nje ya mtandao wake wa karibu. Kwenye ukurasa huu, unawasha **Intaneti** kwenye vifaa vyako na unachagua seva ambako vinakutana.
 
-> Kwa toleo la 0.6.3 kikundi hufikia kitovu chake kwa njia nyingine, na toleo hilo haliwezi kukutana na toleo lililo kwenye ukurasa huu. Hatua zake ziko katika [mwongozo wake wenyewe](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/guide/over-the-internet.md).
+> Kwa toleo la 0.6.3 kikundi hutumia intaneti kwa njia nyingine, na toleo hilo haliwezi kukutana na toleo lililo kwenye ukurasa huu. Hatua zake ziko katika [mwongozo wake wenyewe](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/guide/over-the-internet.md).
 
-Kwenye mtandao wa karibu, vifaa vyako huunganishwa moja kwa moja. Kupitia intaneti, hukutana kwenye kitovu: hicho hupitisha kile ambacho vifaa vyako hutumiana na hukihifadhi kwa kifaa kilicholala. Seva ya kitovu haiwezi kusoma chochote kati ya hivyo. Tazama [Jinsi inavyofanya kazi](how-it-works.md#over-the-internet-the-hub) na [Faragha: nani anaona nini](privacy.md).
+Kwenye mtandao wa karibu, vifaa vyako huunganishwa moja kwa moja. Kupitia intaneti, hukutana kwenye **seva**: hiyo hupitisha kile ambacho vifaa vyako hutumiana, na hukihifadhi hadi saa moja kwa kifaa kilicholala. Seva haiwezi kusoma chochote kati ya hivyo. Tazama [Jinsi inavyofanya kazi](how-it-works.md#over-the-internet-the-server) na [Faragha: nani anaona nini](privacy.md).
 
-## 1. Chagua kitovu
+## 1. Kiwashe kwenye kila kifaa
 
-**Kitovu** ni kompyuta, kipanga njia au bodi ndogo ya kikundi chako inayoendesha Linux, OpenWrt, macOS au FreeBSD. Kompyuta ya Windows, simu, saa na [usakinishaji wa Linux bila root](install.md#without-sudo-rootless) kamwe si kitovu.
+Kila kifaa kina swichi yake mwenyewe, na mtumiaji wake mwenyewe pekee ndiye anayeiwasha. Hakuna kingine kinachohitaji kuwekwa.
 
-- **Hubaki kimewashwa.** Chagua seva ya nyumbani, NAS, kipanga njia au Raspberry Pi. Wakati kitovu cha kikundi kimezimwa, vifaa vyako husawazisha kwenye mtandao wa karibu pekee.
-- **Intaneti inakifikia.** Kitovu kinahitaji anwani yake yenyewe ya umma ya IPv4, au kipanga njia chenye anwani kama hiyo kinachoelekeza mlango wa TCP kwake.
-- **Vinaweza kuwa kadhaa.** Kitovu kisipojibu kwa dakika moja, kifaa huenda kwenye kitovu kinachofuata kinachokijua.
-
-## 2. Kiwashe kwenye kitovu
-
-Endesha amri hizi kwenye kitovu. Kwenye kipanga njia cha OpenWrt tayari wewe ni `root`, kwa hiyo acha `sudo`.
-
-1. Washa usawazishaji kupitia intaneti na uukubali:
-
-   ```sh
-   sudo cbb global on
-   ```
-
-   **Matokeo:** Kompyuta yenye anwani yake yenyewe ya umma sasa ni kitovu, na unaweza kuruka hatua mbili zinazofuata.
-
-2. Nyuma ya kipanga njia, taja anwani ambayo intaneti hufikia mtandao wako, pamoja na mlango:
-
-   ```sh
-   sudo cbb global hub 203.0.113.7:8765
-   ```
-
-   Jina la kikoa linaloelekeza kwenye mtandao wako linafanya kazi pia. Amri huuliza kama ifungue mlango huo kwenye ngome ya kompyuta hii.
-
-3. Katika mipangilio ya kipanga njia chako, elekeza **mlango huo wa TCP** kwenda kwenye kitovu. Tafuta **Port Forwarding** au **Virtual Server**.
-
-Programu zina swichi ileile: washa **Intaneti** katika programu ya Mac au programu ya trei. Kwenye ukurasa wa kompyuta yako nyingine, **Kifanye kitovu** huifanya kuwa kitovu, mara tu mtumiaji wake mwenyewe anapowasha **Intaneti** huko na anwani inapoelekeza kwake.
-
-## 3. Kiwashe kwenye vifaa vingine
-
-Kifaa hujua kuhusu kitovu kinapokutana na kikundi chako kwenye mtandao wa karibu, kwa hiyo fanya hivi ukiwa huko.
-
-- **Kompyuta na vifaa vidogo:** Endesha `sudo cbb global on`, au `cbb global on` katika terminal ya msimamizi wa mfumo kwenye Windows. Katika programu ya Mac au programu ya trei, washa **Intaneti**.
 - **Simu:** Fungua **CBB** na uwashe **Intaneti** (dunia) kutoka **Mwanzo**. Simu husawazisha kupitia intaneti wakati programu yake inaruhusiwa kuendeshwa: kwenye Android pia chinichini, kwenye simu nyingine programu ikiwa wazi.
+- **Programu ya Mac na programu ya trei:** Washa **Intaneti**.
+- **Terminal:** Endesha `sudo cbb global on`. Kwenye Windows, endesha `cbb global on` katika terminal ya msimamizi wa mfumo. Kwenye kipanga njia cha OpenWrt tayari wewe ni `root`, kwa hiyo acha `sudo`.
 
-## 4. Kikague
+Washa **Intaneti** wakati vifaa vyako viko pamoja kwenye mtandao wa karibu: huko huambiana mahali vinapofikika. Vifaa viwili ambavyo havijakutana huko tangu wakati huo hupatana kwa mojawapo ya njia hizi:
 
-1. Endesha hii kwenye kila kompyuta. Inasema kama usawazishaji kupitia intaneti umewashwa, kifaa kinatumia kitovu kipi, na hitilafu yoyote iliyopo:
+- **Kifaa kikuu huviambia.** Kila unapobadilisha kikundi huko, kwa mfano unapoongeza kifaa, vifaa vyote husikia mahali vilipo vile vinavyotumia intaneti kufikia wakati huo. Baada ya hapo, vifaa hivyo viwili havihitaji kifaa kikuu wala mtandao wa karibu.
+- **Kimojawapo kiliwasha Intaneti baadaye.** Hupata kingine mara moja, ikiwa kikundi tayari kilijua mahali kilipo. Ikiwa vyote viwili viliiwasha baada ya badiliko la mwisho la kikundi, hupatana baada ya badiliko linalofuata.
+
+Kifaa kilichokuwa kimezimwa au kimelala wakati kingine kilipojiunga husikia kuhusu kipya kutoka kwenye kifaa kikuu, kwa hiyo kifaa kikuu kinapaswa kuwashwa mara moja.
+
+## 2. Kikague
+
+1. Endesha hii kwenye kompyuta. Inasema kama usawazishaji kupitia intaneti umewashwa, kikundi chako kina seva ipi, kama kifaa hiki kimeunganishwa nayo, na hitilafu yoyote iliyopo:
 
    ```sh
    cbb global
@@ -61,23 +37,78 @@ Kifaa hujua kuhusu kitovu kinapokutana na kikundi chako kwenye mtandao wa karibu
 
 Yasipofika, tazama [Utatuzi wa matatizo: kusawazisha kupitia intaneti](troubleshooting.md#sync-over-the-internet).
 
-## Intaneti isipoweza kufikia mtandao wako
+## Seva ipi
 
-Watoa huduma wengi wa intaneti huweka nyumba kadhaa nyuma ya anwani moja ya umma (carrier-grade NAT). Hakuna uelekezaji wa milango unaosaidia hapo: muombe mtoa huduma anwani ya umma ya IPv4. Hadi wakati huo vifaa vyako husawazisha kwenye mtandao wa karibu pekee.
+Kikundi hutumia seva moja, na vifaa vyake vyote hutumia hiyohiyo. Kuna aina mbili, na zote mbili hufanya jambo lilelile:
 
-## Hakuna kompyuta ya kuwa kitovu
+| | `cbb.tools` | Seva yako mwenyewe |
+|---|---|---|
+| Nani anaiendesha | Mradi | Wewe |
+| Kikundi chako kinayo | Tangu mwanzo | Mara tu unapokipa kikundi kiungo chake |
+| Maandishi, kubandika kwa mbali na vitendo vya haraka | Ndiyo | Ndiyo |
+| Picha na faili | Hapana | Ndiyo |
+| Maandishi marefu zaidi yanayosubiri kifaa kilicholala | Takriban KB 64 | Takriban KB 128 |
+| Inaweza kusoma nakala zako | Hapana | Hapana |
 
-Kikundi cha simu pekee husawazisha kwenye mtandao mmoja wa karibu, programu zikiwa wazi. Ili kusawazisha kupitia intaneti, ongeza kompyuta, kipanga njia au bodi ndogo inayoweza kuwa kitovu.
+## Seva yako mwenyewe
 
-## Kinachopitia kwenye kitovu
+Weka moja unapotaka kutuma picha na faili kupitia intaneti, au unapotaka kusiwe na seva ya mtu mwingine njiani. Inahitaji kompyuta, kipanga njia au mashine ya kukodi inayobaki imewashwa kila wakati, inayoendesha Linux, macOS, FreeBSD au OpenWrt, na inayoweza kufikiwa kutoka intaneti. Si lazima iwe kifaa cha kikundi chako.
 
-Nakala, ubandikaji wa mbali, vitendo vya haraka na faili hupitia kwenye kitovu kama zinavyofanya kwenye mtandao wa karibu. Kifaa kilicholala hupata nakala kinapoamka, maadamu nakala bado inaishi; faili zinahitaji vifaa vyote viwili vikiwa macho.
+1. Sakinisha seva na uchapishe kiungo chake: [Seva yako mwenyewe](../admin/server.md) ina hatua zake.
+2. Kwenye kifaa kikuu cha kikundi chako, endesha amri hii, bandika kiungo, na uthibitishe:
+
+   ```sh
+   sudo cbb global server -
+   ```
+
+   **Matokeo:** Amri hujaribu seva kwanza. Kisha vifaa vyote vya kikundi huenda kwenye seva hiyo vyenyewe.
+
+3. Ikiwa kompyuta ya Linux au Windows inasema mfumo wake hauiruhusu kufikia seva mpya, endesha `sudo cbb global allow` juu yake. Kwenye Windows, tumia terminal ya msimamizi wa mfumo, bila `sudo`.
+
+Unachopaswa kujua kuhusu hilo:
+
+- **Kiungo ni siri.** Yeyote aliye nacho anaweza kutumia nafasi ya seva yako, lakini hasomi chochote humo.
+- **Seva yako ikiwa imezimwa,** vifaa vyako husawazisha kwenye mtandao wa karibu pekee, na kila kimoja husema kwamba seva haijibu. Haviendi kwenye `cbb.tools` vyenyewe.
+- **Ndani ya nyumba yako,** anwani ya umma ya seva huenda isifanye kazi: baadhi ya vipanga njia havielekezi muunganisho kurudi ndani. Vifaa vilivyo kwenye mtandao uleule havihitaji seva.
+- **Kifaa kikuu ambacho ni simu** bado hakiwezi kupokea kiungo hicho.
+- **Kurudi kwenye `cbb.tools`:** Endesha `sudo cbb global server default` kwenye kifaa kikuu.
+
+## Kinachopitia kwenye seva
+
+Maandishi, kubandika kwa mbali na vitendo vya haraka hupitia kwenye seva kama vinavyofanya kwenye mtandao wa karibu. Kifaa kilicholala hupata nakala kinapoamka, maadamu nakala bado inaishi. Kitendo cha haraka au kubandika kwa mbali husubiri sekunde 10 pekee.
+
+Picha na faili hupitia kwenye seva yako mwenyewe pekee, na tu wakati vifaa vyote viwili vimewashwa. Kwa `cbb.tools`, leta vifaa vyote viwili kwenye mtandao mmoja.
 
 ## Kompyuta isiyo kwenye mtandao wa karibu: mwaliko
 
-Kifaa kipya hujiunga kwenye mtandao wa karibu wa kifaa kikuu au wa msimamizi. Bado hakiwezi kualikwa kutoka mtandao mwingine.
+Kifaa kipya kwa kawaida hujiunga kwenye mtandao wa karibu wa kifaa kikuu. Kinapokuwa mahali pengine, iwe simu au kompyuta, kifaa kikuu hukialika. **Intaneti** lazima iwe imewashwa hapo.
+
+1. Kwenye kifaa kikuu, unda mwaliko:
+
+   - **Simu:** gusa **+**, kisha **Tuma mwaliko**. Kwenye Aurora OS iko kwenye menyu ya kuvuta chini.
+   - **Programu ya Mac na programu ya trei:** fungua **Ongeza kifaa**, kisha **Tuma mwaliko**.
+   - **Terminal:** endesha `sudo cbb invite`. Huandika mwaliko kwenye faili `cbb.cbbinvite` na kusubiri; iache wazi.
+
+2. Tuma msimbo wa QR, maandishi au faili kwa mtu aliye na kifaa kipya, kwa njia ambayo yeye pekee ndiye anayesoma.
+3. Kwenye kifaa kipya, fungua mwaliko:
+
+   - **Simu:** chagua **Jiunge kwa mwaliko**, kisha changanua msimbo wake wa QR au bandika maandishi yake. Kwenye iPhone na Android unaweza pia kufungua faili yake.
+   - **Programu ya Mac na programu ya trei:** chagua **Jiunge kwa mwaliko** na ubandike maandishi yake.
+   - **Terminal:** endesha `sudo cbb pair -invite cbb.cbbinvite`.
+
+   **Matokeo:** Kifaa kipya huonyesha alama ya ufunguo, makundi sita ya tarakimu tano.
+
+4. Kifaa kikuu huuliza kuhusu kifaa kipya na huonyesha alama ya ufunguo pia. Linganisha zote mbili, kwa mfano kwa simu, na ukubali tu wakati tarakimu zote zinalingana.
+
+   **Matokeo:** Kifaa kipya kiko kwenye kikundi na kinasawazisha kupitia intaneti.
+
+Unachopaswa kujua kuhusu hilo:
+
+- **Mwaliko ni siri,** halali kwa kifaa kimoja na saa moja. `cbb invite -for 24h` huunda mmoja wa siku moja. Ikiwa kikundi chako kina seva yake mwenyewe, mwaliko una njia yake ya siri ndani yake.
+- **Ukikataa,** au kifaa kingine kilikuja na mwaliko huo kwanza, umeisha. Unda mpya.
+- **Kifaa kikuu kinaweza kulala** katikati. Kifaa kipya hujaribu tena chenyewe, kwa nadra zaidi na zaidi, hadi tofauti ya saa moja. Acha skrini yake au amri yake wazi.
+- **Kifaa kikuu kinapowashwa upya** au ukifunga mwaliko hapo, umeisha.
 
 ## Kuzima
 
-- **Kompyuta iache kuwa kitovu:** Endesha `sudo cbb global hub off` juu yake, au `sudo cbb global hub off -on NAME` kwenye kompyuta yako nyingine. Katika programu, fungua ukurasa wake na uchague **Acha kuwa kitovu**. Vifaa vyako huenda kwenye kitovu kinachofuata. Wakati hakuna kingine, amri hukataa hadi uongeze `-yes`, kwa sababu usawazishaji kupitia intaneti huisha nayo.
-- **Kuzima kwenye kifaa:** Endesha `sudo cbb global off`, au zima **Intaneti** katika programu yake. Kifaa husawazisha kwenye mtandao wa karibu pekee, na kitovu huacha kuwa kitovu.
+Zima **Intaneti** katika programu, au endesha `sudo cbb global off`. Kisha kifaa husawazisha kwenye mtandao wa karibu pekee. Vifaa vyako vingine hubaki na swichi zake zenyewe.

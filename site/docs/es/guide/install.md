@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 7af17c43c105 -->
+<!-- source: 5f138cf46d4a -->
 # Instalación
 
 Para cualquiera que instale, actualice, verifique o desinstale Connect Beyond Borders en un ordenador, un router o un servidor doméstico. Para las apps de teléfono, tableta, reloj y televisor, consulta [Las apps](apps.md).
@@ -57,7 +57,7 @@ curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | s
 
 Esto instala `cbb` en `~/.local/bin` y lo ejecuta como un servicio de usuario de `systemd` mientras tengas la sesión abierta. No puede instalarse a la vez que una instalación para todo el sistema.
 
-Usa una instalación sin root solo cuando no sea posible una instalación normal. Como cualquier programa que se ejecute con tu cuenta de usuario puede leer sus archivos de claves, un dispositivo sin root nunca puede ser el **dispositivo principal**, un **administrador** ni un **hub** ([miembros sin root](how-it-works.md#rootless-members)). Una instalación sin root tampoco tiene reglas de cortafuegos, compatibilidad con TPM ni los ayudantes `--console` o `--uinput`.
+Usa una instalación sin root solo cuando no sea posible una instalación normal. Como cualquier programa que se ejecute con tu cuenta de usuario puede leer sus archivos de claves, un dispositivo sin root nunca puede ser el **dispositivo principal** ni un **administrador** ([miembros sin root](how-it-works.md#rootless-members)). Una instalación sin root tampoco tiene reglas de cortafuegos, compatibilidad con TPM ni los ayudantes `--console` o `--uinput`.
 
 - **Seguir funcionando tras cerrar sesión:** Si el instalador no puede activar la persistencia automáticamente, pide a un administrador que ejecute una vez `sudo loginctl enable-linger YOUR-USER`.
 - **Sin el ayudante:** Pasa `--no-helper --rootless` para omitir también `cbb-helper` (consulta [sin sudo en dispositivos pequeños](../../member/README.md#without-sudo-rootless)).

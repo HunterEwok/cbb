@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 539675427434 -->
+<!-- source: 4f9fa39715cc -->
 # בלי האפליקציה
 
 למי שרוצה ליצור ולנהל קבוצה של Connect Beyond Borders באמצעות מחשבים בלבד, בלי אפליקציית טלפון. בדף הזה תיצרו קבוצה במחשב אחד, תוסיפו עוד מחשבים ברשת המקומית שלכם ותגדירו מנהל שני.
@@ -83,4 +83,4 @@ sudo cbb recovery -leave LOST-DEVICE
 
 ## הצטרפות מרשת אחרת
 
-CBB עדיין לא יכול להוסיף מחשב מרשת אחרת: הוסיפו אותו כשהוא נמצא ברשת המקומית של המכשיר הראשי ([מחשב שאינו ברשת המקומית](over-the-internet.md#a-computer-that-is-not-on-the-local-network-an-invitation)).
+הריצו `sudo cbb invite` במכשיר הראשי ו-`sudo cbb pair -invite FILE` במחשב החדש ([מחשב שאינו ברשת המקומית](over-the-internet.md#a-computer-that-is-not-on-the-local-network-an-invitation)).

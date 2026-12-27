@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 539675427434 -->
+<!-- source: 4f9fa39715cc -->
 # Sin la app
 
 Para cualquiera que quiera crear y gestionar un grupo de Connect Beyond Borders usando solo ordenadores, sin una app de teléfono. En esta página creas un grupo en un ordenador, añades más ordenadores en tu red local y configuras un segundo administrador.
@@ -83,4 +83,4 @@ Luego escribe la clave de recuperación de la hoja cuando te la pida (o pasa `-y
 
 ## Unirse desde otra red
 
-CBB todavía no puede añadir un ordenador desde otra red: añádelo mientras esté en la red local del dispositivo principal ([Un ordenador que no está en la red local](over-the-internet.md#a-computer-that-is-not-on-the-local-network-an-invitation)).
+Ejecuta `sudo cbb invite` en el dispositivo principal y `sudo cbb pair -invite FILE` en el ordenador nuevo ([Un ordenador que no está en la red local](over-the-internet.md#a-computer-that-is-not-on-the-local-network-an-invitation)).

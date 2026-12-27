@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 3d0cbdfe47d9 -->
+<!-- source: cf334a25a24f -->
 # Utatuzi wa matatizo
 
 Kwa yeyote ambaye vifaa vyake havisawazishi, vinashindwa kuoanishwa, au vinatoa hitilafu. Kila kipengee hapa chini kinaorodhesha **dalili**, **chanzo**, na **suluhisho**.
@@ -44,6 +44,11 @@ Kabla ya kubadilisha mipangilio, angalia kile Connect Beyond Borders inaripoti:
 - **Chanzo:** Faili ya kikundi kwenye kifaa hiki haipo au haifunguki. Vifaa vingine haviathiriki.
 - **Suluhisho:** Endesha `sudo cbb leave` kwenye kompyuta (au gusa **Ondoka kwenye kikundi** katika programu), kisha uoanishe kifaa tena. Kwenye kifaa kikuu, badala yake rudisha kikundi kwa ufunguo wake wa urejeshaji: `sudo cbb recovery` ([Kifaa kikipotea au kuibwa](lost-device.md)).
 
+### `cbb status` inasema kuwa ufunguo wa mmiliki umetia saini hali mbili tofauti za kikundi
+
+- **Chanzo:** Mtu fulani ana nakala ya ufunguo wa mmiliki wa kikundi, au kifaa kikuu kilirudishwa kutoka nakala rudufu ya zamani kikabadilisha kikundi tena.
+- **Suluhisho:** Hamishia kikundi kwenye simu au kompyuta nyingine kwa ufunguo wa urejeshaji: hilo huunda ufunguo mpya wa mmiliki ([Hamishia kikundi](lost-device.md#2-if-it-was-the-main-device-move-the-group)). Ikiwa mtu mwingine angeweza kuingia kwenye kifaa kikuu cha zamani, kiache nje ya kikundi katika hatua hiyohiyo.
+
 ## Vifaa havionani kwenye mtandao wa karibu
 
 ### `cbb status` inaonya kuwa vifaa kwenye mtandao wa karibu haviwezi kuunganishwa na kompyuta hii
@@ -59,7 +64,7 @@ Kabla ya kubadilisha mipangilio, angalia kile Connect Beyond Borders inaripoti:
 ### Vifaa viko kwenye subnet au VLAN tofauti
 
 - **Chanzo:** Ugunduzi wa mtandao wa karibu (mDNS) hauvuki vipanga njia kati ya subnet tofauti (kwa mfano, `192.168.0.x` na `192.168.20.x`).
-- **Suluhisho:** Unganisha mitandao yote miwili kupitia kitovu ([Kupitia intaneti](over-the-internet.md)), endesha `cbb` kwenye kipanga njia kilichounganishwa na subnet zote mbili, au pitisha `-peer HOST:PORT` kwa huduma kwenye kifaa kidogo ([Vifaa vidogo](../../member/README.md#install)).
+- **Suluhisho:** Washa **Intaneti** kwenye vifaa vya mitandao yote miwili ([Kupitia intaneti](over-the-internet.md)), endesha `cbb` kwenye kipanga njia kilichounganishwa na subnet zote mbili, au pitisha `-peer HOST:PORT` kwa huduma kwenye kifaa kidogo ([Vifaa vidogo](../../member/README.md#install)).
 
 ### Vifaa kwenye Wi-Fi haviwezi kuunganishwa kati yao kabisa
 
@@ -95,20 +100,20 @@ Kabla ya kubadilisha mipangilio, angalia kile Connect Beyond Borders inaripoti:
 
 ## Kusawazisha kupitia intaneti
 
-### Kifaa kinachounganishwa kupitia intaneti hakiwezi kuunganishwa na kitovu
+### Kifaa hakifikii seva
 
 - **Chanzo:** Mojawapo ya haya:
-  - Kipanga njia chako hakielekezi mlango wa TCP wa kitovu (8765, au ule ulioweka) kwake, ngome ya kitovu inaudondosha, au mtoa huduma wako anaweka mtandao wako nyuma ya carrier-grade NAT.
-  - Anwani yako ya umma imebadilika, na kitovu bado kinataja ile ya zamani.
-  - Kifaa hakijakutana na kitovu kwenye mtandao wa karibu tangu kitovu kiwashwe au kipate anwani nyingine.
-  - Kanuni ya mfumo ya mtandao unaotoka nje ya kompyuta bado haina kitovu hicho.
-  - Mtandao unaotembelea unazuia muunganisho.
+  - **Intaneti** au **Sawazisha** imezimwa kwenye kifaa, au kifaa hakina intaneti.
+  - Mtandao unaotembelea unazuia muunganisho, au unataka uingie kwenye ukurasa wa wavuti kwanza.
+  - Kanuni ya mfumo ya mtandao unaotoka nje ya kompyuta bado haina seva hiyo.
+  - Saa ya kifaa si sahihi, kwa hiyo haikubali cheti cha seva.
+  - Seva yako mwenyewe imezimwa, mlango wake umefungwa, au anwani yako ya umma imebadilika.
 - **Suluhisho:**
-  1. Endesha `cbb global` kwenye kifaa na kwenye kitovu vyote viwili ili kusoma hitilafu halisi.
-  2. Linganisha anwani ya kitovu na anwani ya umma ambayo kipanga njia chako kinaonyesha. Zinapotofautiana, endesha `sudo cbb global hub ADDRESS:PORT` kwenye kitovu ukitumia anwani sahihi. Jina la kikoa ambalo kipanga njia chako hulisasisha hukuondolea haja hii. Ukiwa nyuma ya carrier-grade NAT, tazama [Kupitia intaneti](over-the-internet.md#when-the-internet-cannot-reach-your-network).
-  3. Ikiwa `cbb global` inasema kuwa kanuni ya mfumo ya mtandao unaotoka nje iko nyuma, endesha `sudo cbb global allow` kwenye kompyuta hiyo.
-  4. Unganisha kifaa kwenye mtandao wa karibu mara moja, na ufungue programu ya simu kwa muda mfupi.
-  5. Ikiwa inafanya kazi kwenye data ya simu na si kwenye mtandao huu, tazama [Mitandao inayozuia miunganisho](blocked-networks.md).
+  1. Endesha `cbb global` kwenye kompyuta ili kusoma kikundi kina seva ipi na hitilafu halisi. Kwenye simu, fungua **Kwa nini haisawazishi**.
+  2. Ikiwa `cbb global` inasema kuwa kanuni ya mfumo ya mtandao unaotoka nje iko nyuma, endesha `sudo cbb global allow` kwenye kompyuta hiyo.
+  3. Ikiwa inafanya kazi kwenye data ya simu na si kwenye mtandao huu, tazama [Mitandao inayozuia miunganisho](blocked-networks.md).
+  4. Kagua seva yako mwenyewe: kwamba inaendeshwa, kwamba ngome ya mashine na kipanga njia chako vinaruhusu mlango wake wa TCP upite (8765, au ule ulioweka), na kwamba anwani iliyo kwenye kiungo chake ndiyo anwani ya umma ambayo kipanga njia chako kinaonyesha sasa. Jina la kikoa ambalo kipanga njia chako hulisasisha hukuondolea haja ya kiungo kipya. Tazama [Seva yako mwenyewe](../admin/server.md).
+  5. Ikiwa kifaa kilikuwa kimezimwa kwa muda mrefu wakati kikundi kilipata seva nyingine, kiunganishe kwenye mtandao wa karibu mara moja, kando ya kifaa kingine cha kikundi.
   6. Ili kuweka kumbukumbu za maelezo kwenye Linux, weka `CBB_DEBUG=1` kwenye huduma na uianzishe upya:
 
      ```sh
@@ -127,6 +132,16 @@ Kabla ya kubadilisha mipangilio, angalia kile Connect Beyond Borders inaripoti:
      ```
 
      Kisha chunguza `journalctl -u cbb`.
+
+### Seva imeunganishwa, lakini nakala haifiki
+
+- **Chanzo:** Mojawapo ya haya:
+  - Kifaa kingine kimezima **Intaneti**.
+  - Vifaa hivyo viwili havijawahi kukutana kwenye mtandao wa karibu, na vyote viwili viliwasha **Intaneti** baada ya badiliko la mwisho la kikundi.
+  - Kimojawapo kilikuwa kimezimwa au kimelala wakati kingine kilipojiunga, na kifaa kikuu hakikuwashwa tangu wakati huo.
+  - Kifaa kililala muda mrefu zaidi ya nakala inavyoishi, dakika 5 kwa chaguo-msingi.
+  - Ni picha au faili, na kikundi chako kinatumia `cbb.tools`, ambayo haibebi yoyote.
+- **Suluhisho:** Washa **Intaneti** huko. Washa kifaa kikuu. Leta vifaa vyote viwili kwenye mtandao mmoja wa karibu mara moja, huku **Intaneti** ikiwa imewashwa, au badilisha kitu katika kikundi kwenye kifaa kikuu, kama haki za kifaa. Tuma picha na faili kwenye mtandao wa karibu au kupitia [seva yako mwenyewe](over-the-internet.md#a-server-of-your-own).
 
 ## Simu
 

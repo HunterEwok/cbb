@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 7af17c43c105 -->
+<!-- source: 5f138cf46d4a -->
 # 安装
 
 写给在电脑、路由器或家用服务器上安装、更新、校验或卸载 Connect Beyond Borders 的人。手机、平板电脑、手表和电视应用见[应用](apps.md)。
@@ -57,7 +57,7 @@ curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | s
 
 这会将 `cbb` 安装到 `~/.local/bin`，并在你登录期间作为 `systemd` 用户服务运行。它不能与系统级安装共存。
 
-只有在无法进行常规安装时才使用无 root 安装。由于在你用户账户下运行的任何程序都可以读取其密钥文件，无 root 设备永远不能成为**主设备**、**管理员**或**中心节点**（[无 root 成员](how-it-works.md#rootless-members)）。无 root 安装也没有防火墙规则、不支持 TPM，也没有 `--console` 或 `--uinput` 辅助程序。
+只有在无法进行常规安装时才使用无 root 安装。由于在你用户账户下运行的任何程序都可以读取其密钥文件，无 root 设备永远不能成为**主设备**或**管理员**（[无 root 成员](how-it-works.md#rootless-members)）。无 root 安装也没有防火墙规则、不支持 TPM，也没有 `--console` 或 `--uinput` 辅助程序。
 
 - **注销后保持运行**：如果安装程序无法自动启用驻留（lingering），请让管理员运行一次 `sudo loginctl enable-linger YOUR-USER`。
 - **不带辅助程序**：传入 `--no-helper --rootless` 以同时省略 `cbb-helper`（见[小型设备上的无 root 安装](../../member/README.md#without-sudo-rootless)）。

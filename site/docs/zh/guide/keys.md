@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 98ebb423f0aa -->
+<!-- source: d5447c4949ea -->
 # 密钥与认证
 
 适合想了解每台设备在哪里存放加密密钥、设备如何证明密钥位于安全硬件中，以及何时在群组中**需要认证**的人。完整的线路规范见[协议](../protocol.md)第 17 节和[密码学](../cryptography.md)。
@@ -18,17 +18,17 @@
 | **Aurora OS 5 手机** | OP-TEE 安全元件（硬件） | 应用自己的管理员 PIN，仅限主设备（创建时至少 6 位数字；连续 7 次错误会永久锁定主密钥） | `hardware` | 无可复制之物；成员密钥同步无需 PIN，主密钥需要 PIN |
 | **Aurora OS 4 和 Sailfish OS 手机** | 手机上的应用文件 | 无硬件确认 | `in a file` | 密钥文件的副本，在被移除前可在任意位置使用 |
 | **HarmonyOS 5+ 手机或平板电脑** | HUKS（TEE，硬件） | 面容、指纹或 PIN（User Authentication Kit） | `hardware` | 无可复制之物；密钥只在验证后于该设备上签名 |
-| **搭载 Apple 芯片或 T2 芯片的 Mac** | Secure Enclave（硬件）；本地和隧道机密由 Secure Enclave 密封 | 通过系统提示使用 macOS 触控 ID 或管理员密码 | `hardware` | 无可复制之物；密钥只在该台 Mac 上签名 |
+| **搭载 Apple 芯片或 T2 芯片的 Mac** | Secure Enclave（硬件）：密封群组记录的密钥，电脑的密钥就保存在这些记录中 | 通过系统提示使用 macOS 触控 ID 或管理员密码 | `hardware` | 无可复制之物；密钥只在该台 Mac 上签名 |
 | **没有 T2 芯片的 Intel Mac** | 服务状态文件（`/Library/Application Support/cbb/state`） | macOS 管理员密码 | `in a file` | 若磁盘可读则可复制密钥文件；请用 FileVault 加密 |
-| **带 TPM 2.0 的 Linux 或 Windows 电脑** | TPM 2.0（硬件）；本地和隧道机密由 TPM 密封 | Linux polkit 或 Windows Hello / 管理员提示 | `proven hardware`（有芯片内 EK 证书）或 `hardware` | 无可复制之物；密钥只在该台电脑上签名 |
+| **带 TPM 2.0 的 Linux 或 Windows 电脑** | TPM 2.0（硬件）：密封群组记录的密钥，电脑的密钥就保存在这些记录中 | Linux polkit 或 Windows Hello / 管理员提示 | `proven hardware`（有芯片内 EK 证书）或 `hardware` | 无可复制之物；密钥只在该台电脑上签名 |
 | **无 TPM 的 Linux 或 Windows 电脑、FreeBSD、OpenWrt、OPNsense、小型设备、Docker** | 服务状态文件（仅服务账号可读） | 管理员权限（`sudo` 或管理员终端） | `in a file` | 若磁盘或卷可读则可复制密钥文件；请加密磁盘（LUKS、BitLocker） |
-| **Linux 无 root 安装（`--rootless`）** | `~/.local/state/cbb` 中的用户文件 | 无（你用户的任何程序都能读取） | `in a file, rootless` | 你账号下运行的任何程序都能复制密钥文件；永不能担任主设备、管理员或中心节点 |
+| **Linux 无 root 安装（`--rootless`）** | `~/.local/state/cbb` 中的用户文件 | 无（你用户的任何程序都能读取） | `in a file, rootless` | 你账号下运行的任何程序都能复制密钥文件；永不能担任主设备或管理员 |
 
 使用 0.6.4 之前版本加入群组的 iPhone，在退出群组之前会将其成员密钥保存在钥匙串而非 Secure Enclave 中；再次加入之前，应用会在 Secure Enclave 中重新生成该密钥。其记录仍显示为 `hardware`。
 
-在电脑上设置 `CBB_TPM=off` 会让新生成的密钥保存在文件而非硬件中。Docker 容器默认拒绝保存主密钥，除非你在其环境中设置了 `CBB_KEYS_IN_FILE=yes`。
+Docker 容器默认拒绝保存主密钥，除非你在其环境中设置了 `CBB_KEYS_IN_FILE=yes`。
 
-只有在电脑没有 TPM 或 Secure Enclave、`cbb` 无权打开 TPM（大多数无 root 安装都是如此）或设置了 `CBB_TPM=off` 时，密钥才会保存在文件中。如果硬件存在但出现故障，`cbb` 会报告错误，不会把密钥写入文件。
+只有在电脑没有 TPM 或 Secure Enclave，或 `cbb` 无权打开 TPM（大多数无 root 安装都是如此）时，密钥才会保存在文件中。如果硬件存在但出现故障，`cbb` 会报告错误，不会把密钥写入文件。
 
 ### 恢复密钥
 
@@ -45,11 +45,15 @@
 
 ## 管理员与认证
 
-每台设备都把密钥存放在它所拥有的最好的存储中，并且一直留在那里：在硬件中生成的密钥绝不会移到文件中，存放在文件中的密钥也绝不会移入硬件。只有密钥存放在硬件中（`hardware` 或 `proven`）的设备才能成为**管理员**或**读取副本的中心节点**。密钥存放在文件中的设备可以是成员或**只转发副本的中心节点**，但绝不能成为管理员。**无 root 成员**绝不能成为主设备、管理员或中心节点。
+每台设备都把密钥存放在它所拥有的最好的存储中，并且一直留在那里：在硬件中生成的密钥绝不会移到文件中，存放在文件中的密钥也绝不会移入硬件。**无 root 成员**绝不能成为主设备或管理员。
 
-只转发副本的中心节点不需要硬件中的密钥，因为每份副本都端到端密封并绕过它：复制了其密钥的攻击者可以拖延流量并观察元数据（见[隐私：中间的设备能看到什么](privacy.md#what-the-devices-in-between-see)），但无法读取或伪造副本。
+新设备会说明它的密钥存放在哪里，主设备会在询问是否添加它时显示这一点，之后也会在该设备的页面和 `cbb devices` 中显示。这只是设备自己的说法：被修改的程序可能会把保存在文件中的密钥说成“硬件”。没有说明的设备会显示**密钥位置未知**。
 
-在没有 TPM 或 Secure Enclave 的电脑上创建的群组，会把主设备的密钥存放在文件中：`cbb new` 会对此发出警告，这台电脑需要像那个文件本身一样小心保管。
+你可以将密钥保存在文件中的设备设为管理员。应用会先告诉你这意味着什么：任何复制该文件的人都能以这位管理员的身份行事。
+
+你的设备通过互联网会合的[服务器](over-the-internet.md)不持有群组的任何密钥。攻破它的人可以拖延或丢弃经过的内容，并看到[服务器能看到什么](privacy.md#what-the-server-in-between-sees)，但无法读取或伪造副本。
+
+没有 TPM 或 Secure Enclave 的电脑，只有在你同意的情况下才会把在它上面创建的群组密钥保存在文件中：应用和 `cbb new` 在创建群组前都会询问。任何复制该文件的人都能以群组主设备的身份行事，因此这台电脑需要像那个文件本身一样小心保管。在手机上创建的群组把密钥保存在手机的硬件中。
 
 ### 需要认证
 

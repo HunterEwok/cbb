@@ -31,7 +31,7 @@ For which apps have been tested on real hardware versus emulators and CI, see
 
 ### Start or join a group
 
-When you open the app with no group configured, you have two choices:
+When you open the app with no group configured, you have three choices:
 
 - **Create a group:** The app creates the group's main key inside your phone's security hardware
   (Secure Enclave on iPhone, Keystore on Android, OP-TEE on Aurora OS 5, or HUKS on HarmonyOS)
@@ -42,10 +42,16 @@ When you open the app with no group configured, you have two choices:
 - **Join a group:** Opens the camera to scan the code that **Add a device** shows on the group's
   main device. **Show QR Code** shows this phone's own QR code and eight digits instead, for the main
   device to scan or type. A phone always joins as a member; the main device can promote it to an admin afterward.
+- **Join with an invitation:** Joins a group over the internet, through the group's server. It scans
+  the invitation's QR code or takes its text; on iPhone and Android it also opens the invitation's
+  file.
 
-To add a device from **Home** on the main device, tap **+** and choose **Add a device**. It opens the camera to scan the new
-device's code. You can also type the eight digits the new device shows, or let a new device with a
-camera scan this phone's code (**Show QR Code**). The app then asks about the new device by its name.
+To add a device from **Home** on the main device, tap **+** and choose **Add a device** or
+**Send an invitation** (for a device that is [not on the local
+network](over-the-internet.md#a-computer-that-is-not-on-the-local-network-an-invitation)).
+**Add a device** opens the camera to scan the new device's code. You can also type the eight digits
+the new device shows, or let a new device with a camera scan this phone's code (**Show QR Code**).
+The app then asks about the new device by its name.
 
 ### Everyday syncing
 
@@ -259,9 +265,9 @@ Both desktop apps provide:
   and **collections**, shows group notices and alerts, and opens a device's details pane beside
   the list.
 - **Onboarding and pairing:** When not in a group, offers **Create a group**, **Join a group**,
-  and **Move the group to this computer** (using a recovery key).
-  On the group's main device, **+** adds a device by the eight digits it shows, or shows a QR
-  code for a phone to scan.
+  **Join with an invitation** (paste its text), and **Move the group to this computer** (using a recovery key).
+  On the group's main device, **+** adds a device by the eight digits it shows, shows a QR
+  code for a phone to scan, or sends an invitation.
 - **Admin controls:** Lets you mute devices. On the main
   device it also removes and renames devices, makes admins, and sets the group's lifetimes and
   attestation. Actions that change the group ask for your administrator password or

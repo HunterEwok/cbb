@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 3d0cbdfe47d9 -->
+<!-- source: cf334a25a24f -->
 # Solución de problemas
 
 Para cualquiera cuyos dispositivos no se sincronicen, no consigan emparejarse o devuelvan errores. Cada entrada siguiente indica el **síntoma**, la **causa** y la **solución**.
@@ -44,6 +44,11 @@ Antes de cambiar ajustes, comprueba qué informa Connect Beyond Borders:
 - **Causa:** Falta un archivo del grupo en este dispositivo, o no se abre. Los demás dispositivos no se ven afectados.
 - **Solución:** Ejecuta `sudo cbb leave` en el ordenador (o toca **Abandonar el grupo** en la app) y vuelve a emparejar el dispositivo. En el dispositivo principal, en cambio, recupera el grupo con su clave de recuperación: `sudo cbb recovery` ([Si se pierde o roban un dispositivo](lost-device.md)).
 
+### `cbb status` dice que la clave del propietario firmó dos estados distintos del grupo
+
+- **Causa:** Alguien tiene una copia de la clave del propietario del grupo, o el dispositivo principal se restauró desde una copia de seguridad antigua y volvió a cambiar el grupo.
+- **Solución:** Mueve el grupo a otro teléfono u ordenador con la clave de recuperación: así se crea una nueva clave del propietario ([Mover el grupo](lost-device.md#2-if-it-was-the-main-device-move-the-group)). Si otra persona pudo acceder al antiguo dispositivo principal, déjalo fuera del grupo en el mismo paso.
+
 ## Los dispositivos no se ven entre sí en la red local
 
 ### `cbb status` avisa de que los dispositivos de la red local no pueden conectarse a este ordenador
@@ -59,7 +64,7 @@ Antes de cambiar ajustes, comprueba qué informa Connect Beyond Borders:
 ### Los dispositivos están en distintas subredes o VLAN
 
 - **Causa:** El descubrimiento de red local (mDNS) no atraviesa routers entre subredes separadas (por ejemplo, `192.168.0.x` y `192.168.20.x`).
-- **Solución:** Conecta ambas redes a través de un hub ([Por internet](over-the-internet.md)), ejecuta `cbb` en un router conectado a ambas subredes o pasa `-peer HOST:PORT` al servicio en un dispositivo pequeño ([Dispositivos pequeños](../../member/README.md#install)).
+- **Solución:** Activa **Internet** en los dispositivos de ambas redes ([Por internet](over-the-internet.md)), ejecuta `cbb` en un router conectado a ambas subredes o pasa `-peer HOST:PORT` al servicio en un dispositivo pequeño ([Dispositivos pequeños](../../member/README.md#install)).
 
 ### Los dispositivos en Wi-Fi no pueden conectarse entre sí en absoluto
 
@@ -95,20 +100,20 @@ Antes de cambiar ajustes, comprueba qué informa Connect Beyond Borders:
 
 ## Sincronización por internet
 
-### Un dispositivo que se conecta por internet no puede conectarse al hub
+### Un dispositivo no llega al servidor
 
 - **Causa:** Una de estas:
-  - Tu router no redirige al hub su puerto TCP (8765 o el que indicaste), el cortafuegos del hub lo descarta o tu proveedor coloca tu red detrás de un NAT de operador.
-  - Tu dirección pública cambió y el hub sigue indicando la antigua.
-  - El dispositivo no se ha encontrado con el hub en la red local desde que se activó el hub o recibió otra dirección.
-  - La regla saliente de red del sistema de un ordenador todavía no incluye el hub.
-  - La red que estás visitando bloquea la conexión.
+  - **Internet** o **Sincronizar** está desactivado en el dispositivo, o el dispositivo no tiene internet.
+  - La red que estás visitando bloquea la conexión, o exige iniciar sesión antes en una página web.
+  - La regla saliente de red del sistema de un ordenador todavía no incluye el servidor.
+  - El reloj del dispositivo está mal, así que no acepta el certificado del servidor.
+  - Un servidor propio está apagado, su puerto está cerrado o tu dirección pública cambió.
 - **Solución:**
-  1. Ejecuta `cbb global` tanto en el dispositivo como en el hub para leer el fallo exacto.
-  2. Compara la dirección del hub con la dirección pública que muestra tu router. Si difieren, ejecuta `sudo cbb global hub ADDRESS:PORT` en el hub con la correcta. Un nombre de dominio que tu router mantenga actualizado te ahorra esto. Detrás de un NAT de operador, consulta [Por internet](over-the-internet.md#when-the-internet-cannot-reach-your-network).
-  3. Si `cbb global` indica que la regla saliente de red del sistema va retrasada, ejecuta `sudo cbb global allow` en ese ordenador.
-  4. Conecta el dispositivo una vez a la red local y abre brevemente la app del teléfono.
-  5. Si funciona con datos móviles y no en esta red, consulta [Redes que bloquean las conexiones](blocked-networks.md).
+  1. Ejecuta `cbb global` en un ordenador para leer qué servidor tiene el grupo y el fallo exacto. En un teléfono, abre **Por qué no se sincroniza**.
+  2. Si `cbb global` indica que la regla saliente de red del sistema va retrasada, ejecuta `sudo cbb global allow` en ese ordenador.
+  3. Si funciona con datos móviles y no en esta red, consulta [Redes que bloquean las conexiones](blocked-networks.md).
+  4. Comprueba un servidor propio: que esté en marcha, que el cortafuegos de la máquina y tu router dejen pasar su puerto TCP (8765 o el que indicaste) y que la dirección de su enlace sea la dirección pública que muestra tu router ahora. Un nombre de dominio que tu router mantenga actualizado te ahorra un enlace nuevo. Consulta [Un servidor propio](../admin/server.md).
+  5. Si el dispositivo estuvo apagado mucho tiempo mientras el grupo pasó a otro servidor, conéctalo una vez a la red local, junto a otro dispositivo del grupo.
   6. Para registrar los detalles en Linux, establece `CBB_DEBUG=1` en el servicio y reinícialo:
 
      ```sh
@@ -127,6 +132,16 @@ Antes de cambiar ajustes, comprueba qué informa Connect Beyond Borders:
      ```
 
      Después inspecciona `journalctl -u cbb`.
+
+### El servidor está conectado, pero una copia no llega
+
+- **Causa:** Una de estas:
+  - El otro dispositivo tiene **Internet** desactivado.
+  - Los dos dispositivos nunca coincidieron en la red local, y ambos activaron **Internet** después del último cambio del grupo.
+  - Uno de ellos estaba apagado o en reposo cuando el otro se unió, y el dispositivo principal no ha estado encendido desde entonces.
+  - El dispositivo estuvo en reposo más tiempo del que dura la copia, 5 minutos por defecto.
+  - Es una imagen o un archivo, y tu grupo usa `cbb.tools`, que no los lleva.
+- **Solución:** Activa **Internet** allí. Enciende el dispositivo principal. Lleva ambos dispositivos una vez a una misma red local, con **Internet** activado, o cambia algo en el grupo en el dispositivo principal, como los permisos de un dispositivo. Envía imágenes y archivos en la red local o a través de [un servidor propio](over-the-internet.md#a-server-of-your-own).
 
 ## Teléfonos
 

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 18433ea98088 -->
+<!-- source: 6c2928837595 -->
 # Imágenes, archivos y texto con formato
 
 Para cualquiera que copie algo más que texto sin formato. En esta página aprendes qué va a todos tus dispositivos, cómo enviar archivos a uno de ellos, dónde llegan y cómo cambiar los límites de tamaño.
@@ -23,7 +23,7 @@ Un teléfono envía textos: elige **Compartir > Connect Beyond Borders** en otra
 
 ## Enviar y guardar desde la línea de comandos
 
-Ejecuta estos comandos en cualquier ordenador o dispositivo pequeño sin `sudo`. Ambos dispositivos deben estar conectados, en una misma red o mediante un hub de tu grupo: el servidor del proyecto no pasa archivos.
+Ejecuta estos comandos en cualquier ordenador o dispositivo pequeño sin `sudo`. Ambos dispositivos deben estar conectados, en una misma red o mediante un [servidor propio](over-the-internet.md#a-server-of-your-own): `cbb.tools` no pasa archivos.
 
 1. **Enviar archivos y carpetas a un dispositivo:**
 

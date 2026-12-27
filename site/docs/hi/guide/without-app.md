@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 539675427434 -->
+<!-- source: 4f9fa39715cc -->
 # ऐप के बिना
 
 उन लोगों के लिए जो फ़ोन ऐप के बिना, केवल कंप्यूटरों का उपयोग करके Connect Beyond Borders समूह बनाना और प्रबंधित करना चाहते हैं। इस पेज पर आप एक कंप्यूटर पर समूह बनाएँगे, अपने लोकल नेटवर्क पर और कंप्यूटर जोड़ेंगे और दूसरा एडमिन सेट करेंगे।
@@ -83,4 +83,4 @@ sudo cbb recovery -leave LOST-DEVICE
 
 ## दूसरे नेटवर्क से जुड़ना
 
-CBB अभी किसी दूसरे नेटवर्क से कंप्यूटर नहीं जोड़ सकता: उसे तब जोड़ें जब वह मुख्य डिवाइस के लोकल नेटवर्क पर हो ([जो कंप्यूटर लोकल नेटवर्क पर नहीं है](over-the-internet.md#a-computer-that-is-not-on-the-local-network-an-invitation))।
+मुख्य डिवाइस पर `sudo cbb invite` और नए कंप्यूटर पर `sudo cbb pair -invite FILE` चलाएँ ([जो कंप्यूटर लोकल नेटवर्क पर नहीं है](over-the-internet.md#a-computer-that-is-not-on-the-local-network-an-invitation))।

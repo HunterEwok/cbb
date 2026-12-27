@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 18433ea98088 -->
+<!-- source: 6c2928837595 -->
 # Picha, faili na maandishi yenye muundo
 
 Kwa yeyote anayenakili zaidi ya maandishi matupu. Kwenye ukurasa huu, unajifunza nini huenda kwa vifaa vyako vyote, jinsi ya kutuma faili kwa kimojawapo, zinakotua, na jinsi ya kubadilisha mipaka ya ukubwa.
@@ -23,7 +23,7 @@ Simu hutuma maandishi: chagua **Shiriki > Connect Beyond Borders** katika progra
 
 ## Tuma na uhifadhi kutoka kwenye mstari wa amri
 
-Endesha amri hizi kwenye kompyuta yoyote au kifaa kidogo bila `sudo`. Vifaa vyote viwili lazima viwe vimeunganishwa, kwenye mtandao mmoja au kupitia kitovu cha kikundi chako: seva ya mradi haipitishi faili.
+Endesha amri hizi kwenye kompyuta yoyote au kifaa kidogo bila `sudo`. Vifaa vyote viwili lazima viwe vimeunganishwa, kwenye mtandao mmoja au kupitia [seva yako mwenyewe](over-the-internet.md#a-server-of-your-own): `cbb.tools` haipitishi faili.
 
 1. **Tuma faili na folda kwa kifaa:**
 

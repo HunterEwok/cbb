@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 539675427434 -->
+<!-- source: 4f9fa39715cc -->
 # Bila programu
 
 Kwa yeyote anayetaka kuunda na kusimamia kikundi cha Connect Beyond Borders kwa kutumia kompyuta pekee, bila programu ya simu. Kwenye ukurasa huu, unaunda kikundi kwenye kompyuta moja, unaongeza kompyuta zaidi kwenye mtandao wako wa karibu, na unaweka msimamizi wa pili.
@@ -83,4 +83,4 @@ Kisha andika ufunguo wa urejeshaji kutoka kwenye karatasi unapoulizwa (au pitish
 
 ## Kujiunga kutoka mtandao mwingine
 
-CBB bado haiwezi kuongeza kompyuta kutoka mtandao mwingine: iongeze ikiwa kwenye mtandao wa karibu wa kifaa kikuu ([Kompyuta isiyo kwenye mtandao wa karibu](over-the-internet.md#a-computer-that-is-not-on-the-local-network-an-invitation)).
+Endesha `sudo cbb invite` kwenye kifaa kikuu na `sudo cbb pair -invite FILE` kwenye kompyuta mpya ([Kompyuta isiyo kwenye mtandao wa karibu](over-the-internet.md#a-computer-that-is-not-on-the-local-network-an-invitation)).

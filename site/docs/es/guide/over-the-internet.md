@@ -1,55 +1,31 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: e79996fc56c4 -->
+<!-- source: 17c2ca2ea6b6 -->
 # Por internet
 
-Para cualquiera que quiera que sus dispositivos sigan sincronizando fuera de su red local. En esta página conviertes uno de tus ordenadores en un **hub** y activas la sincronización por internet en tus demás dispositivos.
+Para cualquiera que quiera que sus dispositivos sigan sincronizando fuera de su red local. En esta página activas **Internet** en tus dispositivos y eliges el servidor en el que se encuentran.
 
-> Con la versión 0.6.3 un grupo llega a su hub de otra manera, y esa versión no puede conectarse con la versión de esta página. Sus pasos están en [su propia guía](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/guide/over-the-internet.md).
+> Con la versión 0.6.3 un grupo sale a internet de otra manera, y esa versión no puede conectarse con la versión de esta página. Sus pasos están en [su propia guía](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/guide/over-the-internet.md).
 
-En la red local, tus dispositivos se conectan directamente. Por internet, se encuentran en el hub: reenvía lo que tus dispositivos se envían entre sí y lo guarda para un dispositivo en reposo. El servidor del hub no puede leer nada de eso. Consulta [Cómo funciona](how-it-works.md#over-the-internet-the-hub) y [Privacidad: quién ve qué](privacy.md).
+En la red local, tus dispositivos se conectan directamente. Por internet, se encuentran en un **servidor**: transmite lo que tus dispositivos se envían entre sí y lo guarda hasta una hora para un dispositivo en reposo. El servidor no puede leer nada de eso. Consulta [Cómo funciona](how-it-works.md#over-the-internet-the-server) y [Privacidad: quién ve qué](privacy.md).
 
-## 1. Elige el hub
+## 1. Actívalo en cada dispositivo
 
-Un **hub** es un ordenador, un router o una placa pequeña de tu grupo que ejecuta Linux, OpenWrt, macOS o FreeBSD. Un ordenador con Windows, un teléfono, un reloj y una [instalación de Linux sin root](install.md#without-sudo-rootless) nunca son un hub.
+Cada dispositivo tiene su propio interruptor, y solo su propio usuario lo activa. No hace falta configurar nada más.
 
-- **Permanece encendido.** Elige un servidor doméstico, un NAS, un router o una Raspberry Pi. Mientras el hub del grupo está apagado, tus dispositivos sincronizan solo en la red local.
-- **Internet llega a él.** El hub necesita una dirección IPv4 pública propia, o un router con una que le reenvíe un puerto TCP.
-- **Puede haber varios.** Cuando el hub no responde durante un minuto, un dispositivo pasa al siguiente que conoce.
-
-## 2. Actívalo en el hub
-
-Ejecuta estos comandos en el hub. En un router OpenWrt ya eres `root`, así que omite `sudo`.
-
-1. Activa la sincronización por internet y acéptala:
-
-   ```sh
-   sudo cbb global on
-   ```
-
-   **Resultado:** Un ordenador con dirección pública propia ya es un hub, y puedes saltarte los dos pasos siguientes.
-
-2. Detrás de un router, indica la dirección por la que internet llega a tu red y un puerto:
-
-   ```sh
-   sudo cbb global hub 203.0.113.7:8765
-   ```
-
-   También sirve un nombre de dominio que apunte a tu red. El comando pregunta si debe abrir el puerto en el cortafuegos de este ordenador.
-
-3. En los ajustes de tu router, redirige ese **puerto TCP** al hub. Busca **Reenvío de puertos** (Port Forwarding) o **Servidor virtual** (Virtual Server).
-
-Las apps tienen el mismo interruptor: activa **Internet** en la app para Mac o en la app de la bandeja. En la página de otro ordenador tuyo, **Convertirlo en hub** lo convierte en uno, una vez que su propio usuario haya activado **Internet** allí y una dirección apunte a él.
-
-## 3. Actívalo en los demás dispositivos
-
-Un dispositivo conoce el hub cuando encuentra a tu grupo en la red local, así que haz esto ahí.
-
-- **Ordenadores y dispositivos pequeños:** Ejecuta `sudo cbb global on`, o `cbb global on` en una terminal de administrador en Windows. En la app para Mac o en la app de la bandeja, activa **Internet**.
 - **Teléfonos:** Abre **CBB** y activa **Internet** (el globo) desde **Inicio**. Un teléfono sincroniza por internet mientras su app puede ejecutarse: en Android también en segundo plano, en los demás teléfonos mientras la app está abierta.
+- **App para Mac y app de la bandeja:** Activa **Internet**.
+- **Terminal:** Ejecuta `sudo cbb global on`. En Windows, ejecuta `cbb global on` en una terminal de administrador. En un router OpenWrt ya eres `root`, así que omite `sudo`.
 
-## 4. Compruébalo
+Activa **Internet** mientras tus dispositivos están juntos en la red local: ahí se indican entre sí dónde se les puede alcanzar. Dos dispositivos que no se hayan encontrado ahí desde entonces se encuentran de una de estas maneras:
 
-1. Ejecuta esto en cada ordenador. Indica si la sincronización por internet está activada, qué hub usa el dispositivo y cualquier error:
+- **El dispositivo principal se lo dice.** Cada vez que haces un cambio en el grupo allí, por ejemplo al añadir un dispositivo, todos los dispositivos se enteran de dónde están los que ya usan internet. Después de eso, los dos no necesitan ni el dispositivo principal ni la red local.
+- **Uno de ellos activó Internet más tarde.** Encuentra al otro al instante, si el grupo ya sabía dónde está. Si ambos lo activaron después del último cambio del grupo, se encuentran tras el siguiente.
+
+Un dispositivo que estaba apagado o en reposo mientras otro se unía se entera del nuevo por el dispositivo principal, así que ese tiene que estar encendido una vez.
+
+## 2. Compruébalo
+
+1. Ejecuta esto en un ordenador. Indica si la sincronización por internet está activada, qué servidor tiene tu grupo, si este dispositivo está conectado a él y cualquier error:
 
    ```sh
    cbb global
@@ -61,23 +37,78 @@ Un dispositivo conoce el hub cuando encuentra a tu grupo en la red local, así q
 
 Si no es así, consulta [Solución de problemas: sincronización por internet](troubleshooting.md#sync-over-the-internet).
 
-## Cuando internet no puede llegar a tu red
+## Qué servidor
 
-Muchos proveedores de internet colocan varios hogares detrás de una sola dirección pública (NAT de operador). Ahí no sirve ninguna redirección de puertos: pide al proveedor una dirección IPv4 pública. Hasta entonces tus dispositivos sincronizan solo en la red local.
+Un grupo usa un solo servidor, y todos sus dispositivos usan el mismo. Hay dos tipos, y ambos hacen lo mismo:
 
-## Sin ordenador para el hub
+| | `cbb.tools` | Un servidor propio |
+|---|---|---|
+| Quién lo mantiene | El proyecto | Tú |
+| Tu grupo lo tiene | Desde el principio | En cuanto das al grupo su enlace |
+| Textos, pegados remotos y acciones rápidas | Sí | Sí |
+| Imágenes y archivos | No | Sí |
+| El texto más largo que espera a un dispositivo en reposo | Unos 64 KB | Unos 128 KB |
+| Puede leer tus copias | No | No |
 
-Un grupo solo de teléfonos sincroniza en una misma red local mientras las apps están abiertas. Para sincronizar por internet, añade un ordenador, un router o una placa pequeña que pueda ser hub.
+## Un servidor propio
 
-## Qué pasa por el hub
+Configura uno cuando quieras enviar imágenes y archivos por internet, o cuando no quieras el servidor de otra persona de por medio. Necesita un ordenador, un router o una máquina alquilada que esté siempre encendida, ejecute Linux, macOS, FreeBSD u OpenWrt y sea accesible desde internet. No tiene por qué ser un dispositivo de tu grupo.
 
-Las copias, los pegados remotos, las acciones rápidas y los archivos pasan por el hub igual que en la red local. Un dispositivo en reposo recibe una copia cuando despierta, siempre que la copia siga vigente; los archivos necesitan que ambos dispositivos estén despiertos.
+1. Instala el servidor e imprime su enlace: [Un servidor propio](../admin/server.md) tiene los pasos.
+2. En el dispositivo principal de tu grupo, ejecuta este comando, pega el enlace y confirma:
+
+   ```sh
+   sudo cbb global server -
+   ```
+
+   **Resultado:** El comando prueba primero el servidor. Después todos los dispositivos del grupo pasan a él por sí solos.
+
+3. Si un ordenador con Linux o Windows dice que su sistema no le deja llegar al servidor nuevo, ejecuta `sudo cbb global allow` en él. En Windows, usa una terminal de administrador, sin `sudo`.
+
+Qué conviene saber:
+
+- **El enlace es un secreto.** Quien lo tenga puede usar el espacio de tu servidor, pero no lee nada allí.
+- **Cuando tu servidor está apagado,** tus dispositivos sincronizan solo en la red local, y cada uno dice que el servidor no responde. No pasan a `cbb.tools` por sí solos.
+- **Dentro de tu casa,** la dirección pública del servidor puede no funcionar: algunos routers no devuelven una conexión hacia dentro. Los dispositivos en la misma red no necesitan el servidor.
+- **Un dispositivo principal que es un teléfono** todavía no puede aceptar el enlace.
+- **Volver a `cbb.tools`:** Ejecuta `sudo cbb global server default` en el dispositivo principal.
+
+## Qué pasa por el servidor
+
+Los textos, los pegados remotos y las acciones rápidas pasan por el servidor igual que en la red local. Un dispositivo en reposo recibe una copia cuando despierta, siempre que la copia siga vigente. Una acción rápida o un pegado remoto solo espera 10 segundos.
+
+Las imágenes y los archivos solo pasan por un servidor propio, y solo mientras ambos dispositivos están encendidos. Con `cbb.tools`, lleva ambos dispositivos a una misma red.
 
 ## Un ordenador que no está en la red local: una invitación
 
-Un dispositivo nuevo se une en la red local del dispositivo principal o de un administrador. Todavía no se puede invitar desde otra red.
+Un dispositivo nuevo suele unirse en la red local del dispositivo principal. Cuando está en otro sitio, tanto un teléfono como un ordenador, el dispositivo principal lo invita. **Internet** tiene que estar activado allí.
+
+1. En el dispositivo principal, crea una invitación:
+
+   - **Teléfono:** toca **+**, y luego **Enviar una invitación**. En Aurora OS está en el menú desplegable superior.
+   - **App para Mac y app de la bandeja:** abre **Añadir un dispositivo**, y luego **Enviar una invitación**.
+   - **Terminal:** ejecuta `sudo cbb invite`. Escribe la invitación en el archivo `cbb.cbbinvite` y espera; déjalo abierto.
+
+2. Envía el código QR, el texto o el archivo a quien tiene el dispositivo nuevo, por una vía que solo lea esa persona.
+3. En el dispositivo nuevo, abre la invitación:
+
+   - **Teléfono:** elige **Unirse con una invitación** y escanea su código QR o pega su texto. En iPhone y Android también puedes abrir su archivo.
+   - **App para Mac y app de la bandeja:** elige **Unirse con una invitación** y pega su texto.
+   - **Terminal:** ejecuta `sudo cbb pair -invite cbb.cbbinvite`.
+
+   **Resultado:** El dispositivo nuevo muestra una huella, seis grupos de cinco dígitos.
+
+4. El dispositivo principal pregunta por el nuevo y también muestra una huella. Compara las dos, por ejemplo por teléfono, y di que sí solo cuando todos los dígitos sean iguales.
+
+   **Resultado:** El dispositivo nuevo está en el grupo y sincroniza por internet.
+
+Qué conviene saber:
+
+- **Una invitación es un secreto,** válida para un dispositivo y durante una hora. `cbb invite -for 24h` crea una para un día. Si tu grupo tiene un servidor propio, la invitación lleva dentro su ruta secreta.
+- **Cuando dices que no,** o llegó antes otro dispositivo con la invitación, se termina. Crea una nueva.
+- **El dispositivo principal puede entrar en reposo** mientras tanto. El dispositivo nuevo vuelve a intentarlo por sí solo, cada vez menos a menudo, hasta una vez por hora. Mantén abierta su pantalla o su comando.
+- **Cuando el dispositivo principal se reinicia** o cierras la invitación allí, se termina.
 
 ## Desactivarlo
 
-- **Hacer que un ordenador deje de ser un hub:** Ejecuta `sudo cbb global hub off` en él, o `sudo cbb global hub off -on NAME` en otro ordenador tuyo. En las apps, abre su página y elige **Dejar de ser un hub**. Tus dispositivos pasan al siguiente hub. Cuando no hay ninguno, el comando se niega hasta que añades `-yes`, porque con eso termina la sincronización por internet.
-- **Desactivarlo en un dispositivo:** Ejecuta `sudo cbb global off`, o desactiva **Internet** en su app. El dispositivo sincroniza solo en la red local, y un hub deja de serlo.
+Desactiva **Internet** en la app, o ejecuta `sudo cbb global off`. Entonces el dispositivo sincroniza solo en la red local. Tus demás dispositivos conservan sus propios interruptores.

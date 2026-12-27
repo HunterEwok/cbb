@@ -1,8 +1,8 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 7d42453c372b -->
+<!-- source: c9f8fb83e865 -->
 # Cómo funciona
 
-Para cualquiera que quiera entender qué ocurre con lo que copia y cómo conecta Connect Beyond Borders sus dispositivos. Connect Beyond Borders comparte un único portapapeles entre tus propios dispositivos sin cuentas, sin servicios en la nube y sin un servidor central.
+Para cualquiera que quiera entender qué ocurre con lo que copia y cómo conecta Connect Beyond Borders sus dispositivos. Connect Beyond Borders comparte un único portapapeles entre tus propios dispositivos sin cuenta y sin una nube que guarde tus copias.
 
 Lo que el código de `main` todavía no puede hacer está en [Sobre el bus](../bus.md#not-built).
 
@@ -10,7 +10,7 @@ Para los pasos de configuración, consulta [Inicio rápido](quickstart.md). Para
 
 ## Qué ocurre cuando copias
 
-Cuando copias texto, una imagen o archivos en un dispositivo, Connect Beyond Borders cifra la copia para tus otros dispositivos y la envía por la red local, o por el túnel cifrado de tu grupo cuando no estás en la red local.
+Cuando copias un texto en un dispositivo, Connect Beyond Borders cifra la copia para tus otros dispositivos y la envía por la red local. Por internet pasa por un servidor que no puede leerla.
 
 La forma en que cada dispositivo envía y recibe copias depende de lo que permite su sistema operativo:
 
@@ -28,7 +28,7 @@ Connect Beyond Borders protege cada copia por capas:
 
 ## El grupo
 
-Tus dispositivos forman un **grupo** que comparte un único portapapeles. Cada dispositivo guarda una copia de los registros firmados de dispositivos del grupo, que enumeran todos los dispositivos del grupo, su función y los dispositivos quitados. Como cada dispositivo verifica por sí mismo esos registros firmados, tu grupo no necesita ningún servidor central.
+Tus dispositivos forman un **grupo** que comparte un único portapapeles. Cada dispositivo guarda una copia de los registros firmados de dispositivos del grupo, que enumeran todos los dispositivos del grupo, su función y los dispositivos quitados. Como cada dispositivo verifica por sí mismo esos registros firmados, ningún servidor decide quién está en tu grupo.
 
 Un grupo pertenece a una sola persona. Dos personas que quieran portapapeles separados crean dos grupos.
 
@@ -41,8 +41,9 @@ Cada dispositivo tiene una función en el grupo:
 | **Dispositivo principal** (llamado *root* en las herramientas de línea de comandos) | El teléfono que crea el grupo, o un ordenador cuando funcionas [sin la app](without-app.md) | Guarda la clave principal del grupo, añade y quita dispositivos, elige administradores y fija las reglas del grupo |
 | **Administrador** | Otro teléfono o un ordenador elegido por el dispositivo principal | Un ordenador empieza a añadir un dispositivo con `cbb pair`: recibe el código del nuevo y tú [lo confirmas en el dispositivo principal](without-app.md#3-add-a-second-admin-and-keep-your-recovery-sheet-safe). Envía acciones como el [pegado remoto](remote-paste.md). No quita, renombra ni invita a nadie |
 | **Miembro** | Cada ordenador, teléfono y dispositivo pequeño (como un router o una Raspberry Pi; consulta [dispositivos pequeños](../../member/README.md)) | Sincroniza el portapapeles |
-| **Miembro sin root** | Un ordenador Linux instalado sin permisos de administrador (`sudo`) | Sincroniza como cualquier miembro, pero no puede ser el dispositivo principal, un administrador ni un hub ([miembros sin root](#rootless-members)) |
-| **Hub** | Un ordenador, un router o una placa pequeña en la red local | Ejecuta el servidor a través del cual se encuentran tus dispositivos cuando no están en la red local. Recibe copias como cualquier miembro |
+| **Miembro sin root** | Un ordenador Linux instalado sin permisos de administrador (`sudo`) | Sincroniza como cualquier miembro, pero no puede ser el dispositivo principal ni un administrador ([miembros sin root](#rootless-members)) |
+
+El [servidor](#over-the-internet-the-server) donde se encuentran tus dispositivos por internet no tiene ninguna función en el grupo. No es un dispositivo suyo y no recibe copias.
 
 Un Apple Watch, un reloj Wear OS o un reloj HarmonyOS emparejado funciona a través de su teléfono para mostrar los dispositivos del grupo y activar o desactivar la sincronización por internet; consulta [Las apps](apps.md).
 
@@ -57,7 +58,7 @@ Para conocer todos los detalles sobre el almacenamiento y la verificación de cl
 
 Una instalación normal en Linux pide permisos de administrador (`sudo`) una vez para que Connect Beyond Borders pueda ejecutarse bajo su propia cuenta del sistema en un entorno aislado estricto. Esa separación impide que tu navegador, tus juegos y otros programas lean las claves de tu dispositivo.
 
-En un ordenador Linux donde no tienes `sudo` (como un ordenador del trabajo), una instalación sin root se ejecuta bajo tu propia cuenta de usuario. Sincroniza como cualquier miembro, pero cualquier programa que ejecutes puede copiar sus archivos de claves y hacerse pasar por ese dispositivo. Por ese motivo, un miembro sin root nunca puede ser el dispositivo principal, un administrador ni un hub. La lista de dispositivos lo etiqueta como **Miembro, sin root**.
+En un ordenador Linux donde no tienes `sudo` (como un ordenador del trabajo), una instalación sin root se ejecuta bajo tu propia cuenta de usuario. Sincroniza como cualquier miembro, pero cualquier programa que ejecutes puede copiar sus archivos de claves y hacerse pasar por ese dispositivo. Por ese motivo, un miembro sin root nunca puede ser el dispositivo principal ni un administrador. La lista de dispositivos lo etiqueta como **Miembro, sin root**.
 
 Una Steam Deck admite la instalación normal porque su usuario tiene `sudo`; consulta [Instalación en SteamOS](install.md#steamos-steam-deck).
 
@@ -69,12 +70,11 @@ Un grupo puede incluir al menos un ordenador o dispositivo pequeño, o estar for
 |---|---|---|
 | Dispositivo principal | Un teléfono (en su hardware de seguridad) o un ordenador [sin la app](without-app.md) | Un teléfono (en su hardware de seguridad) |
 | Sincronización en la red local | Conexiones cifradas directas | Conexiones cifradas directas mientras las apps están abiertas |
-| Sincronización por internet | A través de un ordenador o dispositivo pequeño que actúa como hub | No |
-| Dispositivo adicional necesario | Un ordenador, un router o una placa pequeña | Ninguno |
+| Sincronización por internet | Sí | Mientras las apps puedan ejecutarse: un teléfono en reposo recibe una copia si despierta a tiempo |
 
 Un teléfono acepta conexiones solo mientras su app está en pantalla, porque los sistemas operativos móviles no permiten que las apps las esperen en segundo plano. Los ordenadores y los dispositivos pequeños siempre lo hacen.
 
-Añadir un ordenador que permanezca encendido —como un sobremesa, un servidor doméstico, un router o una Raspberry Pi— te da un dispositivo que siempre está ahí para sincronizar. También puedes convertir ese ordenador en un hub, para que la sincronización funcione por internet.
+Añadir un ordenador que permanezca encendido, como un sobremesa, un servidor doméstico, un router o una Raspberry Pi, te da un dispositivo que siempre está ahí para sincronizar.
 
 ## En la red local
 
@@ -88,37 +88,37 @@ En la red local, tus dispositivos se encuentran automáticamente mediante el des
 
 - Ejecutar Connect Beyond Borders en un router conectado a ambas redes.
 - Dar a un ordenador o dispositivo pequeño la dirección de un ordenador de la otra red ([dispositivos pequeños](../../member/README.md#install)).
-- Conectar ambas redes a través de un hub ([por internet](#over-the-internet-the-hub)).
+- Activar **Internet** en los dispositivos de ambas redes ([por internet](#over-the-internet-the-server)).
 
-## Por internet: el hub
+## Por internet: el servidor
 
-Cuando un portátil o un teléfono sale de tu red local, no puede encontrar tus otros dispositivos mediante descubrimiento local. Para seguir sincronizando, uno de tus ordenadores, routers o placas pequeñas actúa como **hub**. Ejecuta un pequeño servidor con un **buzón** para cada dispositivo de tu grupo.
+Cuando un portátil o un teléfono sale de tu red local, no puede encontrar tus otros dispositivos mediante descubrimiento local. Para seguir sincronizando, tus dispositivos se encuentran en un **servidor**: `cbb.tools`, que mantiene el proyecto, o [uno propio](over-the-internet.md#a-server-of-your-own). Un grupo usa un solo servidor, y todos sus dispositivos usan el mismo.
 
-![Por internet, un portátil y un teléfono se conectan por TLS 1.3 a un hub en la red local, que sincroniza con un sobremesa y una Raspberry Pi en la red local](../images/hub.svg)
+![Por internet, un portátil y un teléfono se conectan al servidor por TLS 1.3, y también lo hacen un sobremesa y una Raspberry Pi en la red local. El servidor no lee nada](../images/server.svg)
 
-1. Un dispositivo que no está en la red local mantiene una conexión HTTPS con el hub.
-2. Lo que otro dispositivo le envía va a su buzón, sellado solo para este dispositivo. Cuando el dispositivo está conectado, lo recibe al momento.
-3. Cuando el dispositivo está en reposo, una copia permanece en el buzón hasta que el dispositivo despierta o se acaba el tiempo de la copia, 5 minutos salvo que lo cambies. Una acción rápida o un pegado remoto espera 10 segundos.
+El servidor hace dos cosas:
 
-- **El servidor no puede leer nada.** Es un programa independiente en el hub, con su propio usuario y sin las claves del grupo. El propio hub es un dispositivo tuyo y recibe tus copias como cualquier otro.
-- **Llegar al hub.** El hub necesita una dirección IPv4 pública propia, o un router que le redirija un puerto TCP (8765 por defecto).
-- **Cuando el hub está apagado,** los dispositivos de la red local siguen sincronizando directamente sin él.
-- **Varios hubs.** Cuando el hub no responde durante un minuto, un dispositivo pasa al siguiente que conoce.
-- **Los teléfonos solos** no tienen hub: un teléfono entra en reposo, cambia de red y no puede aceptar conexiones en segundo plano. Sincronizan en una misma red local mientras sus apps están abiertas.
+1. **Transmite los datos.** Cada dispositivo con **Internet** activado mantiene una conexión HTTPS con el servidor. Lo que otro dispositivo le envía llega al momento.
+2. **Guarda un buzón para cada dispositivo.** Cuando un dispositivo está en reposo, una copia espera en su buzón hasta que el dispositivo despierta o se acaba el tiempo de la copia, 5 minutos salvo que lo cambies. Una acción rápida o un pegado remoto espera 10 segundos, y nada permanece más de una hora.
+
+- **El servidor no puede leer nada.** Tus dispositivos sellan todo entre sí antes de enviarlo, y el servidor no tiene ninguna de sus claves. No es un dispositivo de tu grupo.
+- **Las imágenes y los archivos** solo pasan por un servidor propio. `cbb.tools` lleva textos, pegados remotos y acciones rápidas.
+- **En la red local** tus dispositivos se conectan directamente. Solo lo que se pierde un dispositivo en reposo va a su buzón.
+- **Cuando el servidor no responde,** tus dispositivos lo avisan y siguen sincronizando en la red local.
 
 Para los pasos de configuración, consulta [Por internet](over-the-internet.md).
 
-## Qué puede ver el servidor del hub
+## Qué puede ver el servidor
 
 | | |
 |---|---|
 | Tus copias, archivos y comandos | No |
 | Qué dispositivo envió algo | No |
-| Nombres de dispositivos, cuántos dispositivos tiene el grupo por nombre | No |
+| Nombres de dispositivos, el nombre o las claves de tu grupo | No |
 | La dirección de red de cada dispositivo y cuándo está conectado | Sí |
 | Cuándo llega algo para un dispositivo y aproximadamente cuánto ocupa | Sí |
 
-Connect Beyond Borders no usa cuentas, ni almacenamiento en la nube, ni telemetría. Cuando la sincronización por internet está desactivada, el servicio en un ordenador se comunica únicamente en la red local. Cuando la sincronización por internet está activada, el servicio se comunica únicamente con tu red local y con los hubs de tu propio grupo. El programa aplica este límite en todos los sistemas, y Linux y Windows lo refuerzan además con reglas de red del sistema.
+Connect Beyond Borders no usa cuentas, ni almacenamiento en la nube, ni telemetría. Cuando la sincronización por internet está desactivada, el servicio en un ordenador se comunica únicamente en la red local. Cuando la sincronización por internet está activada, el servicio se comunica únicamente con tu red local y con el servidor de tu grupo. El programa aplica este límite en todos los sistemas, y Linux y Windows lo refuerzan además con reglas de red del sistema.
 
 Cuando la app del teléfono está cerrada y las notificaciones están activadas, tus dispositivos pueden despertar el teléfono con un aviso sellado enviado a través de `cbb.tools` y el servicio de notificaciones push del teléfono. Solo tu teléfono puede abrir el aviso; ninguno de los dos servicios de notificaciones push puede leer tus copias.
 

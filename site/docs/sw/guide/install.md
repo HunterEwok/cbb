@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 7af17c43c105 -->
+<!-- source: 5f138cf46d4a -->
 # Kusakinisha
 
 Kwa yeyote anayesakinisha, kusasisha, kukagua, au kuondoa Connect Beyond Borders kwenye kompyuta, kipanga njia, au seva ya nyumbani. Kwa programu za simu, kompyuta kibao, saa, na TV, tazama [Programu](apps.md).
@@ -57,7 +57,7 @@ curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | s
 
 Hii husakinisha `cbb` katika `~/.local/bin` na huiendesha kama huduma ya mtumiaji ya `systemd` wakati umeingia. Haiwezi kusakinishwa pamoja na usakinishaji wa mfumo mzima.
 
-Tumia usakinishaji bila root pale tu usakinishaji wa kawaida hauwezekani. Kwa sababu programu yoyote inayoendeshwa chini ya akaunti yako ya mtumiaji inaweza kusoma faili zake za funguo, kifaa kisicho na root hakiwezi kamwe kuwa **kifaa kikuu**, **msimamizi**, wala **kitovu** ([wanachama bila root](how-it-works.md#rootless-members)). Usakinishaji bila root pia hauna kanuni za ngome, hauna msaada wa TPM, na hauna wasaidizi wa `--console` au `--uinput`.
+Tumia usakinishaji bila root pale tu usakinishaji wa kawaida hauwezekani. Kwa sababu programu yoyote inayoendeshwa chini ya akaunti yako ya mtumiaji inaweza kusoma faili zake za funguo, kifaa kisicho na root hakiwezi kamwe kuwa **kifaa kikuu** wala **msimamizi** ([wanachama bila root](how-it-works.md#rootless-members)). Usakinishaji bila root pia hauna kanuni za ngome, hauna msaada wa TPM, na hauna wasaidizi wa `--console` au `--uinput`.
 
 - **Endelea kufanya kazi baada ya kutoka:** Ikiwa kisakinishi hakiwezi kuwasha lingering kiotomatiki, mwombe msimamizi wa mfumo aendeshe `sudo loginctl enable-linger YOUR-USER` mara moja.
 - **Bila msaidizi:** Pitisha `--no-helper --rootless` ili kuacha `cbb-helper` pia (tazama [bila sudo kwenye vifaa vidogo](../../member/README.md#without-sudo-rootless)).
