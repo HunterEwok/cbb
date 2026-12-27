@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 691423fd4c70 -->
+<!-- source: 539675427434 -->
 # من دون التطبيق
 
 لمن يريد إنشاء مجموعة Connect Beyond Borders وإدارتها باستخدام الحواسيب فقط، من دون تطبيق هاتف. في هذه الصفحة، تنشئ مجموعة على حاسوب واحد، وتضيف حواسيب أخرى على شبكتك المحلية، وتُعدّ مشرفًا ثانيًا.
@@ -83,4 +83,4 @@ sudo cbb recovery -leave LOST-DEVICE
 
 ## الانضمام من شبكة أخرى
 
-تضيف [دعوة عبر محور](over-the-internet.md#a-computer-that-is-not-on-the-local-network-an-invitation) حاسوبًا ليس على الشبكة المحلية. الإصدار الذي يلي 0.6.3 [لا يستطيع ذلك بعد](../bus-joining.md#not-built): أضف الحاسوب فيه وهو على الشبكة المحلية.
+لا يستطيع CBB إضافة حاسوب من شبكة أخرى بعد: أضفه وهو على الشبكة المحلية للجهاز الرئيسي ([حاسوب ليس على الشبكة المحلية](over-the-internet.md#a-computer-that-is-not-on-the-local-network-an-invitation)).
