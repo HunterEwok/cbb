@@ -60,9 +60,8 @@ final class LiveGroup: GroupController {
     /// by itself.
     var onPanic: ((String) -> Void)?
     enum Failure: Error, Equatable {
-        case unreachable, noNetwork, timedOut, notAdmin, notRoot, noGroup, rootLeaves([String]), hubUnreachable
-        /// The device a command or a fetch needs is not connected, nor is a
-        /// hub that passes it on.
+        case unreachable, noNetwork, timedOut, notAdmin, notRoot, noGroup, rootLeaves([String]), serverUnreachable
+        /// The device a command or a fetch needs is not connected.
         case notConnected
         /// This phone is muted: its copies do not reach the group.
         case muted
@@ -586,14 +585,12 @@ final class LiveGroup: GroupController {
             let id = d.id.hex
             let me = d.self_p
             var c = AppModel.Computer(id: id, name: d.displayName.isEmpty ? d.name : d.displayName, online: me || d.online)
-            c.throughHub = !me && d.throughHub
             c.role = d.kind == .phone ? "phone" : d.kind == .watch ? "watch" : "member"
             c.os = d.os.isEmpty ? nil : d.os
             c.isSelf = me
             c.admin = d.admin
             c.isRoot = d.root
             c.may = Set(d.actions)
-            c.hub = d.relay
             c.keys = switch d.key {
             case .keyFiles: "file"
             case .keyHardware: "hardware"
@@ -607,11 +604,6 @@ final class LiveGroup: GroupController {
             c.syncOff = me ? syncOffUntilMS.flatMap { AppModel.Hold(ms: $0) } : nil
             return c
         }
-    }
-
-    /// The devices directly connected now, by hex ID.
-    private var connectedIDs: Set<String> {
-        Set(list.filter { !$0.self_p && $0.online && !$0.throughHub }.map(\.id.hex))
     }
 
     /// Reads the app's state from the engine now (state.get), for a moment
@@ -961,9 +953,9 @@ final class LiveGroup: GroupController {
     }
 
     /// Joins a group from afar by a remote invitation's text
-    /// (docs/protocol.md, section 12): this phone dials the group's hub
-    /// and shows its fingerprint (shown) for the inviting admin to compare; once admitted, the group runs. A hub that
-    /// never answered is hubUnreachable.
+    /// (docs/protocol.md, section 12): this phone reaches the group
+    /// through its server and shows its fingerprint (shown) for the main device's person to compare; once admitted, the
+    /// group runs. A server that never answered is serverUnreachable.
     func joinByInvite(_ text: String, shown: @escaping @MainActor (String) -> Void) async throws {
         guard !inGroup else { return }
         var open = Cbb_Api_V1_ProcessOpen()
@@ -993,7 +985,7 @@ final class LiveGroup: GroupController {
                 joined()
                 return
             case let .failed(f)?:
-                if !f.retry { throw invite && !answered ? Failure.hubUnreachable : Engine.Failure(f.error) }
+                if !f.retry { throw invite && !answered ? Failure.serverUnreachable : Engine.Failure(f.error) }
             case .closed?:
                 throw Failure.timedOut
             default:
@@ -1015,7 +1007,7 @@ final class LiveGroup: GroupController {
 
     // MARK: Inviting from afar
 
-    /// Opens a remote invitation through a hub of the group
+    /// Opens a remote invitation through the group's server
     /// (docs/protocol.md, section 12), for one device,
     /// for lifetime seconds. ask asks the user whether to admit a device
     /// that proved it knows the secret; on yes Face ID unlocks the group's
@@ -1170,27 +1162,6 @@ final class LiveGroup: GroupController {
         return false
     }
 
-    /// Makes an admin computer a hub through the project's forwarder; the
-    /// computer answers whether it is one.
-    func makeHub(_ id: String) async throws {
-        var s = Cbb_Api_V1_AwayServe()
-        (s.device, s.on) = (Data(hex: id) ?? Data(), true)
-        try await answered(id) {
-            try await admin(String(localized: "Make a computer a hub", bundle: .app), .awayServe(s))
-        }
-    }
-
-    /// Stops a computer being a hub: the hub command off, which the
-    /// computer answers.
-    func stopHub(_ id: String) async throws {
-        var s = Cbb_Api_V1_AwayServe()
-        // The person saw whether the group keeps another hub.
-        (s.device, s.on, s.force) = (Data(hex: id) ?? Data(), false, true)
-        try await answered(id) {
-            try await admin(String(localized: "Stop a computer being a hub", bundle: .app), .awayServe(s))
-        }
-    }
-
     /// Takes an admin's rights back on the root phone, after Face ID: the
     /// device stays in the group as a member (cbb admin -revoke).
     func takeAdmin(_ id: String) async throws {
@@ -1249,8 +1220,7 @@ final class LiveGroup: GroupController {
 
     /// Mutes a device for the whole group for forMS milliseconds, 0 for
     /// until it is unmuted, or with on false ends its mute: a command
-    /// confirmed by this phone's person with Face ID, passed on
-    /// by a hub when this phone is not connected to it.
+    /// confirmed by this phone's person with Face ID.
     func setMuted(_ id: String, _ on: Bool, forMS: Int64 = 0) async throws {
         guard isAdmin else { throw Failure.notAdmin }
         var c = Cbb_Api_V1_CommandSend()
@@ -1525,20 +1495,16 @@ final class LiveGroup: GroupController {
     }
 
     /// Sync over the internet as Home shows it; nil without a group.
-    func awayStatus() async -> (on: Bool, status: AwayFromHome.Status, error: Error?, hub: String?, hubs: [String])? {
+    func awayStatus() async -> (on: Bool, status: ServerLink.Status, error: Error?)? {
         guard inGroup else { return nil }
         let a = await awayState()
-        let connected = connectedIDs
-        let status = AwayFromHome.status(a) { connected.contains($0) }
-        let error = a.flatMap { $0.error.isEmpty ? nil : AwayFailure(message: AwayFromHome.reason($0.error, $0.detail)) }
-        let id = a?.hub.id.hex ?? ""
-        let hub = id.isEmpty || status == .connecting ? nil : id
-        return (a?.on == true, status, error, hub, id.isEmpty ? [] : [id])
+        let error = a.flatMap { $0.server.error.isEmpty ? nil : AwayFailure(message: ServerLink.reason($0.server.error, $0.server.detail)) }
+        return (a?.on == true, ServerLink.status(a), error)
     }
 
     /// Turns sync over the internet on or off; on means the person agreed to
     /// reach a server on the internet.
-    func setAwayFromHome(_ on: Bool) async throws {
+    func setInternet(_ on: Bool) async throws {
         guard inGroup else { throw Failure.noGroup }
         var s = Cbb_Api_V1_AwaySet()
         (s.on, s.consent) = (on, on)

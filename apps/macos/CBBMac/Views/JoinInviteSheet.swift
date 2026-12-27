@@ -18,7 +18,7 @@ struct JoinInviteSheet: View {
         VStack(alignment: .leading, spacing: Tokens.spacingLarge) {
             Text("Join with an invitation").font(.title2.weight(.semibold))
             if !model.joiningByInvite {
-                Text("Paste the invitation you got. A device that joins with one syncs over the internet through the group's hub, so sync over the internet is turned on here.")
+                Text("Paste the invitation you got. A device that joins with one syncs over the internet through the group's server, so sync over the internet is turned on here.")
                     .foregroundStyle(palette.textDim)
                     .fixedSize(horizontal: false, vertical: true)
                 TextField(text: $text, prompt: Text(verbatim: "cbb://join#…"), axis: .vertical) { Text("Invitation text") }
@@ -35,7 +35,7 @@ struct JoinInviteSheet: View {
                     .foregroundStyle(palette.textDim)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-                Text("Connecting to the group's hub…")
+                Text("Connecting to the group's server…")
                     .foregroundStyle(palette.textDim)
                     .fixedSize(horizontal: false, vertical: true)
             }

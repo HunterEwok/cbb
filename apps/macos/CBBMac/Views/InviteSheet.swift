@@ -6,7 +6,7 @@ import CBBModel
 import SwiftUI
 
 /// A remote invitation for a device far away (docs/protocol.md, section
-/// 12): its QR code, once the group's hub opened it (MacModel.invite),
+/// 12): its QR code, once the group's server opened it (MacModel.invite),
 /// with its text as the fallback, and the question about the device that
 /// uses it, which the user admits only if it shows the same fingerprint.
 /// Cancel ends the invitation.
@@ -58,7 +58,7 @@ struct InviteSheet: View {
             } else {
                 HStack(spacing: Tokens.spacingMedium) {
                     ProgressView().controlSize(.small)
-                    Text("Opening the invitation on the group's hub…").foregroundStyle(palette.textDim)
+                    Text("Opening the invitation on the group's server…").foregroundStyle(palette.textDim)
                 }
             }
             HStack {

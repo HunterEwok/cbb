@@ -2025,3 +2025,4 @@ core/src/vless.rs reads_an_offer: VLESS is gone; a device reaches a server over 
 core/src/vless.rs streams_reach_the_registrations: VLESS is gone; a device reaches a server over TLS (engine/src/mailbox)
 core/src/vless.rs frames_go_both_ways: VLESS is gone; a device reaches a server over TLS (engine/src/mailbox)
 core/src/vless.rs requests_have_xrays_shape: VLESS is gone; a device reaches a server over TLS (engine/src/mailbox)
+apps/ios/CBBKit/Tests/CBBKitTests/AwayFromHomeTests.swift testAwayStatus: no device of the group is a hub now; ServerLinkTests.swift testStatus checks how a device stands with the server

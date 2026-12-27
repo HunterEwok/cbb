@@ -19,8 +19,6 @@ struct DeviceDetail: View {
     @State private var removing = false
     @State private var promoting = false
     @State private var demoting = false
-    @State private var hubbing = false
-    @State private var unhubbing = false
     @State private var renaming = false
     @State private var newName = ""
     /// The details under the buttons, open at first.
@@ -71,33 +69,6 @@ struct DeviceDetail: View {
             Button(role: .destructive) { Task { await model.takeAdmin(id) } } label: { Text("Remove admin rights") }
         } message: {
             Text("It stays in the group and syncs as before, but no longer adds devices.")
-        }
-        .confirmationDialog(Text("Make \(device?.name ?? "") a hub?"), isPresented: $hubbing) {
-            // A hub that reads the copies is an admin, whose keys the
-            // group's key level checks; one that only passes them on is no
-            // admin and needs no such keys.
-            if let d = device, d.mayHub, !d.forwardOnly {
-                Button { Task { await model.makeHub(d) } } label: { Text("A hub that reads the copies") }
-            }
-            if let d = device, mayPassOn(d) {
-                Button { Task { await model.makeHub(d, forwardOnly: true) } } label: { Text("A hub that only passes them on") }
-            }
-        } message: {
-            if device?.isSelf == true, !model.awayOn {
-                Text("A hub needs sync over the internet, which is off on this device, so this turns it on first. Your devices that connect over the internet then reach the group through it.")
-            } else if device?.isSelf == true {
-                Text("Your devices that connect over the internet then reach the group through it.")
-            } else {
-                Text("Your devices that connect over the internet then reach the group through it. Sync over the internet must be on there already; only its own user turns it on.")
-                    + Text(verbatim: " ")
-                    + Text("A hub that reads the copies is an admin. A hub that only passes them on cannot read them: they are sealed to your other devices only, so its keys need no hardware.")
-            }
-        }
-        .confirmationDialog(Text("Stop \(device?.name ?? "") being a hub?"), isPresented: $unhubbing) {
-            Button(role: .destructive) { if let d = device { Task { await model.stopHub(d) } } } label: { Text("Stop being a hub") }
-        } message: {
-            // Asked only of the last hub.
-            Text("The group has no other hub: your devices that connect over the internet stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.")
         }
         .alert(Text("Rename \(device?.name ?? "")"), isPresented: $renaming) {
             TextField(text: $newName) { Text("Name") }
@@ -206,14 +177,6 @@ struct DeviceDetail: View {
                 line
                 row(Text("MAC address"), Text("hidden by the system").foregroundStyle(palette.textDim))
             }
-            if d.forwardOnly {
-                line
-                row(Text("Copies"), Text("Passes them on, reads none"))
-            }
-            if d.hub {
-                line
-                row(Text("Internet"), model.status?.away?.hubDevice == d.id ? Text("The group's hub, in use now") : Text("The group's hub"))
-            }
             if !d.online, !d.isSelf, d.lastSeenMS > 0 {
                 line
                 row(Text("Last seen"), Text(Date(timeIntervalSince1970: Double(d.lastSeenMS) / 1000), style: .relative))
@@ -259,12 +222,6 @@ struct DeviceDetail: View {
 
     private var line: some View { Divider().overlay(palette.line) }
 
-    /// Whether this Mac, an admin, can make d a hub that only passes the
-    /// copies on: another member that may be a hub, is no admin and not rootless.
-    private func mayPassOn(_ d: Device) -> Bool {
-        !d.isSelf && !d.admin && !d.root && d.can("hub") && !d.rootless
-    }
-
     private func row(_ label: Text, _ value: Text, help: String? = nil) -> some View {
         HStack(spacing: Tokens.spacingSmall) {
             label.foregroundStyle(palette.textDim).fixedSize()
@@ -279,8 +236,7 @@ struct DeviceDetail: View {
 
     /// The actions this Mac may take on it now, as the service lists them:
     /// a paired action shows its opposite once taken (Make it an admin and
-    /// Remove admin rights, Make it a hub and Stop being a hub), the
-    /// dangerous ones last and red. A device that is temporarily out of
+    /// Remove admin rights), the dangerous ones last and red. A device that is temporarily out of
     /// reach shows its action grey, with why.
     @ViewBuilder private func actions(_ d: Device) -> some View {
         let rows = actionRows(d)
@@ -334,15 +290,6 @@ struct DeviceDetail: View {
             rows.append(AnyView(action("star", "Make it an admin") { promoting = true }))
         } else if d.may("take_admin") {
             rows.append(AnyView(action("star.slash", "Remove admin rights", danger: true) { demoting = true }))
-        }
-        if d.may("stop_hub") {
-            // A question only when it is the last hub (DC9).
-            let other = model.otherHub(than: d)
-            rows.append(AnyView(action("antenna.radiowaves.left.and.right.slash", "Stop being a hub", danger: true) {
-                if other { Task { await model.stopHub(d) } } else { unhubbing = true }
-            }))
-        } else if d.may("make_hub") {
-            rows.append(AnyView(action("antenna.radiowaves.left.and.right", "Make it a hub") { hubbing = true }))
         }
         // This Mac leaves its group in Settings, as the phones do.
         if !d.isSelf, d.may("remove") {

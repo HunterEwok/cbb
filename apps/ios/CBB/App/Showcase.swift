@@ -51,8 +51,8 @@ final class ShowcaseGroup: GroupController {
     var isAdmin: Bool { true }
     var isRoot: Bool { true }
     var computers: [AppModel.Computer] = [
-        .init(id: "mac", name: "studio-mac", online: true, caps: ["admin", "dials", "hub"], os: "macos", admin: true,
-              device: .init(form: "laptop", osVersion: "26.1", version: "0.6.0"), mode: "all", mayHub: true, hub: true),
+        .init(id: "mac", name: "studio-mac", online: true, os: "macos", admin: true,
+              device: .init(form: "laptop", osVersion: "26.1", version: "0.6.0"), mode: "all"),
         .init(id: "thinkpad", name: "thinkpad", online: true, os: "linux",
               device: .init(form: "laptop", osVersion: "Ubuntu 26.04", version: "0.6.0"), mode: "all"),
         .init(id: "win", name: "win-desk", online: false, os: "windows", device: .init(form: "desktop", osVersion: "11")),
@@ -75,9 +75,6 @@ final class ShowcaseGroup: GroupController {
         var out: Set<String> = ["rename", c.muted == nil ? "mute" : "unmute"]
         guard !c.isSelf else { return out }
         out.insert("remove")
-        if c.role == "member" {
-            if c.hub { out.insert("stop_hub") } else if c.mayHub || c.caps.contains("hub") { out.insert("make_hub") }
-        }
         if c.admin { out.insert("take_admin") }
         return out
     }
@@ -93,9 +90,6 @@ final class ShowcaseGroup: GroupController {
     }
     func takeAdmin(_ id: String) async throws {
         if let i = computers.firstIndex(where: { $0.id == id }) { computers[i].admin = false }
-    }
-    func stopHub(_ id: String) async throws {
-        if let i = computers.firstIndex(where: { $0.id == id }) { computers[i].hub = false }
     }
     func rename(_ id: String, to name: String) async throws {
         if let i = computers.firstIndex(where: { $0.id == id }) { computers[i].name = name }

@@ -224,7 +224,7 @@ public nonisolated struct Cbb_Api_V1_ProcessOpen: Sendable {
     public init() {}
   }
 
-  /// Invite a device from afar through a hub.
+  /// Invite a device from afar through the server of the group.
   public nonisolated struct Invite: Sendable {
     // SwiftProtobuf.Message conformance is added in an extension below. See the
     // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -232,9 +232,6 @@ public nonisolated struct Cbb_Api_V1_ProcessOpen: Sendable {
 
     /// 0 for the default (an hour); at most a day.
     public var expiresS: UInt32 = 0
-
-    /// Empty for any connected hub.
-    public var hub: Data = Data()
 
     public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -1530,7 +1527,7 @@ nonisolated extension Cbb_Api_V1_ProcessOpen.Join.OwnCode: SwiftProtobuf.Message
 
 nonisolated extension Cbb_Api_V1_ProcessOpen.Invite: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = Cbb_Api_V1_ProcessOpen.protoMessageName + ".Invite"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}expires_s\0\u{1}hub\0\u{b}phone\0\u{c}\u{3}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}expires_s\0\u{b}hub\0\u{b}phone\0\u{c}\u{2}\u{1}\u{c}\u{3}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1539,7 +1536,6 @@ nonisolated extension Cbb_Api_V1_ProcessOpen.Invite: SwiftProtobuf.Message, Swif
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularUInt32Field(value: &self.expiresS) }()
-      case 2: try { try decoder.decodeSingularBytesField(value: &self.hub) }()
       default: break
       }
     }
@@ -1549,15 +1545,11 @@ nonisolated extension Cbb_Api_V1_ProcessOpen.Invite: SwiftProtobuf.Message, Swif
     if self.expiresS != 0 {
       try visitor.visitSingularUInt32Field(value: self.expiresS, fieldNumber: 1)
     }
-    if !self.hub.isEmpty {
-      try visitor.visitSingularBytesField(value: self.hub, fieldNumber: 2)
-    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Cbb_Api_V1_ProcessOpen.Invite, rhs: Cbb_Api_V1_ProcessOpen.Invite) -> Bool {
     if lhs.expiresS != rhs.expiresS {return false}
-    if lhs.hub != rhs.hub {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

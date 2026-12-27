@@ -54,7 +54,7 @@ struct JoinView: View {
                     .foregroundStyle(palette.textDim)
                 ProgressView()
             } else if model.message == nil {
-                ProgressView { Text("Connecting to the group's hub…") }
+                ProgressView { Text("Connecting to the group's server…") }
             }
             if let message = model.message {
                 Text(message).foregroundStyle(palette.danger).multilineTextAlignment(.center)

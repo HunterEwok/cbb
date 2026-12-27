@@ -271,7 +271,7 @@ struct MainView: View {
 
 /// A tile: the icon, bright while the device is online, the name, the
 /// system or the mute, and at the end of that line the device's marks as
-/// symbols (This device, its role, a hub), which the legend names. Every
+/// symbols (This device, its role), which the legend names. Every
 /// tile is as high as the others, its content at the top (docs/apps.md, "The
 /// reference apps").
 struct DeviceTile: View {

@@ -30,8 +30,6 @@ struct WatchState: Codable, Equatable {
         /// Its role, as the phone's card names it: "root" (the main
         /// device), "admin" or nil for a member.
         var role: String?
-        /// One of the group's hubs.
-        var hub: Bool?
         /// An action waits for it, as the phone's app state says
         /// (docs/api.md, "Actions that wait").
         var waits: Bool?
@@ -53,7 +51,7 @@ struct WatchState: Codable, Equatable {
     /// of its card that needs no typing, so the watch does what its
     /// phone may, the main device's actions too.
     static let nearActions: Set<String> = [
-        "make_hub", "stop_hub", "make_admin", "take_admin", "mute", "unmute", "remove",
+        "make_admin", "take_admin", "mute", "unmute", "remove",
     ]
 
     /// The devices as the watch lists them: those in no collection, then
@@ -75,7 +73,7 @@ struct WatchState: Codable, Equatable {
 
     /// Where sync over the internet stands, as the phone's Settings say it.
     enum Away: String, Codable {
-        case off, atHome, connecting, connected, waiting
+        case off, connecting, connected
     }
 
     var hasGroup = false

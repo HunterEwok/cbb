@@ -13,11 +13,11 @@ enum GroupEvent: Equatable {
     case removed(String)
     case madeAdmin(String)
     case takenOver(String)
-    case hubUnreachable
+    case serverUnreachable
 
     /// The settings, one for each kind of event, all on by default.
     enum Kind: String, CaseIterable, Identifiable {
-        case devices, admins, takeover, hub
+        case devices, admins, takeover, server
 
         var id: String { rawValue }
         var key: String { "notify." + rawValue }
@@ -32,7 +32,7 @@ enum GroupEvent: Equatable {
         case .added, .removed: .devices
         case .madeAdmin: .admins
         case .takenOver: .takeover
-        case .hubUnreachable: .hub
+        case .serverUnreachable: .server
         }
     }
 
@@ -43,7 +43,7 @@ enum GroupEvent: Equatable {
         case let .removed(n): String(localized: "\(n) was removed from the group.", bundle: .app)
         case let .madeAdmin(n): String(localized: "\(n) is an admin now.", bundle: .app)
         case let .takenOver(n): String(localized: "\(n) moved the group to itself: it is the group's main device now.", bundle: .app)
-        case .hubUnreachable: String(localized: "The hub does not answer.", bundle: .app)
+        case .serverUnreachable: String(localized: "The server does not answer.", bundle: .app)
         }
     }
 
@@ -82,18 +82,18 @@ enum GroupEvent: Equatable {
 }
 
 /// Notifies of the group's events: compares the devices with what it saw
-/// last time, and watches the hub while it syncs over the internet. It learns of
+/// last time, and watches the server while it syncs over the internet. It learns of
 /// events only while the app runs, at each refresh.
 @MainActor
 final class Notifier {
     static let shared = Notifier()
     static let seenKey = "events.seen"
-    /// How long the hub may stay silent before it is news.
-    static let hubGrace: Duration = .seconds(120)
+    /// How long the server may stay silent before it is news.
+    static let serverGrace: Duration = .seconds(120)
 
     private let defaults: UserDefaults
     private var failingSince: ContinuousClock.Instant?
-    private var hubNotified = false
+    private var serverNotified = false
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -117,23 +117,23 @@ final class Notifier {
     func forget() {
         defaults.removeObject(forKey: Self.seenKey)
         failingSince = nil
-        hubNotified = false
+        serverNotified = false
     }
 
-    /// Notifies once when the hub has not answered for a while, and again
+    /// Notifies once when the server has not answered for a while, and again
     /// only after it answered.
     func away(trying: Bool) {
         guard trying else {
             failingSince = nil
-            hubNotified = false
+            serverNotified = false
             return
         }
         let now = ContinuousClock.now
         let since = failingSince ?? now
         failingSince = since
-        if !hubNotified, now - since >= Self.hubGrace {
-            hubNotified = true
-            post(.hubUnreachable)
+        if !serverNotified, now - since >= Self.serverGrace {
+            serverNotified = true
+            post(.serverUnreachable)
         }
     }
 

@@ -280,10 +280,10 @@ final class AppModelTests: XCTestCase {
         var devices: [AppModel.Computer] { computers + [.init(id: "me", name: "iPhone", online: true, role: "phone", isSelf: true, syncOff: syncOff)] }
         /// Internet's switch, nil for a group that does not tell.
         var internet: Bool?
-        func awayStatus() async -> (on: Bool, status: AwayFromHome.Status, error: Error?, hub: String?, hubs: [String])? {
-            internet.map { ($0, .atHome, nil, nil, []) }
+        func awayStatus() async -> (on: Bool, status: ServerLink.Status, error: Error?)? {
+            internet.map { ($0, $0 ? .connected : .off, nil) }
         }
-        func setAwayFromHome(_ on: Bool) async throws { internet = on }
+        func setInternet(_ on: Bool) async throws { internet = on }
         var syncOff: AppModel.Hold?
         func setSync(_ on: Bool, forMS: Int64) throws {
             syncOff = on ? nil : AppModel.Hold(ms: forMS > 0 ? Int64(Date().timeIntervalSince1970 * 1000) + forMS : 0)
@@ -691,8 +691,8 @@ final class AppModelTests: XCTestCase {
         }
         let own = [
             "clip/too_long": String(localized: "This text is too long.", bundle: .app),
-            "clip/over_limit": String(localized: "Not sent: this text is too large for the free server. More goes through your own hub.", bundle: .app),
-            "clip/no_files": String(localized: "Not sent: images and files do not go through the free server. They go inside one network or through your own hub.", bundle: .app),
+            "clip/over_limit": String(localized: "Not sent: this text is too large for the free server. More goes through a server of your own.", bundle: .app),
+            "clip/no_files": String(localized: "Not sent: images and files do not go through the free server. They go inside one network or through a server of your own.", bundle: .app),
             "records/newer": String(localized: "A newer version of CBB saved this group. Update CBB on this device.", bundle: .app),
             "commands/not_done": String(localized: "The device is not connected. Try again when it shows as connected.", bundle: .app),
             "records/older": String(localized: "An earlier version of CBB made this group.", bundle: .app),

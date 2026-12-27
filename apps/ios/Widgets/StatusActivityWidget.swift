@@ -5,8 +5,7 @@ import SwiftUI
 import WidgetKit
 
 /// The Dynamic Island and the Lock Screen of StatusActivity: an icon for
-/// what runs, its line, and a timer while a device is added or the phone
-/// syncs over the internet.
+/// what runs, its line, and a timer while a device is added.
 struct StatusActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: StatusActivity.self) { context in
@@ -47,14 +46,12 @@ struct StatusIcon: View {
     var body: some View {
         switch kind {
         case .adding: Image(systemName: "plus.circle.fill")
-        case .away: Image(systemName: "lock.shield.fill")
         case .exchange: Image(systemName: "arrow.up.arrow.down.circle.fill")
         }
     }
 }
 
-/// The time since it started while a device is added or sync over the internet runs; a
-/// tick for a sync's result.
+/// The time since it started while a device is added; a tick for a sync's result.
 struct StatusTimer: View {
     let state: StatusActivity.ContentState
 

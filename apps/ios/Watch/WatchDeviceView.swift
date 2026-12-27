@@ -75,7 +75,7 @@ struct WatchDeviceView: View {
     }
 
     /// What a device is, under its name: this watch's iPhone, the main
-    /// device, an admin, a hub.
+    /// device, an admin.
     static func line(_ d: WatchState.Device) -> Text? {
         var parts: [Text] = []
         if d.phone == true { parts.append(Text("This watch's iPhone")) }
@@ -84,13 +84,12 @@ struct WatchDeviceView: View {
         case "admin": parts.append(Text("Admin"))
         default: break
         }
-        if d.hub == true { parts.append(Text("Hub")) }
         guard let first = parts.first else { return nil }
         return parts.dropFirst().reduce(first) { $0 + Text(verbatim: " · ") + $1 }
     }
 
     /// The actions that take something away, in red.
-    private static let destructive: Set<String> = ["remove", "take_admin", "stop_hub"]
+    private static let destructive: Set<String> = ["remove", "take_admin"]
 
     private func button(_ action: String) -> some View {
         Button(role: Self.destructive.contains(action) ? .destructive : nil) {
@@ -103,8 +102,6 @@ struct WatchDeviceView: View {
     /// The names the watch gives the actions.
     private func title(_ action: String) -> Text {
         switch action {
-        case "make_hub": Text("Make it a hub")
-        case "stop_hub": Text("Stop being a hub")
         case "make_admin": Text("Make it an admin")
         case "take_admin": Text("Remove admin rights")
         case "mute": Text("Mute")
@@ -118,8 +115,6 @@ struct WatchDeviceView: View {
         guard let a = asking else { return "" }
         let name = device?.name ?? ""
         return switch a {
-        case "make_hub": String(localized: "Make \(name) a hub?")
-        case "stop_hub": String(localized: "Stop \(name) being a hub?")
         case "make_admin": String(localized: "Make \(name) an admin?")
         case "take_admin": String(localized: "Remove admin rights from \(name)?")
         case "mute": String(localized: "Mute \(name)?")

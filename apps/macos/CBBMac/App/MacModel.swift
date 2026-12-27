@@ -257,11 +257,9 @@ final class MacModel: ObservableObject {
     private var failedIn: String?
 
     /// What a failed action's message may depend on: why it does not sync,
-    /// sync over the internet here, and which devices are hubs.
+    /// and sync over the internet here.
     private var situation: String {
-        let why = status?.why.map(\.code) ?? []
-        let away = status?.away.map { [$0.hub, $0.through] } ?? []
-        return "\(why)|\(away)|\(devices.filter(\.hub).map(\.id))"
+        "\(status?.why.map(\.code) ?? [])|\(status?.away?.connected as Bool?)"
     }
 
     /// Shows the member's tiles, and the devices in them: each as the list
@@ -591,58 +589,11 @@ final class MacModel: ObservableObject {
         }
     }
 
-    /// Makes a device a hub of the group for sync over the internet: this
-    /// Mac, or another computer, to which the service sends a signed hub
-    /// command. This Mac turns sync
-    /// over the internet on first where it is off, after the question the app
-    /// showed. A hub that reads the copies is an admin; with forwardOnly a
-    /// computer that is no admin becomes a hub that only passes them on and
-    /// reads none.
-    func makeHub(_ d: Device, forwardOnly: Bool = false) async {
-        guard !waiting.contains(d.id) else { return }
-        await act { [self] in
-            if d.isSelf, !awayOn {
-                var on = Cbb_Api_V1_AwaySet()
-                (on.on, on.consent) = (true, true)
-                try await engine.call(.awaySet(on))
-            }
-            var s = Cbb_Api_V1_AwayServe()
-            (s.on, s.consent) = (true, true)
-            if !d.isSelf {
-                s.device = Data(hex: d.id) ?? Data()
-                s.forwardOnly = forwardOnly
-            }
-            try await refusing(d.name) { try await engine.call(.awayServe(s)) }
-            return !d.isSelf && forwardOnly
-                ? String(localized: "It is a hub now that only passes the copies on, and reads none of them.")
-                : String(localized: "It is a hub now.")
-        }
-    }
-
-    /// Makes a hub stop being one: this Mac, or another device, to which
-    /// the service sends a signed hub command. Its clients go to the next
-    /// hub; the app warned first when there is none.
-    func stopHub(_ d: Device) async {
-        guard !waiting.contains(d.id) else { return }
-        var s = Cbb_Api_V1_AwayServe()
-        (s.on, s.force) = (false, true)
-        if !d.isSelf { s.device = Data(hex: d.id) ?? Data() }
-        await act { [self] in
-            try await refusing(d.name) { try await engine.call(.awayServe(s)) }
-            return String(localized: "It is no hub any more.")
-        }
-    }
-
     /// Takes the networks this Mac is on now as ones where the group is.
     /// True once it did.
     @discardableResult
     func homeNetwork() async -> Bool {
         await change(.networkHome(.init()), done: String(localized: "This network is trusted now."))
-    }
-
-    /// Whether the group has a hub other than d that this Mac knows of.
-    func otherHub(than d: Device) -> Bool {
-        devices.contains { $0.id != d.id && $0.hub }
     }
 
     /// Turns sync on or off: this Mac's with id nil, or on an admin another
@@ -833,15 +784,6 @@ final class MacModel: ObservableObject {
         await change(.computerPasteReceive(p), done: "")
     }
 
-    /// Whether the group's admins may make this Mac a hub while sync over the
-    /// internet is off (computer.hub_allow), which the service asks the
-    /// user to confirm.
-    func setHubAllow(_ on: Bool) async {
-        var a = Cbb_Api_V1_ComputerHubAllow()
-        a.on = on
-        await change(.computerHubAllow(a), done: "")
-    }
-
     /// Allow on a refusal, in the window or its notification: turns its
     /// switch on (the service then forgets the refusal), or opens the
     /// Accessibility settings for app_closed.
@@ -850,7 +792,6 @@ final class MacModel: ObservableObject {
         case .paste?: await setPaste(true)
         case .enter?: await setPaste(true, enter: true)
         case .console?: await setPaste(true, console: true)
-        case .hub?: await setHubAllow(true)
         case .accessibility?:
             allowPaste()
             var d = Cbb_Api_V1_GroupDismiss()
@@ -882,7 +823,7 @@ final class MacModel: ObservableObject {
     }
 
     /// Opens a remote invitation for a device far away (docs/protocol.md,
-    /// section 12) on the group's hub, valid for an hour; the user answers
+    /// section 12) on the group's server, valid for an hour; the user answers
     /// about the device that uses it (answerInvite), and cancelInvite ends
     /// it.
     func invite() async {
@@ -1098,8 +1039,6 @@ final class MacModel: ObservableObject {
         case "action_missing": return String(localized: "\(d) has no such quick action.")
         case "action_not_for_you": return String(localized: "\(d) runs this quick action only for other devices.")
         case "action_key_in_file": return String(localized: "\(d) runs this quick action only for devices whose keys are in hardware.")
-        case "hub_off": return String(localized: "\(d) becomes a hub once Internet is turned on there.")
-        case "not_a_hub": return String(localized: "\(d) cannot be a hub.")
         case "no_files": return String(localized: "\(d) does not take files.")
         case "too_large": return String(localized: "That is more than \(d) takes at once. Send less.")
         case "no_room": return String(localized: "\(d) has no room for more files: those that came before are not taken yet.")
@@ -1124,8 +1063,8 @@ final class MacModel: ObservableObject {
         switch f.code {
         case "commands/not_done": return String(localized: "The device is not connected. Try again when it shows as connected.")
         case "clip/too_long": return String(localized: "This text is too long.")
-        case "clip/over_limit": return String(localized: "Not sent: this text is too large for the free server. More goes through your own hub.")
-        case "clip/no_files": return String(localized: "Not sent: images and files do not go through the free server. They go inside one network or through your own hub.")
+        case "clip/over_limit": return String(localized: "Not sent: this text is too large for the free server. More goes through a server of your own.")
+        case "clip/no_files": return String(localized: "Not sent: images and files do not go through the free server. They go inside one network or through a server of your own.")
         case "process/unknown": return String(localized: "This was not finished. Start it again.")
         case "records/newer": return String(localized: "A newer version of CBB saved this group. Update CBB on this device.")
         case "records/older": return String(localized: "An earlier version of CBB made this group.")

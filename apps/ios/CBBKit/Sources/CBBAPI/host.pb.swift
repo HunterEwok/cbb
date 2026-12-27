@@ -1179,7 +1179,7 @@ public nonisolated struct Cbb_Api_V1_HostReleaseGet: Sendable {
   public init() {}
 }
 
-/// host.release.wanted: archives the group asked this hub for.
+/// host.release.wanted: archives the group asked this computer for.
 public nonisolated struct Cbb_Api_V1_HostReleaseWanted: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for

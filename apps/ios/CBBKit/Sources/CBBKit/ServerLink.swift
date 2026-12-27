@@ -1,21 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-/// Sync over the internet (docs/design.md, "Sync over the internet"), as the
-/// screens show it, from where the engine says it stands. A phone is no hub.
-public enum AwayFromHome {
+/// How this device stands with the server of its group (docs/design.md, "Sync
+/// over the internet"), as the screens show it.
+public enum ServerLink {
     /// What the screens show.
-    public enum Status: Sendable { case off, waitingForHub, atHome, connecting, connected }
+    public enum Status: Sendable { case off, connecting, connected }
 
-    /// Where it stands: off; waiting until the group has a hub; through the
-    /// hub; on the local network, where the member reaches the hub directly;
-    /// or on its way to the hub.
-    public static func status(_ a: Cbb_Api_V1_Away?, reached: (String) -> Bool) -> Status {
+    /// Where it stands: off, on its way to the server, or connected to it. The
+    /// server says nothing of the local network: a connected device syncs
+    /// there directly with those that are on it.
+    public static func status(_ a: Cbb_Api_V1_Away?) -> Status {
         guard let a, a.on else { return .off }
-        if a.hasThrough { return .connected }
-        let hub = a.hub.id.hex
-        if hub.isEmpty { return .waitingForHub }
-        return reached(hub) ? .atHome : .connecting
+        return a.server.connected ? .connected : .connecting
     }
 
     /// The error with its underlying cause, for the log and for the error's details.

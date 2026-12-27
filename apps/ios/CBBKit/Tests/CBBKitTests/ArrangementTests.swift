@@ -155,14 +155,14 @@ final class ArrangementTests: XCTestCase {
     /// name them.
     func testWhyReason() {
         var w = Cbb_Api_V1_Why()
-        w.code = "hub_offline"
+        w.code = "host_silent"
         w.level = .stop
         var d = Cbb_Api_V1_DeviceRef()
-        d.name = "hub"
+        d.name = "mac"
         w.device = d
         w.devices = [d]
         (w.value, w.detail) = ("3", "d")
-        XCTAssertEqual(WhyReason(w), WhyReason(code: "hub_offline", level: "stop", device: "hub", devices: ["hub"], value: "3", detail: "d"))
+        XCTAssertEqual(WhyReason(w), WhyReason(code: "host_silent", level: "stop", device: "mac", devices: ["mac"], value: "3", detail: "d"))
         XCTAssertEqual(WhyReason(Cbb_Api_V1_Why()), WhyReason(code: "", level: "info"))
         XCTAssertNil(WhyReason(code: "c", level: "info", untilMS: 0).until)
         XCTAssertEqual(WhyReason(code: "c", level: "info", untilMS: 2000).until, Date(timeIntervalSince1970: 2))
