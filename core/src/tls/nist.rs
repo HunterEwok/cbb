@@ -51,7 +51,7 @@ where
     fn start(&self) -> Result<Box<dyn ActiveKeyExchange>, Error> {
         let secret = loop {
             let mut b = Zeroizing::new(elliptic_curve::FieldBytes::<C>::default());
-            getrandom::fill(b.as_mut_slice()).map_err(|_| Error::FailedToGetRandomBytes)?;
+            crate::random::fill(b.as_mut_slice()).map_err(|_| Error::FailedToGetRandomBytes)?;
             // Almost every value is a valid scalar.
             if let Ok(secret) = SecretKey::<C>::from_bytes(&b) {
                 break secret;

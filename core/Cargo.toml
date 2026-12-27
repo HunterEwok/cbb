@@ -23,8 +23,9 @@ std = ["getrandom/std"]
 # The key exchange is X25519MLKEM768 with X25519 beside it (ml-kem).
 tls = ["dep:rustls", "dep:aes-gcm", "dep:ml-kem"]
 # web adds to the TLS what a public web server needs (RSA, P-384, AES-256-GCM,
-# the key exchanges P-256 and P-384), for the VLESS client behind a TLS web server (src/tls/web.rs).
-web = ["tls", "dep:crypto-bigint", "dep:p384", "p256/ecdh", "p384/ecdh"]
+# the key exchanges P-256 and P-384), for the VLESS client behind a TLS web server (src/tls/web.rs),
+# and the hello of a browser (src/tls/hello.rs).
+web = ["tls", "dep:brotli-decompressor", "dep:crypto-bigint", "dep:p384", "p256/ecdh", "p384/ecdh"]
 # fuzzing opens the readers of network input to the cargo fuzz targets in
 # fuzz/; nothing else turns it on.
 fuzzing = []
@@ -36,6 +37,8 @@ testkit = []
 [dependencies]
 aes-gcm = { version = "0.11", default-features = false, features = ["aes", "zeroize"], optional = true }
 base64 = { version = "0.23", default-features = false, features = ["alloc"] }
+# web: a certificate chain compressed with Brotli, without the standard library.
+brotli-decompressor = { version = "6.4", default-features = false, optional = true }
 chacha20 = { version = "0.10", default-features = false, features = ["rng", "zeroize"] }
 # web: RSA verification on crypto-bigint's modular arithmetic.
 crypto-bigint = { version = "0.7.6", default-features = false, features = ["alloc"], optional = true }

@@ -22,19 +22,19 @@ impl TimeProvider for SystemClock {
     }
 }
 
-fn clock() -> Clock {
+pub(super) fn clock() -> Clock {
     Arc::new(SystemClock)
 }
 
 /// A device's self-signed certificate and its key.
-fn device() -> (Vec<u8>, Vec<u8>) {
+pub(super) fn device() -> (Vec<u8>, Vec<u8>) {
     let key = new_key().unwrap();
     let cert = self_signed("a device", &signing_key(&key).unwrap()).unwrap();
     (cert, key)
 }
 
 /// Moves the bytes between two sessions until neither has any to send.
-fn shuttle(a: &mut Session, b: &mut Session) {
+pub(super) fn shuttle(a: &mut Session, b: &mut Session) {
     loop {
         let (x, y) = (a.take_outgoing(), b.take_outgoing());
         if x.is_empty() && y.is_empty() {
@@ -45,7 +45,7 @@ fn shuttle(a: &mut Session, b: &mut Session) {
     }
 }
 
-fn read_all(s: &mut Session) -> Vec<u8> {
+pub(super) fn read_all(s: &mut Session) -> Vec<u8> {
     let mut out = Vec::new();
     let mut buf = [0u8; 1000];
     loop {
@@ -449,4 +449,77 @@ fn a_server_with_another_key_is_refused() {
     s.feed(&c.take_outgoing()).unwrap();
     let e = c.feed(&s.take_outgoing()).unwrap_err();
     assert!(e.details().contains("ApplicationVerificationFailure"), "{}", e.details());
+}
+
+/// Both ends' bytes of a whole connection whose random bytes come from a
+/// number, as their SHA-256: with rustls as its authors publish it the same
+/// ones were sent. A new version of rustls may send others.
+#[cfg(feature = "testkit")]
+fn sent(client: impl FnOnce() -> rustls::ClientConfig, server: rustls::ServerConfig) -> String {
+    use std::fmt::Write as _;
+    let _repeats = crate::random::testing::Repeats::from(7);
+    let mut c = Session::client(Arc::new(client()), server_name()).unwrap();
+    let mut s = Session::server(Arc::new(server)).unwrap();
+    let mut all = Vec::new();
+    for round in 0..8 {
+        if round == 6 {
+            c.write(b"ping").unwrap();
+            s.write(b"pong").unwrap();
+        }
+        let (x, y) = (c.take_outgoing(), s.take_outgoing());
+        all.extend_from_slice(&x);
+        all.extend_from_slice(&y);
+        s.feed(&x).unwrap();
+        c.feed(&y).unwrap();
+    }
+    assert!(read_all(&mut s) == b"ping" && read_all(&mut c) == b"pong");
+    crate::bytes::sha256(&all).iter().fold(String::new(), |mut text, b| {
+        write!(text, "{b:02x}").unwrap();
+        text
+    })
+}
+
+/// The hello of a browser (hello.rs) changes nothing in any other connection:
+/// between two devices, and to a server known by its key, whichever group it
+/// asks for.
+#[cfg(feature = "testkit")]
+#[test]
+fn every_other_connection_keeps_its_bytes() {
+    use p256::pkcs8::EncodePrivateKey as _;
+
+    use crate::certs::testing::{issued, point};
+    let identity = |b: u8| {
+        let key = p256::SecretKey::from_slice(&[b; 32]).unwrap().to_pkcs8_der().unwrap().as_bytes().to_vec();
+        let signer = signing_key(&key).unwrap();
+        (issued("a device", &signer, &[], &point(&signer)), key)
+    };
+    let ((jc, jk), (mc, mk)) = (identity(1), identity(2));
+    let between = || client(&mc, &mk, PROTOCOL, &clock()).unwrap();
+    assert_eq!(
+        sent(between, server(&jc, &jk, PROTOCOL, &clock()).unwrap()),
+        "4dab2cddd13ad13bc64451ceab660c46119f1ef9d380d25e0fbbc4665a54617f"
+    );
+    #[cfg(feature = "web")]
+    for (group, want) in [
+        "6cd353a59830c9f89de01a4b01694e32b6d07f2fe5a687291bace77e2db8f703",
+        "d258d7cf1793714175fbfdcf63090229d811fcba108ea22a991160690b9b07c0",
+        "9aa3f4ce5985cd59e4e3eb22bb3fac9437f00e9b46ea1c8a399305cd64e69932",
+        "ea1882ef6ac2cff34f02b2cb93b5423b611213c764289f0d57b571fee54a04d7",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut only = web::provider();
+        only.kx_groups = vec![only.kx_groups[group]];
+        let (chain, key) = super::own_identity(&jc, &jk);
+        let mut scfg = rustls::ServerConfig::builder_with_details(Arc::new(only), clock())
+            .with_protocol_versions(&[&rustls::version::TLS13])
+            .unwrap()
+            .with_no_client_auth()
+            .with_single_cert(chain, key)
+            .unwrap();
+        scfg.alpn_protocols = vec![PROTOCOL.to_vec()];
+        let known = Cert::parse(&jc).unwrap().key_hash();
+        assert_eq!(sent(|| client_of_key(known, PROTOCOL, &clock()).unwrap(), scfg), want, "group {group}");
+    }
 }

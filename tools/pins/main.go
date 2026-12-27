@@ -16,11 +16,13 @@
 // weekly run of the pins workflow fails and mails the maintainer. As
 // Dependabot's cooldown, a version counts only once it has been out for
 // -cooldown days: a release that turns out bad is mostly withdrawn in its
-// first days.
+// first days. A crate copied with a change (core/third_party/rustls) must be the
+// published crate with the patch beside it; -write-patch writes that patch.
 //
 // Usage:
 //
 //	go run ./tools/pins [-cooldown 7] [-nightly-days 60] [-lag-days 30] [-esp-days 90]
+//	go run ./tools/pins -write-patch
 //
 // GH_TOKEN, when set, is sent to GitHub's API, whose limit without a
 // token is 60 requests an hour.
@@ -72,6 +74,7 @@ var files = []string{
 	"packaging/fdroid/*.yml",
 	"esp32/Cargo.toml",
 	"core/src/third_party/*/README.md",
+	"core/third_party/*/README.md",
 	"member/src/third_party/*/README.md",
 	"tools/strings/lint.go",
 	"tools/docs/main.go",
@@ -86,6 +89,7 @@ var pins = []pin{
 	{name: "cargo-llvm-cov", re: regexp.MustCompile(`cargo-llvm-cov@([0-9][^ \s]*)`), releases: crate("cargo-llvm-cov")},
 	{name: "cargo-deny", re: regexp.MustCompile(`cargo-deny@([0-9][^ \s]*)`), releases: crate("cargo-deny")},
 	{name: "cargo-mutants", re: regexp.MustCompile(`cargo-mutants@([0-9][^ \s]*)`), releases: crate("cargo-mutants")},
+	{name: "rustls (core/third_party)", re: regexp.MustCompile(`crate rustls ([0-9][0-9.]*) as crates\.io has it`), releases: crate("rustls")},
 	{name: "Rust for Xtensa (esp-rs/rust-build)", re: regexp.MustCompile(`(?m)^\s+ESP_RUST: "?([0-9][0-9.]*)"?\s*$`), releases: githubRelease("esp-rs/rust-build", "v")},
 	{name: "Espressif's QEMU", re: regexp.MustCompile(`(?m)^\s+ESP_QEMU: "?(esp-develop-[0-9.]+-[0-9]+)"?\s*$`), releases: githubRelease("espressif/qemu", "")},
 	{name: "espflash", re: regexp.MustCompile(`(?m)^\s+ESPFLASH: "?([0-9][0-9.]*)"?\s*$`), releases: githubRelease("esp-rs/espflash", "v")},
@@ -143,6 +147,7 @@ func main() {
 	cooldown := flag.Int("cooldown", 7, "the days a new version waits before a pin counts as behind")
 	lagDays := flag.Int("lag-days", 30, "the most a module or copy may be behind its newest version, in days")
 	espDays := flag.Int("esp-days", 90, "the oldest the firmware's esp-hal commit may be, in days")
+	write := flag.Bool("write-patch", false, "write the patches of the crates copied with a change, and check nothing")
 	flag.Parse()
 	var paths []string
 	for _, g := range files {
@@ -156,6 +161,24 @@ func main() {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
 	bad := false
+	for _, c := range changedCrates {
+		if *write {
+			if err := c.writePatch(ctx); err != nil {
+				fmt.Fprintf(os.Stderr, "pins: %s: %v\n", c.dir, err)
+				os.Exit(2)
+			}
+			continue
+		}
+		if err := c.check(ctx); err != nil {
+			fmt.Printf("FAIL %s: %v\n", c.dir, err)
+			bad = true
+		} else {
+			fmt.Printf("ok   %s: the crate with %s\n", c.dir, patchFile)
+		}
+	}
+	if *write {
+		return
+	}
 	for _, p := range pins {
 		f, err := scan(p.re, paths)
 		if err != nil {

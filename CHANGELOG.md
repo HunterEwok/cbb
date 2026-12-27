@@ -55,6 +55,8 @@ All notable changes to cbb are documented in this file. The format follows
   and downloads it when none does. A computer without a way to the update servers updates from the group too.
 - The way to a server works with web servers that take only the key exchange P-256 or P-384, or only
   AES-256-GCM.
+- The core can open a TLS connection whose first message is like Chrome's
+  ([docs/cryptography.md](docs/cryptography.md#a-hello-like-a-browsers)). Nothing uses it yet.
 - When a device's key was copied, the other devices of its group say so, and `cbb status` says what to
   do ([docs/bus-group.md](docs/bus-group.md#a-key-that-is-copied)).
 - The devices of a group tell each other their system, its version and, on Linux, the MAC address of

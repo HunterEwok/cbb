@@ -49,7 +49,7 @@ and storage location. What passes between two devices is sealed by the
 | Implementation | Libraries |
 |---|---|
 | `cbb-helper` and release tools (Go) | Go standard library (`crypto/tls`, `crypto/ecdsa`, `crypto/ecdh`, `crypto/hkdf`, `crypto/sha256`, `crypto/hpke`), `github.com/cloudflare/circl` (`sign/slhdsa` for SLH-DSA-SHA2-128s), and `go-tpm` for TPM 2.0 |
-| `cbb`, `cbb-bug`, `cbb-digest`, and the phones' core (Rust) | RustCrypto (`p256`, `p384`, `sha2`, `hmac`, `hkdf`, `x25519-dalek`, `chacha20`, `chacha20poly1305`, `aes`, `aes-gcm`, `des`, `rsa`, `crypto-bigint`, `ml-kem`, `ml-dsa` (in the bus, [On the bus](bus.md)), `slh-dsa`, `x509-cert`, `subtle`, `zeroize`), `hpke` (X-Wing KEM in `core/src/seal.rs`), `rustls` with custom RustCrypto provider (`core/src/tls/provider.rs`), and `member/src/third_party/pcsclite` (plus system PC/SC on macOS and Windows) for YubiKey PIV |
+| `cbb`, `cbb-bug`, `cbb-digest`, and the phones' core (Rust) | RustCrypto (`p256`, `p384`, `sha2`, `hmac`, `hkdf`, `x25519-dalek`, `chacha20`, `chacha20poly1305`, `aes`, `aes-gcm`, `des`, `rsa`, `crypto-bigint`, `ml-kem`, `ml-dsa` (in the bus, [On the bus](bus.md)), `slh-dsa`, `x509-cert`, `subtle`, `zeroize`), `hpke` (X-Wing KEM in `core/src/seal.rs`), `rustls` with custom RustCrypto provider (`core/src/tls/provider.rs`), copied with a small change (`core/third_party/rustls`), `brotli-decompressor` for certificates, and `member/src/third_party/pcsclite` (plus system PC/SC on macOS and Windows) for YubiKey PIV |
 | iPhone kit (`apps/ios/CBBKit`) | `swift-crypto` (CryptoKit on Apple platforms, BoringSSL on Linux), Security framework (Keychain and Secure Enclave), Network.framework, and the Rust core through `ffi/` |
 | Android kit (`apps/android/kit`) | `java.security`, `javax.crypto`, Android Keystore (StrongBox/TEE), and the Rust core through `ffi/` (JNA) |
 | Aurora OS and Sailfish OS app (`apps/silica`) | OP-TEE via PKCS#11 (`libckteec`) and QCA (`qca-aurora-pkcs11`) on Aurora OS 5, file keys on Aurora OS 4 and Sailfish OS, and the Rust core through `ffi/` |
@@ -80,6 +80,32 @@ For exact lifetimes, see [Limits and lifetimes](reference/limits.md#keys-and-sig
 storage paths by operating system, see [Devices, ports and files](reference/devices.md). For key
 levels and hardware attestation, see [Keys and attestation](guide/keys.md) and
 [protocol.md](protocol.md), section 17.
+
+## A hello like a browser's
+
+The first message of a TLS connection, the `ClientHello`, goes unencrypted and names what the
+client can do. Its list differs from program to program, so a network can tell programs
+apart by it. `core/src/tls/hello.rs` makes a client whose hello has the content and the form of
+Chrome's on a computer; no connection of Connect Beyond Borders uses it yet. The hello of every
+other connection is rustls's own.
+
+- **One template.** `core/src/tls/hello/chrome.rs` lists the cipher suites and extensions as data.
+  What Chrome draws for each connection is drawn for each here too: the order of the extensions, the
+  numbers of GREASE (RFC 8701) and the encrypted hello that nobody can read (GREASE ECH, RFC 9849).
+- **Named, but not done.** The hello names TLS 1.2 and its cipher suites, signatures with ML-DSA
+  and the application settings of HTTP/2, as Chrome's does. A server that picks one of
+  them gets an alert and no connection: it is TLS 1.3 or nothing.
+- **Allowed answers.** A server may answer the certificate transparency and trust anchors
+  extensions, which nobody reads. rustls refuses any other answer that it did not ask for.
+- **Compressed certificates.** A server may compress its certificate chain with Brotli. It unpacks to
+  the length that the server announced, 64 KiB at most, with 1 MiB of memory for each kind of table.
+- **The change to rustls.** rustls makes the random bytes, the session ID and the keys; the layout
+  only puts them in place (`core/third_party/rustls/README.md`).
+
+The reference is `core/src/tls/hello/chrome.json`, taken from Chrome by `go run ./tools/clienthello
+capture`. Tests compare 200 hellos with it, and `go run ./tools/clienthello compare` says how the
+Chrome of this computer differs from it. A new Chrome may send another hello, and a connection has other traits
+than its hello, so this makes no promise that a network cannot tell the two apart.
 
 ## What is not encrypted
 

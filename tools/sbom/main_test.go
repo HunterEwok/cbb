@@ -158,7 +158,8 @@ const metadata = `{
     {"id": "registry+x#serde@1.0.0", "name": "serde", "version": "1.0.0", "source": "registry+x", "license": "MIT OR Apache-2.0"},
     {"id": "registry+x#cc@1.0.0", "name": "cc", "version": "1.0.0", "source": "registry+x"},
     {"id": "registry+x#proptest@1.0.0", "name": "proptest", "version": "1.0.0", "source": "registry+x"},
-    {"id": "registry+x#libc@0.2.0", "name": "libc", "version": "0.2.0", "source": "registry+x"}
+    {"id": "registry+x#libc@0.2.0", "name": "libc", "version": "0.2.0", "source": "registry+x"},
+    {"id": "path+file:///w/core/third_party/tls#0.2.3", "name": "tls", "version": "0.2.3", "source": null, "manifest_path": "/w/core/third_party/tls/Cargo.toml"}
   ],
   "resolve": {"nodes": [
     {"id": "path+file:///w#app@0.1.0", "deps": [
@@ -168,6 +169,7 @@ const metadata = `{
     ]},
     {"id": "path+file:///w/core#core@0.1.0", "deps": [
       {"pkg": "registry+x#serde@1.0.0", "dep_kinds": [{"kind": "dev"}, {"kind": null}]},
+      {"pkg": "path+file:///w/core/third_party/tls#0.2.3", "dep_kinds": [{"kind": null}]},
       {"pkg": "registry+x#libc@0.2.0", "dep_kinds": [{"kind": null}]}
     ]},
     {"id": "registry+x#serde@1.0.0", "deps": [{"pkg": "registry+x#libc@0.2.0", "dep_kinds": [{"kind": null}]}]}
@@ -187,8 +189,11 @@ func TestCargoCrates(t *testing.T) {
 	for _, c := range got {
 		names[c.Name] = c
 	}
-	if len(got) != 2 || names["serde"].Purl != "pkg:cargo/serde@1.0.0" || names["libc"].Name == "" {
-		t.Fatalf("crates %+v: want serde and libc, not the workspace's, build or dev ones", got)
+	if tls := names["tls"]; tls.Purl != "pkg:cargo/tls@0.2.3" || len(tls.Properties) != 1 {
+		t.Fatalf("the copied crate: %+v", tls)
+	}
+	if len(got) != 3 || names["serde"].Purl != "pkg:cargo/serde@1.0.0" || names["libc"].Name == "" {
+		t.Fatalf("crates %+v: want serde, libc and the copied tls, not the workspace's, build or dev ones", got)
 	}
 	if names["serde"].Hashes[0].Content != "aa" || names["serde"].Licenses[0].Expression != "MIT OR Apache-2.0" {
 		t.Fatalf("serde %+v", names["serde"])

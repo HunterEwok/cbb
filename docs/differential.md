@@ -63,6 +63,8 @@ Each verdict line has one of four values:
     answers.
   - `cbor`: The strict CBOR profile ([Protocol](protocol.md#conventions)): what is read writes back
     the same bytes.
+  - `chain`: A web server's certificate chain compressed with Brotli
+    ([Cryptography](cryptography.md#a-hello-like-a-browsers)).
   - `connection`: What a neighbour sends over a connection it made: nothing before its proof, and
     chunk-size independence.
   - `mailbox`: What a [server with mailboxes](mailbox.md) answers, its link, and chunk-size

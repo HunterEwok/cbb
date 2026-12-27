@@ -13,7 +13,11 @@
 //! given: the system clock on Linux, the clock a microcontroller set from
 //! the network.
 
+#[cfg(feature = "web")]
+mod brotli;
 mod exporter;
+#[cfg(feature = "web")]
+pub mod hello;
 mod hybrid;
 #[cfg(feature = "web")]
 mod nist;
@@ -30,6 +34,8 @@ use alloc::vec;
 use alloc::vec::Vec;
 use core::fmt;
 
+#[cfg(all(feature = "web", feature = "fuzzing"))]
+pub(crate) use brotli::unpack_chain;
 #[cfg(feature = "web")]
 pub use of_key::client_of_key;
 pub use provider::provider;

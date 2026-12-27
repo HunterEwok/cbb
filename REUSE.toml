@@ -22,6 +22,12 @@ SPDX-FileCopyrightText = ["2019 Guillaume Ballet", "2026 HunterEwok"]
 SPDX-License-Identifier = "BSD-3-Clause"
 
 [[annotations]]
+path = "core/third_party/rustls/**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2016 Joseph Birr-Pixton", "2026 HunterEwok"]
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
 path = "tools/docs/third_party/Google/**"
 precedence = "aggregate"
 SPDX-FileCopyrightText = ["2018-2019 Joseph Kato", "2026 HunterEwok"]

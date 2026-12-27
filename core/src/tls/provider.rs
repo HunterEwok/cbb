@@ -311,7 +311,7 @@ static X25519: X25519Group = X25519Group;
 impl SupportedKxGroup for X25519Group {
     fn start(&self) -> Result<Box<dyn ActiveKeyExchange>, Error> {
         let mut b = [0u8; 32];
-        getrandom::fill(&mut b).map_err(|_| Error::FailedToGetRandomBytes)?;
+        crate::random::fill(&mut b).map_err(|_| Error::FailedToGetRandomBytes)?;
         let secret = x25519_dalek::StaticSecret::from(b);
         let public = x25519_dalek::PublicKey::from(&secret);
         Ok(Box::new(X25519Exchange { secret, public }))
@@ -373,7 +373,7 @@ struct Random;
 
 impl SecureRandom for Random {
     fn fill(&self, buf: &mut [u8]) -> Result<(), GetRandomFailed> {
-        getrandom::fill(buf).map_err(|_| GetRandomFailed)
+        crate::random::fill(buf).map_err(|_| GetRandomFailed)
     }
 }
 

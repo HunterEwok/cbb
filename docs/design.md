@@ -70,7 +70,8 @@ What the design cannot choose:
 - **No third-party servers.** Nothing may depend on a service the project does not run or
   the user cannot run.
 - **Licence.** The code is AGPL-3.0-only with one author; copied code keeps its own
-  licence under `internal/third_party`, `core/src/third_party` and `member/src/third_party`.
+  licence under `internal/third_party`, `core/third_party`, `core/src/third_party` and
+  `member/src/third_party`.
 - **Small devices.** The protocol core (`core/`) is `no_std` Rust with no I/O, so that it
   fits an ESP32.
 - **Signing.** Apple's code signing needs the project's developer account and Windows'
@@ -576,7 +577,7 @@ side](mailbox-client.md) is `engine/src/mailbox.rs`.
 - Third-party code: each archive carries the licences of the crates it is built from
   (`packaging/notices.sh`). Code copied into the repository lives under a `third_party/`
   directory beside the code that uses it, with its licence, such as the CPace implementation
-  in `core/src/third_party/cpace`.
+  in `core/src/third_party/cpace` and rustls in `core/third_party/rustls`.
 
 ## 6. Runtime view
 
