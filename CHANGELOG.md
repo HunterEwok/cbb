@@ -36,6 +36,9 @@ All notable changes to cbb are documented in this file. The format follows
   ([docs/api.md](docs/api.md), "Files on a phone"): they wait sealed until the person has them, also over a
   restart and after the phone left its group. The largest copy is a setting on the phones too. No app has the screen
   yet.
+- The programs of one user on a computer follow the same joining ([docs/api.md](docs/api.md), "One process in several
+  programs"): each hears every state, may say no and close it. To let a device in takes the system's
+  confirmation in a program that did not begin the joining.
 - Copies and commands go over the internet: straight where the devices reach each other, and otherwise
   through the server with mailboxes of a hub, sealed by the bus and in a wrapper that hides from the
   server who sent them, what they are and how long. A device that sleeps gets a copy when it wakes up, while the

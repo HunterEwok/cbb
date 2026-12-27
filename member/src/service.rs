@@ -32,8 +32,11 @@ mod engine;
 pub(crate) mod group;
 mod media;
 mod network;
+#[cfg(all(test, unix))]
+mod newcomer;
 mod orders;
 mod pairing;
+mod processes;
 #[cfg(any(all(test, unix), feature = "testhooks"))]
 mod testgroup;
 #[cfg(all(test, unix))]
@@ -183,6 +186,8 @@ struct Service {
     engine: OnceLock<cbb_engine::cpb::Cpb>,
     /// The process that joins a device, which somebody follows (pairing.rs).
     followed: pairing::Followed,
+    /// The processes that the programs here began (processes.rs).
+    processes: processes::Processes,
     /// What the engine finds when it looks for a copy of a group.
     #[cfg(test)]
     copies: Mutex<Option<Box<dyn cbb_engine::cpb::moving::Copies>>>,
@@ -532,6 +537,7 @@ impl Service {
             },
             engine: OnceLock::new(),
             followed: pairing::Followed::new(me.clone()),
+            processes: processes::Processes::default(),
             #[cfg(test)]
             copies: Mutex::default(),
             clipboard: clipboard::Clipboard::default(),
@@ -805,7 +811,7 @@ impl Service {
             return;
         }
         let mut r = control::Reader::after(first[0], conn);
-        let m = match r.read() {
+        let mut m = match r.read() {
             Ok(Some(m)) => m,
             _ => return,
         };
@@ -898,10 +904,16 @@ impl Service {
             }
             return;
         }
-        #[cfg(unix)]
-        let answer = chip::during(&m.header, || self.request(&m));
-        #[cfg(not(unix))]
-        let answer = self.request(&m);
+        let answer = self.with_process(
+            &mut m,
+            || peer::uid(&out),
+            |m| {
+                #[cfg(unix)]
+                return chip::during(&m.header, || self.request(m));
+                #[cfg(not(unix))]
+                self.request(m)
+            },
+        );
         let answer = match answer {
             Ok(a) => a,
             Err(e) => {

@@ -296,6 +296,8 @@ impl Service {
         match &e {
             E::ClipArrived(c) => self.arrived(c),
             E::ClipFilesArrived(f) => self.files_arrived(f),
+            // How a process ended, for the programs of who began it.
+            E::Process(s) => return self.tell_process(s),
             _ => {}
         }
         self.api.emit(e);

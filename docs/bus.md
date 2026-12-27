@@ -366,7 +366,6 @@ The rest that CBB has not written yet:
 - releases that one device of the group fetches for the others;
 - the apps' screens for files that a phone takes: the engine takes them once an app has one
   ([Files on a phone](api.md#files-on-a-phone));
-- an action that another program of the same user follows or answers;
 - the proof that a device's key is in its hardware;
 - a hub at a server that is not in the group, and one that hides what it is;
 - pushes and waking: the phones hand their push token to the core already, and a sleeping phone gets

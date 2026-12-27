@@ -41,7 +41,7 @@ impl Followed {
     }
 
     /// Somebody asked about `process`, which may not be the one followed.
-    fn asked(&self, process: &str) {
+    pub fn asked(&self, process: &str) {
         if let Some((id, at)) = &mut *self.process.lock().unwrap()
             && id == process
         {

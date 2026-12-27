@@ -242,3 +242,32 @@ fn an_agent_is_refused_where_no_chip_is_used() {
     let e = mac.ask(super::super::world::op(op::OWNER_KEY)).unwrap_err();
     assert!(e.contains("the owner key is not in a chip here"), "{e}");
 }
+
+/// Another program than the one that began it lets a device in: the chip asks the
+/// person, about this device, and nobody asks twice.
+#[test]
+fn the_chip_asks_before_another_program_lets_a_device_in() {
+    use cbb_api::v1::{event::Event as E, process_answer, process_state::State};
+    let mac = Mac::new("chip-follows");
+    let stand = mac.agent("yes");
+    mac.makes(false).unwrap();
+    let new = super::super::newcomer::Newcomer::new("Pixel");
+    let app = |admin| super::super::api::tests::App::new(&mac.svc, admin);
+    let (mut opener, mut other, mut events) = (app(true), app(false), app(false));
+    events.ok(Op::EventsSubscribe(Default::default()));
+    opener.ok(Op::ProcessOpen(api::ProcessOpen { kind: Some(new.is_added()), ..Default::default() }));
+    let mut hears = |finds: fn(&State) -> bool| loop {
+        if let Some(E::Process(s)) = events.event().event
+            && s.state.as_ref().is_some_and(finds)
+        {
+            return s;
+        }
+    };
+    let asks = hears(|s| matches!(s, State::Confirm(_)));
+    let before = stand.asked().len();
+    let yes = Some(process_answer::Answer::Confirm(true));
+    other.ok(Op::ProcessAnswer(api::ProcessAnswer { process: asks.process, version: asks.version, answer: yes }));
+    hears(|s| matches!(s, State::Done(_)));
+    let asked: Vec<_> = stand.asked().into_iter().skip(before).map(|a| (a.what, a.reason, a.ask_again)).collect();
+    assert_eq!(asked, [(Do::Sign, "change your CBB group\n\ncbb pair \"Pixel\"".into(), true)]);
+}

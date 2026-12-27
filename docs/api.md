@@ -224,16 +224,34 @@ operations only once the person confirmed them with the system's prompt. The app
 (`none`, `kept`, `authorize` on a Mac, `process` on Linux, `register` or `sign` on Windows; see
 `host.proto`). The admin socket needs none.
 
-Its `engine.hello` names core `0.6` and place `service`, with `paste.receive`, `tv.remote`,
+Its `engine.hello` names core `cpb` and place `service`, with `paste.receive`, `tv.remote`,
 `actions.run`, `relay.serve`, `group.create`, `group.admins`, `keyboard.bluetooth` on Linux and
 `admin.confirm` where the system confirms. Images and files go over the control socket on a
 computer, so it lists neither `media.send` nor `media.receive`, and refuses their operations: it
 opens no file that a program names, because it runs with other rights than the program. Pairing, joining, invitations, a
 new group and a new main device are processes; their states arrive as `process` events and
-through `process.next`. A process belongs to the user who opened it, whom the system names at
-the other end of the connection: its name is 128 random bits, its states go only to that user's
-subscribers, and `process.next`, `process.answer` and `process.close` from another user find no
-such process (`process/unknown`). `devices.display_name` renames another device, as the root or an admin, in its record.
+through `process.next`. `devices.display_name` renames another device, as the root or an admin, in its record.
+
+### One process in several programs
+
+The programs of one user follow the same process (`member/src/service/processes.rs`): the window shows the question
+about a new device that `cbb pair` in a terminal waits for. A process belongs to the user who opened it, whom the
+system names at the other end of the connection. Another user's programs hear nothing of it and find no such process
+(`process/unknown`). One that the administrator opened for a user (`cbb pair -app`) is that user's once a program of
+theirs goes on with it.
+
+- **Two IDs.** The program that opens a process gets the ID `NAME.SECRET`, each part 128 random bits. The events
+  carry `NAME` alone, which the user's other programs give to `process.next`, `process.answer` and `process.close`. So
+  a program knows a process of its own by the start of its ID.
+- **Every state** goes to the user's subscribers, and first of all to one that subscribes later.
+- **By `NAME`** a program closes the process, says no and has the device show other digits. To let a device in, or to
+  open a process that `replaces` this one, it needs the person's confirmation each time, as to open one:
+  `host.admin.confirm` answers for that request, with the name of the device. An owner key in the chip asks for
+  it itself.
+- **The end stays** for the program that opened the process, also when another one closes it then.
+- **With a recovery key** (`create_group`, `change_root`) no other program follows: they hear only how the process
+  ended, under a `NAME` that finds nothing.
+- **The JSON requests** take only the ID that `pair`, `join` or `new` answered with.
 
 The service files its own break when it broke and started again, and posts its reports itself
 ([Bug reports](#bug-reports)). `engine.status` also names the
