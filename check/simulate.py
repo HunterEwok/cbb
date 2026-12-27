@@ -31,6 +31,7 @@ SIMULATIONS = [
     ("a group that is made", "a_group_made"),
     ("devices that join", "devices_that"),
     ("devices far from each other", "devices_far"),
+    ("devices with an invitation", "devices_with"),
 ]
 # Runs that once found something; they go first.
 KNOWN = {
@@ -47,6 +48,7 @@ KNOWN = {
         400397, 400565],
     "devices_far": [
         400001, 400013, 400016, 400039, 400063, 400089, 400092, 400105, 400107, 400111, 400116, 400124, 400148, 400149],
+    "devices_with": [5052],
 }
 FAILED = re.compile(r"^run (\d+): (.*)$", re.M)
 

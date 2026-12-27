@@ -23,6 +23,7 @@ TROUBLES = ["-p", "cbb-core", "--all-features", "--test", "troubles"]
 SERVER = ["-p", "cbb-mailbox", "--lib"]
 CLIENT = ["-p", "cbb-engine", "--all-features", "--test", "mailbox"]
 GROUP = ["-p", "cbb-core", "--all-features", "--test", "bus"]
+INVITE = ["-p", "cbb-core", "--all-features", "--test", "invite"]
 
 PLANTED = [
     ("copy 1: the time of the former secret starts anew", [CORE], {}, [
@@ -293,5 +294,42 @@ PLANTED = [
         ("mailbox/src/boxes.rs",
          "filter(|b| b.generation == self.generation && b.until > now)",
          "filter(|b| b.until > now)"),
+    ]),
+    ("invitation 1: a guest from another server", [BUS], {}, [
+        ("core/src/bus/node/far.rs",
+         "if card.address != *server || card.changes != *changes {",
+         "if card.changes != *changes {"),
+    ]),
+    ("invitation 2: a stranger says whatever it likes", [BUS], {}, [
+        ("core/src/bus/node/far.rs", "if end.said > MESSAGES || all > IN_A_MINUTE", "if all > IN_A_MINUTE"),
+    ]),
+    ("invitation 3: the host names its own mailbox at the door", [INVITE], {}, [
+        ("core/src/bus/node/far.rs",
+         "let mine = self.ways.my_card().filter(|_| far.is_new());",
+         "let mine = self.ways.my_card();"),
+    ]),
+    ("invitation 4: a closed door goes unnoticed", [INVITE], {}, [
+        ("core/src/bus/node/far.rs",
+         "gone.get_or_insert(if known { now.saturating_add(GONE_MS) } else { now });",
+         "let _ = (known, gone);"),
+    ]),
+    ("network 1: a dead line at home stays as long as before", [BUS], {}, [
+        ("core/src/bus/link.rs",
+         "let unheard = l.changed.filter(|c| *c >= l.heard)",
+         "let unheard = l.changed.filter(|_| false)"),
+    ]),
+    ("network 2: anything that comes counts as the answer", [CLIENT], {}, [
+        ("engine/src/mailbox/wire.rs",
+         "(self.alive, self.heard) = (Alive::now(), now);",
+         "(self.alive, self.heard, self.ping) = (Alive::now(), now, None);"),
+    ]),
+    ("network 3: a text waits behind a slow line", [CLIENT], {}, [
+        ("engine/src/mailbox/wire.rs",
+         "if !late || self.held.is_empty() || !self.is_busy() {",
+         "if !late || self.held.is_empty() || self.is_busy() {"),
+    ]),
+    ("network 4: who waits to connect waits on", [ENGINE], {}, [
+        ("engine/src/mailbox/keeper.rs",
+         "                    end = changes.filter(|_| !named).map_or(end, |c| c.end());\n", ""),
     ]),
 ]
