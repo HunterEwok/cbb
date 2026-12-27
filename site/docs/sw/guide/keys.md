@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: d5447c4949ea -->
+<!-- source: b2f95ac9741a -->
 # Funguo na uthibitisho
 
 Kwa yeyote anayetaka kuelewa kila kifaa kinahifadhi wapi funguo zake za kriptografia, jinsi vifaa vinavyothibitisha kuwa funguo zao ziko kwenye maunzi ya usalama, na lini **kuhitaji uthibitisho** katika kikundi chake. Kwa vipimo kamili vya mtandao, tazama [Itifaki](../protocol.md), sehemu ya 17, na [Kriptografia](../cryptography.md).
@@ -32,7 +32,7 @@ Kompyuta huweka ufunguo kwenye faili pale tu inapokuwa haina TPM wala Secure Enc
 
 ### Ufunguo wa urejeshaji
 
-Unapounda kikundi, Connect Beyond Borders hutoa **ufunguo wa urejeshaji** wa kikundi (ufunguo wa ECDSA P-256 uliounganishwa na ufunguo wa SLH-DSA-SHA2-128s ulio sugu kwa kompyuta za kwantamu) kutoka kwa siri moja ya nasibu ya baiti 32. Siri hiyo huonyeshwa mara moja na haihifadhiwi kamwe kwenye kifaa chochote katika kikundi. Unaihifadhi kwenye karatasi (karatasi ya urejeshaji), ikiwa imefungwa kwenye nafasi ya PIV iliyostaafu isiyotumika (nafasi 95 kushuka hadi 82) kwenye YubiKey (programu dhibiti 5.3 au mpya zaidi), au vyote viwili.
+Unapounda kikundi, Connect Beyond Borders hutoa **ufunguo wa urejeshaji** wa kikundi (ufunguo wa ML-DSA-87 ulio sugu kwa kompyuta za kwantamu) kutoka kwa siri moja ya nasibu ya baiti 32. Siri hiyo huonyeshwa mara moja na haihifadhiwi kamwe kwenye kifaa chochote katika kikundi. Unaihifadhi kwenye karatasi (karatasi ya urejeshaji), ikiwa imefungwa kwenye nafasi ya PIV iliyostaafu isiyotumika (nafasi 95 kushuka hadi 82) kwenye YubiKey (programu dhibiti 5.3 au mpya zaidi), au vyote viwili.
 
 ## Ufunguo unathibitishwaje
 

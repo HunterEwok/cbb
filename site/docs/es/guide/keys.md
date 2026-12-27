@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: d5447c4949ea -->
+<!-- source: b2f95ac9741a -->
 # Claves y atestación
 
 Para cualquiera que quiera entender dónde guarda cada dispositivo sus claves criptográficas, cómo demuestran los dispositivos que sus claves viven en hardware de seguridad y cuándo **exigir atestación** en su grupo. Para la especificación completa del protocolo, consulta [Protocolo](../protocol.md), sección 17, y [Criptografía](../cryptography.md).
@@ -32,7 +32,7 @@ Un ordenador guarda una clave en un archivo solo cuando no tiene TPM ni Secure E
 
 ### La clave de recuperación
 
-Cuando creas un grupo, Connect Beyond Borders deriva la **clave de recuperación** del grupo (una clave ECDSA P-256 emparejada con una clave poscuántica SLH-DSA-SHA2-128s) a partir de un único secreto aleatorio de 32 bytes. El secreto se muestra una sola vez y nunca se guarda en ningún dispositivo del grupo. Lo guardas en papel (la hoja de recuperación), sellado en una ranura PIV retirada sin usar (ranuras 95 a 82) de una YubiKey (firmware 5.3 o posterior), o en ambos.
+Cuando creas un grupo, Connect Beyond Borders deriva la **clave de recuperación** del grupo (una clave poscuántica ML-DSA-87) a partir de un único secreto aleatorio de 32 bytes. El secreto se muestra una sola vez y nunca se guarda en ningún dispositivo del grupo. Lo guardas en papel (la hoja de recuperación), sellado en una ranura PIV retirada sin usar (ranuras 95 a 82) de una YubiKey (firmware 5.3 o posterior), o en ambos.
 
 ## Cómo se verifica una clave
 
