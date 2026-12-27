@@ -25,7 +25,7 @@ services:
       - state:/var/lib/cbb
     # environment:
     #   CBB_PORT: "8764"
-    #   # Only to let it hold the group's keys, as an admin or the hub, in
+    #   # Only to let it hold the group's keys, as an admin, in
     #   # the volume where whoever copies it has them (README.md, "Keys"):
     #   CBB_KEYS_IN_FILE: "yes"
 

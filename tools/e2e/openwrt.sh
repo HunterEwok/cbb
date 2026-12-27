@@ -44,12 +44,9 @@ test -f /lib/upgrade/keep.d/cbb
 test -f /etc/capabilities/cbb.json
 grep -q "^cbb:" /etc/passwd
 grep -q "^cbb:" /etc/group
-grep -q "^cbb-hub:" /etc/passwd
-test "$(id -Gn cbb-hub)" = cbb-hub
 test "$(ls -ld /etc/cbb/state | awk "{print \$3}")" = cbb
 ls /etc/rc.d | grep -q cbb
 ash -n /etc/init.d/cbb
-ash -n /usr/share/cbb/firewall.sh
 '
 # set -x names the check that failed in CI's log.
 installed="
@@ -164,30 +161,23 @@ vm)
 		if netstat -ltn | grep -q ":9000 "; then echo "port 9000 listens in no group" >&2; exit 1; fi
 		echo "vm: the service runs and is told of br-lan"
 
-		# The port of the hub: service data, which fw4 loads. fw4 names such
-		# a rule by its source (ubus:cbb[instance1] rule N) in
-		# its comment, not by the name in the data.
-		sh /usr/share/cbb/firewall.sh hub-open 8765
-		test "$(sh /usr/share/cbb/firewall.sh hub-port)" = 8765
-		hubrule() { nft list ruleset | grep "ubus:cbb" | grep -q "tcp dport 8765"; }
-		for i in $(seq 20); do hubrule && break; sleep 1; done
-		if ! hubrule; then
-			echo "no hub rule in nftables; the service data and what fw4 makes of it:" >&2
+		# The ports: service data, which fw4 loads. fw4 names such a rule by
+		# its source (ubus:cbb[instance1] rule N) in its comment, not by the
+		# name in the data.
+		portrule() { nft list ruleset | grep "ubus:cbb" | grep -q "tcp dport 9000"; }
+		for i in $(seq 20); do portrule && break; sleep 1; done
+		if ! portrule; then
+			echo "no rule for the port in nftables; the service data and what fw4 makes of it:" >&2
 			ubus call service get_data "{\"type\":\"firewall\"}" >&2 || true
 			fw4 print 2>&1 | grep -i -B2 -A2 cbb >&2 || true
 			exit 1
 		fi
-		sh /usr/share/cbb/firewall.sh hub-close
-		for i in $(seq 20); do hubrule || break; sleep 1; done
-		if hubrule; then echo "the hub rule stayed" >&2; exit 1; fi
 		if grep -q cbb /etc/config/firewall; then echo "/etc/config/firewall was changed" >&2; exit 1; fi
-		echo "vm: the hub rule came and went with the service data"
+		echo "vm: the rule for the port came with the service data"
 
 		# After a boot the service waits for NTP; ntpd itself stays out of it.
-		# The old process may take a moment to exit, and the reloads of the
-		# hub port above may still be restarting it (procd stops the old
-		# process, then starts the new one), so the service counts as stopped
-		# only after no process was seen for three seconds in a row. NTP
+		# The old process may take a moment to exit, so the service counts
+		# as stopped only after no process was seen for three seconds in a row. NTP
 		# events that ntpd sent before it stopped may still bring the flag
 		# back, more than once; then the start proves nothing and is tried
 		# again. Only a service that runs without the flag fails, and the
@@ -247,19 +237,8 @@ vm)
 		tar -tzf /tmp/backup.tgz | grep -qx "etc/cbb/state/keep-probe"
 		echo "vm: a sysupgrade keeps the state, the settings and the program"
 
-		# The hub'"'"'s server is another user'"'"'s, with a folder of its own, and
-		# only the group of the service gets to its socket.
-		owner() { ls -ld "$1" | awk "{print \$1, \$3, \$4}"; }
-		for i in $(seq 20); do [ -S /var/run/cbb-hub/hub.sock ] && break; sleep 1; done
-		test "$(owner /var/run/cbb-hub/hub.sock)" = "srw-rw---- cbb-hub cbb"
-		test "$(owner /var/run/cbb-hub)" = "drwxr-s--- cbb-hub cbb"
-		test "$(owner /etc/cbb/hub)" = "drwx------ cbb-hub cbb-hub"
-		hub=$(pgrep -x -f "/usr/bin/cbb hub-server.*")
-		test "$(awk "/^Uid/{print \$2}" /proc/$hub/status)" = "$(id -u cbb-hub)"
-		echo "vm: the server of the hub runs as a user of its own"
-
 		sh /usr/share/cbb/uninstall.sh --purge
-		if pgrep -f "cbb (service|hub-server)" >/dev/null; then echo "still running" >&2; exit 1; fi
+		if pgrep -f "cbb service" >/dev/null; then echo "still running" >&2; exit 1; fi
 	'
 	run "$removed"
 	echo "vm: installed, checked and removed"

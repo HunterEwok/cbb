@@ -10,8 +10,6 @@
 #   sh firewall.sh reload                      # rc.d runs it at start
 #   sh firewall.sh kind                        # the firewall it finds
 #   sh firewall.sh commands PORT               # what to run by hand
-#   sh firewall.sh hub-open PORT | hub-close   # cbb global hub runs them
-#   sh firewall.sh hub-port | hub-commands PORT
 #
 # The same commands as packaging/linux/firewall.sh, run as root. setup
 # lists the rules cbb needs and asks whether to add them,
@@ -24,7 +22,7 @@
 # else in pf.conf is touched. ipfw: rules added at run time in rule set 17,
 # numbers 10500 and up, which close deletes as a whole; ipfw forgets them on
 # a reboot, so the rc.d script runs reload. What open did is kept in
-# /usr/local/etc/cbb/firewall, the hub's port in firewall.hub.
+# /usr/local/etc/cbb/firewall.
 #
 # OPNsense writes pf's whole ruleset at each filter reload, so pf.conf is
 # not used there: the plugin hook cbb.inc names the anchor in
@@ -50,7 +48,7 @@ set17=17
 first=10500
 
 usage() {
-	echo "usage: sh firewall.sh setup ask|express|no PORT | open PORT | close | reload | kind | commands PORT | hub-open PORT | hub-close | hub-port | hub-commands PORT" >&2
+	echo "usage: sh firewall.sh setup ask|express|no PORT | open PORT | close | reload | kind | commands PORT" >&2
 	exit 2
 }
 
@@ -98,20 +96,14 @@ rules() {
 	say "  2. Allow incoming UDP 5353 from %s. Purpose: finding the group's devices (mDNS)." "$from"
 }
 
-# anchor writes the pf anchor: the home rules for PORT (none if empty) and
-# the hub's port (none if empty).
+# anchor writes the pf anchor: the rules of the local network for PORT.
 anchor() {
 	install -d -m 0755 $etc
 	{
 		echo "# Written by cbb's firewall.sh; it rewrites this file."
 		echo "table <cbb_home> { $(nets | paste -sd' ' -) }"
-		if [ -n "$1" ]; then
-			echo "pass in quick proto tcp from <cbb_home> to port $1"
-			echo "pass in quick proto udp from <cbb_home> to port 5353"
-		fi
-		if [ -n "$2" ]; then
-			echo "pass in quick proto tcp to port $2"
-		fi
+		echo "pass in quick proto tcp from <cbb_home> to port $1"
+		echo "pass in quick proto udp from <cbb_home> to port 5353"
 	} >"$anchorfile"
 	chmod 0644 "$anchorfile"
 	pfctl -a cbb -f "$anchorfile"
@@ -161,36 +153,15 @@ ipfw_add() {
 	done
 }
 
-ipfw_hub() {
-	ipfw -q add $((first + 90)) set $set17 allow tcp from any to me "$1" in
-}
-
-hub_port() {
-	if [ -f "$hubstate" ]; then
-		read -r _ p _ <"$hubstate" || true
-		echo "${p:-}"
-	fi
-}
-
-home_port() {
-	if [ -f "$state" ]; then
-		read -r _ p <"$state" || true
-		echo "${p:-}"
-	fi
-}
-
-# apply loads what the state files say into the firewall they name.
+# apply loads what the state file says into the firewall it names.
 apply() {
-	k=$(head -n 1 "$state" 2>/dev/null | cut -d' ' -f1)
-	[ -n "$k" ] || k=$(head -n 1 "$hubstate" 2>/dev/null | cut -d' ' -f1)
+	[ -f "$state" ] || return 0
+	read -r k p <"$state" || true
 	case $k in
-	pf | opnsense)
-		anchor "$(home_port)" "$(hub_port)"
-		;;
+	pf | opnsense) anchor "$p" ;;
 	ipfw)
 		ipfw -q delete set $set17 2>/dev/null || true
-		if [ -n "$(home_port)" ]; then ipfw_add "$(home_port)"; fi
-		if [ -n "$(hub_port)" ]; then ipfw_hub "$(hub_port)"; fi
+		ipfw_add "$p"
 		;;
 	esac
 }
@@ -208,10 +179,6 @@ close() {
 
 # apply_closed takes away what is no longer kept for the firewall k.
 apply_closed() {
-	if [ -f "$hubstate" ]; then
-		apply
-		return
-	fi
 	case $1 in
 	pf | opnsense)
 		pfctl -a cbb -F rules 2>/dev/null || true
@@ -235,22 +202,12 @@ open() {
 	apply
 }
 
-hub_open() {
-	hub_close >/dev/null
-	k=$(kind)
-	case $k in
-	pf | ipfw | opnsense) ;;
-	*) return 1 ;;
-	esac
-	install -d -m 0755 $etc
-	echo "$k $1 tcp" >"$hubstate"
-	[ "$k" = ipfw ] || pf_hook
-	apply
-}
-
+# The UDP port that a hub of release 0.6 took its clients on from the internet,
+# which nothing listens on any more: its rule goes. $etc/firewall.hub
+# holds the firewall and the port.
 hub_close() {
 	[ -f "$hubstate" ] || return 0
-	read -r k p _ <"$hubstate" || true
+	read -r k p <"$hubstate" || true
 	rm -f "$hubstate"
 	if [ -f "$state" ]; then
 		apply
@@ -282,14 +239,6 @@ commands() {
 		done
 		say "  and the same lines in the script that firewall_script in rc.conf names, to keep them."
 		;;
-	esac
-}
-
-hub_commands() {
-	case $(kind) in
-	opnsense | pfsense) say "  In Firewall > Rules on WAN: Pass, protocol TCP, source any, destination WAN address, port %s" "$1" ;;
-	pf) echo "  pass in quick proto tcp to port $1   (in /etc/pf.conf, then pfctl -f /etc/pf.conf)" ;;
-	ipfw) echo "  ipfw add allow tcp from any to me $1 in" ;;
 	esac
 }
 
@@ -388,16 +337,6 @@ commands)
 	commands "$1"
 	exit
 	;;
-hub-port)
-	[ $# -eq 0 ] || usage
-	hub_port
-	exit
-	;;
-hub-commands)
-	[ $# -eq 1 ] || usage
-	hub_commands "$1"
-	exit
-	;;
 esac
 if [ "$(id -u)" -ne 0 ]; then
 	note firewall.sh "run it as root"
@@ -407,6 +346,7 @@ case $cmd in
 setup)
 	[ $# -eq 2 ] || usage
 	case $1 in ask | express | no) ;; *) usage ;; esac
+	hub_close
 	setup "$@"
 	;;
 open)
@@ -415,19 +355,12 @@ open)
 	;;
 close)
 	[ $# -eq 0 ] || usage
+	hub_close
 	close
 	;;
 reload)
 	[ $# -eq 0 ] || usage
 	apply
-	;;
-hub-open)
-	[ $# -eq 1 ] || usage
-	hub_open "$1"
-	;;
-hub-close)
-	[ $# -eq 0 ] || usage
-	hub_close
 	;;
 *) usage ;;
 esac
