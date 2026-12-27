@@ -617,6 +617,48 @@ fn the_others_know_whose_key_is_copied() {
     assert!([HOST, TWO].iter().all(|d| copied(&mut g, *d).is_empty()));
 }
 
+/// The host is put back to a day before, records and all, and changes the group
+/// anew: the owner key signs two states with one number. Who has the first one
+/// says so, also after a restart, until the group has a new owner key.
+#[test]
+fn the_others_know_of_two_states_with_one_number() {
+    let mut g = Group::managed(&[HOST, ONE, TWO]);
+    g.settle();
+    g.stop(HOST);
+    let before = g.records[HOST].load().unwrap();
+    g.start(HOST).unwrap();
+    g.set_admin(ONE, true).unwrap();
+    g.pass(60_000);
+    assert!([ONE, TWO].iter().all(|d| g.member(*d).conflict().is_none()));
+    g.stop(HOST);
+    g.records[HOST] = MemoryRecords::default();
+    for (name, bytes) in &before {
+        g.records[HOST].write(*name, false, bytes).unwrap();
+    }
+    // It runs once while the others are off. Its second session is one more
+    // than they know of, so they take it.
+    g.stop(ONE);
+    g.stop(TWO);
+    g.start(HOST).unwrap();
+    g.remove(TWO).unwrap();
+    for d in [HOST, ONE] {
+        g.start(d).unwrap();
+    }
+    g.pass(60_000);
+    let state = Some(g.member(ONE).standing().group.into());
+    assert_eq!(g.member(ONE).conflict(), state, "{}", g.log(ONE));
+    assert!(had(&mut g, ONE, &Event::Devices));
+    assert!(g.log(ONE).contains("the owner key signed two group states"), "{}", g.log(ONE));
+    g.stop(HOST);
+    g.start(ONE).unwrap();
+    assert_eq!(g.member(ONE).conflict(), state, "after a restart");
+
+    g.change_owner_key(2);
+    g.start(HOST).unwrap();
+    g.pass(60_000);
+    assert_eq!(g.member(ONE).conflict(), None, "{}", g.log(ONE));
+}
+
 /// The group owner closes the group while a device is off: every device
 /// says that it ended, also after a start, and the host still tells the one
 /// that comes later.

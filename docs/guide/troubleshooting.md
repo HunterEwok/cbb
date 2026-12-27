@@ -59,6 +59,14 @@ Before changing settings, check what Connect Beyond Borders reports:
   device again. On the main device take the group back with its recovery key instead:
   `sudo cbb recovery` ([If a device is lost or stolen](lost-device.md)).
 
+### `cbb status` says that the owner key signed two different states of the group
+
+- **Cause:** Somebody has a copy of the group's owner key, or the main device was put back from an old backup and
+  changed the group again.
+- **Fix:** Move the group to another phone or computer with the recovery key: that makes a new owner key
+  ([Move the group](lost-device.md#2-if-it-was-the-main-device-move-the-group)). If somebody else could have got into the
+  old main device, leave it out of the group in the same step.
+
 ## Devices do not see each other on the local network
 
 ### `cbb status` warns that devices on the local network cannot connect to this computer

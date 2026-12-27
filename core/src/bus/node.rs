@@ -37,6 +37,7 @@ use zeroize::Zeroizing;
 
 use crate::bus::DeviceId;
 use crate::bus::error::{Error, cause};
+use crate::bus::group_copy::Edition;
 use crate::bus::joining::Step;
 use crate::bus::mail::{Mail, Posted};
 use crate::bus::memory::{Hosted, KEPT_EPOCHS, Memory, Plan, Room, SUITE, whole};
@@ -174,6 +175,9 @@ pub enum Happened {
     /// The key of this device is copied, or a new host does not hold it for
     /// one any more.
     Copied(DeviceId, bool),
+    /// There is another group state than the one this device holds, with the
+    /// same epoch and number and signed by the same owner key.
+    Conflict(Edition),
     /// The group changed: who is in it, what they may do, its host, or its
     /// epoch; or it ended, and this host only tells the others.
     Group,
@@ -1517,6 +1521,13 @@ impl<'m> Node<'m> {
             BusEvent::ShortCodeAttemptFailed { .. } => {}
             BusEvent::KeyRevocationChanged { device, revoked } => self.key_copied(&device, revoked),
             BusEvent::CopiedKeyEvidence { device } => self.key_copied(&device, true),
+            BusEvent::ConflictingGroupState { epoch, group_state_number: state, .. } => {
+                self.say(&format!(
+                    "bus: the owner key signed two group states {epoch}.{state}: it is stolen, or its owner made a \
+                     mistake; this device keeps the one it had"
+                ));
+                self.happened.push_back(Happened::Conflict(Edition { epoch, state }));
+            }
             // The transfers were seen to before. The log of the bus says which key
             // it dropped, and the devices make another.
             BusEvent::TransferOpened { .. }

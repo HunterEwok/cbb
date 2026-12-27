@@ -398,6 +398,19 @@ recovery key divide the group for good: so the person destroys the old key once
 | `move/changed` | The group or the records changed after the person saw the list. |
 | `group/keys_in_file`, `group/keys` | As at [a new group](#making-a-group): no hardware here for the keys, or no such keys on this device. |
 
+## Two states with one number
+
+The owner key signs each state of the group once, and every state has its own number. When a device sees another
+state than the one it has, with the same number and the signature of the same owner key, the key is stolen, or the main
+device runs from an old copy of its records and signed anew what it had signed before.
+
+- **The device** keeps the state it has and goes on with the others. The log has the moment, the notice
+  `group_conflict` and `cbb status` tell the person. The bus says it once, so `core/src/bus/known.rs` keeps it over a
+  restart.
+- **The person** [moves the group](#moving-the-group) to another device with the recovery key. That makes a new owner
+  key, and the notice goes with the old one. If somebody else could have got into the former main device, they leave it
+  out in the same step.
+
 ## Not built
 
 Each of these calls answers `bus/not_built` ("CBB cannot do this yet."), its cause says why, and nothing

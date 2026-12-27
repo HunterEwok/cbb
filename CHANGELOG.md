@@ -72,6 +72,9 @@ All notable changes to cbb are documented in this file. The format follows
   a connection that died with the last network ([docs/mailbox-client.md](docs/mailbox-client.md#another-network)).
 - When a device's key was copied, the other devices of its group say so, and `cbb status` says what to
   do ([docs/bus-group.md](docs/bus-group.md#a-key-that-is-copied)).
+- When the owner key signed two different states of the group under one number, because it was stolen or because the main
+  device runs from an old copy of its files, the devices that see it say so, and `cbb status` says what to do
+  ([docs/bus-owner.md](docs/bus-owner.md#two-states-with-one-number)).
 - The devices of a group tell each other their system, its version and, on Linux, the MAC address of
   the network card ([docs/bus-exchange.md](docs/bus-exchange.md)), and the apps show them with each
   device.

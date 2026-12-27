@@ -278,7 +278,12 @@ pub fn notices(m: &Member<'_>) -> Vec<api::Notice> {
             dismissable: false,
         }
     });
-    last.into_iter().chain(former).chain(copied).chain(left).collect()
+    let conflict = m.conflict().map(|e| {
+        let kind = "group_conflict";
+        let id = format!("{kind}/{}.{}", e.epoch, e.state);
+        api::Notice { id, kind: kind.into(), args: Default::default(), dismissable: false }
+    });
+    conflict.into_iter().chain(last).chain(former).chain(copied).chain(left).collect()
 }
 
 /// The admins of a group that moved here may add no device alone any more, since

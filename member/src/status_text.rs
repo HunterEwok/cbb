@@ -76,6 +76,15 @@ pub fn write_status(st: &Status, devs: &[Device], now_ms: i64, limit: &str) -> S
             used_key_again()
         );
     }
+    if st.notices.iter().any(|n| n["kind"] == "group_conflict") {
+        let _ = writeln!(
+            w,
+            "{}",
+            tr!(
+                "The owner key signed two different states of the group under one number: somebody stole it, or the main device runs from an old copy of its files. This device keeps the state it had. Move the group to another phone or computer with the recovery key (sudo cbb recovery there): that makes a new owner key."
+            )
+        );
+    }
     let of = |n: &'_ serde_json::Value, key: &str| n["args"][key].as_str().filter(|s| !s.is_empty()).map(str::to_owned);
     for n in st.notices.iter().filter(|n| n["kind"] == crate::cli::FORMER_KEY) {
         let mut line = of(n, "name").map(|d| format!("{} ", tr!("{} has the new copy of the group.", d)));
@@ -627,6 +636,17 @@ mod tests {
         assert!(w.contains("The key of laptop was copied") && w.contains("(cbb remove) and added again"), "{w}");
         let w = of(serde_json::json!({ "device": "ab12", "name": "" }));
         assert!(w.contains("The key of ab12 was copied"), "a device without a name is there by its ID: {w}");
+    }
+
+    /// Status says that the owner key signed two states of the group, and what
+    /// the person does then.
+    #[test]
+    fn an_owner_key_that_signed_twice() {
+        let notices = vec![serde_json::json!({ "kind": "group_conflict", "args": {} })];
+        let w = write_status(&Status { group: "g".into(), notices, ..Default::default() }, &[], 1, "");
+        assert!(w.contains("signed two different states") && w.contains("(sudo cbb recovery there)"), "{w}");
+        let none = write_status(&Status { group: "g".into(), ..Default::default() }, &[], 1, "");
+        assert!(!none.contains("owner key"), "{none}");
     }
 
     /// Every reason docs/apps.md lists has its own words here, with what

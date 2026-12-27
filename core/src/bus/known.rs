@@ -5,7 +5,9 @@
 //! which one is the host, which copy of the group each keeps, whose key is
 //! copied, and where the mailbox of each is. The bus says none of it before the
 //! device meets them again, and the host may be off for days. Two devices that
-//! only a server connects would never meet again without the last.
+//! only a server connects would never meet again without the last. It remembers
+//! also that the owner key signed two group states with one number, until the
+//! group has a new one.
 //!
 //! Who is in the group say the settings, which have a mark of each device. A
 //! device without one is remembered no longer than it is seen. The host is
@@ -53,6 +55,9 @@ pub(super) struct Known {
     epoch: u16,
     /// On the host, the epoch whose copy of the group another device had.
     placed: Option<u16>,
+    /// A group state besides which there is another one with the same number,
+    /// signed by the same owner key.
+    conflict: Option<Edition>,
     devices: BTreeMap<DeviceId, Kept>,
     /// When to write what changed.
     due: Option<u64>,
@@ -83,6 +88,9 @@ impl Known {
             (2, Value::Array(devices.collect())),
         ]);
         m.extend(self.placed.map(|e| (3, Value::Uint(e.into()))));
+        if let Some(e) = self.conflict {
+            m.extend([(4, Value::Uint(e.epoch.into())), (5, Value::Uint(e.state.into()))]);
+        }
         Zeroizing::new(Value::Map(m).encode())
     }
 
@@ -97,12 +105,17 @@ impl Known {
         if uint(&v, 0)? != VERSION {
             return None;
         }
+        // The epoch is under the key `at`, and the number after it.
+        let edition = |v: &Value<'_>, at: u16| match uint(v, at) {
+            Some(epoch) => Some(Some(Edition {
+                epoch: epoch.try_into().ok()?,
+                state: uint(v, at.saturating_add(1))?.try_into().ok()?,
+            })),
+            None => Some(None),
+        };
         let one = |v: &Value<'_>| {
             let id = DeviceId(v.get(4)?.as_bytes()?.try_into().ok()?);
-            let copy = match uint(v, 2) {
-                Some(epoch) => Some(Edition { epoch: epoch.try_into().ok()?, state: uint(v, 3)?.try_into().ok()? }),
-                None => None,
-            };
+            let copy = edition(v, 2)?;
             let copied = match uint(v, 6) {
                 None => false,
                 Some(1) => true,
@@ -123,7 +136,8 @@ impl Known {
             Some(e) => Some(e.try_into().ok()?),
             None => None,
         };
-        Some(Known { epoch: uint(&v, 1)?.try_into().ok()?, placed, devices, due: None })
+        let conflict = edition(&v, 4)?;
+        Some(Known { epoch: uint(&v, 1)?.try_into().ok()?, placed, conflict, devices, due: None })
     }
 
     /// Those that keep no copy of the group any more have none.
@@ -191,6 +205,23 @@ impl Member<'_> {
         }
     }
 
+    /// The bus said that there is another group state than `held` with its number,
+    /// signed by the owner key too. It says it again only of another state, or
+    /// after a restart when the other one comes once more.
+    pub(super) fn know_conflict(&mut self, now: u64, held: Edition) {
+        self.known.conflict = Some(held);
+        if self.about().says().kind != DeviceKind::Small {
+            self.known.due = Some(now);
+        }
+    }
+
+    /// The group state of which the owner key signed two. That key is stolen, or
+    /// its owner made a mistake, and a new one ends it: the group moves to
+    /// another device with the recovery key.
+    pub fn conflict(&self) -> Option<Edition> {
+        self.known.conflict.filter(|e| e.epoch == self.node.standing().group.0)
+    }
+
     /// Writes what changed, in one go. Without it the names are missing after
     /// the next start, no more, so the error goes to the app and the device goes
     /// on.
@@ -203,6 +234,7 @@ impl Member<'_> {
         let gone: Vec<DeviceId> = self.known.devices.keys().copied().filter(gone).collect();
         gone.iter().for_each(|d| drop(self.known.devices.remove(d)));
         self.known.due = None;
+        self.known.conflict = self.conflict();
         if let Err(error) = self.node.records().write(name, true, &self.known.keep()) {
             self.known.due = Some(now.saturating_add(MAX_AGAIN_MS));
             self.problem(Error::Record { name, error });
@@ -311,7 +343,8 @@ mod tests {
         let mailbox = |host: bool| host.then(|| card.clone());
         let kept = |name: &str, host, copy| Kept { name: name.into(), host, copy, copied: !host, card: mailbox(host) };
         let copy = Edition { epoch: 3, state: 9 };
-        let mut known = Known { epoch: 3, placed: Some(2), ..Known::default() };
+        let conflict = Some(Edition { epoch: 3, state: 7 });
+        let mut known = Known { epoch: 3, placed: Some(2), conflict, ..Known::default() };
         known.devices.insert(DeviceId([7; 32]), kept("\u{414}\u{43e}\u{43c}", true, None));
         known.devices.insert(DeviceId([1; 32]), kept("phone", false, Some(copy)));
         let bytes = known.keep();

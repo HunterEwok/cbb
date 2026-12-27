@@ -963,6 +963,7 @@
  "Only the main device of the group knows where its copies are.": "只有群组的主设备知道副本保存在哪里。",
  "CBB: change which devices keep a copy of the group.": "CBB：更改哪些设备保存群组副本。",
  "CBB: change whether admins add devices without a question here.": "CBB：更改管理员添加设备时是否在此询问。",
+ "The owner key signed two different states of the group under one number: somebody stole it, or the main device runs from an old copy of its files. This device keeps the state it had. Move the group to another phone or computer with the recovery key (sudo cbb recovery there): that makes a new owner key.": "所有者密钥用同一个编号签署了两个不同的群组状态：密钥已被盗，或者主设备正在使用其文件的旧副本运行。此设备保留它原有的状态。请用恢复密钥将群组移到另一台手机或电脑（在那台设备上运行 sudo cbb recovery）：这样会生成新的所有者密钥。",
  "The key of {} was copied: another device uses it too. CBB sends it nothing until it is removed from the group on the main device (cbb remove) and added again.": "{} 的密钥已被复制：另一台设备也在使用它。在主设备上将其从群组中移除（cbb remove）并重新添加之前，CBB 不会向它发送任何内容。",
  "Do you no longer have this YubiKey? Then CBB stops reminding you of the key. [y/N] ": "你已经没有这个 YubiKey 了吗？如果是，CBB 将不再提醒你这个密钥。[y/N] ",
  "Did you destroy them all? [y/N] ": "你已将它们全部销毁了吗？[y/N] ",

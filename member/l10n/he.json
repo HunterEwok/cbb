@@ -963,6 +963,7 @@
  "Only the main device of the group knows where its copies are.": "רק המכשיר הראשי של הקבוצה יודע היכן העותקים שלה.",
  "CBB: change which devices keep a copy of the group.": "CBB: לשנות אילו מכשירים שומרים עותק של הקבוצה.",
  "CBB: change whether admins add devices without a question here.": "CBB: לשנות אם מנהלים מוסיפים מכשירים בלי שאלה כאן.",
+ "The owner key signed two different states of the group under one number: somebody stole it, or the main device runs from an old copy of its files. This device keeps the state it had. Move the group to another phone or computer with the recovery key (sudo cbb recovery there): that makes a new owner key.": "מפתח הבעלים חתם על שני מצבים שונים של הקבוצה באותו מספר: מישהו גנב אותו, או שהמכשיר הראשי פועל מעותק ישן של הקבצים שלו. המכשיר הזה שומר על המצב שהיה לו. העבירו את הקבוצה לטלפון או למחשב אחר בעזרת מפתח השחזור (הריצו שם: sudo cbb recovery): כך נוצר מפתח בעלים חדש.",
  "The key of {} was copied: another device uses it too. CBB sends it nothing until it is removed from the group on the main device (cbb remove) and added again.": "המפתח של {} הועתק: גם מכשיר אחר משתמש בו. CBB לא שולח אליו דבר עד שיוסר מהקבוצה במכשיר הראשי (cbb remove) ויתווסף שוב.",
  "Do you no longer have this YubiKey? Then CBB stops reminding you of the key. [y/N] ": "ה-YubiKey הזה כבר לא אצלכם? אם כן, CBB יפסיק להזכיר לכם את המפתח. [y/N] ",
  "Did you destroy them all? [y/N] ": "השמדתם את כולם? [y/N] ",

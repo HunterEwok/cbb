@@ -144,7 +144,8 @@ pub enum Event {
     /// Another device is the host now, and the record of the group owner's keys is
     /// gone from this one.
     HandedOver,
-    /// A device came or went, or its name or what it says of itself came.
+    /// A device came or went, or its name or what it says of itself came, or
+    /// what the group owner has to see to changed.
     Devices,
     /// A copy of another device is on the clipboard; of a hidden text that this
     /// device does not take, only that there is one.
@@ -1572,6 +1573,10 @@ impl<'m> Member<'m> {
             }
             Happened::Copied(d, copied) => {
                 self.know_copied(now, d, copied);
+                self.events.push_back(Event::Devices);
+            }
+            Happened::Conflict(state) => {
+                self.know_conflict(now, state);
                 self.events.push_back(Event::Devices);
             }
             Happened::Stopped(reason) => {

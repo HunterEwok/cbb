@@ -9,6 +9,7 @@
 mod devices;
 
 use std::net::{Ipv4Addr, SocketAddr};
+use std::path::PathBuf;
 
 use cbb_api::v1::{self as api, request::Op, response::Result as R};
 use cbb_core::bus::group_copy::{Answered, Opens};
@@ -162,6 +163,21 @@ fn the_person_says_who_keeps_a_copy() {
     assert_eq!(host.engine.call(own).unwrap_err().code, "devices/unknown");
 }
 
+/// The records of a device that is off.
+fn files(d: &Device) -> Vec<(PathBuf, Vec<u8>)> {
+    let all = std::fs::read_dir(d.dir.join("bus")).unwrap().map(|f| f.unwrap().path()).filter(|f| f.is_file());
+    all.map(|f| (f.clone(), std::fs::read(f).unwrap())).collect()
+}
+
+fn put_back(d: &Device, before: &[(PathBuf, Vec<u8>)]) {
+    for (f, _) in files(d) {
+        std::fs::remove_file(f).unwrap();
+    }
+    for (f, bytes) in before {
+        std::fs::write(f, bytes).unwrap();
+    }
+}
+
 /// A laptop is put back to a day before, records and all: its key is in use
 /// twice, as far as the group sees. The host says which device it is, also
 /// after it ran anew, until the person takes it out.
@@ -171,23 +187,13 @@ fn the_host_names_a_device_whose_key_is_copied() {
     let mut laptop = others.remove(0);
     let device = all(&host).iter().find(|d| d.name == "MacBook").map(|d| cbb_core::bytes::hex(&d.id)).unwrap();
     laptop.engine.close();
-    let records = laptop.dir.join("bus");
-    let files = || -> Vec<_> {
-        let all = std::fs::read_dir(&records).unwrap().map(|f| f.unwrap().path()).filter(|f| f.is_file());
-        all.map(|f| (f.clone(), std::fs::read(f).unwrap())).collect()
-    };
-    let before = files();
+    let before = files(&laptop);
     comes_back(&host, &mut laptop);
     until("the laptop is back", &[&host, &laptop], || all(&host).iter().any(|d| d.name == "MacBook" && d.online));
     assert_eq!(notices(&host).iter().filter(|n| n.kind == "device_key_copied").count(), 0);
 
     laptop.engine.close();
-    for (f, _) in files() {
-        std::fs::remove_file(f).unwrap();
-    }
-    for (f, bytes) in &before {
-        std::fs::write(f, bytes).unwrap();
-    }
+    put_back(&laptop, &before);
     comes_back(&host, &mut laptop);
     let says = |d: &Device| notices(d).into_iter().find(|n| n.kind == "device_key_copied");
     until("the host names it", &[&host, &laptop], || says(&host).is_some());
@@ -197,4 +203,37 @@ fn the_host_names_a_device_whose_key_is_copied() {
     until("the host names it after it ran anew", &[&host], || says(&host).is_some());
     remove(&host, &["MacBook"]).unwrap();
     assert!(says(&host).is_none());
+}
+
+/// The main device is put back to a day before, records and all, and changes
+/// the group anew. The owner key signed two states with one number then, and
+/// the phone, which has the first one, says so, also after it ran anew.
+#[test]
+fn a_phone_says_that_the_owner_key_signed_twice() {
+    let (mut host, mut others) = group("twice", &["Pixel", "iPad"]);
+    until("all have the copy", &[&host], || copies(&host).iter().all(|(_, has)| *has == Some(true)));
+    host.engine.close();
+    let before = files(&host);
+    host.restart();
+    comes_back(&host, &mut others[0]);
+    until("the phone is back", &[&host, &others[0]], || host.online().contains(&"Pixel".to_owned()));
+    let ipad = all(&host).into_iter().find(|d| d.name == "iPad").unwrap().id;
+    host.engine.call(Op::MembersKeepCopy(api::MembersKeepCopy { device: ipad, on: false })).unwrap();
+    until("the phone has the change", &[&host, &others[0]], || copies(&host)[0] == ("Pixel".to_owned(), Some(true)));
+    let says = |d: &Device| notices(d).into_iter().find(|n| n.kind == "group_conflict");
+    assert_eq!(says(&others[0]), None);
+
+    others.iter().for_each(|d| d.engine.close());
+    host.engine.close();
+    put_back(&host, &before);
+    host.restart();
+    remove(&host, &["iPad"]).unwrap();
+    // The second session since then is one more than the phone knows of.
+    host.restart();
+    comes_back(&host, &mut others[0]);
+    until("the phone says so", &[&host, &others[0]], || says(&others[0]).is_some());
+    let n = says(&others[0]).unwrap();
+    assert!(!n.dismissable && n.id.starts_with("group_conflict/"), "{n:?}");
+    others[0].restart();
+    assert_eq!(says(&others[0]), Some(n), "after it ran anew");
 }
