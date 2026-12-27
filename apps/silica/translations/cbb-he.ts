@@ -537,6 +537,14 @@
         <translation>גרסה קודמת של CBB יצרה את הקבוצה הזו.</translation>
     </message>
     <message>
+        <source>Another device used this invitation first. Tell the person who invited you, and ask for a new one.</source>
+        <translation>מכשיר אחר השתמש בהזמנה הזו קודם. ספרו למי שהזמין אתכם ובקשו הזמנה חדשה.</translation>
+    </message>
+    <message>
+        <source>Another server answered in place of the group's. Try again from another network.</source>
+        <translation>שרת אחר ענה במקום השרת של הקבוצה. נסו שוב מרשת אחרת.</translation>
+    </message>
+    <message>
         <source>CBB cannot do this yet.</source>
         <translation>CBB עדיין לא יכול לעשות זאת.</translation>
     </message>
@@ -617,6 +625,10 @@
         <translation>הסנכרון כבוי ב־%1. הפעילו אותו שם ונסו שוב.</translation>
     </message>
     <message>
+        <source>Sync over the internet is off on this device. Turn it on to invite from another network.</source>
+        <translation>הסנכרון דרך האינטרנט כבוי במכשיר הזה. הפעילו אותו כדי להזמין מרשת אחרת.</translation>
+    </message>
+    <message>
         <source>That is more than %1 takes at once. Send less.</source>
         <translation>זה יותר ממה ש־%1 מקבל בבת אחת. שלחו פחות.</translation>
     </message>
@@ -657,6 +669,10 @@
         <translation>המכשיר אינו מחובר. נסו שוב כשיופיע כמחובר.</translation>
     </message>
     <message>
+        <source>The device was not let in, and the invitation is no longer valid. Make a new one.</source>
+        <translation>המכשיר לא התקבל, וההזמנה כבר לא בתוקף. צרו הזמנה חדשה.</translation>
+    </message>
+    <message>
         <source>The group does not allow this now.</source>
         <translation>הקבוצה לא מאפשרת זאת כרגע.</translation>
     </message>
@@ -673,12 +689,20 @@
         <translation>הקבוצה סגורה.</translation>
     </message>
     <message>
-        <source>The group's server did not answer. Check that the invitation is still valid and that this device is online, then try again.</source>
-        <translation>השרת של הקבוצה לא ענה. ודאו שההזמנה עדיין בתוקף ושהמכשיר הזה מחובר לאינטרנט, ונסו שוב.</translation>
+        <source>The group's server did not answer. Check that this device is online, then try again.</source>
+        <translation>השרת של הקבוצה לא ענה. ודאו שהמכשיר הזה מחובר לאינטרנט, ונסו שוב.</translation>
+    </message>
+    <message>
+        <source>The group's server has no room now. Try again later.</source>
+        <translation>אין כרגע מקום בשרת של הקבוצה. נסו שוב מאוחר יותר.</translation>
     </message>
     <message>
         <source>The images or files did not reach %1. Try again.</source>
         <translation>התמונות או הקבצים לא הגיעו אל %1. נסו שוב.</translation>
+    </message>
+    <message>
+        <source>The invitation is no longer valid: this device uses another server now, or none. Make a new one.</source>
+        <translation>ההזמנה כבר לא בתוקף: המכשיר הזה משתמש עכשיו בשרת אחר, או באף שרת. צרו הזמנה חדשה.</translation>
     </message>
     <message>
         <source>The main device did not answer. Show a new code on it, then try again.</source>
@@ -749,6 +773,10 @@
         <translation>הקבוצה השמורה במכשיר הזה פגומה. צאו מהקבוצה כאן והצטרפו שוב.</translation>
     </message>
     <message>
+        <source>The time of this invitation is over. Ask for a new one.</source>
+        <translation>תוקף ההזמנה הזו פג. בקשו הזמנה חדשה.</translation>
+    </message>
+    <message>
         <source>These are not the digits of a new device. Type all that it shows.</source>
         <translation>אלה לא הספרות של מכשיר חדש. הקלידו את כל הספרות שהוא מציג.</translation>
     </message>
@@ -793,6 +821,10 @@
         <translation>המכשיר הזה לא הצליח לשמור את הבקשה של המכשיר החדש. בדקו את הדיסק שלו, ואז הוסיפו את המכשיר שוב.</translation>
     </message>
     <message>
+        <source>This device has not reached the group's server yet. Try again in a moment.</source>
+        <translation>המכשיר הזה עוד לא הגיע לשרת של הקבוצה. נסו שוב בעוד רגע.</translation>
+    </message>
+    <message>
         <source>This device is already in a group.</source>
         <translation>המכשיר הזה כבר בקבוצה.</translation>
     </message>
@@ -815,6 +847,10 @@
     <message>
         <source>This device's storage is full. Free up some space, then try again. If that does not help, restart this device.</source>
         <translation>האחסון במכשיר הזה מלא. פנו מקום ונסו שוב. אם זה לא עוזר, הפעילו מחדש את המכשיר הזה.</translation>
+    </message>
+    <message>
+        <source>This invitation is no longer valid. Ask for a new one.</source>
+        <translation>ההזמנה הזו כבר לא בתוקף. בקשו הזמנה חדשה.</translation>
     </message>
     <message>
         <source>This is not a CBB invitation.</source>
@@ -958,8 +994,8 @@
         <translation>הצטרפות</translation>
     </message>
     <message>
-        <source>Join only if you asked for this invitation. Whoever made it admits this phone once they see the words it shows.</source>
-        <translation>הצטרפו רק אם ביקשתם את ההזמנה הזו. מי שיצר אותה מקבל את הטלפון הזה ברגע שהוא רואה את המילים שהטלפון מציג.</translation>
+        <source>Join only if you asked for this invitation. Whoever made it admits this phone once they have compared its fingerprint.</source>
+        <translation>הצטרפו רק אם ביקשתם את ההזמנה הזו. מי שיצר אותה מקבל את הטלפון הזה אחרי שהוא משווה את טביעת האצבע שלו.</translation>
     </message>
     <message>
         <source>Join with an invitation</source>
@@ -985,16 +1021,16 @@
 <context>
     <name>InvitePage</name>
     <message>
+        <source>%1 (%2) used the invitation. Admit it only if the device shows the same fingerprint:</source>
+        <translation>%1 (%2) השתמש בהזמנה. קבלו אותו רק אם המכשיר מציג את אותה טביעת אצבע:</translation>
+    </message>
+    <message>
         <source>%1 joined the group; it appears in the list once it connects.</source>
         <translation>%1 הצטרף לקבוצה; הוא יופיע ברשימה כשיתחבר.</translation>
     </message>
     <message>
         <source>Admit</source>
         <translation>אישור</translation>
-    </message>
-    <message>
-        <source>Admit %1 (%2)? Admit it only if the device shows the same words:</source>
-        <translation>לקבל את %1 (%2)? קבלו אותו רק אם המכשיר מציג את אותן מילים:</translation>
     </message>
     <message>
         <source>Copy the invitation's text</source>
@@ -1025,8 +1061,16 @@
         <translation>הציגו או שלחו את הקוד רק למי שמצטרף: כל מי שיש לו אותו יכול לבקש להצטרף.</translation>
     </message>
     <message>
+        <source>The invitation holds the secret path of your group's own server too: whoever has it can use that server.</source>
+        <translation>ההזמנה מכילה גם את הנתיב הסודי של השרת הפרטי של הקבוצה: כל מי שמחזיק בו יכול להשתמש בשרת הזה.</translation>
+    </message>
+    <message>
         <source>Try again</source>
         <translation>נסו שוב</translation>
+    </message>
+    <message>
+        <source>Waiting for %1…</source>
+        <translation>ממתינים ל־%1…</translation>
     </message>
 </context>
 <context>
@@ -1067,8 +1111,8 @@
         <translation>נסו שוב</translation>
     </message>
     <message>
-        <source>Whoever invited you sees these words on their device and admits this phone if they match. Keep this screen open.</source>
-        <translation>מי שהזמין אתכם רואה את המילים האלה במכשיר שלו ומקבל את הטלפון אם הן תואמות. השאירו את המסך הזה פתוח.</translation>
+        <source>Whoever invited you sees the same fingerprint on their device. Read it to them, so that they admit this phone. Keep this screen open.</source>
+        <translation>מי שהזמין אתכם רואה את אותה טביעת אצבע במכשיר שלו. הקריאו לו אותה כדי שיקבל את הטלפון הזה. השאירו את המסך הזה פתוח.</translation>
     </message>
 </context>
 <context>

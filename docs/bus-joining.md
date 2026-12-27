@@ -8,9 +8,10 @@ through the person and asks that person. The code is in `core/src/bus/joining.rs
 `core/src/bus/node/joining.rs`, the connections in `core/src/bus/link.rs`, the process in
 `engine/src/cpb/joining.rs`; what an admin does is in `core/src/bus/carried.rs` and `engine/src/cpb/carried.rs`.
 
-## Three ways
+## Three ways on one network
 
 One screen shows something, and the person carries it to the other one. Only the host lets a device in.
+A device in another network [comes with an invitation](#from-another-network).
 
 | Way | Who shows | Who connects | What is shown |
 |---|---|---|---|
@@ -157,6 +158,70 @@ The host answers with one of these:
 An admin knows the code, which the bus means for the new device and the host alone. What a broken-into admin
 can do with that is in the [threat model](threat-model.md).
 
+## From another network
+
+A device in another network joins by an *invitation*, a secret text that the person sends to it. The two meet at a
+door on the [server of the group](bus-group.md#the-server-of-the-group): a mailbox like any other, which the host
+opens for this invitation alone. The code is in `core/src/bus/node/far.rs` and `engine/src/cpb/away.rs`.
+
+**In a person's words:** the main device makes an invitation, and you send it to the new device as a QR code, a text or a
+file. The new device shows its fingerprint. You compare it with the one in the question on the main device, over the phone
+if need be, and say yes.
+
+The text is `cbb://join#` and base64url of these bytes. The `#` keeps the rest out of what a browser sends.
+
+| Bytes | Holds |
+|---|---|
+| 1 | Version, 1 |
+| 32, 32 | The secret of the host's code; the SHA-256 of the whole code |
+| 32, 32, 32 | The door: the name of the mailbox, its put token and the key of its wrapper |
+| 1 | How many packets the server keeps of one thing |
+| 4 | Until when it is good, in seconds since 1970 |
+| 4 | How often the group had changed its server |
+| the rest | The [link of the server](mailbox.md#the-link-of-a-server); nothing for `cbb.tools` |
+
+- **All of it is secret.** Whoever has it may ask to join, once, and may use the server: a link with a secret
+  path is in it whole. The apps and `cbb invite` say so to the person when the group has such a server.
+  No log, status or bug report has the text, and `cbb` takes it only from a file or standard input,
+  never as an argument.
+- **Only the host invites**, and any device joins by it. It is good for one hour, with `cbb invite -for`
+  up to 24.
+- **The host needs its connection to the server**: without it no invitation is made (`away/off`, `away/not_yet`, or
+  the error of the server).
+- **The new device agrees to the internet** as it joins, and sync over the internet is on there from then on.
+
+What follows is a joining like any other, with these differences:
+
+1. The new device opens a mailbox of its own, puts its first message into the door and names its mailbox beside it.
+   The host answers there. The host goes to no other server for a guest: a mailbox elsewhere is
+   passed over.
+2. **The new device says again what nobody answered**: after 5 seconds, then after twice the pause each time, up to
+   one hour, which is as long as the server keeps a message. So a host that sleeps finds one when it wakes up, and a day of
+   waiting costs some 33 messages. The pauses begin anew when the new device is connected again.
+3. The question of the host has the name and the kind of the device and its **fingerprint**: 30 digits in six groups of
+   five, made from the SHA-256 of its key. Both devices show it the same way. The question stays until the person answers
+   or the invitation ends.
+4. **On No the invitation is over** (`join/invite_refused`): who came has its text, and the device
+   that it was meant for needs another one. The same goes for a second device that comes: it hears that another
+   one was first (`join/invite_used`).
+5. The host puts the [card](bus-exchange.md#over-a-server) of the new device into the settings that the owner key signs for its admission.
+   So it reaches the devices that it never met, and they reach it, also while the host is off.
+
+**The door closes** when the new device is in and was met on the way it keeps, after a No, at the end of the time,
+when the person cancels, when the group changes its server, and when the host starts again: the code of the
+bus is in memory alone. A host that has no connection then closes it once it is back. What lies there the server
+erases after an hour in any case.
+
+- **A new device learns of a closed door from the server** (`join/invite_over`), and from nothing else: a server that does
+  not answer is an error of its own, with its reason. When the host started again, the new device hears
+  it at its next message, up to an hour later.
+- **A phone may sleep** while it waits. What the host said waits in its mailbox for an hour.
+- **Guests are bounded.** The door has 16 guests at most. Until the bus knows its device, a guest has 2 minutes, 16 messages and
+  32 KiB for each, and all of them together 256 KiB in a minute.
+- **The server** sees a mailbox and who puts something into it, as with any other. Nothing says that it is an
+  invitation, or whose group it is; a mailbox that lives for an hour can be guessed to be one. At `cbb.tools` the door counts in
+  the [share](mailbox.md#shares-of-a-source) of the host's network, and without room there is no invitation.
+
 ## Wrong digits
 
 The bus counts the wrong tries of one window for the digits and closes the window at its limit, 20. It
@@ -196,11 +261,12 @@ A device that asks is no device of the group: no list has it, and nothing is sai
   on Linux and Windows goes on with the joining that `cbb pair -app` began.
 - **The apps** have one screen for both ends ([the apps](apps.md)): the camera first, the code and the digits of the
   device itself with **Show QR Code**, or at once where there is no camera.
+- **`cbb invite`** makes an invitation on a computer, and `cbb pair -invite` joins by it. The apps have a screen for each,
+  **Send an invitation** and **Join with an invitation**. In the app API they are the processes `invite` and `join` with `invite`.
 - **A watch joins through its iPhone**, by a code of its own that is not the bus's ([the watch](apps.md#apple-watch)).
 
 ## Not built
 
-- Joining from another network by an invitation.
 - The screens of the apps for a code that an admin carries. Until then they offer **Add a device** on the host
   alone and pass over the notice `asks_to_join`: on a phone that is the host nobody can answer the question, and it
   runs out.
@@ -213,5 +279,8 @@ A device that asks is no device of the group: no list has it, and nothing is sai
   a restart, a full disk, and guests who say anything the bus knows and what it does not.
 - `core/tests/carried.rs`: the code over an admin, with each message lost once, late or twice.
 - `core/src/bus/link/tests/door.rs`: the connections of the door.
+- `core/tests/invite.rs`: the invitation over a server in memory: a host and a new device that sleep, a restart, two that
+  come at once, everything lost once.
+- `engine/tests/invite.rs`: the same over a real server, its shares, and that no log or status has the secret.
 - `engine/tests/joining.rs`: whole engines over real sockets.
 - `core/tests/simulation.rs`: devices that join [in any trouble](testing.md#the-simulation).

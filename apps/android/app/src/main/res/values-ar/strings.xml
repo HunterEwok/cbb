@@ -107,6 +107,8 @@
     <string name="error_admins_chip_key">مفتاح المالك موجود في شريحة الأمان في هذا الجهاز، لذا تؤكد كل جهاز بنفسك.</string>
     <string name="error_admins_full">في المجموعة 16 مشرفًا، ولا يمكن أن يكون فيها أكثر.</string>
     <string name="error_arrangement">تبقى المربعات كما كانت: ذلك التغيير غير مناسب.</string>
+    <string name="error_away_not_yet">لم يصل هذا الجهاز إلى خادم المجموعة بعد. حاول مجددًا بعد قليل.</string>
+    <string name="error_away_off">المزامنة عبر الإنترنت متوقفة على هذا الجهاز. شغّلها لدعوة أجهزة من شبكة أخرى.</string>
     <string name="error_chip">لم تستجب شريحة الأمان في هذا الهاتف. حاول مرة أخرى.</string>
     <string name="error_clipboard_unreadable">تحتوي الحافظة على شيء لا يرسله CBB من الحافظة، فتُركت كما هي. انسخ نصًا، أو افتح جهازًا في CBB لترسل إليه الصور والملفات.</string>
     <string name="error_command_refused">رفض الحاسوب.</string>
@@ -145,7 +147,9 @@
     <string name="error_root_leaves">هذا هو الجهاز الرئيسي للمجموعة: أغلق المجموعة بدلًا من مغادرتها.</string>
     <string name="error_saved_damaged">المجموعة المحفوظة على هذا الجهاز تالفة. غادر المجموعة هنا ثم انضم مجددًا.</string>
     <string name="error_saved_newer">حفظ إصدار أحدث من CBB هذه المجموعة. حدِّث CBB على هذا الجهاز.</string>
-    <string name="error_server_unreachable">لم يستجب خادم المجموعة. تحقّق من أن الدعوة ما زالت صالحة وأن هذا الجهاز متصل بالإنترنت، ثم حاول مجددًا.</string>
+    <string name="error_server_another">استجاب خادم آخر بدل خادم المجموعة. حاول مجددًا من شبكة أخرى.</string>
+    <string name="error_server_full">لا يوجد متسع الآن على خادم المجموعة. حاول لاحقًا.</string>
+    <string name="error_server_unreachable">لم يستجب خادم المجموعة. تحقّق من أن هذا الجهاز متصل بالإنترنت، ثم حاول مجددًا.</string>
     <string name="error_storage_full">مساحة التخزين على هذا الجهاز ممتلئة. وفّر بعض المساحة ثم حاول مرة أخرى. إذا لم ينجح ذلك، فأعد تشغيل هذا الجهاز.</string>
     <string name="error_timed_out">لم يمسح أي هاتف الرمز خلال خمس دقائق. حاول مرة أخرى.</string>
     <string name="error_too_long">هذا النص طويل جدًا.</string>
@@ -175,10 +179,10 @@
     <string name="group_closed_done">المجموعة مغلقة. أبقِ هذا الجهاز يعمل إلى أن تعمل كل الأجهزة الأخرى مرة، ثم غادر المجموعة.</string>
     <string name="hidden_by_system">مخفي بواسطة النظام</string>
     <string name="invitation_accept">انضمام</string>
-    <string name="invitation_answer_hint">انضم فقط إن كنت طلبت هذه الدعوة. من أنشأها يقبل هذا الهاتف حين يرى الكلمات التي يعرضها.</string>
+    <string name="invitation_answer_hint">انضم فقط إن كنت طلبت هذه الدعوة. من أنشأها يقبل هذا الهاتف بعد أن يقارن بصمته.</string>
     <string name="invitation_connecting">جارٍ الاتصال بخادم المجموعة…</string>
     <string name="invitation_decline">رفض</string>
-    <string name="invitation_fingerprint_hint">يرى من دعاك هذه الكلمات على جهازه ويقبل هذا الهاتف إن تطابقت. أبقِ هذه الشاشة مفتوحة.</string>
+    <string name="invitation_fingerprint_hint">يرى من دعاك البصمة نفسها على جهازه. اقرأها له ليقبل هذا الهاتف. أبقِ هذه الشاشة مفتوحة.</string>
     <string name="invitation_has_group">هذا الهاتف في مجموعة بالفعل. غادرها أولًا للانضمام إلى أخرى.</string>
     <string name="invitation_join">الانضمام بدعوة</string>
     <string name="invitation_joined">هذا الهاتف في المجموعة. عبر الإنترنت يتزامن من خلال خادم المجموعة.</string>
@@ -198,6 +202,7 @@
     <string name="invite_on_main">أرسل الدعوة من الجهاز الرئيسي للمجموعة.</string>
     <string name="invite_open">إنشاء دعوة</string>
     <string name="invite_open_until">الدعوة مفتوحة حتى %1$s. اعرض رمز QR أو أرسله فقط لمن سينضم؛ والملف بديل احتياطي.</string>
+    <string name="invite_own_server">تحمل الدعوة أيضًا المسار السري لخادم مجموعتك الخاص: كل من يملكه يستطيع استخدام ذلك الخادم.</string>
     <string name="invite_qr_label">رمز QR الخاص بالدعوة</string>
     <string name="invite_send">إرسال دعوة</string>
     <string name="invite_share">مشاركة الدعوة</string>
@@ -212,6 +217,11 @@
     <string name="join_go">انضمام</string>
     <string name="join_group">الانضمام إلى مجموعة</string>
     <string name="join_group_code">هذا رمز مجموعة. امسحه بالجهاز الجديد.</string>
+    <string name="join_invite_ended">لم تعد الدعوة صالحة: يستخدم هذا الجهاز الآن خادمًا آخر أو لا يستخدم أي خادم. أنشئ دعوة جديدة.</string>
+    <string name="join_invite_late">انتهت مدة هذه الدعوة. اطلب دعوة جديدة.</string>
+    <string name="join_invite_over">لم تعد هذه الدعوة صالحة. اطلب دعوة جديدة.</string>
+    <string name="join_invite_refused">لم يُقبل الجهاز، ولم تعد الدعوة صالحة. أنشئ دعوة جديدة.</string>
+    <string name="join_invite_used">استخدم جهاز آخر هذه الدعوة أولًا. أخبر من دعاك واطلب دعوة جديدة.</string>
     <string name="join_late">لم ينضم أي جهاز في الوقت المحدد. أضف الجهاز مرة أخرى.</string>
     <string name="join_looking">جارٍ البحث عن الجهاز…</string>
     <string name="join_lost">لا يمكن الوصول إلى الجهاز الرئيسي. أضف هذا الجهاز مرة أخرى.</string>

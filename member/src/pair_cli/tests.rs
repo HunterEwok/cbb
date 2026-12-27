@@ -73,7 +73,7 @@ fn run(g: &Global, in_group: bool, first: &str, typed: &[&str]) -> (Result<bool>
     }
     drop(tx);
     let mut out = Vec::new();
-    let ends = Pairing { g, typed: rx, out: &mut out, in_group, shown: String::new() }.run(first, "");
+    let ends = Pairing::new(g, rx, &mut out, if in_group { By::Code } else { By::OwnCode }).run(first, "");
     (ends, String::from_utf8(out).unwrap())
 }
 
@@ -124,8 +124,7 @@ fn the_main_device_asks_before_it_lets_a_device_in() {
     let (mut shown, out) = std::io::pipe().unwrap();
     let ends = std::thread::scope(|s| {
         let g = &g;
-        let runs =
-            s.spawn(move || Pairing { g, typed: rx, out, in_group: true, shown: String::new() }.run("5566 7788", ""));
+        let runs = s.spawn(move || Pairing::new(g, rx, out, By::Code).run("5566 7788", ""));
         let mut seen = Vec::new();
         let mut byte = [0; 1];
         while !seen.ends_with(b"[y/N]") {

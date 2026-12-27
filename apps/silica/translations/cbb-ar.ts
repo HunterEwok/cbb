@@ -537,6 +537,14 @@
         <translation>أنشأ إصدار أقدم من CBB هذه المجموعة.</translation>
     </message>
     <message>
+        <source>Another device used this invitation first. Tell the person who invited you, and ask for a new one.</source>
+        <translation>استخدم جهاز آخر هذه الدعوة أولًا. أخبر من دعاك واطلب دعوة جديدة.</translation>
+    </message>
+    <message>
+        <source>Another server answered in place of the group's. Try again from another network.</source>
+        <translation>استجاب خادم آخر بدل خادم المجموعة. حاول مجددًا من شبكة أخرى.</translation>
+    </message>
+    <message>
         <source>CBB cannot do this yet.</source>
         <translation>لا يستطيع CBB فعل ذلك بعد.</translation>
     </message>
@@ -617,6 +625,10 @@
         <translation>المزامنة متوقفة على %1. شغّلها هناك وحاول مرة أخرى.</translation>
     </message>
     <message>
+        <source>Sync over the internet is off on this device. Turn it on to invite from another network.</source>
+        <translation>المزامنة عبر الإنترنت متوقفة على هذا الجهاز. شغّلها لدعوة أجهزة من شبكة أخرى.</translation>
+    </message>
+    <message>
         <source>That is more than %1 takes at once. Send less.</source>
         <translation>هذا أكثر مما يستقبله %1 دفعة واحدة. أرسل أقل.</translation>
     </message>
@@ -657,6 +669,10 @@
         <translation>الجهاز غير متصل. حاول مرة أخرى عندما يظهر متصلًا.</translation>
     </message>
     <message>
+        <source>The device was not let in, and the invitation is no longer valid. Make a new one.</source>
+        <translation>لم يُقبل الجهاز، ولم تعد الدعوة صالحة. أنشئ دعوة جديدة.</translation>
+    </message>
+    <message>
         <source>The group does not allow this now.</source>
         <translation>لا تسمح المجموعة بهذا الآن.</translation>
     </message>
@@ -673,12 +689,20 @@
         <translation>المجموعة مغلقة.</translation>
     </message>
     <message>
-        <source>The group's server did not answer. Check that the invitation is still valid and that this device is online, then try again.</source>
-        <translation>لم يستجب خادم المجموعة. تحقّق من أن الدعوة ما زالت صالحة وأن هذا الجهاز متصل بالإنترنت، ثم حاول مجددًا.</translation>
+        <source>The group's server did not answer. Check that this device is online, then try again.</source>
+        <translation>لم يستجب خادم المجموعة. تحقّق من أن هذا الجهاز متصل بالإنترنت، ثم حاول مجددًا.</translation>
+    </message>
+    <message>
+        <source>The group's server has no room now. Try again later.</source>
+        <translation>لا يوجد متسع الآن على خادم المجموعة. حاول لاحقًا.</translation>
     </message>
     <message>
         <source>The images or files did not reach %1. Try again.</source>
         <translation>لم تصل الصور أو الملفات إلى %1. حاول مرة أخرى.</translation>
+    </message>
+    <message>
+        <source>The invitation is no longer valid: this device uses another server now, or none. Make a new one.</source>
+        <translation>لم تعد الدعوة صالحة: يستخدم هذا الجهاز الآن خادمًا آخر أو لا يستخدم أي خادم. أنشئ دعوة جديدة.</translation>
     </message>
     <message>
         <source>The main device did not answer. Show a new code on it, then try again.</source>
@@ -749,6 +773,10 @@
         <translation>المجموعة المحفوظة على هذا الجهاز تالفة. غادر المجموعة هنا ثم انضم مجددًا.</translation>
     </message>
     <message>
+        <source>The time of this invitation is over. Ask for a new one.</source>
+        <translation>انتهت مدة هذه الدعوة. اطلب دعوة جديدة.</translation>
+    </message>
+    <message>
         <source>These are not the digits of a new device. Type all that it shows.</source>
         <translation>هذه ليست أرقام جهاز جديد. اكتب كل الأرقام التي يعرضها.</translation>
     </message>
@@ -793,6 +821,10 @@
         <translation>تعذّر على هذا الجهاز حفظ طلب الجهاز الجديد. تحقّق من قرصه، ثم أضف الجهاز مرة أخرى.</translation>
     </message>
     <message>
+        <source>This device has not reached the group's server yet. Try again in a moment.</source>
+        <translation>لم يصل هذا الجهاز إلى خادم المجموعة بعد. حاول مجددًا بعد قليل.</translation>
+    </message>
+    <message>
         <source>This device is already in a group.</source>
         <translation>هذا الجهاز موجود في مجموعة بالفعل.</translation>
     </message>
@@ -815,6 +847,10 @@
     <message>
         <source>This device's storage is full. Free up some space, then try again. If that does not help, restart this device.</source>
         <translation>مساحة التخزين على هذا الجهاز ممتلئة. وفّر بعض المساحة ثم حاول مرة أخرى. إذا لم ينجح ذلك، فأعد تشغيل هذا الجهاز.</translation>
+    </message>
+    <message>
+        <source>This invitation is no longer valid. Ask for a new one.</source>
+        <translation>لم تعد هذه الدعوة صالحة. اطلب دعوة جديدة.</translation>
     </message>
     <message>
         <source>This is not a CBB invitation.</source>
@@ -958,8 +994,8 @@
         <translation>انضمام</translation>
     </message>
     <message>
-        <source>Join only if you asked for this invitation. Whoever made it admits this phone once they see the words it shows.</source>
-        <translation>انضم فقط إن كنت طلبت هذه الدعوة. من أنشأها يقبل هذا الهاتف حين يرى الكلمات التي يعرضها.</translation>
+        <source>Join only if you asked for this invitation. Whoever made it admits this phone once they have compared its fingerprint.</source>
+        <translation>انضم فقط إن كنت طلبت هذه الدعوة. من أنشأها يقبل هذا الهاتف بعد أن يقارن بصمته.</translation>
     </message>
     <message>
         <source>Join with an invitation</source>
@@ -985,16 +1021,16 @@
 <context>
     <name>InvitePage</name>
     <message>
+        <source>%1 (%2) used the invitation. Admit it only if the device shows the same fingerprint:</source>
+        <translation>استخدم %1 (%2) الدعوة. اقبله فقط إن عرض الجهاز البصمة نفسها:</translation>
+    </message>
+    <message>
         <source>%1 joined the group; it appears in the list once it connects.</source>
         <translation>انضم %1 إلى المجموعة؛ يظهر في القائمة حين يتصل.</translation>
     </message>
     <message>
         <source>Admit</source>
         <translation>قبول</translation>
-    </message>
-    <message>
-        <source>Admit %1 (%2)? Admit it only if the device shows the same words:</source>
-        <translation>قبول %1 (%2)؟ اقبله فقط إن عرض الجهاز الكلمات نفسها:</translation>
     </message>
     <message>
         <source>Copy the invitation's text</source>
@@ -1025,8 +1061,16 @@
         <translation>اعرض الرمز أو أرسله فقط لمن سينضم: يستطيع أي شخص يملكه أن يطلب الانضمام.</translation>
     </message>
     <message>
+        <source>The invitation holds the secret path of your group's own server too: whoever has it can use that server.</source>
+        <translation>تحمل الدعوة أيضًا المسار السري لخادم مجموعتك الخاص: كل من يملكه يستطيع استخدام ذلك الخادم.</translation>
+    </message>
+    <message>
         <source>Try again</source>
         <translation>حاول مجددًا</translation>
+    </message>
+    <message>
+        <source>Waiting for %1…</source>
+        <translation>في انتظار %1…</translation>
     </message>
 </context>
 <context>
@@ -1067,8 +1111,8 @@
         <translation>أعد المحاولة</translation>
     </message>
     <message>
-        <source>Whoever invited you sees these words on their device and admits this phone if they match. Keep this screen open.</source>
-        <translation>يرى من دعاك هذه الكلمات على جهازه ويقبل هذا الهاتف إن تطابقت. أبقِ هذه الشاشة مفتوحة.</translation>
+        <source>Whoever invited you sees the same fingerprint on their device. Read it to them, so that they admit this phone. Keep this screen open.</source>
+        <translation>يرى من دعاك البصمة نفسها على جهازه. اقرأها له ليقبل هذا الهاتف. أبقِ هذه الشاشة مفتوحة.</translation>
     </message>
 </context>
 <context>

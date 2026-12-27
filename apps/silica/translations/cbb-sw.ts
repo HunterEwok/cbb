@@ -537,6 +537,14 @@
         <translation>Toleo la awali la CBB liliunda kikundi hiki.</translation>
     </message>
     <message>
+        <source>Another device used this invitation first. Tell the person who invited you, and ask for a new one.</source>
+        <translation>Kifaa kingine kilitumia mwaliko huu kwanza. Mwambie aliyekualika, na uombe mpya.</translation>
+    </message>
+    <message>
+        <source>Another server answered in place of the group's. Try again from another network.</source>
+        <translation>Seva nyingine imejibu badala ya seva ya kikundi. Jaribu tena kutoka mtandao mwingine.</translation>
+    </message>
+    <message>
         <source>CBB cannot do this yet.</source>
         <translation>CBB bado haiwezi kufanya hivi.</translation>
     </message>
@@ -617,6 +625,10 @@
         <translation>Usawazishaji umezimwa kwenye %1. Uwashe huko kisha ujaribu tena.</translation>
     </message>
     <message>
+        <source>Sync over the internet is off on this device. Turn it on to invite from another network.</source>
+        <translation>Usawazishaji kupitia intaneti umezimwa kwenye kifaa hiki. Uwashe ili kualika kutoka mtandao mwingine.</translation>
+    </message>
+    <message>
         <source>That is more than %1 takes at once. Send less.</source>
         <translation>Hii ni zaidi ya kile %1 hupokea kwa mara moja. Tuma kidogo.</translation>
     </message>
@@ -657,6 +669,10 @@
         <translation>Kifaa hakijaunganishwa. Jaribu tena kitakapoonekana kimeunganishwa.</translation>
     </message>
     <message>
+        <source>The device was not let in, and the invitation is no longer valid. Make a new one.</source>
+        <translation>Kifaa hakikukubaliwa, na mwaliko si halali tena. Unda mpya.</translation>
+    </message>
+    <message>
         <source>The group does not allow this now.</source>
         <translation>Kikundi hakiruhusu hili sasa.</translation>
     </message>
@@ -673,12 +689,20 @@
         <translation>Kikundi kimefungwa.</translation>
     </message>
     <message>
-        <source>The group's server did not answer. Check that the invitation is still valid and that this device is online, then try again.</source>
-        <translation>Seva ya kikundi haikujibu. Hakikisha mwaliko bado ni halali na kifaa hiki kina intaneti, kisha jaribu tena.</translation>
+        <source>The group's server did not answer. Check that this device is online, then try again.</source>
+        <translation>Seva ya kikundi haikujibu. Hakikisha kifaa hiki kina intaneti, kisha jaribu tena.</translation>
+    </message>
+    <message>
+        <source>The group's server has no room now. Try again later.</source>
+        <translation>Seva ya kikundi haina nafasi sasa. Jaribu tena baadaye.</translation>
     </message>
     <message>
         <source>The images or files did not reach %1. Try again.</source>
         <translation>Picha au faili hazikufika kwenye %1. Jaribu tena.</translation>
+    </message>
+    <message>
+        <source>The invitation is no longer valid: this device uses another server now, or none. Make a new one.</source>
+        <translation>Mwaliko si halali tena: kifaa hiki sasa kinatumia seva nyingine, au hakitumii yoyote. Unda mpya.</translation>
     </message>
     <message>
         <source>The main device did not answer. Show a new code on it, then try again.</source>
@@ -749,6 +773,10 @@
         <translation>Kikundi kilichohifadhiwa kwenye kifaa hiki kimeharibika. Ondoka kwenye kikundi hapa, kisha ujiunge tena.</translation>
     </message>
     <message>
+        <source>The time of this invitation is over. Ask for a new one.</source>
+        <translation>Muda wa mwaliko huu umeisha. Omba mpya.</translation>
+    </message>
+    <message>
         <source>These are not the digits of a new device. Type all that it shows.</source>
         <translation>Hizi si tarakimu za kifaa kipya. Andika zote kinazoonyesha.</translation>
     </message>
@@ -793,6 +821,10 @@
         <translation>Kifaa hiki hakikuweza kuhifadhi ombi la kifaa kipya. Angalia diski yake, kisha uongeze kifaa tena.</translation>
     </message>
     <message>
+        <source>This device has not reached the group's server yet. Try again in a moment.</source>
+        <translation>Kifaa hiki bado hakijafikia seva ya kikundi. Jaribu tena baada ya muda mfupi.</translation>
+    </message>
+    <message>
         <source>This device is already in a group.</source>
         <translation>Kifaa hiki tayari kimo kwenye kikundi.</translation>
     </message>
@@ -815,6 +847,10 @@
     <message>
         <source>This device's storage is full. Free up some space, then try again. If that does not help, restart this device.</source>
         <translation>Hifadhi ya kifaa hiki imejaa. Ondoa baadhi ya vitu ili kupata nafasi, kisha ujaribu tena. Isiposaidia, washa upya kifaa hiki.</translation>
+    </message>
+    <message>
+        <source>This invitation is no longer valid. Ask for a new one.</source>
+        <translation>Mwaliko huu si halali tena. Omba mpya.</translation>
     </message>
     <message>
         <source>This is not a CBB invitation.</source>
@@ -958,8 +994,8 @@
         <translation>Jiunge</translation>
     </message>
     <message>
-        <source>Join only if you asked for this invitation. Whoever made it admits this phone once they see the words it shows.</source>
-        <translation>Jiunge tu ikiwa uliomba mwaliko huu. Aliyeuunda ataikubali simu hii akiona maneno inayoonyesha.</translation>
+        <source>Join only if you asked for this invitation. Whoever made it admits this phone once they have compared its fingerprint.</source>
+        <translation>Jiunge tu ikiwa uliomba mwaliko huu. Aliyeuunda ataikubali simu hii akishalinganisha alama yake.</translation>
     </message>
     <message>
         <source>Join with an invitation</source>
@@ -985,16 +1021,16 @@
 <context>
     <name>InvitePage</name>
     <message>
+        <source>%1 (%2) used the invitation. Admit it only if the device shows the same fingerprint:</source>
+        <translation>%1 (%2) kimetumia mwaliko. Kikubali tu ikiwa kifaa kinaonyesha alama ileile:</translation>
+    </message>
+    <message>
         <source>%1 joined the group; it appears in the list once it connects.</source>
         <translation>%1 kimejiunga na kikundi; kitaonekana kwenye orodha kikiunganishwa.</translation>
     </message>
     <message>
         <source>Admit</source>
         <translation>Kubali</translation>
-    </message>
-    <message>
-        <source>Admit %1 (%2)? Admit it only if the device shows the same words:</source>
-        <translation>Kukubali %1 (%2)? Kikubali tu ikiwa kifaa kinaonyesha maneno yaleyale:</translation>
     </message>
     <message>
         <source>Copy the invitation's text</source>
@@ -1025,8 +1061,16 @@
         <translation>Onyesha au tuma msimbo kwa anayejiunga pekee: yeyote aliye nao anaweza kuomba kujiunga.</translation>
     </message>
     <message>
+        <source>The invitation holds the secret path of your group's own server too: whoever has it can use that server.</source>
+        <translation>Mwaliko una pia njia ya siri ya seva ya kikundi chako: yeyote aliye nayo anaweza kutumia seva hiyo.</translation>
+    </message>
+    <message>
         <source>Try again</source>
         <translation>Jaribu tena</translation>
+    </message>
+    <message>
+        <source>Waiting for %1…</source>
+        <translation>Inasubiri %1…</translation>
     </message>
 </context>
 <context>
@@ -1067,8 +1111,8 @@
         <translation>Jaribu tena</translation>
     </message>
     <message>
-        <source>Whoever invited you sees these words on their device and admits this phone if they match. Keep this screen open.</source>
-        <translation>Aliyekualika anaona maneno haya kwenye kifaa chake na ataikubali simu hii yakilingana. Acha skrini hii wazi.</translation>
+        <source>Whoever invited you sees the same fingerprint on their device. Read it to them, so that they admit this phone. Keep this screen open.</source>
+        <translation>Aliyekualika anaona alama ileile kwenye kifaa chake. Msomee ili aikubali simu hii. Acha skrini hii wazi.</translation>
     </message>
 </context>
 <context>

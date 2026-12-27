@@ -171,6 +171,7 @@
           <summary class="dim small" data-t>The invitation's text</summary>
           <code id="invite-text" class="mono"></code>
         </details>
+        <p class="dim small" id="invite-own-server" data-t hidden>The invitation holds the secret path of your group's own server too: whoever has it can use that server.</p>
         <p class="dim small" id="invite-ends"></p>
       </div>
       <div id="invite-ask" hidden>
@@ -243,7 +244,7 @@
       <div id="join-invite-shown" hidden>
         <h3 data-t>Key fingerprint</h3>
         <p class="code mono" id="join-invite-fingerprint"></p>
-        <p class="dim" data-t>Whoever invited you sees these words on their device and admits this computer if they match. Keep this window open.</p>
+        <p class="dim" data-t>Whoever invited you sees the same fingerprint on their device. Read it to them, so that they admit this computer. Keep this window open.</p>
       </div>
       <menu>
         <button value="cancel" class="glass" data-t>Cancel</button>

@@ -903,10 +903,8 @@ public nonisolated struct Cbb_Api_V1_ProcessState: Sendable {
 
     public var name: String = String()
 
-    public var os: String = String()
-
-    /// Fingerprint of the new device's key, to compare (empty with core 0.6
-    /// on the local network).
+    /// Fingerprint of the new device's key, which that device shows as well;
+    /// empty unless it came with an invitation.
     public var fingerprint: String = String()
 
     /// The admin that brought the code of the new device; absent when the
@@ -2701,7 +2699,7 @@ nonisolated extension Cbb_Api_V1_ProcessState.Connecting: SwiftProtobuf.Message,
 
 nonisolated extension Cbb_Api_V1_ProcessState.Confirm: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = Cbb_Api_V1_ProcessState.protoMessageName + ".Confirm"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{1}os\0\u{1}fingerprint\0\u{3}accepted_by\0\u{1}key\0\u{1}kind\0\u{3}then_alone\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{2}\u{2}fingerprint\0\u{3}accepted_by\0\u{1}key\0\u{1}kind\0\u{3}then_alone\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2710,7 +2708,6 @@ nonisolated extension Cbb_Api_V1_ProcessState.Confirm: SwiftProtobuf.Message, Sw
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.name) }()
-      case 2: try { try decoder.decodeSingularStringField(value: &self.os) }()
       case 3: try { try decoder.decodeSingularStringField(value: &self.fingerprint) }()
       case 4: try { try decoder.decodeSingularMessageField(value: &self._acceptedBy) }()
       case 5: try { try decoder.decodeSingularEnumField(value: &self.key) }()
@@ -2728,9 +2725,6 @@ nonisolated extension Cbb_Api_V1_ProcessState.Confirm: SwiftProtobuf.Message, Sw
     // https://github.com/apple/swift-protobuf/issues/1182
     if !self.name.isEmpty {
       try visitor.visitSingularStringField(value: self.name, fieldNumber: 1)
-    }
-    if !self.os.isEmpty {
-      try visitor.visitSingularStringField(value: self.os, fieldNumber: 2)
     }
     if !self.fingerprint.isEmpty {
       try visitor.visitSingularStringField(value: self.fingerprint, fieldNumber: 3)
@@ -2752,7 +2746,6 @@ nonisolated extension Cbb_Api_V1_ProcessState.Confirm: SwiftProtobuf.Message, Sw
 
   public static func ==(lhs: Cbb_Api_V1_ProcessState.Confirm, rhs: Cbb_Api_V1_ProcessState.Confirm) -> Bool {
     if lhs.name != rhs.name {return false}
-    if lhs.os != rhs.os {return false}
     if lhs.fingerprint != rhs.fingerprint {return false}
     if lhs._acceptedBy != rhs._acceptedBy {return false}
     if lhs.key != rhs.key {return false}

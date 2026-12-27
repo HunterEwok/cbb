@@ -68,7 +68,9 @@ import cbb.api.v1.Why
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -130,7 +132,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     class RootLeaves(val others: List<String>, cause: Throwable? = null) : Exception("group/root_leaves", cause)
 
     class Failure(val kind: Kind, cause: Throwable? = null) : Exception(kind.name, cause) {
-        enum class Kind { UNREACHABLE, NOT_CONFIRMED, NO_NETWORK, TIMED_OUT, TOO_MANY_WRONG_CODES, NOT_ADMIN, NO_COMPUTERS, NO_SCREEN, NO_GROUP, SERVER_UNREACHABLE, ONLY_ROOT, MEDIA_ONE_DEVICE }
+        enum class Kind { UNREACHABLE, NOT_CONFIRMED, NO_NETWORK, TIMED_OUT, TOO_MANY_WRONG_CODES, NOT_ADMIN, NO_COMPUTERS, NO_SCREEN, NO_GROUP, ONLY_ROOT, MEDIA_ONE_DEVICE }
     }
 
     /** A device of the group, as the screens show it: a computer, or this phone. */
@@ -184,7 +186,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     data class RecoverySheet(val qr: String, val text: String)
 
     /** A device that proved it knows an invitation's secret, which the person admits or not. */
-    data class Asking(val device: String, val name: String, val os: String, val fingerprint: String)
+    data class Asking(val name: String, val kind: cbb.api.v1.DeviceKind, val fingerprint: String)
 
     /** The recovery key the person gives to change the root: the sheet's QR code or text, or a YubiKey's PIN. */
     sealed class RecoveryInput {
@@ -766,26 +768,24 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     /**
      * Joins a group from afar by a remote invitation's text
      * (docs/protocol.md, section 12): this phone reaches the group
-     * through its server and shows its fingerprint (shown) for the main device's person to compare; once admitted, the
-     * group runs. A server that never answered is SERVER_UNREACHABLE.
+     * through its server and shows its fingerprint (shown) for the main
+     * device's person to compare; once admitted, the group runs.
      */
     suspend fun joinByInvite(text: String, shown: (String) -> Unit) {
         if (hasGroup) return
         val opened = withContext(Dispatchers.IO) {
             call(Request(process_open = ProcessOpen(join = ProcessOpen.Join(invite = text, name = validName(deviceName), consent = true)))).process_open
         } ?: throw Failure(Failure.Kind.UNREACHABLE)
-        follow(opened.process, opened.state, invite = true, shown)
+        follow(opened.process, opened.state, shown)
     }
 
-    /** Follows a joining process to its end: on done the group runs here; by an invitation, a server that never answered is SERVER_UNREACHABLE. */
-    private suspend fun follow(p: String, first: ProcessState?, invite: Boolean, shown: (String) -> Unit) {
+    /** Follows a joining process to its end: on done the group runs here. */
+    private suspend fun follow(p: String, first: ProcessState?, shown: (String) -> Unit) {
         try {
             var st = first ?: throw Failure(Failure.Kind.UNREACHABLE)
-            var answered = false
             var fingerprint = ""
             while (true) {
                 st.show_fingerprint?.let { if (it.fingerprint != fingerprint) shown(it.fingerprint.also { f -> fingerprint = f }) }
-                answered = answered || st.connecting != null || st.confirm != null || st.sent_to_root != null
                 st.done?.let {
                     withContext(Dispatchers.IO) {
                         newDeviceMode()
@@ -794,8 +794,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
                     return
                 }
                 st.failed?.let { f ->
-                    val e = Engine.Failure(f.error ?: cbb.api.v1.Error(message = "joining failed"))
-                    if (!f.retry) throw if (invite && !answered) Failure(Failure.Kind.SERVER_UNREACHABLE, e) else e
+                    if (!f.retry) throw Engine.Failure(f.error ?: cbb.api.v1.Error(message = "joining failed"))
                 }
                 st.closed?.let { throw Failure(Failure.Kind.TIMED_OUT) }
                 val v = st.version
@@ -827,7 +826,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     // Inviting from afar
 
     /** An open remote invitation: its text, as a file of one line holds it, when it expires, and how to cancel it. */
-    class Invitation(val text: String, val expires: Instant, val cancel: () -> Unit)
+    class Invitation(val text: String, val expires: Instant, val ownServer: Boolean, val cancel: () -> Unit)
 
     /**
      * Opens a remote invitation through the group's server
@@ -855,9 +854,15 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             var mine: Signing? = null
             try {
                 while (true) {
-                    s.confirm?.let { c ->
-                        // The window waits for the user, up to the 5 minutes the device waits.
-                        val yes = runBlocking { ask(Asking("", c.name, c.os, c.fingerprint)) && activity != null }
+                    val c = s.confirm
+                    if (c != null) {
+                        val (yes, now) = answered(p, s, Asking(c.name, c.kind, c.fingerprint), ask)
+                        if (yes == null) {
+                            s = now
+                            continue
+                        }
+                        // The app left the screen with the yes: the question comes back.
+                        if (yes && activity == null) continue
                         if (yes && mine == null) mine = allow(Signing(R.string.reason_add))
                         // The version of the question asked, so that a late answer never answers the
                         // next device's.
@@ -887,8 +892,23 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             }
         }, "invitation").apply { isDaemon = true }.start()
         val expires = if (code.expires_ms > 0) Instant.ofEpochMilli(code.expires_ms) else Instant.now().plusSeconds(lifetimeS.toLong())
-        return Invitation(code.invite, expires) { Thread { closeProcess(p) }.start() }
+        return Invitation(code.invite, expires, awayState?.server?.secret_path == true) { Thread { closeProcess(p) }.start() }
     }
+
+    /**
+     * The person's answer to the question that the process p asks in the state asked. It stands
+     * until they give one, or the invitation ends without them: then there is none, and the
+     * process is in the state that comes with it.
+     */
+    private fun answered(p: String, asked: ProcessState, question: Asking, ask: suspend (Asking) -> Boolean): Pair<Boolean?, ProcessState> =
+        runBlocking {
+            val given = async(Dispatchers.Default) { ask(question) }
+            var now = asked
+            while (!given.isCompleted && now.version == asked.version) now = next(p, asked.version)
+            if (given.isCompleted) return@runBlocking given.await() to asked
+            given.cancelAndJoin()
+            null to now
+        }
 
     // Internet
 

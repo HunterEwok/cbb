@@ -4,186 +4,169 @@
 package main
 
 import (
-	"bufio"
-	"encoding/json"
 	"os"
-	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 )
 
-// inviteRun stands for cbb invite -app as the administrator: it writes the
-// invitation, then the device that used it, waits for the user's answer
-// and writes that the device joined when the answer is yes; it hangs up
-// when the window removes the file. asked is told once the device is
-// written.
-func inviteRun(t *testing.T, got chan<- string, asked chan<- struct{}) func([]string, string, bool) error {
-	return func(args []string, _ string, _ bool) error {
-		var file, answers string
-		for i := range args[:len(args)-1] {
-			switch args[i] {
-			case "-app":
-				file = args[i+1]
-			case "-answers":
-				answers = args[i+1]
-			}
-		}
-		if args[0] != "invite" || file == "" || answers == "" {
-			t.Errorf("cbb %v", args)
-			return errCancelled
-		}
-		write := func(a appInvite) {
-			b, _ := json.Marshal(a)
-			if err := os.WriteFile(file, append(b, '\n'), 0o600); err != nil {
-				t.Error(err)
-			}
-		}
-		a := appInvite{Invite: "cbb://join#pAFQq83vEjRWeJA", Expires: inviteSeconds}
-		write(a)
-		a.Joining = &InviteJoining{Name: "Anna's laptop", OS: "Windows", Fingerprint: "3F9A 1C2E"}
-		write(a)
-		asked <- struct{}{}
-		for deadline := time.Now().Add(20 * time.Second); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
-			if _, err := os.Stat(file); err != nil {
-				return &adminError{msg: "cancelled"}
-			}
-			f, err := os.Open(answers)
-			if err != nil {
-				return err
-			}
-			line, _ := bufio.NewReader(f).ReadString('\n')
-			f.Close()
-			if line == "" {
-				continue
-			}
-			got <- strings.TrimSpace(line)
-			if line == "yes\n" {
-				a.Done, a.Name = true, "Anna's laptop"
-				write(a)
-			}
-			return nil
-		}
-		return &adminError{msg: "no answer"}
+const (
+	testInvite      = "cbb://join#pAFQq83vEjRWeJA"
+	testFingerprint = "95033 69295 39689 82151 53342 19187"
+)
+
+// invites stands for cbb invite -app as the administrator: the service opens
+// the invitation, and cbb writes the code of its process into the window's
+// file.
+func (s *fakeService) invites(args []string) error {
+	if len(args) != 5 || !slices.Equal(args[:4], []string{"invite", "-for", "1h", "-app"}) {
+		s.t.Errorf("cbb %v", args)
+		return errCancelled
 	}
+	open := pairingState{State: "show", Invite: testInvite, Expires: time.Now().Add(time.Hour).UnixMilli()}
+	return os.WriteFile(args[4], []byte(s.begins(open)), 0o600)
 }
 
-// TestInvite walks an invitation from the window: its QR code once cbb
-// wrote it, the device that used it, the user's yes, and the device in the
-// group; a second invitation waits for none; a cancelled one says nothing.
-func TestInvite(t *testing.T) {
-	answers := make(chan string, 1)
-	asked := make(chan struct{}, 1)
-	old := adminRun
-	adminRun = inviteRun(t, answers, asked)
-	t.Cleanup(func() { adminRun = old })
-	d := &Desk{tr: map[string]string{}}
+// uses has a device use the open invitation.
+func (s *fakeService) uses() {
+	s.stands(pairingState{State: "confirm", Name: "Anna's laptop", Kind: "computer", Fingerprint: testFingerprint})
+}
 
+// inviteDesk is a desk on the stand-in service whose cbb runs run.
+func inviteDesk(t *testing.T, run func(s *fakeService, args []string, input string) error) (*Desk, *fakeService) {
+	s := newFakeService(t)
+	old := adminRun
+	adminRun = func(args []string, input string, _ bool) error { return run(s, args, input) }
+	t.Cleanup(func() { adminRun = old })
+	off := false
+	d := &Desk{tr: map[string]string{}, socket: s.path}
+	d.settings.Details = &off
+	return d, s
+}
+
+// runs begins do and returns the channel that closes at its end.
+func runs(do func()) chan struct{} {
+	done := make(chan struct{})
+	go func() { do(); close(done) }()
+	return done
+}
+
+// waitFor waits until ok, and fails with what the window shows otherwise.
+func waitFor[T any](t *testing.T, what string, read func() T, ok func(T) bool) T {
+	t.Helper()
+	var v T
+	for end := time.Now().Add(20 * time.Second); time.Now().Before(end); time.Sleep(10 * time.Millisecond) {
+		if v = read(); ok(v) {
+			return v
+		}
+	}
+	t.Fatalf("never: %s: %+v", what, v)
+	return v
+}
+
+// TestInvite walks an invitation from the window: its QR code once it is
+// open, the device that used it, the user's answer, and how it ended; a second
+// invitation waits for none; a cancelled one says nothing.
+func TestInvite(t *testing.T) {
+	d, s := inviteDesk(t, func(s *fakeService, args []string, _ string) error { return s.invites(args) })
 	if inv := d.InviteState(); inv.Running {
 		t.Fatalf("an invitation before one opened: %+v", inv)
 	}
 	d.AnswerInvite(true) // nobody asks: nothing happens
 	d.CancelInvite()
+	isOpen := func(i Invitation) bool { return i.Text != "" }
+	asks := func(i Invitation) bool { return i.Joining != nil }
 
-	done := make(chan struct{})
-	go func() { d.Invite(); close(done) }()
-	<-asked
-	inv := d.InviteState()
-	if inv.Joining == nil || !inv.Running || !strings.HasPrefix(inv.Image, "data:image/png;base64,") || inv.Text != "cbb://join#pAFQq83vEjRWeJA" {
+	done := runs(d.Invite)
+	inv := waitFor(t, "it is open", d.InviteState, isOpen)
+	if inv.Joining != nil || !inv.Running || !strings.HasPrefix(inv.Image, "data:image/png;base64,") || inv.Text != testInvite {
 		t.Fatalf("the invitation: %+v", inv)
 	}
 	if left := time.Until(time.UnixMilli(inv.Ends)); left < 59*time.Minute || left > time.Hour {
 		t.Errorf("it ends in %v", left)
 	}
-	// Its end stays where it was first seen.
-	if again := d.InviteState(); again.Ends != inv.Ends {
-		t.Errorf("the end moved from %d to %d", inv.Ends, again.Ends)
+	d.AnswerInvite(true) // before a device asks there is nothing to answer
+	d.Invite()           // one at a time: a second returns at once
+	s.uses()
+	inv = waitFor(t, "a device asks", d.InviteState, asks)
+	if j := *inv.Joining; j != (InviteJoining{Name: "Anna's laptop", Kind: "computer", Fingerprint: testFingerprint}) {
+		t.Errorf("the device: %+v", j)
 	}
-	// One invitation at a time: a second returns at once.
-	d.Invite()
+	if got := s.did(); len(got) != 0 {
+		t.Errorf("the service heard %q before the answer", got)
+	}
 	d.AnswerInvite(true)
-	if a := <-answers; a != "yes" {
-		t.Fatalf("cbb heard %q", a)
-	}
+	waitFor(t, "it is added", d.InviteState, func(i Invitation) bool { return i.Adding == "Anna's laptop" && i.Joining == nil })
+	s.stands(pairingState{State: "done", Name: "Anna's laptop"})
 	<-done
 	if d.message != "The device joined the group; it appears in the list once it connects." {
 		t.Errorf("the window says %q", d.message)
 	}
-	if inv := d.InviteState(); inv.Running {
-		t.Errorf("still running after it ended: %+v", inv)
+	if inv := d.InviteState(); inv != (Invitation{}) {
+		t.Errorf("something of it stays after it ended: %+v", inv)
 	}
 
-	// A no: cbb hears it and the device stays out.
-	done = make(chan struct{})
-	go func() { d.Invite(); close(done) }()
-	waitInvite(t, d, asked)
+	// A no: the invitation is over with it, and the window offers a new one.
+	done = runs(d.Invite)
+	waitFor(t, "it is open", d.InviteState, isOpen)
+	s.uses()
+	waitFor(t, "a device asks", d.InviteState, asks)
 	d.AnswerInvite(false)
-	if a := <-answers; a != "no" {
-		t.Fatalf("cbb heard %q", a)
-	}
 	<-done
-	if d.message != "" {
+	if d.message != "The device was not let in, and the invitation is no longer valid. Make a new one." {
 		t.Errorf("after a no the window says %q", d.message)
 	}
 
-	// Cancelled: cbb hangs up, and the window says nothing of it.
-	done = make(chan struct{})
-	go func() { d.Invite(); close(done) }()
-	waitInvite(t, d, asked)
+	// Cancelled: nobody can use it any more, and the window says nothing.
+	done = runs(d.Invite)
+	waitFor(t, "it is open", d.InviteState, isOpen)
 	d.CancelInvite()
 	<-done
 	if d.message != "" {
 		t.Errorf("after a cancel the window says %q", d.message)
 	}
-}
-
-// waitInvite waits until cbb has written the device that used the
-// invitation, and checks that the window shows it.
-func waitInvite(t *testing.T, d *Desk, asked <-chan struct{}) {
-	t.Helper()
-	<-asked
-	if inv := d.InviteState(); inv.Joining == nil {
-		t.Fatalf("no device asked: %+v", inv)
+	if got := s.did(); got[0] != "yes" || !slices.Contains(got, "no") || got[len(got)-1] != "close" {
+		t.Errorf("the service heard %q", got)
 	}
 }
 
-// TestReadAppInvite: a line cbb has not finished, or one without an
-// invitation, is no invitation yet.
-func TestReadAppInvite(t *testing.T) {
-	path := t.TempDir() + "/invite.json"
-	if _, ok := readAppInvite(path); ok {
-		t.Error("a missing file read")
-	}
-	for _, text := range []string{"", "  \n", `{"invite":"cbb://jo`, `{"expires":3600}`} {
-		os.WriteFile(path, []byte(text), 0o600)
-		if _, ok := readAppInvite(path); ok {
-			t.Errorf("%q read", text)
+// TestInviteEnds: the window says the service's own cause when an invitation
+// fails, and when another program put its own in its place.
+func TestInviteEnds(t *testing.T) {
+	d, s := inviteDesk(t, func(s *fakeService, args []string, _ string) error { return s.invites(args) })
+	for _, end := range []struct {
+		p    pairingState
+		says string
+	}{
+		{pairingState{State: "failed", Reason: "join/invite_late", Error: "too late"}, "The time of this invitation is over. Ask for a new one."},
+		{pairingState{State: "failed", Reason: "join/invite_ended", Error: "no server"}, "The invitation is no longer valid: this device uses another server now, or none. Make a new one."},
+		{pairingState{State: "closed"}, "Another program began to add a device, or to join a group."},
+	} {
+		done := runs(d.Invite)
+		waitFor(t, "it is open", d.InviteState, func(i Invitation) bool { return i.Text != "" })
+		s.stands(end.p)
+		<-done
+		if d.message != end.says {
+			t.Errorf("%+v: the window says %q", end.p, d.message)
 		}
 	}
-	os.WriteFile(path, []byte(`{"invite":"cbb://join#x","expires":60,"done":true,"name":"pi"}`+"\n"), 0o600)
-	if a, ok := readAppInvite(path); !ok || !a.Done || a.Name != "pi" {
-		t.Errorf("%+v, %v", a, ok)
-	}
 }
 
-// TestInviteStateAsCbbWritesIt: before cbb has written a whole line the
-// window shows the invitation running without its code; once the device
-// joined it names the device; an answer to a file that is gone is lost.
-func TestInviteStateAsCbbWritesIt(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, "invite.json")
-	os.WriteFile(path, []byte(`{"invite":"cbb://jo`), 0o600)
-	d := &Desk{tr: map[string]string{}, invitePath: path, answersPath: filepath.Join(dir, "gone")}
-	if inv := d.InviteState(); !inv.Running || inv.Image != "" || inv.Text != "" {
-		t.Fatalf("half a line: %+v", inv)
-	}
-	os.WriteFile(path, []byte(`{"invite":"cbb://join#x","expires":60,"done":true,"name":"pi"}`+"\n"), 0o600)
-	inv := d.InviteState()
-	if inv.Joined != "pi" || inv.Text != "cbb://join#x" || inv.Joining != nil {
-		t.Fatalf("joined: %+v", inv)
-	}
-	d.AnswerInvite(true)
-	if _, err := os.Stat(filepath.Join(dir, "gone")); err == nil {
-		t.Error("an answer made the file cbb no longer reads")
+// TestInviteCancelledAtThePrompt: an invitation that the user gives up while
+// the system still asks for the administrator is closed as soon as it opens.
+func TestInviteCancelledAtThePrompt(t *testing.T) {
+	prompt := make(chan struct{})
+	d, s := inviteDesk(t, func(s *fakeService, args []string, _ string) error {
+		<-prompt
+		return s.invites(args)
+	})
+	done := runs(d.Invite)
+	waitFor(t, "it began", d.InviteState, func(i Invitation) bool { return i.Running })
+	d.CancelInvite()
+	close(prompt)
+	<-done
+	if got := s.did(); !slices.Equal(got, []string{"close"}) || d.message != "" {
+		t.Errorf("the service heard %q, the window says %q", got, d.message)
 	}
 }

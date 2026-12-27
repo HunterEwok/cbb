@@ -20,7 +20,7 @@ const MIN_PREFIX: usize = 4;
 
 /// An error of the engine as a request's: its message, and its code with
 /// the details under it.
-pub(super) fn error(e: api::Error) -> Error {
+pub(crate) fn error(e: api::Error) -> Error {
     let message = match e.code.as_str() {
         "group/none" => {
             cbb_core::en!("this device is in no group; run cbb new here to start one, or cbb pair to join one").into()
@@ -104,6 +104,31 @@ pub(super) fn error(e: api::Error) -> Error {
         "join/gone" => cbb_core::en!("the device no longer asks to join").into(),
         "join/refused" => cbb_core::en!("the person at the main device did not let this device in").into(),
         "join/lost" => cbb_core::en!("the main device is out of reach; add this device once more").into(),
+        "join/not_invite" => cbb_core::en!("this is not an invitation of CBB").into(),
+        "join/invite_over" => cbb_core::en!("this invitation is no longer valid; ask for a new one").into(),
+        "join/invite_late" => cbb_core::en!("the time of this invitation is over; ask for a new one").into(),
+        "join/invite_used" => cbb_core::en!(
+            "another device used this invitation first; tell the person who invited you, and ask for a new one"
+        )
+        .into(),
+        "join/invite_refused" => cbb_core::en!(
+            "the device was not let in, and the invitation is no longer valid; make a new one"
+        )
+        .into(),
+        "join/invite_ended" => cbb_core::en!(
+            "the invitation is no longer valid: this device uses another server now, or none; make a new one"
+        )
+        .into(),
+        "away/off" => cbb_core::en!(
+            "sync over the internet is off on this device; turn it on (cbb global on) to invite from another network"
+        )
+        .into(),
+        "away/not_yet" => {
+            cbb_core::en!("this device has not reached the group's server yet; try again in a moment").into()
+        }
+        "server/full" | "share/full" | "mailbox/full" | "mailbox/busy" => {
+            cbb_core::en!("the group's server has no room now; try again later").into()
+        }
         "group/closed" => cbb_core::en!("the group is closed").into(),
         "move/host" => cbb_core::en!("this is the group's main device already").into(),
         "move/key" => cbb_core::en!("this recovery key does not open this group").into(),
@@ -726,7 +751,7 @@ impl Service {
             "pair" => self.pair(&m.header, &m.payload),
             "join" => self.join(h, &m.payload),
             op::PROCESS => self.process(h, &m.payload),
-            "invite" => self.begin(process_open::Kind::Invite(process_open::Invite::default())),
+            "invite" => self.invite(h),
             _ => return None,
         })
     }

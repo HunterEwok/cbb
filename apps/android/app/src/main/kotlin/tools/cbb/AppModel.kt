@@ -27,7 +27,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.time.Instant
 
@@ -195,7 +194,7 @@ class AppModel(private val app: Context) {
      * when it expires, the file to share as the fallback, and the device
      * waiting for the user's answer.
      */
-    data class Invite(val text: String, val expires: Instant, val file: File, val request: LiveGroup.Asking? = null)
+    data class Invite(val text: String, val expires: Instant, val file: File, val ownServer: Boolean = false, val request: LiveGroup.Asking? = null)
 
     // Set here only; internal for the unit tests that show its screen.
     var invite by mutableStateOf<Invite?>(null)
@@ -649,7 +648,7 @@ class AppModel(private val app: Context) {
             val inv = withContext(Dispatchers.IO) { group.invite(INVITE_SECONDS, ::ask) { r -> main.post { inviteEnded(r) } } }
             val file = withContext(Dispatchers.IO) { Invitations.write(app, inv.text) }
             invitation = inv
-            invite = Invite(inv.text, inv.expires, file)
+            invite = Invite(inv.text, inv.expires, file, inv.ownServer)
             null
         } catch (e: CancellationException) {
             throw e
@@ -658,14 +657,16 @@ class AppModel(private val app: Context) {
         }
     }
 
-    /** Asks the user about a device that used the invitation, for up to 5 minutes. */
+    /** Asks the user about a device that used the invitation, until they answer or the invitation ends. */
     private suspend fun ask(req: LiveGroup.Asking): Boolean = withContext(Dispatchers.Main) {
         val d = CompletableDeferred<Boolean>()
         answer = d
         invite = invite?.copy(request = req)
-        val yes = withTimeoutOrNull(CONFIRM_MS) { d.await() } ?: false
-        invite = invite?.copy(request = null)
-        yes
+        try {
+            d.await()
+        } finally {
+            invite = invite?.copy(request = null)
+        }
     }
 
     /** The user's answer about the device that used the invitation. */
@@ -1240,9 +1241,6 @@ class AppModel(private val app: Context) {
         /** How long an invitation from the phone is valid: an hour, as cbb invite's default. */
         const val INVITE_SECONDS = 3600
 
-        /** How long the user may take to confirm a device that used an invitation (docs/protocol.md, section 12). */
-        const val CONFIRM_MS = 5 * 60_000L
-
 
         /** What a device that joins shows for its errors. */
         private val JOINING = mapOf(
@@ -1257,6 +1255,19 @@ class AppModel(private val app: Context) {
             "join/wrong_digits" to R.string.join_wrong_digits,
             "join/refused" to R.string.join_refused,
             "join/lost" to R.string.join_lost,
+            "join/not_invite" to R.string.invitation_not_one,
+            "join/invite_over" to R.string.join_invite_over,
+            "join/invite_late" to R.string.join_invite_late,
+            "join/invite_used" to R.string.join_invite_used,
+            "join/invite_refused" to R.string.join_invite_refused,
+            "join/invite_ended" to R.string.join_invite_ended,
+            "away/off" to R.string.error_away_off,
+            "away/not_yet" to R.string.error_away_not_yet,
+            "server/another" to R.string.error_server_another,
+            "server/full" to R.string.error_server_full,
+            "share/full" to R.string.error_server_full,
+            "mailbox/full" to R.string.error_server_full,
+            "mailbox/busy" to R.string.error_server_full,
             "join/no_answer" to R.string.join_no_answer,
             "join/late" to R.string.join_late,
             "join/tried" to R.string.join_tried,
@@ -1277,7 +1288,6 @@ class AppModel(private val app: Context) {
                 LiveGroup.Failure.Kind.UNREACHABLE -> R.string.error_unreachable
                 LiveGroup.Failure.Kind.NO_SCREEN -> R.string.error_no_screen
                 LiveGroup.Failure.Kind.NO_GROUP -> R.string.error_nothing_to_leave
-                LiveGroup.Failure.Kind.SERVER_UNREACHABLE -> R.string.error_server_unreachable
                 LiveGroup.Failure.Kind.ONLY_ROOT -> R.string.error_not_root
                 LiveGroup.Failure.Kind.MEDIA_ONE_DEVICE -> R.string.error_media_one_device
             }
@@ -1303,7 +1313,6 @@ class AppModel(private val app: Context) {
             is LiveGroup.Unavailable -> R.string.error_image_unavailable
             is Engine.Failure -> when {
                 e.code == "commands/not_done" -> R.string.error_device_not_connected
-                e.code == "join/not_invite" -> R.string.invitation_not_one
                 e.code == "rights/not_root" -> R.string.error_not_root
                 e.code == "rights/admins" -> R.string.error_admins_full
                 e.code.startsWith("rights/") -> R.string.error_not_admin
@@ -1321,6 +1330,7 @@ class AppModel(private val app: Context) {
                 e.code == "records/full" -> R.string.error_storage_full
                 e.code == "process/unknown" || e.code == "process/closed" -> R.string.error_not_finished
                 e.code in JOINING -> JOINING.getValue(e.code)
+                e.code.startsWith("server/") -> R.string.error_server_unreachable
                 e.code == "records/key" || e.code == "owner/chip" -> R.string.error_chip
                 e.code == "admins/chip_key" -> R.string.error_admins_chip_key
                 e.code == "owner/asking" -> R.string.error_owner_asking

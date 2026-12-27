@@ -66,6 +66,7 @@ use away::{Mail, Want};
 use chip::OwnerChip;
 use content::{Fetched, Outgoing, Shelf};
 use disk::{Disk, Over, Vault};
+pub use joining::read_invite;
 use lan::Lan;
 use lan::copies::Gives;
 use moving::{Copies, Own};
@@ -456,6 +457,7 @@ impl Cpb {
 fn changed(engine: Weak<Inner>) -> impl Fn() + Send + Sync {
     move || {
         if let Some(inner) = engine.upgrade() {
+            inner.no_server();
             inner.poke();
         }
     }
@@ -999,7 +1001,7 @@ impl Engine for Cpb {
             Op::AwaySet(a) => self.internet(&a),
             Op::AwayServer(a) => self.server(&a),
             Op::ProcessOpen(o) => self.process(o),
-            Op::ProcessReadInvite(_) => Err(not_written("invitations")),
+            Op::ProcessReadInvite(r) => self.read_invite(r.invite),
             Op::ProcessAnswer(a) => self.answer(a),
             Op::ProcessNext(n) => self.next(&n),
             Op::ProcessClose(c) => self.end(&c.process),
@@ -1533,9 +1535,9 @@ impl Cpb {
             // The recovery key moves the group to a device of the group, or
             // to one that is in none.
             K::ChangeRoot(c) => self.change_root(&c),
-            K::Invite(_) => {
+            K::Invite(i) => {
                 self.host()?;
-                Err(not_written("invitations"))
+                self.invite(i)
             }
             K::AdmitRequest(a) => {
                 self.host()?;

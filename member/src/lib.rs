@@ -43,6 +43,7 @@ mod help;
 mod helper;
 mod install;
 mod interfaces;
+mod invite_cli;
 mod logfile;
 mod media_cli;
 pub mod nearby;
@@ -203,10 +204,11 @@ Start
   pair                    In no group: show this device's QR code and eight digits, which
                           the group's main device scans or takes; this device then joins.
   pair -code              In no group: join by the code of the main device, typed here.
-  pair -invite FILE|- [-app FILE]
-                          Join from afar with an invitation from cbb invite
-                          (its file, or with - its text pasted on standard input);
-                          -app writes the key fingerprint into the desktop app's file.
+  pair -invite FILE|- [-yes]
+                          Join from another network with an invitation from cbb invite:
+                          its file, or with - its text on standard input. It shows this
+                          device's fingerprint, which the person who invited you compares;
+                          -yes agrees to reach the group's server without the question.
   leave [-yes]            Leave the group: delete this device's keys and the group's files,
                           keep the settings; then it can join this group or another one.
 
@@ -237,9 +239,11 @@ Devices
                           person there confirms it.
   pair -code              On the main device: the same, with the digits or the code of the
                           new one typed first.
-  invite [-for DURATION] [-o FILE | -app FILE -answers FILE]
-                          Invite a device from afar, on the main device: shows a QR code
-                          for the app and writes a file for a computer.
+  invite [-for DURATION] [-o FILE]
+                          Invite a device from another network, on the main device: shows a
+                          QR code for the app and writes a file for a computer. It is for
+                          one device and holds for an hour, or up to 24h with -for; you
+                          compare the fingerprint of the device and confirm it.
   rename <name or ID> <new name>
                           Give a device of the group another name (on the main device).
   remove <name or ID>     Remove a device from the group (on the main device).
@@ -371,7 +375,7 @@ pub fn main() {
             }
             let res = match cmd {
                 "pair" => pair_cli::pair(&g, rest),
-                "invite" => group_cli::invite(&g, rest),
+                "invite" => invite_cli::invite(&g, rest),
                 "keyboard" => devices_cli::keyboard(&g, rest),
                 "recovery" => cli::recovery(&g, rest),
                 "remote" => devices_cli::remote(&g, rest),

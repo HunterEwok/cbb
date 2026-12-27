@@ -310,12 +310,12 @@ device shows a preview of who stays; leaving devices out (`leave_out`) shows it 
 `confirm` accepts the list with the `version` it showed. The process then shows a new recovery key, and the change
 is written once that is `saved` or skipped ([Moving the group](bus-owner.md#moving-the-group)). An answer to
 a `confirm` state (a device that used an invitation) carries that state's `version` too; one for another version is
-refused with `process/stale`, so a late answer never admits the next device. The core binds the
-answer to the device's fingerprint as well, and on a computer `cbb invite` answers with the
-device's ID.
+refused with `process/stale`, so a late answer never admits the next device.
 
 [Joining](bus-joining.md) has two processes. On the new device `join` with `own_code` shows its QR code and eight
-digits (`show_code`), and with `qr` it takes the code of the main device. On the main device `add_device`
+digits (`show_code`), and with `qr` it takes the code of the main device. With `invite` and the consent to the internet it
+joins [from another network](bus-joining.md#from-another-network) and shows its fingerprint (`show_fingerprint`); on the main
+device `invite` makes the invitation. On the main device `add_device`
 with `joiner` or `digits` looks for the new device (`connecting`), and with neither shows a code of its own.
 A new process may name the one that it takes the place of (`replaces`): the engine ends that one first.
 One that ended already is `process/unknown`, and the app then opens a process of its own.

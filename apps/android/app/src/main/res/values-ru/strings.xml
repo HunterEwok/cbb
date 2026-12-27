@@ -107,6 +107,8 @@
     <string name="error_admins_chip_key">Ключ владельца в чипе безопасности этого устройства, поэтому каждое устройство подтверждаете вы сами.</string>
     <string name="error_admins_full">В группе 16 администраторов, больше быть не может.</string>
     <string name="error_arrangement">Плитки остались как были: такое изменение не подходит.</string>
+    <string name="error_away_not_yet">Это устройство ещё не связалось с сервером группы. Попробуйте снова чуть позже.</string>
+    <string name="error_away_off">Синхронизация через интернет на этом устройстве выключена. Включите её, чтобы приглашать из другой сети.</string>
     <string name="error_chip">Чип безопасности этого телефона не ответил. Попробуйте снова.</string>
     <string name="error_clipboard_unreadable">В буфере обмена то, что CBB из буфера не отправляет, поэтому он оставлен как есть. Скопируйте текст, а картинки и файлы отправьте со страницы устройства в CBB.</string>
     <string name="error_command_refused">Компьютер отказался.</string>
@@ -145,7 +147,9 @@
     <string name="error_root_leaves">Это главное устройство группы: вместо выхода закройте группу.</string>
     <string name="error_saved_damaged">Сохранённая группа этого устройства повреждена. Выйдите здесь из группы и вступите снова.</string>
     <string name="error_saved_newer">Эту группу сохранила более новая версия CBB. Обновите CBB на этом устройстве.</string>
-    <string name="error_server_unreachable">Сервер группы не ответил. Проверьте, что приглашение ещё действует и у этого устройства есть интернет, и попробуйте снова.</string>
+    <string name="error_server_another">Вместо сервера группы ответил другой сервер. Попробуйте снова из другой сети.</string>
+    <string name="error_server_full">На сервере группы сейчас нет места. Попробуйте позже.</string>
+    <string name="error_server_unreachable">Сервер группы не ответил. Проверьте, что у этого устройства есть интернет, и попробуйте снова.</string>
     <string name="error_storage_full">Хранилище этого устройства заполнено. Освободите место и попробуйте снова. Если не поможет, перезагрузите это устройство.</string>
     <string name="error_timed_out">За пять минут код никто не отсканировал. Попробуйте снова.</string>
     <string name="error_too_long">Этот текст слишком длинный.</string>
@@ -175,10 +179,10 @@
     <string name="group_closed_done">Группа закрыта. Не выключайте это устройство, пока все остальные не побывают на связи, затем выйдите из группы.</string>
     <string name="hidden_by_system">скрыт системой</string>
     <string name="invitation_accept">Вступить</string>
-    <string name="invitation_answer_hint">Вступайте, только если вы сами просили это приглашение. Тот, кто его сделал, впустит телефон, когда увидит показанные им слова.</string>
+    <string name="invitation_answer_hint">Вступайте, только если вы сами просили это приглашение. Тот, кто его сделал, впустит телефон, когда сверит его отпечаток.</string>
     <string name="invitation_connecting">Подключение к серверу группы…</string>
     <string name="invitation_decline">Отклонить</string>
-    <string name="invitation_fingerprint_hint">Тот, кто вас пригласил, видит эти слова на своём устройстве и впустит телефон, если они совпадают. Не закрывайте этот экран.</string>
+    <string name="invitation_fingerprint_hint">Тот, кто вас пригласил, видит на своём устройстве такой же отпечаток. Прочитайте его этому человеку, чтобы он впустил телефон. Не закрывайте этот экран.</string>
     <string name="invitation_has_group">Этот телефон уже в группе. Сначала выйдите из неё, чтобы вступить в другую.</string>
     <string name="invitation_join">Вступить по приглашению</string>
     <string name="invitation_joined">Телефон в группе. Через интернет он синхронизируется через сервер группы.</string>
@@ -198,6 +202,7 @@
     <string name="invite_on_main">Отправьте приглашение с главного устройства группы.</string>
     <string name="invite_open">Создать приглашение</string>
     <string name="invite_open_until">Приглашение действует до %1$s. Показывайте или отправляйте его QR-код только тому, кто вступает; файл — запасной вариант.</string>
+    <string name="invite_own_server">В приглашении есть и секретный путь собственного сервера вашей группы: любой, у кого он есть, может пользоваться этим сервером.</string>
     <string name="invite_qr_label">QR-код приглашения</string>
     <string name="invite_send">Отправить приглашение</string>
     <string name="invite_share">Отправить приглашение</string>
@@ -212,6 +217,11 @@
     <string name="join_go">Вступить</string>
     <string name="join_group">Вступить в группу</string>
     <string name="join_group_code">Это код группы. Отсканируйте его новым устройством.</string>
+    <string name="join_invite_ended">Приглашение больше не действует: это устройство теперь пользуется другим сервером или никаким. Сделайте новое.</string>
+    <string name="join_invite_late">Срок этого приглашения истёк. Попросите новое.</string>
+    <string name="join_invite_over">Это приглашение больше не действует. Попросите новое.</string>
+    <string name="join_invite_refused">Устройство не принято, и приглашение больше не действует. Сделайте новое.</string>
+    <string name="join_invite_used">Этим приглашением раньше воспользовалось другое устройство. Скажите об этом тому, кто вас пригласил, и попросите новое.</string>
     <string name="join_late">Ни одно устройство не вступило вовремя. Добавьте устройство ещё раз.</string>
     <string name="join_looking">Ищу устройство…</string>
     <string name="join_lost">Главное устройство недоступно. Добавьте это устройство ещё раз.</string>

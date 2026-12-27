@@ -300,9 +300,8 @@ message ProcessState {
   // Ask the person; answer with process.answer confirm.
   message Confirm {
     string name = 1;
-    string os = 2;
-    // Fingerprint of the new device's key, to compare (empty with core 0.6
-    // on the local network).
+    // Fingerprint of the new device's key, which that device shows as well;
+    // empty unless it came with an invitation.
     string fingerprint = 3;
     // The admin that brought the code of the new device; absent when the
     // person has it from the device itself.

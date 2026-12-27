@@ -555,20 +555,27 @@ impl Member<'_> {
         }
         let moved = core::mem::replace(&mut self.away, was);
         // Without the record the next start finds the server in the settings.
-        if let Err(e) = self.keep_away(moved.clone()) {
-            self.problem(e);
-            self.away = moved;
-            self.events.push_back(Event::Away);
-        }
+        self.note_away(moved);
         self.look_over = None;
         self.node.mailbox(self.away.card().cloned());
         self.meet_all(now);
     }
 
-    pub(super) fn keep_away(&mut self, away: Away) -> Result<(), Error> {
+    /// The same for what goes on without its record too.
+    pub(super) fn note_away(&mut self, away: Away) {
+        if let Err(e) = self.keep_away(away.clone()) {
+            self.problem(e);
+            self.away = away;
+            self.events.push_back(Event::Away);
+        }
+    }
+
+    pub(in crate::bus) fn keep_away(&mut self, away: Away) -> Result<(), Error> {
         let name = RecordName::Away;
         self.node.records().write(name, true, &away.keep()).map_err(|error| Error::Record { name, error })?;
-        let same = away.mailbox() == self.away.mailbox();
+        let of =
+            |a: &Away| (a.mailbox().map(|(at, secret)| (at.clone(), secret)), a.door().cloned(), a.left().to_vec());
+        let same = of(&away) == of(&self.away);
         self.away = away;
         if !same {
             self.events.push_back(Event::Away);

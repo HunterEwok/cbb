@@ -537,6 +537,14 @@
         <translation>此群组由较早版本的 CBB 创建。</translation>
     </message>
     <message>
+        <source>Another device used this invitation first. Tell the person who invited you, and ask for a new one.</source>
+        <translation>已有另一台设备先使用了此邀请。请告诉邀请你的人，并索取新的邀请。</translation>
+    </message>
+    <message>
+        <source>Another server answered in place of the group's. Try again from another network.</source>
+        <translation>响应的不是群组的服务器，而是另一个服务器。请换一个网络重试。</translation>
+    </message>
+    <message>
         <source>CBB cannot do this yet.</source>
         <translation>CBB 目前还无法执行此操作。</translation>
     </message>
@@ -617,6 +625,10 @@
         <translation>%1 上的同步已关闭。请在那里打开后重试。</translation>
     </message>
     <message>
+        <source>Sync over the internet is off on this device. Turn it on to invite from another network.</source>
+        <translation>此设备上的互联网同步已关闭。请开启它，以便邀请其他网络中的设备。</translation>
+    </message>
+    <message>
         <source>That is more than %1 takes at once. Send less.</source>
         <translation>这超过了 %1 一次可接收的大小。请减少发送量。</translation>
     </message>
@@ -657,6 +669,10 @@
         <translation>该设备未连接。请在它显示为已连接时重试。</translation>
     </message>
     <message>
+        <source>The device was not let in, and the invitation is no longer valid. Make a new one.</source>
+        <translation>该设备未被接纳，邀请也不再有效。请创建新的邀请。</translation>
+    </message>
+    <message>
         <source>The group does not allow this now.</source>
         <translation>群组目前不允许此操作。</translation>
     </message>
@@ -673,12 +689,20 @@
         <translation>群组已关闭。</translation>
     </message>
     <message>
-        <source>The group's server did not answer. Check that the invitation is still valid and that this device is online, then try again.</source>
-        <translation>群组的服务器没有响应。请确认邀请仍然有效且此设备已连接互联网，然后重试。</translation>
+        <source>The group's server did not answer. Check that this device is online, then try again.</source>
+        <translation>群组的服务器没有响应。请确认此设备已连接互联网，然后重试。</translation>
+    </message>
+    <message>
+        <source>The group's server has no room now. Try again later.</source>
+        <translation>群组的服务器现在没有空间。请稍后重试。</translation>
     </message>
     <message>
         <source>The images or files did not reach %1. Try again.</source>
         <translation>图片或文件没有送达 %1。请重试。</translation>
+    </message>
+    <message>
+        <source>The invitation is no longer valid: this device uses another server now, or none. Make a new one.</source>
+        <translation>邀请不再有效：此设备现在使用另一个服务器，或不使用服务器。请创建新的邀请。</translation>
     </message>
     <message>
         <source>The main device did not answer. Show a new code on it, then try again.</source>
@@ -749,6 +773,10 @@
         <translation>此设备保存的群组已损坏。请在此处退出群组，然后重新加入。</translation>
     </message>
     <message>
+        <source>The time of this invitation is over. Ask for a new one.</source>
+        <translation>此邀请已过期。请索取新的邀请。</translation>
+    </message>
+    <message>
         <source>These are not the digits of a new device. Type all that it shows.</source>
         <translation>这不是新设备的数字。请输入它显示的全部数字。</translation>
     </message>
@@ -793,6 +821,10 @@
         <translation>此设备无法保存新设备的请求。请检查其磁盘，然后重新添加设备。</translation>
     </message>
     <message>
+        <source>This device has not reached the group's server yet. Try again in a moment.</source>
+        <translation>此设备尚未连接到群组的服务器。请稍后重试。</translation>
+    </message>
+    <message>
         <source>This device is already in a group.</source>
         <translation>此设备已在群组中。</translation>
     </message>
@@ -815,6 +847,10 @@
     <message>
         <source>This device's storage is full. Free up some space, then try again. If that does not help, restart this device.</source>
         <translation>此设备的存储空间已满。请释放一些空间，然后重试。如果仍无效，请重启此设备。</translation>
+    </message>
+    <message>
+        <source>This invitation is no longer valid. Ask for a new one.</source>
+        <translation>此邀请不再有效。请索取新的邀请。</translation>
     </message>
     <message>
         <source>This is not a CBB invitation.</source>
@@ -958,8 +994,8 @@
         <translation>加入</translation>
     </message>
     <message>
-        <source>Join only if you asked for this invitation. Whoever made it admits this phone once they see the words it shows.</source>
-        <translation>仅在你自己请求了此邀请时才加入。创建邀请的人看到这部手机显示的词后会接纳它。</translation>
+        <source>Join only if you asked for this invitation. Whoever made it admits this phone once they have compared its fingerprint.</source>
+        <translation>仅在你自己请求了此邀请时才加入。创建邀请的人核对这部手机的指纹后会接纳它。</translation>
     </message>
     <message>
         <source>Join with an invitation</source>
@@ -985,16 +1021,16 @@
 <context>
     <name>InvitePage</name>
     <message>
+        <source>%1 (%2) used the invitation. Admit it only if the device shows the same fingerprint:</source>
+        <translation>%1（%2）使用了邀请。仅当该设备显示相同的指纹时才接纳：</translation>
+    </message>
+    <message>
         <source>%1 joined the group; it appears in the list once it connects.</source>
         <translation>%1 已加入群组；连接后会出现在列表中。</translation>
     </message>
     <message>
         <source>Admit</source>
         <translation>接纳</translation>
-    </message>
-    <message>
-        <source>Admit %1 (%2)? Admit it only if the device shows the same words:</source>
-        <translation>接纳 %1（%2）？仅当该设备显示相同的词时才接纳：</translation>
     </message>
     <message>
         <source>Copy the invitation's text</source>
@@ -1025,8 +1061,16 @@
         <translation>只向要加入的人出示或发送此二维码：任何持有它的人都可以申请加入。</translation>
     </message>
     <message>
+        <source>The invitation holds the secret path of your group's own server too: whoever has it can use that server.</source>
+        <translation>邀请中还包含你们群组自有服务器的秘密路径：任何拿到它的人都可以使用该服务器。</translation>
+    </message>
+    <message>
         <source>Try again</source>
         <translation>重试</translation>
+    </message>
+    <message>
+        <source>Waiting for %1…</source>
+        <translation>正在等待 %1…</translation>
     </message>
 </context>
 <context>
@@ -1067,8 +1111,8 @@
         <translation>重试</translation>
     </message>
     <message>
-        <source>Whoever invited you sees these words on their device and admits this phone if they match. Keep this screen open.</source>
-        <translation>邀请你的人会在其设备上看到这些词，若一致便会接纳这部手机。请保持此界面打开。</translation>
+        <source>Whoever invited you sees the same fingerprint on their device. Read it to them, so that they admit this phone. Keep this screen open.</source>
+        <translation>邀请你的人会在其设备上看到相同的指纹。把它读给对方听，以便对方接纳这部手机。请保持此屏幕打开。</translation>
     </message>
 </context>
 <context>

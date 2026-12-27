@@ -3,7 +3,8 @@
 
 // Sending a remote invitation (docs/protocol.md, section 12): opened on the
 // group's server for an hour, shown as a QR code and text to share, and the
-// device that uses it admitted once the user compared its words.
+// device that uses it admitted once the user compared its
+// fingerprint.
 
 import { router } from '@kit.ArkUI';
 import { pasteboard } from '@kit.BasicServicesKit';
@@ -15,6 +16,7 @@ import { t } from '../core/Text';
 import { app } from '../model/AppModel';
 import { BusyLine, EMPHASIZED_BUTTON, ErrorText, NORMAL_BUTTON, PageTitle } from '../components/Common';
 import { QrView } from '../components/QrView';
+import { saidKind } from '../common/Devices';
 import { keepPrivate } from '../common/Private';
 
 const INVITE_SECONDS: number = 3600;
@@ -42,6 +44,9 @@ struct Invite {
     }
     if (step === 'open' || step === 'joining') {
       return t('invite_lead', new Date(app.invite.expiresMs).toLocaleTimeString());
+    }
+    if (step === 'admitting') {
+      return t('join_waiting', app.invite.joiningName);
     }
     if (step === 'done') {
       return t('invite_done', app.invite.joined);
@@ -83,6 +88,9 @@ struct Invite {
           .width('100%')
           .alignItems(HorizontalAlign.Center)
           Text($r('app.string.invite_warning')).fontSize(13).fontColor($r('app.color.secondary'))
+          if (app.member.ownServer) {
+            Text($r('app.string.invite_own_server')).fontSize(13).fontColor($r('app.color.secondary'))
+          }
           Row({ space: 8 }) {
             Button($r('app.string.invite_copy'), { type: ButtonType.Capsule, buttonStyle: ButtonStyleMode.NORMAL }).attributeModifier(NORMAL_BUTTON).onClick(() => {
               this.copy();
@@ -93,7 +101,7 @@ struct Invite {
           }
         }
         if (app.invite.state === 'joining') {
-          Text(t('invite_admit_question', app.invite.joiningName, app.invite.joiningOs)).fontColor($r('app.color.text'))
+          Text(t('invite_admit_question', app.invite.joiningName, saidKind(app.invite.joiningKind))).fontColor($r('app.color.text'))
           Text(app.invite.fingerprint)
             .fontSize(26)
             .fontWeight(FontWeight.Medium)
@@ -119,7 +127,7 @@ struct Invite {
               app.startInvite(INVITE_SECONDS);
             })
         }
-        BusyLine({ busy: app.invite.state === 'preparing' || app.invite.state === 'opening' })
+        BusyLine({ busy: ['preparing', 'opening', 'admitting'].includes(app.invite.state) })
         ErrorText({ text: app.invite.error })
         ErrorText({ text: this.error })
       }

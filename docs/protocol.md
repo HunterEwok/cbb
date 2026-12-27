@@ -531,7 +531,8 @@ Release 0.6: [its protocol, section 11](https://github.com/HunterEwok/cbb/blob/v
 
 ## 12. Remote invitations
 
-Not written yet ([On the bus](bus.md#not-built)).
+A new device in another network meets the main device at a mailbox made for its invitation
+([Joining a group](bus-joining.md#from-another-network)).
 Release 0.6: [its protocol, section 12](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md#12-remote-invitations).
 
 ## 13. The forwarder

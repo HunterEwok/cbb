@@ -9,6 +9,7 @@ use alloc::vec::Vec;
 
 use crate::bus::card::Card;
 use crate::mailbox::address::Address;
+use crate::mailbox::names::Token;
 use crate::mailbox::tiers::Tier;
 
 /// What came of the units for the mailbox of another device.
@@ -41,6 +42,10 @@ pub enum Came {
     Closed,
     /// What came of the units with this token.
     Posted(u64, Posted),
+    /// A unit of the door ([`crate::bus::away::Away::door`]), as [`Came::Unit`].
+    Door(Option<u64>, Vec<u8>),
+    /// The server has the door that this secret opened no more.
+    Shut(Token),
 }
 
 /// Carries units over a server.
@@ -56,6 +61,9 @@ pub trait Mail: Send {
     /// This device has what was in the unit of this number in its mailbox, and in all
     /// before it: the server erases them.
     fn took(&mut self, number: u64);
+
+    /// The same for the door.
+    fn took_door(&mut self, _number: u64) {}
 }
 
 /// A device without a server.
@@ -73,7 +81,7 @@ impl Mail for NoMail {
 }
 
 #[cfg(feature = "std")]
-pub use in_memory::{Desk, Office};
+pub use in_memory::{Desk, Fails, Office};
 
 #[cfg(feature = "std")]
 mod in_memory {
@@ -82,6 +90,7 @@ mod in_memory {
     use std::vec::Vec;
 
     use super::{Came, Card, Mail, Posted};
+    use crate::bus::away::Away;
     use crate::mailbox::address::Address;
     use crate::mailbox::ask::Owner;
     use crate::mailbox::names::{Name, Token};
@@ -120,6 +129,20 @@ mod in_memory {
         units: usize,
         /// After so many units the next connection of a mailbox breaks.
         breaks: BTreeMap<Name, usize>,
+        /// What becomes of the units that are given then, by how often something
+        /// was given before.
+        fails: BTreeMap<usize, Fails>,
+    }
+
+    /// What can go wrong with units on their way to the server.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub enum Fails {
+        /// They do not come there.
+        Lost,
+        /// They come there, and the answer is lost.
+        Unsaid,
+        /// They come there twice.
+        Twice,
     }
 
     impl Box {
@@ -155,7 +178,7 @@ mod in_memory {
         pub fn desk(&self, secret: Token) -> Desk {
             let name = Owner::new(secret).putter(&Tier::OWN).name;
             self.state().boxes.entry(name).or_default();
-            Desk { office: self.clone(), others: Vec::new(), name, posted: VecDeque::new() }
+            Desk { office: self.clone(), others: Vec::new(), name, posted: VecDeque::new(), door: None }
         }
 
         /// What its mailboxes take from now on.
@@ -209,6 +232,11 @@ mod in_memory {
             self.state().breaks.insert(name, units);
         }
 
+        /// What becomes of the units that are given after `at` other ones.
+        pub fn fails(&self, at: usize, how: Fails) {
+            self.state().fails.insert(at, how);
+        }
+
         /// How many units lie in a mailbox.
         pub fn lie(&self, name: Name) -> usize {
             self.state().boxes.get(&name).map_or(0, |b| b.lies.len())
@@ -226,6 +254,32 @@ mod in_memory {
         }
 
         fn post(&self, to: &Card, life: u64, units: &[u8]) -> Posted {
+            let fails = {
+                let mut s = self.state();
+                let at = s.put;
+                s.fails.remove(&at)
+            };
+            match fails {
+                None => self.puts(to, life, units),
+                Some(Fails::Lost) => {
+                    let mut s = self.state();
+                    s.put = s.put.saturating_add(1);
+                    Posted::Failed
+                }
+                Some(how) => {
+                    let _ = self.puts(to, life, units);
+                    if how == Fails::Twice { self.puts(to, life, units) } else { Posted::Failed }
+                }
+            }
+        }
+
+        fn took(&self, name: Name, number: u64) {
+            if let Some(b) = self.state().boxes.get_mut(&name) {
+                b.lies.retain(|l| l.number > number);
+            }
+        }
+
+        fn puts(&self, to: &Card, life: u64, units: &[u8]) -> Posted {
             let mut s = self.state();
             if s.down {
                 return Posted::Failed;
@@ -276,6 +330,8 @@ mod in_memory {
         others: Vec<Office>,
         name: Name,
         posted: VecDeque<Came>,
+        /// The door of an invitation.
+        door: Option<Name>,
     }
 
     impl Desk {
@@ -289,9 +345,39 @@ mod in_memory {
             self.others.push(other.clone());
         }
 
-        /// Connects its mailbox, or is gone.
+        /// Connects its mailbox and its door, or is gone.
         pub fn connect(&self, on: bool) {
             self.office.connect(self.name, on);
+            self.door.into_iter().for_each(|d| self.office.connect(d, on));
+        }
+
+        /// Opens the door that `away` has, and closes those that it left, while the
+        /// device is connected.
+        pub fn doors(&mut self, away: &Away) {
+            let mut s = self.office.state();
+            if s.down || !s.boxes.get(&self.name).is_some_and(|b| b.connected) {
+                return;
+            }
+            let name = |secret: &Token| Owner::new(secret.clone()).putter(&Tier::OWN).name;
+            for (_, secret) in away.left() {
+                s.boxes.remove(&name(secret));
+                self.posted.push_back(Came::Shut(secret.clone()));
+            }
+            self.door = away.door().map(|(_, secret)| name(secret));
+            if let Some(d) = self.door {
+                s.boxes.entry(d).or_default();
+                drop(s);
+                self.office.connect(d, true);
+            }
+        }
+
+        fn at_door(&self) -> Option<Came> {
+            loop {
+                let news = self.office.state().boxes.get_mut(&self.door?)?.news.pop_front()?;
+                if let Came::Unit(number, unit) = news {
+                    return Some(Came::Door(number, unit));
+                }
+            }
         }
 
         /// Its device closes its mailbox, with everything in it. A server that
@@ -320,13 +406,16 @@ mod in_memory {
         }
 
         fn came(&mut self) -> Option<Came> {
-            self.posted.pop_front().or_else(|| self.office.state().boxes.get_mut(&self.name)?.news.pop_front())
+            let own = || self.office.state().boxes.get_mut(&self.name)?.news.pop_front();
+            self.posted.pop_front().or_else(own).or_else(|| self.at_door())
         }
 
         fn took(&mut self, number: u64) {
-            if let Some(b) = self.office.state().boxes.get_mut(&self.name) {
-                b.lies.retain(|l| l.number > number);
-            }
+            self.office.took(self.name, number);
+        }
+
+        fn took_door(&mut self, number: u64) {
+            self.door.into_iter().for_each(|d| self.office.took(d, number));
         }
     }
 }

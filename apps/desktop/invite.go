@@ -4,25 +4,23 @@
 package main
 
 import (
-	"bytes"
 	"encoding/base64"
 	"encoding/json"
-	"os"
-	"path/filepath"
-	"time"
+	"sync"
 
 	"rsc.io/qr"
+
+	"github.com/HunterEwok/cbb/internal/control"
 )
 
-// A remote invitation from the window (docs/protocol.md, section 12): on an
-// admin, cbb invite -app runs as the administrator (admin.go), opens the
-// invitation on the group's server, writes its state into a file the app
-// made, and reads the user's answer about the device that uses it from
-// another; removing the first file cancels.
+// An invitation for a device in another network, from the window of the main
+// device (docs/bus-joining.md): cbb invite -app runs once as the administrator
+// (admin.go) and writes the code of the process that it began into a file;
+// whoever has that code follows it on the service's socket and answers for the
+// person, as when a device is added beside this one (pairing.go).
 
-// Invitation is the window's picture of an invitation: its QR code once
-// cbb wrote it, when it ends, the device that asks to join, and the name
-// of the one that joined.
+// Invitation is the window's picture of an invitation: its QR code once it is
+// open, when it ends, and the device that asks to join.
 type Invitation struct {
 	Running bool `json:"running"`
 	// Image is the QR code as a data: URL of a PNG, Text what it says.
@@ -31,166 +29,182 @@ type Invitation struct {
 	// Ends is when it ends, in Unix milliseconds.
 	Ends    int64          `json:"ends,omitempty"`
 	Joining *InviteJoining `json:"joining,omitempty"`
-	Joined  string         `json:"joined,omitempty"`
+	// Adding is the name of the device that was admitted, until it is in the
+	// group.
+	Adding string `json:"adding,omitempty"`
 }
 
 // InviteJoining is the device that used the invitation, which the user
 // admits only if it shows the same fingerprint.
 type InviteJoining struct {
-	Name        string `json:"name"`
-	OS          string `json:"os"`
+	Name string `json:"name"`
+	// Kind is computer, phone, watch or board, empty when it does not say.
+	Kind        string `json:"kind,omitempty"`
 	Fingerprint string `json:"fingerprint"`
 }
 
-// appInvite is what cbb invite -app writes (member/src/admit_cli.rs).
-type appInvite struct {
-	Invite  string         `json:"invite"`
-	Expires int64          `json:"expires"`
-	Joining *InviteJoining `json:"joining"`
-	Done    bool           `json:"done"`
-	Name    string         `json:"name"`
+// A follower goes along with a process of the service until it ends: one that
+// an invitation began, on either end.
+type follower struct {
+	mu        sync.Mutex
+	running   bool
+	cancelled bool
+	// code is the process's, "" before cbb wrote it; state what it is at.
+	code  string
+	state pairingState
 }
 
-// inviteSeconds is how long an invitation from the window is valid: an
-// hour, as cbb invite's default.
-const inviteSeconds = 3600
+// begin says whether this one began: one goes at a time.
+func (f *follower) begin() bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.running {
+		return false
+	}
+	f.running, f.cancelled, f.code, f.state = true, false, "", pairingState{}
+	return true
+}
 
-// Invite opens an invitation for a device far away; it returns when the
-// invitation ends, while the window asks InviteState for its code.
-func (d *Desk) Invite() {
-	dir, err := os.MkdirTemp("", "cbb-invite-")
-	if err != nil {
-		msg := d.describe(err) // describe takes d.mu
-		d.mu.Lock()
-		d.message = msg
-		d.mu.Unlock()
+func (f *follower) end() {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	// What an invitation holds is kept no longer than it.
+	f.running, f.code, f.state = false, "", pairingState{}
+}
+
+// now is the process as it stands, and whether there is one.
+func (f *follower) now() (pairingState, bool) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.state, f.running
+}
+
+func (f *follower) wasCancelled() bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.cancelled
+}
+
+// cancel gives the process up; one that cbb is still beginning is closed as
+// soon as its code is there.
+func (f *follower) cancel(d *Desk) {
+	f.mu.Lock()
+	code := f.code
+	f.cancelled = f.running
+	f.mu.Unlock()
+	f.close(d, code)
+}
+
+func (f *follower) close(d *Desk, code string) {
+	if code == "" {
 		return
 	}
-	defer os.RemoveAll(dir)
-	path, answers := filepath.Join(dir, "invite.json"), filepath.Join(dir, "answers")
-	for _, f := range []string{path, answers} {
-		if err := os.WriteFile(f, nil, 0o600); err != nil {
-			msg := d.describe(err)
-			d.mu.Lock()
-			d.message = msg
-			d.mu.Unlock()
-			return
+	h := control.Header{Op: control.OpProcess, Code: code, Name: "close"}
+	if _, _, err := d.requestHeader(h, nil); err != nil {
+		d.describe(err) // for the log: one that ended is gone already
+	}
+}
+
+// follow goes along with the process code to its end: nil once the device is
+// in the group or the person gave it up, otherwise why it failed.
+func (f *follower) follow(d *Desk, code string) error {
+	f.mu.Lock()
+	f.code = code
+	f.mu.Unlock()
+	defer f.close(d, code)
+	var version uint64
+	for !f.wasCancelled() {
+		h := control.Header{Op: control.OpProcess, Code: code, Name: "next", Seq: version}
+		_, payload, err := d.requestHeader(h, nil)
+		var s pairingState
+		if err == nil {
+			err = json.Unmarshal(payload, &s)
 		}
+		switch {
+		case f.wasCancelled():
+			return nil
+		case err != nil:
+			return err
+		case s.State == "done":
+			return nil
+		case s.State == "failed":
+			return &control.RequestError{Msg: s.Error, Detail: s.Reason}
+		case s.State == "closed":
+			return &adminError{msg: "Another program began to add a device, or to join a group."}
+		}
+		version = s.Version
+		f.mu.Lock()
+		f.state = s
+		f.mu.Unlock()
 	}
-	d.mu.Lock()
-	if d.invitePath != "" {
-		d.mu.Unlock()
+	return nil
+}
+
+// Invite opens an invitation for a device in another network; it returns when
+// the invitation ends, while the window asks InviteState for its code.
+func (d *Desk) Invite() {
+	f := &d.inviting
+	if !f.begin() {
 		return
 	}
-	d.invitePath, d.answersPath, d.inviteCancelled = path, answers, false
-	d.mu.Unlock()
-	defer func() {
-		d.mu.Lock()
-		d.invitePath, d.answersPath = "", ""
-		d.mu.Unlock()
-	}()
+	defer f.end()
 	details := d.showDetails()
 	d.act(func() (string, error) {
-		err := adminRun([]string{"invite", "-for", "1h", "-app", path, "-answers", answers}, "", details)
-		d.mu.Lock()
-		cancelled := d.inviteCancelled
-		d.mu.Unlock()
-		switch {
-		case cancelled:
+		code, err := appCode([]string{"invite", "-for", "1h", "-app"}, details)
+		if err == nil {
+			err = f.follow(d, code)
+		}
+		if f.wasCancelled() {
 			return "", nil
-		case err != nil:
+		}
+		if err != nil {
 			return "", err
 		}
-		if a, ok := readAppInvite(path); ok && a.Done {
-			return d.T("The device joined the group; it appears in the list once it connects."), nil
-		}
-		return "", nil
+		return d.T("The device joined the group; it appears in the list once it connects."), nil
 	})
 }
 
-// readAppInvite reads what cbb invite -app wrote, if it wrote a whole line.
-func readAppInvite(path string) (appInvite, bool) {
-	var a appInvite
-	data, err := os.ReadFile(path)
-	if err != nil || len(bytes.TrimSpace(data)) == 0 {
-		return a, false
-	}
-	if err := json.Unmarshal(data, &a); err != nil || a.Invite == "" {
-		return a, false // cbb is still writing it
-	}
-	return a, true
-}
-
-// InviteState is the invitation now: its QR code as soon as cbb wrote it,
-// and the device it asks about.
+// InviteState is the invitation now: its QR code as soon as it is open, and the
+// device it asks about.
 func (d *Desk) InviteState() Invitation {
-	d.mu.Lock()
-	path := d.invitePath
-	d.mu.Unlock()
-	if path == "" {
-		return Invitation{}
+	s, running := d.inviting.now()
+	inv := Invitation{Running: running}
+	if s.Invite != "" {
+		inv.Text, inv.Ends = s.Invite, s.Expires
+		if code, err := qr.Encode(s.Invite, qr.M); err != nil {
+			d.describe(err) // for the log: the text is there to copy
+		} else {
+			code.Scale = 8
+			inv.Image = "data:image/png;base64," + base64.StdEncoding.EncodeToString(code.PNG())
+		}
 	}
-	inv := Invitation{Running: true}
-	a, ok := readAppInvite(path)
-	if !ok {
-		return inv
-	}
-	code, err := qr.Encode(a.Invite, qr.M)
-	if err != nil {
-		return inv
-	}
-	code.Scale = 8
-	inv.Image = "data:image/png;base64," + base64.StdEncoding.EncodeToString(code.PNG())
-	inv.Text = a.Invite
-	inv.Ends = d.inviteEnds(path, a.Expires)
-	inv.Joining = a.Joining
-	if a.Done {
-		inv.Joined = a.Name
+	switch s.State {
+	case "connecting":
+		inv.Adding = s.Name
+	case "confirm":
+		inv.Joining = &InviteJoining{Name: s.Name, Kind: s.Kind, Fingerprint: s.Fingerprint}
 	}
 	return inv
-}
-
-// inviteEnds is when the invitation in path ends: expires seconds after
-// cbb first wrote it, which the window remembers.
-func (d *Desk) inviteEnds(path string, expires int64) int64 {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	if d.inviteSeen != path {
-		d.inviteSeen, d.inviteEndsMs = path, time.Now().Add(time.Duration(expires)*time.Second).UnixMilli()
-	}
-	return d.inviteEndsMs
 }
 
 // AnswerInvite is the user's answer about the device that used the
 // invitation: yes admits it.
 func (d *Desk) AnswerInvite(yes bool) {
-	d.mu.Lock()
-	answers := d.answersPath
-	d.mu.Unlock()
-	if answers == "" {
+	f := &d.inviting
+	f.mu.Lock()
+	h := control.Header{Op: control.OpProcess, Code: f.code, Name: "no", Seq: f.state.Version}
+	asks := f.state.State == "confirm"
+	f.mu.Unlock()
+	if !asks {
 		return
 	}
-	line := "no\n"
 	if yes {
-		line = "yes\n"
+		h.Name = "yes"
 	}
-	f, err := os.OpenFile(answers, os.O_WRONLY|os.O_APPEND, 0)
-	if err != nil {
-		return
+	if _, _, err := d.requestHeader(h, nil); err != nil {
+		d.describe(err) // for the log: the window hears how the invitation ended
 	}
-	defer f.Close()
-	f.WriteString(line)
 }
 
-// CancelInvite ends the invitation: cbb sees its file gone and hangs up.
-func (d *Desk) CancelInvite() {
-	d.mu.Lock()
-	path := d.invitePath
-	if path != "" {
-		d.inviteCancelled = true
-	}
-	d.mu.Unlock()
-	if path != "" {
-		os.Remove(path)
-	}
-}
+// CancelInvite ends the invitation.
+func (d *Desk) CancelInvite() { d.inviting.cancel(d) }

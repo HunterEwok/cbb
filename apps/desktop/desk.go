@@ -61,21 +61,10 @@ type Desk struct {
 	pairing     string
 	pairingAdds bool
 
-	// invitePath and answersPath are the files of the invitation open now
-	// (invite.go), "" when none; inviteCancelled whether the window
-	// cancelled it.
-	invitePath      string
-	answersPath     string
-	inviteCancelled bool
-	// inviteSeen is the invitation whose end inviteEndsMs is, counted
-	// from when the window first read it.
-	inviteSeen   string
-	inviteEndsMs int64
+	// inviting is the invitation open now (invite.go), joining the join by
+	// one (join.go).
+	inviting, joining follower
 
-	// joinPath is the file of a join by invitation under way (join.go),
-	// "" when none; joinCancelled whether the window gave it up.
-	joinPath      string
-	joinCancelled bool
 	// newGroup is the code of the group being made (newgroup.go), "" when
 	// none.
 	newGroup string
@@ -649,6 +638,22 @@ func (d *Desk) engineText(details string) string {
 		return d.T("These are not the digits of the new device. Show new digits on it, and type them here.")
 	case "join/refused":
 		return d.T("The person at the main device did not let this device in.")
+	case "join/not_invite":
+		return d.T("This is not a CBB invitation.")
+	case "join/invite_over":
+		return d.T("This invitation is no longer valid. Ask for a new one.")
+	case "join/invite_late":
+		return d.T("The time of this invitation is over. Ask for a new one.")
+	case "join/invite_used":
+		return d.T("Another device used this invitation first. Tell the person who invited you, and ask for a new one.")
+	case "join/invite_refused":
+		return d.T("The device was not let in, and the invitation is no longer valid. Make a new one.")
+	case "join/invite_ended":
+		return d.T("The invitation is no longer valid: this device uses another server now, or none. Make a new one.")
+	case "away/off":
+		return d.T("Sync over the internet is off on this device. Turn it on to invite from another network.")
+	case "away/not_yet":
+		return d.T("This device has not reached the group's server yet. Try again in a moment.")
 	case "join/lost":
 		return d.T("The main device is out of reach. Add this device once more.")
 	case "join/no_answer":
@@ -667,6 +672,14 @@ func (d *Desk) engineText(details string) string {
 		return d.T("This device is on no local network where others reach it. Connect it to the network of the other device.")
 	case "away/consent":
 		return d.T("Allow sync over the internet first.")
+	case "server/another":
+		return d.T("Another server answered in place of the group's. Try again from another network.")
+	case "server/full", "share/full", "mailbox/full", "mailbox/busy":
+		return d.T("The group's server has no room now. Try again later.")
+	}
+	// The rest of the server's codes: it did not answer, or not as a server.
+	if strings.HasPrefix(code, "server/") {
+		return d.T("The group's server did not answer. Check that this device is online, then try again.")
 	}
 	return ""
 }

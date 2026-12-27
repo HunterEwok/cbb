@@ -41,7 +41,7 @@ whoever gives them.
   everything that it would write another way. A record of an earlier form is not read
   (`records/older`): the group stops, says so, and the person leaves it and makes a new one.
 - **The cards** are signed like the rest: the host puts those it heard into the next change that the person
-  confirms. Until then a device has them from the devices themselves, which say them when they meet.
+  confirms, the card of a new device into its own admission. Until then a device has them from the devices themselves, which say them when they meet.
 - **How many devices.** The settings hold the marks of as many devices as a group of the bus may have,
   65,535. They have 16 MiB at most; the cards take what the marks leave.
 - **An admin** has no right of its own on the bus: only the host changes the group. An admin may

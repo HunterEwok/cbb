@@ -537,6 +537,14 @@
         <translation>Una versión anterior de CBB creó este grupo.</translation>
     </message>
     <message>
+        <source>Another device used this invitation first. Tell the person who invited you, and ask for a new one.</source>
+        <translation>Otro dispositivo usó antes esta invitación. Díselo a la persona que te invitó y pide una nueva.</translation>
+    </message>
+    <message>
+        <source>Another server answered in place of the group's. Try again from another network.</source>
+        <translation>Respondió otro servidor en lugar del servidor del grupo. Vuelve a intentarlo desde otra red.</translation>
+    </message>
+    <message>
         <source>CBB cannot do this yet.</source>
         <translation>CBB todavía no puede hacer esto.</translation>
     </message>
@@ -617,6 +625,10 @@
         <translation>La sincronización está desactivada en %1. Actívala allí e inténtalo de nuevo.</translation>
     </message>
     <message>
+        <source>Sync over the internet is off on this device. Turn it on to invite from another network.</source>
+        <translation>La sincronización por internet está desactivada en este dispositivo. Actívala para invitar desde otra red.</translation>
+    </message>
+    <message>
         <source>That is more than %1 takes at once. Send less.</source>
         <translation>Es más de lo que %1 acepta de una vez. Envía menos.</translation>
     </message>
@@ -657,6 +669,10 @@
         <translation>El dispositivo no está conectado. Inténtalo de nuevo cuando aparezca como conectado.</translation>
     </message>
     <message>
+        <source>The device was not let in, and the invitation is no longer valid. Make a new one.</source>
+        <translation>El dispositivo no se admitió y la invitación ya no es válida. Crea una nueva.</translation>
+    </message>
+    <message>
         <source>The group does not allow this now.</source>
         <translation>El grupo no lo permite ahora.</translation>
     </message>
@@ -673,12 +689,20 @@
         <translation>El grupo está cerrado.</translation>
     </message>
     <message>
-        <source>The group's server did not answer. Check that the invitation is still valid and that this device is online, then try again.</source>
-        <translation>El servidor del grupo no respondió. Comprueba que la invitación sigue siendo válida y que este dispositivo tiene internet, y vuelve a intentarlo.</translation>
+        <source>The group's server did not answer. Check that this device is online, then try again.</source>
+        <translation>El servidor del grupo no respondió. Comprueba que este dispositivo tiene internet y vuelve a intentarlo.</translation>
+    </message>
+    <message>
+        <source>The group's server has no room now. Try again later.</source>
+        <translation>El servidor del grupo no tiene sitio ahora. Inténtalo más tarde.</translation>
     </message>
     <message>
         <source>The images or files did not reach %1. Try again.</source>
         <translation>Las imágenes o los archivos no llegaron a %1. Inténtalo de nuevo.</translation>
+    </message>
+    <message>
+        <source>The invitation is no longer valid: this device uses another server now, or none. Make a new one.</source>
+        <translation>La invitación ya no es válida: este dispositivo usa ahora otro servidor, o ninguno. Crea una nueva.</translation>
     </message>
     <message>
         <source>The main device did not answer. Show a new code on it, then try again.</source>
@@ -749,6 +773,10 @@
         <translation>El grupo guardado en este dispositivo está dañado. Sal del grupo aquí y vuelve a unirte.</translation>
     </message>
     <message>
+        <source>The time of this invitation is over. Ask for a new one.</source>
+        <translation>Esta invitación ha caducado. Pide una nueva.</translation>
+    </message>
+    <message>
         <source>These are not the digits of a new device. Type all that it shows.</source>
         <translation>Estos no son los dígitos de un dispositivo nuevo. Escribe todos los que muestra.</translation>
     </message>
@@ -793,6 +821,10 @@
         <translation>Este dispositivo no pudo guardar la solicitud del nuevo. Comprueba su disco y añade el dispositivo otra vez.</translation>
     </message>
     <message>
+        <source>This device has not reached the group's server yet. Try again in a moment.</source>
+        <translation>Este dispositivo aún no ha llegado al servidor del grupo. Vuelve a intentarlo en un momento.</translation>
+    </message>
+    <message>
         <source>This device is already in a group.</source>
         <translation>Este dispositivo ya está en un grupo.</translation>
     </message>
@@ -815,6 +847,10 @@
     <message>
         <source>This device's storage is full. Free up some space, then try again. If that does not help, restart this device.</source>
         <translation>El almacenamiento de este dispositivo está lleno. Libera espacio e inténtalo de nuevo. Si no funciona, reinicia este dispositivo.</translation>
+    </message>
+    <message>
+        <source>This invitation is no longer valid. Ask for a new one.</source>
+        <translation>Esta invitación ya no es válida. Pide una nueva.</translation>
     </message>
     <message>
         <source>This is not a CBB invitation.</source>
@@ -958,8 +994,8 @@
         <translation>Unirse</translation>
     </message>
     <message>
-        <source>Join only if you asked for this invitation. Whoever made it admits this phone once they see the words it shows.</source>
-        <translation>Únete solo si pediste esta invitación. Quien la creó admite este teléfono cuando ve las palabras que muestra.</translation>
+        <source>Join only if you asked for this invitation. Whoever made it admits this phone once they have compared its fingerprint.</source>
+        <translation>Únete solo si pediste esta invitación. Quien la creó admite este teléfono cuando ha comparado su huella.</translation>
     </message>
     <message>
         <source>Join with an invitation</source>
@@ -985,16 +1021,16 @@
 <context>
     <name>InvitePage</name>
     <message>
+        <source>%1 (%2) used the invitation. Admit it only if the device shows the same fingerprint:</source>
+        <translation>%1 (%2) usó la invitación. Admítelo solo si el dispositivo muestra la misma huella:</translation>
+    </message>
+    <message>
         <source>%1 joined the group; it appears in the list once it connects.</source>
         <translation>%1 se unió al grupo; aparece en la lista cuando se conecta.</translation>
     </message>
     <message>
         <source>Admit</source>
         <translation>Admitir</translation>
-    </message>
-    <message>
-        <source>Admit %1 (%2)? Admit it only if the device shows the same words:</source>
-        <translation>¿Admitir %1 (%2)? Admítelo solo si el dispositivo muestra las mismas palabras:</translation>
     </message>
     <message>
         <source>Copy the invitation's text</source>
@@ -1025,8 +1061,16 @@
         <translation>Muestra o envía el código solo a quien se une: cualquiera que lo tenga puede pedir unirse.</translation>
     </message>
     <message>
+        <source>The invitation holds the secret path of your group's own server too: whoever has it can use that server.</source>
+        <translation>La invitación también contiene la ruta secreta del servidor propio de tu grupo: quien la tenga puede usar ese servidor.</translation>
+    </message>
+    <message>
         <source>Try again</source>
         <translation>Volver a intentarlo</translation>
+    </message>
+    <message>
+        <source>Waiting for %1…</source>
+        <translation>Esperando a %1…</translation>
     </message>
 </context>
 <context>
@@ -1067,8 +1111,8 @@
         <translation>Reintentar</translation>
     </message>
     <message>
-        <source>Whoever invited you sees these words on their device and admits this phone if they match. Keep this screen open.</source>
-        <translation>Quien te invitó ve estas palabras en su dispositivo y admite este teléfono si coinciden. Mantén esta pantalla abierta.</translation>
+        <source>Whoever invited you sees the same fingerprint on their device. Read it to them, so that they admit this phone. Keep this screen open.</source>
+        <translation>Quien te invitó ve la misma huella en su dispositivo. Léesela para que admita este teléfono. Mantén abierta esta pantalla.</translation>
     </message>
 </context>
 <context>

@@ -107,6 +107,8 @@
     <string name="error_admins_chip_key">मालिक की कुंजी इस डिवाइस की सुरक्षा चिप में है, इसलिए हर डिवाइस की पुष्टि आप खुद करते हैं।</string>
     <string name="error_admins_full">समूह में 16 एडमिन हैं, इससे ज़्यादा नहीं हो सकते।</string>
     <string name="error_arrangement">टाइलें जैसी थीं वैसी ही रहती हैं: वह बदलाव फ़िट नहीं होता।</string>
+    <string name="error_away_not_yet">यह डिवाइस अभी समूह के सर्वर तक नहीं पहुँचा है। थोड़ी देर में फिर कोशिश करें।</string>
+    <string name="error_away_off">इस डिवाइस पर इंटरनेट से सिंक बंद है। दूसरे नेटवर्क से आमंत्रित करने के लिए इसे चालू करें।</string>
     <string name="error_chip">इस फ़ोन की सुरक्षा चिप ने जवाब नहीं दिया। फिर से कोशिश करें।</string>
     <string name="error_clipboard_unreadable">क्लिपबोर्ड में कुछ ऐसा है जिसे CBB क्लिपबोर्ड से नहीं भेजता, इसलिए उसे वैसे ही छोड़ दिया गया। कोई टेक्स्ट कॉपी करें, या इमेज और फ़ाइलें भेजने के लिए CBB में कोई डिवाइस खोलें।</string>
     <string name="error_command_refused">कंप्यूटर ने मना कर दिया।</string>
@@ -145,7 +147,9 @@
     <string name="error_root_leaves">यह समूह का मुख्य डिवाइस है: समूह छोड़ने के बजाय उसे बंद करें।</string>
     <string name="error_saved_damaged">इस डिवाइस पर सहेजा गया समूह खराब हो गया है। यहाँ समूह छोड़ें, फिर दोबारा शामिल हों।</string>
     <string name="error_saved_newer">इस समूह को CBB के नए संस्करण ने सहेजा है। इस डिवाइस पर CBB अपडेट करें।</string>
-    <string name="error_server_unreachable">समूह के सर्वर ने जवाब नहीं दिया। जाँचें कि निमंत्रण अभी मान्य है और इस डिवाइस पर इंटरनेट है, फिर दोबारा कोशिश करें।</string>
+    <string name="error_server_another">समूह के सर्वर की जगह किसी दूसरे सर्वर ने जवाब दिया। किसी दूसरे नेटवर्क से फिर कोशिश करें।</string>
+    <string name="error_server_full">समूह के सर्वर पर अभी जगह नहीं है। बाद में फिर कोशिश करें।</string>
+    <string name="error_server_unreachable">समूह के सर्वर ने जवाब नहीं दिया। जाँचें कि इस डिवाइस पर इंटरनेट है, फिर दोबारा कोशिश करें।</string>
     <string name="error_storage_full">इस डिवाइस का स्टोरेज भर गया है। कुछ जगह खाली करें, फिर दोबारा कोशिश करें। अगर इससे काम न बने, तो यह डिवाइस रीस्टार्ट करें।</string>
     <string name="error_timed_out">पाँच मिनट में किसी फ़ोन ने कोड स्कैन नहीं किया। दोबारा कोशिश करें।</string>
     <string name="error_too_long">यह टेक्स्ट बहुत लंबा है।</string>
@@ -175,10 +179,10 @@
     <string name="group_closed_done">समूह बंद है। इस डिवाइस को तब तक चालू रखें जब तक बाकी सभी एक बार चालू न हो जाएँ, फिर समूह छोड़ें।</string>
     <string name="hidden_by_system">सिस्टम द्वारा छिपाया गया</string>
     <string name="invitation_accept">जुड़ें</string>
-    <string name="invitation_answer_hint">तभी जुड़ें जब आपने यह निमंत्रण माँगा हो। इसे बनाने वाला इस फ़ोन के दिखाए शब्द देखकर इसे शामिल करता है।</string>
+    <string name="invitation_answer_hint">तभी जुड़ें जब आपने यह निमंत्रण माँगा हो। इसे बनाने वाला इस फ़ोन का फ़िंगरप्रिंट मिलाने के बाद इसे शामिल करता है।</string>
     <string name="invitation_connecting">समूह के सर्वर से जुड़ रहा है…</string>
     <string name="invitation_decline">अस्वीकार करें</string>
-    <string name="invitation_fingerprint_hint">जिसने आपको आमंत्रित किया वह अपने डिवाइस पर ये शब्द देखता है और मेल खाने पर इस फ़ोन को शामिल करता है। यह स्क्रीन खुली रखें।</string>
+    <string name="invitation_fingerprint_hint">जिसने आपको आमंत्रित किया, उन्हें अपने डिवाइस पर यही फ़िंगरप्रिंट दिखता है। इसे उन्हें पढ़कर सुनाएँ ताकि वे इस फ़ोन को शामिल करें। यह स्क्रीन खुली रखें।</string>
     <string name="invitation_has_group">यह फ़ोन पहले से एक समूह में है। दूसरे में जुड़ने के लिए पहले इसे छोड़ें।</string>
     <string name="invitation_join">निमंत्रण से जुड़ें</string>
     <string name="invitation_joined">यह फ़ोन समूह में है। इंटरनेट से यह समूह के सर्वर के ज़रिए सिंक करता है।</string>
@@ -198,6 +202,7 @@
     <string name="invite_on_main">निमंत्रण समूह के मुख्य डिवाइस से भेजें।</string>
     <string name="invite_open">निमंत्रण बनाएँ</string>
     <string name="invite_open_until">निमंत्रण %1$s तक खुला है। इसका QR कोड केवल जुड़ने वाले व्यक्ति को दिखाएँ या भेजें; इसकी फ़ाइल विकल्प है।</string>
+    <string name="invite_own_server">निमंत्रण में आपके समूह के अपने सर्वर का गुप्त पथ भी है: जिसके पास वह है, वह उस सर्वर का उपयोग कर सकता है।</string>
     <string name="invite_qr_label">निमंत्रण का QR कोड</string>
     <string name="invite_send">आमंत्रण भेजें</string>
     <string name="invite_share">निमंत्रण शेयर करें</string>
@@ -212,6 +217,11 @@
     <string name="join_go">जुड़ें</string>
     <string name="join_group">समूह से जुड़ें</string>
     <string name="join_group_code">यह समूह का कोड है। इसे नए डिवाइस से स्कैन करें।</string>
+    <string name="join_invite_ended">निमंत्रण अब मान्य नहीं है: यह डिवाइस अब दूसरा सर्वर इस्तेमाल करता है, या कोई नहीं। नया बनाएँ।</string>
+    <string name="join_invite_late">इस निमंत्रण का समय खत्म हो गया। नया माँगें।</string>
+    <string name="join_invite_over">यह निमंत्रण अब मान्य नहीं है। नया माँगें।</string>
+    <string name="join_invite_refused">डिवाइस को शामिल नहीं किया गया, और निमंत्रण अब मान्य नहीं है। नया बनाएँ।</string>
+    <string name="join_invite_used">किसी दूसरे डिवाइस ने यह निमंत्रण पहले इस्तेमाल कर लिया। जिसने आपको आमंत्रित किया उन्हें बताएँ, और नया माँगें।</string>
     <string name="join_late">कोई डिवाइस समय पर नहीं जुड़ा। डिवाइस को फिर से जोड़ें।</string>
     <string name="join_looking">डिवाइस खोजा जा रहा है…</string>
     <string name="join_lost">मुख्य डिवाइस तक पहुँचा नहीं जा सकता। इस डिवाइस को फिर से जोड़ें।</string>

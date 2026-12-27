@@ -298,9 +298,8 @@ typedef struct _cbb_api_v1_ProcessState_Connecting {
 /* Ask the person; answer with process.answer confirm. */
 typedef struct _cbb_api_v1_ProcessState_Confirm {
     char *name;
-    char *os;
-    /* Fingerprint of the new device's key, to compare (empty with core 0.6
- on the local network). */
+    /* Fingerprint of the new device's key, which that device shows as well;
+ empty unless it came with an invitation. */
     char *fingerprint;
     /* The admin that brought the code of the new device; absent when the
  person has it from the device itself. */
@@ -519,7 +518,7 @@ extern "C" {
 #define cbb_api_v1_ProcessState_ShowCode_init_default {NULL, NULL, NULL, 0, 0, NULL, false, cbb_api_v1_ProcessState_ShowCode_Announce_init_default, false, cbb_api_v1_Error_init_default, 0, NULL}
 #define cbb_api_v1_ProcessState_ShowCode_Announce_init_default {0, NULL, NULL}
 #define cbb_api_v1_ProcessState_Connecting_init_default {NULL}
-#define cbb_api_v1_ProcessState_Confirm_init_default {NULL, NULL, NULL, false, cbb_api_v1_DeviceRef_init_default, _cbb_api_v1_KeyLevel_MIN, _cbb_api_v1_DeviceKind_MIN, 0}
+#define cbb_api_v1_ProcessState_Confirm_init_default {NULL, NULL, false, cbb_api_v1_DeviceRef_init_default, _cbb_api_v1_KeyLevel_MIN, _cbb_api_v1_DeviceKind_MIN, 0}
 #define cbb_api_v1_ProcessState_SentToRoot_init_default {NULL}
 #define cbb_api_v1_ProcessState_NeedCode_init_default {0}
 #define cbb_api_v1_ProcessState_Carried_init_default {false, cbb_api_v1_DeviceRef_init_default, _cbb_api_v1_ProcessState_Carried_Stage_MIN, NULL}
@@ -559,7 +558,7 @@ extern "C" {
 #define cbb_api_v1_ProcessState_ShowCode_init_zero {NULL, NULL, NULL, 0, 0, NULL, false, cbb_api_v1_ProcessState_ShowCode_Announce_init_zero, false, cbb_api_v1_Error_init_zero, 0, NULL}
 #define cbb_api_v1_ProcessState_ShowCode_Announce_init_zero {0, NULL, NULL}
 #define cbb_api_v1_ProcessState_Connecting_init_zero {NULL}
-#define cbb_api_v1_ProcessState_Confirm_init_zero {NULL, NULL, NULL, false, cbb_api_v1_DeviceRef_init_zero, _cbb_api_v1_KeyLevel_MIN, _cbb_api_v1_DeviceKind_MIN, 0}
+#define cbb_api_v1_ProcessState_Confirm_init_zero {NULL, NULL, false, cbb_api_v1_DeviceRef_init_zero, _cbb_api_v1_KeyLevel_MIN, _cbb_api_v1_DeviceKind_MIN, 0}
 #define cbb_api_v1_ProcessState_SentToRoot_init_zero {NULL}
 #define cbb_api_v1_ProcessState_NeedCode_init_zero {0}
 #define cbb_api_v1_ProcessState_Carried_init_zero {false, cbb_api_v1_DeviceRef_init_zero, _cbb_api_v1_ProcessState_Carried_Stage_MIN, NULL}
@@ -637,7 +636,6 @@ extern "C" {
 #define cbb_api_v1_ProcessState_ShowCode_strange_tag 8
 #define cbb_api_v1_ProcessState_Connecting_name_tag 1
 #define cbb_api_v1_ProcessState_Confirm_name_tag 1
-#define cbb_api_v1_ProcessState_Confirm_os_tag   2
 #define cbb_api_v1_ProcessState_Confirm_fingerprint_tag 3
 #define cbb_api_v1_ProcessState_Confirm_accepted_by_tag 4
 #define cbb_api_v1_ProcessState_Confirm_key_tag  5
@@ -915,7 +913,6 @@ X(a, POINTER,  SINGULAR, STRING,   name,              1)
 
 #define cbb_api_v1_ProcessState_Confirm_FIELDLIST(X, a) \
 X(a, POINTER,  SINGULAR, STRING,   name,              1) \
-X(a, POINTER,  SINGULAR, STRING,   os,                2) \
 X(a, POINTER,  SINGULAR, STRING,   fingerprint,       3) \
 X(a, STATIC,   OPTIONAL, MESSAGE,  accepted_by,       4) \
 X(a, STATIC,   SINGULAR, UENUM,    key,               5) \

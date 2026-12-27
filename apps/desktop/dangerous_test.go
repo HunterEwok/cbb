@@ -6,7 +6,6 @@ package main
 import (
 	"bytes"
 	"encoding/base64"
-	"encoding/json"
 	"fmt"
 	"html"
 	"image"
@@ -140,7 +139,7 @@ var dangerousScreens = []dangerousScreen{
 			// window may come before the window's own call.
 			d := w.desk.Load()
 			d.CancelInvite()
-			// The window's call to Invite returns as cbb hangs up.
+			// The window's call to Invite returns as the service closes it.
 			w.eval(`$settled()`, nil)
 			if inv := d.InviteState(); inv.Running {
 				w.t.Errorf("the invitation still runs: %+v", inv)
@@ -273,44 +272,22 @@ func closeConfirm(w *window) {
 }
 
 // fakeDangerousRun stands for cbb as the administrator: cbb pair -app and
-// cbb invite -app write what the real ones write and wait until the window
-// removes the file; anything else is cancelled, as a closed prompt.
+// cbb invite -app begin what the real ones begin, and a device uses the
+// invitation at once; anything else is cancelled, as a closed prompt.
 func (w *window) fakeDangerousRun(args []string, _ string, _ bool) error {
-	var file string
-	var line any
 	switch {
 	case len(args) == 3 && args[0] == "pair" && args[1] == "-app":
 		shows := pairingState{State: "show", QR: "cbb://joiner?" + strings.Repeat("Ab3", 40), Digits: "12345678", Expires: time.Now().Add(5 * time.Minute).UnixMilli()}
 		return os.WriteFile(args[2], []byte(w.svc.begins(shows)), 0o600)
-	case len(args) >= 4 && args[0] == "invite":
-		for i := range args[:len(args)-1] {
-			if args[i] == "-app" {
-				file = args[i+1]
-			}
-		}
-		line = appInvite{Invite: "cbb://join#pAFQq83vEjRWeJA", Expires: inviteSeconds,
-			Joining: &InviteJoining{Name: "Anna's laptop", OS: "Windows", Fingerprint: "3F9A 1C2E 88B0 D45E 7A19"}}
+	case args[0] == "invite":
+		err := w.svc.invites(args)
+		w.svc.uses()
+		return err
 	case len(args) > 1 && args[0] == "leave" && args[1] == "-close":
 		return errKeysGone
 	default:
 		return errCancelled
 	}
-	if file == "" {
-		return errCancelled
-	}
-	b, err := json.Marshal(line)
-	if err != nil {
-		return err
-	}
-	if err := os.WriteFile(file, append(b, '\n'), 0o600); err != nil {
-		return err
-	}
-	for deadline := time.Now().Add(time.Minute); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
-		if _, err := os.Stat(file); err != nil {
-			return &adminError{msg: "cancelled"}
-		}
-	}
-	return &adminError{msg: "cancelled"}
 }
 
 // toJPEG makes a PNG a JPEG, a tenth of its size, for the sheet.

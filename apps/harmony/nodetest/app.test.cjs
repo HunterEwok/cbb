@@ -188,7 +188,7 @@ describe('the app on the fake engine', () => {
     assert.strictEqual(a.join.state, 'dialing');
     await steps(a.member, a.join.process);
     await until(() => a.join.state === 'joined');
-    assert.strictEqual(a.join.fingerprint, '31415 92653 58979 32384');
+    assert.strictEqual(a.join.fingerprint, '31415 92653 58979 32384 62643 38327');
     await until(() => a.membership !== undefined);
     assert.strictEqual(a.membership.member.group, GROUP);
   });
@@ -341,7 +341,7 @@ describe('the app on the fake engine', () => {
     await a.member.req({ processNext: { process: a.invite.process, version: 2 } }, 'next');
     await until(() => a.invite.state === 'joining');
     assert.strictEqual(a.invite.joiningName, 'Pixel');
-    assert.strictEqual(a.invite.joiningOs, 'android');
+    assert.strictEqual(a.invite.joiningKind, 2, 'a phone');
     a.invite.answer(true);
     await until(() => a.invite.state === 'done');
     assert.strictEqual(a.invite.joined, 'Pixel');
@@ -356,7 +356,7 @@ describe('the app on the fake engine', () => {
     await until(() => a.invite.state === 'joining');
     a.invite.answer(false);
     await until(() => a.invite.state === 'failed');
-    assert.match(a.invite.error, /^error_invite_failed/);
+    assert.match(a.invite.error, /^join_invite_refused/);
   });
 
   it('adds a device after the person said yes', async () => {

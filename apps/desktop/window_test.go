@@ -987,31 +987,15 @@ func (w *window) joinGroup(t *testing.T) {
 		t.Errorf("the person's part was %q, not %q", got, want)
 	}
 
-	// With an invitation: its text and yes to sync over the internet go on
-	// standard input, cbb writes the fingerprint into the window's file,
-	// and the window shows it until the join ends.
-	release := make(chan bool)
+	// With an invitation: its text goes on standard input, cbb writes the
+	// code of the process into the window's file, and the window shows the
+	// fingerprint until the join ends.
 	adminRun = func(args []string, in string, _ bool) error {
 		ran <- run{args, in}
-		if len(args) != 5 || args[3] != "-app" {
+		if len(args) != 6 || args[4] != "-app" {
 			return nil
 		}
-		if err := os.WriteFile(args[4], []byte(`{"fingerprint":"AAAA BBBB CCCC"}`+"\n"), 0o600); err != nil {
-			return err
-		}
-		for {
-			select {
-			case ok := <-release:
-				if ok {
-					return nil
-				}
-				return errors.New("cbb: cancelled")
-			case <-time.After(50 * time.Millisecond):
-				if _, err := os.Stat(args[4]); err != nil {
-					return errors.New("cbb: cancelled")
-				}
-			}
-		}
+		return os.WriteFile(args[5], []byte(w.svc.begins(pairingState{State: "fingerprint", Fingerprint: testFingerprint})), 0o600)
 	}
 	w.wait(`!$q("#join-invite").disabled`)
 	w.eval(`$click("#join-invite")`, nil)
@@ -1021,14 +1005,14 @@ func (w *window) joinGroup(t *testing.T) {
 	w.eval(`$type("#join-invite-text", " cbb://join#abc\n")`, nil)
 	w.wait(`!$q("#join-invite-ok").disabled`)
 	w.eval(`$click("#join-invite-ok")`, nil)
-	if r := <-ran; !reflect.DeepEqual(r.args[:4], []string{"pair", "-invite", "-", "-app"}) || r.in != "cbb://join#abc\nyes\n" {
+	if r := <-ran; !slices.Equal(r.args[:5], []string{"pair", "-invite", "-", "-yes", "-app"}) || r.in != "cbb://join#abc\n" {
 		t.Errorf("the join by invitation ran %q with %q", r.args, r.in)
 	}
-	w.wait(`$q("#join-invite-dialog").open && !$q("#join-invite-shown").hidden && $q("#join-invite-fingerprint").textContent === "AAAA BBBB CCCC"`)
-	release <- true
+	w.wait(`$q("#join-invite-dialog").open && !$q("#join-invite-shown").hidden && $q("#join-invite-fingerprint").textContent === "` + testFingerprint + `"`)
+	w.svc.stands(pairingState{State: "done"})
 	w.wait(`!$q("#join-invite-dialog").open && $q("#message").textContent === "Joined the group."`)
 
-	// Given up: Cancel removes the file, cbb hangs up, and nothing is said.
+	// Given up: Cancel closes the process, and nothing is said.
 	w.wait(`!$q("#join-invite").disabled`)
 	w.eval(`$click("#join-invite")`, nil)
 	w.wait(`$q("#join-invite-dialog").open`)
@@ -1372,6 +1356,8 @@ func (s *fakeService) joins(m *control.Message, a *control.Message) {
 		s.pairs++
 	case m.Name == "yes":
 		*p = pairingState{Version: p.Version + 1, State: "connecting", Name: p.Name}
+	case m.Name == "no" && p.Fingerprint != "":
+		*p = pairingState{Version: p.Version + 1, State: "failed", Reason: "join/invite_refused", Error: "The device was not let in."}
 	case m.Name == "no":
 		*p = pairingState{Version: p.Version + 1, State: "closed"}
 	case m.Name == "digits":

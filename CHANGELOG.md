@@ -53,6 +53,13 @@ All notable changes to cbb are documented in this file. The format follows
 - The computers and small devices of a group have a signed release for each other
   ([docs/bus-exchange.md](docs/bus-exchange.md#releases)): `cbb update` takes the archive from a device that has it,
   and downloads it when none does. A computer without a way to the update servers updates from the group too.
+- A device on another network joins by an invitation ([docs/bus-joining.md](docs/bus-joining.md#from-another-network)):
+  **Send an invitation** in the apps or `cbb invite` on the main device, **Join with an invitation** or
+  `cbb pair -invite` on the new one. They meet at the server of the group, which does not learn what it carries. Both show the same
+  fingerprint, 30 digits that can be read out over the phone, and the person at the main device decides. An invitation is for one
+  device and one hour, or up to a day with `-for`; after a no it is over. A device that joins, in this way or on
+  the local network, reaches the ones that it never met over the server.
+- A bug report has no link of CBB in it: invitations, codes and links of servers are cut out.
 - The way to a server works with web servers that take only the key exchange P-256 or P-384, or only
   AES-256-GCM.
 - A device keeps one connection to a server for everything. It begins like Chrome's, speaks HTTP/2, and has random

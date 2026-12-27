@@ -291,9 +291,10 @@ fn what_cannot_be_done_says_why() {
     let e = w.svc.request(&Message::new(op(op::LEAVE), Vec::new())).unwrap_err();
     assert_eq!(e.find::<EngineError>().unwrap().0.code, "group/root_leaves");
     assert!(e.message().contains("cbb leave -close"), "{}", e.for_log());
-    for h in [Header { value: "hardware".into(), ..op(op::KEY_LEVEL) }, op("invite")] {
-        assert_eq!(w.code(h.clone()), "engine/not_written", "{h:?}");
-    }
+    assert_eq!(w.code(Header { value: "hardware".into(), ..op(op::KEY_LEVEL) }), "engine/not_written");
+    let e = w.svc.request(&Message::new(op("invite"), Vec::new())).unwrap_err();
+    assert_eq!(e.find::<EngineError>().unwrap().0.code, "away/off");
+    assert!(e.message().contains("cbb global on"), "{}", e.for_log());
     let paste = |h: Header, text: &str| w.svc.request(&Message::new(h, text.as_bytes().to_vec())).unwrap_err();
     let media = Header { kind: "media".into(), ..on(one, op("paste_on")) };
     assert!(paste(media, "").message().contains("holds no images or files"));
@@ -613,21 +614,21 @@ fn a_computer_in_no_group_says_how_to_be_in_one() {
         assert_eq!(e.find::<EngineError>().unwrap().0.code, "group/none", "{h:?}");
     }
     let invite = Header { kind: "invite".into(), ..op("join") };
-    assert_eq!(w.code(invite), "engine/not_written");
+    assert_eq!(w.code(invite), "join/not_invite");
     header(&w, op("version"));
     header(&w, Header { name: "max-copy".into(), value: "200MB".into(), ..op("config") });
 }
 
-/// The person gives the group a server of its own by its link, and takes it
-/// back: the others hear of it, and nothing here says its secret path. Windows
-/// runs no server.
+/// The secret path of the server below.
 #[cfg(not(windows))]
-#[test]
-fn the_group_gets_a_server_of_its_own() {
+const SECRET: &str = "0123456789abcdefghjkmnpqrs";
+
+/// A server of the person's own with a secret path, for `w`, with its address
+/// and its link. Windows runs none.
+#[cfg(not(windows))]
+fn own_server(w: &World) -> (cbb_mailbox::server::Server, String, String) {
     use cbb_core::mailbox::address::{Address, SecretPath};
     use cbb_mailbox::server as mailbox;
-    const SECRET: &str = "0123456789abcdefghjkmnpqrs";
-    let mut w = World::with("server", HOST, &[ONE]);
     let dir = w.dir.join("mailboxes");
     std::fs::create_dir_all(&dir).unwrap();
     let path = SecretPath::read(SECRET);
@@ -647,6 +648,60 @@ fn the_group_gets_a_server_of_its_own() {
     .unwrap();
     let at = format!("127.0.0.1:{}", runs.port());
     let link = Address { path, key: runs.key(), ..Address::typed(&at).unwrap() }.link();
+    (runs, at, link)
+}
+
+/// An invitation goes to the program that asked for it alone: the log, the
+/// status and what a bug report takes hold neither its text nor the secret path
+/// of the server, also when it is given back broken.
+#[cfg(not(windows))]
+#[test]
+fn an_invitation_stays_out_of_what_the_service_says() {
+    let mut w = World::with("invites", HOST, &[ONE]);
+    let (runs, _, link) = own_server(&w);
+    header(&w, Header { name: "server".into(), link, consent: true, ..op("away") });
+    header(&w, Header { name: "on".into(), consent: true, ..op("away") });
+    w.until("it is connected", |w| header(w, op("status")).status.unwrap().away.unwrap().connected.then_some(()));
+
+    let asked = Header { expires: 3600, ..op("invite") };
+    let begun = w.until("it invites", |w| w.svc.request(&Message::new(asked.clone(), Vec::new())).ok());
+    let process = |m: &Message| serde_json::from_slice::<control::Process>(&m.payload).unwrap();
+    let (code, mut p) = (begun.header.code.clone(), process(&begun));
+    while p.invite.is_empty() {
+        assert!(p.reason.is_empty(), "{}: {}", p.reason, p.error);
+        let next = Header { code: code.clone(), name: "next".into(), seq: p.version, ..op(op::PROCESS) };
+        p = process(&w.ask(next).unwrap());
+    }
+    let invite = p.invite.to_string();
+    let secret = invite.strip_prefix("cbb://join#").unwrap().to_owned();
+    let secret = &secret[secret.len() - 40..];
+
+    let mut said = vec![format!("{:?}", begun.header)];
+    said.push(serde_json::to_string(&header(&w, op("status"))).unwrap());
+    let away = Header { kind: "invite".into(), consent: true, ..op("join") };
+    let broken = format!("{}{secret}", &invite[..20]);
+    for text in [&invite, &broken] {
+        said.push(w.svc.request(&Message::new(away.clone(), text.clone().into())).unwrap_err().for_log());
+    }
+    w.ask(Header { code, name: "close".into(), ..op(op::PROCESS) }).unwrap();
+    drop(runs);
+    w.until("it lost the server", |w| (!header(w, op("status")).status.unwrap().away.unwrap().connected).then_some(()));
+    said.push(format!("{:?}", header(&w, op("status"))));
+    said.push(cbb_core::bug::recent().join("\n"));
+    for s in &said {
+        assert!(!s.contains(secret) && !s.contains(SECRET), "{s}");
+    }
+    assert!(!w.said(secret) && !w.said(SECRET));
+}
+
+/// The person gives the group a server of its own by its link, and takes it
+/// back: the others hear of it, and nothing here says its secret path. Windows
+/// runs no server.
+#[cfg(not(windows))]
+#[test]
+fn the_group_gets_a_server_of_its_own() {
+    let mut w = World::with("server", HOST, &[ONE]);
+    let (_runs, at, link) = own_server(&w);
     assert!(link.contains(SECRET));
 
     let away = |w: &World| header(w, op("status")).status.unwrap();

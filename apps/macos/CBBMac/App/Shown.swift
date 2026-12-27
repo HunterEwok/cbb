@@ -80,10 +80,13 @@ struct Away: Equatable {
     /// Why the last connection ended, or none came about.
     var error: String?
     var detail: String?
+    /// The link of the server has a secret path, which an invitation holds.
+    var secretPath = false
 
     init() {}
 
     init(_ a: Cbb_Api_V1_Away) {
+        secretPath = a.server.secretPath
         connected = a.server.connected
         error = a.server.error.isEmpty ? nil : a.server.error
         detail = a.server.detail.isEmpty ? nil : a.server.detail

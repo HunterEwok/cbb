@@ -258,13 +258,21 @@ impl core::error::Error for EngineError {}
 pub struct Process {
     pub version: u64,
     /// show (a code), connecting, confirm (the person decides), asked (the
-    /// person at the main device does), failed (another try may do), done or
+    /// person at the main device does), fingerprint (the same, for a device with
+    /// an invitation), failed (another try may do), done or
     /// closed. On an admin that adds a device also code (the person gives the
     /// code of the new one), waits (the main device is out of reach), looks (the
     /// main device looks for the new one) and asks (its person decides).
     pub state: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub qr: String,
+    /// The text of an invitation, all of it secret.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub invite: String,
+    /// The fingerprint of the new device's key, which both devices show when it
+    /// came with an invitation.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub fingerprint: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub digits: String,
     /// When the code is over, in ms since 1970.

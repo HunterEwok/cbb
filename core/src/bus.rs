@@ -73,7 +73,12 @@ pub mod switch;
 pub mod transport;
 pub mod unit;
 
+use alloc::format;
+use alloc::string::String;
+use alloc::vec::Vec;
 use core::fmt;
+
+use crate::bytes::sha256;
 
 /// A device of the group: the reference of its key, which the bus proves.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -85,6 +90,18 @@ impl DeviceId {
     pub fn from_reference(reference: &[u8]) -> Option<DeviceId> {
         reference.try_into().ok().map(DeviceId)
     }
+
+    /// The fingerprint of its key, which two people compare: six groups of five
+    /// digits, as one of them reads them to the other over the telephone. A key with
+    /// the same digits as another one takes some 2^99 tries.
+    pub fn fingerprint(&self) -> String {
+        let hash = sha256(&[b"cbb device fingerprint".as_slice(), &self.0].concat());
+        let groups = hash.as_chunks::<5>().0.iter().map(|g| {
+            let number = g.iter().fold(0_u64, |n, b| n << 8 | u64::from(*b));
+            format!("{:05}", number % 100_000)
+        });
+        groups.collect::<Vec<_>>().join(" ")
+    }
 }
 
 impl fmt::Debug for DeviceId {
@@ -94,5 +111,18 @@ impl fmt::Debug for DeviceId {
             write!(f, "{b:02x}")?;
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Both devices show the same digits, and a program of another version too.
+    #[test]
+    fn a_fingerprint_is_six_groups_of_five_digits() {
+        let one = DeviceId([7; 32]).fingerprint();
+        assert_eq!(one, "95033 69295 39689 82151 53342 19187");
+        assert_ne!(DeviceId([8; 32]).fingerprint(), one);
     }
 }

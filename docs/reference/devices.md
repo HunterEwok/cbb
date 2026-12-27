@@ -24,7 +24,7 @@ main device or an admin.
 | Main device (*root*) | Yes ([Without the app](../guide/without-app.md)) | Yes | Yes | Yes | Yes | Yes |
 | Admin | Yes | Yes | Yes | Yes | Yes | Yes |
 | Sync over the internet (**Internet**) | Yes | Yes | Yes (including background) | While app is open | While app runs | While app runs (or continuous task) |
-| Join from afar by invitation | Release 0.6.3 only | Release 0.6.3 only | Release 0.6.3 only | Release 0.6.3 only | Release 0.6.3 only | Release 0.6.3 only |
+| Join from another network by an invitation | Yes | Yes | Yes | Yes | Yes | Yes |
 | Use a blind relay | Release 0.6.3 only | Release 0.6.3 only | Release 0.6.3 only | Release 0.6.3 only | Release 0.6.3 only | Release 0.6.3 only |
 | Receive remote paste | Yes (X11, Wayland, GNOME/KDE, Windows, tmux, Linux text console) | Yes (through Mac app) | No | No (iOS limit) | No | No |
 | Run quick actions | Yes (presets and custom) | Yes | No | No | No | No |

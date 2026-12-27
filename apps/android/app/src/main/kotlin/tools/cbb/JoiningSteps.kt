@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -66,16 +67,20 @@ internal fun AddDeviceScreen(model: AppModel, close: () -> Unit) {
     Page(stringResource(R.string.add_device), close) { JoiningSteps(model, adds = true, done = close) }
 }
 
+/** What a new device says it is. */
+@StringRes
+internal fun saidKind(kind: cbb.api.v1.DeviceKind): Int = when (kind) {
+    cbb.api.v1.DeviceKind.COMPUTER -> R.string.kind_desktop
+    cbb.api.v1.DeviceKind.PHONE -> R.string.kind_phone
+    cbb.api.v1.DeviceKind.WATCH -> R.string.kind_watch
+    cbb.api.v1.DeviceKind.SMALL -> R.string.kind_board
+    else -> R.string.kind_unknown
+}
+
 /** What the device that asks says of itself: nothing here proves it. */
 @Composable
 private fun says(d: Joining.Step.Asks): String {
-    val kind = when (d.kind) {
-        cbb.api.v1.DeviceKind.COMPUTER -> R.string.kind_desktop
-        cbb.api.v1.DeviceKind.PHONE -> R.string.kind_phone
-        cbb.api.v1.DeviceKind.WATCH -> R.string.kind_watch
-        cbb.api.v1.DeviceKind.SMALL -> R.string.kind_board
-        else -> R.string.kind_unknown
-    }
+    val kind = saidKind(d.kind)
     val key = when (d.key) {
         KeyLevel.KEY_FILES -> R.string.device_keys_file
         KeyLevel.KEY_HARDWARE -> R.string.device_keys_hardware

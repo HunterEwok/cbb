@@ -22,7 +22,8 @@ Each device has its own switch, and only its own user turns it on. Nothing else 
   router you are `root` already, so leave out `sudo`.
 
 Two devices find each other over the internet once they have met on the local network, so turn **Internet** on while your
-devices are there together.
+devices are there together. A device that [joined with an invitation](#a-computer-that-is-not-on-the-local-network-an-invitation)
+needs no such meeting.
 
 ## 2. Check it
 
@@ -90,8 +91,37 @@ one network.
 
 ## A computer that is not on the local network: an invitation
 
-A new device joins on the local network of the main device or of an admin. It cannot be invited from another network
-yet.
+A new device usually joins on the local network of the main device. When it is somewhere else, a phone as well as a computer,
+the main device invites it. **Internet** has to be on there.
+
+1. On the main device, make an invitation:
+
+   - **Phone:** tap **+**, then **Send an invitation**. On Aurora OS it is in the pull-down menu.
+   - **Mac app and tray app:** open **Add a device**, then **Send an invitation**.
+   - **Terminal:** run `sudo cbb invite`. It writes the invitation into the file `cbb.cbbinvite` and waits; leave it
+     open.
+
+2. Send the QR code, the text or the file to whoever has the new device, in a way that only they read.
+3. On the new device, open the invitation:
+
+   - **App:** choose **Join with an invitation** and scan, paste or open it.
+   - **Terminal:** run `sudo cbb pair -invite cbb.cbbinvite`.
+
+   **Result:** The new device shows a fingerprint, six groups of five digits.
+
+4. The main device asks about the new one and shows a fingerprint too. Compare the two, for example over the phone, and
+   say yes only when all the digits are the same.
+
+   **Result:** The new device is in the group and syncs over the internet.
+
+What to know about it:
+
+- **An invitation is a secret,** good for one device and one hour. `cbb invite -for 24h` makes one for a day. If your
+  group has a server of its own, the invitation has its secret path in it.
+- **When you say no,** or another device came with the invitation first, it is over. Make a new one.
+- **The main device may sleep** in between. The new device tries again by itself, less and less often, up to an hour
+  apart. Keep its screen or its command open.
+- **When the main device restarts** or you close the invitation there, it is over.
 
 ## Turning it off
 

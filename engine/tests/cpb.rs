@@ -960,7 +960,7 @@ fn what_waits_for_the_bus_and_what_cbb_has_not_written_say_which() {
     assert!(e.details.contains("the bus has no function"), "{e:?}");
     assert_eq!(member.code(rename), "rights/not_root");
     let op = open(K::Invite(p::Invite::default()));
-    assert_eq!((host.code(op.clone()), member.code(op)), ("engine/not_written".into(), "rights/not_root".into()));
+    assert_eq!((host.code(op.clone()), member.code(op)), ("away/off".into(), "rights/not_root".into()));
     let add = p::AddDevice { digits: "55667788".into(), ..Default::default() };
     assert_eq!(member.code(open(K::AddDevice(add))), "rights/not_admin");
     for a in [&host, &member] {
@@ -1556,12 +1556,12 @@ fn a_device_in_no_group_says_what_it_can_begin() {
     for (op, code) in [
         (join(None), "api/args"),
         (join(Some(Code::Digits("55667788".into()))), "join/host_digits"),
-        (join(Some(Code::Invite("x".into()))), "engine/not_written"),
+        (join(Some(Code::Invite("x".into()))), "join/not_invite"),
     ] {
         assert_eq!(a.code(op), code);
     }
     let invite = api::ProcessReadInvite { invite: "cbb".into() };
-    assert_eq!(a.code(Op::ProcessReadInvite(invite)), "engine/not_written");
+    assert_eq!(a.code(Op::ProcessReadInvite(invite)), "join/not_invite");
     for op in [
         send("nobody hears"),
         press("x"),

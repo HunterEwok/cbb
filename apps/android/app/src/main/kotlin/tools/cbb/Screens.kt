@@ -780,9 +780,10 @@ internal fun InviteFromAfar(model: AppModel) {
                 .semantics { contentDescription = label },
         )
         Text(stringResource(R.string.invite_open_until, until), style = MaterialTheme.typography.bodyMedium, color = palette.textDim)
+        if (invite.ownServer) Text(stringResource(R.string.invite_own_server), style = MaterialTheme.typography.bodyMedium, color = palette.textDim)
         QuietButton(stringResource(R.string.invite_share), onClick = { context.startActivity(Invitations.share(context, invite.file)) })
         QuietButton(stringResource(R.string.invite_cancel), onClick = model::cancelInvite)
-        invite.request?.let { req -> InviteAsk(req.name, req.os, req.fingerprint, model::answer) }
+        invite.request?.let { req -> InviteAsk(req, model::answer) }
     }
     model.inviteNote?.let { NoteText(it) }
 }
@@ -793,15 +794,15 @@ internal fun InviteFromAfar(model: AppModel) {
  * screens (DangerousScreensTest) draws it without a group.
  */
 @Composable
-internal fun InviteAsk(name: String, os: String, fingerprint: String, answer: (Boolean) -> Unit) {
+internal fun InviteAsk(asks: LiveGroup.Asking, answer: (Boolean) -> Unit) {
     val palette = LocalPalette.current
     AlertDialog(
         onDismissRequest = {},
-        title = { Text(stringResource(R.string.invite_ask_title, name)) },
+        title = { Text(stringResource(R.string.invite_ask_title, asks.name)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(Tokens.spacingSmall)) {
-                Text(stringResource(R.string.invite_ask_body, os))
-                Text(fingerprint, fontFamily = FontFamily.Monospace, color = palette.text)
+                Text(stringResource(R.string.invite_ask_body, stringResource(saidKind(asks.kind))))
+                Text(asks.fingerprint, fontFamily = FontFamily.Monospace, color = palette.text)
             }
         },
         confirmButton = { TextButton(onClick = { answer(true) }) { Text(stringResource(R.string.invite_admit), color = palette.accent) } },

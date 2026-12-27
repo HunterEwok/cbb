@@ -107,6 +107,8 @@
     <string name="error_admins_chip_key">מפתח הבעלים נמצא בשבב האבטחה של המכשיר הזה, ולכן אתם מאשרים כל מכשיר בעצמכם.</string>
     <string name="error_admins_full">בקבוצה יש 16 מנהלים, ואי אפשר להוסיף עוד.</string>
     <string name="error_arrangement">האריחים נשארים כמו שהיו: השינוי הזה לא מתאים.</string>
+    <string name="error_away_not_yet">המכשיר הזה עוד לא הגיע לשרת של הקבוצה. נסו שוב בעוד רגע.</string>
+    <string name="error_away_off">הסנכרון דרך האינטרנט כבוי במכשיר הזה. הפעילו אותו כדי להזמין מרשת אחרת.</string>
     <string name="error_chip">שבב האבטחה של הטלפון הזה לא ענה. נסו שוב.</string>
     <string name="error_clipboard_unreadable">בלוח ההעתקה יש משהו ש-CBB לא שולחת מלוח ההעתקה, ולכן הוא נשאר כמו שהוא. העתיקו טקסט, או פתחו מכשיר ב-CBB כדי לשלוח אליו תמונות וקבצים.</string>
     <string name="error_command_refused">המחשב סירב.</string>
@@ -145,7 +147,9 @@
     <string name="error_root_leaves">זה המכשיר הראשי של הקבוצה: במקום לעזוב את הקבוצה, סגרו אותה.</string>
     <string name="error_saved_damaged">הקבוצה השמורה במכשיר הזה פגומה. צאו מהקבוצה כאן והצטרפו שוב.</string>
     <string name="error_saved_newer">גרסה חדשה יותר של CBB שמרה את הקבוצה הזו. עדכנו את CBB במכשיר הזה.</string>
-    <string name="error_server_unreachable">השרת של הקבוצה לא ענה. ודאו שההזמנה עדיין בתוקף ושהמכשיר הזה מחובר לאינטרנט, ונסו שוב.</string>
+    <string name="error_server_another">שרת אחר ענה במקום השרת של הקבוצה. נסו שוב מרשת אחרת.</string>
+    <string name="error_server_full">אין כרגע מקום בשרת של הקבוצה. נסו שוב מאוחר יותר.</string>
+    <string name="error_server_unreachable">השרת של הקבוצה לא ענה. ודאו שהמכשיר הזה מחובר לאינטרנט, ונסו שוב.</string>
     <string name="error_storage_full">האחסון במכשיר הזה מלא. פנו מקום ונסו שוב. אם זה לא עוזר, הפעילו מחדש את המכשיר הזה.</string>
     <string name="error_timed_out">אף טלפון לא סרק את הקוד בתוך חמש דקות. נסו שוב.</string>
     <string name="error_too_long">הטקסט הזה ארוך מדי.</string>
@@ -175,10 +179,10 @@
     <string name="group_closed_done">הקבוצה סגורה. השאירו את המכשיר הזה דלוק עד שכל האחרים היו דלוקים, ואז עזבו את הקבוצה.</string>
     <string name="hidden_by_system">מוסתר על ידי המערכת</string>
     <string name="invitation_accept">הצטרפות</string>
-    <string name="invitation_answer_hint">הצטרפו רק אם ביקשתם את ההזמנה הזו. מי שיצר אותה מקבל את הטלפון הזה ברגע שהוא רואה את המילים שהטלפון מציג.</string>
+    <string name="invitation_answer_hint">הצטרפו רק אם ביקשתם את ההזמנה הזו. מי שיצר אותה מקבל את הטלפון הזה אחרי שהוא משווה את טביעת האצבע שלו.</string>
     <string name="invitation_connecting">מתחבר לשרת של הקבוצה…</string>
     <string name="invitation_decline">דחייה</string>
-    <string name="invitation_fingerprint_hint">מי שהזמין אתכם רואה את המילים האלה במכשיר שלו ומקבל את הטלפון אם הן תואמות. השאירו את המסך הזה פתוח.</string>
+    <string name="invitation_fingerprint_hint">מי שהזמין אתכם רואה את אותה טביעת אצבע במכשיר שלו. הקריאו לו אותה כדי שיקבל את הטלפון הזה. השאירו את המסך הזה פתוח.</string>
     <string name="invitation_has_group">הטלפון הזה כבר בקבוצה. צאו ממנה קודם כדי להצטרף לאחרת.</string>
     <string name="invitation_join">הצטרפות בהזמנה</string>
     <string name="invitation_joined">הטלפון בקבוצה. דרך האינטרנט הוא מסתנכרן דרך השרת של הקבוצה.</string>
@@ -198,6 +202,7 @@
     <string name="invite_on_main">שלחו את ההזמנה מהמכשיר הראשי של הקבוצה.</string>
     <string name="invite_open">יצירת הזמנה</string>
     <string name="invite_open_until">ההזמנה פתוחה עד %1$s. הציגו או שלחו את קוד ה-QR שלה רק למי שמצטרף; הקובץ הוא הגיבוי.</string>
+    <string name="invite_own_server">ההזמנה מכילה גם את הנתיב הסודי של השרת הפרטי של הקבוצה: כל מי שמחזיק בו יכול להשתמש בשרת הזה.</string>
     <string name="invite_qr_label">קוד ה-QR של ההזמנה</string>
     <string name="invite_send">שליחת הזמנה</string>
     <string name="invite_share">שיתוף ההזמנה</string>
@@ -212,6 +217,11 @@
     <string name="join_go">הצטרפות</string>
     <string name="join_group">הצטרפות לקבוצה</string>
     <string name="join_group_code">זה קוד של קבוצה. סרקו אותו במכשיר החדש.</string>
+    <string name="join_invite_ended">ההזמנה כבר לא בתוקף: המכשיר הזה משתמש עכשיו בשרת אחר, או באף שרת. צרו הזמנה חדשה.</string>
+    <string name="join_invite_late">תוקף ההזמנה הזו פג. בקשו הזמנה חדשה.</string>
+    <string name="join_invite_over">ההזמנה הזו כבר לא בתוקף. בקשו הזמנה חדשה.</string>
+    <string name="join_invite_refused">המכשיר לא התקבל, וההזמנה כבר לא בתוקף. צרו הזמנה חדשה.</string>
+    <string name="join_invite_used">מכשיר אחר השתמש בהזמנה הזו קודם. ספרו למי שהזמין אתכם ובקשו הזמנה חדשה.</string>
     <string name="join_late">אף מכשיר לא הצטרף בזמן. הוסיפו את המכשיר שוב.</string>
     <string name="join_looking">מחפש את המכשיר…</string>
     <string name="join_lost">אי אפשר להגיע למכשיר הראשי. הוסיפו את המכשיר הזה שוב.</string>

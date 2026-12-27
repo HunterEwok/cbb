@@ -248,6 +248,9 @@ export class Member {
   @Trace awayOn: boolean = false;
   @Trace awayStatus: string = 'off';
   @Trace awayError: string = '';
+  // The link of the group's server has a secret path, which an invitation
+  // holds.
+  @Trace ownServer: boolean = false;
   // This phone's device ID in hex, the group's ID and its role (root,
   // admin or member), once the engine runs a group.
   @Trace me: string = '';
@@ -1185,6 +1188,10 @@ export class Member {
     if (message !== this.awayFailure) {
       this.awayFailure = message;
       this.awayError = message.length > 0 ? Errors.shown(new Failure(message, away?.server?.detail ?? '')) : '';
+    }
+    const own = away?.server?.secretPath === true;
+    if (own !== this.ownServer) {
+      this.ownServer = own;
     }
     if (on !== this.awayOn) {
       this.awayOn = on;
