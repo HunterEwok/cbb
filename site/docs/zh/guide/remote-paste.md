@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 4113ab070ad8 -->
+<!-- source: 45865bc5bb6d -->
 # 远程粘贴
 
 适合想把文本、图片或文件从手机或另一台电脑直接粘贴到电脑上当前获得焦点的应用中的人——例如把密码粘贴到登录框、把命令粘贴到终端，或把截图粘贴到聊天窗口。
@@ -52,7 +52,7 @@ cbb paste -on DEVICE -type < note.txt               # type text key by key (up t
 cbb paste -on DEVICE -enter -hidden < pass.txt      # paste a hidden text and press Enter
 cbb paste -on DEVICE photo.jpg notes/               # paste files into the focused app
 cbb paste -on DEVICE -image screenshot.png          # paste a PNG or JPEG as an image
-cbb paste -on DEVICE -copy                          # paste the group's current image or files
+cbb paste -on DEVICE -copy                          # paste this computer's image or files
 ```
 
 **结果：**当目标接受并送达粘贴时，命令会打印 `Pasted on DEVICE.`；否则会报告目标拒绝它的确切原因。
@@ -76,7 +76,7 @@ cbb paste -on DEVICE -copy                          # paste the group's current 
 - 它会先**粘贴**。粘贴适用于大多数桌面应用，支持文本（最多 1 MiB）、图片和文件。
 - 如果输入框没有接受粘贴，它会改为逐键**输入**文本（最多 4 KiB）。在 macOS 和标准 Windows 文本框中，它能判断这一点；含换行的文本只有在你允许按回车时才会输入。
 - 对于远程桌面或虚拟机窗口（远程桌面、VNC、屏幕共享、VirtualBox 等），它会直接输入，因为粘贴的内容只会留在这台电脑上。
-- 机密会被粘贴，只有在粘贴失败时才会输入。
+- 隐藏文本会被粘贴，只有在粘贴失败时才会输入。
 
 在 X11、带虚拟键盘协议的 Wayland 合成器、Windows 和 macOS 上，输入适用于各种键盘布局。在通过系统远程控制对话框工作的 GNOME 和 KDE 上，电脑只会粘贴。在电脑上，`cbb paste -type` 可以专门要求逐键输入。
 
