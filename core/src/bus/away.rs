@@ -46,11 +46,17 @@ fn wrapper(seed: &Seed) -> Token {
     follows(seed, b"cbb mailbox card")
 }
 
-fn random() -> Result<Seed, Error> {
+pub(crate) fn random() -> Result<Seed, Error> {
     let mut t = Zeroizing::new([0; 32]);
     crate::random::fill(t.as_mut_slice()).map_err(|e| Error::Random(e.to_string()))?;
     Ok(t)
 }
+
+/// What a person hears who invites without that way.
+const NO_WAY: Error = Error::Rule {
+    code: "away/off",
+    message: "The internet is off on this device. Turn it on in the settings to invite from another network.",
+};
 
 /// What a device keeps of the way over the internet.
 #[derive(Clone, Default)]
@@ -65,7 +71,17 @@ pub struct Away {
     seed: Option<Seed>,
     /// Where its mailbox was last, as the others hear of it.
     card: Option<Card>,
+    /// The mailboxes for invitations that a server may still have, with the
+    /// secrets that open them: each goes once its server closed it.
+    doors: Vec<(Address, Token)>,
+    /// The last of them is open. No record says so: the code of its invitation
+    /// does not outlive a restart either.
+    lives: bool,
 }
+
+/// So many doors of before are remembered. A server closes one by itself in the
+/// end (docs/mailbox.md).
+const DOORS: usize = 16;
 
 impl Away {
     /// What the record holds.
@@ -78,13 +94,29 @@ impl Away {
         let seed = |s: &Value<'_>| s.as_bytes().and_then(|b| b.try_into().ok()).map(Zeroizing::new);
         let server = |l: &Value<'_>| l.as_text().and_then(Address::from_own_link);
         let card = |c: &Value<'_>| c.as_bytes().and_then(Card::read);
+        let door = |d: &Value<'_>| match d.as_array()? {
+            [link, secret] => Some((server(link)?, seed(secret)?)),
+            _ => None,
+        };
         Ok(Away {
             on: v.get(1).and_then(Value::as_uint) == Some(1),
             seed: v.get(2).map(|s| seed(s).ok_or_else(broken)).transpose()?,
             server: v.get(3).map(|l| server(l).ok_or_else(broken)).transpose()?,
             card: v.get(4).map(|c| card(c).ok_or_else(broken)).transpose()?,
             changes: v.get(5).map_or(Some(0), Value::as_uint).ok_or_else(broken)?,
+            doors: v
+                .get(6)
+                .map_or(Some(Vec::new()), |d| d.as_array()?.iter().map(door).collect())
+                .ok_or_else(broken)?,
+            lives: false,
         })
+    }
+
+    /// What a new device keeps that was invited to a group with this server.
+    pub(crate) fn invited(server: &Address, changes: u64) -> Result<Away, Error> {
+        let mut away = Away { on: true, ..Away::default() };
+        away.at(server, changes)?;
+        Ok(away)
     }
 
     /// The record. It is secret.
@@ -95,6 +127,9 @@ impl Away {
         m.extend(link.as_ref().map(|l| (3, Value::Text(l))));
         m.extend(card.as_ref().map(|c| (4, Value::Bytes(c))));
         m.extend((self.changes > 0).then_some((5, Value::Uint(self.changes))));
+        let links: Vec<_> = self.doors.iter().map(|(at, secret)| (Zeroizing::new(at.link()), secret)).collect();
+        let doors = links.iter().map(|(l, s)| Value::Array(Vec::from([Value::Text(l), Value::Bytes(s.as_slice())])));
+        m.extend((!links.is_empty()).then(|| (6, Value::Array(doors.collect()))));
         Zeroizing::new(Value::Map(m).encode())
     }
 
@@ -139,6 +174,41 @@ impl Away {
     pub fn mailbox(&self) -> Option<(&Address, Token)> {
         let seed = self.seed.as_ref().filter(|_| self.on)?;
         Some((self.server.as_ref()?, owner(seed, self.changes)))
+    }
+
+    /// Makes a door: a mailbox for one invitation, at the server of the group.
+    /// One that was open is left.
+    pub fn open_door(&mut self) -> Result<(), Error> {
+        let server = self.server.clone().filter(|_| self.on).ok_or(NO_WAY)?;
+        if self.doors.len() >= DOORS {
+            self.doors.remove(0);
+        }
+        self.doors.push((server, random()?));
+        self.lives = true;
+        Ok(())
+    }
+
+    /// The door that is open, with the secret that opens it.
+    pub fn door(&self) -> Option<&(Address, Token)> {
+        self.doors.last().filter(|_| self.lives)
+    }
+
+    /// The doors that nobody may come to any more: they are to be closed.
+    pub fn left(&self) -> &[(Address, Token)] {
+        let open = usize::from(self.lives);
+        self.doors.get(..self.doors.len().saturating_sub(open)).unwrap_or_default()
+    }
+
+    /// The door is left. False when none was open.
+    pub(crate) fn leave_door(&mut self) -> bool {
+        core::mem::replace(&mut self.lives, false)
+    }
+
+    /// Its server closed this door. False when it is none that was left.
+    pub(crate) fn shut(&mut self, secret: &Token) -> bool {
+        let Some(at) = self.left().iter().position(|(_, s)| s == secret) else { return false };
+        self.doors.remove(at);
+        true
     }
 
     /// The mailbox as the others hear of it, while this device uses this way: at
@@ -251,6 +321,31 @@ mod tests {
         assert_eq!(b.seed, seed);
     }
 
+    /// After a restart nobody can come through a door: it is only to be closed.
+    #[test]
+    fn a_door_is_left_with_the_restart_and_stays_until_it_is_shut() {
+        let mut a = Away::default();
+        assert_eq!(a.open_door().err(), Some(NO_WAY));
+        a.turn(true).unwrap();
+        assert_eq!(a.open_door().err(), Some(NO_WAY), "nobody said where");
+        a.at(&own(), 0).unwrap();
+        a.open_door().unwrap();
+        let first = a.door().unwrap().clone();
+        assert!(first.0 == own() && a.left().is_empty() && first.1 != a.mailbox().unwrap().1);
+        a.open_door().unwrap();
+        let second = a.door().unwrap().clone();
+        assert!(second != first && a.left() == [first.clone()]);
+        assert!(!a.shut(&second.1), "it is open");
+        let mut b = Away::restore(&a.keep()).unwrap();
+        assert!(b.door().is_none() && b.left() == [first.clone(), second.clone()]);
+        assert!(b.shut(&first.1) && !b.shut(&first.1) && b.left() == [second]);
+        assert!(a.leave_door() && !a.leave_door() && a.left().len() == 2);
+        for _ in 0..=DOORS {
+            a.open_door().unwrap();
+        }
+        assert_eq!(a.left().len(), DOORS - 1);
+    }
+
     #[test]
     fn a_record_that_does_not_read_says_so() {
         let of = |m: Vec<(u16, Value<'_>)>| Away::restore(&Value::Map(m).encode()).err();
@@ -262,5 +357,6 @@ mod tests {
         assert_eq!(of(vec![(0, Value::Uint(1)), (3, Value::Text("cbb://server?addr=a%3A1"))]), None);
         assert_eq!(of(vec![(0, Value::Uint(1)), (3, Value::Text("cbb://server?addr=a:1"))]), form, "another spelling");
         assert_eq!(of(vec![(0, Value::Uint(1)), (4, Value::Bytes(&[1]))]), form);
+        assert_eq!(of(vec![(0, Value::Uint(1)), (6, Value::Array(vec![Value::Uint(1)]))]), form);
     }
 }

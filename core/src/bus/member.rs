@@ -329,6 +329,9 @@ pub struct Member<'m> {
     /// When to look again for the devices that only a server reaches, while the
     /// mailbox is open.
     look_over: Option<u64>,
+    /// The door at the server is being opened, for an invitation that this device
+    /// makes then.
+    pub(super) opens: bool,
     /// The records of the host that this device has or may have, the one that
     /// goes first at the end.
     hosting: Vec<RecordName>,
@@ -423,10 +426,21 @@ impl<'m> Member<'m> {
             Meet::Show(addrs) => (None, addrs),
             Meet::Link(line) => (Some(Link::read(line)?), Vec::new()),
         };
+        let invited = match &link {
+            Some(Link::Invite(i)) => {
+                let left = i.left(time.wall.ok_or(Error::Broken("join/clock"))?)?;
+                Some((time.now.saturating_add(left), Away::invited(&i.server, i.changes.into())?))
+            }
+            _ => None,
+        };
         memory.says(&about);
         let mut node = Node::fresh(memory, parts, &PROTOCOLS)?;
         let shown = node.join(time.now, link, name, about.says(), addrs)?;
         let mut member = Member::around(node, Local::restore(None, None)?, about, times)?;
+        if let Some((until, away)) = invited {
+            member.node.looks_until(until);
+            member.keep_away(away)?;
+        }
         member.begin(time)?;
         Ok((member, shown))
     }
@@ -481,6 +495,7 @@ impl<'m> Member<'m> {
             settings_bytes: Zeroizing::default(),
             time: GroupTime::default(),
             look_over: None,
+            opens: false,
             local,
             settings: Settings::default(),
             hosting: Vec::new(),
@@ -1239,7 +1254,8 @@ impl<'m> Member<'m> {
             self.write_known(now);
             self.watch_brought(now)?;
             self.tidy_locks(now);
-            self.is_in();
+            self.is_in(now);
+            self.watch_door(now)?;
             self.end(now);
             self.commands_late(now);
             self.too_early(now);
@@ -1263,17 +1279,40 @@ impl<'m> Member<'m> {
     }
 
     /// A joining is done once the new device is recognized on the local network.
-    fn is_in(&mut self) {
+    fn is_in(&mut self, now: u64) {
         let standing = self.node.standing();
         let device = if self.node.is_new() {
-            standing.me.filter(|_| standing.role == Role::Member && self.local.number().is_some())
+            // The settings name the mailboxes of the others.
+            let knows = !self.node.is_far() || self.settings.number > 0;
+            standing.me.filter(|_| standing.role == Role::Member && self.local.number().is_some() && knows)
         } else {
-            self.node.waits_for().filter(|d| self.node.has(*d) && self.local.for_device(*d).is_none())
+            let done = |d: &DeviceId| self.node.has(*d) && self.local.for_device(*d).is_none();
+            self.node.waits_for().filter(|d| done(d) && self.node.has_come(*d))
         };
         if let Some(d) = device {
+            // The host hears at once that this device found its mailbox.
+            if self.node.is_new() && self.node.is_far() {
+                self.look_over = Some(now);
+            }
             self.node.joined(d);
             self.events.push_back(Event::Devices);
         }
+    }
+
+    /// Leaves the door at the server once no joining needs it, and ends one that
+    /// has lost its door: the way over the internet is off, or the group has
+    /// another server.
+    fn watch_door(&mut self, now: u64) -> Result<(), Error> {
+        let server = self.settings.server();
+        let stands = self.away.door().is_some_and(|(at, _)| self.away.on() && *at == server);
+        if self.node.has_door() && !stands {
+            self.node.door_is_gone(now)?;
+        }
+        let mut away = self.away.clone();
+        if !self.node.has_door() && !self.opens && away.leave_door() {
+            self.note_away(away);
+        }
+        Ok(())
     }
 
     /// The records of this device, as they are now: for the move of the group
@@ -1559,6 +1598,12 @@ impl<'m> Member<'m> {
             }
             Happened::Posted(token, how) => self.posted(now, token, how),
             Happened::Mailbox(at) => self.mailbox(now, at),
+            Happened::Shut(secret) => {
+                let mut away = self.away.clone();
+                if away.shut(&secret) {
+                    self.note_away(away);
+                }
+            }
         }
         Ok(())
     }

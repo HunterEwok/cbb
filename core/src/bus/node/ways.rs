@@ -16,6 +16,7 @@ use alloc::vec::Vec;
 
 use cpb::codec::MessageKind;
 
+use super::far::is_far;
 use super::{Happened, Node, in_group, is};
 use crate::bus::DeviceId;
 use crate::bus::card::Card;
@@ -129,6 +130,26 @@ impl Ways {
         self.was && (slept || !self.taken)
     }
 
+    /// Whether this device is connected to its own mailbox.
+    pub fn is_open(&self) -> bool {
+        self.open
+    }
+
+    /// Whether others can answer into that mailbox now.
+    pub fn answers(&self) -> bool {
+        self.open && self.mine.is_some()
+    }
+
+    pub fn my_card(&self) -> Option<&Card> {
+        self.mine.as_ref()
+    }
+
+    /// A name for the next units on their way.
+    pub fn next_token(&mut self) -> u64 {
+        self.token = self.token.wrapping_add(1);
+        self.token
+    }
+
     /// When they wait no longer.
     pub fn due(&self) -> Option<u64> {
         self.first
@@ -182,9 +203,9 @@ impl Node<'_> {
         self.ways.cards.values().map(|c| &c.address)
     }
 
-    /// The mailbox of `device`.
+    /// The mailbox of `device`, also of one at the door that the host lets in.
     pub fn card(&self, device: DeviceId) -> Option<&Card> {
-        self.ways.cards.get(&device)
+        self.ways.cards.get(&device).or_else(|| self.shown_card(device))
     }
 
     /// Whether `device` is reached over its server now.
@@ -228,8 +249,7 @@ impl Node<'_> {
                 return None;
             }
         };
-        self.ways.token = self.ways.token.wrapping_add(1);
-        let token = self.ways.token;
+        let token = self.ways.next_token();
         while self.ways.tokens.len() >= TOKENS {
             self.ways.tokens.pop_first();
         }
@@ -257,7 +277,12 @@ impl Node<'_> {
         if let Some(d) = device.filter(|d| !straight.contains(d) && self.ways.leads_to(*d)) {
             return self.bundle(d, message);
         }
-        if matches!(to, To::Reply(a) if over(&a).is_some()) {
+        if !device.is_some_and(|d| straight.contains(&d))
+            && let Some(at) = self.far_to(&to)
+        {
+            return self.hand_far(at, message);
+        }
+        if matches!(to, To::Reply(a) if over(&a).is_some() || is_far(&a)) {
             return;
         }
         if let Err(e) = self.parts.transport.send(to, message) {
@@ -290,6 +315,7 @@ impl Node<'_> {
 
     /// Has the servers pass on what was bundled.
     pub(super) fn leave_units(&mut self) {
+        self.leave_far();
         for b in core::mem::take(&mut self.ways.going) {
             if self.put(b.to, b.at, &b.messages, 0).is_none() {
                 self.say(&format!("{} messages for {:?} are too long for a server", b.messages.len(), b.to));
@@ -305,6 +331,7 @@ impl Node<'_> {
             match came {
                 Came::Open(address, tier) => {
                     self.ways.open = true;
+                    self.far_opens(now);
                     if core::mem::replace(&mut self.ways.was, true) {
                         self.ways.first = Some(now.saturating_add(MAILBOX_FIRST_MS));
                     }
@@ -313,13 +340,20 @@ impl Node<'_> {
                 Came::Closed => {
                     (self.ways.open, self.ways.taken) = (false, false);
                     self.ways.near.clear();
+                    self.far_opens(now);
                     // It may have slept: what it hears first is what lies there.
                     self.ways.first = Some(now.saturating_add(MAILBOX_FIRST_MS));
                     self.happened.push_back(Happened::Mailbox(None));
                 }
                 Came::All => self.ways.inside.push_back(Inside::All),
                 Came::Unit(number, unit) => self.unit(now, number, &unit),
-                Came::Posted(token, how) => self.posted(token, how),
+                Came::Posted(token, how) => {
+                    if !self.posted_far(now, token, &how) {
+                        self.posted(token, how);
+                    }
+                }
+                Came::Door(number, unit) => self.door_unit(now, number, &unit),
+                Came::Shut(secret) => self.happened.push_back(Happened::Shut(secret)),
             }
         }
     }
@@ -335,7 +369,9 @@ impl Node<'_> {
         match opened {
             Opened::Item(item) if Some(item.from) != self.standing().me => {
                 let Item { from, card, messages } = *item;
-                self.ways.inside.extend(messages.into_iter().map(|m| Inside::Message(address(from), m)));
+                self.came_home(from);
+                let at = self.at_the_door(from).unwrap_or_else(|| address(from));
+                self.ways.inside.extend(messages.into_iter().map(|m| Inside::Message(at, m)));
                 self.ways.inside.push_back(Inside::End(number, from, card.map(Box::new)));
             }
             _ => self.ways.inside.extend(number.map(Inside::Took)),
@@ -395,6 +431,10 @@ impl Node<'_> {
                 self.ways.cards.insert(from, card);
             }
             self.ways.said.retain(|(d, ..)| *d != from);
+            return;
+        }
+        // A new device speaks to its host at the door.
+        if self.is_new() {
             return;
         }
         let lately = |at: u64| now < at.saturating_add(SAID_AGAIN_MS);

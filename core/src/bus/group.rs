@@ -22,7 +22,7 @@ use zeroize::Zeroizing;
 use crate::bus::DeviceId;
 use crate::bus::carried::{Stands, Why};
 use crate::bus::error::Error;
-use crate::bus::joining::Link;
+use crate::bus::joining::{INVITE_MAX_S, Link};
 use crate::bus::local::Returns;
 use crate::bus::mark::Says;
 use crate::bus::member::Member;
@@ -32,6 +32,9 @@ use crate::bus::owner::{OwnerKey, Seed, new_seed};
 use crate::bus::records::RecordName;
 use crate::bus::settings::Settings;
 use crate::bytes::{hex, sha256};
+use crate::mailbox::ask::Owner;
+use crate::mailbox::names::Token;
+use crate::mailbox::tiers::Tier;
 use crate::names::device_ok;
 use crate::sheet::yubikey::{self, TAG_LEN};
 
@@ -216,6 +219,46 @@ impl Member<'_> {
         Ok(line)
     }
 
+    /// Makes the door for an invitation: a mailbox at the server of the group that
+    /// serves nothing else, with the secret that opens it. Its owner opens it there
+    /// with [`Away::door`], and [`Member::invite`] says who may come. A joining that
+    /// went on ends.
+    ///
+    /// [`Away::door`]: crate::bus::away::Away::door
+    pub fn open_door(&mut self, now: u64) -> Result<Token, Error> {
+        self.node.check_host()?;
+        self.stop_joining(now)?;
+        let mut away = self.away().clone();
+        away.open_door()?;
+        // The new device puts its own mailbox where this one is too.
+        if away.card().is_none() {
+            let message = "This device has not reached the server yet. Try again in a moment.";
+            return Err(Error::Rule { code: "away/not_yet", message });
+        }
+        let secret = away.door().ok_or(Error::Broken("away/door"))?.1.clone();
+        self.keep_away(away)?;
+        self.opens = true;
+        Ok(secret)
+    }
+
+    /// Makes an invitation for one new device on another network, good for `seconds`,
+    /// for the door that is open, which takes what `tier` says. It gives the line
+    /// that the person sends, all of it secret. How the joining goes on says
+    /// [`Event::Joining`](crate::bus::member::Event).
+    pub fn invite(&mut self, now: u64, seconds: u32, tier: &Tier) -> Result<Zeroizing<String>, Error> {
+        self.node.check_host()?;
+        let seconds = seconds.clamp(1, INVITE_MAX_S);
+        let wall = self.wall_at(now).ok_or(Error::Broken("join/clock"))? / 1000;
+        let until = u32::try_from(wall).unwrap_or(u32::MAX).saturating_add(seconds);
+        let (server, secret) = self.away().door().cloned().ok_or(Error::Broken("away/door"))?;
+        let door = Owner::new(secret).putter(tier);
+        let changes = self.settings().changes;
+        self.opens = false;
+        let line = self.node.make_invite(now, (seconds, until), &door, (server, changes))?;
+        self.drive(now)?;
+        Ok(line)
+    }
+
     /// Takes the code of a new device, good for `seconds`, and looks for the
     /// device, as [`Member::make_code`].
     pub fn take_code(&mut self, now: u64, seconds: u32, code: Came<'_>) -> Result<(), Error> {
@@ -244,6 +287,7 @@ impl Member<'_> {
     /// it is refused.
     pub fn stop_joining(&mut self, now: u64) -> Result<(), Error> {
         self.brought.ends(Stands::Closed(Why::Ended));
+        self.opens = false;
         self.node.close_door(now)?;
         self.drive(now)?;
         Ok(())

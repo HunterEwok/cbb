@@ -19,16 +19,20 @@ use cpb::device::short_code_device::WindowCloseReason;
 use cpb::status::Status;
 use zeroize::Zeroizing;
 
+use super::far::{Far, is_far};
 use super::{Happened, Node, add_entropy};
 use crate::bus::DeviceId;
+use crate::bus::away::random;
 use crate::bus::error::Error;
 use crate::bus::joining::{
-    CODE_S, LOST_MS, Link, MAX_DIGITS, NO_DIGITS, Over, ROUNDS, SECRET, SECRET_AT, Step, Word, clean, hails, is_answer,
-    is_word, typed,
+    CODE_S, Invite, LOST_FAR_MS, LOST_MS, Link, MAX_DIGITS, NO_DIGITS, Over, ROUNDS, SECRET, SECRET_AT, Step, Word,
+    clean, hails, is_answer, is_word, split, typed,
 };
 use crate::bus::mark::Says;
 use crate::bus::transport::{Address, Door, Guest, To};
 use crate::bytes::sha256;
+use crate::mailbox;
+use crate::mailbox::ask::Putter;
 
 /// A new session for the sake of a new connection waits this long after the
 /// one before.
@@ -186,24 +190,27 @@ impl Node<'_> {
 
     /// Says a word to an end. A lost one ends the attempt, no more.
     fn tell(&mut self, to: Address, word: &Word) {
-        let _ = self.parts.transport.send(To::Reply(to), &word.encode());
+        self.hand(to, &word.encode());
     }
 
     /// Whether the end at `from` is at the door and has no device yet.
     fn is_guest(&self, from: &Address) -> bool {
-        self.joining.is_some() && self.parts.transport.guests().iter().any(|g| g.address == *from)
+        self.joining.is_some() && self.guests().iter().any(|g| g.address == *from)
     }
 
     /// When something of a joining is due.
     pub(super) fn joining_due(&self) -> Option<u64> {
+        let far = self.far.as_ref().and_then(Far::due);
         match self.joining.as_ref()? {
             Joining::Host(h) => {
                 let until = h.admitted.map(|(_, until)| until);
-                [until, h.wrong, h.spent.map(|(_, until)| until)].into_iter().flatten().min()
+                [until, h.wrong, h.spent.map(|(_, until)| until), far].into_iter().flatten().min()
             }
             Joining::New(n) => {
-                let lost = n.alone.map(|since| since.saturating_add(LOST_MS));
-                [lost, n.renews, n.until].into_iter().flatten().min()
+                let lost = n.alone.filter(|_| !self.is_far()).map(|since| since.saturating_add(LOST_MS));
+                // Nobody hears it before its mailbox is open, which wakes it.
+                let far = far.filter(|_| self.ways.answers());
+                [lost, n.renews, n.until, far].into_iter().flatten().min()
             }
         }
     }
@@ -222,6 +229,10 @@ impl Node<'_> {
         let mut shown = Shown { link: Zeroizing::default(), digits: Zeroizing::default() };
         let (by, door) = match link {
             Some(Link::Host { secret, hash, addrs }) => (By::Host { secret, hash, code: None }, Door::To(addrs)),
+            Some(Link::Invite(i)) => {
+                self.far = Some(Far::of_new(now, i.card()));
+                (By::Host { secret: i.secret, hash: i.hash, code: None }, Door::Closed)
+            }
             Some(Link::Joiner { .. }) => {
                 let message = "This is the code of a new device. Scan it with a device that is in the group.";
                 return Err(Error::Rule { code: "join/own_code", message });
@@ -293,6 +304,38 @@ impl Node<'_> {
         seconds: u32,
         addrs: Vec<SocketAddr>,
     ) -> Result<Zeroizing<String>, Error> {
+        let code = self.issue(now, seconds)?;
+        let link = Link::host(&code, addrs)?;
+        self.parts.transport.door(Door::Open);
+        self.pump(now)?;
+        Ok(link.text())
+    }
+
+    /// The same for a device on another network: it comes to the `door`, a mailbox
+    /// at the server that the group has after so many `changes`. `until` is the end
+    /// of the time of the code, in seconds since 1970.
+    pub(crate) fn make_invite(
+        &mut self,
+        now: u64,
+        (seconds, until): (u32, u32),
+        door: &Putter,
+        (server, changes): (mailbox::address::Address, u64),
+    ) -> Result<Zeroizing<String>, Error> {
+        let number = |n: u64| u32::try_from(n).map_err(|_| Error::Broken("join/invite"));
+        let packets = u8::try_from(door.packets).unwrap_or(u8::MAX);
+        let (changes_there, key) = (number(changes)?, random()?);
+        let code = self.issue(now, seconds)?;
+        let (secret, hash) = split(&code)?;
+        let (name, token) = (door.name, door.token.clone());
+        self.far = Some(Far::of_host(key.clone(), server.clone(), changes));
+        let invite = Invite { secret, hash, name, token, key, packets, until, server, changes: changes_there };
+        self.pump(now)?;
+        Ok(Link::Invite(invite).text())
+    }
+
+    /// Has the bus make a code for one new device, which the host shows from now on
+    /// to whoever asks for it by its hash.
+    fn issue(&mut self, now: u64, seconds: u32) -> Result<Zeroizing<Vec<u8>>, Error> {
         self.close_door(now)?;
         self.room_for_code(now)?;
         let length = self.core.issued_code_length(false).ok_or(Error::Broken("join/code"))?;
@@ -304,14 +347,11 @@ impl Node<'_> {
             Ok(())
         };
         self.make(make, "make a code")?;
-        let link = Link::host(&code, addrs)?;
-        let hash = sha256(&code);
-        code.get_mut(SECRET_AT).ok_or(Error::Broken("join/code"))?.fill(0);
-        let shown = Some((hash, code.to_vec()));
+        let mut rest = code.to_vec();
+        rest.get_mut(SECRET_AT).ok_or(Error::Broken("join/code"))?.fill(0);
+        let shown = Some((sha256(&code), rest));
         self.joining = Some(Joining::Host(Host { code: Some(id), shown, ..Host::default() }));
-        self.parts.transport.door(Door::Open);
-        self.pump(now)?;
-        Ok(link.text())
+        Ok(code)
     }
 
     /// The host takes the code of a new device, good for `seconds`: the QR code
@@ -357,6 +397,19 @@ impl Node<'_> {
     pub(crate) fn close_door(&mut self, now: u64) -> Result<(), Error> {
         let joining = self.joining.take();
         self.parts.transport.door(Door::Closed);
+        let ended = self.end_joining(now, joining);
+        self.shut_far();
+        ended
+    }
+
+    /// The host has the door at the server no more.
+    pub(crate) fn door_is_gone(&mut self, now: u64) -> Result<(), Error> {
+        self.close_door(now)?;
+        self.step(Step::Over(Over::Closed));
+        Ok(())
+    }
+
+    fn end_joining(&mut self, now: u64, joining: Option<Joining>) -> Result<(), Error> {
         let Some(Joining::Host(h)) = joining else { return Ok(()) };
         if let Some(id) = h.code {
             match self.core.revoke_bootstrapping_code(now, id) {
@@ -400,7 +453,11 @@ impl Node<'_> {
             self.say(&format!("{device:?} is let in: the group owner approved it already"));
             return Ok(());
         }
-        let _ = self.parts.transport.send(To::Device(device, None), &Word::Refused.encode());
+        let refused = Word::Refused.encode();
+        match self.far_to(&To::Device(device, None)) {
+            Some(at) => self.hand_far(at, &refused),
+            None => drop(self.parts.transport.send(To::Device(device, None), &refused)),
+        }
         self.kept.remove(&device);
         self.parts.transport.end(device);
         Ok(())
@@ -445,9 +502,10 @@ impl Node<'_> {
 
     /// The group owner admitted the device that asked.
     pub(crate) fn admitted(&mut self, now: u64) {
+        let lost = if self.is_far() { LOST_FAR_MS } else { LOST_MS };
         let Some(h) = self.lets_in() else { return };
         let Some(Request { device, .. }) = h.asks.take() else { return };
-        h.admitted = Some((device, now.saturating_add(LOST_MS)));
+        h.admitted = Some((device, now.saturating_add(lost)));
         // The bus told of its session while it was none of the group.
         if self.session_of(device).is_some() {
             self.happened.push_back(Happened::Session(device));
@@ -479,6 +537,7 @@ impl Node<'_> {
     fn over(&mut self, step: Step) {
         self.joining = None;
         self.parts.transport.door(Door::Closed);
+        self.shut_far();
         self.step(step);
     }
 
@@ -487,7 +546,11 @@ impl Node<'_> {
         if self.joining.is_none() {
             return Ok(());
         }
-        let guests = self.parts.transport.guests();
+        if self.sweep_far(now) {
+            self.over(Step::Over(Over::Closed));
+            return Ok(());
+        }
+        let guests = self.guests();
         let there = |a: &Address| guests.iter().any(|g| g.address == *a);
         let met = match &mut self.joining {
             Some(Joining::Host(h)) => &mut h.met,
@@ -511,7 +574,7 @@ impl Node<'_> {
                 visited.iter().for_each(|a| self.tell(*a, &word));
             }
             if let Some((from, _)) = self.lets_in().and_then(|h| h.spent.take_if(|(_, until)| *until <= now)) {
-                self.parts.transport.dismiss(&from);
+                self.dismiss(&from);
                 self.does_not_fit(now);
             }
             self.none_fits(now);
@@ -525,6 +588,8 @@ impl Node<'_> {
             let Some(n) = self.joins() else { break };
             match &n.by {
                 _ if n.host.is_some() => self.call_host(now, a),
+                // What it says there it says again too.
+                By::Host { code: None, .. } if is_far(&a) => {}
                 By::Host { code: None, hash, .. } => {
                     let ask = Word::Ask(*hash);
                     self.tell(a, &ask);
@@ -532,8 +597,34 @@ impl Node<'_> {
                 _ => self.begin_to_join(now, a)?,
             }
         }
+        self.say_again(now);
         self.look_for_host(now);
         self.renew_for_host(now)
+    }
+
+    /// A new device at the door at a server says again what the host did not answer:
+    /// it may sleep, or it closed the door and this device does not know it.
+    fn say_again(&mut self, now: u64) {
+        let Some(at) = self.knocks(now) else { return };
+        let Some(n) = self.joins() else { return };
+        match (&n.host, &n.by, &n.said) {
+            (None, By::Host { code: None, hash, .. }, _) => {
+                let ask = Word::Ask(*hash);
+                self.tell(at, &ask);
+            }
+            (None, _, Some(said)) => {
+                let said = said.clone();
+                self.hand(at, &said);
+            }
+            _ => self.knock(at),
+        }
+    }
+
+    /// Until when this new device looks for its host.
+    pub(crate) fn looks_until(&mut self, until: u64) {
+        if let Some(n) = self.joins() {
+            n.until = Some(until);
+        }
     }
 
     /// A new device forgets the guests that are gone, once all they said is
@@ -542,7 +633,7 @@ impl Node<'_> {
         if !self.is_new() {
             return;
         }
-        let guests = self.parts.transport.guests();
+        let guests = self.guests();
         let there = |a: &Address| guests.iter().any(|g| g.address == *a);
         if let Some(n) = self.joins() {
             n.hears.retain(there);
@@ -557,7 +648,7 @@ impl Node<'_> {
         let next = n.waits.remove(0);
         n.hears.push(next);
         if let Some(said) = n.said.clone() {
-            let _ = self.parts.transport.send(To::Reply(next), &said);
+            self.hand(next, &said);
         }
     }
 
@@ -581,26 +672,33 @@ impl Node<'_> {
         let begun = self.seeded(|bus| bus.start_bootstrapping(now, &code, name.as_bytes()))?;
         self.check("begin to join", begun)?;
         self.no_more_digits();
+        self.far_goes_on(now);
         self.pump(now)
     }
 
     /// Counts how long the host that knows this device is out of reach.
     fn look_for_host(&mut self, now: u64) {
-        let reached = self.parts.transport.reached();
+        let Some(host) = self.joins_host() else { return };
+        let there = self.reaches(host);
         let Some(n) = self.joins() else { return };
-        let Some(host) = n.host else { return };
-        if reached.iter().any(|p| p.device == host) {
+        if there {
             n.alone = None;
             return;
         }
         let since = *n.alone.get_or_insert(now);
-        if since.saturating_add(LOST_MS) <= now {
+        // Over a server the door says when it is over: a phone is often away.
+        if since.saturating_add(LOST_MS) <= now && !self.is_far() {
             self.over(Step::Over(Over::Lost));
         }
     }
 
     fn reaches(&self, device: DeviceId) -> bool {
-        self.parts.transport.reached().iter().any(|p| p.device == device)
+        self.is_there(device) || self.parts.transport.reached().iter().any(|p| p.device == device)
+    }
+
+    /// The host that knows this new device.
+    pub(super) fn joins_host(&self) -> Option<DeviceId> {
+        if let Some(Joining::New(n)) = &self.joining { n.host } else { None }
     }
 
     /// The host may be at `a` again. It may lack the last answer of this device,
@@ -619,7 +717,7 @@ impl Node<'_> {
         if let Some(answer) = n.answer.clone() {
             let says = Word::Says(n.says);
             self.tell(a, &says);
-            let _ = self.parts.transport.send(To::Reply(a), &answer);
+            self.hand(a, &answer);
         }
     }
 
@@ -658,8 +756,10 @@ impl Node<'_> {
                         let rest = Word::Rest(code.clone());
                         self.tell(from, &rest);
                     }
+                    // Somebody else came with the same invitation before.
+                    None if is_far(&from) => self.turns_away(from),
                     // It scanned a code that is over.
-                    _ => self.parts.transport.dismiss(&from),
+                    _ => self.dismiss(&from),
                 },
                 Word::Says(says) if guest => {
                     h.said.retain(|(a, _)| *a != from);
@@ -714,6 +814,7 @@ impl Node<'_> {
                 *code = Some(whole);
                 self.begin_to_join(now, from)?;
             }
+            (Word::Used, None) if is_far(&from) => self.over(Step::Over(Over::Used)),
             (Word::Wrong, None) if n.window && n.hears.contains(&from) => {
                 // Without an answer of this device nobody tried them.
                 n.spent |= n.answer.is_some();
@@ -730,12 +831,21 @@ impl Node<'_> {
     /// The bus discarded a message of `from`. When its digits were the reason,
     /// both ends hear it: the bus tells it nobody.
     pub(super) fn discarded(&mut self, now: u64, from: Address) {
+        if is_far(&from) && self.is_guest(&from) && self.lets_in().is_some_and(|h| h.shown.is_none()) {
+            return self.turns_away(from);
+        }
         let wrong = self.core.last_error().is_some_and(|l| l.rule == Rule::ShortCode);
         if wrong && self.lets_in().is_some() && self.is_guest(&from) {
             self.tell(from, &Word::Wrong);
-            self.parts.transport.dismiss(&from);
+            self.dismiss(&from);
             self.does_not_fit(now);
         }
+    }
+
+    /// Another device used the invitation that this guest has.
+    fn turns_away(&mut self, guest: Address) {
+        self.tell(guest, &Word::Used);
+        self.dismiss(&guest);
     }
 
     /// The digits are not those of a new device the host went to. The person
@@ -762,10 +872,13 @@ impl Node<'_> {
     /// for. True when it is for nobody else.
     pub(super) fn tell_guests(&mut self, message: &[u8]) -> bool {
         let Some(n) = self.joins() else { return false };
-        n.said = Some(message.to_vec());
+        let again = n.said.replace(message.to_vec()).is_some_and(|said| said == message);
         for a in n.hears.clone() {
-            // The bus says it again.
-            let _ = self.parts.transport.send(To::Reply(a), message);
+            // The bus says it again, soon and often: at a server this device does
+            // so itself, more and more rarely.
+            if !(again && is_far(&a)) {
+                self.hand(a, message);
+            }
         }
         hails(message)
     }
@@ -786,12 +899,12 @@ impl Node<'_> {
         }
         let (To::Device(device, Some(at)), Some((from, packet))) = (to, self.taken) else { return };
         if at == from && self.is_guest(&at) {
-            self.parts.transport.whose(&at, device, packet);
+            self.whose(&at, device, packet);
         }
     }
 
     /// What the bus says of a joining.
-    pub(super) fn joining_event(&mut self, event: BusEvent) -> Result<(), Error> {
+    pub(super) fn joining_event(&mut self, now: u64, event: BusEvent) -> Result<(), Error> {
         let id = |r: &cpb::device::log::KeyReference| DeviceId::from_reference(r.as_bytes());
         match event {
             BusEvent::AdmissionRequestHeld { device, code_number, name } => {
@@ -829,6 +942,7 @@ impl Node<'_> {
             BusEvent::Bootstrapped { device, .. } => {
                 let (Some(host), Some(n)) = (id(&device), self.joins()) else { return Ok(()) };
                 (n.host, n.until, n.window) = (Some(host), None, false);
+                self.far_goes_on(now);
                 self.no_more_digits();
                 self.say(&format!("the host {host:?} knows this device"));
                 self.step(Step::Waits);

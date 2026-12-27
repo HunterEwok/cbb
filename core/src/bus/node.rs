@@ -45,9 +45,10 @@ use crate::bus::moving::refused;
 use crate::bus::recognition::Shared;
 use crate::bus::records::{RecordName, Records};
 use crate::bus::transport::{Address, Path, To, Transport, announces};
-use crate::mailbox::{self, tiers::Tier};
+use crate::mailbox::{self, names::Token, tiers::Tier};
 
 pub mod data;
+mod far;
 pub mod joining;
 mod unfinished;
 mod ways;
@@ -224,6 +225,8 @@ pub enum Happened {
     /// This device is connected to its own mailbox, at this server, which takes
     /// so much; None when it is no longer.
     Mailbox(Option<(mailbox::address::Address, Tier)>),
+    /// The server has the door that this secret opened no more.
+    Shut(Token),
     /// The device takes no further step in its group.
     Stopped(StopReason),
     /// A new device joins, this one or another.
@@ -472,6 +475,8 @@ pub struct Node<'m> {
     made: Option<Zeroizing<Vec<u8>>>,
     /// The joining that goes on.
     joining: Option<joining::Joining>,
+    /// The door at the server of the group that goes with it.
+    far: Option<far::Far>,
     /// The device that used a code and its name, until the bus says which code
     /// that was.
     came: Option<(joining::Request, String)>,
@@ -588,6 +593,7 @@ impl<'m> Node<'m> {
             away: None,
             made: None,
             joining: None,
+            far: None,
             came: None,
             unsaved: None,
             taken: None,
@@ -1199,8 +1205,11 @@ impl<'m> Node<'m> {
                 Some((from, message))
             }
             None => match self.next_inside(now) {
-                None if self.ways.first(now) => None,
-                None => self.parts.transport.receive(),
+                None => match self.next_far() {
+                    None if self.ways.first(now) => None,
+                    None => self.parts.transport.receive(),
+                    came => came,
+                },
                 came => came,
             },
         }
@@ -1265,7 +1274,7 @@ impl<'m> Node<'m> {
     /// `packet` or another one, if it wants to know. A packet opens once and only with the
     /// keys of its session, so its sender sent it now.
     fn say_whose(&mut self, now: u64, from: &Address, packet: bool) {
-        if !self.parts.transport.asks(from) {
+        if !self.asks(from) {
             return;
         }
         let sent = |device: &DeviceId| self.core.peer_address(&device.0, 0).is_ok_and(|(a, _)| a == *from);
@@ -1276,7 +1285,7 @@ impl<'m> Node<'m> {
             .find(sent);
         let Some(d) = device else { return };
         let beside = self.parts.transport.reached().iter().any(|p| p.device == d && !p.proven);
-        let new = self.parts.transport.whose(from, d, packet);
+        let new = self.whose(from, d, packet);
         if new && beside {
             // What went out before may have gone to somebody else only, who
             // repeats what the device once said. Once for each connection:
@@ -1460,13 +1469,13 @@ impl<'m> Node<'m> {
                 Handled::Taken => drop(self.transmit_fed()?),
                 Handled::ForApplication => {
                     self.content_event(&event, payload);
-                    self.event(event, name)?;
+                    self.event(now, event, name)?;
                 }
             }
         }
     }
 
-    fn event(&mut self, event: BusEvent, name: String) -> Result<(), Error> {
+    fn event(&mut self, now: u64, event: BusEvent, name: String) -> Result<(), Error> {
         let id = |r: &KeyReference| DeviceId::from_reference(r.as_bytes());
         match event {
             BusEvent::Ready => self.happened.push_back(Happened::Ready),
@@ -1503,7 +1512,7 @@ impl<'m> Node<'m> {
             BusEvent::Bootstrapped { .. }
             | BusEvent::AdmissionRequestHeld { .. }
             | BusEvent::BootstrappingCodeClosed { .. }
-            | BusEvent::ShortCodeWindowClosed { .. } => return self.joining_event(event),
+            | BusEvent::ShortCodeWindowClosed { .. } => return self.joining_event(now, event),
             // The window it was in says how it ended.
             BusEvent::ShortCodeAttemptFailed { .. } => {}
             BusEvent::KeyRevocationChanged { device, revoked } => self.key_copied(&device, revoked),
