@@ -2699,7 +2699,7 @@ nonisolated extension Cbb_Api_V1_ProcessState.Connecting: SwiftProtobuf.Message,
 
 nonisolated extension Cbb_Api_V1_ProcessState.Confirm: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = Cbb_Api_V1_ProcessState.protoMessageName + ".Confirm"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{2}\u{2}fingerprint\0\u{3}accepted_by\0\u{1}key\0\u{1}kind\0\u{3}then_alone\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{2}\u{2}fingerprint\0\u{3}accepted_by\0\u{1}key\0\u{1}kind\0\u{3}then_alone\0\u{b}os\0\u{c}\u{2}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {

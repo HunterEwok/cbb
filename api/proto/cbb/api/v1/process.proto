@@ -299,6 +299,8 @@ message ProcessState {
 
   // Ask the person; answer with process.answer confirm.
   message Confirm {
+    reserved 2;
+    reserved "os";
     string name = 1;
     // Fingerprint of the new device's key, which that device shows as well;
     // empty unless it came with an invitation.
