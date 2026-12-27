@@ -16,13 +16,12 @@ use std::net::TcpStream;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use cbb_core::bytes::{hex, sha256};
+use cbb_core::bytes::hex;
 use cbb_core::cbor::{Value, decode};
 use cbb_core::certs::Cert;
 use cbb_core::tls::Session;
 
 use crate::Log;
-use crate::boxes::Openers;
 use crate::clock::testing::Hand;
 use crate::disk::tests::Folder;
 use crate::limits::{Tier, Times, Totals};
@@ -32,8 +31,6 @@ use crate::tls::Keys;
 use cbb_core::mailbox::address::SecretPath;
 use cbb_core::mailbox::names::{Token, name_of, put_token_of};
 use cbb_core::mailbox::unit::UNIT;
-
-pub const ENTRY: [u8; 32] = [0xe1; 32];
 
 /// Whole units with these bytes: what is missing of the last one is zeros.
 pub fn whole(bytes: &[u8]) -> Vec<u8> {
@@ -87,7 +84,7 @@ pub struct World {
     pub said: Arc<Mutex<Vec<String>>>,
     pub front: Front,
     pub paths: Vec<SecretPath>,
-    pub openers: Openers,
+    pub shares: bool,
     pub tiers: Vec<Tier>,
     pub totals: Totals,
     pub times: Times,
@@ -95,16 +92,16 @@ pub struct World {
 }
 
 impl World {
-    pub fn hub() -> World {
+    pub fn own() -> World {
         World {
             folder: Folder::new(),
             clock: Arc::default(),
             said: Arc::default(),
             front: Front::Tls(Keys::Own),
             paths: Vec::new(),
-            openers: Openers::Group(sha256(&ENTRY)),
-            tiers: vec![Tier::HUB],
-            totals: Totals::HUB,
+            shares: false,
+            tiers: vec![Tier::OWN],
+            totals: Totals::OWN,
             times: Times { tick: Duration::from_millis(5), ..Times::PAGE },
             debug: true,
         }
@@ -115,10 +112,10 @@ impl World {
     pub fn open() -> World {
         World {
             front: Front::Behind("x-source".into()),
-            openers: Openers::Anyone,
+            shares: true,
             tiers: vec![Tier::NO_PASS],
             totals: Totals::OTHER,
-            ..World::hub()
+            ..World::own()
         }
     }
 
@@ -133,7 +130,7 @@ impl World {
             dir: self.folder.0.clone(),
             front: self.front.clone(),
             paths: self.paths.clone(),
-            openers: self.openers,
+            shares: self.shares,
             tiers: self.tiers.clone(),
             totals: self.totals,
             times: self.times,
@@ -393,11 +390,7 @@ impl Client {
     // The requests of the page.
 
     pub fn open(&mut self, o: Owner) -> Reply {
-        self.open_with(o, &ENTRY)
-    }
-
-    pub fn open_with(&mut self, o: Owner, entry: &[u8; 32]) -> Reply {
-        self.ask(&format!("PUT {}", o.path()), Some(&o.secret()), &[("CBB-Entry", &hex(entry))], &[])
+        self.ask(&format!("PUT {}", o.path()), Some(&o.secret()), &[], &[])
     }
 
     pub fn close(&mut self, o: Owner) -> Reply {

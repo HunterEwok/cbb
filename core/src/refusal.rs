@@ -35,11 +35,6 @@ pub const ACTION_NOT_FOR_YOU: &str = "action_not_for_you";
 /// The device runs the action only for admins whose keys are in
 /// hardware.
 pub const ACTION_KEY_IN_FILE: &str = "action_key_in_file";
-/// Sync over the internet is off on the device, and its user has not let
-/// admins make it a hub.
-pub const HUB_OFF: &str = "hub_off";
-/// The group's records do not make the device a hub yet.
-pub const NOT_A_HUB: &str = "not_a_hub";
 /// Nobody is signed in on the device, and what was asked runs for its user.
 pub const NO_USER: &str = "no_user";
 /// The device saves no files that others send.
@@ -59,7 +54,7 @@ pub const LATE: &str = "late";
 /// no device sends.
 pub const NO_ANSWER: &str = "no_answer";
 /// Every word; a receiver takes another as none.
-pub const ALL: [&str; 23] = [
+pub const ALL: [&str; 21] = [
     PASTE_OFF,
     ENTER_OFF,
     CONSOLE_OFF,
@@ -73,8 +68,6 @@ pub const ALL: [&str; 23] = [
     ACTION_MISSING,
     ACTION_NOT_FOR_YOU,
     ACTION_KEY_IN_FILE,
-    HUB_OFF,
-    NOT_A_HUB,
     NO_USER,
     NO_FILES,
     TOO_LARGE,
@@ -86,8 +79,7 @@ pub const ALL: [&str; 23] = [
 ];
 /// The words the device's own user can lift there, which its app
 /// offers to lift when it refused.
-pub const LIFTED_HERE: [&str; 7] =
-    [PASTE_OFF, ENTER_OFF, CONSOLE_OFF, APP_CLOSED, HUB_OFF, ACTION_OFF, ACTION_KEY_IN_FILE];
+pub const LIFTED_HERE: [&str; 6] = [PASTE_OFF, ENTER_OFF, CONSOLE_OFF, APP_CLOSED, ACTION_OFF, ACTION_KEY_IN_FILE];
 
 /// The message catalogue's English for a word (docs/reference/errors.md,
 /// "Refused commands"): what happened and what to do, as the sender's
@@ -116,8 +108,6 @@ pub fn advice(word: &str) -> Option<&'static str> {
         ACTION_MISSING => "That device has no such quick action.",
         ACTION_NOT_FOR_YOU => "That device runs this quick action only for other devices.",
         ACTION_KEY_IN_FILE => "That device runs this quick action only for devices whose keys are in hardware.",
-        HUB_OFF => "That computer becomes a hub once Internet is turned on there.",
-        NOT_A_HUB => "That device cannot be a hub.",
         NO_USER => "Nobody is signed in on that device, so it did nothing. Sign in there, then try again.",
         NO_FILES => "That device does not save files from other devices.",
         TOO_LARGE => "The files are larger than that device takes. Its user raises the limit there.",

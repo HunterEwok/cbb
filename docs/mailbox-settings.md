@@ -1,13 +1,12 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # The settings of the server with mailboxes
 
-For whoever runs `cbb-mailbox` or a hub. Every number that says what the
+For whoever runs `cbb-mailbox`. Every number that says what the
 [server](mailbox.md) may hold is in one file, and a change needs no new build.
 
-| Server | File |
-|---|---|
-| `cbb-mailbox` | `/etc/cbb-mailbox.conf`, or the one that `-settings FILE` names. Without a file it has the numbers of a hub, and only whoever has its [link](mailbox.md#the-link-of-a-server) may use it. |
-| A [hub](mailbox-hub.md) | `cbb-mailbox.conf` in the [folder of its server](mailbox-hub.md#its-user-folder-and-socket). Without a file it has its own numbers. |
+The file is `/etc/cbb-mailbox.conf`, or the one that `-settings FILE` names; the [packages](admin/server.md)
+put it where the system keeps its settings. Without a file the server has the numbers below, and only whoever has its
+[link](mailbox.md#the-link-of-a-server) may use it.
 
 - `cbb-mailbox example` prints a file with every setting, its default and what it does. It is
   [`mailbox/cbb-mailbox.conf`](../mailbox/cbb-mailbox.conf) in the repository. `cbb-mailbox example open`
@@ -25,10 +24,10 @@ For whoever runs `cbb-mailbox` or a hub. Every number that says what the
 A line is `NAME = VALUE`; what follows `#` is a comment. A size is a number of bytes, or one with `K`,
 `M` or `G`.
 
-| Setting | On a hub | Meaning |
+| Setting | Without a file | Meaning |
 |---|---|---|
-| `listen` | set by the service | The address and TCP port. |
-| `folder` | set by the service | Mailboxes, the server's path and its own key. |
+| `listen` | `:8765` | The address and TCP port. |
+| `folder` | that of the package, else `/var/lib/cbb-mailbox` | Mailboxes, the server's path and its own key. |
 | `path` | no | The word with which every path of a request begins, 8 to 64 letters, digits, `-` or `_`; more words after the first open the server too. Without this setting the server makes one. `none`: the server answers everybody. |
 | `certificate`, `certificate-key` | no | The certificate of a public CA and its P-256 key. |
 | `client-header` | no | Behind a web server on the same machine: the header with the client's address. |
@@ -46,7 +45,7 @@ A line is `NAME = VALUE`; what follows `#` is a comment. A size is a number of b
 After a line `[tier N]` come the settings of one [tier](mailbox.md#tiers). Tier 0 is for whoever has no
 pass, and a server has others only with `path = none`.
 
-| Setting | On a hub | Meaning |
+| Setting | Without a file | Meaning |
 |---|---|---|
 | `packets` | 128 | The longest text or command that waits for a device, in packets of the bus: 1,024 bytes each, from 1 to 128. |
 | `room` | 100M | The room of one mailbox for all of them. |

@@ -112,7 +112,7 @@ impl World<'_> {
     fn play(&mut self) -> Result<(), String> {
         self.g.recoverable();
         if self.random.of(60) {
-            self.g.office.takes(Tier::HUB);
+            self.g.office.takes(Tier::OWN);
         }
         for d in ALL {
             self.g.start(d).unwrap();

@@ -112,29 +112,6 @@ pub fn session(s: &UnixStream) -> Option<u32> {
     win::session_of(s.peer_pid()?)
 }
 
-/// An account of the system, to be compared with the one at the other end of
-/// a connection.
-#[cfg(unix)]
-#[derive(Debug)]
-pub struct Account(u32);
-
-#[cfg(unix)]
-impl Account {
-    pub fn named(name: &str) -> crate::error::Result<Account> {
-        crate::sys::user_id(name).map(Account)
-    }
-
-    #[cfg(test)]
-    pub fn of(uid: u32) -> Account {
-        Account(uid)
-    }
-
-    /// Whether the process at the other end of s runs as this account.
-    pub fn is_at(&self, s: &UnixStream) -> bool {
-        uid(s) == Some(self.0)
-    }
-}
-
 /// Root and the service's own user, which take every target.
 #[cfg(unix)]
 pub fn privileged(uid: Who) -> bool {

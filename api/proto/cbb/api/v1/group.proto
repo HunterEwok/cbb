@@ -34,8 +34,8 @@ message GroupSnapshotResult {
   // device's and admins' keys, else KEY_HARDWARE: an admin's key is never
   // in a file.
   KeyLevel key_level = 12;
-  // Core cpb: postmen and hubs need a proven hardware key.
-  bool hardware_for_helpers = 13;
+  reserved 13;
+  reserved "hardware_for_helpers";
   // A root change is arriving.
   bool change_arriving = 14;
   // The main device may take in what admins bring without asking its person
@@ -116,15 +116,6 @@ message GroupKeyLevel {
 message GroupKeyLevelResult {
   reserved 1;
   reserved "below";
-}
-
-// group.hardware_for_helpers (core cpb, the main device).
-message GroupHardwareForHelpers {
-  bool on = 1;
-}
-
-message GroupHardwareForHelpersResult {
-  repeated DeviceRef below = 1;
 }
 
 // members.remove (the main device; with core 0.6 also an admin with the
@@ -233,6 +224,8 @@ message AdminsAskAgainResult {
 // rights operations.
 message Command {
   enum Name {
+    reserved 8;
+    reserved "RELAY";
     NAME_UNSPECIFIED = 0;
     MUTE = 1;
     UNMUTE = 2;
@@ -241,7 +234,6 @@ message Command {
     PASTE_OFF = 5;
     ACTIONS_OFF = 6;
     AWAY_OFF = 7;
-    RELAY = 8;
     ATTEST = 9;
     SYNC_ON = 10;
     ACTION = 11;

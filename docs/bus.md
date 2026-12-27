@@ -366,7 +366,7 @@ The rest that CBB has not written yet:
 - the apps' screens for files that a phone takes: the engine takes them once an app has one
   ([Files on a phone](api.md#files-on-a-phone));
 - the proof that a device's key is in its hardware;
-- a hub at a server that is not in the group, and one that hides what it is;
+- a connection to the server that looks like one to any website;
 - pushes and waking: the phones hand their push token to the core already, and a sleeping phone gets
   what lies in its mailbox once it wakes up by itself.
 

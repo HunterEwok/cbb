@@ -167,7 +167,21 @@ fn decode(s: &str) -> Option<String> {
     String::from_utf8(out).ok()
 }
 
+/// The project's own server.
+const PROJECT: &str = "cbb.tools";
+
 impl Address {
+    /// The project's own server, which answers everybody. A group uses it unless
+    /// its owner names another.
+    pub fn project() -> Address {
+        Address { host: Host::Name(PROJECT.into()), port: 443, path: None, key: None }
+    }
+
+    /// Reads a link that a program wrote: in its one spelling.
+    pub fn from_own_link(s: &str) -> Option<Address> {
+        Address::from_link(s).ok().filter(|a| a.link() == s)
+    }
+
     /// The host and the port as a person types them, `host:port`, without a
     /// path or a key: the certificate must be one of a public CA.
     pub fn typed(s: &str) -> Result<Address, Bad> {
@@ -205,6 +219,14 @@ impl Address {
             }
         }
         address.map(|a| Address { path, key, ..a }).ok_or(Bad("server_link/addr"))
+    }
+
+    /// The name or the address of its host, as the system takes it.
+    pub fn host_name(&self) -> String {
+        match &self.host {
+            Host::Name(n) => n.clone(),
+            Host::Ip(a) => a.to_string(),
+        }
     }
 
     /// The link of this server. With a path it is a secret.

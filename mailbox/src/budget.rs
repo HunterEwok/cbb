@@ -80,7 +80,7 @@ pub struct Caps {
 }
 
 impl Caps {
-    /// Only the total, as on a hub.
+    /// Only the total, as on a server that needs a link.
     pub fn total(all: u64) -> Caps {
         Caps { each: [0; LEVELS], all }
     }

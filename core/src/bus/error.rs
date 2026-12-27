@@ -244,12 +244,12 @@ impl Error {
             Error::Older => "An earlier version of CBB made this group. Leave it here, then make a new one.".into(),
             Error::TooLong { .. } => "This text is too long to send.".into(),
             Error::OverLimit { length, limit } => crate::en!(
-                "Not sent: the text is {} KB, and the free server passes up to {} KB. More goes through your own hub.",
+                "Not sent: the text is {} KB, and the free server passes up to {} KB. More goes through your own server.",
                 length.div_ceil(1024),
                 limit.div_ceil(1024)
             ),
             Error::NoFiles => crate::en!(
-                "Not sent: images and files do not go through the free server. They go inside one network or through your own hub."
+                "Not sent: images and files do not go through the free server. They go inside one network or through your own server."
             )
             .into(),
             Error::Away => "The device that has these files is not here now.".into(),

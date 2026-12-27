@@ -64,7 +64,6 @@ codes! {
     Unknown "request/unknown" 404 Unavailable "The server has no such path, method or version.";
     Refused "access/refused" 403 Refused "The token is not right, or the mailbox is not open.";
     Pass "access/pass" 403 Refused "Opening a mailbox without a pass is off here.";
-    Entry "access/entry" 403 Refused "Opening a mailbox needs the present entry of this hub.";
     Tier "tier/refused" 403 Refused "The mailbox's tier does not allow this.";
     Closed "mailbox/closed" 404 Refused "The mailbox is not open.";
     Away "mailbox/away" 409 Failed "The owner is not connected.";
@@ -74,7 +73,6 @@ codes! {
     ShareFull "share/full" 429 Failed "This source has taken its share.";
     ServerFull "server/full" 503 Failed "The server has no room.";
     Stopping "server/stopping" 503 Failed "The server is about to stop.";
-    Settings "server/settings" 500 Refused "The settings file of the server has an error.";
     Broken "server/broken" 500 Bug "The server failed at something it did not expect.";
 }
 

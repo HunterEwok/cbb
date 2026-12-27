@@ -7,12 +7,11 @@ limits, the errors, and what the server writes down.
 
 The server passes the packets of the [bus](bus.md) to a device that is connected over the internet, and
 keeps them up to an hour for one that sleeps. It stores nothing for good. What it works with is the
-**unit**: one packet of the bus under a wrapper, always of the same size. A **hub** is a computer, router, or board of the group with a public
-address, and serves this one group. The project's own servers serve many. Servers do not talk to
-each other.
+**unit**: one packet of the bus under a wrapper, always of the same size. The project's own server
+answers everybody. Whoever wants one of their own runs the same program, for one group or for several.
+Servers do not talk to each other.
 
-The server holds no key of a group, on a hub either: there the core beside it is the member. It
-reads nothing that it carries and checks no message of the bus. The words MUST, SHOULD,
+The server holds no key of a group. It reads nothing that it carries and checks no message of the bus. The words MUST, SHOULD,
 and MAY are used as in the [protocol](protocol.md#conventions).
 
 ## A server's address
@@ -29,7 +28,7 @@ A device knows a server by these values:
 - A connection is TLS 1.3, with the key exchange X25519MLKEM768 or X25519 and ALPN `http/1.1`. There
   are no session tickets and no early data. The client also takes P-256, P-384 and AES-256-GCM, for a web server
   in front that asks for them.
-- A hub makes its own P-256 key and certificate at its first start. With a `key`, the client MUST
+- Without a certificate in its settings a server makes its own P-256 key and certificate at its first start. With a `key`, the client MUST
   compare it, and ignores the certificate's name, dates, and signer. Without one, it
   checks the certificate against the public CAs for `host`.
 - **There is no request without this check.** If the key or the certificate is not right, the client
@@ -86,7 +85,7 @@ Requests are HTTP/1.1 ([RFC 9110](https://www.rfc-editor.org/rfc/rfc9110),
 | Request | Who | Does |
 |---|---|---|
 | `GET /cbb/1/server` | anyone | Says what the server takes. |
-| `PUT /cbb/1/box/NAME` | owner, with an entry on a hub | Opens the mailbox, or prolongs it. |
+| `PUT /cbb/1/box/NAME` | owner | Opens the mailbox, or prolongs it. |
 | `DELETE /cbb/1/box/NAME` | owner | Closes it, with everything in it. |
 | `GET /cbb/1/box/NAME/live` | owner | *live*: an open connection on which the owner gets everything. |
 | `POST /cbb/1/box/NAME/units` | putter | *put*: keeps units, or only passes them on. |
@@ -96,7 +95,6 @@ The answer of `GET /cbb/1/server`, which also serves to measure the response tim
 
 | Key | Field | Meaning |
 |---|---|---|
-| 0 | entry | 1 if opening needs an entry; else absent. |
 | 1 | tiers | An array of the server's [tiers](#tiers), the lowest first. |
 
 ## Who may do what
@@ -141,8 +139,8 @@ answer, `access/refused`. Only the proven owner learns that the mailbox is not o
 
 | Server | Answers | Its numbers |
 |---|---|---|
-| With a path, as `cbb-mailbox` is without settings | Whoever has the link. | Those of a hub in the tables below, without shares of a source: they are few and trusted. |
-| With `path = none` | Everybody. | Those without a pass. |
+| With a path, as `cbb-mailbox` is without settings | Whoever has the link. | The first column of the tables below, without shares of a source: they are few and trusted. |
+| With `path = none` | Everybody. | The second column. |
 
 - The server makes its path at its first start, 32 random hexadecimal digits, and keeps it in its folder.
 - **A device that was removed from its group knows the path.** It can use the room of the server, and
@@ -152,28 +150,12 @@ answer, `access/refused`. Only the proven owner learns that the mailbox is not o
   site and a certificate of a public CA of its own. With the server's own certificate whoever connects
   sees that this is no web site.
 
-### The entry to a hub
-
-Strangers find a hub, so it lets only the devices of its group open mailboxes.
-
-- The **entry** is 32 random bytes, the same for all devices of the group. An opening carries it in
-  the header `CBB-Entry`.
-- The core on the hub makes it and gives it to the members over the bus. It is a member itself, so
-  no person carries a code, and no other device can make an entry.
-- The server takes the present entry alone. When the core makes a new one, the old one is refused
-  from that moment on.
-- The core learns of a removal by the address generation in the settings, which come from the host.
-  It MUST make a new entry after each one, and after the group got a new host, once it has taken the
-  new group state. It gives the entry only to a device that it met under that state. So a removed
-  device cannot come back.
-- Mailboxes that are open stay so until their time ends, and all their other requests need no entry.
-
 ### Tiers
 
 What a mailbox may hold is its **tier**. The server's [settings](mailbox-settings.md) say what each
 tier allows:
 
-| Key | Field | Hub | Without a pass |
+| Key | Field | With a path | With `path = none` |
 |---|---|---|---|
 | 0 | the number of the tier | 0 | 0 |
 | 1 | the longest transfer of the bus that is kept, in data packets, 128 at most | 128 | 64 |
@@ -191,8 +173,7 @@ tier allows:
   receiver does not know yet. Over that the answer is `tier/refused`.
 - A sender may hold an old number for a while after a change. The server refuses what is too large
   then, and nothing of it is kept.
-- **Opening decides the tier**, each opening anew: a hub gives its one tier to whoever shows the
-  entry. Another server gives tier 0 to whoever shows nothing. The pass that gives a higher one is
+- **Opening decides the tier**, each opening anew: a server gives tier 0 to whoever shows nothing. The pass that gives a higher one is
   not written yet. What lies in the mailbox already stays until its life ends, also
   after the settings changed.
 - Tier 0 of such a server is off until a setting turns it on. While it is off, the answer to an
@@ -329,9 +310,9 @@ comes after the end of a life, has what it wants.
 | Connection between two requests | 60 s |
 | A write that a client does not read | 30 s |
 
-These differ between a hub and another server, and the [settings](mailbox-settings.md) change them:
+These differ between a server with a path and one for everybody, and the [settings](mailbox-settings.md) change them:
 
-| What | Hub | Other server |
+| What | With a path | With `path = none` |
 |---|---|---|
 | Disk for the units | 4 GiB | 32 GiB |
 | Mailboxes | 1,024 | 100,000 |
@@ -360,7 +341,7 @@ budget](relay-budget.md#payers).
 | **Short**: handshakes and connections that wait for a request | 1/16 | 1/8 | 1/2 | 1/2 | 256 |
 | **Short**: bodies on their way | 1/16 | 1/8 | 1/2 | 1/2 | 512 |
 
-- **Lasting shares are not for a hub.** There nothing lasting begins without an entry or a put
+- **Lasting shares are not for a server with a path.** There nothing lasting begins without the link or a put
   token, so its totals are enough. The short shares hold on both. A connection for which none is
   free after an answer is closed.
 - A mailbox is charged to the source that opened it last, and a put to the source that sent it. The charge
@@ -396,7 +377,6 @@ An error is a map, with a status of HTTP that fits it. The client goes by the co
 | `request/slow` | 408 | failed | The headers or the body did not come in time. |
 | `request/unknown` | 404 | unavailable | No such path, method, or version. |
 | `access/refused` | 403 | refused | The token is not right, or the mailbox is not open. |
-| `access/entry` | 403 | refused | A new mailbox needs the present entry. |
 | `access/pass` | 403 | refused | Opening without a pass is off. |
 | `tier/refused` | 403 | refused | The mailbox's tier does not keep so many units of one put. |
 | `mailbox/closed` | 404 | refused | The owner is proven, and the mailbox is not open: open it. |
@@ -407,7 +387,6 @@ An error is a map, with a status of HTTP that fits it. The client goes by the co
 | `share/full` | 429 | failed | The source has its share; others still have room. |
 | `server/full` | 503 | failed | The server has no room for anybody. |
 | `server/stopping` | 503 | failed | The server is about to stop. |
-| `server/settings` | 500 | refused | A hub's settings file has an error. Only its service hears this. |
 | `server/broken` | 500 | bug | An error that nobody expected, such as a disk that failed. |
 
 - An unexpected error keeps its code and gets a report number, and never turns into another.
@@ -423,12 +402,12 @@ each request to the log. The cause of an error of the server is in the log in bo
 | Where | What |
 |---|---|
 | **Disk** | Of a mailbox: its name, the hash of its put token, its tier, the end of its life. The bytes of the units that wait, in one file. Also the server's own key, its path and its clock. |
-| **Memory only** | Of a unit that waits: its mailbox, its number, which holds the time of its arrival, the end of its life, its place in the file. Units that are only passed on, the hash of the entry, sources and their shares, live connections. |
+| **Memory only** | Of a unit that waits: its mailbox, its number, which holds the time of its arrival, the end of its life, its place in the file. Units that are only passed on, sources and their shares, live connections. |
 | **Log** | Start, stop, and settings. Errors of the server with code, place in the source, and cause. Once an hour: that the disk itself has no room; how often each limit refused, without saying whom; the number of mailboxes and the bytes in use. |
 | **Log, debug mode** | Also of each request: the operation, the size, the status, and how long it took. |
 
 **Never in the log**, in debug mode either: an address of a client, a name of a mailbox, an
-ID, a token, an entry, the path of the server, or any byte of a body. A web server in front of this one
+ID, a token, the path of the server, or any byte of a body. A web server in front of this one
 MUST keep no access log for its requests.
 
 Files are readable by the server's own user alone. The disk by itself opens no mailbox: it has no

@@ -16,6 +16,8 @@ import "cbb/api/v1/common.proto";
 // when the command did not reach it. The target's own reason is in the
 // details.
 message CommandSend {
+  reserved 12;
+  reserved "relay";
   bytes device = 1;
   oneof command {
     Mute mute = 2;
@@ -29,8 +31,6 @@ message CommandSend {
     Action action = 10;
     // Core cpb, the main device: check the target's key.
     Empty attest = 11;
-    // Core cpb: serve as a relay.
-    Relay relay = 12;
   }
 
   message Empty {}
@@ -60,9 +60,6 @@ message CommandSend {
     string id = 1;
   }
 
-  message Relay {
-    bool on = 1;
-  }
 }
 
 // A quick action of a computer.

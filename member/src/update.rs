@@ -409,8 +409,8 @@ pub trait Group {
     fn get(&self, sha: &str, size: i64, path: &Path) -> Result<()>;
     /// Hands the service the archive at path, now installed, to serve.
     fn keep(&self, sha: &str, size: i64, path: &Path);
-    /// On a hub, the archives the group's members update from that the
-    /// service does not hold.
+    /// The archives the group's members update from that the service wants and
+    /// does not hold.
     fn want(&self) -> Vec<String>;
 }
 
@@ -548,8 +548,8 @@ impl Updater<'_> {
         }
     }
 
-    /// On a hub, downloads the archives of r that the group's members
-    /// update from and the service lacks, from the source the release came
+    /// Downloads the archives of r that the service wants for the group's
+    /// members and lacks, from the source the release came
     /// from, and hands them to the service, so that devices on networks
     /// that block the update servers get them through the group (Go's
     /// archivesForGroup).
@@ -1280,7 +1280,7 @@ mod tests {
     }
 
     /// cbb update hands the service the release a server gave and the
-    /// archive it installed, downloads for a hub the archives the group
+    /// archive it installed, downloads the archives the group
     /// wants, takes the archive from the group when a device there has it, and
     /// installs from the group alone when no server answers.
     #[test]

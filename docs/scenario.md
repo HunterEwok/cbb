@@ -41,7 +41,7 @@ the screen reads them from the state.
 
 | Capability | What it changes | Who has it |
 |---|---|---|
-| Kind: phone, tablet, computer, watch, small device | The layout; a computer may be a hub, a phone or a watch never | everyone |
+| Kind: phone, tablet, computer, watch, small device | The layout; the same on every kind | everyone |
 | Screen | Without one, the scenario runs in the console `cbb` with the same steps | not small devices or servers |
 | Camera | Phones and tablets open the camera at once on JN and AD; their own code by "Show QR Code". Every other kind, a computer among them, shows its own code (JN) or the window (AD) at once, and has "Scan QR Code" only when a camera physically exists | phones, tablets, some computers |
 | Hardware key with human confirmation | May create a group or become the main device | Secure Enclave, Android Keystore with biometrics, HUKS, TPM, YubiKey |
@@ -150,7 +150,7 @@ Shows, top to bottom: how many devices are online and two switches beside it, th
 off; one group notice, if any; the last copy received; the devices as tiles, this
 device first, a tile's icon bright while the device is online and dim while it is not; at the
 bottom the connection symbol, always, a legend that names only the marks the tiles show (main
-device, admin, hub, muted); the "+" button for the main device and admins.
+device, admin, muted); the "+" button for the main device and admins.
 
 | Row | Press or event | What happens |
 |---|---|---|
@@ -201,12 +201,13 @@ Only the main device shows this screen and sends invitations. An admin gives it 
 
 ### IN. Send an invitation
 
-Shows: the invitation's QR code, "Share file", a lifetime of one hour. A hub must be connected.
+Shows: the invitation's QR code, "Share file", a lifetime of one hour. "Internet" must be on, and the
+server of the group connected.
 
 | Row | Press or event | What happens |
 |---|---|---|
-| IN1 | The screen opens, a hub connected | The invitation is made and shown |
-| IN2 | The screen opens, no hub | One line with the reason and what to do; no invitation |
+| IN1 | The screen opens, the server connected | The invitation is made and shown |
+| IN2 | The screen opens, no server | One line with the reason and what to do; no invitation |
 | IN3 | "Share" | The system's sheet with the invitation file |
 | IN4 | A device arrives with the invitation | Its name and key fingerprint, and "Accept NAME?" |
 | IN5 | "Accept" | Human confirmation; the device is in the group, HM |
@@ -215,7 +216,7 @@ Shows: the invitation's QR code, "Share file", a lifetime of one hour. A hub mus
 
 ### DC. Device card
 
-Shows: the symbol, the name, online or not, marks (This device, Main device, Admin, Hub,
+Shows: the symbol, the name, online or not, marks (This device, Main device, Admin,
 Muted until…), one line "system, version, where the keys are". Below, the buttons the engine
 allows for this device now; an action that is possible but waits for something is grey with the
 reason. Under the buttons, "More": kind, role, MAC, copies, over the internet, last online,
@@ -233,21 +234,16 @@ buttons.
 | DC5 | A quick action from the list | Human confirmation; restart and shut down ask twice; "Waiting for NAME…", then "Done" or the reason |
 | DC6 | "Make it an admin" (main device) | Of a device with its key in a file, a line that whoever copies the file can act as this admin. Human confirmation, "Waiting for NAME…", then the "Admin" mark and "Remove admin rights" |
 | DC7 | "Remove admin rights" | The same, the other way |
-| DC8 | "Make it a hub" (a computer that stopped being one) | Confirmation, "Waiting for NAME…"; its "Hub" setting goes on, the hub starts, the "Hub" mark and "Stop being a hub" |
-| DC9 | "Stop being a hub" | If it is the last hub, a question about that; then "Waiting for NAME…", its "Hub" setting goes off, the mark goes; nobody goes through it until it is made a hub again |
 | DC12 | "Remove from the group" (main device) | One question, human confirmation; the tile goes, the card closes to HM |
 | DC13 | The device refused | Instead of "Waiting…" one line: what is off on NAME and where to turn it on there |
 | DC14 | The device did not answer in time | Instead of "Waiting…" the line "NAME did not answer", the state as before |
 | DC15 | While "Waiting…" runs | The card's buttons are disabled, except "Cancel"; the action cannot be repeated. "Cancel" exists when the action has a reverse and this device may do it |
 | DC16 | The device went offline | Actions that need its answer are grey with the reason "offline" |
 | DC17 | Tap on the device ID | The ID is copied |
-| DC18 | The card of this device | No actions on another device, and no "Local network" switch: there is one, at the top of Home. A computer shows "Stop being a hub" when it is a hub |
+| DC18 | The card of this device | No actions on another device, and no "Local network" switch: there is one, at the top of Home. |
 | DC19 | Close | HM |
 | DC20 | "Cancel" while waiting | The waiting ends at once; the card shows the earlier state and "Cancelling…". If the device did carry out the action, the engine sends the reverse by itself; if it did not within 30 seconds, it sends nothing. The mark goes when the earlier state is confirmed |
 | DC21 | The reverse after a cancel failed | "Cancelling…" goes; the card shows what is true, with one line giving the reason; the reverse button is available |
-
-The "Hub" mark has two steps, both from the state: the hub serves; the hub stands by (another one
-above it works). A start in between shows as "Waiting…", never as marks changing back and forth.
 
 ### PS. Paste on a device
 
@@ -273,7 +269,7 @@ the list and its order. The screen exists only while there is a reason of level 
 |---|---|---|
 | WH1 | Reason "sync is off" | "Turn on", then HM7 |
 | WH2 | Reason "nobody on this network" | "Turn on Internet", then HM8 |
-| WH3 | Reason "no hub" | For an admin: to the devices that may become a hub; for others only the text |
+| WH3 | Reason "the server does not answer" | The text; with "Internet" off, the switch |
 | WH4 | Reason "a new network" (computer) | "Trust this network", confirmed by the system |
 | WH6 | Reason "the group stopped, the main device decides" | On the main device the action that decides; on others the text |
 | WH7 | Reason "an update is needed" | The update button, where the system allows it |
@@ -305,7 +301,7 @@ the shortcut first runs, the "Advanced settings" switch, "Leave the group", Abou
 ### AV. Advanced settings
 
 Shows: "Notify me when" (a switch per kind of event); on a computer "Paste from other devices"
-with "Enter and line breaks", "Quick actions", "Hub"; on the main device "Group" (copy
+with "Enter and line breaks", "Quick actions"; on the main device "Group" (copy
 lifetime, secret lifetime, "Require attestation"); "Move the group to
 this device" (a device with a hardware key that is not the main device).
 
@@ -314,7 +310,6 @@ this device" (a device with a hardware key that is not the main device).
 | AV1 | An event switch | Kept on the device |
 | AV2 | "Paste from other devices" (computer) | The system confirms; the switch changes; on a Mac also the Accessibility prompt |
 | AV3 | "Quick actions" (computer) | The list of actions with switches; "Turn all off" |
-| AV4 | "Hub" (computer; on from the join) | The system confirms; the switch changes. On, the computer is one of the group's hubs while "Internet" is on there, with no command; off, nobody goes through it |
 | AV5 | Copy lifetime, secret lifetime | Human confirmation; the new value for the whole group |
 | AV6 | "Require attestation" | Human confirmation; when the group's rules refuse, one line with the reason |
 | AV12 | "Move the group to this device" | MV |
@@ -334,7 +329,7 @@ hardware for the group's keys asks first whether they may lie in a file, as CR d
 | MV5 | "Continue" under the devices | The group's new recovery key, as in CR, with "Print", a YubiKey and "Leave without saving". Nothing is written yet |
 | MV6 | The new key is kept, or left without | Human confirmation; this device becomes the main device; HM with the new rights and buttons, the list of devices with the request to check it, and one line on the recovery key that was used: keep it until another phone or computer of the group has the new copy, then destroy it. When the group changed meanwhile, the devices are shown again with the reason, and "Make this device the main device" (on the iPhone "Make this phone the main device") under them does the same; the new key stays as it is |
 | MV7 | Cancel at any step | AV or ST, both keys forgotten, nothing written |
-| MV8 | The move reaches any other device of the group | The engine hands the app the whole state anew, not a change: who is the main device, who are admins and hubs, which devices remain, what each may press. Every open screen redraws at once, without a restart; running waits close with a reason; one group notice says the main device is now NAME. A device that was offline gets the same at its first contact |
+| MV8 | The move reaches any other device of the group | The engine hands the app the whole state anew, not a change: who is the main device, who are admins, which devices remain, what each may press. Every open screen redraws at once, without a restart; running waits close with a reason; one group notice says the main device is now NAME. A device that was offline gets the same at its first contact |
 | MV9 | In no group (ST9) | The same steps. The other devices get MV8. A watch cannot restore: it has no local network of its own |
 
 ### LV. Leave the group
@@ -426,9 +421,6 @@ for the answer, cancelling, outcome or reason. The app only shows it.
 | Rename | DC1 | Restore the earlier name | yes |
 | Make it an admin | DC6 | Take back admin rights | yes |
 | Take back admin rights | DC7 | Make it an admin | yes |
-| Make it a hub | DC8 | Stop being a hub | yes |
-| Stop being a hub | DC9 | Make it a hub | yes |
-| Add a device | AD3 | Close the window | yes, it is "Close" (AD10) |
 | Remove from the group | DC12 | none: the device joins again | no |
 | Paste on a device | PS1, PS2 | none | no |
 | Quick action, restart, shut down | DC5 | none | no |
@@ -443,9 +435,9 @@ One scenario; the kind of device changes only the layout and which branches exis
 
 | Kind | Layout | What differs |
 |---|---|---|
-| Phone | Screens one after another, DC and SE as sheets | The whole scenario; never a hub; has OS |
+| Phone | Screens one after another, DC and SE as sheets | The whole scenario; has OS |
 | Tablet | A sidebar, tiles, the card beside them | As a phone |
-| Computer | One window: tiles and an always open card; a symbol in the menu bar or tray | Creates a group only with a hardware key; may be a hub; AV has paste, quick actions, "Hub"; the system confirms, not the app's biometrics |
+| Computer | One window: tiles and an always open card; a symbol in the menu bar or tray | Creates a group only with a hardware key; AV has paste and quick actions; the system confirms, not the app's biometrics |
 | Watch | Two pages: the connection symbol (HM22), the count of devices online or the reason, and the two switches; then the device list, the card, "Settings" at the bottom | No CR, IN, MV, PS, AV; JN shows its own code and eight digits, which the paired phone, when it is the main device, scans or takes typed on AD; admin actions are confirmed with the watch's passcode; "Settings" holds "Sync without iPhone", on by default and used only while the phone is out of reach; a switch turned out of the phone's reach waits and goes once the phone is in reach, with one line "No network: it goes as soon as there is one", never an error |
 | Small device and server | No screen, the console `cbb` | The same steps as commands: JN by code or digits, LV, the state of HM and WH as text; no actions on others with a key in a file |
 
@@ -465,7 +457,6 @@ The console `cbb` runs the rows with commands ([cli](reference/cli.md)).
 | DC4, PS | `cbb paste -on NAME` |
 | DC5 | `cbb action -on NAME ACTION` |
 | DC6, DC7 | `cbb admin NAME`, `cbb admin -revoke NAME` |
-| DC8, DC9 | `cbb global hub -on NAME`, `cbb global hub off -on NAME` |
 | DC12 | `cbb remove NAME...` |
 | SE, AV | `cbb config`, `cbb ttl`, `cbb keys`, `cbb paste-receive`, `cbb action` |
 | MV | `cbb recovery` |

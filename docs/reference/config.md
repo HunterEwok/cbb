@@ -43,7 +43,7 @@ A variable set in the process environment takes precedence over the same key in 
 | `CBB_INTERFACES` | Service, installers | Comma- or space-separated network interface names (for example `br-lan,br-iot`): the service uses mDNS and takes connections of the group only there. Unset or empty uses all interfaces. Set automatically from UCI zones on OpenWrt. |
 | `CBB_KEYS_IN_FILE` | Service (in a container) | `yes` is the consent that a container (`CBB_CONTAINER` set) creates a group with its keys in files inside its volume. |
 | `CBB_PORT` | Service, installers | Member TCP port (`8764` by default, range `1024`–`65535`). Change with `--port N` (`-Port N` on Windows) so installers update the settings file and firewall rules. |
-| `CBB_ROOTLESS` | `cbb` on Linux | `1` (set by rootless systemd user units) switches `cbb` to user-owned paths (`$XDG_RUNTIME_DIR/cbb`, `~/.config/cbb`, `~/.local/state/cbb`) and prevents the device from acting as main device, admin, or hub. Unset, running `cbb` from `~/.local/bin` enables rootless mode automatically. |
+| `CBB_ROOTLESS` | `cbb` on Linux | `1` (set by rootless systemd user units) switches `cbb` to user-owned paths (`$XDG_RUNTIME_DIR/cbb`, `~/.config/cbb`, `~/.local/state/cbb`) and prevents the device from acting as main device or admin. Unset, running `cbb` from `~/.local/bin` enables rootless mode automatically. |
 | `CBB_SOCKET` | `cbb`, Mac app | Override the control socket path. |
 | `CBB_STATE` | `cbb` | Override the state directory path. |
 
@@ -120,7 +120,8 @@ These variables do not affect standard installations. See
 | `CBB_TEST_IPV6` | `cbb` tests | `1` fails IPv6 tests instead of skipping when IPv6 loopback is unavailable. |
 | `CBB_TEST_MDNS_USERS` | Go mDNS tests | Enables root-only multi-user mDNS session tests. |
 | `CBB_TEST_RUN_AS` | `cbb` unit tests (`sys::tests::gives_up_root`) | Internal marker for the unprivileged child process in privilege-drop tests. |
-| `CBB_TEST_RUST_SERVICE` | Go end-to-end tests (`internal/service`) | Path to the `cbb` binary, a `testhooks` build with `cbb-helper` beside it, that the tests start. |
+| `CBB_TEST_RUST_SERVICE` | Go end-to-end tests (`internal/service`) | Path to the `cbb` binary, a `testhooks` build with `cbb-helper` and `cbb-mailbox` beside it, that the tests start. |
+| `CBB_TEST_MAILBOX` | The same tests | Path to the `cbb-mailbox` that they start, where it is not beside that `cbb`. |
 | `CBB_TEST_STATUS_URL` | `cbb-helper` (`testhooks` build only) | Base URL overriding `https://cbb.tools/attest/` for attestation status-list tests. Ignored in release builds. |
 | `CBB_TEST_STOPS_IN` | tests of the engine (`engine/tests/disk.rs`) | Internal marker for the child process that ends without cleaning up: the folder of the group it leaves files in. |
 | `CBB_TEST_TPM_ROOTS` | `cbb-helper` (`testhooks` build only) | PEM file replacing built-in TPM manufacturer root certificates for EK verification. Ignored in release builds. |

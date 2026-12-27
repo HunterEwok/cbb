@@ -191,9 +191,6 @@ pub enum Event {
     /// What concerns the way over the internet is other now: see
     /// [`Member::away`].
     Away,
-    /// This hub has a new entry, which its server has to take: see
-    /// [`Away::entry`].
-    Entry,
     /// The settings of the group are others now: see [`Member::settings`].
     Settings,
     /// The group is over for this device for good: it was removed, or the
@@ -389,6 +386,11 @@ impl<'m> Member<'m> {
         if member.settings.number > 0 {
             member.clip.lifetimes(member.settings.copy_ms, member.settings.hidden_ms);
             member.settings_bytes = member.settings.keep();
+        }
+        // A loss of power may have come between the two records.
+        if member.moves_server()? && member.away.on() {
+            let (name, away) = (RecordName::Away, member.away.keep());
+            member.node.records().write(name, true, &away).map_err(|error| Error::Record { name, error })?;
         }
         member.node.mailbox(member.away.card().cloned());
         member.known = of(RecordName::Known).map_or(Ok(Known::default()), Known::restore)?;
@@ -629,6 +631,12 @@ impl<'m> Member<'m> {
         self.set(now, owner, |s| Ok(s.with_alone(on)))
     }
 
+    /// The person named the server that the group uses over the internet: one of
+    /// theirs, or the project's ([`Address::project`]). Only the host may.
+    pub fn set_server(&mut self, now: u64, owner: Box<dyn Signer>, server: Address) -> Result<(), Error> {
+        self.set(now, owner, |s| Ok(s.with_server(server)))
+    }
+
     /// Has the group owner sign the settings the person made here; every device
     /// gets them. An error leaves them as they were, but for
     /// [`Error::Unfinished`], as at [`Member::remove`].
@@ -803,36 +811,26 @@ impl<'m> Member<'m> {
         &self.away
     }
 
-    /// The person turns the way over the internet on or off here. Off, this
-    /// device is no hub either.
+    /// The servers that this device reaches: that of the group first, and after a
+    /// change of it those where devices still are that did not hear of it yet.
+    pub fn servers(&self) -> Vec<Address> {
+        let mut all = vec![self.settings.server()];
+        for a in self.node.servers() {
+            if !all.contains(a) {
+                all.push(a.clone());
+            }
+        }
+        all
+    }
+
+    /// The person turns the way over the internet on or off here.
     pub fn internet(&mut self, now: u64, on: bool) -> Result<(), Error> {
         let mut away = self.away.clone();
         away.turn(on)?;
         self.keep_away(away)?;
         self.node.mailbox(self.away.card().cloned());
         self.meet_all(now);
-        if on || self.away.entry().is_none() { Ok(()) } else { self.serve(now, false) }
-    }
-
-    /// This device serves the group as a hub from now on, or does not. Its
-    /// server has to take the entry ([`Event::Entry`]).
-    pub fn serve(&mut self, now: u64, on: bool) -> Result<(), Error> {
-        let said = self.away.says().is_some();
-        self.away.serve(on, self.node.standing().group)?;
-        self.events.push_back(if on { Event::Entry } else { Event::Away });
-        if said {
-            self.meet_all(now);
-        }
         Ok(())
-    }
-
-    /// The server of this hub is at `address` and takes the entry with the
-    /// hash `entry`: the others hear of it. An older entry says nothing.
-    pub fn serving(&mut self, now: u64, address: Address, entry: [u8; 32]) {
-        if self.away.serving(address, entry) {
-            self.events.push_back(Event::Away);
-            self.meet_all(now);
-        }
     }
 
     /// Another device turns the way over the internet off here.
@@ -958,7 +956,7 @@ impl<'m> Member<'m> {
             Switch::Mute => Switches { muted: off(s.on), ..self.switches },
             Switch::Exchange => Switches { off: off(!s.on), ..self.switches },
             Switch::Internet if !s.on => return Some(self.internet_came(now, from)),
-            Switch::Paste | Switch::Actions | Switch::Internet | Switch::Hub => return None,
+            Switch::Paste | Switch::Actions | Switch::Internet => return None,
         };
         self.node.log(&format!("{from:?} turns {:?} {}", s.switch, if s.on { "on" } else { "off" }));
         Some(match self.switch(now, to) {
@@ -1241,7 +1239,6 @@ impl<'m> Member<'m> {
             self.watch_brought(now)?;
             self.tidy_locks(now);
             self.is_in();
-            self.hubs(now);
             self.end(now);
             self.commands_late(now);
             self.too_early(now);
@@ -1675,7 +1672,6 @@ impl<'m> Member<'m> {
                 if let Some(o) = self.others.get_mut(&from) {
                     o.left = true;
                 }
-                self.hub_came(now, from, None);
                 self.events.push_back(Event::Devices);
             }
         }

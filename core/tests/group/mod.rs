@@ -12,6 +12,7 @@ use std::sync::atomic::Ordering::Relaxed;
 use std::sync::{Arc, Mutex};
 
 use cbb_core::bus::DeviceId;
+use cbb_core::bus::away::Away;
 use cbb_core::bus::card::Card;
 use cbb_core::bus::clip::{Content, Times};
 use cbb_core::bus::error::Error;
@@ -27,6 +28,7 @@ use cbb_core::bus::node::{DeviceKey, Diagnostics, Parts, Signer};
 use cbb_core::bus::recognition::{Secret, return_key};
 use cbb_core::bus::records::{MemoryRecords, RecordName, Records};
 use cbb_core::bus::transport::{Network, To, Transport};
+use cbb_core::mailbox::address::Address;
 use cbb_core::mailbox::names::Name;
 use cpb::codec::MessageKind;
 use cpb::device::names::{KeyLocation, RecordKind};
@@ -186,6 +188,9 @@ pub fn plain(text: &str) -> Content {
     Content { text: Zeroizing::new(text.into()), ..Content::default() }
 }
 
+/// The link of a server of the person's own.
+pub const OWN_SERVER: &str = "cbb://server?addr=server.example.org%3A8765&path=a_Path-9";
+
 /// The epoch of the group.
 pub const EPOCH: u16 = 2;
 
@@ -194,6 +199,8 @@ pub struct Group<'m> {
     pub net: Network,
     /// The server that the devices which use the internet have their mailbox at.
     pub office: Office,
+    /// A server of the person's own, at [`OWN_SERVER`].
+    pub own: Office,
     /// Each device's way to it, over its starts.
     posts: [Post; 4],
     pub now: u64,
@@ -246,10 +253,17 @@ impl<'m> Group<'m> {
     }
 
     /// The group with these records, every device off.
-    pub fn of(Made { ids, records }: Made) -> Group<'m> {
+    pub fn of(Made { ids, mut records }: Made) -> Group<'m> {
+        // Its host gave the group no settings, which would name the server.
+        let mut away = Away::default();
+        away.at(&Address::project(), 0).unwrap();
+        for r in &mut records {
+            r.write(RecordName::Away, true, &away.keep()).unwrap();
+        }
         Group {
             net: Network::default(),
             office: Office::default(),
+            own: Office::at(Address::from_link(OWN_SERVER).unwrap()),
             posts: Default::default(),
             now: 1_000,
             ahead: [0; 4],
@@ -365,8 +379,20 @@ impl<'m> Group<'m> {
     pub fn internet(&mut self, device: usize) {
         let now = self.now + self.ahead[device];
         self.member(device).internet(now, true).unwrap();
-        let secret = self.member(device).away().secret().unwrap().clone();
-        *self.posts[device].0.lock().unwrap() = Some(self.office.desk(secret));
+        self.opens(device);
+    }
+
+    /// The mailbox of a device is open at the server that its group names, as
+    /// the engine opens it; the one that it had is over.
+    pub fn opens(&mut self, device: usize) {
+        let (server, secret) = self.member(device).away().mailbox().map(|(a, s)| (a.clone(), s)).unwrap();
+        let there = if server == self.own.place() { &self.own } else { &self.office };
+        assert_eq!(there.place(), server);
+        let mut desk = there.desk(secret);
+        [&self.own, &self.office].into_iter().for_each(|o| desk.reaches(o));
+        if let Some(old) = self.posts[device].0.lock().unwrap().replace(desk) {
+            old.connect(false);
+        }
         self.connected(device, true);
     }
 
@@ -377,7 +403,7 @@ impl<'m> Group<'m> {
 
     /// A device is connected to its mailbox, or not. It stays on.
     pub fn connected(&self, device: usize, on: bool) {
-        self.office.connect(self.mailbox(device), on);
+        self.posts[device].0.lock().unwrap().as_ref().expect("it uses the internet").connect(on);
     }
 
     /// A device leaves the network of the others: only its server leads to it,
@@ -474,6 +500,12 @@ impl<'m> Group<'m> {
         self.member(self.host).set_copy(now, Box::new(owner), device, on)
     }
 
+    /// The person names the server of the group on the host, by its link.
+    pub fn set_server(&mut self, link: &str) -> Result<(), Error> {
+        let (owner, now) = (self.hand(false), self.now + self.ahead[self.host]);
+        self.member(self.host).set_server(now, Box::new(owner), Address::from_link(link).unwrap())
+    }
+
     /// The person closes the group on the host, which is on.
     pub fn close(&mut self, closure: &[u8]) -> Result<(), Error> {
         let now = self.now + self.ahead[self.host];
@@ -499,14 +531,14 @@ impl<'m> Group<'m> {
     /// that one of them closed is there again before that.
     pub fn settle(&mut self) {
         for _ in 0..100 {
-            let before = (self.net.sent(), self.office.put());
+            let before = (self.net.sent(), self.office.put(), self.own.put());
             for ((m, events), ahead) in self.members.iter_mut().zip(&mut self.events).zip(self.ahead) {
                 if let Some(m) = m {
                     m.drive(self.now + ahead).unwrap();
                     events.extend(std::iter::from_fn(|| m.event()));
                 }
             }
-            if (self.net.sent(), self.office.put()) == before && !self.net.connect_again() {
+            if (self.net.sent(), self.office.put(), self.own.put()) == before && !self.net.connect_again() {
                 return;
             }
         }
@@ -518,6 +550,7 @@ impl<'m> Group<'m> {
         let end = self.now + ms;
         loop {
             self.office.time(self.now / 1000);
+            self.own.time(self.now / 1000);
             self.settle();
             let now = self.now;
             let due = self.members.iter_mut().zip(self.ahead).filter_map(|(m, ahead)| {

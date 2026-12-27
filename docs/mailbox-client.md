@@ -55,7 +55,7 @@ opens a connection to a server.
 - It connects again after 1 second, then after twice as long each time, 5 minutes at most; each wait
   is longer or shorter by up to a quarter, by chance. A connection that held for a minute starts anew
   at 1 second. If the server names a time, the keeper waits so long, an hour at most. A change of the
-  network or of the entry connects at once.
+  network connects at once.
 - It ends a connection on which nothing came for two and a half times the server's ping.
 - It tells the engine that the mailbox is open and connected, each unit, with its number when it is kept,
   that everything which lay there has come, and why the connection ended.

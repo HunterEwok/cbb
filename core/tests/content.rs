@@ -610,7 +610,7 @@ fn over_servers(f: &mut Folder, tier: Tier) {
 #[test]
 fn files_go_over_a_server_without_a_limit() {
     let mut f = Folder::new(&[3 << 20, 300]);
-    over_servers(&mut f, Tier::HUB);
+    over_servers(&mut f, Tier::OWN);
     let (id, e) = f.send(TWO);
     f.g.settle();
     assert_eq!(f.offers(TWO).len(), 1, "{}", f.g.log(ONE));
@@ -839,7 +839,7 @@ fn a_release_comes_only_from_a_device_that_is_there() {
 /// A release goes over the servers that files go over, and over no other.
 #[test]
 fn a_release_goes_over_a_server_without_a_limit_only() {
-    for (tier, goes) in [(Tier::HUB, true), (Tier::NO_PASS, false)] {
+    for (tier, goes) in [(Tier::OWN, true), (Tier::NO_PASS, false)] {
         let mut f = Folder::new(&[8_000, 300_000]);
         over_servers(&mut f, tier);
         let release = f.releases(ONE, 7, &[1]);

@@ -17,7 +17,7 @@ use std::time::{Duration, Instant};
 use cbb_core::cbor::Encoder;
 use cbb_core::error::{Error, Result as CoreResult};
 
-use crate::boxes::{Boxes, Openers, Settings};
+use crate::boxes::{Boxes, Settings};
 use crate::budget::{HANDSHAKE, LASTING_REQUEST, REQUEST, Source};
 use crate::clock::Clock;
 use crate::disk::Disk;
@@ -52,7 +52,9 @@ pub struct Config {
     /// The words with which a path begins; without any the server answers
     /// everybody.
     pub paths: Vec<SecretPath>,
-    pub openers: Openers,
+    /// The server is for everybody: no source may take more than its share of
+    /// what lasts.
+    pub shares: bool,
     /// The lowest first.
     pub tiers: Vec<Tier>,
     pub totals: Totals,
@@ -152,7 +154,7 @@ fn passes(e: &io::Error) -> bool {
 
 impl Server {
     pub fn start(cfg: Config) -> CoreResult<Server> {
-        let shares = cfg.paths.is_empty() && matches!(cfg.openers, Openers::Anyone);
+        let shares = cfg.shares;
         for t in &cfg.tiers {
             check_tier(t)?;
         }
@@ -182,7 +184,7 @@ impl Server {
             }
         };
         let gate = Gate::new(&totals, shares);
-        let set = Settings { openers: cfg.openers, tiers: cfg.tiers };
+        let set = Settings { tiers: cfg.tiers };
         let boxes = Boxes::open(disk, gate.clone(), cfg.clock.clone(), set, &cfg.log)?;
         let system = |e| Error::with(cbb_core::en!("cannot start the server"), e);
         let listeners = listen(cfg.listen)?;
@@ -229,11 +231,6 @@ impl Server {
         self.s.tls.as_ref().map(Tls::key)
     }
 
-    /// Takes this entry from now on, and no other.
-    pub fn set_entry(&self, hash: [u8; 32]) {
-        self.s.boxes.set_entry(hash);
-    }
-
     /// The mailboxes, the bytes on the disk and the live connections.
     pub fn counts(&self) -> [u64; 3] {
         self.s.boxes.counts()
@@ -252,11 +249,12 @@ impl Server {
     /// Ends the connections and the server. What is on the disk stays.
     pub fn stop(&self) {
         self.s.halt(None);
-        let threads: Vec<_> = lock(&self.threads).drain(..).collect();
+        // Held to the end: whoever else stops it waits until the folder is free.
+        let mut threads = lock(&self.threads);
         if threads.is_empty() {
             return;
         }
-        for t in threads {
+        for t in threads.drain(..) {
             let _ = t.join();
         }
         self.s.boxes.stop();
@@ -707,7 +705,7 @@ impl Talk<'_> {
         match (h.method, place) {
             (Method::Get, Target::Server) => self.cbor(self.about()),
             (Method::Put, Target::Box(name)) => {
-                let tier = boxes.open_box(&name, &h.token()?, h.entry()?.as_ref(), source)?;
+                let tier = boxes.open_box(&name, &h.token()?, source)?;
                 let mut e = Encoder::new();
                 tier.encode(&mut e);
                 self.cbor(e.finish())
@@ -780,12 +778,7 @@ impl Talk<'_> {
     /// What the server takes.
     fn about(&self) -> Vec<u8> {
         let (boxes, mut e) = (&self.s.boxes, Encoder::new());
-        let entry = boxes.needs_entry();
-        e.map(1 + usize::from(entry));
-        if entry {
-            e.uint(0).uint(1);
-        }
-        e.uint(1).array(boxes.tiers().len());
+        e.map(1).uint(1).array(boxes.tiers().len());
         for t in boxes.tiers() {
             t.encode(&mut e);
         }

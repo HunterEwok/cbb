@@ -52,7 +52,6 @@ fn asks(command: Command) -> Result<Asks, api::Error> {
             }
         },
         Command::Attest(_) => Err(not_written("the proof that a device's key is in its hardware")),
-        Command::Relay(r) => set(Switch::Hub, r.on, 0),
     }
 }
 
@@ -100,8 +99,7 @@ fn asked(order: Order) -> Option<Command> {
         Order::Set(Set { switch: Switch::Paste, on: false, .. }) => Command::PasteOff(c::Empty {}),
         Order::Set(Set { switch: Switch::Actions, on: false, .. }) => Command::ActionsOff(c::Empty {}),
         Order::Set(Set { switch: Switch::Internet, on: false, .. }) => Command::AwayOff(c::Empty {}),
-        Order::Set(Set { switch: Switch::Hub, on, .. }) => Command::Relay(c::Relay { on }),
-        // The core turns the other two itself.
+        // The core turns the others itself.
         Order::Set(_) => return None,
         Order::Action(id) => Command::Action(c::Action { id }),
         Order::Paste(p) => {
@@ -264,8 +262,6 @@ mod tests {
             Command::PasteOff(c::Empty {}),
             Command::ActionsOff(c::Empty {}),
             Command::AwayOff(c::Empty {}),
-            Command::Relay(c::Relay { on: true }),
-            Command::Relay(c::Relay { on: false }),
             Command::Action(c::Action { id: "lock".into() }),
             Command::Paste(paste(c::paste::What::Text("ls".into()))),
         ] {
@@ -275,7 +271,7 @@ mod tests {
             panic!("a copy of this device goes as what it holds")
         };
         assert_eq!(id, [7; 16]);
-        // Nobody turns something of another device on, but its exchange and the hub.
+        // Nobody turns something of another device on, but its exchange.
         assert_eq!(asked(Order::Set(Set { switch: Switch::Paste, on: true, for_ms: 0 })), None);
     }
 

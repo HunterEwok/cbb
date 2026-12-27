@@ -242,8 +242,8 @@ In the user interface, the device that holds the group's root key is called the 
      **Require attestation**), and **Lab** (Android, Aurora OS, HarmonyOS). Brief inline tips explain complex
      settings until dismissed (`TipKit` on iOS).
    - **Over the internet:** The globe on Home is the one switch; turning it on asks for consent,
-     and Home says where it stands. The devices meet at [a hub of the group](bus-group.md#the-hub), which **Make it a
-     hub** on a computer's page turns on.
+     and Home says where it stands. The devices meet at [the server of the group](bus-group.md#the-server-of-the-group),
+     which `cbb global server` on the main device changes.
    - **Remote invitations:** On the main phone, **+ > Send an invitation** (or the pull-down menu on
      Aurora OS) creates a 1-hour single-use invitation through a connected hub
      ([protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 12), displays its QR code, and shares `cbb.cbbinvite`
@@ -484,7 +484,6 @@ that has one carries its button: **Turn on** for `sync_off`, **Turn on Internet*
 | `clock_off` | `stop` | `detail` | Nobody is near, and a device of the group announces itself with a clock more than 10 minutes off: this clock or the other one is wrong. |
 | `no_proof` | `stop` or `info` | `value` | The address `value` that somebody named is of no device of the group (`stop` when nobody is near). |
 | `not_met` | `stop` | `value`, `detail` | This device did not meet the main device of its group for `value` days, at least 3. Perhaps it was removed, or the group moved to another device that it cannot follow. The host never says so. |
-| `no_hub` | `stop` | `detail` | **Internet** is on, but the group has no hub. |
 | `host_silent` | `stop` | `device` | The bus's host did not answer in this session yet, so nothing is exchanged. |
 | `behind` | `stop` | `detail` | This device was away while the owner key changed more often than the host can make up for. It has to leave the group here and be added again. |
 | `broken` | `stop` | `value`, `detail` | An error stopped the group on this device; `value` is its code. |

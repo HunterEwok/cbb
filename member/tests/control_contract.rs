@@ -40,8 +40,6 @@ const OPS: &[&str] = &[
     "dismiss",
     "entries",
     "entries_get",
-    "hub_allow",
-    "hubs",
     "invite",
     "join",
     "key_level",
@@ -151,9 +149,9 @@ fn the_admin_socket_guards_the_group() {
     let svc = Svc::start("desk", &[], &[]);
     for op in OPS.iter().filter(|op| !SWEPT_APART.contains(op)) {
         let m = answer(&svc, false, json!({"op": op}));
-        // This device's own sync, without -on, any user turns, and its Hub
-        // setting and its way over the internet any user reads.
-        let free = UNPRIVILEGED.contains(op) || matches!(*op, "sync" | "hub_allow" | "away");
+        // This device's own sync, without -on, any user turns, and its way
+        // over the internet any user reads.
+        let free = UNPRIVILEGED.contains(op) || matches!(*op, "sync" | "away");
         assert_eq!(refused(m.error()), !free, "{op} on the control socket: {:?}", m.h);
         let m = answer(&svc, true, json!({"op": op}));
         assert!(
@@ -162,8 +160,8 @@ fn the_admin_socket_guards_the_group() {
             m.h
         );
     }
-    for (op, name) in [("hub_allow", "on"), ("away", "on"), ("away", "off"), ("away", "hub")] {
-        has_refusal(&svc.err(false, json!({"op": op, "name": name})));
+    for name in ["on", "off", "server"] {
+        has_refusal(&svc.err(false, json!({"op": "away", "name": name})));
     }
     has_refusal(&svc.err(false, json!({"op": "sync", "on": true, "device": "x"})));
 }

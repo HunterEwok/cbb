@@ -123,12 +123,6 @@ impl Head {
         t.map(Zeroizing::new).ok_or_else(|| Fail::new(Code::Refused))
     }
 
-    /// The entry of a hub's group. One of another form is not right, like any
-    /// other.
-    pub fn entry(&self) -> Result<Option<Token>> {
-        Ok(self.one("cbb-entry")?.and_then(unhex).map(Zeroizing::new))
-    }
-
     /// How long units are kept, in seconds; 0 for those that are only passed on.
     pub fn life(&self) -> Result<u64> {
         let v = self.one("cbb-life")?.filter(|v| v.bytes().all(|b| b.is_ascii_digit()));
@@ -374,9 +368,6 @@ mod tests {
         for no in ["", "\r\nCBB-Life: -1", "\r\nCBB-Life: +1", "\r\nCBB-Life:"] {
             assert_eq!(with(no).unwrap().life().err().unwrap().code, Code::Malformed);
         }
-        let entry = |v: &str| with(&format!("\r\nCBB-Entry: {v}")).unwrap().entry().unwrap();
-        assert_eq!(entry(&hex64).as_deref(), Some(&[0xab; 32]));
-        assert!(entry("x.y").is_none());
     }
 
     #[test]
@@ -434,7 +425,7 @@ mod tests {
         #[test]
         fn any_bytes_are_read_or_refused(b in proptest::collection::vec(any::<u8>(), 0..200), s in "[ -~\r\n:]{0,99}") {
             let _ = Head::parse(&b);
-            let _ = with(&format!("\r\n{s}")).map(|h| (h.token().is_ok(), h.life().is_ok(), h.entry().is_ok()));
+            let _ = with(&format!("\r\n{s}")).map(|h| (h.token().is_ok(), h.life().is_ok()));
             let _ = Target::of(&s);
         }
     }

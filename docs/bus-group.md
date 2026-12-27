@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-# Settings, commands, the hub and leaving
+# Settings, commands, the server and leaving
 
 For engineers who work on the core: what the devices of a group on the [bus](bus.md) say to each other
 beside copies. The form of the requests and their protocols are in
@@ -94,7 +94,6 @@ A command is the request `do`, which the bus gives once, and its answer says how
 | 3 | remote paste | off |
 | 4 | the quick actions | off |
 | 5 | the exchange over the internet | off |
-| 6 | [the hub](#the-hub) | on and off |
 
 For what only the device's own user turns on, the answer is `no_command`.
 
@@ -129,42 +128,51 @@ and which other device did it. Who comes last decides, also the device's own per
   person sends. What is copied there meanwhile stays there. Its state has the time until the end, 0 for
   no end, so all devices show it.
 
-## The hub
+## The server of the group
 
-Over the internet the devices of a group meet at a [server with mailboxes](mailbox.md). A **hub** is a
-computer, router or board of the group that runs one for it.
+Over the internet the devices of a group meet at one [server with mailboxes](mailbox.md). It does two things: it
+keeps what comes for a device that sleeps, an hour at most, and it passes on at once what comes for one that is
+connected.
 
-- **Two switches.** Sync over the internet is off on every device until its own user turns it on and
-  agrees to reach a server on the internet. The Hub setting of a computer is on from the join. With both
-  on, and with an address that leads to it, the computer is a hub.
-- **The address** is the one its user gave, `HOST:PORT`, or the public IPv4 address of one of its own
-  network cards, with port 8765: the service looks for it at each change of the network. A computer
-  behind a router has none, so its user names the router's address and forwards the TCP port. No IPv6
-  address is taken by itself, because it does not tell whether the router lets anybody in.
-- **The server** is a program of a user of its own ([The server on a hub](mailbox-hub.md)).
-  `member/src/hub.rs` connects to it, does so again after an error, and ends it with the setting, the way
-  or the group.
-- **What the others hear.** A hub says its link and its entry in its state, once its server takes
-  the entry; another device cannot say it for it. The entry is 32 random bytes, new for each state of
-  the group, so a removed device has an old one. The state of a hub that ends has neither.
-- **What a device keeps** (`core/src/bus/away.rs`), in the record `away`: its switch, the secret of its
-  mailbox, and up to 16 hubs. It forgets a hub that says it is none, that leaves, or that it did not hear
-  for 35 days; for one more than 16 it forgets the one it heard of the longest ago.
-- **The mailbox** (`engine/src/cpb/away.rs`) is open at one hub: a hub uses its own, another
-  device the first it knows. When that is out of reach for a minute, the next one gets its turn. A phone
-  whose app is not on the screen has none open.
-- **From another device** the switch `hub` turns the Hub setting on or off. The answer is
-  `not_a_hub` when no address leads to the computer, and `hub_off` when sync over the internet is off there:
-  only its own user turns that on.
-- **The last hub** ends only when the person says so again (`hub/last`), on any device: without a hub the
-  devices that connect over the internet stop syncing.
+- **Which one.** The project's server, `cbb.tools`, unless the person names one of their own. Both run the same
+  program. The project's takes texts and commands alone; images and files go over a server whose
+  [settings](mailbox-settings.md) put no limit on them.
+- **It is a setting of the group**, field 13 of the [settings](#the-settings-of-the-group), signed with the owner
+  key like the others. Only the host changes it: the person gives it the server's
+  [link](mailbox.md#the-link-of-a-server), and every device follows. The link has the path, so it is as secret as
+  the settings are. A record without the field means the project's server.
+- **Before the change** the host asks the new server what it takes. One that does not answer, or is no server of
+  CBB, is refused with the reason, and nothing changes.
+- **There is one, without a spare.** When a server of the person's own does not answer, every device says so. None
+  goes to the project's server by itself.
+- **Each device's own switch.** Sync over the internet is off on a device until its own user turns it on and agrees
+  that it reaches a server on the internet. The host cannot turn it on for another one.
+
+### When the server changes
+
+A device keeps its switch, the server and the seed of its mailboxes in the record `away`
+(`core/src/bus/away.rs`). Field 14 of the settings counts the changes of the server.
+
+- **A mailbox of its own at each server.** The secret of a mailbox is HKDF-SHA256 of the seed with that count. So
+  the server before knows a secret that opens nothing at the new one, and it cannot tell which mailbox there
+  belongs to which of its own.
+- **The others know the next mailbox in advance.** The [card](bus-exchange.md#over-a-server) of a device names, beside
+  its mailbox, the name and the put token of the one that it will have after the next change, wherever that is. A
+  device that takes the new settings finds the others at the new server at once.
+- **Who slept through the change** still opens its mailbox at the server before. The others put things into both until
+  it says in its state that it moved, and the new settings come to it that way. When the server before is gone, it hears
+  of the change once it meets a device of the group on a local network.
+- **After two changes in a row** a card says nothing of the third server. Such a device is met again as after a server that is gone.
+- **A new host** finds the server in the [copy of the group](bus-owner.md#the-copy-of-the-group). It counts on from
+  there, and a device that sees a count it had already makes itself a new seed.
+
+**The mailbox** (`engine/src/cpb/away.rs`) is open while the way is on. A phone whose app is not on the screen has
+none open.
 
 **What the system lets through.** On Linux and Windows the installer keeps the service on the local
-network. `cbb global`, as root or an administrator, adds to that the addresses of the group's hubs
-(`member/src/awaynet.rs`) and, on a hub, asks whether to open its TCP port in the firewall
-(`member/src/hubport.rs`). The hub's server is outside this limit: it answers its group wherever that
-is, and it holds no key. `cbb global` says when the limit no longer
-fits the hubs, and `cbb global allow` brings it up to date.
+network. `cbb global`, as root or an administrator, adds to that the addresses of the server
+(`member/src/awaynet.rs`), and after a change those of the server before too, as long as a device may still be
+there. `cbb global` says when the limit no longer fits, and `cbb global allow` brings it up to date.
 
 ## Removing a device
 
@@ -215,7 +223,7 @@ A device leaves by itself (`Cpb::leave` in the engine).
 2. It erases its records and the key of their folder ([Records on a disk](bus.md#records-on-a-disk)).
    The key goes first, so what a power cut leaves behind opens for nobody.
 3. The service or the app forgets what belongs to the group: known networks, the order of the devices,
-   and on a computer remote paste, the quick actions and their logs, and what its hub kept. Other
+   and on a computer remote paste, the quick actions and their logs. Other
    settings stay.
 
 - **The others** give a device that left nothing more, show the notice `device_left`, and do not

@@ -30,11 +30,7 @@ leaves your local network until you turn syncing over the internet on.
    Endorsement Key certificate, reach `proven hardware`. If your main device and admins all reach
    `proven hardware`, require attestation with `sudo cbb keys proven` on the main computer
    (or **Settings > Advanced settings > Group > Require attestation** in the app).
-4. **Use a forwarding-only hub on always-on devices without hardware keys.** If your always-on hub
-   is a NAS, router, Raspberry Pi, or Docker container that keeps keys in files, configure it as a
-   **hub that only passes copies on** (`sudo cbb global hub -on DEVICE -forward-only` on the main
-   device). Copies stay sealed end to end past it, so it reads no clipboard content.
-5. **Encrypt every disk.** Enable LUKS (Linux), FileVault (macOS), BitLocker (Windows), or an
+4. **Encrypt every disk.** Enable LUKS (Linux), FileVault (macOS), BitLocker (Windows), or an
    encrypted volume on a NAS. A key stored in a file is safe only as long as the disk stays
    encrypted.
 
@@ -89,9 +85,10 @@ Both features remain off on every device until that device's own user turns them
 - **Turn syncing over the internet off where it is not needed.** Run `sudo cbb global off` on devices
   that never leave the local network, so they stay confined to it. On an
   admin, run `sudo cbb global off -on NAME` to disable it remotely on a lost device.
-- **Know what a hub opens.** One TCP port of it faces the internet. The server behind that port is a program apart, with a
-  user of its own and none of the group's keys ([The server on a hub](../mailbox-hub.md)). A computer that need not be a
-  hub: `sudo cbb global hub allow off`.
+- **Keep a server of your own apart.** `cbb-mailbox` is a program with a user of its own and none of the group's keys.
+  Its port faces the internet, so a machine that keeps nothing else is the best place for it
+  ([A server of your own](server.md)). After a device was lost, give the server another path, so that
+  the device cannot use its room.
 
 ## Keep software verified and current
 

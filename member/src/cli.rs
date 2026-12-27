@@ -64,8 +64,6 @@ pub(crate) fn refusal(why: &str) -> Option<&'static str> {
         w::ACTION_MISSING => tr!("That device has no such quick action."),
         w::ACTION_NOT_FOR_YOU => tr!("That device runs this quick action only for other devices."),
         w::ACTION_KEY_IN_FILE => tr!("That device runs this quick action only for devices whose keys are in hardware."),
-        w::HUB_OFF => tr!("That computer becomes a hub once sync over the internet is turned on there."),
-        w::NOT_A_HUB => tr!("That device cannot be a hub."),
         w::NO_USER => tr!("Nobody is signed in at that computer, and this runs in the session of its user."),
         w::NO_FILES => tr!("That device does not take files."),
         w::TOO_LARGE => tr!("That is more than that device takes at once. Send less, or raise it there: cbb config."),
@@ -214,19 +212,6 @@ pub(crate) fn key_level_line(level: &str) -> &'static str {
         ),
         _ => "",
     }
-}
-
-/// cbb global hubs: the group's main hubs, in the order they serve.
-pub(crate) fn hubs(g: &Global, args: &[String]) -> Result<()> {
-    if args.is_empty() || args.iter().any(|a| crate::help::is_flag(a)) {
-        return Err(usage(tr!("cbb global hubs <name or ID>..., the group's main hubs in the order they serve")));
-    }
-    ask(g, Header { hubs: args.to_vec(), ..header("hubs") })?;
-    println!(
-        "{}",
-        tr!("The group's main hubs are now {}, in this order; the other hubs serve after them.", args.join(", "))
-    );
-    Ok(())
 }
 
 /// cbb admin, on the main device: makes a device an admin or takes that back,
@@ -1191,12 +1176,6 @@ mod tests {
         refused(keys(&g, &a(&["files"])));
         refused(keys(&g, &a(&["proven", "x"])));
 
-        // cbb global hubs NAME..., in the order they serve.
-        hubs(&g, &a(&["mac", "pi"])).unwrap();
-        assert_eq!(take().pop().unwrap().hubs, ["mac", "pi"]);
-        refused(hubs(&g, &[]));
-        refused(hubs(&g, &a(&["-help"])));
-
         // cbb ttl [COPY [HIDDEN]]: values out of their ranges never reach
         // the service.
         ttl(&g, &a(&["10m", "30s"])).unwrap();
@@ -1263,8 +1242,6 @@ mod tests {
             ("action_missing", "no such quick action"),
             ("action_not_for_you", "other devices"),
             ("action_key_in_file", "hardware"),
-            ("hub_off", "turned on there"),
-            ("not_a_hub", "cannot be a hub"),
             ("no_command", "this command"),
             ("no_answer", "may have done it"),
         ] {

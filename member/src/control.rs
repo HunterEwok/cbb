@@ -128,21 +128,16 @@ pub struct Header {
     /// and in the answers to pair and join: which process it is.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub code: String,
-    /// In away hub: the hub's addresses on the internet.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub addrs: Vec<String>,
     /// In invite: how many seconds the invitation is valid.
     #[serde(default, skip_serializing_if = "is_zero_i")]
     pub expires: i64,
     /// In remote add: the TV's address.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub address: String,
-    /// In away relay: the relays' addresses; none for no relay.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub relays: Vec<String>,
-    /// In away hub-off: go on although it is the last hub.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub force: bool,
+    /// In away server: the link to the server that the group gets, whose path
+    /// is a secret; none for the server of the project.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub link: String,
     /// In leave, on the main device: close the group for every device. Its
     /// answer has it when the group is closed and this device still in it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -151,11 +146,6 @@ pub struct Header {
     /// owner: leave although the group goes on without it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub without_closing: bool,
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub forward_only: bool,
-    /// In hubs: the table of main hubs, names or device IDs in order.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub hubs: Vec<String>,
     /// In new and recover: the owner key is sealed, and not in the security chip.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub sealed: bool,
@@ -220,16 +210,13 @@ impl core::fmt::Debug for Header {
             .field("standing", &self.standing)
             .field("new_name", &self.new_name)
             .field("code", &cbb_core::secret::Redacted(self.code.len()))
-            .field("addrs", &self.addrs)
+            .field("link", &cbb_core::secret::Redacted(self.link.len()))
             .field("leave", &self.leave)
             .field("expires", &self.expires)
             .field("address", &self.address)
-            .field("force", &self.force)
             .field("close", &self.close)
             .field("without_closing", &self.without_closing)
-            .field("forward_only", &self.forward_only)
             .field("sealed", &self.sealed)
-            .field("hubs", &self.hubs)
             .field("keys", &self.keys)
             .field("keyboard", &self.keyboard)
             .field("act", &self.act)
@@ -393,40 +380,27 @@ fn is_zero_us(n: &usize) -> bool {
 #[serde(default)]
 pub struct Away {
     pub on: bool,
-    /// This computer is a hub of its group and its server runs.
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    pub serving: bool,
-    /// The name of the hub with this device's mailbox; empty without one.
-    #[serde(skip_serializing_if = "String::is_empty")]
-    pub hub: String,
+    /// The server of the group, as host and port.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub address: String,
+    /// It is the one of the project.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub project: bool,
+    /// It answers only those who know its secret path, which is not said here.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub secret_path: bool,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub connected: bool,
-    /// The longest text that goes over the hub's server, in bytes; 0 without a
-    /// limit.
+    /// The longest text that goes over it, in bytes; 0 without a limit.
     #[serde(skip_serializing_if = "is_default")]
     pub most_text: u64,
-    /// The hosts of the group's hubs, this computer's own not among them.
+    /// The hosts that this device reaches for it: after a change also that of the
+    /// server before, while a device is only there.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub servers: Vec<String>,
-    /// The TCP port on which this computer takes its group as a hub; 0 where
-    /// it is none.
-    #[serde(skip_serializing_if = "is_default")]
-    pub port: u16,
-    /// The server of this hub runs as the user of the service, for want of
-    /// one of its own.
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    pub shares_user: bool,
-    /// The system keeps that server from the files of the service.
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    pub closed: bool,
-    /// Why this device does not reach the hub.
+    /// Why this device does not reach it.
     #[serde(skip_serializing_if = "Problem::is_none")]
     pub problem: Problem,
-    /// Why this computer is no hub although it should be one.
-    #[serde(skip_serializing_if = "Problem::is_none")]
-    pub hub_problem: Problem,
 }
 
 /// An error in the person's words, and its cause.
@@ -499,10 +473,6 @@ pub struct Status {
     /// Remote paste on this device; None when in no group.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub paste: Option<Paste>,
-    /// The Hub setting: on, this computer is one of the
-    /// group's hubs while sync over the internet is on here.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub hub_allow: bool,
     /// The way over the internet; None when in no group.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub away: Option<Away>,
@@ -630,13 +600,6 @@ pub struct Device {
     pub this: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub listed: bool,
-    /// A hub that only passes the copies on.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub forward_only: bool,
-    /// One of the group's hubs, as this device knows: itself while it is a
-    /// hub, or a hub whose offer it keeps.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub hub: bool,
     /// On the main device, whether this phone or computer keeps the present
     /// copy of the group; absent for one that keeps none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -933,7 +896,7 @@ pub fn is_admin(op: &str) -> bool {
 pub fn needs_admin(h: &Header) -> bool {
     // The person is rid of the key that moved the group here: nobody else says so.
     let destroyed = h.op == "dismiss" && h.value.starts_with("former_recovery_key/");
-    let reads = matches!(h.op.as_str(), "hub_allow" | "away") && h.name.is_empty();
+    let reads = h.op == "away" && h.name.is_empty();
     !(h.op == "sync" && h.device.is_empty()) && !reads && (destroyed || is_admin(&h.op))
 }
 
@@ -1099,11 +1062,19 @@ mod tests {
         assert!(!needs_admin(&h("sync", "")));
         assert!(needs_admin(&h("sync", "desk")));
         assert!(needs_admin(&h("mode", "desk")));
-        // The way over the internet and the Hub setting: reading them does not.
-        for op in ["away", "hub_allow"] {
-            assert!(!needs_admin(&h(op, "")), "{op}");
-            assert!(needs_admin(&Header { name: "on".into(), ..h(op, "") }), "{op}");
+        // Reading how the way over the internet stands does not.
+        assert!(!needs_admin(&h("away", "")));
+        for name in ["on", "server"] {
+            assert!(needs_admin(&Header { name: name.into(), ..h("away", "") }), "{name}");
         }
+    }
+
+    /// What prints a request shows no secret path of a server.
+    #[test]
+    fn a_printed_request_hides_the_link() {
+        let h = Header { link: "cbb://server?addr=a.example&path=SECRET".into(), ..Default::default() };
+        let said = format!("{h:?}");
+        assert!(said.contains("link") && !said.contains("SECRET") && !said.contains("a.example"), "{said}");
     }
 
     /// A refusal's word of the catalogue goes with its failure, so that

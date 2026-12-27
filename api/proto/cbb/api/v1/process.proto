@@ -83,14 +83,12 @@ message ProcessOpen {
     message OwnCode {}
   }
 
-  // Invite a device from afar through a hub.
+  // Invite a device from afar through the server of the group.
   message Invite {
-    reserved 3;
-    reserved "phone";
+    reserved 2, 3;
+    reserved "hub", "phone";
     // 0 for the default (an hour); at most a day.
     uint32 expires_s = 1;
-    // Empty for any connected hub.
-    bytes hub = 2;
   }
 
   // On the main device: the question (confirm) about a new device whose

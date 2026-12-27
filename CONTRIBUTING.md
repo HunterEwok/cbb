@@ -209,7 +209,7 @@ cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings
 CBB_FULL_SIZE=1 cargo test -p cbb-core --features std,tls,web records   # the records' tests at real size too (minutes; CI's rust job)
 cargo build -p cbb-core --target riscv32imac-unknown-none-elf   # the core without an OS
 cargo deny --locked check licenses bans sources   # the crates' licenses and sources (deny.toml, CI's advisories job)
-cargo build --release -p cbb-member --features testhooks && go build -tags testhooks -o target/release/cbb-helper ./cmd/cbb-helper && \
+cargo build --release -p cbb-member -p cbb-mailbox --features cbb-member/testhooks && go build -tags testhooks -o target/release/cbb-helper ./cmd/cbb-helper && \
   CBB_TEST_RUST_SERVICE=$PWD/target/release/cbb go test ./internal/service   # the service as the host of the ready-made test group
 ```
 

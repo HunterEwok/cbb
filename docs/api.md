@@ -260,11 +260,9 @@ installing it stays `cbb update`, which the system's installer runs after the ad
 password. When a package manager installed the computer's copy (Homebrew, winget, Docker, a
 distribution package), `update_command` names that manager's command, which the app shows to
 copy instead of its button.
-Its `paste` and `hub_allow` are the computer's remote paste and whether the group's devices may
-make it a hub (`computer.paste_receive`, `computer.hub_allow`), which the app's Advanced settings
-show; `computer.hub_allow` without `on` reads it, and with it changes it after the user confirms.
+Its `paste` is the computer's remote paste (`computer.paste_receive`), which the app's Advanced settings show.
 
-`command.send`, and `away.serve` with another device, answer `Done` once that device did it. Anything
+`command.send` answers `Done` once that device did it. Anything
 else is an error, whatever the command: `command/<word>` with a word of the message catalogue
 ([errors](reference/errors.md#refused-commands)), `command/refused` when the device gave none, and
 `commands/not_done` when the command did not reach it. The app shows the advice for the word, naming
@@ -361,7 +359,7 @@ events.
 One keeper (`engine/src/state.rs`) makes the state for every engine: in the app it stands in
 front of the engine (`Stateful`), and the service keeps one for all its clients, so every client
 sees the same revisions. It reads the engine's own answers whenever the engine says something
-changed (a connection began or ended, a hello, a reach or a hub's word came, the relay's link
+changed (a connection began or ended, a hello, a reach came, the link to the server
 changed, the records changed, an operation ran), never on a timer, and sends a revision only when
 the state differs from the last one sent:
 
@@ -370,7 +368,6 @@ the state differs from the last one sent:
 | Revisions | `revision` grows by one with each change; changes closer than 100 ms make one revision. With nothing changing, no revision comes. |
 | Epoch | `epoch` is a new random number when the engine starts and when the main device changes (MV6, MV8): pending actions end, one notice `root_changed` names the new main device and the old one (NT1), and a client draws the whole state anew. |
 | Online | A device shows offline once every way to it has been gone for 5 seconds, online at once; `last_seen_ms` is 0 while it is online. |
-| Hubs | A device that stops being a hub by itself shows so after 2 seconds, so that a hub moving or starting again does not blink; one an action stopped shows so at once. Each device's `hub_stage` is `starting` while it is asked to be a hub, `moving` while it is asked to stop and its clients go on, else `serving` or `no_hub`: the steps between show as one, without "no hub" between. |
 | Internet | A change of the connection shows once it lasts a second; turning it on or off shows at once. |
 
 ### Actions that wait

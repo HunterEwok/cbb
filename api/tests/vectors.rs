@@ -173,7 +173,7 @@ fn cases() -> Vec<(&'static str, Case)> {
                         os: "macos".into(),
                         online: true,
                         root: true,
-                        rights: Some(api::Rights { read: true, publish: true, relay: false, secrets: true }),
+                        rights: Some(api::Rights { read: true, publish: true, secrets: true }),
                         key: api::KeyLevel::KeyHardware as i32,
                         self_: true,
                         ..Default::default()
@@ -201,7 +201,7 @@ fn cases() -> Vec<(&'static str, Case)> {
                 11,
                 request::Op::MembersRights(api::MembersRights {
                     device: vec![4; 16],
-                    rights: Some(api::Rights { read: true, publish: false, relay: false, secrets: false }),
+                    rights: Some(api::Rights { read: true, publish: false, secrets: false }),
                 }),
             ),
         ),
@@ -315,7 +315,7 @@ fn cases() -> Vec<(&'static str, Case)> {
                     code: "engine/unavailable".into(),
                     kind: api::error::Kind::Unavailable as i32,
                     message: "This device cannot do this.".into(),
-                    details: "group.hardware_for_helpers needs the cpb core".into(),
+                    details: "group.key_level needs the cpb core".into(),
                 }),
             ),
         ),
@@ -355,12 +355,12 @@ fn cases() -> Vec<(&'static str, Case)> {
                     id: vec![2; 16],
                     name: "Mac".into(),
                     online: true,
-                    actions: vec!["stop_hub".into()],
+                    actions: vec!["take_admin".into()],
                     ..Default::default()
                 }],
                 pending: vec![api::Pending {
                     id: "i1".into(),
-                    action: "make_hub".into(),
+                    action: "make_admin".into(),
                     device: vec![2; 16],
                     since_ms: 1_700_000_000_000,
                     until_ms: 1_700_000_030_000,
@@ -371,7 +371,7 @@ fn cases() -> Vec<(&'static str, Case)> {
                     devices: vec![api::DeviceCan {
                         device: vec![2; 16],
                         actions: vec![api::Allowed {
-                            action: "stop_hub".into(),
+                            action: "take_admin".into(),
                             allowed: false,
                             why: "waiting".into(),
                         }],

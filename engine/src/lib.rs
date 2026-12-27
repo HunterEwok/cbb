@@ -60,7 +60,6 @@ pub mod capability {
     pub const KEYBOARD_BLUETOOTH: &str = "keyboard.bluetooth";
     pub const TV_REMOTE: &str = "tv.remote";
     pub const ACTIONS_RUN: &str = "actions.run";
-    pub const RELAY_SERVE: &str = "relay.serve";
     pub const PUSH: &str = "push";
     pub const ATTEST: &str = "attest";
     pub const RECOVERY_CARD: &str = "recovery.card";
@@ -81,7 +80,7 @@ pub trait Engine: Send + Sync {
     fn call(&self, op: request::Op) -> Answer;
 
     /// Gives the engine what it calls whenever something the app's state
-    /// shows may have changed (a device came or went, a hub spoke, a
+    /// shows may have changed (a device came or went, the server spoke, a
     /// command was answered), so that the state follows without asking
     /// (docs/api.md, "The app's state").
     fn watch(&self, _poke: state::Poke) {}

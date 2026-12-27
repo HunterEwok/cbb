@@ -137,42 +137,18 @@ impl ErrorMode {
 pub struct Away {
     #[prost(bool, tag = "1")]
     pub on: bool,
-    /// The hub this device goes through.
-    #[prost(message, optional, tag = "2")]
-    pub hub: ::core::option::Option<DeviceRef>,
-    #[prost(message, optional, tag = "4")]
-    pub through: ::core::option::Option<DeviceRef>,
-    #[prost(message, optional, tag = "5")]
-    pub relay: ::core::option::Option<Endpoint>,
-    #[prost(message, optional, tag = "6")]
-    pub forwarder: ::core::option::Option<Endpoint>,
-    #[prost(string, tag = "8")]
-    pub error: ::prost::alloc::string::String,
-    #[prost(string, tag = "9")]
-    pub detail: ::prost::alloc::string::String,
-    /// This computer serves as a hub of the group.
-    #[prost(bool, tag = "12")]
-    pub serving: bool,
-    /// On a hub: its clients may come over VLESS.
-    #[prost(bool, tag = "14")]
-    pub vless: bool,
+    /// The server of the group, and how this device stands with it.
+    #[prost(message, optional, tag = "15")]
+    pub server: ::core::option::Option<Endpoint>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Endpoint {
+    /// `host:port`.
     #[prost(string, tag = "1")]
     pub endpoint: ::prost::alloc::string::String,
     #[prost(bool, tag = "2")]
     pub connected: bool,
-    /// How many other devices of the group are at the relay now.
-    #[prost(uint32, tag = "3")]
-    pub online: u32,
-    #[prost(bool, tag = "4")]
-    pub registered: bool,
-    /// Unix milliseconds.
-    #[prost(uint64, tag = "5")]
-    pub seen_ms: u64,
-    #[prost(bool, tag = "6")]
-    pub entries_stale: bool,
+    /// Why the last connection ended, or none came about.
     #[prost(string, tag = "7")]
     pub error: ::prost::alloc::string::String,
     #[prost(string, tag = "8")]
@@ -185,6 +161,9 @@ pub struct Endpoint {
     /// limit, or nobody knows yet.
     #[prost(uint64, tag = "10")]
     pub most_text: u64,
+    /// Its link has a secret path, which is said nowhere.
+    #[prost(bool, tag = "11")]
+    pub secret_path: bool,
 }
 /// away.status
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -198,61 +177,16 @@ pub struct AwaySet {
     #[prost(bool, tag = "2")]
     pub consent: bool,
 }
-/// away.relays (the main device): "address pin" entries, "default" for the
-/// project's relay, empty for none.
+/// away.server (the main device): the server that every device of the group
+/// uses from now on.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct AwayRelays {
-    #[prost(string, repeated, tag = "1")]
-    pub relays: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+pub struct AwayServer {
+    /// Its link, cbb://server?…; empty for the project's own one.
+    #[prost(string, tag = "1")]
+    pub link: ::prost::alloc::string::String,
+    /// The person agreed to reach that server.
     #[prost(bool, tag = "2")]
     pub consent: bool,
-}
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct AwayRelaysResult {
-    #[prost(string, repeated, tag = "1")]
-    pub relays: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-}
-/// away.hubs (core 0.6, the main device or an admin with the hub power):
-/// the hubs in priority order, 1 to 16.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct AwayHubs {
-    #[prost(bytes = "vec", repeated, tag = "1")]
-    pub hubs: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
-}
-/// away.serve: make a computer serve as a hub, or stop.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct AwayServe {
-    /// Empty for this computer; another computer gets a command.
-    #[prost(bytes = "vec", tag = "1")]
-    pub device: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bool, tag = "2")]
-    pub on: bool,
-    #[prost(string, repeated, tag = "3")]
-    pub addrs: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(uint32, tag = "4")]
-    pub port: u32,
-    /// host:port or "default".
-    #[prost(string, tag = "5")]
-    pub forwarder: ::prost::alloc::string::String,
-    /// Base64 pin or "default".
-    #[prost(string, tag = "6")]
-    pub forwarder_key: ::prost::alloc::string::String,
-    /// vless_on turns VLESS on, for networks that let only the web through. A
-    /// hub set again keeps what it had where the request says neither on nor
-    /// off.
-    #[prost(bool, tag = "8")]
-    pub vless_off: bool,
-    #[prost(bool, tag = "10")]
-    pub consent: bool,
-    /// Stop even while devices go through it.
-    #[prost(bool, tag = "11")]
-    pub force: bool,
-    /// Another computer that is no admin becomes a hub that only passes the
-    /// copies on and reads none of them.
-    #[prost(bool, tag = "12")]
-    pub forward_only: bool,
-    #[prost(bool, tag = "14")]
-    pub vless_on: bool,
 }
 /// network.home: the networks this computer is on now are home.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -494,10 +428,7 @@ impl CopyKind {
 pub struct CommandSend {
     #[prost(bytes = "vec", tag = "1")]
     pub device: ::prost::alloc::vec::Vec<u8>,
-    #[prost(
-        oneof = "command_send::Command",
-        tags = "2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12"
-    )]
+    #[prost(oneof = "command_send::Command", tags = "2, 3, 4, 5, 6, 7, 8, 9, 10, 11")]
     pub command: ::core::option::Option<command_send::Command>,
 }
 /// Nested message and enum types in `CommandSend`.
@@ -542,11 +473,6 @@ pub mod command_send {
         #[prost(string, tag = "1")]
         pub id: ::prost::alloc::string::String,
     }
-    #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-    pub struct Relay {
-        #[prost(bool, tag = "1")]
-        pub on: bool,
-    }
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
     pub enum Command {
         #[prost(message, tag = "2")]
@@ -570,9 +496,6 @@ pub mod command_send {
         /// Core cpb, the main device: check the target's key.
         #[prost(message, tag = "11")]
         Attest(Empty),
-        /// Core cpb: serve as a relay.
-        #[prost(message, tag = "12")]
-        Relay(Relay),
     }
 }
 /// A quick action of a computer.
@@ -637,19 +560,6 @@ pub struct ComputerPasteReceive {
 pub struct ComputerPasteReceiveResult {
     #[prost(message, optional, tag = "1")]
     pub state: ::core::option::Option<ComputerPasteReceive>,
-}
-/// computer.hub_allow: whether the group's devices may make this computer a
-/// hub while sync over the internet is off here, which turns it on for the hub.
-/// Only this computer's own user sets it; absent reads it.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct ComputerHubAllow {
-    #[prost(bool, optional, tag = "1")]
-    pub on: ::core::option::Option<bool>,
-}
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct ComputerHubAllowResult {
-    #[prost(bool, tag = "1")]
-    pub on: bool,
 }
 /// computer.keyboard: the Linux Bluetooth keyboard (capability
 /// keyboard.bluetooth).
@@ -899,13 +809,10 @@ pub struct EngineStatusResult {
     /// of a button; empty when cbb update installs it, and in the phones.
     #[prost(string, tag = "9")]
     pub update_command: ::prost::alloc::string::String,
-    /// A computer's remote paste (computer.paste_receive) and whether the
-    /// group's devices may make it a hub (computer.hub_allow), which its
-    /// Advanced settings show; unset and false in the phones.
+    /// A computer's remote paste (computer.paste_receive), which its Advanced
+    /// settings show; unset in the phones.
     #[prost(message, optional, tag = "10")]
     pub paste: ::core::option::Option<ComputerPasteReceive>,
-    #[prost(bool, tag = "11")]
-    pub hub_allow: bool,
 }
 /// engine.bug_report: the app broke (the last time it ran, or now) and files
 /// its report; the answer is the report that waits, as engine.bug answers.
@@ -1146,12 +1053,6 @@ pub struct Device {
     /// Core 0.6 only.
     #[prost(bool, tag = "11")]
     pub admin: bool,
-    /// Serves as a hub or relay.
-    #[prost(bool, tag = "13")]
-    pub relay: bool,
-    /// 1-based priority among hubs; 0 when not a hub.
-    #[prost(uint32, tag = "14")]
-    pub hub_rank: u32,
     #[prost(message, optional, tag = "15")]
     pub rights: ::core::option::Option<Rights>,
     #[prost(message, optional, tag = "16")]
@@ -1169,22 +1070,10 @@ pub struct Device {
     /// Leaving the group (it said so before it forgot the group).
     #[prost(bool, tag = "20")]
     pub leaving: bool,
-    /// Online only through another connected device that reaches it, a hub as
-    /// a rule; online is set with it.
-    #[prost(bool, tag = "22")]
-    pub through_hub: bool,
     /// Core 0.6 only: installed without the system's rights, so never an
-    /// admin or a hub.
+    /// admin.
     #[prost(bool, tag = "23")]
     pub rootless: bool,
-    /// Core 0.6 only: the records let it be a hub (the main device, an admin
-    /// with the hub right, or a hub that only passes copies on).
-    #[prost(bool, tag = "24")]
-    pub may_hub: bool,
-    /// Core 0.6 only: a hub that only passes the copies on; none is sealed
-    /// to it.
-    #[prost(bool, tag = "25")]
-    pub forward_only: bool,
     /// Its sync mode as its hello says ("own", "shared", "receive" or
     /// "send"); empty when it says none or is not connected.
     #[prost(string, tag = "26")]
@@ -1193,7 +1082,7 @@ pub struct Device {
     /// empty when it says none.
     #[prost(string, tag = "27")]
     pub mac: ::prost::alloc::string::String,
-    /// Core 0.6 only: what its record lets it be, "admin", "hub" and "dials",
+    /// Core 0.6 only: what its record lets it be, "admin" and "dials",
     /// or what its hello says while no record lists it.
     #[prost(string, repeated, tag = "28")]
     pub caps: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
@@ -1204,7 +1093,7 @@ pub struct Device {
     pub form: ::prost::alloc::string::String,
     /// What this device may do to it now, as the records and its state allow,
     /// so that a screen shows exactly these actions and no others: "rename",
-    /// "remove", "mute", "unmute", "make_hub", "stop_hub", "make_admin",
+    /// "remove", "mute", "unmute", "make_admin",
     /// "take_admin", "keep_copy", "drop_copy", "ask_again", and "paste" and "actions" while its user lets others
     /// paste there and run a quick action; a name this version does not know
     /// is left out by a screen.
@@ -1216,11 +1105,6 @@ pub struct Device {
     /// push is not online.
     #[prost(bool, tag = "31")]
     pub near: bool,
-    /// Where the device stands as a hub, as the app's state shows it
-    /// (docs/api.md, "The app's state"); the engine's own lists leave it
-    /// unspecified.
-    #[prost(enumeration = "HubStage", tag = "32")]
-    pub hub_stage: i32,
     /// On the main device, for a phone or a computer: whether it keeps the
     /// present copy of the group, as it said last (docs/bus-owner.md, "The copy
     /// of the group"). Absent for one that keeps none, for a group without a
@@ -1240,9 +1124,6 @@ pub struct Rights {
     /// Send copies.
     #[prost(bool, tag = "2")]
     pub publish: bool,
-    /// Serve as a hub or relay.
-    #[prost(bool, tag = "3")]
-    pub relay: bool,
     /// Read secrets.
     #[prost(bool, tag = "4")]
     pub secrets: bool,
@@ -1414,44 +1295,6 @@ pub struct DevicesAddWatchResult {
     #[prost(message, optional, tag = "1")]
     pub device: ::core::option::Option<DeviceRef>,
 }
-/// A hub's steps shown as one each, without a return to "no hub" between.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
-#[repr(i32)]
-pub enum HubStage {
-    Unspecified = 0,
-    NoHub = 1,
-    /// Asked to be a hub; it has not answered yet.
-    Starting = 2,
-    Serving = 3,
-    /// Asked to stop; its clients go to the next hub.
-    Moving = 4,
-}
-impl HubStage {
-    /// String value of the enum field names used in the ProtoBuf definition.
-    ///
-    /// The values are not transformed in any way and thus are considered stable
-    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
-    pub fn as_str_name(&self) -> &'static str {
-        match self {
-            Self::Unspecified => "HUB_STAGE_UNSPECIFIED",
-            Self::NoHub => "NO_HUB",
-            Self::Starting => "STARTING",
-            Self::Serving => "SERVING",
-            Self::Moving => "MOVING",
-        }
-    }
-    /// Creates an enum from field names used in the ProtoBuf definition.
-    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
-        match value {
-            "HUB_STAGE_UNSPECIFIED" => Some(Self::Unspecified),
-            "NO_HUB" => Some(Self::NoHub),
-            "STARTING" => Some(Self::Starting),
-            "SERVING" => Some(Self::Serving),
-            "MOVING" => Some(Self::Moving),
-            _ => None,
-        }
-    }
-}
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
 pub enum DeviceKind {
@@ -1557,9 +1400,6 @@ pub struct GroupSnapshotResult {
     /// in a file.
     #[prost(enumeration = "KeyLevel", tag = "12")]
     pub key_level: i32,
-    /// Core cpb: postmen and hubs need a proven hardware key.
-    #[prost(bool, tag = "13")]
-    pub hardware_for_helpers: bool,
     /// A root change is arriving.
     #[prost(bool, tag = "14")]
     pub change_arriving: bool,
@@ -1656,17 +1496,6 @@ pub struct GroupKeyLevel {
 }
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GroupKeyLevelResult {}
-/// group.hardware_for_helpers (core cpb, the main device).
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct GroupHardwareForHelpers {
-    #[prost(bool, tag = "1")]
-    pub on: bool,
-}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct GroupHardwareForHelpersResult {
-    #[prost(message, repeated, tag = "1")]
-    pub below: ::prost::alloc::vec::Vec<DeviceRef>,
-}
 /// members.remove (the main device; with core 0.6 also an admin with the
 /// power to remove).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1819,7 +1648,6 @@ pub mod command {
         PasteOff = 5,
         ActionsOff = 6,
         AwayOff = 7,
-        Relay = 8,
         Attest = 9,
         SyncOn = 10,
         Action = 11,
@@ -1839,7 +1667,6 @@ pub mod command {
                 Self::PasteOff => "PASTE_OFF",
                 Self::ActionsOff => "ACTIONS_OFF",
                 Self::AwayOff => "AWAY_OFF",
-                Self::Relay => "RELAY",
                 Self::Attest => "ATTEST",
                 Self::SyncOn => "SYNC_ON",
                 Self::Action => "ACTION",
@@ -1856,7 +1683,6 @@ pub mod command {
                 "PASTE_OFF" => Some(Self::PasteOff),
                 "ACTIONS_OFF" => Some(Self::ActionsOff),
                 "AWAY_OFF" => Some(Self::AwayOff),
-                "RELAY" => Some(Self::Relay),
                 "ATTEST" => Some(Self::Attest),
                 "SYNC_ON" => Some(Self::SyncOn),
                 "ACTION" => Some(Self::Action),
@@ -2482,7 +2308,7 @@ pub struct HostReleaseGet {
     #[prost(string, tag = "2")]
     pub into: ::prost::alloc::string::String,
 }
-/// host.release.wanted: archives the group asked this hub for.
+/// host.release.wanted: archives the group asked this computer for.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct HostReleaseWanted {}
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2569,15 +2395,12 @@ pub mod process_open {
             OwnCode(OwnCode),
         }
     }
-    /// Invite a device from afar through a hub.
-    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+    /// Invite a device from afar through the server of the group.
+    #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
     pub struct Invite {
         /// 0 for the default (an hour); at most a day.
         #[prost(uint32, tag = "1")]
         pub expires_s: u32,
-        /// Empty for any connected hub.
-        #[prost(bytes = "vec", tag = "2")]
-        pub hub: ::prost::alloc::vec::Vec<u8>,
     }
     /// On the main device: the question (confirm) about a new device whose
     /// code an admin brought. A closed process leaves the request open, and
@@ -3091,7 +2914,7 @@ pub struct AppState {
     #[prost(message, optional, tag = "7")]
     pub internet: ::core::option::Option<Away>,
     /// What the screens need of engine.status: an update, a bug report that
-    /// waits, a computer's remote paste and hub permission.
+    /// waits, a computer's remote paste.
     #[prost(message, optional, tag = "8")]
     pub engine: ::core::option::Option<EngineStatusResult>,
     /// The open notices of the group (NT), the outcomes of actions too.
@@ -3121,8 +2944,8 @@ pub struct AppState {
 pub struct Pending {
     #[prost(string, tag = "1")]
     pub id: ::prost::alloc::string::String,
-    /// "rename", "make_admin", "take_admin", "make_hub", "stop_hub",
-    /// "remove", "paste", "action", "mute" or "unmute".
+    /// "rename", "make_admin", "take_admin", "remove", "paste", "action", "mute"
+    /// or "unmute".
     #[prost(string, tag = "2")]
     pub action: ::prost::alloc::string::String,
     #[prost(bytes = "vec", tag = "3")]
@@ -3229,9 +3052,6 @@ pub struct Capabilities {
     /// Its key is in hardware.
     #[prost(bool, tag = "3")]
     pub hardware_key: bool,
-    /// It may serve as a hub: a computer the records let be one.
-    #[prost(bool, tag = "4")]
-    pub may_hub: bool,
     /// What the host said with host.abilities.
     #[prost(bool, tag = "5")]
     pub camera: bool,
@@ -3300,7 +3120,7 @@ pub struct Request {
     pub auth: ::prost::alloc::string::String,
     #[prost(
         oneof = "request::Op",
-        tags = "3, 4, 5, 6, 7, 8, 9, 10, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 40, 41, 42, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 67, 68, 70, 71, 72, 73, 80, 84, 85, 86, 74, 90, 91, 92, 93, 100, 101, 102, 103, 104, 105, 110, 111, 112, 113, 114, 120, 121, 122, 123, 130, 131, 132, 200, 201, 202, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 220, 221, 222, 230, 231, 232, 233, 234, 235, 236, 237, 240, 241, 250, 251, 252, 253, 254, 255, 256, 260, 261"
+        tags = "3, 4, 5, 6, 7, 8, 9, 10, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 40, 41, 42, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 68, 70, 71, 72, 73, 80, 84, 85, 86, 74, 90, 91, 92, 93, 100, 101, 106, 105, 110, 111, 112, 113, 114, 120, 121, 122, 130, 131, 132, 200, 201, 202, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 220, 221, 222, 230, 231, 232, 233, 234, 235, 236, 237, 240, 241, 250, 251, 252, 253, 254, 255, 256, 260, 261"
     )]
     pub op: ::core::option::Option<request::Op>,
 }
@@ -3372,8 +3192,6 @@ pub mod request {
         GroupLifetimes(super::GroupLifetimes),
         #[prost(message, tag = "66")]
         GroupKeyLevel(super::GroupKeyLevel),
-        #[prost(message, tag = "67")]
-        GroupHardwareForHelpers(super::GroupHardwareForHelpers),
         #[prost(message, tag = "68")]
         RecoveryErase(super::RecoveryErase),
         #[prost(message, tag = "70")]
@@ -3406,12 +3224,8 @@ pub mod request {
         AwayStatus(super::AwayStatus),
         #[prost(message, tag = "101")]
         AwaySet(super::AwaySet),
-        #[prost(message, tag = "102")]
-        AwayRelays(super::AwayRelays),
-        #[prost(message, tag = "103")]
-        AwayHubs(super::AwayHubs),
-        #[prost(message, tag = "104")]
-        AwayServe(super::AwayServe),
+        #[prost(message, tag = "106")]
+        AwayServer(super::AwayServer),
         #[prost(message, tag = "105")]
         NetworkHome(super::NetworkHome),
         #[prost(message, tag = "110")]
@@ -3430,8 +3244,6 @@ pub mod request {
         ComputerKeyboard(super::ComputerKeyboard),
         #[prost(message, tag = "122")]
         ComputerTv(super::ComputerTv),
-        #[prost(message, tag = "123")]
-        ComputerHubAllow(super::ComputerHubAllow),
         #[prost(message, tag = "130")]
         StateWatch(super::StateWatch),
         #[prost(message, tag = "131")]
@@ -3519,7 +3331,7 @@ pub struct Response {
     pub id: u64,
     #[prost(
         oneof = "response::Result",
-        tags = "2, 3, 4, 5, 6, 7, 20, 21, 22, 23, 24, 25, 26, 40, 41, 43, 44, 45, 60, 61, 62, 63, 64, 65, 68, 70, 71, 80, 83, 85, 86, 74, 91, 100, 101, 110, 111, 112, 120, 121, 122, 123, 130, 200, 201, 210, 211, 212, 213, 221, 222, 230, 231, 232, 233, 235, 236, 237, 240, 250, 251, 253, 256, 260"
+        tags = "2, 3, 4, 5, 6, 7, 20, 21, 22, 23, 24, 25, 26, 40, 41, 43, 44, 45, 60, 61, 62, 63, 65, 68, 70, 71, 80, 83, 85, 86, 74, 91, 100, 110, 111, 112, 120, 121, 122, 130, 200, 201, 210, 211, 212, 213, 221, 222, 230, 231, 232, 233, 235, 236, 237, 240, 250, 251, 253, 256, 260"
     )]
     pub result: ::core::option::Option<response::Result>,
 }
@@ -3571,8 +3383,6 @@ pub mod response {
         GroupLifetimes(super::GroupLifetimesResult),
         #[prost(message, tag = "63")]
         GroupKeyLevel(super::GroupKeyLevelResult),
-        #[prost(message, tag = "64")]
-        GroupHardwareForHelpers(super::GroupHardwareForHelpersResult),
         #[prost(message, tag = "65")]
         GroupLeave(super::GroupLeaveResult),
         #[prost(message, tag = "68")]
@@ -3595,8 +3405,6 @@ pub mod response {
         ActionsList(super::ActionsListResult),
         #[prost(message, tag = "100")]
         Away(super::Away),
-        #[prost(message, tag = "101")]
-        AwayRelays(super::AwayRelaysResult),
         #[prost(message, tag = "110")]
         ProcessOpen(super::ProcessOpenResult),
         #[prost(message, tag = "111")]
@@ -3609,8 +3417,6 @@ pub mod response {
         ComputerKeyboard(super::ComputerKeyboardResult),
         #[prost(message, tag = "122")]
         ComputerTv(super::ComputerTvResult),
-        #[prost(message, tag = "123")]
-        ComputerHubAllow(super::ComputerHubAllowResult),
         #[prost(message, tag = "130")]
         State(super::AppState),
         #[prost(message, tag = "200")]

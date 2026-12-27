@@ -11,11 +11,11 @@ use crate::limits::{HOUR, KIB, PUT_LEAST, REQUEST_MAX};
 
 #[test]
 fn units_go_in_and_out() {
-    let w = World::hub();
+    let w = World::own();
     let s = w.start();
     let (me, mut c) = (Owner(1), Client::to(&s));
     let r = c.open(me).ok();
-    assert_eq!(Tier::decode(&r.cbor()), Some(Tier::HUB));
+    assert_eq!(Tier::decode(&r.cbor()), Some(Tier::OWN));
     let body: Vec<u8> = (0..REQUEST_MAX as u32).map(|i| ((i * 7) >> 3) as u8).collect();
     let put = c.put(me, HOUR, &body).ok();
     assert_eq!(put.body, [0xa0], "nobody is connected, and there is nothing else to say");
@@ -37,11 +37,11 @@ fn units_go_in_and_out() {
 /// own, and one without any.
 #[test]
 fn each_right_has_its_token() {
-    let w = World::hub();
+    let w = World::own();
     let s = w.start();
     let (me, other) = (Owner(1), Owner(2));
     let mut c = Client::to(&s);
-    let (path, upto, entry) = (me.path(), me.upto(1), hex(&ENTRY));
+    let (path, upto) = (me.path(), me.upto(1));
     let tokens = [Some(me.secret()), Some(me.put_token()), Some(other.secret()), Some(other.put_token()), None];
     let (units, one) = (format!("POST {path}/units"), whole(b"x"));
     // What each gets while the mailbox is open. The owner erases what is not
@@ -50,7 +50,7 @@ fn each_right_has_its_token() {
         (format!("DELETE {upto}"), &[], b"", ["", "R", "R", "R", "R"]),
         (units.clone(), &[("CBB-Life", "0")], &one, ["R", "mailbox/away", "R", "R", "R"]),
         (units, &[("CBB-Life", "60")], &one, ["R", "", "R", "R", "R"]),
-        (format!("PUT {path}"), &[("CBB-Entry", &entry)], b"", ["", "R", "R", "R", "R"]),
+        (format!("PUT {path}"), &[], b"", ["", "R", "R", "R", "R"]),
         (format!("DELETE {path}"), &[], b"", ["", "R", "R", "R", "R"]),
     ];
     c.open(me).ok();
@@ -75,8 +75,7 @@ fn each_right_has_its_token() {
 /// they ask, and however wrong, no answer has a word of the format.
 #[test]
 fn a_stranger_finds_no_server_of_cbb() {
-    let mut w = World::hub();
-    (w.front, w.openers) = (Front::Tls(Keys::Own), Openers::Anyone);
+    let mut w = World::own();
     w.paths = ["a_Path-9", "the_old_one"].iter().map(|p| SecretPath::read(p).unwrap()).collect();
     let s = w.start();
     let me = Owner(1);
@@ -107,7 +106,7 @@ fn a_stranger_finds_no_server_of_cbb() {
 /// whatever they are and whatever else their request says.
 #[test]
 fn the_server_tells_no_units_apart() {
-    let w = World::hub();
+    let w = World::own();
     let s = w.start();
     let (me, mut c) = (Owner(1), Client::to(&s));
     c.open(me).ok();
@@ -144,8 +143,8 @@ fn the_server_tells_no_units_apart() {
 /// Each limit of a put takes exactly what it says.
 #[test]
 fn the_largest_and_one_more() {
-    let mut w = World::hub();
-    w.tiers = vec![Tier { packets: 20, room: 200 * KIB, ..Tier::HUB }];
+    let mut w = World::own();
+    w.tiers = vec![Tier { packets: 20, room: 200 * KIB, ..Tier::OWN }];
     let s = w.start();
     let me = Owner(1);
     Client::to(&s).open(me).ok();
@@ -193,7 +192,7 @@ fn a_tier_bounds_its_mailboxes() {
 /// The answer to each request that does not have the page's form.
 #[test]
 fn what_has_no_form_is_refused() {
-    let w = World::hub();
+    let w = World::own();
     let s = w.start();
     let me = Owner(1);
     Client::to(&s).open(me).ok();
@@ -235,7 +234,7 @@ fn what_has_no_form_is_refused() {
 /// A refusal comes before the body, and ends the connection.
 #[test]
 fn a_refusal_comes_before_the_body() {
-    let w = World::hub();
+    let w = World::own();
     let s = w.start();
     let me = Owner(1);
     let mut c = Client::to(&s);
@@ -261,13 +260,13 @@ fn a_refusal_comes_before_the_body() {
 /// Two requests in one piece get two answers, and Connection: close ends it.
 #[test]
 fn requests_follow_one_another() {
-    let w = World::hub();
+    let w = World::own();
     let s = w.start();
     let mut c = Client::to(&s);
     let one = "GET /cbb/1/server HTTP/1.1\r\nHost: a\r\n";
     c.raw(format!("{one}\r\n{one}Connection: close\r\n\r\n").as_bytes()).unwrap();
     let first = c.reply().unwrap().ok();
-    assert_eq!((first.number(0), first.header("connection")), (Some(1), None));
+    assert_eq!((first.number(0), first.header("connection")), (None, None));
     assert!(first.header("date").unwrap().ends_with("GMT"));
     assert_eq!(c.reply().unwrap().ok().header("connection"), Some("close"));
     assert!(c.rest().is_empty());
@@ -277,14 +276,12 @@ fn requests_follow_one_another() {
 /// that lost its disk still knows the owner.
 #[test]
 fn a_name_belongs_to_its_secret() {
-    let w = World::hub();
+    let w = World::own();
     let (me, thief) = (Owner(1), Owner(2));
     let steal = |s: &Server| {
-        let headers = [("CBB-Entry", hex(&ENTRY))];
-        let headers: Vec<(&str, &str)> = headers.iter().map(|(n, v)| (*n, v.as_str())).collect();
         for t in [thief.secret(), me.put_token()] {
             for method in ["PUT", "DELETE"] {
-                let r = Client::to(s).ask(&format!("{method} {}", me.path()), Some(&t), &headers, &[]);
+                let r = Client::to(s).ask(&format!("{method} {}", me.path()), Some(&t), &[], &[]);
                 assert_eq!(r.code(), "access/refused");
             }
         }
@@ -300,57 +297,6 @@ fn a_name_belongs_to_its_secret() {
     let s = w.start();
     steal(&s);
     Client::to(&s).open(me).ok();
-}
-
-/// The three ways into a hub that are none: no entry, the old one, and one
-/// that a stranger made. None of them leaves anything behind.
-#[test]
-fn the_hub_remembers_one_entry() {
-    let mut w = World::hub();
-    w.times.idle = Duration::from_secs(600);
-    let s = w.start();
-    let files = w.folder.files();
-    let mut c = Client::to(&s);
-    for n in 0..1000u32 {
-        // An address may do only so much in a moment.
-        w.clock.pass(1000);
-        let o = Owner((n % 251) as u8);
-        assert_eq!(c.open_with(o, &sha256(&n.to_be_bytes())).code(), "access/entry");
-    }
-    assert_eq!(c.ask(&format!("PUT {}", Owner(1).path()), Some(&Owner(1).secret()), &[], &[]).code(), "access/entry");
-    assert_eq!((s.counts(), s.gate().payers(crate::gate::What::Boxes)), ([0; 3], 0));
-    assert_eq!(w.folder.files(), files);
-    c.open(Owner(1)).ok();
-}
-
-/// From the moment that the new entry holds, the old one opens and prolongs
-/// nothing; what is open stays and works.
-#[test]
-fn an_old_entry_opens_nothing() {
-    let w = World::hub();
-    let s = w.start();
-    let (me, mut c) = (Owner(1), Client::to(&s));
-    c.open(me).ok();
-    s.set_entry(sha256(&[9; 32]));
-    assert_eq!(c.open(Owner(2)).code(), "access/entry");
-    assert_eq!(c.open(me).code(), "access/entry", "an old entry prolongs nothing");
-    c.put(me, HOUR, b"card").ok();
-    assert_eq!(lies(&s, me), [b"card"]);
-    c.open_with(me, &[9; 32]).ok();
-}
-
-/// Nothing that comes over the network changes the entry.
-#[test]
-fn only_the_service_changes_the_entry() {
-    let w = World::hub();
-    let s = w.start();
-    let entry = hex(&[9; 32]);
-    for line in ["PUT /cbb/1/server", "PUT /cbb/1/entry", "POST /cbb/1/server", "PUT /cbb/1/box/entry"] {
-        let r = Client::to(&s).ask(line, Some(&Owner(1).secret()), &[("CBB-Entry", &entry)], &[]);
-        assert!(r.status >= 400, "{line}");
-    }
-    assert_eq!(Client::to(&s).open_with(Owner(1), &[9; 32]).code(), "access/entry");
-    Client::to(&s).open(Owner(1)).ok();
 }
 
 /// The header that names the source counts only where a web server stands in
@@ -414,7 +360,7 @@ fn a_refused_request_charges_nothing() {
 /// Everything that has a limit in the whole server says so when it is full.
 #[test]
 fn a_full_server_refuses_the_new() {
-    let mut w = World::hub();
+    let mut w = World::own();
     w.totals.boxes = 2;
     w.totals.disk = 200 * KIB;
     let s = w.start();
@@ -433,8 +379,8 @@ fn a_full_server_refuses_the_new() {
 /// The mailbox's own room: what is full refuses the new until something goes.
 #[test]
 fn a_mailbox_has_its_room() {
-    let mut w = World::hub();
-    w.tiers = vec![Tier { room: 640 * KIB, ..Tier::HUB }];
+    let mut w = World::own();
+    w.tiers = vec![Tier { room: 640 * KIB, ..Tier::OWN }];
     let s = w.start();
     let (me, mut c) = (Owner(1), Client::to(&s));
     c.open(me).ok();
@@ -458,7 +404,7 @@ fn a_mailbox_has_its_room() {
 #[test]
 fn a_broken_disk_is_told_as_it_is() {
     for debug in [true, false] {
-        let mut w = World::hub();
+        let mut w = World::own();
         w.debug = debug;
         let s = w.start();
         let (me, mut c) = (Owner(1), Client::to(&s));
@@ -483,7 +429,7 @@ fn a_broken_disk_is_told_as_it_is() {
 /// which it was, in a release too, and once an hour.
 #[test]
 fn a_full_disk_is_in_the_log() {
-    let mut w = World::hub();
+    let mut w = World::own();
     w.debug = false;
     let s = w.start();
     let (me, mut c) = (Owner(1), Client::to(&s));
@@ -534,7 +480,6 @@ fn the_log_names_nobody() {
         ("a secret", hex(&*me.secret())),
         ("a put token", hex(&*me.put_token())),
         ("the number of a unit", number.to_string()),
-        ("an entry", hex(&ENTRY)),
         ("a body", "secret words".to_string()),
     ] {
         assert!(!said.contains(&never), "{what} is in the log:\n{said}");
@@ -574,7 +519,7 @@ fn each_code_has_a_test() {
 /// http/1.1 and nothing else.
 #[test]
 fn another_protocol_gets_no_connection() {
-    let w = World::hub();
+    let w = World::own();
     let s = w.start();
     let mut c = Client {
         tcp: TcpStream::connect(("127.0.0.1", s.port())).unwrap(),

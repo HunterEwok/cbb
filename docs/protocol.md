@@ -248,7 +248,7 @@ confirmation covers the group's everyday changes for 30 seconds (`sync` of anoth
 `mute`, `unmute`, `rename`, `remove`, `ttl`, `ask_again`, `network`,
 `paste_on`, the quick actions' operations, `release_file` and `release_want`);
 every other operation, such as `new`, `leave`, `take_over`, `recover`, `hand_over`,
-`key_level`, `takeover_delay`, `make_admin`, `take_admin`, `group_copy`, `admins_alone`, `recovery_erase`, `pair`, `join`, `invite`, `away`, `hubs`,
+`key_level`, `takeover_delay`, `make_admin`, `take_admin`, `group_copy`, `admins_alone`, `recovery_erase`, `pair`, `join`, `invite`, `away`,
 `paste_receive`, `keyboard` and `remote`, is confirmed each time, and `confirm_key` only on
 the admin socket. On Linux polkit
 must authorize the calling process for the action of the same name each time, and the service
@@ -554,12 +554,12 @@ Release 0.6: [its protocol, section 12](https://github.com/HunterEwok/cbb/blob/v
 
 ## 13. The forwarder
 
-The [server with mailboxes](mailbox.md) of a hub takes its place ([Over a server](bus-exchange.md#over-a-server)).
+The [server with mailboxes](mailbox.md) takes its place ([Over a server](bus-exchange.md#over-a-server)).
 Release 0.6: [its protocol, section 13](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md#13-the-forwarder).
 
 ## 14. The blind relay
 
-The [server with mailboxes](mailbox.md) of a hub takes its place ([Over a server](bus-exchange.md#over-a-server)).
+The [server with mailboxes](mailbox.md) takes its place ([Over a server](bus-exchange.md#over-a-server)).
 Release 0.6: [its protocol, section 14](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md#14-the-blind-relay).
 
 ## 15. Commands

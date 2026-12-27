@@ -3,7 +3,7 @@
 
 //! The format between a device and the server with mailboxes
 //! (docs/mailbox.md), without I/O. The server (`mailbox/`) and the device's
-//! side share it: a server's address and a hub's link ([`address`]), the
+//! side share it: a server's address and link ([`address`]), the
 //! names and tokens that follow from an owner's secret ([`names`]), what a
 //! mailbox holds ([`tiers`]), the codes of the errors ([`code`]) and the frames
 //! of a live connection ([`frames`]).

@@ -71,7 +71,6 @@ fn service(name: &str, group: &Group, me: usize, member: bool) -> (Arc<Service>,
         port: None,
         peers: Vec::new(),
         mdns: false,
-        hub_socket: None,
     };
     let start = member.then(|| start(group, me, dir.clone()));
     let lines = Arc::new(Mutex::new(Vec::<String>::new()));

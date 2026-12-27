@@ -40,14 +40,6 @@ mod global_cli;
 mod group_cli;
 mod help;
 mod helper;
-#[cfg(not(windows))]
-mod hub;
-#[cfg(windows)]
-#[path = "hub/nowhere.rs"]
-mod hub;
-mod hubport;
-#[cfg(not(windows))]
-mod hubserver;
 mod install;
 mod interfaces;
 mod logfile;
@@ -165,10 +157,10 @@ fn help_advanced() -> &'static str {
 
 Over the internet
   global [on|off]         Show, or turn on or off, sync over the internet on this device;
-                          cbb global -h lists the rest (hub, hubs, move, relay).
-  global hub address:port Make this device the group's hub for sync over the internet.
-  global relay address:port
-                          Meet the group's other devices over the internet at a relay.
+                          cbb global -h lists the rest.
+  global server [-|LINK|default]
+                          Show the server where the group's devices meet over the internet,
+                          or give the group another one, such as your own, by its link.
 
 Remote control
   sync -on DEVICE on|off  Turn sync on or off on another device of the group.
@@ -244,10 +236,9 @@ Devices
                           person there confirms it.
   pair -code              On the main device: the same, with the digits or the code of the
                           new one typed first.
-  invite [-for DURATION] [-o FILE | -app FILE -answers FILE] [-hub DEVICE]
+  invite [-for DURATION] [-o FILE | -app FILE -answers FILE]
                           Invite a device from afar, on the main device: shows a QR code
-                          for the app and writes a file for a computer. Through the
-                          group's hub, the first connected one or -hub's.
+                          for the app and writes a file for a computer.
   rename <name or ID> <new name>
                           Give a device of the group another name (on the main device).
   remove <name or ID>     Remove a device from the group (on the main device).
@@ -268,9 +259,6 @@ This computer
 fn help_all_last() -> &'static str {
     tr!("
 Rarely needed
-  global hubs <name or ID>...
-                          Set the group's main hubs, in the order they serve, before the
-                          others (on the main device).
   network                 Take the network this computer is on now as one where the group
                           is: it publishes itself and takes connections only on those.
   config [max-copy|max-copy-away SIZE]
@@ -388,11 +376,6 @@ pub fn main() {
                 "remote" => devices_cli::remote(&g, rest),
                 "next" => std::process::exit(next::run(&g, rest)),
                 "service" => cmd_service(&g, rest),
-                #[cfg(not(windows))]
-                hub::COMMAND => match hubserver::command(rest) {
-                    Ok(status) => std::process::exit(status),
-                    Err(e) => Err(e),
-                },
                 "agent" if rest.is_empty() => agent::run(&g.socket),
                 "agent" => Err(Error::msg(tr!("cbb agent takes no arguments"))),
                 "copy" => cmd_copy(&g, rest),
@@ -526,7 +509,6 @@ fn cmd_service(g: &Global, args: &[String]) -> Result<()> {
         port: Some(settings::get("CBB_PORT").and_then(|p| p.trim().parse().ok()).unwrap_or(cbb_engine::cpb::lan::PORT)),
         peers: Vec::new(),
         mdns: true,
-        hub_socket: None,
     };
     let mut run_user = None;
     let mut i = 0;
@@ -541,7 +523,6 @@ fn cmd_service(g: &Global, args: &[String]) -> Result<()> {
                 cfg.socket = PathBuf::from(next()?);
                 cfg.socket_name = cfg.socket.display().to_string();
             }
-            Some("hub-socket") => cfg.hub_socket = Some(PathBuf::from(next()?)),
             Some("user") => run_user = Some(next()?),
             Some("peer") => cfg.peers.push(resolve(&next()?)?),
             Some("port") => cfg.port = Some(next()?.parse().context(tr!("the port is a number"))?),

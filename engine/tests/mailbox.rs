@@ -14,7 +14,7 @@ use std::sync::mpsc::{Receiver, channel};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use cbb_core::bytes::{hex, random_bytes, sha256};
+use cbb_core::bytes::{hex, random_bytes};
 use cbb_core::certs::{Cert, new_key, self_signed, signing_key};
 use cbb_core::mailbox::address::Address;
 use cbb_core::mailbox::answer::Failure;
@@ -27,43 +27,37 @@ use cbb_core::tls::{Session, provider, rustls};
 use cbb_engine::Log;
 use cbb_engine::cpb::lan::tls_clock;
 use cbb_engine::mailbox::{Client, Keeper, News, Start, Stop, api_error};
-use cbb_mailbox::boxes::Openers;
 use cbb_mailbox::limits::Times;
 use cbb_mailbox::server::{Config, Front, Server};
 use cbb_mailbox::settings::{self, Settings};
 use cbb_mailbox::tls::Keys;
 
-const ENTRY: [u8; 32] = [0xe1; 32];
 /// A test that waits so long has failed.
 const LONG: Duration = Duration::from_secs(60);
 
-fn entry() -> Option<Token> {
-    Some(Token::new(ENTRY))
-}
-
-/// A hub's server and its folder.
-struct Hub {
+/// A server and its folder.
+struct Own {
     dir: PathBuf,
     said: Arc<Mutex<Vec<String>>>,
     times: Times,
-    /// The lines of the settings file, as on a hub.
+    /// The lines of the settings file.
     settings: &'static str,
     server: Option<Server>,
     port: u16,
 }
 
-impl Hub {
-    fn new() -> Hub {
-        Hub::with(Times::PAGE)
+impl Own {
+    fn new() -> Own {
+        Own::with(Times::PAGE)
     }
 
-    fn with(times: Times) -> Hub {
-        Hub::set(times, "")
+    fn with(times: Times) -> Own {
+        Own::set(times, "")
     }
 
-    fn set(times: Times, settings: &'static str) -> Hub {
-        let dir = std::env::temp_dir().join(format!("cbb-hub-{}", hex(&random_bytes::<8>())));
-        let mut h = Hub { dir, said: Arc::default(), times, settings, server: None, port: 0 };
+    fn set(times: Times, settings: &'static str) -> Own {
+        let dir = std::env::temp_dir().join(format!("cbb-own-{}", hex(&random_bytes::<8>())));
+        let mut h = Own { dir, said: Arc::default(), times, settings, server: None, port: 0 };
         h.start();
         h
     }
@@ -71,14 +65,15 @@ impl Hub {
     fn start(&mut self) {
         let said = self.said.clone();
         std::fs::create_dir_all(&self.dir).unwrap();
-        std::fs::write(self.dir.join(settings::FILE), self.settings).unwrap();
-        let set = Settings::read_hub(&self.dir).unwrap();
+        let file = self.dir.join(settings::FILE);
+        std::fs::write(&file, self.settings).unwrap();
+        let set = Settings::read(&file, true).unwrap();
         let server = Server::start(Config {
             listen: ([127, 0, 0, 1], self.port).into(),
             dir: self.dir.clone(),
             front: Front::Tls(Keys::Own),
             paths: Vec::new(),
-            openers: Openers::Group(sha256(&ENTRY)),
+            shares: false,
             tiers: set.tiers,
             totals: set.totals,
             times: self.times,
@@ -119,7 +114,7 @@ impl Hub {
     }
 }
 
-impl Drop for Hub {
+impl Drop for Own {
     fn drop(&mut self) {
         self.stop();
         let _ = std::fs::remove_dir_all(&self.dir);
@@ -144,26 +139,25 @@ fn unit(b: &[u8]) -> Vec<u8> {
 
 #[test]
 fn a_mailbox_from_its_opening_to_its_end() {
-    let hub = Hub::new();
-    let (me, mut c) = (owner(1), hub.client());
+    let own = Own::new();
+    let (me, mut c) = (owner(1), own.client());
     let (about, _) = c.about().unwrap();
-    assert_eq!((about.entry, about.tiers), (true, vec![Tier::HUB]));
-    assert!(c.open(&me, None).unwrap_err().is(Code::Entry));
-    assert_eq!(c.open(&me, entry().as_ref()), Ok(Tier::HUB));
+    assert_eq!(about.tiers, [Tier::OWN]);
+    assert_eq!(c.open(&me), Ok(Tier::OWN));
 
-    let (mut sender, to) = (hub.client(), me.putter(&Tier::HUB));
+    let (mut sender, to) = (own.client(), me.putter(&Tier::OWN));
     // As much as a request may have, and more than one read.
     let many = units(UNITS_MAX);
     assert!(!sender.put(&to, 60, &many).unwrap());
     assert!(!sender.put(&to, HOUR, &unit(b"card")).unwrap());
-    let lie = lies(&hub, &me);
+    let lie = lies(&own, &me);
     assert!(lie.iter().map(|u| &u.1[..]).eq(many.chunks(UNIT).chain([&unit(b"card")[..]])));
     let last = lie[lie.len() - 1].0;
     // Erasing what is gone is as good.
     for n in [last - 1, last - 1, 0] {
         c.erase(&me, n).unwrap();
     }
-    assert!(lies(&hub, &me) == [(last, unit(b"card"))]);
+    assert!(lies(&own, &me) == [(last, unit(b"card"))]);
     // The server may still count on the connection of the last look.
     let end = Instant::now() + Duration::from_secs(60);
     while let Ok(passed) = sender.put(&to, 0, &unit(b"hello")) {
@@ -172,22 +166,22 @@ fn a_mailbox_from_its_opening_to_its_end() {
     assert!(sender.put(&to, 0, &unit(b"hello")).unwrap_err().is(Code::Away));
     c.close(&me).unwrap();
     assert!(c.erase(&me, last).unwrap_err().is(Code::Closed));
-    assert_eq!(c.address(), &hub.address());
+    assert_eq!(c.address(), &own.address());
 }
 
 /// The server refuses a body before it comes, says why, and closes: the next
 /// request gets a new connection.
 #[test]
 fn a_refusal_before_the_body_says_why() {
-    let hub = Hub::set(Times::PAGE, "[tier 0]\npackets = 32\n");
-    let (me, mut c) = (owner(1), hub.client());
-    c.open(&me, entry().as_ref()).unwrap();
-    let f = c.put(&me.putter(&Tier::HUB), 60, &units(UNITS_MAX)).unwrap_err();
+    let own = Own::set(Times::PAGE, "[tier 0]\npackets = 32\n");
+    let (me, mut c) = (owner(1), own.client());
+    c.open(&me).unwrap();
+    let f = c.put(&me.putter(&Tier::OWN), 60, &units(UNITS_MAX)).unwrap_err();
     assert!(f.is(Code::TooLarge) && f.kind == Kind::Refused, "{f}");
     let e = api_error(&f);
     assert_eq!((e.code.as_str(), e.message.as_str()), ("request/too_large", "The body is too large."));
-    c.put(&me.putter(&Tier::HUB), HOUR, &unit(b"small")).unwrap();
-    assert_eq!(lies(&hub, &me).len(), 1);
+    c.put(&me.putter(&Tier::OWN), HOUR, &unit(b"small")).unwrap();
+    assert_eq!(lies(&own, &me).len(), 1);
 }
 
 /// How much a mailbox takes is the number in the server's settings, whatever
@@ -195,11 +189,11 @@ fn a_refusal_before_the_body_says_why() {
 /// sender that has another number meets the server's.
 #[test]
 fn the_servers_number_holds_for_both() {
-    let one = Hub::set(Times::PAGE, "[tier 0]\npackets = 32\n");
-    let other = Hub::set(Times::PAGE, "[tier 0]\npackets = 100\n");
-    for (hub, packets) in [(&one, 32), (&other, 100)] {
-        let (me, mut c) = (owner(1), hub.client());
-        let tier = c.open(&me, entry().as_ref()).unwrap();
+    let one = Own::set(Times::PAGE, "[tier 0]\npackets = 32\n");
+    let other = Own::set(Times::PAGE, "[tier 0]\npackets = 100\n");
+    for (own, packets) in [(&one, 32), (&other, 100)] {
+        let (me, mut c) = (owner(1), own.client());
+        let tier = c.open(&me).unwrap();
         assert_eq!(tier.packets, packets);
         let (to, most) = (me.putter(&tier), units(units_of(packets)));
         assert!(!c.put(&to, 60, &most).unwrap());
@@ -208,48 +202,48 @@ fn the_servers_number_holds_for_both() {
         assert_eq!((f.code.as_str(), f.kind), ("unit/too_long", Kind::Refused));
         assert!(f.details.contains(&units_of(packets).to_string()), "{f}");
         // The number of a sender that never heard the server's.
-        let f = c.put(&me.putter(&Tier::HUB), 60, &more).unwrap_err();
+        let f = c.put(&me.putter(&Tier::OWN), 60, &more).unwrap_err();
         assert!(f.is(Code::TooLarge), "{f}");
-        assert!(lies(hub, &me).iter().map(|u| &u.1[..]).eq(most.chunks(UNIT)));
+        assert!(lies(own, &me).iter().map(|u| &u.1[..]).eq(most.chunks(UNIT)));
         // The server heard of two puts, not of the one that the device kept.
-        let said = hub.said("mailbox: put, ", 2);
+        let said = own.said("mailbox: put, ", 2);
         assert_eq!(said.matches("mailbox: put, ").count(), 2, "{said}");
     }
 }
 
 #[test]
 fn another_server_hears_nothing() {
-    let hub = Hub::new();
-    let to = Address { key: Some([1; 32]), ..hub.address() };
-    let f = Client::new(to, Stop::default()).open(&owner(1), entry().as_ref()).unwrap_err();
+    let own = Own::new();
+    let to = Address { key: Some([1; 32]), ..own.address() };
+    let f = Client::new(to, Stop::default()).open(&owner(1)).unwrap_err();
     assert_eq!((f.code.as_str(), f.kind), ("server/another", Kind::Refused), "{f}");
     // Nor does one that no public CA knows.
-    let to = Address { key: None, ..hub.address() };
-    let f = Client::new(to, Stop::default()).open(&owner(1), entry().as_ref()).unwrap_err();
+    let to = Address { key: None, ..own.address() };
+    let f = Client::new(to, Stop::default()).open(&owner(1)).unwrap_err();
     assert_eq!(f.code, "server/another", "{f}");
     // The server answers this after the two above.
-    hub.client().about().unwrap();
-    let said = hub.said("mailbox: server, ", 1);
+    own.client().about().unwrap();
+    let said = own.said("mailbox: server, ", 1);
     assert!(!said.contains("open"), "{said}");
 }
 
 /// The server ended the connection meanwhile: nobody notices.
 #[test]
 fn a_dead_connection_is_replaced() {
-    let mut hub = Hub::new();
-    let (me, mut c) = (owner(1), hub.client());
-    c.open(&me, entry().as_ref()).unwrap();
-    hub.stop();
+    let mut own = Own::new();
+    let (me, mut c) = (owner(1), own.client());
+    c.open(&me).unwrap();
+    own.stop();
     assert_eq!(c.erase(&me, 1).unwrap_err().code, "server/unreachable");
-    hub.start();
-    c.put(&me.putter(&Tier::HUB), HOUR, &unit(b"card")).unwrap();
-    assert_eq!(lies(&hub, &me).len(), 1);
-    hub.stop();
-    hub.start();
-    assert_eq!(lies(&hub, &me).len(), 0, "a restart keeps the mailbox alone");
-    hub.stop();
-    hub.start();
-    assert!(c.put(&me.putter(&Tier::HUB), 0, &unit(b"x")).unwrap_err().is(Code::Away));
+    own.start();
+    c.put(&me.putter(&Tier::OWN), HOUR, &unit(b"card")).unwrap();
+    assert_eq!(lies(&own, &me).len(), 1);
+    own.stop();
+    own.start();
+    assert_eq!(lies(&own, &me).len(), 0, "a restart keeps the mailbox alone");
+    own.stop();
+    own.start();
+    assert!(c.put(&me.putter(&Tier::OWN), 0, &unit(b"x")).unwrap_err().is(Code::Away));
 }
 
 struct Ears {
@@ -262,13 +256,8 @@ impl Ears {
     fn new(to: Address, me: &Owner) -> Ears {
         let ((tell, news), (say, said)) = (channel(), channel());
         let log: Log = Arc::new(move |s: &str| drop(say.send(s.to_string())));
-        let keeper = Keeper::start(Start {
-            server: to,
-            owner: me.clone(),
-            entry: Box::new(entry),
-            hear: Box::new(move |n| drop(tell.send(n))),
-            log,
-        });
+        let keeper =
+            Keeper::start(Start { server: to, owner: me.clone(), hear: Box::new(move |n| drop(tell.send(n))), log });
         Ears { keeper: keeper.unwrap(), news, said }
     }
 
@@ -293,8 +282,8 @@ impl Ears {
 
 /// What lies in a mailbox, the oldest first, as a new connection gets it.
 #[track_caller]
-fn lies(hub: &Hub, me: &Owner) -> Vec<(u64, Vec<u8>)> {
-    let ears = Ears::new(hub.address(), me);
+fn lies(own: &Own, me: &Owner) -> Vec<(u64, Vec<u8>)> {
+    let ears = Ears::new(own.address(), me);
     ears.here();
     let mut all = Vec::new();
     loop {
@@ -308,13 +297,13 @@ fn lies(hub: &Hub, me: &Owner) -> Vec<(u64, Vec<u8>)> {
 
 #[test]
 fn an_owner_hears_what_comes() {
-    let mut hub = Hub::new();
+    let mut own = Own::new();
     let me = owner(1);
-    let ears = Ears::new(hub.address(), &me);
-    assert_eq!(ears.next(), News::Open(Tier::HUB));
+    let ears = Ears::new(own.address(), &me);
+    assert_eq!(ears.next(), News::Open(Tier::OWN));
     assert_eq!(ears.next(), News::Here);
     assert_eq!(ears.next(), News::All);
-    let (mut c, to) = (hub.client(), me.putter(&Tier::HUB));
+    let (mut c, to) = (own.client(), me.putter(&Tier::OWN));
     for n in [1, 3, UNITS_MAX] {
         assert!(c.put(&to, 0, &units(n)).unwrap());
         for u in units(n).chunks(UNIT) {
@@ -331,7 +320,7 @@ fn an_owner_hears_what_comes() {
         }
     }
     c.erase(&me, last - 1).unwrap();
-    assert_eq!(lies(&hub, &me).len(), 1);
+    assert_eq!(lies(&own, &me).len(), 1);
     // That was another connection of the owner, and the keeper takes the
     // mailbox back.
     let News::Gone(f) = ears.next() else { panic!("no word of the other") };
@@ -342,10 +331,10 @@ fn an_owner_hears_what_comes() {
     assert_eq!(ears.next(), News::All);
 
     // The server comes back with the mailbox, and the keeper to it.
-    hub.stop();
+    own.stop();
     let News::Gone(f) = ears.next() else { panic!("no word of the end") };
     assert_eq!((f.code.as_str(), f.details.as_str()), ("server/cut", "the server stops"));
-    hub.start();
+    own.start();
     ears.keeper.again();
     ears.here();
     assert_eq!(ears.next(), News::All, "a restart of the server keeps the mailbox alone");
@@ -359,7 +348,7 @@ fn an_owner_hears_what_comes() {
     ears.here();
     drop(ears.keeper);
     let said: Vec<String> = ears.said.iter().collect();
-    let at = |l: &str| l.starts_with(&format!("mailbox: connected to 127.0.0.1:{}", hub.port));
+    let at = |l: &str| l.starts_with(&format!("mailbox: connected to 127.0.0.1:{}", own.port));
     assert_eq!(said.iter().filter(|l| at(l)).count(), 4, "{said:?}");
     assert!(said.iter().any(|l| l.contains("server/cut")), "{said:?}");
     let name = hex(&to.name.0);
@@ -369,15 +358,15 @@ fn an_owner_hears_what_comes() {
 /// A network that swallows everything: no end comes, only silence.
 #[test]
 fn an_owner_notices_silence() {
-    let hub = Hub::with(Times { ping: Duration::from_secs(1), ..Times::PAGE });
+    let own = Own::with(Times { ping: Duration::from_secs(1), ..Times::PAGE });
     let me = owner(1);
     let l = TcpListener::bind("127.0.0.1:0").unwrap();
-    let to = Address { port: l.local_addr().unwrap().port(), ..hub.address() };
-    let hub_port = hub.port;
+    let to = Address { port: l.local_addr().unwrap().port(), ..own.address() };
+    let own_port = own.port;
     let (hush, hushed) = channel::<()>();
     let way = std::thread::spawn(move || {
         let (client, _) = l.accept().unwrap();
-        let server = TcpStream::connect(("127.0.0.1", hub_port)).unwrap();
+        let server = TcpStream::connect(("127.0.0.1", own_port)).unwrap();
         let (mut from, mut to) = (client.try_clone().unwrap(), server.try_clone().unwrap());
         let up = std::thread::spawn(move || std::io::copy(&mut from, &mut to));
         let mut buf = [0; 4096];
@@ -395,7 +384,7 @@ fn an_owner_notices_silence() {
     let News::Gone(f) = ears.next() else { panic!("no word of the end") };
     assert_eq!(f.details, "the server is silent");
     drop(ears.keeper);
-    drop(hub);
+    drop(own);
     way.join().unwrap();
 }
 
@@ -449,7 +438,7 @@ fn an_answer_that_is_none_is_a_failure() {
     let me = owner(1);
     let put = |answer: &str| {
         let (to, _came) = odd(answer.replace('\n', "\r\n").into_bytes());
-        Client::new(to, Stop::default()).put(&me.putter(&Tier::HUB), 60, &unit(b"x"))
+        Client::new(to, Stop::default()).put(&me.putter(&Tier::OWN), 60, &unit(b"x"))
     };
     for (answer, code) in [
         ("HTTP/1.1 502 Bad Gateway\nContent-Length: 6\n\n<html>", "server/between"),

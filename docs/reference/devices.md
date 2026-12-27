@@ -12,8 +12,8 @@ locations. For the engineering capability matrix and platform gaps, see
 In the table below, **Computers** covers Linux, Windows, FreeBSD, OpenWrt, and OPNsense. Small
 devices such as Raspberry Pi boards and routers typically install `cbb` without `cbb-helper`
 (`get.sh --no-helper`; see [Small devices](../../member/README.md)): they store keys in files
-(so they are never admins, though one can be a hub), and omit `cbb keyboard` and `cbb remote`. Rootless Linux installs (`install.sh --rootless`) sync like any member but cannot be the
-main device, an admin, or a hub.
+(so they are never admins), and omit `cbb keyboard` and `cbb remote`. Rootless Linux installs (`install.sh --rootless`) sync like any member but cannot be the
+main device or an admin.
 
 | Capability | Computers | macOS | Android | iPhone | Aurora OS / Sailfish OS | HarmonyOS |
 |---|---|---|---|---|---|---|
@@ -23,7 +23,6 @@ main device, an admin, or a hub.
 | Images and files | Yes (desktop) | Yes | Sends only, for now | Sends only, for now | Sends only, for now | Sends only, for now |
 | Main device (*root*) | Yes ([Without the app](../guide/without-app.md)) | Yes | Yes | Yes | Yes | Yes |
 | Admin | Yes | Yes | Yes | Yes | Yes | Yes |
-| Hub | Yes (except Windows and rootless Linux) | Yes | No | No | No | No |
 | Sync over the internet (**Internet**) | Yes | Yes | Yes (including background) | While app is open | While app runs | While app runs (or continuous task) |
 | Join from afar by invitation | Release 0.6.3 only | Release 0.6.3 only | Release 0.6.3 only | Release 0.6.3 only | Release 0.6.3 only | Release 0.6.3 only |
 | Use a blind relay | Release 0.6.3 only | Release 0.6.3 only | Release 0.6.3 only | Release 0.6.3 only | Release 0.6.3 only | Release 0.6.3 only |
@@ -43,8 +42,8 @@ quick actions remain disabled on every device until that device's own user enabl
 |---|---|---|---|
 | TCP `8764` | Every computer and small device | Local network | TLS connections between the group's devices (`cbb/5`). Configurable via `--port` / `CBB_PORT`. |
 | UDP `5353` | Every device | Local network | Local network discovery (mDNS). |
-| TCP `8765` | Hub | Internet | The [server with mailboxes](https://github.com/HunterEwok/cbb/blob/main/docs/mailbox.md) of its group (HTTPS). Behind a router the port is forwarded. Another port stands in the hub's address. |
-| UDP and TCP `8765` | Project open blind relay of release 0.6 (`cbb.tools:8765`) | Internet | For groups of that release without a hub. |
+| TCP `8765` | [A server of your own](../admin/server.md) (`cbb-mailbox`) | Internet | The [server with mailboxes](https://github.com/HunterEwok/cbb/blob/main/docs/mailbox.md) (HTTPS). Behind a router the port is forwarded. The settings name another port. |
+| UDP and TCP `8765` | Project open blind relay of release 0.6 (`cbb.tools:8765`) | Internet | For groups of that release. |
 | TCP `8767` | Push service of release 0.6 | Internet | Sealed wake-up push relay for closed phone apps. |
 | TCP `8791` | Bug report receiver (`cbb-bug`) | Loopback only | Sealed bug report intake behind nginx (`packaging/linux/cbb-bug.service`). |
 | TCP `8792` | Bug report receiver's feed (`cbb-bug -feed`) | Loopback only | The sealed reports, for the collector. |
@@ -68,16 +67,15 @@ adding inbound firewall rules ([The firewall](../guide/install.md#the-firewall))
 | macOS | `/Library/Application Support/cbb/state` | `/etc/cbb` | `/Library/Logs/cbb/service.log` (service); `~/Library/Logs/cbb/agent.log` (agent) |
 | Windows | `ProgramData\cbb\state` | Service registry key ([Settings files](config.md#settings-files)) | `ProgramData\cbb\logs\service.log` (service); `LocalAppData\cbb\agent.log` (agent) |
 
-The [server of a hub](https://github.com/HunterEwok/cbb/blob/main/docs/mailbox-hub.md) has a user, a
-folder and a log of its own:
+[A server of your own](../admin/server.md) has a user, a folder and a log of its own, on a computer with or without
+`cbb`:
 
-| System | What it keeps | Log |
-|---|---|---|
-| Linux (system install) | `/var/lib/cbb-hub` | `journalctl -u 'cbb-hub@*'` |
-| FreeBSD, OPNsense | `/var/db/cbb-hub` | syslog (`/var/log/messages`) |
-| OpenWrt | `/etc/cbb/hub` (preserved across sysupgrade) | `logread -e cbb` |
-| macOS | `/Library/Application Support/cbb-hub` | `/Library/Logs/cbb-hub/server.log` |
-| Windows | `ProgramData\cbb-hub` | `ProgramData\cbb-hub\logs\server.log` |
+| System | What it keeps | Settings | Log |
+|---|---|---|---|
+| Linux | `/var/lib/cbb-mailbox` | `/etc/cbb-mailbox.conf` | `journalctl -u cbb-mailbox` |
+| FreeBSD, OPNsense | `/var/db/cbb-mailbox` | `/usr/local/etc/cbb-mailbox.conf` | syslog (`/var/log/messages`) |
+| OpenWrt | `/etc/cbb-mailbox` (preserved across sysupgrade) | `/etc/cbb-mailbox.conf` | `logread -e cbb-mailbox` |
+| macOS | `/Library/Application Support/cbb-mailbox` | `/etc/cbb-mailbox.conf` | `/Library/Logs/cbb-mailbox/server.log` |
 
 Exclude state directories from unencrypted backups and enable full-disk encryption (LUKS,
 FileVault, or BitLocker): anyone who copies a device's file-backed keys can impersonate that

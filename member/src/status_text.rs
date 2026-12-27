@@ -234,11 +234,6 @@ pub fn why_line(r: &cbb_core::why::Reason) -> String {
                 "Turn the main device on. If the group moved to another device without this one, or this device was removed, leave the group on it and add it again."
             )
         ),
-        "no_hub" => format!(
-            "{} {}",
-            tr!("Internet is on, but the group has no hub."),
-            tr!("Make a computer on the local network the hub, in its advanced settings.")
-        ),
         "host_silent" => format!(
             "{} {}",
             if r.device.is_empty() {
@@ -379,21 +374,29 @@ pub fn sync_line(st: &Status) -> String {
     tr!("Sync is off until {}: copies here stay on this device, and the group's copies do not come here.", until)
 }
 
-/// The way over the internet: whether it is on, through which hub, and what
+/// The server of the group, for the person: the project's own, or another.
+pub fn server_text(a: &crate::control::Away) -> String {
+    match (a.project, a.secret_path) {
+        (true, _) => tr!("{}, the server of the CBB project", a.address),
+        (_, true) => tr!("{}, the group's own server, with a secret path", a.address),
+        _ => tr!("{}, the group's own server", a.address),
+    }
+}
+
+/// The way over the internet: whether it is on, through which server, and what
 /// is wrong with it. Empty where nobody knows, as in no group.
 pub fn away_text(st: &Status) -> String {
     let Some(a) = &st.away else { return String::new() };
     if !a.on {
         return tr!("Sync over the internet: off (cbb global on turns it on).\n").into();
     }
-    let mut w = match (a.serving, a.hub.is_empty()) {
-        (true, _) => tr!("Sync over the internet: on; this computer is a hub of the group.").to_string(),
-        (_, true) => tr!("Sync over the internet: on, but no device of the group is a hub.").into(),
-        _ if a.connected => tr!("Sync over the internet: on, through the hub {} ({}).", a.hub, a.address),
-        _ => tr!("Sync over the internet: on, but the hub {} ({}) is not connected.", a.hub, a.address),
+    let mut w = if a.connected {
+        tr!("Sync over the internet: on, through {}.", server_text(a))
+    } else {
+        tr!("Sync over the internet: on, but not connected to {}.", server_text(a))
     };
     w.push('\n');
-    if a.connected && !a.serving {
+    if a.connected {
         let _ = match a.most_text {
             0 => writeln!(
                 w,
@@ -410,22 +413,10 @@ pub fn away_text(st: &Status) -> String {
             ),
         };
     }
-    let shares = match (a.shares_user, a.closed) {
-        (false, _) => None,
-        (true, true) => Some(tr!(
-            "Its server runs as the user of the CBB service, and the system keeps it from the service's files."
-        )),
-        (true, false) => Some(tr!(
-            "Its server runs as the user of the CBB service: whoever broke into it could read this device's keys. An installation with administrator rights gives it a user of its own."
-        )),
-    };
-    if let Some(line) = shares {
-        let _ = writeln!(w, "  {line}");
-    }
-    for p in [&a.problem, &a.hub_problem].into_iter().filter(|p| !p.is_none()) {
-        let _ = writeln!(w, "  {}", crate::l10n::translate(&p.message));
-        if crate::error::show_details() && !p.details.is_empty() {
-            let _ = writeln!(w, "  {}", p.details);
+    if !a.problem.is_none() {
+        let _ = writeln!(w, "  {}", crate::l10n::translate(&a.problem.message));
+        if crate::error::show_details() && !a.problem.details.is_empty() {
+            let _ = writeln!(w, "  {}", a.problem.details);
         }
     }
     w
@@ -474,12 +465,6 @@ fn write_devices(w: &mut String, devs: &[Device], newest: &str, now_ms: i64) {
             ver += " (old)";
             old = true;
         }
-        let mut role = d.role.clone();
-        if d.forward_only {
-            role += tr!(", hub that only passes copies on");
-        } else if d.hub {
-            role += ", hub";
-        }
         let mut mode = match d.mode.as_str() {
             "shared" => "on",
             "own" => "off",
@@ -493,7 +478,7 @@ fn write_devices(w: &mut String, devs: &[Device], newest: &str, now_ms: i64) {
             name,
             os_name(&d.os).to_string(),
             ver,
-            role,
+            d.role.clone(),
             admin.to_string(),
             keys(d).to_string(),
             mode,
@@ -656,7 +641,7 @@ mod tests {
             .flat_map(|l| l.split(" |").next().unwrap().split(", "))
             .map(|c| c.trim_matches('`'))
             .collect();
-        assert_eq!(codes.len(), 26, "{codes:?}");
+        assert_eq!(codes.len(), 25, "{codes:?}");
         let mut once = codes.clone();
         once.sort_unstable();
         once.dedup();
@@ -690,7 +675,7 @@ mod tests {
     }
 
     use super::*;
-    use crate::control::Away;
+    use crate::control::{Away, Problem};
 
     #[test]
     fn devices_table() {
@@ -734,42 +719,33 @@ mod tests {
         );
     }
 
+    /// The way over the internet names the server of the group: that it is the
+    /// project's or the group's own, never its secret path, and what is wrong.
     #[test]
-    fn hubs_in_the_table() {
-        let d = |id: &str, hub, forward_only| Device {
-            id: id.into(),
-            name: id.into(),
-            os: "linux".into(),
-            role: "member".into(),
-            listed: true,
-            hub,
-            forward_only,
+    fn the_server_of_the_group() {
+        let text = |a: &Away| away_text(&Status { away: Some(a.clone()), ..Default::default() });
+        assert_eq!(text(&Away::default()), "Sync over the internet: off (cbb global on turns it on).\n");
+        let project = Away {
+            on: true,
+            connected: true,
+            project: true,
+            address: "cbb.tools:443".into(),
+            most_text: 16_000,
             ..Default::default()
         };
-        let mut w = String::new();
-        write_devices(&mut w, &[d("deck", true, false), d("nas", true, true), d("pi", false, false)], "0.6.0", 0);
-        let line = |id: &str| w.lines().find(|l| l.starts_with(id)).unwrap_or_default().to_string();
-        assert!(line("deck").contains("member, hub "), "{w}");
-        assert!(line("nas").contains("member, hub that only passes copies on"), "{w}");
-        assert!(!line("pi").contains("hub"), "{w}");
-    }
-
-    /// A hub whose server has no user of its own says so, and whether the
-    /// system keeps the server from the service's files.
-    #[test]
-    fn the_user_of_a_hubs_server() {
-        let text = |shares_user, closed| {
-            let away = Away { on: true, serving: true, shares_user, closed, ..Default::default() };
-            away_text(&Status { away: Some(away), ..Default::default() })
-        };
-        let hub = "Sync over the internet: on; this computer is a hub of the group.\n";
-        assert_eq!(text(false, false), hub);
-        assert_eq!(text(false, true), hub);
-        let shares = format!("{hub}  Its server runs as the user of the CBB service");
-        let closed = text(true, true);
-        assert!(closed.starts_with(&shares) && closed.contains("keeps it from the service's files"), "{closed}");
-        let open = text(true, false);
-        assert!(open.starts_with(&shares) && open.contains("could read this device's keys"), "{open}");
+        assert_eq!(
+            text(&project),
+            "Sync over the internet: on, through cbb.tools:443, the server of the CBB project.\n  \
+             A text for a device that is offline waits for it there until its time is over; it may have up to 16 KB.\n"
+        );
+        let problem = Problem { message: "The server does not answer.".into(), details: String::new() };
+        let own =
+            Away { on: true, address: "203.0.113.7:443".into(), secret_path: true, problem, ..Default::default() };
+        assert_eq!(
+            text(&own),
+            "Sync over the internet: on, but not connected to 203.0.113.7:443, the group's own server, with a secret \
+             path.\n  The server does not answer.\n"
+        );
     }
 
     #[test]

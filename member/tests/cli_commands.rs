@@ -471,20 +471,6 @@ fn device_commands() {
                 ..Case::default()
             },
             Case {
-                name: "hubs",
-                args: &["global", "hubs", "deck", "pi"],
-                sent: Some(("hubs", Some(|s| s.list("hubs") == ["deck", "pi"]))),
-                stdout: "deck, pi, in this order",
-                ..Case::default()
-            },
-            Case {
-                name: "hubs without a device",
-                args: &["global", "hubs"],
-                code: 2,
-                stderr: "usage: cbb global hubs",
-                ..Case::default()
-            },
-            Case {
                 name: "admin",
                 args: &["admin", "desk"],
                 answer: json!({"name": "desk"}),
@@ -1720,13 +1706,21 @@ fn global_commands() {
                 ..Case::default()
             },
             Case {
-                name: "status through a hub",
+                name: "status through a server of its own",
                 args: &["global"],
                 answer: in_group(json!({"away": {
-                    "on": true, "hub": "nas", "address": "203.0.113.7:8765", "connected": true
+                    "on": true, "address": "203.0.113.7:8765", "secret_path": true, "connected": true
                 }})),
                 sent: Some(("status", None)),
-                stdout: "Sync over the internet: on, through the hub nas (203.0.113.7:8765).",
+                stdout: "Sync over the internet: on, through 203.0.113.7:8765, the group's own server, with a secret path.",
+                ..Case::default()
+            },
+            Case {
+                name: "the server of the group",
+                args: &["global", "server"],
+                answer: in_group(json!({"away": {"on": false, "address": "cbb.tools:443", "project": true}})),
+                sent: Some(("status", None)),
+                stdout: "The server of the group: cbb.tools:443, the server of the CBB project.",
                 ..Case::default()
             },
             Case {
@@ -1779,52 +1773,48 @@ fn global_commands() {
                 ..Case::default()
             },
             Case {
-                name: "hub",
-                args: &["global", "hub", "203.0.113.7:9000"],
-                answer: away("hub"),
-                sent: Some(("away", Some(|s| s.s("name") == "hub" && s.list("addrs") == ["203.0.113.7:9000"]))),
+                name: "server, its link on standard input",
+                args: &["global", "server", "-"],
+                stdin: "cbb://server?addr=203.0.113.7:9000&path=0123456789\ny\n",
+                answer: away("server"),
+                sent: Some((
+                    "away",
+                    Some(|s| {
+                        s.s("name") == "server"
+                            && s.s("link") == "cbb://server?addr=203.0.113.7:9000&path=0123456789"
+                            && s.b("consent")
+                    }),
+                )),
+                stdout: "The group's devices will meet over the internet at 203.0.113.7:9000.",
                 ..Case::default()
             },
             Case {
-                name: "hub elsewhere, one that only passes copies on",
-                args: &["global", "hub", "-on", "desk", "-forward-only"],
-                answer: away("hub"),
-                sent: Some(("away", Some(|s| s.s("name") == "hub" && s.s("device") == "desk" && s.b("forward_only")))),
+                name: "server, declined",
+                args: &["global", "server", "default"],
+                stdin: "no\n",
+                code: 1,
+                stdout: "at cbb.tools:443.",
                 ..Case::default()
             },
             Case {
-                name: "-forward-only is for another device",
-                args: &["global", "hub", "-forward-only"],
-                code: 2,
-                stderr: "-forward-only goes with -on DEVICE",
+                name: "server, no link on standard input",
+                args: &["global", "server", "-yes", "-"],
+                code: 1,
+                stderr: "there is no link on standard input",
                 ..Case::default()
             },
             Case {
-                name: "hub off anyway elsewhere",
-                args: &["global", "hub", "off", "-on", "desk", "-yes"],
-                answer: away("hub-off"),
-                sent: Some(("away", Some(|s| s.s("name") == "hub-off" && s.s("device") == "desk" && s.b("force")))),
+                name: "server, no link at all",
+                args: &["global", "server", "-yes", "203.0.113.7:9000"],
+                code: 1,
+                stderr: "This is no link to a server.",
                 ..Case::default()
             },
             Case {
-                name: "move",
-                args: &["global", "move", "desk"],
-                answer: away("move"),
-                sent: Some(("away", Some(|s| s.s("name") == "move" && s.s("device") == "desk"))),
-                ..Case::default()
-            },
-            Case {
-                name: "relay",
-                args: &["global", "relay", "198.51.100.9:8765"],
-                answer: away("relay"),
-                sent: Some(("away", Some(|s| s.s("name") == "relay" && s.list("relays") == ["198.51.100.9:8765"]))),
-                ..Case::default()
-            },
-            Case {
-                name: "relay off",
-                args: &["global", "relay", "off"],
-                answer: away("relay"),
-                sent: Some(("away", Some(|s| s.s("name") == "relay" && s.list("relays").is_empty()))),
+                name: "server, back to the one of the project",
+                args: &["global", "server", "-yes", "default"],
+                answer: away("server"),
+                sent: Some(("away", Some(|s| s.s("name") == "server" && s.s("link").is_empty()))),
                 ..Case::default()
             },
             Case {
@@ -1833,13 +1823,6 @@ fn global_commands() {
                 answer: in_group(json!({"away": {"on": false}})),
                 sent: Some(("status", None)),
                 stdout: "This computer's service already has what it needs: the local network only.",
-                ..Case::default()
-            },
-            Case {
-                name: "-firewall with no such answer",
-                args: &["global", "hub", "-firewall", "maybe"],
-                code: 2,
-                stderr: "usage: cbb global",
                 ..Case::default()
             },
             Case {
@@ -1852,7 +1835,7 @@ fn global_commands() {
             Case {
                 name: "global -h",
                 args: &["global", "-h"],
-                stdout: "cbb global relay ADDRESS:PORT|off",
+                stdout: "cbb global server [-yes] -|LINK|default",
                 ..Case::default()
             },
         ],
@@ -2230,16 +2213,11 @@ fn run_basics() {
                 stdout: "Admins and settings of the group (on its main device",
                 ..Case::default()
             },
-            Case {
-                name: "help all",
-                args: &["help", "all"],
-                stdout: "Rarely needed\n  global hubs",
-                ..Case::default()
-            },
+            Case { name: "help all", args: &["help", "all"], stdout: "Rarely needed\n  network", ..Case::default() },
             Case {
                 name: "help one command",
                 args: &["help", "global"],
-                stdout: "  global hubs <name or ID>...",
+                stdout: "  global server [-|LINK|default]",
                 ..Case::default()
             },
             Case {
@@ -2283,7 +2261,7 @@ fn every_command_has_help() {
     let main = include_str!("../src/lib.rs");
     let (_, list) = main.split_once("let res = match cmd {").unwrap();
     let (list, _) = list.split_once("                \"cbb\" if !rest.is_empty()").unwrap();
-    let mut commands: Vec<&str> = vec!["hub-server"];
+    let mut commands: Vec<&str> = Vec::new();
     for arm in list.lines().filter(|l| l.starts_with("                \"")) {
         let (names, _) = arm.split_once(" => ").unwrap();
         commands.extend(names.split('"').skip(1).step_by(2).filter(|n| !n.starts_with('-')));
@@ -2300,8 +2278,8 @@ fn every_command_has_help() {
             }
         }
     }
-    let r = run_in(&dir, &["global", "hub", "-h"], "", json!({}), b"");
-    assert!(r.code == 0 && r.stdout.contains("cbb global hub off") && r.sent.is_empty(), "{:?}", r.stdout);
+    let r = run_in(&dir, &["global", "server", "-h"], "", json!({}), b"");
+    assert!(r.code == 0 && r.stdout.contains("cbb global server [-yes]") && r.sent.is_empty(), "{:?}", r.stdout);
     let _ = std::fs::remove_dir_all(&dir);
     assert!(failed.is_empty(), "{}", failed.join("\n"));
 }

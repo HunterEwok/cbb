@@ -32,9 +32,9 @@ pub struct Knows {
     /// How often it was turned on, now and when somebody looked last.
     starts: u32,
     looked: u32,
-    /// The epoch it is in and the number of its group state, when somebody looked
-    /// before and now.
-    groups: [(u16, u32); 2],
+    /// The epochs and the numbers of the group states it had in this session: it
+    /// makes one answer to a session of another device, and sends the same again.
+    groups: Vec<(u16, u32)>,
     /// The last session of each other device it took. It keeps their
     /// announcements over its own starts, and answers them again.
     others: BTreeMap<Vec<u8>, Session>,
@@ -54,13 +54,18 @@ impl Knows {
         let before = std::mem::replace(&mut self.session, session);
         let new = before != self.session;
         self.was = (on && new).then_some(before);
-        self.groups = [if new { s.group } else { self.groups[1] }, s.group];
+        if new {
+            self.groups.clear();
+        }
+        if self.groups.last() != Some(&s.group) {
+            self.groups.push(s.group);
+        }
         let others = m.devices().into_iter().map(|d| (d.peer.id.0.to_vec(), d.peer.boots));
         self.others.extend(others.filter(|(_, boots)| *boots > 0).map(|s| (s.0.clone(), s)));
     }
 
-    /// The group state of its line, which the announcement `m` names: the one it
-    /// has, or while it waits for one after a new owner key, that of an epoch before.
+    /// The group state of its line, which the announcement `m` names: one it had
+    /// in this session, or while it waits for one after a new owner key, that of an epoch before.
     fn state(&self, m: &Flying) -> Option<(u16, u32)> {
         let named = m.bytes.get(NAMED)?;
         let mut had = self.groups.iter().flat_map(|&(epoch, number)| (0..=epoch).rev().map(move |e| (e, number)));

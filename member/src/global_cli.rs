@@ -3,10 +3,9 @@
 
 //! cbb global: the group's way over the internet on this computer. Each
 //! command sends the service one request; the service cannot change what the
-//! system lets it reach, so the command does that after it: the limit of the
-//! system (awaynet.rs) and the port of a hub in the firewall (hubport.rs).
+//! system lets it reach (awaynet.rs), so the command does that after it.
 
-use std::io::BufRead;
+use std::io::{BufRead, IsTerminal};
 use std::time::{Duration, Instant};
 
 use crate::awaynet::{Grant, Net};
@@ -14,60 +13,49 @@ use crate::cli::usage;
 use crate::control::{Away, Header};
 use crate::error::{Error, Result};
 use crate::group_cli::{ask, confirm, header, status};
-use crate::hubport::{self, Mode};
-use crate::status_text::away_text;
+use crate::status_text::{away_text, server_text};
 use crate::{Global, flag};
+use cbb_core::mailbox::address::Address;
 
 /// How long a restarted service may take to answer again.
 const BACK: Duration = Duration::from_secs(15);
 
+/// The most of a line that is read as a link: more than any link has.
+const LINK_LINE: u64 = 4096;
+
 /// What cbb global takes.
 pub(crate) fn global_usage() -> &'static str {
     tr!("cbb global                     show sync over the internet
-       cbb global on [-yes] [-firewall ask|yes|no]
-                                      turn it on here; -firewall: whether to open the port
-                                      of a hub in this computer's firewall
+       cbb global on [-yes]           turn it on here
        cbb global off [-on DEVICE]    turn it off here, or on another device
-       cbb global hub [-firewall ask|yes|no] [ADDRESS:PORT]
-                                      make this computer a hub of the group, reached there
-                                      or, without it, at this computer's public address
-       cbb global hub -on DEVICE [-forward-only]
-                                      make DEVICE a hub;
-                                      -forward-only: it passes the copies on and reads none
-       cbb global hub off [-on DEVICE] [-yes]
-                                      stop being a hub, or make DEVICE stop
-       cbb global hub allow [on|off]  show or set whether this computer may be a hub
-       cbb global hubs DEVICE...      the group's main hubs, in the order they serve
-       cbb global move DEVICE         make DEVICE the hub in this one's place
-       cbb global relay ADDRESS:PORT|off
-                                      meet the group's other devices at a relay, or at none
-       cbb global allow               let this computer's service reach the group's hubs as
-                                      they are now, where the system limits it")
+       cbb global server              show the server of the group
+       cbb global server [-yes] -|LINK|default
+                                      give the group the server that LINK names, on its main
+                                      device; -: read LINK, which is a secret, from standard
+                                      input; default: the server of the CBB project
+       cbb global allow               let this computer's service reach the group's server at
+                                      its present address, where the system limits it")
 }
 
-/// What follows a verb of cbb global: the device of -on, the flags given,
-/// and the other arguments.
-struct Rest<'a> {
+/// What follows a verb of cbb global: the device of -on, whether -yes stands
+/// there, and the other arguments.
+#[derive(Default)]
+struct Rest {
     device: String,
-    firewall: Option<Mode>,
-    flags: Vec<&'a str>,
+    yes: bool,
     names: Vec<String>,
 }
 
-impl<'a> Rest<'a> {
-    /// Reads args, whose flags without a value are among `flags`; -on takes
-    /// one only where `on` says so, and -firewall with "firewall" there.
-    fn parse(args: &'a [String], on: bool, flags: &[&str]) -> Result<Rest<'a>> {
-        let mut r = Rest { device: String::new(), firewall: None, flags: Vec::new(), names: Vec::new() };
+impl Rest {
+    /// Reads args, which may have -on where `on` says so, and -yes where `yes`
+    /// does.
+    fn parse(args: &[String], on: bool, yes: bool) -> Result<Rest> {
+        let mut r = Rest::default();
         let mut it = args.iter();
         while let Some(a) = it.next() {
             match flag(a) {
                 Some("on") if on => r.device = it.next().cloned().ok_or_else(|| usage(global_usage()))?,
-                Some("firewall") if flags.contains(&"firewall") => {
-                    let mode = it.next().and_then(|v| Mode::read(v));
-                    r.firewall = Some(mode.ok_or_else(|| usage(global_usage()))?);
-                }
-                Some(f) if flags.contains(&f) => r.flags.push(f),
+                Some("yes") if yes => r.yes = true,
                 Some(_) => return Err(usage(global_usage())),
                 None => r.names.push(a.clone()),
             }
@@ -75,13 +63,9 @@ impl<'a> Rest<'a> {
         Ok(r)
     }
 
-    fn has(&self, f: &str) -> bool {
-        self.flags.contains(&f)
-    }
-
-    /// The usage unless as many other arguments follow as `n` says.
-    fn exactly(self, n: usize) -> Result<Rest<'a>> {
-        if self.names.len() == n { Ok(self) } else { Err(usage(global_usage())) }
+    /// The usage where other arguments follow.
+    fn alone(self) -> Result<Rest> {
+        if self.names.is_empty() { Ok(self) } else { Err(usage(global_usage())) }
     }
 }
 
@@ -90,34 +74,39 @@ pub(crate) fn global(g: &Global, args: &[String]) -> Result<()> {
     global_on(g, &Net::system(), args)
 }
 
+/// The group's way over the internet, as the service says it.
+fn stands(g: &Global) -> Result<crate::control::Status> {
+    let mut st = status(g)?;
+    if st.group.is_empty() {
+        return Err(Error::msg(tr!("this device is in no group")));
+    }
+    if st.away.is_none() {
+        // A group that is stopped: the service says why.
+        st.away = ask(g, header("away"))?.header.status.and_then(|s| s.away);
+    }
+    Ok(st)
+}
+
 fn global_on(g: &Global, net: &Net, args: &[String]) -> Result<()> {
     let Some((verb, rest)) = args.split_first() else {
-        let mut st = status(g)?;
-        if st.group.is_empty() {
-            return Err(Error::msg(tr!("this device is in no group")));
-        }
-        if st.away.is_none() {
-            // A group that is stopped: the service says why.
-            st.away = ask(g, header("away"))?.header.status.and_then(|s| s.away);
-        }
+        let st = stands(g)?;
         print!("{}{}", away_text(&st), crate::awaynet::limit_note(net, st.away.as_ref()));
         return Ok(());
     };
     let away = |name: &str| Header { name: name.into(), ..header("away") };
-    let mut firewall = Mode::Ask;
-    let h = match (verb.as_str(), rest.first().map(String::as_str)) {
-        ("on", _) => {
-            let r = Rest::parse(rest, false, &["yes", "firewall"])?.exactly(0)?;
+    let mut server = None;
+    let h = match verb.as_str() {
+        "on" => {
+            let r = Rest::parse(rest, false, true)?.alone()?;
             net.check()?;
-            if !r.has("yes") {
+            if !r.yes {
                 confirm(tr!("Sync over the internet lets this device reach the group from the internet, with the
 clipboard encrypted end to end. Turn it on? [y/N] "))?;
             }
-            firewall = r.firewall.unwrap_or_default();
             Header { consent: true, ..away("on") }
         }
-        ("off", _) => Header { device: Rest::parse(rest, true, &[])?.exactly(0)?.device, ..away("off") },
-        ("allow", None) => {
+        "off" => Header { device: Rest::parse(rest, true, false)?.alone()?.device, ..away("off") },
+        "allow" if rest.is_empty() => {
             // In no group, or with sync over the internet off, this takes back
             // what a limit allowed before; the installers run it for that.
             let grant = net.grant_for(status(g)?.away.as_ref());
@@ -127,81 +116,116 @@ clipboard encrypted end to end. Turn it on? [y/N] "))?;
             }
             return Ok(());
         }
-        ("hub", Some("allow")) => {
-            let name = match &rest[1..] {
-                [] => "",
-                [v] if v == "on" || v == "off" => v,
-                _ => return Err(usage(global_usage())),
+        "server" if rest.is_empty() => {
+            if let Some(a) = &stands(g)?.away {
+                println!("{}", tr!("The server of the group: {}.", server_text(a)));
+            }
+            return Ok(());
+        }
+        "server" => {
+            let r = Rest::parse(rest, false, true)?;
+            let [word] = r.names.as_slice() else { return Err(usage(global_usage())) };
+            net.check()?;
+            let link = match word.as_str() {
+                "-" => said_link(&mut std::io::stdin().lock(), std::io::stdin().is_terminal())?,
+                "default" => String::new(),
+                link => link.to_string(),
             };
-            Header { name: name.into(), ..header("hub_allow") }
-        }
-        ("hub", Some("off")) => {
-            let r = Rest::parse(&rest[1..], true, &["yes"])?.exactly(0)?;
-            Header { force: r.has("yes"), device: r.device, ..away("hub-off") }
-        }
-        ("hub", _) => {
-            let r = Rest::parse(rest, true, &["forward-only", "firewall"])?;
-            if r.has("forward-only") && r.device.is_empty() {
-                return Err(usage(tr!(
-                    "-forward-only goes with -on DEVICE: an admin makes another computer such a hub"
-                )));
+            let to = named(&link)?;
+            if !r.yes {
+                confirm(&tr!(
+                    "The group's devices will meet over the internet at {}. What waits for a device at the
+present server is lost. Change the server? [y/N] ",
+                    to
+                ))?;
             }
-            if r.names.len() > 1 || !r.device.is_empty() && (r.firewall.is_some() || !r.names.is_empty()) {
-                return Err(usage(global_usage()));
-            }
-            firewall = r.firewall.unwrap_or_default();
-            Header { forward_only: r.has("forward-only"), device: r.device, addrs: r.names, ..away("hub") }
+            server = Some(to);
+            Header { link, consent: true, ..away("server") }
         }
-        ("move", _) => {
-            let mut r = Rest::parse(rest, false, &[])?.exactly(1)?;
-            Header { device: r.names.remove(0), ..away("move") }
-        }
-        ("relay", Some("off")) if rest.len() == 1 => away("relay"),
-        ("relay", _) => Header { relays: Rest::parse(rest, false, &[])?.exactly(1)?.names, ..away("relay") },
-        ("hubs", _) => return crate::cli::hubs(g, rest),
         _ => return Err(usage(global_usage())),
     };
     // Before anything changes, whoever may not change the system's limit
     // with it hears that.
-    if h.op == "away" && (h.device.is_empty() || h.name == "move") {
+    if h.device.is_empty() {
         net.check()?;
     }
-    let (setting, shows) = (h.op == "hub_allow", h.op == "hub_allow" && h.name.is_empty());
-    let st = ask(g, h)?.header.status.unwrap_or_default();
-    if setting {
-        println!("{}", allow_text(st.hub_allow));
+    let before = match &server {
+        Some(s) if net.confined() && *s != Address::project() => Some(reach_first(g, net, s)?),
+        _ => None,
+    };
+    let answer = ask(g, h);
+    if let (Err(_), Some(before)) = (&answer, before) {
+        follow(g, net, before.as_ref())?;
     }
-    let Some(a) = st.away.as_ref().filter(|_| !shows) else { return Ok(()) };
-    follow(g, net, Some(a), firewall)?;
-    // A hub serves once sync over the internet is on here.
+    let st = answer?.header.status.unwrap_or_default();
+    let Some(a) = st.away.as_ref() else { return Ok(()) };
+    follow(g, net, Some(a))?;
+    if verb == "server" {
+        println!("{}", tr!("The server of the group: {}.", server_text(a)));
+    }
     if verb == "off" || !a.on {
         print!("{}", away_text(&st));
     }
     Ok(())
 }
 
-/// The system lets the service reach what `a` asks for, and the firewall of
-/// this computer lets the group of a hub in. Who may not change that hears
-/// what does.
-pub(crate) fn follow(g: &Global, net: &Net, a: Option<&Away>, firewall: Mode) -> Result<()> {
+/// The link that a person gives on standard input, `asked` for it at a
+/// terminal: in the arguments every user of this computer could read it.
+fn said_link(input: &mut impl BufRead, asked: bool) -> Result<String> {
+    if asked {
+        use std::io::Write;
+        print!("{}", tr!("The link of the server: "));
+        let _ = std::io::stdout().flush();
+    }
+    let mut line = String::new();
+    std::io::Read::take(input, LINK_LINE)
+        .read_line(&mut line)
+        .map_err(|e| Error::with(tr!("cannot read the link"), e))?;
+    match line.trim() {
+        "" => Err(Error::msg(tr!("there is no link on standard input"))),
+        link => Ok(link.to_string()),
+    }
+}
+
+/// The server that `link` names; a link that does not
+/// read is refused here, before the service or the person is asked anything.
+fn named(link: &str) -> Result<Address> {
+    if link.is_empty() {
+        return Ok(Address::project());
+    }
+    cbb_engine::error::server_link(link).map_err(|e| Error::msg(crate::l10n::translate(&e.message)))
+}
+
+/// The service asks a server of the person's own itself before the group goes
+/// there, so a system that limits it lets it reach that one first. How the way stood before,
+/// for the case that nothing comes of it.
+fn reach_first(g: &Global, net: &Net, server: &Address) -> Result<Option<Away>> {
+    let before = status(g)?.away;
+    // Who may not name the server has no service restarted for it.
+    let devices = ask(g, header("devices"))?.header.devices;
+    if !devices.iter().any(|d| d.this && d.root) {
+        return Err(Error::msg(tr!("only the group's main device does this")));
+    }
+    let mut a = before.clone().unwrap_or_default();
+    a.on = true;
+    a.servers.push(server.host_name());
+    allow(g, net, &net.grant_for(Some(&a)))?;
+    Ok(before)
+}
+
+/// The system lets the service reach what `a` asks for. Who may not change
+/// that hears what does.
+pub(crate) fn follow(g: &Global, net: &Net, a: Option<&Away>) -> Result<()> {
     if net.check().is_err() {
         print!("{}", crate::awaynet::limit_note(net, a));
-    } else {
-        allow(g, net, &net.grant_for(a)).map_err(|e| {
-            Error::msg(tr!(
-                "sync over the internet changed, but what the service may reach did not: {}",
-                crate::l10n::translate(e.message())
-            ))
-        })?;
+        return Ok(());
     }
-    if let Some(fw) = hubport::system() {
-        let mut answer = || {
-            let mut line = String::new();
-            std::io::stdin().lock().read_line(&mut line).ok().filter(|n| *n > 0).map(|_| line)
-        };
-        hubport::sync(fw.as_ref(), net.elevated, a, firewall, &mut std::io::stdout(), &mut answer);
-    }
-    Ok(())
+    allow(g, net, &net.grant_for(a)).map(|_| ()).map_err(|e| {
+        Error::msg(tr!(
+            "sync over the internet changed, but what the service may reach did not: {}",
+            crate::l10n::translate(e.message())
+        ))
+    })
 }
 
 /// Lets the service reach `grant` and says so. When the service restarted
@@ -227,15 +251,6 @@ fn allow(g: &Global, net: &Net, grant: &Grant) -> Result<bool> {
     Ok(changed)
 }
 
-/// What cbb global hub allow says of the setting.
-fn allow_text(on: bool) -> &'static str {
-    if on {
-        tr!("The Hub setting is on: this computer is one of the group's hubs while sync over the internet is on here.")
-    } else {
-        tr!("The Hub setting is off: this computer is no hub of the group.")
-    }
-}
-
 #[cfg(all(test, unix))]
 mod tests {
     use super::*;
@@ -250,32 +265,14 @@ mod tests {
         let sent = take(&asked);
         assert_eq!(sent.len(), 1, "a status without the way over the internet: the service says why");
         assert_eq!((sent[0].op.as_str(), sent[0].name.as_str()), ("away", ""));
+        let link = "cbb://server?addr=203.0.113.7:443&path=0123456789abcdefghjkmnpqrs";
+        let given = format!("server -yes {link}");
         for (line, want) in [
             ("on -yes", Header { name: "on".into(), consent: true, ..header("away") }),
             ("off", Header { name: "off".into(), ..header("away") }),
             ("off -on pi", Header { name: "off".into(), device: "pi".into(), ..header("away") }),
-            ("hub", Header { name: "hub".into(), ..header("away") }),
-            (
-                "hub 203.0.113.9:8764",
-                Header { name: "hub".into(), addrs: vec!["203.0.113.9:8764".into()], ..header("away") },
-            ),
-            (
-                "hub -on nas -forward-only",
-                Header { name: "hub".into(), device: "nas".into(), forward_only: true, ..header("away") },
-            ),
-            (
-                "hub off -on nas -yes",
-                Header { name: "hub-off".into(), device: "nas".into(), force: true, ..header("away") },
-            ),
-            ("hub allow", header("hub_allow")),
-            ("hub allow on", Header { name: "on".into(), ..header("hub_allow") }),
-            ("hubs nas pi", Header { hubs: vec!["nas".into(), "pi".into()], ..header("hubs") }),
-            ("move nas", Header { name: "move".into(), device: "nas".into(), ..header("away") }),
-            ("relay off", Header { name: "relay".into(), ..header("away") }),
-            (
-                "relay 203.0.113.9:8765",
-                Header { name: "relay".into(), relays: vec!["203.0.113.9:8765".into()], ..header("away") },
-            ),
+            (given.as_str(), Header { name: "server".into(), link: link.into(), consent: true, ..header("away") }),
+            ("server default -yes", Header { name: "server".into(), consent: true, ..header("away") }),
         ] {
             let words: Vec<String> = line.split(' ').map(str::to_string).collect();
             global(&g, &words).unwrap();
@@ -283,34 +280,30 @@ mod tests {
             assert_eq!(sent.len(), 1, "{line}");
             assert_eq!(serde_json::to_value(&sent[0]).unwrap(), serde_json::to_value(&want).unwrap(), "{line}");
         }
-        for bad in [
-            "sideways",
-            "on now",
-            "off -yes",
-            "hub -forward-only",
-            "hub -on",
-            "hub allow maybe",
-            "hub off x",
-            "move",
-            "move a b",
-            "relay",
-            "relay a b",
-            "hubs",
-            "hub 192.0.2.1:1 192.0.2.2:1",
-            "hub -on nas 192.0.2.1:1",
-            "hub -on nas -firewall yes",
-            "hub -firewall maybe",
-            "on -firewall",
-            "allow it",
-        ] {
+        for bad in ["sideways", "on now", "off -yes", "off -on", "server -on pi default", "server a b", "allow it"] {
             let words: Vec<String> = bad.split(' ').map(str::to_string).collect();
             assert!(global(&g, &words).is_err_and(|e| is_usage(&e)), "{bad}");
         }
+        // A link that does not read is refused without a word of it.
+        let e = global(&g, &["server".into(), "-yes".into(), "cbb://server?addr=&path=SECRET".into()]).unwrap_err();
+        assert!(!is_usage(&e) && !e.message().contains("SECRET"), "{}", e.message());
         assert!(take(&asked).is_empty(), "a wrong use asks the service nothing");
         std::fs::remove_dir_all(&g.state).unwrap();
         let (g, _) = service("group-cli-global-none", "");
         assert!(global(&g, &[]).unwrap_err().message().contains("in no group"));
         std::fs::remove_dir_all(&g.state).unwrap();
+    }
+
+    /// The link comes on standard input too, one line of it.
+    #[test]
+    fn the_link_on_standard_input() {
+        let read = |s: &str| said_link(&mut s.as_bytes(), false);
+        assert_eq!(read("  cbb://server?addr=a.example:443 \ny\n").unwrap(), "cbb://server?addr=a.example:443");
+        assert_eq!(read("cbb://server?addr=a.example:443").unwrap(), "cbb://server?addr=a.example:443");
+        assert!(read("").is_err() && read("\n").is_err());
+        assert_eq!(read(&"x".repeat(9000)).unwrap().len(), LINK_LINE as usize);
+        assert_eq!(named("").unwrap().to_string(), "cbb.tools:443");
+        assert_eq!(named("cbb://server?addr=a.example:443").unwrap().to_string(), "a.example:443");
     }
 
     /// What the system lets the service reach follows each change on this
@@ -345,15 +338,25 @@ mod tests {
             resolve: Box::new(|h| Ok(vec![h.parse().unwrap()])),
         };
         let asked = Arc::new(Mutex::new(Vec::new()));
-        let (seen, on) = (asked.clone(), Arc::new(Mutex::new(false)));
+        let (seen, on, now) = (asked.clone(), Arc::new(Mutex::new(false)), granted.clone());
         let g = crate::tests::fake_service("global-limit", move |m| {
             let mut on = on.lock().unwrap();
+            if m.header.op == "devices" {
+                let devices = vec![control::Device { this: true, root: true, ..Default::default() }];
+                return vec![control::reply(Header { devices, ..Default::default() }, Vec::new())];
+            }
             if m.header.op != "status" {
+                let reaches = now.lock().unwrap().addrs.iter().map(ToString::to_string).collect::<Vec<_>>();
                 seen.lock().unwrap().push(m.header.name.clone());
-                *on = m.header.name == "on";
+                if m.header.link.contains("198.51.100.") {
+                    // The service asks that server itself.
+                    assert_eq!(reaches, ["198.51.100.9", "203.0.113.7"]);
+                    return vec![control::failure(&Error::msg("the server cannot be reached"))];
+                }
+                *on = matches!(m.header.name.as_str(), "on" | "server");
             }
             let away = Away { on: *on, servers: vec!["203.0.113.7".into()], ..Default::default() };
-            let s = Status { group: "home".into(), away: Some(away), hub_allow: true, ..Default::default() };
+            let s = Status { group: "home".into(), away: Some(away), ..Default::default() };
             vec![control::reply(Header { status: Some(s), ..Default::default() }, Vec::new())]
         });
         let run = |net: &Net, line: &str| {
@@ -362,25 +365,28 @@ mod tests {
         };
         let addrs = || granted.lock().unwrap().addrs.iter().map(ToString::to_string).collect::<Vec<_>>();
 
-        for line in ["on -yes", "off", "hub", "hub off", "move nas"] {
+        for line in ["on -yes", "off", "server -yes default", "allow"] {
             assert_eq!(run(&net(false), line).unwrap_err().message(), crate::awaynet::NEED_ROOT, "{line}");
         }
         assert!(asked.lock().unwrap().is_empty());
-        run(&net(true), "on -yes -firewall no").unwrap();
+        run(&net(true), "on -yes").unwrap();
         assert_eq!(addrs(), ["203.0.113.7"]);
         // It fits already, so anybody may ask for it.
         run(&net(false), "").unwrap();
         run(&net(true), "allow").unwrap();
         run(&net(true), "off").unwrap();
         assert!(!granted.lock().unwrap().on);
-        // The setting is the person's own; the limit waits for root.
-        run(&net(false), "hub allow on").unwrap();
-        assert!(!granted.lock().unwrap().on);
-        assert!(run(&net(false), "allow").is_err());
-        run(&net(true), "allow").unwrap();
+        assert!(run(&net(false), "server default -yes").is_err());
+        run(&net(true), "server default -yes").unwrap();
         assert_eq!(addrs(), ["203.0.113.7"]);
-        run(&net(true), "hub allow").unwrap();
-        assert_eq!(*asked.lock().unwrap(), ["on", "off", "on", ""]);
+        // One of the person's own is let through first, and no longer once
+        // nothing comes of it.
+        let own = "server -yes cbb://server?addr=198.51.100.9:443";
+        assert!(run(&net(true), own).unwrap_err().message().contains("cannot be reached"));
+        assert_eq!(addrs(), ["203.0.113.7"]);
+        // Another device's own system limits it there.
+        run(&net(false), "off -on nas").unwrap();
+        assert_eq!(*asked.lock().unwrap(), ["on", "off", "server", "server", "off"]);
         std::fs::remove_dir_all(&g.state).unwrap();
     }
 }

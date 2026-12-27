@@ -35,7 +35,7 @@ fn trickle(c: &mut Client, more: impl Fn(usize) -> Vec<u8>) -> Duration {
 
 #[test]
 fn a_trickled_handshake_is_cut() {
-    let mut w = World::hub();
+    let mut w = World::own();
     w.times.greeting = SHORT;
     let s = w.start();
     let hello = session(b"http/1.1").take_outgoing();
@@ -57,7 +57,7 @@ fn a_trickled_handshake_is_cut() {
 
 #[test]
 fn trickled_headers_are_cut() {
-    let mut w = World::hub();
+    let mut w = World::own();
     w.times.greeting = SHORT;
     let s = w.start();
     let mut c = Client::to(&s);
@@ -70,7 +70,7 @@ fn trickled_headers_are_cut() {
 
 #[test]
 fn a_trickled_body_is_cut() {
-    let mut w = World::hub();
+    let mut w = World::own();
     w.times.window = SHORT;
     let s = w.start();
     let me = Owner(1);
@@ -87,7 +87,7 @@ fn a_trickled_body_is_cut() {
 /// A body that keeps its pace still has an end.
 #[test]
 fn a_long_body_is_cut() {
-    let mut w = World::hub();
+    let mut w = World::own();
     w.times.body = SHORT;
     w.times.piece = 1;
     let s = w.start();
@@ -105,7 +105,7 @@ fn a_long_body_is_cut() {
 
 #[test]
 fn an_idle_connection_ends() {
-    let mut w = World::hub();
+    let mut w = World::own();
     w.times.idle = SHORT;
     let s = w.start();
     let mut c = Client::to(&s);
@@ -117,7 +117,7 @@ fn an_idle_connection_ends() {
 /// An owner who reads nothing any more loses the connection and what waited.
 #[test]
 fn an_owner_who_does_not_read_is_cut() {
-    let mut w = World::hub();
+    let mut w = World::own();
     w.times.write = SHORT;
     let s = w.start();
     let me = Owner(1);
@@ -132,7 +132,7 @@ fn an_owner_who_does_not_read_is_cut() {
 /// The same for one who does not read what lies there; it stays.
 #[test]
 fn units_that_nobody_reads_stay() {
-    let mut w = World::hub();
+    let mut w = World::own();
     w.times.write = SHORT;
     let s = w.start();
     let me = Owner(1);
@@ -153,7 +153,7 @@ fn units_that_nobody_reads_stay() {
 
 #[test]
 fn a_ping_says_that_it_lives() {
-    let mut w = World::hub();
+    let mut w = World::own();
     w.times.ping = Duration::from_millis(20);
     let s = w.start();
     let me = Owner(1);
@@ -195,7 +195,7 @@ fn a_tier_has_its_speed() {
 /// ends the server and says why.
 #[test]
 fn accept_goes_on_after_a_failure() {
-    let w = World::hub();
+    let w = World::own();
     let s = w.start();
     let tries = AtomicU64::new(0);
     let script = |errors: Vec<std::io::Error>| {
@@ -219,7 +219,7 @@ fn accept_goes_on_after_a_failure() {
 /// them; another still gets in.
 #[test]
 fn a_source_pays_for_its_handshakes() {
-    let w = World::hub();
+    let w = World::own();
     let s = w.start();
     let mut n = 0;
     loop {

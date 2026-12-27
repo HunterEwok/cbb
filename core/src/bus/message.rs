@@ -20,7 +20,6 @@ use cpb_application_protocols::{
 use zeroize::Zeroizing;
 
 use crate::bus::DeviceId;
-use crate::bus::away::Hub;
 use crate::bus::card::Card;
 use crate::bus::carried::{self, Stands, Why};
 use crate::bus::command::{MAX_ACTION, MAX_FOR_MS, MAX_PASTE, Order, Paste, Set, Switch, What};
@@ -233,8 +232,6 @@ pub struct State {
     /// It gives no copies of its own, for so many milliseconds more; 0 until
     /// somebody ends it.
     pub muted: Option<u64>,
-    /// It is a hub of the group.
-    pub hub: Option<Hub>,
     /// Where its key is.
     pub key: KeyPlace,
     /// What it is: "phone", "laptop" and so on, as `Device.form` of the app
@@ -648,15 +645,11 @@ impl State {
     pub fn encode(&self) -> Zeroizing<Vec<u8>> {
         let t = &self.takes;
         let takes = [t.copies, t.hidden, t.carries.paste, t.carries.actions, t.files];
-        let link = self.hub.as_ref().map(|h| h.address.link());
         let card = self.card.as_ref().map(Card::encode);
         let mut m: Fields<'_> =
             Vec::from([(0, Value::Map((0..).zip(takes.map(flag)).collect())), (1, number(self.settings))]);
         m.extend(self.kept.as_ref().map(|o| (2, o.write())));
         m.extend(self.muted.map(|ms| (3, number(ms))));
-        if let (Some(link), Some(hub)) = (&link, &self.hub) {
-            m.push((4, Value::Array([Value::Text(link), Value::Bytes(hub.entry.as_slice())].into())));
-        }
         m.extend((self.key != KeyPlace::Unknown).then(|| (5, Value::Uint(self.key.number().into()))));
         m.push((6, Value::Text(&self.form)));
         m.extend(self.os.as_deref().map(|v| (7, Value::Text(v))));
@@ -678,10 +671,6 @@ impl State {
         let takes = m.get(0).filter(|t| t.as_map().is_some()).ok_or(Malformed::Field("state/takes"))?;
         let on = |key| takes.get(key).and_then(Value::as_uint) == Some(1);
         let optional = |key, ok, field| m.get(key).map(|v| text(Some(v), ok, field)).transpose();
-        let hub = |v: &Value<'_>| match v.as_array() {
-            Some([link, entry]) => Hub::read(Some(link), Some(entry)).ok_or(Malformed::Field("state/hub")),
-            _ => Err(Malformed::Field("state/hub")),
-        };
         // A place that a later version names is none this one knows.
         let place = |v| Read::Ok(u8::try_from(uint(Some(v), "state/key")?).ok().and_then(KeyPlace::from_number));
         let card = |v: &Value<'_>| v.as_bytes().and_then(Card::read).ok_or(Malformed::Field("state/card"));
@@ -695,7 +684,6 @@ impl State {
             settings: uint(m.get(1), "state/settings")?,
             kept: m.get(2).map(|v| Object::read(v, usize::MAX, "state/kept")).transpose()?,
             muted: m.get(3).map(|v| uint(Some(v), "state/muted")).transpose()?.map(|ms| ms.min(MAX_FOR_MS)),
-            hub: m.get(4).map(hub).transpose()?,
             key: m.get(5).map(place).transpose()?.flatten().unwrap_or_default(),
             form: text(m.get(6), word_ok, "state/form")?,
             os: optional(7, os_ok, "state/os")?,
@@ -1054,7 +1042,7 @@ fn read_order(m: &Value<'_>) -> Read<Order> {
 
 /// The codes of the words with which a device refuses a command
 /// ([`crate::refusal`]).
-const WORDS: [(&str, ErrorCode); 22] = [
+const WORDS: [(&str, ErrorCode); 20] = [
     (refusal::LATE, code::LATE),
     (refusal::PASTE_OFF, ErrorCode::new(0x8001)),
     (refusal::ENTER_OFF, ErrorCode::new(0x8002)),
@@ -1068,8 +1056,6 @@ const WORDS: [(&str, ErrorCode); 22] = [
     (refusal::ACTION_MISSING, ErrorCode::new(0x800B)),
     (refusal::ACTION_NOT_FOR_YOU, ErrorCode::new(0x800C)),
     (refusal::ACTION_KEY_IN_FILE, ErrorCode::new(0x800D)),
-    (refusal::HUB_OFF, ErrorCode::new(0x800E)),
-    (refusal::NOT_A_HUB, ErrorCode::new(0x800F)),
     (refusal::NO_USER, ErrorCode::new(0x8010)),
     (refusal::NO_FILES, ErrorCode::new(0x8011)),
     (refusal::TOO_LARGE, code::TOO_LARGE),

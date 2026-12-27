@@ -39,19 +39,11 @@ pub enum Switch {
     Actions,
     /// It exchanges over the internet.
     Internet,
-    /// It serves the group as its hub.
-    Hub,
 }
 
 impl Switch {
-    const ALL: [(Switch, u64); 6] = [
-        (Switch::Mute, 1),
-        (Switch::Exchange, 2),
-        (Switch::Paste, 3),
-        (Switch::Actions, 4),
-        (Switch::Internet, 5),
-        (Switch::Hub, 6),
-    ];
+    const ALL: [(Switch, u64); 5] =
+        [(Switch::Mute, 1), (Switch::Exchange, 2), (Switch::Paste, 3), (Switch::Actions, 4), (Switch::Internet, 5)];
 
     /// Its number in a message.
     pub fn number(self) -> u64 {

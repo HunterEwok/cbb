@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! The frames of the format, on a live connection and between a hub's
-//! service and the server: a length of 4 bytes, big-endian, then a CBOR map
-//! (docs/mailbox.md, "Live", and docs/mailbox-hub.md).
+//! The frames of the format, on a live connection: a length of 4 bytes,
+//! big-endian, then a CBOR map (docs/mailbox.md, "Live").
 
 use alloc::vec::Vec;
 

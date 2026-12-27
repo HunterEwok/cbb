@@ -109,10 +109,6 @@ rustls = { version = "0.23.46", default-features = false, features = ["std"], op
 [target.'cfg(not(any(target_os = "ios", target_os = "watchos")))'.dependencies]
 mdns-sd = "0.23.0"
 
-# The server that a hub runs beside its service; Windows runs none.
-[target.'cfg(not(windows))'.dependencies]
-cbb-mailbox = { path = "../mailbox" }
-
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_Globalization", "Win32_NetworkManagement_NetManagement", "Win32_Networking_WinSock", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Cryptography", "Win32_Security_Cryptography_Catalog", "Win32_Security_Cryptography_Sip", "Win32_Security_WinTrust", "Win32_Storage_FileSystem", "Win32_System_RemoteDesktop", "Win32_System_Services", "Win32_System_SystemInformation", "Win32_System_Com", "Win32_System_Console", "Win32_System_IO", "Win32_System_Registry", "Win32_System_Threading", "Win32_System_Time", "Win32_System_TpmBaseServices", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 # Windows Hello, which confirms an admin action (src/confirm.rs).
@@ -127,6 +123,10 @@ cbb-engine = { path = "../engine", features = ["cpb", "faults"] }
 p256 = { version = "0.14", default-features = false, features = ["alloc", "arithmetic", "ecdsa", "pkcs8"] }
 # The random numbers of the tests' RSA key (src/pushd/fcm.rs).
 getrandom = { version = "0.4", features = ["std", "sys_rng"] }
+
+# A server of the group's own; Windows runs none.
+[target.'cfg(not(windows))'.dev-dependencies]
+cbb-mailbox = { path = "../mailbox" }
 # The tests' group of four devices (core/tests/group).
 cpb = { workspace = true }
 ml-dsa = { workspace = true }

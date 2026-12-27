@@ -25,8 +25,9 @@ import "cbb/api/v1/process.proto";
 import "cbb/api/v1/state.proto";
 
 message Request {
-  reserved 81 to 83, 214, 223, 257;
-  reserved "admins_freeze", "admins_thaw", "admins_resolve", "host_group_key", "host_period",
+  reserved 67, 81 to 83, 102 to 104, 123, 214, 223, 257;
+  reserved "group_hardware_for_helpers", "away_relays", "away_hubs", "away_serve",
+    "computer_hub_allow", "admins_freeze", "admins_thaw", "admins_resolve", "host_group_key", "host_period",
     "host_release_update_way";
   // API version of the client.
   uint32 api = 1;
@@ -72,7 +73,6 @@ message Request {
     GroupLeave group_leave = 64;
     GroupLifetimes group_lifetimes = 65;
     GroupKeyLevel group_key_level = 66;
-    GroupHardwareForHelpers group_hardware_for_helpers = 67;
     RecoveryErase recovery_erase = 68;
     MembersRemove members_remove = 70;
     MembersRights members_rights = 71;
@@ -91,9 +91,7 @@ message Request {
 
     AwayStatus away_status = 100;
     AwaySet away_set = 101;
-    AwayRelays away_relays = 102;
-    AwayHubs away_hubs = 103;
-    AwayServe away_serve = 104;
+    AwayServer away_server = 106;
     NetworkHome network_home = 105;
 
     ProcessOpen process_open = 110;
@@ -105,7 +103,6 @@ message Request {
     ComputerPasteReceive computer_paste_receive = 120;
     ComputerKeyboard computer_keyboard = 121;
     ComputerTv computer_tv = 122;
-    ComputerHubAllow computer_hub_allow = 123;
 
     StateWatch state_watch = 130;
     StateGet state_get = 131;
@@ -153,8 +150,9 @@ message Request {
 message Done {}
 
 message Response {
-  reserved 81, 82, 90, 223, 257;
-  reserved "admins_freeze", "admins_resolve", "command_send", "host_period",
+  reserved 64, 81, 82, 90, 101, 123, 223, 257;
+  reserved "group_hardware_for_helpers", "away_relays", "computer_hub_allow", "admins_freeze",
+    "admins_resolve", "command_send", "host_period",
     "host_release_update_way";
   uint64 id = 1;
   oneof result {
@@ -184,7 +182,6 @@ message Response {
     GroupNoticesResult group_notices = 61;
     GroupLifetimesResult group_lifetimes = 62;
     GroupKeyLevelResult group_key_level = 63;
-    GroupHardwareForHelpersResult group_hardware_for_helpers = 64;
     GroupLeaveResult group_leave = 65;
     RecoveryEraseResult recovery_erase = 68;
     MembersRemoveResult members_remove = 70;
@@ -198,7 +195,6 @@ message Response {
     ActionsListResult actions_list = 91;
 
     Away away = 100;
-    AwayRelaysResult away_relays = 101;
 
     ProcessOpenResult process_open = 110;
     ProcessState process_state = 111;
@@ -207,7 +203,6 @@ message Response {
     ComputerPasteReceiveResult computer_paste_receive = 120;
     ComputerKeyboardResult computer_keyboard = 121;
     ComputerTvResult computer_tv = 122;
-    ComputerHubAllowResult computer_hub_allow = 123;
 
     AppState state = 130;
 

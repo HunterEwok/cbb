@@ -34,9 +34,8 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 | Custom member port (default `8764`) | yes (`--port`) | yes (`--port`) | yes (`-Port`) | |
 | Inbound restricted to local network (in `cbb`) | yes | yes | yes | Member port drops non-local source addresses |
 | Inbound restricted to local network (by OS) | yes (ufw, firewalld) | **OS** | yes (Windows Firewall) | macOS application firewall filters per binary, not per IP range |
-| Outbound restricted to local network and group servers (in `cbb`) | yes | yes | yes | `engine/src/cpb/lan.rs`; a TV: `internal/netguard` |
-| Outbound restricted to local network and group servers (by OS) | yes (systemd unit) | **OS** | yes (Windows Firewall rule) | macOS lacks per-address app firewall rules |
-| Hub's server as a user of its own | yes | yes | yes | Not in a rootless install or a container ([Without a second user](mailbox-hub.md#without-a-second-user)) |
+| Outbound restricted to local network and the group's server (in `cbb`) | yes | yes | yes | `engine/src/cpb/lan.rs`; a TV: `internal/netguard` |
+| Outbound restricted to local network and the group's server (by OS) | yes (systemd unit) | **OS** | yes (Windows Firewall rule) | macOS lacks per-address app firewall rules |
 | Optional `100.64.0.0/10` local network | yes (`--home-cgnat on`) | yes (`--home-cgnat on`) | yes (`-HomeCgnat on`) | Applied consistently to `cbb`, inbound firewall rules, and outbound limits |
 | Skip firewall changes on request | `--no-firewall`, `CBB_FIREWALL=no` | `--no-firewall`, `CBB_FIREWALL=no` | `-NoFirewall`, `CBB_FIREWALL=no` | |
 | Error details switch in `cbb` | `-debug`, `CBB_DEBUG=1` | same | same | |
@@ -45,10 +44,10 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 | Uninstall from OS app list | — | **OS** | yes (Settings, Apps) | Linux has no single system app list |
 | Signed binaries and packages | — | Developer ID, notarized, signed `.pkg` with Mac app | Ready; requires Authenticode certificate | Release workflow signs Windows binaries when a certificate secret is present |
 | Hardware-backed device keys | yes (TPM 2.0 via `member/src/tpm.rs` and `internal/tpmkey`) | yes (Secure Enclave on Apple silicon or T2 via `member/src/sekey.rs`) | yes (TPM 2.0; not yet tested on physical PC hardware) | Falls back to service-only files when no hardware is present |
+| A server of the group's own, `cbb-mailbox` | yes ([A server of your own](admin/server.md)) | yes | — | Built and tested in CI; not on real machines yet. `cbb global server` names it on the main device |
 | Self-update (manual and daily timer) | yes (`cbb update`) | yes (`cbb update` or Homebrew) | yes (`cbb update` or winget) | [Installing: updating](guide/install.md#updating) |
 | Remote paste and quick actions as target | yes | yes | yes | Disabled by default until enabled locally by that device's user |
 | Consent-based firewall rules (`--express` / `-Express` skips prompts) | yes | yes | yes | Prints manual commands for nftables and iptables |
-| Opening hub TCP port in firewall with consent | yes (ufw, firewalld; commands for nftables, iptables) | **OS** | yes | `cbb global hub` prompts (`-firewall yes` skips prompt); macOS firewall allows listed binaries on all ports |
 | Detect unknown blocking firewall via home check | yes | yes | yes | `cbb status` warns when home peers cannot connect inbound |
 | Act as a Bluetooth LE keyboard | yes (`cbb keyboard`, BlueZ) | **OS** | **OS** | macOS and Windows reserve the Bluetooth HID service for the OS |
 | Network TV remote (Android TV, Google TV, Apple TV, Roku) | yes (`cbb remote`) | yes | yes | Shared Go helper implementation |
@@ -64,11 +63,11 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 | Owner key [born in the chip](bus-owner.md#an-owner-key-born-in-the-chip) | yes, with KeyMint 5 | yes, with iOS 26 | no: OP-TEE does not know ML-DSA | no: HUKS does not know ML-DSA | Elsewhere the owner key is sealed on the disk. A Mac has it too, with macOS 26: tried on one with Apple silicon, where the bus took the signatures of `cbb-owner-key`. Not tried: a real iPhone, a real Android phone with KeyMint 5, an Intel Mac, a key of another Mac |
 | Add a device by its QR code or digits, on the main device | yes | yes | yes | yes | [Through an admin](bus-joining.md#an-admin-carries-the-code) only with `cbb pair`; not tried on real phones yet; core QR reader used on Aurora OS |
 | Join another group as a member | yes | yes | yes | yes | Not tried on real phones yet; every phone joins as a member; main device promotes admins afterward |
-| Manage devices (make admin, remove, make hub) | yes | yes | yes | yes | Only the main device; not tried on real phones yet |
+| Manage devices (make admin, remove) | yes | yes | yes | yes | Only the main device; not tried on real phones yet |
 | Main-device settings (key level, copy lifetimes, recovery key) | yes | yes | yes | yes | Not built yet on phones ([On the bus](bus.md), "Not built") |
 | Move the group with the recovery key (sheet or YubiKey) | yes: sheet, or YubiKey via NFC or USB-C (`UsbManager`, `ccid_bulk`) | yes: sheet, or YubiKey via NFC or USB-C (`CryptoTokenKit` where supported) | yes: sheet, or YubiKey via USB-C through `pcscd` (`pcsc`) | yes: sheet, or YubiKey via NFC (`IsoDep`) or USB-C (`usbManager`, `ccid_bulk`) | The core speaks PIV through the app (`host.card`); the screens of the last steps are not written yet, `cbb recovery` does the whole move, on a computer outside the group too; USB-C card paths not yet tested on physical cards |
 | Keep [the copy of the group](bus-owner.md#the-copy-of-the-group) and give it to a new device | yes | yes | yes | yes | The core does it. No screen shows it yet; on a main device that is a computer `cbb group-copy` chooses the devices |
-| Sync over the internet (**Internet**) | yes (background and foreground) | While app is open (**OS**) | While app runs | While app runs or continuous task | Through a [hub of the group](bus-group.md#the-hub); not tried on real phones yet; iOS suspends background network connections |
+| Sync over the internet (**Internet**) | yes (background and foreground) | While app is open (**OS**) | While app runs | While app runs or continuous task | Over [the server of the group](bus-group.md#the-server-of-the-group); not tried on real phones yet; iOS suspends background network connections |
 | Receive copies automatically | yes (foreground service) | **OS** (while app is open) | yes | While app is in foreground | iOS restricts clipboard reads and writes to the foreground |
 | Send copies without a tap | yes (accessibility service) | **OS** | **OS** | **OS** | iOS uses Back Tap / Action button shortcut; Aurora OS and HarmonyOS send when brought to the foreground |
 | Share sheet / share menu | yes (text, images, files up to 100 MiB) | yes (text, links, images, files up to 50 MiB) | yes (text, images, files up to 50 MiB) | yes (text, links, images, files up to 50 MiB) | |
@@ -92,7 +91,7 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 | Sync clipboard | yes | not yet | yes (through Pi) | ESP32 Wi-Fi, USB, and BLE keyboard firmware is built; sync is [planned](planned.md) |
 | Accept connections from phones and Macs | yes | not yet | yes (through Pi) | |
 | Hidden texts (`copy -hidden`) | yes | not yet | yes (`.cbb text -s`, `.cbb copy -s`) | |
-| Sync over the internet | yes | not yet | yes (through Pi) | Through a [hub of the group](bus-group.md#the-hub); not tried on real devices yet |
+| Sync over the internet | yes | not yet | yes (through Pi) | Over [the server of the group](bus-group.md#the-server-of-the-group); not tried on real devices yet |
 | Self-update | yes (`cbb update`, Linux and OpenWrt) | not yet | yes (`.cbb update` through Pi) | |
 | Error details switch | yes (`-debug`, `CBB_DEBUG=1`) | not yet | yes (`.cbb -d`) | |
 
@@ -125,7 +124,6 @@ physical hardware.
 | Arduino Nano ESP32 firmware | Wi-Fi, USB, and BLE keyboard built and tested in QEMU in CI | Not yet |
 | Sync over the internet between computers (`cbb global`, `cbb invite`), in release 0.6.3 | Built and tested in CI | Not yet |
 | Sync over the internet for phones and small devices, in release 0.6.3 | Built and tested in CI | Yes: iPhone on mobile data through a Mac hub and the `cbb.tools` forwarder |
-| Multiple hubs and self-hosted blind relay, in release 0.6.3 | Built and tested in CI | Not yet |
 | Images, files, and formatted text | Built and tested in CI | Not yet |
 | Remote paste and quick actions | Built and tested in CI | Remote paste from iPhone to Mac (on the local network and over the internet); Windows, Linux, and quick actions not yet |
 | TPM 2.0 keys (Linux/Windows), Android Key Attestation, key levels (`cbb keys`) | Built and tested in CI against `swtpm` | Windows VM only; physical TPM PCs and Android hardware not yet |

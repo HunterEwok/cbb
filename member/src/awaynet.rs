@@ -6,11 +6,9 @@
 //! program: on Linux its systemd unit (packaging/linux/cbb.service), on
 //! Windows an outbound rule of Windows Firewall
 //! (packaging/windows/install.ps1). Sync over the internet reaches the
-//! group's hubs, so cbb global lets the service reach those addresses and
+//! server of the group, so cbb global lets the service reach its addresses and
 //! nothing else, and cbb global off takes them away again. Both need root or
-//! an administrator. A hub answers its group wherever that is, which needs
-//! nothing here: the server that does so is a service of its own
-//! (member/src/hubserver.rs).
+//! an administrator.
 
 use std::net::{IpAddr, ToSocketAddrs};
 use std::path::PathBuf;
@@ -30,7 +28,7 @@ pub(crate) const NEED_ROOT: &str = cbb_core::en!(
     "on this computer the system limits what the service may reach, and only an administrator can change that: run the command again in a terminal opened as administrator"
 );
 
-/// The command that lets the service reach the group's servers.
+/// The command that lets the service reach the group's server.
 #[cfg(not(windows))]
 pub(crate) const ALLOW_HINT: &str = cbb_core::en!("run sudo cbb global allow");
 #[cfg(windows)]
@@ -41,7 +39,7 @@ pub(crate) const ALLOW_HINT: &str = cbb_core::en!("run cbb global allow in a ter
 pub(crate) struct Grant {
     /// Sync over the internet is on.
     pub on: bool,
-    /// The group's hubs, sorted.
+    /// The addresses of the group's server, sorted.
     pub addrs: Vec<IpAddr>,
     /// 100.64.0.0/10 is left to the local network (CBB_HOME_CGNAT=1) in the
     /// Windows rule; on Linux the installer's own drop-in does it.
@@ -58,18 +56,23 @@ impl Grant {
         self.cgnat == o.cgnat && self.addrs == o.addrs
     }
 
+    /// Whether this grant allows all that `o` does.
+    fn covers(&self, o: &Grant) -> bool {
+        self.on && self.cgnat == o.cgnat && o.addrs.iter().all(|a| self.addrs.contains(a))
+    }
+
     /// What the grant allows, for the user.
     pub fn text(&self) -> String {
         let addrs = self.addrs.iter().map(ToString::to_string).collect::<Vec<_>>().join(", ");
         match (self.on, addrs.is_empty()) {
             (false, _) => tr!("the local network only").into(),
-            (_, true) => tr!("the local network only, as the group has no other hub").into(),
+            (_, true) => tr!("the local network only, as the group's server has no address now").into(),
             _ => tr!("the local network and {}", addrs),
         }
     }
 }
 
-/// The addresses of a hub's host.
+/// The addresses of a server's host.
 pub(crate) type Resolve = dyn Fn(&str) -> std::io::Result<Vec<IpAddr>>;
 
 /// The addresses that the system knows for a host; an address is its own.
@@ -80,7 +83,7 @@ fn resolve(host: &str) -> std::io::Result<Vec<IpAddr>> {
     }
 }
 
-/// The grant the service's state asks for. A hub whose name has no address
+/// The grant the service's state asks for. A server whose name has no address
 /// now is left out: the service does not find it either.
 fn grant_for(a: Option<&Away>, cgnat: bool, resolve: &Resolve) -> Grant {
     let Some(a) = a.filter(|a| a.on) else { return Grant::default() };
@@ -92,7 +95,7 @@ fn grant_for(a: Option<&Away>, cgnat: bool, resolve: &Resolve) -> Grant {
 }
 
 /// One system's way of keeping the service on the local network and the
-/// group's servers.
+/// group's server.
 pub(crate) trait Limit {
     /// The installer set the limit up.
     fn present(&self) -> bool;
@@ -119,7 +122,7 @@ impl Net {
     /// The limit of this system, if it has one.
     pub fn system() -> Net {
         let limit: Option<Box<dyn Limit>> = if cfg!(windows) {
-            Some(Box::new(Windows { powershell: Box::new(crate::hubport::powershell) }))
+            Some(Box::new(Windows { powershell: Box::new(powershell) }))
         } else if cfg!(target_os = "linux") {
             Some(Box::new(Systemd::system()))
         } else {
@@ -179,7 +182,20 @@ pub(crate) type Systemctl = dyn Fn(&[&str]) -> Result<()>;
 /// Runs a PowerShell script and returns its output.
 pub(crate) type PowerShell = dyn Fn(&str) -> Result<String>;
 
-/// Linux: a systemd drop-in that adds the group's servers to the unit's
+/// Runs a PowerShell script and returns its output, trimmed.
+fn powershell(script: &str) -> Result<String> {
+    let out = std::process::Command::new("powershell.exe")
+        .args(["-NoProfile", "-NonInteractive", "-Command", script])
+        .output()
+        .map_err(|e| Error::msg(cbb_core::en!("powershell: {}", e)))?;
+    if !out.status.success() {
+        let text = String::from_utf8_lossy(&[out.stdout, out.stderr].concat()).trim().to_string();
+        return Err(Error::msg(cbb_core::en!("powershell: {}: {}", out.status, text)));
+    }
+    Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
+}
+
+/// Linux: a systemd drop-in that adds the group's server to the unit's
 /// IPAddressAllow, and a restart, since systemd applies it when the
 /// service starts.
 pub(crate) struct Systemd {
@@ -215,9 +231,9 @@ fn run(name: &str, args: &[&str]) -> Result<()> {
 pub(crate) fn drop_in_text(g: &Grant) -> String {
     let mut b = String::from(
         "# Written by cbb global; cbb global off removes it, and cbb global allow
-# writes it again when the group's hubs change. With sync over the internet
-# on, the service may reach the group's hubs beyond the local network, and
-# nothing else.
+# writes it again when the group's server or its address changes. With sync
+# over the internet on, the service may reach that server beyond the local
+# network, and nothing else.
 ",
     );
     b += "[Service]\n";
@@ -348,7 +364,8 @@ pub(crate) fn windows_script(g: &Grant) -> String {
     b += &format!("Get-NetFirewallRule -Name '{FIREWALL_RULE}' | Remove-NetFirewallRule\n");
     let common = "-Group 'cbb' -Direction Outbound -Action Block -Program $prog -Service 'cbb' -Profile Any";
     // PowerShell doubles a quote inside single quotes.
-    let desc = "The CBB service reaches only the local network and its group''s hubs; cbb global changes this rule.";
+    let desc =
+        "The CBB service reaches only the local network and the server of its group; cbb global changes this rule.";
     b += &format!(
         "New-NetFirewallRule -Name '{FIREWALL_RULE}' -DisplayName 'CBB: only the local network' {common} -RemoteAddress {block} -Description '{desc}' | Out-Null\n"
     );
@@ -387,9 +404,7 @@ pub(crate) fn parse_away_allow(v: &str) -> Grant {
 }
 
 /// Windows: an outbound rule of Windows Firewall blocks the service from
-/// every address over the internet but the group's hubs. The answers of a
-/// hub need no rule: the firewall lets out what belongs to a connection that
-/// it let in. A change applies at once, so nothing restarts. What the rule
+/// every address over the internet but the group's server. A change applies at once, so nothing restarts. What the rule
 /// allows is kept beside it in the service's registry key (AwayAllow), so a
 /// reinstall keeps it.
 pub(crate) struct Windows {
@@ -436,14 +451,14 @@ impl Limit for Windows {
 
 /// What status says of the system's limit beside sync over the internet: what
 /// it still allows with sync over the internet off, or that it does not fit
-/// the group's hubs.
+/// the group's server.
 pub(crate) fn limit_note(net: &Net, a: Option<&Away>) -> String {
     if !net.confined() {
         return String::new();
     }
     let want = net.grant_for(a);
     let have = net.granted(&want);
-    if have.same(&want) {
+    if have.same(&want) || want.on && have.covers(&want) {
         return String::new();
     }
     let hint = crate::l10n::translate(ALLOW_HINT);
@@ -467,7 +482,7 @@ mod tests {
         s.parse().unwrap()
     }
 
-    fn hub_addr() -> IpAddr {
+    fn own_addr() -> IpAddr {
         ip("203.0.113.7")
     }
 
@@ -475,30 +490,30 @@ mod tests {
         ip("198.51.100.9")
     }
 
-    /// A network where hub.example has two addresses, and no other name one.
+    /// A network where server.example has two addresses, and no other name one.
     fn names(host: &str) -> std::io::Result<Vec<IpAddr>> {
         match host {
-            "hub.example" => Ok(vec![hub_addr(), ip("::ffff:198.51.100.9")]),
+            "server.example" => Ok(vec![own_addr(), ip("::ffff:198.51.100.9")]),
             _ => resolve(host),
         }
     }
 
-    fn away(servers: &[&str], port: u16) -> Away {
-        Away { on: true, servers: servers.iter().map(ToString::to_string).collect(), port, ..Default::default() }
+    fn away(servers: &[&str]) -> Away {
+        Away { on: true, servers: servers.iter().map(ToString::to_string).collect(), ..Default::default() }
     }
 
     #[test]
     fn grant_from_status() {
         assert!(!grant_for(None, false, &names).on);
-        assert!(!grant_for(Some(&Away { on: false, ..away(&["203.0.113.7"], 9000) }), false, &names).on);
-        let want = Grant { on: true, addrs: vec![other_addr(), hub_addr()], ..Default::default() };
-        for servers in [&["hub.example"][..], &["203.0.113.7", "198.51.100.9", "203.0.113.7"], &["hub.example", "a b"]]
+        assert!(!grant_for(Some(&Away { on: false, ..away(&["203.0.113.7"]) }), false, &names).on);
+        let want = Grant { on: true, addrs: vec![other_addr(), own_addr()], ..Default::default() };
+        for servers in
+            [&["server.example"][..], &["203.0.113.7", "198.51.100.9", "203.0.113.7"], &["server.example", "a b"]]
         {
-            assert_eq!(grant_for(Some(&away(servers, 0)), false, &names), want, "{servers:?}");
+            assert_eq!(grant_for(Some(&away(servers)), false, &names), want, "{servers:?}");
         }
-        // A hub is let out no further than the others.
-        let hub = grant_for(Some(&away(&["hub.example"], 9000)), true, &names);
-        assert_eq!(hub, Grant { cgnat: true, ..want });
+        let home = grant_for(Some(&away(&["server.example"])), true, &names);
+        assert_eq!(home, Grant { cgnat: true, ..want });
     }
 
     fn net_of(limit: impl Limit + 'static, elevated: bool) -> Net {
@@ -530,14 +545,14 @@ mod tests {
     fn systemd_drop_in() {
         let (net, drop_in, calls) = fake_unit(true);
         net.check().unwrap();
-        let client = Grant { on: true, addrs: vec![other_addr(), hub_addr()], ..Default::default() };
+        let client = Grant { on: true, addrs: vec![other_addr(), own_addr()], ..Default::default() };
         assert_eq!(net.set(&client).unwrap(), (true, true));
         let text = std::fs::read_to_string(&drop_in).unwrap();
         assert!(text.contains("\nIPAddressAllow=198.51.100.9 203.0.113.7\n"), "{text}");
         assert_eq!(*calls.borrow(), ["daemon-reload", "reset-failed cbb.service", "restart cbb.service"]);
         assert!(net.granted(&Grant::default()).same(&client));
         assert_eq!(net.set(&client).unwrap(), (false, false));
-        // Before the group has a hub: on, and nothing beyond the local network.
+        // The server has no address: on, and nothing beyond the local network.
         net.set(&Grant { on: true, ..Default::default() }).unwrap();
         assert!(!std::fs::read_to_string(&drop_in).unwrap().contains("IPAddressAllow"));
         assert_eq!(net.set(&Grant::default()).unwrap(), (true, true));
@@ -558,7 +573,7 @@ mod tests {
     fn a_drop_in_cut_short_is_the_one_before() {
         use cbb_engine::whole::faults::{self, How};
         let (net, drop_in, _) = fake_unit(true);
-        let client = Grant { on: true, addrs: vec![other_addr(), hub_addr()], ..Default::default() };
+        let client = Grant { on: true, addrs: vec![other_addr(), own_addr()], ..Default::default() };
         net.set(&client).unwrap();
         let before = std::fs::read_to_string(&drop_in).unwrap();
         let other = Grant { on: true, ..Default::default() };
@@ -600,7 +615,7 @@ mod tests {
         let got = blocked(&[], false);
         assert_eq!(got.len(), OUTSIDE.len());
         assert_eq!(got[0], "0.0.0.0-9.255.255.255");
-        let got = blocked(&[hub_addr(), ip("2001:db8::1"), ip("11.0.0.0")], false);
+        let got = blocked(&[own_addr(), ip("2001:db8::1"), ip("11.0.0.0")], false);
         for want in [
             "192.169.0.0-203.0.113.6",
             "203.0.113.8-223.255.255.255",
@@ -612,7 +627,7 @@ mod tests {
         }
         assert_eq!(got.len(), OUTSIDE.len() + 2, "{got:?}");
         // CBB_HOME_CGNAT=1: 100.64.0.0/10 is home, its neighbours are not.
-        let got = blocked(&[hub_addr()], true);
+        let got = blocked(&[own_addr()], true);
         for want in ["11.0.0.0-100.63.255.255", "100.128.0.0-126.255.255.255"] {
             assert!(got.iter().any(|r| r == want), "with cgnat, blocked lacks {want}: {got:?}");
         }
@@ -662,7 +677,7 @@ mod tests {
         assert!(net.check().is_err(), "a lookup that fails asks for an administrator");
         fake.borrow_mut().rule = "yes".into();
         net.elevated = true;
-        let client = Grant { on: true, addrs: vec![other_addr(), hub_addr()], ..Default::default() };
+        let client = Grant { on: true, addrs: vec![other_addr(), own_addr()], ..Default::default() };
         assert_eq!(net.set(&client).unwrap(), (true, false));
         assert!(net.granted(&Grant::default()).same(&client));
         let s = fake.borrow().scripts[0].clone();
@@ -670,11 +685,10 @@ mod tests {
             assert_eq!(line.matches('\'').count() % 2, 0, "an unmatched quote in PowerShell: {line}");
         }
         assert!(s.contains("'203.0.113.8-223.255.255.255'") && !s.contains("-Protocol"));
-        // A hub is let out no further than the others.
-        let hub = net.grant_for(Some(&away(&["198.51.100.9"], 8765)));
-        net.set(&hub).unwrap();
-        assert!(net.granted(&Grant::default()).same(&hub));
-        assert_eq!(net.set(&hub).unwrap(), (false, false));
+        let one = net.grant_for(Some(&away(&["198.51.100.9"])));
+        net.set(&one).unwrap();
+        assert!(net.granted(&Grant::default()).same(&one));
+        assert_eq!(net.set(&one).unwrap(), (false, false));
         assert!(net.set(&Grant::default()).unwrap().0);
         assert!(!net.granted(&Grant::default()).on);
         let s = fake.borrow().scripts[2].clone();
@@ -683,7 +697,7 @@ mod tests {
         // 100.64.0.0/10 to it, AwayAllow says so, and a grant without it
         // differs, so cbb global allow writes the rule again.
         fake.borrow_mut().cgnat = true;
-        let cg = net.grant_for(Some(&away(&["hub.example"], 0)));
+        let cg = net.grant_for(Some(&away(&["server.example"])));
         assert!(cg.cgnat && !cg.same(&client));
         net.set(&cg).unwrap();
         assert!(net.granted(&Grant::default()).same(&cg) && fake.borrow().kept.ends_with(" cgnat"));
@@ -697,15 +711,15 @@ mod tests {
     fn grant_text() {
         assert_eq!(Grant::default().text(), "the local network only");
         let on = Grant { on: true, ..Default::default() };
-        assert_eq!(on.text(), "the local network only, as the group has no other hub");
-        let g = Grant { addrs: vec![other_addr(), hub_addr()], ..on };
+        assert_eq!(on.text(), "the local network only, as the group's server has no address now");
+        let g = Grant { addrs: vec![other_addr(), own_addr()], ..on };
         assert_eq!(g.text(), "the local network and 198.51.100.9, 203.0.113.7");
     }
 
     /// What status says beside sync over the internet on a confined computer
     /// (docs/reference/cli.md, "cbb global allow"): with it off, what the
-    /// limit still allows; with it on, nothing while the limit fits the
-    /// group's hubs, and that it no longer does when they moved.
+    /// limit still allows; with it on, nothing while the limit lets it reach
+    /// the group's server, and that it no longer does after a change of it.
     #[test]
     fn the_status_says_when_the_limit_does_not_fit() {
         struct Fixed(bool, Grant);
@@ -725,7 +739,7 @@ mod tests {
         }
         let net = |present, g: Grant| net_of(Fixed(present, g), false);
         let allowed = Grant { on: true, addrs: vec![other_addr()], ..Default::default() };
-        let now = away(&["198.51.100.9"], 0);
+        let now = away(&["198.51.100.9"]);
 
         assert_eq!(limit_note(&Net { limit: None, elevated: false, resolve: Box::new(names) }, None), "");
         assert_eq!(limit_note(&net(false, allowed.clone()), Some(&now)), "", "no unit: nothing is confined");
@@ -735,7 +749,10 @@ mod tests {
             format!("This computer still lets the service reach the local network and 198.51.100.9: {ALLOW_HINT}.\n")
         );
         assert_eq!(limit_note(&net(true, allowed.clone()), Some(&now)), "");
-        let moved = away(&["203.0.113.7"], 0);
+        // The server before this one may stay allowed: nobody has to act.
+        let both = Grant { on: true, addrs: vec![other_addr(), own_addr()], ..Default::default() };
+        assert_eq!(limit_note(&net(true, both), Some(&now)), "");
+        let moved = away(&["203.0.113.7"]);
         assert_eq!(
             limit_note(&net(true, allowed), Some(&moved)),
             format!(

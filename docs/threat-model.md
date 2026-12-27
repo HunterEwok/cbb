@@ -32,7 +32,7 @@ repository is that of release 0.6, and the path is one of
 | **Server operator** (of the project's server with mailboxes, hosting provider) | Inspect what passes, keep logs, drop, delay or repeat packets, take the disk | Cannot read inside TLS to another server, the wrapper of a unit, or the bus |
 | **Thief with a physical device** | Read unencrypted disk contents; access whatever a phone lock permits | Cannot use hardware-gated phone keys without the user's face, fingerprint, passcode, or app PIN |
 | **Compromised member** | Perform any member action; read copies sent to it | Cannot exceed its role, read what goes to another device alone, or speak for it |
-| **Compromised hub** | Its server can withhold packets, and sees when and how much; the hub itself is a member | Cannot forge what another device says, or act as the main device |
+| **Compromised server of the person's own** | Like the operator of a server: withhold or repeat packets, see when and how much | Cannot read what the bus sealed, forge what a device says, or act as the main device |
 | **Compromised admin** | Everything a compromised member can; give the main device the code of another device than the person means, and read the code of a new device that the person gives it | Cannot admit, remove or rename a device, or change a setting of the group: the main device does it, and asks its person |
 | **Local user on a shared computer** | Run processes under their own user account | Cannot read service state files or connect to the admin socket |
 | **Supply-chain attacker** | Tamper with dependencies or build infrastructure | Cannot sign releases with the project's offline release keys |
@@ -53,10 +53,10 @@ operating system's local clipboard (readable by any process running under the si
    each end proves first that it knows the secret of the group, and the bus then proves the device ([On the bus](bus.md#over-the-local-network)). The port accepts only
    private, unique-local, and link-local addresses (and on routers, only home-zone interfaces).
 3. **What is between two devices.** The bus encrypts every message for one device and proves who sent it. A
-   server with mailboxes passes the bus's packets on, also that of a hub, and cannot read, alter or
+   server with mailboxes passes the bus's packets on, and cannot read, alter or
    forge them.
-4. **The internet.** Over the internet, members reach a [server with mailboxes](mailbox.md), on a hub
-   of the group or at the project, over TLS 1.3. The server sits on this boundary, holds no key of the
+4. **The internet.** Over the internet, members reach a [server with mailboxes](mailbox.md), the project's
+   or one that the person runs, over TLS 1.3. The server sits on this boundary, holds no key of the
    group, and carries only what the bus sealed.
 5. **The release pipeline.** Binaries build in CI with pinned actions, `SHA256SUMS`, and build
    provenance, and are signed outside CI with the project's offline hybrid keys.
@@ -76,7 +76,8 @@ STRIDE categories: **S**poofing, **T**ampering, **R**epudiation, **I**nformation
 | 4 | Local network | S | Man-in-the-middle attack during phone QR pairing | QR code carries the pairing secret spent in CPace bound to the TLS exporter, as in threat 3 | `core/src/join`, phone kits |
 | 5 | Local network | D | Flood of TCP connections | At most 16 connections of strangers, 4 from one address, each with 10 seconds, 8 messages and one deadline for its whole handshake; at most 1,024 connections and 1,024 places in all; a device of the group that is online keeps its connection. Residual (Low): a LAN host using multiple addresses can fill the strangers' places and delay a device that connects | `core/src/bus/link.rs`, `engine/src/cpb/lan.rs` |
 | 6 | Internet | I, T | Path observer reads or alters internet traffic | The bus seals every message between two devices; around it goes TLS 1.3 to a server whose key or certificate the device checks before it sends anything ([A server's address](mailbox.md#a-servers-address)); **open**: there is no cover traffic | `core/src/bus`, `engine/src/mailbox/trust.rs` |
-| 7 | Internet | S, D | Strangers reach the open port of a hub | The server there is a program apart, which holds no key of the group ([The server on a hub](mailbox-hub.md)); it opens a mailbox only for who shows the hub's entry; handshakes, waiting connections, and work are limited by source ([shares](mailbox.md#shares-of-a-source)) | `member/src/hubserver.rs`, `mailbox/src/boxes.rs`, `mailbox/src/gate.rs` |
+| 7 | Internet | S, D | Strangers reach the open port of a server of the person's own | The server is a program apart, which holds no key of a group and needs no device of one beside it; it answers only who names its secret path, and everybody else as a web server does; handshakes, waiting connections, and work are limited by source ([shares](mailbox.md#shares-of-a-source)). On Linux it closes itself to all files but its own folder | `mailbox/src/server.rs`, `mailbox/src/gate.rs`, `mailbox/src/confine.rs` |
+| 39 | Internet | S | A device that was removed, or a server that the group left, uses what it knows at the next server | The path of a server lets a removed device use its room, never read. Each server has mailboxes of its own: what the one before heard opens, erases and closes nothing at the next, and does not show which mailboxes belong together ([When the server changes](bus-group.md#when-the-server-changes)) | `core/src/bus/away.rs`, `core/src/bus/card.rs` |
 | 8 | Internet | I | Censor detects and blocks the way to a server | **Open**: nothing hides the way to a server; the one through a network that passes nothing but HTTPS to websites is not connected yet ([VLESS](protocol.md#11-vless)) | `core/src/vless.rs` |
 | 9 | Internet | I | Server learns device identities | A mailbox has a name made from a random secret, and the server sees no name, no device key, and not who a tag is; it can work out which mailboxes belong together ([What the server can see](mailbox.md#what-the-server-can-see)) | `core/src/mailbox`, `mailbox/src/boxes.rs` |
 | 10 | Internet | I | Server observes communication timing and addresses | **Accepted and disclosed**: the server sees addresses, timing, and sizes; `cbb` and the apps ask for consent before a device goes over the internet | `member/src/global_cli.rs` |
@@ -111,7 +112,7 @@ STRIDE categories: **S**poofing, **T**ampering, **R**epudiation, **I**nformation
 
 - **Compromised readers**: Any device with reading rights can read all future group copies, and
   anyone holding the owner key or the recovery key can add a reader. Restrict the group to devices you
-  control, keep authority keys in hardware, and use a forwarding-only hub where appropriate.
+  control, and keep authority keys in hardware.
 - **File-backed keys**: Devices without a TPM 2.0 or Secure Enclave (and small devices) store keys
   in files that an attacker with disk access can copy. Use full-disk encryption and remove a lost
   device immediately.
@@ -121,8 +122,8 @@ STRIDE categories: **S**poofing, **T**ampering, **R**epudiation, **I**nformation
   room of the tier (4 MiB on the project's server) and for at most an hour each. The devices drop it, since the bus does not know
   the sender, but a full mailbox takes no copy meanwhile. A device that leaves the group
   and joins again has a new mailbox.
-- **The server of a hub on a Mac or FreeBSD** has a user of its own, but no sandbox of the system around it as on Linux
-  ([That server on a hub](mailbox-hub.md)). Whoever breaks into it can open connections and read what every user may read.
+- **A server of one's own on a Mac or FreeBSD** has a user of its own, but no sandbox of the system around it as on Linux
+  ([A server of your own](admin/server.md)). Whoever breaks into it can open connections and read what every user may read.
 - **Server metadata**: A server observes client IP addresses and activity times (threat 10).
 - **What the local network shows**: Everybody on it sees that CBB is used there, by the announcements and
   by the search for them, which address connects to which, when, and how much is sent. A computer

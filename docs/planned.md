@@ -38,7 +38,7 @@ intends to build. It is no promise, and the order may change. What works today i
 
 ## Sync over the internet
 
-- **One switch.** The apps pick the hub, the server and the way through a blocked network
+- **One switch.** The apps pick the way through a blocked network
   themselves, once the user of each computer has agreed.
 - **More ways through blocked networks.**
 

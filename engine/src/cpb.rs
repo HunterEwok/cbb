@@ -33,7 +33,7 @@ use cbb_core::bus::message::{Carries, Id, Release};
 use cbb_core::bus::moving::Key;
 use cbb_core::bus::node::{Role as BusRole, Signer, StopReason};
 use cbb_core::bus::switch::Off;
-use cbb_core::mailbox::address::{Address, Host};
+use cbb_core::mailbox::address::Address;
 use cbb_core::sheet::yubikey::{self, Which};
 use zeroize::Zeroizing;
 
@@ -265,28 +265,6 @@ pub trait Place: Send + Sync {
     /// the log why they do not hold.
     fn takes_release(&self, _files: &[u8]) -> Result<bool, String> {
         Ok(false)
-    }
-
-    /// Whether this device serves its group as a hub while the way over the
-    /// internet is on here. It runs on the group's thread; after a change the
-    /// place calls [`Cpb::hub_changed`].
-    fn serves(&self) -> bool {
-        false
-    }
-
-    /// The person makes this device a hub, or ends that.
-    fn serve(&self, _: &api::AwayServe) -> Result<(), api::Error> {
-        Err(error::unavailable("a hub: only a computer serves the group"))
-    }
-
-    /// The server of this hub has to take the entry with this hash, which
-    /// [`Cpb::serving`] says once it does; None: this device is no hub, and
-    /// its server ends. It runs on the group's thread.
-    fn entry(&self, _: Option<[u8; 32]>) {}
-
-    /// Why the server of this hub does not run.
-    fn hub_error(&self) -> Option<api::Error> {
-        None
     }
 
     /// Carries out what another device of the group tells this one to do, on
@@ -530,7 +508,6 @@ impl Inner {
         }
         self.carries();
         self.has_release();
-        self.hub();
         // Err: as above.
         let me = self.clone();
         let _ = self.ask(move |m, _, _| {
@@ -609,7 +586,7 @@ impl Inner {
                 self.emit(E::ClipStanding(show::standing(m, &self.names(m))));
             }
             Event::Release => self.look_for_release(),
-            Event::Away | Event::Entry => self.away_came(m),
+            Event::Away => self.away_came(m),
             Event::Over(_) => self.over(),
             Event::Joining(step) => self.lets_in(m, step),
             Event::Carried(c) => self.carried(m, c),
@@ -728,24 +705,9 @@ impl Inner {
         });
     }
 
-    /// This device becomes a hub or ends that, as the place says.
-    fn hub(self: &Arc<Self>) {
-        let me = self.clone();
-        // Err: as in `carries`.
-        let _ = self.ask(move |m, now, _| {
-            let on = m.away().on() && me.place.serves();
-            if on != m.away().entry().is_some()
-                && let Err(e) = m.serve(now, on)
-            {
-                me.told(m, now, Event::Problem(e));
-            }
-        });
-    }
-
     /// The group has news of the way over the internet.
     fn away_came(&self, m: &Member<'_>) {
-        self.place.entry(m.away().entry());
-        self.mail.want(Want::of(m.away(), m.standing().me));
+        self.mail.want(Want::of(m.away()));
     }
 
     fn exchanges(&self, on: bool) {
@@ -815,7 +777,6 @@ impl Inner {
 
     /// The group does not run any more.
     fn no_away(&self) {
-        self.place.entry(None);
         self.mail.close();
         self.offers.close();
     }
@@ -1035,11 +996,7 @@ impl Engine for Cpb {
             Op::CommandSend(c) => self.command(c),
             Op::AwayStatus(_) => self.away(),
             Op::AwaySet(a) => self.internet(&a),
-            Op::AwayServe(a) => self.serve(&a),
-            Op::AwayRelays(_) | Op::AwayHubs(_) => {
-                s.group()?;
-                Err(not_written("the way over the internet"))
-            }
+            Op::AwayServer(a) => self.server(&a),
             Op::ProcessOpen(o) => self.process(o),
             Op::ProcessReadInvite(_) => Err(not_written("invitations")),
             Op::ProcessAnswer(a) => self.answer(a),
@@ -1173,32 +1130,20 @@ impl Cpb {
         self.inner.carries();
     }
 
-    /// Whether this device serves its group ([`Place::serves`]), or how its
-    /// server does ([`Place::hub_error`]), is other now.
-    pub fn hub_changed(&self) {
-        self.inner.hub();
-        self.inner.poke();
-    }
-
-    /// The server of this hub takes the entry with the hash `entry`: the
-    /// others reach it at `address`, this device at `own`.
-    pub fn serving(&self, address: Address, own: Address, entry: [u8; 32]) {
-        self.inner.mail.own(Some(own));
-        // Err: the group ended meanwhile, and the server with it.
-        let _ = self.inner.ask(move |m, now, _| m.serving(now, address, entry));
-    }
-
-    /// The hosts of the other hubs of the group, which this device connects
-    /// to.
-    pub fn hub_hosts(&self) -> Result<Vec<String>, api::Error> {
+    /// The hosts of the servers that this device reaches while the way over the
+    /// internet is on: that of the group, and after a change of it the one before
+    /// for as long as a device of the group is only there. None while the way is
+    /// off.
+    pub fn server_hosts(&self) -> Result<Vec<String>, api::Error> {
         self.inner.ask(|m, _, _| {
-            m.away()
-                .hubs()
-                .map(|(_, h)| match &h.address.host {
-                    Host::Name(n) => n.clone(),
-                    Host::Ip(a) => a.to_string(),
-                })
-                .collect()
+            let servers = if m.away().on() { m.servers() } else { Vec::new() };
+            let mut hosts: Vec<String> = Vec::new();
+            for host in servers.iter().map(Address::host_name) {
+                if !hosts.contains(&host) {
+                    hosts.push(host);
+                }
+            }
+            hosts
         })
     }
 

@@ -21,8 +21,8 @@ use cbb_core::mailbox::names::Name;
 const A: Source = Source::Unknown;
 
 fn try_open(w: &World) -> cbb_core::error::Result<Boxes> {
-    let gate = Gate::new(&w.totals, matches!(w.openers, Openers::Anyone));
-    let set = Settings { openers: w.openers, tiers: w.tiers.clone() };
+    let gate = Gate::new(&w.totals, w.shares);
+    let set = Settings { tiers: w.tiers.clone() };
     Boxes::open(Disk::open(&w.folder.0)?, gate, w.clock.clone(), set, &w.log())
 }
 
@@ -35,7 +35,7 @@ fn name(o: Owner) -> Name {
 }
 
 fn open(b: &Boxes, o: Owner) -> Result<Tier> {
-    b.open_box(&name(o), &o.secret(), Some(&Token::new(ENTRY)), A)
+    b.open_box(&name(o), &o.secret(), A)
 }
 
 fn begin(b: &Boxes, o: Owner, life: u64, units: u64) -> Result<crate::boxes::Put<'_>> {
@@ -88,7 +88,7 @@ const ME: Owner = Owner(1);
 
 #[test]
 fn a_mailbox_ends_after_its_time() {
-    let w = World::hub();
+    let w = World::own();
     let b = boxes(&w);
     open(&b, ME).unwrap();
     w.clock.pass(BOX_LIFE * 1000 - 1);
@@ -110,7 +110,7 @@ fn a_mailbox_ends_after_its_time() {
 /// nothing of the old one in it.
 #[test]
 fn an_old_mailbox_does_not_come_back() {
-    let w = World::hub();
+    let w = World::own();
     let b = boxes(&w);
     open(&b, ME).unwrap();
     w.clock.pass(BOX_LIFE * 1000 - 1);
@@ -124,7 +124,7 @@ fn an_old_mailbox_does_not_come_back() {
 /// the upload.
 #[test]
 fn a_life_counts_from_the_puts_first_line() {
-    let w = World::hub();
+    let w = World::own();
     let b = boxes(&w);
     open(&b, ME).unwrap();
     let slow = |life| {
@@ -150,7 +150,7 @@ fn a_life_counts_from_the_puts_first_line() {
 /// them, and the others keep their order.
 #[test]
 fn each_unit_goes_at_its_time() {
-    let w = World::hub();
+    let w = World::own();
     let b = boxes(&w);
     open(&b, ME).unwrap();
     for (n, life) in [(1, 30), (2, 10), (3, 20), (4, 10), (5, 40)] {
@@ -169,7 +169,7 @@ fn each_unit_goes_at_its_time() {
 /// went back, the stop counts nothing, and no mailbox gets younger.
 #[test]
 fn time_goes_on_across_a_restart() {
-    let w = World::hub();
+    let w = World::own();
     let b = boxes(&w);
     open(&b, ME).unwrap();
     let opened = b.now();
@@ -198,7 +198,7 @@ fn time_goes_on_across_a_restart() {
 /// that came after it.
 #[test]
 fn a_restart_keeps_the_mailboxes_alone() {
-    let w = World::hub();
+    let w = World::own();
     let b = boxes(&w);
     open(&b, ME).unwrap();
     for (n, life) in [(1, 1), (2, 60), (3, HOUR)] {
@@ -228,8 +228,8 @@ fn a_restart_keeps_the_mailboxes_alone() {
 /// gives its part back.
 #[test]
 fn a_room_comes_out_even() {
-    let mut w = World::hub();
-    w.tiers = vec![Tier { room: 8 * UNIT as u64, packets: 4, ..Tier::HUB }];
+    let mut w = World::own();
+    w.tiers = vec![Tier { room: 8 * UNIT as u64, packets: 4, ..Tier::OWN }];
     let b = boxes(&w);
     open(&b, ME).unwrap();
     for round in 0..2 {
@@ -254,8 +254,8 @@ fn a_room_comes_out_even() {
 /// rest. The sender puts it all again.
 #[test]
 fn what_came_of_a_broken_put_stays() {
-    let mut w = World::hub();
-    w.tiers = vec![Tier { room: 8 * UNIT as u64, packets: 4, ..Tier::HUB }];
+    let mut w = World::own();
+    w.tiers = vec![Tier { room: 8 * UNIT as u64, packets: 4, ..Tier::OWN }];
     let b = boxes(&w);
     open(&b, ME).unwrap();
     let mut p = begin(&b, ME, HOUR, 5).unwrap();
@@ -275,7 +275,7 @@ fn what_came_of_a_broken_put_stays() {
 /// as twice.
 #[test]
 fn erased_units_are_gone() {
-    let w = World::hub();
+    let w = World::own();
     let b = boxes(&w);
     w.clock.pass(1000);
     open(&b, ME).unwrap();
@@ -303,10 +303,10 @@ fn erased_units_are_gone() {
 /// Without memory for its bytes a unit waits; it does not go.
 #[test]
 fn a_unit_waits_for_memory() {
-    let mut w = World::hub();
+    let mut w = World::own();
     w.totals.waiting = 256 * KIB;
     let gate = Gate::new(&w.totals, false);
-    let set = Settings { openers: w.openers, tiers: w.tiers.clone() };
+    let set = Settings { tiers: w.tiers.clone() };
     let b = Boxes::open(Disk::open(&w.folder.0).unwrap(), gate.clone(), w.clock.clone(), set, &w.log()).unwrap();
     open(&b, ME).unwrap();
     put(&b, ME, 60, &[7; 1000]).unwrap();
@@ -325,7 +325,7 @@ fn a_unit_waits_for_memory() {
 /// once: the owner does not get what is not theirs.
 #[test]
 fn nobody_reads_the_cell_of_another() {
-    let w = World::hub();
+    let w = World::own();
     let b = Arc::new(boxes(&w));
     open(&b, ME).unwrap();
     open(&b, Owner(2)).unwrap();
@@ -357,23 +357,10 @@ fn the_tier_is_that_of_the_settings_now() {
     assert_eq!(code(open(&b, ME)), Some(Code::Pass));
 }
 
-/// An entry that changed while the disk wrote opens nothing, and leaves
-/// nothing.
-#[test]
-fn an_opening_under_way_is_checked_again() {
-    let w = World::hub();
-    let s = Arc::new(boxes(&w));
-    let files = w.folder.files();
-    let (b, new) = (s.clone(), sha256(&[9; 32]));
-    s.disk().at_step(1, move || b.set_entry(new));
-    assert_eq!(code(open(&s, ME)), Some(Code::Entry));
-    assert_eq!((s.counts(), w.folder.files()), ([0; 3], files));
-}
-
 /// A mailbox that closed during a put, and opened anew, does not take it.
 #[test]
 fn a_put_ends_with_its_mailbox() {
-    let w = World::hub();
+    let w = World::own();
     let b = boxes(&w);
     open(&b, ME).unwrap();
     let mut p = begin(&b, ME, HOUR, 2).unwrap();
@@ -392,7 +379,7 @@ fn a_put_ends_with_its_mailbox() {
 /// Units that are passed on come to a mailbox that closed meanwhile.
 #[test]
 fn passed_units_meet_the_mailbox_of_their_end() {
-    let w = World::hub();
+    let w = World::own();
     let b = boxes(&w);
     open(&b, ME).unwrap();
     assert_eq!(code(b.may_pass(&name(ME), &ME.put_token(), 1).map(|_| ())), Some(Code::Away));
@@ -408,7 +395,7 @@ fn passed_units_meet_the_mailbox_of_their_end() {
 /// goes when the disk is back.
 #[test]
 fn a_mailbox_that_cannot_go_is_closed() {
-    let w = World::hub();
+    let w = World::own();
     let b = boxes(&w);
     open(&b, ME).unwrap();
     w.clock.pass(BOX_LIFE * 1000);
@@ -480,7 +467,7 @@ proptest! {
     /// after it, and nothing else is on the disk.
     #[test]
     fn a_stop_leaves_the_old_or_the_new(all in proptest::collection::vec(some_do(), 1..12), at in 0i64..80) {
-        let w = World::hub();
+        let w = World::own();
         let b = boxes(&w);
         prop_assert!(open(&b, ME).is_ok());
         b.disk().steps.store(at, Ordering::SeqCst);
@@ -519,9 +506,9 @@ proptest! {
 /// its way out. What is only passed on has its own.
 #[test]
 fn a_unit_counts_in_and_out() {
-    let mut w = World::hub();
+    let mut w = World::own();
     let slow = |burst| Speed { rate: UNIT as u64, burst };
-    w.tiers = vec![Tier { kept: slow(2 * UNIT as u64), relay: slow(1), ..Tier::HUB }];
+    w.tiers = vec![Tier { kept: slow(2 * UNIT as u64), relay: slow(1), ..Tier::OWN }];
     let b = boxes(&w);
     open(&b, ME).unwrap();
     let now = || crate::clock::Clock::boot(&*w.clock);
@@ -545,7 +532,7 @@ fn a_unit_counts_in_and_out() {
 /// counts come out even.
 #[test]
 fn many_at_once_leave_the_counts_even() {
-    let w = World::hub();
+    let w = World::own();
     let b = boxes(&w);
     let all = [1, 2, 3, 4].map(Owner);
     all.iter().for_each(|o| {
@@ -582,7 +569,7 @@ fn many_at_once_leave_the_counts_even() {
     all.iter().for_each(|o| erase(&b, *o, u64::MAX).unwrap());
     assert_eq!((b.counts(), w.units()), ([4, 0, 0], 0));
     // All the room is free again.
-    let whole = Tier::HUB.room / Tier::HUB.most();
+    let whole = Tier::OWN.room / Tier::OWN.most();
     let puts: Vec<_> = (0..whole).map(|_| begin(&b, ME, 60, 132).unwrap()).collect();
     assert_eq!(code(begin(&b, ME, 60, 132)), Some(Code::BoxFull));
     drop(puts);
@@ -591,7 +578,7 @@ fn many_at_once_leave_the_counts_even() {
 /// Two owners' devices open the same mailbox at the same moment.
 #[test]
 fn openings_at_once_make_one_mailbox() {
-    let w = World::hub();
+    let w = World::own();
     let b = boxes(&w);
     for _ in 0..20 {
         std::thread::scope(|s| (0..4).for_each(|_| drop(s.spawn(|| open(&b, ME).unwrap()))));
@@ -611,7 +598,7 @@ fn openings_at_once_make_one_mailbox() {
 #[cfg(unix)]
 #[test]
 fn a_disk_that_does_not_read_stops_the_start() {
-    let w = World::hub();
+    let w = World::own();
     let b = boxes(&w);
     open(&b, ME).unwrap();
     drop(b);

@@ -77,7 +77,7 @@ pub struct Totals {
     /// Bodies on their way.
     pub bodies: u64,
     /// One of how many parts of what lasts a network, a wide network and a
-    /// provider may have. A hub has no such shares.
+    /// provider may have. A server that needs a link has no such shares.
     pub shares: [u64; 3],
     /// The same of handshakes and bodies, for an address, a network and a wide
     /// network.
@@ -85,7 +85,7 @@ pub struct Totals {
 }
 
 impl Totals {
-    pub const HUB: Totals = Totals {
+    pub const OWN: Totals = Totals {
         disk: 4 * GIB,
         boxes: 1024,
         live: 1024,
@@ -96,7 +96,7 @@ impl Totals {
         busy_shares: [16, 8, 2],
     };
     pub const OTHER: Totals =
-        Totals { disk: 32 * GIB, boxes: 100_000, live: 16_384, waiting: 512 * MIB, ..Totals::HUB };
+        Totals { disk: 32 * GIB, boxes: 100_000, live: 16_384, waiting: 512 * MIB, ..Totals::OWN };
 
     /// Refuses totals in which the longest request could never pass, for one
     /// network's share when there are shares.
@@ -185,15 +185,15 @@ mod tests {
         for (key, of) in [(1u8, (|t| t.packets) as fn(&Tier) -> u64), (2, |t| t.room)] {
             assert_eq!(
                 row(&format!("{key} | the "))[1..],
-                [size(of(&Tier::HUB)), size(of(&Tier::NO_PASS))],
+                [size(of(&Tier::OWN)), size(of(&Tier::NO_PASS))],
                 "key {key}"
             );
         }
-        for (key, (hub, other)) in (3..).zip(speed(&Tier::HUB).into_iter().zip(speed(&Tier::NO_PASS))) {
-            assert_eq!(row(&format!("{key} | bytes"))[1..], [bound(hub), bound(other)], "key {key}");
+        for (key, (own, other)) in (3..).zip(speed(&Tier::OWN).into_iter().zip(speed(&Tier::NO_PASS))) {
+            assert_eq!(row(&format!("{key} | bytes"))[1..], [bound(own), bound(other)], "key {key}");
         }
 
-        let (h, o) = (Totals::HUB, Totals::OTHER);
+        let (h, o) = (Totals::OWN, Totals::OTHER);
         let comma = |n: u64| {
             let s = n.to_string();
             if n < 1000 { s } else { format!("{},{}", &s[..s.len() - 3], &s[s.len() - 3..]) }
@@ -229,7 +229,7 @@ mod tests {
     #[test]
     fn settings_that_cannot_work_are_refused() {
         let t = Tier::NO_PASS;
-        assert!(check_tier(&t).is_ok() && check_tier(&Tier::HUB).is_ok());
+        assert!(check_tier(&t).is_ok() && check_tier(&Tier::OWN).is_ok());
         for (bad, name) in [
             (Tier { packets: 0, ..t }, "packets"),
             (Tier { packets: PACKETS_MAX + 1, ..t }, "packets"),
@@ -245,8 +245,8 @@ mod tests {
             let w = check_tier(&bad).unwrap_err();
             assert_eq!((w.tier, w.name), (Some(0), name), "{bad:?}");
         }
-        let (h, o) = (Totals::HUB, Totals::OTHER);
-        assert!(h.check(&[Tier::HUB], false).is_ok() && o.check(&[Tier::HUB], true).is_ok());
+        let (h, o) = (Totals::OWN, Totals::OTHER);
+        assert!(h.check(&[Tier::OWN], false).is_ok() && o.check(&[Tier::OWN], true).is_ok());
         for (bad, name) in [
             (Totals { disk: REQUEST_MAX * 64 - 1, ..o }, "disk"),
             (Totals { waiting: REQUEST_MAX * 64 - 1, ..o }, "memory"),
@@ -258,7 +258,7 @@ mod tests {
             (Totals { busy_shares: [16, 2, 8], ..o }, "busy-shares"),
             (Totals { shares: [u64::MAX, 1, 1], ..o }, "disk"),
         ] {
-            let w = bad.check(&[Tier::HUB], true).unwrap_err();
+            let w = bad.check(&[Tier::OWN], true).unwrap_err();
             assert_eq!((w.tier, w.name), (None, name), "{bad:?}");
         }
     }
