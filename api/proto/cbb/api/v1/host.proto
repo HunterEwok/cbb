@@ -435,7 +435,7 @@ message HostReleaseGet {
   string into = 2;
 }
 
-// host.release.wanted: archives the group asked this hub for.
+// host.release.wanted: archives the group asked this computer for.
 message HostReleaseWanted {}
 
 message HostReleaseWantedResult {

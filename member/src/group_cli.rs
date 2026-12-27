@@ -10,7 +10,6 @@ use std::io::{BufRead, Write};
 use crate::cli::usage;
 use crate::control::{Header, Message, Status};
 use crate::error::{Context, Error, Result};
-use crate::hubport::Mode;
 use crate::{Global, flag, request};
 
 /// How long an invitation is valid by default, and at most.
@@ -49,16 +48,15 @@ pub(crate) fn confirm(question: &str) -> Result<()> {
 /// cbb invite: an invitation for a device far from here.
 pub(crate) fn invite(g: &Global, args: &[String]) -> Result<()> {
     fn use_text() -> &'static str {
-        tr!("cbb invite [-for DURATION] [-o FILE | -app FILE -answers FILE] [-hub DEVICE]   (valid for up to 24h)")
+        tr!("cbb invite [-for DURATION] [-o FILE | -app FILE -answers FILE]   (valid for up to 24h)")
     }
-    let (mut valid, mut hub, mut app, mut answers) = (INVITE_LIFETIME_MS, String::new(), false, false);
+    let (mut valid, mut app, mut answers) = (INVITE_LIFETIME_MS, false, false);
     let mut it = args.iter();
     while let Some(a) = it.next() {
         let mut value = || it.next().ok_or_else(|| usage(use_text()));
         match flag(a) {
             Some("for") => valid = crate::go_duration_ms(value()?).ok_or_else(|| usage(use_text()))?,
             Some("o") => drop(value()?),
-            Some("hub") => hub = value()?.clone(),
             Some("app") => app = value().map(|_| true)?,
             Some("answers") => answers = value().map(|_| true)?,
             _ => return Err(usage(use_text())),
@@ -67,7 +65,7 @@ pub(crate) fn invite(g: &Global, args: &[String]) -> Result<()> {
     if !(1..=INVITE_MAX_MS).contains(&valid) || app != answers {
         return Err(usage(use_text()));
     }
-    ask(g, Header { expires: valid / 1000, device: hub, ..header("invite") })?;
+    ask(g, Header { expires: valid / 1000, ..header("invite") })?;
     Ok(())
 }
 
@@ -144,7 +142,7 @@ Leave the group? [y/N] "))?;
         return Ok(());
     }
     println!("{}", tr!("Left the group: cbb pair joins one."));
-    crate::global_cli::follow(g, &crate::awaynet::Net::system(), None, Mode::No)
+    crate::global_cli::follow(g, &crate::awaynet::Net::system(), None)
 }
 
 const LEAVE_USE: &str = "cbb leave [-close | -without-closing] [-yes]";
@@ -199,8 +197,7 @@ pub(crate) mod tests {
                 return vec![control::reply(Header { status: Some(s), ..Default::default() }, Vec::new())];
             }
             seen.lock().unwrap().push(m.header.clone());
-            let s = Status { hub_allow: m.header.name == "on", ..Default::default() };
-            vec![control::reply(Header { status: Some(s), ..Default::default() }, Vec::new())]
+            vec![control::reply(Header { status: Some(Status::default()), ..Default::default() }, Vec::new())]
         });
         (g, asked)
     }
@@ -213,17 +210,17 @@ pub(crate) mod tests {
         std::mem::take(&mut *asked.lock().unwrap())
     }
 
-    /// cbb invite asks for the invitation with its time and hub, and cbb pair
+    /// cbb invite asks for the invitation with its time, and cbb pair
     /// takes one only in no group (what else it does is in pair_cli).
     #[test]
     fn pair_and_invite_ask_the_service_what_their_usage_says() {
         let (g, asked) = service("group-cli-in", "home");
         let e = pair(&g, &args(&["-invite", "-"])).unwrap_err();
         assert!(e.message().contains("in a group already"), "{}", e.message());
-        invite(&g, &args(&["-for", "2h", "-hub", "nas"])).unwrap();
+        invite(&g, &args(&["-for", "2h"])).unwrap();
         invite(&g, &args(&["-app", "a.json", "-answers", "b.json"])).unwrap();
-        let sent: Vec<_> = take(&asked).into_iter().map(|h| (h.op, h.expires, h.device)).collect();
-        assert_eq!(sent, [("invite".into(), 7200, "nas".into()), ("invite".into(), 3600, String::new())]);
+        let sent: Vec<_> = take(&asked).into_iter().map(|h| (h.op, h.expires)).collect();
+        assert_eq!(sent, [("invite".into(), 7200), ("invite".into(), 3600)]);
         for bad in [&["-for", "25h"][..], &["-for", "0s"], &["-for"], &["-app", "a"], &["-answers", "a"], &["x"]] {
             assert!(invite(&g, &args(bad)).is_err_and(|e| is_usage(&e)), "{bad:?}");
         }

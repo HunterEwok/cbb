@@ -2697,8 +2697,9 @@ jobs:
         # A router has no cbb-helper: the tests of what it does (the
         # keyboard, the TVs, the whole command line) stay with the computers.
         # The kernel starts a MIPS program with this qemu (binfmt_misc knows it
-        # by its ELF header), since cbb starts itself again, as a hub's server.
+        # by its ELF header). The server that one test starts is another machine.
         run: |
+          cargo build --locked --release -p cbb-mailbox
           for a in mips mipsel; do
             case $a in
             mips) order='\x02' machine='\x00\x02\x00\x08' ;;
@@ -2709,7 +2710,7 @@ jobs:
               sudo tee /proc/sys/fs/binfmt_misc/register >/dev/null
             cbb="$PWD/target/$a-unknown-linux-musl/release/cbb"
             "$cbb" version | grep 'linux/mips'
-            CBB_TEST_RUST_SERVICE="$cbb" go test ./internal/service -skip 'TestAloneHelper|TestKeyboard|TestRemote|TestRustCommandLine' -v
+            CBB_TEST_RUST_SERVICE="$cbb" CBB_TEST_MAILBOX="$PWD/target/release/cbb-mailbox" go test ./internal/service -skip 'TestAloneHelper|TestKeyboard|TestRemote|TestRustCommandLine' -v
           done
 
   # The test hooks: cbb and cbb-helper built as a release builds them
@@ -2800,6 +2801,9 @@ jobs:
         run: |
           cargo clean --locked --release -p cbb-member
           rm -rf target/own-programs target/release/own-tests
+      - name: the server with mailboxes that the Go tests start
+        # Outside target/ and not instrumented: its lines count in its own tests.
+        run: cargo build --locked --release -p cbb-mailbox --target-dir "$RUNNER_TEMP/mailbox"
       - name: cargo-llvm-cov, and the instrumented build's environment for the steps after
         run: |
           cargo install --locked cargo-llvm-cov@0.9.1
@@ -2864,6 +2868,7 @@ jobs:
           pgrep -x avahi-daemon || sudo avahi-daemon --daemonize
           cd internal/service
           DISPLAY=:5 CBB_TEST_X11=1 CBB_TEST_AVAHI=1 CBB_TEST_RUST_SERVICE="$GITHUB_WORKSPACE/target/release/cbb" \
+            CBB_TEST_MAILBOX="$RUNNER_TEMP/mailbox/release/cbb-mailbox" \
             "$GITHUB_WORKSPACE/target/go-tests/service.test" -test.timeout 10m -test.v
       - name: the desktop connector with the Rust cbb
         run: |

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 HunterEwok
 
 //! The settings of the group the bus has no place for: how long a copy and a
-//! hidden text live, a [mark](crate::bus::mark) for each device, and where its
+//! hidden text live, which server the group uses, a [mark](crate::bus::mark) for each device, and where its
 //! mailbox is ([`crate::bus::card`]). The person changes them on the host, and
 //! the group owner signs them: each group state has the hash of the settings that
 //! belong to it. The host gives them to every device, which takes no others
@@ -23,6 +23,7 @@ use crate::bus::mark::{KeyPlace, MARK, Mark, Says};
 use crate::bytes::sha256;
 use crate::cbor::{self, Value};
 use crate::clip::{MAX_COPY_TTL_MS, MAX_HIDDEN_TTL_MS, MIN_COPY_TTL_MS, MIN_HIDDEN_TTL_MS};
+use crate::mailbox::address::Address;
 
 /// The most admins of a group.
 pub const MAX_ADMINS: usize = 16;
@@ -39,6 +40,10 @@ const ALONE: u16 = 10;
 /// The fields of [`Settings::recovery`] and [`Settings::devices`].
 const RECOVERY: u16 = 11;
 const DEVICES: u16 = 12;
+/// The field of [`Settings::own_server`].
+const SERVER: u16 = 13;
+/// The field of [`Settings::changes`].
+const CHANGES: u16 = 14;
 /// How long the random bytes of the settings are.
 pub const SALT: usize = 16;
 /// The longest settings, in bytes: room for the marks of every device a group
@@ -64,6 +69,11 @@ pub struct Settings {
     /// Whether the host takes in the devices that admins bring without asking its
     /// person ([`crate::bus::locks`]). Not before the group owner says so.
     pub alone: bool,
+    /// The server of the person's own that the group uses; None: the project's
+    /// ([`Settings::server`]).
+    pub own_server: Option<Address>,
+    /// How often the group has changed its server. Each one has other mailboxes.
+    pub changes: u64,
     /// The mark of the recovery key of the group ([`crate::bus::group::Recovery::mark`]),
     /// by which every device of it knows that key; zeros before the host gave
     /// any settings.
@@ -87,6 +97,8 @@ impl Default for Settings {
             copy_ms: DEFAULT_COPY_MS,
             hidden_ms: DEFAULT_HIDDEN_MS,
             alone: false,
+            own_server: None,
+            changes: 0,
             recovery: [0; 16],
             devices: 0,
             marks: Vec::new(),
@@ -111,6 +123,7 @@ impl Settings {
         self.marks.iter().for_each(|m| m.write(&mut marks));
         let cards: Vec<_> = self.cards.iter().map(|(d, c)| (d, c.encode())).collect();
         let cards = cards.iter().map(|(d, c)| Value::Array(Vec::from([Value::Bytes(&d.0), Value::Bytes(c)])));
+        let server = self.own_server.as_ref().map(|a| Zeroizing::new(a.link()));
         let mut fields = Vec::from([(0, Value::Uint(VERSION))]);
         fields.extend(number.map(|n| (4, Value::Uint(n))));
         fields.extend([
@@ -123,6 +136,8 @@ impl Settings {
         // It is there only when it is on.
         fields.extend(self.alone.then_some((ALONE, Value::Uint(1))));
         fields.extend([(RECOVERY, Value::Bytes(&self.recovery)), (DEVICES, Value::Uint(self.devices.into()))]);
+        fields.extend(server.as_ref().map(|l| (SERVER, Value::Text(l))));
+        fields.extend((self.changes > 0).then_some((CHANGES, Value::Uint(self.changes))));
         Zeroizing::new(Value::Map(fields).encode())
     }
 
@@ -136,7 +151,7 @@ impl Settings {
     /// is nothing they decide.
     pub fn same(&self, other: &Settings) -> bool {
         let decides = |s: &Settings| (s.copy_ms, s.hidden_ms, s.alone);
-        decides(self) == decides(other) && self.marks == other.marks
+        decides(self) == decides(other) && self.server_now() == other.server_now() && self.marks == other.marks
     }
 
     /// The hash that a group state has of them.
@@ -167,6 +182,8 @@ impl Settings {
         let cards: Option<Vec<(DeviceId, Card)>> = cards.iter().map(card).collect();
         let salt = v.get(8).and_then(Value::as_bytes).and_then(|b| b.try_into().ok());
         let recovery = v.get(RECOVERY).and_then(Value::as_bytes).and_then(|b| b.try_into().ok());
+        let server = |l: &Value<'_>| l.as_text().and_then(Address::from_own_link);
+        let server = v.get(SERVER).map(|l| server(l).ok_or(Error::Broken("settings/server"))).transpose()?;
         let devices = uint(DEVICES).and_then(|n| u32::try_from(n).ok());
         let s = Settings {
             salt: salt.ok_or(Error::Broken("settings/salt"))?,
@@ -174,6 +191,8 @@ impl Settings {
             copy_ms: uint(5).filter(|ms| copy_ok(*ms)).ok_or(Error::Broken("settings/copy"))?,
             hidden_ms: uint(6).filter(|ms| hidden_ok(*ms)).ok_or(Error::Broken("settings/hidden"))?,
             alone: v.get(ALONE).is_some(),
+            own_server: server,
+            changes: v.get(CHANGES).map_or(Some(0), Value::as_uint).ok_or(Error::Broken("settings/server"))?,
             recovery: recovery.ok_or(Error::Broken("settings/recovery"))?,
             devices: devices.ok_or(Error::Broken("settings/devices"))?,
             marks: marks.filter(|_| rest.is_empty()).ok_or(Error::Broken("settings/marks"))?,
@@ -301,6 +320,25 @@ impl Settings {
         Settings { alone: on, ..self.clone() }
     }
 
+    /// The server that every device of the group uses over the internet.
+    pub fn server(&self) -> Address {
+        self.own_server.clone().unwrap_or_else(Address::project)
+    }
+
+    /// The settings after the person named the server of the group; the project's
+    /// own one is none of theirs.
+    pub fn with_server(&self, server: Address) -> Settings {
+        if server == self.server() {
+            return self.clone();
+        }
+        let own_server = Some(server).filter(|a| *a != Address::project());
+        Settings { own_server, changes: self.changes.saturating_add(1), ..self.clone() }
+    }
+
+    fn server_now(&self) -> (&Option<Address>, u64) {
+        (&self.own_server, self.changes)
+    }
+
     /// Whether the person lets `device` keep a copy of the group. They do until
     /// they say otherwise.
     pub fn lets_keep(&self, device: DeviceId) -> bool {
@@ -349,7 +387,6 @@ mod tests {
     use super::*;
     use crate::bus::card::tests::card;
     use crate::bus::mark::DeviceKind;
-    use crate::mailbox::address::Address;
 
     const fn device(n: u8) -> DeviceId {
         DeviceId([n; 32])
@@ -397,6 +434,26 @@ mod tests {
         assert!(!alone.same(&marked()) && alone.with_alone(false) == marked());
     }
 
+    /// Without a server of their own the group uses the project's, and the record
+    /// says nothing of it.
+    #[test]
+    fn the_person_names_the_server() {
+        let s = marked();
+        assert_eq!(s.server(), Address::project());
+        assert_eq!(s.with_server(Address::project()), s);
+        let link = "cbb://server?addr=server.example.org%3A8765&path=a_Path-9";
+        let own = s.with_server(Address::from_link(link).unwrap());
+        assert_eq!((own.server().link().as_str(), own.hash() == s.hash(), own.same(&s)), (link, false, false));
+        assert_eq!(Settings::restore(&own.keep()).unwrap(), own);
+        assert_eq!(own.next(2, &[device(9)], device(9), PC).unwrap().server(), own.server());
+        assert_eq!(own.with_server(own.server()), own, "nothing changed");
+        let back = own.with_server(Address::project());
+        assert_eq!((&back.own_server, own.changes, back.changes), (&None, 1, 2));
+        assert_eq!(Settings::restore(&back.keep()).unwrap(), back);
+        assert!(!back.same(&s));
+        assert!(!alloc::format!("{own:?}").contains("a_Path-9"));
+    }
+
     #[test]
     fn a_record_that_does_not_read_says_what_breaks() {
         let broken = |s: Settings| Settings::restore(&s.keep()).unwrap_err();
@@ -425,7 +482,8 @@ mod tests {
         assert_eq!(one(9, Value::Uint(1)), Error::Broken("settings/cards"));
         assert_eq!(one(11, Value::Bytes(&[0; 15])), Error::Broken("settings/recovery"));
         assert_eq!(one(12, Value::Uint(1 << 32)), Error::Broken("settings/devices"));
-        assert_eq!(one(13, Value::Uint(1)), Error::Broken("settings/form"), "a field nobody knows");
+        assert_eq!(one(13, Value::Text("cbb://server?addr=a:1")), Error::Broken("settings/server"), "another spelling");
+        assert_eq!(one(15, Value::Uint(1)), Error::Broken("settings/form"), "a field nobody knows");
         for off in [0, 2] {
             assert_eq!(one(10, Value::Uint(off)), Error::Broken("settings/form"), "it is 1 or not there");
         }

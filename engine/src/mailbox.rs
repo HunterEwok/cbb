@@ -20,7 +20,6 @@ use cbb_core::mailbox::address::Address;
 use cbb_core::mailbox::answer::{self, About, Failure};
 use cbb_core::mailbox::ask::{Ask, Owner, Putter};
 use cbb_core::mailbox::code::Kind;
-use cbb_core::mailbox::names::Token;
 use cbb_core::mailbox::tiers::Tier;
 use cbb_core::mailbox::unit::UNIT;
 
@@ -105,9 +104,9 @@ impl Client {
         Ok((answer::about(&a.body)?, took))
     }
 
-    /// Opens the owner's mailbox or prolongs it; a hub wants its entry.
-    pub fn open(&mut self, owner: &Owner, entry: Option<&Token>) -> Result<Tier, Failure> {
-        answer::opened(&self.ask(&owner.open(entry), &[])?)
+    /// Opens the owner's mailbox or prolongs it.
+    pub fn open(&mut self, owner: &Owner) -> Result<Tier, Failure> {
+        answer::opened(&self.ask(&owner.open(), &[])?)
     }
 
     /// Closes the mailbox with everything in it.
@@ -149,5 +148,113 @@ impl Client {
         let c = self.conn.take();
         head?;
         c.ok_or_else(Failure::stopped)
+    }
+}
+
+// Windows runs no server.
+#[cfg(all(test, not(windows)))]
+pub(crate) mod tests {
+    use std::path::PathBuf;
+    use std::sync::Arc;
+
+    use cbb_core::bus::away::Away;
+    use cbb_core::mailbox::address::SecretPath;
+    use cbb_core::mailbox::tiers::HOUR;
+    use cbb_mailbox::limits::{Times, Totals};
+    use cbb_mailbox::server::{Config, Front, Server};
+    use cbb_mailbox::tls::Keys;
+
+    use super::*;
+
+    /// A server of a person's own, with a path that only its link names.
+    pub struct Serves(Server, SecretPath, PathBuf);
+
+    impl Serves {
+        pub fn new() -> Serves {
+            let random = || cbb_core::bytes::hex(&cbb_core::bytes::random_bytes::<8>());
+            let dir = std::env::temp_dir().join(format!("cbb-server-{}", random()));
+            let path = SecretPath::read(&random()).unwrap();
+            let server = Server::start(Config {
+                listen: ([127, 0, 0, 1], 0).into(),
+                dir: dir.clone(),
+                front: Front::Tls(Keys::Own),
+                paths: vec![path.clone()],
+                shares: false,
+                tiers: vec![Tier::OWN],
+                totals: Totals::OWN,
+                times: Times::PAGE,
+                debug: true,
+                clock: Arc::new(cbb_mailbox::clock::System),
+                log: Arc::new(|_| ()),
+            });
+            Serves(server.unwrap(), path, dir)
+        }
+
+        pub fn address(&self) -> Address {
+            let at = Address::typed(&format!("127.0.0.1:{}", self.0.port())).unwrap();
+            Address { key: self.0.key(), path: Some(self.1.clone()), ..at }
+        }
+
+        pub fn client(&self) -> Client {
+            Client::new(self.address(), Stop::default())
+        }
+    }
+
+    impl Drop for Serves {
+        fn drop(&mut self) {
+            self.0.stop();
+            let _ = std::fs::remove_dir_all(&self.2);
+        }
+    }
+
+    #[test]
+    fn without_its_path_a_server_is_none() {
+        let own = Serves::new();
+        let me = Owner::new(cbb_core::mailbox::names::Token::new([1; 32]));
+        own.client().open(&me).unwrap();
+        for path in [None, SecretPath::read("another_path")] {
+            let mut c = Client::new(Address { path, ..own.address() }, Stop::default());
+            assert_eq!(c.about().unwrap_err().code, "server/between");
+            assert_eq!(c.open(&me).unwrap_err().code, "server/between");
+        }
+    }
+
+    /// The server that the group had before knows the secret of the mailbox there.
+    /// It does nothing with it at the next server, not even when it finds out the
+    /// name of the mailbox there.
+    #[test]
+    fn what_the_server_before_heard_is_refused_at_the_next_one() {
+        let (before, now) = (Serves::new(), Serves::new());
+        let mut away = Away::default();
+        away.turn(true).unwrap();
+        let mut moves = |to: &Serves, changes| {
+            away.at(&to.address(), changes).unwrap();
+            let me = Owner::new(away.mailbox().unwrap().1);
+            let tier = to.client().open(&me).unwrap();
+            (me.clone(), me.putter(&tier))
+        };
+        let ((heard, putter), (me, to)) = (moves(&before, 0), moves(&now, 1));
+        assert!(heard.name() != me.name() && *putter.token != *to.token);
+        let mut c = now.client();
+        assert!(!c.put(&to, HOUR, &[7; UNIT]).unwrap());
+
+        // Its own mailbox is not there.
+        assert_eq!(c.erase(&heard, 1).unwrap_err().code, "mailbox/closed");
+        assert_eq!(c.live(&heard).err().unwrap().code, "mailbox/closed");
+        assert!(c.put(&putter, HOUR, &[7; UNIT]).is_err());
+        // The one that is there takes neither of the two words.
+        let life = to.put(HOUR).headers.remove(1);
+        for word in [heard.close().headers.remove(0), putter.put(HOUR).headers.remove(0)] {
+            for ask in [me.open(), me.live(), me.erase(u64::MAX), me.close(), to.put(HOUR)] {
+                let body: &[u8] = if ask.method == "POST" { &[7; UNIT] } else { &[] };
+                let f = c.ask(&Ask { headers: vec![word.clone(), life.clone()], ..ask }, body).unwrap_err();
+                assert_eq!(f.code, "access/refused", "{f}");
+            }
+        }
+        // It is there still, with what lay in it.
+        assert!(!c.put(&to, 0, &[7; UNIT]).is_ok_and(|passed| passed));
+        c.erase(&me, u64::MAX).unwrap();
+        c.close(&me).unwrap();
+        assert!(before.client().open(&heard).is_ok());
     }
 }

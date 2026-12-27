@@ -50,10 +50,10 @@ impl Speed {
 }
 
 impl Tier {
-    /// The one tier of a hub, whose group shares it with nobody.
-    pub const HUB: Tier =
+    /// The one tier of a server that serves only those who have its link.
+    pub const OWN: Tier =
         Tier { number: 0, packets: PACKETS_MAX, room: 100 * MIB, kept: Speed::FULL, relay: Speed::FULL };
-    /// Tier 0 of another server, for whoever has no pass, once a setting
+    /// Tier 0 of a server for everybody, for whoever has no pass, once a setting
     /// turns it on.
     pub const NO_PASS: Tier = {
         let speed = Speed { rate: 64 * KIB, burst: 4 * MIB };
@@ -98,7 +98,7 @@ mod tests {
     fn a_tier_is_written_and_read() {
         let five = Tier { number: 5, packets: 9, room: 9 * MIB, kept: Speed { rate: 7, burst: 8 }, relay: Speed::FULL };
         let six = Tier { kept: five.relay, relay: five.kept, ..five };
-        for t in [Tier::HUB, Tier::NO_PASS, five, six] {
+        for t in [Tier::OWN, Tier::NO_PASS, five, six] {
             let mut e = Encoder::new();
             t.encode(&mut e);
             let bytes = e.finish();
@@ -110,7 +110,7 @@ mod tests {
         // A later server may take more than this device sends.
         let map = |all: &[(u16, u64)]| Value::Map(all.iter().map(|(k, n)| (*k, Value::Uint(*n))).collect());
         let more = Tier::decode(&map(&[(0, 1), (1, 5000), (2, 7)])).unwrap();
-        assert_eq!(more, Tier { number: 1, packets: PACKETS_MAX, room: 7, ..Tier::HUB });
+        assert_eq!(more, Tier { number: 1, packets: PACKETS_MAX, room: 7, ..Tier::OWN });
         for lacks in [Value::Uint(1), map(&[(0, 1), (1, 1)]), map(&[(0, 1), (1, 0), (2, 1)]), map(&[(1, 1), (2, 1)])] {
             assert_eq!(Tier::decode(&lacks), None);
         }

@@ -82,16 +82,11 @@ mod in_memory {
     use std::vec::Vec;
 
     use super::{Came, Card, Mail, Posted};
-    use crate::mailbox::address::{Address, Host};
+    use crate::mailbox::address::Address;
     use crate::mailbox::ask::Owner;
     use crate::mailbox::names::{Name, Token};
     use crate::mailbox::tiers::{Tier, UNIT_LIFE};
     use crate::mailbox::unit::UNIT;
-
-    /// Where the server in memory says that it is.
-    fn place() -> Address {
-        Address { host: Host::Name("mailbox.example".into()), port: 443, path: None, key: None }
-    }
 
     type Waker = Arc<dyn Fn() + Send + Sync>;
 
@@ -112,6 +107,8 @@ mod in_memory {
 
     #[derive(Default)]
     struct State {
+        /// Where it is; the project's server without one.
+        at: Option<Address>,
         now: u64,
         boxes: BTreeMap<Name, Box>,
         next: u64,
@@ -142,11 +139,23 @@ mod in_memory {
             self.0.lock().unwrap_or_else(PoisonError::into_inner)
         }
 
+        /// A server at `address`; the default one is the project's.
+        pub fn at(address: Address) -> Office {
+            let office = Office::default();
+            office.state().at = Some(address);
+            office
+        }
+
+        /// Where it is.
+        pub fn place(&self) -> Address {
+            self.state().at.clone().unwrap_or_else(Address::project)
+        }
+
         /// The mailbox of the owner of `secret`, not connected yet.
         pub fn desk(&self, secret: Token) -> Desk {
-            let name = Owner::new(secret).putter(&Tier::HUB).name;
+            let name = Owner::new(secret).putter(&Tier::OWN).name;
             self.state().boxes.entry(name).or_default();
-            Desk { office: self.clone(), name, posted: VecDeque::new() }
+            Desk { office: self.clone(), others: Vec::new(), name, posted: VecDeque::new() }
         }
 
         /// What its mailboxes take from now on.
@@ -174,6 +183,7 @@ mod in_memory {
         pub fn connect(&self, name: Name, on: bool) {
             let mut s = self.state();
             let (down, tier) = (s.down, s.tier.unwrap_or(Tier::NO_PASS));
+            let place = s.at.clone().unwrap_or_else(Address::project);
             let breaks = if on && !down { s.breaks.remove(&name) } else { None };
             let Some(b) = s.boxes.get_mut(&name) else { return };
             if on == b.connected || (on && down) {
@@ -183,7 +193,7 @@ mod in_memory {
             if !on {
                 return b.tell(Came::Closed);
             }
-            b.tell(Came::Open(place(), tier));
+            b.tell(Came::Open(place, tier));
             let lies = b.lies.iter().map(|l| Came::Unit(Some(l.number), l.unit.clone()));
             let lies: Vec<Came> = lies.take(breaks.unwrap_or(usize::MAX)).collect();
             lies.into_iter().for_each(|i| b.tell(i));
@@ -262,6 +272,8 @@ mod in_memory {
     /// The way of one device to an [`Office`].
     pub struct Desk {
         office: Office,
+        /// The other servers that there are.
+        others: Vec<Office>,
         name: Name,
         posted: VecDeque<Came>,
     }
@@ -270,6 +282,16 @@ mod in_memory {
         /// The name of its mailbox.
         pub fn name(&self) -> Name {
             self.name
+        }
+
+        /// Puts what is for a mailbox at `other` there.
+        pub fn reaches(&mut self, other: &Office) {
+            self.others.push(other.clone());
+        }
+
+        /// Connects its mailbox, or is gone.
+        pub fn connect(&self, on: bool) {
+            self.office.connect(self.name, on);
         }
 
         /// Calls `waker` whenever something comes. It must not call the office.
@@ -282,7 +304,8 @@ mod in_memory {
 
     impl Mail for Desk {
         fn post(&mut self, token: u64, to: &Card, life: u64, units: Vec<u8>) {
-            let posted = self.office.post(to, life, &units);
+            let there = self.others.iter().find(|o| o.place() == to.address).unwrap_or(&self.office);
+            let posted = there.post(to, life, &units);
             self.posted.push_back(Came::Posted(token, posted));
         }
 

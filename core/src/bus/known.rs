@@ -299,7 +299,9 @@ mod tests {
     fn a_record_reads_back() {
         let card = Card {
             number: 2,
-            address: Address::typed("hub.example.org:8765").unwrap(),
+            address: Address::typed("server.example.org:8765").unwrap(),
+            changes: 1,
+            next: (Name([4; 32]), Zeroizing::new([5; 32])),
             name: Name([1; 32]),
             token: Zeroizing::new([2; 32]),
             packets: 64,

@@ -173,9 +173,6 @@ pub struct Config {
     pub peers: Vec<std::net::SocketAddr>,
     /// Whether to find the others, and be found, by mDNS.
     pub mdns: bool,
-    /// Where the hub's server of a user of its own waits for this service;
-    /// None where it runs as a second process of this one.
-    pub hub_socket: Option<PathBuf>,
 }
 
 struct Service {
@@ -234,8 +231,6 @@ struct Service {
     reach: network::Reach,
     /// The networks where this computer met its group.
     networks: Arc<crate::networks::Networks>,
-    /// This computer as a hub of its group.
-    hub: crate::hub::Hub,
     /// This start erased a group of 0.6 (`cbb_engine::erase`), which status
     /// says while the device is in no group.
     left_old: bool,
@@ -518,18 +513,7 @@ impl Service {
         let releases =
             crate::releases::Releases::open(&cfg.state_dir, crate::update::release_roots(), uptime::wall_ms(), &*log);
         let networks_log = log.clone();
-        let hub_log = log.clone();
         let svc = Arc::new_cyclic(|me: &std::sync::Weak<Service>| Service {
-            hub: {
-                let me = me.clone();
-                let says = move |n| me.upgrade().iter().for_each(|s| s.hub_says(&n));
-                crate::hub::Hub::new(
-                    &cfg.state_dir,
-                    crate::hub::server(cfg.hub_socket.clone()),
-                    hub_log,
-                    Box::new(says),
-                )
-            },
             engine: OnceLock::new(),
             followed: pairing::Followed::new(me.clone()),
             #[cfg(test)]
@@ -1017,7 +1001,6 @@ impl Service {
             )),
             "status" => Ok(control::reply(Header { status: Some(self.status()?), ..Default::default() }, Vec::new())),
             "paste_receive" => self.set_receive(h),
-            "hub_allow" => self.hub_allow(h),
             "keyboard" | "remote" => {
                 let p = self.peripherals.serve(&h.op, h, &m.payload)?;
                 // With the paste targets, which a TV that pastes joins, as

@@ -8,7 +8,6 @@
 mod group;
 
 use cbb_core::bus::DeviceId;
-use cbb_core::bus::away::Hub;
 use cbb_core::bus::clip::Content;
 use cbb_core::bus::content::object;
 use cbb_core::bus::error::{Error, Kind};
@@ -22,8 +21,6 @@ use cbb_core::bus::records::{MemoryRecords, RecordError, RecordName, Records};
 use cbb_core::bus::settings::Settings;
 use cbb_core::bus::switch::Off;
 use cbb_core::bus::transport::{Address as Place, Flying, Path, SendError, To, Transport};
-use cbb_core::mailbox::address::Address;
-use cbb_core::mailbox::names::hash;
 use cpb::device::names::{KeyLocation, Role, StopReason};
 use cpb_application_protocols::ErrorCode;
 use group::{EPOCH, Group, HOST, ONE, OUTSIDE, TWO, plain};
@@ -160,7 +157,7 @@ fn a_device_whose_key_is_held_outside_takes_part() {
         assert_eq!(g.shown(d).as_deref(), Some("signed outside"));
     }
     let secret = g.records[OUTSIDE].secret();
-    let kept = [RecordName::Bus { kind: 2, index: 0 }, RecordName::Local];
+    let kept = [RecordName::Bus { kind: 2, index: 0 }, RecordName::Local, RecordName::Away];
     assert_eq!(secret, kept, "its records hold the random seed, the local secret and no key");
 }
 
@@ -845,7 +842,7 @@ fn the_records_with_keys_and_seeds_are_kept_apart() {
     g.set_lifetimes(Some(60_000), None).unwrap();
     g.settle();
     let bus = |kind| RecordName::Bus { kind, index: 0 };
-    let secret = [bus(1), bus(2), RecordName::Settings, RecordName::Local, RecordName::KeptCopy];
+    let secret = [bus(1), bus(2), RecordName::Settings, RecordName::Local, RecordName::Away, RecordName::KeptCopy];
     assert_eq!(g.records[ONE].secret(), secret);
 }
 
@@ -981,118 +978,9 @@ fn a_device_says_which_commands_it_carries_out() {
     }
 }
 
-fn hub_at(name: &str) -> Address {
-    Address { key: Some([7; 32]), ..Address::typed(name).unwrap() }
-}
-
-/// The hubs that the device `d` knows, each with the hash of its entry.
-fn hubs(g: &mut Group, d: usize) -> Vec<(DeviceId, String, [u8; 32])> {
-    let of = |(id, h): (DeviceId, &Hub)| (id, h.address.to_string(), hash(&h.entry));
-    g.member(d).away().hubs().map(of).collect()
-}
-
 /// Whether the device `d` had `e` since the last question.
 fn had(g: &mut Group, d: usize, e: &Event) -> bool {
     std::mem::take(&mut g.events[d]).contains(e)
-}
-
-#[test]
-fn a_hub_tells_the_others_where_it_is_once_its_server_takes_the_entry() {
-    let mut g = Group::with(&[HOST, ONE, TWO]);
-    g.settle();
-    let (now, one) = (g.now, g.ids[ONE]);
-    g.member(ONE).serve(now, true).unwrap();
-    g.settle();
-    assert!(had(&mut g, ONE, &Event::Entry) && hubs(&mut g, HOST).is_empty());
-    let entry = g.member(ONE).away().entry().unwrap();
-    g.member(ONE).serving(now, hub_at("hub.example.org:8765"), [0; 32]);
-    g.settle();
-    assert!(hubs(&mut g, HOST).is_empty(), "its server speaks of another entry");
-    g.member(ONE).serving(now, hub_at("hub.example.org:8765"), entry);
-    g.settle();
-    let known = vec![(one, "hub.example.org:8765".to_owned(), entry)];
-    for d in [HOST, TWO] {
-        assert_eq!(hubs(&mut g, d), known);
-        assert!(had(&mut g, d, &Event::Away));
-    }
-    assert!(hubs(&mut g, ONE).is_empty(), "itself is not among the others");
-    // Another address, and one that says it again.
-    g.member(ONE).serving(now, hub_at("192.0.2.7:9000"), entry);
-    g.settle();
-    assert_eq!(hubs(&mut g, HOST)[0].1, "192.0.2.7:9000");
-    assert!(had(&mut g, HOST, &Event::Away));
-    g.member(ONE).serving(now, hub_at("192.0.2.7:9000"), entry);
-    g.settle();
-    assert!(!had(&mut g, HOST, &Event::Away));
-    // A device that starts anew knows it before anybody is there.
-    g.stop(ONE);
-    g.stop(TWO);
-    g.start(TWO).unwrap();
-    assert_eq!(hubs(&mut g, TWO).len(), 1);
-    // One that starts and is a hub no more is forgotten, and so is one that
-    // ends it.
-    g.start(ONE).unwrap();
-    g.pass(20_000);
-    assert!(hubs(&mut g, TWO).is_empty() && hubs(&mut g, HOST).is_empty());
-    for leaves in [false, true] {
-        let now = g.now;
-        g.member(ONE).serve(now, true).unwrap();
-        let entry = g.member(ONE).away().entry().unwrap();
-        g.member(ONE).serving(now, hub_at("192.0.2.7:9000"), entry);
-        g.settle();
-        assert_eq!(hubs(&mut g, TWO).len(), 1);
-        if leaves {
-            g.member(ONE).leave(now, |_| Box::new(|_| ())).unwrap();
-        } else {
-            g.member(ONE).serve(now, false).unwrap();
-        }
-        g.settle();
-        assert!(hubs(&mut g, TWO).is_empty(), "leaves: {leaves}");
-    }
-}
-
-/// A removed device has the entry of the group state that it was in, and
-/// never the next one.
-#[test]
-fn a_hub_makes_another_entry_for_another_group_state() {
-    let mut g = Group::with(&[HOST, ONE]);
-    g.settle();
-    let now = g.now;
-    g.member(HOST).serve(now, true).unwrap();
-    let first = g.member(HOST).away().entry().unwrap();
-    g.member(HOST).serving(now, hub_at("192.0.2.7:9000"), first);
-    g.settle();
-    assert_eq!(hubs(&mut g, ONE)[0].2, first);
-    had(&mut g, HOST, &Event::Entry);
-    let update = g.next_epoch();
-    g.give(HOST, &update);
-    g.settle();
-    assert_eq!(g.member(HOST).standing().group.0, EPOCH + 1);
-    assert!(had(&mut g, HOST, &Event::Entry), "its server has to take another one");
-    let second = g.member(HOST).away().entry().unwrap();
-    assert_ne!(first, second);
-    assert_eq!(g.member(HOST).away().says().map(|h| hash(&h.entry)), Some(first), "until then the old one opens");
-}
-
-/// A hub that nobody heard of for five weeks may have been removed.
-#[test]
-fn a_hub_that_says_nothing_is_forgotten() {
-    const WEEK_MS: u64 = 7 * 24 * 3600 * 1000;
-    let mut g = Group::with(&[HOST, ONE]);
-    g.settle();
-    let now = g.now;
-    g.member(ONE).time_of_day(now, 1_800_000_000_000);
-    g.member(HOST).serve(now, true).unwrap();
-    let entry = g.member(HOST).away().entry().unwrap();
-    g.member(HOST).serving(now, hub_at("192.0.2.7:9000"), entry);
-    g.settle();
-    g.stop(HOST);
-    for (weeks, known) in [(4, 1), (1, 0)] {
-        g.now += weeks * WEEK_MS;
-        let now = g.now;
-        g.member(ONE).drive(now).unwrap();
-        assert_eq!(hubs(&mut g, ONE).len(), known, "{weeks} more weeks");
-    }
 }
 
 #[test]
@@ -1743,7 +1631,6 @@ fn offers(g: &mut Group, device: usize, to: &[usize], other: &Settings) -> (usiz
         settings: other.number,
         kept: Some(object(&bytes)),
         muted: None,
-        hub: None,
         key: KeyPlace::File,
         form: String::new(),
         os: None,

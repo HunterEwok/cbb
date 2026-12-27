@@ -39,7 +39,7 @@ In order of priority, when two of them conflict:
 
 - One clipboard for the user's phones (iPhone and Android), watches and TVs, Macs, Windows
   PCs, Linux and FreeBSD machines, routers and small boards on the local network, and over the internet
-  through a hub of the group.
+  through a server with mailboxes.
 - Copy and paste with the normal means of each system, and at most one press on the iPhone.
 - Linux with and without a desktop, from a Raspberry Pi Zero W to a workstation, without
   depending on a particular distribution or desktop.
@@ -47,8 +47,8 @@ In order of priority, when two of them conflict:
 
 ### Non-goals
 
-- Sync through anyone else's servers or services. Over the internet, devices reach the group
-  only through its own hub (see "Sync over the internet").
+- Sync through a cloud that could read or keep the clipboard. Over the internet a server only passes sealed
+  packets on, and anybody can run their own (see "Sync over the internet").
 - Working around iOS. iOS lets an app read the clipboard only after a user action.
 - Sync between Apple devices. Universal Clipboard already does it.
 - Clipboard history.
@@ -59,7 +59,7 @@ What the design cannot choose:
 
 - **iOS** lets an app read and write the clipboard only in the foreground, and keeps no
   network connection of an app in the background, so the iPhone syncs while its app runs or
-  at one gesture. A phone is never a hub.
+  at one gesture.
 - **Android** gives the clipboard in the background only to the input method or an
   accessibility service, so the app uses its accessibility service to send by itself.
 - **macOS** lets only an app with the Accessibility permission press keys, and asks the user
@@ -79,8 +79,8 @@ What the design cannot choose:
 ## 3. Context and scope
 
 A group is the user's own devices, which talk to each other directly on the local network and through
-a hub of the group over the internet. Outside the group there are only the user, the systems'
-clipboards and keyboards, and the servers that updates come from. The
+a server with mailboxes over the internet. Outside the group there are only the user, the systems'
+clipboards and keyboards, that server, and the ones that updates come from. The
 pictures of each arrangement are in [how it works](guide/how-it-works.md).
 
 The system context (C4 level 1): the group is the system; everything around it is outside it.
@@ -135,7 +135,7 @@ The few ideas the rest follows from:
 - **Pairing by a short code or a QR code** with CPace inside TLS, so a guess costs one
   online attempt and nothing can be ground offline.
 - **One port on the local network, one server over the internet**. On the local network the members find each
-  other by mDNS on one TCP port; over the internet they meet at a hub's server with mailboxes, which holds no
+  other by mDNS on one TCP port; over the internet they meet at a server with mailboxes, which holds no
   keys.
 - **One member, one rule**: the member protocol, pairing and the records run in the Rust
   core, which `cbb` and every phone app run; Go (`cbb-helper`, the end
@@ -154,7 +154,7 @@ The parts of each implementation and what each does. The directory of each part 
 
 The containers (C4 level 2): the programs of a group and how they talk.
 
-![The containers: the programs of a computer, a phone, a small device and the hub, and how they talk](images/containers.svg)
+![The containers: the programs of a computer, a phone, a small device and the server, and how they talk](images/containers.svg)
 
 ### The service and its helper
 
@@ -254,27 +254,7 @@ Bluetooth keyboard.
   recovery key, then restarts to sign with the new key; a device the records name the root
   already is refused, and the other members follow the new root (`TestAloneRecovery`). With
   `-yubikey` it opens the secret sealed on the card instead (`cbb_core::sheet::yubikey`).
-- **The hub.** `member/src/hub.rs` starts the server with mailboxes while the computer is to be a hub, tells it the
-  entry of the group, and ends it with the setting, the way or the group ([The hub](bus-group.md#the-hub)). The server is a
-  program of a user of its own ([The server on a hub](mailbox-hub.md)).
-- **Push.** The mesh drives the push sender (`pusher.rs`) through its
-  seam (`mesh/push.rs`): message `push` (t 28) from a phone or a computer over its own
-  connection is its registration, kept in `push.cbor` (each device's message as it came) and
-  taken again after a restart; a connection that opens gets its `push-renew` messages (t 29)
-  and marks the device connected; a removed or frozen device's registration goes when the
-  set changes; a copy made here (the origin) or received by a device with the `hub` right is
-  offered to the sender with `push::copy_body`. The push service's face is the group's face
-  toward the service's pin in the newest `keys.json` (use `push`): the current period's
-  server key and its hubs' and members' credentials, and the previous period's face, kept
-  until it expires for the registrations made under it and never for a new one. The phones'
-  events (rule 33: a device joined or was removed, the root changed, a device's own record
-  changed, the group stopped) come from the records
-  applied, each with the first 16 bytes of its record's ID as its ID, sent by a hub, else
-  the root's or an admin's device ([core API](core-api.md), "Push"). `mesh::push_e2e` runs it
-  end to end: three members, a push service with a fake platform that `keys.json` names, a
-  device that registers and goes away, one body for a copy (from the origin or the hub) and
-  one for a removal, none while it is connected, each opened under its registration, and a
-  send under a replaced registration answered `stale`.
+
 #### Who talks to the service
 
 The command line, the desktop connector and the console helper speak JSON on the control and
@@ -481,8 +461,8 @@ creates the phone is the root of the group (the wire side is section 9 of
 A watch is a device of the group, though not yet a member: it holds no member key, and the
 watch app shows what its phone pushes to it (the group, its devices and events, the sync
 switches) and sends the phone the switches for sync and for sync over the internet, which the
-phone applies as its own switches do ([apps.md](apps.md), Apple Watch and Wear OS). A watch is
-never a hub, and it keeps no admin key: an Apple Watch asks its iPhone for each action, after the
+phone applies as its own switches do ([apps.md](apps.md), Apple Watch and Wear OS). A watch
+keeps no admin key: an Apple Watch asks its iPhone for each action, after the
 watch's passcode, and the iPhone does it with its own rights.
 
 #### Its own way to the group
@@ -496,14 +476,14 @@ a prototype tries first.
 #### Notifications
 
 The phone app notifies of the group's events, and iOS and Wear OS show them on the watch: a
-device added or removed, an admin made, the group's root changed, the hub
+device added or removed, an admin made, the group's root changed, the server
 unreachable while syncing over the internet, a remote paste received or refused. Each is a setting.
 
 #### Delivery
 
 On Android the foreground service receives the events by itself, so the watch hears of them
 at once. On the iPhone the app has no background sync and learns of events only when it
-syncs. To make it prompt, a member (the hub, else the root or an admin) wakes the phone with a
+syncs. To make it prompt, a member (the root or an admin) wakes the phone with a
 push whose content is sealed to the phone's key and opened only on the phone (a Notification
 Service Extension on the iPhone); Apple sees that a push was sent, and when, but nothing in it. The push goes through the project's push service at `cbb.tools` (`member/src/pushd`:
 Apple, Firebase and UnifiedPush), since only the app's developer holds the key for Apple's
@@ -571,8 +551,7 @@ setting.
 `mailbox/` is a Rust library and the program `cbb-mailbox`. Only the [format](mailbox.md) ties it to
 the core, whose module `mailbox` both ends share: it links nothing of the group's code. A blocking thread serves each connection, and the
 long *live* ones move to a few poll loops. `Gate` charges everything to its source, `Boxes` keeps
-the mailboxes and the units on the disk, and `beside` runs the
-server [for the service of a hub](mailbox-hub.md). The [device's
+the mailboxes and the units on the disk. The [device's
 side](mailbox-client.md) is `engine/src/mailbox.rs`.
 
 ### Build
@@ -714,7 +693,7 @@ Every device has one switch, **sync**, on by default:
 
 - The switch decides only what moves between the clipboard and the group. The member stays
   connected either way, so another device can turn it on from afar, revocations reach it at once,
-  remote paste works on it, and a hub keeps serving. Sync over the internet is a second switch
+  and remote paste works on it. Sync over the internet is a second switch
   that works only while sync is on.
 - Each app shows it as one of two icon buttons on its first screen: a power symbol in the
   Apple apps, struck through when off, and a house with signal waves in the others; the other
@@ -758,7 +737,7 @@ prompt, and the service checks that confirmation itself, never what the caller s
 - **What cannot be undone, changes who holds the group, or lets another device in for good**
   (making a group, leaving it, recovering its root, making a device an admin, whether the group requires attestation;
   admitting a device, by its code or
-  an invitation, joining a group, a hub and sync over the internet; taking remote pastes, and
+  an invitation, joining a group, the server of the group and sync over the internet; taking remote pastes, and
   pairing a Bluetooth keyboard or a TV's remote): a confirmation each time.
   The service lists the everyday operations by name (`confirm::KEPT`); any other is
   confirmed each time.
@@ -913,9 +892,8 @@ made executable; on Mac and Windows received files carry the system's mark of a 
 
 The receiver's limit decides: a sender offers any copy within its own limit, each
 receiver fetches only what fits its own and says once that a copy was too large ("A 300 MB
-copy from Mac is over this device's limit of 100 MB"). The hub's internet limit
-(`max-copy-away`) caps its whole star. The limit protects the memory and disks of small
-devices, mobile data and the hub; beyond 1 GiB
+copy from Mac is over this device's limit of 100 MB"). The limit protects the memory and disks of small
+devices, mobile data and the server; beyond 1 GiB
 Connect Beyond Borders is the wrong tool.
 
 #### Protection of images and files
@@ -927,8 +905,8 @@ sealed until the person saves them, the ones that wait over a restart as well
 
 ### Sync over the internet
 
-Devices that do not reach each other on a local network meet at a server with mailboxes, which a computer of the group
-runs: the hub. The bus's packets go through it as they are.
+Devices that do not reach each other on a local network meet at a server with mailboxes: `cbb.tools`, or one that the
+person runs. The bus's packets go through it as they are.
 
 #### Turning it on
 
@@ -939,13 +917,12 @@ Every widening of what the group exposes is the user's own choice, made in turn:
 2. **Sync over the internet**, turned on by the user of each device. The screen or the command that turns it on says that
    the device then reaches a server on the internet, and asks. Nothing else turns it on: no other device, no update and
    no admin.
-3. **A hub.** With sync over the internet on, a computer whose Hub setting is on and that the internet can reach is a hub.
-   Its firewall opens the hub's port only after a question of its own.
+3. **A server of one's own**, named once for the whole group on the main device, by its link.
 
-#### Why a hub with mailboxes
+#### Why a server with mailboxes
 
 - **A server is needed.** Phones and most homes cannot be called from the internet, and two of them cannot call each
-  other. One computer with an open port can take both.
+  other. One server with an open port can take both.
 - **A device sleeps.** A phone's app runs for seconds. What came meanwhile has to lie somewhere, for as long as it is of
   use, so the server keeps it. It keeps only what the bus sealed for that one device.
 - **One TCP connection with TLS 1.3**, as every website has. There is no network of the group's own inside it, no
@@ -956,18 +933,22 @@ Every widening of what the group exposes is the user's own choice, made in turn:
   So the server may be broken into, and no copy is read.
 - **Straight first.** Where two devices reach each other, nothing goes through the server
   ([How a thing goes](bus-exchange.md#how-a-thing-goes)).
-- **Several hubs.** Each hub is a server of its own, and they keep nothing in common. A device's mailbox is open at one;
-  after a minute without it the device opens one at the next.
-- **A phone is never a hub.** It sleeps, changes networks and has no address that others reach.
+- **One server for a group, and it is no device of the group.** So there is one address for everybody, signed like
+  the rest of the settings, and one place to look when something does not arrive. The program that strangers reach never
+  stands beside the keys of a device.
+- **The same program at the project and at home.** Whoever trusts nobody with the addresses of their devices runs it
+  themselves, and gets images and files over the internet as well.
+- **No spare.** A device that went to `cbb.tools` by itself would tell a server that the person did not choose where the
+  devices are. It says instead that the server does not answer.
 
 #### Where it is written
 
 | Question | Page |
 |---|---|
 | What goes over the server, how long it lies there, the card of a device | [The exchange on the bus](bus-exchange.md#over-a-server) |
-| The switches, the hub's address, several hubs, the last one | [The hub](bus-group.md#the-hub) |
+| Which server a group uses, and how it changes | [The server of the group](bus-group.md#the-server-of-the-group) |
 | The server: its requests, limits and shares | [The server with mailboxes](mailbox.md) |
-| The server as a program of a hub | [The server on a hub](mailbox-hub.md) |
+| How to run one | [A server of your own](admin/server.md) |
 | The device's side of it | [The device's side](mailbox-client.md) |
 
 ### What the servers learn
@@ -978,7 +959,7 @@ out which mailboxes belong together. The whole list is in [What the server can
 see](mailbox.md#what-the-server-can-see).
 
 - **No logs.** The server writes no address and no name of a mailbox to a log or to a disk.
-- **A hub is the user's own computer**, so what its server sees stays with the user. Who watches the network sees that
+- **What a server of the person's own sees stays with the person.** Who watches the network sees that
   the devices connect to it, because nothing disguises the connection.
 
 ### The main device, the admins and the list of devices
@@ -1025,14 +1006,8 @@ in the pairing Info, in its hello and in its device record: `linux`, `windows`, 
 | `leaf`   | a small device with firmware (an ESP32 board, a lock) | takes frames of at most 16 KiB; a guarded leaf is a lock or a door |
 
 A member's **capabilities** (protocol.md, section 4) say what it can do
-beyond syncing: `admin` (it can hold an admin key; only the root makes it an admin), `dials` (it dials the other members; of two that dial, the lower device ID does)
-and `hub` (it may be chosen as the group's hub). Its device record names them, and its
-hello and its pairing Info say them.
-
-| Device                                      | `admin` | `dials` | `hub` |
-|---------------------------------------------|---------|---------|-------|
-| Linux, Windows, Mac, Raspberry Pi, router, Pi Zero W | yes | yes | yes |
-| the Pi inside a ZX Spectrum Next (only through the Next's UART, on only while the Next is) | yes | yes | no |
+beyond syncing: `admin` (it can hold an admin key; only the root makes it an admin) and `dials` (it dials the other members; of two that dial, the lower device ID does).
+Its device record names them, and its hello and its pairing Info say them. Every computer, board and router has both.
 
 Publishing on every network is a local setting of the device, not a capability. The Mac is
 a member like the others. A phone with the app, an iPhone or an Android phone, has its own
@@ -1401,9 +1376,6 @@ How to install it is in the [install guide](guide/install.md).
 A router has no desktop and no clipboard of its own, so on a router Connect Beyond Borders is
 infrastructure, not a place to copy and paste:
 
-- **The hub for sync over the internet.** The router is always on and is the device with the
-  public address, so it needs no port forwarding: it opens the hub's TCP port on its own
-  WAN.
 - **An always-on member on the local network.** Phones and small devices sync through it when no
   computer is on.
 - **A member on every subnet.** A router sits on the local network and the IoT subnet at
@@ -1417,7 +1389,7 @@ infrastructure, not a place to copy and paste:
 #### One program on routers
 
 A router runs the same `cbb` as every computer, in Rust, without `cbb-helper`, which
-only a desktop, a TPM or Bluetooth needs. It can be the hub. It
+only a desktop, a TPM or Bluetooth needs. It
 builds for aarch64, armv7 and x86-64 with stable Rust; mips and mipsle are Tier 3 in Rust
 (nightly and `-Zbuild-std`, `packaging/mips.sh`).
 
@@ -1425,14 +1397,13 @@ builds for aarch64, armv7 and x86-64 with stable Rust; mips and mipsle are Tier 
 
 - **No systemd.** A procd init script (`/etc/init.d/cbb`) runs the service as
   its own user with respawn, and a UCI file (`/etc/config/cbb`) holds the
-  settings: interfaces, port, hub.
+  settings: interfaces and port.
 - **`/var` is in RAM.** The state goes to `/etc/cbb`, which survives reboots,
   and a file in `/lib/upgrade/keep.d` keeps it across `sysupgrade`. The service writes it
   rarely (the identity, the records, the clock mark), so the flash does not wear.
 - **The firewall is fw4 (nftables).** The rules are published by the procd service as its
   data, so they exist only while the service runs: the member port and mDNS from the zones
-  the user names (the `lan` zone already accepts input; an IoT zone usually does not), and
-  the hub's TCP port from `wan` only while the router is the hub. `uci commit` rewrites
+  the user names (the `lan` zone already accepts input; an IoT zone usually does not). `uci commit` rewrites
   `/etc/config/firewall` and drops its comments, so the installer writes UCI rules only for
   zones the user names, and removes exactly those. `firewall.sh` learns a `fw4` kind ahead of
   plain nftables, whose rules fw4 would flush.
@@ -1460,7 +1431,8 @@ builds for aarch64, armv7 and x86-64 with stable Rust; mips and mipsle are Tier 
 - **A VPN on the router** stays separate: `cbb` adds no interface and no route.
 
 The security rules of sync over the internet do not change: the router is the user's own
-device, and nothing but the hub's TCP port faces the internet.
+device, and no port of `cbb` faces the internet. A router with a public address is a good place for
+[a server of your own](admin/server.md), which is a program and a package apart.
 
 ### Docker
 
@@ -1470,7 +1442,7 @@ An image with the full service, for the machines that are always on but have no 
 NAS (Synology, QNAP, TrueNAS, Unraid), a home server, a VPS. Like a router, the container is
 infrastructure, not a place to copy and paste:
 
-- **An always-on member, and the hub only by choice.** On the local network it keeps the group's events
+- **An always-on member.** On the local network it keeps the group's events
   while no computer is on. Its keys sit in a file in the volume. The
   service enforces it: in the image (`CBB_CONTAINER`) it makes no group and offers no admin
   key unless `CBB_KEYS_IN_FILE=yes`.
@@ -1543,13 +1515,13 @@ has lingering). So a rootless device:
 
 - says `rootless` in its hello's `key_store` and gets it as `store` in its device record
   (docs/protocol.md, section 17); a reader that does not know the value takes it as `file`;
-- is never the group's root or a hub: any program of the user can copy its keys;
+- is never the group's root: any program of the user can copy its keys;
 - has remote paste only into tmux and the quick actions that need no polkit rule, which only
   root writes;
 - is shown as rootless in `cbb status` and on the phones' device pages.
 
 A rootless install of `cbb` without its helper loses little more than its own account, since
-a rootless install is never the root, an admin or a hub anyway: its text console target (the console helper needs
+a rootless install is never the root or an admin anyway: its text console target (the console helper needs
 `CAP_SYS_ADMIN`, so `cbb paste-receive on -console` refuses) and the quick actions that need
 a polkit rule (`reboot` and `cancel-shutdown`; `restart` stays). Remote paste into tmux, sync
 over the internet and updates work as in a system install. It is not the advice for a router or
@@ -1581,7 +1553,7 @@ it with zig (amd64 and arm64, `packaging/build.sh`); the service needs from the 
   hardening.
 - **The firewall.** FreeBSD has pf and ipfw; `cbb` detects which one is active and asks as on
   the other systems (the same consent prompt, the same rules: the member port and mDNS from
-  the local subnets only, the hub's TCP port while it is the hub). On OPNsense and pfSense
+  the local subnets only). On OPNsense and pfSense
   the rules belong in the gateway's own configuration, which rewrites pf, so there `cbb`
   installs a plugin hook on OPNsense (`plugins.inc.d`, which names the service's pf anchor)
   and prints them on pfSense, with an rc.d `cbb.sh`, since pfSense starts only those.
@@ -1590,10 +1562,8 @@ it with zig (amd64 and arm64, `packaging/build.sh`); the service needs from the 
   and the virtual keyboard, started from XDG autostart. The lock check reads the processes
   with ps, since FreeBSD has no logind, and refuses keys on GNOME, whose lock screen nothing
   else tells. The RemoteDesktop portal, the ei protocol and uinput stay on Linux.
-- **A gateway as the hub.** OPNsense and pfSense are what OpenWrt is on other routers: always
-  on, with the public address. They reuse the OpenWrt work: mDNS and the member port only on
-  the inside interfaces, the hub's port on the WAN only while it is the hub, no root or admin
-  keys.
+- **A gateway.** OPNsense and pfSense are what OpenWrt is on other routers. They reuse the OpenWrt
+  work: mDNS and the member port only on the inside interfaces, no root or admin keys.
 
 The protection is the same as on Linux: the service's own limit to the local network until
 sync over the internet is on, and the bus, which seals everything on both ways.
@@ -1613,12 +1583,12 @@ defence, is in [threat-model.md](threat-model.md). In short:
 | Someone on the local network reads the traffic                  | TLS 1.3 everywhere                                                         |
 | Someone guesses or intercepts the pairing code of a computer   | CPace inside TLS: one online guess per attempt, at most three per pairing window, no offline attack; the joining device spends the code on one attempt, and never takes it from the command line |
 | A device impersonates a member                                 | mutual TLS by member keys; members and phones dial discovered addresses and take the peer only when the records name its key, so an impostor gets no text |
-| A device is lost or stolen                                     | `cbb remove` or "Remove" in the apps: a removal record that every member and the hub obey at once; the main device removes a stolen admin; the recovery key replaces a lost root without pairing anything again ([if a device is lost](guide/lost-device.md)) |
+| A device is lost or stolen                                     | `cbb remove` or "Remove" in the apps: a removal that every member obeys at once; the main device removes a stolen admin; the recovery key replaces a lost root without pairing anything again ([if a device is lost](guide/lost-device.md)) |
 | A member is compromised                                        | it can read the group clipboard, by design. No device changes its system trust for the group |
 | A bug in the network code                                      | memory-safe language; the service runs as an unprivileged user in a systemd sandbox (`NoNewPrivileges`, `ProtectSystem=strict`, `ProtectHome`, `PrivateDevices`, no capabilities, restricted address families and system calls) |
 | A local user abuses the console helper                         | the helper listens on nothing; the control socket admits only root and the `cbb` group; single-line injection by default with control characters removed |
-| Requests over the internet                         | the service accepts connections only from private, unique-local and link-local addresses, checked in the program and by systemd; over the internet it reaches only the group's hubs. The open port of a hub leads to a server apart, without the keys of the group |
-| Someone copies a computer's keys                               | the files with the keys are readable only by the service; whoever copies them can act as that device until it is removed, so removing it makes every member and the hub refuse it at once. A Linux computer with a TPM keeps its member and admin keys there, a Windows PC with a TPM and a Mac with a Secure Enclave their member and admin keys; every device shows where its keys are |
+| Requests over the internet                         | the service accepts connections only from private, unique-local and link-local addresses, checked in the program and by systemd; over the internet it reaches only the group's server, and no port is open to the internet. The server is a program apart, without the keys of the group |
+| Someone copies a computer's keys                               | the files with the keys are readable only by the service; whoever copies them can act as that device until it is removed, so removing it makes every member refuse it at once. A Linux computer with a TPM keeps its member and admin keys there, a Windows PC with a TPM and a Mac with a Secure Enclave their member and admin keys; every device shows where its keys are |
 | Someone on the internet reads or traces the traffic           | the bus seals every message for one device; TLS 1.3 to a server whose key the device checks; packets of one size, their number rounded up |
 | An admin orders a paste on a member                           | on from the join, Enter and root consoles too, and the target's user turns each off; any admin turns it off everywhere; only admins send; the command is signed and expires in 30 seconds, and the target checks the signature, the removals and a replay cache; control characters removed; a notification and a log on the target; a rate limit; a phone signs only behind Face ID or the fingerprint; the main device removes a stolen admin |
 | A compromised dependency or build                              | few dependencies, `govulncheck` and OSV-Scanner, actions pinned to commit SHAs, release builds in CI with checksums and build provenance |
@@ -1679,7 +1649,7 @@ How the quality goals are checked:
 | Security | a device outside the group, or a removed one, tries to read or send a copy | the core's and `cbb`'s tests of the TLS peer checks and the records, the e2e tests; the bench's security cases, which block a release |
 | Security | a pairing code is guessed | the pairing tests: three failed attempts close the window |
 | Privacy | the server with mailboxes is run by someone else | the tests of what it keeps and logs (`mailbox/tests`), and of the wrapper (`core/tests/away.rs`) |
-| Reliability | a member, the hub or a server goes down | the bench's `faults` suite; the e2e tests of rejoining |
+| Reliability | a member or the server goes down | the bench's `faults` suite; the e2e tests of rejoining |
 | Ease | a copy on one device | the bench: it arrives on every other within 10 s |
 | Portability | the same group from every implementation | the interop vectors and the cross tests in CI; the ESP32 builds and its self-test in QEMU |
 

@@ -126,7 +126,7 @@ fn the_chip_stands_in_for_the_prompt_only_where_it_signs() {
     for name in ["ttl", "remove", "pair", op::MAKE_ADMIN, op::TAKE_ADMIN, op::GROUP_COPY, op::ADMINS_ALONE] {
         assert!(mac.svc.chip_confirms(&h(name)), "{name}");
     }
-    for name in [op::LEAVE, op::NEW, op::RECOVER, op::ASK_AGAIN, "paste_receive", "hub_allow", "sync", "rename"] {
+    for name in [op::LEAVE, op::NEW, op::RECOVER, op::ASK_AGAIN, "paste_receive", "away", "sync", "rename"] {
         assert!(!mac.svc.chip_confirms(&h(name)), "{name}");
     }
     let long = Header { device: "a".repeat(65), ..h("remove") };

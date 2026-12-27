@@ -396,20 +396,19 @@ fn the_way_over_the_internet_is_turned_on_here_and_off_from_anywhere() {
     let mut g = group();
     let now = g.now;
     let away = |g: &mut Group| std::mem::take(&mut g.events[ONE]).contains(&Event::Away);
-    assert!(!g.member(ONE).away().on() && g.member(ONE).away().secret().is_none());
+    assert!(!g.member(ONE).away().on() && g.member(ONE).away().mailbox().is_none());
     g.member(ONE).internet(now, true).unwrap();
     g.settle();
     assert!(away(&mut g));
-    let secret = g.member(ONE).away().secret().cloned().unwrap();
+    let mailbox = |g: &mut Group| g.member(ONE).away().mailbox().map(|(_, secret)| secret);
+    let secret = mailbox(&mut g).unwrap();
     g.stop(ONE);
     g.start(ONE).unwrap();
     g.pass(20_000);
-    assert_eq!(g.member(ONE).away().secret(), Some(&secret), "it is the same mailbox");
-    let now = g.now;
-    g.member(ONE).serve(now, true).unwrap();
-    // To turn it on, or to make it a hub, is for the program around the core.
-    for (order, ends) in [(turn(Switch::Internet, true, 0), Outcome::Done), (turn(Switch::Hub, true, 0), Outcome::Done)]
+    assert_eq!(mailbox(&mut g), Some(secret), "it is the same mailbox");
+    // To turn it on is for the program around the core.
     {
+        let (order, ends) = (turn(Switch::Internet, true, 0), Outcome::Done);
         let e = tell(&mut g, HOST, ONE, order.clone());
         g.settle();
         let got = asked(&mut g, ONE);
@@ -425,12 +424,12 @@ fn the_way_over_the_internet_is_turned_on_here_and_off_from_anywhere() {
     let Some(Outcome::Refused { word, reason }) = outcome(&e) else { panic!("{e:?}") };
     assert_eq!((word.as_str(), reason.as_str()), ("", "code 0x0007"));
     assert!(g.log(ONE).contains("write, code 28"), "{}", g.log(ONE));
-    assert!(g.member(ONE).away().on() && g.member(ONE).away().entry().is_some());
+    assert!(g.member(ONE).away().on());
     g.records[ONE].fail(None);
     let e = tell(&mut g, TWO, ONE, turn(Switch::Internet, false, 0));
     g.settle();
     assert_eq!(outcome(&e), Some(Outcome::Done));
     assert!(away(&mut g));
     let kept = g.member(ONE).away();
-    assert!(!kept.on() && kept.secret().is_none() && kept.entry().is_none(), "and it is no hub");
+    assert!(!kept.on() && kept.mailbox().is_none());
 }

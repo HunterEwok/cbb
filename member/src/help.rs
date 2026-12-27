@@ -6,8 +6,6 @@
 //! installers start.
 
 use crate::global_cli;
-#[cfg(not(windows))]
-use crate::hub;
 
 /// Whether an argument asks for help, which no device's name or ID can be
 /// taken for.
@@ -16,7 +14,7 @@ pub(crate) fn is_flag(a: &str) -> bool {
 }
 
 /// Whether the arguments of a command ask for its help: right after the
-/// command, or after a verb of it as in `cbb global hub -h`. What follows is
+/// command, or after a verb of it as in `cbb global server -h`. What follows is
 /// a value, or the arguments of a command of the user's own.
 pub(crate) fn asked(args: &[String]) -> bool {
     args.iter().take(2).take_while(|a| *a != "--").any(|a| is_flag(a))
@@ -47,11 +45,10 @@ fn line(called: &str) -> String {
 fn started_by_system(cmd: &str) -> Option<&'static str> {
     Some(match cmd {
         "service" => {
-            "cbb service [-name NAME] [-state DIR] [-socket PATH] [-user USER] [-port PORT] [-no-listen] [-no-mdns] [-peer HOST:PORT]... [-hub-socket PATH]"
+            "cbb service [-name NAME] [-state DIR] [-socket PATH] [-user USER] [-port PORT] [-no-listen] [-no-mdns] [-peer HOST:PORT]..."
         }
         "agent" => "cbb agent",
         #[cfg(not(windows))]
-        hub::COMMAND => "cbb hub-server [-for USER -dir DIR [-socket PATH]] [-log FILE]",
         "next" => crate::next::USAGE,
         #[cfg(unix)]
         "paste-helper" => "cbb paste-helper tmux|console|uinput",
@@ -90,10 +87,10 @@ mod tests {
     #[test]
     fn help_is_asked_right_after_a_command_or_its_verb() {
         let args = |s: &str| s.split_whitespace().map(String::from).collect::<Vec<_>>();
-        for yes in ["-h", "-help", "--help", "hub -h", "-h hub"] {
+        for yes in ["-h", "-help", "--help", "server -h", "-h server"] {
             assert!(asked(&args(yes)), "{yes}");
         }
-        for no in ["", "hub", "NAME -- -h", "-- -h", "enable NAME -h", "-hub"] {
+        for no in ["", "server", "NAME -- -h", "-- -h", "enable NAME -h", "-server"] {
             assert!(!asked(&args(no)), "{no}");
         }
     }

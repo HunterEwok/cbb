@@ -33,7 +33,7 @@ pub struct Reason {
     /// or the certificate ends; 0 when the reason has none.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub until_ms: i64,
-    /// A device's name: the hub.
+    /// The name of a device.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub device: String,
     /// The devices a reason is about, by name.

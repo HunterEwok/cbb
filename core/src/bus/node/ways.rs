@@ -23,6 +23,7 @@ use crate::bus::limits::{MAILBOX_FIRST_MS, MAX_SAID, SAID_AGAIN_MS};
 use crate::bus::mail::{Came, Posted};
 use crate::bus::transport::{Address, To};
 use crate::bus::unit::{self, Item, Opened, Units};
+use crate::mailbox;
 use crate::mailbox::unit::UNITS_MAX;
 
 /// The first byte of the address of a message that came over a server; the
@@ -46,11 +47,23 @@ pub(super) fn over(a: &Address) -> Option<DeviceId> {
     if *first == OVER { DeviceId::from_reference(device) } else { None }
 }
 
+/// Which mailbox of a device.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Which {
+    /// The one that this device knows.
+    Known,
+    /// The one that the device itself named without a session.
+    Said,
+    /// The one at the server that the group has now, as the known card names it
+    /// before the device itself says that it is there: it may not have heard of
+    /// that server yet.
+    Moved,
+}
+
 /// Messages for one device that go together.
 struct Bundle {
     to: DeviceId,
-    /// For the mailbox that the device itself named without a session.
-    said: bool,
+    at: Which,
     units: u64,
     messages: Vec<Vec<u8>>,
 }
@@ -59,7 +72,7 @@ struct Bundle {
 enum Inside {
     Message(Address, Vec<u8>),
     /// Everything of a unit was given; its number when the server keeps it.
-    End(Option<u64>, DeviceId, Option<Card>),
+    End(Option<u64>, DeviceId, Option<Box<Card>>),
     /// This device has the unit of this number.
     Took(u64),
     /// Everything that lay there was given.
@@ -77,6 +90,8 @@ pub(super) struct Ways {
     was: bool,
     /// The mailboxes of the others.
     cards: BTreeMap<DeviceId, Card>,
+    /// The server of the group, and how often that changed.
+    server: Option<(mailbox::address::Address, u64)>,
     /// The mailboxes that devices named over a server before a session vouches
     /// for them: a new host, whom this device does not know yet, or one whose
     /// mailbox moved. Whoever can put things into the mailbox of this device can
@@ -85,10 +100,10 @@ pub(super) struct Ways {
     said: VecDeque<(DeviceId, Card, u64)>,
     /// The devices that were connected to their servers when something last
     /// went there or came from them.
-    near: BTreeSet<DeviceId>,
+    near: BTreeSet<(DeviceId, Which)>,
     going: Vec<Bundle>,
     /// To whom the things on their way go, by their tokens.
-    tokens: BTreeMap<u64, DeviceId>,
+    tokens: BTreeMap<u64, (DeviceId, Which)>,
     token: u64,
     inside: VecDeque<Inside>,
     units: Units,
@@ -118,14 +133,22 @@ impl Ways {
         self.first
     }
 
-    /// The mailbox of `device`, or the one it named itself.
-    fn card(&self, device: DeviceId, said: bool) -> Option<&Card> {
-        if said { self.said.iter().find(|(d, ..)| *d == device).map(|(_, c, _)| c) } else { self.cards.get(&device) }
+    /// The mailbox of `device`.
+    fn card(&self, device: DeviceId, at: Which) -> Option<Card> {
+        let known = self.cards.get(&device);
+        match at {
+            Which::Known => known.cloned(),
+            Which::Said => self.said.iter().find(|(d, ..)| *d == device).map(|(_, c, _)| c.clone()),
+            Which::Moved => {
+                let (server, changes) = self.server.as_ref()?;
+                known?.at(server, *changes)
+            }
+        }
     }
 
     /// Whether a server leads to `device`.
     fn leads_to(&self, device: DeviceId) -> bool {
-        self.card(device, false).or_else(|| self.card(device, true)).is_some()
+        self.cards.contains_key(&device) || self.said.iter().any(|(d, ..)| *d == device)
     }
 
     /// The devices servers lead to.
@@ -145,11 +168,17 @@ impl Node<'_> {
         self.ways.mine.as_ref()
     }
 
-    /// The mailboxes of the others, and no other ones.
-    pub fn cards(&mut self, cards: BTreeMap<DeviceId, Card>) {
-        self.ways.near.retain(|d| cards.contains_key(d));
+    /// The mailboxes of the others, and no other ones, and the server of the
+    /// group with how often that changed.
+    pub fn cards(&mut self, cards: BTreeMap<DeviceId, Card>, server: Option<(mailbox::address::Address, u64)>) {
+        self.ways.near.retain(|(d, _)| cards.contains_key(d));
         self.ways.said.retain(|(d, c, _)| cards.get(d) != Some(c));
-        self.ways.cards = cards;
+        (self.ways.cards, self.ways.server) = (cards, server);
+    }
+
+    /// The servers of the mailboxes of the others.
+    pub fn servers(&self) -> impl Iterator<Item = &mailbox::address::Address> {
+        self.ways.cards.values().map(|c| &c.address)
     }
 
     /// The mailbox of `device`.
@@ -159,7 +188,7 @@ impl Node<'_> {
 
     /// Whether `device` is reached over its server now.
     pub fn over_server(&self, device: DeviceId) -> bool {
-        self.ways.open && self.ways.near.contains(&device)
+        self.ways.open && self.ways.near.iter().any(|(d, _)| *d == device)
     }
 
     /// Whether this device is connected to its own mailbox.
@@ -181,12 +210,12 @@ impl Node<'_> {
     /// names them in [`Happened::Posted`]; None when there is no such mailbox,
     /// or it does not take so much.
     pub fn post(&mut self, to: DeviceId, messages: &[Vec<u8>], life: u64) -> Option<u64> {
-        self.put(to, false, messages, life)
+        self.put(to, Which::Known, messages, life)
     }
 
-    fn put(&mut self, to: DeviceId, said: bool, messages: &[Vec<u8>], life: u64) -> Option<u64> {
+    fn put(&mut self, to: DeviceId, at: Which, messages: &[Vec<u8>], life: u64) -> Option<u64> {
         let me = self.standing().me?;
-        let card = self.ways.card(to, said)?.clone();
+        let card = self.ways.card(to, at)?;
         // The other device may not know where this one is. With the messages of
         // a session it always hears it.
         let mine = self.ways.mine.as_ref().filter(|_| !messages.iter().all(|m| is(m, MessageKind::Packet)));
@@ -203,7 +232,7 @@ impl Node<'_> {
         while self.ways.tokens.len() >= TOKENS {
             self.ways.tokens.pop_first();
         }
-        self.ways.tokens.insert(token, to);
+        self.ways.tokens.insert(token, (to, at));
         self.parts.mail.post(token, &card, life, units);
         Some(token)
     }
@@ -237,31 +266,31 @@ impl Node<'_> {
 
     /// Puts a message with the others for `to` that leave together.
     fn bundle(&mut self, to: DeviceId, message: &[u8]) {
-        for said in [false, true] {
-            self.bundle_for(to, said, message);
+        for at in [Which::Known, Which::Said, Which::Moved] {
+            self.bundle_for(to, at, message);
         }
     }
 
-    fn bundle_for(&mut self, to: DeviceId, said: bool, message: &[u8]) {
-        if self.ways.card(to, said).is_none() {
+    fn bundle_for(&mut self, to: DeviceId, at: Which, message: &[u8]) {
+        if self.ways.card(to, at).is_none() {
             return;
         }
         let units = unit::units(message.len());
         // One more goes with the card of this device.
         let fits = |b: &Bundle| b.units.saturating_add(units) < UNITS_MAX;
-        let held = self.ways.going.iter_mut().rev().find(|b| b.to == to && b.said == said);
+        let held = self.ways.going.iter_mut().rev().find(|b| b.to == to && b.at == at);
         if let Some(b) = held.filter(|b| fits(b)) {
             b.units = b.units.saturating_add(units);
             b.messages.push(message.to_owned());
         } else {
-            self.ways.going.push(Bundle { to, said, units, messages: Vec::from([message.to_owned()]) });
+            self.ways.going.push(Bundle { to, at, units, messages: Vec::from([message.to_owned()]) });
         }
     }
 
     /// Has the servers pass on what was bundled.
     pub(super) fn leave_units(&mut self) {
         for b in core::mem::take(&mut self.ways.going) {
-            if self.put(b.to, b.said, &b.messages, 0).is_none() {
+            if self.put(b.to, b.at, &b.messages, 0).is_none() {
                 self.say(&format!("{} messages for {:?} are too long for a server", b.messages.len(), b.to));
             }
         }
@@ -306,23 +335,24 @@ impl Node<'_> {
             Opened::Item(item) if Some(item.from) != self.standing().me => {
                 let Item { from, card, messages } = *item;
                 self.ways.inside.extend(messages.into_iter().map(|m| Inside::Message(address(from), m)));
-                self.ways.inside.push_back(Inside::End(number, from, card));
+                self.ways.inside.push_back(Inside::End(number, from, card.map(Box::new)));
             }
             _ => self.ways.inside.extend(number.map(Inside::Took)),
         }
     }
 
     fn posted(&mut self, token: u64, how: Posted) {
-        let Some(to) = self.ways.tokens.remove(&token) else { return };
+        let Some(at) = self.ways.tokens.remove(&token) else { return };
+        let to = at.0;
         match &how {
-            Posted::Taken { connected: true } => drop(self.ways.near.insert(to)),
-            Posted::Taken { connected: false } | Posted::Away => drop(self.ways.near.remove(&to)),
+            Posted::Taken { connected: true } => drop(self.ways.near.insert(at)),
+            Posted::Taken { connected: false } | Posted::Away => drop(self.ways.near.remove(&at)),
             Posted::Refused(code) => {
-                self.ways.near.remove(&to);
+                self.ways.near.remove(&at);
                 self.say(&format!("the mailbox of {to:?} does not take it: {code}"));
             }
             Posted::Failed => {
-                self.ways.near.remove(&to);
+                self.ways.near.remove(&at);
                 self.say(&format!("the server of {to:?} was not reached"));
             }
         }
@@ -337,10 +367,10 @@ impl Node<'_> {
                 Inside::End(number, from, card) => {
                     // Only one that is connected has something passed on.
                     if number.is_none() && self.session_of(from).is_some_and(in_group) {
-                        self.ways.near.insert(from);
+                        self.ways.near.insert((from, Which::Known));
                     }
                     number.into_iter().for_each(|n| self.parts.mail.took(n));
-                    self.came_from(now, from, card);
+                    self.came_from(now, from, card.map(|c| *c));
                 }
                 Inside::Took(number) => self.parts.mail.took(number),
                 Inside::All => (self.ways.first, self.ways.taken) = (None, true),
@@ -376,7 +406,7 @@ impl Node<'_> {
         }
         self.ways.said.push_back((from, card, now));
         if let Some((_, m)) = self.announced.clone() {
-            self.bundle_for(from, true, &m);
+            self.bundle_for(from, Which::Said, &m);
         }
     }
 }

@@ -97,9 +97,9 @@ socket once the person at the screen confirms it.
 
 | `op` | `args` | `ok` |
 |---|---|---|
-| `status` | none | `{status}` (`control::Status`): `{device, group?, role, os?, peers?, version, left_old_group?, mode?, bug?, paste?, hub_allow?, keyboard?, release?, update?, update_command?, tvs?, actions?, stop?, media?, key_level?, keys_in?, owner_key?, port?, ttl_ms?, secret_ttl_ms?, why?}`. |
+| `status` | none | `{status}` (`control::Status`): `{device, group?, role, os?, peers?, version, left_old_group?, mode?, bug?, paste?, keyboard?, release?, update?, update_command?, tvs?, actions?, stop?, media?, key_level?, keys_in?, owner_key?, port?, ttl_ms?, secret_ttl_ms?, why?}`. |
 | `version` | none | `{status}` with `role`, `os`, and `version` set. Works whether or not the computer is in a group. |
-| `devices` | none | `{"devices"}`: this device first, then every device it has exchanged with since it started, `[{id, name, role, os, os_version, form, version, mode, muted, muted_until_ms, admin, root, online, last_seen_ms, self, listed, actions, forward_only, hub}]` (`control::Device`; empty or zero fields omitted). `root` marks the host of the bus, `actions` what this device may do to it. |
+| `devices` | none | `{"devices"}`: this device first, then every device it has exchanged with since it started, `[{id, name, role, os, os_version, form, version, mode, muted, muted_until_ms, admin, root, online, last_seen_ms, self, listed, actions}]` (`control::Device`; empty or zero fields omitted). `root` marks the host of the bus, `actions` what this device may do to it. |
 | `view` | none | `{"view": {"tiles", "online", "others", "custom", "warnings"}}`: ordered tiles and collections (`{"device"}` or `{"collection": {id, name, devices}}`), online and total peer counts, whether a custom order exists, and `warnings` matching `why` when syncing is impaired ([App specification](apps.md)). |
 | `arrange` | `arrange` (`{"op": "move"|"into"|"out"|"new"|"rename"|"ungroup"|"reset", ...}`, as in `testdata/arrangement/vectors.json`) | Same as `view`, after saving the updated arrangement in `arrangement.json`. Rejects invalid edits atomically. |
 | `copy` | the text as the payload, `kind` (`text`, the default, or `secret`, a hidden text), `via` (`copy`, the default, `phone`, or `universal-clipboard`) | `{}`. Sends the text to the group and writes it to this computer's clipboard. |
@@ -145,9 +145,7 @@ socket once the person at the screen confirms it.
 | `ttl` | `value`: `"COPY [HIDDEN]"` durations (`1m`–`1h` for copies, `5s`–`2m` for hidden texts, `-` to keep a value) | `{}`. The host only. |
 | `dismiss` | `value`: the notice's ID | `{}`. Hides a notice on this device; allowed on the control socket without admin confirmation, but for `former_recovery_key/…`, which says that the person destroyed a recovery key. |
 | `network` | none | Marks the networks this computer is on as its group's ([On the bus](bus.md#finding-each-other)). |
-| `away` | `name`? (none for its state; `on` with `consent`, `off` with `device`?, `hub` or `hub-off` with `device`?, `hub-off` of the last hub with `force`, `move` with `device`, `relay` with `relays` and `consent`) | `{status}` with `away`: sync over the internet here, and [the hub](bus-group.md#the-hub). `hub` takes one address in `addrs`. `relay` and `forward_only` are not written yet. |
-| `hub_allow` | `name`? (`on` or `off`; none reads it) | `{status}` with `hub_allow`, the Hub setting of this computer, and `away`. |
-| `hubs` | `hubs`: names or device IDs in priority order | `{}`. Which computers serve the group over the internet. Not written yet. |
+| `away` | `name`? (none for its state; `on` with `consent`, `off` with `device`?, `server` with `link`? and `consent`) | `{status}` with `away`: sync over the internet here, and [the server of the group](bus-group.md#the-server-of-the-group), without its secret path. `server` gives the group the server that `link` names, or without one that of the project, on the main device. |
 | `config` | `name`? (`max-copy` or `max-copy-away`), `value`? (size string such as `200MiB`) | `{status}` with `status.media` (`{max_copy, max_copy_away, failed?}` in bytes). Saves the setting first when `name` is given. |
 | `release` | payload: JSON `{keys, channel, release}` ([Protocol](protocol.md), section 16) | `{}`. Verifies the signed release and keeps it if newer. It does not go to the other devices yet. |
 | `release_held` | none | Payload: held release JSON `{keys, channel, release}`, or error if none is held. |

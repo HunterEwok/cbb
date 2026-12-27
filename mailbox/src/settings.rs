@@ -17,14 +17,14 @@ use crate::limits::{DAY, MAX_TIERS, Tier, Times, Totals, Wrong, check_tier};
 use crate::server::Front;
 use crate::tls::Keys;
 
-/// The TCP port of a hub and of cbb-mailbox. The service cbb has 8764 for
+/// The TCP port of cbb-mailbox. The service cbb has 8764 for
 /// the local network, on the same computer.
 pub const PORT: u16 = 8765;
 /// The example, with every setting and its default.
 pub const EXAMPLE: &str = include_str!("../cbb-mailbox.conf");
 /// The one of a server that lets everybody open mailboxes.
 pub const OPEN_EXAMPLE: &str = include_str!("../cbb-mailbox-open.conf");
-/// The name of the file. On a hub it lies in the server's folder.
+/// The name of the file.
 pub const FILE: &str = "cbb-mailbox.conf";
 
 /// Whom the server answers.
@@ -60,8 +60,8 @@ impl Settings {
             folder: None,
             front: Front::Tls(Keys::Own),
             door: Door::Own,
-            tiers: vec![Tier::HUB],
-            totals: Totals::HUB,
+            tiers: vec![Tier::OWN],
+            totals: Totals::OWN,
             times: Times::PAGE,
         }
     }
@@ -71,12 +71,6 @@ impl Settings {
         Settings { door: Door::Open, tiers: Vec::new(), totals: Totals::OTHER, ..Settings::own() }
     }
 
-    /// Those of a hub, whose service says where it listens and what its folder
-    /// is.
-    pub fn hub() -> Settings {
-        Settings { door: Door::Open, ..Settings::own() }
-    }
-
     /// Reads the file of a server; without one the defaults hold, unless
     /// `must` says that a person named the file.
     pub fn read(file: &Path, must: bool) -> Result<Settings> {
@@ -84,17 +78,7 @@ impl Settings {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound && !must => return Ok(Settings::own()),
             r => r.map_err(|e| Error::with(cbb_core::en!("cannot read the settings {}", file.display()), e))?,
         };
-        parse(&text, false).map_err(|w| at(file, &w))
-    }
-
-    /// Reads the file in the folder of a hub's server, if there is one.
-    pub fn read_hub(folder: &Path) -> Result<Settings> {
-        let file = folder.join(FILE);
-        match std::fs::read_to_string(&file) {
-            Ok(text) => parse(&text, true).map_err(|w| at(&file, &w)),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Settings::hub()),
-            Err(e) => Err(Error::with(cbb_core::en!("cannot read the settings {}", file.display()), e)),
-        }
+        parse(&text).map_err(|w| at(file, &w))
     }
 }
 
@@ -202,13 +186,9 @@ fn is_open(text: &str) -> bool {
         .any(|l| l.split_once('=').is_some_and(|(n, v)| (n.trim(), v.trim()) == ("path", "none")))
 }
 
-fn parse(text: &str, hub: bool) -> std::result::Result<Settings, Bad> {
-    let open = !hub && is_open(text);
-    let mut s = match (hub, open) {
-        (true, _) => Settings::hub(),
-        (_, true) => Settings::open(),
-        _ => Settings::own(),
-    };
+fn parse(text: &str) -> std::result::Result<Settings, Bad> {
+    let open = is_open(text);
+    let mut s = if open { Settings::open() } else { Settings::own() };
     // Where each setting stands, for what is wrong only together.
     let mut lines: Vec<(Option<u8>, String, usize)> = Vec::new();
     let mut named: Vec<u8> = Vec::new();
@@ -290,9 +270,6 @@ fn parse(text: &str, hub: bool) -> std::result::Result<Settings, Bad> {
             let place = section.map(|n| format!(" of tier {n}")).unwrap_or_default();
             return Err(bad(format!("there is no setting {name}{place}")));
         }
-        if hub {
-            return Err(bad(format!("on a hub the service of cbb sets {name}")));
-        }
         if value.is_empty() {
             return Err(wrong());
         }
@@ -310,21 +287,19 @@ fn parse(text: &str, hub: bool) -> std::result::Result<Settings, Bad> {
         }
     }
     let line = |tier, name: &str| lines.iter().find(|(of, was, _)| *of == tier && was == name).map(|l| l.2);
-    if !hub {
-        s.front = match (cert, key, header) {
-            (None, None, None) => Front::Tls(Keys::Own),
-            (Some(c), Some(k), None) => Front::Tls(Keys::Files(c, k)),
-            (None, None, Some(h)) => Front::Behind(h),
-            (_, _, Some(_)) => {
-                let why = "behind a web server there is no certificate here: the web server has it";
-                return Err(Bad(line(None, "client-header"), why.into()));
-            }
-            (c, ..) => {
-                let there = if c.is_some() { "certificate" } else { "certificate-key" };
-                return Err(Bad(line(None, there), "certificate and certificate-key go together".into()));
-            }
-        };
-    }
+    s.front = match (cert, key, header) {
+        (None, None, None) => Front::Tls(Keys::Own),
+        (Some(c), Some(k), None) => Front::Tls(Keys::Files(c, k)),
+        (None, None, Some(h)) => Front::Behind(h),
+        (_, _, Some(_)) => {
+            let why = "behind a web server there is no certificate here: the web server has it";
+            return Err(Bad(line(None, "client-header"), why.into()));
+        }
+        (c, ..) => {
+            let there = if c.is_some() { "certificate" } else { "certificate-key" };
+            return Err(Bad(line(None, there), "certificate and certificate-key go together".into()));
+        }
+    };
     s.tiers.sort_by_key(|t| t.number);
     let shares = open;
     let checked = s.tiers.iter().try_for_each(check_tier).and_then(|()| s.totals.check(&s.tiers, shares));
@@ -339,19 +314,19 @@ mod tests {
 
     /// The settings of a server that answers everybody.
     fn read(text: &str) -> std::result::Result<Settings, Bad> {
-        parse(&format!("path = none\n{text}"), false).map_err(|Bad(n, why)| Bad(n.map(|n| n - 1), why))
+        parse(&format!("path = none\n{text}")).map_err(|Bad(n, why)| Bad(n.map(|n| n - 1), why))
     }
 
     /// Each example says every number as the code has it, and leaves none out.
     #[test]
     fn the_examples_are_the_defaults() {
-        assert_eq!(parse("", false).unwrap(), Settings::own());
+        assert_eq!(parse("").unwrap(), Settings::own());
         example(EXAMPLE, Settings::own(), &[]);
         example(OPEN_EXAMPLE, Settings { tiers: vec![Tier::NO_PASS], ..Settings::open() }, &["shares"]);
     }
 
     fn example(text: &str, s: Settings, more: &[&str]) {
-        assert_eq!(parse(text, false).unwrap(), s);
+        assert_eq!(parse(text).unwrap(), s);
         let named = |name: &str| text.lines().any(|l| l.trim_start_matches('#').starts_with(&format!("{name} = ")));
         let all = [
             "listen",
@@ -397,7 +372,7 @@ mod tests {
             let line = format!("{name} = {other}");
             let with: Vec<&str> = text.lines().enumerate().map(|(n, was)| if n == i { &line } else { was }).collect();
             // A speed without a burst is refused, which is heard too.
-            assert_ne!(parse(&with.join("\n"), false).as_ref(), Ok(&s), "{name}");
+            assert_ne!(parse(&with.join("\n")).as_ref(), Ok(&s), "{name}");
         }
     }
 
@@ -492,27 +467,8 @@ mod tests {
     }
 
     #[test]
-    fn a_hub_changes_its_numbers_and_no_more() {
-        let hub = |text: &str| parse(text, true);
-        assert_eq!(hub("").unwrap(), Settings::hub());
-        let s = hub("mailboxes = 9\n[tier 0]\npackets = 32\n").unwrap();
-        assert_eq!(s.tiers, [Tier { packets: 32, ..Tier::HUB }]);
-        assert_eq!(s.totals, Totals { boxes: 9, ..Totals::HUB });
-        for (text, why) in [
-            ("listen = :1", "on a hub the service of cbb sets listen"),
-            ("folder = /x", "on a hub the service of cbb sets folder"),
-            ("shares = 1/64 1/16 1/4", "only a server with path = none has shares"),
-            ("path = none", "on a hub the service of cbb sets path"),
-            ("[tier 1]", "only a server with path = none has other tiers"),
-            ("[tier 0]\n[tier 0]", "each tier has one section"),
-        ] {
-            assert!(hub(text).unwrap_err().1.contains(why), "{text}");
-        }
-    }
-
-    #[test]
     fn a_path_shuts_the_door() {
-        let of = |text: &str| parse(text, false);
+        let of = |text: &str| parse(text);
         let word = |s: &str| SecretPath::read(s).unwrap();
         for (text, door) in [
             ("", Door::Own),
@@ -524,7 +480,7 @@ mod tests {
         }
         assert_eq!(of("mailboxes = 100000\npath=none").unwrap(), Settings::open());
         let s = of("[tier 0]\npackets = 32").unwrap();
-        assert_eq!(s.tiers, [Tier { packets: 32, ..Tier::HUB }]);
+        assert_eq!(s.tiers, [Tier { packets: 32, ..Tier::OWN }]);
         for text in ["path = 1234567", "path = a_Path-9 none", "path = a/bcdefgh", "path ="] {
             let Bad(at, said) = of(text).unwrap_err();
             let shown = text.split(' ').nth(2).is_some_and(|w| said.contains(w));
@@ -545,17 +501,14 @@ mod tests {
             "{}",
             e.for_log()
         );
-        assert_eq!(Settings::read_hub(&f.0).unwrap(), Settings::hub());
         assert_eq!(Settings::read(&file, false).unwrap(), Settings::own());
         std::fs::create_dir_all(&f.0).unwrap();
         std::fs::write(&file, "\nmailboxes = x").unwrap();
-        for e in [Settings::read(&file, false).unwrap_err(), Settings::read_hub(&f.0).unwrap_err()] {
-            assert_eq!(e.for_log(), format!("{}, line 2: mailboxes does not take the value \"x\"", file.display()));
-        }
+        let e = Settings::read(&file, false).unwrap_err();
+        assert_eq!(e.for_log(), format!("{}, line 2: mailboxes does not take the value \"x\"", file.display()));
         // One that is there and does not read is no empty one.
         std::fs::write(&file, b"mailboxes = \xff").unwrap();
-        for e in [Settings::read(&file, false).unwrap_err(), Settings::read_hub(&f.0).unwrap_err()] {
-            assert!(e.for_log().contains("cannot read the settings"), "{}", e.for_log());
-        }
+        let e = Settings::read(&file, false).unwrap_err();
+        assert!(e.for_log().contains("cannot read the settings"), "{}", e.for_log());
     }
 }

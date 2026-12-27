@@ -14,7 +14,6 @@ use cbb_core::mailbox::address::Address;
 use cbb_core::mailbox::answer::Failure;
 use cbb_core::mailbox::ask::Owner;
 use cbb_core::mailbox::frames::{End, Heard, Reader};
-use cbb_core::mailbox::names::Token;
 use cbb_core::mailbox::tiers::Tier;
 
 use super::conn::Conn;
@@ -53,8 +52,6 @@ pub enum News {
 pub struct Start {
     pub server: Address,
     pub owner: Owner,
-    /// The entry of a hub's group, as it is at the moment of an opening.
-    pub entry: Box<dyn Fn() -> Option<Token> + Send>,
     /// Gets the news, on the keeper's thread.
     pub hear: Box<dyn FnMut(News) + Send>,
     pub log: Log,
@@ -88,7 +85,7 @@ impl Keeper {
         Ok(Keeper { stop, bell, thread: Some(thread) })
     }
 
-    /// Connects anew at once: the network changed, or the entry did.
+    /// Connects anew at once: the network changed.
     pub fn again(&self) {
         *lock(&self.bell.rung) = true;
         self.bell.rings.notify_all();
@@ -158,7 +155,7 @@ impl Run {
     /// Opens the mailbox and connects, until the connection ends. `held` is
     /// the moment from which on units could arrive.
     fn once(&mut self, held: &mut Option<Instant>) -> Result<std::convert::Infallible, Failure> {
-        let tier = self.client.open(&self.s.owner, (self.s.entry)().as_ref())?;
+        let tier = self.client.open(&self.s.owner)?;
         (self.s.hear)(News::Open(tier));
         let mut next_open = Instant::now() + DAILY;
         let mut frames = Reader::default();
@@ -204,7 +201,7 @@ impl Run {
     /// Opens the mailbox anew beside the live connection, and says when the
     /// next time is.
     fn prolong(&mut self) -> Duration {
-        match self.client.open(&self.s.owner, (self.s.entry)().as_ref()) {
+        match self.client.open(&self.s.owner) {
             Ok(_) => DAILY,
             Err(f) => {
                 (self.s.log)(&cbb_core::said!("mailbox: {}: cannot prolong: {f}", self.s.server));

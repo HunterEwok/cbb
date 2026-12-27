@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! Closes the process of a hub's server to everything but its folder and
-//! its port (docs/mailbox-hub.md), with Landlock of
-//! Linux: where the server runs as the user of the service, this alone keeps
-//! it from the service's files. A process can close itself so without a
+//! Closes the process of the server to everything but its folder and its
+//! port, with Landlock of Linux: where the server runs as the user of a
+//! person, this alone keeps it from the files of that person. A process can close itself so without a
 //! right to anything, and never opens again.
 
 use std::path::Path;

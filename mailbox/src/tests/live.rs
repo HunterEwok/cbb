@@ -14,7 +14,7 @@ fn passed(n: u8) -> Frame {
 /// Units that are not kept pass to an owner who is there, and to nobody else.
 #[test]
 fn units_pass_to_the_owner() {
-    let w = World::hub();
+    let w = World::own();
     let s = w.start();
     let (me, mut c) = (Owner(1), Client::to(&s));
     c.open(me).ok();
@@ -43,11 +43,11 @@ fn units_pass_to_the_owner() {
 /// owner erases it.
 #[test]
 fn an_owner_gets_what_lies_and_what_comes() {
-    let w = World::hub();
+    let w = World::own();
     let s = w.start();
     let (me, mut c) = (Owner(1), Client::to(&s));
     c.open(me).ok();
-    let largest = vec![5; Tier::HUB.most() as usize];
+    let largest = vec![5; Tier::OWN.most() as usize];
     for (life, body) in [(60, &b"one"[..]), (600, b"two"), (3600, &largest)] {
         assert!(!c.put(me, life, body).connected());
     }
@@ -74,7 +74,7 @@ fn an_owner_gets_what_lies_and_what_comes() {
 /// done all the same.
 #[test]
 fn a_unit_without_memory_comes_later() {
-    let mut w = World::hub();
+    let mut w = World::own();
     w.totals.waiting = 256 * KIB;
     let s = w.start();
     let (me, mut c) = (Owner(1), Client::to(&s));
@@ -91,7 +91,7 @@ fn a_unit_without_memory_comes_later() {
 /// connection, and before those that its sender put after it.
 #[test]
 fn nothing_is_missed() {
-    let w = World::hub();
+    let w = World::own();
     let s = w.start();
     let me = Owner(1);
     Client::to(&s).open(me).ok();
@@ -119,7 +119,7 @@ fn nothing_is_missed() {
 /// few of them fit into memory at a time.
 #[test]
 fn a_mailbox_full_of_small_things_comes_whole() {
-    let mut w = World::hub();
+    let mut w = World::own();
     w.totals.waiting = 256 * KIB;
     let s = w.start();
     let (me, mut c) = (Owner(1), Client::to(&s));
@@ -136,7 +136,7 @@ fn a_mailbox_full_of_small_things_comes_whole() {
 /// one, and the log says it.
 #[test]
 fn a_spoiled_unit_holds_nothing_up() {
-    let w = World::hub();
+    let w = World::own();
     let s = w.start();
     let (me, mut c) = (Owner(1), Client::to(&s));
     c.open(me).ok();
@@ -156,7 +156,7 @@ fn a_spoiled_unit_holds_nothing_up() {
 /// One connection for a mailbox: the new one takes the place of the old.
 #[test]
 fn one_live_for_a_mailbox() {
-    let w = World::hub();
+    let w = World::own();
     let s = w.start();
     let me = Owner(1);
     Client::to(&s).open(me).ok();
@@ -170,7 +170,7 @@ fn one_live_for_a_mailbox() {
 
 #[test]
 fn live_connections_are_bounded() {
-    let mut w = World::hub();
+    let mut w = World::own();
     w.totals.live = 2;
     let s = w.start();
     let mut c = Client::to(&s);
@@ -189,7 +189,7 @@ fn live_connections_are_bounded() {
 /// A stranger cannot end the owner's connection, whatever they send.
 #[test]
 fn a_stranger_ends_no_live() {
-    let w = World::hub();
+    let w = World::own();
     let s = w.start();
     let (me, thief) = (Owner(1), Owner(2));
     let mut c = Client::to(&s);
@@ -209,7 +209,7 @@ fn a_stranger_ends_no_live() {
 /// After a byte from the owner nothing stays but the mailbox.
 #[test]
 fn a_byte_from_the_owner_ends_live() {
-    let w = World::hub();
+    let w = World::own();
     let s = w.start();
     let me = Owner(1);
     Client::to(&s).open(me).ok();
@@ -230,7 +230,7 @@ fn a_byte_from_the_owner_ends_live() {
 
 #[test]
 fn a_dropped_live_leaves_only_the_mailbox() {
-    let mut w = World::hub();
+    let mut w = World::own();
     w.totals.live = 1;
     let s = w.start();
     let (me, mut c) = (Owner(1), Client::to(&s));
@@ -249,7 +249,7 @@ fn a_dropped_live_leaves_only_the_mailbox() {
 /// in all; then more is dropped, and the sender knows.
 #[test]
 fn a_slow_owner_gets_no_more_than_waits() {
-    let w = World::hub();
+    let w = World::own();
     let s = w.start();
     let me = Owner(1);
     Client::to(&s).open(me).ok();
@@ -278,7 +278,7 @@ fn a_slow_owner_gets_no_more_than_waits() {
 /// another, for as long as they come: together far more than ever waits.
 #[test]
 fn a_row_of_transfers_passes() {
-    let w = World::hub();
+    let w = World::own();
     let s = w.start();
     let me = Owner(1);
     Client::to(&s).open(me).ok();
@@ -315,7 +315,7 @@ fn a_row_of_transfers_passes() {
 /// A client that takes its time holds nobody else up.
 #[test]
 fn a_slow_client_holds_nobody_up() {
-    let w = World::hub();
+    let w = World::own();
     let s = w.start();
     let (me, mut c) = (Owner(1), Client::to(&s));
     c.open(me).ok();
@@ -339,7 +339,7 @@ fn a_slow_client_holds_nobody_up() {
 
 #[test]
 fn a_stop_tells_the_owners() {
-    let w = World::hub();
+    let w = World::own();
     let s = w.start();
     let me = Owner(1);
     Client::to(&s).open(me).ok();
@@ -357,7 +357,7 @@ fn a_stop_tells_the_owners() {
 /// A request that comes while the server stops learns why it is refused.
 #[test]
 fn a_stopping_server_says_so() {
-    let w = World::hub();
+    let w = World::own();
     let s = w.start();
     let me = Owner(1);
     s.boxes().stop();

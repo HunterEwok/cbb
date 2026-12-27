@@ -308,9 +308,7 @@ fn is_engines(op: &Op) -> bool {
             | Op::AdminsAskAgain(_)
             | Op::CommandSend(_)
             | Op::AwaySet(_)
-            | Op::AwayRelays(_)
-            | Op::AwayHubs(_)
-            | Op::AwayServe(_)
+            | Op::AwayServer(_)
             | Op::NetworkHome(_)
             | Op::ProcessOpen(_)
     )
@@ -389,7 +387,7 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
                     let args = json!({ "device": d, "method": method, "enter": p.enter, "kind": kind, "value": copy });
                     (header("paste_on", args)?, text.into_bytes())
                 }
-                C::Attest(_) | C::Relay(_) => return Ok(None),
+                C::Attest(_) => return Ok(None),
             }
         }
         Op::ActionsSet(s) => {
@@ -406,25 +404,11 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
             }
             (header("away", json!({ "name": if a.on { "on" } else { "off" }, "consent": a.consent }))?, none())
         }
-        Op::AwayRelays(r) => {
-            if !r.relays.is_empty() && !r.consent {
+        Op::AwayServer(s) => {
+            if !s.consent {
                 return Err(error::refused("away/consent", "Agree to reach a server on the internet first."));
             }
-            (header("away", json!({ "name": "relay", "relays": r.relays, "consent": r.consent }))?, none())
-        }
-        Op::AwayHubs(h) => {
-            let hubs: Vec<String> = h.hubs.iter().map(|d| hex(d)).collect();
-            (header("hubs", json!({ "hubs": hubs }))?, none())
-        }
-        Op::AwayServe(a) => {
-            let mut args = json!({
-                "name": if a.on { "hub" } else { "hub-off" }, "addrs": a.addrs, "consent": a.consent,
-                "force": a.force, "forward_only": a.forward_only,
-            });
-            if !a.device.is_empty() {
-                put(&mut args, "device", json!(dev(&a.device)));
-            }
-            (header("away", args)?, none())
+            (header("away", json!({ "name": "server", "link": s.link, "consent": s.consent }))?, none())
         }
         Op::NetworkHome(_) => (header("network", json!({}))?, none()),
         Op::ComputerPasteReceive(p) => (
@@ -435,9 +419,6 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
             )?,
             none(),
         ),
-        Op::ComputerHubAllow(a) => {
-            (header("hub_allow", json!({ "name": a.on.map_or("", |on| if on { "on" } else { "off" }) }))?, none())
-        }
         Op::ComputerKeyboard(k) => {
             use api::computer_keyboard::Op as Kb;
             match k.op.as_ref().ok_or_else(|| need("Say what the keyboard does."))? {
@@ -493,13 +474,7 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
                     }
                     (header("join", json!({}))?, none())
                 }
-                Pk::Invite(i) => {
-                    let mut args = json!({ "expires": i.expires_s });
-                    if !i.hub.is_empty() {
-                        put(&mut args, "device", json!(dev(&i.hub)));
-                    }
-                    (header("invite", args)?, none())
-                }
+                Pk::Invite(i) => (header("invite", json!({ "expires": i.expires_s }))?, none()),
                 Pk::CreateGroup(c) => (
                     header(control::op::NEW, json!({ "consent": c.keys_in_file, "sealed": c.owner_key_sealed }))?,
                     none(),
@@ -722,9 +697,6 @@ impl Conn {
                     }),
                 })
             }
-            Op::ComputerHubAllow(_) => R::ComputerHubAllow(api::ComputerHubAllowResult {
-                on: a.at("status").at("hub_allow").as_bool().unwrap_or(false),
-            }),
             Op::ComputerKeyboard(_) => {
                 let k = a.at("status").at("keyboard");
                 let on = |key: &str| k.at(key).as_bool().unwrap_or(false);

@@ -12,12 +12,11 @@
 //!   and [`live`] the open connections of their owners;
 //! - [`gate`] charges everything a stranger can take to its source, with the
 //!   accounts of [`budget`] and the numbers of [`limits`];
-//! - [`beside`] runs the server beside a hub's service, which [`confine`]
-//!   closes to all else, and [`command`] as the program `cbb-mailbox`.
+//! - [`command`] is the program `cbb-mailbox`, and [`confine`] closes its
+//!   process to all but its folder and its port.
 
 #![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used, clippy::panic))]
 
-pub mod beside;
 pub mod boxes;
 pub mod budget;
 pub mod clock;
@@ -25,7 +24,6 @@ pub mod command;
 pub mod confine;
 pub mod disk;
 pub mod fail;
-pub mod frames;
 pub mod gate;
 pub mod http;
 pub mod limits;

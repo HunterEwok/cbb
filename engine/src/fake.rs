@@ -24,6 +24,7 @@ use cbb_api::v1::engine_hello_result::Role;
 use cbb_api::v1::{self as api, event, process_state::State as Ps, request::Op, response::Result as R};
 
 use crate::error::{self, Details};
+use cbb_core::mailbox::address::Address;
 use cbb_core::refusal;
 
 use crate::{Answer, Engine, Events, capability};
@@ -73,7 +74,7 @@ impl Dev {
             admin: false,
             no_copy: false,
             adds_alone: false,
-            rights: api::Rights { read: true, publish: true, relay: false, secrets: true },
+            rights: api::Rights { read: true, publish: true, secrets: true },
             display_name: String::new(),
         }
     }
@@ -132,8 +133,8 @@ struct State {
     admins_alone: bool,
     root_generation: u64,
     away: bool,
-    /// Whether the group's hub serves over VLESS.
-    vless: bool,
+    /// The group's own server, unless it uses the project's.
+    server: Option<Address>,
     settings: api::Settings,
     processes: BTreeMap<String, Process>,
     /// The devices that leave with the change of the main device.
@@ -216,14 +217,11 @@ impl State {
             kind: d.kind as i32,
             os: d.os.clone(),
             form: if d.kind == api::DeviceKind::Computer { "laptop" } else { "phone" }.into(),
-            may_hub: d.kind == api::DeviceKind::Computer && (d.root || d.admin),
             online: d.online || near,
             near,
             last_seen_ms: if d.online { NOW_MS } else { NOW_MS - 3_600_000 },
             root: d.root,
             admin: d.admin,
-            relay: d.rights.relay,
-            hub_rank: u32::from(d.rights.relay),
             rights: Some(d.rights),
             key: api::KeyLevel::KeyHardware as i32,
             self_: d.id == self.me().id,
@@ -242,7 +240,6 @@ impl State {
         }
         let (root, admin) = (me.root, me.root || me.admin);
         let this = d.id == me.id;
-        let computer = d.kind == api::DeviceKind::Computer;
         let mut out: Vec<&str> = Vec::new();
         if admin {
             out.push("rename");
@@ -252,9 +249,6 @@ impl State {
         }
         if this || admin {
             out.push("mute");
-        }
-        if admin && computer {
-            out.push(if d.rights.relay { "stop_hub" } else { "make_hub" });
         }
         if root && !this && !d.root {
             out.push(if d.admin { "take_admin" } else { "make_admin" });
@@ -316,13 +310,11 @@ fn scenario(name: &str, my_name: &str, my_os: &str) -> Result<State, api::Error>
         "member" | "admin" => {
             me.admin = name == "admin";
             mac.root = true;
-            mac.rights.relay = true;
             (true, vec![me, mac, office])
         }
         "root" | "root_key_lost" => {
             me.root = true;
             mac.admin = true;
-            mac.rights.relay = true;
             (true, vec![me, mac, office])
         }
         other => {
@@ -353,7 +345,7 @@ fn scenario(name: &str, my_name: &str, my_os: &str) -> Result<State, api::Error>
         admins_alone: false,
         root_generation: u64::from(in_group),
         away: false,
-        vless: false,
+        server: None,
         settings: api::Settings { max_copy: 200 << 20, max_copy_away: 20 << 20 },
         processes: BTreeMap::new(),
         next_process: 0,
@@ -377,7 +369,7 @@ struct Inner {
     opened: std::sync::Condvar,
 }
 
-/// The other devices' answers to a hub order or a command: at once, or
+/// The other devices' answers to a command: at once, or
 /// held until the test lets them go with a yes or a no.
 #[derive(Default)]
 struct Gate {
@@ -447,15 +439,6 @@ impl Fake {
         self.poke();
     }
 
-    /// For the tests: another device stops being a hub, or becomes one, by
-    /// itself.
-    pub fn set_hub(&self, device: &[u8], on: bool) {
-        if let Some(d) = self.lock().devices.iter_mut().find(|d| d.id == device) {
-            d.rights.relay = on;
-        }
-        self.poke();
-    }
-
     /// For the tests: the main device of the group becomes `device`.
     pub fn move_root(&self, device: &[u8]) {
         let mut st = self.lock();
@@ -494,32 +477,6 @@ impl Fake {
             g = self.inner.opened.wait(g).unwrap_or_else(std::sync::PoisonError::into_inner);
         }
         g.yes
-    }
-
-    /// A hub order to another computer (away.serve), which it answers.
-    fn serve(&self, a: &api::AwayServe) -> Answer {
-        {
-            let st = self.lock();
-            st.admin()?;
-            let i = st.other(&a.device)?;
-            if st.devices[i].kind != api::DeviceKind::Computer {
-                return Err(error::refused("hub/not_computer", "A hub is a computer."));
-            }
-            if !st.devices[i].online {
-                return Err(error::command_not_done("the device is offline"));
-            }
-        }
-        if !self.device_answers() {
-            return Err(error::command_refused(refusal::HUB_OFF, "the device's person turned hubs off"));
-        }
-        let mut st = self.lock();
-        let i = st.other(&a.device)?;
-        st.devices[i].rights.relay = a.on;
-        // What the request turns on or off; the rest stays.
-        st.vless = a.vless_on || st.vless && !a.vless_off;
-        drop(st);
-        self.poke();
-        Ok(R::Done(api::Done {}))
     }
 }
 
@@ -635,7 +592,6 @@ fn finish(st: &mut State, kind: Kind) {
 fn mac() -> Dev {
     let mut mac = Dev::new(2, "Mac", api::DeviceKind::Computer, "macos");
     mac.root = true;
-    mac.rights.relay = true;
     mac
 }
 
@@ -946,7 +902,7 @@ impl Fake {
         match command {
             C::Mute(_) | C::Unmute(_) | C::SyncOff(_) | C::SyncOn(_) | C::Paste(_) | C::PasteOff(_) => st.admin()?,
             C::ActionsOff(_) | C::AwayOff(_) | C::Action(_) => st.admin()?,
-            C::Attest(_) | C::Relay(_) => st.root()?,
+            C::Attest(_) => st.root()?,
         }
         let i = st.other(&c.device)?;
         if !st.devices[i].online {
@@ -1025,6 +981,9 @@ impl Fake {
     }
 
     fn group(&self, op: Op) -> Answer {
+        if matches!(op, Op::AdminsMake(_) | Op::AdminsTake(_)) && !self.device_answers() {
+            return Err(error::command_not_done("the device did not take it"));
+        }
         let mut st = self.lock();
         let mut changed = false;
         let result = match op {
@@ -1215,20 +1174,39 @@ impl Fake {
     fn away(&self, op: Op) -> Answer {
         let mut st = self.lock();
         st.in_group()?;
-        if let Op::AwaySet(s) = op {
-            if s.on && !s.consent {
-                return Err(error::refused("away/consent", "Agree to reach a server on the internet first."));
+        let agreed = |consent: bool| {
+            let no = || error::refused("away/consent", "Agree to reach a server on the internet first.");
+            consent.then_some(()).ok_or_else(no)
+        };
+        match op {
+            Op::AwaySet(s) => {
+                if s.on {
+                    agreed(s.consent)?;
+                }
+                st.away = s.on;
             }
-            st.away = s.on;
+            Op::AwayServer(s) => {
+                st.root()?;
+                st.server = match s.link.trim() {
+                    "" => None,
+                    link => {
+                        let own = error::server_link(link)?;
+                        agreed(s.consent)?;
+                        Some(own)
+                    }
+                };
+            }
+            _ => {}
         }
-        // The hub this device goes through: the first device that is one.
-        let hub = st
-            .away
-            .then(|| st.devices.iter().enumerate().find(|(i, d)| d.rights.relay && *i != st.me))
-            .flatten()
-            .map(|(_, d)| d);
-        let hub = hub.map(|d| api::DeviceRef { id: d.id.clone(), name: d.name.clone() });
-        Ok(R::Away(api::Away { on: st.away, hub, vless: st.vless, ..Default::default() }))
+        let at = st.server.clone().unwrap_or_else(Address::project);
+        let server = api::Endpoint {
+            endpoint: at.to_string(),
+            connected: st.away,
+            project: st.server.is_none(),
+            secret_path: at.path.is_some(),
+            ..Default::default()
+        };
+        Ok(R::Away(api::Away { on: st.away, server: Some(server) }))
     }
 }
 
@@ -1330,8 +1308,7 @@ impl Engine for Fake {
             | Op::AdminsTake(_)) => self.group(op),
             Op::CommandSend(c) => self.command(c),
             Op::ActionsList(_) => Ok(R::ActionsList(api::ActionsListResult::default())),
-            Op::AwayServe(a) if !a.device.is_empty() => self.serve(&a),
-            op @ (Op::AwayStatus(_) | Op::AwaySet(_)) => self.away(op),
+            op @ (Op::AwayStatus(_) | Op::AwaySet(_) | Op::AwayServer(_)) => self.away(op),
             Op::ProcessOpen(o) => self.open(o),
             Op::ProcessAnswer(a) => self.answer(a),
             Op::ProcessNext(n) => self.next(n),

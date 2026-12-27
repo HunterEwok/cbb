@@ -517,7 +517,7 @@ mod tests {
             let l = TcpListener::bind("127.0.0.1:0").unwrap();
             let client = TcpStream::connect(l.local_addr().unwrap()).unwrap();
             let tcp = l.accept().unwrap().0;
-            let (gate, says) = (Gate::new(&Totals::HUB, false), Says::default());
+            let (gate, says) = (Gate::new(&Totals::OWN, false), Says::default());
             let owner = Box::new(Mailbox(says.clone(), gate.clone()));
             let conn = Conn::new(tcp, None, lives.queue(), &[], &Times::PAGE, owner).unwrap();
             Still { conn, client, frames: Reader::default(), gate, says, lives }

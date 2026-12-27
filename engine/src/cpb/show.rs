@@ -183,7 +183,6 @@ pub fn devices(m: &Member<'_>, now: u64, names: &Names, setup: &Setup, near: &[V
         online: true,
         root: role(m) == Role::Root,
         admin: role(m) == Role::Admin,
-        relay: m.away().says().is_some(),
         self_: true,
         actions: m.muted().iter().map(|_| "unmute".to_owned()).collect(),
         standing: Some(standing(m, names)).filter(|s| s.sync_off || s.muted),
@@ -192,7 +191,7 @@ pub fn devices(m: &Member<'_>, now: u64, names: &Names, setup: &Setup, near: &[V
     // The bus has the person's changes of the group on its host alone. A
     // new name for a device is not among them: it is not built yet.
     let host = m.standing().role == BusRole::Host;
-    let actions = |d: DeviceId, near: bool, muted: bool, hub: Option<&str>, carries: Carries| -> Vec<String> {
+    let actions = |d: DeviceId, near: bool, muted: bool, carries: Carries| -> Vec<String> {
         let mark = if m.settings().is_admin(d) { "take_admin" } else { "make_admin" };
         let copy = if m.settings().lets_keep(d) { "drop_copy" } else { "keep_copy" };
         let copy = m.settings().says(d).kind.keeps_copy().then_some(copy);
@@ -202,26 +201,18 @@ pub fn devices(m: &Member<'_>, now: u64, names: &Names, setup: &Setup, near: &[V
         let mute = near.then_some(if muted { "unmute" } else { "mute" });
         let does = [("paste", carries.paste), ("actions", carries.actions)];
         let does = does.into_iter().filter(|(_, on)| near && *on).map(|(a, _)| a);
-        owner.chain(mute).chain(hub.filter(|_| near)).chain(does).map(String::from).collect()
+        owner.chain(mute).chain(does).map(String::from).collect()
     };
     let wall = wall_ms();
-    let hubs: Vec<DeviceId> = m.away().hubs().map(|(d, _)| d).collect();
     let other = |d: Met| {
         let about = d.about.unwrap_or_default();
         let id = d.peer.id.0.to_vec();
         let close = !d.near && near.contains(&id);
         let admin = m.settings().is_admin(d.peer.id);
-        let relay = hubs.contains(&d.peer.id);
-        // Any device makes a computer a hub, or ends that. The server does not
-        // run on Windows; one that was a hub there is told to end it.
-        let form = DeviceKind::of(&about.form);
-        let computer = form == DeviceKind::Computer;
         // What the main device noted at its admission stays, whatever the
         // device says of itself later.
         let noted = m.says_now(d.peer.id);
-        let is = if noted.kind == DeviceKind::Unknown { form } else { noted.kind };
-        let serves = about.os != "windows";
-        let hub = computer.then_some(if relay { Some("stop_hub") } else { serves.then_some("make_hub") }).flatten();
+        let is = if noted.kind == DeviceKind::Unknown { DeviceKind::of(&about.form) } else { noted.kind };
         let muted = d.muted.filter(|o| !o.over(now));
         let standing = api::Standing {
             sync_off: d.off,
@@ -244,11 +235,10 @@ pub fn devices(m: &Member<'_>, now: u64, names: &Names, setup: &Setup, near: &[V
             last_seen_ms: d.peer.heard.map_or(0, |at| wall.saturating_sub(now.saturating_sub(at))),
             root: d.peer.host,
             admin,
-            relay,
             leaving: d.left,
             group_copy: d.copy,
             adds_alone: m.adds_alone(d.peer.id),
-            actions: actions(d.peer.id, d.near, muted.is_some(), hub, d.carries),
+            actions: actions(d.peer.id, d.near, muted.is_some(), d.carries),
             standing: (d.off || muted.is_some()).then_some(standing),
             ..Default::default()
         }

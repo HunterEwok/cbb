@@ -2,7 +2,7 @@
 // Copyright (C) 2026 HunterEwok
 
 //! The service under Windows' service manager, as install.ps1 creates it
-//! (the services `cbb` and `cbb-hub`): it reports itself running, stops on a stop request
+//! (the service `cbb`): it reports itself running, stops on a stop request
 //! or at shutdown, and ends with an error of its own when it fails, so the
 //! service's recovery actions start it again; as cmd/cbb's
 //! platform_windows.go does for the Go service.

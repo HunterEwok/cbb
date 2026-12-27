@@ -26,14 +26,12 @@ use cbb_core::bus::node::{Signer as _, StopReason};
 use cbb_core::bus::records::{RecordName, Records as _};
 use cbb_core::bus::transport::{Address, Path, SendError, To, Transport};
 #[cfg(not(windows))]
-use cbb_core::mailbox::address::Address as Where;
+use cbb_core::mailbox::address::{Address as Where, SecretPath};
 use cbb_core::media::Manifest;
 use cbb_engine::cpb::content::Shelf;
 use cbb_engine::cpb::disk::{Over, Unopened, Vault, Wrapped};
 use cbb_engine::cpb::owner::Safe;
 use cbb_engine::cpb::{Command, Commander, Cpb, Door, Home, Place, Setup, Start};
-#[cfg(not(windows))]
-use cbb_engine::error::Details;
 use cbb_engine::state::{Keeper, Stateful, Timing};
 use cbb_engine::{API, Answer, Dispatcher, Engine, error};
 use group::{Change, EPOCH, Group, HOST, ONE, OUTSIDE, Owner, TWO};
@@ -44,16 +42,15 @@ const PATIENCE: Duration = Duration::from_secs(60);
 
 /// The program around the engine: it keeps the arrangement, answers one
 /// operation of its own, and carries out the quick action `lock` and pastes.
-/// The third says how forgetting the group ends, the fourth is its hub, the
-/// fifth why the last group is over, the sixth what keeps the owner's keys, the
-/// seventh where files of the others wait, and the most bytes of them, and the
-/// last what keeps the key of those.
+/// The third says how forgetting the group ends, the fourth why the last group is
+/// over, the fifth what keeps the owner's keys, the sixth where files of the
+/// others wait, and the most bytes of them, and the last what keeps the key of
+/// those.
 #[derive(Clone, Default)]
 struct Around(
     Arc<Mutex<Option<Vec<u8>>>>,
     Arc<Mutex<Vec<(Commander, Command)>>>,
     Arc<Mutex<Option<api::Error>>>,
-    Arc<Mutex<AsHub>>,
     Arc<Mutex<Option<Over>>>,
     Arc<Mutex<Option<Chip>>>,
     Arc<Mutex<Option<(PathBuf, u64)>>>,
@@ -91,14 +88,6 @@ impl Vault for Closed {
     }
 }
 
-/// The hub setting of the device, the entries its server got, and its error.
-#[derive(Default)]
-struct AsHub {
-    on: bool,
-    entries: Vec<Option<[u8; 32]>>,
-    error: Option<api::Error>,
-}
-
 impl Place for Around {
     fn call(&self, op: Op, names: &dyn Fn() -> Vec<String>) -> Answer {
         match op {
@@ -123,7 +112,6 @@ impl Place for Around {
             Command::Action(a) if a.id == "lock" => Ok(()),
             Command::Action(a) if a.id == "break" => panic!("it broke"),
             Command::Action(_) => Err(error::command_refused("action_missing", "no such action")),
-            Command::Relay(_) => Ok(()),
             _ => Err(error::unavailable("the rest")),
         };
         self.1.lock().unwrap().push((from.clone(), command));
@@ -131,28 +119,11 @@ impl Place for Around {
     }
 
     fn received(&self) -> Option<PathBuf> {
-        self.6.lock().unwrap().as_ref().map(|r| r.0.clone())
+        self.5.lock().unwrap().as_ref().map(|r| r.0.clone())
     }
 
     fn most(&self) -> (u64, u64) {
-        self.6.lock().unwrap().as_ref().map_or((0, 0), |r| (r.1, r.1))
-    }
-
-    fn serves(&self) -> bool {
-        self.3.lock().unwrap().on
-    }
-
-    fn serve(&self, s: &api::AwayServe) -> Result<(), api::Error> {
-        self.3.lock().unwrap().on = s.on;
-        Ok(())
-    }
-
-    fn entry(&self, entry: Option<[u8; 32]>) {
-        self.3.lock().unwrap().entries.push(entry);
-    }
-
-    fn hub_error(&self) -> Option<api::Error> {
-        self.3.lock().unwrap().error.clone()
+        self.5.lock().unwrap().as_ref().map_or((0, 0), |r| (r.1, r.1))
     }
 
     fn arrangement(&self) -> Option<Vec<u8>> {
@@ -165,24 +136,24 @@ impl Place for Around {
     }
 
     fn home(&self) -> Result<Home, api::Error> {
-        let chip = self.received().map(|_| Box::new(self.7.lock().unwrap().clone()) as Box<dyn Vault>);
+        let chip = self.received().map(|_| Box::new(self.6.lock().unwrap().clone()) as Box<dyn Vault>);
         Ok(Home { dir: PathBuf::new(), vault: chip.unwrap_or_else(|| Box::new(Closed)) })
     }
 
     fn owner(&self) -> Result<Box<dyn Vault>, api::Error> {
-        let chip = self.5.lock().unwrap().clone().ok_or_else(|| error::unavailable("a chip"))?;
+        let chip = self.4.lock().unwrap().clone().ok_or_else(|| error::unavailable("a chip"))?;
         Ok(Box::new(chip))
     }
 
     fn over(&self) -> Option<Over> {
-        *self.4.lock().unwrap()
+        *self.3.lock().unwrap()
     }
 
     fn forget_group(&self, over: Option<Over>) -> Result<(), api::Error> {
         if let Some(e) = self.2.lock().unwrap().take() {
             return Err(e);
         }
-        *self.4.lock().unwrap() = over;
+        *self.3.lock().unwrap() = over;
         *self.0.lock().unwrap() = None;
         Ok(())
     }
@@ -279,7 +250,7 @@ impl App {
         let mut safe = Safe::new(&chip, key.private(), key.public_key(), &closure).unwrap();
         safe.set_unkept(true);
         let app = App::of(group, HOST, others, Some(safe), |t| t);
-        *app.around.5.lock().unwrap() = Some(chip);
+        *app.around.4.lock().unwrap() = Some(chip);
         app
     }
 
@@ -506,7 +477,7 @@ fn the_app_sees_its_group_and_what_the_devices_are() {
             assert_eq!((d.os.as_str(), d.os_version.as_str()), ("linux", "Debian 13"));
             assert_eq!(d.mac, "02:00:00:00:0a:ff");
             assert_eq!(d.kind, api::DeviceKind::Computer as i32);
-            let host = ["remove", "make_admin", "drop_copy", "mute", "make_hub"];
+            let host = ["remove", "make_admin", "drop_copy", "mute"];
             assert_eq!(d.actions, if me == HOST { &host[..] } else { &host[3..] }, "only the host changes the group");
         }
     }
@@ -631,10 +602,10 @@ fn files_of_another_device_wait_for_the_person() {
         word
     };
     assert_eq!(refused(&mut a, false), "no_files");
-    *a.around.6.lock().unwrap() = Some((at.join("waits"), png.len() as u64 - 1));
+    *a.around.5.lock().unwrap() = Some((at.join("waits"), png.len() as u64 - 1));
     a.engine.carries_changed();
     assert_eq!(refused(&mut a, false), "too_large");
-    *a.around.6.lock().unwrap() = Some((at.join("waits"), png.len() as u64));
+    *a.around.5.lock().unwrap() = Some((at.join("waits"), png.len() as u64));
     a.engine.carries_changed();
 
     let ended = offers(&mut a, TWO, false, &media);
@@ -686,7 +657,7 @@ fn files_of_another_device_wait_for_the_person() {
 fn files_come_after_the_chip_lost_their_key() {
     let mut a = App::start(ONE, &[HOST, TWO]);
     let (at, there) = (folder(), folder());
-    *a.around.6.lock().unwrap() = Some((at.to_path_buf(), 1 << 20));
+    *a.around.5.lock().unwrap() = Some((at.to_path_buf(), 1 << 20));
     a.engine.carries_changed();
     a.meet(2);
     let shelf = Shelf::new(there.to_path_buf());
@@ -706,17 +677,17 @@ fn files_come_after_the_chip_lost_their_key() {
     let moved = folder();
     let now = moved.join("now");
     std::fs::rename(&*at, &now).unwrap();
-    *a.around.6.lock().unwrap() = Some((now, 1 << 20));
-    *a.around.7.lock().unwrap() = Chip(Arc::default(), Some(Unopened::Now("busy".into())), Arc::default());
+    *a.around.5.lock().unwrap() = Some((now, 1 << 20));
+    *a.around.6.lock().unwrap() = Chip(Arc::default(), Some(Unopened::Now("busy".into())), Arc::default());
     assert_eq!(names(&a.engine), [""; 0]);
     assert!(matches!(gives(&mut a, "two"), Outcome::Refused { .. }), "the chip may give it later");
-    *a.around.7.lock().unwrap() = Chip::default();
+    *a.around.6.lock().unwrap() = Chip::default();
     assert_eq!(names(&a.engine), ["one"]);
 
     let lost = moved.join("lost");
     std::fs::rename(moved.join("now"), &lost).unwrap();
-    *a.around.6.lock().unwrap() = Some((lost, 1 << 20));
-    *a.around.7.lock().unwrap() = Chip(Arc::default(), Some(Unopened::Lost("reset".into())), Arc::default());
+    *a.around.5.lock().unwrap() = Some((lost, 1 << 20));
+    *a.around.6.lock().unwrap() = Chip(Arc::default(), Some(Unopened::Lost("reset".into())), Arc::default());
     assert_eq!(gives(&mut a, "three"), Outcome::Done);
     assert_eq!(names(&a.engine), ["three"]);
 }
@@ -726,7 +697,7 @@ fn files_come_after_the_chip_lost_their_key() {
 #[test]
 fn files_of_another_device_are_pasted() {
     let mut a = App::start(ONE, &[HOST, TWO]);
-    *a.around.6.lock().unwrap() = Some((PathBuf::new(), 1 << 20));
+    *a.around.5.lock().unwrap() = Some((PathBuf::new(), 1 << 20));
     a.engine.carries_changed();
     a.meet(2);
     let (at, out) = (folder(), folder());
@@ -903,15 +874,10 @@ fn the_order_of_the_tiles_is_kept_with_this_device_first() {
 #[test]
 fn what_waits_for_the_bus_and_what_cbb_has_not_written_say_which() {
     use api::process_open::{self as p, Kind as K};
-    let hides = |hides: api::AwayServe| Op::AwayServe(hides);
-    let unwritten = || {
-        vec![
-            Op::AwayRelays(api::AwayRelays::default()),
-            Op::AwayHubs(api::AwayHubs::default()),
-            hides(api::AwayServe { on: true, vless_on: true, ..Default::default() }),
-            hides(api::AwayServe { on: true, forwarder: "default".into(), ..Default::default() }),
-        ]
-    };
+    let unwritten = [
+        Op::HostPushRenewals(api::HostPushRenewals::default()),
+        Op::HostAttestStatus(api::HostAttestStatus::default()),
+    ];
     let mut host = App::start(HOST, &[ONE]);
     host.meet(1);
     let mut member = App::start(ONE, &[HOST]);
@@ -927,7 +893,7 @@ fn what_waits_for_the_bus_and_what_cbb_has_not_written_say_which() {
     let add = p::AddDevice { digits: "55667788".into(), ..Default::default() };
     assert_eq!(member.code(open(K::AddDevice(add))), "rights/not_admin");
     for a in [&host, &member] {
-        for op in unwritten() {
+        for op in &unwritten {
             let e = a.call(op.clone()).unwrap_err();
             assert_eq!((e.code.as_str(), e.kind), ("engine/not_written", api::error::Kind::Refused as i32), "{op:?}");
             assert!(e.details.len() > "not written on the bus yet: ".len());
@@ -961,7 +927,7 @@ fn remove(device: Vec<u8>) -> Op {
 fn the_main_device_removes_devices() {
     let mut a = App::hosts(&[ONE, TWO], Chip::default());
     a.meet(2);
-    let chip = a.around.5.lock().unwrap().clone().unwrap().0;
+    let chip = a.around.4.lock().unwrap().clone().unwrap().0;
     let opened = chip.load(Ordering::Relaxed);
     let (one, off) = (a.id(ONE), a.id(OUTSIDE));
     let named = |a: &App, id: &[u8]| a.devices().into_iter().find(|d| d.id == id).map(|d| (d.name, d.last_seen_ms));
@@ -1002,7 +968,7 @@ fn a_main_device_whose_owner_keys_do_not_open_removes_nobody() {
     }
     let a = App::start(HOST, &[]);
     assert_eq!(a.code(remove(a.id(ONE))), "engine/unavailable");
-    *a.around.5.lock().unwrap() = Some(Chip::default());
+    *a.around.4.lock().unwrap() = Some(Chip::default());
     let e = a.call(remove(a.id(ONE))).unwrap_err();
     assert_eq!(e.code, "records/damaged");
     assert!(e.details.contains("there is no record of them"), "{e:?}");
@@ -1062,7 +1028,7 @@ fn the_main_device_closes_its_group() {
     assert_eq!((refused.code.as_str(), named.len()), ("group/root_leaves", 3));
     assert_eq!(named, others);
 
-    let chip = a.around.5.lock().unwrap().clone().unwrap().0;
+    let chip = a.around.4.lock().unwrap().clone().unwrap().0;
     let opened = chip.load(Ordering::Relaxed);
     let unsaved = |a: &App| {
         let R::GroupNotices(n) = a.call(Op::GroupNotices(api::GroupNotices {})).unwrap() else { panic!() };
@@ -1120,7 +1086,7 @@ fn a_group_is_closed_by_its_main_device_for_the_others() {
 #[test]
 fn a_main_device_whose_keys_are_gone_leaves_without_closing() {
     let hosts = |others: &[usize], why| App::hosts(others, Chip(Arc::default(), why, Arc::default()));
-    let opened = |a: &App| a.around.5.lock().unwrap().as_ref().unwrap().0.load(Ordering::Relaxed);
+    let opened = |a: &App| a.around.4.lock().unwrap().as_ref().unwrap().0.load(Ordering::Relaxed);
     for (why, code) in [
         (None, "group/root_leaves"),
         (Some(Unopened::Now("busy".into())), "records/key"),
@@ -1202,7 +1168,7 @@ fn a_device_of_a_closed_group_erases_it_by_itself() {
         let events = a.events.lock().unwrap();
         events.iter().any(|e| *e == E::GroupChanged(api::GroupSnapshotResult::default())).then_some(())
     });
-    assert_eq!(*a.around.4.lock().unwrap(), Some(Over::Closed));
+    assert_eq!(*a.around.3.lock().unwrap(), Some(Over::Closed));
     assert_eq!(codes(a.status().why), ["group_closed"]);
     assert_eq!(a.code(Op::DevicesWhy(api::DevicesWhy {})), "group/none");
     let shown = a.until("the state of the app says it", |a| {
@@ -1409,11 +1375,11 @@ fn a_mute_shows_on_both_ends_and_the_device_ends_it() {
     assert!(!standing(&a).muted);
     // The app mutes the other one.
     let muted = |a: &App| a.devices().into_iter().find(|d| d.id == host).unwrap();
-    assert_eq!(muted(&a).actions, ["mute", "make_hub"]);
+    assert_eq!(muted(&a).actions, ["mute"]);
     let r = a.wait(tell(&host, Command::Mute(api::command_send::Mute { for_ms: 60_000 })));
     assert_eq!(r, Ok(R::Done(api::Done {})));
     a.until("the other shows as muted", |a| muted(a).standing.filter(|s| s.muted && s.muted_until_ms > 0));
-    assert_eq!(muted(&a).actions, ["unmute", "make_hub"]);
+    assert_eq!(muted(&a).actions, ["unmute"]);
     assert!(a.why().iter().any(|w| w.code == "devices_muted" && w.devices[0].id == host));
     for (command, off) in [
         (Command::SyncOff(api::command_send::Mute::default()), true),
@@ -1433,11 +1399,11 @@ fn a_computer_shows_what_its_user_lets_the_others_do() {
     a.meet(1);
     let host = a.id(HOST);
     let does = |a: &App| a.devices().into_iter().find(|d| d.id == host).unwrap().actions;
-    assert_eq!(does(&a), ["mute", "make_hub"]);
+    assert_eq!(does(&a), ["mute"]);
     for (paste, actions, shows) in [
-        (true, false, vec!["mute", "make_hub", "paste"]),
-        (true, true, vec!["mute", "make_hub", "paste", "actions"]),
-        (false, false, vec!["mute", "make_hub"]),
+        (true, false, vec!["mute", "paste"]),
+        (true, true, vec!["mute", "paste", "actions"]),
+        (false, false, vec!["mute"]),
     ] {
         let now = a.group.now;
         a.group.member(HOST).carries_out(now, Carries { paste, actions });
@@ -1445,7 +1411,7 @@ fn a_computer_shows_what_its_user_lets_the_others_do() {
     }
     let now = a.group.now;
     a.group.member(HOST).carries_out(now, Carries { paste: true, actions: true });
-    a.until("the app shows it", |a| (does(a).len() == 4).then_some(()));
+    a.until("the app shows it", |a| (does(a).len() == 3).then_some(()));
     a.group.path(HOST, false);
     a.until("it is away", |a| does(a).is_empty().then_some(()));
 }
@@ -1474,10 +1440,7 @@ fn the_host_sets_the_lifetimes_and_the_admins() {
         let d = a.devices().into_iter().find(|d| d.id == one).unwrap();
         (d.admin, d.actions)
     };
-    assert_eq!(
-        shown(&host),
-        (true, ["remove", "take_admin", "drop_copy", "mute", "make_hub"].map(String::from).to_vec())
-    );
+    assert_eq!(shown(&host), (true, ["remove", "take_admin", "drop_copy", "mute"].map(String::from).to_vec()));
     host.until("the admin has the settings", |a| {
         let s = a.group.member(ONE).settings().clone();
         (s.copy_ms == 600_000 && s.is_admin(a.group.ids[ONE])).then_some(())
@@ -1498,7 +1461,7 @@ fn an_admin_knows_it_and_changes_no_settings() {
     a.group.set_admin(ONE, true).unwrap();
     a.until("the app is an admin's", |a| (a.snapshot().role == Role::Admin as i32).then_some(()));
     assert_eq!((a.hello().role, a.status().role), (Role::Admin as i32, Role::Admin as i32));
-    assert!(a.devices()[0].admin && a.devices()[1].actions == ["mute", "make_hub"]);
+    assert!(a.devices()[0].admin && a.devices()[1].actions == ["mute"]);
     for op in [
         Op::GroupLifetimes(api::GroupLifetimes { copy_ms: Some(60_000), secret_ms: None }),
         Op::AdminsTake(api::AdminsTake { device: a.id(ONE) }),
@@ -1695,7 +1658,7 @@ fn a_closed_engine_answers_that_it_stopped() {
     a.d.close();
 }
 
-/// The server of a hub, and its folder. Windows runs none.
+/// A server of the group's own, and its folder. Windows runs none.
 #[cfg(not(windows))]
 struct Server {
     runs: Option<cbb_mailbox::server::Server>,
@@ -1703,18 +1666,21 @@ struct Server {
 }
 
 #[cfg(not(windows))]
+const PATH: &str = "a_path_that_only_the_link_names";
+
+#[cfg(not(windows))]
 impl Server {
-    fn new(entry: [u8; 32]) -> Server {
+    fn new() -> Server {
         use cbb_mailbox::server as mailbox;
         let dir = folder();
         let server = mailbox::Server::start(mailbox::Config {
             listen: ([127, 0, 0, 1], 0).into(),
             dir: dir.to_path_buf(),
             front: mailbox::Front::Tls(cbb_mailbox::tls::Keys::Own),
-            paths: Vec::new(),
-            openers: cbb_mailbox::boxes::Openers::Group(entry),
-            tiers: vec![cbb_mailbox::limits::Tier::HUB],
-            totals: cbb_mailbox::limits::Totals::HUB,
+            paths: Vec::from([SecretPath::read(PATH).unwrap()]),
+            shares: false,
+            tiers: vec![cbb_mailbox::limits::Tier::OWN],
+            totals: cbb_mailbox::limits::Totals::OWN,
             times: cbb_mailbox::limits::Times::PAGE,
             debug: true,
             clock: Arc::new(cbb_mailbox::clock::System),
@@ -1725,7 +1691,8 @@ impl Server {
 
     fn address(&self) -> Where {
         let server = self.runs.as_ref().unwrap();
-        Where { key: server.key(), ..Where::typed(&format!("127.0.0.1:{}", server.port())).unwrap() }
+        let at = Where::typed(&format!("127.0.0.1:{}", server.port())).unwrap();
+        Where { key: server.key(), path: SecretPath::read(PATH), ..at }
     }
 }
 
@@ -1738,116 +1705,79 @@ impl App {
         }
     }
 
+    fn at_server(&self) -> api::Endpoint {
+        self.away().server.unwrap()
+    }
+
     fn internet(&self, on: bool, consent: bool) -> Answer {
         self.call(Op::AwaySet(api::AwaySet { on, consent }))
     }
-}
 
-/// The device `d` of the test is a hub with this server.
-#[cfg(not(windows))]
-fn serves(a: &mut App, d: usize) -> Server {
-    let now = a.group.now;
-    a.group.member(d).serve(now, true).unwrap();
-    let entry = a.group.member(d).away().entry().unwrap();
-    let server = Server::new(entry);
-    a.group.member(d).serving(now, server.address(), entry);
-    server
+    fn server(&self, link: &str, consent: bool) -> Answer {
+        self.call(Op::AwayServer(api::AwayServer { link: link.into(), consent }))
+    }
 }
 
 #[cfg(not(windows))]
 #[test]
-fn a_device_keeps_its_mailbox_open_at_a_hub_while_the_person_wants_it() {
+fn a_device_keeps_its_mailbox_open_while_the_person_wants_it() {
     let mut a = App::start(ONE, &[HOST]);
     a.meet(1);
-    let mut server = serves(&mut a, HOST);
-    let host = a.id(HOST);
-    a.until("the app shows the hub", |a| {
-        let d = a.devices().into_iter().find(|d| d.id == host).unwrap();
-        (d.relay && d.actions == ["mute", "stop_hub"]).then_some(())
-    });
-    assert_eq!(a.away(), api::Away::default(), "the way is off");
+    let mut server = Server::new();
+    a.group.set_server(&server.address().link()).unwrap();
+    let own = a.until("it heard of the server", |a| Some(a.at_server()).filter(|s| !s.project));
+    assert_eq!((own.endpoint.as_str(), own.secret_path), (server.address().to_string().as_str(), true));
+    assert!(!a.away().on && !own.connected && own.error.is_empty(), "the way is off");
     assert_eq!(a.internet(true, false).unwrap_err().code, "away/consent");
     let Ok(R::Away(on)) = a.internet(true, true) else { panic!("it is on") };
     assert!(on.on && a.status().away_on);
-    let there = a.until("it is there", |a| Some(a.away()).filter(|w| w.relay.as_ref().is_some_and(|r| r.connected)));
-    assert_eq!(there.hub, Some(api::DeviceRef { id: host, name: format!("device {HOST}") }));
-    let relay = there.relay.unwrap();
-    assert_eq!((relay.endpoint, relay.error), (server.address().to_string(), String::new()));
-    assert!(!there.serving && there.error.is_empty());
+    let there = a.until("it is there", |a| Some(a.at_server()).filter(|s| s.connected));
+    assert_eq!((there.error.as_str(), there.most_text), ("", 0));
     // A phone off the screen keeps no connection.
     a.call(Op::HostPause(api::HostPause {})).unwrap();
-    assert_eq!((a.away().on, a.away().relay), (true, None));
+    assert!(a.away().on && !a.at_server().connected);
     a.call(Op::HostResume(api::HostResume {})).unwrap();
-    a.until("it is there again", |a| a.away().relay.is_some_and(|r| r.connected).then_some(()));
-    // The server goes: the person sees why.
+    a.until("it is there again", |a| a.at_server().connected.then_some(()));
+    // The server goes: the person sees why, and the device goes to no other one.
     drop(server.runs.take());
-    let gone = a.until("it is gone", |a| a.away().relay.filter(|r| !r.connected && !r.error.is_empty()));
-    assert!(gone.detail.starts_with("server/"), "{gone:?}");
+    let gone = a.until("it is gone", |a| Some(a.at_server()).filter(|s| !s.connected && !s.error.is_empty()));
+    assert!(gone.detail.starts_with("server/") && !gone.project, "{gone:?}");
     a.internet(false, false).unwrap();
-    assert_eq!(a.away(), api::Away::default());
+    assert!(!a.away().on && a.at_server().error.is_empty());
+    let said = a.lines.lock().unwrap().join("\n") + &format!("{:?}", a.events.lock().unwrap());
+    assert!(!said.contains(PATH), "the path is told: {said}");
 }
 
+/// The person names a server of their own on the host, and later goes back to
+/// that of the project.
 #[cfg(not(windows))]
 #[test]
-fn a_device_is_a_hub_while_its_setting_and_the_way_are_on() {
-    let mut a = App::start(ONE, &[HOST]);
+fn the_person_names_the_server_of_the_group_on_the_host() {
+    let mut a = App::hosts(&[ONE], Chip::default());
     a.meet(1);
-    let entry = |a: &App| a.around.3.lock().unwrap().entries.last().copied().flatten();
-    a.call(Op::AwayServe(api::AwayServe { on: true, ..Default::default() })).unwrap();
-    assert_eq!(entry(&a), None, "the way over the internet is off");
-    a.internet(true, true).unwrap();
-    let hash = entry(&a).expect("its server gets an entry");
-    assert!(!a.away().serving, "its server is not ready");
-    a.around.3.lock().unwrap().error = Some(error::failed("hub/server", "The server stopped.").details("why"));
-    let w = a.away();
-    assert_eq!((w.error.as_str(), w.detail.as_str()), ("The server stopped.", "hub/server: why"));
-    a.around.3.lock().unwrap().error = None;
-    // The others reach it at its public address, and it does itself here.
-    let server = Server::new(hash);
-    let public = Where { key: server.address().key, ..Where::typed("hub.example.org:8765").unwrap() };
-    a.engine.serving(public.clone(), server.address(), hash);
-    let me = a.group.ids[ONE];
-    a.until("the others know the hub", |a| {
-        let known = a.group.member(HOST).away().hubs().next().map(|(d, h)| (d, h.address.clone()));
-        (known == Some((me, public.clone()))).then_some(())
-    });
-    let there = a.until("it is there", |a| Some(a.away()).filter(|w| w.relay.as_ref().is_some_and(|r| r.connected)));
-    assert!(there.serving && there.hub.unwrap().id == me.0);
-    assert!(a.devices()[0].relay);
-    // The setting goes off, then on, and then the way over the internet off.
-    let myself = a.id(ONE);
-    let end = |device, force| Op::AwayServe(api::AwayServe { device, on: false, force, ..Default::default() });
-    for device in [Vec::new(), myself.clone()] {
-        assert_eq!(a.code(end(device, false)), "hub/last");
+    assert!(a.at_server().project);
+    let server = Server::new();
+    let link = server.address().link();
+    for (wrong, code) in [
+        ("https://example.org", "server_link/start"),
+        ("cbb://server?path=12345678", "server_link/addr"),
+        ("cbb://server?addr=a%3A1&path=1", "server_link/path"),
+    ] {
+        assert_eq!(a.server(wrong, true).unwrap_err().code, code);
     }
-    assert!(a.away().serving, "nothing changed");
-    a.engine.not_the_last_hub(&a.id(HOST)).unwrap();
-    a.call(end(myself, true)).unwrap();
-    assert!(entry(&a).is_none() && !a.away().serving);
-    a.until("the others know none", |a| a.group.member(HOST).away().hubs().next().is_none().then_some(()));
-    a.call(end(Vec::new(), false)).unwrap();
-    a.around.3.lock().unwrap().on = true;
-    a.engine.hub_changed();
-    a.until("its server gets a new entry", |a| entry(a).filter(|e| *e != hash));
-    a.internet(false, false).unwrap();
-    assert_eq!(entry(&a), None);
-}
+    assert_eq!(a.server(&link, false).unwrap_err().code, "away/consent");
+    // Without the path of its link the server is none.
+    let bare = Where { path: None, ..server.address() };
+    assert_eq!(a.server(&bare.link(), true).unwrap_err().code, "server/between");
+    assert!(a.at_server().project, "nothing changed");
+    let Ok(R::Away(now)) = a.server(&format!(" {link}\n"), true) else { panic!("it is the server") };
+    let now = now.server.unwrap();
+    assert!(!now.project && now.secret_path && now.endpoint == server.address().to_string());
+    a.until("the others heard of it", |a| (a.group.member(ONE).settings().server() == server.address()).then_some(()));
+    let Ok(R::Away(back)) = a.server("", false) else { panic!("it is the project's") };
+    assert!(back.server.unwrap().project);
+    a.until("the others went back too", |a| (a.group.member(ONE).settings().changes == 2).then_some(()));
 
-#[test]
-fn a_computer_is_made_a_hub_from_another_device() {
-    let mut a = App::start(ONE, &[HOST]);
-    a.meet(1);
-    let (host, one) = (a.id(HOST), a.group.ids[ONE]);
-    let serve = |more| Op::AwayServe(api::AwayServe { device: host.clone(), on: true, ..more });
-    assert_eq!(a.code(serve(api::AwayServe { addrs: vec!["a:1".into()], ..Default::default() })), "api/args");
-    assert_eq!(a.wait_with(serve(Default::default()), HOST, &Outcome::Done), Ok(R::Done(api::Done {})));
-    // And this one from there.
-    for on in [true, false] {
-        let (now, order) = (a.group.now, Order::Set(Set { switch: Switch::Hub, on, for_ms: 0 }));
-        a.group.member(HOST).command(now, one, order, Box::new(|_| ())).unwrap();
-        let relay = Command::Relay(api::command_send::Relay { on });
-        a.until("the program around has it", |a| {
-            a.around.1.lock().unwrap().last().filter(|(_, c)| *c == relay).map(|_| ())
-        });
-    }
+    let member = App::start(ONE, &[HOST]);
+    assert_eq!(member.code(Op::AwayServer(api::AwayServer { link, consent: true })), "rights/not_root");
 }

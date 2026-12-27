@@ -77,10 +77,10 @@ pub const RIGHT_EACH: &str = "tools.cbb.admin.each";
 /// devices keep a copy of it, erasing a used recovery key,
 /// the settings that decide who may hold the group, and what lets another
 /// device in for good or sends this device's copies elsewhere: admitting a
-/// device here or by an invitation, joining a group, a hub and sync away
-/// from home, taking remote pastes, and pairing a Bluetooth keyboard or a
+/// device here or by an invitation, joining a group, sync over
+/// the internet and its server, taking remote pastes, and pairing a Bluetooth keyboard or a
 /// TV's remote, which type what the group sends.
-pub const EACH_TIME: [&str; 18] = [
+pub const EACH_TIME: [&str; 16] = [
     op::NEW,
     op::LEAVE,
     op::RECOVER,
@@ -94,9 +94,7 @@ pub const EACH_TIME: [&str; 18] = [
     "join",
     "invite",
     "away",
-    "hubs",
     "paste_receive",
-    "hub_allow",
     "keyboard",
     "remote",
 ];
@@ -189,6 +187,11 @@ pub fn action(h: &Header) -> String {
             continue;
         }
         let v = match &v {
+            // Its path is a secret, which no prompt and no log of the system
+            // gets.
+            serde_json::Value::String(link) if k == "link" => {
+                quoted(&cbb_engine::error::server_link(link).map_or_else(|_| "?".into(), |a| a.to_string()))
+            }
             serde_json::Value::String(s) => quoted(s),
             other => other.to_string().chars().map(shown).collect(),
         };
@@ -314,7 +317,7 @@ impl Pace {
 /// Marks the prompts for the catalogs, which take what tr! names
 /// (l10n.rs, catalogs_are_complete).
 #[cfg(test)]
-fn _catalog_marks() -> [&'static str; 20] {
+fn _catalog_marks() -> [&'static str; 18] {
     [
         tr!("Confirm a change to your CBB group."),
         tr!("Confirm an important change to your CBB group: it cannot be undone."),
@@ -331,9 +334,7 @@ fn _catalog_marks() -> [&'static str; 20] {
         tr!("CBB: join this computer to a group."),
         tr!("CBB: admit new devices to the group by an invitation."),
         tr!("CBB: change sync over the internet."),
-        tr!("CBB: change the group's hubs."),
         tr!("CBB: change which devices may paste on this computer."),
-        tr!("CBB: change this computer's Hub setting."),
         tr!("CBB: change this computer's Bluetooth keyboard."),
         tr!("CBB: change the TVs this computer is a remote of."),
     ]
@@ -370,9 +371,7 @@ pub fn op_prompt(op: &str) -> Option<&'static str> {
         "join" => "CBB: join this computer to a group.",
         "invite" => "CBB: admit new devices to the group by an invitation.",
         "away" => "CBB: change sync over the internet.",
-        "hubs" => "CBB: change the group's hubs.",
         "paste_receive" => "CBB: change which devices may paste on this computer.",
-        "hub_allow" => "CBB: change this computer's Hub setting.",
         "keyboard" => "CBB: change this computer's Bluetooth keyboard.",
         "remote" => "CBB: change the TVs this computer is a remote of.",
         _ => return None,
@@ -1735,9 +1734,7 @@ mod tests {
             "join",
             "invite",
             "away",
-            "hubs",
             "paste_receive",
-            "hub_allow",
             "keyboard",
             "remote",
         ] {
@@ -1889,8 +1886,14 @@ mod tests {
         let h = Header { op: "make_admin".into(), device: "Laptop".into(), ..Default::default() };
         assert_eq!(action(&h), "cbb make-admin \"Laptop\"");
         assert!(prompt_for(&h).starts_with(PROMPT_EACH) && prompt_for(&h).ends_with("\n\ncbb make-admin \"Laptop\""));
-        let h = Header { op: "away".into(), name: "relay".into(), ..Default::default() };
-        assert_eq!(action(&h), "cbb away \"relay\"");
+        let link = |link: &str| {
+            action(&Header { op: "away".into(), name: "server".into(), link: link.into(), ..Default::default() })
+        };
+        assert_eq!(link(""), "cbb away \"server\"");
+        let path = "0123456789abcdefghjkmnpqrs";
+        let shown = link(&format!("cbb://server?addr=203.0.113.7:443&path={path}"));
+        assert_eq!(shown, "cbb away \"server\" link=\"203.0.113.7:443\"");
+        assert_eq!(link(path), "cbb away \"server\" link=\"?\"");
         // Every field that decides what the request does, in quotes or as
         // field=value.
         let h = Header {

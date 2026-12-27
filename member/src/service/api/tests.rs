@@ -133,9 +133,9 @@ fn an_app_runs_on_the_service_socket() {
             assert_eq!(app.error(op).code, "engine/unavailable");
         }
     }
-    // What CBB has not written on the bus says so.
-    let away = Op::AwayRelays(api::AwayRelays { relays: vec!["relay.example:443".into()], consent: true });
-    assert_eq!(admin.error(away).code, "engine/not_written");
+    // This computer is not the host, which alone names the server.
+    let away = Op::AwayServer(api::AwayServer { link: "server.example:443".into(), consent: true });
+    assert_eq!(admin.error(away).code, "rights/not_root");
     // A command to another device goes over the admin socket only.
     let off = api::command_send::Command::PasteOff(Default::default());
     let off = Op::CommandSend(api::CommandSend { device: w.id(TWO), command: Some(off) });
@@ -237,11 +237,11 @@ fn a_change_of_the_group_passes_the_gate_first() {
     if cfg!(target_os = "linux") {
         assert_eq!(c.answer, "process");
     }
-    let relay = Op::CommandSend(api::CommandSend {
+    let proves = Op::CommandSend(api::CommandSend {
         device: vec![1; 32],
-        command: Some(api::command_send::Command::Relay(Default::default())),
+        command: Some(api::command_send::Command::Attest(Default::default())),
     });
-    for own in [Op::ClipSync(api::ClipSync { on: true, for_ms: 0 }), relay] {
+    for own in [Op::ClipSync(api::ClipSync { on: true, for_ms: 0 }), proves] {
         let R::HostAdminConfirm(c) = confirm(&mut app, Some(own.clone())) else { panic!() };
         assert_eq!(c.answer, "none", "{own:?}");
     }
@@ -293,8 +293,8 @@ fn refusal(op: Op) -> api::Error {
 
 /// Each operation of the app API that the JSON table carries is its
 /// request there, which the gate asks about and this computer's own run as (docs/core-api.md): the TV remote (`remote`, a Roku with
-/// `value: "roku"`), the Bluetooth keyboard, the remote commands, being a
-/// hub, the processes. An operation that must say what it does and does
+/// `value: "roku"`), the Bluetooth keyboard, the remote commands, the
+/// server of the group, the processes. An operation that must say what it does and does
 /// not, or reaches a server on the internet without the person's consent
 /// (the protos' `consent`), is refused before anything runs; one the
 /// table has no request for is none.
@@ -392,32 +392,15 @@ fn operations_run_as_the_json_tables_requests() {
     assert_eq!(refusal(Op::AwaySet(api::AwaySet { on: true, consent: false })).code, "away/consent");
     let (h, _) = request(Op::AwaySet(api::AwaySet { on: false, consent: false }));
     assert_eq!((h["op"].as_str(), h["name"].as_str()), (Some("away"), Some("off")));
-    assert_eq!(
-        refusal(Op::AwayRelays(api::AwayRelays { relays: vec!["relay.example:443".into()], consent: false })).code,
-        "away/consent"
-    );
-    let (h, _) = request(Op::AwayRelays(api::AwayRelays { relays: Vec::new(), consent: false }));
-    assert_eq!(h["name"].as_str(), Some("relay"));
-    let (h, _) = request(Op::AwayServe(api::AwayServe {
-        device: dev.clone(),
-        on: true,
-        port: 8443,
-        consent: true,
-        ..Default::default()
-    }));
-    assert_eq!(
-        (h["op"].as_str(), h["name"].as_str(), h["device"].as_str()),
-        (Some("away"), Some("hub"), Some(hexdev.as_str()))
-    );
-    assert_eq!(h["consent"].as_bool(), Some(true));
-    let (h, _) = request(Op::AwayServe(api::AwayServe {
-        on: true,
-        addrs: vec!["203.0.113.9:8764".into()],
-        ..Default::default()
-    }));
-    assert_eq!(h["addrs"], json!(["203.0.113.9:8764"]));
-    let (h, _) = request(Op::AwayServe(api::AwayServe::default()));
-    assert_eq!((h["name"].as_str(), h["device"].as_str().unwrap_or_default()), (Some("hub-off"), ""));
+    let link = "cbb://server?addr=server.example:443";
+    let server = |link: &str, consent| Op::AwayServer(api::AwayServer { link: link.into(), consent });
+    for link in [link, ""] {
+        assert_eq!(refusal(server(link, false)).code, "away/consent");
+        let (h, _) = request(server(link, true));
+        assert_eq!((h["op"].as_str(), h["name"].as_str()), (Some("away"), Some("server")));
+        assert_eq!(h["link"].as_str().unwrap_or_default(), link);
+        assert_eq!(h["consent"].as_bool(), Some(true));
+    }
 
     use api::process_open::{self as po, Kind as Pk, join::Code};
     let open = |k: Pk| Op::ProcessOpen(api::ProcessOpen { kind: Some(k), ..Default::default() });
@@ -430,11 +413,8 @@ fn operations_run_as_the_json_tables_requests() {
     }
     assert_eq!(refusal(join(Code::Invite("cbb:invite".into()), false)).code, "away/consent");
     assert_eq!(request(join(Code::Invite("cbb:invite".into()), true)).0["op"], "join");
-    let (h, _) = request(open(Pk::Invite(po::Invite { expires_s: 600, hub: dev.clone() })));
-    assert_eq!(
-        (h["op"].as_str(), h["expires"].as_u64(), h["device"].as_str()),
-        (Some("invite"), Some(600), Some(hexdev.as_str()))
-    );
+    let (h, _) = request(open(Pk::Invite(po::Invite { expires_s: 600 })));
+    assert_eq!((h["op"].as_str(), h["expires"].as_u64()), (Some("invite"), Some(600)));
     // An invitation names no kind of device.
     let (h, _) = request(open(Pk::Invite(po::Invite::default())));
     assert!(h.get("kind").is_none(), "{h}");
@@ -470,14 +450,12 @@ fn operations_run_as_the_json_tables_requests() {
     }));
     assert_eq!((h["op"].as_str(), payload.as_slice()), (Some("entries"), &b"{}"[..]));
     assert_eq!(refusal(Op::ActionsSet(api::ActionsSet { action: None })).code, "api/args");
-    let (h, _) = request(Op::ComputerHubAllow(api::ComputerHubAllow { on: Some(false) }));
-    assert_eq!((h["op"].as_str(), h["name"].as_str()), (Some("hub_allow"), Some("off")));
 }
 
 /// The group's and this computer's operations of the app API as the
 /// computer's requests of docs/core-api.md: `sync`, `dismiss`, `leave`
 /// with `force`, `ttl` with `-` for a lifetime kept, `key_level`,
-/// `make_admin` and `take_admin`, `action_set` with one action, `hubs`,
+/// `make_admin` and `take_admin`, `action_set` with one action,
 /// `network`, `paste_receive`, `release` and `entries`, and the admin
 /// key's registration; one that does not say enough is refused.
 #[test]
@@ -549,8 +527,6 @@ fn group_and_computer_operations_run_as_their_requests() {
     );
     assert_eq!(refusal(Op::ActionsSet(api::ActionsSet { action: None })).code, "api/args");
 
-    let (op, h, _) = op_of(Op::AwayHubs(api::AwayHubs { hubs: vec![dev.clone(), vec![0x01; 16]] }));
-    assert_eq!((op.as_str(), h["hubs"].clone()), ("hubs", json!([hexdev, "01".repeat(16)])));
     assert_eq!(op_of(Op::NetworkHome(Default::default())).0, "network");
 
     let (op, h, _) = op_of(Op::ComputerPasteReceive(api::ComputerPasteReceive {
@@ -597,10 +573,6 @@ fn the_requests_answers_become_the_apis_results() {
         R::ComputerPasteReceive(api::ComputerPasteReceiveResult {
             state: Some(api::ComputerPasteReceive { on: true, enter: false, console: true, no_lock_check: false })
         })
-    );
-    assert_eq!(
-        answer(Op::ComputerHubAllow(Default::default()), json!({ "status": { "hub_allow": true } })),
-        R::ComputerHubAllow(api::ComputerHubAllowResult { on: true })
     );
     let kb = json!({ "status": { "keyboard": { "on": true, "paired": true, "layout": "us", "rate": 25 } } });
     assert_eq!(
@@ -671,16 +643,14 @@ fn an_app_reads_and_sets_a_computers_settings() {
     let R::Standing(st) = app.ok(Op::ClipStanding(Default::default())) else { panic!("no standing") };
     assert!(!st.sync_off && !st.muted && st.by.is_none(), "{st:?}");
     let R::Away(away) = app.ok(Op::AwayStatus(Default::default())) else { panic!("no away") };
-    assert!(!away.on && !away.serving && away.hub.is_none() && away.relay.is_none(), "{away:?}");
+    let server = away.server.unwrap();
+    assert!(!away.on && server.project && !server.connected && !server.secret_path, "{server:?}");
+    assert_eq!(server.endpoint, "cbb.tools:443");
     let R::ActionsList(acts) = app.ok(Op::ActionsList(Default::default())) else { panic!("no actions") };
     assert!(acts.actions.iter().all(|a| a.by.is_empty()), "{acts:?}");
     let receive = api::ComputerPasteReceive { on: true, console: true, ..Default::default() };
     let R::ComputerPasteReceive(p) = app.ok(Op::ComputerPasteReceive(receive)) else { panic!("no paste") };
     assert_eq!(p.state, Some(receive));
-    for (set, on) in [(None, true), (Some(false), false), (None, false)] {
-        let R::ComputerHubAllow(h) = app.ok(Op::ComputerHubAllow(api::ComputerHubAllow { on: set })) else { panic!() };
-        assert_eq!(h.on, on, "{set:?}");
-    }
     assert!(matches!(app.ok(Op::DevicesWhy(Default::default())), R::DevicesWhy(_)));
     assert!(matches!(app.ok(Op::GroupNotices(Default::default())), R::GroupNotices(_)));
     let reset = api::DevicesArrange { op: Some(api::devices_arrange::Op::Reset(Default::default())) };

@@ -33,9 +33,9 @@ All notable changes to cbb are documented in this file. The format follows
   downloads folder, one without keeps them sealed for `cbb paste -o DIR`, also over a restart. What a broken connection stopped goes on where it was.
   Images and files that somebody copies stay on that device.
 - Copies and commands go over the internet: straight where the devices reach each other, and otherwise
-  through the server with mailboxes of a hub, sealed by the bus and in a wrapper that hides from the
+  through the server of the group, sealed by the bus and in a wrapper that hides from the
   server who sent them, what they are and how long. A device that sleeps gets a copy when it wakes up, while the
-  copy lives. Files need a hub or one network. A text that the mailbox of a sleeping device does not take says so,
+  copy lives. Files need one local network or a server of your own. A text that the mailbox of a sleeping device does not take says so,
   with both lengths.
 - A copy, a command and an offer of files go once: straight, and after 2 seconds without an answer, or at once
   where the device is not there, into its mailbox. Nothing goes again. What is for a device that just started
@@ -180,14 +180,13 @@ All notable changes to cbb are documented in this file. The format follows
 - The engine talks to such a server ([docs/mailbox-client.md](docs/mailbox-client.md)): it checks the
   server's key, or its certificate by the CAs of the system, before it says anything, and
   connects again by itself.
-- A computer is a hub of its group again ([docs/bus-group.md](docs/bus-group.md), "The hub"): with sync
-  over the internet and its Hub setting on, `cbb` runs the server with mailboxes ([docs/mailbox-hub.md](docs/mailbox-hub.md)),
-  at the address its user gave or at its own public one, on TCP port 8765. The other devices hear of
-  it over the local network and keep their mailbox open there; `cbb global` and `cbb status` say how
-  that stands. A hub runs on Linux, macOS and FreeBSD, not on Windows. The installers give that server a user and a folder of its
-  own, so that whoever broke into it finds neither the device's keys nor its clipboard; without one
-  `cbb global` says that it shares the service's user. `cbb global` takes `-firewall ask|yes|no` for the port of a
-  hub, and on Linux and Windows `cbb global allow` lets the service reach the hubs as they are now.
+- The devices of a group meet over the internet at one server ([docs/bus-group.md](docs/bus-group.md#the-server-of-the-group)):
+  `cbb.tools`, or [one of your own](docs/admin/server.md), which any Linux, macOS, FreeBSD or OpenWrt machine runs, in
+  the group or not. `cbb global server LINK` on the main device gives the group its server for all devices at once, and
+  the owner confirms it; `-` reads the link, which is a secret, from standard input, and `default` goes back to
+  `cbb.tools`. A device that slept through the change comes along. `cbb global` and `cbb status` say which server it is
+  and why it is out of reach; no device goes to another one by itself. On Linux and Windows `cbb global allow` lets the
+  service reach the server as it is now. No computer of a group is a hub any more, and the Hub setting is gone.
 - A Mac with a camera offers **Scan QR Code** on **Join a group** and **Add a device**; computers
   still show their own code or the window first. The app asks for the camera only then.
 - The group's recovery key restores the group on a device in no group, without joining first, with the

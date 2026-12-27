@@ -4,12 +4,10 @@
 For administrators who want to know which servers a group needs and who runs them.
 
 - **On the local network** a group needs no server: the devices connect to each other.
-- **Over the internet** the devices meet at the server with mailboxes. A computer of the group runs it, the **hub**:
-  [Over the internet](../guide/over-the-internet.md) says how to make one. It comes with `cbb`, so there is nothing more to
-  install. How it is kept apart from the device's keys is in [The server on a hub](../mailbox-hub.md), and what it sees in
-  [Privacy](../guide/privacy.md#what-the-devices-in-between-see).
-- **Its limits** are fixed on a hub. The program `cbb-mailbox`, which serves strangers too, has them in a file
-  ([Settings of the server](../mailbox-settings.md)). No group can use a server outside the group yet.
+- **Over the internet** the devices meet at the server with mailboxes: `cbb.tools`, which the project runs, or
+  [one of your own](server.md). Both do the same. What a server sees is in [Privacy](../guide/privacy.md).
+- **What it may hold** is in one file ([Settings of the server](../mailbox-settings.md)). `cbb.tools` carries texts and
+  commands; images and files need one local network, or a server of your own.
 
 ## The forwarder and the blind relay
 

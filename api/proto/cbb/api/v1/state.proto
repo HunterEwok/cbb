@@ -38,7 +38,7 @@ message AppState {
   // shows only when it lasts a second; seen_ms is 0.
   Away internet = 7;
   // What the screens need of engine.status: an update, a bug report that
-  // waits, a computer's remote paste and hub permission.
+  // waits, a computer's remote paste.
   EngineStatusResult engine = 8;
   // The open notices of the group (NT), the outcomes of actions too.
   repeated Notice notices = 9;
@@ -60,8 +60,8 @@ message AppState {
 // show in the state.
 message Pending {
   string id = 1;
-  // "rename", "make_admin", "take_admin", "make_hub", "stop_hub",
-  // "remove", "paste", "action", "mute" or "unmute".
+  // "rename", "make_admin", "take_admin", "remove", "paste", "action", "mute"
+  // or "unmute".
   string action = 2;
   bytes device = 3;
   // Unix milliseconds.
@@ -114,8 +114,8 @@ message Capabilities {
   string form = 2;
   // Its key is in hardware.
   bool hardware_key = 3;
-  // It may serve as a hub: a computer the records let be one.
-  bool may_hub = 4;
+  reserved 4;
+  reserved "may_hub";
   // What the host said with host.abilities.
   bool camera = 5;
   bool push = 6;

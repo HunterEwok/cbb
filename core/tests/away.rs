@@ -19,11 +19,12 @@ use cbb_core::bus::message::Text;
 use cbb_core::bus::node::{RequestHandle, Role};
 use cbb_core::bus::unit::wrap;
 
+use cbb_core::mailbox::address::Address;
 use cbb_core::mailbox::tiers::Tier;
 use cbb_core::mailbox::unit::UNIT;
 use cpb::device::names::StopReason;
 use group::lost::Kept;
-use group::{Group, HOST, ONE, TWO, plain};
+use group::{Group, HOST, ONE, OWN_SERVER, TWO, plain};
 use zeroize::Zeroizing;
 
 const THREE: [usize; 3] = [HOST, ONE, TWO];
@@ -282,7 +283,7 @@ fn a_text_longer_than_the_mailbox_takes_does_not_go() {
 #[test]
 fn a_server_that_takes_more_gets_more() {
     let mut g = Group::with(&THREE);
-    g.office.takes(Tier::HUB);
+    g.office.takes(Tier::OWN);
     THREE.into_iter().for_each(|d| g.internet(d));
     g.pass(5 * SECOND);
     g.away(TWO, false);
@@ -523,4 +524,140 @@ fn invented_devices_are_answered_seldom() {
     assert_eq!(said(&mut g, &mut desk, 8), 0);
     g.now += MINUTE;
     assert_eq!(said(&mut g, &mut desk, 8), 8);
+}
+
+/// The group of the owner, and the person names the server of their own on the
+/// host. `sleeps` is a device that hears nothing of it yet.
+fn moved_to_own_server(sleeps: Option<usize>) -> Group<'static> {
+    let (mut g, _) = recoverable();
+    if let Some(d) = sleeps {
+        g.away(d, false);
+    }
+    g.set_server(OWN_SERVER).unwrap();
+    g.settle();
+    for d in THREE.into_iter().filter(|d| Some(*d) != sleeps) {
+        assert_eq!(g.member(d).away().mailbox().unwrap().0.link(), OWN_SERVER);
+        assert_eq!(g.member(d).away().card(), None, "its mailbox is not open there yet");
+        g.opens(d);
+    }
+    g.pass(MINUTE);
+    g
+}
+
+/// Every device of the group opens another mailbox at the server that the person
+/// names, and nothing goes over the one before. The same way back, with the
+/// devices far from each other and the server before gone from the first moment.
+#[test]
+fn the_group_goes_to_the_server_that_the_person_names() {
+    let mut g = moved_to_own_server(None);
+    THREE.into_iter().for_each(|d| g.away(d, true));
+    let before = g.office.put();
+    g.pass(3 * MINUTE);
+    together(&mut g, &THREE);
+    assert_eq!(g.office.put(), before, "something went over the server before");
+    // The devices keep it over a start.
+    g.start(ONE).unwrap();
+    assert_eq!(g.member(ONE).away().card().unwrap().address.link(), OWN_SERVER);
+    // Only the host may name one.
+    let hosts = g.member(HOST).settings().clone();
+    assert!(g.member(ONE).settings().same(&hosts));
+    let (now, address) = (g.now, Address::project());
+    let owner = Box::new(g.hand(false));
+    assert!(g.member(ONE).set_server(now, owner, address.clone()).is_err());
+
+    g.opens(ONE);
+    g.away(ONE, true);
+    g.pass(10 * MINUTE);
+    g.set_server(&address.link()).unwrap();
+    // The others hear of it at the server before, and ask the host at the new one.
+    g.opens(HOST);
+    g.pass(5 * SECOND);
+    for d in THREE {
+        let own = g.member(d).settings().own_server.clone();
+        assert_eq!(own, None, "{d}: {}", g.log(d));
+    }
+    g.own.up(false);
+    [ONE, TWO].into_iter().for_each(|d| g.opens(d));
+    g.pass(10 * MINUTE);
+    let before = g.own.put();
+    together(&mut g, &THREE);
+    assert_eq!(g.own.put(), before);
+}
+
+/// A device sleeps while the group goes to another server, and the one before
+/// still answers: the others go on putting things there, so the device hears
+/// of the new one and comes along, far from home all the time.
+#[test]
+fn a_device_that_slept_through_a_change_of_the_server_comes_along() {
+    let mut g = moved_to_own_server(Some(TWO));
+    assert_eq!(g.member(TWO).away().mailbox().unwrap().0, &Address::project());
+    g.connected(TWO, true);
+    g.pass(10 * MINUTE);
+    assert_eq!(g.member(TWO).away().mailbox().unwrap().0.link(), OWN_SERVER, "{}", g.log(TWO));
+    g.opens(TWO);
+    THREE.into_iter().for_each(|d| g.away(d, true));
+    g.pass(10 * MINUTE);
+    together(&mut g, &THREE);
+}
+
+/// The same when the server before is gone: the device is alone until it comes
+/// home, and hears of the new one there.
+#[test]
+fn without_the_server_before_a_device_hears_of_the_new_one_at_home() {
+    let mut g = moved_to_own_server(Some(TWO));
+    g.office.up(false);
+    g.connected(TWO, true);
+    g.pass(10 * MINUTE);
+    assert_eq!(g.member(TWO).away().mailbox().unwrap().0, &Address::project());
+    g.path(TWO, true);
+    g.pass(MINUTE);
+    assert_eq!(g.member(TWO).away().mailbox().unwrap().0.link(), OWN_SERVER, "{}", g.log(TWO));
+    g.opens(TWO);
+    THREE.into_iter().for_each(|d| g.away(d, true));
+    g.pass(10 * MINUTE);
+    together(&mut g, &THREE);
+}
+
+/// The host is lost, and the server before is gone. A new phone learns the
+/// server of the group from the copy of the group alone, which was made before the
+/// others said that they are there, and finds them.
+#[test]
+fn a_new_phone_finds_the_server_in_the_copy_of_the_group() {
+    let mut g = moved_to_own_server(None);
+    let kept = g.kept();
+    g.office.up(false);
+    g.away(ONE, true);
+    g.away(TWO, true);
+    g.recover(kept);
+    assert!(g.member(HOST).away().mailbox().is_none(), "the person did not turn it on yet");
+    g.internet(HOST);
+    assert_eq!(g.member(HOST).away().mailbox().unwrap().0.link(), OWN_SERVER);
+    g.away(HOST, true);
+    g.pass(10 * MINUTE);
+    together(&mut g, &THREE);
+}
+
+/// The person changes the server twice at once, far from home: nobody could
+/// know the mailboxes at the second one. The host finds the others at the first
+/// server, where they still are, and they find each other with the next settings
+/// that the owner signs.
+#[test]
+fn two_changes_of_the_server_at_once_lose_nobody() {
+    let (mut g, _) = recoverable();
+    THREE.into_iter().for_each(|d| g.away(d, true));
+    g.pass(3 * MINUTE);
+    g.set_server(&Address::typed("server.example.net:8765").unwrap().link()).unwrap();
+    g.set_server(OWN_SERVER).unwrap();
+    g.opens(HOST);
+    g.pass(10 * MINUTE);
+    for d in [ONE, TWO] {
+        assert_eq!(g.member(d).away().mailbox().unwrap().0.link(), OWN_SERVER, "{d}: {}", g.log(d));
+        g.opens(d);
+    }
+    g.office.up(false);
+    g.pass(10 * MINUTE);
+    assert_eq!((sees(&mut g, HOST, ONE), sees(&mut g, HOST, TWO)), ((true, true), (true, true)));
+    g.set_lifetimes(Some(120_000), None).unwrap();
+    g.pass(5 * MINUTE);
+    together(&mut g, &THREE);
 }

@@ -10,6 +10,7 @@ use std::io::ErrorKind;
 use cbb_api::v1::{self as api, error::Kind};
 #[cfg(feature = "cpb")]
 use cbb_core::bus::error::{FULL, FULL_SAYS};
+use cbb_core::mailbox::address::Address;
 
 /// Adds details to an error.
 pub trait Details {
@@ -126,6 +127,22 @@ pub fn command_not_done(why: &str) -> api::Error {
 pub fn root_leaves(others: &[String]) -> api::Error {
     refused("group/root_leaves", "The main device cannot leave while other devices are in the group.")
         .details(others.join("\n"))
+}
+
+/// Reads the link to a server that a person gave. The error says which part of
+/// the link is wrong and shows nothing of it: the link has the secret path.
+pub fn server_link(link: &str) -> Result<Address, api::Error> {
+    Address::from_link(link).map_err(|e| {
+        let message = match e.0 {
+            "server_link/start" => cbb_core::en!("This is no link to a server. One begins with cbb://server?"),
+            "server_link/addr" => cbb_core::en!("The link has no address of a server, or a wrong one."),
+            "server_link/path" => cbb_core::en!("The path in the link is wrong. Copy the whole link once more."),
+            "server_link/fp" => cbb_core::en!("The fingerprint in the link is wrong. Copy the whole link once more."),
+            "server_link/twice" => cbb_core::en!("The link says the same thing twice."),
+            _ => cbb_core::en!("The link is too long."),
+        };
+        refused(e.0, message)
+    })
 }
 
 /// A change of a group that is closed.

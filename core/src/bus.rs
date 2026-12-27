@@ -26,7 +26,7 @@
 //! - [`clip`] is the rule of the current copy, without input or output;
 //! - [`settings`] is what the group owner set for the whole group, with a
 //!   [`mark`] for each device;
-//! - [`away`] is the way over the internet, and what a hub says of itself;
+//! - [`away`] is the way over the internet, with the mailbox of this device;
 //! - [`content`] is how its images and files go from one device to another;
 //! - [`command`] is what one device tells another to do;
 //! - [`member`] puts them together: one device of the group;

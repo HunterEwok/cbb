@@ -344,22 +344,14 @@ pub fn no_dumps() {
 pub fn no_dumps() {}
 
 /// A user of the system.
-#[cfg(unix)]
+#[cfg(any(target_os = "linux", target_os = "freebsd"))]
 struct User {
     uid: libc::uid_t,
-    #[cfg_attr(
-        not(any(target_os = "linux", target_os = "freebsd")),
-        allow(dead_code, reason = "only run_as asks for it")
-    )]
     gid: libc::gid_t,
-    #[cfg_attr(
-        not(any(target_os = "linux", target_os = "freebsd")),
-        allow(dead_code, reason = "only run_as asks for it")
-    )]
     home: String,
 }
 
-#[cfg(unix)]
+#[cfg(any(target_os = "linux", target_os = "freebsd"))]
 fn user(name: &str) -> Result<User> {
     use crate::error::Error;
     use std::ffi::{CStr, CString};
@@ -377,12 +369,6 @@ fn user(name: &str) -> Result<User> {
     // SAFETY: pw_dir points into buf, a string the call ended with a zero.
     let home = unsafe { CStr::from_ptr(pw.pw_dir) }.to_string_lossy().into_owned();
     Ok(User { uid: pw.pw_uid, gid: pw.pw_gid, home })
-}
-
-/// The number of the user name.
-#[cfg(unix)]
-pub fn user_id(name: &str) -> Result<u32> {
-    user(name).map(|u| u.uid)
 }
 
 /// Gives up root for the user name, with its groups, as Go's runAs (cbb

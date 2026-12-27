@@ -41,7 +41,7 @@ const (
 	OpDevices     = "devices"       // client → service: list the group's devices
 	OpRemove      = "remove"        // client → service: remove the device Device names (a name or a device ID)
 	OpRename      = "rename"        // client → service: give the device Device names the name Name
-	OpAway        = "away"          // client → service: Name "on", "off", "hub", "hub-off", "move" (to Device) or "relay": sync over the internet
+	OpAway        = "away"          // client → service: Name "on", "off" or "server" (to Link): sync over the internet
 	OpSync        = "sync"          // client → service: On true or false (for ForMS, 0 for until turned on): sync this device's clipboard with the group, or with Device that one's (no ForMS)
 	OpMuted       = "muted"         // client → service: where sync and the mute stand, as sync answers
 	OpBug         = "bug"           // client → service: the bug report of the panic before the last restart, as the core made it (empty when none waits)
@@ -55,9 +55,8 @@ const (
 	OpKeyLevel    = "key_level"     // client → service: on the root, set the group's key level to Value (proven or hardware)
 	OpTTL         = "ttl"           // client → service: on the group's host, set how long a copy and a secret live in the group to Value, "COPY [SECRET]", durations, "-" keeping one
 	OpRecover     = "recover"       // client → service: begin to take the group over with its recovery key; Consent as in new. The answer's Code names the move, which OpRecoveryKey goes on with
-	OpHubs        = "hubs"          // client → service: on the root or an admin with hub, sign the table of main hubs Hubs (names or device IDs)
 	OpLeave       = "leave"         // client → service: leave the group: delete its keys and files, keep the settings
-	OpInvite      = "invite"        // client → service: make a remote invitation on the hub; answers and a question follow
+	OpInvite      = "invite"        // client → service: make a remote invitation; answers and a question follow
 	OpAnswer      = "answer"        // client → service: Consent answers the service's question during a request; to an invitation, Device names the joining device the user was shown
 	OpWatch       = "watch"         // watcher → service: start watching, with what the clipboard holds now
 	OpCopied      = "copied"        // watcher → service: the clipboard changed
@@ -90,7 +89,7 @@ const (
 	OpEntries     = "entries"       // client → service: the signed entry points, keys.json and entries.json in JSON ({keys, entries}), from cbb update or a string, for the group
 	OpEntriesGet  = "entries_get"   // client → service: the signed entry points this device holds, in the same JSON
 	OpConfirm     = "confirm"       // cbb → service: the challenge that confirms an admin action on Windows (member/src/confirm.rs)
-	OpReleaseWant = "release_want"  // client → service: on a hub, the names of the held release's archives the group's members update from and it does not hold, in JSON, for cbb update to download
+	OpReleaseWant = "release_want"  // client → service: the names of the held release's archives the group's members update from and it does not hold, in JSON, for cbb update to download
 	OpKeyboard    = "keyboard"      // client → service: Name "on" (Keyboard the settings), "off", "pair", "accept" or "refuse" (Device the address of the device that asks to pair), "forget" (Device a paired device's address), "type" (the payload) or "" (status): this computer as a Bluetooth keyboard
 	OpKeys        = "keys"          // uinput helper (root) → service: may it press Name ("paste" or "enter") for the user Value, under the grant Keys of an inject
 	OpMute        = "mute"          // client → service: mute Device for ForMS, 0 for until unmute: its copies then stay its own
@@ -170,9 +169,9 @@ type Header struct {
 	Act     bool     `json:"act,omitempty"`
 	Command []string `json:"command,omitempty"`
 
-	// Hubs, in hubs, are the group's main hubs in the order they serve, by
-	// name or device ID.
-	Hubs []string `json:"hubs,omitempty"`
+	// Link, in away server, is the link of the group's server; empty for the
+	// one of the project. It may hold the server's secret path.
+	Link string `json:"link,omitempty"`
 	// Leave, in recovery_key leave, names the devices that do not stay in the
 	// group, by name or device ID, such as a lost main device.
 	Leave []string `json:"leave,omitempty"`
@@ -184,9 +183,8 @@ type Header struct {
 	Address string   `json:"address,omitempty"`  // remote add: the TV's address
 	Name    string   `json:"name,omitempty"`     // a device name
 	NewName string   `json:"new_name,omitempty"` // remote add: the TV's name
-	Device  string   `json:"device,omitempty"`   // remove, rename, make_admin, sync: the device, by name or ID; sync without it is this device's; away move: the new hub
+	Device  string   `json:"device,omitempty"`   // remove, rename, make_admin, sync: the device, by name or ID; sync without it is this device's; away off: the device to turn it off on
 	Consent bool     `json:"consent,omitempty"`  // away on: the user agreed to what the warning says; new: the keys of the group may lie in a file; answer: yes
-	Force   bool     `json:"force,omitempty"`    // away hub-off: go on although it is the last hub
 	Status  *Status  `json:"status,omitempty"`
 	Devices []Device `json:"devices,omitempty"`
 	// View is the answer to view and arrange: the tiles to draw, as the
@@ -304,9 +302,6 @@ type Status struct {
 	Why []WhyReason `json:"why,omitempty"`
 	// Paste is remote paste on this device; nil when in no group.
 	Paste *Paste `json:"paste,omitempty"`
-	// HubAllow is the Hub setting: on, this computer is one of the group's
-	// hubs while sync over the internet is on here (cbb global hub allow).
-	HubAllow bool `json:"hub_allow,omitempty"`
 	// Keyboard is this computer as a Bluetooth keyboard; nil where there
 	// is none (not Linux) and it was never turned on.
 	Keyboard *Keyboard `json:"keyboard,omitempty"`
@@ -407,20 +402,22 @@ type TV struct {
 	Pairing bool   `json:"pairing,omitempty"`
 }
 
-// Away describes sync over the internet on this device.
+// Away describes the way over the internet on this device.
 type Away struct {
-	Hub       bool   `json:"hub,omitempty"`        // this device is one of the group's hubs
-	HubDevice string `json:"hub_device,omitempty"` // on a client: the hub it uses
-	Through   bool   `json:"through,omitempty"`    // on a client: connected to the hub over the internet now
-	Relay     *Relay `json:"relay,omitempty"`      // on a device that meets the others at a relay; nil without one
-	Error     string `json:"error,omitempty"`      // what went wrong last, for the user
-	Detail    string `json:"detail,omitempty"`     // the underlying error, for debugging
+	On         bool     `json:"on"`
+	Address    string   `json:"address,omitempty"`     // the server of the group, as host and port
+	Project    bool     `json:"project,omitempty"`     // it is the one of the project
+	SecretPath bool     `json:"secret_path,omitempty"` // it answers only those who know its secret path, which is not said here
+	Connected  bool     `json:"connected,omitempty"`
+	MostText   int64    `json:"most_text,omitempty"` // the longest text that goes over it, in bytes; 0 without a limit
+	Servers    []string `json:"servers,omitempty"`   // the hosts that this device reaches for it
+	Problem    *Problem `json:"problem,omitempty"`   // why this device does not reach it
 }
 
-// Relay describes a device's link to its blind relay.
-type Relay struct {
-	Endpoint string `json:"endpoint"`
-	Project  bool   `json:"project,omitempty"` // the project's own relay, which the apps name
+// Problem is an error in the person's words, and its cause.
+type Problem struct {
+	Message string `json:"message"`
+	Details string `json:"details,omitempty"`
 }
 
 // Device is a member as status shows it, or a device of the group as
@@ -451,16 +448,10 @@ type Device struct {
 	LastSeenMS int64 `json:"last_seen_ms,omitempty"` // when this member last saw it connected, Unix milliseconds; 0 if never
 	Self       bool  `json:"self,omitempty"`         // this device
 	Listed     bool  `json:"listed,omitempty"`       // it has a device record; a member that joined before the list existed may have none yet
-	// ForwardOnly says that its record makes it a hub that only passes
-	// the copies on: none is sealed to it (docs/protocol.md, section 11).
-	ForwardOnly bool `json:"forward_only,omitempty"`
-	Hub         bool `json:"hub,omitempty"` // one of the group's hubs, as this device knows: itself while it is a hub, or a hub whose offer it keeps; Away.HubDevice says which one it uses
-	// What the tray shows as well, and the service gives once hubs are
-	// written: what the member can do ("admin", "dials", "hub"), whether it
-	// may be a hub, and its network card's address.
-	Caps   []string `json:"caps,omitempty"`
-	MayHub bool     `json:"may_hub,omitempty"`
-	MAC    string   `json:"mac,omitempty"`
+	// What the tray shows as well: what the member can do ("admin",
+	// "dials"), and its network card's address.
+	Caps []string `json:"caps,omitempty"`
+	MAC  string   `json:"mac,omitempty"`
 	// Actions is what this device may do to it now, as the records and the
 	// devices' state allow, so that the apps show these and no others.
 	Actions []string `json:"actions,omitempty"`

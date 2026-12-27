@@ -44,9 +44,8 @@ pub struct Held {
 }
 
 impl Gate {
-    /// With shares nobody may take more than a part of what lasts. A hub has
-    /// none: there nothing that lasts begins without the group's entry or a
-    /// put token.
+    /// With shares nobody may take more than a part of what lasts. A server
+    /// that needs a link has none: only those who have it come so far.
     pub fn new(t: &Totals, shares: bool) -> Arc<Gate> {
         let lasting = |all| if shares { Caps::lasting(all, &t.shares) } else { Caps::total(all) };
         let counts = [
@@ -136,7 +135,7 @@ mod tests {
     use crate::budget::tests::at;
 
     fn gate(shares: bool) -> Arc<Gate> {
-        Gate::new(&Totals { boxes: 128, ..Totals::HUB }, shares)
+        Gate::new(&Totals { boxes: 128, ..Totals::OWN }, shares)
     }
 
     #[test]
@@ -166,16 +165,17 @@ mod tests {
         assert_eq!(first.source, b);
     }
 
-    /// A hub counts only the totals of what lasts, and shares what is short.
+    /// Without shares only the totals of what lasts count, and what is short is
+    /// shared all the same.
     #[test]
-    fn a_hub_has_no_lasting_shares() {
+    fn a_server_with_a_link_has_no_lasting_shares() {
         let (g, a) = (gate(false), at("192.0.2.1"));
         let held: Vec<Held> = (0..128).map(|_| g.take(What::Boxes, a, 1).unwrap()).collect();
         let f = g.take(What::Boxes, at("198.51.100.1"), 1).err().unwrap();
         assert_eq!((f.code, f.wait), (Code::ServerFull, Some(600)));
         drop(held);
         let short: Vec<Held> = std::iter::from_fn(|| g.take(What::Setups, a, 1).ok()).collect();
-        assert_eq!(short.len() as u64, Totals::HUB.handshakes / 16);
+        assert_eq!(short.len() as u64, Totals::OWN.handshakes / 16);
         assert!(g.take(What::Setups, at("198.51.100.1"), 1).is_ok());
     }
 }

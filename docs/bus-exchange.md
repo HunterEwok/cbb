@@ -75,7 +75,6 @@ host for the group state again and again; of those answers, each with all of the
 | 1 | The number of the group settings it has |
 | 2 | On the host, those settings as a content, for whoever has older ones |
 | 3 | While it is [muted](bus-group.md#the-switch), for how many milliseconds more; 0 for no end |
-| 4 | On [a hub](bus-group.md#the-hub), its link and its entry |
 | 5 | [Where its key is](bus-group.md#the-marks-of-the-devices) |
 | 6 | What it is: `phone`, `laptop` and so on |
 | 7, 8 | Its system (`linux`, `ios`), 1 to 16 lowercase letters and digits, and the version of it, 1 to 32 bytes without invisible characters |
@@ -84,8 +83,8 @@ host for the group state again and again; of those answers, each with all of the
 | 11 | Which [copy of the group](bus-owner.md#the-copy-of-the-group) it keeps, by the group state; absent when it keeps none |
 | 12 | On the host, that copy as a content |
 
-- **Fields 3 to 5 and 7 to 12** may be absent. A state that breaks a rule is not taken, and the log names the
-  field (`state/os`, `state/hub`), never what stood in it. The examples in `testdata/bus/state.json`
+- **Fields 3, 5 and 7 to 12** may be absent. No device sends a field 4. A state that breaks a rule is not taken, and the log names the
+  field (`state/os`, `state/muted`), never what stood in it. The examples in `testdata/bus/state.json`
   hold for every reader.
 - **The version of the app** and its protocols come in the description of the bus, once for each session. The
   description also has the kind of the device, as Bluetooth numbers it (a computer `0x0080`, a phone `0x0040`, a
@@ -150,7 +149,7 @@ A copy, a command and its outcome, an offer of files or a word that a device lea
 
 ## Over a server
 
-A device whose user allows the internet has a mailbox at the [server](mailbox.md) of a hub of the group. The others know it by its **card**.
+A device whose user allows the internet has a mailbox at the [server of the group](bus-group.md#the-server-of-the-group). The others know it by its **card**.
 
 | Field of a card | Holds |
 |---|---|
@@ -160,6 +159,8 @@ A device whose user allows the internet has a mailbox at the [server](mailbox.md
 | 4 | How many packets a thing may have there, as the server says |
 | 5 | The key of the wrapper |
 | 6 | The push address of a phone. Nothing uses it yet |
+| 7, 8 | The name and the put token of its mailbox at the [next server](bus-group.md#when-the-server-changes) |
+| 9 | How often the group had changed its server |
 
 - **Who has it.** A device says its card in its state. The host puts the cards of all devices into the
   [settings of the group](bus-group.md#the-settings-of-the-group), which the owner key signs with the next change, so
@@ -181,8 +182,8 @@ A device whose user allows the internet has a mailbox at the [server](mailbox.md
 - **A new host** that nobody knows yet, on a phone that was never in the group, does the same with
   the cards of the group's copy, and its own card beside. A device answers an announcement from a device
   it has no session with by its own, at most once a minute to each, for the last 8 of them.
-- **Files** go over a server only where it has no limit of packets, a hub. Otherwise the error is
-  `clip/no_files`: both devices need the same network, or a hub.
+- **Files** go over a server only where it takes the most packets, 128. Otherwise the error is
+  `clip/no_files`: both devices need the same network, or a server of the person's own.
 
 ## Which copy is current
 

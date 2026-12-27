@@ -10,11 +10,12 @@ use std::sync::Arc;
 
 use cbb_core::error::{Error, Result};
 
-use crate::boxes::Openers;
 use crate::clock::System;
+use crate::confine::confine;
 use crate::link;
-use crate::server::{Config, Server};
-use crate::settings::{EXAMPLE, OPEN_EXAMPLE, Settings};
+use crate::server::{Config, Front, Server};
+use crate::settings::{Door, EXAMPLE, OPEN_EXAMPLE, Settings};
+use crate::tls::Keys;
 
 /// Where the settings are unless the command line says it.
 const SETTINGS: &str = "/etc/cbb-mailbox.conf";
@@ -70,7 +71,48 @@ fn settings(file: Option<PathBuf>, state_dir: Option<String>) -> Result<(Setting
     Ok((s, dir))
 }
 
-fn serve(s: Settings, dir: PathBuf, debug: bool, stop: impl FnOnce(&Server) + Send + 'static) -> Result<()> {
+/// Closes the process, which has one thread, to everything but the folder and the
+/// port of the server, as far as the system can, and says how far.
+fn close(s: &Settings, folder: &Path) -> Result<()> {
+    if matches!(s.front, Front::Tls(Keys::Files(..))) {
+        // Whatever renews them may put others there.
+        eprintln!("mailbox: the certificate lies elsewhere, so this process stays open to the files of its user");
+        return Ok(());
+    }
+    crate::disk::private_dir(folder)
+        .map_err(|e| Error::with(cbb_core::en!("cannot make the folder {}", folder.display()), e))?;
+    match confine(folder, s.listen.port()) {
+        Ok(Some(c)) => {
+            let or = |closed, open| if closed { "" } else { open };
+            eprintln!(
+                "{}",
+                cbb_core::said!(
+                    "mailbox: this process reaches its own folder and port only{}{}",
+                    or(c.network, "; this kernel does not close the network to it"),
+                    or(c.processes, "; this kernel does not keep signals from it"),
+                )
+            );
+        }
+        Ok(None) => {
+            eprintln!("mailbox: this system has no way to close the process to the other files of its user");
+        }
+        // It serves all the same.
+        Err(e) => {
+            let line = cbb_core::said!("mailbox: the process could not be closed to the other files: {}", e);
+            eprintln!("{line}");
+        }
+    }
+    Ok(())
+}
+
+/// How the program runs.
+struct How {
+    debug: bool,
+    /// The process has one thread and nothing else to do.
+    alone: bool,
+}
+
+fn serve(s: Settings, dir: PathBuf, how: &How, stop: impl FnOnce(&Server) + Send + 'static) -> Result<()> {
     if s.tiers.is_empty() {
         return Err(Error::msg(cbb_core::en!(
             "with path = none the settings need a tier, or nobody could open a mailbox: [tier 0] is for whoever has no pass"
@@ -85,16 +127,19 @@ fn serve(s: Settings, dir: PathBuf, debug: bool, stop: impl FnOnce(&Server) + Se
             )
         );
     }
+    if how.alone {
+        close(&s, &dir)?;
+    }
     let server = Arc::new(Server::start(Config {
         listen: s.listen,
         dir,
         front: s.front,
         paths,
-        openers: Openers::Anyone,
+        shares: matches!(s.door, Door::Open),
         tiers: s.tiers,
         totals: s.totals,
         times: s.times,
-        debug,
+        debug: how.debug,
         clock: Arc::new(System),
         log: Arc::new(|s| eprintln!("{s}")),
     })?);
@@ -122,6 +167,7 @@ pub fn command(args: &[String], out: &mut dyn Write, err: &mut dyn Write) -> i32
         std::env::var("STATE_DIRECTORY").ok(),
         std::env::var("CBB_DEBUG").ok(),
         |_| crate::sys::wait_for_stop(),
+        true,
         out,
         err,
     )
@@ -132,6 +178,7 @@ fn run(
     state_dir: Option<String>,
     debug_var: Option<String>,
     stop: impl FnOnce(&Server) + Send + 'static,
+    alone: bool,
     out: &mut dyn Write,
     err: &mut dyn Write,
 ) -> i32 {
@@ -151,7 +198,7 @@ fn run(
         }
         _ => {}
     }
-    let debug = debug(debug_var.as_deref());
+    let how = How { debug: debug(debug_var.as_deref()), alone };
     // The standard error is this program's log, so the cause is there in a
     // release too: whoever reads it runs the server.
     let mut tell = |e: Error| {
@@ -178,7 +225,7 @@ fn run(
     let done = match does {
         Does::Link(place) => link::link(&s, &dir, place).map(|l| drop(writeln!(out, "{l}"))),
         Does::NewPath => link::new_path(&s, &dir),
-        Does::Serve => serve(s, dir, debug, stop),
+        Does::Serve => serve(s, dir, &how, stop),
     };
     match done {
         Ok(()) => 0,
@@ -226,7 +273,7 @@ mod tests {
             let args: Vec<_> = words.split_whitespace().map(|w| w.replace("FILE", &file)).collect();
             let (mut out, mut err) = (Vec::new(), Vec::new());
             let state = Some(self.0.0.display().to_string());
-            let status = run(&args, state, Some(debug.into()), stop, &mut out, &mut err);
+            let status = run(&args, state, Some(debug.into()), stop, false, &mut out, &mut err);
             (status, String::from_utf8(out).unwrap(), String::from_utf8(err).unwrap())
         }
     }

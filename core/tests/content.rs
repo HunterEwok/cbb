@@ -610,7 +610,7 @@ fn over_servers(f: &mut Folder, tier: Tier) {
 #[test]
 fn files_go_over_a_server_without_a_limit() {
     let mut f = Folder::new(&[3 << 20, 300]);
-    over_servers(&mut f, Tier::HUB);
+    over_servers(&mut f, Tier::OWN);
     let (id, e) = f.send(TWO);
     f.g.settle();
     assert_eq!(f.offers(TWO).len(), 1, "{}", f.g.log(ONE));

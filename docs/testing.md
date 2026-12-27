@@ -169,7 +169,7 @@ the disk fails at the write, which leaves all the old records or has all the new
 one host. A device it cannot bring over the changes of the owner key it missed is counted as left behind; every other
 one follows the host, and a former host that follows has no owner key any more.
 
-A fifth kind has devices far from each other, which meet only over servers with mailboxes, of a hub or with the
+A fifth kind has devices far from each other, which meet only over a server with mailboxes, one of the person's own or one with the
 limit of the project's. A device sleeps, starts again, or leaves the network at home; a connection to a server breaks in
 the middle, the servers answer nobody for a while, and a stranger puts junk into a mailbox. In half of
 the runs the host is lost for good, and a device that was never in the group takes its place. No command is done
@@ -542,7 +542,7 @@ To measure `rust-service` coverage locally on Linux:
 ```sh
 eval "$(cargo llvm-cov show-env --sh)"
 cargo llvm-cov clean --workspace
-cargo test --release -p cbb-member && cargo build --release -p cbb-member --features testhooks
+cargo test --release -p cbb-member && cargo build --release -p cbb-member -p cbb-mailbox --features cbb-member/testhooks
 CGO_ENABLED=0 go build -tags testhooks -o target/release/cbb-helper ./cmd/cbb-helper
 CBB_TEST_RUST_SERVICE=$PWD/target/release/cbb go test ./internal/service
 cargo llvm-cov report --release --json --summary-only --output-path service.json

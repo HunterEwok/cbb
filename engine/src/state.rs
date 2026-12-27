@@ -12,8 +12,6 @@
 //!
 //! - a device shows offline once every way to it has been gone for
 //!   [`Timing::offline`]; online at once;
-//! - a device that stops being a hub shows so after [`Timing::hub`], unless
-//!   an action stopped it or it left;
 //! - a change of the internet connection shows once it lasts
 //!   [`Timing::internet`]; turning it on or off shows at once;
 //! - changes closer than [`Timing::merge`] make one revision.
@@ -45,8 +43,6 @@ pub struct Timing {
     pub offline: Duration,
     /// A change of the internet connection shows after it lasts this long.
     pub internet: Duration,
-    /// A device that stops being a hub by itself shows so after this long.
-    pub hub: Duration,
     /// Changes closer than this make one revision.
     pub merge: Duration,
     /// A pending action ends with a notice after this long: the lifetime
@@ -59,7 +55,6 @@ impl Default for Timing {
         Timing {
             offline: Duration::from_secs(5),
             internet: Duration::from_secs(1),
-            hub: Duration::from_secs(2),
             merge: Duration::from_millis(100),
             pending: Duration::from_secs(30),
         }
@@ -89,7 +84,6 @@ fn new_epoch(old: u64) -> u64 {
 /// When an intent's outcome shows in the state.
 #[derive(Clone, Debug, PartialEq)]
 enum Outcome {
-    Hub(bool),
     Admin(bool),
     KeepsCopy(bool),
     Name(String),
@@ -111,7 +105,6 @@ impl Outcome {
             (Outcome::Gone, d) => d.is_none(),
             (Outcome::Answer, _) => true,
             (_, None) => false,
-            (Outcome::Hub(on), Some(d)) => (d.relay || d.hub_rank > 0) == *on,
             (Outcome::Admin(on), Some(d)) => d.admin == *on,
             (Outcome::KeepsCopy(on), Some(d)) => {
                 d.actions.iter().any(|a| a == if *on { "drop_copy" } else { "keep_copy" })
@@ -124,15 +117,8 @@ impl Outcome {
     /// cancelled, the screen keeps what was (DC21).
     fn undo(&self, d: &mut api::Device) {
         match self {
-            Outcome::Hub(on) => {
-                d.relay = !on;
-                if *on {
-                    d.hub_rank = 0;
-                }
-            }
             Outcome::Admin(on) => d.admin = !on,
-            Outcome::KeepsCopy(_) => {}
-            Outcome::Name(_) | Outcome::Gone | Outcome::Answer => {}
+            Outcome::KeepsCopy(_) | Outcome::Name(_) | Outcome::Gone | Outcome::Answer => {}
         }
     }
 }
@@ -163,15 +149,6 @@ fn spec(op: &Op, state: &api::AppState) -> Option<Spec> {
         shown_at_once: None,
     };
     match op {
-        Op::AwayServe(a) if other(&a.device) => {
-            if !a.on {
-                let back = api::AwayServe { device: a.device.clone(), on: true, ..Default::default() };
-                Some(s("stop_hub", &a.device, Outcome::Hub(false), Some(Op::AwayServe(back))))
-            } else {
-                let back = api::AwayServe { device: a.device.clone(), on: false, force: true, ..Default::default() };
-                Some(s("make_hub", &a.device, Outcome::Hub(true), Some(Op::AwayServe(back))))
-            }
-        }
         Op::AdminsMake(a) => {
             let back = Op::AdminsTake(api::AdminsTake { device: a.device.clone() });
             Some(s("make_admin", &a.device, Outcome::Admin(true), Some(back)))
@@ -272,8 +249,6 @@ struct St {
     notices: Vec<api::Notice>,
     /// Devices shown online whose last way went, and when it went.
     lost: BTreeMap<Vec<u8>, Instant>,
-    /// Devices shown as hubs that stopped by themselves, and when.
-    unhubbed: BTreeMap<Vec<u8>, Instant>,
     /// The internet as shown, and a change of it waiting to last.
     internet: Option<api::Away>,
     internet_next: Option<(Option<api::Away>, Instant)>,
@@ -285,10 +260,9 @@ impl St {
     /// The next moment a rule's time runs out.
     fn next_due(&self, t: &Timing) -> Option<Instant> {
         let lost = self.lost.values().map(|&at| at + t.offline);
-        let hubs = self.unhubbed.values().map(|&at| at + t.hub);
         let internet = self.internet_next.iter().map(|&(_, at)| at + t.internet);
         let intents = self.intents.iter().map(|i| i.until);
-        lost.chain(hubs).chain(internet).chain(intents).min()
+        lost.chain(internet).chain(intents).min()
     }
 }
 
@@ -420,8 +394,6 @@ impl Keeper {
         };
         let Some((device, outcome)) = want else { return };
         let devices = match outcome {
-            // A hub that stops shows through the hold of the next revision.
-            Outcome::Hub(false) => return,
             Outcome::Answer => Vec::new(),
             _ => match (self.read)(Op::DevicesList(api::DevicesList { offline: true })) {
                 Ok(R::DevicesList(l)) => l.devices,
@@ -603,7 +575,6 @@ impl Keeper {
             new_epoch_now = true;
             st.intents.clear();
             st.lost.clear();
-            st.unhubbed.clear();
             let name = |id: &[u8]| {
                 let d = devices.iter().chain(&st.last.devices).find(|d| d.id == id);
                 d.map(|d| shown_name(d).to_string()).unwrap_or_default()
@@ -623,13 +594,11 @@ impl Keeper {
 
         // Intents whose outcome shows end now; those out of time end with a
         // notice.
-        let mut released: Vec<Vec<u8>> = Vec::new();
         let mut ended: Vec<Intent> = Vec::new();
         let mut kept: Vec<Intent> = Vec::new();
         for it in std::mem::take(&mut st.intents) {
             let d = devices.iter().find(|d| d.id == it.device);
             if it.answered && (it.reverse.is_none() || !it.cancelled) && it.outcome.shown(d) {
-                released.push(it.device.clone());
                 continue;
             }
             if now >= it.until {
@@ -655,7 +624,6 @@ impl Keeper {
                 let since = *st.lost.entry(d.id.clone()).or_insert(now);
                 if now < since + t.offline {
                     d.online = true;
-                    d.through_hub = b.through_hub;
                     d.near = b.near;
                     d.last_seen_ms = 0;
                 } else {
@@ -664,41 +632,6 @@ impl Keeper {
             } else {
                 st.lost.remove(&d.id);
             }
-            // A hub that stops by itself: held, unless an action stopped it.
-            let hub_now = d.relay || d.hub_rank > 0;
-            let stopping = st.intents.iter().any(|i| i.device == d.id && i.action == "stop_hub");
-            if hub_now || released.contains(&d.id) || stopping {
-                st.unhubbed.remove(&d.id);
-            } else if let Some(b) = before.filter(|b| b.relay || b.hub_rank > 0) {
-                let since = *st.unhubbed.entry(d.id.clone()).or_insert(now);
-                if now < since + t.hub {
-                    d.relay = b.relay;
-                    d.hub_rank = b.hub_rank;
-                    d.actions.clone_from(&b.actions);
-                    if let (Some(r), Some(br)) = (d.rights.as_mut(), b.rights.as_ref()) {
-                        r.relay = br.relay;
-                    }
-                } else {
-                    st.unhubbed.remove(&d.id);
-                }
-            } else {
-                st.unhubbed.remove(&d.id);
-            }
-            // The hub's step: starting while it is asked to be one, moving
-            // while it is asked to stop and its clients go on; a hub that
-            // stops by itself for a moment stays serving, as held above.
-            let asked =
-                |action: &str| st.intents.iter().any(|i| i.device == d.id && i.action == action && !i.cancelled);
-            let (starting, moving) = (asked("make_hub"), asked("stop_hub"));
-            d.hub_stage = if moving {
-                api::HubStage::Moving
-            } else if d.relay || d.hub_rank > 0 {
-                api::HubStage::Serving
-            } else if starting {
-                api::HubStage::Starting
-            } else {
-                api::HubStage::NoHub
-            } as i32;
             // While an intent waits, nothing else may be pressed on the
             // device; while it is cancelled, the device shows what was.
             let id = d.id.clone();
@@ -717,16 +650,10 @@ impl Keeper {
             // As the devices show: the offline ones held online count.
             v.online = devices.iter().filter(|d| !d.self_ && d.online).count() as u32;
         }
-        st.unhubbed.retain(|id, _| devices.iter().any(|d| &d.id == id));
 
         // The internet: its connection's changes wait to last; on and off
         // show at once.
-        let mut internet = raw.internet;
-        if let Some(a) = &mut internet {
-            for e in [&mut a.relay, &mut a.forwarder].into_iter().flatten() {
-                e.seen_ms = 0;
-            }
-        }
+        let internet = raw.internet;
         if internet != st.internet {
             let at_once = match (&internet, &st.internet) {
                 (Some(a), Some(b)) => a.on != b.on,
@@ -813,7 +740,6 @@ fn cbb_hex(b: &[u8]) -> String {
 
 fn reverse_outcome(o: &Outcome) -> Outcome {
     match o {
-        Outcome::Hub(on) => Outcome::Hub(!on),
         Outcome::Admin(on) => Outcome::Admin(!on),
         Outcome::KeepsCopy(on) => Outcome::KeepsCopy(!on),
         // The name before is what the reverse sets; any name shows it done.
@@ -827,7 +753,6 @@ fn capabilities(me: Option<&api::Device>, host: &api::HostAbilities) -> api::Cap
         kind,
         form: me.map(|d| d.form.clone()).unwrap_or_default(),
         hardware_key: me.is_some_and(|d| d.key >= api::KeyLevel::KeyHardware as i32),
-        may_hub: me.is_some_and(|d| d.may_hub && d.kind == api::DeviceKind::Computer as i32),
         camera: host.camera,
         push: host.push,
         push_allowed: host.push_allowed,
@@ -844,7 +769,6 @@ fn offered(d: &api::Device) -> Vec<&'static str> {
     }
     out.push("remove");
     if d.kind == api::DeviceKind::Computer as i32 {
-        out.push(if d.relay || d.hub_rank > 0 { "stop_hub" } else { "make_hub" });
         out.extend(["paste", "actions"]);
     }
     out.push(if d.admin { "take_admin" } else { "make_admin" });
@@ -870,9 +794,7 @@ fn can(state: &api::AppState) -> api::Can {
                         "waiting"
                     } else if a == "make_admin" && d.key == api::KeyLevel::KeyFiles as i32 {
                         "file_key"
-                    } else if !d.online
-                        && matches!(a, "make_hub" | "stop_hub" | "mute" | "unmute" | "paste" | "actions")
-                    {
+                    } else if !d.online && matches!(a, "mute" | "unmute" | "paste" | "actions") {
                         "offline"
                     } else if matches!(a, "paste" | "actions") {
                         "off"

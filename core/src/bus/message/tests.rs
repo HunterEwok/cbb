@@ -17,7 +17,6 @@ fn state() -> State {
         settings: 1 << 33,
         kept: Some(OBJECT),
         muted: Some(60),
-        hub: Hub::read(Some(&Value::Text("cbb://server?addr=a%3A1")), Some(&Value::Bytes(&[3; 32]))),
         key: KeyPlace::File,
         form: "phone".into(),
         os: Some("linux".into()),
@@ -68,7 +67,6 @@ fn all() -> Vec<Request> {
     let little = State {
         kept: None,
         muted: None,
-        hub: None,
         key: KeyPlace::Unknown,
         os: None,
         os_version: None,
@@ -396,7 +394,6 @@ fn a_state_names_its_system_or_is_refused() {
         #[serde(default)]
         files: bool,
         muted: Option<u64>,
-        hub: Option<String>,
         #[serde(default)]
         key: u8,
         refused: Option<String>,
@@ -420,7 +417,6 @@ fn a_state_names_its_system_or_is_refused() {
         assert_eq!((s.os, s.os_version, mac), (e.os, e.os_version, e.mac), "{}", e.what);
         assert_eq!(s.takes.carries, Carries { paste: e.paste, actions: e.actions }, "{}", e.what);
         assert_eq!((s.takes.files, s.muted), (e.files, e.muted), "{}", e.what);
-        assert_eq!(s.hub.map(|h| h.address.link()), e.hub, "{}", e.what);
         assert_eq!(s.key.number(), e.key, "{}", e.what);
     }
 }

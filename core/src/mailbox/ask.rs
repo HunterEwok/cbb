@@ -125,13 +125,9 @@ impl Owner {
         Ask::new(method, format!("box/{}{rest}", hex(&self.name.0))).token(&self.secret)
     }
 
-    /// Opens the mailbox or prolongs it; a hub wants its entry.
-    pub fn open(&self, entry: Option<&Token>) -> Ask {
-        let ask = self.ask("PUT", "");
-        match entry {
-            Some(e) => ask.with("CBB-Entry", Zeroizing::new(hex(&**e))),
-            None => ask,
-        }
+    /// Opens the mailbox or prolongs it.
+    pub fn open(&self) -> Ask {
+        self.ask("PUT", "")
     }
 
     /// Closes it, with everything in it.
@@ -193,22 +189,17 @@ mod tests {
         let to = Address::typed("[::1]:443").unwrap();
         let name = hex(&name_of(&secret()).0);
         let token = hex(&*secret());
-        let entry = Zeroizing::new([1; 32]);
         assert_eq!(
-            *owner.open(Some(&entry)).head(&to, 0),
-            format!(
-                "PUT /cbb/1/box/{name} HTTP/1.1\r\nHost: [::1]:443\r\nAuthorization: Bearer {token}\r\n\
-                 CBB-Entry: {}\r\n\r\n",
-                "01".repeat(32)
-            )
+            *owner.open().head(&to, 0),
+            format!("PUT /cbb/1/box/{name} HTTP/1.1\r\nHost: [::1]:443\r\nAuthorization: Bearer {token}\r\n\r\n")
         );
-        let put = owner.putter(&Tier::HUB).put(60).head(&to, 5);
+        let put = owner.putter(&Tier::OWN).put(60).head(&to, 5);
         assert!(put.starts_with(&format!("POST /cbb/1/box/{name}/units HTTP/1.1\r\n")));
         assert!(
             put.ends_with("\r\nCBB-Life: 60\r\nContent-Type: application/octet-stream\r\nContent-Length: 5\r\n\r\n")
         );
         assert!(put.contains(&hex(&*put_token_of(&secret()))) && !put.contains(&token));
-        assert!(owner.putter(&Tier::HUB).put(0).head(&to, WAITS + 1).ends_with("\r\nExpect: 100-continue\r\n\r\n"));
+        assert!(owner.putter(&Tier::OWN).put(0).head(&to, WAITS + 1).ends_with("\r\nExpect: 100-continue\r\n\r\n"));
         let behind = Address { path: SecretPath::read("a_Path-9"), ..to.clone() };
         assert!(
             Ask::about().head(&behind, 0).starts_with("GET /a_Path-9/cbb/1/server HTTP/1.1\r\nHost: [::1]:443\r\n")
@@ -221,7 +212,7 @@ mod tests {
     fn every_request_of_a_mailbox_may_be_asked_twice() {
         let owner = Owner::new(secret());
         let erase = owner.erase(3);
-        for a in [Ask::about(), owner.open(None), owner.close(), owner.live(), erase, owner.putter(&Tier::HUB).put(1)] {
+        for a in [Ask::about(), owner.open(), owner.close(), owner.live(), erase, owner.putter(&Tier::OWN).put(1)] {
             assert!(a.repeats, "{} {}", a.method, a.path);
             assert_eq!(format!("{a:?}"), format!("Ask({} ..)", a.method));
         }

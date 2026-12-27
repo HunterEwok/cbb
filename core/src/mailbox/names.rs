@@ -17,7 +17,7 @@ use crate::secret::ct_eq;
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Name(pub [u8; 32]);
 
-/// A token or an entry as a request shows it; it is wiped when it goes.
+/// A token as a request shows it; it is wiped when it goes.
 pub type Token = Zeroizing<[u8; 32]>;
 
 // None of them is ever written to the log, also by mistake.

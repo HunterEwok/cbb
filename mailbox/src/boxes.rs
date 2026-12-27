@@ -25,16 +25,6 @@ use crate::{Log, lock};
 use cbb_core::mailbox::names::{Name, Token, hash, owns, put_token_of};
 use cbb_core::mailbox::unit::UNIT;
 
-/// Who may open a mailbox here.
-#[derive(Clone, Copy)]
-pub enum Openers {
-    /// Whoever shows the entry of the hub's group, of which this is the
-    /// SHA-256.
-    Group([u8; 32]),
-    /// Whoever has a pass for a tier, or nothing where tier 0 is on.
-    Anyone,
-}
-
 /// A speed of one mailbox, which all its requests share.
 pub struct Meter {
     speed: Mutex<Speed>,
@@ -97,7 +87,6 @@ struct Mailbox {
 }
 
 struct State {
-    openers: Openers,
     boxes: HashMap<Name, Mailbox>,
     /// The due of each mailbox.
     due: BTreeSet<(u64, Name)>,
@@ -117,8 +106,7 @@ pub struct Boxes {
 
 /// What opening and using mailboxes needs to know.
 pub struct Settings {
-    pub openers: Openers,
-    /// The lowest first; a hub has one.
+    /// The lowest first.
     pub tiers: Vec<Tier>,
 }
 
@@ -159,8 +147,7 @@ impl Boxes {
                 Some((clock_ms, date)) => clock_ms.saturating_add(clock.wall_ms().saturating_sub(date)),
                 None => 0,
             };
-        let mut st =
-            State { openers: set.openers, boxes: HashMap::new(), due: BTreeSet::new(), generation: 0, stopping: false };
+        let mut st = State { boxes: HashMap::new(), due: BTreeSet::new(), generation: 0, stopping: false };
         for (name, meta) in found {
             st.found(name, &meta, &set.tiers, &gate, (now, boot))?;
         }
@@ -183,41 +170,25 @@ impl Boxes {
         self.disk.save_clock(self.now(), self.clock.wall_ms()).map_err(|e| Fail::disk("cannot write the clock", e))
     }
 
-    /// Takes this entry from now on, and no other.
-    pub fn set_entry(&self, hash: [u8; 32]) {
-        lock(&self.state).openers = Openers::Group(hash);
-    }
-
-    pub fn needs_entry(&self) -> bool {
-        matches!(lock(&self.state).openers, Openers::Group(_))
-    }
-
     pub fn tiers(&self) -> &[Tier] {
         &self.tiers
     }
 
     /// The tier that an opening gets. This is the one place that decides it:
     /// the number on a pass will come in here.
-    fn tier_of(&self, openers: &Openers, entry: Option<&Token>) -> Result<Tier> {
-        let (tier, code) = match openers {
-            Openers::Group(h) => {
-                let right = entry.is_some_and(|e| ct_eq(&hash(e), h));
-                (self.tiers.first().filter(|_| right), Code::Entry)
-            }
-            Openers::Anyone => (self.tiers.iter().find(|t| t.number == 0), Code::Pass),
-        };
-        tier.copied().ok_or_else(|| Fail::new(code))
+    fn tier_of(&self) -> Result<Tier> {
+        self.tiers.iter().find(|t| t.number == 0).copied().ok_or_else(|| Fail::new(Code::Pass))
     }
 
     /// Opens the mailbox of an owner, or prolongs it.
-    pub fn open_box(&self, name: &Name, secret: &Token, entry: Option<&Token>, source: Source) -> Result<Tier> {
+    pub fn open_box(&self, name: &Name, secret: &Token, source: Source) -> Result<Tier> {
         if !owns(secret, name) {
             return Err(Fail::new(Code::Refused));
         }
         loop {
             // An old one of the same name goes with its files first.
             self.expire_box(name)?;
-            if let Some(tier) = self.try_open(name, secret, entry, source)? {
+            if let Some(tier) = self.try_open(name, secret, source)? {
                 return Ok(tier);
             }
         }
@@ -225,11 +196,11 @@ impl Boxes {
 
     /// Opens the mailbox, unless it was opened or closed at the same moment:
     /// then the caller looks at it anew.
-    fn try_open(&self, name: &Name, secret: &Token, entry: Option<&Token>, source: Source) -> Result<Option<Tier>> {
+    fn try_open(&self, name: &Name, secret: &Token, source: Source) -> Result<Option<Tier>> {
         let (tier, exists) = {
             let st = lock(&self.state);
             st.running()?;
-            (self.tier_of(&st.openers, entry)?, st.boxes.contains_key(name))
+            (self.tier_of()?, st.boxes.contains_key(name))
         };
         let mut held = if exists { None } else { Some(self.gate.take(What::Boxes, source, 1)?) };
         let put_hash = hash(&put_token_of(secret));
@@ -241,8 +212,6 @@ impl Boxes {
             let mut guard = lock(&self.state);
             let st = &mut *guard;
             st.running()?;
-            // The entry may have changed while the disk wrote.
-            self.tier_of(&st.openers, entry)?;
             if exists != st.boxes.contains_key(name) {
                 return Ok(None);
             }

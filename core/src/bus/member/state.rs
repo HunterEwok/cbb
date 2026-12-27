@@ -16,7 +16,7 @@ use super::files::Thing;
 use super::send::{Fate, Sending, What};
 use super::{About, Event, Member, NOTE_MS, Waiting};
 use crate::bus::DeviceId;
-use crate::bus::away::{Away, Hub};
+use crate::bus::away::Away;
 use crate::bus::card::Card;
 use crate::bus::content::object;
 use crate::bus::error::Error;
@@ -152,7 +152,6 @@ impl Member<'_> {
             settings: if self.has_signed() { self.settings.number } else { 0 },
             kept: self.settings_object().filter(|_| host),
             muted: self.muted().map(|o| o.until.map_or(0, |t| t.saturating_sub(now).max(1))),
-            hub: self.away.says().cloned(),
             key: self.about.key,
             form: self.about.form.clone(),
             // What another device would refuse is not said.
@@ -241,7 +240,6 @@ impl Member<'_> {
         }
         self.know(now, from);
         self.compare(from, says);
-        self.hub_came(now, from, s.hub);
         let newer = s.settings > self.settings.number || s.settings > 0 && !self.has_signed();
         if let Some(kept) = s.kept.filter(|_| newer && self.is_host(from)) {
             self.want_settings(now, from, s.settings, kept);
@@ -269,7 +267,8 @@ impl Member<'_> {
             }
         }
         cards.retain(|d, _| Some(*d) != me);
-        self.node.cards(cards);
+        let server = (self.settings.number > 0).then(|| (self.settings.server(), self.settings.changes));
+        self.node.cards(cards, server);
     }
 
     /// The host heard `device` say what it is. That its key is in a file counts
@@ -298,6 +297,7 @@ impl Member<'_> {
         self.settings_bytes = kept;
         self.know_cards();
         self.forget_copies();
+        self.other_server(now);
         self.events.push_back(Event::Settings);
         // The others hear from the host that there are new ones, and the host
         // hears who has them.
@@ -535,41 +535,38 @@ impl Member<'_> {
         at.saturating_add(CLOCK_WAIT_MS) <= now
     }
 
-    /// A hub makes a new entry for each state of the group, and a hub that
-    /// says nothing any more is forgotten.
-    pub(super) fn hubs(&mut self, now: u64) {
-        match self.away.group(self.node.standing().group) {
-            Ok(false) => {}
-            Ok(true) => self.events.push_back(Event::Entry),
-            Err(e) => self.problem(e),
-        }
-        let Some(wall) = self.wall_at(now).filter(|_| self.away.hubs().next().is_some()) else { return };
-        let mut away = self.away.clone();
-        if away.forget_old(wall)
-            && let Err(e) = self.keep_away(away)
-        {
-            self.problem(e);
-        }
+    /// The server of the group, as the settings name it, is that of the mailbox;
+    /// nothing before the host gave any settings. True when it is another one now.
+    pub(super) fn moves_server(&mut self) -> Result<bool, Error> {
+        if self.settings.number == 0 { Ok(false) } else { self.away.at(&self.settings.server(), self.settings.changes) }
     }
 
-    /// `from` says that it is a hub, or that it is none.
-    pub(super) fn hub_came(&mut self, now: u64, from: DeviceId, hub: Option<Hub>) {
-        let wall = self.wall_at(now);
-        let mut away = self.away.clone();
-        let new = match hub {
-            Some(hub) => away.heard(from, hub, wall),
-            None => away.forget(from),
-        };
-        if new && let Err(e) = self.keep_away(away) {
-            // It says so again at the next meeting.
-            self.problem(e);
+    /// New settings may name another server: this device opens its mailbox there,
+    /// and says where it is once it is open. What still lies in the one before is
+    /// lost.
+    fn other_server(&mut self, now: u64) {
+        let was = self.away.clone();
+        match self.moves_server() {
+            Ok(false) => return,
+            Ok(true) => {}
+            Err(e) => return self.problem(e),
         }
+        let moved = core::mem::replace(&mut self.away, was);
+        // Without the record the next start finds the server in the settings.
+        if let Err(e) = self.keep_away(moved.clone()) {
+            self.problem(e);
+            self.away = moved;
+            self.events.push_back(Event::Away);
+        }
+        self.look_over = None;
+        self.node.mailbox(self.away.card().cloned());
+        self.meet_all(now);
     }
 
     pub(super) fn keep_away(&mut self, away: Away) -> Result<(), Error> {
         let name = RecordName::Away;
         self.node.records().write(name, true, &away.keep()).map_err(|error| Error::Record { name, error })?;
-        let same = away.on() == self.away.on() && away.hubs().eq(self.away.hubs());
+        let same = away.mailbox() == self.away.mailbox();
         self.away = away;
         if !same {
             self.events.push_back(Event::Away);

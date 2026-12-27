@@ -62,22 +62,23 @@ impl Failure {
 
     /// No connection to the server came about.
     pub fn unreachable(details: &str) -> Failure {
-        Failure::own("server/unreachable", Kind::Failed, "The server cannot be reached.", details)
+        Failure::own("server/unreachable", Kind::Failed, crate::en!("The server cannot be reached."), details)
     }
 
     /// The server's key or certificate is not the one that it must have.
     pub fn another(details: &str) -> Failure {
-        Failure::own("server/another", Kind::Refused, "This is not the right server.", details)
+        Failure::own("server/another", Kind::Refused, crate::en!("This is not the right server."), details)
     }
 
     /// The connection broke off before the answer was there.
     pub fn cut(details: &str) -> Failure {
-        Failure::own("server/cut", Kind::Failed, "The connection to the server broke off.", details)
+        Failure::own("server/cut", Kind::Failed, crate::en!("The connection to the server broke off."), details)
     }
 
     /// The answer does not read.
     pub fn unread(details: &str) -> Failure {
-        Failure::own("server/unread", Kind::Failed, "The server answered something that cbb does not know.", details)
+        let m = crate::en!("The server answered something that cbb does not know.");
+        Failure::own("server/unread", Kind::Failed, m, details)
     }
 
     /// The thing has more units than the receiver's server takes, so nothing was
@@ -97,7 +98,7 @@ impl Failure {
     /// format's map comes from something in between, such as a web server.
     pub fn of(status: u16, retry_after: Option<u32>, body: &[u8]) -> Failure {
         let between = || {
-            let m = "Something between cbb and the server refused the request.";
+            let m = crate::en!("What answers there is no server of CBB, or the path in its link is another one.");
             Failure {
                 wait: retry_after,
                 ..Failure::own("server/between", Kind::Failed, m, &format!("status {status}"))
@@ -167,8 +168,6 @@ impl Head {
 /// What a server takes.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct About {
-    /// Whether opening a mailbox needs an entry.
-    pub entry: bool,
     /// Its tiers, the lowest first.
     pub tiers: Vec<Tier>,
 }
@@ -184,7 +183,7 @@ fn body<T>(b: &[u8], what: &str, f: impl FnOnce(&Value<'_>) -> Option<T>) -> Res
 pub fn about(b: &[u8]) -> Result<About, Failure> {
     body(b, "what the server takes", |v| {
         let tiers = v.get(1)?.as_array()?.iter().map(Tier::decode).collect::<Option<_>>()?;
-        Some(About { entry: v.get(0).and_then(Value::as_uint) == Some(1), tiers })
+        Some(About { tiers })
     })
 }
 
@@ -264,9 +263,9 @@ mod tests {
     fn answers_read_and_what_lacks_something_does_not() {
         let b = map(2, |e| {
             e.uint(0).uint(1).uint(1).array(1);
-            Tier::HUB.encode(e);
+            Tier::OWN.encode(e);
         });
-        assert_eq!(about(&b).unwrap(), About { entry: true, tiers: [Tier::HUB].into() });
+        assert_eq!(about(&b).unwrap(), About { tiers: [Tier::OWN].into() });
         let mut e = Encoder::new();
         Tier::NO_PASS.encode(&mut e);
         assert_eq!(opened(&e.finish()).unwrap(), Tier::NO_PASS);
