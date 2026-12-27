@@ -84,39 +84,12 @@ final class ReleaseTests: XCTestCase {
         }
     }
 
-    /// testdata/interop/go-entries.json, from Go's TestEntriesVectors:
-    /// which entries.json a phone takes.
-    func testGoEntries() throws {
-        var url = URL(fileURLWithPath: #filePath)
-        for _ in 0..<6 { url.deleteLastPathComponent() }
-        struct C: Decodable {
-            var name: String
-            var keys: RawFile
-            var entries: RawFile
-            var seen: Releases.Seen
-            var ok: Bool
-            var seq: UInt64?
-        }
-        struct V: Decodable {
-            var roots: [Releases.Key]
-            var now_ms: Int64
-            var vectors: [C]
-        }
-        let v = try JSONDecoder().decode(V.self, from: Data(contentsOf: url.appendingPathComponent("testdata/interop/go-entries.json")))
-        XCTAssertEqual(v.vectors.count, 14)
-        for c in v.vectors {
-            let got = Result { try Releases.checkEntries(Tools.engine, entriesSet(c.keys, c.entries), roots: v.roots, nowMS: v.now_ms, seen: c.seen) }
-            switch got {
-            case let .success((e, next)):
-                XCTAssertTrue(c.ok, c.name)
-                XCTAssertEqual(e.seq, c.seq, c.name)
-                XCTAssertEqual(next.entries_seq, c.seq, c.name)
-                XCTAssertEqual(next.entries_keys_seq, 3, c.name)
-                XCTAssertEqual(next.keys_seq, 3, c.name)
-            case let .failure(err):
-                XCTAssertFalse(c.ok, "\(c.name): \(err)")
-            }
-        }
+    /// What a device kept between checks reads with fields that are not
+    /// read here, and still holds the keys.json it has seen.
+    func testSeenWithFieldsNotReadHere() throws {
+        let kept = #"{"keys_seq":7,"channel_seq":9,"version":"0.6.3","channel_keys_seq":7,"entries_seq":5,"entries_keys_seq":7}"#
+        let seen = try JSONDecoder().decode(Releases.Seen.self, from: Data(kept.utf8))
+        XCTAssertEqual(seen, Releases.Seen(keys_seq: 7, channel_seq: 9, version: "0.6.3", channel_keys_seq: 7))
     }
 
     /// testdata/interop/go-release-envelopes.json: each release.json as it
@@ -161,15 +134,4 @@ final class ReleaseTests: XCTestCase {
         XCTAssertEqual(Releases.compare("0.6.0-rc.1", "0.5.9"), 1)
         XCTAssertEqual(Releases.compare("0.6.0-rc.0", "0.0.0"), -1)
     }
-}
-
-/// The signed entry points as members pass them, from two files of the
-/// vectors.
-func entriesSet(_ keys: RawFile, _ entries: RawFile) -> Releases.EntriesSet {
-    var d = Data(#"{"keys":"#.utf8)
-    d.append(keys.data)
-    d.append(Data(#","entries":"#.utf8))
-    d.append(entries.data)
-    d.append(Data("}".utf8))
-    return Releases.EntriesSet(d)
 }

@@ -28,7 +28,7 @@ import kotlin.Suppress
 import okio.ByteString
 
 /**
- * host.release.wanted: archives the group asked this hub for.
+ * host.release.wanted: archives the group asked this computer for.
  */
 public class HostReleaseWanted(
   unknownFields: ByteString = ByteString.EMPTY,

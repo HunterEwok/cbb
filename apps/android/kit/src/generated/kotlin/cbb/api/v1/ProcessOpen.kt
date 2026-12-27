@@ -815,7 +815,7 @@ public class ProcessOpen(
   }
 
   /**
-   * Invite a device from afar through a hub.
+   * Invite a device from afar through the server of the group.
    */
   public class Invite(
     /**
@@ -829,16 +829,6 @@ public class ProcessOpen(
       schemaIndex = 0,
     )
     public val expires_s: Int = 0,
-    /**
-     * Empty for any connected hub.
-     */
-    @field:WireField(
-      tag = 2,
-      adapter = "com.squareup.wire.ProtoAdapter#BYTES",
-      label = WireField.Label.OMIT_IDENTITY,
-      schemaIndex = 1,
-    )
-    public val hub: ByteString = ByteString.EMPTY,
     unknownFields: ByteString = ByteString.EMPTY,
   ) : Message<Invite, Nothing>(ADAPTER, unknownFields) {
     @Deprecated(
@@ -852,7 +842,6 @@ public class ProcessOpen(
       if (other !is Invite) return false
       if (unknownFields != other.unknownFields) return false
       if (expires_s != other.expires_s) return false
-      if (hub != other.hub) return false
       return true
     }
 
@@ -861,7 +850,6 @@ public class ProcessOpen(
       if (result == 0) {
         result = unknownFields.hashCode()
         result = result * 37 + expires_s.hashCode()
-        result = result * 37 + hub.hashCode()
         super.hashCode = result
       }
       return result
@@ -870,15 +858,10 @@ public class ProcessOpen(
     override fun toString(): String {
       val result = mutableListOf<String>()
       result += """expires_s=$expires_s"""
-      result += """hub=$hub"""
       return result.joinToString(prefix = "Invite{", separator = ", ", postfix = "}")
     }
 
-    public fun copy(
-      expires_s: Int = this.expires_s,
-      hub: ByteString = this.hub,
-      unknownFields: ByteString = this.unknownFields,
-    ): Invite = Invite(expires_s, hub, unknownFields)
+    public fun copy(expires_s: Int = this.expires_s, unknownFields: ByteString = this.unknownFields): Invite = Invite(expires_s, unknownFields)
 
     public companion object {
       @JvmField
@@ -895,9 +878,6 @@ public class ProcessOpen(
           if (value.expires_s != 0) {
             size += ProtoAdapter.UINT32.encodedSizeWithTag(1, value.expires_s)
           }
-          if (value.hub != okio.ByteString.EMPTY) {
-            size += ProtoAdapter.BYTES.encodedSizeWithTag(2, value.hub)
-          }
           return size
         }
 
@@ -905,17 +885,11 @@ public class ProcessOpen(
           if (value.expires_s != 0) {
             ProtoAdapter.UINT32.encodeWithTag(writer, 1, value.expires_s)
           }
-          if (value.hub != okio.ByteString.EMPTY) {
-            ProtoAdapter.BYTES.encodeWithTag(writer, 2, value.hub)
-          }
           writer.writeBytes(value.unknownFields)
         }
 
         override fun encode(writer: ReverseProtoWriter, `value`: Invite) {
           writer.writeBytes(value.unknownFields)
-          if (value.hub != okio.ByteString.EMPTY) {
-            ProtoAdapter.BYTES.encodeWithTag(writer, 2, value.hub)
-          }
           if (value.expires_s != 0) {
             ProtoAdapter.UINT32.encodeWithTag(writer, 1, value.expires_s)
           }
@@ -923,7 +897,6 @@ public class ProcessOpen(
 
         override fun decode(reader: ProtoReader): Invite {
           var expires_s: Int = 0
-          var hub: ByteString = ByteString.EMPTY
           val unknownFields = reader.forEachTag { tag ->
             if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
               when (tag) {
@@ -935,13 +908,11 @@ public class ProcessOpen(
             }
             when (tag) {
               1 -> expires_s = ProtoAdapter.UINT32.decode(reader)
-              2 -> hub = ProtoAdapter.BYTES.decode(reader)
               else -> reader.readUnknownField(tag)
             }
           }
           return Invite(
             expires_s = expires_s,
-            hub = hub,
             unknownFields = unknownFields
           )
         }

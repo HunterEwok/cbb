@@ -31,8 +31,8 @@ typedef enum _cbb_api_v1_Pending_Stage {
  show in the state. */
 typedef struct _cbb_api_v1_Pending {
     char *id;
-    /* "rename", "make_admin", "take_admin", "make_hub", "stop_hub",
- "remove", "paste", "action", "mute" or "unmute". */
+    /* "rename", "make_admin", "take_admin", "remove", "paste", "action", "mute"
+ or "unmute". */
     char *action;
     pb_bytes_array_t *device;
     /* Unix milliseconds. */
@@ -77,8 +77,6 @@ typedef struct _cbb_api_v1_Capabilities {
     char *form;
     /* Its key is in hardware. */
     bool hardware_key;
-    /* It may serve as a hub: a computer the records let be one. */
-    bool may_hub;
     /* What the host said with host.abilities. */
     bool camera;
     bool push;
@@ -112,7 +110,7 @@ typedef struct _cbb_api_v1_AppState {
     bool has_internet;
     cbb_api_v1_Away internet;
     /* What the screens need of engine.status: an update, a bug report that
- waits, a computer's remote paste and hub permission. */
+ waits, a computer's remote paste. */
     bool has_engine;
     cbb_api_v1_EngineStatusResult engine;
     /* The open notices of the group (NT), the outcomes of actions too. */
@@ -203,7 +201,7 @@ extern "C" {
 #define cbb_api_v1_Can_init_default              {0, NULL, 0, NULL}
 #define cbb_api_v1_DeviceCan_init_default        {NULL, 0, NULL}
 #define cbb_api_v1_Allowed_init_default          {NULL, 0, NULL}
-#define cbb_api_v1_Capabilities_init_default     {_cbb_api_v1_DeviceKind_MIN, NULL, 0, 0, 0, 0, 0, 0}
+#define cbb_api_v1_Capabilities_init_default     {_cbb_api_v1_DeviceKind_MIN, NULL, 0, 0, 0, 0, 0}
 #define cbb_api_v1_StateWatch_init_default       {0, 0}
 #define cbb_api_v1_StateGet_init_default         {0}
 #define cbb_api_v1_IntentCancel_init_default     {NULL}
@@ -214,7 +212,7 @@ extern "C" {
 #define cbb_api_v1_Can_init_zero                 {0, NULL, 0, NULL}
 #define cbb_api_v1_DeviceCan_init_zero           {NULL, 0, NULL}
 #define cbb_api_v1_Allowed_init_zero             {NULL, 0, NULL}
-#define cbb_api_v1_Capabilities_init_zero        {_cbb_api_v1_DeviceKind_MIN, NULL, 0, 0, 0, 0, 0, 0}
+#define cbb_api_v1_Capabilities_init_zero        {_cbb_api_v1_DeviceKind_MIN, NULL, 0, 0, 0, 0, 0}
 #define cbb_api_v1_StateWatch_init_zero          {0, 0}
 #define cbb_api_v1_StateGet_init_zero            {0}
 #define cbb_api_v1_IntentCancel_init_zero        {NULL}
@@ -239,7 +237,6 @@ extern "C" {
 #define cbb_api_v1_Capabilities_kind_tag         1
 #define cbb_api_v1_Capabilities_form_tag         2
 #define cbb_api_v1_Capabilities_hardware_key_tag 3
-#define cbb_api_v1_Capabilities_may_hub_tag      4
 #define cbb_api_v1_Capabilities_camera_tag       5
 #define cbb_api_v1_Capabilities_push_tag         6
 #define cbb_api_v1_Capabilities_push_allowed_tag 7
@@ -334,7 +331,6 @@ X(a, POINTER,  SINGULAR, STRING,   why,               3)
 X(a, STATIC,   SINGULAR, UENUM,    kind,              1) \
 X(a, POINTER,  SINGULAR, STRING,   form,              2) \
 X(a, STATIC,   SINGULAR, BOOL,     hardware_key,      3) \
-X(a, STATIC,   SINGULAR, BOOL,     may_hub,           4) \
 X(a, STATIC,   SINGULAR, BOOL,     camera,            5) \
 X(a, STATIC,   SINGULAR, BOOL,     push,              6) \
 X(a, STATIC,   SINGULAR, BOOL,     push_allowed,      7) \

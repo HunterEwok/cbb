@@ -97,7 +97,7 @@ describe('the recovery key on a YubiKey', () => {
       ['the YubiKey already holds this group\'s recovery key', 'error_yubikey_holds_one'],
       ['no retired PIV slot is free', 'error_yubikey_no_free_slot'],
       ['two recovery keys of the group', 'error_yubikey_two_slots'],
-      ['keys of more than one group', 'error_yubikey_two_slots'],
+      ['this YubiKey holds several recovery keys, in the slots 82, 83', 'error_yubikey_two_slots'],
       ['the management key is not the default', 'error_yubikey_management_key'],
       ['something else', 'error_yubikey'],
     ];

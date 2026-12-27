@@ -87,12 +87,10 @@ typedef struct _cbb_api_v1_EngineStatusResult {
  manager installed (brew upgrade cbb ...), shown to the person instead
  of a button; empty when cbb update installs it, and in the phones. */
     char *update_command;
-    /* A computer's remote paste (computer.paste_receive) and whether the
- group's devices may make it a hub (computer.hub_allow), which its
- Advanced settings show; unset and false in the phones. */
+    /* A computer's remote paste (computer.paste_receive), which its Advanced
+ settings show; unset in the phones. */
     bool has_paste;
     cbb_api_v1_ComputerPasteReceive paste;
-    bool hub_allow;
 } cbb_api_v1_EngineStatusResult;
 
 /* engine.bug_report: the app broke (the last time it ran, or now) and files
@@ -272,7 +270,7 @@ extern "C" {
 #define cbb_api_v1_EngineHello_init_default      {NULL, NULL, NULL}
 #define cbb_api_v1_EngineHelloResult_init_default {0, NULL, NULL, NULL, NULL, _cbb_api_v1_ErrorMode_MIN, 0, NULL, 0, _cbb_api_v1_EngineHelloResult_Role_MIN}
 #define cbb_api_v1_EngineStatus_init_default     {0}
-#define cbb_api_v1_EngineStatusResult_init_default {false, cbb_api_v1_DeviceRef_init_default, _cbb_api_v1_EngineHelloResult_Role_MIN, NULL, false, cbb_api_v1_Standing_init_default, 0, 0, NULL, NULL, 0, NULL, false, cbb_api_v1_ComputerPasteReceive_init_default, 0}
+#define cbb_api_v1_EngineStatusResult_init_default {false, cbb_api_v1_DeviceRef_init_default, _cbb_api_v1_EngineHelloResult_Role_MIN, NULL, false, cbb_api_v1_Standing_init_default, 0, 0, NULL, NULL, 0, NULL, false, cbb_api_v1_ComputerPasteReceive_init_default}
 #define cbb_api_v1_EngineBugReport_init_default  {NULL, false, cbb_api_v1_Error_init_default, NULL, NULL, NULL, NULL, 0, NULL}
 #define cbb_api_v1_EngineBug_init_default        {0}
 #define cbb_api_v1_EngineBugResult_init_default  {NULL, NULL, NULL, 0, NULL}
@@ -288,7 +286,7 @@ extern "C" {
 #define cbb_api_v1_EngineHello_init_zero         {NULL, NULL, NULL}
 #define cbb_api_v1_EngineHelloResult_init_zero   {0, NULL, NULL, NULL, NULL, _cbb_api_v1_ErrorMode_MIN, 0, NULL, 0, _cbb_api_v1_EngineHelloResult_Role_MIN}
 #define cbb_api_v1_EngineStatus_init_zero        {0}
-#define cbb_api_v1_EngineStatusResult_init_zero  {false, cbb_api_v1_DeviceRef_init_zero, _cbb_api_v1_EngineHelloResult_Role_MIN, NULL, false, cbb_api_v1_Standing_init_zero, 0, 0, NULL, NULL, 0, NULL, false, cbb_api_v1_ComputerPasteReceive_init_zero, 0}
+#define cbb_api_v1_EngineStatusResult_init_zero  {false, cbb_api_v1_DeviceRef_init_zero, _cbb_api_v1_EngineHelloResult_Role_MIN, NULL, false, cbb_api_v1_Standing_init_zero, 0, 0, NULL, NULL, 0, NULL, false, cbb_api_v1_ComputerPasteReceive_init_zero}
 #define cbb_api_v1_EngineBugReport_init_zero     {NULL, false, cbb_api_v1_Error_init_zero, NULL, NULL, NULL, NULL, 0, NULL}
 #define cbb_api_v1_EngineBug_init_zero           {0}
 #define cbb_api_v1_EngineBugResult_init_zero     {NULL, NULL, NULL, 0, NULL}
@@ -325,7 +323,6 @@ extern "C" {
 #define cbb_api_v1_EngineStatusResult_bug_tag    8
 #define cbb_api_v1_EngineStatusResult_update_command_tag 9
 #define cbb_api_v1_EngineStatusResult_paste_tag  10
-#define cbb_api_v1_EngineStatusResult_hub_allow_tag 11
 #define cbb_api_v1_EngineBugReport_kind_tag      1
 #define cbb_api_v1_EngineBugReport_error_tag     2
 #define cbb_api_v1_EngineBugReport_build_tag     3
@@ -404,8 +401,7 @@ X(a, POINTER,  REPEATED, MESSAGE,  why,               6) \
 X(a, POINTER,  SINGULAR, STRING,   update,            7) \
 X(a, STATIC,   SINGULAR, BOOL,     bug,               8) \
 X(a, POINTER,  SINGULAR, STRING,   update_command,    9) \
-X(a, STATIC,   OPTIONAL, MESSAGE,  paste,            10) \
-X(a, STATIC,   SINGULAR, BOOL,     hub_allow,        11)
+X(a, STATIC,   OPTIONAL, MESSAGE,  paste,            10)
 #define cbb_api_v1_EngineStatusResult_CALLBACK NULL
 #define cbb_api_v1_EngineStatusResult_DEFAULT NULL
 #define cbb_api_v1_EngineStatusResult_device_MSGTYPE cbb_api_v1_DeviceRef

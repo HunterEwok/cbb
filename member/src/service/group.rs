@@ -10,7 +10,6 @@ use cbb_core::bytes::hex;
 use cbb_core::why::{Level, Reason};
 use cbb_engine::Engine;
 use cbb_engine::cpb::Command;
-use cbb_engine::error::not_written;
 use serde_json::{Value, json};
 
 use super::*;
@@ -705,9 +704,6 @@ impl Service {
                 .and_then(|()| Ok(self.action_reply(&actions::load(&self.state_dir)?))),
             "away" => self.away(h),
             "network" => self.network_is_home(),
-            "entries" | "entries_get" => {
-                self.needs_group().and_then(|()| Err(error(not_written("the way over the internet"))))
-            }
             "remove"
             | "rename"
             | "dismiss"

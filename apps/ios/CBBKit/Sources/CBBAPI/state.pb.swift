@@ -102,7 +102,7 @@ public nonisolated struct Cbb_Api_V1_AppState: @unchecked Sendable {
   public mutating func clearInternet() {_uniqueStorage()._internet = nil}
 
   /// What the screens need of engine.status: an update, a bug report that
-  /// waits, a computer's remote paste and hub permission.
+  /// waits, a computer's remote paste.
   public var engine: Cbb_Api_V1_EngineStatusResult {
     get {_storage._engine ?? Cbb_Api_V1_EngineStatusResult()}
     set {_uniqueStorage()._engine = newValue}
@@ -174,8 +174,8 @@ public nonisolated struct Cbb_Api_V1_Pending: Sendable {
 
   public var id: String = String()
 
-  /// "rename", "make_admin", "take_admin", "make_hub", "stop_hub",
-  /// "remove", "paste", "action", "mute" or "unmute".
+  /// "rename", "make_admin", "take_admin", "remove", "paste", "action", "mute"
+  /// or "unmute".
   public var action: String = String()
 
   public var device: Data = Data()
@@ -309,9 +309,6 @@ public nonisolated struct Cbb_Api_V1_Capabilities: Sendable {
 
   /// Its key is in hardware.
   public var hardwareKey: Bool = false
-
-  /// It may serve as a hub: a computer the records let be one.
-  public var mayHub: Bool = false
 
   /// What the host said with host.abilities.
   public var camera: Bool = false
@@ -747,7 +744,7 @@ nonisolated extension Cbb_Api_V1_Allowed: SwiftProtobuf.Message, SwiftProtobuf._
 
 nonisolated extension Cbb_Api_V1_Capabilities: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Capabilities"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}form\0\u{3}hardware_key\0\u{3}may_hub\0\u{1}camera\0\u{1}push\0\u{3}push_allowed\0\u{3}paired_watch\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}form\0\u{3}hardware_key\0\u{2}\u{2}camera\0\u{1}push\0\u{3}push_allowed\0\u{3}paired_watch\0\u{b}may_hub\0\u{c}\u{4}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -758,7 +755,6 @@ nonisolated extension Cbb_Api_V1_Capabilities: SwiftProtobuf.Message, SwiftProto
       case 1: try { try decoder.decodeSingularEnumField(value: &self.kind) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.form) }()
       case 3: try { try decoder.decodeSingularBoolField(value: &self.hardwareKey) }()
-      case 4: try { try decoder.decodeSingularBoolField(value: &self.mayHub) }()
       case 5: try { try decoder.decodeSingularBoolField(value: &self.camera) }()
       case 6: try { try decoder.decodeSingularBoolField(value: &self.push) }()
       case 7: try { try decoder.decodeSingularBoolField(value: &self.pushAllowed) }()
@@ -777,9 +773,6 @@ nonisolated extension Cbb_Api_V1_Capabilities: SwiftProtobuf.Message, SwiftProto
     }
     if self.hardwareKey != false {
       try visitor.visitSingularBoolField(value: self.hardwareKey, fieldNumber: 3)
-    }
-    if self.mayHub != false {
-      try visitor.visitSingularBoolField(value: self.mayHub, fieldNumber: 4)
     }
     if self.camera != false {
       try visitor.visitSingularBoolField(value: self.camera, fieldNumber: 5)
@@ -800,7 +793,6 @@ nonisolated extension Cbb_Api_V1_Capabilities: SwiftProtobuf.Message, SwiftProto
     if lhs.kind != rhs.kind {return false}
     if lhs.form != rhs.form {return false}
     if lhs.hardwareKey != rhs.hardwareKey {return false}
-    if lhs.mayHub != rhs.mayHub {return false}
     if lhs.camera != rhs.camera {return false}
     if lhs.push != rhs.push {return false}
     if lhs.pushAllowed != rhs.pushAllowed {return false}

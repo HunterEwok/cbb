@@ -1151,6 +1151,52 @@
         }
       }
     },
+    "Connected to the server.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "متصل بالخادم."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectado al servidor."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מחובר לשרת."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सर्वर से जुड़ा है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подключено к серверу."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imeunganishwa na seva."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已连接到服务器。"
+          }
+        }
+      }
+    },
     "Connected, but no other device of the group is online.": {
       "localizations": {
         "ar": {
@@ -1197,48 +1243,48 @@
         }
       }
     },
-    "Connecting to the hub…": {
+    "Connecting to the server…": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "جارٍ الاتصال بالمحور…"
+            "value": "جارٍ الاتصال بالخادم…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conectando con el hub…"
+            "value": "Conectando con el servidor…"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מתחבר לרכזת…"
+            "value": "מתחבר לשרת…"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "हब से जुड़ रहा है…"
+            "value": "सर्वर से जुड़ रहा है…"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Подключение к хабу…"
+            "value": "Подключение к серверу…"
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inaunganisha na kitovu…"
+            "value": "Inaunganisha na seva…"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在连接中心节点…"
+            "value": "正在连接服务器…"
           }
         }
       }
@@ -1519,52 +1565,6 @@
         }
       }
     },
-    "Hub": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "محور"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ser un hub"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "רכזת"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "हब"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Хаб"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kitovu"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "中心节点"
-          }
-        }
-      }
-    },
     "If you trust this network, mark it as trusted.": {
       "localizations": {
         "ar": {
@@ -1653,52 +1653,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "互联网"
-          }
-        }
-      }
-    },
-    "Internet is on, but the group has no hub.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "«الإنترنت» مفعّل، لكن ليس للمجموعة محور."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Internet está activado, pero el grupo no tiene hub."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "״אינטרנט״ מופעל, אבל לקבוצה אין רכזת."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "इंटरनेट चालू है, पर समूह में कोई हब नहीं है।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "«Интернет» включён, но в группе нет хаба."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Intaneti imewashwa, lakini kikundi hakina kitovu."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "“互联网”已打开，但群组没有中心节点。"
           }
         }
       }
@@ -2255,52 +2209,6 @@
         }
       }
     },
-    "Local network: syncing directly.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "الشبكة المحلية: مزامنة مباشرة."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Red local: sincronizando directamente."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "רשת מקומית: מסנכרן ישירות."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "लोकल नेटवर्क: सीधे सिंक हो रहा है।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Локальная сеть: синхронизация напрямую."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mtandao wa karibu: inasawazisha moja kwa moja."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "本地网络：直接同步。"
-          }
-        }
-      }
-    },
     "Main device": {
       "localizations": {
         "ar": {
@@ -2343,52 +2251,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "主设备"
-          }
-        }
-      }
-    },
-    "Make %@ a hub?": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "جعل %@ محورًا؟"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "¿Convertir %@ en hub?"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "להפוך את %@ לרכזת?"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ को हब बनाएँ?"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Сделать %@ хабом?"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ufanye %@ kuwa kitovu?"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "让 %@ 成为中心节点？"
           }
         }
       }
@@ -2439,52 +2301,6 @@
         }
       }
     },
-    "Make it a hub": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "جعله محورًا"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Convertirlo en hub"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הפיכה לרכזת"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "इसे हब बनाएँ"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Сделать хабом"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kifanye kitovu"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "设为中心节点"
-          }
-        }
-      }
-    },
     "Make it an admin": {
       "localizations": {
         "ar": {
@@ -2527,52 +2343,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "设为管理员"
-          }
-        }
-      }
-    },
-    "Make one of your computers the hub, on its page in the app.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "اجعل أحد حواسيبك محورًا من صفحته في التطبيق."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Haz que uno de tus ordenadores sea el hub, en su página de la app."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הפכו אחד מהמחשבים שלכם לרכזת, בדף שלו באפליקציה."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ऐप में अपने किसी कंप्यूटर के पेज पर उसे हब बनाएँ।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Сделайте один из своих компьютеров хабом на его странице в приложении."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fanya mojawapo ya kompyuta zako kuwa kitovu, kwenye ukurasa wake katika programu."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在应用中打开你某台电脑的页面，将它设为中心节点。"
           }
         }
       }
@@ -3723,98 +3493,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "创建一个群组或加入一个群组。"
-          }
-        }
-      }
-    },
-    "Stop %@ being a hub?": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "إيقاف %@ عن كونه محورًا؟"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "¿Hacer que %@ deje de ser un hub?"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ש-%@ יפסיק להיות רכזת?"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ का हब होना बंद करें?"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ перестанет быть хабом?"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ kiache kuwa kitovu?"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "让 %@ 不再作为中心节点？"
-          }
-        }
-      }
-    },
-    "Stop being a hub": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "التوقف عن كونه محورًا"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dejar de ser un hub"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הפסקת התפקיד כרכזת"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "हब होना बंद करें"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Перестать быть хабом"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Acha kuwa kitovu"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "不再作为中心节点"
           }
         }
       }
@@ -5199,52 +4877,6 @@
         }
       }
     },
-    "Through your hub.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "عبر محورك."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A través de tu hub."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "דרך הרכזת שלכם."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "आपके हब के ज़रिए।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Через ваш хаб."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kupitia kitovu chako."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "通过你的中心节点。"
-          }
-        }
-      }
-    },
     "Trust this network": {
       "localizations": {
         "ar": {
@@ -5747,52 +5379,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在等待 %@ 确认…"
-          }
-        }
-      }
-    },
-    "Waiting for the hub.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "في انتظار المحور."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Esperando al hub."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ממתין לרכזת."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "हब का इंतज़ार।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ждём хаб."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inasubiri kitovu."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在等待中心节点。"
           }
         }
       }

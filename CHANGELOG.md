@@ -202,7 +202,7 @@ All notable changes to cbb are documented in this file. The format follows
   `cbb.tools`. A device that slept through the change comes along. The mailbox of a device at the server before is
   closed, and so is that of a device that leaves the group, so nobody hears that a copy waits where no one looks. `cbb global` and `cbb status` say which server it is
   and why it is out of reach; no device goes to another one by itself. On Linux and Windows `cbb global allow` lets the
-  service reach the server as it is now. No computer of a group is a hub any more, and the Hub setting is gone.
+  service reach the server as it is now. No computer of a group is a hub any more, and the apps have no marks, actions and settings of one.
 - `get.sh --server` installs or updates [a server of your own](docs/admin/server.md) on Linux, macOS, FreeBSD and
   OpenWrt, with the release's signatures checked, and says what to open and how to print its link. Its user reads
   nothing else on the machine. A release has it in archives of its own, `cbb-mailbox-*.tar.gz`.
@@ -223,9 +223,7 @@ All notable changes to cbb are documented in this file. The format follows
   draws. It changes only when something does, a device shows offline after 5 seconds without a
   way to it, and an action that waits for another device shows as pending until its outcome
   shows; `intent.cancel` sends its reverse once the device did it. The service keeps one for all
-  its clients, and the scenario's rows have tests on the fake engine. Each device's `hub_stage`
-  shows a hub starting, serving or moving, and a change of strict networks on this device's hub
-  can be cancelled.
+  its clients, and the scenario's rows have tests on the fake engine.
 - The Apple Watch's breaks reach the bug reports: the watch hands them to its iPhone, which offers
   the report as for its own.
 - The Apple Watch has **Leave the group**: after its passcode, its iPhone removes it from the
@@ -256,12 +254,6 @@ All notable changes to cbb are documented in this file. The format follows
   the app's own that wakes the other app, never only by a push. The app API's `host.near` names
   such devices and `Device.near` marks them; an iPhone and its Apple Watch show each other online
   while WatchConnectivity reaches them.
-- A watch's remote invitation carries the hub's way through its forwarder over VLESS, beside the
-  guest path, and a device whose app carries VLESS and no other way to the internet joins by it;
-  an admin's invitation through a hub gets the way in the hub's answer.
-- The member's way over VLESS can go through the app's own web instead of its TLS
-  (`cbb_member_set_web`), for an Apple Watch, whose apps reach the internet only through
-  URLSession: the same XHTTP requests, the site found by its name on the offer's port.
 - cbb.tools is watched from inside by Monit (`site/deploy/monit-cbb.conf`): load, memory, disk,
   failed or stopped services and timers, old status files, bursts of traffic, certificates and
   ports. Its alerts, and those of the `monitor` workflow, go to the maintainer's Telegram chat in
@@ -291,26 +283,20 @@ All notable changes to cbb are documented in this file. The format follows
   SLH-DSA half with a stand-in (never in a release), which makes a run about three times faster.
 - `prcheck` fails a pull request with a commit whose signature GitHub did not verify, which
   main's ruleset would refuse at the merge.
-- Phones stop another device being a hub (**Stop being a hub**) on iPhone, Android, HarmonyOS
-  and Aurora, which say when the group then has no hub.
 - Apple Watch: the main iPhone adds the watch in Settings (**Add Apple Watch**).
-- The core builds for watchOS (without the tunnel): `ffi/bind.sh watch` and `watch-sim`, from
+- The core builds for watchOS: `ffi/bind.sh watch` and `watch-sim`, from
   source with a pinned nightly Rust.
 - A debug build of an unsigned service on a Mac or Windows (`cargo build` without `--release`)
   lets the app run from Xcode or Visual Studio talk to it with nothing to sign; release builds
   keep checking which program connected.
 - A refused command says what to do: when a computer refuses a paste, a quick action, sync,
-  mute or a hub command, every app and `cbb` name the device and the setting to turn on there,
+  mute, every app and `cbb` name the device and the setting to turn on there,
   in the user's language, and the device's own words go to the log (`why` in `result`, the
   catalogue in the error reference).
 - The refusing computer's Mac or tray app shows a refusal its user can lift with **Allow**, and
   once as a notification with the same button.
 - The Mac and tray apps' Advanced settings have **Paste from other devices** with **Enter and
-  line breaks**, and **Can be made a hub**: the group's admins may then make the computer a hub
-  while sync away from home is off there (`cbb global hub allow`, `computer.hub_allow`).
-- The Mac app names the project's own forwarder, cbb.tools, with a seal and a line on what it
-  does with the traffic, in place of its address; another forwarder shows the address it was
-  set with.
+  line breaks**.
 - The main device takes an admin's rights back and keeps the device in the group: **Remove admin
   rights** in the apps, `cbb admin -revoke <name>` on a computer.
 - The device list says which actions this device may take on each device now, so the apps show
@@ -344,7 +330,7 @@ All notable changes to cbb are documented in this file. The format follows
   back, workarounds), each with a reason and a review date; `repocheck` fails on one it does
   not list or whose date has passed.
 - CI runs `golangci-lint` (`errcheck`, `errorlint`, `exhaustive`, `bodyclose`, `gosec` G115) on
-  the Go code, with every finding fixed; the service, forwarder, tunnel and VLESS tests fail on
+  the Go code, with every finding fixed; the tests fail on
   a leaked goroutine (`goleak`); and the nightly run mutation-tests the Go readers of network
   and clipboard input with `gremlins`.
 - The push service signs its posts to UnifiedPush distributors with a VAPID key (RFC 8292,
@@ -373,7 +359,7 @@ All notable changes to cbb are documented in this file. The format follows
 - While a code is open, the core hands on to the bus every message of a new device within the limits of the
   door, and the bus alone decides what it takes ([docs/bus-joining.md](docs/bus-joining.md), "The door").
 - Joining a group asks nothing about becoming an admin, and no face or finger for it.
-- The texts about remote paste, the quick actions and the hub say that any device of the group may use
+- The texts about remote paste and the quick actions say that any device of the group may use
   them while they are on, as it is; they named the admins alone.
 - A device's page offers what its computer or phone may do with it: **Remove** and **Rename** no longer
   stand on an admin that is not the main device, where they always failed, and **Rename** stands nowhere
@@ -412,14 +398,8 @@ All notable changes to cbb are documented in this file. The format follows
   group too; the settings stay. The groups are made anew.
 - The apps, `cbb`, the installers, the website and the docs no longer call the network where the
   devices meet "home": they say the local network and the internet. **This is my home network**
-  is **Trust this network**, and a device that has not yet met the hub is asked to connect once to
-  the hub's local network. `tools/repocheck` refuses the old words in every language.
-- Every computer, router or board of a group is a hub while its **Hub** setting (on from the
-  join; it replaces **Can be made a hub**) and **Internet** are on, with no command and no naming
-  by the main device: it serves at the project's forwarder. **Stop being a hub** turns the
-  setting off, so nobody goes through the device, and **Make it a hub** turns it on. The main
-  device's hubs list only orders the hubs, and a group takes up to 256 of them, not 16; the
-  forwarder and the relay take the longer hubs credential.
+  is **Trust this network**, and the switch is **Internet** on every platform. The guide's page is
+  [Over the internet](docs/guide/over-the-internet.md). `tools/repocheck` refuses the old words in every language.
 - The phones' gesture, widget and **Sync clipboard** shortcut only swap the clipboard with the
   group's copy and say "Done." at once; the copy goes to the group in the background (on the
   iPhone for up to 30 seconds), and one not delivered by then goes at the next opening,
@@ -450,17 +430,12 @@ All notable changes to cbb are documented in this file. The format follows
   the device refused it or did not answer.
 - The main device starts the group's next server credentials period 14 days before the end of
   the current one (after 21 of its 35 days), so a main phone opened only now and then renews in time.
-- On the Mac, iPhone, iPad and Apple Watch turning **At home** off turns **Everywhere** off too, and
-  **Everywhere** turns on only while **At home** is on.
 - The device card on the Mac, iPhone and iPad puts its buttons first, with **More** under them, open
   at first.
 - The Mac, iPhone and iPad apps show the group's notices one at a time, each with a close button;
   a closed notice does not show again. **Why it does not sync** is a small symbol at the bottom of
   Home and the Mac window, only while something is wrong.
 - The Apple Watch no longer lists the group's latest events under its devices; the logs keep them.
-- The iPhone's and the Mac's Settings end **Advanced settings** with **Servers and networks**, a
-  switch for the main device and admins that shows the servers outside home and the hub's
-  **Strict networks**, which the iPhone now sets on the group's hub too.
 - The iPhone's Settings stop offering the Back Tap shortcut once **Sync clipboard** has run.
 - On the iPhone, **Add a device**'s **Show digits** is called **Show QR Code**: it shows both.
 - The iPhone's Settings no longer show a **Recovery key** section on the main device: the key is
@@ -476,39 +451,20 @@ All notable changes to cbb are documented in this file. The format follows
   in the accent color, opens the camera. **Join a group** offers **Scan QR Code** for a
   computer's window, and the device card's confirmations are alerts of one size.
 - Everything is on when a device joins a group: remote paste with Enter and the text consoles,
-  every quick action, being made a hub, and sync over the internet on every device that joins,
+  every quick action, and sync over the internet on every device that joins,
   phones and watches too. Each is turned off in the device's Settings; an admin still turns them
   off from afar and never on. **Before you join** says so once in every app, with **Don't show
   again**; the Linux installer writes the polkit rule for every preset. Devices already in a
   group keep their settings.
 - `cbb paste-receive` run through the tray app (pkexec) now writes the session's own consent for
   the user who ran it, as under sudo.
-- The tray app, Android, HarmonyOS and Aurora OS offer the blind relay as **Off**, **Project
-  server** or **Your own server**, as the iPhone and the Mac do; the tray app's hub settings
-  (strict networks, the forwarder as the project's or your own) move to its Settings.
-- A hub serves plain WireGuard unless its user turns AmneziaWG or VLESS on (`cbb global hub
-  -obfuscate`, `-vless`, or **Strict networks** in the Mac and tray apps), and making it a hub
-  again, from a phone or another computer too, keeps what was chosen: before, every hub request
-  without the off switches turned both back on.
-- Every device makes its tunnel keys as it starts and learns its hubs at home with **Everywhere**
-  off too, and turning **Everywhere** off (`cbb global off`) keeps the keys and the hubs' offers:
-  the device reaches its hub at once when it is turned on, even a computer made a hub meanwhile;
-  it only goes through no hub while off.
 - The group no longer picks a level for its admins' keys: every device keeps its keys in the best
-  store it has, a device whose keys are in a file is never made an admin (it can still be a hub),
+  store it has, a device whose keys are in a file is never made an admin,
   and one switch remains, **Require attestation** in the apps (`cbb keys proven|hardware`).
   `cbb admin -allow-file-key`, `cbb keys files`, **Admin keys** and the warning about admins below
   the level are gone, and a group made on a computer without a TPM or Secure Enclave no longer
   starts at `files`; a record that says `files` reads as hardware.
-- Turning **Everywhere** (`cbb global off`) off keeps the tunnel keys and the hubs' offers: the
-  device goes on learning its hubs at home and reaches them at once when it is turned on again,
-  even a computer made a hub meanwhile; it only goes through no hub while off.
 
-- The project no longer says "away from home": the apps, cbb, the website, the store texts and the
-  guides say the home network and the internet in every language, and the switch is
-  **Everywhere** on every platform. The guide's page is now
-  [Over the internet](docs/guide/over-the-internet.md). `tools/repocheck` fails on the old words
-  in any of the eight languages outside the history, and Vale's rule for them is an error.
 - Every part's coverage floor in CI is 90% of its lines now (`tools/coverage/floor.json`):
   each part reached the target, and a part that falls back fails CI.
 - The guide for a lost or stolen device says that any admin removes, freezes and unfreezes another
@@ -517,17 +473,8 @@ All notable changes to cbb are documented in this file. The format follows
   member, and the main device makes it an admin later. **Admit it as an
   admin** in the apps, `cbb pair -admin` and `cbb invite -phone` are gone; `cbb invite` writes
   the file and prints the QR code for any device. Every admin can now do the same, whatever keeps
-  its key: admit, remove and freeze devices and other admins, unfreeze and choose hubs; a watch
-  gets the rights of any device. The `admin` capability is gone, and `hub` says that the build
-  runs as an always-on service.
-- GotaTun, the WireGuard of `cbb` and the phones' core, now comes from a branch of a fork,
-  pinned to its commit: 0.10.3 with two changes that let it build for watchOS (its clock, and
-  `constant_time_eq` 0.6.2 for the 32-bit pointer watches), the first step of an Apple Watch's
-  own network. The clock change is sent to GotaTun; the fork goes once a release
-  carries both.
-- The tunnel's amneziawg-go is AmneziaWG 3.1 (v3.1.20261116, was a commit of July), with
-  upstream's fixes since; its timer fix replaces ours, and the listen port without IPv6 stays
-  our change.
+  its key: admit, remove and freeze devices and other admins, and unfreeze them; a watch
+  gets the rights of any device. The `admin` capability is gone.
 - Remote paste chooses the way itself: the phones lost their **Type it key by key** switch, and
   a computer pastes, then types the text (up to 4 KB) where the focused field did not take the
   paste (macOS, Windows), types at once into a remote desktop or virtual machine window, and
@@ -565,17 +512,16 @@ All notable changes to cbb are documented in this file. The format follows
   Mac, iPhone and iPad apps label it **This device**.
 - The Mac, iPhone, iPad and Apple Watch apps are the reference for every other client
   (docs/apps.md, "The reference apps"): tiles of one height with their role on them, in two sizes
-  chosen by the space or fixed in the View menu; **At home** and **Away from home** switches; a
-  device card that shows only the buttons that work, **Remove admin rights** and **Stop being a
-  hub** once taken; muting for an hour, 8 hours, until tomorrow or until turned back on; **Why it
+  chosen by the space or fixed in the View menu; two switches, for CBB and for **Internet**; a
+  device card that shows only the buttons that work; muting for an hour, 8 hours, until tomorrow or until turned back on; **Why it
   does not sync** on the main screen while something is wrong, no longer in Settings.
 - The iPhone's Settings keep **Push notifications** and a link to the iOS notification settings
-  on the main page; the switches for each kind of event and **Relay and forwarder** are among the
+  on the main page; the switches for each kind of event are among the
   advanced settings. The Mac's settings follow the iPhone's.
 - The Mac app is in the Dock and Command-Tab while its window is open; the View menu chooses the
   layout (Command-1 to Command-3) and the tile size, Command-N adds a device, Command-F finds one
   and Delete removes the selected one.
-- Every device on the Apple Watch opens its card, with the iPhone's admin and hub actions, which
+- Every device on the Apple Watch opens its card, with the iPhone's admin actions, which
   the watch asks the iPhone to do.
 - On OpenWrt the installer and `cbb update` download with curl, which the install command now
   adds first (`apk add curl`): the system's `uclient-fetch` gives up on GitHub's release
@@ -716,6 +662,10 @@ All notable changes to cbb are documented in this file. The format follows
 - The way over the internet of 0.6: the WireGuard and AmneziaWG tunnel, hubs, the VLESS transport,
   the forwarder `cbb forward` and the blind relay `cbb-relay`, in Rust and in Go, with their
   packages, settings and test hooks. Servers of 0.6 stay on release 0.6.3. A device reaches a server over TLS alone.
+- The signed entry points, `entries.json`, in the core, the service and the apps: a group's settings
+  say which server it has. The control socket's `entries` and `entries_get`, the core's
+  `release_check_entries` and the `entries` of `host.release.check`, `.offer` and `.held` are gone.
+  The project goes on signing the file for release 0.6.
 - The options that nothing reads any more: `cbb pair -name`, `cbb service -peer`, `-no-listen`,
   `-tunnel-via`, `cbb next link -window` and `-fp`.
 - The core's records, joining, copies, commands, push bodies and the rest of the format of 0.6, with
@@ -808,8 +758,7 @@ All notable changes to cbb are documented in this file. The format follows
   - What a device said earlier and what arrives late no longer turns its exchange off for the others.
   - A device that sent many answers no longer pushes out the one message of the bus without which the other
     device understands nothing of it until the next session.
-  - What a new device said of itself is not forgotten when its connection ends, and a hub stays known when the
-    host begins a new session.
+  - What a new device said of itself is not forgotten when its connection ends.
   - A device that heard two answers in the wrong order asks for the newer settings again.
   - The core sleeps while a message stalls, a newer copy takes the place of one on its way, or the
     disk of the host is full. It kept a processor busy.
@@ -847,13 +796,8 @@ All notable changes to cbb are documented in this file. The format follows
 - `attest-status` follows Google's revocation list when Google takes serial numbers off it, and logs
   them; it stopped until the maintainer ran it by hand, and the signed list ran towards its expiry.
   It still stops when more than half of the last list is gone.
-- A new hub registers with its forwarder at once: the root, which brought the group's server
-  credentials up to date on two threads at once, could start two periods for one server and
-  keep the key of the other, and then signed no hubs' credential until the next period.
 - A computer whose key is in a TPM is proven to the root even when it sends its evidence twice
   at once: the root takes the answer to any credential it sent, not only the last.
-- Setting the group's relay in the Mac app no longer fails with "\"\" is not the relay's address
-  with a port".
 - An admin iPhone adds its paired Apple Watch to the group, as the main device does; it said
   "only the main device" with no words of its own.
 - A phone that a computer admitted is recorded with the key store it named: one with its keys in
@@ -874,15 +818,9 @@ All notable changes to cbb are documented in this file. The format follows
   root's room only has place for it once its next checkpoint counts, and that checkpoint keeps
   the new admin's records: each waited for the other, and the device lost the admin and its
   removals.
-- **Make hub** on a phone gives the computer the address and port typed for it, as a computer's
-  hub command does; the phone sent only the project's forwarder, and the hub served on its member
-  port.
-- A hub that hands its clients over stops its tunnel and says it stopped at once: made a hub again
-  a moment later, it served without saying so, and the hub below it never gave way.
 - CI's container e2e runs a build for tests, whose root makes the members, with their keys in
   files, admins; a release build refused them as it should.
-- On the Apple Watch an action through the iPhone (such as **Remove admin rights** or **Stop being
-  a hub**) no longer fails when the link to the iPhone drops for a moment: the watch looks for the
+- On the Apple Watch an action through the iPhone (such as **Remove admin rights**) no longer fails when the link to the iPhone drops for a moment: the watch looks for the
   iPhone for ten seconds instead of trying its own key, which cannot do it. After the iPhone took an
   action the card's buttons wait until it shows, as on the iPhone.
 - The Mac app opened by the user shows its window instead of going straight to the menu bar;
@@ -901,7 +839,7 @@ All notable changes to cbb are documented in this file. The format follows
   every 5 seconds.
 - The iPhone and the Apple Watch tell a member key in the Secure Enclave by the key's keychain
   item, so an iPhone that joins with its key there is offered **Make it an admin**.
-- After **Make it a hub**, **Make it an admin** and the other device actions on the iPhone and Mac,
+- After **Make it an admin** and the other device actions on the iPhone and Mac,
   the button stays as **Waiting for … to confirm** until the group's state shows the change, so a
   second press cannot sign it again.
 - On the Mac **Leave the group** in Settings closes Settings and shows the start screen.
@@ -917,31 +855,13 @@ All notable changes to cbb are documented in this file. The format follows
 - Leaving the group asks one question in every app. **Leaving the group…** covers the window until
   it is done, instead of the old screen standing still. The Mac and tray apps leave in Settings, as
   the phones do.
-- A change asked of a device (hub, admin, freeze, name) shows **Waiting for … to confirm** on its
+- A change asked of a device (admin, freeze, name) shows **Waiting for … to confirm** on its
   card until the device answers, and cannot be sent twice meanwhile, in every app.
 - The Mac app, the tray, Aurora and HarmonyOS say an engine's or the service's error in their own
   words, by its code, as the iPhone and Android do, with the English the engine gives in the
   error's details; an iPhone and an Android phone say that a device is not connected instead of a
   general text. `cbb next link` answers in the user's language, and the tray's text for a missing
   pkexec is translated.
-- A computer made a hub no longer drops the connections of the devices at home a few seconds
-  later, when its forwarder answers or its next key is made: it sends them its new offer on the
-  connections they have. The hub's log shows each client's tunnel as it begins and when it goes
-  quiet, and a refused connection from the same address is logged once in ten minutes.
-- A computer made a hub from the Mac app with no address is reached through the project's
-  forwarder, as `cbb global hub` and the phones have it, instead of failing with "the hub needs
-  an address on the internet or a forwarder"; `-forwarder default` works from the apps too.
-- The Mac app's and the iPhone's Settings offer each server outside home as **Project server**
-  or **Your own server**: the hub's forwarder and strict networks move from the Mac's device card
-  to Settings, the main device picks the group's blind relay (off, the project's, or its own), and
-  Home shows the forwarder and the relay with where each stands.
-- The device lists show a hub as the hub itself last said, with **Everywhere** on or off, so a
-  phone no longer offers only "Stop being a hub" for a computer that stopped, nor misses an admin
-  computer that became one; a device that hears a hub stop forgets its offer.
-- The iPhone, iPad, Mac, Windows and Android reach a hub over VLESS again: the way over VLESS
-  looked only for Linux's CA files, which the phones and Windows do not have, and its failure
-  stopped the tunnel's tries over UDP as well. It now checks the site's certificate with the
-  system's trust, and a way over VLESS that does not start leaves UDP.
 - A device that a fork of the root key had stopped now takes the change of root that ends the
   fork from any peer: the peer gave the new root's records without the change's list, so the
   device stayed stopped for good. This held for `cbb` and the phone apps alike.
@@ -1010,23 +930,14 @@ All notable changes to cbb are documented in this file. The format follows
   device, has the same switch; the phone's engine no longer answers that it cannot.
 - The iPhone and Android said a phone's "this engine cannot do it" as a network failure; they
   now say **This phone cannot do this yet.**
-- An admin asking for a hub that only passes copies on, and a phone asked for a member port
-  other than the home one, got "does not work in this build yet"; they now hear the rule (the
-  main device alone does the first; a phone is never a hub).
-- **Make it a hub** works for a computer whose admin rights the main device took back: the main device
-  names it among the hubs first.
 - An admin action the group's rules refuse now says so ("The group does not allow this now."),
   with the rule's words in the error details, instead of asking to pair the computer again.
 - The Aurora app shows again that the group removed this phone.
-- A phone shows a computer that a hub command made a hub as a hub, with **Stop being a hub**,
-  as the computers do, not only one the main device's hubs record names.
 - A remote paste the device refuses because it is locked, no one is at it, Enter is not allowed
   or, on a Mac, the app may not press keys (Accessibility) now tells the sender what to do in
   its language: the paste targets send the catalogue's word with the refusal.
 - Russian and Chinese: keys in a security chip are called hardware keys in the apps, `cbb` and the
   guide, as the platforms' own words name them.
-- Stopping the XHTTP front of a server's VLESS transport waits until its connections have
-  ended, so none is left running after it.
 - The Mac app checks the answer of sync, mute and unmute sent to another device, and says when
   the device refused it, instead of saying it was done.
 - The iPhone sheets for adding a device, recovery, invitations and pasting fill to their edges.
@@ -1041,7 +952,7 @@ All notable changes to cbb are documented in this file. The format follows
   receiver, beside `cbb-push`.
 - Stricter checks of names, window links, CBOR documents, intros and records from a device the
   group does not know yet, in the core and in the Go helper.
-- Stricter checks of what members, hubs, the relay, the forwarder and the push service take
+- Stricter checks of what members and the push service take
   from the network, and of what release-sign publishes.
 - Files shared to the HarmonyOS app and copies pasted with `cbb paste -o` are written only
   where they belong.
@@ -1066,13 +977,7 @@ All notable changes to cbb are documented in this file. The format follows
   the PIN once they hand it over.
 - The Bluetooth keyboard of Linux computers and the Aurora OS app sends what it types only to a
   paired host and only through BlueZ, and answers no other program on the system bus.
-- The forwarder ends a hub's registration when the hub sends anything after it, retries an
-  accept error that passes and stops on any other, instead of spinning.
 - The Apple TV remote refuses a property list whose count runs past its end.
-- The forwarder keeps a period's newest credential when an older one checked meanwhile is
-  kept; bounds the sessions of a group and of one client address; does not move a hub to
-  another hub's or a client's address on a hello; and charges a client's handshakes to its
-  group once they match it, so that handshakes forged from its address do not keep it out.
 - The keys helper of Linux computers reads a short line and serves a few connections at a time.
 - A session presses Enter after a remote paste, types a line break, or skips the lock check only
   when its user allowed it as that user too: `cbb paste-receive on -enter` and `-no-lock-check`
@@ -1127,8 +1032,8 @@ All notable changes to cbb are documented in this file. The format follows
   back, not after a minute.
 - Of two devices that join by digits at the same time in two groups, at least one joins at the first try.
   A device that joins already tells another main device that its digits are of no use to it.
-- The documentation and its pictures describe the way over the internet that there is: a hub of the group with
-  a server with mailboxes, over TLS 1.3 on TCP port 8765. The pages say which commands CBB cannot do yet, and
+- The documentation and its pictures describe the way over the internet that there is: one
+  server of the group with mailboxes, over TLS 1.3 on TCP port 8765. The pages say which commands CBB cannot do yet, and
   the parts of release 0.6.3 link to its own pages.
 - Two devices that only their servers connect find each other after a start too: each keeps where the other's
   mailbox is, as the other said it, sealed in its record. Before, they met again only after the next change of

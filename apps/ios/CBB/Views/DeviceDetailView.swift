@@ -19,9 +19,7 @@ struct DeviceDetailView: View {
     @State private var removing = false
     @State private var promoting = false
     @State private var demoting = false
-    @State private var unhubbing = false
     @State private var copied = false
-    @State private var hubbing = false
     @State private var renaming = false
     @State private var newName = ""
     @State private var pasting = false
@@ -121,23 +119,6 @@ struct DeviceDetailView: View {
         } message: {
             Text("It stays in the group and syncs as before, but no longer adds devices.")
         }
-        .alert(Text("Stop \(device?.name ?? "") being a hub?"), isPresented: $unhubbing) {
-            Button(role: .destructive) {
-                Task { await model.stopHub(id) }
-            } label: { Text("Stop being a hub") }
-            Button(role: .cancel) {} label: { Text("Cancel") }
-        } message: {
-            // Asked only of the last hub: said plainly, as the Mac app says it.
-            Text("The group has no other hub: your devices that connect over the internet stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.")
-        }
-        .alert(Text("Make \(device?.name ?? "") a hub?"), isPresented: $hubbing) {
-            Button {
-                Task { await model.makeHub(id) }
-            } label: { Text("Make it a hub") }
-            Button(role: .cancel) {} label: { Text("Cancel") }
-        } message: {
-            Text("Your devices that connect over the internet then reach the group through it. Sync over the internet must be on there already; only its own user turns it on.")
-        }
     }
 
     /// The name, badges and line, with the admin's menu; in a pane the
@@ -166,10 +147,10 @@ struct DeviceDetailView: View {
             DeviceIcon(device: d, size: 64)
             VStack(alignment: .leading, spacing: 4) {
                 Text(d.name).font(.system(.title2, design: .monospaced).weight(.bold)).lineLimit(2)
-                (d.throughHub ? Text("online through the hub") : d.online ? Text("online") : Text("offline"))
+                (d.online ? Text("online") : Text("offline"))
                     .font(.subheadline)
                     .foregroundStyle(d.online ? palette.accent : palette.textDim)
-                DeviceChips(device: d, hub: model.hubMark(d) != nil)
+                DeviceChips(device: d)
                 let line = [d.systemWithVersion, d.device?.version.map { "CBB " + $0 }, Self.keys(d)].compactMap { $0 }
                     .joined(separator: " · ")
                 if !line.isEmpty {
@@ -290,15 +271,6 @@ struct DeviceDetailView: View {
         } else if d.may.contains("take_admin") {
             rows.append(AnyView(action("star.slash", "Remove admin rights", danger: true) { demoting = true }))
         }
-        if d.may.contains("stop_hub") {
-            // A question only when it is the last hub (DC9).
-            let other = model.devices.contains { $0.id != d.id && $0.hub }
-            rows.append(AnyView(action("antenna.radiowaves.left.and.right.slash", "Stop being a hub", danger: true) {
-                if other { Task { await model.stopHub(d.id) } } else { unhubbing = true }
-            }))
-        } else if d.may.contains("make_hub") {
-            rows.append(AnyView(action("antenna.radiowaves.left.and.right", "Make it a hub") { hubbing = true }))
-        }
         if d.may.contains("remove") {
             rows.append(AnyView(action("trash", "Remove", danger: true) { removing = true }))
         }
@@ -329,14 +301,6 @@ struct DeviceDetailView: View {
             } else if d.kind == .phone || d.kind == .tablet {
                 Divider().overlay(palette.line)
                 row(Text("MAC address"), Text("hidden by the system").foregroundStyle(palette.textDim))
-            }
-            if d.forwardOnly {
-                Divider().overlay(palette.line)
-                row(Text("Copies"), Text("Passes them on, reads none"))
-            }
-            if let mark = model.hubMark(d) {
-                Divider().overlay(palette.line)
-                row(Text("Internet"), mark == .inUse ? Text("The group's hub, in use now") : Text("The group's hub"))
             }
             Divider().overlay(palette.line)
             deviceID(d)

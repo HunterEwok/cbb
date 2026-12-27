@@ -17,7 +17,6 @@ import com.squareup.wire.Syntax.PROTO_3
 import com.squareup.wire.WireField
 import com.squareup.wire.`internal`.JvmField
 import com.squareup.wire.`internal`.decodeMessageOrMerge
-import com.squareup.wire.`internal`.sanitize
 import kotlin.Any
 import kotlin.AssertionError
 import kotlin.Boolean
@@ -40,70 +39,15 @@ public class Away(
   )
   public val on: Boolean = false,
   /**
-   * The hub this device goes through.
+   * The server of the group, and how this device stands with it.
    */
   @field:WireField(
-    tag = 2,
-    adapter = "cbb.api.v1.DeviceRef#ADAPTER",
+    tag = 15,
+    adapter = "cbb.api.v1.Endpoint#ADAPTER",
     label = WireField.Label.OMIT_IDENTITY,
     schemaIndex = 1,
   )
-  public val hub: DeviceRef? = null,
-  @field:WireField(
-    tag = 4,
-    adapter = "cbb.api.v1.DeviceRef#ADAPTER",
-    label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 2,
-  )
-  public val through: DeviceRef? = null,
-  @field:WireField(
-    tag = 5,
-    adapter = "cbb.api.v1.Endpoint#ADAPTER",
-    label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 3,
-  )
-  public val relay: Endpoint? = null,
-  @field:WireField(
-    tag = 6,
-    adapter = "cbb.api.v1.Endpoint#ADAPTER",
-    label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 4,
-  )
-  public val forwarder: Endpoint? = null,
-  @field:WireField(
-    tag = 8,
-    adapter = "com.squareup.wire.ProtoAdapter#STRING",
-    label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 5,
-  )
-  public val error: String = "",
-  @field:WireField(
-    tag = 9,
-    adapter = "com.squareup.wire.ProtoAdapter#STRING",
-    label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 6,
-  )
-  public val detail: String = "",
-  /**
-   * This computer serves as a hub of the group.
-   */
-  @field:WireField(
-    tag = 12,
-    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
-    label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 7,
-  )
-  public val serving: Boolean = false,
-  /**
-   * On a hub: its clients may come over VLESS.
-   */
-  @field:WireField(
-    tag = 14,
-    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
-    label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 8,
-  )
-  public val vless: Boolean = false,
+  public val server: Endpoint? = null,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<Away, Nothing>(ADAPTER, unknownFields) {
   @Deprecated(
@@ -117,14 +61,7 @@ public class Away(
     if (other !is Away) return false
     if (unknownFields != other.unknownFields) return false
     if (on != other.on) return false
-    if (hub != other.hub) return false
-    if (through != other.through) return false
-    if (relay != other.relay) return false
-    if (forwarder != other.forwarder) return false
-    if (error != other.error) return false
-    if (detail != other.detail) return false
-    if (serving != other.serving) return false
-    if (vless != other.vless) return false
+    if (server != other.server) return false
     return true
   }
 
@@ -133,14 +70,7 @@ public class Away(
     if (result == 0) {
       result = unknownFields.hashCode()
       result = result * 37 + on.hashCode()
-      result = result * 37 + (hub?.hashCode() ?: 0)
-      result = result * 37 + (through?.hashCode() ?: 0)
-      result = result * 37 + (relay?.hashCode() ?: 0)
-      result = result * 37 + (forwarder?.hashCode() ?: 0)
-      result = result * 37 + error.hashCode()
-      result = result * 37 + detail.hashCode()
-      result = result * 37 + serving.hashCode()
-      result = result * 37 + vless.hashCode()
+      result = result * 37 + (server?.hashCode() ?: 0)
       super.hashCode = result
     }
     return result
@@ -149,29 +79,15 @@ public class Away(
   override fun toString(): String {
     val result = mutableListOf<String>()
     result += """on=$on"""
-    if (hub != null) result += """hub=$hub"""
-    if (through != null) result += """through=$through"""
-    if (relay != null) result += """relay=$relay"""
-    if (forwarder != null) result += """forwarder=$forwarder"""
-    result += """error=${sanitize(error)}"""
-    result += """detail=${sanitize(detail)}"""
-    result += """serving=$serving"""
-    result += """vless=$vless"""
+    if (server != null) result += """server=$server"""
     return result.joinToString(prefix = "Away{", separator = ", ", postfix = "}")
   }
 
   public fun copy(
     on: Boolean = this.on,
-    hub: DeviceRef? = this.hub,
-    through: DeviceRef? = this.through,
-    relay: Endpoint? = this.relay,
-    forwarder: Endpoint? = this.forwarder,
-    error: String = this.error,
-    detail: String = this.detail,
-    serving: Boolean = this.serving,
-    vless: Boolean = this.vless,
+    server: Endpoint? = this.server,
     unknownFields: ByteString = this.unknownFields,
-  ): Away = Away(on, hub, through, relay, forwarder, error, detail, serving, vless, unknownFields)
+  ): Away = Away(on, server, unknownFields)
 
   public companion object {
     @JvmField
@@ -188,29 +104,8 @@ public class Away(
         if (value.on != false) {
           size += ProtoAdapter.BOOL.encodedSizeWithTag(1, value.on)
         }
-        if (value.hub != null) {
-          size += DeviceRef.ADAPTER.encodedSizeWithTag(2, value.hub)
-        }
-        if (value.through != null) {
-          size += DeviceRef.ADAPTER.encodedSizeWithTag(4, value.through)
-        }
-        if (value.relay != null) {
-          size += Endpoint.ADAPTER.encodedSizeWithTag(5, value.relay)
-        }
-        if (value.forwarder != null) {
-          size += Endpoint.ADAPTER.encodedSizeWithTag(6, value.forwarder)
-        }
-        if (value.error != "") {
-          size += ProtoAdapter.STRING.encodedSizeWithTag(8, value.error)
-        }
-        if (value.detail != "") {
-          size += ProtoAdapter.STRING.encodedSizeWithTag(9, value.detail)
-        }
-        if (value.serving != false) {
-          size += ProtoAdapter.BOOL.encodedSizeWithTag(12, value.serving)
-        }
-        if (value.vless != false) {
-          size += ProtoAdapter.BOOL.encodedSizeWithTag(14, value.vless)
+        if (value.server != null) {
+          size += Endpoint.ADAPTER.encodedSizeWithTag(15, value.server)
         }
         return size
       }
@@ -219,58 +114,16 @@ public class Away(
         if (value.on != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 1, value.on)
         }
-        if (value.hub != null) {
-          DeviceRef.ADAPTER.encodeWithTag(writer, 2, value.hub)
-        }
-        if (value.through != null) {
-          DeviceRef.ADAPTER.encodeWithTag(writer, 4, value.through)
-        }
-        if (value.relay != null) {
-          Endpoint.ADAPTER.encodeWithTag(writer, 5, value.relay)
-        }
-        if (value.forwarder != null) {
-          Endpoint.ADAPTER.encodeWithTag(writer, 6, value.forwarder)
-        }
-        if (value.error != "") {
-          ProtoAdapter.STRING.encodeWithTag(writer, 8, value.error)
-        }
-        if (value.detail != "") {
-          ProtoAdapter.STRING.encodeWithTag(writer, 9, value.detail)
-        }
-        if (value.serving != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 12, value.serving)
-        }
-        if (value.vless != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 14, value.vless)
+        if (value.server != null) {
+          Endpoint.ADAPTER.encodeWithTag(writer, 15, value.server)
         }
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: Away) {
         writer.writeBytes(value.unknownFields)
-        if (value.vless != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 14, value.vless)
-        }
-        if (value.serving != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 12, value.serving)
-        }
-        if (value.detail != "") {
-          ProtoAdapter.STRING.encodeWithTag(writer, 9, value.detail)
-        }
-        if (value.error != "") {
-          ProtoAdapter.STRING.encodeWithTag(writer, 8, value.error)
-        }
-        if (value.forwarder != null) {
-          Endpoint.ADAPTER.encodeWithTag(writer, 6, value.forwarder)
-        }
-        if (value.relay != null) {
-          Endpoint.ADAPTER.encodeWithTag(writer, 5, value.relay)
-        }
-        if (value.through != null) {
-          DeviceRef.ADAPTER.encodeWithTag(writer, 4, value.through)
-        }
-        if (value.hub != null) {
-          DeviceRef.ADAPTER.encodeWithTag(writer, 2, value.hub)
+        if (value.server != null) {
+          Endpoint.ADAPTER.encodeWithTag(writer, 15, value.server)
         }
         if (value.on != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 1, value.on)
@@ -279,18 +132,11 @@ public class Away(
 
       override fun decode(reader: ProtoReader): Away {
         var on: Boolean = false
-        var hub: DeviceRef? = null
-        var through: DeviceRef? = null
-        var relay: Endpoint? = null
-        var forwarder: Endpoint? = null
-        var error: String = ""
-        var detail: String = ""
-        var serving: Boolean = false
-        var vless: Boolean = false
+        var server: Endpoint? = null
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
             when (tag) {
-              1, 12, 14 -> {
+              1 -> {
                 reader.readUnknownField(tag)
                 return@forEachTag Unit
               }
@@ -298,36 +144,19 @@ public class Away(
           }
           when (tag) {
             1 -> on = ProtoAdapter.BOOL.decode(reader)
-            2 -> hub = decodeMessageOrMerge(DeviceRef.ADAPTER, reader, hub)
-            4 -> through = decodeMessageOrMerge(DeviceRef.ADAPTER, reader, through)
-            5 -> relay = decodeMessageOrMerge(Endpoint.ADAPTER, reader, relay)
-            6 -> forwarder = decodeMessageOrMerge(Endpoint.ADAPTER, reader, forwarder)
-            8 -> error = ProtoAdapter.STRING.decode(reader)
-            9 -> detail = ProtoAdapter.STRING.decode(reader)
-            12 -> serving = ProtoAdapter.BOOL.decode(reader)
-            14 -> vless = ProtoAdapter.BOOL.decode(reader)
+            15 -> server = decodeMessageOrMerge(Endpoint.ADAPTER, reader, server)
             else -> reader.readUnknownField(tag)
           }
         }
         return Away(
           on = on,
-          hub = hub,
-          through = through,
-          relay = relay,
-          forwarder = forwarder,
-          error = error,
-          detail = detail,
-          serving = serving,
-          vless = vless,
+          server = server,
           unknownFields = unknownFields
         )
       }
 
       override fun redact(`value`: Away): Away = value.copy(
-        hub = value.hub?.let(DeviceRef.ADAPTER::redact),
-        through = value.through?.let(DeviceRef.ADAPTER::redact),
-        relay = value.relay?.let(Endpoint.ADAPTER::redact),
-        forwarder = value.forwarder?.let(Endpoint.ADAPTER::redact),
+        server = value.server?.let(Endpoint.ADAPTER::redact),
         unknownFields = ByteString.EMPTY
       )
     }

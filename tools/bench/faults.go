@@ -14,7 +14,7 @@ import (
 // Faults makes a group as smoke does and breaks it in the ways of
 // testbench-catalogue.md, each with a timer on the device that takes
 // the change back even if the controller is lost: a bad network on the
-// hub (E7), a member's port blocked (E8), a damaged group file (U7), a
+// main device (E7), a member's port blocked (E8), a damaged group file (U7), a
 // service that hangs (E11, U6) and one that is stopped (U5). After each
 // the group must sync again, and every error must read as R6 says.
 func Faults(ctx context.Context, r *Report, devices []*Device, timeout time.Duration) {
@@ -44,7 +44,7 @@ func revertAfter(ctx context.Context, d *Device, unit string, delay time.Duratio
 	}, nil
 }
 
-// linuxMember picks a Linux member with the service, not the hub when there
+// linuxMember picks a Linux member with the service, not the main device when there
 // is another, for a fault that should not take the group's root down.
 func linuxMember(g *benchGroup) *Device {
 	var pick *Device
@@ -52,7 +52,7 @@ func linuxMember(g *benchGroup) *Device {
 		if d.OS != "linux" {
 			continue
 		}
-		if d != g.hub {
+		if d != g.main {
 			return d
 		}
 		pick = d
@@ -78,21 +78,21 @@ func lastWins(ctx context.Context, r *Report, g *benchGroup, prefix string, n in
 	}
 }
 
-// badNetwork (E7): 30% loss, 300 ms delay and reordering on the hub's
+// badNetwork (E7): 30% loss, 300 ms delay and reordering on the main device's
 // interface; twenty copies from the members in turn, and the last one wins
 // everywhere.
 func badNetwork(ctx context.Context, r *Report, g *benchGroup, timeout time.Duration) {
 	const prefix = "faults/E7-netem/"
-	if g.hub.OS != "linux" || len(g.members) < 2 {
-		r.Skip(prefix, "needs a Linux hub and another member")
+	if g.main.OS != "linux" || len(g.members) < 2 {
+		r.Skip(prefix, "needs a Linux main device and another member")
 		return
 	}
 	var dev string
 	if r.Do(prefix+"interface", func() error {
-		out, err := Run(ctx, g.hub, "ip -o route get 1.1.1.1 | sed -n 's/.* dev \\([^ ]*\\).*/\\1/p'", "")
+		out, err := Run(ctx, g.main, "ip -o route get 1.1.1.1 | sed -n 's/.* dev \\([^ ]*\\).*/\\1/p'", "")
 		dev = strings.TrimSpace(out)
 		if err == nil && dev == "" {
-			err = errors.New("no default route on the hub")
+			err = errors.New("no default route on the main device")
 		}
 		return err
 	}) != nil {
@@ -102,11 +102,11 @@ func badNetwork(ctx context.Context, r *Report, g *benchGroup, timeout time.Dura
 	var cancel func()
 	if r.Do(prefix+"apply", func() error {
 		var err error
-		if cancel, err = revertAfter(ctx, g.hub, "cbbbench-netem", 10*time.Minute, del); err != nil {
+		if cancel, err = revertAfter(ctx, g.main, "cbbbench-netem", 10*time.Minute, del); err != nil {
 			return err
 		}
-		_, err = Run(ctx, g.hub, "sudo -n tc qdisc add dev "+dev+" root netem loss 30% delay 300ms reorder 25% 50%", "")
-		return noSudo(g.hub, err)
+		_, err = Run(ctx, g.main, "sudo -n tc qdisc add dev "+dev+" root netem loss 30% delay 300ms reorder 25% 50%", "")
+		return noSudo(g.main, err)
 	}) != nil {
 		if cancel != nil {
 			cancel()
@@ -115,7 +115,7 @@ func badNetwork(ctx context.Context, r *Report, g *benchGroup, timeout time.Dura
 	}
 	lastWins(ctx, r, g, prefix, 20, 500*time.Millisecond, 6*timeout)
 	r.Case(prefix+"remove", func() error {
-		_, err := Run(context.WithoutCancel(ctx), g.hub, "sudo -n "+del, "")
+		_, err := Run(context.WithoutCancel(ctx), g.main, "sudo -n "+del, "")
 		cancel()
 		return err
 	})
@@ -189,7 +189,7 @@ func blockPort(ctx context.Context, d *Device) (open func() error, err error) {
 	}, nil
 }
 
-// hungService (E11, U6): the hub's service stops answering but keeps its
+// hungService (E11, U6): the main device's service stops answering but keeps its
 // sockets (SIGSTOP); cbb there must fail within its time with a clear
 // message, not hang, and the service catches up once it runs again.
 func hungService(ctx context.Context, r *Report, g *benchGroup, timeout time.Duration) {
@@ -246,7 +246,7 @@ func hungService(ctx context.Context, r *Report, g *benchGroup, timeout time.Dur
 		cancel()
 		return err
 	})
-	from := g.hub
+	from := g.main
 	if from == d {
 		from = g.members[len(g.members)-1]
 	}
@@ -320,7 +320,7 @@ func stoppedService(ctx context.Context, r *Report, g *benchGroup, timeout time.
 				return err
 			})
 		}) == nil {
-			from := g.hub
+			from := g.main
 			if from == d {
 				from = g.members[len(g.members)-1]
 			}
@@ -392,7 +392,7 @@ func damagedState(ctx context.Context, r *Report, g *benchGroup, timeout time.Du
 			return err
 		})
 	}) == nil {
-		from := g.hub
+		from := g.main
 		if from == d {
 			from = g.members[len(g.members)-1]
 		}

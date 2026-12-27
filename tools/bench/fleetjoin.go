@@ -25,7 +25,7 @@ func brokenJoining(ctx context.Context, r *Report, f *Fleet, timeout time.Durati
 	if g == nil {
 		return
 	}
-	hub := g.hub
+	main := g.main
 	var joiner *Device
 	// How long a joining takes from the yes on, so that the kills spread over it.
 	var took time.Duration
@@ -34,7 +34,7 @@ func brokenJoining(ctx context.Context, r *Report, f *Fleet, timeout time.Durati
 		if joiner, err = f.Add(ctx); err != nil {
 			return err
 		}
-		pr, err := startPairing(ctx, hub, joiner, byDigits)
+		pr, err := startPairing(ctx, main, joiner, byDigits)
 		if err != nil {
 			return err
 		}
@@ -55,7 +55,7 @@ func brokenJoining(ctx context.Context, r *Report, f *Fleet, timeout time.Durati
 	// breaks has the end that who names die: at the question for at < 0, else
 	// at that many tenths of a joining after the yes.
 	breaks := func(who *Device, at int) error {
-		pr, err := startPairing(ctx, hub, joiner, byDigits)
+		pr, err := startPairing(ctx, main, joiner, byDigits)
 		if err != nil {
 			return err
 		}
@@ -92,7 +92,7 @@ func brokenJoining(ctx context.Context, r *Report, f *Fleet, timeout time.Durati
 		at   []int
 	}{
 		{"new-device", joiner, []int{-1, 0, 1, 2, 3, 4, 5, 6, 8, 10, 13}},
-		{"main-device", hub, []int{-1, 0, 2, 5, 10}},
+		{"main-device", main, []int{-1, 0, 2, 5, 10}},
 	} {
 		for _, at := range c.at {
 			moment := "at-the-question"
@@ -113,7 +113,7 @@ func brokenJoining(ctx context.Context, r *Report, f *Fleet, timeout time.Durati
 	r.Case(p+"network-cut", func() error {
 		// Cut after the question, back after the yes, with the connection of
 		// before gone: the two look for each other again.
-		pr, err := startPairing(ctx, hub, joiner, byDigits)
+		pr, err := startPairing(ctx, main, joiner, byDigits)
 		if err != nil {
 			return err
 		}
@@ -121,11 +121,11 @@ func brokenJoining(ctx context.Context, r *Report, f *Fleet, timeout time.Durati
 		if _, err := pr.new.see(confirmRE, joinTime, pr.main); err != nil {
 			return err
 		}
-		if err := cut(ctx, hub, joiner); err != nil {
+		if err := cut(ctx, main, joiner); err != nil {
 			return err
 		}
-		defer func() { _ = heal(ctx, hub, joiner) }()
-		if err := errors.Join(hangUp(ctx, hub, joiner), hangUp(ctx, joiner, hub)); err != nil {
+		defer func() { _ = heal(ctx, main, joiner) }()
+		if err := errors.Join(hangUp(ctx, main, joiner), hangUp(ctx, joiner, main)); err != nil {
 			return err
 		}
 		if err := pr.main.say("y"); err != nil {
@@ -133,9 +133,9 @@ func brokenJoining(ctx context.Context, r *Report, f *Fleet, timeout time.Durati
 		}
 		// The change is signed once the main device lists the new one.
 		if err := eventually(ctx, timeout, func() error {
-			ids, err := others(ctx, hub)
+			ids, err := others(ctx, main)
 			if err == nil && len(ids) == 0 {
-				err = fmt.Errorf("%s does not list the new device", hub.Name)
+				err = fmt.Errorf("%s does not list the new device", main.Name)
 			}
 			return err
 		}); err != nil {
@@ -144,7 +144,7 @@ func brokenJoining(ctx context.Context, r *Report, f *Fleet, timeout time.Durati
 		if pr.new.ended() {
 			return pr.new.failed(fmt.Errorf("it ended with the network cut"))
 		}
-		if err := heal(ctx, hub, joiner); err != nil {
+		if err := heal(ctx, main, joiner); err != nil {
 			return err
 		}
 		if err := pr.new.end(time.Minute); err != nil {
@@ -166,7 +166,7 @@ func brokenJoining(ctx context.Context, r *Report, f *Fleet, timeout time.Durati
 // whether it was in.
 func comesOut(ctx context.Context, g *benchGroup, d *Device, timeout time.Duration) (joined bool, err error) {
 	var tag, want string
-	for of, to := range map[*Device]*string{d: &tag, g.hub: &want} {
+	for of, to := range map[*Device]*string{d: &tag, g.main: &want} {
 		if err := eventually(ctx, 20*time.Second, func() error {
 			var err error
 			*to, err = groupOf(ctx, of)
@@ -175,7 +175,7 @@ func comesOut(ctx context.Context, g *benchGroup, d *Device, timeout time.Durati
 			return false, err
 		}
 	}
-	listed, err := others(ctx, g.hub)
+	listed, err := others(ctx, g.main)
 	if err != nil {
 		return tag != "", err
 	}
@@ -183,7 +183,7 @@ func comesOut(ctx context.Context, g *benchGroup, d *Device, timeout time.Durati
 		return tag != "", err
 	}
 	for _, id := range listed {
-		if _, err := Run(ctx, g.hub, "cbb remove "+id, ""); err != nil {
+		if _, err := Run(ctx, g.main, "cbb remove "+id, ""); err != nil {
 			return tag != "", err
 		}
 	}
@@ -203,15 +203,15 @@ func wholeOr(ctx context.Context, g *benchGroup, d *Device, tag, want string, li
 		return err
 	}
 	if !slices.Contains(listed, id) {
-		return fmt.Errorf("%s says that it is in the group, and %s does not list it", d.Name, g.hub.Name)
+		return fmt.Errorf("%s says that it is in the group, and %s does not list it", d.Name, g.main.Name)
 	}
 	if err := setMode(ctx, d, "shared"); err != nil {
 		return err
 	}
-	if err := syncs(ctx, g, g.hub, d, "to the device that joined", timeout); err != nil {
+	if err := syncs(ctx, g, g.main, d, "to the device that joined", timeout); err != nil {
 		return err
 	}
-	return syncs(ctx, g, d, g.hub, "from the device that joined", timeout)
+	return syncs(ctx, g, d, g.main, "from the device that joined", timeout)
 }
 
 // keepsNothing checks that d, in no group, has nothing of one on its disk. Its

@@ -77,7 +77,7 @@ func duplicates(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 		return nil
 	})
 	r.Case("fleet/Y15-two-paths-written-once", func() error {
-		if err := serverOn(ctx, g, d); err != nil {
+		if _, err := serverOn(ctx, f, g); err != nil {
 			return err
 		}
 		// b answers a after three seconds, and by then the copy is in its

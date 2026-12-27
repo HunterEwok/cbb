@@ -4,11 +4,9 @@
 <resources>
     <string name="app_name" translatable="false">CBB</string>
     <string name="away">Internet</string>
-    <string name="away_at_home">Local network: syncing directly.</string>
-    <string name="away_connected">Through your hub.</string>
-    <string name="away_connecting">Connecting to the hub…</string>
+    <string name="away_connected">Connected to the server.</string>
+    <string name="away_connecting">Connecting to the server…</string>
     <string name="away_off">Off</string>
-    <string name="away_waiting">Waiting for the hub.</string>
     <string name="devices">Devices</string>
     <string name="latest">Latest</string>
     <string name="no_answer">The phone did not answer. Try again.</string>

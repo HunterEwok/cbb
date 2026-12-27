@@ -128,17 +128,6 @@ public class GroupSnapshotResult(
   )
   public val key_level: KeyLevel = KeyLevel.KEY_LEVEL_UNSPECIFIED,
   /**
-   * Core cpb: postmen and hubs need a proven hardware key.
-   */
-  @field:WireField(
-    tag = 13,
-    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
-    label = WireField.Label.OMIT_IDENTITY,
-    jsonName = "hardwareForHelpers",
-    schemaIndex = 10,
-  )
-  public val hardware_for_helpers: Boolean = false,
-  /**
    * A root change is arriving.
    */
   @field:WireField(
@@ -146,7 +135,7 @@ public class GroupSnapshotResult(
     adapter = "com.squareup.wire.ProtoAdapter#BOOL",
     label = WireField.Label.OMIT_IDENTITY,
     jsonName = "changeArriving",
-    schemaIndex = 11,
+    schemaIndex = 10,
   )
   public val change_arriving: Boolean = false,
   /**
@@ -158,7 +147,7 @@ public class GroupSnapshotResult(
     adapter = "com.squareup.wire.ProtoAdapter#BOOL",
     label = WireField.Label.OMIT_IDENTITY,
     jsonName = "adminsAlone",
-    schemaIndex = 12,
+    schemaIndex = 11,
   )
   public val admins_alone: Boolean = false,
   /**
@@ -171,7 +160,7 @@ public class GroupSnapshotResult(
     adapter = "com.squareup.wire.ProtoAdapter#STRING",
     label = WireField.Label.OMIT_IDENTITY,
     jsonName = "ownerKey",
-    schemaIndex = 13,
+    schemaIndex = 12,
   )
   public val owner_key: String = "",
   unknownFields: ByteString = ByteString.EMPTY,
@@ -196,7 +185,6 @@ public class GroupSnapshotResult(
     if (copy_ttl_ms != other.copy_ttl_ms) return false
     if (secret_ttl_ms != other.secret_ttl_ms) return false
     if (key_level != other.key_level) return false
-    if (hardware_for_helpers != other.hardware_for_helpers) return false
     if (change_arriving != other.change_arriving) return false
     if (admins_alone != other.admins_alone) return false
     if (owner_key != other.owner_key) return false
@@ -217,7 +205,6 @@ public class GroupSnapshotResult(
       result = result * 37 + copy_ttl_ms.hashCode()
       result = result * 37 + secret_ttl_ms.hashCode()
       result = result * 37 + key_level.hashCode()
-      result = result * 37 + hardware_for_helpers.hashCode()
       result = result * 37 + change_arriving.hashCode()
       result = result * 37 + admins_alone.hashCode()
       result = result * 37 + owner_key.hashCode()
@@ -238,7 +225,6 @@ public class GroupSnapshotResult(
     result += """copy_ttl_ms=$copy_ttl_ms"""
     result += """secret_ttl_ms=$secret_ttl_ms"""
     result += """key_level=$key_level"""
-    result += """hardware_for_helpers=$hardware_for_helpers"""
     result += """change_arriving=$change_arriving"""
     result += """admins_alone=$admins_alone"""
     result += """owner_key=${sanitize(owner_key)}"""
@@ -256,12 +242,11 @@ public class GroupSnapshotResult(
     copy_ttl_ms: Long = this.copy_ttl_ms,
     secret_ttl_ms: Long = this.secret_ttl_ms,
     key_level: KeyLevel = this.key_level,
-    hardware_for_helpers: Boolean = this.hardware_for_helpers,
     change_arriving: Boolean = this.change_arriving,
     admins_alone: Boolean = this.admins_alone,
     owner_key: String = this.owner_key,
     unknownFields: ByteString = this.unknownFields,
-  ): GroupSnapshotResult = GroupSnapshotResult(group, root, root_generation, role, rights, halted, update_needed, copy_ttl_ms, secret_ttl_ms, key_level, hardware_for_helpers, change_arriving, admins_alone, owner_key, unknownFields)
+  ): GroupSnapshotResult = GroupSnapshotResult(group, root, root_generation, role, rights, halted, update_needed, copy_ttl_ms, secret_ttl_ms, key_level, change_arriving, admins_alone, owner_key, unknownFields)
 
   public companion object {
     @JvmField
@@ -306,9 +291,6 @@ public class GroupSnapshotResult(
         if (value.key_level != cbb.api.v1.KeyLevel.KEY_LEVEL_UNSPECIFIED) {
           size += KeyLevel.ADAPTER.encodedSizeWithTag(12, value.key_level)
         }
-        if (value.hardware_for_helpers != false) {
-          size += ProtoAdapter.BOOL.encodedSizeWithTag(13, value.hardware_for_helpers)
-        }
         if (value.change_arriving != false) {
           size += ProtoAdapter.BOOL.encodedSizeWithTag(14, value.change_arriving)
         }
@@ -352,9 +334,6 @@ public class GroupSnapshotResult(
         if (value.key_level != cbb.api.v1.KeyLevel.KEY_LEVEL_UNSPECIFIED) {
           KeyLevel.ADAPTER.encodeWithTag(writer, 12, value.key_level)
         }
-        if (value.hardware_for_helpers != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 13, value.hardware_for_helpers)
-        }
         if (value.change_arriving != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 14, value.change_arriving)
         }
@@ -377,9 +356,6 @@ public class GroupSnapshotResult(
         }
         if (value.change_arriving != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 14, value.change_arriving)
-        }
-        if (value.hardware_for_helpers != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 13, value.hardware_for_helpers)
         }
         if (value.key_level != cbb.api.v1.KeyLevel.KEY_LEVEL_UNSPECIFIED) {
           KeyLevel.ADAPTER.encodeWithTag(writer, 12, value.key_level)
@@ -424,14 +400,13 @@ public class GroupSnapshotResult(
         var copy_ttl_ms: Long = 0L
         var secret_ttl_ms: Long = 0L
         var key_level: KeyLevel = KeyLevel.KEY_LEVEL_UNSPECIFIED
-        var hardware_for_helpers: Boolean = false
         var change_arriving: Boolean = false
         var admins_alone: Boolean = false
         var owner_key: String = ""
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
             when (tag) {
-              3, 4, 8, 9, 10, 11, 12, 13, 14, 16 -> {
+              3, 4, 8, 9, 10, 11, 12, 14, 16 -> {
                 reader.readUnknownField(tag)
                 return@forEachTag Unit
               }
@@ -456,7 +431,6 @@ public class GroupSnapshotResult(
             } catch (e: ProtoAdapter.EnumConstantNotFoundException) {
               reader.addUnknownField(tag, FieldEncoding.VARINT, e.value.toLong())
             }
-            13 -> hardware_for_helpers = ProtoAdapter.BOOL.decode(reader)
             14 -> change_arriving = ProtoAdapter.BOOL.decode(reader)
             16 -> admins_alone = ProtoAdapter.BOOL.decode(reader)
             17 -> owner_key = ProtoAdapter.STRING.decode(reader)
@@ -474,7 +448,6 @@ public class GroupSnapshotResult(
           copy_ttl_ms = copy_ttl_ms,
           secret_ttl_ms = secret_ttl_ms,
           key_level = key_level,
-          hardware_for_helpers = hardware_for_helpers,
           change_arriving = change_arriving,
           admins_alone = admins_alone,
           owner_key = owner_key,

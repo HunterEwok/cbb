@@ -92,7 +92,7 @@ these words depends on it.
 
 #### JSON and text
 
-The signed release files and entry points (section 16), the local control socket (section 8)
+The signed release files (section 16), the local control socket (section 8)
 and the manifest of images or files a watcher hands the service are JSON, read by these rules;
 so are the texts a person or a server reads (a link, a pin).
 
@@ -232,7 +232,7 @@ socket's and makes again at each start unless the system, the administrators or 
 it), with mode 0600: only root and the
 service's user (on Windows the system, administrators and the service's account) can
 connect. The control socket takes only
-`copy`, `paste`, `copy_media`, `copied_media`, `paste_media` (with their `part` and `data`), `config`, `status`, `version`, `devices`, `view`, `arrange`, `muted`, `dismiss`, `sync` without `device`, `release`, `release_get`, `release_held`, `entries`, `entries_get`, `keys` (from root only), `confirm`, `owner_key` (on a Mac), `bug`, `bug_allow` and `bug_cancel` (the last two from the user at the screen only), and `watch` (with
+`copy`, `paste`, `copy_media`, `copied_media`, `paste_media` (with their `part` and `data`), `config`, `status`, `version`, `devices`, `view`, `arrange`, `muted`, `dismiss`, `sync` without `device`, `release`, `release_get`, `release_held`, `keys` (from root only), `confirm`, `owner_key` (on a Mac), `bug`, `bug_allow` and `bug_cancel` (the last two from the user at the screen only), and `watch` (with
 the watcher's `copied`, `clipboard`, `answer`, `reply`, `write`, `inject`, `injected`, `act` and `acted`), and every other operation only once the user at the screen
 confirmed it with the system's prompt, which the service checks itself (below); the admin socket takes them
 all without one, and MUST be the only other way to them. So a program of a user in the group can use the clipboard but cannot admit, remove,
@@ -622,7 +622,6 @@ vectors in `testdata/interop/strict-files.json` (section `releases`) test each r
 | `keys` (`keys.json`) | a root key | `seq` (from 1, raised with each new file), `time_ms`, `expires_ms`, `keys`: 1 to 64 of `{alg` (from 1: `1` a P-256 half, `4` an SLH-DSA-SHA2-128s half), `key` (SubjectPublicKeyInfo, DER, base64), `name` (1-64 bytes), `use` (`release` when absent, `status`, `channel`, `forwarder`, `relay`, `push` or `vapid`)`}`, the two halves of one key under the same `name` and `use` |
 | `release` (`release.json`) | a release key | `version`, `channel`, `time_ms`, `min_from` (a version, optional), `files`: 1 to 256 of `{name, size, sha256, binaries?}`, `docker` (optional `{image, digest}`) |
 | `channel` (`stable.json`, ...) | a release key or a channel key | `channel`, `seq` (from 1), `time_ms`, `expires_ms`, `release` (the version), `release_sha256` (SHA-256 of that `release.json`'s body, hex) |
-| `entries` (`entries.json`) | a release key or a channel key | `seq` (from 1), `time_ms`, `expires_ms`, `forwarders`: at most 16 of `{name` (the forwarder, `host:port`, each once), `vless`: at most 8 of `{transport` (`xhttp`), `server_name` (a site's name), `port` (1 to 65535), `path` (`/` and 8 to 64 of `A-Z a-z 0-9 - _`)`}}`, `relays` (optional): at most 16 of `{name` (the relay, `host:port`, each once), `endpoints` (optional): at most 8 `host:port` where it is reached now`}` |
 | `zxnext` (`zxnext.json`) | a release key | `version`, `time_ms`, `files`: the ZX Spectrum Next's four, `CBB`, `CBB.OVL`, `CBB.DRV` and `cbb`, each once as `{name, size` (1 to 64 MiB)`, crc32` (8 lowercase hex digits)`, sha256}` |
 | `attest-status` (`attest-status.json`) | a status key | `seq` (from 1), `time_ms`, `expires_ms`, `source_ms` (when Google last changed its list, optional), `android_revoked`: the serial numbers |
 
@@ -773,20 +772,9 @@ server answers, it installs the release that the service holds.
 
 ### Entry points
 
-The project's servers can be reached in more ways than the addresses built into the programs, and
-those ways change when a network starts to block one. So the project signs their list,
-`entries.json`, with a release key or the channel key, beside `keys.json` in the branch `channel`
-and at the top of every mirror (`https://cbb.tools/channel/entries.json`, renewed with the channel
-file); a device trusts the signature, wherever the list came from. It lists, for each server of the
-project, where it is reached and its ways in over VLESS, which only release 0.6 takes.
-
-- A device MUST take a list only when its `keys.json` passes step 1 of the check above, and
-  `entries.json` verifies under a release or channel key of that `keys.json`, decodes as an
-  `entries` body, has not expired, is not signed more than a day ahead of the device's clock,
-  and its `seq` is not below the highest it took under the same or an older `keys.json`, nor
-  more than 65 536 above it; the floors are kept apart from the release's.
-- The service keeps no list yet: `entries` and `entries_get` answer `engine/not_written`
-  ([The core's entry point](core-api.md#the-control-sockets-operations)).
+Only release 0.6 takes `entries.json`, the signed list of the ways to the project's servers, which
+stays beside `keys.json` for it:
+[its protocol, "Entry points"](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md#entry-points).
 
 ## 17. Key stores
 

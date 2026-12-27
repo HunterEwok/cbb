@@ -41,7 +41,7 @@ func fuzzing(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	if g == nil || len(g.members) < 3 {
 		return
 	}
-	target, other, insider := g.hub, g.members[1], g.members[2]
+	target, other, insider := g.main, g.members[1], g.members[2]
 	var h *Device
 	var pid0 string
 	var rss0, fds0 int

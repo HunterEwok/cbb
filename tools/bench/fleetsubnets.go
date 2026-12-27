@@ -56,9 +56,9 @@ func acrossSubnets(ctx context.Context, r *Report, f *Fleet, timeout time.Durati
 	if g == nil || len(g.members) != 1 {
 		return
 	}
-	hub := g.hub
+	main := g.main
 	var small, router *Device
-	var hubIP string
+	var mainIP string
 	// reflector turns the router's mDNS reflector on or off.
 	reflector := func(on bool) error {
 		v := "no"
@@ -77,10 +77,10 @@ func acrossSubnets(ctx context.Context, r *Report, f *Fleet, timeout time.Durati
 		if err := moveTo(ctx, small, home); err != nil {
 			return err
 		}
-		if err := joinSmall(ctx, hub, small); err != nil {
+		if err := joinSmall(ctx, main, small); err != nil {
 			return err
 		}
-		if hubIP, err = fleetIPOn(ctx, hub, home); err != nil {
+		if mainIP, err = fleetIPOn(ctx, main, home); err != nil {
 			return err
 		}
 		near, err := netSubnet(ctx, home)
@@ -116,14 +116,14 @@ func acrossSubnets(ctx context.Context, r *Report, f *Fleet, timeout time.Durati
 		if err := moveTo(ctx, small, iot); err != nil {
 			return err
 		}
-		if _, err := Run(ctx, hub, "ip route replace "+far+" via "+routerHome, ""); err != nil {
+		if _, err := Run(ctx, main, "ip route replace "+far+" via "+routerHome, ""); err != nil {
 			return err
 		}
 		if _, err := Run(ctx, small, "ip route replace "+near+" via "+routerIoT, ""); err != nil {
 			return err
 		}
-		if !listens(ctx, small, net.JoinHostPort(hubIP, "8764")) {
-			return fmt.Errorf("the small device on %s does not reach %s's member port through the router", far, hub.Name)
+		if !listens(ctx, small, net.JoinHostPort(mainIP, "8764")) {
+			return fmt.Errorf("the small device on %s does not reach %s's member port through the router", far, main.Name)
 		}
 		return smallRestart(ctx, small, "")
 	}) != nil {
@@ -133,7 +133,7 @@ func acrossSubnets(ctx context.Context, r *Report, f *Fleet, timeout time.Durati
 	r.Case(p+"no-reflector", func() error {
 		// Neither side's mDNS crosses the router: nothing reaches the small
 		// member, whose old address the computer no longer reaches.
-		return refusedSync(ctx, g, hub, small, "D9 across subnets without -peer or a reflector", 30*time.Second)
+		return refusedSync(ctx, g, main, small, "D9 across subnets without -peer or a reflector", 30*time.Second)
 	})
 	r.Case(p+"reflector", func() error {
 		if err := reflector(true); err != nil {
@@ -145,18 +145,18 @@ func acrossSubnets(ctx context.Context, r *Report, f *Fleet, timeout time.Durati
 		}
 		// mDNS announces repeat; give the small device a minute to find
 		// the computer through the reflector.
-		if err := syncs(ctx, g, hub, small, "D9 to the IoT subnet through the reflector", time.Minute+timeout); err != nil {
+		if err := syncs(ctx, g, main, small, "D9 to the IoT subnet through the reflector", time.Minute+timeout); err != nil {
 			return err
 		}
-		return syncs(ctx, g, small, hub, "D9 from the IoT subnet through the reflector", timeout)
+		return syncs(ctx, g, small, main, "D9 from the IoT subnet through the reflector", timeout)
 	})
 	r.Case(p+"peer", func() error {
-		if err := smallRestart(ctx, small, "-peer "+net.JoinHostPort(hubIP, "8764")); err != nil {
+		if err := smallRestart(ctx, small, "-peer "+net.JoinHostPort(mainIP, "8764")); err != nil {
 			return err
 		}
-		if err := syncs(ctx, g, hub, small, "D9 to the IoT subnet with -peer", timeout); err != nil {
+		if err := syncs(ctx, g, main, small, "D9 to the IoT subnet with -peer", timeout); err != nil {
 			return err
 		}
-		return syncs(ctx, g, small, hub, "D9 from the IoT subnet with -peer", timeout)
+		return syncs(ctx, g, small, main, "D9 from the IoT subnet with -peer", timeout)
 	})
 }

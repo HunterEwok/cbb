@@ -2,11 +2,9 @@
   "string": [
     {"name": "app_name", "value": "CBB"},
     {"name": "away", "value": "Internet"},
-    {"name": "away_at_home", "value": "Local network: syncing directly."},
-    {"name": "away_connected", "value": "Through your hub."},
-    {"name": "away_connecting", "value": "Connecting to the hub…"},
+    {"name": "away_connected", "value": "Connected to the server."},
+    {"name": "away_connecting", "value": "Connecting to the server…"},
     {"name": "away_off", "value": "Off"},
-    {"name": "away_waiting", "value": "Waiting for the hub."},
     {"name": "devices", "value": "Devices"},
     {"name": "latest", "value": "Latest"},
     {"name": "module_desc", "value": "Copy on one device, paste on another."},

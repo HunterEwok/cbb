@@ -472,7 +472,6 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
         }
         Op::HostReleaseOffer(o) => match &o.what {
             Some(api::host_release_offer::What::Release(b)) => (header("release", json!({}))?, b.clone()),
-            Some(api::host_release_offer::What::Entries(b)) => (header("entries", json!({}))?, b.clone()),
             None => return Err(need("Say which file.")),
         },
         Op::HostAdminRegisterKey(k) => {
@@ -568,12 +567,8 @@ impl Conn {
                 }
                 done()
             }
-            Op::HostReleaseHeld(h) => {
-                let m = self.message(
-                    header(if h.entries { "entries_get" } else { "release_held" }, json!({}))?,
-                    Vec::new(),
-                    K::Failed,
-                )?;
+            Op::HostReleaseHeld(_) => {
+                let m = self.message(header("release_held", json!({}))?, Vec::new(), K::Failed)?;
                 ok_of(&m)?;
                 Ok(R::HostReleaseHeld(api::HostReleaseHeldResult { file: m.payload }))
             }

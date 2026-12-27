@@ -291,7 +291,7 @@ fn what_cannot_be_done_says_why() {
     let e = w.svc.request(&Message::new(op(op::LEAVE), Vec::new())).unwrap_err();
     assert_eq!(e.find::<EngineError>().unwrap().0.code, "group/root_leaves");
     assert!(e.message().contains("cbb leave -close"), "{}", e.for_log());
-    for h in [Header { value: "hardware".into(), ..op(op::KEY_LEVEL) }, op("entries"), op("invite")] {
+    for h in [Header { value: "hardware".into(), ..op(op::KEY_LEVEL) }, op("invite")] {
         assert_eq!(w.code(h.clone()), "engine/not_written", "{h:?}");
     }
     let paste = |h: Header, text: &str| w.svc.request(&Message::new(h, text.as_bytes().to_vec())).unwrap_err();

@@ -133,7 +133,7 @@ final class EngineCallbackTests: XCTestCase {
         XCTAssertEqual(publicKey, [UInt8](repeating: 0, count: 2592))
         let cause = ChipCause(type: "T", code: -7, message: "why")
         let failures: [(Error, Int32, String)] = [
-            (ChipFailure.declined, 1, ""), (ChipFailure.lost, 2, ""), (ChipFailure.unsupported(cause), 3, "T -7: why"),
+            (ChipFailure.declined, 1, ""), (ChipFailure.lost(cause), 2, "T -7: why"), (ChipFailure.unsupported(cause), 3, "T -7: why"),
             (ChipFailure.failed(cause), -1, "T -7: why"),
         ]
         for (error, outcome, why) in failures {

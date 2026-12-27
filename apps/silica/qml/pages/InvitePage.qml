@@ -5,9 +5,10 @@ import QtQuick 2.6
 import Sailfish.Silica 1.0
 
 // Send an invitation (docs/protocol.md, section 12), on the main device: the
-// invitation opens through a hub of the group, and its QR code is shown for the person who joins from
-// afar; its text can be copied when the QR code goes another way. A device
-// that uses it is admitted only once the user sees the same words on it.
+// invitation opens through the group's server, and its QR code is shown
+// for the person who joins from afar; its text can be copied when the QR code
+// goes another way. A device that uses it is admitted only once the user sees
+// the same words on it.
 Page {
     id: page
 
@@ -34,7 +35,7 @@ Page {
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
                 color: Theme.highlightColor
-                text: page.step === "preparing" || page.step === "opening" ? qsTr("Opening the invitation on the group's hub…")
+                text: page.step === "preparing" || page.step === "opening" ? qsTr("Opening the invitation on the group's server…")
                     : page.shown ? qsTr("On a new phone, open CBB, tap Join with an invitation and scan the code. On a computer, run cbb pair -invite - and paste its text. It works once, until %1.")
                                    .arg(Qt.formatTime(new Date(app.invite.expiresMs), Qt.DefaultLocaleShortDate))
                     : page.step === "done" ? qsTr("%1 joined the group; it appears in the list once it connects.").arg(app.invite.joined)

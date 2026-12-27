@@ -139,10 +139,8 @@ struct WatchHome: View {
     private func awayLine(_ away: WatchState.Away) -> Text {
         switch away {
         case .off: Text("Off")
-        case .atHome: Text("Local network: syncing directly.")
-        case .connecting: Text("Connecting to the hub…")
-        case .connected: Text("Through your hub.")
-        case .waiting: Text("Waiting for the hub.")
+        case .connecting: Text("Connecting to the server…")
+        case .connected: Text("Connected to the server.")
         }
     }
 }

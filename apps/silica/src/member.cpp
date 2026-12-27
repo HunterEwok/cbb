@@ -792,31 +792,11 @@ void Member::pollAway()
 void Member::readAway(const cbb_api_v1_Away *away)
 {
     const bool on = away && away->on;
-    const QString hub = away && away->has_hub ? Api::hex(away->hub.id) : QString();
-    QString status = QStringLiteral("off");
-    QString hubName;
-    if (on) {
-        bool online = false;
-        for (const QVariant &d : m_devices) {
-            const QVariantMap m = d.toMap();
-            if (m.value(QStringLiteral("id")).toString() == hub) {
-                hubName = m.value(QStringLiteral("name")).toString();
-                // On the local network: connected here, not through another computer.
-                online = m.value(QStringLiteral("online")).toBool() && !m.value(QStringLiteral("through_hub")).toBool();
-            }
-        }
-        if (hub.isEmpty())
-            status = QStringLiteral("waiting");
-        else if (away->has_through)
-            status = QStringLiteral("connected");
-        else if (online)
-            status = QStringLiteral("home");
-        else
-            status = QStringLiteral("connecting");
-    }
-    // The error of a state that could not be read shows even while off.
-    const Failure failure = away ? Failure{Api::text(away->error), Api::text(away->detail)} : Failure();
-    bool changed = on != m_awayOn || status != m_awayStatus || hubName != m_awayHub;
+    const bool connected = on && away->has_server && away->server.connected;
+    const QString status = !on ? QStringLiteral("off") : connected ? QStringLiteral("connected") : QStringLiteral("connecting");
+    // Why the last connection ended says nothing of one that stands.
+    const Failure failure = on && !connected && away->has_server ? Failure{Api::text(away->server.error), Api::text(away->server.detail)} : Failure();
+    bool changed = on != m_awayOn || status != m_awayStatus;
     if (failure.message != m_awayFailure) {
         m_awayFailure = failure.message;
         m_awayError = failure.isNull() ? QString() : Errors::shown(failure);
@@ -824,7 +804,6 @@ void Member::readAway(const cbb_api_v1_Away *away)
     }
     m_awayOn = on;
     m_awayStatus = status;
-    m_awayHub = hubName;
     if (changed)
         emit awayChanged();
 }

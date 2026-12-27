@@ -41,7 +41,7 @@ struct SyncSwitches: View {
             } label: { Text("Turn on") }
             Button(role: .cancel) {} label: { Text("Cancel") }
         } message: {
-            Text("When this device is not on the local network, it syncs through your group's own hub, encrypted end to end.")
+            Text("When this device is not on the local network, it syncs through the group's server, encrypted end to end.")
         }
     }
 

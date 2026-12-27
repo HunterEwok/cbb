@@ -86,8 +86,6 @@ const (
 	OpReleaseFile = "release_file"  // client → service: an archive of the held release that cbb update installed, Value its SHA-256 and Part its size, its bytes in data messages
 	OpReleaseGet  = "release_get"   // client → service: the archive of the held release whose SHA-256 is Value, from this device or its peers; a reply with Part, its bytes, then Done
 	OpReleaseHeld = "release_held"  // client → service: the signed release this device holds, a Release in JSON, for cbb update when no update server answers
-	OpEntries     = "entries"       // client → service: the signed entry points, keys.json and entries.json in JSON ({keys, entries}), from cbb update or a string, for the group
-	OpEntriesGet  = "entries_get"   // client → service: the signed entry points this device holds, in the same JSON
 	OpConfirm     = "confirm"       // cbb → service: the challenge that confirms an admin action on Windows (member/src/confirm.rs)
 	OpReleaseWant = "release_want"  // client → service: the names of the held release's archives the group's members update from and it does not hold, in JSON, for cbb update to download
 	OpKeyboard    = "keyboard"      // client → service: Name "on" (Keyboard the settings), "off", "pair", "accept" or "refuse" (Device the address of the device that asks to pair), "forget" (Device a paired device's address), "type" (the payload) or "" (status): this computer as a Bluetooth keyboard

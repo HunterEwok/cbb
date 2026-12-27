@@ -194,14 +194,14 @@ func mdnsRecords(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 	r.Case("fleet/D3-joins-dialed", func() error {
 		// While the main device looks for the digits that somebody typed there,
 		// it alone connects to a place that says it joins.
-		t, err := typeCode(ctx, g.hub, "12345674")
+		t, err := typeCode(ctx, g.main, "12345674")
 		if err != nil {
 			return err
 		}
 		defer t.stop()
 		at := place{name: "0123456789abcde3", port: "8790", txt: []string{"v=3", "j=1"}}
 		dialed, err := announceAs(ctx, browser, at, 15, g.members)
-		if err == nil && (len(dialed) != 1 || dialed[0] != g.hub) {
+		if err == nil && (len(dialed) != 1 || dialed[0] != g.main) {
 			err = t.failed(fmt.Errorf("%d devices connected to a place that joins, not only the main one", len(dialed)))
 		}
 		return err

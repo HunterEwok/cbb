@@ -77,12 +77,12 @@ internal fun Orbit(
         }
         // The centre: this phone, which opens its own details.
         devices.firstOrNull { it.isSelf }?.let { me ->
-            val hub = 96.dp
-            val hubPx = with(density) { hub.toPx() }
+            val middle = 96.dp
+            val middlePx = with(density) { middle.toPx() }
             val label = stringResource(R.string.this_phone)
             Box(
-                Modifier.offset { IntOffset((center.x - hubPx / 2).roundToInt(), (center.y - hubPx / 2).roundToInt()) }
-                    .size(hub).clip(CircleShape).background(palette.accent)
+                Modifier.offset { IntOffset((center.x - middlePx / 2).roundToInt(), (center.y - middlePx / 2).roundToInt()) }
+                    .size(middle).clip(CircleShape).background(palette.accent)
                     .then(if (me.id == selected) Modifier.border(3.dp, palette.text, CircleShape) else Modifier)
                     .focusRing().clickable(role = Role.Button) { select(me.id) }.semantics { contentDescription = label },
                 contentAlignment = Alignment.Center,

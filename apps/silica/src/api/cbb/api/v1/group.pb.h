@@ -22,7 +22,6 @@ typedef enum _cbb_api_v1_Command_Name {
     cbb_api_v1_Command_Name_PASTE_OFF = 5,
     cbb_api_v1_Command_Name_ACTIONS_OFF = 6,
     cbb_api_v1_Command_Name_AWAY_OFF = 7,
-    cbb_api_v1_Command_Name_RELAY = 8,
     cbb_api_v1_Command_Name_ATTEST = 9,
     cbb_api_v1_Command_Name_SYNC_ON = 10,
     cbb_api_v1_Command_Name_ACTION = 11
@@ -55,8 +54,6 @@ typedef struct _cbb_api_v1_GroupSnapshotResult {
  device's and admins' keys, else KEY_HARDWARE: an admin's key is never
  in a file. */
     cbb_api_v1_KeyLevel key_level;
-    /* Core cpb: postmen and hubs need a proven hardware key. */
-    bool hardware_for_helpers;
     /* A root change is arriving. */
     bool change_arriving;
     /* The main device may take in what admins bring without asking its person
@@ -148,16 +145,6 @@ typedef struct _cbb_api_v1_GroupKeyLevel {
 typedef struct _cbb_api_v1_GroupKeyLevelResult {
     char dummy_field;
 } cbb_api_v1_GroupKeyLevelResult;
-
-/* group.hardware_for_helpers (core cpb, the main device). */
-typedef struct _cbb_api_v1_GroupHardwareForHelpers {
-    bool on;
-} cbb_api_v1_GroupHardwareForHelpers;
-
-typedef struct _cbb_api_v1_GroupHardwareForHelpersResult {
-    pb_size_t below_count;
-    struct _cbb_api_v1_DeviceRef *below;
-} cbb_api_v1_GroupHardwareForHelpersResult;
 
 /* members.remove (the main device; with core 0.6 also an admin with the
  power to remove). */
@@ -314,8 +301,6 @@ extern "C" {
 
 
 
-
-
 #define cbb_api_v1_MembersCommands_automatic_ENUMTYPE cbb_api_v1_Command_Name
 #define cbb_api_v1_MembersCommands_confirmed_ENUMTYPE cbb_api_v1_Command_Name
 
@@ -334,7 +319,7 @@ extern "C" {
 
 /* Initializer values for message structs */
 #define cbb_api_v1_GroupSnapshot_init_default    {0}
-#define cbb_api_v1_GroupSnapshotResult_init_default {NULL, false, cbb_api_v1_DeviceRef_init_default, 0, _cbb_api_v1_EngineHelloResult_Role_MIN, false, cbb_api_v1_Rights_init_default, 0, 0, 0, 0, _cbb_api_v1_KeyLevel_MIN, 0, 0, 0, NULL}
+#define cbb_api_v1_GroupSnapshotResult_init_default {NULL, false, cbb_api_v1_DeviceRef_init_default, 0, _cbb_api_v1_EngineHelloResult_Role_MIN, false, cbb_api_v1_Rights_init_default, 0, 0, 0, 0, _cbb_api_v1_KeyLevel_MIN, 0, 0, NULL}
 #define cbb_api_v1_GroupNotices_init_default     {0}
 #define cbb_api_v1_GroupNoticesResult_init_default {0, NULL}
 #define cbb_api_v1_Notice_init_default           {NULL, NULL, 0, NULL, 0}
@@ -347,8 +332,6 @@ extern "C" {
 #define cbb_api_v1_GroupLifetimesResult_init_default {0, 0}
 #define cbb_api_v1_GroupKeyLevel_init_default    {_cbb_api_v1_KeyLevel_MIN}
 #define cbb_api_v1_GroupKeyLevelResult_init_default {0}
-#define cbb_api_v1_GroupHardwareForHelpers_init_default {0}
-#define cbb_api_v1_GroupHardwareForHelpersResult_init_default {0, NULL}
 #define cbb_api_v1_MembersRemove_init_default    {NULL, 0, NULL}
 #define cbb_api_v1_MembersRemoveResult_init_default {false, cbb_api_v1_DeviceRef_init_default, 0, NULL}
 #define cbb_api_v1_MembersRights_init_default    {NULL, false, cbb_api_v1_Rights_init_default}
@@ -369,7 +352,7 @@ extern "C" {
 #define cbb_api_v1_AdminsAskAgainResult_init_default {false, cbb_api_v1_DeviceRef_init_default}
 #define cbb_api_v1_Command_init_default          {0}
 #define cbb_api_v1_GroupSnapshot_init_zero       {0}
-#define cbb_api_v1_GroupSnapshotResult_init_zero {NULL, false, cbb_api_v1_DeviceRef_init_zero, 0, _cbb_api_v1_EngineHelloResult_Role_MIN, false, cbb_api_v1_Rights_init_zero, 0, 0, 0, 0, _cbb_api_v1_KeyLevel_MIN, 0, 0, 0, NULL}
+#define cbb_api_v1_GroupSnapshotResult_init_zero {NULL, false, cbb_api_v1_DeviceRef_init_zero, 0, _cbb_api_v1_EngineHelloResult_Role_MIN, false, cbb_api_v1_Rights_init_zero, 0, 0, 0, 0, _cbb_api_v1_KeyLevel_MIN, 0, 0, NULL}
 #define cbb_api_v1_GroupNotices_init_zero        {0}
 #define cbb_api_v1_GroupNoticesResult_init_zero  {0, NULL}
 #define cbb_api_v1_Notice_init_zero              {NULL, NULL, 0, NULL, 0}
@@ -382,8 +365,6 @@ extern "C" {
 #define cbb_api_v1_GroupLifetimesResult_init_zero {0, 0}
 #define cbb_api_v1_GroupKeyLevel_init_zero       {_cbb_api_v1_KeyLevel_MIN}
 #define cbb_api_v1_GroupKeyLevelResult_init_zero {0}
-#define cbb_api_v1_GroupHardwareForHelpers_init_zero {0}
-#define cbb_api_v1_GroupHardwareForHelpersResult_init_zero {0, NULL}
 #define cbb_api_v1_MembersRemove_init_zero       {NULL, 0, NULL}
 #define cbb_api_v1_MembersRemoveResult_init_zero {false, cbb_api_v1_DeviceRef_init_zero, 0, NULL}
 #define cbb_api_v1_MembersRights_init_zero       {NULL, false, cbb_api_v1_Rights_init_zero}
@@ -415,7 +396,6 @@ extern "C" {
 #define cbb_api_v1_GroupSnapshotResult_copy_ttl_ms_tag 10
 #define cbb_api_v1_GroupSnapshotResult_secret_ttl_ms_tag 11
 #define cbb_api_v1_GroupSnapshotResult_key_level_tag 12
-#define cbb_api_v1_GroupSnapshotResult_hardware_for_helpers_tag 13
 #define cbb_api_v1_GroupSnapshotResult_change_arriving_tag 14
 #define cbb_api_v1_GroupSnapshotResult_admins_alone_tag 16
 #define cbb_api_v1_GroupSnapshotResult_owner_key_tag 17
@@ -435,8 +415,6 @@ extern "C" {
 #define cbb_api_v1_GroupLifetimesResult_copy_ms_tag 1
 #define cbb_api_v1_GroupLifetimesResult_secret_ms_tag 2
 #define cbb_api_v1_GroupKeyLevel_level_tag       1
-#define cbb_api_v1_GroupHardwareForHelpers_on_tag 1
-#define cbb_api_v1_GroupHardwareForHelpersResult_below_tag 1
 #define cbb_api_v1_MembersRemove_device_tag      1
 #define cbb_api_v1_MembersRemove_others_tag      2
 #define cbb_api_v1_MembersRemoveResult_device_tag 1
@@ -480,7 +458,6 @@ X(a, STATIC,   SINGULAR, BOOL,     update_needed,     9) \
 X(a, STATIC,   SINGULAR, UINT64,   copy_ttl_ms,      10) \
 X(a, STATIC,   SINGULAR, UINT64,   secret_ttl_ms,    11) \
 X(a, STATIC,   SINGULAR, UENUM,    key_level,        12) \
-X(a, STATIC,   SINGULAR, BOOL,     hardware_for_helpers,  13) \
 X(a, STATIC,   SINGULAR, BOOL,     change_arriving,  14) \
 X(a, STATIC,   SINGULAR, BOOL,     admins_alone,     16) \
 X(a, POINTER,  SINGULAR, STRING,   owner_key,        17)
@@ -557,17 +534,6 @@ X(a, STATIC,   SINGULAR, UENUM,    level,             1)
 
 #define cbb_api_v1_GroupKeyLevelResult_CALLBACK NULL
 #define cbb_api_v1_GroupKeyLevelResult_DEFAULT NULL
-
-#define cbb_api_v1_GroupHardwareForHelpers_FIELDLIST(X, a) \
-X(a, STATIC,   SINGULAR, BOOL,     on,                1)
-#define cbb_api_v1_GroupHardwareForHelpers_CALLBACK NULL
-#define cbb_api_v1_GroupHardwareForHelpers_DEFAULT NULL
-
-#define cbb_api_v1_GroupHardwareForHelpersResult_FIELDLIST(X, a) \
-X(a, POINTER,  REPEATED, MESSAGE,  below,             1)
-#define cbb_api_v1_GroupHardwareForHelpersResult_CALLBACK NULL
-#define cbb_api_v1_GroupHardwareForHelpersResult_DEFAULT NULL
-#define cbb_api_v1_GroupHardwareForHelpersResult_below_MSGTYPE cbb_api_v1_DeviceRef
 
 #define cbb_api_v1_MembersRemove_FIELDLIST(X, a) \
 X(a, POINTER,  SINGULAR, BYTES,    device,            1) \
@@ -695,8 +661,6 @@ extern const pb_msgdesc_t cbb_api_v1_GroupLifetimes_msg;
 extern const pb_msgdesc_t cbb_api_v1_GroupLifetimesResult_msg;
 extern const pb_msgdesc_t cbb_api_v1_GroupKeyLevel_msg;
 extern const pb_msgdesc_t cbb_api_v1_GroupKeyLevelResult_msg;
-extern const pb_msgdesc_t cbb_api_v1_GroupHardwareForHelpers_msg;
-extern const pb_msgdesc_t cbb_api_v1_GroupHardwareForHelpersResult_msg;
 extern const pb_msgdesc_t cbb_api_v1_MembersRemove_msg;
 extern const pb_msgdesc_t cbb_api_v1_MembersRemoveResult_msg;
 extern const pb_msgdesc_t cbb_api_v1_MembersRights_msg;
@@ -732,8 +696,6 @@ extern const pb_msgdesc_t cbb_api_v1_Command_msg;
 #define cbb_api_v1_GroupLifetimesResult_fields &cbb_api_v1_GroupLifetimesResult_msg
 #define cbb_api_v1_GroupKeyLevel_fields &cbb_api_v1_GroupKeyLevel_msg
 #define cbb_api_v1_GroupKeyLevelResult_fields &cbb_api_v1_GroupKeyLevelResult_msg
-#define cbb_api_v1_GroupHardwareForHelpers_fields &cbb_api_v1_GroupHardwareForHelpers_msg
-#define cbb_api_v1_GroupHardwareForHelpersResult_fields &cbb_api_v1_GroupHardwareForHelpersResult_msg
 #define cbb_api_v1_MembersRemove_fields &cbb_api_v1_MembersRemove_msg
 #define cbb_api_v1_MembersRemoveResult_fields &cbb_api_v1_MembersRemoveResult_msg
 #define cbb_api_v1_MembersRights_fields &cbb_api_v1_MembersRights_msg
@@ -760,7 +722,6 @@ extern const pb_msgdesc_t cbb_api_v1_Command_msg;
 /* cbb_api_v1_Notice_size depends on runtime parameters */
 /* cbb_api_v1_Notice_ArgsEntry_size depends on runtime parameters */
 /* cbb_api_v1_GroupDismiss_size depends on runtime parameters */
-/* cbb_api_v1_GroupHardwareForHelpersResult_size depends on runtime parameters */
 /* cbb_api_v1_MembersRemove_size depends on runtime parameters */
 /* cbb_api_v1_MembersRemoveResult_size depends on runtime parameters */
 /* cbb_api_v1_MembersRights_size depends on runtime parameters */
@@ -774,7 +735,6 @@ extern const pb_msgdesc_t cbb_api_v1_Command_msg;
 #define cbb_api_v1_AdminsAloneResult_size        2
 #define cbb_api_v1_AdminsAlone_size              2
 #define cbb_api_v1_Command_size                  0
-#define cbb_api_v1_GroupHardwareForHelpers_size  2
 #define cbb_api_v1_GroupKeyLevelResult_size      0
 #define cbb_api_v1_GroupKeyLevel_size            2
 #define cbb_api_v1_GroupLeaveResult_size         2
@@ -785,7 +745,7 @@ extern const pb_msgdesc_t cbb_api_v1_Command_msg;
 #define cbb_api_v1_GroupRootChangeSeen_size      0
 #define cbb_api_v1_GroupSnapshot_size            0
 #define cbb_api_v1_MembersCommandsResult_size    0
-#define cbb_api_v1_MembersRightsResult_size      10
+#define cbb_api_v1_MembersRightsResult_size      8
 #define cbb_api_v1_MembersSecretsResult_size     0
 #if defined(cbb_api_v1_DeviceRef_size)
 #define cbb_api_v1_AdminsAskAgainResult_size     (6 + cbb_api_v1_DeviceRef_size)

@@ -43,7 +43,7 @@ export interface WatchState {
   total: number;
   // Whether the phone's sync is on (the house).
   sync: boolean;
-  // Sync over the internet: off, home, connecting, connected or waiting.
+  // Sync over the internet: off, connecting or connected.
   away: string;
   // The latest events, newest first.
   events: string[];

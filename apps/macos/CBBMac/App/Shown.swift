@@ -46,9 +46,6 @@ struct Status: Equatable {
     var notices: [Cbb_Api_V1_Notice] = []
     /// Remote paste on this Mac (computer.paste_receive); nil in no group.
     var paste: Cbb_Api_V1_ComputerPasteReceive?
-    /// The group's admins may make this Mac a hub while sync over the internet
-    /// is off (computer.hub_allow).
-    var hubAllow = false
 
     init() {}
 
@@ -74,29 +71,22 @@ struct Status: Equatable {
         if g.secretTtlMs > 0 { secretTTLMS = Int64(clamping: g.secretTtlMs) }
         self.notices = notices
         paste = s.hasPaste ? s.paste : nil
-        hubAllow = s.hubAllow
     }
 }
 
-/// Sync over the internet on this Mac.
+/// Sync over the internet on this Mac: how it stands with the group's server.
 struct Away: Equatable {
-    /// This Mac serves as the group's hub.
-    var hub = false
-    /// The hub it goes through, by ID.
-    var hubDevice: String?
-    /// Its copies go through the hub now.
-    var through = false
+    var connected = false
+    /// Why the last connection ended, or none came about.
     var error: String?
     var detail: String?
 
     init() {}
 
     init(_ a: Cbb_Api_V1_Away) {
-        hub = a.serving
-        hubDevice = a.hasHub && !a.hub.id.isEmpty ? a.hub.id.hex : nil
-        through = a.hasThrough
-        error = a.error.isEmpty ? nil : a.error
-        detail = a.detail.isEmpty ? nil : a.detail
+        connected = a.server.connected
+        error = a.server.error.isEmpty ? nil : a.server.error
+        detail = a.server.detail.isEmpty ? nil : a.server.detail
     }
 }
 
@@ -108,8 +98,6 @@ struct Device: Equatable, Identifiable, Sendable {
     var name: String
     /// A computer, a small device, a phone or a watch, as the group lists it.
     var role = Cbb_Api_V1_DeviceKind.computer
-    /// What its record lets it be: "admin", "dials" and "hub".
-    var caps: [String] = []
     var os: String?
     /// What its hello says it is; nil when it says nothing or is not
     /// connected.
@@ -118,20 +106,11 @@ struct Device: Equatable, Identifiable, Sendable {
     var version: String?
     var mac: String?
     var key = Cbb_Api_V1_KeyLevel.unspecified
-    /// Installed without the system's rights: never an admin or a hub.
-    var rootless = false
     var admin = false
     var root = false
     var online = false
     var lastSeenMS: Int64 = 0
     var isSelf = false
-    /// The records let it be a hub: the root's own device, an admin with
-    /// the hub power, or a hub that only passes copies on.
-    var mayHub = false
-    /// A hub that only passes the copies on: none is sealed to it.
-    var forwardOnly = false
-    /// One of the group's hubs, as the service knows.
-    var hub = false
     /// Its sync mode, as its hello says; nil when it says none.
     var mode: String?
     /// It is muted, until mutedUntilMS, 0 for until it is
@@ -139,13 +118,12 @@ struct Device: Equatable, Identifiable, Sendable {
     var muted = false
     var mutedUntilMS: Int64 = 0
     /// What this Mac may do to it now, as the service says (the app API's
-    /// Device.actions: "rename", "remove", "mute", "unmute", "make_hub",
-    /// "stop_hub", "make_admin", "take_admin"): the card shows these buttons
-    /// and no others.
+    /// Device.actions: "rename", "remove", "mute", "unmute", "make_admin",
+    /// "take_admin"): the card shows these buttons and no others.
     var actions: Set<String> = []
 
-    init(id: String, name: String, role: Cbb_Api_V1_DeviceKind = .computer, caps: [String] = [], os: String? = nil) {
-        (self.id, self.name, self.role, self.caps, self.os) = (id, name, role, caps, os)
+    init(id: String, name: String, role: Cbb_Api_V1_DeviceKind = .computer, os: String? = nil) {
+        (self.id, self.name, self.role, self.os) = (id, name, role, os)
     }
 
     init(_ d: Cbb_Api_V1_Device) {
@@ -153,35 +131,23 @@ struct Device: Equatable, Identifiable, Sendable {
         id = d.id.hex
         name = d.displayName.isEmpty ? (d.name.isEmpty ? d.id.hex : d.name) : d.displayName
         role = d.kind
-        caps = d.caps
         os = text(d.os)
         form = text(d.form)
         osVersion = text(d.osVersion)
         version = text(d.version)
         mac = text(d.mac)
         key = d.key
-        rootless = d.rootless
         admin = d.admin
         root = d.root
         // The device the app runs on is always there.
         online = d.self_p || d.online
         lastSeenMS = Int64(clamping: d.lastSeenMs)
         isSelf = d.self_p
-        mayHub = d.mayHub
-        forwardOnly = d.forwardOnly
-        hub = d.relay
         mode = text(d.mode)
         muted = d.standing.muted
         mutedUntilMS = Int64(clamping: d.standing.mutedUntilMs)
         actions = Set(d.actions)
     }
-
-    /// A computer or small device, which runs cbb, as opposed to a phone or
-    /// a watch.
-    var isMember: Bool { role == .computer || role == .small }
-
-    /// Whether it is a member with the capability c.
-    func can(_ c: String) -> Bool { isMember && caps.contains(c) }
 
     /// Whether this Mac may take the action on it now (actions).
     func may(_ action: String) -> Bool { actions.contains(action) }

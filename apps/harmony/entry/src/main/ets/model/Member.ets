@@ -54,11 +54,8 @@ export interface Device {
   admin?: boolean;
   root?: boolean;
   online?: boolean;
-  // Online through a connected computer that reaches it, not connected here.
-  through?: boolean;
   self?: boolean;
   listed?: boolean;
-  caps?: string[];
   // "shared" or "own" for a device whose sync an admin turns, else "".
   mode?: string;
   version?: string;
@@ -69,10 +66,8 @@ export interface Device {
   // Where its keys are, as it said when it joined: "file", "hardware" or
   // "proven"; "" when unknown.
   keys?: string;
-  // A hub of the group, as this phone knows.
-  hub?: boolean;
   // What this phone may do to it now, as the engine says (Device.actions):
-  // "make_hub", "stop_hub" and the rest.
+  // "rename", "remove" and the rest.
   may?: string[];
 }
 
@@ -145,9 +140,9 @@ export function deviceOf(d: cbb.api.v1.IDevice): Device {
     id: hex(d.id), name: display.length > 0 ? display : d.name ?? '',
     role: kind === cbb.api.v1.DeviceKind.PHONE ? 'phone' : kind === cbb.api.v1.DeviceKind.WATCH ? 'watch' : 'member',
     os: d.os ?? '', admin: d.admin === true, root: d.root === true,
-    online: d.online === true, through: d.throughHub === true, self: d.self === true, listed: d.unlisted !== true, caps: d.caps ?? [],
+    online: d.online === true, self: d.self === true, listed: d.unlisted !== true,
     mode: d.mode ?? '', version: d.version ?? '', os_version: d.osVersion ?? '', mac: d.mac ?? '',
-    muted: d.standing?.muted === true, keys: keysOf(d.key), hub: (d.hubRank ?? 0) > 0, may: d.actions ?? []
+    muted: d.standing?.muted === true, keys: keysOf(d.key), may: d.actions ?? []
   };
 }
 
@@ -247,11 +242,10 @@ export class Member {
   @Trace fetching: boolean = false;
   // The folder the last received files are in, for the main page's Save.
   @Trace received: string = '';
-  // Sync over the internet: on, where it stands ("off", "waiting", "home",
-  // "connecting", "connected"), the hub's name and what went wrong last.
+  // Sync over the internet: on, how the phone stands with the group's server
+  // ("off", "connecting", "connected") and what went wrong last.
   @Trace awayOn: boolean = false;
   @Trace awayStatus: string = 'off';
-  @Trace awayHub: string = '';
   @Trace awayError: string = '';
   // This phone's device ID in hex, the group's ID and its role (root,
   // admin or member), once the engine runs a group.
@@ -1170,45 +1164,19 @@ export class Member {
 
   private readAway(away: cbb.api.v1.IAway | null | undefined): void {
     const on = away !== null && away !== undefined && away.on === true;
-    const hub = hex(away?.hub?.id);
-    let status = 'off';
-    let hubName = '';
-    if (on) {
-      let online = false;
-      for (const d of this.devices) {
-        if (d.id === hub) {
-          hubName = d.name;
-          // On the local network: connected here, not through another computer.
-          online = d.online === true && d.through !== true;
-        }
-      }
-      if (hubName.length === 0) {
-        hubName = away?.hub?.name ?? '';
-      }
-      if (hub.length === 0) {
-        status = 'waiting';
-      } else if (has(away?.through)) {
-        status = 'connected';
-      } else if (online) {
-        status = 'home';
-      } else {
-        status = 'connecting';
-      }
-    }
-    // The error of a state that could not be read shows even while off.
-    const message = away?.error ?? '';
+    const connected = on && away?.server?.connected === true;
+    const status = !on ? 'off' : connected ? 'connected' : 'connecting';
+    // Why the last connection ended says nothing of one that stands.
+    const message = on && !connected ? away?.server?.error ?? '' : '';
     if (message !== this.awayFailure) {
       this.awayFailure = message;
-      this.awayError = message.length > 0 ? Errors.shown(new Failure(message, away?.detail ?? '')) : '';
+      this.awayError = message.length > 0 ? Errors.shown(new Failure(message, away?.server?.detail ?? '')) : '';
     }
     if (on !== this.awayOn) {
       this.awayOn = on;
     }
     if (status !== this.awayStatus) {
       this.awayStatus = status;
-    }
-    if (hubName !== this.awayHub) {
-      this.awayHub = hubName;
     }
   }
 

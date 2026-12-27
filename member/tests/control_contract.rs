@@ -38,8 +38,6 @@ const OPS: &[&str] = &[
     "copy_media",
     "devices",
     "dismiss",
-    "entries",
-    "entries_get",
     "invite",
     "join",
     "key_level",
@@ -78,7 +76,7 @@ const OPS: &[&str] = &[
 
 /// The operations the control socket takes from any local user: reading
 /// and writing the clipboard, the status, the watchers, the signed release
-/// and entry points cbb update brings, and the uinput helper's keys
+/// cbb update brings, and the uinput helper's keys
 /// (control.rs, is_admin). Every other operation needs the admin socket.
 const UNPRIVILEGED: &[&str] = &[
     "arrange",
@@ -91,8 +89,6 @@ const UNPRIVILEGED: &[&str] = &[
     "copy_media",
     "devices",
     "dismiss",
-    "entries",
-    "entries_get",
     "keys",
     "muted",
     "paste",

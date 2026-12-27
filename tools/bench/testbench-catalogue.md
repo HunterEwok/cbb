@@ -45,7 +45,7 @@ cause appears underneath; service logs record the cause in both modes; and no er
 Where a case specifies **every pair**, it runs from every sender type to every receiver type on
 the bench (Linux Wayland, Linux X11, headless Linux, Windows, macOS, `cbb` without `cbb-helper`,
 container, router, FreeBSD, Android app, iPhone app, Android TV) over every path (single LAN,
-cross-subnet `-peer`, the server of the group's own hub, and the project's server).
+cross-subnet `-peer`, a server of the group's own, and the project's server).
 
 Where a case specifies **every role**, it covers the main device (*root*, computer or phone), an
 admin (computer with file keys, computer with TPM keys, phone, watch), an ordinary member, a
@@ -107,7 +107,6 @@ member without `cbb-helper`, an admin, and a removed device.
 | G9 | `cbb pair` and `cbb pair -code` on a member that is neither the main device nor an admin are refused and name both; the member keeps its group | real, fleet | |
 | G10 | A computer joins a phone's group by QR code (the phone dials it; fingerprint and code checked); cbb without its helper and the Nano the same; a QR code of another session is refused | ui, fleet | |
 | G11 | A second phone joins from its Start screen and becomes an admin; an iPad joins as a phone | ui | iPhone, iPad |
-| G15 | Joining with the hub's addresses only: the service may reach them for the join and a failed join takes them back | real | |
 | G16 | A joining broken off: the service of the new or of the main device killed at the question and through the joining, the network cut after the question and back; the new device is whole in the group or keeps nothing of it, the main device lists every device that is in, and after a removal of what it lists the same device joins again | fleet | |
 | G47 | An admin takes the code of a new device to the main device with `cbb pair`: the digits, or the line of its QR code; `cbb pair` there names the admin and what the new device says of itself, and asks; nothing happens without a yes. The admin says how it ends: a no, wrong digits, a main device that adds another one, is away (the code waits for it) or started again; when the main device does not reach the new one, that the time is over, no reason and not earlier; the command may end on the admin once the code is there, the next one goes on with it, and another code is refused until then; one whose rights were taken back is refused; no log has a code | fleet | |
 | G48 | A device that slept through a removal and then through a move of the group comes back by itself. One that slept through moves to two main devices does not follow on the local network; after 3 days `cbb status` says since when it has not met the main device, and to leave and be added again, which brings it back | time | |
@@ -118,13 +117,13 @@ member without `cbb-helper`, an admin, and a removed device.
 |---|---|---|---|
 | G20 | `cbb admin NAME` on the main device (*root*), also for a device with its keys in a file: every list shows the mark, also after a restart; `-revoke` takes it back and the device stays; the main device itself, a device that is no admin and an unknown name are refused; a group has 16 admins at most [L5] | real, fleet | |
 | G21 | The main device alone changes the group: an admin and any other device are refused, each with the reason, when they make or unmake an admin, remove a device or the main one, set the lifetimes, rename, require proven keys or close the group; nothing changes [L5] | real, fleet | |
-| G23 | Remove by name and by the start of a device ID: a member, an admin, a phone, a watch; the removed device erases the group, `cbb status` there says why, its connections close and every member, with and without its helper, and the hub refuse it; one that cannot hear of it goes on by itself, and nobody who knows takes a copy or a command from it, until it meets the main device [L3, L7] | real, fleet | |
+| G23 | Remove by name and by the start of a device ID: a member, an admin, a phone, a watch; the removed device erases the group, `cbb status` there says why, its connections close and every member, with and without its helper, refuse it; one that cannot hear of it goes on by itself, and nobody who knows takes a copy or a command from it, until it meets the main device [L3, L7] | real, fleet | |
 | G25 | Only the main device tells of a removal: a removed device that was off reaches nobody without it, neither one that knows nor one that was off as well, and erases the group once it meets the main device | fleet | |
 | G26 | Move the group with `cbb recovery` when the main device (*root*) is lost, on a member and on a device in no group: it asks about keys in a file, reads the recovery key, shows from when its copy of the group is, who stays and who leaves, and a new recovery key; until the person kept that, a no, a closed command or a killed service changes nothing. A mistyped key, one of another group and a used one open nothing, and the main device refuses. Then every device follows, also one that was off, and one that slept through a removal after the move as well; admins stay admins; the old main device is a member when it stayed in the list, else it hears that it was removed; the group moves back with the new key; when the new main device is lost too before the taker heard of it, the recovery keys of both moves (`-again`) keep one group, and the lost main devices follow once they are found; `cbb status` asks to destroy the used key until `cbb recovery -destroy`; a change that no other device had when the main device was lost is undone, and `cbb` shows the devices and asks to check them [L6] | real, fleet | |
 | G28 | Another phone moves the group to itself with the recovery key; no device joins anew, and those that were off follow when they connect | ui, fleet | |
 | G30 | `cbb rename` on the main device for any device and itself; every device and app shows the new name; 1 and 64 characters taken, 0 and 65 refused, Unicode names. Until the bus has names, `cbb rename` says that CBB cannot do this yet, and the fleet checks that | real, fleet | |
 | G33 | Two at once: two devices tell a third one the opposite (`cbb mute` and `cbb unmute`), and every list shows what that one did last; two changes on the main device both happen; a device joins while another one is removed; every member ends with the same list | fleet | |
-| G34 | The key store and admins: a computer whose key is in a file may be an admin and a hub; with attestation required (`cbb keys proven`, not written yet), only proven keys | fleet | |
+| G34 | The key store and admins: a computer whose key is in a file may be an admin; with attestation required (`cbb keys proven`, not written yet), only proven keys | fleet | |
 | G36 | A computer of a phone's group becomes an admin with **Make it an admin** and is none after **Remove admin rights**; every device shows it | ui, fleet | |
 | G45 | `cbb leave` asks first, a no changes nothing; a yes erases the group, remote paste and the quick actions, and keeps the device's other settings; the devices that are on no longer list it, the main device lists it until it removes it, and one that was off until then; the device joins again; the main device of a group with others is refused, also with `-without-closing` while it can close the group; alone in its group it leaves | real, fleet | |
 | G46 | The main device closes the group (`cbb leave` after a question that names the others, `-close`): those that are on erase it, one that was off once it meets the main device; `cbb status` says why; the main device stays in the closed group, also after a kill, changes nothing more and lets nobody in, and leaves after a second question; a device that comes later keeps the group until it leaves | real, fleet | |
@@ -158,7 +157,7 @@ there is nothing to renew, and the main device alone signs who is in the group.
 |---|---|---|---|
 | K6 | Clocks: devices up to 10 min apart find each other and sync; more than that apart, or in 1970, they do not, and both say that the date or time is wrong on one of them; a device named with `-peer` is reached whatever the clocks say; a clock that is set right under the running service brings the two together [F8] | time | |
 | K8 | Keys at rest: TPM keys on Linux (member, admin) and Windows; the Mac's signing key through the agent; phones' keys in hardware; the identity file readable only by the service [S16] | real, helper | |
-| K9 | `cbb status` and the devices lists show `in a file`, `hardware` or `proven hardware`, as each device said at the door; who may be the main device, admin and hub with and without attestation required | fleet, real | |
+| K9 | `cbb status` and the devices lists show `in a file`, `hardware` or `proven hardware`, as each device said at the door; who may be the main device and an admin with and without attestation required | fleet, real | |
 | K10 | Evidence: a phone's attestation (Android TEE and StrongBox, App Attest), TPM EK chains checked offline, the Intel and AMD fetch only at level 1; a bad chain refused; the revocation list marks a revoked chain `hardware` with the reason | fleet, ui | |
 | K11 | Keys in files: `cbb new` where a computer has no hardware for them asks whether they may lie in a file; a no makes no group; with `-yes` nobody is asked, and it ends with exit code `79` and says how to agree; with `-keys-in-file` it makes the group and warns; every list marks such keys, and such a device may be an admin | fleet | |
 | K13 | The TPM evidence flow: AK made under the EK, credential activation, the result shown by `cbb status`; Windows through the platform crypto provider | real, helper | |
@@ -193,8 +192,8 @@ there is nothing to renew, and the main device alone signs who is in the group.
 | Y2 | Unicode: Cyrillic, emoji with skin tones, combining marks, right-to-left, CJK, astral planes, a NUL inside (Windows ends at it); invalid UTF-8 refused [C2] | real, fleet | |
 | Y3 | Line endings: CR LF, LF, a lone CR, tabs, trailing spaces, no final newline; Windows converts as designed [C3] | real | |
 | Y4 | Whitespace only arrives; empty is refused [C4] | real | |
-| Y5 | Size: 1 MiB arrives, one byte more is refused with the limit named; 1 MiB through the group's own hub [C5] | real | |
-| Y6 | Every pair over every path: one LAN, subnets, the server of the hub, the project's server | real, fleet | |
+| Y5 | Size: 1 MiB arrives, one byte more is refused with the limit named; 1 MiB through the group's own server [C5] | real | |
+| Y6 | Every pair over every path: one LAN, subnets, the group's own server, the project's server | real, fleet | |
 
 ### 5.2 Order and convergence
 
@@ -202,7 +201,7 @@ there is nothing to renew, and the main device alone signs who is in the group.
 |---|---|---|---|
 | Y10 | A burst of 10 in a second, then 100 in 10 s: the last wins everywhere [C7] | real, fleet | |
 | Y11 | Two, then all members copy at the same moment: every member ends on the same text [C8] | real, fleet | |
-| Y12 | A partition: the group split in two halves that each copy. With no server each half keeps its text when they are together again, for a copy goes out once, and the next one is everywhere; with a hub that both reach, the later text wins everywhere while the split lasts | fleet | |
+| Y12 | A partition: the group split in two halves that each copy. With no server each half keeps its text when they are together again, for a copy goes out once, and the next one is everywhere; with a server that both reach, the later text wins everywhere while the split lasts | fleet | |
 | Y13 | A copy made on a device whose clock is up to 10 min ahead or behind takes the clipboard as any other, and the next copy elsewhere follows it; no copy is lost or comes back | time | |
 | Y14 | A member killed right after a copy and started with its clock set back: its next copy still takes the clipboard everywhere | time | |
 | Y15 | Duplicates: a copy that comes both straight and out of the mailbox is written once; two Macs report one Universal Clipboard item once | fleet, real | |
@@ -234,16 +233,17 @@ there is nothing to renew, and the main device alone signs who is in the group.
 
 ### 5.5 The mailbox
 
-A group whose hub runs the server. It only helps: it passes on what finds no way between two devices, and keeps what
-a device that is not there would miss.
+A group with a server of its own. The server only helps: it passes on what finds no way between two devices, and keeps
+what a device that is not there would miss.
 
 | ID | Case | How | Needs |
 |---|---|---|---|
-| Y37 | A device that sleeps with its program in memory gets the last copy when it wakes up; on the disk of the hub it is not readable; a cut of three seconds loses no copy | fleet | |
-| Y38 | Two devices that see only the hub are online for each other, sync both ways and send a file | fleet | |
+| Y37 | A device that sleeps with its program in memory gets the last copy when it wakes up; on the disk of the server it is not readable; a cut of three seconds loses no copy | fleet | |
+| Y38 | Two devices that see only the server are online for each other, sync both ways and send a file | fleet | |
 | Y39 | A device whose service started anew does not get the copies of before, and the next one | fleet | |
 | Y40 | The lifetimes of `cbb ttl` count while a device sleeps: a hidden text of 5 s and a copy of 1 min do not come after it, a hidden text of 1 min comes after 10 s | fleet | |
-| Y41 | The hub off: the devices that see each other sync as before; once it is back, the mailboxes work again | fleet | |
+| Y41 | The server off: the devices say that they are not connected to it, and those that see each other sync as before; once it is back, the mailboxes work again | fleet | |
+| Y42 | The group goes to another server while a device sleeps and the server before still answers: the device hears of it when it wakes up, all are connected to the new one, and with the one before gone two devices that do not see each other sync over the new one | fleet | |
 
 ## 6. Sync on and off (M)
 
@@ -273,7 +273,7 @@ a device that is not there would miss.
 | O7 | Transfer faults: a transfer goes on after a cut that ended the connection; the sender or the receiver restarts meanwhile: either it is delivered whole or the sender hears that it is not, and no part of a file is saved as the file; a corrupted chunk (hash mismatch) is refused and fetched again | fleet | |
 | O8 | Priority: texts keep flowing during a 500 MB transfer | fleet, real | |
 | O9 | A file on its way is on no disk readable, and what is kept of it only for the service; the sender keeps nothing of it a minute after it was delivered nor after a restart; the agent's received folder emptied at start | fleet, real | |
-| O10 | A file through a server: through the group's own hub it arrives whole; the project's free server takes text alone, and the sender hears why the file does not go | real, fleet | |
+| O10 | A file through a server: through the group's own server it arrives whole; the project's free server takes text alone, and the sender hears why the file does not go | real, fleet | |
 | O11 | Phones: the share sheet up to 50 MB on the iPhone and 100 MiB on Android; the button saves files in Files or Downloads; an image already received is nothing new; phones serve their own copies | ui | |
 | O12 | Flatpak apps: a file pasted from afar is offered through FileTransfer | helper | |
 | O13 | Progress in `cbb status` and the apps' notification | real, ui | |
@@ -325,30 +325,26 @@ a device that is not there would miss.
 ## 10. Over the internet (W)
 
 A device goes to a server over TCP under TLS 1.3. The server passes on and keeps the packets of the bus as they are;
-it is the group's own hub or the project's.
+it is a server of the group's own or the project's.
 
 ### 10.1 Turning it on and off
 
 | ID | Case | How | Needs |
 |---|---|---|---|
 | W1 | `cbb global on` with its warnings and `-yes`; `off` goes to no server any more, and the devices of the local network sync as before [P11, P22] | real, fleet | |
-| W2 | The system's limit: the systemd drop-in and the Windows rule `cbb-home-only`; `cbb global allow` after the hub's addresses change; `cbb global` and `cbb status` say when the limit lags | real | |
+| W2 | The system's limit: the systemd drop-in and the Windows rule `cbb-home-only`; `cbb global allow` after the group went to another server or its address changed; `cbb global` and `cbb status` say when the limit lags | real | |
 | W3 | Fail closed: the service reaches only the local network and the group's servers; with the server gone nothing goes elsewhere [S9] | real, fleet | |
-| W4 | `cbb global hub` with an address and without, `-firewall ask/yes/no` (the port closes when the hub ends); the router as a hub | real, fleet | |
+| W4 | `cbb global server` with a link, with `-` and the link on standard input, and with `default`; only the main device names one; a link that does not read is refused; the path of the link is in no log, list of programs or report | real, fleet | |
 | W5 | `cbb global` and the apps say where it stands: off, on the local network, connecting, connected to which server, and what went wrong | real, ui | |
 
-### 10.2 The group's own hub
+### 10.2 A server of the group's own
 
 | ID | Case | How | Needs |
 |---|---|---|---|
-| W10 | The hub by IPv6 and by a forwarded IPv4 port; a device tries its addresses in order [P11, P20] | real, fleet | |
-| W11 | The hub's addresses change (a new IPv6 prefix): the devices take them from the group's settings, one that was away once it meets the main device | fleet | |
-| W13 | The hub down [F6], hung, rebooting: a device says that it cannot be reached and sends nothing elsewhere; back, the mailboxes work without anybody's help | real, fleet | |
-| W14 | Several hubs: the devices go on over the next one when the first is down, and back [P36] | real, fleet | |
-| W15 | `cbb global move` to another computer; refused where no hub can run; the devices follow without a return to the local network [P37] | real, fleet | |
-| W16 | No phone is a hub: a phone refuses the hub command, and none is offered as one | fleet, ui | |
-| W21 | A removed device over the internet: the hub makes a new entry, so the device opens no mailbox there; no sync [S6] | real, fleet | |
-| W22 | `cbb global hub off`, here and with `-on DEVICE`: the port closes; the last hub ends only with `-yes` | fleet | |
+| W10 | A server on Linux, macOS, FreeBSD and the router, installed with `get.sh --server`; the devices reach it by IPv6, by a name and by a forwarded IPv4 port [P11, P20] | real, fleet | |
+| W11 | The server is at another address: the person gives the group its new link; the devices take it from the group's settings, one that was away once it meets the main device | fleet | |
+| W13 | The server down [F6], hung, rebooting: a device says that it is not connected and sends nothing elsewhere; back, the mailboxes work without anybody's help | real, fleet | |
+| W21 | A removed device over the internet: it still knows the server's link, and nothing of the group comes into its mailbox; no sync [S6] | real, fleet | |
 
 ### 10.3 The project's server
 
@@ -436,10 +432,10 @@ it is the group's own hub or the project's.
 |---|---|---|---|
 | S1 | The internet path shows nothing: captures at the server find no marker, name or device ID, and units of one size | real | |
 | S2 | The LAN shows nothing: captures on a member find no marker or name; only TLS and mDNS | real | |
-| S3 | Whoever breaks into the hub's server reaches neither the service nor its files and keys | real, fleet | |
-| S4 | The hub exposes one port to the internet: nmap from outside | real, fleet | |
-| S5 | Without the entry of the group nobody opens a mailbox at its hub, and a wrong token gets `access/refused` | real, fleet | |
-| S6 | A removed device over the internet cannot reach anyone, and opens no mailbox at the group's hub | real | |
+| S3 | Whoever breaks into a server reaches nothing on that computer but the server's own folder and port | real, fleet | |
+| S4 | A server exposes one port to the internet: nmap from outside | real, fleet | |
+| S5 | Without the path of its link nobody opens a mailbox at the group's server: it answers as if there were none | real, fleet | |
+| S6 | A removed device over the internet cannot reach anyone and reads nothing of the group at its server | real | |
 | S8 | The server learns little: neither its disk nor its log has names, device IDs or what is copied; what a thief takes from it opens nowhere | real, fleet | |
 | S9 | Fail closed: nothing leaves for the internet but to the group's servers | real | |
 | S10 | Hidden texts never reach a disk | real | |
@@ -466,8 +462,8 @@ it is the group's own hub or the project's.
 | E3 | Many members: 32 members with cbb-helper and 8 without in one group; all join, a copy reaches all within 5 s, half are removed | fleet | |
 | E4 | Big transfers at once: three members send 50 MB files to one while texts flow; each is delivered whole (SHA-256), texts on time | real, fleet | |
 | E5 | Many clients on one member: 100 `cbb status` and `paste` at once; 20 joiners with wrong codes at once | fleet | |
-| E6 | The hub under load: 16 devices over the internet, each copying; the CPU and memory of the hub's server on the router and a small board | fleet, real | |
-| E7 | A bad network [F4]: 30% loss, 300 ms delay and reordering at the hub; 20 copies; the last wins, nothing twice | real, fleet | |
+| E6 | A server under load: 16 devices over the internet, each copying; the CPU and memory of the server on the router and a small board | fleet, real | |
+| E7 | A bad network [F4]: 30% loss, 300 ms delay and reordering at the main device; 20 copies; the last wins, nothing twice | real, fleet | |
 | E8 | The member port blocked both ways for a minute [F5]; the next copy reaches the member | real, fleet | |
 | E9 | Restarts during everything: members killed at random every 30 s for 10 minutes while copying | fleet | |
 | E10 | Soak for 24 h: a copy every 30 s from a random member, a fault every hour, two copies at the same moment every hour after which all have one, memory and descriptors sampled every 5 minutes; flat, no restarts; a line of progress every 10 minutes [Soak] | real, fleet | |

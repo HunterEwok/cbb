@@ -446,9 +446,9 @@ fn operations_run_as_the_json_tables_requests() {
     assert_eq!((h["op"].as_str(), h["name"].as_str()), (Some("rename"), Some("Den")));
     assert_eq!(refusal(Op::HostReleaseOffer(api::HostReleaseOffer { what: None })).code, "api/args");
     let (h, payload) = request(Op::HostReleaseOffer(api::HostReleaseOffer {
-        what: Some(api::host_release_offer::What::Entries(b"{}".to_vec())),
+        what: Some(api::host_release_offer::What::Release(b"{}".to_vec())),
     }));
-    assert_eq!((h["op"].as_str(), payload.as_slice()), (Some("entries"), &b"{}"[..]));
+    assert_eq!((h["op"].as_str(), payload.as_slice()), (Some("release"), &b"{}"[..]));
     assert_eq!(refusal(Op::ActionsSet(api::ActionsSet { action: None })).code, "api/args");
 }
 
@@ -456,7 +456,7 @@ fn operations_run_as_the_json_tables_requests() {
 /// computer's requests of docs/core-api.md: `sync`, `dismiss`, `leave`
 /// with `force`, `ttl` with `-` for a lifetime kept, `key_level`,
 /// `make_admin` and `take_admin`, `action_set` with one action,
-/// `network`, `paste_receive`, `release` and `entries`, and the admin
+/// `network`, `paste_receive` and `release`, and the admin
 /// key's registration; one that does not say enough is refused.
 #[test]
 fn group_and_computer_operations_run_as_their_requests() {
@@ -546,8 +546,6 @@ fn group_and_computer_operations_run_as_their_requests() {
     let offer = |w| Op::HostReleaseOffer(api::HostReleaseOffer { what: w });
     let (op, _, payload) = op_of(offer(Some(What::Release(b"rel".to_vec()))));
     assert_eq!((op.as_str(), payload.as_slice()), ("release", &b"rel"[..]));
-    let (op, _, payload) = op_of(offer(Some(What::Entries(b"ent".to_vec()))));
-    assert_eq!((op.as_str(), payload.as_slice()), ("entries", &b"ent"[..]));
     assert_eq!(refusal(offer(None)).code, "api/args");
 
     let (op, h, _) =
@@ -657,10 +655,9 @@ fn an_app_reads_and_sets_a_computers_settings() {
     let R::DevicesView(v) = app.ok(Op::DevicesArrange(reset)) else { panic!("no view") };
     assert_eq!(v.tiles.len(), 2);
 
-    // The release files (docs/core-api.md): none held yet, release nor
-    // entry points; a channel file that does not read names no release.
-    app.error(Op::HostReleaseHeld(api::HostReleaseHeld { entries: false }));
-    assert_eq!(app.error(Op::HostReleaseHeld(api::HostReleaseHeld { entries: true })).code, "engine/not_written");
+    // The release files (docs/core-api.md): none held yet;
+    // a channel file that does not read names no release.
+    app.error(Op::HostReleaseHeld(api::HostReleaseHeld {}));
     let R::HostReleaseWanted(names) = app.ok(Op::HostReleaseWanted(Default::default())) else { panic!("no wanted") };
     assert!(names.names.is_empty(), "{names:?}");
     app.error(Op::HostReleaseNamed(api::HostReleaseNamed { channel: b"not a channel".to_vec() }));

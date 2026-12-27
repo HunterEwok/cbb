@@ -83,7 +83,7 @@ final class WatchEngine {
         log.info("member key in the Secure Enclave: \(enclave.yes, privacy: .public) (\(enclave.found, privacy: .public))")
         c.keysInFile = !enclave.yes
         // No sockets but loopback on the watch (TN3135): no mDNS, nothing
-        // on the local network; the hub through its forwarder only.
+        // on the local network; the group's server only.
         c.noMdns = true
         do {
             let e = try Engine.open(c, host: host)
@@ -172,11 +172,6 @@ final class WatchEngine {
             c.device = id
             if action == "mute" { c.mute = .init() } else { c.unmute = .init() }
             op = .commandSend(c)
-        case "make_hub", "stop_hub":
-            var a = Cbb_Api_V1_AwayServe()
-            // As the iPhone's card: the person saw whether another hub stays.
-            (a.device, a.on, a.force) = (id, action == "make_hub", action == "stop_hub")
-            op = .awayServe(a)
         default:
             throw Failure.unknown(action)
         }

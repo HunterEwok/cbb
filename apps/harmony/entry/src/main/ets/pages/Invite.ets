@@ -2,7 +2,7 @@
 // Copyright (C) 2026 HunterEwok
 
 // Sending a remote invitation (docs/protocol.md, section 12): opened on the
-// group's hub for an hour, shown as a QR code and text to share, and the
+// group's server for an hour, shown as a QR code and text to share, and the
 // device that uses it admitted once the user compared its words.
 
 import { router } from '@kit.ArkUI';

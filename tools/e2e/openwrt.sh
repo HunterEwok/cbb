@@ -12,8 +12,8 @@
 # get.sh's CBB_RELEASE_DIR takes them. rootfs installs and removes it in
 # OpenWrt's root file system, without procd. vm boots OpenWrt's x86-64 image
 # with lan on a user-mode network that forwards SSH, installs it, and checks
-# the procd instance, the interface list, the hub's firewall rule (procd
-# service data that fw4 loads), the wait for NTP, and the removal. feed
+# the procd instance, the interface list, that /etc/config/firewall stays as
+# it is, the wait for NTP, and the removal. feed
 # builds the signed apk feed with packaging/openwrt/feed.sh and a key made
 # for the test in Alpine, whose apk has mkpkg and mkndx (OpenWrt's leaves
 # them out), and installs and removes the package from it in openwrt/rootfs.
@@ -118,7 +118,7 @@ feed)
 		apk info -e cbb
 		$installed_files
 		apk del cbb
-		for f in /usr/bin/cbb /etc/init.d/cbb /usr/share/cbb/firewall.sh; do
+		for f in /usr/bin/cbb /etc/init.d/cbb; do
 			if [ -e \"\$f\" ]; then echo \"apk del left \$f\" >&2; exit 1; fi
 		done
 		if ls /etc/rc.d | grep -q cbb; then echo 'left enabled' >&2; exit 1; fi

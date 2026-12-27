@@ -1,11 +1,9 @@
 {
   "string": [
     {"name": "away", "value": "אינטרנט"},
-    {"name": "away_at_home", "value": "רשת מקומית: מסנכרן ישירות."},
-    {"name": "away_connected", "value": "דרך הרכזת שלכם."},
-    {"name": "away_connecting", "value": "מתחבר לרכזת…"},
+    {"name": "away_connected", "value": "מחובר לשרת."},
+    {"name": "away_connecting", "value": "מתחבר לשרת…"},
     {"name": "away_off", "value": "כבוי"},
-    {"name": "away_waiting", "value": "ממתין לרכזת."},
     {"name": "devices", "value": "מכשירים"},
     {"name": "latest", "value": "האחרון"},
     {"name": "module_desc", "value": "מעתיקים במכשיר אחד, מדביקים באחר."},

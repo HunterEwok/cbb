@@ -71,13 +71,11 @@ class Member : public QObject
     Q_PROPERTY(QDateTime mutedUntil READ mutedUntil NOTIFY changed)
     // Images or files of the group's copy are coming to the phone.
     Q_PROPERTY(bool fetching READ fetching NOTIFY changed)
-    // Sync over the internet (docs/protocol.md, section 11): on or off; where it
-    // stands: "off", "waiting" (no hub's offer yet), "home", "connecting" or
-    // "connected"; the hub's name, and what went wrong last, shown as
-    // Errors::shown shows it.
+    // Sync over the internet (docs/protocol.md, section 11): on or off; how the
+    // phone stands with the group's server: "off", "connecting" or
+    // "connected"; and what went wrong last, shown as Errors::shown shows it.
     Q_PROPERTY(bool awayOn READ awayOn NOTIFY awayChanged)
     Q_PROPERTY(QString awayStatus READ awayStatus NOTIFY awayChanged)
-    Q_PROPERTY(QString awayHub READ awayHub NOTIFY awayChanged)
     Q_PROPERTY(QString awayError READ awayError NOTIFY awayChanged)
 
 public:
@@ -119,7 +117,6 @@ public:
     bool fetching() const { return m_fetching; }
     bool awayOn() const { return m_awayOn; }
     QString awayStatus() const { return m_awayStatus; }
-    QString awayHub() const { return m_awayHub; }
     QString awayError() const { return m_awayError; }
 
     // Opens the engine on cfg; false with failure set when it refuses. The
@@ -278,7 +275,6 @@ private:
     QDateTime m_mutedUntil;
     bool m_awayOn = false;
     QString m_awayStatus = QStringLiteral("off");
-    QString m_awayHub;
     QString m_awayError;
     // The engine's last error message, so that each is shown and logged once.
     QString m_awayFailure;

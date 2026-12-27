@@ -295,7 +295,7 @@ func tpmKeys(ctx context.Context, r *Report, g *benchGroup, l *Device) {
 			return Skipped(l.Name + " has no TPM")
 		}
 		return eventually(ctx, 60*time.Second, func() error {
-			list, err := Run(ctx, g.hub, cbbCmd(g.hub)+" status", "")
+			list, err := Run(ctx, g.main, cbbCmd(g.main)+" status", "")
 			if err != nil {
 				return err
 			}
@@ -311,9 +311,9 @@ func tpmKeys(ctx context.Context, r *Report, g *benchGroup, l *Device) {
 					r.Note(p, "keys in the TPM, without an endorsement certificate to prove it")
 					return nil
 				}
-				return fmt.Errorf("the hub lists %s as %q, with its keys not in hardware", l.Name, strings.TrimSpace(line))
+				return fmt.Errorf("the main device lists %s as %q, with its keys not in hardware", l.Name, strings.TrimSpace(line))
 			}
-			return fmt.Errorf("the hub's device list has no %s", l.Name)
+			return fmt.Errorf("the main device's device list has no %s", l.Name)
 		})
 	})
 }

@@ -15,7 +15,7 @@ import (
 
 // A small device of the fleet (a Raspberry Pi, a router) runs the same cbb
 // as the computers, as its service alone: no helper beside it, its options
-// in /tmp/cbb-run-opts, and no admin or hub role.
+// in /tmp/cbb-run-opts, and never an admin or the main device.
 
 // AddSmall starts a small device in no group on the fleet's network; its
 // sh stands in for the service manager as for a computer.
@@ -39,13 +39,13 @@ func smallStarted(ctx context.Context, d *Device) error {
 	return nil
 }
 
-// joinSmall joins the small device d to hub's group with its digits, as
+// joinSmall joins the small device d to main's group with its digits, as
 // member/README.md tells, and has it sync.
-func joinSmall(ctx context.Context, hub, d *Device) error {
-	if _, err := pairOne(ctx, hub, d); err != nil {
+func joinSmall(ctx context.Context, main, d *Device) error {
+	if _, err := pairOne(ctx, main, d); err != nil {
 		return err
 	}
-	want, err := groupOf(ctx, hub)
+	want, err := groupOf(ctx, main)
 	if err != nil {
 		return err
 	}
@@ -66,17 +66,17 @@ func smallDevice(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 	if g == nil || len(g.members) != 1 {
 		return
 	}
-	hub := g.hub
+	main := g.main
 	var small *Device
 	if r.Do(p+"join", func() error {
 		var err error
 		if small, err = f.AddSmall(ctx); err != nil {
 			return err
 		}
-		if err := joinSmall(ctx, hub, small); err != nil {
+		if err := joinSmall(ctx, main, small); err != nil {
 			return err
 		}
-		return syncs(ctx, g, hub, small, "to the small device", timeout)
+		return syncs(ctx, g, main, small, "to the small device", timeout)
 	}) != nil {
 		return
 	}
@@ -97,7 +97,7 @@ func smallDevice(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		}
 		time.Sleep(time.Second) // both have asked the service by now
 		for _, text := range []string{"one", "two\nlines"} {
-			if err := Copy(ctx, hub, text); err != nil {
+			if err := Copy(ctx, main, text); err != nil {
 				return err
 			}
 			if err := arrives(ctx, small, text, timeout); err != nil {
@@ -136,7 +136,7 @@ func smallDevice(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		if out != "CBBGO\rCBBOK\r" {
 			return fmt.Errorf("cbb next copy answered %q", out)
 		}
-		if err := arrives(ctx, hub, "ZX £5\nnext", timeout); err != nil {
+		if err := arrives(ctx, main, "ZX £5\nnext", timeout); err != nil {
 			return err
 		}
 		// A frame whose CRC does not match is refused, and nothing is sent.
@@ -144,10 +144,10 @@ func smallDevice(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		if out, err := Run(ctx, small, "cbb next copy "+strconv.Itoa(len(bad))+" 00000000", bad); err == nil && strings.Contains(out, "CBBOK") {
 			return fmt.Errorf("cbb next copy took a frame with a wrong CRC: %q", out)
 		}
-		if got, err := Paste(ctx, hub); err != nil || got != "ZX £5\nnext" {
-			return fmt.Errorf("after a damaged frame %s holds %q (%w)", hub.Name, got, err)
+		if got, err := Paste(ctx, main); err != nil || got != "ZX £5\nnext" {
+			return fmt.Errorf("after a damaged frame %s holds %q (%w)", main.Name, got, err)
 		}
-		if err := Copy(ctx, hub, "to the `Next` £\nαβγδ"); err != nil {
+		if err := Copy(ctx, main, "to the `Next` £\nαβγδ"); err != nil {
 			return err
 		}
 		if err := arrives(ctx, small, "to the `Next` £\nαβγδ", timeout); err != nil {
@@ -168,17 +168,17 @@ func smallDevice(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		if _, err := Run(ctx, small, "touch /tmp/o6.start", ""); err != nil {
 			return err
 		}
-		if _, err := Run(ctx, hub, "head -c 300000 /dev/urandom >/tmp/o6.bin", ""); err != nil {
+		if _, err := Run(ctx, main, "head -c 300000 /dev/urandom >/tmp/o6.bin", ""); err != nil {
 			return err
 		}
 		last := "cbb-bench " + g.run + " the words before the file"
-		if err := Copy(ctx, hub, last); err != nil {
+		if err := Copy(ctx, main, last); err != nil {
 			return err
 		}
 		if err := arrives(ctx, small, last, timeout); err != nil {
 			return err
 		}
-		if _, err := send(ctx, hub, small, "/tmp/o6.bin", time.Minute); err != nil {
+		if _, err := send(ctx, main, small, "/tmp/o6.bin", time.Minute); err != nil {
 			return err
 		}
 		// Its programs read text alone, so the last one stays; the file waits in
@@ -195,7 +195,7 @@ func smallDevice(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		}
 		return nil
 	})
-	smallOptions(ctx, r, f, g, hub, small, timeout)
+	smallOptions(ctx, r, f, g, main, small, timeout)
 	smallRelease(ctx, r, small)
 }
 

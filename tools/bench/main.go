@@ -47,7 +47,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	timeout := fs.Duration("timeout", 20*time.Second, "how long a text may take to arrive")
 	buildDir := fs.String("build", "", "reset: the directory with the release archives (and SHA256SUMS) to install")
 	quick := fs.Bool("quick", false, "reset: keep each device's install and only remove its state")
-	cbb := fs.String("cbb", "", "fleet, time, phone, all: the Linux cbb of the build under test for this computer's CPU (cargo build --release --bin cbb), which the fleet's containers run, computers and small devices alike")
+	cbb := fs.String("cbb", "", "fleet, time, phone, all: the Linux cbb of the build under test for this computer's CPU (cargo build --release --bin cbb), which the fleet's containers run, computers and small devices alike; cbb-helper and cbb-mailbox, the server of a group, lie beside it")
 	fleetSize := fs.Int("fleet-size", 16, "fleet: the members of the many-members case (E3)")
 	scenarioList := fs.String("scenario", "", "fleet, time: comma-separated scenarios to run instead of all, such as T2-tmux or K6-clock")
 	docs := fs.String("docs", "tools/bench", "coverage, all: the directory with testbench-catalogue.md and testbench-functions.md")

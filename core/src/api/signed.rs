@@ -25,7 +25,7 @@ struct ParseArgs {
 }
 
 /// The kinds of body `parse_body` reads.
-pub const KINDS: [&str; 7] = ["keys", "release", "channel", "attest-status", "entries", "zxnext", "manifest"];
+pub const KINDS: [&str; 6] = ["keys", "release", "channel", "attest-status", "zxnext", "manifest"];
 
 /// Reads a body of the kind and gives it back as its value.
 fn read(kind: &str, body: &[u8]) -> Result<Value> {
@@ -34,7 +34,7 @@ fn read(kind: &str, body: &[u8]) -> Result<Value> {
     }
     // The release files carry their body inside an envelope of at most
     // this size, as Go's and the kits' readers check first.
-    let release = matches!(kind, "keys" | "release" | "channel" | "attest-status" | "entries" | "zxnext");
+    let release = matches!(kind, "keys" | "release" | "channel" | "attest-status" | "zxnext");
     if release && body.len() > crate::release::MAX_BODY {
         return Err(Error::msg(crate::en!("The file is too large.")));
     }
@@ -43,7 +43,6 @@ fn read(kind: &str, body: &[u8]) -> Result<Value> {
         "release" => value(crate::release::decode_release(body)?),
         "channel" => value(crate::release::decode_channel(body)?),
         "attest-status" => value(crate::release::decode_status(body)?),
-        "entries" => value(crate::release::decode_entries(body)?),
         "zxnext" => value(crate::release::decode_zxnext(body)?),
         "manifest" => value(crate::media::Manifest::parse(body)?),
         _ => Err(Error::msg(alloc::format!("The core reads no body of the kind {kind:?}."))),
@@ -81,13 +80,6 @@ struct ReleaseArgs {
     release: Option<Vec<u8>>,
     #[serde(default, with = "b64::opt")]
     status: Option<Vec<u8>>,
-    #[serde(default, with = "b64::opt")]
-    entries: Option<Vec<u8>>,
-    /// For `release_check_entries` in place of keys and entries: the
-    /// signed entry points as members pass them, `{"keys": keys.json,
-    /// "entries": entries.json}`, as received.
-    #[serde(default, with = "b64::opt")]
-    set: Option<Vec<u8>>,
     /// The channel's name, for `release_check`.
     #[serde(default)]
     name: String,
@@ -114,33 +106,11 @@ fn file(what: &str, b: &Option<Vec<u8>>) -> core::result::Result<crate::release:
         .map_err(|e| refuse(Code::Signed, Error::msg(alloc::format!("{what}: {}", e.message()))))
 }
 
-/// Reads the signed entry points as members pass them: in the strict form
-/// of signed bodies, each file read from its own bytes.
-fn entries_set(b: &[u8]) -> core::result::Result<(crate::release::File, crate::release::File), Refusal> {
-    #[derive(Deserialize)]
-    struct Set {
-        keys: alloc::boxed::Box<serde_json::value::RawValue>,
-        entries: alloc::boxed::Box<serde_json::value::RawValue>,
-    }
-    let bad = |e: Error| refuse(Code::Signed, e);
-    if b.len() > 2 * crate::release::MAX_FILE + 64 {
-        return Err(bad(Error::msg(crate::en!("the entry points are too large"))));
-    }
-    crate::strict::check(b, &["keys", "entries"]).map_err(bad)?;
-    let s: Set =
-        serde_json::from_slice(b).map_err(|e| bad(Error::with(crate::en!("the entry points do not read"), e)))?;
-    let read = |what: &str, r: &serde_json::value::RawValue| {
-        crate::release::File::parse(r.get().as_bytes())
-            .map_err(|e| bad(Error::msg(alloc::format!("{what}: {}", e.message()))))
-    };
-    Ok((read("keys", &s.keys)?, read("entries", &s.entries)?))
-}
-
 fn missing(what: &str) -> Refusal {
     refuse(Code::Request, Error::msg(alloc::format!("The request has no {what}.")))
 }
 
-/// `release_check`, `release_check_status` and `release_check_entries`:
+/// `release_check` and `release_check_status`:
 /// release files checked as the Rust cbb checks them (docs/protocol.md,
 /// section 16): keys.json under the roots, the file under the keys it
 /// certifies, both signatures of each, the expiries and that nothing is
@@ -161,17 +131,6 @@ fn release_check(op: &str, a: ReleaseArgs) -> core::result::Result<Vec<u8>, Refu
             let (keys, status) = (file("keys", &a.keys)?, file("status", &a.status)?);
             let (st, seen) = release::check_status(&keys, &status, &roots, a.now_ms, &a.seen).map_err(signed)?;
             answer(st, seen)
-        }
-        "release_check_entries" => {
-            let (keys, entries) = match &a.set {
-                Some(set) if a.keys.is_none() && a.entries.is_none() => entries_set(set)?,
-                Some(_) => {
-                    return Err(refuse(Code::Request, Error::msg(crate::en!("The request has a set and its files."))));
-                }
-                None => (file("keys", &a.keys)?, file("entries", &a.entries)?),
-            };
-            let (e, seen) = release::check_entries(&keys, &entries, &roots, a.now_ms, &a.seen).map_err(signed)?;
-            answer(e, seen)
         }
         _ => {
             let (keys, channel, rel) =
@@ -210,7 +169,7 @@ pub(super) fn dispatch(op: &str, args: &Value) -> Option<core::result::Result<Ve
     Some(match op {
         "parse_body" => serde_json::from_value(args.clone()).map_err(bad_args).and_then(parse_body),
         "release_named" => serde_json::from_value(args.clone()).map_err(bad_args).and_then(release_named),
-        "release_check" | "release_check_status" | "release_check_entries" => {
+        "release_check" | "release_check_status" => {
             serde_json::from_value(args.clone()).map_err(bad_args).and_then(|a| release_check(op, a))
         }
         _ => return None,
@@ -285,41 +244,6 @@ mod tests {
         assert!(wrong.is_empty(), "{} vectors read otherwise:\n{}", wrong.len(), wrong.join("\n"));
     }
 
-    /// entries.json's body is read as Go's release package reads it: a
-    /// good one comes back, and each kind of bad one is refused.
-    #[test]
-    fn entries() {
-        let good = br#"{"v":1,"type":"entries","seq":3,"time_ms":1000,"expires_ms":2000,"forwarders":[{"name":"cbb.tools:8764","vless":[{"transport":"xhttp","server_name":"cbb.tools","port":443,"path":"/banMEJvnYJJap8S"}]}]}"#;
-        let got = ask("entries", good);
-        assert_eq!(got["ok"]["value"]["forwarders"][0]["vless"][0]["port"], 443, "{got}");
-        let relays = br#"{"v":1,"type":"entries","seq":3,"time_ms":1000,"expires_ms":2000,"forwarders":[],"relays":[{"name":"cbb.tools:8765","endpoints":["relay.cbb.tools:8765"]}]}"#;
-        let got = ask("entries", relays);
-        assert_eq!(got["ok"]["value"]["relays"][0]["endpoints"][0], "relay.cbb.tools:8765", "{got}");
-        let r = core::str::from_utf8(relays).unwrap();
-        for bad in [
-            r.replace(r#""name":"cbb.tools:8765""#, r#""name":"cbb.tools""#),
-            r.replace("relay.cbb.tools:8765", "203.0.113.9:8765"),
-            r.replace(r#"}]}"#, r#"},{"name":"cbb.tools:8765"}]}"#),
-        ] {
-            assert_eq!(ask("entries", bad.as_bytes())["error"]["name"], "signed", "{bad}");
-        }
-        let s = core::str::from_utf8(good).unwrap();
-        for bad in [
-            s.replace(r#""seq":3"#, r#""seq":0"#),
-            s.replace("cbb.tools:8764", "cbb.tools:0"),
-            s.replace("cbb.tools:8764", "cbb.tools:65536"),
-            s.replace("cbb.tools:8764", "Cbb.tools:8764"),
-            s.replace(r#""server_name":"cbb.tools""#, r#""server_name":"cbb""#),
-            s.replace(r#""port":443"#, r#""port":0"#),
-            s.replace("/banMEJvnYJJap8S", "/short"),
-            s.replace(r#""xhttp""#, r#""reality""#),
-            s.replace(r#""expires_ms":2000"#, r#""expires_ms":999"#),
-            s.replace(r#"}]}]}"#, r#"}]},{"name":"cbb.tools:8764"}]}"#),
-        ] {
-            assert_eq!(ask("entries", bad.as_bytes())["error"]["name"], "signed", "{bad}");
-        }
-    }
-
     /// The release calls take and refuse exactly the files Go's vectors
     /// say, under the vectors' roots; the pinned roots refuse them all.
     #[test]
@@ -359,51 +283,6 @@ mod tests {
                 assert_eq!(got["error"]["name"], "signed", "{}: {got}", c["name"]);
             }
         }
-        let e = vectors("go-entries.json");
-        for c in e["vectors"].as_array().unwrap() {
-            // The two files apart, and as the set members pass.
-            let set = raw(&serde_json::json!({"keys": c["keys"], "entries": c["entries"]}));
-            for args in [
-                serde_json::json!({"keys": raw(&c["keys"]), "entries": raw(&c["entries"]), "roots": e["roots"],
-                    "now_ms": e["now_ms"], "seen": c["seen"]}),
-                serde_json::json!({"set": set, "roots": e["roots"], "now_ms": e["now_ms"], "seen": c["seen"]}),
-            ] {
-                let got = run("release_check_entries", args);
-                if c["ok"] == true {
-                    assert_eq!(got["ok"]["value"]["seq"], c["seq"], "{}: {got}", c["name"]);
-                    assert_eq!(got["ok"]["seen"]["entries_seq"], c["seq"], "{}", c["name"]);
-                } else {
-                    assert_eq!(got["error"]["name"], "signed", "{}: {got}", c["name"]);
-                }
-            }
-        }
-        // A set with a file twice, or with its files beside it, is refused.
-        let c = &e["vectors"][0];
-        let twice = format!(r#"{{"keys":{},"entries":{},"entries":{}}}"#, c["keys"], c["entries"], c["entries"]);
-        let got = run(
-            "release_check_entries",
-            serde_json::json!({"set": STANDARD.encode(twice), "roots": e["roots"], "now_ms": e["now_ms"]}),
-        );
-        assert_eq!(got["error"]["name"], "signed", "{got}");
-        // The set in the strict form of signed bodies: spaces between its
-        // members are that form, a name written with an escape is not.
-        assert_eq!(c["ok"], true);
-        for (set, ok) in [
-            (format!(r#"{{ "keys" : {} , "entries" : {} }}"#, c["keys"], c["entries"]), true),
-            (format!(r#"{{"k\u0065ys":{},"entries":{}}}"#, c["keys"], c["entries"]), false),
-        ] {
-            let got = run(
-                "release_check_entries",
-                serde_json::json!({"set": STANDARD.encode(&set), "roots": e["roots"], "now_ms": e["now_ms"]}),
-            );
-            assert_eq!(got.get("ok").is_some(), ok, "{set:.30}: {got}");
-        }
-        let set = raw(&serde_json::json!({"keys": c["keys"], "entries": c["entries"]}));
-        let got = run(
-            "release_check_entries",
-            serde_json::json!({"set": set, "keys": raw(&c["keys"]), "roots": e["roots"], "now_ms": e["now_ms"]}),
-        );
-        assert_eq!(got["error"]["name"], "request", "{got}");
         // Each envelope as it comes, through the entry point: the same
         // answer as the File reader's.
         let ev = vectors("go-release-envelopes.json");
@@ -444,7 +323,7 @@ mod tests {
         assert!(got["ok"]["value"].is_object(), "{got}");
         assert_eq!(ask("nothing", b"{}")["error"]["name"], "request");
         assert_eq!(ask("command", b"{}")["error"]["name"], "request");
-        assert_eq!(KINDS.len(), 7);
+        assert_eq!(KINDS.len(), 6);
         for kind in KINDS {
             assert_eq!(ask(kind, b"{}")["error"]["name"], "signed", "{kind}");
         }

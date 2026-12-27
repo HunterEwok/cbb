@@ -34,7 +34,7 @@ func staysAway(ctx context.Context, d *Device, text string) error {
 	return nil
 }
 
-// syncModes (P34): sync on or off on the hub decides what moves between
+// syncModes (P34): sync on or off on the main device decides what moves between
 // its clipboard and the group; it survives a restart, and the root turns
 // another device's sync off with cbb sync -on.
 func syncModes(ctx context.Context, r *Report, g *benchGroup, timeout time.Duration) {
@@ -43,9 +43,9 @@ func syncModes(ctx context.Context, r *Report, g *benchGroup, timeout time.Durat
 		r.Skip(prefix, "needs two members")
 		return
 	}
-	hub := g.hub
-	if hub.Clipboard == "none" {
-		r.Skip(prefix, "the hub has no desktop clipboard")
+	main := g.main
+	if main.Clipboard == "none" {
+		r.Skip(prefix, "the main device has no desktop clipboard")
 		return
 	}
 	// The other end is a member in mode shared; one with a desktop when
@@ -67,14 +67,14 @@ func syncModes(ctx context.Context, r *Report, g *benchGroup, timeout time.Durat
 		mode  string
 		steps []step
 	}{
-		{"own", []step{{"own-out", hub, other, false}, {"own-in", other, hub, false}}},
-		{"shared", []step{{"shared-out", hub, other, true}, {"shared-in", other, hub, true}}},
+		{"own", []step{{"own-out", main, other, false}, {"own-in", other, main, false}}},
+		{"shared", []step{{"shared-out", main, other, true}, {"shared-in", other, main, true}}},
 	} {
 		if r.Do(prefix+m.mode+"/set", func() error {
-			if err := setMode(ctx, hub, m.mode); err != nil {
+			if err := setMode(ctx, main, m.mode); err != nil {
 				return err
 			}
-			return modeIs(ctx, hub, m.mode)
+			return modeIs(ctx, main, m.mode)
 		}) != nil {
 			continue
 		}
@@ -94,25 +94,25 @@ func syncModes(ctx context.Context, r *Report, g *benchGroup, timeout time.Durat
 			// With sync off nothing of the group comes here: cbb paste
 			// prints the last copy that the device has, its own.
 			r.Case(prefix+"own/paste", func() error {
-				out, err := Run(ctx, hub, cbbCmd(hub)+" paste", "")
+				out, err := Run(ctx, main, cbbCmd(main)+" paste", "")
 				if err == nil && strings.TrimRight(out, "\r\n") != text("own-out") {
-					err = fmt.Errorf("cbb paste on %s printed %s, not its own last copy", hub.Name, describe(out))
+					err = fmt.Errorf("cbb paste on %s printed %s, not its own last copy", main.Name, describe(out))
 				}
 				return err
 			})
 		}
 		if m.mode == "own" {
 			r.Case(prefix+"own/restart", func() error {
-				if err := restartService(ctx, hub); err != nil {
+				if err := restartService(ctx, main); err != nil {
 					return err
 				}
-				return eventually(ctx, 30*time.Second, func() error { return modeIs(ctx, hub, "own") })
+				return eventually(ctx, 30*time.Second, func() error { return modeIs(ctx, main, "own") })
 			})
 			r.Case(prefix+"own/listed", func() error {
 				return eventually(ctx, timeout, func() error {
-					row, err := statusRow(ctx, other, hub.Name)
+					row, err := statusRow(ctx, other, main.Name)
 					if err == nil && !strings.Contains(row, " off ") {
-						err = fmt.Errorf("cbb status on %s does not list %s with sync off: %s", other.Name, hub.Name, row)
+						err = fmt.Errorf("cbb status on %s does not list %s with sync off: %s", other.Name, main.Name, row)
 					}
 					return err
 				})
@@ -128,7 +128,7 @@ func syncModes(ctx context.Context, r *Report, g *benchGroup, timeout time.Durat
 		if d.Clipboard == "none" {
 			if r.Do(p+"own", func() error { return setMode(ctx, d, "own") }) == nil {
 				t := text("own on " + d.Name)
-				if r.Do(p+"own/copy", func() error { return Copy(ctx, hub, t) }) == nil {
+				if r.Do(p+"own/copy", func() error { return Copy(ctx, main, t) }) == nil {
 					r.Case(p+"own/paste", func() error { return arrives(ctx, d, t, timeout) })
 				}
 			}
@@ -138,8 +138,8 @@ func syncModes(ctx context.Context, r *Report, g *benchGroup, timeout time.Durat
 			if err != nil {
 				return err
 			}
-			if _, err := Run(ctx, hub, adminCmd(hub)+" sync -on "+id+" off", ""); err != nil {
-				return noSudo(hub, err)
+			if _, err := Run(ctx, main, adminCmd(main)+" sync -on "+id+" off", ""); err != nil {
+				return noSudo(main, err)
 			}
 			return eventually(ctx, timeout, func() error { return modeIs(ctx, d, "own") })
 		})
@@ -218,7 +218,7 @@ func hiddenCopy(ctx context.Context, r *Report, g *benchGroup, timeout time.Dura
 	const prefix = "full/S10-hidden/"
 	marker := fmt.Sprintf("cbb-bench %s hidden", g.run)
 	if r.Do(prefix+"copy", func() error {
-		_, err := Run(ctx, g.hub, cbbCmd(g.hub)+" copy -hidden", marker)
+		_, err := Run(ctx, g.main, cbbCmd(g.main)+" copy -hidden", marker)
 		return err
 	}) != nil {
 		return

@@ -79,12 +79,10 @@ typedef struct _cbb_api_v1_ProcessOpen_Join {
     bool consent;
 } cbb_api_v1_ProcessOpen_Join;
 
-/* Invite a device from afar through a hub. */
+/* Invite a device from afar through the server of the group. */
 typedef struct _cbb_api_v1_ProcessOpen_Invite {
     /* 0 for the default (an hour); at most a day. */
     uint32_t expires_s;
-    /* Empty for any connected hub. */
-    pb_bytes_array_t *hub;
 } cbb_api_v1_ProcessOpen_Invite;
 
 /* On the main device: the question (confirm) about a new device whose
@@ -498,7 +496,7 @@ extern "C" {
 #define cbb_api_v1_ProcessOpen_AddDevice_init_default {0, 0, NULL, NULL, NULL}
 #define cbb_api_v1_ProcessOpen_Join_init_default {0, {NULL}, NULL, 0}
 #define cbb_api_v1_ProcessOpen_Join_OwnCode_init_default {0}
-#define cbb_api_v1_ProcessOpen_Invite_init_default {0, NULL}
+#define cbb_api_v1_ProcessOpen_Invite_init_default {0}
 #define cbb_api_v1_ProcessOpen_AdmitRequest_init_default {NULL}
 #define cbb_api_v1_ProcessOpen_CreateGroup_init_default {NULL, 0, 0}
 #define cbb_api_v1_ProcessOpen_ChangeRoot_init_default {0, 0}
@@ -538,7 +536,7 @@ extern "C" {
 #define cbb_api_v1_ProcessOpen_AddDevice_init_zero {0, 0, NULL, NULL, NULL}
 #define cbb_api_v1_ProcessOpen_Join_init_zero    {0, {NULL}, NULL, 0}
 #define cbb_api_v1_ProcessOpen_Join_OwnCode_init_zero {0}
-#define cbb_api_v1_ProcessOpen_Invite_init_zero  {0, NULL}
+#define cbb_api_v1_ProcessOpen_Invite_init_zero  {0}
 #define cbb_api_v1_ProcessOpen_AdmitRequest_init_zero {NULL}
 #define cbb_api_v1_ProcessOpen_CreateGroup_init_zero {NULL, 0, 0}
 #define cbb_api_v1_ProcessOpen_ChangeRoot_init_zero {0, 0}
@@ -587,7 +585,6 @@ extern "C" {
 #define cbb_api_v1_ProcessOpen_Join_name_tag     4
 #define cbb_api_v1_ProcessOpen_Join_consent_tag  5
 #define cbb_api_v1_ProcessOpen_Invite_expires_s_tag 1
-#define cbb_api_v1_ProcessOpen_Invite_hub_tag    2
 #define cbb_api_v1_ProcessOpen_AdmitRequest_request_tag 1
 #define cbb_api_v1_ProcessOpen_CreateGroup_name_tag 1
 #define cbb_api_v1_ProcessOpen_CreateGroup_keys_in_file_tag 2
@@ -733,8 +730,7 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (code,own_code,code.own_code),   6)
 #define cbb_api_v1_ProcessOpen_Join_OwnCode_DEFAULT NULL
 
 #define cbb_api_v1_ProcessOpen_Invite_FIELDLIST(X, a) \
-X(a, STATIC,   SINGULAR, UINT32,   expires_s,         1) \
-X(a, POINTER,  SINGULAR, BYTES,    hub,               2)
+X(a, STATIC,   SINGULAR, UINT32,   expires_s,         1)
 #define cbb_api_v1_ProcessOpen_Invite_CALLBACK NULL
 #define cbb_api_v1_ProcessOpen_Invite_DEFAULT NULL
 
@@ -1097,7 +1093,6 @@ extern const pb_msgdesc_t cbb_api_v1_ProcessState_Closed_msg;
 /* cbb_api_v1_ProcessOpen_size depends on runtime parameters */
 /* cbb_api_v1_ProcessOpen_AddDevice_size depends on runtime parameters */
 /* cbb_api_v1_ProcessOpen_Join_size depends on runtime parameters */
-/* cbb_api_v1_ProcessOpen_Invite_size depends on runtime parameters */
 /* cbb_api_v1_ProcessOpen_AdmitRequest_size depends on runtime parameters */
 /* cbb_api_v1_ProcessOpen_CreateGroup_size depends on runtime parameters */
 /* cbb_api_v1_ProcessOpenResult_size depends on runtime parameters */
@@ -1126,6 +1121,7 @@ extern const pb_msgdesc_t cbb_api_v1_ProcessState_Closed_msg;
 #define cbb_api_v1_ProcessAnswerResult_size      0
 #define cbb_api_v1_ProcessCloseResult_size       0
 #define cbb_api_v1_ProcessOpen_ChangeRoot_size   4
+#define cbb_api_v1_ProcessOpen_Invite_size       6
 #define cbb_api_v1_ProcessOpen_Join_OwnCode_size 0
 #define cbb_api_v1_ProcessReadInviteResult_size  0
 #define cbb_api_v1_ProcessState_NeedCode_size    0

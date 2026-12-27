@@ -152,8 +152,6 @@ socket once the person at the screen confirms it.
 | `release_file` | `value` (archive SHA-256), `part` (with `size`), followed by `data` chunks | `{}`. Keeps a verified release archive. Admin socket only. |
 | `release_get` | `value` (archive SHA-256) | Streams `{part}`, raw archive chunks, and closing `{done}`. An archive that is not kept here comes from another device of the group first. |
 | `release_want` | none | Payload: the archives the group's devices want from this one. Always `null`: each device gets its own. Admin socket only. |
-| `entries` | payload: signed entry points JSON `{keys, entries}` ([Protocol](protocol.md), section 16) | Keeps the entry points and passes them on. Not written yet. |
-| `entries_get` | none | The entry points kept here. Not written yet. |
 | `bug` | none | Payload containing the filtered bug report JSON from a panic before the last restart (empty if none waits); see [Bug reports](#bug-reports). |
 | `bug_allow` | payload `{"always"}` (boolean) | `{}`. Sends the pending bug report and optionally enables automatic sending. |
 | `bug_cancel` | none | `{}`. Discards the pending bug report without sending. |
@@ -167,10 +165,9 @@ socket once the person at the screen confirms it.
 | `op` | `args` | `ok` |
 |---|---|---|
 | `version` | none | `{"abi", "core", "source"?}`: ABI version (`1`), crate version (`cbb_core::api::VERSION`), and commit hash when `CBB_SOURCE` was set at build time (omitted otherwise). |
-| `parse_body` | `kind` (`keys`, `release`, `channel`, `attest-status`, `entries`, `zxnext`, or `manifest`), `body` (base64) | `{"kind", "value"}`: decoded body fields after strict validation (see [Signed bodies](#signed-bodies)). Unknown `kind` returns code `1` (`request`); invalid body returns code `16` (`signed`). |
+| `parse_body` | `kind` (`keys`, `release`, `channel`, `attest-status`, `zxnext`, or `manifest`), `body` (base64) | `{"kind", "value"}`: decoded body fields after strict validation (see [Signed bodies](#signed-bodies)). Unknown `kind` returns code `1` (`request`); invalid body returns code `16` (`signed`). |
 | `release_check` | `keys`, `channel`, `release` (raw fetched file bytes, base64), `name` (channel name, default `""`), `now_ms`, `seen`? (previous state), `roots`? (`[{alg, key, name, use}]`, overrides pinned roots for tests) | `{"value", "seen"}`: verified `release.json` body and updated `Seen` state. Missing file arguments return code `1`; malformed or unverified files return code `16` (`signed`). See [Release files](#release-files). |
 | `release_check_status` | `keys`, `status` (`attest-status.json`), `now_ms`, `seen`?, `roots`? | `{"value", "seen"}`: verified revocation list body and updated `Seen`. |
-| `release_check_entries` | Either (`keys` and `entries`) or `set` (base64 JSON `{"keys", "entries"}` as devices pass it on, mutually exclusive with `keys`/`entries`), plus `now_ms`, `seen`?, `roots`? | `{"value", "seen"}`: verified entry points body and updated `Seen`. |
 | `release_named` | `channel` (raw channel file bytes, base64) | `{"release"}`: version string read from the channel file without verifying signatures, so a client knows which `release.json` to fetch before calling `release_check`. Malformed input returns code `16`. |
 | `new_device_key` | none | `{"pkcs8", "public"}`: new P-256 device key (base64 PKCS #8 DER and 65-byte uncompressed SEC1 point) for devices that store keys in a file. |
 | `sign_digest` | `pkcs8` (base64 PKCS #8), `digest` (base64, 32 bytes) | `{"sig"}`: base64 DER ECDSA P-256 signature over `digest`. Code `1` if the key or digest length is invalid. |
@@ -195,7 +192,7 @@ Error codes and names are stable; new codes are appended to their range (`core/s
 | `3` | `op` | The core has no operation with that name. |
 | `4` | `too_large` | The request exceeds 8 MiB (`MAX_REQUEST`). |
 | `5` | `panic` | A panic occurred while handling the request, and the request had no effect; `details` identifies the panic and location (see [Panics](#panics)). |
-| `16` | `signed` | A signed body (release file, channel, entries, revocation list, or manifest) failed validation or verification. |
+| `16` | `signed` | A signed body (release file, channel, revocation list, or manifest) failed validation or verification. |
 
 ## Panics
 
@@ -334,7 +331,7 @@ limiting each IPv4 address or IPv6 `/64` to 6 requests/minute) forwards POSTs to
 
 `parse_body` (`core/src/api/signed.rs`) validates JSON bodies against strict signed-body
 syntax and per-field schema rules ([Protocol](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), sections 7 and 16): `keys`, `release`,
-`channel`, `attest-status`, `entries`, `zxnext`, and `manifest`. Release file bodies larger than
+`channel`, `attest-status`, `zxnext`, and `manifest`. Release file bodies larger than
 256 KiB (`release::MAX_BODY`) are refused. `parse_body` checks body structure only; callers verify
 signatures, signers, and timestamps separately (or use `release_check*` below).
 
@@ -343,21 +340,21 @@ Go checks the release files with its own parser (`internal/release`), kept ident
 
 ## Release files
 
-`release_check`, `release_check_status`, `release_check_entries`, and `release_named`
+`release_check`, `release_check_status`, and `release_named`
 (`core/src/api/signed.rs`) verify signed release artifacts identically to `cbb`
 ([Protocol](protocol.md), section 16):
 
 - `keys.json` under the pinned root keys (embedded from `internal/release/roots/roots.pem`, or
   overridden by `roots` in tests and drills).
-- Target files (`channel`, `release`, `attest-status`, or `entries`) under the keys certified by
+- Target files (`channel`, `release`, or `attest-status`) under the keys certified by
   `keys.json` for that use.
 - Dual signatures (ES256 and SLH-DSA-SHA2-128s), expiration timestamps, clock bounds, and
   monotonicity against `seen`.
 
 Callers pass raw fetched file bytes (base64) so kits never decode release envelopes themselves, and
 persist the returned `seen` object for subsequent checks. Interoperability vectors in
-`testdata/interop/go-release.json`, `go-release-envelopes.json`, and `go-entries.json` test all
-implementations against the same cases.
+`testdata/interop/go-release.json` and `go-release-envelopes.json` test all implementations against
+the same cases.
 
 ## Rust entries for drivers
 

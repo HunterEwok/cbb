@@ -18,16 +18,7 @@ PB_BIND(cbb_api_v1_AwayStatus, cbb_api_v1_AwayStatus, AUTO)
 PB_BIND(cbb_api_v1_AwaySet, cbb_api_v1_AwaySet, AUTO)
 
 
-PB_BIND(cbb_api_v1_AwayRelays, cbb_api_v1_AwayRelays, AUTO)
-
-
-PB_BIND(cbb_api_v1_AwayRelaysResult, cbb_api_v1_AwayRelaysResult, AUTO)
-
-
-PB_BIND(cbb_api_v1_AwayHubs, cbb_api_v1_AwayHubs, AUTO)
-
-
-PB_BIND(cbb_api_v1_AwayServe, cbb_api_v1_AwayServe, AUTO)
+PB_BIND(cbb_api_v1_AwayServer, cbb_api_v1_AwayServer, AUTO)
 
 
 PB_BIND(cbb_api_v1_NetworkHome, cbb_api_v1_NetworkHome, AUTO)

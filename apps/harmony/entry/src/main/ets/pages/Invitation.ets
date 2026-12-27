@@ -2,7 +2,7 @@
 // Copyright (C) 2026 HunterEwok
 
 // An invitation the phone got (docs/protocol.md, section 12): scanned or
-// pasted, read by the core, shown with its group, hub and time, then
+// pasted, read by the core, shown with its group, server and time, then
 // accepted (the Join page goes on) or declined.
 
 import { common } from '@kit.AbilityKit';

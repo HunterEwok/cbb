@@ -1,11 +1,9 @@
 {
   "string": [
     {"name": "away", "value": "Internet"},
-    {"name": "away_at_home", "value": "Red local: sincronizando directamente."},
-    {"name": "away_connected", "value": "A través de tu hub."},
-    {"name": "away_connecting", "value": "Conectando con el hub…"},
+    {"name": "away_connected", "value": "Conectado al servidor."},
+    {"name": "away_connecting", "value": "Conectando con el servidor…"},
     {"name": "away_off", "value": "Desactivado"},
-    {"name": "away_waiting", "value": "Esperando al hub."},
     {"name": "devices", "value": "Dispositivos"},
     {"name": "latest", "value": "Lo último"},
     {"name": "module_desc", "value": "Copia en un dispositivo, pega en otro."},

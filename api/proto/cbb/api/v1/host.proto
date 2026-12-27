@@ -324,13 +324,14 @@ message HostBugSent {
   string fixed_in = 3;
 }
 
-// host.release.check: verify a fetched release, channel, revocation list
-// or entry points file against the pinned keys.
+// host.release.check: verify a fetched release, channel or revocation list
+// file against the pinned keys.
 message HostReleaseCheck {
+  reserved 3;
+  reserved "entries";
   oneof what {
     bytes release = 1;
     bytes status = 2;
-    bytes entries = 3;
   }
   bytes keys = 4;
   bytes channel = 5;
@@ -400,20 +401,21 @@ message HostAdminRegisterKey {
   bytes key = 2;
 }
 
-// host.release.offer: a signed release or entry points file to keep if
-// newer and pass to the group (the service engine).
+// host.release.offer: a signed release to keep if newer and pass to the
+// group (the service engine).
 message HostReleaseOffer {
+  reserved 2;
+  reserved "entries";
   oneof what {
     // JSON {keys, channel, release}.
     bytes release = 1;
-    // JSON {keys, entries}.
-    bytes entries = 2;
   }
 }
 
-// host.release.held: the newest held release or entry points file.
+// host.release.held: the newest held release.
 message HostReleaseHeld {
-  bool entries = 1;
+  reserved 1;
+  reserved "entries";
 }
 
 message HostReleaseHeldResult {

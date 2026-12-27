@@ -177,7 +177,7 @@ func fleetGroupOn(ctx context.Context, r *Report, f *Fleet, net, suite string, n
 	}) != nil {
 		return nil
 	}
-	ds[0].Roles = []string{"member", "hub"}
+	ds[0].Roles = []string{"member", "main"}
 	return formGroup(ctx, r, suite, ds)
 }
 
@@ -336,7 +336,7 @@ func sideBySide(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 
 // partition (Y12): the group split in two halves that each copy. Without a
 // server each half keeps its text when they are together again, for a copy goes
-// out once, and the next one is everywhere. With a hub that both halves reach,
+// out once, and the next one is everywhere. With a server that both halves reach,
 // the split is none for the texts: the later one wins at once.
 func partition(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	const p = "fleet/Y12-partition/"
@@ -344,7 +344,7 @@ func partition(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 	if g == nil || len(g.members) < 5 {
 		return
 	}
-	hub, left, right := g.members[0], g.members[1:3], g.members[3:]
+	main, left, right := g.members[0], g.members[1:3], g.members[3:]
 	split := func(left, right []*Device) error {
 		for _, a := range left {
 			for _, b := range right {
@@ -365,7 +365,7 @@ func partition(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 		time.Sleep(time.Second)
 		return l, r, Copy(ctx, right[0], r)
 	}
-	with := append([]*Device{hub}, left...)
+	with := append([]*Device{main}, left...)
 	r.Case(p+"each-half", func() error {
 		if err := split(with, right); err != nil {
 			return errors.Join(err, heal(ctx, g.members...))
@@ -384,24 +384,27 @@ func partition(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 	})
 	r.Case(p+"next-everywhere", func() error {
 		for _, m := range g.members[1:] {
-			if err := online(ctx, hub, m, true, time.Minute); err != nil {
+			if err := online(ctx, main, m, true, time.Minute); err != nil {
 				return err
 			}
 		}
 		text := "cbb-bench " + g.run + " after the split"
-		if err := Copy(ctx, hub, text); err != nil {
+		if err := Copy(ctx, main, text); err != nil {
 			return err
 		}
 		return sameTextIs(ctx, g.members, text, timeout)
 	})
-	if r.Do(p+"server", func() error { return serverOn(ctx, g, hub) }) != nil {
+	if r.Do(p+"server", func() error {
+		_, err := serverOn(ctx, f, g)
+		return err
+	}) != nil {
 		return
 	}
-	r.Case(p+"over-the-hub", func() error {
+	r.Case(p+"over-the-server", func() error {
 		if err := split(left, right); err != nil {
 			return errors.Join(err, heal(ctx, g.members...))
 		}
-		_, last, err := copies("over the hub")
+		_, last, err := copies("over the server")
 		return errors.Join(err, sameTextIs(ctx, g.members, last, time.Minute), heal(ctx, g.members...))
 	})
 }
@@ -490,7 +493,7 @@ func modes(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		if d, err = f.Add(ctx); err != nil {
 			return err
 		}
-		if _, err := pairOne(ctx, g.hub, d); err != nil {
+		if _, err := pairOne(ctx, g.main, d); err != nil {
 			return err
 		}
 		return succeeds(ctx, d, "cbb sync", "", "Sync is on")
@@ -500,7 +503,7 @@ func modes(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	}
 	r.Case(p+"M3-paste-prints-last", func() error {
 		text := "cbb-bench " + g.run + " before sync is off"
-		if err := Copy(ctx, g.hub, text); err != nil {
+		if err := Copy(ctx, g.main, text); err != nil {
 			return err
 		}
 		if err := arrives(ctx, d, text, timeout); err != nil {
@@ -510,7 +513,7 @@ func modes(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 			return err
 		}
 		later := "cbb-bench " + g.run + " to a device with sync off"
-		if err := Copy(ctx, g.hub, later); err != nil {
+		if err := Copy(ctx, g.main, later); err != nil {
 			return err
 		}
 		if err := notArrives(ctx, d, later, 10*time.Second); err != nil {
@@ -535,7 +538,7 @@ func junk(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	}) != nil {
 		return
 	}
-	ip, err := fleetIP(ctx, g.hub)
+	ip, err := fleetIP(ctx, g.main)
 	if err != nil {
 		r.Case(p+"address", func() error { return err })
 		return
@@ -550,14 +553,14 @@ func junk(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 			// bash's /dev/tcp; a refused or reset connection is what
 			// the case expects, so only the member's health counts.
 			_, _ = Run(ctx, stranger, "timeout 10 bash -c "+shellQuote("exec 3<>/dev/tcp/"+ip+"/8764; "+cmd+"; sleep 1"), "")
-			if _, err := Run(ctx, g.hub, "cbb status", ""); err != nil {
+			if _, err := Run(ctx, g.main, "cbb status", ""); err != nil {
 				return err
 			}
 			text := fmt.Sprintf("cbb-bench %s after %s", g.run, name)
 			if err := Copy(ctx, g.members[1], text); err != nil {
 				return err
 			}
-			return arrives(ctx, g.hub, text, timeout)
+			return arrives(ctx, g.main, text, timeout)
 		})
 	}
 }
@@ -659,7 +662,7 @@ func manyMembers(ctx context.Context, r *Report, f *Fleet, size int, timeout tim
 	half := g.members[size/2:]
 	r.Case(p+"remove-half", func() error {
 		for _, d := range half {
-			if _, err := Run(ctx, g.hub, "cbb remove "+d.Name, ""); err != nil {
+			if _, err := Run(ctx, g.main, "cbb remove "+d.Name, ""); err != nil {
 				return err
 			}
 		}

@@ -360,15 +360,9 @@ internal fun Summary(model: AppModel) {
     }
     // Internet while it connects, or once it fails.
     model.away?.takeIf { it.on }?.let { away ->
-        val inUse = model.devices.firstOrNull { it.hub == LiveGroup.HubMark.IN_USE }
-        val line = when {
-            away.status == AwayFromHome.Status.CONNECTED && inUse != null -> stringResource(R.string.away_connected_to, inUse.name)
-            away.status == AwayFromHome.Status.CONNECTED -> stringResource(R.string.away_connected)
-            away.status == AwayFromHome.Status.CONNECTING -> stringResource(R.string.away_connecting)
-            away.status == AwayFromHome.Status.AT_HOME -> null
-            else -> stringResource(R.string.away_waiting)
+        if (away.status == ServerLink.Status.CONNECTING) {
+            Text(stringResource(R.string.away_connecting), style = MaterialTheme.typography.bodySmall, color = LocalPalette.current.textDim)
         }
-        line?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = LocalPalette.current.textDim) }
         away.error?.let { NoteText(it) }
     }
     model.awayNote?.let { NoteText(it) }
@@ -701,12 +695,7 @@ internal fun DeviceRow(d: LiveGroup.Device, modifier: Modifier = Modifier, open:
 @Composable
 internal fun DeviceSubtitle(d: LiveGroup.Device) {
     val first = d.system ?: stringResource(d.kind.title)
-    val standing = d.standing?.let { "$first · ${stringResource(it)}" } ?: first
-    val text = when (d.hub) {
-        LiveGroup.HubMark.IN_USE -> "$standing · ${stringResource(R.string.hub_in_use)}"
-        LiveGroup.HubMark.HUB -> "$standing · ${stringResource(R.string.hub_mark)}"
-        null -> standing
-    }
+    val text = d.standing?.let { "$first · ${stringResource(it)}" } ?: first
     val palette = LocalPalette.current
     val off = d.syncOff?.takeIf { d.isSelf }
     val mark = when {

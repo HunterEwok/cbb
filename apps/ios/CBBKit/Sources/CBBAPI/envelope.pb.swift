@@ -305,14 +305,6 @@ public nonisolated struct Cbb_Api_V1_Request: Sendable {
     set {op = .groupKeyLevel(newValue)}
   }
 
-  public var groupHardwareForHelpers: Cbb_Api_V1_GroupHardwareForHelpers {
-    get {
-      if case .groupHardwareForHelpers(let v)? = op {return v}
-      return Cbb_Api_V1_GroupHardwareForHelpers()
-    }
-    set {op = .groupHardwareForHelpers(newValue)}
-  }
-
   public var recoveryErase: Cbb_Api_V1_RecoveryErase {
     get {
       if case .recoveryErase(let v)? = op {return v}
@@ -441,28 +433,12 @@ public nonisolated struct Cbb_Api_V1_Request: Sendable {
     set {op = .awaySet(newValue)}
   }
 
-  public var awayRelays: Cbb_Api_V1_AwayRelays {
+  public var awayServer: Cbb_Api_V1_AwayServer {
     get {
-      if case .awayRelays(let v)? = op {return v}
-      return Cbb_Api_V1_AwayRelays()
+      if case .awayServer(let v)? = op {return v}
+      return Cbb_Api_V1_AwayServer()
     }
-    set {op = .awayRelays(newValue)}
-  }
-
-  public var awayHubs: Cbb_Api_V1_AwayHubs {
-    get {
-      if case .awayHubs(let v)? = op {return v}
-      return Cbb_Api_V1_AwayHubs()
-    }
-    set {op = .awayHubs(newValue)}
-  }
-
-  public var awayServe: Cbb_Api_V1_AwayServe {
-    get {
-      if case .awayServe(let v)? = op {return v}
-      return Cbb_Api_V1_AwayServe()
-    }
-    set {op = .awayServe(newValue)}
+    set {op = .awayServer(newValue)}
   }
 
   public var networkHome: Cbb_Api_V1_NetworkHome {
@@ -535,14 +511,6 @@ public nonisolated struct Cbb_Api_V1_Request: Sendable {
       return Cbb_Api_V1_ComputerTv()
     }
     set {op = .computerTv(newValue)}
-  }
-
-  public var computerHubAllow: Cbb_Api_V1_ComputerHubAllow {
-    get {
-      if case .computerHubAllow(let v)? = op {return v}
-      return Cbb_Api_V1_ComputerHubAllow()
-    }
-    set {op = .computerHubAllow(newValue)}
   }
 
   public var stateWatch: Cbb_Api_V1_StateWatch {
@@ -884,7 +852,6 @@ public nonisolated struct Cbb_Api_V1_Request: Sendable {
     case groupLeave(Cbb_Api_V1_GroupLeave)
     case groupLifetimes(Cbb_Api_V1_GroupLifetimes)
     case groupKeyLevel(Cbb_Api_V1_GroupKeyLevel)
-    case groupHardwareForHelpers(Cbb_Api_V1_GroupHardwareForHelpers)
     case recoveryErase(Cbb_Api_V1_RecoveryErase)
     case membersRemove(Cbb_Api_V1_MembersRemove)
     case membersRights(Cbb_Api_V1_MembersRights)
@@ -901,9 +868,7 @@ public nonisolated struct Cbb_Api_V1_Request: Sendable {
     case actionsRemove(Cbb_Api_V1_ActionsRemove)
     case awayStatus(Cbb_Api_V1_AwayStatus)
     case awaySet(Cbb_Api_V1_AwaySet)
-    case awayRelays(Cbb_Api_V1_AwayRelays)
-    case awayHubs(Cbb_Api_V1_AwayHubs)
-    case awayServe(Cbb_Api_V1_AwayServe)
+    case awayServer(Cbb_Api_V1_AwayServer)
     case networkHome(Cbb_Api_V1_NetworkHome)
     case processOpen(Cbb_Api_V1_ProcessOpen)
     case processAnswer(Cbb_Api_V1_ProcessAnswer)
@@ -913,7 +878,6 @@ public nonisolated struct Cbb_Api_V1_Request: Sendable {
     case computerPasteReceive(Cbb_Api_V1_ComputerPasteReceive)
     case computerKeyboard(Cbb_Api_V1_ComputerKeyboard)
     case computerTv(Cbb_Api_V1_ComputerTv)
-    case computerHubAllow(Cbb_Api_V1_ComputerHubAllow)
     case stateWatch(Cbb_Api_V1_StateWatch)
     case stateGet(Cbb_Api_V1_StateGet)
     case intentCancel(Cbb_Api_V1_IntentCancel)
@@ -1160,14 +1124,6 @@ public nonisolated struct Cbb_Api_V1_Response: @unchecked Sendable {
     set {_uniqueStorage()._result = .groupKeyLevel(newValue)}
   }
 
-  public var groupHardwareForHelpers: Cbb_Api_V1_GroupHardwareForHelpersResult {
-    get {
-      if case .groupHardwareForHelpers(let v)? = _storage._result {return v}
-      return Cbb_Api_V1_GroupHardwareForHelpersResult()
-    }
-    set {_uniqueStorage()._result = .groupHardwareForHelpers(newValue)}
-  }
-
   public var groupLeave: Cbb_Api_V1_GroupLeaveResult {
     get {
       if case .groupLeave(let v)? = _storage._result {return v}
@@ -1256,14 +1212,6 @@ public nonisolated struct Cbb_Api_V1_Response: @unchecked Sendable {
     set {_uniqueStorage()._result = .away(newValue)}
   }
 
-  public var awayRelays: Cbb_Api_V1_AwayRelaysResult {
-    get {
-      if case .awayRelays(let v)? = _storage._result {return v}
-      return Cbb_Api_V1_AwayRelaysResult()
-    }
-    set {_uniqueStorage()._result = .awayRelays(newValue)}
-  }
-
   public var processOpen: Cbb_Api_V1_ProcessOpenResult {
     get {
       if case .processOpen(let v)? = _storage._result {return v}
@@ -1310,14 +1258,6 @@ public nonisolated struct Cbb_Api_V1_Response: @unchecked Sendable {
       return Cbb_Api_V1_ComputerTvResult()
     }
     set {_uniqueStorage()._result = .computerTv(newValue)}
-  }
-
-  public var computerHubAllow: Cbb_Api_V1_ComputerHubAllowResult {
-    get {
-      if case .computerHubAllow(let v)? = _storage._result {return v}
-      return Cbb_Api_V1_ComputerHubAllowResult()
-    }
-    set {_uniqueStorage()._result = .computerHubAllow(newValue)}
   }
 
   public var state: Cbb_Api_V1_AppState {
@@ -1521,7 +1461,6 @@ public nonisolated struct Cbb_Api_V1_Response: @unchecked Sendable {
     case groupNotices(Cbb_Api_V1_GroupNoticesResult)
     case groupLifetimes(Cbb_Api_V1_GroupLifetimesResult)
     case groupKeyLevel(Cbb_Api_V1_GroupKeyLevelResult)
-    case groupHardwareForHelpers(Cbb_Api_V1_GroupHardwareForHelpersResult)
     case groupLeave(Cbb_Api_V1_GroupLeaveResult)
     case recoveryErase(Cbb_Api_V1_RecoveryEraseResult)
     case membersRemove(Cbb_Api_V1_MembersRemoveResult)
@@ -1533,14 +1472,12 @@ public nonisolated struct Cbb_Api_V1_Response: @unchecked Sendable {
     case membersKeepCopy(Cbb_Api_V1_MembersKeepCopyResult)
     case actionsList(Cbb_Api_V1_ActionsListResult)
     case away(Cbb_Api_V1_Away)
-    case awayRelays(Cbb_Api_V1_AwayRelaysResult)
     case processOpen(Cbb_Api_V1_ProcessOpenResult)
     case processState(Cbb_Api_V1_ProcessState)
     case processReadInvite(Cbb_Api_V1_ProcessReadInviteResult)
     case computerPasteReceive(Cbb_Api_V1_ComputerPasteReceiveResult)
     case computerKeyboard(Cbb_Api_V1_ComputerKeyboardResult)
     case computerTv(Cbb_Api_V1_ComputerTvResult)
-    case computerHubAllow(Cbb_Api_V1_ComputerHubAllowResult)
     case state(Cbb_Api_V1_AppState)
     case hostListen(Cbb_Api_V1_HostListenResult)
     case hostWait(Cbb_Api_V1_HostWaitResult)
@@ -1790,7 +1727,7 @@ fileprivate nonisolated let _protobuf_package = "cbb.api.v1"
 
 nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Request"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}api\0\u{1}id\0\u{3}engine_hello\0\u{3}engine_status\0\u{3}events_subscribe\0\u{3}settings_get\0\u{3}settings_set\0\u{3}engine_bug\0\u{3}engine_bug_answer\0\u{3}engine_bug_report\0\u{4}\u{a}clip_send\0\u{3}clip_send_media\0\u{3}clip_current\0\u{3}clip_media\0\u{3}clip_button\0\u{3}clip_opened\0\u{3}clip_took\0\u{3}clip_sync\0\u{3}clip_standing\0\u{3}clip_files\0\u{3}clip_files_took\0\u{4}\u{a}devices_list\0\u{3}devices_view\0\u{3}devices_arrange\0\u{4}\u{2}devices_display_name\0\u{3}devices_why\0\u{3}devices_add_watch\0\u{4}\u{e}group_snapshot\0\u{3}group_notices\0\u{3}group_dismiss\0\u{3}group_root_change_seen\0\u{3}group_leave\0\u{3}group_lifetimes\0\u{3}group_key_level\0\u{3}group_hardware_for_helpers\0\u{3}recovery_erase\0\u{4}\u{2}members_remove\0\u{3}members_rights\0\u{3}members_secrets\0\u{3}members_commands\0\u{3}members_keep_copy\0\u{4}\u{6}admins_make\0\u{4}\u{4}admins_take\0\u{3}admins_alone\0\u{3}admins_ask_again\0\u{4}\u{4}command_send\0\u{3}actions_list\0\u{3}actions_set\0\u{3}actions_remove\0\u{4}\u{7}away_status\0\u{3}away_set\0\u{3}away_relays\0\u{3}away_hubs\0\u{3}away_serve\0\u{3}network_home\0\u{4}\u{5}process_open\0\u{3}process_answer\0\u{3}process_next\0\u{3}process_close\0\u{3}process_read_invite\0\u{4}\u{6}computer_paste_receive\0\u{3}computer_keyboard\0\u{3}computer_tv\0\u{3}computer_hub_allow\0\u{4}\u{7}state_watch\0\u{3}state_get\0\u{3}intent_cancel\0\u{4}D\u{1}host_found\0\u{3}host_lost\0\u{3}host_listen\0\u{4}\u{2}host_pause\0\u{3}host_resume\0\u{3}host_wait\0\u{3}host_near\0\u{3}host_abilities\0\u{3}host_entered\0\u{3}host_new_device_key\0\u{3}host_sign_digest\0\u{3}host_qr_read\0\u{3}host_card\0\u{4}\u{7}host_attest_evidence\0\u{3}host_attest_status\0\u{3}host_attest_verify\0\u{4}\u{8}host_push_face\0\u{3}host_push_key\0\u{3}host_push_limits\0\u{3}host_push_registration\0\u{3}host_push_send\0\u{3}host_push_renewals\0\u{3}host_push_open\0\u{3}host_push_opening\0\u{4}\u{3}host_bug_outbox\0\u{3}host_bug_sent\0\u{4}\u{9}host_release_check\0\u{3}host_release_named\0\u{3}host_release_offer\0\u{3}host_release_held\0\u{3}host_release_store\0\u{3}host_release_get\0\u{3}host_release_wanted\0\u{4}\u{4}host_admin_confirm\0\u{3}host_admin_register_key\0\u{2}'auth\0\u{b}admins_freeze\0\u{b}admins_thaw\0\u{b}admins_resolve\0\u{b}host_group_key\0\u{b}host_period\0\u{b}host_release_update_way\0\u{c}Q\u{1}\u{3}\u{c}V\u{3}\u{1}\u{c}_\u{3}\u{1}\u{c}A\u{4}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}api\0\u{1}id\0\u{3}engine_hello\0\u{3}engine_status\0\u{3}events_subscribe\0\u{3}settings_get\0\u{3}settings_set\0\u{3}engine_bug\0\u{3}engine_bug_answer\0\u{3}engine_bug_report\0\u{4}\u{a}clip_send\0\u{3}clip_send_media\0\u{3}clip_current\0\u{3}clip_media\0\u{3}clip_button\0\u{3}clip_opened\0\u{3}clip_took\0\u{3}clip_sync\0\u{3}clip_standing\0\u{3}clip_files\0\u{3}clip_files_took\0\u{4}\u{a}devices_list\0\u{3}devices_view\0\u{3}devices_arrange\0\u{4}\u{2}devices_display_name\0\u{3}devices_why\0\u{3}devices_add_watch\0\u{4}\u{e}group_snapshot\0\u{3}group_notices\0\u{3}group_dismiss\0\u{3}group_root_change_seen\0\u{3}group_leave\0\u{3}group_lifetimes\0\u{3}group_key_level\0\u{4}\u{2}recovery_erase\0\u{4}\u{2}members_remove\0\u{3}members_rights\0\u{3}members_secrets\0\u{3}members_commands\0\u{3}members_keep_copy\0\u{4}\u{6}admins_make\0\u{4}\u{4}admins_take\0\u{3}admins_alone\0\u{3}admins_ask_again\0\u{4}\u{4}command_send\0\u{3}actions_list\0\u{3}actions_set\0\u{3}actions_remove\0\u{4}\u{7}away_status\0\u{3}away_set\0\u{4}\u{4}network_home\0\u{3}away_server\0\u{4}\u{4}process_open\0\u{3}process_answer\0\u{3}process_next\0\u{3}process_close\0\u{3}process_read_invite\0\u{4}\u{6}computer_paste_receive\0\u{3}computer_keyboard\0\u{3}computer_tv\0\u{4}\u{8}state_watch\0\u{3}state_get\0\u{3}intent_cancel\0\u{4}D\u{1}host_found\0\u{3}host_lost\0\u{3}host_listen\0\u{4}\u{2}host_pause\0\u{3}host_resume\0\u{3}host_wait\0\u{3}host_near\0\u{3}host_abilities\0\u{3}host_entered\0\u{3}host_new_device_key\0\u{3}host_sign_digest\0\u{3}host_qr_read\0\u{3}host_card\0\u{4}\u{7}host_attest_evidence\0\u{3}host_attest_status\0\u{3}host_attest_verify\0\u{4}\u{8}host_push_face\0\u{3}host_push_key\0\u{3}host_push_limits\0\u{3}host_push_registration\0\u{3}host_push_send\0\u{3}host_push_renewals\0\u{3}host_push_open\0\u{3}host_push_opening\0\u{4}\u{3}host_bug_outbox\0\u{3}host_bug_sent\0\u{4}\u{9}host_release_check\0\u{3}host_release_named\0\u{3}host_release_offer\0\u{3}host_release_held\0\u{3}host_release_store\0\u{3}host_release_get\0\u{3}host_release_wanted\0\u{4}\u{4}host_admin_confirm\0\u{3}host_admin_register_key\0\u{2}'auth\0\u{b}group_hardware_for_helpers\0\u{b}away_relays\0\u{b}away_hubs\0\u{b}away_serve\0\u{b}computer_hub_allow\0\u{b}admins_freeze\0\u{b}admins_thaw\0\u{b}admins_resolve\0\u{b}host_group_key\0\u{b}host_period\0\u{b}host_release_update_way\0\u{c}C\u{1}\u{1}\u{c}Q\u{1}\u{3}\u{c}f\u{1}\u{3}\u{c}{\u{1}\u{1}\u{c}V\u{3}\u{1}\u{c}_\u{3}\u{1}\u{c}A\u{4}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2216,19 +2153,6 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           self.op = .groupKeyLevel(v)
         }
       }()
-      case 67: try {
-        var v: Cbb_Api_V1_GroupHardwareForHelpers?
-        var hadOneofValue = false
-        if let current = self.op {
-          hadOneofValue = true
-          if case .groupHardwareForHelpers(let m) = current {v = m; self.op = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.op = .groupHardwareForHelpers(v)
-        }
-      }()
       case 68: try {
         var v: Cbb_Api_V1_RecoveryErase?
         var hadOneofValue = false
@@ -2437,45 +2361,6 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
           self.op = .awaySet(v)
         }
       }()
-      case 102: try {
-        var v: Cbb_Api_V1_AwayRelays?
-        var hadOneofValue = false
-        if let current = self.op {
-          hadOneofValue = true
-          if case .awayRelays(let m) = current {v = m; self.op = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.op = .awayRelays(v)
-        }
-      }()
-      case 103: try {
-        var v: Cbb_Api_V1_AwayHubs?
-        var hadOneofValue = false
-        if let current = self.op {
-          hadOneofValue = true
-          if case .awayHubs(let m) = current {v = m; self.op = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.op = .awayHubs(v)
-        }
-      }()
-      case 104: try {
-        var v: Cbb_Api_V1_AwayServe?
-        var hadOneofValue = false
-        if let current = self.op {
-          hadOneofValue = true
-          if case .awayServe(let m) = current {v = m; self.op = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.op = .awayServe(v)
-        }
-      }()
       case 105: try {
         var v: Cbb_Api_V1_NetworkHome?
         var hadOneofValue = false
@@ -2487,6 +2372,19 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
           self.op = .networkHome(v)
+        }
+      }()
+      case 106: try {
+        var v: Cbb_Api_V1_AwayServer?
+        var hadOneofValue = false
+        if let current = self.op {
+          hadOneofValue = true
+          if case .awayServer(let m) = current {v = m; self.op = nil}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.op = .awayServer(v)
         }
       }()
       case 110: try {
@@ -2591,19 +2489,6 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
           self.op = .computerTv(v)
-        }
-      }()
-      case 123: try {
-        var v: Cbb_Api_V1_ComputerHubAllow?
-        var hadOneofValue = false
-        if let current = self.op {
-          hadOneofValue = true
-          if case .computerHubAllow(let m) = current {v = m; self.op = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.op = .computerHubAllow(v)
         }
       }()
       case 130: try {
@@ -3246,10 +3131,6 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
       guard case .groupKeyLevel(let v)? = self.op else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 66)
     }()
-    case .groupHardwareForHelpers?: try {
-      guard case .groupHardwareForHelpers(let v)? = self.op else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 67)
-    }()
     case .recoveryErase?: try {
       guard case .recoveryErase(let v)? = self.op else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 68)
@@ -3314,21 +3195,13 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
       guard case .awaySet(let v)? = self.op else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 101)
     }()
-    case .awayRelays?: try {
-      guard case .awayRelays(let v)? = self.op else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 102)
-    }()
-    case .awayHubs?: try {
-      guard case .awayHubs(let v)? = self.op else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 103)
-    }()
-    case .awayServe?: try {
-      guard case .awayServe(let v)? = self.op else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 104)
-    }()
     case .networkHome?: try {
       guard case .networkHome(let v)? = self.op else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 105)
+    }()
+    case .awayServer?: try {
+      guard case .awayServer(let v)? = self.op else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 106)
     }()
     case .processOpen?: try {
       guard case .processOpen(let v)? = self.op else { preconditionFailure() }
@@ -3361,10 +3234,6 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
     case .computerTv?: try {
       guard case .computerTv(let v)? = self.op else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 122)
-    }()
-    case .computerHubAllow?: try {
-      guard case .computerHubAllow(let v)? = self.op else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 123)
     }()
     case .stateWatch?: try {
       guard case .stateWatch(let v)? = self.op else { preconditionFailure() }
@@ -3557,7 +3426,7 @@ nonisolated extension Cbb_Api_V1_Done: SwiftProtobuf.Message, SwiftProtobuf._Mes
 
 nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Response"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}error\0\u{1}done\0\u{3}engine_hello\0\u{3}engine_status\0\u{1}settings\0\u{3}engine_bug\0\u{4}\u{d}clip_send\0\u{3}clip_send_media\0\u{3}clip_current\0\u{3}clip_media\0\u{3}clip_button\0\u{1}standing\0\u{3}clip_files\0\u{4}\u{e}devices_list\0\u{3}devices_view\0\u{4}\u{2}devices_display_name\0\u{3}devices_why\0\u{3}devices_add_watch\0\u{4}\u{f}group_snapshot\0\u{3}group_notices\0\u{3}group_lifetimes\0\u{3}group_key_level\0\u{3}group_hardware_for_helpers\0\u{3}group_leave\0\u{4}\u{3}recovery_erase\0\u{4}\u{2}members_remove\0\u{3}members_rights\0\u{4}\u{3}members_keep_copy\0\u{4}\u{6}admins_make\0\u{4}\u{3}admins_take\0\u{4}\u{2}admins_alone\0\u{3}admins_ask_again\0\u{4}\u{5}actions_list\0\u{2}\u{9}away\0\u{3}away_relays\0\u{4}\u{9}process_open\0\u{3}process_state\0\u{3}process_read_invite\0\u{4}\u{8}computer_paste_receive\0\u{3}computer_keyboard\0\u{3}computer_tv\0\u{3}computer_hub_allow\0\u{2}\u{7}state\0\u{4}F\u{1}host_listen\0\u{3}host_wait\0\u{4}\u{9}host_new_device_key\0\u{3}host_sign_digest\0\u{3}host_qr_read\0\u{3}host_card\0\u{4}\u{8}host_attest_status\0\u{3}host_attest_verify\0\u{4}\u{8}host_push_face\0\u{3}host_push_key\0\u{3}host_push_limits\0\u{3}host_push_registration\0\u{4}\u{2}host_push_renewals\0\u{3}host_push_open\0\u{3}host_push_opening\0\u{4}\u{3}host_bug_outbox\0\u{4}\u{a}host_release_check\0\u{3}host_release_named\0\u{4}\u{2}host_release_held\0\u{4}\u{3}host_release_wanted\0\u{4}\u{4}host_admin_confirm\0\u{b}admins_freeze\0\u{b}admins_resolve\0\u{b}command_send\0\u{b}host_period\0\u{b}host_release_update_way\0\u{c}Q\u{1}\u{1}\u{c}R\u{1}\u{1}\u{c}Z\u{1}\u{1}\u{c}_\u{3}\u{1}\u{c}A\u{4}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}error\0\u{1}done\0\u{3}engine_hello\0\u{3}engine_status\0\u{1}settings\0\u{3}engine_bug\0\u{4}\u{d}clip_send\0\u{3}clip_send_media\0\u{3}clip_current\0\u{3}clip_media\0\u{3}clip_button\0\u{1}standing\0\u{3}clip_files\0\u{4}\u{e}devices_list\0\u{3}devices_view\0\u{4}\u{2}devices_display_name\0\u{3}devices_why\0\u{3}devices_add_watch\0\u{4}\u{f}group_snapshot\0\u{3}group_notices\0\u{3}group_lifetimes\0\u{3}group_key_level\0\u{4}\u{2}group_leave\0\u{4}\u{3}recovery_erase\0\u{4}\u{2}members_remove\0\u{3}members_rights\0\u{4}\u{3}members_keep_copy\0\u{4}\u{6}admins_make\0\u{4}\u{3}admins_take\0\u{4}\u{2}admins_alone\0\u{3}admins_ask_again\0\u{4}\u{5}actions_list\0\u{2}\u{9}away\0\u{4}\u{a}process_open\0\u{3}process_state\0\u{3}process_read_invite\0\u{4}\u{8}computer_paste_receive\0\u{3}computer_keyboard\0\u{3}computer_tv\0\u{2}\u{8}state\0\u{4}F\u{1}host_listen\0\u{3}host_wait\0\u{4}\u{9}host_new_device_key\0\u{3}host_sign_digest\0\u{3}host_qr_read\0\u{3}host_card\0\u{4}\u{8}host_attest_status\0\u{3}host_attest_verify\0\u{4}\u{8}host_push_face\0\u{3}host_push_key\0\u{3}host_push_limits\0\u{3}host_push_registration\0\u{4}\u{2}host_push_renewals\0\u{3}host_push_open\0\u{3}host_push_opening\0\u{4}\u{3}host_bug_outbox\0\u{4}\u{a}host_release_check\0\u{3}host_release_named\0\u{4}\u{2}host_release_held\0\u{4}\u{3}host_release_wanted\0\u{4}\u{4}host_admin_confirm\0\u{b}group_hardware_for_helpers\0\u{b}away_relays\0\u{b}computer_hub_allow\0\u{b}admins_freeze\0\u{b}admins_resolve\0\u{b}command_send\0\u{b}host_period\0\u{b}host_release_update_way\0\u{c}@\u{1}\u{1}\u{c}Q\u{1}\u{1}\u{c}R\u{1}\u{1}\u{c}Z\u{1}\u{1}\u{c}e\u{1}\u{1}\u{c}{\u{1}\u{1}\u{c}_\u{3}\u{1}\u{c}A\u{4}\u{1}")
 
   fileprivate class _StorageClass {
     var _id: UInt64 = 0
@@ -3879,19 +3748,6 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
             _storage._result = .groupKeyLevel(v)
           }
         }()
-        case 64: try {
-          var v: Cbb_Api_V1_GroupHardwareForHelpersResult?
-          var hadOneofValue = false
-          if let current = _storage._result {
-            hadOneofValue = true
-            if case .groupHardwareForHelpers(let m) = current {v = m; _storage._result = nil}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._result = .groupHardwareForHelpers(v)
-          }
-        }()
         case 65: try {
           var v: Cbb_Api_V1_GroupLeaveResult?
           var hadOneofValue = false
@@ -4035,19 +3891,6 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
             _storage._result = .away(v)
           }
         }()
-        case 101: try {
-          var v: Cbb_Api_V1_AwayRelaysResult?
-          var hadOneofValue = false
-          if let current = _storage._result {
-            hadOneofValue = true
-            if case .awayRelays(let m) = current {v = m; _storage._result = nil}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._result = .awayRelays(v)
-          }
-        }()
         case 110: try {
           var v: Cbb_Api_V1_ProcessOpenResult?
           var hadOneofValue = false
@@ -4124,19 +3967,6 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
           if let v = v {
             if hadOneofValue {try decoder.handleConflictingOneOf()}
             _storage._result = .computerTv(v)
-          }
-        }()
-        case 123: try {
-          var v: Cbb_Api_V1_ComputerHubAllowResult?
-          var hadOneofValue = false
-          if let current = _storage._result {
-            hadOneofValue = true
-            if case .computerHubAllow(let m) = current {v = m; _storage._result = nil}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._result = .computerHubAllow(v)
           }
         }()
         case 130: try {
@@ -4529,10 +4359,6 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         guard case .groupKeyLevel(let v)? = _storage._result else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 63)
       }()
-      case .groupHardwareForHelpers?: try {
-        guard case .groupHardwareForHelpers(let v)? = _storage._result else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 64)
-      }()
       case .groupLeave?: try {
         guard case .groupLeave(let v)? = _storage._result else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 65)
@@ -4577,10 +4403,6 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         guard case .away(let v)? = _storage._result else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 100)
       }()
-      case .awayRelays?: try {
-        guard case .awayRelays(let v)? = _storage._result else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 101)
-      }()
       case .processOpen?: try {
         guard case .processOpen(let v)? = _storage._result else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 110)
@@ -4604,10 +4426,6 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
       case .computerTv?: try {
         guard case .computerTv(let v)? = _storage._result else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 122)
-      }()
-      case .computerHubAllow?: try {
-        guard case .computerHubAllow(let v)? = _storage._result else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 123)
       }()
       case .state?: try {
         guard case .state(let v)? = _storage._result else { preconditionFailure() }

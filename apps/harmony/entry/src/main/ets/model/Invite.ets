@@ -2,7 +2,7 @@
 // Copyright (C) 2026 HunterEwok
 
 // Remote invitations (docs/protocol.md, section 12) as the engine's process
-// invite: an admin opens one through a hub of the group, shares its text or
+// invite: an admin opens one through the group's server, shares its text or
 // QR code, and admits the device that uses it once the user compared its
 // fingerprint. And reading one the phone got, before it joins by it.
 
@@ -13,7 +13,7 @@ import { t } from '../core/Text';
 import { Member } from './Member';
 
 // What the user scanned or pasted, read: the text to join with, or the
-// error. An invitation carries no expiry: the hub refuses one whose time is
+// error. An invitation carries no expiry: the group refuses one whose time is
 // over.
 export class InvitationText {
   text: string = '';
@@ -37,7 +37,7 @@ export async function readInvitation(member: Member, text: string): Promise<Invi
 
 @ObservedV2
 export class Invite {
-  // idle, opening (waiting for the hub), open, joining (the user is asked),
+  // idle, opening (waiting for the server), open, joining (the user is asked),
   // done or failed.
   @Trace state: string = 'idle';
   // The invitation's text, cbb://join#..., and its QR code's rows.

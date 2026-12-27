@@ -95,8 +95,8 @@ extension Device {
 }
 
 /// A device's marks, the same on its tile and its card: This device for
-/// the one the app runs on, its role when it is above a plain member, a
-/// hub. The card shows them with their words; a tile shows only their
+/// the one the app runs on, and its role when it is above a plain member.
+/// The card shows them with their words; a tile shows only their
 /// symbols, at the end of its last line, and the legend under the tiles
 /// says what they mean (DeviceLegend). The words always go to VoiceOver and
 /// the pointer's help.
@@ -117,7 +117,6 @@ struct DeviceChips: View {
         Mark(id: "self", symbol: "location.fill", title: "This device"),
         Mark(id: "root", symbol: "star.fill", title: "Main device"),
         Mark(id: "admin", symbol: "star", title: "Admin"),
-        Mark(id: "hub", symbol: "antenna.radiowaves.left.and.right", title: "Hub"),
     ]
 
     static func marks(_ device: Device) -> [Mark] {
@@ -125,8 +124,7 @@ struct DeviceChips: View {
             switch m.id {
             case "self": device.isSelf
             case "root": device.root
-            case "admin": !device.root && device.admin
-            default: device.hub
+            default: !device.root && device.admin
             }
         }
     }

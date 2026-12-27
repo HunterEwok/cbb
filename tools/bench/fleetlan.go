@@ -32,8 +32,8 @@ func dialBack(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	}) != nil {
 		return
 	}
-	for i, from := range []*Device{walled, g.hub, walled, g.members[1]} {
-		to := g.hub
+	for i, from := range []*Device{walled, g.main, walled, g.members[1]} {
+		to := g.main
 		if from != walled {
 			to = walled
 		}
@@ -106,7 +106,7 @@ func stranger(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		if !strings.Contains(string(raw), "_cbb") {
 			return fmt.Errorf("the browser kept no packet of the devices (%d bytes)", len(raw))
 		}
-		return tells(g.hub, "a packet", string(raw))
+		return tells(g.main, "a packet", string(raw))
 	})
 	r.Case(p+"port", func() error {
 		for _, d := range g.members {

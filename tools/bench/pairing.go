@@ -98,10 +98,10 @@ func showPair(ctx context.Context, d *Device, w way) (*talk, string, error) {
 
 // startPairing brings the code from one device to the other and waits until
 // the main device asks its person about the new one.
-func startPairing(ctx context.Context, hub, d *Device, w way) (*pairing, error) {
-	shows, types := d, hub
+func startPairing(ctx context.Context, main, d *Device, w way) (*pairing, error) {
+	shows, types := d, main
 	if w == byMainLink {
-		shows, types = hub, d
+		shows, types = main, d
 	}
 	p := &pairing{}
 	showing, code, err := showPair(ctx, shows, w)
@@ -151,10 +151,10 @@ func (p *pairing) stop() {
 	p.new.stop()
 }
 
-// pairBy admits the device d into hub's group by the way w. It returns the
+// pairBy admits the device d into main's group by the way w. It returns the
 // code that it used, also when the joining failed after it.
-func pairBy(ctx context.Context, hub, d *Device, w way) (string, error) {
-	p, err := startPairing(ctx, hub, d, w)
+func pairBy(ctx context.Context, main, d *Device, w way) (string, error) {
+	p, err := startPairing(ctx, main, d, w)
 	if p == nil {
 		return "", err
 	}
@@ -163,19 +163,19 @@ func pairBy(ctx context.Context, hub, d *Device, w way) (string, error) {
 		err = p.admit()
 	}
 	if err != nil {
-		return p.code, fmt.Errorf("%s did not join %s's group by %s: %w", d.Name, hub.Name, w, err)
+		return p.code, fmt.Errorf("%s did not join %s's group by %s: %w", d.Name, main.Name, w, err)
 	}
 	return p.code, nil
 }
 
-// pairOne admits a device into the hub's group and returns the code it used:
+// pairOne admits a device into the main device's group and returns the code it used:
 // the digits of the new device, or, where mDNS does not find it, the line of
-// the hub's QR code.
-func pairOne(ctx context.Context, hub, d *Device) (string, error) {
+// the main device's QR code.
+func pairOne(ctx context.Context, main, d *Device) (string, error) {
 	if d.Peer {
-		return pairBy(ctx, hub, d, byMainLink)
+		return pairBy(ctx, main, d, byMainLink)
 	}
-	return pairBy(ctx, hub, d, byDigits)
+	return pairBy(ctx, main, d, byDigits)
 }
 
 // codeForms are the forms in which a log could hold the code of a pairing.

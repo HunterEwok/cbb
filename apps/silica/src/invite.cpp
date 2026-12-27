@@ -155,7 +155,7 @@ QVariantMap Invite::read(const QString &text) const
             failure.message = QCoreApplication::translate("Errors", "This is not a CBB invitation.");
         return {{QStringLiteral("error"), Errors::shown(failure)}};
     }
-    // An invitation carries no expiry: the hub refuses one whose time is over.
+    // An invitation carries no expiry: the group refuses one whose time is over.
     // Any device joins by an invitation.
     return {{QStringLiteral("ok"), true}};
 }

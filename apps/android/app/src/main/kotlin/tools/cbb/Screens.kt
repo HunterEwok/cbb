@@ -402,7 +402,7 @@ private fun readUpTo(input: java.io.InputStream, max: Int): ByteArray {
     return buf.copyOf(n)
 }
 
-/** An invitation that waits for the user: the group it joins, its hub and when it expires, with Join and Decline. Declining sends nothing. */
+/** An invitation that waits for the user: the group it joins and when it expires, with Join and Decline. Declining sends nothing. */
 @Composable
 private fun InvitationAnswerScreen(model: AppModel, invite: AppModel.PendingInvite) {
     val palette = LocalPalette.current
@@ -738,8 +738,8 @@ private fun AutoSend() {
 }
 
 /**
- * Home's + "Send an invitation": the main phone makes one through a hub of
- * the group it reaches; another phone says where to make one.
+ * Home's + "Send an invitation": the main phone makes one through the
+ * group's server; another phone says where to make one.
  */
 @Composable
 internal fun InviteSection(model: AppModel) {
@@ -747,7 +747,7 @@ internal fun InviteSection(model: AppModel) {
         if (model.isRoot) {
             InviteFromAfar(model)
         } else {
-            Text(stringResource(R.string.invite_on_hub), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.invite_on_main), style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

@@ -3,7 +3,7 @@
 
 // A remote invitation (docs/protocol.md, section 12), both sides of it on
 // this phone. As an admin: the engine's invite process opens the
-// invitation at a hub of the group it reaches, and runs the pairing
+// invitation at the group's server, and runs the pairing
 // window; the page shows the invitation's QR code, and asks the user about
 // each device that uses it by the fingerprint the device shows.
 // As a phone without a group: reads an invitation the user scanned or
@@ -36,7 +36,7 @@ public:
     ~Invite() override;
 
     // idle, preparing, opening (waiting for the
-    // hub), open, joining (the user is asked), done or failed.
+    // server), open, joining (the user is asked), done or failed.
     QString state() const { return m_state; }
     // The invitation's text, cbb://join#..., and its QR code's rows.
     QString text() const { return m_text; }
@@ -51,7 +51,7 @@ public:
     QString joined() const { return m_joined; }
     QString error() const { return m_error; }
 
-    // Opens it for seconds; the hub's answer is waited for off the GUI
+    // Opens it for seconds; the server's answer is waited for off the GUI
     // thread.
     void open(int seconds);
     // The user's answer about the device that used it.

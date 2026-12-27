@@ -77,8 +77,8 @@
         <translation>Activar</translation>
     </message>
     <message>
-        <source>When this device is not on the local network, it syncs through your group's own hub, encrypted end to end.</source>
-        <translation>Cuando este dispositivo no está en la red local, sincroniza a través del hub propio de tu grupo, cifrado de extremo a extremo.</translation>
+        <source>When this device is not on the local network, it syncs through the group's server, encrypted end to end.</source>
+        <translation>Cuando este dispositivo no está en la red local, sincroniza a través del servidor del grupo, cifrado de extremo a extremo.</translation>
     </message>
 </context>
 <context>
@@ -356,14 +356,6 @@
         <translation>Hacer administrador</translation>
     </message>
     <message>
-        <source>Make it a hub</source>
-        <translation>Convertirlo en hub</translation>
-    </message>
-    <message>
-        <source>Making %1 a hub</source>
-        <translation>Convirtiendo %1 en hub</translation>
-    </message>
-    <message>
         <source>Making %1 an admin</source>
         <translation>Haciendo administrador a %1</translation>
     </message>
@@ -400,14 +392,6 @@
         <translation>Renombrar</translation>
     </message>
     <message>
-        <source>Stop being a hub</source>
-        <translation>Dejar de ser un hub</translation>
-    </message>
-    <message>
-        <source>Stopping %1 being a hub</source>
-        <translation>%1 deja de ser un hub</translation>
-    </message>
-    <message>
         <source>Sync</source>
         <translation>Sincronización</translation>
     </message>
@@ -422,10 +406,6 @@
     <message>
         <source>System version</source>
         <translation>Versión del sistema</translation>
-    </message>
-    <message>
-        <source>The group then has no hub</source>
-        <translation>El grupo se queda sin hub</translation>
     </message>
     <message>
         <source>The group was closed.</source>
@@ -500,14 +480,6 @@
 </context>
 <context>
     <name>Errors</name>
-    <message>
-        <source>%1 becomes a hub once Internet is turned on there.</source>
-        <translation>%1 será un hub cuando se active Internet en él.</translation>
-    </message>
-    <message>
-        <source>%1 cannot be a hub.</source>
-        <translation>%1 no puede ser un hub.</translation>
-    </message>
     <message>
         <source>%1 did not answer in time. Try again.</source>
         <translation>%1 no respondió a tiempo. Inténtalo de nuevo.</translation>
@@ -589,12 +561,12 @@
         <translation>Ningún dispositivo se unió a tiempo. Añade el dispositivo otra vez.</translation>
     </message>
     <message>
-        <source>Not sent: images and files do not go through the free server. They go inside one network or through your own hub.</source>
-        <translation>No se envió: las imágenes y los archivos no pasan por el servidor gratuito. Van dentro de una misma red o a través de tu propio hub.</translation>
+        <source>Not sent: images and files do not go through the free server. They go inside one network or through a server of your own.</source>
+        <translation>No se envió: las imágenes y los archivos no pasan por el servidor gratuito. Van dentro de una misma red o a través de un servidor propio.</translation>
     </message>
     <message>
-        <source>Not sent: this text is too large for the free server. More goes through your own hub.</source>
-        <translation>No se envió: este texto es demasiado grande para el servidor gratuito. A través de tu propio hub caben textos mayores.</translation>
+        <source>Not sent: this text is too large for the free server. More goes through a server of your own.</source>
+        <translation>No se envió: este texto es demasiado grande para el servidor gratuito. A través de un servidor propio caben textos mayores.</translation>
     </message>
     <message>
         <source>Nothing on %1 can paste now: no one is signed in, or CBB does not run there.</source>
@@ -701,8 +673,8 @@
         <translation>El grupo está cerrado.</translation>
     </message>
     <message>
-        <source>The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</source>
-        <translation>El hub del grupo no respondió. Comprueba que la invitación sigue siendo válida y que el hub está encendido, y vuelve a intentarlo.</translation>
+        <source>The group's server did not answer. Check that the invitation is still valid and that this device is online, then try again.</source>
+        <translation>El servidor del grupo no respondió. Comprueba que la invitación sigue siendo válida y que este dispositivo tiene internet, y vuelve a intentarlo.</translation>
     </message>
     <message>
         <source>The images or files did not reach %1. Try again.</source>
@@ -1041,8 +1013,8 @@
         <translation>En un teléfono nuevo, abre CBB, toca Unirse con una invitación y escanea el código. En un ordenador, ejecuta cbb pair -invite - y pega su texto. Sirve una vez, hasta las %1.</translation>
     </message>
     <message>
-        <source>Opening the invitation on the group's hub…</source>
-        <translation>Abriendo la invitación en el hub del grupo…</translation>
+        <source>Opening the invitation on the group's server…</source>
+        <translation>Abriendo la invitación en el servidor del grupo…</translation>
     </message>
     <message>
         <source>Send an invitation</source>
@@ -1079,8 +1051,8 @@
 <context>
     <name>JoinPage</name>
     <message>
-        <source>Connecting to the group's hub…</source>
-        <translation>Conectando con el hub del grupo…</translation>
+        <source>Connecting to the group's server…</source>
+        <translation>Conectando con el servidor del grupo…</translation>
     </message>
     <message>
         <source>Join with an invitation</source>
@@ -1330,8 +1302,12 @@
         <translation>Comprobar la clave de nuevo</translation>
     </message>
     <message>
-        <source>Connecting to the hub…</source>
-        <translation>Conectando con el hub…</translation>
+        <source>Connected to the server.</source>
+        <translation>Conectado al servidor.</translation>
+    </message>
+    <message>
+        <source>Connecting to the server…</source>
+        <translation>Conectando con el servidor…</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -1368,10 +1344,6 @@
     <message>
         <source>Last received from %1</source>
         <translation>Lo último recibido, de %1</translation>
-    </message>
-    <message>
-        <source>Local network: syncing directly.</source>
-        <translation>Red local: sincronizando directamente.</translation>
     </message>
     <message>
         <source>Lost phone?</source>
@@ -1450,14 +1422,6 @@
         <translation>Este dispositivo se quitó del grupo. Puede unirse a un grupo de nuevo.</translation>
     </message>
     <message>
-        <source>Through the hub %1.</source>
-        <translation>A través del hub %1.</translation>
-    </message>
-    <message>
-        <source>Through your hub.</source>
-        <translation>A través de tu hub.</translation>
-    </message>
-    <message>
         <source>Turn Internet off</source>
         <translation>Desactivar Internet</translation>
     </message>
@@ -1476,10 +1440,6 @@
     <message>
         <source>Type the clipboard on %1</source>
         <translation>Escribir el portapapeles en %1</translation>
-    </message>
-    <message>
-        <source>Waiting for the hub.</source>
-        <translation>Esperando al hub.</translation>
     </message>
     <message>
         <source>the keyboard's device</source>
@@ -2055,10 +2015,6 @@
         <translation>Si confías en esta red, márcala como de confianza.</translation>
     </message>
     <message>
-        <source>Internet is on, but the group has no hub.</source>
-        <translation>Internet está activado, pero el grupo no tiene hub.</translation>
-    </message>
-    <message>
         <source>Leave the group here, and add this device again.</source>
         <translation>Abandona el grupo aquí y vuelve a añadir este dispositivo.</translation>
     </message>
@@ -2069,10 +2025,6 @@
     <message>
         <source>Leave the group on this device, then join again.</source>
         <translation>Sal del grupo en este dispositivo y vuelve a unirte.</translation>
-    </message>
-    <message>
-        <source>Make one of your computers the hub, on its page in the app.</source>
-        <translation>Haz que uno de tus ordenadores sea el hub, en su página de la app.</translation>
     </message>
     <message>
         <source>Muted: %1.</source>

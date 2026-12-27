@@ -11,7 +11,6 @@ import android.util.Log
 import cbb.api.v1.AdminsMake
 import cbb.api.v1.AdminsTake
 import cbb.api.v1.Away
-import cbb.api.v1.AwayServe
 import cbb.api.v1.AwaySet
 import cbb.api.v1.AwayStatus
 import cbb.api.v1.ClipButton
@@ -130,18 +129,16 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     class RootLeaves(val others: List<String>, cause: Throwable? = null) : Exception("group/root_leaves", cause)
 
     class Failure(val kind: Kind, cause: Throwable? = null) : Exception(kind.name, cause) {
-        enum class Kind { UNREACHABLE, NOT_CONFIRMED, NO_NETWORK, TIMED_OUT, TOO_MANY_WRONG_CODES, NOT_ADMIN, NO_COMPUTERS, NO_SCREEN, NO_GROUP, HUB_UNREACHABLE, ONLY_ROOT, MEDIA_ONE_DEVICE }
+        enum class Kind { UNREACHABLE, NOT_CONFIRMED, NO_NETWORK, TIMED_OUT, TOO_MANY_WRONG_CODES, NOT_ADMIN, NO_COMPUTERS, NO_SCREEN, NO_GROUP, SERVER_UNREACHABLE, ONLY_ROOT, MEDIA_ONE_DEVICE }
     }
 
     /** A device of the group, as the screens show it: a computer, or this phone. */
     data class Device(
         val id: String,
         val name: String,
-        /** Connected to this phone, or to a computer that is (throughHub). */
+        /** This phone reaches it now, on the local network or over the internet. */
         val online: Boolean,
         val role: String = "member",
-        /** What a member can do: "admin", "dials" and "hub". */
-        val caps: List<String> = emptyList(),
         /** Its system: linux, windows, macos, ios, android or none; null if unknown. */
         val os: String? = null,
         val isSelf: Boolean = false,
@@ -153,7 +150,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         val canMakeAdmin: Boolean = false,
         /** Where it says its keys are: "file", "hardware" or "proven"; null if it did not say. */
         val keys: String? = null,
-        /** It is a rootless install: never a hub. */
+        /** It is a rootless install: never an admin. */
         val rootless: Boolean = false,
         /** What the group knows of its device; this phone's own for itself. */
         val device: Member.DeviceInfo? = null,
@@ -161,27 +158,13 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         val mode: String? = null,
         /** The quick actions it has on, while it is connected. */
         val actions: List<String> = emptyList(),
-        /** The records let it be a hub. */
-        val mayHub: Boolean = false,
-        /** What this phone may do to it now, as the engine says (Device.actions): "make_hub", "stop_hub" and the rest. */
+        /** What this phone may do to it now, as the engine says (Device.actions): "rename", "remove" and the rest. */
         val may: List<String> = emptyList(),
-        /** A hub that only passes the copies on: none is sealed to it. */
-        val forwardOnly: Boolean = false,
-        /** Where it stands among the group's hubs, as this phone knows: null when it is none. */
-        val hub: HubMark? = null,
-        /**
-         * Online only through a connected computer, the hub over the internet, which
-         * passes commands on to it (docs/protocol.md, section 4).
-         */
-        val throughHub: Boolean = false,
         /** It is muted: its copies stay its own (design.md, "Muting a device"). */
         val muted: Hold? = null,
         /** This phone takes no copies from the group for now; only on its own entry. */
         val syncOff: Hold? = null,
-    ) {
-        /** Whether it is a member with the capability c. */
-        fun can(c: String): Boolean = role == "member" && c in caps
-    }
+    )
 
     /** A mute or a pause that holds: until when in Unix milliseconds, null for until it is lifted. */
     data class Hold(val until: Long?) {
@@ -194,14 +177,6 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
                 else -> null
             }
         }
-    }
-
-    /** A computer as one of the group's hubs, as this phone knows. */
-    enum class HubMark {
-        HUB,
-
-        /** The hub the phone reaches now. */
-        IN_USE,
     }
 
     /** The recovery sheet of a new group: its QR code and its text, which the app shows once and keeps nowhere. */
@@ -333,8 +308,6 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             if (!hasGroup) return emptyList()
             val list = runCatching { call(Request(devices_list = DevicesList(offline = true))).devices_list?.devices }
                 .onFailure { Log.w(TAG, "the group's devices", it) }.getOrNull() ?: return emptyList()
-            val a = awayState
-            val inUse = a?.hub?.id?.hex()?.takeIf { a.through != null || list.any { d -> d.id == a.hub?.id && d.online && !d.through_hub } }
             val root = isRoot
             return list.map { d ->
                 val id = d.id.hex()
@@ -357,12 +330,6 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
                     rootless = d.rootless,
                     device = if (self) ownDevice.cleaned else Member.DeviceInfo(osVersion = d.os_version.ifEmpty { null }, version = d.version.ifEmpty { null }).cleaned,
                     mode = if (self) syncMode else if (d.standing?.sync_off == true) "own" else null,
-                    hub = when {
-                        inUse == id -> HubMark.IN_USE
-                        d.hub_rank > 0 -> HubMark.HUB
-                        else -> null
-                    },
-                    throughHub = !self && d.through_hub,
                     muted = if (self) Hold.of(mutedUntilMS) else d.standing?.takeIf { it.muted }?.let { Hold.of(it.muted_until_ms) },
                     syncOff = if (self) syncOffUntilMS?.let(Hold::of) else null,
                     may = d.actions,
@@ -797,9 +764,9 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
 
     /**
      * Joins a group from afar by a remote invitation's text
-     * (docs/protocol.md, section 12): this phone dials the group's hub
-     * and shows its fingerprint (shown) for the inviting admin to compare; once admitted, the group runs. A hub that
-     * never answered is HUB_UNREACHABLE.
+     * (docs/protocol.md, section 12): this phone reaches the group
+     * through its server and shows its fingerprint (shown) for the main device's person to compare; once admitted, the
+     * group runs. A server that never answered is SERVER_UNREACHABLE.
      */
     suspend fun joinByInvite(text: String, shown: (String) -> Unit) {
         if (hasGroup) return
@@ -809,7 +776,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         follow(opened.process, opened.state, invite = true, shown)
     }
 
-    /** Follows a joining process to its end: on done the group runs here; by an invitation, a hub that never answered is HUB_UNREACHABLE. */
+    /** Follows a joining process to its end: on done the group runs here; by an invitation, a server that never answered is SERVER_UNREACHABLE. */
     private suspend fun follow(p: String, first: ProcessState?, invite: Boolean, shown: (String) -> Unit) {
         try {
             var st = first ?: throw Failure(Failure.Kind.UNREACHABLE)
@@ -827,7 +794,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
                 }
                 st.failed?.let { f ->
                     val e = Engine.Failure(f.error ?: cbb.api.v1.Error(message = "joining failed"))
-                    if (!f.retry) throw if (invite && !answered) Failure(Failure.Kind.HUB_UNREACHABLE, e) else e
+                    if (!f.retry) throw if (invite && !answered) Failure(Failure.Kind.SERVER_UNREACHABLE, e) else e
                 }
                 st.closed?.let { throw Failure(Failure.Kind.TIMED_OUT) }
                 val v = st.version
@@ -862,7 +829,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     class Invitation(val text: String, val expires: Instant, val cancel: () -> Unit)
 
     /**
-     * Opens a remote invitation through a hub of the group
+     * Opens a remote invitation through the group's server
      * (docs/protocol.md, section 12), for one device, for
      * lifetimeS seconds. ask asks the user whether to admit a device that
      * proved it knows the secret, showing its name and fingerprint; on yes
@@ -925,18 +892,15 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     // Internet
 
     /**
-     * Sync over the internet as the member runs it, with the hub the phone
-     * reaches; null outside a group.
+     * Sync over the internet as the member runs it, with how this phone
+     * stands with the group's server; null outside a group.
      */
     val awayState: Away?
         get() = if (!hasGroup) null else runCatching { call(Request(away_status = AwayStatus())).away }
             .onFailure { Log.w(TAG, "reading where sync over the internet stands", it) }.getOrNull()
 
-    /** Whether the member reaches device now, on the local network or by any way. */
-    fun reaches(device: String): Boolean = devices.any { it.id == device && it.online && !it.isSelf }
-
     /** Turns sync over the internet on or off in the member; on means the person agreed to reach a server on the internet. */
-    fun setAwayFromHome(on: Boolean) {
+    fun setInternet(on: Boolean) {
         call(Request(away_set = AwaySet(on = on, consent = on)))
     }
 
@@ -1039,21 +1003,6 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         admin(R.string.reason_rename) { call(Request(devices_display_name = DevicesDisplayName(device = id.decodeHex(), name = name))) }
     }
 
-    /** Makes a computer a hub; the computer answers. */
-    suspend fun makeHub(id: String) {
-        admin(R.string.reason_make_hub) {
-            answered(id) { call(Request(away_serve = AwayServe(device = id.decodeHex(), on = true))) }
-        }
-    }
-
-    /** Stops a computer being a hub with the hub command off; the computer answers. */
-    suspend fun stopHub(id: String) {
-        admin(R.string.reason_stop_hub) {
-            // The person saw whether the group keeps another hub.
-            answered(id) { call(Request(away_serve = AwayServe(device = id.decodeHex(), on = false, force = true))) }
-        }
-    }
-
     /** Gives a phone that just made or joined a group the sync mode of a new device, shared (receive on a TV), unless it has one from an earlier group. */
     private fun newDeviceMode() {
         // A TV receives the group's copies and sends none of its own.
@@ -1127,8 +1076,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     /**
      * Mutes a device for the whole group for forMS milliseconds, 0 for
      * until it is unmuted, or with on false ends its mute: a command
-     * confirmed by this phone's person, passed on by a hub when
-     * this phone is not connected to it. This phone's own mute changes at
+     * confirmed by this phone's person. This phone's own mute changes at
      * once.
      */
     suspend fun setMuted(id: String, on: Boolean, forMS: Long = 0) {

@@ -38,7 +38,7 @@ struct PasteNote: View {
 
 /// A remote invitation for a device far away (docs/protocol.md, section
 /// 12), from Home's +: on an admin phone, the button that opens it through
-/// a connected hub of the group,
+/// the group's server,
 /// its QR code, which the new device scans, its file to share as the
 /// fallback, and the question about the device that used it, with the
 /// fingerprint to compare. Elsewhere it says who makes one.
@@ -77,7 +77,7 @@ struct InviteSheet: View {
                             Text(verbatim: note).font(.caption).foregroundStyle(palette.textDim)
                         }
                     } footer: {
-                        Text("On a new phone, open CBB, tap Join with an invitation and scan the code. On a computer, run cbb pair -invite with the file. It works once, for an hour, while this app is open; the group needs a hub.")
+                        Text("On a new phone, open CBB, tap Join with an invitation and scan the code. On a computer, run cbb pair -invite with the file. It works once, for an hour, while this app is open.")
                     }
                     .listRowBackground(palette.surface)
                 } else {

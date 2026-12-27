@@ -58,7 +58,7 @@ data class WatchState(
 
     /** Where sync over the internet stands, as the phone's Settings say it. */
     enum class Away(val key: String) {
-        OFF("off"), AT_HOME("atHome"), CONNECTING("connecting"), CONNECTED("connected"), WAITING("waiting");
+        OFF("off"), CONNECTING("connecting"), CONNECTED("connected");
 
         companion object {
             fun of(key: String?): Away? = entries.firstOrNull { it.key == key }

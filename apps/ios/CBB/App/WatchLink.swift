@@ -181,19 +181,13 @@ final class WatchLink: NSObject {
                 : WatchState.Device(id: d.id, name: d.name, symbol: d.kind.symbol, online: d.online,
                                     actions: d.actions, collection: c)
             w.role = d.isRoot ? "root" : d.admin ? "admin" : nil
-            w.hub = d.hub ? true : nil
             w.waits = model.isWaiting(d) ? true : nil
             w.near = nearCan(d, model)
             return w
         }
         s.away = model.away.map { a in
             guard a.on else { return .off }
-            switch a.status {
-            case .atHome: return .atHome
-            case .connecting: return .connecting
-            case .connected: return .connected
-            case .off, .waitingForHub: return .waiting
-            }
+            return a.status == .connected ? .connected : .connecting
         }
         s.sync = s.hasGroup ? model.syncOff == nil && !model.groupClosed : nil
         s.why = s.hasGroup ? model.warnings : nil
@@ -405,8 +399,6 @@ extension WatchLink {
     /// One of WatchState.nearActions, as the phone's card runs it.
     private static func run(_ action: String, on d: AppModel.Computer, _ group: GroupController) async throws {
         switch action {
-        case "make_hub": try await group.makeHub(d.id)
-        case "stop_hub": try await group.stopHub(d.id)
         case "make_admin": try await group.makeAdmin(d.id)
         case "take_admin": try await group.takeAdmin(d.id)
         case "mute": try await group.setMuted(d.id, true, forMS: 0)

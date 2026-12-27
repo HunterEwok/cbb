@@ -203,7 +203,7 @@ fn online_rule_a_short_drop_shows_nothing() {
 }
 
 #[test]
-fn dc9_stop_hub_waits_for_the_answer_then_shows_no_admin() {
+fn dc9_take_admin_waits_for_the_answer_then_shows_no_admin() {
     let app = App::new("root", "ios");
     app.fake.hold_answers();
     let n = app.count();

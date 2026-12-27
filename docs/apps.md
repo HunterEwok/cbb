@@ -56,10 +56,10 @@ In the user interface, the device that holds the group's root key is called the 
      eight digits instead, and a device without a camera starts with them. The screen then waits until the
      person at the main device has answered. **Show new digits** shows other digits, after wrong ones too;
      the app never does it by itself. A field takes the pasted line of a QR code (`cbb://pair?...`).
-   - **Join with an invitation:** For joining over the internet through a group hub
+   - **Join with an invitation:** For joining over the internet through the group's server
      ([protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 12). The user scans the invitation QR code, pastes its
      text, or opens an invitation file (up to 4096 bytes). A confirmation screen warns to join only
-     requested invitations (invitations disclose no group, hub, or expiry before joining) and offers **Join** or **Decline** (declining sends
+     requested invitations (invitations disclose no group, server, or expiry before joining) and offers **Join** or **Decline** (declining sends
      nothing). While joining, the phone shows its key fingerprint to compare on the main device.
    - **A group of CBB 0.6:** At the first start the engine erases its folder unread and the app the
      keys and files it kept for that group (`Membership`, `LiveGroup.eraseOldGroup`), without a
@@ -186,14 +186,12 @@ In the user interface, the device that holds the group's root key is called the 
    (laptop, computer, phone, tablet, TV, board, server, router, game console, watch, retro computer,
    or other; SF Symbols on Apple platforms, `FormGlyph` on Android), an online status dot, name, OS,
    and role/status marks (**This device** on the iPhone and iPad, **This phone** in the other
-   apps until they follow them, **main device**, **admin**, **hub**). Phones
-   never connect to each other, and over the internet a phone connects only to its hub, so a device a
-   connected computer reaches counts as online, as the core's `devices` says on every phone (iOS
-   and Android show it as "online through the hub"). Tapping a tile opens its detail card:
+   apps until they follow them, **main device**, **admin**). A device this one reaches now, on the
+   local network or over the internet, is online. Tapping a tile opens its detail card:
    - **Header and details:** Icon, name, online/offline status, badges (**main device**, **admin**,
-     **hub**, plus **This device** on iOS), a line of OS, CBB version and where its keys
+     plus **This device** on iOS), a line of OS, CBB version and where its keys
      are (in a file, in hardware, in proven hardware), and a **More**
-     section listing device type, MAC address, role, copy flags, standing, hub status, and device ID.
+     section listing device type, MAC address, role, copy flags, standing, and device ID.
      (On Android, `LiveGroup.devices06` populates `osVersion`, `version`, `mac`, and `form` for
      this phone only.)
    - **Admin controls:**
@@ -211,8 +209,7 @@ In the user interface, the device that holds the group's root key is called the 
        and user-defined actions enabled on an online computer; reboot and shutdown ask for a second
        confirmation. **Turn all off** signs `actions-off`.
      - **Overflow menu (`…`):** **Make it an admin** or **Remove admin rights** (main device
-       only), **Make it a hub** (for a computer that stopped being one; a phone is never a hub; signs a `hub` command per [protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 11,
-       "Several hubs"), and **Remove** (main device only; asks once, then requires biometric, passcode, or PIN confirmation). Moving
+       only), and **Remove** (main device only; asks once, then requires biometric, passcode, or PIN confirmation). Moving
        the main-device role uses the recovery key rather than device removal. Every app
        offers only what the engine lists for the device (`Device.actions`); on the iPhone and
        iPad these are buttons on the card ([The reference apps](#the-reference-apps)).
@@ -245,7 +242,7 @@ In the user interface, the device that holds the group's root key is called the 
      and Home says where it stands. The devices meet at [the server of the group](bus-group.md#the-server-of-the-group),
      which `cbb global server` on the main device changes.
    - **Remote invitations:** On the main phone, **+ > Send an invitation** (or the pull-down menu on
-     Aurora OS) creates a 1-hour single-use invitation through a connected hub
+     Aurora OS) creates a 1-hour single-use invitation through the group's server
      ([protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 12), displays its QR code, and shares `cbb.cbbinvite`
      (or copies the invitation text on Aurora OS and HarmonyOS) for `cbb pair -invite` on a
      computer. When a device connects, the app shows its fingerprint and asks **Admit …?** before
@@ -306,8 +303,8 @@ one is also sent `dismiss`.
 **Join a group** and **Join with an invitation** first show **Before you join**, in every app that
 joins (iPhone and iPad, Mac, Android, HarmonyOS, Aurora OS, the tray): one notice that the device
 allows everything from the moment it joins, and that each part is turned off in Settings.
-On a computer it names remote paste with Enter, the quick actions such as restart and shut down,
-and being a hub; on a phone, that the other devices can manage it. Both say that sync over the internet
+On a computer it names remote paste with Enter and the quick actions such as restart and shut down;
+on a phone, that the other devices can manage it. Both say that sync over the internet
 is on. It is a notice, not a list of consents: **Continue** goes on to the code, the digits or the
 invitation, **Cancel** stays on Start, and **Don't show again** keeps it away on that device
 (`JoinNoticeHidden` in the Apple apps, the `tips` preferences on Android, HarmonyOS and Aurora OS,
@@ -315,8 +312,7 @@ invitation, **Cancel** stays on Start, and **Don't show again** keeps it away on
 
 ### Waiting for a device
 
-A change that a device must take before it holds (**Make it a hub**, **Stop being a hub**, **Make
-it an admin**, **Remove admin rights**, **Rename**) shows **Waiting for
+A change that a device must take before it holds (**Make it an admin**, **Remove admin rights**, **Rename**) shows **Waiting for
 NAME to confirm…** with a small spinner on the device's card from the moment it is sent until the
 answer comes, in every app (iPhone and iPad, Mac, Android, HarmonyOS, Aurora OS, the tray). While it
 waits, the card's actions are off, so the same change cannot go twice and its opposite cannot cross
@@ -345,9 +341,9 @@ own passcode per action.
 ### A message that no longer holds
 
 A failed action's message says how things stood. The iPhone, Android and Mac apps note what it may
-depend on when it shows (sync from the internet here and which devices are hubs; on the Mac
-also why it does not sync) and take it off the screen once that changes, as when the group got
-its first hub. Every other message stays until the next one replaces it or the person closes
+depend on when it shows (sync over the internet here; on the Mac
+also why it does not sync) and take it off the screen once that changes, as when the server
+answers again. Every other message stays until the next one replaces it or the person closes
 it.
 
 ### Refused commands
@@ -363,7 +359,7 @@ in `core/src/refusal.rs`; each app keeps one text per word in `apps/l10n` (iPhon
 which the tray app shows as `cbb` prints it.
 
 On the refusing computer, a refusal its own user can lift (remote paste, Enter, the console, an
-app that was closed, a hub it may not become, a quick action that is off) is a notice of kind
+app that was closed, a quick action that is off) is a notice of kind
 `refused` for an hour (one per word and sender, at most 16). The Mac
 and tray apps show it with **Allow**, which turns the switch on (the service asks the user to
 confirm), and post it once as a system notification with the same **Allow**; turning the switch
@@ -371,11 +367,8 @@ on, or **Hide**, ends it. Other refusals and every command carried out tell only
 app notifies only what needs its user or matters, never routine work.
 
 The computers' **Advanced** settings hold the switches these words point to: **Paste from other
-devices** with **Enter and line breaks** (`computer.paste_receive`), on the Mac also
-**Accessibility**, and **Hub** (`computer.hub_allow`, `cbb global hub allow`): on from the join,
-the computer is one of the group's hubs while **Internet** is on there; **Stop being a hub**
-turns it off and **Make it a hub** on. The app reads both from `engine.status` (`paste`,
-`hub_allow`).
+devices** with **Enter and line breaks** (`computer.paste_receive`), and on the Mac also
+**Accessibility**. The app reads them from `engine.status` (`paste`).
 
 ### Changing the main device
 
@@ -408,14 +401,14 @@ their screens, words and behaviour. What they share:
 
 - **Words.** One label everywhere, from the termbase (`apps/l10n/terms.json`): **This device**
   for the device the app runs on (never This Mac or This phone), **Main device**, **Admin**,
-  **Hub**, **Internet**, **Local network**.
+  **Server**, **Internet**, **Local network**.
 - **Tiles.** All tiles of a screen have one height. On the iPhone, iPad and Mac a tile shows its
   chips as symbols at the end of its last line, beside the system, and a legend under the tiles
   names the symbols the group's devices carry; the device card shows the chips with their words; at the accessibility text
   sizes an iPhone or iPad tile grows with its text. This device always comes first and cannot be
   moved ([Collections and the order of the tiles](#collections-and-the-order-of-the-tiles)). A
   tile shows the device's icon, name, system and chips for its role: **This device**, **Main
-  device** or **Admin**, **Hub**; a narrow tile in the other apps shows the chips as
+  device** or **Admin**; a narrow tile in the other apps shows the chips as
   icons only. The icon is bright while the device is online and dim while it is not (the other apps
   show a dot), VoiceOver says **online** or **offline**, and this device is always online. Tiles
   come in two sizes, as Apple's Home has them: large while every device fits the space as a large
@@ -437,9 +430,8 @@ their screens, words and behaviour. What they share:
   the pointer reads the first one.
 - **Device card.** A button shows only when the action can be taken now, as the engine lists it in
   `Device.actions` ([core-api.md](core-api.md)); a paired action shows its opposite once taken:
-  **Make it an admin** and **Remove admin rights** (`admins.take`, `cbb admin -revoke`), **Make it
-  a hub** and **Stop being a hub**. A phone or a watch is never
-  offered **Make it a hub**. **More**, under the buttons and open at first, lists type, role, MAC address, copies, over the
+  **Make it an admin** and **Remove admin rights** (`admins.take`, `cbb admin -revoke`).
+  **More**, under the buttons and open at first, lists type, role, MAC address, copies, over the
   internet and last seen in rows that never wrap, and the device ID on one line, shortened in the
   middle, whole on hover, copied with a click. Muting another device offers **For an hour**, **For
   8 hours**, **Until tomorrow** (8 in the morning) and **Until I turn it back on**, as Slack pauses
@@ -452,7 +444,7 @@ their screens, words and behaviour. What they share:
   moving the group to this device with the recovery key, then **About**.
 - **iPad.** The sidebar stays, as Apple lays out an iPad app; the content is the iPhone's, with
   tiles chosen by the space beside the card.
-- **Apple Watch.** Every device opens its card; the iPhone's admin and hub actions are in the code,
+- **Apple Watch.** Every device opens its card; the iPhone's admin actions are in the code,
   though nothing is approved from the watch yet ([Apple Watch](#apple-watch)).
 
 ## Why it does not sync
@@ -490,7 +482,7 @@ that has one carries its button: **Turn on** for `sync_off`, **Turn on Internet*
 | `key_lost` | `stop` | `value`, `detail` | The security chip does not have the key to this device's records: the disk or the app's data came from another device, or the chip was erased. Leave and join again; a computer whose disk was moved gets its group back with the disk in its former place. |
 | `damaged` | `stop` | `value`, `detail` | The records of the group on this device do not read. Leave the group here and join it again; on the main device the recovery key brings the group back. |
 | `disk_full` | `stop` | `value`, `detail` | The disk had no room when the group was to start: free some, then restart the device. |
-| `alone` | `stop` | `detail` | Connected to the hub, but no other group device is online. |
+| `alone` | `stop` | `detail` | Connected to the server, but no other group device is online. |
 | `muted` | `warn` | `until_ms` | This device is muted; local copies do not reach the group. |
 | `group_older` | `stop` | — | An earlier version of CBB made this group, and this one does not read its settings: leave it on every device, then make a new one. |
 | `newer` | `warn` or `stop` | `value` | Group holds records or settings from a newer version (`stop` when `update_needed` is set). |
@@ -505,8 +497,7 @@ Experimental features—the ZX Spectrum Next bridge, Arduino Nano ESP32 firmware
 from computers, and Bluetooth keyboard emulation on Linux, Android, Aurora OS, and HarmonyOS—sit
 outside the core 1.0 guarantee. In the phone apps that support Bluetooth keyboard emulation
 (Android, Aurora OS, HarmonyOS), its screen lives in a **Lab** section at the bottom of
-**Advanced settings**. On macOS and the tray app, making a device a hub is also behind **Advanced
-settings**.
+**Advanced settings**.
 
 ## Big screens
 
@@ -600,8 +591,6 @@ Live Activities on iPhone (iOS 18 and later, inside the `Widgets` extension in `
 and Live View on HarmonyOS (`apps/harmony/entry/src/main/ets/model/Live.ets`) surface active
 operations in the Dynamic Island or Live View and on the Lock Screen using the dark theme palette:
 
-- **Over the internet:** Shield icon and elapsed timer while connected through the group's hub
-  (iOS and HarmonyOS).
 - **Sync result:** Displays the sync outcome for 4 seconds on iOS (`Island.flash`) and briefly on
   HarmonyOS (`Live.synced`). On iOS, `AppModel.sync` triggered from the app passes a 30-character
   text preview for non-secret copies, whereas Shortcut syncs omit the preview.
@@ -617,14 +606,14 @@ snapshot, posting local notifications for each enabled event kind (all enabled b
 - **iPhone** (`apps/ios/CBB/App/GroupEvents.swift` `GroupEvent` / `Notifier`, `PushSetup.swift`,
   `BackgroundRefresh.swift`, `apps/ios/NotificationService/NotificationService.swift`): Four event
   switches—devices joined or removed, admin changes, main-device changes
-  (`takeover`), and hub unreachable for 2 minutes (`Notifier.hubGrace = .seconds(120)`), under
+  (`takeover`), and the group's server unreachable for 2 minutes (`Notifier.serverGrace = .seconds(120)`), under
   **Advanced settings**, **Notify me when**. Push follows iOS's permission: on once notifications are
   allowed (release builds carrying the app group), off, which takes the phone off the push list,
   once they are turned off in iOS's settings. With push on, a group peer wakes a phone it is
   not connected to; a connected phone gets no push. A copy comes as a silent push
   (`push/send` `silent`): the app takes it in the background (`AppDelegate`, up to 20 seconds for
   a peer) and shows nothing. Of the events only those the person must know show: the main device
-  changed, the hub stopped, and this phone removed (`pusher::shown`); the others are silent. A
+  changed, and this phone removed (`pusher::shown`); the others are silent. A
   shown push is decrypted in `NotificationService` via `PushVault`; from a push service without
   the `silent` field a copy shows there with up to 300 characters and a **Copy** action, never a
   secret's. A copy's notification goes once the group's copy lifetime has passed, the next time
@@ -635,7 +624,7 @@ snapshot, posting local notifications for each enabled event kind (all enabled b
   otherwise `Notifier.askOnce()` asks when first joining a group.
 - **Android** (`apps/android/app/src/main/kotlin/tools/cbb/GroupEvents.kt`, `SyncService.kt`,
   `PushSetup.kt`, `PushPlatform.kt`): Same 5 switches and 7 events (sorted by name, removals last,
-  2-minute hub grace) posted on channel `"The group's events"`. The foreground service (`SyncService`,
+  2 minutes for the server) posted on channel `"The group's events"`. The foreground service (`SyncService`,
   type `connectedDevice`) keeps group connections alive in the background so events arrive
   immediately; the app holds a `WifiManager.MulticastLock` while its engine runs a group, so that
   the engine finds the other devices. Closed-app sealed
@@ -646,8 +635,8 @@ snapshot, posting local notifications for each enabled event kind (all enabled b
 - **Aurora OS** (`apps/silica/src/events.cpp`, `qml/system/Notifier.qml`, `qml/cover/CoverPage.qml`,
   `qml/system/ShareTarget.qml`): Watches `Member::devicesChanged` while the app or its cover runs
   and notifies through `Nemo.Notifications` for 3 event kinds (devices joined or removed, admin
-  changes, main-device changes; it does not implement the 2-minute hub-unreachable
-  event). The app cover displays sync/mute state, connected device count, last copy, and latest
+  changes, main-device changes; it does not say that the
+  server is unreachable). The app cover displays sync/mute state, connected device count, last copy, and latest
   event, with **one** cover action to pause or resume sync. System sharing (`ShareProvider`,
   `X-Share Method text`, `secret` and `files`) sends text, images, and files up to 50 MiB; the
   `secret` method, **Send as a secret**, sends a text as a secret.
@@ -672,8 +661,8 @@ Once the iPhone is in reach again the engine stops and the watch shows what the 
 watch added before it made such a key goes only through its iPhone. While the engine runs, the
 watch draws the engine's own app state (`state.watch`, `WatchModel.own`): the devices, what each
 card may press as the state's `can` says, what waits, and the outcomes of actions that did not go
-through, each closable (`group.dismiss`); a line on its page says whether it goes through the
-hub. Its actions go to its engine, not to the iPhone, after the watch's passcode; a wait shows **Cancel**, which the engine turns
+through, each closable (`group.dismiss`); a line on its page says how it
+stands with the group's server. Its actions go to its engine, not to the iPhone, after the watch's passcode; a wait shows **Cancel**, which the engine turns
 into the reverse action (`intent.cancel`). **Leave the group** then leaves on the watch's own: the
 engine tells the others that the watch left and the watch deletes its keys. The iPhone's
 switches, **Add a device** and the actions with the phone's rights need the iPhone. The engine runs while the app does. When the watch's engine breaks or does
@@ -695,7 +684,7 @@ two pages turned with the crown (`WatchHome`):
   own language. An iPhone out of reach for 5 seconds is trouble too: **iPhone unavailable**, over
   what it said last.
 - **The devices**, each with its icon, bright while online and dim while not, and its role under its
-  name (**Main device**, **Admin**, **Hub**), grouped by the phone's collections; then
+  name (**Main device**, **Admin**), grouped by the phone's collections; then
   **Add a device**, **Leave the group** and **Settings**.
 
 Online follows one rule on every device (`host.near` in [api.md](api.md)): a device this one
@@ -718,8 +707,7 @@ unlocked, on that watch only, with the group's ID (`WatchKey.keepPassword`). Tur
 makes the phone stop taking the watch's asks at once and asks the watch to forget the copy
 (`WatchState.forgetKey`). While the watch keeps a password, the phone lists each device's actions in
 `WatchState.Device.near` from `WatchState.nearActions` (**Make it an admin**, **Remove admin
-rights**, **Make it a hub**, **Stop being a hub**, **Mute**, **Unmute**,
-**Remove**). It never lists them for itself or a watch, and never **Make it an admin** for a
+rights**, **Mute**, **Unmute**, **Remove**). It never lists them for itself or a watch, and never **Make it an admin** for a
 computer whose keys sit in a file or a rootless one. After a tap that confirms it and the watch's
 passcode (`deviceOwnerAuthentication`), the watch sends `WatchState.Near` with the action, the
 device, a counter higher than any before, and the password. The phone refuses a counter it saw or an
@@ -727,8 +715,8 @@ older one and runs the action in a background task when the watch woke the app. 
 does not offer is not on the card. Once the phone took an action, the card's buttons wait with
 "Waiting for … to confirm…" until the phone's state shows it, or for a minute, as on the iPhone.
 
-The phone pushes `WatchState` (`hasGroup`, `group` (the group's ID), `devices` with their `role`,
-`hub` and `near`, `away`, `sync`, `events`, `details` (the phone's error details
+The phone pushes `WatchState` (`hasGroup`, `group` (the group's ID), `devices` with their `role`
+and `near`, `away`, `sync`, `events`, `details` (the phone's error details
 switch), `theme`, `dark`, `why`; never the clipboard) whenever state changes. The watch caches the latest state and
 reports when the iPhone is unreachable. Group notifications mirror from the iPhone automatically.
 
@@ -827,18 +815,11 @@ polls status and devices every 4 seconds.
   to `Command-3`) and the tile size, **File**, **Add a Device…** is `Command-N`, and Delete
   removes the selected device after the card's question.
 - **Device card (`DeviceDetail.swift`):** Shows name, **online** or **offline**, chips (**This device**, **Main
-  device**, **Admin**, **Hub**), OS, CBB version and where its keys are, the mute card
+  device**, **Admin**), OS, CBB version and where its keys are, the mute card
   for other devices (`cbb mute -on` / `cbb unmute -on`), the buttons the service lists for the device
   (`Device.actions`, [The reference apps](#the-reference-apps): **Rename**, **Make it an admin** or
-  **Remove admin rights** (`cbb admin -revoke`), **Make it a hub** or **Stop being a hub**,
-  **Remove**), and under them **More**, open at first (type, role, MAC
+  **Remove admin rights** (`cbb admin -revoke`), **Remove**), and under them **More**, open at first (type, role, MAC
   address, copies, over the internet, last seen, device ID). This Mac leaves in **Settings**, as the phones do.
-- **Hub controls:** **Stop being a hub** runs `cbb global hub off -yes`, with `-on <id>` for
-  another device, after a question. **Make it a hub**
-  (`cbb global hub -firewall no` with `-away-on` if sync over the internet is off on this Mac; or
-  `cbb global hub -on <id>` for another admin computer, or `-forward-only` for a non-admin,
-  non-rootless computer with the `hub` capability). On a Mac that is no admin, only its own card
-  offers **Stop being a hub**, while it is one.
 - **Joining and invitations (`JoiningSheet.swift`, `InviteSheet.swift`):** **+** opens **Add a device** as an
   `add_device` process of the service ([Joining a group](bus-joining.md)): the main device takes the eight digits
   or shows a QR code, and any other Mac says to use the main device. The service asks for the

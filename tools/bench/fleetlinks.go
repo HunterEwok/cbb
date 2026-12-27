@@ -363,7 +363,7 @@ func diskFull(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		if d, err = f.AddWith(ctx, f.net, []string{"--tmpfs", "/var/lib/cbb:size=512k"}); err != nil {
 			return err
 		}
-		if _, err := pairOne(ctx, g.hub, d); err != nil {
+		if _, err := pairOne(ctx, g.main, d); err != nil {
 			return err
 		}
 		g.members = append(g.members, d)
@@ -374,7 +374,7 @@ func diskFull(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	}
 	fails(ctx, r, p+"error-shown", d, errorCase{cmd: "cbb sync on", want: []string{"storage is full", "free up some space"}, detail: true})
 	r.Case(p+"group-goes-on", func() error {
-		return syncs(ctx, g, g.hub, d, "to a full disk", timeout)
+		return syncs(ctx, g, g.main, d, "to a full disk", timeout)
 	})
 	r.Case(p+"room-again", func() error {
 		if _, err := Run(ctx, d, "rm /var/lib/cbb/fill && "+fleetKill, ""); err != nil {
@@ -386,7 +386,7 @@ func diskFull(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		if err := succeeds(ctx, d, "cbb sync on", "", "Sync is on"); err != nil {
 			return err
 		}
-		return syncs(ctx, g, d, g.hub, "after the disk had room", timeout)
+		return syncs(ctx, g, d, g.main, "after the disk had room", timeout)
 	})
 }
 
@@ -435,7 +435,7 @@ func damagedRecords(ctx context.Context, r *Report, f *Fleet, timeout time.Durat
 				return errors.Join(append(errs, err)...)
 			}
 			errs = append(errs, eventually(ctx, timeout, func() error { return isInGroup(ctx, d, g.tag) }),
-				syncs(ctx, g, g.hub, d, "after "+name+" was back", timeout))
+				syncs(ctx, g, g.main, d, "after "+name+" was back", timeout))
 			return errors.Join(errs...)
 		})
 	}
@@ -466,13 +466,13 @@ func secondInstance(ctx context.Context, r *Report, f *Fleet, timeout time.Durat
 		return
 	}
 	r.Case(p+"joins", func() error {
-		if _, err := pairOne(ctx, g.hub, &two); err != nil {
+		if _, err := pairOne(ctx, g.main, &two); err != nil {
 			return err
 		}
 		if err := setMode(ctx, &two, "shared"); err != nil {
 			return err
 		}
-		if err := syncs(ctx, g, g.hub, &two, "to the second instance", timeout); err != nil {
+		if err := syncs(ctx, g, g.main, &two, "to the second instance", timeout); err != nil {
 			return err
 		}
 		return syncs(ctx, g, &two, host, "from the second instance to the first", timeout)

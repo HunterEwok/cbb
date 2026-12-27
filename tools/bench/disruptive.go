@@ -45,7 +45,7 @@ func armWake(ctx context.Context, d *Device, after time.Duration) (bool, error) 
 	return false, nil
 }
 
-// disruptiveCases runs on each computer, from the hub: the quick actions
+// disruptiveCases runs on each computer, from the main device: the quick actions
 // restart, lock, a reboot cancelled within its minute and a real one (Q3,
 // H7's lock on Windows), a sleep that the bench wakes (I18), and on a Mac
 // the application firewall on and blocking all (H8).
@@ -56,11 +56,11 @@ func disruptiveCases(ctx context.Context, r *Report, g *benchGroup, devices []*D
 		}
 		return
 	}
-	hub := g.hub
+	main := g.main
 	for _, d := range devices {
 		p := "desktop/Q3-actions/" + d.Name
 		action := func(name string) error {
-			_, err := RunFor(ctx, hub, adminCmd(hub)+" action -on "+d.Name+" "+name, "", time.Minute)
+			_, err := RunFor(ctx, main, adminCmd(main)+" action -on "+d.Name+" "+name, "", time.Minute)
 			return err
 		}
 		if r.Do(p+"/enable", func() error {
@@ -79,7 +79,7 @@ func disruptiveCases(ctx context.Context, r *Report, g *benchGroup, devices []*D
 				return err
 			}
 			time.Sleep(10 * time.Second)
-			return syncs(ctx, g, hub, d, "Q3 after a restart of the service", timeout+30*time.Second)
+			return syncs(ctx, g, main, d, "Q3 after a restart of the service", timeout+30*time.Second)
 		})
 		r.Case(p+"/lock", func() error {
 			if err := action("lock"); err != nil {
@@ -91,7 +91,7 @@ func disruptiveCases(ctx context.Context, r *Report, g *benchGroup, devices []*D
 				}()
 			}
 			// Locked, the computer still takes the group's text.
-			if err := syncs(ctx, g, hub, d, "Q3 on a locked screen", timeout); err != nil {
+			if err := syncs(ctx, g, main, d, "Q3 on a locked screen", timeout); err != nil {
 				return err
 			}
 			if d.OS == "windows" {
@@ -134,13 +134,13 @@ func disruptiveCases(ctx context.Context, r *Report, g *benchGroup, devices []*D
 			}
 			time.Sleep(3 * time.Minute)
 			start := time.Now()
-			if err := syncs(ctx, g, hub, d, "I18 after sleep and wake", 30*time.Second); err != nil {
+			if err := syncs(ctx, g, main, d, "I18 after sleep and wake", 30*time.Second); err != nil {
 				return err
 			}
 			r.Note("desktop/I18-sleep/"+d.Name, fmt.Sprintf("in sync %v after waking", time.Since(start).Round(time.Second)))
 			return nil
 		})
-		if d == hub {
+		if d == main {
 			continue
 		}
 		r.Case(p+"/reboot", func() error {
@@ -160,7 +160,7 @@ func disruptiveCases(ctx context.Context, r *Report, g *benchGroup, devices []*D
 			}); err != nil {
 				return err
 			}
-			return syncs(ctx, g, hub, d, "Q3 after a reboot", 2*time.Minute)
+			return syncs(ctx, g, main, d, "Q3 after a reboot", 2*time.Minute)
 		})
 	}
 	for _, d := range devices {
@@ -177,10 +177,10 @@ func disruptiveCases(ctx context.Context, r *Report, g *benchGroup, devices []*D
 			if _, err := Run(ctx, d, fw+"--setglobalstate on", ""); err != nil {
 				return err
 			}
-			if err := syncs(ctx, g, hub, d, "H8 with the application firewall on", timeout); err != nil {
+			if err := syncs(ctx, g, main, d, "H8 with the application firewall on", timeout); err != nil {
 				return err
 			}
-			return syncs(ctx, g, d, hub, "H8 from behind the application firewall", timeout)
+			return syncs(ctx, g, d, main, "H8 from behind the application firewall", timeout)
 		})
 		r.Case(p+"/block-all", func() error {
 			if _, err := Run(ctx, d, fw+"--setblockall on", ""); err != nil {
@@ -188,7 +188,7 @@ func disruptiveCases(ctx context.Context, r *Report, g *benchGroup, devices []*D
 			}
 			// The Mac still dials out; the group's text reaches it over
 			// its own connections.
-			err := syncs(ctx, g, hub, d, "H8 with the firewall blocking all", timeout+30*time.Second)
+			err := syncs(ctx, g, main, d, "H8 with the firewall blocking all", timeout+30*time.Second)
 			r.Note(p+"/block-all", fmt.Sprintf("with all incoming blocked: %v", err))
 			return err
 		})

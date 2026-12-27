@@ -159,10 +159,8 @@ private fun wrapping(base: TextStyle = MaterialTheme.typography.labelMedium) = b
 
 private fun awayLine(away: WatchState.Away): Int = when (away) {
     WatchState.Away.OFF -> R.string.away_off
-    WatchState.Away.AT_HOME -> R.string.away_at_home
     WatchState.Away.CONNECTING -> R.string.away_connecting
     WatchState.Away.CONNECTED -> R.string.away_connected
-    WatchState.Away.WAITING -> R.string.away_waiting
 }
 
 /**

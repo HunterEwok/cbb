@@ -39,11 +39,6 @@ export function system(d: Device): string {
   }
 }
 
-// Whether it is a member with the capability c: admin, dials or hub.
-export function can(d: Device, c: string): boolean {
-  return d.role === 'member' && (d.caps ?? []).includes(c);
-}
-
 // Its kind, from its role and system.
 export function kind(d: Device): string {
   if (d.role === 'phone') {

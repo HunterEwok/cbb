@@ -273,9 +273,6 @@ func resetRouterOrBSD(ctx context.Context, r *Report, d *Device, b *Build, quick
 	}
 	if quick {
 		cmd := serviceCmd(d, "stop") + " && " + rootPrefix(d) + "rm -rf " + state + "/*"
-		if d.OS == "openwrt" {
-			cmd += " /etc/cbb/firewall.hub"
-		}
 		_, err := Run(ctx, d, cmd+" && "+serviceCmd(d, "start"), "")
 		return noSudo(d, err)
 	}

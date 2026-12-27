@@ -351,12 +351,8 @@ Page {
                         width: parent.width
                         text: !app.member.awayOn ? qsTr("Internet is off")
                             : app.member.paused ? qsTr("Internet waits while sync is off")
-                            : app.member.awayStatus === "home" ? qsTr("Local network: syncing directly.")
-                            : app.member.awayStatus === "connecting" ? qsTr("Connecting to the hub…")
-                            : app.member.awayStatus === "connected"
-                              ? (app.member.awayHub !== "" ? qsTr("Through the hub %1.").arg(app.member.awayHub)
-                                                           : qsTr("Through your hub."))
-                            : qsTr("Waiting for the hub.")
+                            : app.member.awayStatus === "connected" ? qsTr("Connected to the server.")
+                            : qsTr("Connecting to the server…")
                         font.pixelSize: Theme.fontSizeExtraSmall
                         color: Theme.secondaryColor
                         wrapMode: Text.Wrap

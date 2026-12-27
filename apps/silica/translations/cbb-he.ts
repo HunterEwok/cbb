@@ -77,8 +77,8 @@
         <translation>הפעלה</translation>
     </message>
     <message>
-        <source>When this device is not on the local network, it syncs through your group's own hub, encrypted end to end.</source>
-        <translation>כשהמכשיר הזה לא ברשת המקומית, הוא מסנכרן דרך הרכזת של הקבוצה שלכם, מוצפן מקצה לקצה.</translation>
+        <source>When this device is not on the local network, it syncs through the group's server, encrypted end to end.</source>
+        <translation>כשהמכשיר הזה לא ברשת המקומית, הוא מסנכרן דרך השרת של הקבוצה, מוצפן מקצה לקצה.</translation>
     </message>
 </context>
 <context>
@@ -356,14 +356,6 @@
         <translation>הפיכה למנהל</translation>
     </message>
     <message>
-        <source>Make it a hub</source>
-        <translation>הפיכה לרכזת</translation>
-    </message>
-    <message>
-        <source>Making %1 a hub</source>
-        <translation>הופך את %1 לרכזת</translation>
-    </message>
-    <message>
         <source>Making %1 an admin</source>
         <translation>הופך את %1 למנהל</translation>
     </message>
@@ -400,14 +392,6 @@
         <translation>שינוי שם</translation>
     </message>
     <message>
-        <source>Stop being a hub</source>
-        <translation>הפסקת התפקיד כרכזת</translation>
-    </message>
-    <message>
-        <source>Stopping %1 being a hub</source>
-        <translation>מפסיק את %1 מלהיות רכזת</translation>
-    </message>
-    <message>
         <source>Sync</source>
         <translation>סנכרון</translation>
     </message>
@@ -422,10 +406,6 @@
     <message>
         <source>System version</source>
         <translation>גרסת המערכת</translation>
-    </message>
-    <message>
-        <source>The group then has no hub</source>
-        <translation>לקבוצה לא תישאר רכזת</translation>
     </message>
     <message>
         <source>The group was closed.</source>
@@ -500,14 +480,6 @@
 </context>
 <context>
     <name>Errors</name>
-    <message>
-        <source>%1 becomes a hub once Internet is turned on there.</source>
-        <translation>%1 יהפוך לרכזת כשיופעל בו ״אינטרנט״.</translation>
-    </message>
-    <message>
-        <source>%1 cannot be a hub.</source>
-        <translation>%1 אינו יכול להיות רכזת.</translation>
-    </message>
     <message>
         <source>%1 did not answer in time. Try again.</source>
         <translation>%1 לא ענה בזמן. נסו שוב.</translation>
@@ -589,12 +561,12 @@
         <translation>אף מכשיר לא הצטרף בזמן. הוסיפו את המכשיר שוב.</translation>
     </message>
     <message>
-        <source>Not sent: images and files do not go through the free server. They go inside one network or through your own hub.</source>
-        <translation>לא נשלח: תמונות וקבצים לא עוברים דרך השרת החינמי. הם עוברים בתוך רשת אחת או דרך הרכזת שלכם.</translation>
+        <source>Not sent: images and files do not go through the free server. They go inside one network or through a server of your own.</source>
+        <translation>לא נשלח: תמונות וקבצים לא עוברים דרך השרת החינמי. הם עוברים בתוך רשת אחת או דרך שרת משלכם.</translation>
     </message>
     <message>
-        <source>Not sent: this text is too large for the free server. More goes through your own hub.</source>
-        <translation>לא נשלח: הטקסט הזה גדול מדי לשרת החינמי. טקסט גדול יותר עובר דרך הרכזת שלכם.</translation>
+        <source>Not sent: this text is too large for the free server. More goes through a server of your own.</source>
+        <translation>לא נשלח: הטקסט הזה גדול מדי לשרת החינמי. טקסט גדול יותר עובר דרך שרת משלכם.</translation>
     </message>
     <message>
         <source>Nothing on %1 can paste now: no one is signed in, or CBB does not run there.</source>
@@ -701,8 +673,8 @@
         <translation>הקבוצה סגורה.</translation>
     </message>
     <message>
-        <source>The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</source>
-        <translation>הרכזת של הקבוצה לא ענתה. ודאו שההזמנה עדיין בתוקף ושהרכזת פועלת, ונסו שוב.</translation>
+        <source>The group's server did not answer. Check that the invitation is still valid and that this device is online, then try again.</source>
+        <translation>השרת של הקבוצה לא ענה. ודאו שההזמנה עדיין בתוקף ושהמכשיר הזה מחובר לאינטרנט, ונסו שוב.</translation>
     </message>
     <message>
         <source>The images or files did not reach %1. Try again.</source>
@@ -1041,8 +1013,8 @@
         <translation>בטלפון חדש, פתחו את CBB, הקישו על הצטרפות בהזמנה וסרקו את הקוד. במחשב, הריצו cbb pair -invite - והדביקו את הטקסט שלה. היא פועלת פעם אחת, עד %1.</translation>
     </message>
     <message>
-        <source>Opening the invitation on the group's hub…</source>
-        <translation>פותח את ההזמנה ברכזת של הקבוצה…</translation>
+        <source>Opening the invitation on the group's server…</source>
+        <translation>פותח את ההזמנה בשרת של הקבוצה…</translation>
     </message>
     <message>
         <source>Send an invitation</source>
@@ -1079,8 +1051,8 @@
 <context>
     <name>JoinPage</name>
     <message>
-        <source>Connecting to the group's hub…</source>
-        <translation>מתחבר לרכזת של הקבוצה…</translation>
+        <source>Connecting to the group's server…</source>
+        <translation>מתחבר לשרת של הקבוצה…</translation>
     </message>
     <message>
         <source>Join with an invitation</source>
@@ -1330,8 +1302,12 @@
         <translation>בדיקת המפתח שוב</translation>
     </message>
     <message>
-        <source>Connecting to the hub…</source>
-        <translation>מתחבר לרכזת…</translation>
+        <source>Connected to the server.</source>
+        <translation>מחובר לשרת.</translation>
+    </message>
+    <message>
+        <source>Connecting to the server…</source>
+        <translation>מתחבר לשרת…</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -1368,10 +1344,6 @@
     <message>
         <source>Last received from %1</source>
         <translation>האחרון שהתקבל, מ־%1</translation>
-    </message>
-    <message>
-        <source>Local network: syncing directly.</source>
-        <translation>רשת מקומית: מסנכרן ישירות.</translation>
     </message>
     <message>
         <source>Lost phone?</source>
@@ -1450,14 +1422,6 @@
         <translation>המכשיר הזה הוסר מהקבוצה. הוא יכול להצטרף שוב לקבוצה.</translation>
     </message>
     <message>
-        <source>Through the hub %1.</source>
-        <translation>דרך הרכזת %1.</translation>
-    </message>
-    <message>
-        <source>Through your hub.</source>
-        <translation>דרך הרכזת שלכם.</translation>
-    </message>
-    <message>
         <source>Turn Internet off</source>
         <translation>כיבוי ״אינטרנט״</translation>
     </message>
@@ -1476,10 +1440,6 @@
     <message>
         <source>Type the clipboard on %1</source>
         <translation>הקלדת הלוח ב-%1</translation>
-    </message>
-    <message>
-        <source>Waiting for the hub.</source>
-        <translation>ממתין לרכזת.</translation>
     </message>
     <message>
         <source>the keyboard's device</source>
@@ -2055,10 +2015,6 @@
         <translation>אם אתם סומכים על הרשת הזו, סמנו אותה כמהימנה.</translation>
     </message>
     <message>
-        <source>Internet is on, but the group has no hub.</source>
-        <translation>״אינטרנט״ מופעל, אבל לקבוצה אין רכזת.</translation>
-    </message>
-    <message>
         <source>Leave the group here, and add this device again.</source>
         <translation>עזבו כאן את הקבוצה והוסיפו את המכשיר הזה מחדש.</translation>
     </message>
@@ -2069,10 +2025,6 @@
     <message>
         <source>Leave the group on this device, then join again.</source>
         <translation>צאו מהקבוצה במכשיר הזה והצטרפו שוב.</translation>
-    </message>
-    <message>
-        <source>Make one of your computers the hub, on its page in the app.</source>
-        <translation>הפכו אחד מהמחשבים שלכם לרכזת, בדף שלו באפליקציה.</translation>
     </message>
     <message>
         <source>Muted: %1.</source>
