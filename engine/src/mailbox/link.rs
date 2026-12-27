@@ -6,7 +6,7 @@
 //! one is there only while the first, which takes nothing new, comes to its end.
 
 use std::net::{Shutdown, TcpStream};
-use std::sync::{Arc, Condvar, Mutex, PoisonError, Weak};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError, Weak};
 use std::time::{Duration, Instant};
 
 use cbb_core::mailbox::address::Address;
@@ -20,8 +20,41 @@ const BETWEEN: Duration = Duration::from_secs(1);
 /// A request that so many connections did not take goes to no other.
 const TRIES: u8 = 2;
 
-/// Whoever wants to hear of a new connection.
-pub type Hears = Arc<dyn Fn() + Send + Sync>;
+/// What a link tells.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Ring {
+    /// A connection came about.
+    Connected,
+    /// The network of this device is another one, or the device slept.
+    Changed,
+}
+
+/// Whoever wants to hear of it.
+pub type Hears = Arc<dyn Fn(Ring) + Send + Sync>;
+
+/// Changes of the network come in a row: a network goes, another comes, and it
+/// gets its addresses and its routes. They count as one, which is over when it was
+/// calm for so long, or after the most.
+#[derive(Clone, Copy)]
+pub struct Changes {
+    first: Instant,
+    last: Instant,
+}
+
+impl Changes {
+    const CALM: Duration = Duration::from_millis(300);
+    const MOST: Duration = Duration::from_secs(1);
+
+    /// One more, now.
+    pub fn one(all: &mut Option<Changes>) {
+        let now = Instant::now();
+        all.get_or_insert(Changes { first: now, last: now }).last = now;
+    }
+
+    pub fn end(&self) -> Instant {
+        (self.last + Self::CALM).min(self.first + Self::MOST)
+    }
+}
 
 pub struct Link {
     to: Address,
@@ -40,13 +73,17 @@ struct State {
     /// Whether a thread connects, and its socket.
     opening: bool,
     dialing: Option<TcpStream>,
+    /// Counts the threads that connect: only the last one still does.
+    turn: u64,
+    /// The network changed while one connected, so another one does once it is calm.
+    changes: Option<Changes>,
     /// When the last handshake began.
     last: Option<Instant>,
     /// Counts the cuts: what began before one is over.
     cuts: u64,
     /// The connections that came about.
     opened: u64,
-    hears: Vec<Weak<dyn Fn() + Send + Sync>>,
+    hears: Vec<Weak<dyn Fn(Ring) + Send + Sync>>,
 }
 
 impl Link {
@@ -63,7 +100,7 @@ impl Link {
         lock(&self.state).opened
     }
 
-    /// Calls `hears` whenever a connection came about, for as long as it is there.
+    /// Calls `hears` with what happens, for as long as it is there.
     pub fn tells(&self, hears: &Hears) {
         let mut s = lock(&self.state);
         s.hears.retain(|h| h.strong_count() > 0);
@@ -102,41 +139,48 @@ impl Link {
         if std::mem::replace(&mut s.opening, true) {
             return;
         }
-        let cuts = s.cuts;
+        self.connects(s);
+    }
+
+    /// Has a thread connect, in the place of one that does already.
+    fn connects(self: &Arc<Self>, mut s: MutexGuard<'_, State>) {
+        s.turn = s.turn.wrapping_add(1);
+        let turn = s.turn;
         drop(s);
         let me = self.clone();
-        let run = move || me.opens(cuts);
+        let run = move || me.opens(turn);
         if let Err(e) = std::thread::Builder::new().name("mailbox".into()).spawn(run) {
-            self.gives_up(cuts, &Failure::unreachable(&format!("no thread: {e}")));
+            self.gives_up(turn, &Failure::unreachable(&format!("no thread: {e}")));
         }
     }
 
     /// Nothing of what waits gets a connection.
-    fn gives_up(&self, cuts: u64, f: &Failure) {
+    fn gives_up(&self, turn: u64, f: &Failure) {
         let waiting = {
             let mut s = lock(&self.state);
-            if s.cuts != cuts {
+            if s.turn != turn {
                 return;
             }
-            (s.opening, s.dialing) = (false, None);
+            (s.opening, s.dialing, s.changes) = (false, None, None);
             std::mem::take(&mut s.waiting)
         };
         waiting.into_iter().for_each(|q| q.wants.fails(f.clone()));
     }
 
     /// Connects, and then writes for the connection.
-    fn opens(self: Arc<Self>, cuts: u64) {
+    fn opens(self: Arc<Self>, turn: u64) {
         let older = {
             let mut s = lock(&self.state);
             loop {
-                if s.cuts != cuts {
+                if s.turn != turn {
                     return;
                 }
                 let now = Instant::now();
-                let Some(next) = s.last.map(|l| l + BETWEEN).filter(|next| now < *next) else { break };
+                let next = s.last.map(|l| l + BETWEEN).max(s.changes.map(|c| c.end()));
+                let Some(next) = next.filter(|next| now < *next) else { break };
                 s = self.turns.wait_timeout(s, next - now).unwrap_or_else(PoisonError::into_inner).0;
             }
-            s.last = Some(Instant::now());
+            (s.last, s.changes) = (Some(Instant::now()), None);
             // Whoever watches the line never sees more than two at once.
             let last = s.now.take();
             s.old.extend(last);
@@ -146,25 +190,25 @@ impl Link {
         older.iter().for_each(|w| w.fails(&Failure::cut("another connection took its place")));
         let dialed = |sock: &TcpStream| {
             let mut s = lock(&self.state);
-            if s.cuts == cuts {
+            if s.turn == turn {
                 s.dialing = sock.try_clone().ok();
             } else {
-                // Cut before the socket was there to be ended.
+                // Over before the socket was there to be ended.
                 let _ = sock.shutdown(Shutdown::Both);
             }
         };
         let wire = match Wire::open(&self.to, Arc::downgrade(&self), dialed) {
             Ok(wire) => wire,
-            Err(f) => return self.gives_up(cuts, &f),
+            Err(f) => return self.gives_up(turn, &f),
         };
         let reader = wire.clone();
         let reads = std::thread::Builder::new().name("mailbox-read".into()).spawn(move || reader.reads());
         if let Err(e) = reads {
-            return self.gives_up(cuts, &Failure::unreachable(&format!("no thread: {e}")));
+            return self.gives_up(turn, &Failure::unreachable(&format!("no thread: {e}")));
         }
         let (waiting, hears) = {
             let mut s = lock(&self.state);
-            if s.cuts != cuts {
+            if s.turn != turn {
                 drop(s);
                 return wire.fails(&Failure::stopped());
             }
@@ -175,7 +219,7 @@ impl Link {
             (std::mem::take(&mut s.waiting), hears)
         };
         waiting.into_iter().for_each(|q| self.ask(q));
-        hears.iter().for_each(|h| h());
+        hears.iter().for_each(|h| h(Ring::Connected));
         // From here on the connection lives without the link.
         drop((self, hears));
         wire.writes();
@@ -191,18 +235,36 @@ impl Link {
         }
     }
 
-    /// Looks whether the connection is alive: the network changed.
-    pub fn check(&self) {
-        let now = lock(&self.state).now.clone();
-        now.iter().for_each(|w| w.check());
+    /// The network of this device is another one, or the device slept. What is
+    /// connected gives a sign of life or ends. What connects may do so from an
+    /// address that is gone, and begins anew.
+    pub fn changed(self: &Arc<Self>) {
+        let (wires, hears) = {
+            let mut s = lock(&self.state);
+            let wires: Vec<_> = s.now.iter().chain(&s.old).cloned().collect();
+            let hears: Vec<Hears> = s.hears.iter().filter_map(Weak::upgrade).collect();
+            if s.opening {
+                let waits = s.changes.is_some();
+                Changes::one(&mut s.changes);
+                if !waits {
+                    if let Some(sock) = s.dialing.take() {
+                        let _ = sock.shutdown(Shutdown::Both);
+                    }
+                    self.connects(s);
+                }
+            }
+            (wires, hears)
+        };
+        wires.iter().for_each(|w| w.doubt());
+        hears.iter().for_each(|h| h(Ring::Changed));
     }
 
     /// Ends the connections, and whatever is asked. The next request gets a new one.
     pub fn cut(&self, f: &Failure) {
         let (waiting, wires) = {
             let mut s = lock(&self.state);
-            s.cuts = s.cuts.wrapping_add(1);
-            s.opening = false;
+            (s.cuts, s.turn) = (s.cuts.wrapping_add(1), s.turn.wrapping_add(1));
+            (s.opening, s.changes) = (false, None);
             if let Some(sock) = s.dialing.take() {
                 let _ = sock.shutdown(Shutdown::Both);
             }
@@ -237,6 +299,12 @@ impl Links {
         let link = Link::new(at.clone());
         all.push(link.clone());
         link
+    }
+
+    /// The network of this device is another one, or the device slept.
+    pub fn changed(&self) {
+        let all = lock(&self.0).clone();
+        all.iter().for_each(|l| l.changed());
     }
 
     /// Ends all connections.

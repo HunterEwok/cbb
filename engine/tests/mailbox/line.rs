@@ -8,7 +8,7 @@
 use std::collections::BTreeSet;
 use std::io::{Read, Write};
 use std::net::{Shutdown, TcpListener, TcpStream};
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst};
+use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
 use std::sync::mpsc::{TryRecvError, channel};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -24,42 +24,54 @@ use super::front::Front;
 use super::own::{Ears, LONG, Own, owner, unit, units};
 
 /// The line between the device and the server.
-struct Way {
-    address: Address,
+pub struct Way {
+    pub address: Address,
     /// The connections so far, those that are there, and the most at once.
     count: Arc<AtomicUsize>,
     most: Arc<AtomicUsize>,
     open: Arc<Mutex<Vec<(TcpStream, TcpStream)>>>,
-    /// Nothing passes any more, and nothing ends.
-    hush: Arc<AtomicBool>,
+    /// Over so many of the first connections nothing passes, and nothing ends.
+    pub hush: Arc<AtomicUsize>,
+    /// The same for what goes to the server; its answers still come.
+    pub deaf: Arc<AtomicUsize>,
 }
 
 impl Way {
     /// Passes `speed` bytes a second at most to the server.
-    fn new(own: &Own, speed: Option<usize>) -> Way {
+    pub fn new(own: &Own, speed: Option<usize>) -> Way {
+        Way::to(&own.address(), speed)
+    }
+
+    pub fn to(server: &Address, speed: Option<usize>) -> Way {
         let l = TcpListener::bind("127.0.0.1:0").unwrap();
-        let address = Address { port: l.local_addr().unwrap().port(), ..own.address() };
+        let address = Address { port: l.local_addr().unwrap().port(), ..server.clone() };
         if speed.is_some() {
             // The line itself holds little.
             socket2::SockRef::from(&l).set_recv_buffer_size(8 << 10).unwrap();
         }
-        let way =
-            Way { address, count: Arc::default(), most: Arc::default(), open: Arc::default(), hush: Arc::default() };
-        let (count, most, open, hush, port) =
-            (way.count.clone(), way.most.clone(), way.open.clone(), way.hush.clone(), own.port);
+        let way = Way {
+            address,
+            count: Arc::default(),
+            most: Arc::default(),
+            open: Arc::default(),
+            hush: Arc::default(),
+            deaf: Arc::default(),
+        };
+        let (count, most, open, hush, deaf, port) =
+            (way.count.clone(), way.most.clone(), way.open.clone(), way.hush.clone(), way.deaf.clone(), server.port);
         let now = Arc::new(AtomicUsize::new(0));
         std::thread::spawn(move || {
             while let Ok((client, _)) = l.accept() {
                 let Ok(server) = TcpStream::connect(("127.0.0.1", port)) else { continue };
-                count.fetch_add(1, SeqCst);
+                let n = count.fetch_add(1, SeqCst);
                 most.fetch_max(now.fetch_add(1, SeqCst) + 1, SeqCst);
                 let two = || (client.try_clone().unwrap(), server.try_clone().unwrap());
                 open.lock().unwrap().push(two());
                 let (up, down) = (two(), two());
-                let (hush, back, now) = (hush.clone(), hush.clone(), now.clone());
-                std::thread::spawn(move || passes(down.1, down.0, None, &back));
+                let (hush, back, deaf, now) = (hush.clone(), hush.clone(), deaf.clone(), now.clone());
+                std::thread::spawn(move || passes(down.1, down.0, None, || back.load(SeqCst) > n));
                 std::thread::spawn(move || {
-                    passes(up.0, up.1, speed, &hush);
+                    passes(up.0, up.1, speed, || hush.load(SeqCst).max(deaf.load(SeqCst)) > n);
                     now.fetch_sub(1, SeqCst);
                 });
             }
@@ -67,11 +79,11 @@ impl Way {
         way
     }
 
-    fn client(&self) -> Client {
+    pub fn client(&self) -> Client {
         Client::new(self.address.clone())
     }
 
-    fn count(&self) -> usize {
+    pub fn count(&self) -> usize {
         self.count.load(SeqCst)
     }
 
@@ -86,10 +98,10 @@ impl Way {
     }
 }
 
-fn passes(mut from: TcpStream, mut to: TcpStream, speed: Option<usize>, hush: &AtomicBool) {
+fn passes(mut from: TcpStream, mut to: TcpStream, speed: Option<usize>, hush: impl Fn() -> bool) {
     let mut buf = [0; 4096];
     while let Ok(n @ 1..) = from.read(&mut buf) {
-        while hush.load(SeqCst) {
+        while hush() {
             std::thread::sleep(Duration::from_millis(20));
         }
         if let Some(speed) = speed {
@@ -337,18 +349,10 @@ fn a_dead_connection_costs_no_text() {
     let way = Way::new(&own, None);
     let (c, me) = (way.client(), owner(1));
     c.open(&me).unwrap();
-    way.hush.store(true, SeqCst);
+    way.hush.store(1, SeqCst);
     std::thread::sleep(Duration::from_secs(11));
-    let (there, to) = (c.clone(), me.putter(&Tier::OWN));
-    let text = std::thread::spawn(move || there.put(&to, HOUR, &unit(b"text")));
-    let end = Instant::now() + LONG;
-    while way.count() < 2 {
-        assert!(Instant::now() < end, "it waits for the dead one");
-        std::thread::sleep(Duration::from_millis(20));
-    }
-    way.open.lock().unwrap().drain(..1).for_each(|(a, _)| a.shutdown(Shutdown::Both).unwrap_or(()));
-    way.hush.store(false, SeqCst);
-    text.join().unwrap().unwrap();
+    c.put(&me.putter(&Tier::OWN), HOUR, &unit(b"text")).unwrap();
+    assert_eq!(way.count(), 2);
     assert_eq!(super::lies(&own, &me).len(), 1);
 }
 

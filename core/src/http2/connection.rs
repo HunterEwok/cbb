@@ -271,6 +271,8 @@ pub struct Connection {
     patience: Patience,
     /// Pings of this side without an answer.
     pings: u32,
+    /// How many bytes go with a ping and with the answer to one.
+    filling: Option<fn() -> usize>,
     /// This side, and the peer, said that they take no new streams.
     closing: bool,
     peer_closing: bool,
@@ -329,6 +331,7 @@ impl Connection {
             encoder: Encoder::default(),
             patience: Patience { left: Patience::MOST, at: 0 },
             pings: 0,
+            filling: None,
             closing: false,
             peer_closing: false,
             failed: None,
@@ -711,6 +714,7 @@ impl Connection {
         if !head.has(frame::ACK) {
             self.patience.spend()?;
             frame::put(&mut self.out, frame::PING, frame::ACK, 0, &payload);
+            self.fill();
         } else if let Some(left) = self.pings.checked_sub(1) {
             self.pings = left;
             self.events.push_back(Event::Pong(payload));
@@ -967,6 +971,19 @@ impl Connection {
         if self.failed.is_none() {
             self.pings = self.pings.saturating_add(1);
             frame::put(&mut self.out, frame::PING, 0, 0, &payload);
+            self.fill();
+        }
+    }
+
+    /// Has each ping and each answer to one go with so many bytes that say nothing:
+    /// alone, they have a length by which anybody knows them.
+    pub fn fills(&mut self, filling: fn() -> usize) {
+        self.filling = Some(filling);
+    }
+
+    fn fill(&mut self) {
+        if let Some(filling) = self.filling {
+            frame::put(&mut self.out, frame::FILLING, 0, 0, &alloc::vec![0; filling().min(frame::PAYLOAD)]);
         }
     }
 

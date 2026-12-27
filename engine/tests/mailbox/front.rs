@@ -51,9 +51,11 @@ type Wires = Arc<Mutex<Vec<Arc<Mutex<Wire>>>>>;
 pub struct Front {
     pub address: Address,
     wires: Wires,
-    requests: Receiver<Request>,
+    pub requests: Receiver<Request>,
     /// The length of each body.
     pub bodies: Receiver<usize>,
+    /// The kind of each frame, and the length of what is in it.
+    pub frames: Receiver<(u8, usize)>,
 }
 
 impl Front {
@@ -72,7 +74,7 @@ impl Front {
         let cfg = Arc::new(cfg);
         let l = TcpListener::bind("127.0.0.1:0").unwrap();
         let port = l.local_addr().unwrap().port();
-        let ((ask, requests), (tell, bodies)) = (channel(), channel());
+        let ((ask, requests), (tell, bodies), (say, frames)) = (channel(), channel(), channel());
         let wires = Wires::default();
         let all = wires.clone();
         std::thread::spawn(move || {
@@ -82,12 +84,12 @@ impl Front {
                 let wire = Arc::new(Mutex::new(Wire { tcp, tls, h2 }));
                 let mut all = all.lock().unwrap();
                 all.push(wire.clone());
-                let (n, ask, tell) = (all.len() - 1, ask.clone(), tell.clone());
-                std::thread::spawn(move || reads(n, read, &wire, &ask, &tell));
+                let (n, ask, tell, say) = (all.len() - 1, ask.clone(), tell.clone(), say.clone());
+                std::thread::spawn(move || reads(n, read, &wire, (&ask, &tell, &say)));
             }
         });
         let address = Address { key, ..Address::typed(&format!("127.0.0.1:{port}")).unwrap() };
-        Front { address, wires, requests, bodies }
+        Front { address, wires, requests, bodies, frames }
     }
 
     #[track_caller]
@@ -134,8 +136,12 @@ impl Front {
     }
 }
 
-fn reads(n: usize, mut tcp: TcpStream, wire: &Mutex<Wire>, ask: &Sender<Request>, tell: &Sender<usize>) {
+type Tells<'a> = (&'a Sender<Request>, &'a Sender<usize>, &'a Sender<(u8, usize)>);
+
+fn reads(n: usize, mut tcp: TcpStream, wire: &Mutex<Wire>, (ask, tell, say): Tells<'_>) {
     let mut buf = [0; 16 << 10];
+    // Behind what a client says first.
+    let (mut plain, mut at) = (Vec::new(), 24);
     let mut bodies = std::collections::BTreeMap::<u32, usize>::new();
     while let Ok(got @ 1..) = tcp.read(&mut buf) {
         let mut wire = wire.lock().unwrap();
@@ -143,6 +149,12 @@ fn reads(n: usize, mut tcp: TcpStream, wire: &Mutex<Wire>, ask: &Sender<Request>
         while let len @ 1.. = wire.tls.read(&mut buf) {
             // One that spoke no HTTP/2 may have given up already.
             let _ = wire.h2.feed(0, &buf[..len]);
+            plain.extend_from_slice(&buf[..len]);
+            while let Some(&[a, b, c, kind, ..]) = plain.get(at..).filter(|f| f.len() >= 9) {
+                let len = u32::from_be_bytes([0, a, b, c]) as usize;
+                at += 9 + len;
+                drop(say.send((kind, len)));
+            }
             while let Some(event) = wire.h2.event() {
                 match event {
                     Event::Request { stream, head } => {

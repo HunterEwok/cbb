@@ -24,6 +24,9 @@ pub const PING: u8 = 6;
 pub const GOAWAY: u8 = 7;
 pub const WINDOW_UPDATE: u8 = 8;
 pub const CONTINUATION: u8 = 9;
+/// A kind that nobody gives a meaning (0x1f * N + 0x0b), so every peer passes it
+/// over (section 5.5). It fills up what has a length of its own.
+pub const FILLING: u8 = 0x2a;
 
 pub const END_STREAM: u8 = 0x1;
 pub const ACK: u8 = 0x1;

@@ -16,7 +16,7 @@ use cbb_core::mailbox::ask::Owner;
 use cbb_core::mailbox::frames::{End, Heard, Reader};
 use cbb_core::mailbox::tiers::Tier;
 
-use super::link::Hears;
+use super::link::{Changes, Hears, Ring};
 use super::{Client, Live};
 use crate::Log;
 
@@ -29,6 +29,9 @@ const HOURLY: Duration = Duration::from_secs(3600);
 const FIRST: Duration = Duration::from_secs(1);
 const LONGEST: Duration = Duration::from_secs(300);
 const HELD: Duration = Duration::from_secs(60);
+/// A connection that ends so soon after the network changed ended because of that:
+/// the next one has nothing to wait for.
+const FRESH: Duration = Duration::from_secs(10);
 /// The most that chance adds to a wait, in seconds.
 const CHANCE: f64 = 3.0;
 /// How long a server may be silent before it said how often it pings.
@@ -66,9 +69,7 @@ enum Word {
     Lives(u64, Result<Live, Failure>),
     /// A live answer has something to take.
     Came(u64),
-    /// Somebody connected to the server.
-    Connected,
-    Again,
+    Ring(Ring),
     Stop,
 }
 
@@ -83,27 +84,21 @@ impl Keeper {
         let (tell, words) = channel();
         let to = tell.clone();
         // The thread is there for as long as it is told anything.
-        let connected: Hears = Arc::new(move || drop(to.send(Word::Connected)));
-        s.client.tells(&connected);
+        let hears: Hears = Arc::new(move |r| drop(to.send(Word::Ring(r))));
+        s.client.tells(&hears);
         let run = Run {
             tell: tell.clone(),
             words,
-            _connected: connected,
+            _hears: hears,
             number: 0,
             wait: FIRST,
+            changed: None,
             said: String::new(),
             stopped: false,
             s,
         };
         let thread = std::thread::Builder::new().name("mailbox-keep".into()).spawn(move || run.run())?;
         Ok(Keeper { tell, thread: Some(thread) })
-    }
-
-    /// The network changed: connects at once, or looks whether the connection is
-    /// alive.
-    pub fn again(&self) {
-        // The thread is there until the drop.
-        let _ = self.tell.send(Word::Again);
     }
 }
 
@@ -122,11 +117,13 @@ struct Run {
     s: Start,
     tell: Sender<Word>,
     words: Receiver<Word>,
-    _connected: Hears,
+    _hears: Hears,
     /// The last request.
     number: u64,
     /// The next wait before connecting again.
     wait: Duration,
+    /// When the network changed last while a connection was there or came about.
+    changed: Option<Instant>,
     /// The code that the log said last: the same one again says nothing new.
     said: String,
     stopped: bool,
@@ -164,26 +161,38 @@ impl Run {
             // Many devices of one server do not come back in one moment.
             let chance = || f64::from(u16::from_be_bytes(random_bytes())) / 65_536.0;
             let named = f.wait.map(|s| Duration::from_secs(s.into()).min(HOURLY));
+            let changed = self.changed.take().is_some_and(|c| c.elapsed() < FRESH);
+            if changed {
+                self.wait = FIRST;
+            }
             let wait = self.wait.max(named.unwrap_or_default()).mul_f64(0.75 + chance() / 2.0);
-            self.wait = (self.wait * 2).min(LONGEST);
+            // The first try on the new network is none after a failure.
+            self.wait = if changed { FIRST } else { (self.wait * 2).min(LONGEST) };
             if self.said != f.code {
                 self.said.clone_from(&f.code);
                 (self.s.log)(&cbb_core::said!("mailbox: {}: {f}", self.s.client.address()));
             }
             (self.s.hear)(News::Gone(f));
-            self.nap(wait + Duration::from_secs_f64(CHANCE * chance()), named.is_some());
+            if !changed || named.is_some() {
+                self.nap(wait + Duration::from_secs_f64(CHANCE * chance()), named.is_some());
+            }
         }
     }
 
     /// Waits, unless somebody rings. A connection that another request opened is
-    /// as good as one of the keeper's own, but the time that the server `named`
-    /// holds.
+    /// as good as one of the keeper's own, and another network may lead to the
+    /// server, but the time that the server `named` holds.
     fn nap(&mut self, wait: Duration, named: bool) {
-        let (end, opened) = (Instant::now() + wait, self.s.client.opened());
+        let (mut end, opened) = (Instant::now() + wait, self.s.client.opened());
+        let mut changes = None;
         loop {
             match self.words.recv_timeout(end.saturating_duration_since(Instant::now())) {
-                Ok(Word::Again) => return self.wait = FIRST,
-                Ok(Word::Connected) if !named && self.s.client.opened() != opened => return,
+                Ok(Word::Ring(Ring::Changed)) => {
+                    self.wait = FIRST;
+                    Changes::one(&mut changes);
+                    end = changes.filter(|_| !named).map_or(end, |c| c.end());
+                }
+                Ok(Word::Ring(Ring::Connected)) if !named && self.s.client.opened() != opened => return,
                 Ok(Word::Stop) => return self.stopped = true,
                 Ok(_) => {}
                 Err(_) => return,
@@ -200,7 +209,7 @@ impl Run {
         };
         match word {
             Word::Stop => self.stopped = true,
-            Word::Again => self.s.client.check(),
+            Word::Ring(Ring::Changed) => self.changed = Some(Instant::now()),
             _ => {}
         }
         Some(word)

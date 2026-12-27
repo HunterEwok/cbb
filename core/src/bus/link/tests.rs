@@ -463,6 +463,36 @@ fn silence() {
     assert_eq!(l.reached(), []);
 }
 
+/// The network of this device changed. A connection on which nothing comes is over
+/// soon, one that lives stays, and the places are dialed at once.
+#[test]
+fn another_network() {
+    let mut l = device();
+    let (dead, lives) = (taken(&mut l, 0, 1), taken(&mut l, 0, 2));
+    whose(&mut l, 0, dead, A, true);
+    whose(&mut l, 0, lives, B, true);
+    assert!(by_hand(&mut l, 0, "c", 3));
+    l.tick(0);
+    let Some(Act::Dial(c, ..)) = acts(&mut l).pop() else { panic!("no dial") };
+    l.closed(0, c);
+    for ms in 100..120 {
+        l.network_changed(ms);
+        l.tick(ms);
+    }
+    let ping = |c| Act::Write(c, frame(b""));
+    let mut said = acts(&mut l);
+    let dial = said.iter().position(|a| matches!(a, Act::Dial(..))).expect("no dial");
+    said.remove(dial);
+    said.sort_by_key(|a| format!("{a:?}"));
+    assert_eq!(said, [ping(dead), ping(lives)], "once each");
+    l.came(5_000, lives, &frame(b""));
+    l.tick(100 + SILENT_CHANGED_MS - 1);
+    assert!(!acts(&mut l).iter().any(|a| matches!(a, Act::Close(..))));
+    l.tick(100 + SILENT_CHANGED_MS);
+    let ends: Vec<_> = acts(&mut l).into_iter().filter(|a| matches!(a, Act::Close(..))).collect();
+    assert_eq!(ends, [Act::Close(dead, Why::Silent)]);
+}
+
 /// A caller that does not write or read as fast as it should.
 #[test]
 fn slow_ends() {

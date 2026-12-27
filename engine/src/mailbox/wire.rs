@@ -8,7 +8,7 @@
 
 use std::collections::BTreeMap;
 use std::io::{self, Read, Write};
-use std::net::{Shutdown, SocketAddr, TcpStream, ToSocketAddrs};
+use std::net::{Shutdown, SocketAddr, TcpStream, ToSocketAddrs, UdpSocket};
 use std::sync::{Arc, Condvar, Mutex, PoisonError, Weak};
 use std::time::{Duration, Instant, SystemTime};
 
@@ -19,7 +19,7 @@ use cbb_core::mailbox::ask::Ask;
 use cbb_core::mailbox::pad;
 use cbb_core::tls::{Session, TlsError, rustls};
 
-use super::link::Link;
+use super::link::{Changes, Link};
 use super::trust;
 use crate::cpb::lock;
 
@@ -36,6 +36,8 @@ const PONG: Duration = Duration::from_secs(5);
 /// The same while requests are under way: on a slow line the ping waits behind
 /// them.
 const SLOW_PONG: Duration = Duration::from_secs(20);
+/// After so long the thread that writes looks what else is due.
+const WRITE: Duration = Duration::from_secs(1);
 /// A connection stays open this long after its last request.
 const IDLE: Duration = Duration::from_secs(30);
 /// The addresses tried of one name.
@@ -162,10 +164,20 @@ struct At {
     /// Requests that wait for a sign of life.
     held: Vec<Question>,
     start: Instant,
-    /// The last sign of life.
+    /// The last sign of life, and when something came last.
     alive: Alive,
+    heard: Instant,
     /// Since when a ping waits for its answer.
     ping: Option<Instant>,
+    /// The network changed, and a ping goes once that is over.
+    changes: Option<Changes>,
+    /// Where this device has the connection, and whether that address was gone when
+    /// the answer to the ping was late.
+    local: SocketAddr,
+    gone: Option<bool>,
+    /// New requests go over another connection; what is under way may still come to
+    /// its end here.
+    aside: bool,
     /// Since when nothing is asked.
     free: Instant,
     over: bool,
@@ -223,6 +235,12 @@ type Next = Result<Instant, Option<Failure>>;
 /// The end of a wait in which nothing came.
 fn silent() -> Failure {
     Failure::cut("the server is silent")
+}
+
+/// Whether this device has the address: only at one of its own it can open a port.
+fn is_here(mut at: SocketAddr) -> bool {
+    at.set_port(0);
+    UdpSocket::bind(at).is_ok()
 }
 
 fn waits(e: &io::Error) -> bool {
@@ -331,20 +349,10 @@ impl Wire {
         sock.set_nodelay(true).map_err(|e| cut(&e))?;
         let tls = Shake { sock: &sock, tls, until: Instant::now() + HANDSHAKE }.does()?;
         keep_little_unsent(&sock);
-        sock.set_read_timeout(None).and_then(|()| sock.set_write_timeout(Some(PONG))).map_err(|e| cut(&e))?;
-        let now = Instant::now();
-        let at = At {
-            tls,
-            h2: Connection::client(Limits::CHROME),
-            asked: BTreeMap::new(),
-            held: Vec::new(),
-            start: now,
-            alive: Alive::now(),
-            ping: None,
-            free: now,
-            over: false,
-        };
-        Ok(Arc::new(Wire { sock, to: to.clone(), link, at: Mutex::new(at), moves: Condvar::new() }))
+        sock.set_read_timeout(None).and_then(|()| sock.set_write_timeout(Some(WRITE))).map_err(|e| cut(&e))?;
+        let local = sock.local_addr().map_err(|e| cut(&e))?;
+        let at = Mutex::new(At::new(tls, local));
+        Ok(Arc::new(Wire { sock, to: to.clone(), link, at, moves: Condvar::new() }))
     }
 
     /// Runs `f` on the connection, and has the writer look what is new.
@@ -359,12 +367,13 @@ impl Wire {
     pub fn ask(&self, q: Question) -> Result<(), Back> {
         self.change(|a| {
             let now = Instant::now();
-            if a.over || a.h2.closing() {
+            if a.over || a.aside || a.h2.closing() {
                 return Err(Box::new((q, None)));
             }
-            if a.ping.is_none() && !a.alive.is_long_ago() {
+            if a.ping.is_none() && a.changes.is_none() && !a.alive.is_long_ago() {
                 return a.begin(&self.to, q, now);
             }
+            // Nobody waits for the network to be calm.
             a.held.push(q);
             a.pings(now);
             Ok(())
@@ -376,9 +385,12 @@ impl Wire {
         lock(&self.at).over
     }
 
-    /// Has the server give a sign of life, or the connection ends.
-    pub fn check(&self) {
-        self.change(|a| a.pings(Instant::now()));
+    /// The network of this device is another one, or the device slept: before
+    /// anything else goes, the server gives a sign of life, or the connection ends.
+    pub fn doubt(&self) {
+        // The answer to a ping from before may be here already, unread, so another
+        // ping goes after it.
+        self.change(|a| Changes::one(&mut a.changes));
     }
 
     /// Reads until the connection ends.
@@ -451,7 +463,12 @@ impl Wire {
                 }
                 Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
                 Err(e) if waits(&e) && moved.elapsed() < SILENCE => {
-                    if lock(&self.at).ping_ends().is_some_and(|end| Instant::now() >= end) {
+                    let (then, over) = {
+                        let (mut a, now) = (lock(&self.at), Instant::now());
+                        (a.steps_aside(now), a.ping_ends(now).is_some_and(|end| now >= end))
+                    };
+                    self.does(then);
+                    if over {
                         return Err(silent());
                     }
                 }
@@ -521,17 +538,77 @@ impl Wire {
 }
 
 impl At {
-    fn pings(&mut self, now: Instant) {
-        if self.ping.is_none() {
-            self.h2.ping([0; 8]);
-            self.ping = Some(now);
+    fn new(tls: Session, local: SocketAddr) -> At {
+        let mut h2 = Connection::client(Limits::CHROME);
+        h2.fills(pad::quiet);
+        let now = Instant::now();
+        At {
+            tls,
+            h2,
+            asked: BTreeMap::new(),
+            held: Vec::new(),
+            start: now,
+            alive: Alive::now(),
+            heard: now,
+            ping: None,
+            changes: None,
+            local,
+            gone: None,
+            aside: false,
+            free: now,
+            over: false,
         }
     }
 
+    fn pings(&mut self, now: Instant) {
+        if self.ping.is_none() {
+            self.h2.ping([0; 8]);
+            (self.ping, self.changes, self.gone) = (Some(now), None, None);
+        }
+    }
+
+    /// Whether requests are under way, behind which a ping may wait.
+    fn is_busy(&self) -> bool {
+        self.asked.values().any(|a| a.flow.is_none())
+    }
+
     /// Until when a sign of life has to be there, if a ping asked for one.
-    fn ping_ends(&self) -> Option<Instant> {
-        let busy = self.asked.values().any(|a| a.flow.is_none());
-        self.ping.map(|since| since.max(self.alive.at) + if busy { SLOW_PONG } else { PONG })
+    fn ping_ends(&mut self, now: Instant) -> Option<Instant> {
+        let since = self.ping?;
+        let moved = since.max(self.alive.at);
+        if !self.is_busy() {
+            return Some(moved + PONG);
+        }
+        let late = since.max(self.heard) + PONG;
+        if now < late {
+            return Some(late);
+        }
+        // Without its address the line is dead, however much of it the system took.
+        let gone = *self.gone.get_or_insert_with(|| !is_here(self.local));
+        Some(if gone { late } else { moved + SLOW_PONG })
+    }
+
+    /// What waits behind a ping goes over another connection when the answer is
+    /// late, and what is under way has more time.
+    fn steps_aside(&mut self, now: Instant) -> Vec<Then> {
+        let late = self.ping.is_some_and(|since| now >= since.max(self.heard) + PONG);
+        if !late || self.held.is_empty() || !self.is_busy() {
+            return Vec::new();
+        }
+        self.aside = true;
+        let mut then = self.leaves();
+        then.extend(std::mem::take(&mut self.held).into_iter().map(Then::Again));
+        then
+    }
+
+    /// The connection takes no more: the owner goes on over the next one.
+    fn leaves(&self) -> Vec<Then> {
+        let mut then = vec![Then::Closes];
+        for flow in self.asked.values().filter_map(|a| a.flow.as_ref()) {
+            lock(&flow.came).closing = true;
+            then.push(Then::Wakes(flow.clone()));
+        }
+        then
     }
 
     fn begin(&mut self, to: &Address, mut q: Question, now: Instant) -> Result<(), Back> {
@@ -568,7 +645,7 @@ impl At {
         }
         let now = Instant::now();
         if !b.is_empty() {
-            (self.alive, self.ping) = (Alive::now(), None);
+            (self.alive, self.heard) = (Alive::now(), now);
         }
         if let Err(e) = self.tls.feed(b) {
             return (then, Some(Failure::cut(&e.for_log())));
@@ -591,7 +668,8 @@ impl At {
         if self.tls.peer_closed() {
             return (then, Some(Failure::cut("the server ended the connection")));
         }
-        for q in if self.ping.is_none() { std::mem::take(&mut self.held) } else { Vec::new() } {
+        let proven = self.ping.is_none() && self.changes.is_none();
+        for q in if proven { std::mem::take(&mut self.held) } else { Vec::new() } {
             match self.begin(&wire.to, q, now) {
                 Ok(()) => {}
                 Err(back) => then.push(match *back {
@@ -647,14 +725,11 @@ impl At {
                 let f = Failure::cut(&format!("the server ended the request: {code}"));
                 self.answers(stream, Some(f), now, then);
             }
-            Event::Closing(_) => {
-                then.push(Then::Closes);
-                for flow in self.asked.values().filter_map(|a| a.flow.as_ref()) {
-                    lock(&flow.came).closing = true;
-                    then.push(Then::Wakes(flow.clone()));
-                }
-            }
-            Event::Pong(_) | Event::Request { .. } => {}
+            Event::Closing(_) => then.extend(self.leaves()),
+            // Only this is news of the line: anything else may have waited here since
+            // before it died.
+            Event::Pong(_) => self.ping = None,
+            Event::Request { .. } => {}
         }
     }
 
@@ -679,8 +754,13 @@ impl At {
     /// What is due now, and what is next.
     fn due(&mut self, now: Instant) -> (Vec<Then>, Next) {
         let mut then = Vec::new();
-        if self.ping_ends().is_some_and(|end| now >= end) {
+        if self.ping_ends(now).is_some_and(|end| now >= end) {
             return (then, Err(Some(silent())));
+        }
+        then.extend(self.steps_aside(now));
+        let calm = self.changes.map(|c| c.end()).filter(|_| self.ping.is_none());
+        if calm.is_some_and(|end| now >= end) {
+            self.pings(now);
         }
         let mut late = Vec::new();
         let mut next = now + FAR;
@@ -709,14 +789,14 @@ impl At {
         }
         if self.asked.is_empty() && self.held.is_empty() {
             let end = self.free + IDLE;
-            if self.h2.closing() || now >= end {
+            if self.aside || self.h2.closing() || now >= end {
                 // Whoever asks from now on gets another connection.
                 self.h2.close();
                 return (then, Err(None));
             }
             next = next.min(end);
         }
-        next = self.ping_ends().map_or(next, |end| next.min(end));
+        next = [self.ping_ends(now), calm].into_iter().flatten().fold(next, Instant::min);
         (then, Ok(next))
     }
 }
@@ -733,5 +813,36 @@ mod tests {
         assert!(Alive { date: now.date - QUIET, ..now }.is_long_ago());
         // Somebody set the date back.
         assert!(!Alive { date: now.date + QUIET, ..now }.is_long_ago());
+    }
+
+    /// How long a connection has for its answer to a ping: a line that takes what
+    /// goes out may be slow, but not when the address of this device is gone.
+    #[test]
+    fn a_line_without_its_address_is_not_slow() {
+        let to = Address::typed("192.0.2.1:443").unwrap();
+        let ends = |local: &str, busy: bool| {
+            let tls = Session::client(Arc::new(trust::config(&to).unwrap()), trust::name(&to).unwrap()).unwrap();
+            let mut a = At::new(tls, local.parse().unwrap());
+            if busy {
+                let ask = Question {
+                    ask: Ask::about(),
+                    body: Vec::new(),
+                    wants: Wants::Whole(Box::new(drop)),
+                    opens: true,
+                    tried: 0,
+                    since: None,
+                };
+                assert!(a.begin(&to, ask, Instant::now()).is_ok());
+            }
+            let since = Instant::now();
+            a.pings(since);
+            // The system took something three seconds later.
+            a.alive.at = since + Duration::from_secs(3);
+            let first = a.ping_ends(since).unwrap();
+            [first, a.ping_ends(first).unwrap()].map(|end| (end - since).as_secs())
+        };
+        assert_eq!(ends("127.0.0.1:4000", false), [8, 8]);
+        assert_eq!(ends("127.0.0.1:4000", true), [5, 23]);
+        assert_eq!(ends("203.0.113.77:4000", true), [5, 5]);
     }
 }

@@ -61,6 +61,11 @@ impl Clients {
     pub fn cut(&self) {
         self.0.cut();
     }
+
+    /// The network of this device is another one, or the device slept.
+    pub fn changed(&self) {
+        self.0.changed();
+    }
 }
 
 impl Client {
@@ -170,12 +175,14 @@ impl Client {
         self.asks(owner.live(), Vec::new(), true, Wants::Live(Box::new(wake), Box::new(done)));
     }
 
-    /// Looks whether the connection is alive.
-    fn check(&self) {
-        self.0.check();
+    /// The network of this device is another one, or the device slept. The
+    /// connection has to give a sign of life before it takes a request, and whoever
+    /// waits to connect does so now.
+    pub fn changed(&self) {
+        self.0.changed();
     }
 
-    /// Calls `hears` whenever a connection came about, for as long as it is there.
+    /// Calls `hears` with what happens, for as long as it is there.
     fn tells(&self, hears: &Hears) {
         self.0.tells(hears);
     }

@@ -295,6 +295,24 @@ fn pings_and_goodbyes() {
     assert_eq!(c.request("GET", "h", "/", &[], true), Err(Denied::Closing));
 }
 
+/// Alone, a ping and the answer to it have a length by which anybody knows them.
+#[test]
+fn pings_go_with_a_filling() {
+    let (mut c, mut s) = pair(Limits::CHROME, Limits::SERVER);
+    c.fills(|| 7);
+    s.fills(|| usize::MAX);
+    c.ping(*b"12345678");
+    let asked = sent(&mut c);
+    let kinds = |all: &[u8]| frames(all).iter().map(|(h, _)| (h.kind, h.len as usize)).collect::<Vec<_>>();
+    assert_eq!(kinds(&asked), [(frame::PING, 8), (frame::FILLING, 7)]);
+    s.feed(0, &asked).unwrap();
+    let answered = sent(&mut s);
+    assert_eq!(kinds(&answered), [(frame::PING, 8), (frame::FILLING, frame::PAYLOAD)], "at most a frame");
+    c.feed(0, &answered).unwrap();
+    // Nobody hears of it.
+    assert_eq!((events(&mut c), events(&mut s)), (vec![Event::Pong(*b"12345678")], vec![]));
+}
+
 /// Only the server's own word says that it did not take a request.
 #[test]
 fn what_may_go_again() {
