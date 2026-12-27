@@ -209,3 +209,12 @@ pub fn connection(data: &[u8]) {
     }
     assert_eq!(run(data.len().max(1)), (got, answers), "the messages depend on how the bytes came");
 }
+
+/// A web server's certificate chain compressed with Brotli, whose length the
+/// first two bytes announce: a client unpacks it before it knows the server.
+#[cfg(feature = "web")]
+pub fn chain(data: &[u8]) {
+    let Some((announced, packed)) = data.split_first_chunk::<2>() else { return };
+    let mut chain = alloc::vec![0; usize::from(u16::from_be_bytes(*announced))];
+    let _ = crate::tls::unpack_chain(packed, &mut chain);
+}

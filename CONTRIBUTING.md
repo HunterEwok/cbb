@@ -41,10 +41,12 @@ The maintainer follows these rules; they are written down to keep the history co
   [REUSE.toml](REUSE.toml); `reuse lint` checks that every file has one.
 
 - **Copied code** lives in its own directory below a `third_party` directory beside the
-  code that uses it (`internal/third_party`, `core/src/third_party`,
-  `member/src/third_party`), with its `LICENSE` and a `README.md` that names the source and
+  code that uses it (`internal/third_party`, `core/third_party`,
+  `core/src/third_party`, `member/src/third_party`), with its `LICENSE` and a `README.md` that names the source and
   version, which `repocheck` checks; its files keep their own
-  copyright notices, and REUSE.toml names its copyright and license for the whole directory.
+  copyright notices, and REUSE.toml names its copyright and license for the whole directory. A whole crate with a
+  change has that change beside it as `cbb.patch`, and `go run ./tools/pins` checks that the
+  copy is the published crate with it.
 
 - **Pull requests.** Every change goes into `main` through a pull request and is merged with
   squash. `main` is protected.

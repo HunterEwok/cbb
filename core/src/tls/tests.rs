@@ -22,19 +22,19 @@ impl TimeProvider for SystemClock {
     }
 }
 
-fn clock() -> Clock {
+pub(super) fn clock() -> Clock {
     Arc::new(SystemClock)
 }
 
 /// A device's self-signed certificate and its key.
-fn device() -> (Vec<u8>, Vec<u8>) {
+pub(super) fn device() -> (Vec<u8>, Vec<u8>) {
     let key = new_key().unwrap();
     let cert = self_signed("a device", &signing_key(&key).unwrap()).unwrap();
     (cert, key)
 }
 
 /// Moves the bytes between two sessions until neither has any to send.
-fn shuttle(a: &mut Session, b: &mut Session) {
+pub(super) fn shuttle(a: &mut Session, b: &mut Session) {
     loop {
         let (x, y) = (a.take_outgoing(), b.take_outgoing());
         if x.is_empty() && y.is_empty() {
@@ -45,7 +45,7 @@ fn shuttle(a: &mut Session, b: &mut Session) {
     }
 }
 
-fn read_all(s: &mut Session) -> Vec<u8> {
+pub(super) fn read_all(s: &mut Session) -> Vec<u8> {
     let mut out = Vec::new();
     let mut buf = [0u8; 1000];
     loop {
@@ -366,5 +366,160 @@ fn a_connection_between_devices_is_hybrid_or_none() {
         let mut s = Session::server(Arc::new(scfg)).unwrap();
         let e = s.feed(&c.take_outgoing()).unwrap_err();
         assert!(e.details().contains("NoKxGroupsInCommon"), "{}", e.details());
+    }
+}
+
+/// A web server that has only one of the cipher suites and of the key
+/// exchanges, and the client of [`client_of_key`].
+#[cfg(feature = "web")]
+fn to_web_server(suite: usize, group: usize) -> (Session, Session) {
+    let (cert, key) = device();
+    let known = Cert::parse(&cert).unwrap().key_hash();
+    let mut only = web::provider();
+    only.cipher_suites = vec![only.cipher_suites[suite]];
+    only.kx_groups = vec![only.kx_groups[group]];
+    let (chain, key) = super::own_identity(&cert, &key);
+    let mut scfg = rustls::ServerConfig::builder_with_details(Arc::new(only), clock())
+        .with_protocol_versions(&[&rustls::version::TLS13])
+        .unwrap()
+        .with_no_client_auth()
+        .with_single_cert(chain, key)
+        .unwrap();
+    scfg.alpn_protocols = vec![PROTOCOL.to_vec()];
+    let ccfg = client_of_key(known, PROTOCOL, &clock()).unwrap();
+    (Session::client(Arc::new(ccfg), server_name()).unwrap(), Session::server(Arc::new(scfg)).unwrap())
+}
+
+/// Every cipher suite works with every key exchange, both ways and over many
+/// records; a server that wants P-256 or P-384 asks for it first.
+#[cfg(feature = "web")]
+#[test]
+fn whatever_a_web_server_picks_works() {
+    let p = web::provider();
+    let suites: Vec<_> = p.cipher_suites.iter().map(|s| s.suite()).collect();
+    use rustls::CipherSuite as S;
+    let want = [S::TLS13_CHACHA20_POLY1305_SHA256, S::TLS13_AES_128_GCM_SHA256, S::TLS13_AES_256_GCM_SHA384];
+    assert_eq!(suites, want);
+    use rustls::NamedGroup as G;
+    let groups: Vec<_> = p.kx_groups.iter().map(|g| g.name()).collect();
+    assert_eq!(groups, [G::X25519MLKEM768, G::X25519, G::secp256r1, G::secp384r1]);
+    let big: Vec<u8> = (0..100_000u32).map(|i| (i % 251) as u8).collect();
+    for (suite, picked) in suites.iter().enumerate() {
+        for (group, name) in groups.iter().enumerate() {
+            let (mut c, mut s) = to_web_server(suite, group);
+            s.feed(&c.take_outgoing()).unwrap();
+            // The hello has no share of the last two, so the server only asks.
+            let answer = s.take_outgoing();
+            let asks = answer.len() < 200;
+            assert_eq!(asks, group > 1, "{name:?}: {} bytes", answer.len());
+            c.feed(&answer).unwrap();
+            shuttle(&mut c, &mut s);
+            assert!(!c.is_handshaking() && !s.is_handshaking(), "{picked:?} with {name:?}");
+            c.write(&big).unwrap();
+            s.write(&big[1..]).unwrap();
+            shuttle(&mut c, &mut s);
+            assert!(read_all(&mut s) == big && read_all(&mut c) == big[1..], "{picked:?} with {name:?}");
+        }
+    }
+}
+
+/// A record that somebody changed on its way ends the connection.
+#[cfg(feature = "web")]
+#[test]
+fn a_changed_record_is_refused() {
+    for suite in 0..web::provider().cipher_suites.len() {
+        let (mut c, mut s) = to_web_server(suite, 0);
+        shuttle(&mut c, &mut s);
+        c.write(b"hello").unwrap();
+        let mut record = c.take_outgoing();
+        record[7] ^= 1;
+        let e = s.feed(&record).unwrap_err();
+        assert!(e.details().contains("cannot decrypt"), "{}", e.details());
+        assert!(read_all(&mut s).is_empty());
+    }
+}
+
+/// A server with another key hears nothing after the handshake began.
+#[cfg(feature = "web")]
+#[test]
+fn a_server_with_another_key_is_refused() {
+    let (_, mut s) = to_web_server(0, 0);
+    let ccfg = client_of_key([7; 32], PROTOCOL, &clock()).unwrap();
+    let mut c = Session::client(Arc::new(ccfg), server_name()).unwrap();
+    s.feed(&c.take_outgoing()).unwrap();
+    let e = c.feed(&s.take_outgoing()).unwrap_err();
+    assert!(e.details().contains("ApplicationVerificationFailure"), "{}", e.details());
+}
+
+/// Both ends' bytes of a whole connection whose random bytes come from a
+/// number, as their SHA-256: with rustls as its authors publish it the same
+/// ones were sent. A new version of rustls may send others.
+#[cfg(feature = "testkit")]
+fn sent(client: impl FnOnce() -> rustls::ClientConfig, server: rustls::ServerConfig) -> String {
+    use std::fmt::Write as _;
+    let _repeats = crate::random::testing::Repeats::from(7);
+    let mut c = Session::client(Arc::new(client()), server_name()).unwrap();
+    let mut s = Session::server(Arc::new(server)).unwrap();
+    let mut all = Vec::new();
+    for round in 0..8 {
+        if round == 6 {
+            c.write(b"ping").unwrap();
+            s.write(b"pong").unwrap();
+        }
+        let (x, y) = (c.take_outgoing(), s.take_outgoing());
+        all.extend_from_slice(&x);
+        all.extend_from_slice(&y);
+        s.feed(&x).unwrap();
+        c.feed(&y).unwrap();
+    }
+    assert!(read_all(&mut s) == b"ping" && read_all(&mut c) == b"pong");
+    crate::bytes::sha256(&all).iter().fold(String::new(), |mut text, b| {
+        write!(text, "{b:02x}").unwrap();
+        text
+    })
+}
+
+/// The hello of a browser (hello.rs) changes nothing in any other connection:
+/// between two devices, and to a server known by its key, whichever group it
+/// asks for.
+#[cfg(feature = "testkit")]
+#[test]
+fn every_other_connection_keeps_its_bytes() {
+    use p256::pkcs8::EncodePrivateKey as _;
+
+    use crate::certs::testing::{issued, point};
+    let identity = |b: u8| {
+        let key = p256::SecretKey::from_slice(&[b; 32]).unwrap().to_pkcs8_der().unwrap().as_bytes().to_vec();
+        let signer = signing_key(&key).unwrap();
+        (issued("a device", &signer, &[], &point(&signer)), key)
+    };
+    let ((jc, jk), (mc, mk)) = (identity(1), identity(2));
+    let between = || client(&mc, &mk, PROTOCOL, &clock()).unwrap();
+    assert_eq!(
+        sent(between, server(&jc, &jk, PROTOCOL, &clock()).unwrap()),
+        "4dab2cddd13ad13bc64451ceab660c46119f1ef9d380d25e0fbbc4665a54617f"
+    );
+    #[cfg(feature = "web")]
+    for (group, want) in [
+        "6cd353a59830c9f89de01a4b01694e32b6d07f2fe5a687291bace77e2db8f703",
+        "d258d7cf1793714175fbfdcf63090229d811fcba108ea22a991160690b9b07c0",
+        "9aa3f4ce5985cd59e4e3eb22bb3fac9437f00e9b46ea1c8a399305cd64e69932",
+        "ea1882ef6ac2cff34f02b2cb93b5423b611213c764289f0d57b571fee54a04d7",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut only = web::provider();
+        only.kx_groups = vec![only.kx_groups[group]];
+        let (chain, key) = super::own_identity(&jc, &jk);
+        let mut scfg = rustls::ServerConfig::builder_with_details(Arc::new(only), clock())
+            .with_protocol_versions(&[&rustls::version::TLS13])
+            .unwrap()
+            .with_no_client_auth()
+            .with_single_cert(chain, key)
+            .unwrap();
+        scfg.alpn_protocols = vec![PROTOCOL.to_vec()];
+        let known = Cert::parse(&jc).unwrap().key_hash();
+        assert_eq!(sent(|| client_of_key(known, PROTOCOL, &clock()).unwrap(), scfg), want, "group {group}");
     }
 }

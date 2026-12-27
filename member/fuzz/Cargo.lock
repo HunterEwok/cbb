@@ -46,6 +46,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "alloc-no-stdlib"
+version = "3.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c2fb6cfd47bf496ff64095c20eaba0c201404ee38714d4142fcfa1dc334fcc7a"
+
+[[package]]
 name = "anyhow"
 version = "1.0.105"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -98,6 +104,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "brotli-decompressor"
+version = "6.4.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "968e28b51837a735d00f25c8d10cca6ab376cec4813a65bb8eab1bbce97502c2"
+dependencies = [
+ "alloc-no-stdlib",
+]
+
+[[package]]
 name = "bytes"
 version = "1.12.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -116,6 +131,7 @@ version = "0.1.0"
 dependencies = [
  "aes-gcm",
  "base64",
+ "brotli-decompressor",
  "chacha20",
  "chacha20poly1305",
  "ciphered-private-bus",
@@ -158,15 +174,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "cbb-mailbox"
-version = "0.1.0"
-dependencies = [
- "cbb-core",
- "libc",
- "rustls",
-]
-
-[[package]]
 name = "cbb-member"
 version = "0.1.0"
 dependencies = [
@@ -176,7 +183,6 @@ dependencies = [
  "cbb-api",
  "cbb-core",
  "cbb-engine",
- "cbb-mailbox",
  "des",
  "getrandom 0.4.3",
  "hkdf",
@@ -1162,9 +1168,7 @@ dependencies = [
 
 [[package]]
 name = "rustls"
-version = "0.23.46"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "48e13bd8c0e9365c43cfa5c9e8f9ad49d3c8444926c9aac819e0e4dc503c8fdf"
+version = "0.23.49"
 dependencies = [
  "once_cell",
  "rustls-pki-types",
@@ -1212,7 +1216,7 @@ dependencies = [
  "security-framework",
  "security-framework-sys",
  "webpki-root-certs",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -1615,7 +1619,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

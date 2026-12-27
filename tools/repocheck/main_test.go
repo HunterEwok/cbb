@@ -144,6 +144,7 @@ func TestCheck(t *testing.T) {
 			name: "copied code without its notice", file: "internal/third_party/cpace/x.go", content: "package cpace\n",
 			want: []string{"internal/third_party/cpace/x.go:1: copied code must keep its copyright notice"},
 		},
+		{name: "copied code whose authors put no notice into it", file: "core/third_party/rustls/src/x.rs", content: "fn f() {}\n"},
 		{
 			name: "Cyrillic in copied code", file: "internal/third_party/cpace/x.go", content: copied + "// " + cyrillicWord + "\n",
 			want: []string{"internal/third_party/cpace/x.go:6: Cyrillic letter"},
@@ -199,7 +200,8 @@ func TestCheck(t *testing.T) {
 			want: []string{"x.rs:1: copied code must keep its copyright notice"},
 		},
 	}
-	listed := map[string]bool{"internal/third_party/cpace/LICENSE": true, "internal/third_party/cpace/README.md": true, "internal/third_party/nodoc/LICENSE": true}
+	listed := map[string]bool{"internal/third_party/cpace/LICENSE": true, "internal/third_party/cpace/README.md": true, "internal/third_party/nodoc/LICENSE": true,
+		"core/third_party/rustls/LICENSE": true, "core/third_party/rustls/README.md": true}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got := check(tt.file, []byte(tt.content), listed)

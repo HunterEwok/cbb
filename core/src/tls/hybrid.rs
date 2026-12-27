@@ -24,13 +24,19 @@ const EK: usize = 1184;
 const CT: usize = 1088;
 
 #[derive(Debug)]
-pub(super) struct X25519MlKem768;
+pub(super) struct X25519MlKem768 {
+    /// Whether the X25519 half is a share of its own too.
+    halved: bool,
+}
 
-pub(super) static HYBRID: X25519MlKem768 = X25519MlKem768;
+pub(super) static HYBRID: X25519MlKem768 = X25519MlKem768 { halved: true };
+/// For a client whose X25519 share has another key.
+#[cfg(feature = "web")]
+pub(super) static APART: X25519MlKem768 = X25519MlKem768 { halved: false };
 
 fn random<const N: usize>() -> Result<[u8; N], Error> {
     let mut b = [0u8; N];
-    getrandom::fill(&mut b).map_err(|_| Error::FailedToGetRandomBytes)?;
+    crate::random::fill(&mut b).map_err(|_| Error::FailedToGetRandomBytes)?;
     Ok(b)
 }
 
@@ -55,7 +61,7 @@ impl SupportedKxGroup for X25519MlKem768 {
         let xs = x25519_dalek::StaticSecret::from(random::<32>()?);
         let mut public = dk.encapsulation_key().to_bytes().to_vec();
         public.extend_from_slice(x25519_dalek::PublicKey::from(&xs).as_bytes());
-        Ok(Box::new(Client { dk, xs, public }))
+        Ok(Box::new(Client { dk, xs, public, halved: self.halved }))
     }
 
     fn start_and_complete(&self, client_share: &[u8]) -> Result<CompletedKeyExchange, Error> {
@@ -86,6 +92,7 @@ struct Client {
     dk: ml_kem::DecapsulationKey<MlKem768>,
     xs: x25519_dalek::StaticSecret,
     public: Vec<u8>,
+    halved: bool,
 }
 
 impl ActiveKeyExchange for Client {
@@ -106,7 +113,7 @@ impl ActiveKeyExchange for Client {
     }
 
     fn hybrid_component(&self) -> Option<(NamedGroup, &[u8])> {
-        Some((NamedGroup::X25519, self.public.get(EK..).unwrap_or_default()))
+        self.halved.then(|| (NamedGroup::X25519, self.public.get(EK..).unwrap_or_default()))
     }
 
     fn complete_hybrid_component(self: Box<Self>, peer: &[u8]) -> Result<SharedSecret, Error> {

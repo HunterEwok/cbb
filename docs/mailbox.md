@@ -26,7 +26,8 @@ A device knows a server by these values:
 | `key` | SHA-256 of the server's public key (the SubjectPublicKeyInfo in DER). Absent for a server whose certificate a public CA signed. |
 
 - A connection is TLS 1.3, with the key exchange X25519MLKEM768 or X25519 and ALPN `http/1.1`. There
-  are no session tickets and no early data.
+  are no session tickets and no early data. The client also takes P-256, P-384 and AES-256-GCM, for a web server
+  in front that asks for them.
 - Without a certificate in its settings a server makes its own P-256 key and certificate at its first start. With a `key`, the client MUST
   compare it, and ignores the certificate's name, dates, and signer. Without one, it
   checks the certificate against the public CAs for `host`.

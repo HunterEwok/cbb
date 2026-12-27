@@ -29,7 +29,7 @@ and storage location. What passes between two devices is sealed by the
 | Use | Primitive | Standard | Where |
 |---|---|---|---|
 | The group and what passes between two devices | Suite `0x0003`: ML-DSA-65 for devices, ML-DSA-87 for the owner of the group, X-Wing, ChaCha20-Poly1305, SHA-256 | FIPS 204, FIPS 203, RFC 8439 | [On the bus](bus.md) |
-| Connections to servers and the push platforms | TLS 1.3 with public CA certificates; key exchange `X25519MLKEM768` first, then `X25519`; RSA, P-256 and P-384 verification | RFC 8446, draft-ietf-tls-ecdhe-mlkem | `core/src/tls` |
+| Connections to servers and the push platforms | TLS 1.3 with public CA certificates; key exchange `X25519MLKEM768` first, then `X25519`, P-256 or P-384 where the server asks for them; ChaCha20-Poly1305, AES-128-GCM and AES-256-GCM; RSA, P-256 and P-384 verification | RFC 8446, draft-ietf-tls-ecdhe-mlkem | `core/src/tls` |
 | Connections between two devices on the local network | TLS 1.3 with the key exchange `X25519MLKEM768` alone and certificates for one connection; who is of the group: HMAC-SHA256 under keys from HKDF-SHA256, bound to the TLS exporter | RFC 8446, RFC 2104, RFC 5869 | [On the bus](bus.md#the-local-secret) |
 | Release files (`keys.json`, `release.json`, `stable.json`, `zxnext.json`) | Dual signatures required from both halves of one key: ECDSA P-256 (ASN.1 DER) and SLH-DSA-SHA2-128s (pure, context `cbb release v1`) | FIPS 186-5, FIPS 205, RFC 9909 | [Protocol](protocol.md), section 16 |
 | The copy of the group for a device outside | The same HPKE as the bug reports; the associated data are `cbb group copy answer v1` and what the TLS exporter `EXPORTER-cbb-group-copy-v1` gives, so an answer opens on its own connection alone; the key pair is made of the recovery key with HKDF-SHA256 | RFC 9180, RFC 5869, RFC 8446 | `core/src/bus/group_copy.rs` |
@@ -49,7 +49,7 @@ and storage location. What passes between two devices is sealed by the
 | Implementation | Libraries |
 |---|---|
 | `cbb-helper` and release tools (Go) | Go standard library (`crypto/tls`, `crypto/ecdsa`, `crypto/ecdh`, `crypto/hkdf`, `crypto/sha256`, `crypto/hpke`), `github.com/cloudflare/circl` (`sign/slhdsa` for SLH-DSA-SHA2-128s), and `go-tpm` for TPM 2.0 |
-| `cbb`, `cbb-bug`, `cbb-digest`, and the phones' core (Rust) | RustCrypto (`p256`, `p384`, `sha2`, `hmac`, `hkdf`, `x25519-dalek`, `chacha20`, `chacha20poly1305`, `aes`, `aes-gcm`, `des`, `rsa`, `crypto-bigint`, `ml-kem`, `ml-dsa` (in the bus, [On the bus](bus.md)), `slh-dsa`, `x509-cert`, `subtle`, `zeroize`), `hpke` (X-Wing KEM in `core/src/seal.rs`), `rustls` with custom RustCrypto provider (`core/src/tls/provider.rs`), and `member/src/third_party/pcsclite` (plus system PC/SC on macOS and Windows) for YubiKey PIV |
+| `cbb`, `cbb-bug`, `cbb-digest`, and the phones' core (Rust) | RustCrypto (`p256`, `p384`, `sha2`, `hmac`, `hkdf`, `x25519-dalek`, `chacha20`, `chacha20poly1305`, `aes`, `aes-gcm`, `des`, `rsa`, `crypto-bigint`, `ml-kem`, `ml-dsa` (in the bus, [On the bus](bus.md)), `slh-dsa`, `x509-cert`, `subtle`, `zeroize`), `hpke` (X-Wing KEM in `core/src/seal.rs`), `rustls` with custom RustCrypto provider (`core/src/tls/provider.rs`), copied with a small change (`core/third_party/rustls`), `brotli-decompressor` for certificates, and `member/src/third_party/pcsclite` (plus system PC/SC on macOS and Windows) for YubiKey PIV |
 | iPhone kit (`apps/ios/CBBKit`) | `swift-crypto` (CryptoKit on Apple platforms, BoringSSL on Linux), Security framework (Keychain and Secure Enclave), Network.framework, and the Rust core through `ffi/` |
 | Android kit (`apps/android/kit`) | `java.security`, `javax.crypto`, Android Keystore (StrongBox/TEE), and the Rust core through `ffi/` (JNA) |
 | Aurora OS and Sailfish OS app (`apps/silica`) | OP-TEE via PKCS#11 (`libckteec`) and QCA (`qca-aurora-pkcs11`) on Aurora OS 5, file keys on Aurora OS 4 and Sailfish OS, and the Rust core through `ffi/` |
@@ -80,6 +80,32 @@ For exact lifetimes, see [Limits and lifetimes](reference/limits.md#keys-and-sig
 storage paths by operating system, see [Devices, ports and files](reference/devices.md). For key
 levels and hardware attestation, see [Keys and attestation](guide/keys.md) and
 [protocol.md](protocol.md), section 17.
+
+## A hello like a browser's
+
+The first message of a TLS connection, the `ClientHello`, goes unencrypted and names what the
+client can do. Its list differs from program to program, so a network can tell programs
+apart by it. `core/src/tls/hello.rs` makes a client whose hello has the content and the form of
+Chrome's on a computer; no connection of Connect Beyond Borders uses it yet. The hello of every
+other connection is rustls's own.
+
+- **One template.** `core/src/tls/hello/chrome.rs` lists the cipher suites and extensions as data.
+  What Chrome draws for each connection is drawn for each here too: the order of the extensions, the
+  numbers of GREASE (RFC 8701) and the encrypted hello that nobody can read (GREASE ECH, RFC 9849).
+- **Named, but not done.** The hello names TLS 1.2 and its cipher suites, signatures with ML-DSA
+  and the application settings of HTTP/2, as Chrome's does. A server that picks one of
+  them gets an alert and no connection: it is TLS 1.3 or nothing.
+- **Allowed answers.** A server may answer the certificate transparency and trust anchors
+  extensions, which nobody reads. rustls refuses any other answer that it did not ask for.
+- **Compressed certificates.** A server may compress its certificate chain with Brotli. It unpacks to
+  the length that the server announced, 64 KiB at most, with 1 MiB of memory for each kind of table.
+- **The change to rustls.** rustls makes the random bytes, the session ID and the keys; the layout
+  only puts them in place (`core/third_party/rustls/README.md`).
+
+The reference is `core/src/tls/hello/chrome.json`, taken from Chrome by `go run ./tools/clienthello
+capture`. Tests compare 200 hellos with it, and `go run ./tools/clienthello compare` says how the
+Chrome of this computer differs from it. A new Chrome may send another hello, and a connection has other traits
+than its hello, so this makes no promise that a network cannot tell the two apart.
 
 ## What is not encrypted
 
