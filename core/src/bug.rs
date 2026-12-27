@@ -203,6 +203,9 @@ fn word_char(c: char) -> bool {
 /// in: `peer=10.0.0.2:7300`, `https://10.0.0.2:7300/x`.
 const PART_SPLIT: [char; 2] = ['=', '/'];
 
+/// What the links and codes of CBB begin with.
+const SCHEME: &str = "cbb://";
+
 /// The keys of `key=value` whose value is a name that may not leave the
 /// device.
 const NAME_KEYS: [&str; 13] = [
@@ -371,6 +374,21 @@ fn redact_whole(w: &str) -> Option<&'static str> {
     None
 }
 
+/// Cuts out what the links and codes of CBB hold: the secret of an invitation
+/// or of a code, and the path of a server.
+fn redact_links(s: &str) -> String {
+    let mut out = String::new();
+    let mut parts = s.split(SCHEME);
+    out.push_str(parts.next().unwrap_or_default());
+    for p in parts {
+        out.push_str(SCHEME);
+        out.push_str("<data>");
+        let end = p.find(|c: char| c.is_whitespace() || matches!(c, '"' | '\'' | '`')).unwrap_or(p.len());
+        out.push_str(p.get(end..).unwrap_or_default());
+    }
+    out
+}
+
 /// The home folders in paths, whose next part is a user's name.
 const HOMES: [&str; 3] = ["/home/", "/Users/", "\\Users\\"];
 
@@ -493,7 +511,7 @@ fn panic_details(details: &str) -> String {
 /// the given names, addresses, MAC addresses, IDs and hashes, long numbers
 /// (codes), e-mail addresses, base64 data and the users' names in paths.
 pub fn redact(line: &str, names: &[String]) -> String {
-    let mut s = line.to_string();
+    let mut s = redact_links(line);
     // Each name as it is and as a host name (`office-pc`), in any case.
     let mut forms: Vec<String> = Vec::new();
     for n in names.iter().filter(|n| n.chars().count() >= 2) {
@@ -971,11 +989,14 @@ mod tests {
             ("server = nas-of-den down", "nas-of-den"),
             ("Peer: kitchen-pi dialed", "kitchen-pi"),
             ("router fritz.box answered", "fritz.box"),
+            ("no answer to cbb://join#AQAAHello in time", "AQAA"),
+            ("link=\"cbb://server?addr=a.example:443&path=/quiet-path\" is wrong", "quiet-path"),
         ] {
             let out = redact(line, &names);
             assert!(!out.contains(gone), "{gone} left in {out}");
         }
         assert_eq!(redact("peer=192.168.1.5:7300 closed", &[]), "peer=<address> closed");
+        assert_eq!(redact("no answer to cbb://join#AQAA", &[]), "no answer to cbb://<data>");
         assert_eq!(redact("dial https://192.168.1.5:7300/x", &[]), "dial https://<address>/x");
         // Paths, files and the program's words stay readable.
         assert_eq!(redact("wrote state/bug.json, kept=3", &[]), "wrote state/bug.json, kept=3");
