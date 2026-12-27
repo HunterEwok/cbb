@@ -16,7 +16,7 @@ use std::sync::Weak;
 
 use cbb_api::v1::{self as api, event::Event as E, request::Op};
 use cbb_core::bus::group::Recovery;
-use cbb_core::bus::message::Carries;
+use cbb_core::bus::message::{Carries, Release};
 use cbb_core::bus::moving::Key;
 use cbb_core::sheet::secret;
 use cbb_core::sheet::yubikey::{self, Which};
@@ -207,6 +207,24 @@ impl Place for Around {
         (bytes(limits.home), bytes(limits.away))
     }
 
+    fn release(&self) -> Option<Release> {
+        self.0.upgrade()?.releases.for_group(uptime::wall_ms())
+    }
+
+    fn release_file(&self, sha256: &[u8; 32]) -> Option<PathBuf> {
+        self.0.upgrade()?.releases.file_for_group(sha256, uptime::wall_ms())
+    }
+
+    fn wants_release(&self, r: &Release) -> bool {
+        self.0.upgrade().is_some_and(|s| s.releases.wants(r, uptime::wall_ms()))
+    }
+
+    fn takes_release(&self, set: &[u8]) -> Result<bool, String> {
+        let s = self.0.upgrade().ok_or("the engine stopped")?;
+        let set: Box<serde_json::value::RawValue> = serde_json::from_slice(set).map_err(|e| e.to_string())?;
+        s.releases.take(&set, uptime::wall_ms()).map_err(|e| e.for_log())
+    }
+
     fn command(&self, from: &Commander, command: Command) -> Result<(), api::Error> {
         self.service()?.carry_out(from, command)
     }
@@ -278,6 +296,8 @@ impl Service {
         match &e {
             E::ClipArrived(c) => self.arrived(c),
             E::ClipFilesArrived(f) => self.files_arrived(f),
+            // How a process ended, for the programs of who began it.
+            E::Process(s) => return self.tell_process(s),
             _ => {}
         }
         self.api.emit(e);

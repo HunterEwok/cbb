@@ -982,7 +982,7 @@ pub struct EngineConfig {
     #[prost(enumeration = "ErrorMode", tag = "6")]
     pub errors: i32,
     /// What the host itself provides: "push", "attest", "recovery.card",
-    /// "presence". The engine adds them to its capabilities.
+    /// "presence", "media.receive". The engine adds them to its capabilities.
     #[prost(string, repeated, tag = "9")]
     pub host: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     /// Addresses host:port to dial besides the ones found on the network.
@@ -2321,7 +2321,7 @@ pub struct HostReleaseWantedResult {
 pub struct ProcessOpen {
     /// The process of the same kind whose place this one takes: the person
     /// typed or scanned the code of the other device while this one showed its
-    /// own, or tries again. Who has its ID may do that, so nobody confirms it
+    /// own, or tries again. Who began it may do that, so nobody confirms it
     /// again on a computer. What is no code is a state here (failed, retry), not
     /// an error of the call. Only for an add_device or join that goes on (process/unknown).
     #[prost(string, tag = "8")]

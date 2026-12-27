@@ -28,7 +28,7 @@ use cbb_core::bus::transport::{Address, Path, SendError, To, Transport};
 #[cfg(not(windows))]
 use cbb_core::mailbox::address::{Address as Where, SecretPath};
 use cbb_core::media::Manifest;
-use cbb_engine::cpb::content::Shelf;
+use cbb_engine::cpb::content::{MAX_COPY, Shelf};
 use cbb_engine::cpb::disk::{Over, Unopened, Vault, Wrapped};
 use cbb_engine::cpb::owner::Safe;
 use cbb_engine::cpb::{Command, Commander, Cpb, Door, Home, Place, Setup, Start};
@@ -123,7 +123,7 @@ impl Place for Around {
     }
 
     fn most(&self) -> (u64, u64) {
-        self.5.lock().unwrap().as_ref().map_or((0, 0), |r| (r.1, r.1))
+        self.5.lock().unwrap().as_ref().map_or((MAX_COPY, MAX_COPY), |r| (r.1, r.1))
     }
 
     fn arrangement(&self) -> Option<Vec<u8>> {
@@ -359,6 +359,12 @@ impl App {
             }
             std::thread::sleep(Duration::from_millis(1));
         }
+    }
+
+    /// The device has the settings of the group, which tell it who is in there.
+    fn has_settings(&mut self) {
+        self.group.set_admin(TWO, true).unwrap();
+        self.until("the settings", |a| (a.code(tell(&[9; 32], paste("x"))) == "devices/unknown").then_some(()));
     }
 
     fn devices(&self) -> Vec<api::Device> {
@@ -651,6 +657,50 @@ fn files_of_another_device_wait_for_the_person() {
     assert_eq!((a.code(took), a.code(save("late", 0))), ("clip/gone".into(), "clip/gone".into()));
 }
 
+/// What waits is on the disk once, and is the person's in no group too: also when the
+/// largest copy is smaller by then, and one lot after another of the same files.
+#[test]
+fn files_that_wait_stay_when_the_group_goes() {
+    let mut a = App::start(ONE, &[HOST, TWO]);
+    let (at, out, there) = (folder(), folder(), folder());
+    *a.around.5.lock().unwrap() = Some((at.to_path_buf(), 1 << 20));
+    a.engine.carries_changed();
+    a.meet(2);
+    let shelf = Shelf::new(there.to_path_buf());
+    a.group.member(TWO).gives(Box::new(shelf.clone()));
+    let png = picture(300_000);
+    let mut picked = shelf.outgoing(u64::MAX).unwrap();
+    picked.part("", "cat.png").unwrap();
+    picked.write(&png).unwrap();
+    let media = shelf.put(picked).unwrap();
+    for _ in 0..2 {
+        let ended = offers(&mut a, TWO, false, &media);
+        a.until("the files", |_| (*ended.lock().unwrap() == Some(Outcome::Done)).then_some(()));
+    }
+    let ids: Vec<_> = a.engine.files().into_iter().map(|f| f.id).collect();
+    assert_eq!(ids.len(), 2);
+    let content = a._content.as_ref().unwrap().to_path_buf();
+    assert_eq!(all_in(&content), [""; 0].map(PathBuf::from), "a second copy of them stays");
+
+    *a.around.5.lock().unwrap() = Some((at.to_path_buf(), 1));
+    a.engine.carries_changed();
+    let save = |id: &[u8], into: &str, max| {
+        Op::ClipMedia(api::ClipMedia { copy: id.to_vec(), into: out.join(into).display().to_string(), max })
+    };
+    let took = |id: &[u8]| Op::ClipFilesTook(api::ClipFilesTook { id: id.to_vec() });
+    assert!(std::fs::read(&saved(a.call(save(&ids[0], "in the group", 0)))[0].1).unwrap() == png);
+    a.call(took(&ids[0])).unwrap();
+    a.call(LEAVE).unwrap();
+    assert_eq!(a.code(Op::ClipCurrent(api::ClipCurrent {})), "group/none");
+    let Ok(R::ClipFiles(f)) = a.call(Op::ClipFiles(api::ClipFiles {})) else { panic!() };
+    assert_eq!(f.files.iter().map(|f| &f.id).collect::<Vec<_>>(), [&ids[1]]);
+    assert_eq!(a.code(save(&ids[1], "small", 1000)), "clip/too_large");
+    assert!(std::fs::read(&saved(a.call(save(&ids[1], "in no group", 0)))[0].1).unwrap() == png);
+    a.call(took(&ids[1])).unwrap();
+    assert_eq!(a.code(save(&ids[1], "late", 0)), "group/none");
+    assert_eq!(a.code(took(&ids[1])), "clip/gone");
+}
+
 /// The chip lost the key that the received files lie under. Nobody opens them any
 /// more, and the next ones come all the same.
 #[test]
@@ -717,6 +767,26 @@ fn files_of_another_device_are_pasted() {
     let into = out.join("in").display().to_string();
     let parts = saved(a.call(Op::ClipMedia(api::ClipMedia { copy: id, into, max: 0 })));
     assert!(std::fs::read(&parts[0].1).unwrap() == png);
+}
+
+/// A device of the group that this one did not meet yet is away. Only of one that is
+/// not in the group it says that there is none.
+#[test]
+fn a_device_that_was_not_met_is_offline_and_not_unknown() {
+    let mut a = App::start(ONE, &[HOST]);
+    a.meet(1);
+    let two = a.id(TWO);
+    let media = |a: &App| {
+        Op::ClipSendMedia(api::ClipSendMedia {
+            device: a.id(TWO),
+            parts: vec![part("", "a.jpg", b"a")],
+            ..Default::default()
+        })
+    };
+    let away = |a: &App| [tell(&two, paste("x")), media(a)].map(|op| a.code(op));
+    assert_eq!(away(&a), ["commands/not_done"; 2]);
+    a.has_settings();
+    assert_eq!(away(&a), ["commands/not_done"; 2]);
 }
 
 /// Images and files that the app copies stay here; the ones that it sends to a
@@ -792,6 +862,7 @@ fn files_of_this_device_go_to_one_device() {
     let op = to(&a, TWO);
     assert_eq!(a.wait(op).unwrap_err().code, "command/no_files");
     let nobody = api::ClipSendMedia { parts: parts.clone(), device: vec![9; 32], ..Default::default() };
+    a.has_settings();
     assert_eq!(a.code(Op::ClipSendMedia(nobody)), "devices/unknown");
 }
 
@@ -1317,6 +1388,7 @@ fn a_command_of_the_app_is_carried_out_and_its_end_comes_back() {
         assert_eq!((away.code.as_str(), away.details.as_str()), ("commands/not_done", "the device is offline"));
     }
     assert_eq!(a.code(tell(b"nobody", paste("x"))), "devices/unknown");
+    a.has_settings();
     assert_eq!(a.code(tell(&[9; 32], paste("x"))), "devices/unknown");
     assert_eq!(a.code(tell(&a.id(ONE), paste("x"))), "api/args", "not on itself");
     assert_eq!(a.code(Op::CommandSend(api::CommandSend { device: two, command: None })), "api/args");

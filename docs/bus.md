@@ -363,9 +363,8 @@ Changing a group: [the calls that CBB cannot do yet](bus-owner.md#not-built).
 The rest that CBB has not written yet:
 
 - everything allowed on a new device by default;
-- releases that one device of the group fetches for the others;
-- images and files that a phone takes: it has no folder for them yet (`Place::received`), so it sends them only;
-- an action that another program of the same user follows or answers;
+- the apps' screens for files that a phone takes: the engine takes them once an app has one
+  ([Files on a phone](api.md#files-on-a-phone));
 - the proof that a device's key is in its hardware;
 - a connection to the server that looks like one to any website;
 - pushes and waking: the phones hand their push token to the core already, and a sleeping phone gets

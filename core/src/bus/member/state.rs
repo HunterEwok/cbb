@@ -161,6 +161,7 @@ impl Member<'_> {
             card: self.away.card().cloned(),
             copy: self.says_copy(),
             group: self.copy_object(),
+            release: self.release.clone(),
         }
     }
 
@@ -240,6 +241,7 @@ impl Member<'_> {
         }
         self.know(now, from);
         self.compare(from, says);
+        self.release_said(from, s.release);
         let newer = s.settings > self.settings.number || s.settings > 0 && !self.has_signed();
         if let Some(kept) = s.kept.filter(|_| newer && self.is_host(from)) {
             self.want_settings(now, from, s.settings, kept);

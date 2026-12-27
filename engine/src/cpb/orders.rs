@@ -170,14 +170,15 @@ impl super::Cpb {
     pub(super) fn reached(&self, device: &[u8], waits: bool) -> Result<DeviceId, api::Error> {
         let unknown = || error::refused("devices/unknown", "There is no such device in the group.");
         let to = DeviceId::from_reference(device).ok_or_else(unknown)?;
-        let reached = self.inner.ask(move |m, _, _| {
+        let (listed, reached) = self.inner.ask(move |m, _, _| {
             let met = m.devices().into_iter().find(|d| d.peer.id == to);
-            met.map(|d| d.near || waits && d.mailbox)
+            (m.lists(to), met.is_some_and(|d| d.near || waits && d.mailbox))
         })?;
         match reached {
-            None => Err(unknown()),
-            Some(false) => Err(error::command_not_done("the device is offline")),
-            Some(true) => Ok(to),
+            true => Ok(to),
+            false if listed == Some(false) => Err(unknown()),
+            // One that this device did not meet yet is in the group all the same.
+            false => Err(error::command_not_done("the device is offline")),
         }
     }
 }

@@ -315,10 +315,11 @@ impl Member<'_> {
             let rest = usize::try_from(at).ok().and_then(|at| whole.get(at..)).unwrap_or_default();
             return Ok(Zeroizing::new(rest.iter().take(READ).copied().collect()));
         }
-        let Some(offer) = self.offers.iter_mut().find(|f| f.to == from && f.files.contains(o)) else {
+        if let Some(offer) = self.offers.iter_mut().find(|f| f.to == from && f.files.contains(o)) {
+            offer.until = now.saturating_add(OFFER_MS);
+        } else if !self.of_release(o) {
             return absent("nothing with this hash was given to this device");
-        };
-        offer.until = now.saturating_add(OFFER_MS);
+        }
         match self.contents.read(&o.sha256, at, READ) {
             Ok(Some(bytes)) => Ok(bytes),
             Ok(None) => absent("the file is gone or is another one now"),
@@ -485,8 +486,7 @@ impl Member<'_> {
             moved = true;
         }
         self.lent.retain(|l| l.until > now);
-        // Files come over the server of this device only when it has no limit.
-        let roomy = self.node.my_card().is_some_and(|c| c.packets >= u64::from(MESSAGE));
+        let roomy = self.roomy();
         let mut at = 0;
         while let Some(f) = self.fetches.get_mut(at) {
             let from = f.from;
@@ -520,6 +520,12 @@ impl Member<'_> {
             at = at.saturating_add(1);
         }
         Ok(moved)
+    }
+
+    /// Whether files come over the server of this device: only when it has no
+    /// limit.
+    pub(super) fn roomy(&self) -> bool {
+        self.node.my_card().is_some_and(|c| c.packets >= u64::from(MESSAGE))
     }
 
     /// When [`Member::files_due`] has something to do.

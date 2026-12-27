@@ -46,6 +46,14 @@ impl std::fmt::Display for Who {
     }
 }
 
+/// Whether a and b are the same user, also in two sessions.
+pub fn same_user(a: Who, b: Who) -> bool {
+    #[cfg(unix)]
+    return a == b;
+    #[cfg(windows)]
+    return a.user == b.user;
+}
+
 /// The user of the process at the other end of s, from the kernel.
 #[cfg(any(target_os = "linux", target_os = "android"))]
 pub fn uid(s: &UnixStream) -> Option<Who> {

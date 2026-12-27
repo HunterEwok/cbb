@@ -15,7 +15,7 @@ use cbb_core::bus::command::{End, Order, Outcome, Paste, What};
 use cbb_core::bus::content::{Contents, Item, Sink, read_list, write_list};
 use cbb_core::bus::error::{Error, Kind};
 use cbb_core::bus::member::Event;
-use cbb_core::bus::message::{Arrived, Id, Purpose};
+use cbb_core::bus::message::{Arrived, Id, Object, Purpose, Release};
 use cbb_core::bus::records::RecordError;
 use cbb_core::bus::switch::Off;
 use cbb_core::bytes::sha256;
@@ -754,4 +754,101 @@ fn a_list_the_others_cannot_save_is_refused() {
     f.g.member(ONE).send_files(now, two, &png, end().1).unwrap();
     f.g.settle();
     assert_eq!(*f.offers(TWO)[0].2, png);
+}
+
+impl Folder {
+    /// `device` has a release: the first file is its signed files, and those that
+    /// `archives` names are here.
+    fn releases(&mut self, device: usize, channel: u64, archives: &[usize]) -> Release {
+        self.has(device);
+        let object = |f: &Vec<u8>| Object { sha256: sha256(f), length: f.len() as u64 };
+        let archives = archives.iter().map(|n| sha256(&self.files[*n])).collect();
+        let release = Release { keys: 1, channel, set: object(&self.files[0]), archives };
+        let now = self.g.now;
+        self.g.member(device).has_release(now, Some(release.clone()));
+        release
+    }
+
+    /// The releases that `device` can ask for, and how often it was told of new ones.
+    fn told(&mut self, device: usize) -> (Vec<(usize, Release)>, usize) {
+        let ids = self.g.ids;
+        let place = |id| ids.iter().position(|d| *d == id).unwrap();
+        let all = self.g.member(device).releases().into_iter().map(|(d, r)| (place(d), r)).collect();
+        (all, std::mem::take(&mut self.g.events[device]).iter().filter(|e| **e == Event::Release).count())
+    }
+
+    /// `device` asks ONE for the file `n`.
+    fn fetch_one(&mut self, device: usize, n: usize) -> Basket {
+        let (basket, now, source) = (Basket::default(), self.g.now, self.g.ids[ONE]);
+        let item = Item { sha256: sha256(&self.files[n]), size: self.files[n].len() as u64 };
+        self.g.member(device).fetch(now, source, vec![item], Box::new(basket.clone()));
+        basket
+    }
+}
+
+/// Every device hears which release another one has, and gets what that one
+/// named, and nothing else that lies there.
+#[test]
+fn a_release_is_given_to_whoever_asks_and_nothing_beside_it() {
+    let mut f = Folder::new(&[8_000, 700_000, 500]);
+    assert_eq!(f.told(TWO), (vec![], 0));
+    let release = f.releases(ONE, 7, &[1]);
+    f.g.settle();
+    for d in [HOST, TWO] {
+        assert_eq!(f.told(d), (vec![(ONE, release.clone())], 1), "device {d}");
+        for (n, whole) in [(0, true), (1, true), (2, false)] {
+            let basket = f.fetch_one(d, n);
+            f.g.settle();
+            match whole {
+                true => assert!(basket.0.lock().unwrap().0 == f.files[n..=n], "{n}: {:?}", basket.ended()),
+                false => assert_eq!(basket.code(), "clip/away", "{n}"),
+            }
+        }
+    }
+    // The same again is no news, and a newer one is; the older one is given no more.
+    f.releases(ONE, 7, &[1]);
+    f.g.pass(5_000);
+    assert_eq!(f.told(TWO).1, 0);
+    let release = f.releases(ONE, 8, &[]);
+    f.g.settle();
+    assert_eq!(f.told(TWO), (vec![(ONE, release)], 1));
+    let basket = f.fetch_one(TWO, 1);
+    f.g.settle();
+    assert_eq!(basket.code(), "clip/away");
+    let now = f.g.now;
+    f.g.member(ONE).has_release(now, None);
+    f.g.settle();
+    assert_eq!(f.told(TWO), (vec![], 0));
+}
+
+/// A device that goes is not asked, and what it has is news again once it is back.
+#[test]
+fn a_release_comes_only_from_a_device_that_is_there() {
+    let mut f = Folder::new(&[8_000]);
+    let release = f.releases(ONE, 7, &[]);
+    f.g.settle();
+    assert_eq!(f.told(TWO).1, 1);
+    f.g.path(ONE, false);
+    f.g.pass(5_000);
+    assert_eq!(f.told(TWO), (vec![], 0));
+    f.g.path(ONE, true);
+    f.g.pass(5_000);
+    assert_eq!(f.told(TWO), (vec![(ONE, release)], 1), "{}", f.g.log(TWO));
+}
+
+/// A release goes over the servers that files go over, and over no other.
+#[test]
+fn a_release_goes_over_a_server_without_a_limit_only() {
+    for (tier, goes) in [(Tier::OWN, true), (Tier::NO_PASS, false)] {
+        let mut f = Folder::new(&[8_000, 300_000]);
+        over_servers(&mut f, tier);
+        let release = f.releases(ONE, 7, &[1]);
+        f.g.pass(5_000);
+        let want = if goes { (vec![(ONE, release)], 1) } else { (vec![], 0) };
+        assert_eq!(f.told(TWO), want, "{tier:?}: {}", f.g.log(TWO));
+        let asked = f.asked(ONE);
+        let basket = f.fetch_one(TWO, 1);
+        f.g.pass(20_000);
+        assert_eq!((basket.length() > 0, f.asked(ONE) > asked), (goes, goes), "{tier:?}");
+    }
 }

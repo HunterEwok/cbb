@@ -35,6 +35,7 @@ use crate::bus::recognition::Secret;
 use crate::cbor::{self, Rule, Value};
 use crate::names::is_hidden;
 use crate::refusal;
+use crate::release::MAX_SET;
 use crate::secret::Redacted;
 
 /// The numbers of the protocols, from the range of the bus for private use.
@@ -150,6 +151,8 @@ pub const MAX_HTML: usize = 1 << 20;
 pub const MAX_OS: usize = 16;
 /// The longest version of a system, in bytes.
 pub const MAX_OS_VERSION: usize = 32;
+/// The most archives of a release that a device names.
+pub const MAX_ARCHIVES: usize = 16;
 /// The longest form of a device, in bytes.
 const MAX_WORD: usize = 64;
 
@@ -200,6 +203,22 @@ pub struct Object {
     pub length: u64,
 }
 
+/// The signed release that a device has whole, and gives to whoever asks. Nothing
+/// here is proven: the signatures in the set are.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Release {
+    /// The numbers of its keys file and of its channel file, by which one is
+    /// newer than another.
+    pub keys: u64,
+    /// See `keys`.
+    pub channel: u64,
+    /// Its signed files, as a content of at most [`MAX_SET`] bytes.
+    pub set: Object,
+    /// The SHA-256 of each of its archives that is there, at most
+    /// [`MAX_ARCHIVES`].
+    pub archives: Vec<[u8; 32]>,
+}
+
 /// `state`: what a device says of itself. The answer to it is the state of the
 /// other one.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -233,6 +252,8 @@ pub struct State {
     pub copy: Option<Edition>,
     /// On the host, that copy, for whoever keeps an older one.
     pub group: Option<Object>,
+    /// The release it has for the others.
+    pub release: Option<Release>,
 }
 
 /// Whether a device may name this system: 1 to 16 lowercase letters and
@@ -600,6 +621,25 @@ fn read_edition(v: &Value<'_>, field: &'static str) -> Read<Edition> {
     Ok(Edition { epoch, state: uint(Some(state), field)?.try_into().map_err(broken)? })
 }
 
+impl Release {
+    fn write(&self) -> Value<'_> {
+        let archives = self.archives.iter().take(MAX_ARCHIVES).map(|a| Value::Bytes(a)).collect();
+        Value::Array([number(self.keys), number(self.channel), self.set.write(), Value::Array(archives)].into())
+    }
+
+    fn read(v: &Value<'_>) -> Read<Release> {
+        const FIELD: &str = "state/release";
+        let Some([keys, channel, set, archives]) = v.as_array() else { return Err(Malformed::Field(FIELD)) };
+        let archives = archives.as_array().filter(|a| a.len() <= MAX_ARCHIVES).ok_or(Malformed::Field(FIELD))?;
+        Ok(Release {
+            keys: uint(Some(keys), FIELD)?,
+            channel: uint(Some(channel), FIELD)?,
+            set: Object::read(set, MAX_SET, FIELD)?,
+            archives: archives.iter().map(|a| bytes(Some(a), FIELD)).collect::<Read<_>>()?,
+        })
+    }
+}
+
 impl State {
     /// The map, as a request has it after its first byte and as the answer.
     pub fn encode(&self) -> Zeroizing<Vec<u8>> {
@@ -618,6 +658,7 @@ impl State {
         m.extend(card.as_ref().map(|c| (10, Value::Bytes(c))));
         m.extend(self.copy.map(|e| (11, write_edition(e))));
         m.extend(self.group.as_ref().map(|o| (12, o.write())));
+        m.extend(self.release.as_ref().map(|r| (13, r.write())));
         Zeroizing::new(Value::Map(m).encode())
     }
 
@@ -651,6 +692,7 @@ impl State {
             card: m.get(10).map(card).transpose()?,
             copy: m.get(11).map(|v| read_edition(v, "state/copy")).transpose()?,
             group: m.get(12).map(|v| Object::read(v, MAX_COPY, "state/group")).transpose()?,
+            release: m.get(13).map(Release::read).transpose()?,
         })
     }
 }

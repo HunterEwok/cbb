@@ -36,7 +36,8 @@ Every engine stands behind the same dispatcher (`cbb-engine`, `engine/src/lib.rs
 
 | Capability | Meaning |
 |---|---|
-| `media.send`, `media.receive` | Images and files. |
+| `media.send` | The app sends images and files. |
+| `media.receive` | This device takes files of others ([Files on a phone](#files-on-a-phone)). |
 | `paste.receive` | This device takes remote paste. |
 | `keyboard.bluetooth` | The Linux Bluetooth keyboard. |
 | `tv.remote` | TV remotes on the local network. |
@@ -52,7 +53,7 @@ Every engine stands behind the same dispatcher (`cbb-engine`, `engine/src/lib.rs
 | `group.admins` | The service's core: admins (`admins.*`). |
 
 An engine inside the app adds what the host itself provides (`EngineConfig.host`: `push`,
-`attest`, `recovery.card`, `presence`).
+`attest`, `recovery.card`, `presence`, `media.receive`).
 
 ### The fake engine
 
@@ -64,7 +65,7 @@ the process. Its clock stands at `NOW_MS`.
 | `scenario` | The group |
 |---|---|
 | `no_group` | A new device: it joins (by any code) or creates a group. |
-| `member` | A member of a group whose main device is a Mac, with a computer offline and a copy waiting. |
+| `member` | A member of a group whose main device is a Mac, with a computer offline, a copy waiting and two files that another device sent. |
 | `root` | The main device, with an admin Mac and a computer offline. |
 | `root_key_lost` | The same, but the keys of the group owner are gone from it for good. |
 
@@ -115,10 +116,31 @@ YubiKey, the camera and the bug reports.
   ([Records on a disk](bus.md#records-on-a-disk)). While the key store does not answer, as before the
   first unlock, the app passes an empty key: `cbb_engine_open` then gives `records/key`, and the app
   opens the engine again later.
-- `engine.hello` names core `cpb` and place `inapp`, with `qr.read`, what the host provides, and
+- `engine.hello` names core `cpb` and place `inapp`, with `qr.read`, `media.send`, what the host provides, and
   `group.create` when the app gave `owner` and its keys are not in a file.
 - The engine keeps its bug reports in `EngineConfig.dir` and hands their posts to the app
   ([Bug reports](#bug-reports)).
+
+### Files on a phone
+
+An app that has a screen for received files says `media.receive` in `EngineConfig.host`. Without that the
+sender hears that this device takes no files (`command/no_files`), so none lie here unseen.
+
+- **They wait sealed** in the folder `received` of the app's folder until the person has them, also over a new
+  start and after the device left its group ([Files and long texts](bus-exchange.md#files-and-long-texts)). Of a lot
+  that did not come whole nothing stays: the next start removes it.
+- **The app hears of a lot** by the event `clip_files_arrived`, and of all that wait by `clip.files`, which it
+  asks at its start.
+- **`clip.media`** with the ID of a lot saves its files, open, into a new folder of the app, which the app removes.
+  `clip.files_took` removes the lot, once the person has the files or does not want them.
+- **How large** a lot may be is `max_copy` on the local network and `max_copy_away` over the internet, 100 MiB and
+  25 MiB at first. `settings.set` changes them, from 1 MiB on, and `settings.get` reads them.
+
+| Code | When |
+|---|---|
+| `clip/gone` | No files wait under this ID. |
+| `clip/files` | The files could not be saved: `details` has the path and the system's error. |
+| `clip/too_large` | They are more than the `max` of the call. |
 
 ## The engine on the bus
 
@@ -202,16 +224,34 @@ operations only once the person confirmed them with the system's prompt. The app
 (`none`, `kept`, `authorize` on a Mac, `process` on Linux, `register` or `sign` on Windows; see
 `host.proto`). The admin socket needs none.
 
-Its `engine.hello` names core `0.6` and place `service`, with `paste.receive`, `tv.remote`,
+Its `engine.hello` names core `cpb` and place `service`, with `paste.receive`, `tv.remote`,
 `actions.run`, `relay.serve`, `group.create`, `group.admins`, `keyboard.bluetooth` on Linux and
 `admin.confirm` where the system confirms. Images and files go over the control socket on a
 computer, so it lists neither `media.send` nor `media.receive`, and refuses their operations: it
 opens no file that a program names, because it runs with other rights than the program. Pairing, joining, invitations, a
 new group and a new main device are processes; their states arrive as `process` events and
-through `process.next`. A process belongs to the user who opened it, whom the system names at
-the other end of the connection: its name is 128 random bits, its states go only to that user's
-subscribers, and `process.next`, `process.answer` and `process.close` from another user find no
-such process (`process/unknown`). `devices.display_name` renames another device, as the root or an admin, in its record.
+through `process.next`. `devices.display_name` renames another device, as the root or an admin, in its record.
+
+### One process in several programs
+
+The programs of one user follow the same process (`member/src/service/processes.rs`): the window shows the question
+about a new device that `cbb pair` in a terminal waits for. A process belongs to the user who opened it, whom the
+system names at the other end of the connection. Another user's programs hear nothing of it and find no such process
+(`process/unknown`). One that the administrator opened for a user (`cbb pair -app`) is that user's once a program of
+theirs goes on with it.
+
+- **Two IDs.** The program that opens a process gets the ID `NAME.SECRET`, each part 128 random bits. The events
+  carry `NAME` alone, which the user's other programs give to `process.next`, `process.answer` and `process.close`. So
+  a program knows a process of its own by the start of its ID.
+- **Every state** goes to the user's subscribers, and first of all to one that subscribes later.
+- **By `NAME`** a program closes the process, says no and has the device show other digits. To let a device in, or to
+  open a process that `replaces` this one, it needs the person's confirmation each time, as to open one:
+  `host.admin.confirm` answers for that request, with the name of the device. An owner key in the chip asks for
+  it itself.
+- **The end stays** for the program that opened the process, also when another one closes it then.
+- **With a recovery key** (`create_group`, `change_root`) no other program follows: they hear only how the process
+  ended, under a `NAME` that finds nothing.
+- **The JSON requests** take only the ID that `pair`, `join` or `new` answered with.
 
 The service files its own break when it broke and started again, and posts its reports itself
 ([Bug reports](#bug-reports)). `engine.status` also names the

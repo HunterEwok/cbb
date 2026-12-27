@@ -28,9 +28,10 @@ use cbb_engine::cpb::lan::{Home as Local, Lan, PORT};
 use cbb_engine::cpb::moving::Copies;
 use cbb_engine::cpb::{Cpb, Home, Place, Setup, Start};
 use cbb_engine::error::{self, Details};
-use cbb_engine::json::{At, Kind, b64_field, json_answer, put};
+use cbb_engine::json::{At, Kind, b64_field, core_error, json_answer, put};
 use cbb_engine::{Answer, Log, capability};
 use cbb_member::bugs::Bugs;
+use cbb_member::copies::Limits;
 use cbb_member::nearby::{self, Around, of_phone};
 use serde_json::{Value, json};
 use zeroize::Zeroizing;
@@ -42,6 +43,8 @@ use super::{Host, host};
 
 /// The order of the tiles, in the app's folder.
 const ARRANGEMENT: &str = "arrangement.json";
+/// The files of other devices that nobody took yet, in the same folder.
+const RECEIVED: &str = "received";
 
 /// An app as the engine's place.
 struct App {
@@ -199,6 +202,12 @@ fn of_card(e: api::Error) -> api::Error {
     if e.code == "core/failed" { api::Error { code: "recovery/card".into(), ..e } } else { e }
 }
 
+/// The limits as the app API says them.
+fn shown(l: Limits) -> api::Settings {
+    let bytes = |n: i64| u64::try_from(n).unwrap_or(0);
+    api::Settings { max_copy: bytes(l.home), max_copy_away: bytes(l.away) }
+}
+
 /// Where the recovery key is, as a step on the YubiKey says.
 fn place_of(answer: &Value) -> Result<yubikey::Place, api::Error> {
     let place = b64_field(answer.at("place")).as_slice().try_into().ok().and_then(yubikey::Place::read);
@@ -235,9 +244,8 @@ impl Place for App {
                 })?;
                 done()
             }
-            Op::SettingsGet(_) | Op::SettingsSet(_) => {
-                Err(error::unavailable("settings: on a phone the app keeps them"))
-            }
+            Op::SettingsGet(_) => Ok(R::Settings(shown(self.limits()))),
+            Op::SettingsSet(s) => Ok(R::Settings(shown(self.set_limits(s)?))),
             Op::HostCard(c) => Ok(R::HostCard(self.card(c)?)),
             op => host::call(op),
         }
@@ -245,14 +253,25 @@ impl Place for App {
 
     fn capabilities(&self) -> Vec<String> {
         let creates = self.host.owner.is_some() && may_own(&self.config);
-        let own = [capability::RECOVERY_CARD, capability::PRESENCE];
-        let own = own.into_iter().filter(|o| self.provides.iter().any(|p| p == o));
-        [capability::QR_READ]
+        let own = [capability::RECOVERY_CARD, capability::PRESENCE, capability::MEDIA_RECEIVE];
+        let own = own.into_iter().filter(|o| self.provides(o));
+        [capability::QR_READ, capability::MEDIA_SEND]
             .into_iter()
             .chain(creates.then_some(capability::GROUP_CREATE))
             .chain(own)
             .map(str::to_owned)
             .collect()
+    }
+
+    /// Only an app that shows them to the person takes files: others would lie
+    /// here unseen.
+    fn received(&self) -> Option<PathBuf> {
+        self.provides(capability::MEDIA_RECEIVE).then(|| self.dir.join(RECEIVED))
+    }
+
+    fn most(&self) -> (u64, u64) {
+        let limits = shown(self.limits());
+        (limits.max_copy, limits.max_copy_away)
     }
 
     fn on_screen(&self, on: bool) -> bool {
@@ -371,6 +390,31 @@ impl Place for App {
 }
 
 impl App {
+    /// Whether the app says that it provides this.
+    fn provides(&self, capability: &str) -> bool {
+        self.provides.iter().any(|p| p == capability)
+    }
+
+    /// The largest copy of images or files. Limits that do not read are those of
+    /// a new device; the log says why.
+    fn limits(&self) -> Limits {
+        Limits::load(&self.dir).unwrap_or_else(|e| {
+            (self.log)(&cbb_core::said!("engine: the largest copy: {}", e.for_log()));
+            Limits::default()
+        })
+    }
+
+    fn set_limits(&self, s: api::SettingsSet) -> Result<Limits, api::Error> {
+        for (name, bytes) in [("max-copy", s.max_copy), ("max-copy-away", s.max_copy_away)] {
+            if let Some(n) = bytes {
+                Limits::set(&self.dir, name, &n.to_string()).map_err(|e| {
+                    core_error(&json!({ "message": e.message(), "details": e.details() }), Kind::Refused)
+                })?;
+            }
+        }
+        Ok(self.limits())
+    }
+
     /// Files a break's report (docs/api.md, "Bug reports"), as this app.
     fn file_bug(&self, r: api::EngineBugReport, names: &[String]) {
         let e = r.error.unwrap_or_default();

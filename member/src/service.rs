@@ -32,8 +32,12 @@ mod engine;
 pub(crate) mod group;
 mod media;
 mod network;
+#[cfg(all(test, unix))]
+mod newcomer;
 mod orders;
 mod pairing;
+mod processes;
+mod releases;
 #[cfg(any(all(test, unix), feature = "testhooks"))]
 mod testgroup;
 #[cfg(all(test, unix))]
@@ -180,6 +184,8 @@ struct Service {
     engine: OnceLock<cbb_engine::cpb::Cpb>,
     /// The process that joins a device, which somebody follows (pairing.rs).
     followed: pairing::Followed,
+    /// The processes that the programs here began (processes.rs).
+    processes: processes::Processes,
     /// What the engine finds when it looks for a copy of a group.
     #[cfg(test)]
     copies: Mutex<Option<Box<dyn cbb_engine::cpb::moving::Copies>>>,
@@ -239,6 +245,8 @@ struct Service {
     refusals: crate::refusals::Refusals,
     /// The signed release this device holds.
     releases: crate::releases::Releases,
+    /// Held while an archive of it comes from another device.
+    archives: Mutex<()>,
     /// The bug report of a panic before the last restart (src/bugs.rs).
     bugs: crate::bugs::Bugs,
 }
@@ -516,6 +524,7 @@ impl Service {
         let svc = Arc::new_cyclic(|me: &std::sync::Weak<Service>| Service {
             engine: OnceLock::new(),
             followed: pairing::Followed::new(me.clone()),
+            processes: processes::Processes::default(),
             #[cfg(test)]
             copies: Mutex::default(),
             clipboard: clipboard::Clipboard::default(),
@@ -553,6 +562,7 @@ impl Service {
             left_old,
             refusals: crate::refusals::Refusals::default(),
             releases,
+            archives: Mutex::default(),
             bugs: crate::bugs::Bugs::new(&cfg.state_dir),
         });
         let start = start.map(Ok).or_else(|| {
@@ -789,7 +799,7 @@ impl Service {
             return;
         }
         let mut r = control::Reader::after(first[0], conn);
-        let m = match r.read() {
+        let mut m = match r.read() {
             Ok(Some(m)) => m,
             _ => return,
         };
@@ -882,10 +892,16 @@ impl Service {
             }
             return;
         }
-        #[cfg(unix)]
-        let answer = chip::during(&m.header, || self.request(&m));
-        #[cfg(not(unix))]
-        let answer = self.request(&m);
+        let answer = self.with_process(
+            &mut m,
+            || peer::uid(&out),
+            |m| {
+                #[cfg(unix)]
+                return chip::during(&m.header, || self.request(m));
+                #[cfg(not(unix))]
+                self.request(m)
+            },
+        );
         let answer = match answer {
             Ok(a) => a,
             Err(e) => {
@@ -926,15 +942,18 @@ impl Service {
             releases.keep_file(&sha, &tmp, now)
         })();
         let _ = std::fs::remove_file(&tmp);
-        res
+        res?;
+        self.engine().release_changed();
+        Ok(())
     }
 
     /// Answers release-get (Go's sendReleaseFile): the archive of the
     /// release held whose SHA-256 is sha, as a part and its bytes, then done.
-    /// The group's other devices do not pass it on yet.
+    /// One that is not here comes from another device of the group first.
     fn send_release_file(&self, sha: &str, out: &mut UnixStream) -> Result<()> {
         use std::io::Read;
         let sha = sha.to_ascii_lowercase();
+        self.archive_from_group(&sha)?;
         let releases = &self.releases;
         let path = releases.path_of(&sha);
         let mut f = std::fs::File::open(&path).context(cbb_core::en!("this device does not hold the file"))?;
@@ -1039,14 +1058,19 @@ impl Service {
             "release" => serde_json::from_slice::<Box<serde_json::value::RawValue>>(&m.payload)
                 .map_err(|e| Error::with(cbb_core::en!("the request carries no release"), e))
                 .and_then(|set| self.releases.take(&set, uptime::wall_ms()))
+                .inspect(|new| {
+                    if *new {
+                        self.engine().release_changed();
+                    }
+                })
                 .map(|_| control::reply(Header::default(), Vec::new())),
             "release_held" => self
                 .releases
                 .current(uptime::wall_ms())
                 .ok_or_else(|| Error::msg(cbb_core::en!("this device holds no signed release")))
                 .map(|set| control::reply(Header::default(), set.get().as_bytes().to_vec())),
-            // The files the group's other devices want of this one: none, as
-            // releases do not pass in the group yet.
+            // The files the group's other devices want of this one: none. Each
+            // takes an archive from a device that has it, or from a server.
             "release_want" => Ok(control::reply(Header::default(), b"null".to_vec())),
             op => Err(Error::msg(cbb_core::en!("unknown operation {}", format!("{:?}", op)))),
         }

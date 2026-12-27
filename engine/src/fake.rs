@@ -125,6 +125,8 @@ struct State {
     me: usize,
     devices: Vec<Dev>,
     current: Option<api::Copy>,
+    /// The files that wait here for the person.
+    files: Vec<api::Files>,
     /// This device took the current copy into its clipboard.
     taken: bool,
     standing: api::Standing,
@@ -331,6 +333,18 @@ fn scenario(name: &str, my_name: &str, my_os: &str) -> Result<State, api::Error>
         ttl_ms: COPY_TTL_MS,
         ..Default::default()
     });
+    let part = |kind: &str, path: &str, size| api::MediaPart {
+        r#type: kind.into(),
+        path: path.into(),
+        size,
+        ..Default::default()
+    };
+    let files = (name == "member").then(|| api::Files {
+        id: vec![0xf1; 16],
+        origin: Some(devices[1].r()),
+        parts: vec![part("", "Trip/beach.jpg", 2_400_000), part("", "Trip/plan.pdf", 180_000)],
+        time_ms: NOW_MS - 300_000,
+    });
     Ok(State {
         in_group,
         closed: false,
@@ -338,6 +352,7 @@ fn scenario(name: &str, my_name: &str, my_os: &str) -> Result<State, api::Error>
         me: 0,
         devices,
         current,
+        files: files.into_iter().collect(),
         taken: false,
         standing: api::Standing::default(),
         copy_ttl_ms: COPY_TTL_MS,
@@ -911,7 +926,32 @@ impl Fake {
         Ok(R::Done(api::Done {}))
     }
 
+    /// The parts as if they were saved into the folder `into`.
+    fn saved(parts: &[api::MediaPart], into: &str) -> R {
+        let into = into.trim_end_matches('/');
+        let parts = parts.iter().map(|p| api::MediaPart { file: format!("{into}/{}", p.path), ..p.clone() });
+        R::ClipMedia(api::ClipMediaResult { parts: parts.collect() })
+    }
+
+    /// The files of other devices that wait here, in a group or not.
+    fn waiting(&self, op: &Op) -> Option<Answer> {
+        let mut st = self.lock();
+        let gone = || Err(error::refused("clip/gone", "These files are no longer here."));
+        match op {
+            Op::ClipFiles(_) => Some(Ok(R::ClipFiles(api::ClipFilesResult { files: st.files.clone() }))),
+            Op::ClipFilesTook(t) => {
+                let there = st.files.extract_if(.., |f| f.id == t.id).next();
+                Some(there.map_or_else(gone, |_| Ok(R::Done(api::Done {}))))
+            }
+            Op::ClipMedia(m) => st.files.iter().find(|f| f.id == m.copy).map(|f| Ok(Self::saved(&f.parts, &m.into))),
+            _ => None,
+        }
+    }
+
     fn clip(&self, op: Op) -> Answer {
+        if let Some(answer) = self.waiting(&op) {
+            return answer;
+        }
         let mut st = self.lock();
         st.in_group()?;
         Ok(match op {
@@ -950,10 +990,7 @@ impl Fake {
                 let copy = st.current.as_ref().filter(|c| c.id == m.copy && !c.media.is_empty());
                 let copy =
                     copy.ok_or_else(|| error::refused("clip/no_media", "This copy holds no images or files."))?;
-                let into = m.into.trim_end_matches('/');
-                let parts =
-                    copy.media.iter().map(|p| api::MediaPart { file: format!("{into}/{}", p.path), ..p.clone() });
-                R::ClipMedia(api::ClipMediaResult { parts: parts.collect() })
+                Self::saved(&copy.media, &m.into)
             }
             Op::ClipButton(_) | Op::ClipOpened(_) => {
                 let copy = st.current.clone().filter(|_| !st.taken);
@@ -974,8 +1011,6 @@ impl Fake {
                 R::Standing(standing)
             }
             Op::ClipStanding(_) => R::Standing(st.standing.clone()),
-            Op::ClipFiles(_) => R::ClipFiles(api::ClipFilesResult::default()),
-            Op::ClipFilesTook(_) => return Err(error::refused("clip/gone", "These files are no longer here.")),
             _ => return Err(error::bug("engine/route", "not a clipboard operation")),
         })
     }

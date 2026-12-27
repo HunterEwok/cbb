@@ -9,7 +9,7 @@ use std::sync::mpsc::channel;
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use cbb_api::v1::{self as api, event::Event as E};
+use cbb_api::v1::{self as api, event::Event as E, response::Result as R};
 use cbb_core::bus::DeviceId;
 use cbb_core::bus::command::{End, Outcome};
 use cbb_core::bus::error::Error as BusError;
@@ -17,10 +17,10 @@ use cbb_core::bus::member::Member;
 use cbb_core::bus::message::{Arrived, Id, Purpose};
 use cbb_core::media::Manifest;
 
-use super::content::{Fetched, Outgoing};
+use super::content::{self, Fetched, Outgoing};
 use super::received::Received;
 use super::{Cpb, Inner, bus_error, lock, show};
-use crate::error;
+use crate::{Answer, error};
 
 /// What came for a paste stays here this long after it was offered.
 const PASTES: Duration = Duration::from_secs(600);
@@ -181,6 +181,16 @@ impl Cpb {
     /// The files `id` that wait here, which need no group any more.
     pub fn waiting(&self, id: &[u8]) -> Option<Fetched> {
         self.inner.received()?.get(Id(id.try_into().ok()?))
+    }
+
+    /// Saves the files that wait here under the ID that `m` names, whatever
+    /// became of the group. What is here was taken already, so only the `max` of
+    /// the asker refuses it. None when none wait under it.
+    pub(super) fn save_waiting(&self, m: &api::ClipMedia) -> Option<Answer> {
+        let files = self.waiting(&m.copy)?;
+        let max = if m.max == 0 { u64::MAX } else { m.max };
+        let saved = content::fits(&files.manifest, max).and_then(|()| files.save(m.into.as_ref()));
+        Some(saved.map(|parts| R::ClipMedia(api::ClipMediaResult { parts })))
     }
 
     /// The person has the files `id`.

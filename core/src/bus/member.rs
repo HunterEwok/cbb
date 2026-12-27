@@ -41,8 +41,8 @@ use crate::bus::locks::{AdminSecret, Locks};
 use crate::bus::mark::{DeviceKind, KeyPlace, Says};
 use crate::bus::memory::Memory;
 use crate::bus::message::{
-    Bring, Carries, Code, Do, Id, MAX_HTML, MAX_TEXT, Mac, Made, Object, PROTOCOLS, Purpose, Request, Takes, Text,
-    Took, code, code_of,
+    Bring, Carries, Code, Do, Id, MAX_HTML, MAX_TEXT, Mac, Made, Object, PROTOCOLS, Purpose, Release, Request, Takes,
+    Text, Took, code, code_of,
 };
 use crate::bus::node::Signer;
 use crate::bus::node::joining::Shown;
@@ -55,6 +55,7 @@ use crate::media::{MAX_MEDIA, Manifest};
 use crate::refusal;
 
 pub(super) mod files;
+mod releases;
 mod send;
 mod state;
 
@@ -184,6 +185,9 @@ pub enum Event {
         /// Which ones.
         media: Arc<Manifest>,
     },
+    /// Another device says that it has a release, or can give it only now: see
+    /// [`Member::releases`].
+    Release,
     /// What concerns the way over the internet is other now: see
     /// [`Member::away`].
     Away,
@@ -241,6 +245,10 @@ struct Other {
     /// The copy of the group that it keeps, as it said; None until it did, and
     /// for a device that keeps none.
     copy_kept: Option<Edition>,
+    /// The release that it has, as it said, and whether the app heard of it since
+    /// files can come from it.
+    release: Option<Release>,
+    release_told: bool,
     /// This device says to it what it is.
     meeting: Option<Meeting>,
     /// In which of its exchanges it said its state last.
@@ -298,6 +306,8 @@ pub struct Member<'m> {
     /// the most there.
     too_long: Option<(usize, usize)>,
     contents: Box<dyn Contents>,
+    /// The release that others may ask for.
+    release: Option<Release>,
     /// The long texts, and the files, that others may ask for.
     lent: Vec<Lent>,
     offers: Vec<Offered>,
@@ -460,6 +470,7 @@ impl<'m> Member<'m> {
             sendings: Vec::new(),
             long_copy: [None, None],
             too_long: None,
+            release: None,
             lent: Vec::new(),
             offers: Vec::new(),
             givings: Vec::new(),
@@ -527,6 +538,21 @@ impl<'m> Member<'m> {
         self.with_known(peers).into_iter().map(met).collect()
     }
 
+    /// Whether the group has the other device `id`. Only the host has the whole
+    /// list; another device goes by those it knows and by the settings, and None
+    /// says that it has no settings yet and cannot tell.
+    pub fn lists(&self, id: DeviceId) -> Option<bool> {
+        let settings = &self.settings;
+        let carded = || settings.cards.iter().any(|(d, _)| *d == id);
+        let known = || self.devices().iter().any(|d| d.peer.id == id);
+        match self.node.standing() {
+            s if s.me == Some(id) => Some(false),
+            s if s.role != Role::Member => Some(self.node.has(id)),
+            _ if settings.mark(id).is_some() || carded() || known() => Some(true),
+            _ => (settings.number > 0 && self.has_signed()).then_some(false),
+        }
+    }
+
     /// The copy on the clipboard, or what is left of it.
     pub fn current(&self) -> Option<&Held> {
         self.clip.held()
@@ -582,6 +608,7 @@ impl<'m> Member<'m> {
     /// The person made another device of the group an admin, or took that
     /// back. Only the host may.
     pub fn set_admin(&mut self, now: u64, owner: Box<dyn Signer>, device: DeviceId, on: bool) -> Result<(), Error> {
+        self.node.check_host()?;
         if !self.node.has(device) || self.node.standing().me == Some(device) {
             return Err(Error::Rule { code: "devices/unknown", message: "There is no such device in the group." });
         }
@@ -591,6 +618,7 @@ impl<'m> Member<'m> {
     /// The person let another device of the group keep a copy of it, or took
     /// that back: the device erases its copy then. Only the host may.
     pub fn set_copy(&mut self, now: u64, owner: Box<dyn Signer>, device: DeviceId, on: bool) -> Result<(), Error> {
+        self.node.check_host()?;
         if !self.node.has(device) || self.node.standing().me == Some(device) {
             return Err(Error::Rule { code: "devices/unknown", message: "There is no such device in the group." });
         }
@@ -1223,6 +1251,7 @@ impl<'m> Member<'m> {
                 self.ask_around(now);
                 moved |= self.meet_due(now)?;
                 moved |= self.files_due(now)?;
+                self.releases_due();
                 self.carry_due(now);
             }
             moved |= self.send_due(now)?;

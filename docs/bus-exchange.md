@@ -82,8 +82,9 @@ host for the group state again and again; of those answers, each with all of the
 | 10 | Its [card](#over-a-server): where its mailbox is |
 | 11 | Which [copy of the group](bus-owner.md#the-copy-of-the-group) it keeps, by the group state; absent when it keeps none |
 | 12 | On the host, that copy as a content |
+| 13 | The [release](#releases) it has for the others: 0 the number of its `keys.json`, 1 that of its channel file, 2 the signed files as a content, 3 the SHA-256 of each archive that is there |
 
-- **Fields 3, 5 and 7 to 12** may be absent. No device sends a field 4. A state that breaks a rule is not taken, and the log names the
+- **Fields 3, 5 and 7 to 13** may be absent. No device sends a field 4. A state that breaks a rule is not taken, and the log names the
   field (`state/os`, `state/muted`), never what stood in it. The examples in `testdata/bus/state.json`
   hold for every reader.
 - **The version of the app** and its protocols come in the description of the bus, once for each session. The
@@ -241,12 +242,27 @@ named by its SHA-256, and the receiver asks for it.
 - **The limit** is that of the device that takes, 100 MiB or `cbb config max-copy`, and 1 GiB for one file.
 - **On the disk** (`engine/src/cpb/content.rs`) what is on its way is one file, `NAME.content` in the folder of the
   records, sealed in pieces of 64 KiB under a random key that is only in memory. A start removes what a
-  power cut left.
-- **Files that wait for the person** (`engine/src/cpb/received.rs`) stay sealed until they are saved, also over a
-  restart. A folder for each lot has the sealed content and the sealed `about`: who sent them, when, their names and
+  power cut left. Files that wait for the person move from there, so they need their room once.
+- **Files that wait for the person** (`engine/src/cpb/received.rs`) stay sealed until the person has them, also over a
+  restart and when the device leaves the group. A folder for each lot has the sealed content and the sealed `about`: who sent them, when, their names and
   the key of the content. `key.json` beside the folders has the key of all `about`, wrapped as the
   [key of the records](bus.md#records-on-a-disk) is. When the hardware does not have that key any more, the lots go,
   the log says so, and the next ones come under a new key.
+
+## Releases
+
+One device that got a [signed release](protocol.md#16-signed-releases) from a server has it for the others, so the
+group downloads it once.
+
+- **Which one is there** stands in the state, field 13, with at most 16 archives. Only a computer or a small device
+  that runs the service says it.
+- **The signed files** go to every service that has older ones: it asks the device with the newest for them with
+  `get`, at most 3 MiB. They are its own once their signatures, dates and numbers hold, as if they came from a
+  server, and then it has them for the others too. What does not hold is not asked for again from that device.
+- **An archive** goes only to a device that wants to install it. It asks one device that has it after the other. The
+  length and the SHA-256 have to be those of the signed files.
+- **The way** is that of files: straight, or over a server without a limit. A release never lies in a mailbox.
+- **Nobody is trusted for it.** The device that gives a release may be any of the group: what counts are the signatures.
 
 ## Times and limits
 

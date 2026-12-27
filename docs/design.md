@@ -1279,9 +1279,10 @@ wire format and the keys are in docs/protocol.md, section 16.
   same files and signed manifests, on a name of its own. A setting
   names another mirror or turns the check off. Since the signature is checked, neither is
   trusted.
-- Every device asks the internet itself: neither the signed manifest nor the archives pass between
-  the devices of a group yet. The service keeps the release and the archive that `cbb update`
-  installed, and gives them to the programs of its own computer by their hash.
+- The devices of a group have a release for each other ([Releases](bus-exchange.md#releases)): one
+  that has no way to the servers learns of it and updates all the same, and the group
+  downloads each archive once. The signatures are checked on each device, so none has to be trusted
+  for it. The service keeps the release and the archive that `cbb update` installed.
 - An update check tells the server the device's address, its system and its version. It is
   at most once a day, sends no group data and works with sync over the internet off. The
   documentation says so, and the check can be turned off.

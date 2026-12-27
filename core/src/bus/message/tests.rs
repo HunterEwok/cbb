@@ -25,6 +25,7 @@ fn state() -> State {
         card: Some(card(1, 2)),
         copy: Some(Edition { epoch: 3, state: 70_000 }),
         group: Some(OBJECT),
+        release: Some(Release { keys: 7, channel: 1 << 33, set: OBJECT, archives: vec![[8; 32], [9; 32]] }),
     }
 }
 
@@ -74,6 +75,7 @@ fn all() -> Vec<Request> {
         card: None,
         copy: None,
         group: None,
+        release: None,
         ..state()
     };
     let formatted = |text, html| Request::Copy(Copy { text: Some(text), html: Some(html), ..copy("") });
@@ -394,10 +396,26 @@ fn a_state_names_its_system_or_is_refused() {
         #[serde(default)]
         files: bool,
         muted: Option<u64>,
+        release: Option<ItsRelease>,
         #[serde(default)]
         key: u8,
         refused: Option<String>,
     }
+    #[derive(serde::Deserialize, Debug, PartialEq)]
+    struct ItsRelease {
+        keys: u64,
+        channel: u64,
+        sha256: String,
+        length: u64,
+        archives: Vec<String>,
+    }
+    let its = |r: Release| ItsRelease {
+        keys: r.keys,
+        channel: r.channel,
+        sha256: crate::bytes::hex(&r.set.sha256),
+        length: r.set.length,
+        archives: r.archives.iter().map(|a| crate::bytes::hex(a)).collect(),
+    };
     let examples: Vec<Example> =
         serde_json::from_str(include_str!("../../../../testdata/bus/state.json")).expect("the examples");
     for e in examples {
@@ -417,6 +435,7 @@ fn a_state_names_its_system_or_is_refused() {
         assert_eq!((s.os, s.os_version, mac), (e.os, e.os_version, e.mac), "{}", e.what);
         assert_eq!(s.takes.carries, Carries { paste: e.paste, actions: e.actions }, "{}", e.what);
         assert_eq!((s.takes.files, s.muted), (e.files, e.muted), "{}", e.what);
+        assert_eq!(s.release.map(its), e.release, "{}", e.what);
         assert_eq!(s.key.number(), e.key, "{}", e.what);
     }
 }

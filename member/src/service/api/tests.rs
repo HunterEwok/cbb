@@ -6,20 +6,20 @@ use super::*;
 
 /// An app on one connection to the service's socket, the admin socket when
 /// admin.
-struct App {
+pub(in crate::service) struct App {
     conn: UnixStream,
     id: u64,
 }
 
 impl App {
-    fn new(svc: &Arc<Service>, admin: bool) -> App {
+    pub(in crate::service) fn new(svc: &Arc<Service>, admin: bool) -> App {
         let (cli, srv) = UnixStream::pair().unwrap();
         let svc = svc.clone();
         std::thread::spawn(move || svc.serve(srv, admin));
         App { conn: cli, id: 0 }
     }
 
-    fn send(&mut self, op: Op) -> api::Response {
+    pub(in crate::service) fn send(&mut self, op: Op) -> api::Response {
         self.id += 1;
         let r = api::Request { api: cbb_api::API, id: self.id, op: Some(op), ..Default::default() };
         write_frame(&mut self.conn, &r.encode_to_vec()).unwrap();
@@ -29,21 +29,21 @@ impl App {
         a
     }
 
-    fn ok(&mut self, op: Op) -> R {
+    pub(in crate::service) fn ok(&mut self, op: Op) -> R {
         match self.send(op).result.unwrap() {
             R::Error(e) => panic!("{} {}: {}", e.code, e.message, e.details),
             r => r,
         }
     }
 
-    fn error(&mut self, op: Op) -> api::Error {
+    pub(in crate::service) fn error(&mut self, op: Op) -> api::Error {
         match self.send(op).result.unwrap() {
             R::Error(e) => e,
             r => panic!("not an error: {r:?}"),
         }
     }
 
-    fn event(&mut self) -> api::Event {
+    pub(in crate::service) fn event(&mut self) -> api::Event {
         self.conn.set_read_timeout(Some(PATIENCE)).unwrap();
         let b = read_frame(&mut self.conn, None).unwrap().unwrap();
         api::Event::decode(b.as_slice()).unwrap()

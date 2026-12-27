@@ -15,7 +15,7 @@
 
 use std::io::{Read, Write};
 
-use cbb_api::v1::{self as api, event::Event as E};
+use cbb_api::v1::{self as api, event::Event as E, process_answer::Answer as Answers};
 use cbb_api::v1::{request::Op, response::Result as R};
 use cbb_core::bytes::{b64, hex};
 use cbb_engine::error::{self, Details};
@@ -24,6 +24,7 @@ use cbb_engine::{Answer, Dispatcher, Engine};
 use prost::Message as _;
 use serde_json::{Value, json};
 
+use super::processes::{self, Found};
 use super::*;
 use crate::control::EngineError;
 
@@ -39,19 +40,29 @@ const EVENTS_QUEUE: usize = 256;
 
 type Ans<T> = std::result::Result<T, api::Error>;
 
+/// A program that hears the events.
+struct Subscriber {
+    /// Its user.
+    who: Option<peer::Who>,
+    tx: mpsc::SyncSender<api::Event>,
+}
+
 /// The API's side of the service: the app's state and who gets its events.
 #[derive(Default)]
 pub(super) struct Api {
-    subscribers: Mutex<Vec<mpsc::SyncSender<api::Event>>>,
+    subscribers: Mutex<Vec<Subscriber>>,
     /// The app's state (docs/api.md, "The app's state"), one for every
     /// client, from the first that asks for it.
     keeper: std::sync::OnceLock<Arc<cbb_engine::state::Keeper>>,
 }
 
 impl Api {
-    fn subscribe(&self) -> mpsc::Receiver<api::Event> {
+    /// Subscribes a program of `who`, which hears `first` before all else.
+    pub(super) fn subscribe(&self, who: Option<peer::Who>, first: Option<E>) -> mpsc::Receiver<api::Event> {
         let (tx, rx) = mpsc::sync_channel(EVENTS_QUEUE);
-        self.subscribers.lock().unwrap().push(tx);
+        // The queue is empty, so it takes the first one.
+        first.into_iter().for_each(|e| drop(tx.try_send(api::Event { event: Some(e) })));
+        self.subscribers.lock().unwrap().push(Subscriber { who, tx });
         rx
     }
 
@@ -63,11 +74,19 @@ impl Api {
         {
             k.poke();
         }
+        self.send(e, |_| true);
+    }
+
+    /// Sends e to the subscribers of the user `owner` alone.
+    pub(super) fn emit_to(&self, owner: Option<peer::Who>, e: E) {
+        self.send(e, |who| matches!((owner, who), (Some(a), Some(b)) if peer::same_user(a, b)));
+    }
+
+    fn send(&self, e: E, hears: impl Fn(Option<peer::Who>) -> bool) {
         let ev = api::Event { event: Some(e) };
-        self.subscribers
-            .lock()
-            .unwrap()
-            .retain(|tx| !matches!(tx.try_send(ev.clone()), Err(mpsc::TrySendError::Disconnected(_))));
+        self.subscribers.lock().unwrap().retain(|s| {
+            !hears(s.who) || !matches!(s.tx.try_send(ev.clone()), Err(mpsc::TrySendError::Disconnected(_)))
+        });
     }
 }
 
@@ -177,7 +196,7 @@ fn serve_checked(
         let d = Dispatcher::new(engine, mode, log.clone());
         let subscribe = matches!(&request, Ok(api::Request { op: Some(Op::EventsSubscribe(_)), .. }));
         // Subscribed before the answer goes, so that no event falls between.
-        let events = subscribe.then(|| svc.api.subscribe());
+        let events = subscribe.then(|| svc.subscribe(peer::uid(&out)));
         let answer = match request {
             Ok(r) => d.call(r),
             Err(_) => match api::Response::decode(d.call_bytes(&frame).as_slice()) {
@@ -260,8 +279,7 @@ fn done() -> Answer {
 }
 
 /// Whether the engine answers `op`, about the group or its clipboard, to
-/// anybody of the socket's group: it changes nothing for the group, or goes
-/// on with a process whose ID only who began it knows.
+/// anybody of the socket's group: it changes nothing for the group.
 fn is_open(op: &Op) -> bool {
     matches!(
         op,
@@ -281,10 +299,7 @@ fn is_open(op: &Op) -> bool {
             | Op::GroupRootChangeSeen(_)
             | Op::AwayStatus(_)
             | Op::ProcessReadInvite(_)
-            | Op::ProcessAnswer(_)
-            | Op::ProcessNext(_)
-            | Op::ProcessClose(_)
-    ) || matches!(op, Op::ProcessOpen(o) if !o.replaces.is_empty())
+    )
 }
 
 /// Whether the engine answers `op` once it passed the gate; the others run
@@ -310,7 +325,6 @@ fn is_engines(op: &Op) -> bool {
             | Op::AwaySet(_)
             | Op::AwayServer(_)
             | Op::NetworkHome(_)
-            | Op::ProcessOpen(_)
     )
 }
 
@@ -521,10 +535,10 @@ impl Conn {
                 let kind = if c.secret { Kind::Secret } else { Kind::Text };
                 Ok(R::ClipSend(api::ClipSendResult { copy: self.svc.send(c.text, kind, Via::Copy)? }))
             }
-            // The answer that lets a new device in is a change of the group.
-            Op::ProcessAnswer(_) => {
-                self.during(&header(control::op::PROCESS, json!({}))?, || self.svc.engine().call(op))
-            }
+            Op::ProcessOpen(o) => self.open_process(o),
+            Op::ProcessAnswer(a) => self.answer_process(a),
+            Op::ProcessNext(n) => self.next_of_process(n),
+            Op::ProcessClose(c) => self.close_process(&c.process),
             op if is_open(&op) => self.svc.engine().call(op),
             Op::ActionsList(_) => self.actions(&self.status_json()?),
             Op::HostAdminConfirm(c) => self.confirm(&c.request),
@@ -589,7 +603,95 @@ impl Conn {
     }
 }
 
+/// The processes, which the engine calls otherwise than the programs here do
+/// (processes.rs).
 impl Conn {
+    fn who(&self) -> Option<peer::Who> {
+        self.caller.out.as_ref().and_then(peer::uid)
+    }
+
+    fn find_process(&self, named: &str) -> Ans<Found> {
+        self.svc.find_process(named, self.who())
+    }
+
+    /// What the person confirms before this program may do `op` with a process:
+    /// a new one, and what lets a device in or gives a code when another program
+    /// began the process. Who began it was confirmed as it did.
+    fn confirms(&self, op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
+        match op {
+            Op::ProcessOpen(o) if !o.replaces.is_empty() && self.find_process(&o.replaces)?.own => Ok(None),
+            Op::ProcessAnswer(a) => {
+                let found = self.find_process(&a.process)?;
+                if found.own || matches!(a.answer, None | Some(Answers::Confirm(false) | Answers::Digits(_))) {
+                    return Ok(None);
+                }
+                // The person confirms the device that the program saw.
+                let (_, asks) = found.asks.filter(|(version, _)| *version == a.version).ok_or_else(|| {
+                    let m = "The question this answers has changed: answer the one shown now.";
+                    error::refused("process/stale", m)
+                })?;
+                Ok(Some((header("pair", json!({ "name": asks.name }))?, Vec::new())))
+            }
+            op => request_of(op),
+        }
+    }
+
+    fn open_process(&self, mut o: api::ProcessOpen) -> Answer {
+        let replaces = (!o.replaces.is_empty()).then(|| self.find_process(&o.replaces)).transpose()?;
+        let op = Op::ProcessOpen(o.clone());
+        if let Some((mut h, payload)) = self.confirms(&op)? {
+            self.gate(&mut h, &payload)?;
+        }
+        let Some((h, _)) = request_of(&op)? else { return Err(error::bug("engine/request", "process.open")) };
+        o.replaces = replaces.map(|r| r.id).unwrap_or_default();
+        let followed = processes::is_followed(o.kind.as_ref());
+        let R::ProcessOpen(mut p) = self.during(&h, || self.svc.engine().call(Op::ProcessOpen(o)))? else {
+            return Err(error::bug("engine/answer", "process.open"));
+        };
+        let named = self.svc.began(&p.process, self.who(), followed)?;
+        p.state.iter_mut().for_each(|s| s.process.clone_from(&named));
+        p.process = named;
+        Ok(R::ProcessOpen(p))
+    }
+
+    fn answer_process(&self, mut a: api::ProcessAnswer) -> Answer {
+        let found = self.find_process(&a.process)?;
+        let confirmed = self.confirms(&Op::ProcessAnswer(a.clone()))?;
+        // The answer that lets a new device in is a change of the group.
+        let h = match confirmed {
+            Some((mut h, payload)) => {
+                self.gate(&mut h, &payload)?;
+                h
+            }
+            None => header(control::op::PROCESS, json!({}))?,
+        };
+        self.svc.followed.asked(&found.id);
+        a.process = found.id;
+        self.during(&h, || self.svc.engine().call(Op::ProcessAnswer(a)))
+    }
+
+    fn next_of_process(&self, mut n: api::ProcessNext) -> Answer {
+        let named = std::mem::take(&mut n.process);
+        n.process = self.find_process(&named)?.id;
+        self.svc.followed.asked(&n.process);
+        let R::ProcessState(mut s) = self.svc.engine().call(Op::ProcessNext(n))? else {
+            return Err(error::bug("engine/answer", "process.next"));
+        };
+        self.svc.tell_process(&s);
+        s.process = named;
+        Ok(R::ProcessState(s))
+    }
+
+    /// Closes the process. One that ended stays for the program that began it,
+    /// which may not have heard how.
+    fn close_process(&self, named: &str) -> Answer {
+        let found = self.find_process(named)?;
+        if !found.own && processes::ended(&self.svc.stands_at(&found.id)?) {
+            return done();
+        }
+        self.svc.engine().call(Op::ProcessClose(api::ProcessClose { process: found.id }))
+    }
+
     /// Runs `f`, which carries out `h`: a chip that signs it says so to the person.
     fn during<T>(&self, h: &Header, f: impl FnOnce() -> T) -> T {
         #[cfg(unix)]
@@ -743,7 +845,7 @@ impl Conn {
         {
             op = reverse;
         }
-        let (mut h, payload) = match request_of(&op)? {
+        let (mut h, payload) = match self.confirms(&op)? {
             Some(r) => r,
             None => {
                 return Ok(R::HostAdminConfirm(api::HostAdminConfirmResult {
@@ -857,4 +959,4 @@ impl Service {
 }
 
 #[cfg(all(test, unix))]
-mod tests;
+pub(super) mod tests;

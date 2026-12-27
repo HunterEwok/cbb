@@ -32,6 +32,13 @@ All notable changes to cbb are documented in this file. The format follows
   the person names: `cbb send -on DEVICE FILE...`. A computer with a desktop saves them in `CBB` in its
   downloads folder, one without keeps them sealed for `cbb paste -o DIR`, also over a restart. What a broken connection stopped goes on where it was.
   Images and files that somebody copies stay on that device.
+- The engine of the phones takes files that another device sends, once the app has a screen for them
+  ([docs/api.md](docs/api.md), "Files on a phone"): they wait sealed until the person has them, also over a
+  restart and after the phone left its group. The largest copy is a setting on the phones too. No app has the screen
+  yet.
+- The programs of one user on a computer follow the same joining ([docs/api.md](docs/api.md), "One process in several
+  programs"): each hears every state, may say no and close it. To let a device in takes the system's
+  confirmation in a program that did not begin the joining.
 - Copies and commands go over the internet: straight where the devices reach each other, and otherwise
   through the server of the group, sealed by the bus and in a wrapper that hides from the
   server who sent them, what they are and how long. A device that sleeps gets a copy when it wakes up, while the
@@ -43,6 +50,9 @@ All notable changes to cbb are documented in this file. The format follows
   stays here, and the log says so.
 - The copies of a group stand in the order of one time that its devices agree on: the date of a device
   may be wrong.
+- The computers and small devices of a group have a signed release for each other
+  ([docs/bus-exchange.md](docs/bus-exchange.md#releases)): `cbb update` takes the archive from a device that has it,
+  and downloads it when none does. A computer without a way to the update servers updates from the group too.
 - When a device's key was copied, the other devices of its group say so, and `cbb status` says what to
   do ([docs/bus-group.md](docs/bus-group.md#a-key-that-is-copied)).
 - The devices of a group tell each other their system, its version and, on Linux, the MAC address of
@@ -666,10 +676,10 @@ All notable changes to cbb are documented in this file. The format follows
 - The soak ([docs/testing.md](docs/testing.md#soak)) runs its members in containers, each with an address
   of its own, for as long as `SOAK_FOR` says. It shows its progress every 10 minutes, and at the end of
   every hour the whole group must have one copy. The bench's soak (E10) does the same.
-- The test bench's list of cases over the internet is that of the servers with mailboxes: the group's own
-  hub and the project's server.
+- The test bench's list of cases over the internet is that of the servers with mailboxes: a person's own
+  and the project's.
 - The test bench checks the exchange between devices as it is now: text goes to the group and files to one
-  device; a copy goes out once; the hub's server helps a device that sleeps and two that do not see each
+  device; a copy goes out once; the server of the group helps a device that sleeps and two that do not see each
   other; hidden texts and commands do not outlive their time.
 - `tools/bench/long.sh` starts the bench's long runs with one command each ([docs/testing.md](docs/testing.md#bench-scenarios)):
   it builds the program, goes on without the terminal, shows the log and ends with the result.
@@ -722,6 +732,9 @@ All notable changes to cbb are documented in this file. The format follows
   before.
 
 ### Fixed
+- A device of the group that this device did not meet yet is called offline, not unknown, when a person sends
+  something to it. For a name that it never heard `cbb` says that this computer knows no such device, not that the
+  group has none.
 - The Android app calls a computer whose CBB runs without root by the right words in Hindi and Swahili:
   it said that this was a member "without the main device".
 - On the iPhone, the iPad and the Watch the ✕ and the link of the cards on the home screen are as large as
@@ -729,8 +742,7 @@ All notable changes to cbb are documented in this file. The format follows
 - With the largest text sizes the sidebar of the iPad shows its symbols above the words, so that no name is
   cut off.
 - `install.sh` run several times within ten seconds works each time: it clears the start limit of every
-  systemd unit that it restarts, the hub's socket among them. The sixth run failed with "Failed to
-  start cbb-hub.socket". Moving the hub to another port does the same for the service.
+  systemd unit that it restarts.
 - `uninstall.sh` removes the polkit folders that `install.sh` made under `/etc`.
 - `-h`, `-help` and `--help` after any `cbb` command print its usage and do nothing else. `cbb version
   -h` printed the version, `cbb service -h` and `cbb agent -h` failed.

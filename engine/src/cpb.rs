@@ -29,7 +29,7 @@ use cbb_core::bus::error::{Error as BusError, Kind};
 use cbb_core::bus::group::{Missing, Recovery};
 use cbb_core::bus::group_copy::{Beside, NAME, Opens};
 use cbb_core::bus::member::{About, Event, Member, Waiting};
-use cbb_core::bus::message::{Carries, Id};
+use cbb_core::bus::message::{Carries, Id, Release};
 use cbb_core::bus::moving::Key;
 use cbb_core::bus::node::{Role as BusRole, Signer, StopReason};
 use cbb_core::bus::switch::Off;
@@ -57,6 +57,7 @@ pub mod owner;
 mod posts;
 mod process;
 mod received;
+mod releases;
 mod running;
 mod show;
 mod tiles;
@@ -242,6 +243,30 @@ pub trait Place: Send + Sync {
         (content::MAX_COPY, content::MAX_COPY)
     }
 
+    /// The signed release that this device has for the others; None for none. It runs
+    /// on the group's thread; after a change the place calls [`Cpb::release_changed`].
+    fn release(&self) -> Option<Release> {
+        None
+    }
+
+    /// The file with this SHA-256 of that release: its signed files together, or
+    /// an archive. It runs on the group's thread.
+    fn release_file(&self, _: &[u8; 32]) -> Option<PathBuf> {
+        None
+    }
+
+    /// Whether this device would take the release `r` that another one says it has.
+    fn wants_release(&self, _r: &Release) -> bool {
+        false
+    }
+
+    /// Keeps the signed files of a release that another device gave, once they
+    /// check out; false when they are no newer than those here. The error says for
+    /// the log why they do not hold.
+    fn takes_release(&self, _files: &[u8]) -> Result<bool, String> {
+        Ok(false)
+    }
+
     /// Carries out what another device of the group tells this one to do, on
     /// a thread of its own. An error `command/<word>` is a refusal with that
     /// word of `cbb_core::refusal`.
@@ -316,6 +341,7 @@ struct Inner {
     /// closes the notice.
     asks_each_time: Mutex<Option<String>>,
     offers: files::Offers,
+    releases: releases::Releases,
     processes: process::Processes,
     /// On the host, the new device that came by the code of an admin.
     request: Mutex<Option<carried::Request>>,
@@ -398,6 +424,7 @@ impl Cpb {
             chip_keys: Mutex::default(),
             asks_each_time: Mutex::default(),
             offers: files::Offers::default(),
+            releases: releases::Releases::default(),
             processes: process::Processes::default(),
             request: Mutex::default(),
             linking: Mutex::default(),
@@ -480,6 +507,7 @@ impl Inner {
             self.exchanges(off.is_none());
         }
         self.carries();
+        self.has_release();
         // Err: as above.
         let me = self.clone();
         let _ = self.ask(move |m, _, _| {
@@ -557,6 +585,7 @@ impl Inner {
                 self.exchanges(m.off().is_none());
                 self.emit(E::ClipStanding(show::standing(m, &self.names(m))));
             }
+            Event::Release => self.look_for_release(),
             Event::Away => self.away_came(m),
             Event::Over(_) => self.over(),
             Event::Joining(step) => self.lets_in(m, step),
@@ -918,6 +947,12 @@ impl Engine for Cpb {
     fn call(&self, op: Op) -> Answer {
         let s = &self.inner;
         s.open()?;
+        // What waits here is this device's, in a group or not.
+        if let Op::ClipMedia(m) = &op
+            && let Some(saved) = self.save_waiting(m)
+        {
+            return saved;
+        }
         match op {
             Op::EngineStatus(_) => self.status(),
             Op::EventsSubscribe(_) => done(),
@@ -1020,7 +1055,14 @@ impl Engine for Cpb {
                 s.group()?;
                 Err(not_written("the proof that a device's key is in its hardware"))
             }
-            op => s.place.call(op, &|| s.device_names()),
+            op => {
+                let limits = matches!(op, Op::SettingsSet(_));
+                let answer = s.place.call(op, &|| s.device_names());
+                if limits {
+                    s.carries();
+                }
+                answer
+            }
         }
     }
 
@@ -1214,7 +1256,7 @@ impl Cpb {
             }
             Op::ClipSendMedia(m) => R::ClipSendMedia(api::ClipSendMediaResult { copy: self.send_media(m)? }),
             Op::ClipMedia(m) => {
-                let max = if m.max == 0 { content::MAX_COPY } else { m.max };
+                let max = if m.max == 0 { s.place.most().0 } else { m.max };
                 let parts = self.fetch(&m.copy, max)?.save(m.into.as_ref())?;
                 R::ClipMedia(api::ClipMediaResult { parts })
             }

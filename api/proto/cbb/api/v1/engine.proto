@@ -189,7 +189,7 @@ message EngineConfig {
   reserved 7, 8;
   reserved "device_key", "group_key";
   // What the host itself provides: "push", "attest", "recovery.card",
-  // "presence". The engine adds them to its capabilities.
+  // "presence", "media.receive". The engine adds them to its capabilities.
   repeated string host = 9;
   // Addresses host:port to dial besides the ones found on the network.
   repeated string peers = 10;
