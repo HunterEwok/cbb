@@ -534,7 +534,7 @@ impl<'m> World<'m> {
     /// runs count it. This exception goes once the bus discards that message
     /// (format 7.6 of the bus).
     fn excuse(&mut self, d: usize, doing: &str, e: &Error) -> Result<(), String> {
-        const PLACE: &str = "at cpb/src/device/removal.rs:185";
+        const PLACE: &str = "at cpb/src/device/removal.rs:201";
         let defect = matches!(e, Error::Bus { status: Status::Internal, cause, .. } if cause.ends_with(PLACE));
         self.defects += usize::from(defect);
         if self.wrong(d) || defect {

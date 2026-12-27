@@ -183,10 +183,10 @@ change takes out one device or several; on a computer the prompt names up to 8.
 - **A device that is off** can be removed as well: the host lists every device of the group, also one that
   it has not met since it started (`last_seen_ms` 0).
 - **No other device has to be on.** Each one hears of the removal when it meets the host again.
-- **A message that is lost.** The host says a removal in two answers. It gives each once in a session of its
-  own, the second one also once in a session of the device, and the bus repeats none. Without one of them
-  the device learns of the removal once both began a new session, up to 48 hours later. Nobody of the
-  group hears it meanwhile.
+- **A message that is lost.** The host says a removal in two answers. It gives each once to a
+  session of the device, and the bus repeats none. Without one of them the device learns of the removal
+  in its next session: after its next start, or up to 24 hours later. Nobody of the group hears it
+  meanwhile.
 - **A record that is not written** after the first one: the error `group/unfinished` says so once, and the
   host goes on by itself, first a minute later, then after twice the time, up to 10 minutes. So it does
   with a certificate of the new group state that it could not write. A power cut in the middle leaves the

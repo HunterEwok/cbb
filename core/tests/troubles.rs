@@ -272,8 +272,8 @@ fn a_device_of_a_closed_group_begins_no_session_again() {
 
 /// The host has no way for it, but tells it so.
 #[test]
-fn a_device_that_slept_through_64_owner_keys_hears_of_it() {
-    for (keys, waiting) in [(64, Waiting::Behind), (65, Waiting::Host)] {
+fn a_device_that_slept_through_80_owner_keys_hears_of_it() {
+    for (keys, waiting) in [(80, Waiting::Behind), (81, Waiting::Host)] {
         let mut g = Group::with(&[HOST, ONE]);
         g.stop(ONE);
         g.change_owner_key(keys);
@@ -691,6 +691,37 @@ fn nothing_is_given_to_a_removed_device_that_does_not_know() {
     assert!(!g.log(HOST).contains("NO_PEER_SESSION"), "{}", g.log(HOST));
 }
 
+/// A removed device that missed the answer of the host is told again in its next
+/// session, while the host is still in the session in which it answered.
+#[test]
+fn a_removed_device_is_told_again_in_its_next_session() {
+    let removed = Some(Waiting::Stopped(StopReason::Removed));
+    let mut g = managed(&[ONE, TWO]);
+    g.net.hold();
+    g.remove(ONE).unwrap();
+    let (one, mut lost) = (g.ids[ONE], 0);
+    for _ in 0..10 {
+        g.pass(1_000);
+        for m in g.net.take_held() {
+            // The line of the host that says so.
+            if m.to == one && m.bytes.get(2) == Some(&MessageKind::HostLine.value()) {
+                lost += 1;
+            } else {
+                g.net.deliver(&m);
+            }
+        }
+    }
+    g.net.release(true);
+    g.pass(MINUTE);
+    assert!(lost > 0, "{}", g.log(HOST));
+    assert_ne!(g.member(ONE).waiting(), removed, "it cannot know yet");
+    let boots = g.member(HOST).standing().boots;
+    g.start(ONE).unwrap();
+    g.pass(MINUTE);
+    assert_eq!(g.member(ONE).waiting(), removed, "{}", g.log(HOST));
+    assert_eq!(g.member(HOST).standing().boots, boots, "the host began no other session");
+}
+
 /// The host closes the group with the closure that was signed before: those
 /// that hear it are out of the group, one that was off when it is on again,
 /// and the host stays to tell it, also after a restart.
@@ -1041,7 +1072,7 @@ fn a_removal_is_whole_or_not_at_all_after_the_power_went() {
 }
 
 /// One message between the host and the removed device is lost, each in turn:
-/// without one of the three of the notice the device hears of it once both
+/// without one of the three of the notice the device hears of it once it
 /// began a new session, and else at once or some seconds later.
 #[test]
 fn a_removed_device_learns_it_whatever_message_was_lost() {

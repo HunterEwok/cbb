@@ -154,8 +154,10 @@ const ADDRESSES: u32 = 4;
 /// device that slept through them; one that missed more joins again. A move
 /// of the host takes one.
 pub(crate) const KEPT_EPOCHS: u32 = 16;
-/// Changes of the owner key after which the host still tells such a device
-/// that it cannot bring it along. One that missed more hears nothing.
+/// Groups of earlier epochs that the host remembers besides those that the
+/// [`KEPT_EPOCHS`] updates name. To a device that missed no more changes of the
+/// owner key than both together it still says that it cannot bring it along;
+/// one that missed more hears nothing.
 const TOLD_EPOCHS: u32 = 64;
 /// Copied keys a core keeps the evidence of.
 const COPIED_KEYS: u32 = 4;

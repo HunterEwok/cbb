@@ -352,7 +352,7 @@ no new one. The simulation allows this one case (`apart` in `core/tests/sim`).
   which gives it the group state of that epoch. The host brings along a device that slept through up
   to 16 of them. A move of the host takes one, and one that is [made again](bus-owner.md#when-the-new-host-is-lost-too) one more. A device that missed more waits (`Behind`): it exchanges
   nothing, the person sees the reason `behind`, and the log names the cause. Its host tells it so
-  again after each start, for up to 64 missed keys; after more the device hears nothing and waits for
+  again after each start, for up to 80 missed keys; after more the device hears nothing and waits for
   its host (`Host`). To exchange again it [joins as a new device](bus-joining.md). Only the host it knows can tell
   it. If the group has another host by then, the device goes on waiting for the old one (`Host`).
 - **Another host.** A device that is the host no longer goes on as a member.
