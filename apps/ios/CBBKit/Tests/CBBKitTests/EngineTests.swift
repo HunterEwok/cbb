@@ -225,8 +225,8 @@ final class EngineTests: XCTestCase {
         open.join.invite = "x"
         XCTAssertThrowsError(try e.call(.processOpen(open))) { err in
             let f = err as? Engine.Failure
-            XCTAssertEqual(f?.code, "engine/not_written")
-            XCTAssertFalse(f?.error.details.isEmpty ?? true, "the details name what it waits for")
+            XCTAssertEqual(f?.code, "join/not_invite")
+            XCTAssertEqual(f?.error.message, "This is not an invitation of CBB.")
         }
         // This app has no place for the keys of a group.
         open.changeRoot = Cbb_Api_V1_ProcessOpen.ChangeRoot()

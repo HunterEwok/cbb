@@ -132,10 +132,10 @@ class EngineTest {
             )
             Engine.open(config, Quiet()).use { e ->
                 val f = assertFailsWith<Engine.Failure> {
-                    e.call(Request(process_open = ProcessOpen(join = ProcessOpen.Join(invite = "cbb://join#AAAA"))))
+                    e.call(Request(process_open = ProcessOpen(join = ProcessOpen.Join(invite = "x"))))
                 }
-                assertEquals("engine/not_written", f.code)
-                assertTrue(f.error.details.isNotEmpty(), "the details name what it waits for")
+                assertEquals("join/not_invite", f.code)
+                assertEquals("This is not an invitation of CBB.", f.error.message)
                 assertFalse(e.call(Request(engine_hello = EngineHello())).engine_hello!!.in_group)
             }
         } finally {
