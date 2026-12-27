@@ -153,7 +153,7 @@ fn reads(n: usize, mut tcp: TcpStream, wire: &Mutex<Wire>, (ask, tell, say): Tel
             while let Some(&[a, b, c, kind, ..]) = plain.get(at..).filter(|f| f.len() >= 9) {
                 let len = u32::from_be_bytes([0, a, b, c]) as usize;
                 at += 9 + len;
-                drop(say.send((kind, len)));
+                let _ = say.send((kind, len));
             }
             while let Some(event) = wire.h2.event() {
                 match event {

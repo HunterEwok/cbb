@@ -45,9 +45,9 @@ typedef struct _cbb_api_v1_HostResume {
     char dummy_field;
 } cbb_api_v1_HostResume;
 
-/* host.network: the system said that this phone's networks, its addresses or
- its way out changed (docs/api.md, "Another network"). It names nothing: the
- engine looks itself. The app is in a group or not, on the screen or not. */
+/* host.network: the system said that the phone is on another network, or that
+ its addresses or its way out are others (docs/mailbox-client.md, "Another
+ network"). The engine looks itself, also in no group and off the screen. */
 typedef struct _cbb_api_v1_HostNetwork {
     char dummy_field;
 } cbb_api_v1_HostNetwork;

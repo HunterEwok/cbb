@@ -110,9 +110,9 @@ public nonisolated struct Cbb_Api_V1_HostResume: Sendable {
   public init() {}
 }
 
-/// host.network: the system said that this phone's networks, its addresses or
-/// its way out changed (docs/api.md, "Another network"). It names nothing: the
-/// engine looks itself. The app is in a group or not, on the screen or not.
+/// host.network: the system said that the phone is on another network, or that
+/// its addresses or its way out are others (docs/mailbox-client.md, "Another
+/// network"). The engine looks itself, also in no group and off the screen.
 public nonisolated struct Cbb_Api_V1_HostNetwork: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for

@@ -10,7 +10,7 @@ import android.net.Network
 import android.util.Log
 
 /**
- * Calls [told] when the phone is on another network (docs/apps.md, "Another
+ * Calls [told] when the phone is on another network (docs/mailbox-client.md, "Another
  * network"): the engine then looks whether its connections still live. The
  * system tells the app about its default network at every change of the signal
  * too, so [told] runs only when the network, its addresses or its gateways are

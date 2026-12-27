@@ -307,6 +307,9 @@ computer in every network, a phone while its app runs
 - **On an iPhone** the system's Bonjour searches and announces (`member/src/discovery/bonjour.rs`):
   iOS gives an app no multicast socket without an entitlement. Refused by the person, the search
   starts again after a second, then after twice as long each time, up to 30.
+- **Another network,** or a computer that woke ([who says so](mailbox-client.md#another-network)): the device looks at
+  once where it is and dials every place it knows, without the wait after an earlier try. Each open connection says
+  something at once. One on which nothing comes for 7 seconds ends, instead of 15.
 - **Beside others.** Port 5353 is shared with avahi and the system's own mDNS. On FreeBSD that takes
   a socket that root opened, so `cbb service -user` opens it before it gives up root.
 

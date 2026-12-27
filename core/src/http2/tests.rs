@@ -303,7 +303,7 @@ fn pings_go_with_a_filling() {
     s.fills(|| usize::MAX);
     c.ping(*b"12345678");
     let asked = sent(&mut c);
-    let kinds = |all: &[u8]| frames(all).iter().map(|(h, _)| (h.kind, h.len as usize)).collect::<Vec<_>>();
+    let kinds = |all: &[u8]| frames(all).iter().map(|(h, _)| (h.kind, h.len)).collect::<Vec<_>>();
     assert_eq!(kinds(&asked), [(frame::PING, 8), (frame::FILLING, 7)]);
     s.feed(0, &asked).unwrap();
     let answered = sent(&mut s);

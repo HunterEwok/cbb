@@ -44,6 +44,37 @@ opens a connection to a server.
   answer on the next connection and reads the one before to its end, so nothing is missed.
 - **Who does what:** one thread reads and one writes. A connection without a request for 30 seconds ends.
 
+### Another network
+
+A connection dies without a word when the device leaves its network or sleeps. The system says so, and nothing looks by
+the clock:
+
+| Where | Another network | Waking |
+|---|---|---|
+| Service on Linux, Docker and OpenWrt; Aurora OS | netlink | A timer that the kernel ends when the clock jumps |
+| Service on macOS | The routing socket | IOKit |
+| Service on Windows | Notifications about interfaces, addresses and routes | A power notification |
+| Service on FreeBSD | The routing socket | FreeBSD tells no program. The network that comes up again says enough. |
+| Android | The callback of the default network | The same one, when the system lets the app on the network again |
+| HarmonyOS | The callback of the default network | `host.resume` |
+| iPhone, iPad, Watch | Not built: the app does not say `host.network` yet | `host.resume` |
+
+- **Only a change counts:** other addresses, another gateway or another way out. A container that starts, a stronger
+  signal or a prolonged address is none. Where the system does not say it, the log has one line with its error, and a
+  dead connection is found as below.
+- **One check.** After a calm of 0.3 seconds, a second at most after the first change, one ping goes to each server. A
+  request that comes meanwhile has it sent at once, and waits.
+- **Only the answer to that ping counts.** Other bytes may have waited on the device since before the line died.
+- **With the answer** the connection stays, and what waited goes over it.
+- **Without it** in 5 seconds the connection ends, and what waited goes over a new one: it never left. When requests
+  are under way, they have 20 seconds to come to their end where they began, since the line may be slow, and only what
+  waited moves. If the device does not have the connection's address any more, 5 seconds are all. Nothing that left goes
+  again.
+- **The keeper** connects at once, and its waits begin anew at 1 second. A time that the server named still holds, and so
+  does the second between two handshakes. A handshake that is under way begins anew.
+- **Without a connection,** as on a phone with its exchange off or in no group, nothing goes out.
+- **At home** the engine [looks around at once](bus.md#over-the-local-network).
+
 ### Like a browser
 
 - The first message is [that of Chrome](cryptography.md#a-hello-like-a-browsers), and so are the first frames of HTTP/2. No
@@ -60,7 +91,7 @@ opens a connection to a server.
 - **What a person copies tries at once**, also while the keeper waits before its next try: a new connection, if it is a
   second since the last handshake, and one try. If that fails, it is over.
 - **A dead connection is noticed before a request goes.** If nothing moved for 10 seconds, or the machine slept, a ping
-  goes first. Without a sign of life in 5 seconds the request goes over a new connection, since it never left. This costs one more way there
+  goes first. Without its answer in 5 seconds the request goes over a new connection, since it never left. This costs one more way there
   and back after a silence.
 - **Short ones pass long ones.** At most 8 posts are on their way to a server, 4 of them with more than 16 units. The
   bodies take turns, and the system keeps at most 32 KiB for a slow line (on Apple's systems and Windows about 192 KiB).

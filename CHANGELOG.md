@@ -60,6 +60,9 @@ All notable changes to cbb are documented in this file. The format follows
   slow line, and a server or a web server may end a connection without a loss. This makes the way harder to tell from
   that of a browser, and promises no way around a block. A web server in front of `cbb-mailbox` has to speak HTTP/2
   ([docs/admin/server.md](docs/admin/server.md#behind-a-web-server)).
+- A device that changes its network or wakes up checks its connections at once, in the service on Linux, macOS, Windows
+  and FreeBSD, in Docker and on OpenWrt, and in the apps for Android, HarmonyOS and Aurora OS. A copy no longer goes into
+  a connection that died with the last network ([docs/mailbox-client.md](docs/mailbox-client.md#another-network)).
 - When a device's key was copied, the other devices of its group say so, and `cbb status` says what to
   do ([docs/bus-group.md](docs/bus-group.md#a-key-that-is-copied)).
 - The devices of a group tell each other their system, its version and, on Linux, the MAC address of

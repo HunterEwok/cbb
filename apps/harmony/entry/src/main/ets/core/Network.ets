@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-// Says when the phone is on another network (docs/apps.md, "Another network"):
+// Says when the phone is on another network (docs/mailbox-client.md, "Another network"):
 // the engine then looks whether its connections still live. The system tells
 // the app about the network at other changes too, so only another network,
 // other addresses and another gateway count, and that the system lets the app
