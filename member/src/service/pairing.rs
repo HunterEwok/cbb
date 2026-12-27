@@ -25,14 +25,17 @@ use crate::control::{EngineError, Process};
 /// gone, and this device would let others in, or wait to be let in, unseen.
 const LEFT_AFTER: Duration = Duration::from_secs(30);
 
+/// In so many steps the service waits that long.
+const STEPS: u32 = 30;
+
 /// How long `process` waits for news at most.
 const NEWS: Duration = Duration::from_millis(500);
 
 /// The process that somebody follows on the socket.
 pub(super) struct Followed {
     me: Weak<Service>,
-    /// Its ID, and when somebody last asked about it.
-    process: Mutex<Option<(String, Instant)>>,
+    /// Its ID, and how often somebody asked about it.
+    process: Mutex<Option<(String, u64)>>,
 }
 
 impl Followed {
@@ -42,15 +45,15 @@ impl Followed {
 
     /// Somebody asked about `process`, which may not be the one followed.
     pub fn asked(&self, process: &str) {
-        if let Some((id, at)) = &mut *self.process.lock().unwrap()
+        if let Some((id, times)) = &mut *self.process.lock().unwrap()
             && id == process
         {
-            *at = Instant::now();
+            *times += 1;
         }
     }
 
     fn begin(&self, process: &str) -> Result<()> {
-        *self.process.lock().unwrap() = Some((process.into(), Instant::now()));
+        *self.process.lock().unwrap() = Some((process.into(), 0));
         let (me, id) = (self.me.clone(), process.to_owned());
         let looks = std::thread::Builder::new().name("cbb-followed".into());
         looks.spawn(move || leave_unasked(&me, &id, LEFT_AFTER)).context(cbb_core::en!("cannot start a thread"))?;
@@ -58,22 +61,29 @@ impl Followed {
     }
 }
 
-/// Leaves `process` once nobody asked about it for `patience`.
+/// Leaves `process` once nobody asked about it for `patience`. It is counted in
+/// steps, not by a clock: some go on while the computer sleeps, and after that whoever
+/// follows an invitation needs a moment to ask again.
 pub(super) fn leave_unasked(me: &Weak<Service>, process: &str, patience: Duration) {
+    let (step, mut quiet, mut seen) = (patience / STEPS, 0, None);
     loop {
         let Some(svc) = me.upgrade() else { return };
-        let left = match &*svc.followed.process.lock().unwrap() {
-            Some((id, at)) if id == process => patience.saturating_sub(at.elapsed()),
+        let asked = match &*svc.followed.process.lock().unwrap() {
+            Some((id, times)) if id == process => Some(*times),
             _ => return,
         };
-        if left.is_zero() {
+        if seen != asked {
+            (seen, quiet) = (asked, 0);
+        }
+        if quiet >= STEPS || patience.is_zero() {
             if svc.close_process(process).is_ok() {
                 (svc.log)("cbb: nobody waits for the device that joins any more");
             }
             return;
         }
         drop(svc);
-        std::thread::sleep(left);
+        std::thread::sleep(step);
+        quiet += 1;
     }
 }
 
