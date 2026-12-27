@@ -462,6 +462,7 @@ mod tests {
                 listen: ([127, 0, 0, 1], 0).into(),
                 dir: dir.clone(),
                 front: Front::Tls(Keys::Own),
+                paths: Vec::new(),
                 openers: Openers::Group(hash(&token(n))),
                 tiers: vec![Tier::HUB],
                 totals: Totals::HUB,

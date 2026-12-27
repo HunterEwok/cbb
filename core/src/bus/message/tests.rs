@@ -17,7 +17,7 @@ fn state() -> State {
         settings: 1 << 33,
         kept: Some(OBJECT),
         muted: Some(60),
-        hub: Hub::read(Some(&Value::Text("cbb://hub?addr=a%3A1")), Some(&Value::Bytes(&[3; 32]))),
+        hub: Hub::read(Some(&Value::Text("cbb://server?addr=a%3A1")), Some(&Value::Bytes(&[3; 32]))),
         key: KeyPlace::File,
         form: "phone".into(),
         os: Some("linux".into()),

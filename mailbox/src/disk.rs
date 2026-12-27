@@ -131,6 +131,29 @@ pub fn private_file(path: &Path) -> io::Result<File> {
     o.open(path)
 }
 
+/// Reads a file of the server's own, or makes it whole.
+pub fn read_or_make(
+    path: &Path,
+    make: impl FnOnce() -> cbb_core::error::Result<Vec<u8>>,
+) -> cbb_core::error::Result<Vec<u8>> {
+    let at = |what: &str| cbb_core::en!("cannot {} {}", what, path.display());
+    match fs::read(path) {
+        Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+        r => return r.map_err(|e| Error::with(at("read"), e)),
+    }
+    let b = make()?;
+    let tmp = path.with_extension("new");
+    let write = || {
+        let _ = fs::remove_file(&tmp);
+        let mut f = private_file(&tmp)?;
+        f.write_all(&b)?;
+        f.sync_all()?;
+        fs::rename(&tmp, path)
+    };
+    write().map_err(|e| Error::with(at("write"), e))?;
+    Ok(b)
+}
+
 /// Has the system write a folder's entries: a rename is on the disk only
 /// then.
 fn sync_dir(dir: &Path) -> io::Result<()> {

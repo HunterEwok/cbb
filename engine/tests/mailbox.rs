@@ -77,6 +77,7 @@ impl Hub {
             listen: ([127, 0, 0, 1], self.port).into(),
             dir: self.dir.clone(),
             front: Front::Tls(Keys::Own),
+            paths: Vec::new(),
             openers: Openers::Group(sha256(&ENTRY)),
             tiers: set.tiers,
             totals: set.totals,

@@ -252,11 +252,12 @@ impl Answer {
         );
         if let Some(k) = self.kind {
             s += &format!("Content-Type: {k}\r\n");
-            s += &match self.length {
-                Some(n) => format!("Content-Length: {n}\r\n"),
-                None => "Transfer-Encoding: chunked\r\n".to_string(),
-            };
         }
+        s += &match (self.length, self.kind) {
+            (Some(n), _) => format!("Content-Length: {n}\r\n"),
+            (None, Some(_)) => "Transfer-Encoding: chunked\r\n".to_string(),
+            (None, None) => String::new(),
+        };
         for (n, v) in &self.headers {
             s += &format!("{n}: {v}\r\n");
         }

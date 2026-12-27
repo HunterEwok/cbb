@@ -67,6 +67,7 @@ fn config(v: &Value<'_>, how: How) -> Result<Config> {
         listen,
         dir,
         front: set.front,
+        paths: Vec::new(),
         openers: Openers::Group(entry),
         tiers: set.tiers,
         totals: set.totals,

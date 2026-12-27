@@ -29,6 +29,7 @@ pub mod frames;
 pub mod gate;
 pub mod http;
 pub mod limits;
+pub mod link;
 pub mod live;
 pub mod net;
 pub mod server;

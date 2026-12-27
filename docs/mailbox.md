@@ -17,12 +17,13 @@ and MAY are used as in the [protocol](protocol.md#conventions).
 
 ## A server's address
 
-A device knows a server by three values:
+A device knows a server by these values:
 
 | Value | Meaning |
 |---|---|
 | `host` | A DNS name or an IP address. |
 | `port` | The TCP port. |
+| `path` | The word with which every path of a request begins: 8 to 64 letters, digits, `-` or `_`. Absent for a server that answers everybody. |
 | `key` | SHA-256 of the server's public key (the SubjectPublicKeyInfo in DER). Absent for a server whose certificate a public CA signed. |
 
 - A connection is TLS 1.3, with the key exchange X25519MLKEM768 or X25519 and ALPN `http/1.1`. There
@@ -34,21 +35,23 @@ A device knows a server by three values:
   MUST send nothing, end the connection, and say so. It offers no way to go on, and uses nothing
   that such a server answered.
 
-### The link of a hub
+### The link of a server
 
-The address of a hub. The hub and every member show it as text and as a QR code.
+The address of a server, as text or as a QR code. `cbb-mailbox link ADDRESS` prints it.
 
 ```text
-cbb://hub?addr=<host:port>&fp=<64 hex digits>
+cbb://server?addr=<host:port>&path=<word>&fp=<64 hex digits>
 ```
 
 | Field | Count | Meaning |
 |---|---|---|
 | `addr` | one | `host` and `port`, joined by a colon and percent-encoded; an IPv6 address in brackets. |
+| `path` | one, or none | `path`, as it is. |
 | `fp` | one, or none | `key`, in lower-case hexadecimal. Without it the certificate MUST be one of a public CA. |
 
-- The link is no secret and gives no right.
-- A reader takes at most 512 bytes that begin with `cbb://hub?`, after white space at both ends is
+- **A link with a `path` is a secret**: whoever has it may use the server. It reads nothing of what the
+  server carries. The path is in no log, status or report of an error, on a device or on the server.
+- A reader takes at most 512 bytes that begin with `cbb://server?`, after white space at both ends is
   taken off. It refuses a missing `addr`, a field that comes twice, and a value of another form. It
   skips a field that it does not know.
 - An address that a person types without `fp`, or that the local network announces, counts as a link
@@ -61,6 +64,10 @@ Requests are HTTP/1.1 ([RFC 9110](https://www.rfc-editor.org/rfc/rfc9110),
 
 - **Paths** begin with `/cbb/1/`; the `1` is the version of this page. A change that an old reader
   would misread gets a new number.
+- **A server with a `path`** has it in front of them: `/WORD/cbb/1/server`. The server compares it in
+  constant time before it looks at anything else.
+- **Whoever does not name the path** gets the bare status that any web server answers with, `404` for a
+  request and `400` for what is none: no body, and no word of this page.
 - **Names, numbers and tokens** are lower-case hexadecimal of a fixed length, so each has
   one spelling.
 - **Structured bodies** are one CBOR map in the project's [profile](protocol.md#conventions), type
@@ -128,6 +135,21 @@ put token  2e1a41e3dd78f773a8a1e6b016ef4cb21afd7680d01d17de4836fd7fc5673199
 A request with a token that is not right, and one to a mailbox that is not open, get the same
 answer, `access/refused`. Only the proven owner learns that the mailbox is not open
 (`mailbox/closed`).
+
+### Whom a server answers
+
+| Server | Answers | Its numbers |
+|---|---|---|
+| With a path, as `cbb-mailbox` is without settings | Whoever has the link. | Those of a hub in the tables below, without shares of a source: they are few and trusted. |
+| With `path = none` | Everybody. | Those without a pass. |
+
+- The server makes its path at its first start, 32 random hexadecimal digits, and keeps it in its folder.
+- **A device that was removed from its group knows the path.** It can use the room of the server, and
+  read nothing. `cbb-mailbox new-path` has the next start make another path. The old one goes on
+  opening the server, for the devices that sleep, until the file `path.old` in the server's folder is gone.
+- **The path keeps strangers out, and hides the server only behind a web server** on port 443 with a
+  site and a certificate of a public CA of its own. With the server's own certificate whoever connects
+  sees that this is no web site.
 
 ### The entry to a hub
 
@@ -399,14 +421,14 @@ each request to the log. The cause of an error of the server is in the log in bo
 
 | Where | What |
 |---|---|
-| **Disk** | Of a mailbox: its name, the hash of its put token, its tier, the end of its life. The bytes of the units that wait, in one file. Also the server's own key and its clock. |
+| **Disk** | Of a mailbox: its name, the hash of its put token, its tier, the end of its life. The bytes of the units that wait, in one file. Also the server's own key, its path and its clock. |
 | **Memory only** | Of a unit that waits: its mailbox, its number, which holds the time of its arrival, the end of its life, its place in the file. Units that are only passed on, the hash of the entry, sources and their shares, live connections. |
 | **Log** | Start, stop, and settings. Errors of the server with code, place in the source, and cause. Once an hour: that the disk itself has no room; how often each limit refused, without saying whom; the number of mailboxes and the bytes in use. |
 | **Log, debug mode** | Also of each request: the operation, the size, the status, and how long it took. |
 
 **Never in the log**, in debug mode either: an address of a client, a name of a mailbox, an
-ID, a token, an entry, or any byte of a body. A web server in front of this one MUST keep no
-access log for `/cbb/`.
+ID, a token, an entry, the path of the server, or any byte of a body. A web server in front of this one
+MUST keep no access log for its requests.
 
 Files are readable by the server's own user alone. The disk by itself opens no mailbox: it has no
 secret and no put token, and nothing there says whose a unit is. The place of a unit whose life ended is

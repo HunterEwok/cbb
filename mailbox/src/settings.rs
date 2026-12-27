@@ -11,6 +11,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use cbb_core::error::{Error, Result};
+use cbb_core::mailbox::address::SecretPath;
 
 use crate::limits::{DAY, MAX_TIERS, Tier, Times, Totals, Wrong, check_tier};
 use crate::server::Front;
@@ -21,8 +22,22 @@ use crate::tls::Keys;
 pub const PORT: u16 = 8765;
 /// The example, with every setting and its default.
 pub const EXAMPLE: &str = include_str!("../cbb-mailbox.conf");
+/// The one of a server that lets everybody open mailboxes.
+pub const OPEN_EXAMPLE: &str = include_str!("../cbb-mailbox-open.conf");
 /// The name of the file. On a hub it lies in the server's folder.
 pub const FILE: &str = "cbb-mailbox.conf";
+
+/// Whom the server answers.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub enum Door {
+    /// Those who have its link: the path in it is the server's own, which it
+    /// makes at its first start.
+    Own,
+    /// The same, with the first of these paths; the others open it too.
+    Named(Vec<SecretPath>),
+    /// Everybody.
+    Open,
+}
 
 /// What the file says, and the defaults for the rest.
 #[derive(Clone, Debug, PartialEq)]
@@ -30,42 +45,53 @@ pub struct Settings {
     pub listen: SocketAddr,
     pub folder: Option<PathBuf>,
     pub front: Front,
+    pub door: Door,
     pub tiers: Vec<Tier>,
     pub totals: Totals,
     pub times: Times,
 }
 
 impl Settings {
-    /// The defaults of a server that serves many groups. It has no tier yet.
-    pub fn server() -> Settings {
+    /// The defaults of a server for those who have its link. They are few and
+    /// trusted, so nothing bounds a mailbox but the room of the server.
+    pub fn own() -> Settings {
         Settings {
             listen: SocketAddr::new(IpAddr::V6(Ipv6Addr::UNSPECIFIED), PORT),
             folder: None,
             front: Front::Tls(Keys::Own),
-            tiers: Vec::new(),
-            totals: Totals::OTHER,
+            door: Door::Own,
+            tiers: vec![Tier::HUB],
+            totals: Totals::HUB,
             times: Times::PAGE,
         }
+    }
+
+    /// Those of a server that answers everybody. It has no tier yet.
+    pub fn open() -> Settings {
+        Settings { door: Door::Open, tiers: Vec::new(), totals: Totals::OTHER, ..Settings::own() }
     }
 
     /// Those of a hub, whose service says where it listens and what its folder
     /// is.
     pub fn hub() -> Settings {
-        Settings { tiers: vec![Tier::HUB], totals: Totals::HUB, ..Settings::server() }
+        Settings { door: Door::Open, ..Settings::own() }
     }
 
-    /// Reads the file of a server.
-    pub fn read(file: &Path) -> Result<Settings> {
-        let text = std::fs::read_to_string(file)
-            .map_err(|e| Error::with(cbb_core::en!("cannot read the settings {}", file.display()), e))?;
-        parse(&text, Settings::server(), false).map_err(|w| at(file, &w))
+    /// Reads the file of a server; without one the defaults hold, unless
+    /// `must` says that a person named the file.
+    pub fn read(file: &Path, must: bool) -> Result<Settings> {
+        let text = match std::fs::read_to_string(file) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound && !must => return Ok(Settings::own()),
+            r => r.map_err(|e| Error::with(cbb_core::en!("cannot read the settings {}", file.display()), e))?,
+        };
+        parse(&text, false).map_err(|w| at(file, &w))
     }
 
     /// Reads the file in the folder of a hub's server, if there is one.
     pub fn read_hub(folder: &Path) -> Result<Settings> {
         let file = folder.join(FILE);
         match std::fs::read_to_string(&file) {
-            Ok(text) => parse(&text, Settings::hub(), true).map_err(|w| at(&file, &w)),
+            Ok(text) => parse(&text, true).map_err(|w| at(&file, &w)),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Settings::hub()),
             Err(e) => Err(Error::with(cbb_core::en!("cannot read the settings {}", file.display()), e)),
         }
@@ -167,7 +193,22 @@ fn bare(line: &str) -> &str {
     from.and_then(|(i, _)| line.get(..i)).unwrap_or(line).trim()
 }
 
-fn parse(text: &str, mut s: Settings, hub: bool) -> std::result::Result<Settings, Bad> {
+/// Whether the file says that the server answers everybody. It changes what
+/// the other settings mean, so it is read before them.
+fn is_open(text: &str) -> bool {
+    text.lines()
+        .map(bare)
+        .take_while(|l| !l.starts_with('['))
+        .any(|l| l.split_once('=').is_some_and(|(n, v)| (n.trim(), v.trim()) == ("path", "none")))
+}
+
+fn parse(text: &str, hub: bool) -> std::result::Result<Settings, Bad> {
+    let open = !hub && is_open(text);
+    let mut s = match (hub, open) {
+        (true, _) => Settings::hub(),
+        (_, true) => Settings::open(),
+        _ => Settings::own(),
+    };
     // Where each setting stands, for what is wrong only together.
     let mut lines: Vec<(Option<u8>, String, usize)> = Vec::new();
     let mut named: Vec<u8> = Vec::new();
@@ -183,14 +224,14 @@ fn parse(text: &str, mut s: Settings, hub: bool) -> std::result::Result<Settings
             let number =
                 title.strip_suffix(']').and_then(|t| t.strip_prefix("tier ")).and_then(|t| t.trim().parse().ok());
             let number: u8 = number.ok_or_else(|| bad(format!("{line} is no section; a tier is [tier 0]")))?;
-            if hub && number != 0 {
-                return Err(bad("a hub has tier 0 alone".into()));
+            if !open && number != 0 {
+                return Err(bad("only a server with path = none has other tiers than 0".into()));
             }
             if named.contains(&number) || named.len() == MAX_TIERS {
                 return Err(bad(format!("each tier has one section, and there are {MAX_TIERS} at most")));
             }
             named.push(number);
-            if !hub {
+            if open {
                 s.tiers.push(Tier { number, ..Tier::NO_PASS });
             }
             section = Some(number);
@@ -204,7 +245,11 @@ fn parse(text: &str, mut s: Settings, hub: bool) -> std::result::Result<Settings
             return Err(bad(format!("{name} stands here a second time")));
         }
         lines.push((section, name.into(), n));
-        let wrong = || bad(format!("{name} does not take the value {value:?}"));
+        // The path is a secret, and this goes into a log.
+        let wrong = || match name {
+            "path" => bad("path is 8 to 64 letters, digits, - or _, or the word none".into()),
+            _ => bad(format!("{name} does not take the value {value:?}")),
+        };
         let number = match section {
             None => total(&mut s.totals, name),
             Some(of) => s.tiers.iter_mut().find(|t| t.number == of).and_then(|t| of_tier(t, name)),
@@ -223,12 +268,14 @@ fn parse(text: &str, mut s: Settings, hub: bool) -> std::result::Result<Settings
                     s.times.piece = size(value).filter(|n| *n > 0).ok_or_else(wrong)?;
                     continue;
                 }
-                "shares" if !hub => {
+                "shares" if open => {
                     s.totals.shares = shares(value).ok_or_else(wrong)?;
                     continue;
                 }
                 "shares" => {
-                    return Err(bad("a hub has no shares: whoever opens a mailbox there is of the group".into()));
+                    return Err(bad(
+                        "only a server with path = none has shares: whoever has the link of another is trusted".into(),
+                    ));
                 }
                 "busy-shares" => {
                     s.totals.busy_shares = shares(value).ok_or_else(wrong)?;
@@ -238,7 +285,7 @@ fn parse(text: &str, mut s: Settings, hub: bool) -> std::result::Result<Settings
             }
         }
         let known = section.is_none()
-            && ["listen", "folder", "certificate", "certificate-key", "client-header"].contains(&name);
+            && ["listen", "folder", "path", "certificate", "certificate-key", "client-header"].contains(&name);
         if !known {
             let place = section.map(|n| format!(" of tier {n}")).unwrap_or_default();
             return Err(bad(format!("there is no setting {name}{place}")));
@@ -252,6 +299,11 @@ fn parse(text: &str, mut s: Settings, hub: bool) -> std::result::Result<Settings
         match name {
             "listen" => s.listen = address(value).ok_or_else(wrong)?,
             "folder" => s.folder = Some(value.into()),
+            "path" if open => {}
+            "path" => {
+                let words: Option<Vec<_>> = value.split_whitespace().map(SecretPath::read).collect();
+                s.door = Door::Named(words.ok_or_else(wrong)?);
+            }
             "certificate" => cert = Some(PathBuf::from(value)),
             "certificate-key" => key = Some(PathBuf::from(value)),
             _ => header = Some(value.to_ascii_lowercase()),
@@ -274,7 +326,7 @@ fn parse(text: &str, mut s: Settings, hub: bool) -> std::result::Result<Settings
         };
     }
     s.tiers.sort_by_key(|t| t.number);
-    let shares = !hub;
+    let shares = open;
     let checked = s.tiers.iter().try_for_each(check_tier).and_then(|()| s.totals.check(&s.tiers, shares));
     checked.map_err(|w: Wrong| Bad(line(w.tier, w.name), Error::from(w).to_string()))?;
     Ok(s)
@@ -285,19 +337,26 @@ mod tests {
     use super::*;
     use crate::limits::{GIB, KIB, MIB, Speed};
 
+    /// The settings of a server that answers everybody.
     fn read(text: &str) -> std::result::Result<Settings, Bad> {
-        parse(text, Settings::server(), false)
+        parse(&format!("path = none\n{text}"), false).map_err(|Bad(n, why)| Bad(n.map(|n| n - 1), why))
     }
 
-    /// The example says every number as the code has it, and leaves none out.
+    /// Each example says every number as the code has it, and leaves none out.
     #[test]
-    fn the_example_is_the_defaults() {
-        let s = read(EXAMPLE).unwrap();
-        assert_eq!(s, Settings { tiers: vec![Tier::NO_PASS], ..Settings::server() });
-        let named = |name: &str| EXAMPLE.lines().any(|l| l.trim_start_matches('#').starts_with(&format!("{name} = ")));
-        for name in [
+    fn the_examples_are_the_defaults() {
+        assert_eq!(parse("", false).unwrap(), Settings::own());
+        example(EXAMPLE, Settings::own(), &[]);
+        example(OPEN_EXAMPLE, Settings { tiers: vec![Tier::NO_PASS], ..Settings::open() }, &["shares"]);
+    }
+
+    fn example(text: &str, s: Settings, more: &[&str]) {
+        assert_eq!(parse(text, false).unwrap(), s);
+        let named = |name: &str| text.lines().any(|l| l.trim_start_matches('#').starts_with(&format!("{name} = ")));
+        let all = [
             "listen",
             "folder",
+            "path",
             "certificate",
             "certificate-key",
             "client-header",
@@ -311,7 +370,6 @@ mod tests {
             "idle-seconds",
             "upload-piece",
             "upload-seconds",
-            "shares",
             "busy-shares",
             "packets",
             "room",
@@ -319,14 +377,16 @@ mod tests {
             "burst",
             "relay-speed",
             "relay-burst",
-        ] {
+        ];
+        for name in all.iter().chain(more) {
             assert!(named(name), "{name}");
         }
         // Each number that the example names counts: another one is heard.
-        for (i, l) in EXAMPLE.lines().enumerate().filter(|(_, l)| l.contains(" = ") && !l.starts_with('#')) {
+        for (i, l) in text.lines().enumerate().filter(|(_, l)| l.contains(" = ") && !l.starts_with('#')) {
             let (name, _) = l.split_once(" = ").unwrap();
             let other = match name {
                 "listen" => "127.0.0.1:1",
+                "path" => "none-but-us",
                 "packets" => "63",
                 "disk" => "100G",
                 "greeting-seconds" | "idle-seconds" | "upload-seconds" => "9",
@@ -335,9 +395,9 @@ mod tests {
                 _ => "2000000",
             };
             let line = format!("{name} = {other}");
-            let text: Vec<&str> =
-                EXAMPLE.lines().enumerate().map(|(n, was)| if n == i { &line } else { was }).collect();
-            assert_ne!(read(&text.join("\n")).unwrap(), s, "{name}");
+            let with: Vec<&str> = text.lines().enumerate().map(|(n, was)| if n == i { &line } else { was }).collect();
+            // A speed without a burst is refused, which is heard too.
+            assert_ne!(parse(&with.join("\n"), false).as_ref(), Ok(&s), "{name}");
         }
     }
 
@@ -433,7 +493,7 @@ mod tests {
 
     #[test]
     fn a_hub_changes_its_numbers_and_no_more() {
-        let hub = |text: &str| parse(text, Settings::hub(), true);
+        let hub = |text: &str| parse(text, true);
         assert_eq!(hub("").unwrap(), Settings::hub());
         let s = hub("mailboxes = 9\n[tier 0]\npackets = 32\n").unwrap();
         assert_eq!(s.tiers, [Tier { packets: 32, ..Tier::HUB }]);
@@ -441,8 +501,9 @@ mod tests {
         for (text, why) in [
             ("listen = :1", "on a hub the service of cbb sets listen"),
             ("folder = /x", "on a hub the service of cbb sets folder"),
-            ("shares = 1/64 1/16 1/4", "a hub has no shares"),
-            ("[tier 1]", "a hub has tier 0 alone"),
+            ("shares = 1/64 1/16 1/4", "only a server with path = none has shares"),
+            ("path = none", "on a hub the service of cbb sets path"),
+            ("[tier 1]", "only a server with path = none has other tiers"),
             ("[tier 0]\n[tier 0]", "each tier has one section"),
         ] {
             assert!(hub(text).unwrap_err().1.contains(why), "{text}");
@@ -450,24 +511,50 @@ mod tests {
     }
 
     #[test]
-    fn a_file_that_is_not_there_is_an_error() {
+    fn a_path_shuts_the_door() {
+        let of = |text: &str| parse(text, false);
+        let word = |s: &str| SecretPath::read(s).unwrap();
+        for (text, door) in [
+            ("", Door::Own),
+            ("path = a_Path-9 # a word", Door::Named(vec![word("a_Path-9")])),
+            ("path = a_Path-9  the_old_one", Door::Named(vec![word("a_Path-9"), word("the_old_one")])),
+        ] {
+            let s = of(text).unwrap();
+            assert_eq!(s, Settings { door, ..Settings::own() }, "{text}");
+        }
+        assert_eq!(of("mailboxes = 100000\npath=none").unwrap(), Settings::open());
+        let s = of("[tier 0]\npackets = 32").unwrap();
+        assert_eq!(s.tiers, [Tier { packets: 32, ..Tier::HUB }]);
+        for text in ["path = 1234567", "path = a_Path-9 none", "path = a/bcdefgh", "path ="] {
+            let Bad(at, said) = of(text).unwrap_err();
+            let shown = text.split(' ').nth(2).is_some_and(|w| said.contains(w));
+            assert!(at == Some(1) && said.starts_with("path is 8 to 64 letters") && !shown, "{said}");
+        }
+        for text in ["shares = 1/64 1/16 1/4", "[tier 1]", "[tier 0]\npath = none"] {
+            assert!(of(text).is_err(), "{text}");
+        }
+    }
+
+    #[test]
+    fn a_file_that_a_person_names_is_there() {
         let f = crate::disk::tests::Folder::new();
         let file = f.0.join(FILE);
-        let e = Settings::read(&file).unwrap_err();
+        let e = Settings::read(&file, true).unwrap_err();
         assert!(
             e.for_log().contains("cannot read the settings") && e.for_log().contains("os error"),
             "{}",
             e.for_log()
         );
         assert_eq!(Settings::read_hub(&f.0).unwrap(), Settings::hub());
+        assert_eq!(Settings::read(&file, false).unwrap(), Settings::own());
         std::fs::create_dir_all(&f.0).unwrap();
         std::fs::write(&file, "\nmailboxes = x").unwrap();
-        for e in [Settings::read(&file).unwrap_err(), Settings::read_hub(&f.0).unwrap_err()] {
+        for e in [Settings::read(&file, false).unwrap_err(), Settings::read_hub(&f.0).unwrap_err()] {
             assert_eq!(e.for_log(), format!("{}, line 2: mailboxes does not take the value \"x\"", file.display()));
         }
         // One that is there and does not read is no empty one.
         std::fs::write(&file, b"mailboxes = \xff").unwrap();
-        for e in [Settings::read(&file).unwrap_err(), Settings::read_hub(&f.0).unwrap_err()] {
+        for e in [Settings::read(&file, false).unwrap_err(), Settings::read_hub(&f.0).unwrap_err()] {
             assert!(e.for_log().contains("cannot read the settings"), "{}", e.for_log());
         }
     }

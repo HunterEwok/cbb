@@ -90,7 +90,7 @@ mod in_memory {
 
     /// Where the server in memory says that it is.
     fn place() -> Address {
-        Address { host: Host::Name("mailbox.example".into()), port: 443, key: None }
+        Address { host: Host::Name("mailbox.example".into()), port: 443, path: None, key: None }
     }
 
     type Waker = Arc<dyn Fn() + Send + Sync>;

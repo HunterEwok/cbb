@@ -30,6 +30,7 @@ use crate::net::{Cut, Pace, Wire};
 use crate::sys::{Waker, poll, ready, watch};
 use crate::tls::{Keys, Tls};
 use crate::{Log, lock};
+use cbb_core::mailbox::address::SecretPath;
 use cbb_core::mailbox::names::{Name, Token};
 use cbb_core::mailbox::unit::UNIT;
 
@@ -48,6 +49,9 @@ pub struct Config {
     pub listen: SocketAddr,
     pub dir: PathBuf,
     pub front: Front,
+    /// The words with which a path begins; without any the server answers
+    /// everybody.
+    pub paths: Vec<SecretPath>,
     pub openers: Openers,
     /// The lowest first.
     pub tiers: Vec<Tier>,
@@ -75,6 +79,7 @@ struct Shared {
     tls: Option<Tls>,
     /// The header that names the client, behind a web server.
     source_header: Option<String>,
+    paths: Vec<SecretPath>,
     times: Times,
     debug: bool,
     clock: Arc<dyn Clock>,
@@ -147,7 +152,7 @@ fn passes(e: &io::Error) -> bool {
 
 impl Server {
     pub fn start(cfg: Config) -> CoreResult<Server> {
-        let shares = matches!(cfg.openers, Openers::Anyone);
+        let shares = cfg.paths.is_empty() && matches!(cfg.openers, Openers::Anyone);
         for t in &cfg.tiers {
             check_tier(t)?;
         }
@@ -188,6 +193,7 @@ impl Server {
             lives: Lives::start(totals.live, cfg.times, &cfg.log).map_err(system)?,
             tls,
             source_header,
+            paths: cfg.paths,
             times: cfg.times,
             debug: cfg.debug,
             clock: cfg.clock,
@@ -423,7 +429,7 @@ impl Shared {
                 Ok(None) => return wire.end(None),
                 Err(f) => {
                     self.note(&f);
-                    self.refuse(&mut wire, &f, false);
+                    self.refuse(&mut wire, &f, false, !self.paths.is_empty());
                     return wire.end(Some(self.times.drain));
                 }
             };
@@ -439,9 +445,11 @@ impl Shared {
                 bytes: 0,
                 keep: head.keep && !self.stopping(),
                 begun: false,
+                stranger: false,
             };
             let done = talk.answer(&mut head);
             let (left, bytes, keep, begun) = (talk.left, talk.bytes, talk.keep, talk.begun);
+            let stranger = talk.stranger;
             let status = match &done {
                 Ok(Next::Answered(status)) => *status,
                 Ok(Next::Live(_)) => 200,
@@ -464,7 +472,7 @@ impl Shared {
                     // What still comes of the body is thrown away, and the
                     // connection with it.
                     let keep = keep && left == 0 && f.code != Code::Slow;
-                    let sent = self.refuse(&mut wire, &f, keep);
+                    let sent = self.refuse(&mut wire, &f, keep, stranger);
                     if !(keep && sent && seat.back()) {
                         return wire.end((left > 0).then_some(self.times.drain));
                     }
@@ -473,8 +481,14 @@ impl Shared {
         }
     }
 
-    /// Sends an error; false when the client does not take it.
-    fn refuse(&self, wire: &mut Wire, f: &Fail, keep: bool) -> bool {
+    /// Sends an error; false when the client does not take it. A stranger, who
+    /// did not name the path of this server, gets the bare status that any web
+    /// server answers with.
+    fn refuse(&self, wire: &mut Wire, f: &Fail, keep: bool, stranger: bool) -> bool {
+        if stranger {
+            let head = Answer { length: Some(0), ..Answer::new(f.code.status()) }.head(self.clock.wall_ms(), keep);
+            return wire.send(head.as_bytes(), Instant::now() + self.times.write).is_ok();
+        }
         let body = f.body(self.debug);
         let mut a = Answer::with(f.code.status(), CBOR, body.len() as u64);
         if let Some(w) = f.wait {
@@ -656,10 +670,18 @@ struct Talk<'a> {
     keep: bool,
     /// Whether the answer is on its way: then no other can come.
     begun: bool,
+    /// Whether the request does not name the path of this server.
+    stranger: bool,
 }
 
 impl Talk<'_> {
     fn answer(&mut self, h: &mut Head) -> Result<Next> {
+        if !self.s.paths.is_empty() {
+            let rest = self.s.paths.iter().find_map(|word| word.strip(&h.path)).map(str::to_string);
+            self.stranger = rest.is_none();
+            // Nothing after this sees the word, the log of requests least.
+            h.path = rest.unwrap_or_default();
+        }
         let source = self.source(h)?;
         let place = Target::of(&h.path);
         let units = match (h.method, &place) {

@@ -59,7 +59,7 @@ impl World {
     fn serving(&self) -> (Address, Address, [u8; 32]) {
         loop {
             match self.news.recv_timeout(LONG).unwrap_or_else(|e| panic!("{e}: {:?}", self.lines)) {
-                News::Serving(there, here, entry) => return (there, here, entry),
+                News::Serving(there, here, entry) => return (there, *here, entry),
                 News::Error => {}
             }
         }

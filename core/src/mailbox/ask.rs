@@ -27,7 +27,8 @@ pub const WAITS: usize = 64 << 10;
 /// One request, without its body.
 pub struct Ask {
     pub method: &'static str,
-    /// It holds the mailbox's name, so it goes into no log.
+    /// Without the path of the server's own ([`Address::path`]). It holds the
+    /// mailbox's name, so it goes into no log.
     pub path: String,
     /// They hold tokens, and are wiped.
     pub headers: Vec<(&'static str, Zeroizing<String>)>,
@@ -72,7 +73,8 @@ impl Ask {
             parts.iter().for_each(|p| s.push_str(p));
             s.push_str("\r\n");
         };
-        line(&[self.method, " ", &self.path, " HTTP/1.1"]);
+        let (slash, word) = to.path.as_ref().map_or(("", ""), |p| ("/", p.word()));
+        line(&[self.method, " ", slash, word, &self.path, " HTTP/1.1"]);
         line(&["Host: ", &to.to_string()]);
         for (name, value) in &self.headers {
             line(&[name, ": ", value]);
@@ -178,6 +180,7 @@ impl Putter {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::mailbox::address::SecretPath;
 
     /// The secret of a mailbox in these tests, made as they run.
     fn secret() -> Zeroizing<[u8; 32]> {
@@ -206,6 +209,10 @@ mod tests {
         );
         assert!(put.contains(&hex(&*put_token_of(&secret()))) && !put.contains(&token));
         assert!(owner.putter(&Tier::HUB).put(0).head(&to, WAITS + 1).ends_with("\r\nExpect: 100-continue\r\n\r\n"));
+        let behind = Address { path: SecretPath::read("a_Path-9"), ..to.clone() };
+        assert!(
+            Ask::about().head(&behind, 0).starts_with("GET /a_Path-9/cbb/1/server HTTP/1.1\r\nHost: [::1]:443\r\n")
+        );
         let erase = owner.erase(0x0a0b).head(&to, 0);
         assert!(erase.starts_with(&format!("DELETE /cbb/1/box/{name}/units/0000000000000a0b HTTP/1.1\r\n")));
     }

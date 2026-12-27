@@ -105,7 +105,7 @@ pub struct Runs {
 pub enum News {
     /// The others reach the server at the first address, this computer at
     /// the second, and it takes the entry with this hash.
-    Serving(Address, Address, [u8; 32]),
+    Serving(Address, Box<Address>, [u8; 32]),
     /// [`Hub::error`] says something else.
     Error,
 }
@@ -140,7 +140,7 @@ impl State {
             return Address::typed(&self.settings.address).ok();
         }
         let port = if self.settings.port == 0 { PORT } else { self.settings.port };
-        Some(Address { host: Host::Ip(self.own?.into()), port, key: None })
+        Some(Address { host: Host::Ip(self.own?.into()), port, path: None, key: None })
     }
 
     fn want(&self) -> Option<Want> {
@@ -580,7 +580,7 @@ impl Shared {
             if let (Some(entry), Some(key)) = (holds, key) {
                 let there = Address { key: Some(key), ..want.at.clone() };
                 let here = Address { host: Host::Ip(IpAddr::V4(Ipv4Addr::LOCALHOST)), ..there.clone() };
-                (self.tell)(News::Serving(there, here, entry));
+                (self.tell)(News::Serving(there, here.into(), entry));
             }
         }
     }

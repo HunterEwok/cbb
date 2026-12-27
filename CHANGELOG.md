@@ -173,6 +173,10 @@ All notable changes to cbb are documented in this file. The format follows
   and erases what it has taken. What a mailbox may hold is in one settings file, which the server reads
   when it starts ([docs/mailbox-settings.md](docs/mailbox-settings.md)); without a pass a text of 64 KB
   waits for a device. The devices learn the number from the server and do not send more.
+- Only whoever has its link may use such a server ([docs/mailbox.md](docs/mailbox.md#whom-a-server-answers)):
+  `cbb-mailbox` works without settings, makes a secret path for its link at its first start, and gives
+  everybody else the bare answer of any web server. `cbb-mailbox link ADDRESS` prints the link, and
+  `cbb-mailbox new-path` has the next start make another. `path = none` opens a server for everybody.
 - The engine talks to such a server ([docs/mailbox-client.md](docs/mailbox-client.md)): it checks the
   server's key, or its certificate by the CAs of the system, before it says anything, and
   connects again by itself.

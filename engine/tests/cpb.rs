@@ -1711,6 +1711,7 @@ impl Server {
             listen: ([127, 0, 0, 1], 0).into(),
             dir: dir.to_path_buf(),
             front: mailbox::Front::Tls(cbb_mailbox::tls::Keys::Own),
+            paths: Vec::new(),
             openers: cbb_mailbox::boxes::Openers::Group(entry),
             tiers: vec![cbb_mailbox::limits::Tier::HUB],
             totals: cbb_mailbox::limits::Totals::HUB,

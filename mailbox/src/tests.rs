@@ -29,6 +29,7 @@ use crate::limits::{Tier, Times, Totals};
 use crate::lock;
 use crate::server::{Config, Front, Server};
 use crate::tls::Keys;
+use cbb_core::mailbox::address::SecretPath;
 use cbb_core::mailbox::names::{Token, name_of, put_token_of};
 use cbb_core::mailbox::unit::UNIT;
 
@@ -85,6 +86,7 @@ pub struct World {
     pub clock: Arc<Hand>,
     pub said: Arc<Mutex<Vec<String>>>,
     pub front: Front,
+    pub paths: Vec<SecretPath>,
     pub openers: Openers,
     pub tiers: Vec<Tier>,
     pub totals: Totals,
@@ -99,6 +101,7 @@ impl World {
             clock: Arc::default(),
             said: Arc::default(),
             front: Front::Tls(Keys::Own),
+            paths: Vec::new(),
             openers: Openers::Group(sha256(&ENTRY)),
             tiers: vec![Tier::HUB],
             totals: Totals::HUB,
@@ -129,6 +132,7 @@ impl World {
             listen: "127.0.0.1:0".parse().unwrap(),
             dir: self.folder.0.clone(),
             front: self.front.clone(),
+            paths: self.paths.clone(),
             openers: self.openers,
             tiers: self.tiers.clone(),
             totals: self.totals,
@@ -198,6 +202,8 @@ pub struct Client {
     buf: Vec<u8>,
     /// What each request says of its source, behind a web server.
     pub source: Option<String>,
+    /// The word before each path.
+    pub word: Option<String>,
 }
 
 /// Date of TLS, which nobody checks here.
@@ -224,7 +230,8 @@ impl Client {
         tcp.set_nodelay(true).unwrap();
         // Only a test that would hang for ever meets it.
         tcp.set_read_timeout(Some(Duration::from_secs(60))).unwrap();
-        let mut c = Client { tcp, tls: s.key().map(|_| session(b"http/1.1")), buf: Vec::new(), source: None };
+        let mut c =
+            Client { tcp, tls: s.key().map(|_| session(b"http/1.1")), buf: Vec::new(), source: None, word: None };
         if let Some(key) = s.key() {
             assert!(c.shake(), "the handshake ended");
             let t = c.tls.as_ref().unwrap();
@@ -238,6 +245,11 @@ impl Client {
 
     pub fn from(mut self, source: &str) -> Client {
         self.source = Some(source.into());
+        self
+    }
+
+    pub fn through(mut self, word: &str) -> Client {
+        self.word = Some(word.into());
         self
     }
 
@@ -314,6 +326,10 @@ impl Client {
 
     /// Sends the head of a request; the body follows with raw.
     pub fn head(&mut self, line: &str, headers: Headers<'_>) -> std::io::Result<()> {
+        let line = match &self.word {
+            Some(w) => line.replacen('/', &format!("/{w}/"), 1),
+            None => line.to_string(),
+        };
         let mut s = format!("{line} HTTP/1.1\r\nHost: test\r\n");
         if let Some(a) = &self.source {
             s += &format!("X-Source: {a}\r\n");

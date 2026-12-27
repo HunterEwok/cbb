@@ -24,7 +24,7 @@ pub struct Runs;
 /// What a hub tells the service: nothing here.
 #[expect(dead_code, reason = "a computer that serves tells it")]
 pub enum News {
-    Serving(Address, Address, [u8; 32]),
+    Serving(Address, Box<Address>, [u8; 32]),
     Error,
 }
 

@@ -63,7 +63,7 @@ impl Service {
 /// A client that knows only what the service knows.
 fn client(port: u16, key: [u8; 32]) -> Client {
     let tcp = TcpStream::connect(("127.0.0.1", port)).unwrap();
-    let mut c = Client { tcp, tls: Some(session(b"http/1.1")), buf: Vec::new(), source: None };
+    let mut c = Client { tcp, tls: Some(session(b"http/1.1")), buf: Vec::new(), source: None, word: None };
     assert!(c.shake());
     let t = c.tls.as_ref().unwrap();
     assert_eq!(Cert::parse(&t.peer_certificates().unwrap()[0]).unwrap().key_hash(), key);

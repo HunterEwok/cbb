@@ -309,7 +309,7 @@ mod tests {
         let form = Some(Error::Broken("away/form"));
         assert_eq!(of(vec![(0, Value::Uint(1))]), form);
         assert_eq!(of(vec![(0, Value::Uint(1)), (2, Value::Bytes(&[1; 31])), (3, Value::Array(vec![]))]), form);
-        let link = "cbb://hub?addr=a%3A1";
+        let link = "cbb://server?addr=a%3A1";
         let hub = |device, link, entry| {
             let hub =
                 [(0, Value::Bytes(device)), (1, Value::Text(link)), (2, Value::Bytes(entry)), (3, Value::Uint(0))];
@@ -318,7 +318,7 @@ mod tests {
         assert_eq!(hub(&[1; 32], link, &[1; 32]), None);
         assert_eq!(hub(&[1; 31], link, &[1; 32]), form);
         assert_eq!(hub(&[1; 32], link, &[1; 31]), form);
-        assert_eq!(hub(&[1; 32], "cbb://hub?addr=a:1", &[1; 32]), form, "another spelling");
+        assert_eq!(hub(&[1; 32], "cbb://server?addr=a:1", &[1; 32]), form, "another spelling");
     }
 
     #[test]

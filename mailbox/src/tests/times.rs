@@ -40,13 +40,18 @@ fn a_trickled_handshake_is_cut() {
     let s = w.start();
     let hello = session(b"http/1.1").take_outgoing();
     let tcp = TcpStream::connect(("127.0.0.1", s.port())).unwrap();
-    let mut c = Client { tcp, tls: None, buf: Vec::new(), source: None };
+    let mut c = Client { tcp, tls: None, buf: Vec::new(), source: None, word: None };
     let took = trickle(&mut c, |n| vec![hello[n % hello.len()]]);
     assert!(took >= SHORT - Duration::from_millis(50), "{took:?}");
     until("its place is free", || s.gate().held(What::Setups) == 0);
     // The same for a client that says nothing.
-    let mut c =
-        Client { tcp: TcpStream::connect(("127.0.0.1", s.port())).unwrap(), tls: None, buf: Vec::new(), source: None };
+    let mut c = Client {
+        tcp: TcpStream::connect(("127.0.0.1", s.port())).unwrap(),
+        tls: None,
+        buf: Vec::new(),
+        source: None,
+        word: None,
+    };
     assert!(c.rest().is_empty());
 }
 

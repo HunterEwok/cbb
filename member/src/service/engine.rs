@@ -391,7 +391,7 @@ impl Service {
         // The server may be faster than the start of this service.
         let e = self.engine.wait();
         match n {
-            hub::News::Serving(there, here, entry) => e.serving(there.clone(), here.clone(), *entry),
+            hub::News::Serving(there, here, entry) => e.serving(there.clone(), (**here).clone(), *entry),
             hub::News::Error => e.hub_changed(),
         }
     }

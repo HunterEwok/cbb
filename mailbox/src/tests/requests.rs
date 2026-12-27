@@ -71,6 +71,37 @@ fn each_right_has_its_token() {
     }
 }
 
+/// Whoever does not name the path of a server learns nothing of it: whatever
+/// they ask, and however wrong, no answer has a word of the format.
+#[test]
+fn a_stranger_finds_no_server_of_cbb() {
+    let mut w = World::hub();
+    (w.front, w.openers) = (Front::Tls(Keys::Own), Openers::Anyone);
+    w.paths = ["a_Path-9", "the_old_one"].iter().map(|p| SecretPath::read(p).unwrap()).collect();
+    let s = w.start();
+    let me = Owner(1);
+    for word in ["a_Path-9", "the_old_one"] {
+        Client::to(&s).through(word).open(me).ok();
+        assert_eq!(Client::to(&s).through(word).ask("GET /cbb/2/server", None, &[], &[]).code(), "request/unknown");
+    }
+    let bare = |r: Reply, status: u16| {
+        let names: Vec<_> = r.headers.iter().map(|(n, _)| n.as_str()).filter(|n| *n != "Connection").collect();
+        assert_eq!((r.status, names), (status, vec!["Date", "Cache-Control", "Content-Length"]));
+        assert!(r.body.is_empty());
+    };
+    let (path, secret) = (me.path(), me.secret());
+    for line in ["GET /", "GET /cbb/1/server", &format!("PUT {path}"), "GET /a_Path-9", "GET /a_Path-90/cbb/1/server"] {
+        bare(Client::to(&s).ask(line, Some(&secret), &[], &[]), 404);
+    }
+    bare(Client::to(&s).through("A_Path-9").put(me, 60, b"x"), 404);
+    let mut c = Client::to(&s);
+    c.raw(b"nonsense\r\n\r\n").unwrap();
+    bare(c.reply().unwrap(), 400);
+    assert_eq!(Client::to(&s).through("a_Path-9").live(me).begun().lies(), []);
+    let said = lock(&w.said).join("\n");
+    assert!(!said.contains("Path-9") && !said.contains("the_old_one"), "{said}");
+}
+
 /// The server knows three things of a unit: its mailbox, its life and its
 /// bytes. The disk has the bytes alone, and the log the same line for each,
 /// whatever they are and whatever else their request says.
@@ -550,6 +581,7 @@ fn another_protocol_gets_no_connection() {
         tls: Some(session(b"cbb-relay/3")),
         buf: Vec::new(),
         source: None,
+        word: None,
     };
     assert!(!c.shake(), "the server took another protocol");
     // Plain HTTP on the port of TLS is no handshake.
