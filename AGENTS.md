@@ -60,7 +60,7 @@ Run the checks for what you changed before pushing; the commands are in CONTRIBU
 "Development". The usual ones:
 
 ```sh
-go test ./...                          # Go: cbb-helper, the forwarder, the e2e tests
+go test ./...                          # Go: cbb-helper, the tools, the e2e tests
 cargo test --workspace                 # Rust: the core, cbb, ffi
 go run ./tools/repocheck               # the repository's rules
 go run ./tools/site check              # the website and its translations

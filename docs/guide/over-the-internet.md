@@ -1,69 +1,33 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Over the internet
 
-For anyone who wants their devices to keep syncing outside their local network. On this page, you make one
-of your computers a **hub** and turn on syncing over the internet on your other devices.
+For anyone who wants their devices to keep syncing outside their local network. On this page, you turn on
+**Internet** on your devices and choose the server where they meet.
 
-> With release 0.6.3 a group reaches its hub in another way, and that release cannot meet the version on
+> With release 0.6.3 a group goes over the internet in another way, and that release cannot meet the version on
 > this page. Its steps are in [its own guide](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/guide/over-the-internet.md).
 
-On the local network, your devices connect directly. Over the internet, they meet at the hub: it passes on what
-your devices send each other and keeps it for a device that sleeps. The hub's server cannot read any of it. See
-[How it works](how-it-works.md#over-the-internet-the-hub) and [Privacy: who sees what](privacy.md).
+On the local network, your devices connect directly. Over the internet, they meet at a **server**: it passes on what
+your devices send each other, and keeps it up to an hour for a device that sleeps. The server cannot read any of it. See
+[How it works](how-it-works.md#over-the-internet-the-server) and [Privacy: who sees what](privacy.md).
 
-## 1. Choose the hub
+## 1. Turn it on, on each device
 
-A **hub** is a computer, a router or a small board of your group that runs Linux, OpenWrt, macOS or FreeBSD. A
-Windows computer, a phone, a watch and a [Linux install without root](install.md#without-sudo-rootless) are
-never a hub.
+Each device has its own switch, and only its own user turns it on. Nothing else needs to be set up.
 
-- **It stays on.** Pick a home server, a NAS, a router or a Raspberry Pi. While the group's hub is off, your devices
-  sync on the local network only.
-- **The internet reaches it.** The hub needs a public IPv4 address of its own, or a router with one that
-  forwards a TCP port to it.
-- **There may be several.** When the hub does not answer for a minute, a device goes to the next one it knows.
-
-## 2. Turn it on, on the hub
-
-Run these commands on the hub. On an OpenWrt router you are `root` already, so leave out `sudo`.
-
-1. Turn on syncing over the internet and agree to it:
-
-   ```sh
-   sudo cbb global on
-   ```
-
-   **Result:** A computer with a public address of its own is a hub now, and you can skip the next two steps.
-
-2. Behind a router, name the address by which the internet reaches your network, and a port:
-
-   ```sh
-   sudo cbb global hub 203.0.113.7:8765
-   ```
-
-   A domain name that leads to your network works as well. The command asks whether to open the port in this
-   computer's firewall.
-
-3. In your router's settings, forward that **TCP port** to the hub. Look for **Port Forwarding** or **Virtual
-   Server**.
-
-The apps have the same switch: turn **Internet** on in the Mac app or the tray app. On the page of another
-computer of yours, **Make it a hub** makes it one, once its own user has turned **Internet** on there and
-an address leads to it.
-
-## 3. Turn it on, on the other devices
-
-A device learns of the hub when it meets your group on the local network, so do this there.
-
-- **Computers and small devices:** Run `sudo cbb global on`, or `cbb global on` in an administrator terminal on
-  Windows. In the Mac app or the tray app, turn **Internet** on.
 - **Phones:** Open **CBB** and turn **Internet** (the globe) on from **Home**. A phone syncs over the internet while
   its app may run: on Android also in the background, on the other phones while the app is open.
+- **Mac app and tray app:** Turn **Internet** on.
+- **Terminal:** Run `sudo cbb global on`. On Windows, run `cbb global on` in an administrator terminal. On an OpenWrt
+  router you are `root` already, so leave out `sudo`.
 
-## 4. Check it
+Two devices find each other over the internet once they have met on the local network, so turn **Internet** on while your
+devices are there together.
 
-1. Run this on each computer. It says whether syncing over the internet is on, which hub the device uses, and any
-   error:
+## 2. Check it
+
+1. Run this on a computer. It says whether syncing over the internet is on, which server your group has, whether this
+   device is connected to it, and any error:
 
    ```sh
    cbb global
@@ -75,20 +39,54 @@ A device learns of the hub when it meets your group on the local network, so do 
 
 If it does not, see [Troubleshooting: sync over the internet](troubleshooting.md#sync-over-the-internet).
 
-## When the internet cannot reach your network
+## Which server
 
-Many internet providers put several homes behind one public address (carrier-grade NAT). No port forwarding
-helps there: ask the provider for a public IPv4 address. Until then your devices sync on the local network only.
+A group uses one server, and all its devices use the same one. There are two kinds, and both do the same:
 
-## No computer for a hub
+| | `cbb.tools` | A server of your own |
+|---|---|---|
+| Who runs it | The project | You |
+| Your group has it | From the start | Once you give the group its link |
+| Texts, remote pastes and quick actions | Yes | Yes |
+| Images and files | No | Yes |
+| The longest text that waits for a sleeping device | About 64 KB | About 128 KB |
+| Can read your copies | No | No |
 
-A group of phones alone syncs on one local network, while the apps are open. To sync over the internet, add a
-computer, a router or a small board that can be a hub.
+## A server of your own
 
-## What goes through the hub
+Set one up when you want to send images and files over the internet, or when you want no server of somebody else on the
+way. It needs a computer, a router or a rented machine that is always on, runs Linux, macOS, FreeBSD or OpenWrt, and can be
+reached from the internet. It does not have to be a device of your group.
 
-Copies, remote pastes, quick actions and files go through the hub as they do on the local network. A device that
-sleeps gets a copy when it wakes up, as long as the copy still lives; files need both devices awake.
+1. Install the server and print its link: [A server of your own](../admin/server.md) has the steps.
+2. On the main device of your group, run this command, paste the link, and confirm:
+
+   ```sh
+   sudo cbb global server -
+   ```
+
+   **Result:** The command tries the server first. Then all devices of the group go to it by themselves.
+
+3. If a Linux or Windows computer says that its system does not let it reach the new server, run
+   `sudo cbb global allow` on it. On Windows, use an administrator terminal, without `sudo`.
+
+What to know about it:
+
+- **The link is a secret.** Whoever has it may use the room of your server, but reads nothing there.
+- **When your server is off,** your devices sync on the local network only, and each one says that the server does not
+  answer. They do not go to `cbb.tools` by themselves.
+- **Inside your home,** the public address of the server may not work: some routers do not lead a connection back in.
+  Devices on the same network do not need the server.
+- **A main device that is a phone** cannot take the link yet.
+- **Back to `cbb.tools`:** Run `sudo cbb global server default` on the main device.
+
+## What goes over the server
+
+Texts, remote pastes and quick actions go over the server as they do on the local network. A device that sleeps gets a
+copy when it wakes up, as long as the copy still lives. A quick action or a remote paste waits only 10 seconds.
+
+Images and files go only over a server of your own, and only while both devices are on. With `cbb.tools`, bring both devices to
+one network.
 
 ## A computer that is not on the local network: an invitation
 
@@ -97,8 +95,5 @@ yet.
 
 ## Turning it off
 
-- **Stop a computer being a hub:** Run `sudo cbb global hub off` on it, or `sudo cbb global hub off -on NAME` on
-  another computer of yours. In the apps, open its page and choose **Stop being a hub**. Your devices go to the next hub. When there
-  is none, the command refuses until you add `-yes`, because syncing over the internet ends with it.
-- **Turn it off on a device:** Run `sudo cbb global off`, or turn **Internet** off in its app. The device syncs on
-  the local network only, and a hub stops being one.
+Turn **Internet** off in the app, or run `sudo cbb global off`. The device then syncs on the local network only. Your
+other devices keep their own switches.

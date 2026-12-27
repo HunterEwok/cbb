@@ -3,7 +3,7 @@
 
 For anyone who wants to understand what happens to their copies and how Connect Beyond Borders
 connects their devices. Connect Beyond Borders shares one clipboard across your own devices
-without an account, a cloud service, or a central server.
+without an account and without a cloud that keeps your copies.
 
 What the code on `main` cannot do yet is in [On the bus](../bus.md#not-built).
 
@@ -12,9 +12,9 @@ see [Design](../design.md) and [Protocol](../protocol.md).
 
 ## What happens when you copy
 
-When you copy text, an image, or files on one device, Connect Beyond Borders encrypts the copy
-for your other devices and sends it across the local network—or through your group's encrypted
-tunnel when you are not on the local network.
+When you copy a text on one device, Connect Beyond Borders encrypts the copy
+for your other devices and sends it across the local network. Over the internet it goes through a
+server that cannot read it.
 
 How each device sends and receives copies depends on what its operating system allows:
 
@@ -55,8 +55,8 @@ Connect Beyond Borders protects every copy in layers:
 
 Your devices form a **group** that shares one clipboard. Every device keeps a copy of the
 group's signed device records, which list every device in the group, its role, and any removed
-devices. Because every device verifies these signed records itself, your group needs no central
-server.
+devices. Because every device verifies these signed records itself, no server decides who is in your
+group.
 
 A group belongs to one person. Two people who want separate clipboards create two groups.
 
@@ -71,8 +71,10 @@ Each device has a role in the group:
 | **Main device** (called *root* in command-line tools) | The phone that creates the group, or a computer when you run [without the app](without-app.md) | Holds the group's main key, adds and removes devices, chooses admins, and sets group rules |
 | **Admin** | Another phone or a computer chosen by the main device | A computer starts adding a device with `cbb pair`: it takes the code of the new one, and you [confirm it on the main device](without-app.md#3-add-a-second-admin-and-keep-your-recovery-sheet-safe). Sends actions such as [remote paste](remote-paste.md). It removes, renames and invites nobody |
 | **Member** | Every computer, phone, and small device (such as a router or Raspberry Pi; see [small devices](../../member/README.md)) | Syncs the clipboard |
-| **Rootless member** | A Linux computer installed without administrator rights (`sudo`) | Syncs like any member, but cannot be the main device, an admin, or a hub ([rootless members](#rootless-members)) |
-| **Hub** | A computer, router, or small board on the local network | Runs the server through which your devices meet when they are not on the local network. Gets copies like any member |
+| **Rootless member** | A Linux computer installed without administrator rights (`sudo`) | Syncs like any member, but cannot be the main device or an admin ([rootless members](#rootless-members)) |
+
+The [server](#over-the-internet-the-server) where your devices meet over the internet has no role in the group. It is not a
+device of it and gets no copies.
 
 A paired Apple Watch, Wear OS watch, or HarmonyOS watch works through its phone to show the
 group's devices and toggle syncing over the internet; see [The apps](apps.md).
@@ -100,7 +102,7 @@ and other programs from reading your device's keys.
 On a Linux computer where you do not have `sudo` (such as a work computer), a rootless install
 runs under your own user account. It syncs like any member, but any program you run can copy its
 key files and impersonate that device. For that reason, a rootless member can never be the main
-device, an admin, or a hub. The device list labels it **Member, rootless**.
+device or an admin. The device list labels it **Member, rootless**.
 
 A Steam Deck supports a normal install because its user has `sudo`; see
 [Installing on SteamOS](install.md#steamos-steam-deck).
@@ -114,15 +116,13 @@ Both setups work, and you can add a computer to a phones-only group at any time.
 |---|---|---|
 | Main device | A phone (in its security hardware), or a computer [without the app](without-app.md) | A phone (in its security hardware) |
 | Sync on the local network | Direct encrypted connections | Direct encrypted connections while the apps are open |
-| Sync over the internet | Through a computer or small device acting as a hub | No |
-| Extra device needed | A computer, router, or small board | None |
+| Sync over the internet | Yes | While the apps may run: a phone that sleeps gets a copy when it wakes up in time |
 
 A phone takes connections only while its app is on the screen, because mobile operating systems do not let apps wait
 for them in the background. Computers and small devices always do.
 
-Adding a computer that stays on—such as a desktop, home server, router, or Raspberry Pi—gives
-you a device that is always there to sync with. You can also make that computer a hub, so that syncing works
-over the internet.
+Adding a computer that stays on, such as a desktop, home server, router, or Raspberry Pi, gives
+you a device that is always there to sync with.
 
 ## On the local network
 
@@ -144,47 +144,46 @@ separate local networks, such as a dedicated network for smart devices. You can 
 - Run Connect Beyond Borders on a router connected to both networks.
 - Give a computer or small device the address of a computer on the other network
   ([small devices](../../member/README.md#install)).
-- Connect both networks through a hub ([over the internet](#over-the-internet-the-hub)).
+- Turn **Internet** on, on the devices of both networks ([over the internet](#over-the-internet-the-server)).
 
-## Over the internet: the hub
+## Over the internet: the server
 
 When a laptop or phone leaves your local network, it cannot find your other devices through local
-discovery. To keep syncing, one of your computers, routers, or small boards acts as a **hub**. It runs a small
-server with a **mailbox** for each device of your group.
+discovery. To keep syncing, your devices meet at a **server**: `cbb.tools`, which the project runs, or
+[one of your own](over-the-internet.md#a-server-of-your-own). A group uses one server, and all its devices use the same one.
 
-![Over the internet, a laptop and a phone connect to a hub on the local network over TLS 1.3, which syncs with a desktop and a Raspberry Pi on the local network](../images/hub.svg)
+![Over the internet, a laptop and a phone connect to the server over TLS 1.3, and so do a desktop and a Raspberry Pi on the local network. The server reads nothing](../images/server.svg)
 
-1. A device that is not on the local network keeps one HTTPS connection to the hub.
-2. What another device sends it goes into its mailbox, sealed for this one device. When the device is connected, it
-   gets it at once.
-3. When the device sleeps, a copy stays in the mailbox until the device wakes up or the copy's time is over, 5 minutes
-   unless you change it. A quick action or remote paste waits 10 seconds.
+The server does two things:
 
-- **The server cannot read anything.** It is a program of its own on the hub, with a user of its own and without the
-  keys of the group. The hub itself is a device of yours and gets your copies like any other.
-- **Reaching the hub.** The hub needs a public IPv4 address of its own, or a router that forwards one TCP port
-  (8765 by default) to it.
-- **When the hub is off,** devices on the local network keep syncing directly without it.
-- **Several hubs.** When the hub does not answer for a minute, a device goes to the next one it knows.
-- **Phones alone** have no hub: a phone sleeps, switches networks, and cannot accept connections in the background. They
-  sync on one local network while their apps are open.
+1. **It passes things on.** Each device with **Internet** on keeps one HTTPS connection to the server. What another device
+   sends it arrives at once.
+2. **It keeps a mailbox for each device.** When a device sleeps, a copy waits in its mailbox until the device wakes up
+   or the copy's time is over, 5 minutes unless you change it. A quick action or remote paste waits 10 seconds, and
+   nothing stays longer than an hour.
+
+- **The server cannot read anything.** Your devices seal everything for each other before they send it, and the server
+  has none of their keys. It is not a device of your group.
+- **Images and files** go only over a server of your own. `cbb.tools` carries texts, remote pastes and quick actions.
+- **On the local network** your devices connect directly. Only what a sleeping device misses goes to its mailbox.
+- **When the server does not answer,** your devices say so and go on syncing on the local network.
 
 For setup steps, see [Over the internet](over-the-internet.md).
 
-## What the hub's server can see
+## What the server can see
 
 | | |
 |---|---|
 | Your copies, files and commands | No |
 | Which device sent something | No |
-| Device names, how many devices the group has by name | No |
+| Device names, the name or keys of your group | No |
 | The network address of each device, and when it is connected | Yes |
 | When something comes for a device, and roughly how much | Yes |
 
 Connect Beyond Borders uses no accounts, no cloud storage, and no telemetry. When syncing over
 the internet is off, the service on a computer communicates only on the local network. When syncing
-over the internet is on, the service communicates only with your local network and your group's own
-hubs. The program enforces this boundary on every system, and Linux and
+over the internet is on, the service communicates only with your local network and the server of your
+group. The program enforces this boundary on every system, and Linux and
 Windows also enforce it with system network rules.
 
 When a phone app is closed and notifications are on, your devices can wake the phone with a

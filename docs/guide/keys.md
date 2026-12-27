@@ -30,7 +30,7 @@ tier: **proven** (`proven hardware`), **hardware** (`hardware`), **file** (`in a
 | **Intel Mac without T2 chip** | Service state files (`/Library/Application Support/cbb/state`) | macOS administrator password | `in a file` | A copy of the key files if disk is readable; encrypt with FileVault |
 | **Linux or Windows PC with TPM 2.0** | TPM 2.0 (hardware); local and tunnel secrets sealed by TPM | Linux polkit or Windows Hello / administrator prompt | `proven hardware` (with on-chip EK certificate) or `hardware` | Nothing to copy; keys sign only on that PC |
 | **Linux or Windows PC without TPM, FreeBSD, OpenWrt, OPNsense, small devices, Docker** | Service state files (readable only by the service account) | Administrator privileges (`sudo` or administrator terminal) | `in a file` | A copy of the key files if disk or volume is readable; encrypt the disk (LUKS, BitLocker) |
-| **Linux rootless install (`--rootless`)** | User files in `~/.local/state/cbb` | None (any program of your user can read them) | `in a file, rootless` | Any program running under your account can copy the key files; never main device or hub |
+| **Linux rootless install (`--rootless`)** | User files in `~/.local/state/cbb` | None (any program of your user can read them) | `in a file, rootless` | Any program running under your account can copy the key files; never main device or admin |
 
 An iPhone that joined its group with a version before 0.6.4 keeps its member key in the
 keychain, not in the Secure Enclave, until it leaves the group; the app makes the key again in
@@ -80,10 +80,8 @@ generated inside the chip and cannot leave it.
 ## Admins and attestation
 
 Every device keeps its keys in the best store it has, and they stay there: a key made in hardware
-never moves to a file, and a key in a file never moves into hardware. Only a device whose keys
-live in hardware (`hardware` or `proven`) can be a **hub that reads copies**. A
-device whose keys live in a file can be a member or a **hub that only passes copies on**. A
-**rootless member** can never be the main device or a hub.
+never moves to a file, and a key in a file never moves into hardware. A **rootless member** can never be the
+main device or an admin.
 
 A new device says where its key is, and the main device shows that with the question whether to add it,
 then on the device's page and in `cbb devices`. It is the device's own word: a changed program could say
@@ -92,9 +90,8 @@ then on the device's page and in `cbb devices`. It is the device's own word: a c
 You can make a device with its keys in a file an admin. The app tells you first what that means: whoever
 copies that file can act as this admin.
 
-A hub that only passes copies on needs no key in hardware because every copy is sealed end to end
-past it: an attacker who copies its keys can delay traffic and observe metadata (see
-[Privacy: what the devices in between see](privacy.md#what-the-devices-in-between-see)), but
+The [server](over-the-internet.md) where your devices meet over the internet holds no key of the group. Whoever breaks
+into it can delay or drop what passes and see [what a server sees](privacy.md#what-the-server-in-between-sees), but
 cannot read or forge copies.
 
 A computer without a TPM or Secure Enclave keeps the keys of a group made on it in a file, and only if

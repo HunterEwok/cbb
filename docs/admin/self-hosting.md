@@ -16,5 +16,5 @@ install, configure, back up and stop them is in [that release's
 guide](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/admin/self-hosting.md).
 
 The project's servers at `cbb.tools` run both until the devices have moved on. The [terms of the public
-servers](https://cbb.tools/en/terms.html) hold for them, and [the servers' budget](../relay-budget.md) says how they are
+server](https://cbb.tools/en/terms.html) hold for them too, and [the servers' budget](../relay-budget.md) says how they are
 watched.

@@ -34,7 +34,7 @@ would exceed its cap.
 
 ## Money and traffic
 
-The project's forwarder and open relay run on a fixed-price rented server at `cbb.tools` alongside
+The project's servers run on a fixed-price rented server at `cbb.tools` alongside
 the website and release mirror. Traffic does not increase the monthly bill, but sustained high
 transfer triggers a hosting-provider bandwidth throttle (200 Mbit/s when the 24-hour total exceeds
 ~2 TB on the current plan), which would slow every group, the website, and the mirror.
@@ -53,16 +53,17 @@ Response order when the check alerts:
 1. **Check for abuse from one source**: Inspect provider metrics and firewall counters; if a source
    loads the servers intentionally, block it at its network or provider level per the
    [terms](https://cbb.tools/en/terms.html) ("What is not allowed").
-2. **Scale for legitimate growth**: Add a second forwarder or relay server (distributed to devices
-   via signed entry points without a release) or upgrade the server plan.
-3. **Never add global byte caps per group**: Per-group rate limits already isolate groups from one
-   another, and a total byte quota would break active groups.
+2. **Scale for legitimate growth**: Upgrade the server plan, or lower the `relay-speed` of the
+   [settings](mailbox-settings.md).
+3. **Never add a total byte cap**: the shares of a source and the speed of a mailbox already keep one user from
+   taking the room of another, and a quota would stop active groups.
 
 ## Abuse reports
 
 Abuse reports go to `abuse@cbb.tools` ([terms](https://cbb.tools/en/terms.html), "Reports and
 changes"). Because the servers inspect no clipboard content, keep no traffic logs, and store no
-group names, enforcement is scoped strictly to refusing the reported group tag:
+group names, little can be refused. The server with mailboxes knows no tag of a group: a source that abuses it is blocked
+at its network. The forwarder and the relay of release 0.6.3 refuse the reported group tag:
 
 - `cbb forward` and `cbb relay` read `refused-groups` beside their key file (or the path passed to
   `-refused`; `-refused none` disables). Each line lists a 16-hex-character group tag (from

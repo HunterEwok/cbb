@@ -37,8 +37,7 @@ To check a download:
 ## What belongs to the project
 
 - The app icon (`apps/design/icon`, drawn by `tools/icon`).
-- The domain `cbb.tools` and its servers: the relay, the forwarder and the package
-  repositories.
+- The domain `cbb.tools` and its servers, the package repositories among them.
 - The release keys and the root keys that certify them.
 
 ## The name

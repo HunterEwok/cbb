@@ -76,7 +76,7 @@ logged in. It cannot be installed alongside a system-wide installation.
 
 Use a rootless install only when a normal install is not possible. Because any program running
 under your user account can read its key files, a rootless device can never be the **main
-device**, an **admin**, or a **hub** ([rootless members](how-it-works.md#rootless-members)). A
+device** or an **admin** ([rootless members](how-it-works.md#rootless-members)). A
 rootless install also has no firewall rules, no TPM support, and no `--console` or `--uinput`
 helpers.
 

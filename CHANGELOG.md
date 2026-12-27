@@ -1034,8 +1034,9 @@ All notable changes to cbb are documented in this file. The format follows
   back, not after a minute.
 - Of two devices that join by digits at the same time in two groups, at least one joins at the first try.
   A device that joins already tells another main device that its digits are of no use to it.
-- The documentation and its pictures describe the way over the internet that there is: one
-  server of the group with mailboxes, over TLS 1.3 on TCP port 8765. The pages say which commands CBB cannot do yet, and
+- The documentation, its pictures and the website describe the way over the internet that there is: one
+  server of the group with mailboxes, `cbb.tools` or one of your own, over TLS 1.3. The terms at cbb.tools are those of
+  that server. The pages say which commands CBB cannot do yet, and
   the parts of release 0.6.3 link to its own pages.
 - Two devices that only their servers connect find each other after a start too: each keeps where the other's
   mailbox is, as the other said it, sealed in its record. Before, they met again only after the next change of

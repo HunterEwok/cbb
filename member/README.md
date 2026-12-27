@@ -6,8 +6,7 @@ a desktop's clipboard, keys in a TPM, the Bluetooth keyboard and the TVs' remote
 commands, paths and service are the same ([commands](../docs/reference/cli.md#without-cbb-helper)).
 It runs on the [bus](../docs/bus.md) like any computer and
 
-- keeps its keys in files, so it is never an admin, though it can be a hub
-  ([keys](../docs/guide/keys.md#admins-and-attestation));
+- keeps its keys in files ([keys](../docs/guide/keys.md#admins-and-attestation));
 - has no desktop clipboard of its own: other programs use `copy`, `paste` and `watch`.
 
 What it cannot do yet is in [Not built](../docs/bus.md#not-built); those commands say so.

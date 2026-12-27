@@ -58,6 +58,7 @@ from the group and need nothing. `cbb global` says which server the group has an
 - **A link in the command itself**, `cbb global server LINK`, shows for a moment to the other users of that computer.
 - **On Linux and Windows** the system lets the service of `cbb` reach the group's server and no other. After a change
   each of these computers says so, and `sudo cbb global allow` there takes the new one.
+- **A main device that is a phone** cannot take the link: its app has no screen for it yet.
 - **If your server does not answer**, `cbb global` and `cbb status` say so. The group does not go to another server by
   itself.
 - **Inside your home** the public address may not lead back to the machine: some routers do not pass such connections.

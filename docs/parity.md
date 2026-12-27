@@ -123,11 +123,11 @@ physical hardware.
 | `cbb` without `cbb-helper` on small Linux devices | Built and tested in CI e2e | Yes (joined a group on a Raspberry Pi Zero W) |
 | Arduino Nano ESP32 firmware | Wi-Fi, USB, and BLE keyboard built and tested in QEMU in CI | Not yet |
 | Sync over the internet between computers (`cbb global`, `cbb invite`), in release 0.6.3 | Built and tested in CI | Not yet |
-| Sync over the internet for phones and small devices, in release 0.6.3 | Built and tested in CI | Yes: iPhone on mobile data through a Mac hub and the `cbb.tools` forwarder |
+| Sync over the internet for phones and small devices, in release 0.6.3 | Built and tested in CI | Yes: iPhone on mobile data through `cbb.tools` |
 | Images, files, and formatted text | Built and tested in CI | Not yet |
 | Remote paste and quick actions | Built and tested in CI | Remote paste from iPhone to Mac (on the local network and over the internet); Windows, Linux, and quick actions not yet |
 | TPM 2.0 keys (Linux/Windows), Android Key Attestation, key levels (`cbb keys`) | Built and tested in CI against `swtpm` | Windows VM only; physical TPM PCs and Android hardware not yet |
 | Hybrid signed releases, `cbb update`, Android self-update | Built and tested in CI with pinned YubiKey roots (`internal/release/roots/roots.pem`) | Not yet exercised on a published user upgrade |
-| Project forwarder and open blind relay (`cbb.tools`), for release 0.6.3 | Deployed and tested | Forwarder carried phone sync to a Mac hub |
+| Project forwarder and open blind relay (`cbb.tools`), for release 0.6.3 | Deployed and tested | The forwarder carried the sync of a phone with a Mac |
 | Bluetooth keyboards and network TV remotes (`cbb keyboard`, `cbb remote`) | Built and tested in CI against fake TVs and BlueZ | Yes (typing on an Apple TV 4K) |
 | Homebrew (`hunterewok/tap`) and signed macOS `.pkg` / TestFlight | Release workflows configured | Not yet run end to end for a published release |

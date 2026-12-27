@@ -27,9 +27,8 @@ security reports, whose times SECURITY.md gives.
 ## If the maintainer is gone
 
 Your group needs nothing from the project to keep working: on the local network the devices talk
-directly, and over the internet they use your own hub. The project's servers at `cbb.tools`
-(the forwarder, the relay, the update mirror) are a convenience. If they go away, run your
-own forwarder or relay of release 0.6 on any server with a public address, as
-[running your own servers](docs/admin/self-hosting.md) shows. The code is under the AGPL and
+directly, and over the internet they meet at any server that runs the project's program. The project's
+own at `cbb.tools` and the update mirror there are a convenience. If they go away,
+[a server of your own](docs/admin/server.md) takes their place. The code is under the AGPL and
 the [protocol](docs/protocol.md) under CC BY 4.0, so anyone may carry the project on, build
 the programs and sign their own releases.
