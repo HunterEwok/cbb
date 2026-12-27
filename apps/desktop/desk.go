@@ -120,8 +120,8 @@ type Settings struct {
 	Details *bool `json:"details,omitempty"`
 	// Lang is the language the user picked, "" for the system's.
 	Lang string `json:"lang,omitempty"`
-	// Advanced shows the advanced settings: why the computer does not
-	// sync, and making a device the hub.
+	// Advanced shows the advanced settings, such as why the computer does
+	// not sync.
 	Advanced bool `json:"advanced,omitempty"`
 	// JoinNoticeHidden skips the notice of what this computer allows once
 	// it joins, which Don't show again ticked hides.
@@ -271,7 +271,7 @@ func (d *Desk) requestHeader(h control.Header, payload []byte) (*control.Message
 	return m, m.Payload, nil
 }
 
-// Rename, Remove, MakeAdmin, TakeAdmin, MakeHub, StopHub, SetAway and SetSync change the group:
+// Rename, Remove, MakeAdmin, TakeAdmin, SetAway and SetSync change the group:
 // cbb does them as the administrator (admin_*.go), after the system asks.
 func (d *Desk) Rename(id, name string) { d.admin([]string{"rename", id, name}, false, "Renamed.") }
 func (d *Desk) Remove(id string)       { d.admin([]string{"remove", id}, false, "Removed from the group.") }
@@ -330,38 +330,6 @@ func (d *Desk) SetTTL(copyMS, secretMS int64) {
 // (proven) or not (hardware), on the root (cbb keys).
 func (d *Desk) SetKeyLevel(level string) {
 	d.admin([]string{"keys", level}, false, "Saved. Every device of the group follows it.")
-}
-
-// MakeHub makes a device a hub of the group for sync over the internet:
-// this computer, when id is empty, at the addresses cbb global hub finds as
-// it does, turning sync over the internet on with it when awayOn is set (the
-// user said yes to the app's question), or with id another computer, to
-// which cbb sends a signed hub command; there sync over the internet must be
-// on already. A hub that reads the copies is an admin; with forwardOnly a
-// computer that is no admin becomes a hub that only passes them on and
-// reads none.
-func (d *Desk) MakeHub(id string, awayOn, forwardOnly bool) {
-	switch {
-	case id != "" && forwardOnly:
-		d.admin([]string{"global", "hub", "-on", id, "-forward-only"}, false, "It is a hub now that only passes the copies on, and reads none of them.")
-	case id != "":
-		d.admin([]string{"global", "hub", "-on", id}, false, "It is a hub now.")
-	case awayOn:
-		d.adminAll("", "It is a hub now.", []string{"global", "on", "-yes"}, []string{"global", "hub"})
-	default:
-		d.admin([]string{"global", "hub"}, false, "It is a hub now.")
-	}
-}
-
-// StopHub makes a hub stop being one: this computer, or with id another
-// device, to which cbb sends a signed hub command. Its clients go to the
-// next hub; the app warned first when there is none.
-func (d *Desk) StopHub(id string) {
-	args := []string{"global", "hub", "off", "-yes"}
-	if id != "" {
-		args = []string{"global", "hub", "off", "-on", id, "-yes"}
-	}
-	d.admin(args, false, "It is no hub any more.")
 }
 
 // HomeNetwork takes the networks this computer is on now as ones where
@@ -484,17 +452,11 @@ func (d *Desk) admin(args []string, yes bool, done string) {
 }
 
 // adminWith runs cbb as the administrator with input as its standard input.
-func (d *Desk) adminWith(args []string, input, done string) { d.adminAll(input, done, args) }
-
-// adminAll is adminWith for several commands, one after the other: one that
-// fails ends them.
-func (d *Desk) adminAll(input, done string, runs ...[]string) {
+func (d *Desk) adminWith(args []string, input, done string) {
 	details := d.showDetails()
 	d.act(func() (string, error) {
-		for _, args := range runs {
-			if err := adminRun(args, input, details); err != nil {
-				return "", err
-			}
+		if err := adminRun(args, input, details); err != nil {
+			return "", err
 		}
 		return d.T(done), nil
 	})
@@ -638,9 +600,9 @@ func (d *Desk) engineText(details string) string {
 	case "clip/too_long":
 		return d.T("This text is too long.")
 	case "clip/over_limit":
-		return d.T("Not sent: this text is too large for the free server. More goes through your own hub.")
+		return d.T("Not sent: this text is too large for the free server. More goes through a server of your own.")
 	case "clip/no_files":
-		return d.T("Not sent: images and files do not go through the free server. They go inside one network or through your own hub.")
+		return d.T("Not sent: images and files do not go through the free server. They go inside one network or through a server of your own.")
 	case "process/unknown":
 		return d.T("This was not finished. Start it again.")
 	case "records/newer":
@@ -819,7 +781,7 @@ func (d *Desk) trayMenu(s State) *application.Menu {
 				off.Add(d.T(t.label)).SetEnabled(!s.Busy).OnClick(func(*application.Context) { go d.SetSync("", false, ms) })
 			}
 		}
-		away := s.Status.Away != nil
+		away := s.Status.Away != nil && s.Status.Away.On
 		menu.AddCheckbox(d.T("Internet"), away).SetEnabled(!s.Busy && (on || away)).OnClick(func(*application.Context) {
 			if away {
 				go d.SetAway(false)

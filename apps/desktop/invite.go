@@ -16,7 +16,7 @@ import (
 
 // A remote invitation from the window (docs/protocol.md, section 12): on an
 // admin, cbb invite -app runs as the administrator (admin.go), opens the
-// invitation on the group's hub, writes its state into a file the app
+// invitation on the group's server, writes its state into a file the app
 // made, and reads the user's answer about the device that uses it from
 // another; removing the first file cancels.
 

@@ -88,17 +88,17 @@ func TestJoinInvite(t *testing.T) {
 // A failed invitation or pairing says why in the window.
 func TestInviteAndWindowFail(t *testing.T) {
 	old := adminRun
-	adminRun = func([]string, string, bool) error { return &adminError{msg: "No hub can take a guest now."} }
+	adminRun = func([]string, string, bool) error { return &adminError{msg: "The server takes no guest now."} }
 	t.Cleanup(func() { adminRun = old })
 	off := false
 	d := &Desk{tr: map[string]string{}}
 	d.settings.Details = &off
 	d.Invite()
-	if d.message != "No hub can take a guest now." {
+	if d.message != "The server takes no guest now." {
 		t.Errorf("invite: the window says %q", d.message)
 	}
 	d.message = ""
-	if p := d.BeginPairing(); p.State != "" || d.message != "No hub can take a guest now." {
+	if p := d.BeginPairing(); p.State != "" || d.message != "The server takes no guest now." {
 		t.Errorf("pairing: %+v, the window says %q", p, d.message)
 	}
 }

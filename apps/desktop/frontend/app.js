@@ -98,7 +98,7 @@ const keyWords = {
   file: "Keys in a file", rootless: "Keys in a file", hardware: "Keys in hardware", proven: "Keys in proven hardware",
 };
 
-// can says whether d is a member with the capability c: admin, dials or hub.
+// can says whether d is a member with the capability c: admin or dials.
 export const can = (d, c) => d.role === "member" && (d.caps ?? []).includes(c);
 
 export function kindOf(d) {
@@ -183,38 +183,6 @@ function glyph(d, size = 44) {
     `stroke-width="1.8" stroke-linecap="round">${shapes[kindOf(d)]}</svg></span>`;
 }
 
-// noHub says why d cannot be a hub, "" when it can: never a phone, never a
-// member without the cap hub, a watch or a computer without root, and a
-// computer only as the root or an admin with the hub power.
-function noHub(d, me) {
-  const never = { phone: "A phone is never a hub.", watch: "A watch is never a hub." }[d.role];
-  if (never) return t(never);
-  if (!can(d, "hub")) return t("This device is never a hub.");
-  if (d.store === "rootless") return t("It runs without administrator rights, so it is never a hub.");
-  // A hub that reads the copies is the root or an admin; an admin makes any
-  // other computer a hub that only passes them on.
-  if (d.self && (!d.may_hub || d.forward_only)) return t("Only the group's main device or an admin is a hub that reads the copies; an admin makes this computer a hub that only passes them on.");
-  if (!d.self && !me?.admin) return t("Only an admin makes another device a hub.");
-  return "";
-}
-
-// hubLine is on every device's page: whether it is a hub and what this
-// computer may do about it, or why it can never be one.
-function hubLine(d, me) {
-  const busy = state.busy ? "disabled" : "";
-  if (d.self ? state.status?.away?.hub : d.hub) {
-    const stop = me?.admin || d.self ? `<button data-action="unhub" class="danger" ${busy}>${esc(t("Stop being the hub"))}</button>` : "";
-    return `<div class="card actions"><div class="line"><span>${esc(t("This is the group's hub"))}</span></div>${stop}</div>`;
-  }
-  // Making a device the hub is in the advanced settings: the hub is
-  // chosen by itself.
-  if (!state.settings.advanced) return "";
-  const why = noHub(d, me);
-  if (why) return `<div class="card actions"><button disabled>${esc(t("Make it a hub"))}</button><p class="dim small">${esc(why)}</p></div>`;
-  if (d.may_hub && !d.forward_only) return `<div class="card actions"><button data-action="hub" ${busy}>${esc(t("Make it a hub that reads the copies"))}</button></div>`;
-  return `<div class="card actions"><button data-action="hub-forward" ${busy}>${esc(t("Make it a hub that only passes them on"))}</button></div>`;
-}
-
 // Why this computer is on the start window again, once the group it was in
 // is over: the service says it until the next group (docs/bus-group.md,
 // "When the group is over").
@@ -294,7 +262,7 @@ function renderSwitches(inGroup) {
   const syncText = over ? t("The group was closed.") : on ? t("Sync is on") : st.sync_until_ms ? t("Sync off until %s", clock(st.sync_until_ms)) : t("Sync off");
   sync.title = syncText;
   sync.setAttribute("aria-label", syncText);
-  const away = st.away;
+  const away = st.away?.on ? st.away : null;
   const globe = $("away");
   globe.setAttribute("aria-pressed", String(!!away));
   globe.disabled = state.busy || (!on && !away);
@@ -302,12 +270,10 @@ function renderSwitches(inGroup) {
   globe.title = awayText;
   globe.setAttribute("aria-label", awayText);
   const badge = $("away-badge");
-  badge.hidden = !away;
-  if (!away) return;
-  const bad = !away.hub && away.error;
-  badge.textContent = away.hub ? t("hub") : away.through ? t("through the hub") : bad ? t("hub unreachable") : t("local network");
-  badge.classList.toggle("bad", !!bad);
-  badge.title = away.error ?? "";
+  badge.hidden = !away?.problem;
+  if (badge.hidden) return;
+  badge.textContent = t("server unreachable");
+  badge.title = [away.address, away.problem.message, state.show_details && away.problem.details].filter(Boolean).join("\n");
 }
 
 // The devices as tiles or a list: in the user's order with the
@@ -389,7 +355,7 @@ function renderAlerts(st) {
     p.textContent = "ⓘ " + text;
     row.append(p);
     // A refusal whose switch the user can turn on here: Allow.
-    if (n.kind === "refused" && ["paste_off", "enter_off", "console_off", "hub_off"].includes(n.args?.why)) {
+    if (n.kind === "refused" && ["paste_off", "enter_off", "console_off"].includes(n.args?.why)) {
       const b = document.createElement("button");
       b.className = "glass";
       b.textContent = t("Allow");
@@ -433,7 +399,6 @@ function refusalText(a) {
     case "enter_off": return t("%s tried to paste with Enter or line breaks, which this computer does not take.", by);
     case "console_off": return t("%s tried to paste into a text console, and pasting into consoles is off on this computer.", by);
     case "app_closed": return t("%s tried to paste here while the CBB app was closed. Keep it open to take pastes.", by);
-    case "hub_off": return t("%s tried to make this computer a hub, and other devices may not do that here yet.", by);
     case "action_off": return t("%s asked for a quick action that is off here. Turn it on with sudo cbb action enable.", by);
     case "action_key_in_file": return t("%s asked for a quick action that runs here only for devices whose keys are in hardware.", by);
     default: return t("This computer refused a command from %s.", by);
@@ -815,7 +780,7 @@ function renderOrbit(box, others) {
   const lines = others.map((d, i) => d.online
     ? `<line x1="${cx}" y1="${cy}" x2="${at[i][0]}" y2="${at[i][1]}" stroke="var(--accent)" stroke-opacity=".35" stroke-width="1.5" stroke-dasharray="4 6"/>` : "").join("");
   box.innerHTML = `<div class="orbit"><svg class="rings">${rings}${lines}</svg>` +
-    (me ? `<button class="hub" data-id="${esc(me.id)}" style="left:${cx}px;top:${cy}px">${glyph(me, 40)}<span>${esc(t("This computer"))}</span></button>` : "") +
+    (me ? `<button class="center" data-id="${esc(me.id)}" style="left:${cx}px;top:${cy}px">${glyph(me, 40)}<span>${esc(t("This computer"))}</span></button>` : "") +
     others.map((d, i) => `<button class="node${d.id === selected ? " selected" : ""}" data-id="${esc(d.id)}" style="left:${at[i][0]}px;top:${at[i][1]}px">` +
       `${glyph(d, 48)}<span class="name">${esc(d.name)}</span></button>`).join("") + `</div>`;
 }
@@ -839,12 +804,10 @@ function renderDetail() {
   if (d.mac) lines.push([t("MAC address"), d.mac, true]);
   else if (kind === "phone" || kind === "tablet") lines.push([t("MAC address"), t("hidden by the system")]);
   lines.push([t("Role"), t({ phone: "Phone app", watch: "Watch" }[d.role] ?? "Member")]);
-  if (d.forward_only) lines.push([t("Copies"), t("Passes them on, reads none")]);
-  if (d.hub) lines.push([t("Internet"), state.status?.away?.hub_device === d.id ? t("The group's hub, in use now") : t("The group's hub")]);
   if (d.muted) lines.push([t("Copies"), muteUntil(d.muted_until_ms)]);
   if (!d.online && d.last_seen_ms) lines.push([t("Last seen"), new Date(d.last_seen_ms).toLocaleString(lang)]);
   lines.push([t("Device ID"), d.id, true]);
-  const badges = [d.self && t("This computer"), d.root && t("main device"), d.admin && !d.root && t("admin"), d.hub && t("hub")].filter(Boolean);
+  const badges = [d.self && t("This computer"), d.root && t("main device"), d.admin && !d.root && t("admin")].filter(Boolean);
 
   const me = state.devices.find((x) => x.self);
   const busy = state.busy ? "disabled" : "";
@@ -879,7 +842,6 @@ function renderDetail() {
     (row.length ? `<div class="icon-actions">${row.map(([a, label]) => `<button class="glass" data-action="${a}" ${busy}>${esc(label)}</button>`).join("")}</div>` : "") +
     `<details class="card more-lines"><summary>${esc(t("More"))}</summary>` +
     lines.map(([k, v, mono]) => `<div class="line"><span class="dim">${esc(k)}</span><span class="value${mono ? " mono" : ""}">${esc(v)}</span></div>`).join("") + `</details>` +
-    hubLine(d, me) +
     (state.waiting === d.id ? `<p class="dim small waiting">… ${esc(t("Waiting for %s to confirm…", d.name))}</p>` : "") +
     (actions.length
       ? `<div class="card actions">${actions.map(([a, label, danger]) => `<button data-action="${a}"${danger ? ' class="danger"' : ""} ${busy}>${esc(label)}</button>`).join("")}</div>` : "") +
@@ -938,7 +900,7 @@ async function act(method, ...args) {
   return answer;
 }
 
-// waitAct sends a change that the device d must confirm (hub, admin,
+// waitAct sends a change that the device d must confirm (admin,
 // name): its card says whom it waits for, and every button stays
 // off until the answer (docs/apps.md, "Waiting for a device").
 async function waitAct(d, method, ...args) {
@@ -1033,30 +995,6 @@ async function deviceAction(action) {
     case "take-admin":
       if (await ask(t("Remove admin rights from %s?", d.name), t("It stays in the group and syncs as before, but no longer adds devices."), t("Remove admin rights"))) await waitAct(d, "TakeAdmin", d.id);
       break;
-    case "hub": {
-      // This computer turns sync over the internet on with its hub, by its
-      // user's word here; another one must have it on already.
-      const awayOn = d.self && !state.status?.away;
-      const text = awayOn
-        ? t("A hub needs sync over the internet, which is off on this device, so this turns it on first. Your devices that connect over the internet then reach the group through it.")
-        : d.self
-          ? t("Your devices that connect over the internet then reach the group through it.")
-          : t("Your devices that connect over the internet then reach the group through it. Sync over the internet must be on there already; only its own user turns it on.");
-      if (await ask(t("Make %s a hub?", d.name), text, t("Make it a hub"))) await waitAct(d, "MakeHub", d.self ? "" : d.id, awayOn, false);
-      break;
-    }
-    case "hub-forward":
-      if (await ask(t("Make %s a hub?", d.name), t("Your devices that connect over the internet then reach the group through it. Sync over the internet must be on there already; only its own user turns it on.") +
-        " " + t("A hub that only passes the copies on cannot read them: they are sealed to your other devices only, so its keys need no hardware."), t("Make it a hub"))) await waitAct(d, "MakeHub", d.id, false, true);
-      break;
-    case "unhub": {
-      const other = state.devices.some((x) => x.id !== d.id && x.hub);
-      const text = other
-        ? t("Your devices that connect over the internet then go through the group's next hub.")
-        : t("The group has no other hub: your devices that connect over the internet stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.");
-      if (await ask(t("Stop %s being the hub?", d.name), text, t("Stop being the hub"))) await waitAct(d, "StopHub", d.self ? "" : d.id);
-      break;
-    }
     case "mute": {
       const ms = await pickTime(t("Mute %s?", d.name), t("Its copies do not reach the group until then; it still takes the group's copies."), t("Until it is unmuted"));
       if (ms !== null) await act("Mute", d.id, ms);
@@ -1129,8 +1067,7 @@ function renderSettings() {
   $("paste-on").checked = !!paste?.on;
   $("paste-enter").checked = !!paste?.enter;
   $("paste-enter-row").hidden = !paste?.on;
-  $("hub-allow").checked = !!state.status?.hub_allow;
-  for (const id of ["paste-on", "paste-enter", "hub-allow"]) $(id).disabled = state.busy;
+  for (const id of ["paste-on", "paste-enter"]) $(id).disabled = state.busy;
   renderGroupSettings();
   $("details").checked = s.details ?? state.show_details;
   // Seven taps on the version show the switch, as on the phones; it stays
@@ -1192,7 +1129,6 @@ function whyTitle(r) {
     case "clock_off": return t("The date or time is wrong on this device or on another one of the group.");
     case "no_proof": return t("%s is not a device of this group.", r.value);
     case "not_met": return t("Days since this device last met its group: %s.", r.value);
-    case "no_hub": return t("Internet is on, but the group has no hub.");
     case "host_silent": return r.device ? t("The group's main device %s does not answer.", r.device) : t("The group's main device does not answer.");
     case "broken": return t("An error stopped the group on this device.");
     case "key_lost": return t("This device's security chip does not have the key to its group.");
@@ -1224,7 +1160,6 @@ function whyAction(r) {
     case "clock_off": return t("Set the date and time to automatic on both.");
     case "no_proof": return t("Check the address.");
     case "not_met": return t("Turn on another device of the group. If this device was removed, leave the group on it.");
-    case "no_hub": return t("Make one of your computers the hub, on its page in the app.");
     case "host_silent": return t("Turn it on and bring it to this network.");
     case "broken": return t("Restart this device. To see the cause, turn on Show error details.");
     case "key_lost": return t("If its disk was in another computer, put it back there. Otherwise leave the group on this device, then join again.");
@@ -1702,16 +1637,16 @@ document.addEventListener("click", async (e) => {
 
 // turnAway asks first, as cbb does, then turns sync over the internet on.
 async function turnAway() {
-  if (state.status?.away || state.status?.mode === "own") return;
+  if (state.status?.away?.on || state.status?.mode === "own") return;
   if (!(await ask(t("Turn Internet on?"),
-    t("When this device is not on the local network, it syncs through your group's own hub, encrypted end to end."),
+    t("When this device is not on the local network, it syncs through the group's server, encrypted end to end."),
     t("Turn on")))) return;
   await act("SetAway", true);
 }
 
 $("away").addEventListener("click", async (e) => {
   e.stopPropagation();
-  if (state.status?.away) return act("SetAway", false);
+  if (state.status?.away?.on) return act("SetAway", false);
   await turnAway();
 });
 
@@ -1729,7 +1664,6 @@ $("at-login").addEventListener("change", async (e) => {
 $("advanced").addEventListener("change", (e) => saveSettings({ advanced: e.target.checked }));
 $("paste-on").addEventListener("change", (e) => act("SetPaste", e.target.checked, !!state.status?.paste?.enter, !!state.status?.paste?.console).then(renderSettings));
 $("paste-enter").addEventListener("change", (e) => act("SetPaste", true, e.target.checked, !!state.status?.paste?.console).then(renderSettings));
-$("hub-allow").addEventListener("change", (e) => act("SetHubAllow", e.target.checked).then(renderSettings));
 $("ttl").addEventListener("change", (e) => act("SetTTL", Number(e.target.value), 0).then(renderGroupSettings));
 $("secret-ttl").addEventListener("change", (e) => act("SetTTL", 0, Number(e.target.value)).then(renderGroupSettings));
 $("require-attestation").addEventListener("change", (e) => setKeyLevel(e.target.checked ? "proven" : "hardware"));

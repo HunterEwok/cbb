@@ -77,7 +77,7 @@ func TestDescribe(t *testing.T) {
 	if got := d.describe(&control.RequestError{Msg: "refused", Detail: "why"}); got != "R\n\nwhy" {
 		t.Errorf("translated: %q", got)
 	}
-	if got := d.describe(&control.RequestError{Msg: "the hub needs an address", Detail: "x"}); got != "G\n\nthe hub needs an address: x" {
+	if got := d.describe(&control.RequestError{Msg: "the server needs an address", Detail: "x"}); got != "G\n\nthe server needs an address: x" {
 		t.Errorf("general: %q", got)
 	}
 	// What CBB does not do yet is said as such, by the engine's code.
@@ -92,8 +92,8 @@ func TestDescribe(t *testing.T) {
 	for code, text := range map[string]string{
 		"commands/not_done":   "The device is not connected. Try again when it shows as connected.",
 		"clip/too_long":       "This text is too long.",
-		"clip/over_limit":     "Not sent: this text is too large for the free server. More goes through your own hub.",
-		"clip/no_files":       "Not sent: images and files do not go through the free server. They go inside one network or through your own hub.",
+		"clip/over_limit":     "Not sent: this text is too large for the free server. More goes through a server of your own.",
+		"clip/no_files":       "Not sent: images and files do not go through the free server. They go inside one network or through a server of your own.",
 		"process/unknown":     "This was not finished. Start it again.",
 		"records/newer":       "A newer version of CBB saved this group. Update CBB on this device.",
 		"records/older":       "An earlier version of CBB made this group.",
@@ -262,12 +262,6 @@ func TestDeskActions(t *testing.T) {
 		{func() { d.Leave(false) }, "leave -yes", "", "Left the group. This computer can join a group again."},
 		{func() { d.Leave(true) }, "leave -close -yes", "", "The group is closed. Keep this device on until the others have all been on, then leave the group."},
 		{d.LeaveWithoutClosing, "leave -without-closing -yes", "", "Left the group. This computer can join a group again."},
-		{func() { d.MakeHub("mac", false, true) }, "global hub -on mac -forward-only", "", "It is a hub now that only passes the copies on, and reads none of them."},
-		{func() { d.MakeHub("mac", false, false) }, "global hub -on mac", "", "It is a hub now."},
-		{func() { d.MakeHub("", true, false) }, "global on -yes; global hub", "", "It is a hub now."},
-		{func() { d.MakeHub("", false, false) }, "global hub", "", "It is a hub now."},
-		{func() { d.StopHub("") }, "global hub off -yes", "", "It is no hub any more."},
-		{func() { d.StopHub("srv") }, "global hub off -on srv -yes", "", "It is no hub any more."},
 		{func() { d.Recover("  word word word \n", nil, false) }, "recovery", "word word word\n", "This computer is the group's main device now."},
 		{func() { d.Recover("123456", []string{"a1b2c3d4"}, true) }, "recovery -leave a1b2c3d4 -yubikey", "123456\n", "This computer is the group's main device now."},
 		{func() { d.SetTTL(900000, 0) }, "ttl 900s -", "", "Saved. Every device of the group follows it."},

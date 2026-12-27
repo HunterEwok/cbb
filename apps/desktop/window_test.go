@@ -316,7 +316,7 @@ func (w *window) themes(t *testing.T) {
 	w.wait(`$all("#devices .list .row").length === 14`)
 	w.eval(`$click('[data-layout="orbit"]')`, nil)
 	// The 13 devices around this computer.
-	w.wait(`$q("#devices").classList.contains("fixed") && $all("#devices .node[data-id]").length === 13 && $q('#devices .hub[data-id="self"]')`)
+	w.wait(`$q("#devices").classList.contains("fixed") && $all("#devices .node[data-id]").length === 13 && $q('#devices .center[data-id="self"]')`)
 	w.eval(`$click('[data-layout="tiles"]')`, nil)
 	w.wait(`$all("#devices .tiles .tile").length === 14`)
 	w.waitSettings(d, func(s Settings) bool { return s.Layout == "tiles" })
@@ -608,35 +608,13 @@ func (w *window) admin(t *testing.T) {
 	w.eval(`$click('.tile[data-id="srv"]')`, nil)
 	w.wait(`$q('[data-action="admin"]')`)
 
-	// An admin computer may be made a hub; one that may not offers no such
-	// action.
-	var offers bool
-	w.eval(`!!$q('[data-action="hub"]')`, &offers)
-	if offers {
-		t.Error("a computer that may not be a hub offers it")
-	}
-	// A hub of the group says so on its page.
-	var page string
-	w.eval(`document.body.innerText`, &page)
-	if !strings.Contains(page, "This is the group's hub") {
-		t.Errorf("the hub's page does not say it is the hub:\n%s", page)
-	}
-	// Making a device the hub is in the advanced settings, off by default.
-	w.eval(`$click('.tile[data-id="mac"]')`, nil)
+	// The advanced settings are off by default.
 	w.eval(`(() => { const a = $q("#advanced"); a.checked = true; a.dispatchEvent(new Event("change")); })()`, nil)
-	w.wait(`$q('[data-action="hub"]')`)
-	w.eval(`$click('[data-action="hub"]')`, nil)
-	w.wait(`$q("#confirm").open && $q("#confirm-text").textContent.includes("must be on there already")`)
-	w.eval(`$click("#confirm-ok")`, nil)
-	w.wait(`$q("#message").textContent === "It is a hub now."`)
-	if r := ran(); !reflect.DeepEqual(r, [][]string{{"global", "hub", "-on", "mac"}}) {
-		t.Errorf("make it a hub ran %q", r)
-	}
 
 	// A network where this computer has not met its group: the user names
 	// it home from the window, as cbb network does, without a terminal.
 	w.svc.mu.Lock()
-	w.svc.status.Away = &control.Away{On: true}
+	w.svc.status.Away = &control.Away{On: true, Address: "server.example.org:8765", Problem: &control.Problem{Message: "No answer."}}
 	w.svc.status.Why = []control.WhyReason{{Code: "new_network", Level: "stop", Devices: []string{"mac"}}}
 	w.svc.mu.Unlock()
 	defer func() {
@@ -646,7 +624,7 @@ func (w *window) admin(t *testing.T) {
 	}()
 	// The window refreshes only with no dialog open: the badge shows it has
 	// read the new status.
-	w.wait(`!$q("#away-badge").hidden`)
+	w.wait(`$q("#away-badge").textContent === "server unreachable" && $q("#away-badge").title.startsWith("server.example.org:8765\nNo answer.")`)
 	w.eval(`$click("#advanced-why")`, nil)
 	w.wait(`$q("[data-local-network]") && !$q("[data-local-network]").disabled && !$q("#why-list").textContent.includes("sudo")`)
 	w.eval(`$click("[data-local-network]")`, nil)
@@ -1489,20 +1467,20 @@ func newFakeService(t *testing.T) *fakeService {
 	s := &fakeService{t: t, path: filepath.Join(dir, "c.sock"),
 		status: control.Status{Device: "self", Group: "cbb-7f3a", Role: "member", OS: "linux", Mode: "shared"},
 		devices: []control.Device{
-			{ID: "self", Name: "This PC", Role: "member", Store: "hardware", Caps: []string{"admin", "dials", "hub"}, OS: "linux", Admin: true, Root: true, Self: true, Online: true, Listed: true},
-			{ID: "mac", Name: "MacBook", Role: "member", Store: "hardware", Caps: []string{"admin", "dials", "hub"}, OS: "macos", OSVersion: "26.1", Online: true, Listed: true},
-			{ID: "win", Name: "Windows PC", Role: "member", Store: "hardware", Caps: []string{"admin", "dials", "hub"}, OS: "windows", Admin: true, Listed: true},
+			{ID: "self", Name: "This PC", Role: "member", Store: "hardware", Caps: []string{"admin", "dials"}, OS: "linux", Admin: true, Root: true, Self: true, Online: true, Listed: true},
+			{ID: "mac", Name: "MacBook", Role: "member", Store: "hardware", Caps: []string{"admin", "dials"}, OS: "macos", OSVersion: "26.1", Online: true, Listed: true},
+			{ID: "win", Name: "Windows PC", Role: "member", Store: "hardware", Caps: []string{"admin", "dials"}, OS: "windows", Admin: true, Listed: true},
 			{ID: "iphone", Name: "iPhone", Role: "phone", Store: "hardware", OS: "ios", Admin: true, Online: true, Listed: true},
 			{ID: "pixel", Name: "Pixel", Role: "phone", Store: "hardware", OS: "android", Online: true, Listed: true},
 			{ID: "ipad", Name: "iPad", Role: "phone", Store: "hardware", OS: "ios", Form: "tablet", Listed: true},
-			{ID: "tv", Name: "Living room TV", Role: "member", Store: "file", Caps: []string{"admin", "dials", "hub"}, OS: "linux", Form: "tv", Online: true, Listed: true},
+			{ID: "tv", Name: "Living room TV", Role: "member", Store: "file", Caps: []string{"admin", "dials"}, OS: "linux", Form: "tv", Online: true, Listed: true},
 			{ID: "nano", Name: "Nano", Role: "member", Store: "file", OS: "none", Listed: true},
-			{ID: "srv", Name: "Home server", Role: "member", Store: "hardware", Caps: []string{"admin", "dials", "hub"}, OS: "linux", Form: "server", Online: true, Listed: true},
-			{ID: "gate", Name: "Router", Role: "member", Store: "hardware", Caps: []string{"admin", "dials", "hub"}, OS: "linux", Form: "router", Listed: true},
-			{ID: "deck", Name: "Steam Deck", Role: "member", Store: "hardware", Caps: []string{"admin", "dials", "hub"}, OS: "linux", Form: "console", Online: true, Listed: true},
+			{ID: "srv", Name: "Home server", Role: "member", Store: "hardware", Caps: []string{"admin", "dials"}, OS: "linux", Form: "server", Online: true, Listed: true},
+			{ID: "gate", Name: "Router", Role: "member", Store: "hardware", Caps: []string{"admin", "dials"}, OS: "linux", Form: "router", Listed: true},
+			{ID: "deck", Name: "Steam Deck", Role: "member", Store: "hardware", Caps: []string{"admin", "dials"}, OS: "linux", Form: "console", Online: true, Listed: true},
 			{ID: "watch", Name: "Watch", Role: "watch", OS: "watchos", Listed: true},
 			{ID: "next", Name: "ZX Next", Role: "member", Form: "retro", Listed: true},
-			{ID: "box", Name: "Box", Role: "member", Store: "file", Caps: []string{"admin", "dials", "hub"}, OS: "linux", Form: "other", Listed: true},
+			{ID: "box", Name: "Box", Role: "member", Store: "file", Caps: []string{"admin", "dials"}, OS: "linux", Form: "other", Listed: true},
 		}}
 	for i := range s.devices {
 		s.devices[i].Actions = rootActions(s.devices[i])

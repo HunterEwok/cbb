@@ -67,10 +67,12 @@ func TestTrayMenu(t *testing.T) {
 		// Nothing syncs in a closed group, whatever the switch was.
 		{"closed group", State{Status: &control.Status{Group: "g", Mode: "shared", Why: []control.WhyReason{{Code: "group_closed"}}}, Devices: devices}, []string{
 			"2 of 3 online (off)", "-", "[ ] The group was closed. (off)", "[ ] Internet (off)", "-", "Open CBB", "Settings", "-", "Quit"}},
-		{"away, busy, with a message", State{Status: &control.Status{Group: "g", Mode: "shared", Away: &control.Away{}}, Devices: devices, Busy: true, Message: "Saved."}, []string{
+		{"away, busy, with a message", State{Status: &control.Status{Group: "g", Mode: "shared", Away: &control.Away{On: true}}, Devices: devices, Busy: true, Message: "Saved."}, []string{
 			"2 of 3 online (off)", "Saved. (off)", "-", "[x] Sync (off)",
 			"Turn sync off > For 15 minutes (off) | For an hour (off) | For 8 hours (off) | Until I turn it on (off)",
 			"[x] Internet (off)", "-", "Open CBB", "Settings", "-", "Quit"}},
+		{"away off", State{Status: &control.Status{Group: "g", Mode: "shared", Away: &control.Away{}}, Devices: devices}, []string{
+			"2 of 3 online (off)", "-", "[x] Sync", off, "[ ] Internet", "-", "Open CBB", "Settings", "-", "Quit"}},
 		// A removed device is in no group any more: no switches.
 		{"removed", State{Status: &control.Status{Why: []control.WhyReason{{Code: "removed"}}}}, []string{
 			"This computer is in no group yet (off)", "-", "Open CBB", "Settings", "-", "Quit"}},

@@ -883,18 +883,17 @@ clipboard agent keep syncing independently.
 
 - **Window (`frontend/`):** Plain HTML, CSS, and JavaScript with no build step. Displays the group
   header with **Sync** (direct control socket `OpSync`; click toggles, hold or right-click picks
-  pause durations) and **Internet** (`cbb global`), update banner, alerts card, group notices with
+  pause durations) and **Internet** (`cbb global`; **server unreachable** beside it, with the server's address and the
+  reason in its tooltip, while the group's server does not answer), update banner, alerts card, group notices with
   **Dismiss**, crash bug-report dialog, and devices as tiles, list, or orbit beside a device detail
   card. Opens automatically on startup when not in a group (`Start` screen: **Create a group**,
   **Join a group**, **Join with an invitation**, **Recovery key**); closing the window hides it to
   the tray, and launching `cbb-desktop` again reopens the window. Search and filters appear with
   more than 12 other devices.
 - **Device card and tiles (`frontend/app.js`):** Shows name, online dot, badges (**This computer**,
-  **main device**, **admin**, **hub**), OS, CBB version and where its keys are, **Sync** switch, **Mute** /
+  **main device**, **admin**), OS, CBB version and where its keys are, **Sync** switch, **Mute** /
   **Unmute** (direct control socket for this computer; `cbb mute -on` / `cbb unmute -on` for other
-  devices), **More**, and hub controls (making a device a hub appears when
-  **Advanced settings** is enabled; supports forward-only hubs via `MakeHub` /
-  `cbb global hub -on <id> -forward-only`). Every tile has the corner mute/sync button
+  devices), and **More**. Every tile has the corner mute/sync button
   (`muteCorner`) and is draggable at all times (`draggable="true"`); holding 600 ms without moving
   or right-clicking opens `#tile-menu`.
 - **Tray item (`desk.go`, `trayicon*.go`):** Shows online device count, **Sync** (with pause
