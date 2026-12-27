@@ -260,3 +260,90 @@ pub fn chain(data: &[u8]) {
     let mut chain = alloc::vec![0; usize::from(u16::from_be_bytes(*announced))];
     let _ = crate::tls::unpack_chain(packed, &mut chain);
 }
+
+/// The heads of one direction of an HTTP/2 connection: blocks of HPACK, each
+/// behind its length in one byte. What is read is written and read again.
+#[cfg(feature = "web")]
+pub fn hpack(data: &[u8]) {
+    use crate::http2::{Decoder, Encoder, Kind};
+    const MOST: usize = 16 << 10;
+    let (mut decoder, mut encoder, mut again) = (Decoder::new(4096), Encoder::default(), Decoder::new(0));
+    let mut rest = data;
+    while let Some((len, more)) = rest.split_first() {
+        let (block, more) = more.split_at(usize::from(*len).min(more.len()));
+        rest = more;
+        let Ok(got) = decoder.block(block, MOST) else { return };
+        let fields = got.fields.iter().map(|(n, v)| (&**n, &**v, if v.len() > 9 { Kind::Secret } else { Kind::Plain }));
+        let block = encoder.block(fields);
+        assert_eq!(again.block(&block, MOST).map(|b| b.fields), Ok(got.fields));
+    }
+}
+
+/// Both sides of an HTTP/2 connection against a peer that sends anything. The
+/// first byte says which side, whether the peer begins as it must, and whether
+/// the caller answers; the second one the size of the pieces.
+#[cfg(feature = "web")]
+pub fn http2(data: &[u8]) {
+    use crate::http2::{Connection, Event, Limits};
+    let Some(([how, size], data)) = data.split_first_chunk() else { return };
+    let limits = Limits { stream_window: 65_535, connection_window: 100_000, queue: 1000, ..Limits::SERVER };
+    let begin = || {
+        let mut c = if how & 1 == 0 { Connection::server(limits) } else { Connection::client(limits) };
+        if how & 1 == 1 {
+            for end in [false, true] {
+                c.request("POST", "h", "/", &[], end).expect("a new connection takes a request");
+            }
+        }
+        if how & 2 == 0 {
+            if how & 1 == 0 {
+                c.feed(0, b"PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n").expect("the preface");
+            }
+            c.feed(0, &[0, 0, 0, 4, 0, 0, 0, 0, 0]).expect("empty settings");
+        }
+        c
+    };
+    let events = |c: &mut Connection| core::iter::from_fn(|| c.event()).collect::<Vec<_>>();
+    let mut whole = begin();
+    let mut pieces = begin();
+    if how & 4 == 0 {
+        // Pieces of any size say the same. What waits to be sent is limited after
+        // each piece, so an end for that is not compared.
+        let one = whole.feed(0, data);
+        let many = data.chunks(usize::from(*size).max(1)).try_for_each(|part| pieces.feed(0, part));
+        if whole.take_outgoing(usize::MAX).len() < 200 << 10 {
+            assert_eq!(one, many);
+            assert_eq!(events(&mut whole), events(&mut pieces));
+        }
+        return;
+    }
+    // A caller that answers, resets and reads.
+    for (i, part) in (0u64..).zip(data.chunks(usize::from(*size).max(1))) {
+        let fed = pieces.feed(i.saturating_mul(10), part);
+        for event in events(&mut pieces) {
+            match event {
+                Event::Request { stream, head } => {
+                    let end = head.path.len() & 1 == 0;
+                    let _ = pieces.respond(stream, 200, &[("a", "b")], end);
+                    let _ = pieces.send(stream, &head.path, end);
+                }
+                Event::Data { stream, data } => {
+                    pieces.consumed(stream, data.len());
+                    let _ = pieces.send(stream, &data, data.len() & 1 == 0);
+                    if data.len() == 7 {
+                        pieces.reset(stream, crate::http2::Code::CANCEL);
+                    }
+                }
+                Event::End { stream } => drop(pieces.send(stream, b"end", true)),
+                Event::Response { .. } => drop(pieces.request("GET", "h", "/", &[], true)),
+                _ => {}
+            }
+        }
+        assert!(pieces.open_streams() <= limits.streams as usize);
+        let out = pieces.take_outgoing(4096);
+        assert!(out.len() <= 4096);
+        if fed.is_err() {
+            break;
+        }
+    }
+    assert!(pieces.waiting(1).unwrap_or(0) <= limits.queue);
+}

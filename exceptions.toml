@@ -774,6 +774,20 @@ review = 2027-12-01
 
 [[exception]]
 kind = "rust-allow"
+file = "core/src/http2/huffman.rs"
+what = "clippy::arithmetic_side_effects"
+reason = "the table is made while the core is built, where a mistake is an error of the build"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/http2/huffman.rs"
+what = "clippy::indexing_slicing"
+reason = "the table is made while the core is built, where a mistake is an error of the build"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
 file = "core/src/lib.rs"
 what = "clippy::expect_used"
 reason = "a fuzz target, never in a release, reports a broken promise by panicking"
