@@ -51,9 +51,9 @@ pub fn laptop() -> About {
     About { form: "laptop".into(), key: KeyPlace::File, ..About::default() }
 }
 
-/// A device of the test, whose memory lives as long as the test.
-pub struct Device {
-    pub member: Member<'static>,
+/// A device of the test.
+pub struct Device<'m> {
+    pub member: Member<'m>,
     pub records: MemoryRecords,
     /// What it said of a joining, and what is not looked at yet.
     pub steps: Vec<Step>,
@@ -63,8 +63,8 @@ pub struct Device {
     pub full: bool,
 }
 
-impl Device {
-    pub fn new(member: Member<'static>, records: MemoryRecords) -> Device {
+impl<'m> Device<'m> {
+    pub fn new(member: Member<'m>, records: MemoryRecords) -> Device<'m> {
         Device { member, records, steps: Vec::new(), carried: Vec::new(), full: false }
     }
 
@@ -99,7 +99,8 @@ pub struct Home {
     pub now: u64,
     pub log: Lines,
     pub owner: OwnerKey,
-    pub devices: Vec<Device>,
+    /// Their memory lives as long as the test.
+    pub devices: Vec<Device<'static>>,
     /// The windows for digits that new devices opened, each once, as the
     /// network saw them; None while nobody looks.
     pub windows: Option<Vec<Vec<u8>>>,
@@ -139,7 +140,7 @@ impl Home {
     }
 
     /// Starts a device of the group from its records.
-    pub fn start(&self, records: &MemoryRecords, name: &'static str) -> Device {
+    pub fn start(&self, records: &MemoryRecords, name: &'static str) -> Device<'static> {
         let room = Room::group(16);
         let id = {
             let mut memory = parts(records, Box::new(Nowhere), &Lines::default(), name).memory(room).unwrap();

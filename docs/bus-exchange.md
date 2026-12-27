@@ -164,8 +164,12 @@ A device whose user allows the internet has a mailbox at the [server of the grou
 | 9 | How often the group had changed its server |
 
 - **Who has it.** A device says its card in its state. The host puts the cards of all devices into the
-  [settings of the group](bus-group.md#the-settings-of-the-group), which the owner key signs with the next change, so
-  two devices that never met find each other. A device keeps the cards that others said to it in its record `known`,
+  [settings of the group](bus-group.md#the-settings-of-the-group), which the owner key signs with the next change. Of
+  two devices that never met one has to know the card of the other: it announces itself there with its own card beside,
+  and they need no host for it. So a device that turns the internet on after its admission finds all whose cards
+  the settings had. If both got their cards after the last change, they find each other after the next one. The host does
+  not pass cards on unsigned. A device that was away during an admission does not know the new device, whatever the
+  cards say, until it hears the group's new state from the host. A device keeps the cards that others said to it in its record `known`,
   sealed, so two that met once find each other over their servers after a start too.
 - **A unit** holds one packet of the bus as it is, under a wrapper: 1 byte for the version, 32 random bytes, and a
   ChaCha20-Poly1305 box whose key and nonce are HKDF-SHA256 of the card's key with those bytes as the

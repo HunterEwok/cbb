@@ -205,7 +205,8 @@ What follows is a joining like any other, with these differences:
    that it was meant for needs another one. The same goes for a second device that comes: it hears that another
    one was first (`join/invite_used`).
 5. The host puts the [card](bus-exchange.md#over-a-server) of the new device into the settings that the owner key signs for its admission.
-   So it reaches the devices that it never met, and they reach it, also while the host is off.
+   So it reaches the devices that it never met, and they reach it, also while the host is off. A device that joins on the
+   local network usually has no card yet: [who finds whom](bus-exchange.md#over-a-server) then depends on the others.
 
 **The door closes** when the new device is in and was met on the way it keeps, after a No, at the end of the time,
 when the person cancels, when the group changes its server, and when the host starts again: the code of the

@@ -35,7 +35,7 @@ fn is_in(name: &str, device: DeviceId) -> Carried {
     Carried::Stands(Stands::In { name: name.into(), device })
 }
 
-impl Device {
+impl Device<'_> {
     fn carried(&mut self) -> Vec<Carried> {
         std::mem::take(&mut self.carried)
     }

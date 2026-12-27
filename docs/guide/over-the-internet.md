@@ -21,9 +21,16 @@ Each device has its own switch, and only its own user turns it on. Nothing else 
 - **Terminal:** Run `sudo cbb global on`. On Windows, run `cbb global on` in an administrator terminal. On an OpenWrt
   router you are `root` already, so leave out `sudo`.
 
-Two devices find each other over the internet once they have met on the local network, so turn **Internet** on while your
-devices are there together. A device that [joined with an invitation](#a-computer-that-is-not-on-the-local-network-an-invitation)
-needs no such meeting.
+Turn **Internet** on while your devices are together on the local network: there they tell each other where they are
+reached. Two devices that did not meet there since find each other in one of these ways:
+
+- **The main device tells them.** Whenever you change the group there, for example when you add a device, all devices hear
+  where the ones are that use the internet by then. After that the two need neither the main device nor the local network.
+- **One of them turned Internet on later.** It finds the other one at once, if the group already knew where that is. If
+  both turned it on after the last change of the group, they find each other after the next one.
+
+A device that was off or asleep while another one joined hears of the new one from the main device, so that has to be on
+once.
 
 ## 2. Check it
 

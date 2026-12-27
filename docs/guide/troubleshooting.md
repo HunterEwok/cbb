@@ -168,11 +168,13 @@ Before changing settings, check what Connect Beyond Borders reports:
 
 - **Cause:** One of these:
   - The other device has **Internet** off.
-  - The two devices never met on the local network.
+  - The two devices never met on the local network, and both turned **Internet** on after the last change of the group.
+  - One of them was off or asleep when the other one joined, and the main device was not on since.
   - The device slept longer than the copy lives, 5 minutes by default.
   - It is an image or a file, and your group uses `cbb.tools`, which carries none.
-- **Fix:** Turn **Internet** on there. Bring both devices to one local network once, with **Internet** on. Send images and
-  files on the local network or over [a server of your own](over-the-internet.md#a-server-of-your-own).
+- **Fix:** Turn **Internet** on there. Turn the main device on. Bring both devices to one local network once, with
+  **Internet** on, or change something in the group on the main device, such as the rights of a device. Send images and files
+  on the local network or over [a server of your own](over-the-internet.md#a-server-of-your-own).
 
 ## Phones
 
