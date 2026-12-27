@@ -361,8 +361,10 @@ fn a_named_place_of_another_group() {
 /// this one's own.
 #[test]
 fn a_door_that_another_device_names_leads_to_no_own_address() {
-    let (mut a, b) = (end(A, home()), end(B, home()));
+    let (mut a, mut b) = (end(A, home()), end(B, home()));
     b.lan.listen(0).unwrap();
+    // A closed door ends the connection before the test sees the guest.
+    b.lan.door(Door::Open);
     let to = b.local();
     assert!(this_device(to.ip()) && !this_device("192.0.2.1".parse().unwrap()));
     a.lan.door(Door::Named(vec![to]));
