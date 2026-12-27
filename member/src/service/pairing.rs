@@ -101,19 +101,31 @@ impl Service {
     }
 
     /// cbb pair on a device in no group: it joins by the code of the main
-    /// device, or shows its own code and digits.
+    /// device, or shows its own code and digits. With an invitation the person
+    /// agreed to reach a server on the internet.
     pub(super) fn join(&self, h: &Header, code: &[u8]) -> Result<Message> {
-        self.join_by(&h.kind, code, String::new())
+        use process_open::join::Code;
+        if h.kind != "invite" {
+            return self.join_by(code, String::new());
+        }
+        let join =
+            process_open::Join { code: Some(Code::Invite(text(code)?)), consent: h.consent, ..Default::default() };
+        self.begin(process_open::Kind::Join(join))
     }
 
-    fn join_by(&self, kind: &str, code: &[u8], replaces: String) -> Result<Message> {
+    fn join_by(&self, code: &[u8], replaces: String) -> Result<Message> {
         use process_open::join::{Code, OwnCode};
-        let code = match (kind, text(code)?) {
-            ("invite", invite) => Code::Invite(invite),
-            (_, code) if code.is_empty() => Code::OwnCode(OwnCode {}),
-            (_, code) => Code::Qr(code),
+        let code = match text(code)? {
+            code if code.is_empty() => Code::OwnCode(OwnCode {}),
+            code => Code::Qr(code),
         };
         self.begins(process_open::Kind::Join(process_open::Join { code: Some(code), ..Default::default() }), replaces)
+    }
+
+    /// cbb invite: an invitation for a device on another network.
+    pub(super) fn invite(&self, h: &Header) -> Result<Message> {
+        let expires_s = u32::try_from(h.expires).unwrap_or_default();
+        self.begin(process_open::Kind::Invite(process_open::Invite { expires_s }))
     }
 
     /// Begins a process, which goes on while somebody asks about it.
@@ -151,7 +163,7 @@ impl Service {
                 return Err(error(refused("process/unknown", "There is no such process.")));
             }
             "typed" if self.in_group() => return self.add(typed, process),
-            "typed" => return self.join_by("", typed, process),
+            "typed" => return self.join_by(typed, process),
             "close" => {
                 self.close_process(&process)?;
                 return Ok(control::reply(Header::default(), Vec::new()));
@@ -194,6 +206,7 @@ fn stands(process: String, state: Option<api::ProcessState>) -> Result<Message> 
         }
         Some(State::ShowCode(c)) => {
             (p.qr, p.digits, p.expires_ms, p.strange) = (c.qr, c.digits, c.expires_ms, c.strange);
+            p.invite = c.invite;
             if let Some(e) = c.digits_error {
                 why(&mut p, &error(e));
             }
@@ -209,7 +222,7 @@ fn stands(process: String, state: Option<api::ProcessState>) -> Result<Message> 
             }
             .into();
             p.store = super::group::store(c.key).into();
-            (p.name, p.then_alone) = (c.name, c.then_alone);
+            (p.name, p.then_alone, p.fingerprint) = (c.name, c.then_alone, c.fingerprint);
             p.by = c.accepted_by.map(|d| d.name).unwrap_or_default();
             "confirm"
         }
@@ -224,6 +237,10 @@ fn stands(process: String, state: Option<api::ProcessState>) -> Result<Message> 
             stage
         }
         Some(State::SentToRoot(_)) => "asked",
+        Some(State::ShowFingerprint(f)) => {
+            p.fingerprint = f.fingerprint;
+            "fingerprint"
+        }
         Some(State::Failed(f)) => {
             let e = error(f.error.unwrap_or_default());
             if !f.retry {

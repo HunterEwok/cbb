@@ -1125,6 +1125,45 @@ fn new_group() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// Ctrl+C ends the invitation at the service, and its file goes with it. The text
+/// is in the file alone: not in what cbb prints, and not in its arguments.
+#[test]
+fn an_invitation_ends_with_its_command() {
+    let dir = tempdir("invite");
+    let (sock, got) = (dir.join("control.sock"), Arc::new(Mutex::new(Vec::new())));
+    let shows = br#"{"state":"show","version":1,"invite":"cbb://join#dGhlIHRleHQ","expires_ms":1700000000000}"#;
+    let says = handler(move |s| match s.s("name") {
+        "close" => vec![done(json!({}))],
+        _ => vec![(json!({"done": true, "code": "c0de"}), shows.to_vec())],
+    });
+    for at in [&sock, &dir.join("admin.sock")] {
+        serve(UnixListener::bind(at).unwrap(), says.clone(), got.clone());
+    }
+    let mut cmd = Command::new(bin::cbb());
+    cmd.args(["invite", "-for", "2h"]).current_dir(&dir).stdin(Stdio::piped()).stdout(Stdio::piped());
+    let mut cbb =
+        cmd.env("CBB_LANG", "en").env("CBB_SOCKET", &sock).env("CBB_STATE", dir.join("state")).spawn().unwrap();
+    let mut out = std::io::BufReader::new(cbb.stdout.take().unwrap());
+    let mut said = String::new();
+    while !said.contains("Ctrl+C") {
+        assert_ne!(std::io::BufRead::read_line(&mut out, &mut said).unwrap(), 0, "{said}");
+    }
+    let file = dir.join("cbb.cbbinvite");
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), "cbb://join#dGhlIHRleHQ\n");
+    let listed = std::fs::read(format!("/proc/{}/cmdline", cbb.id())).unwrap();
+    assert!(!String::from_utf8_lossy(&listed).contains("join#"));
+    assert!(Command::new("kill").args(["-INT", &cbb.id().to_string()]).status().unwrap().success());
+    assert_eq!(cbb.wait().unwrap().code(), Some(130));
+    out.read_to_string(&mut said).unwrap();
+    assert!(said.contains("is cancelled") && !said.contains("dGhlIHRleHQ"), "{said}");
+    assert!(!file.exists());
+    let got = got.lock().unwrap();
+    let first = got.iter().find(|s: &&Sent| s.op() == "invite").unwrap();
+    assert_eq!(first.i("expires"), 7200);
+    assert_eq!(got.last().unwrap().s("name"), "close");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 #[test]
 fn status_lines() {
     let dir = tempdir("status");

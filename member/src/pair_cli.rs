@@ -15,36 +15,39 @@ use crate::cli::{hand_over, open_app_file, usage};
 use crate::control::{Header, Message, Process, op};
 use crate::error::{Error, Result};
 use crate::group_cli::{header, status};
+use crate::invite_cli::{Joins, stopped};
 use crate::{Global, flag, request};
 
 /// What cbb pair takes.
 fn pair_usage() -> &'static str {
     tr!("cbb pair [-code] [-app FILE]   on the main device or an admin: add a device; in no group: join one
        -code   type the code of the other device, and show none here
-       cbb pair -invite FILE|- [-app FILE]   in no group: join from afar with an invitation")
+       cbb pair -invite FILE|- [-yes] [-app FILE]   in no group: join from another network with an invitation
+       -yes    agree to reach the group over the internet, and ask nothing")
 }
 
 pub(crate) fn pair(g: &Global, args: &[String]) -> Result<()> {
-    let (mut by_code, mut invite, mut app) = (false, false, None);
+    let (mut by_code, mut invite, mut yes, mut app) = (false, None, false, None);
     let mut it = args.iter();
     while let Some(a) = it.next() {
         match flag(a) {
             Some("code") => by_code = true,
-            Some("invite") => invite = it.next().map(|_| true).ok_or_else(|| usage(pair_usage()))?,
+            Some("invite") => invite = Some(it.next().ok_or_else(|| usage(pair_usage()))?),
+            Some("yes") => yes = true,
             Some("app") => app = Some(it.next().ok_or_else(|| usage(pair_usage()))?),
             _ => return Err(usage(pair_usage())),
         }
     }
-    if by_code && (invite || app.is_some()) {
+    if by_code && (invite.is_some() || app.is_some()) || yes && invite.is_none() {
         return Err(usage(pair_usage()));
     }
     let status = status(g)?;
     let in_group = !status.group.is_empty();
-    if in_group && invite {
-        return Err(Error::msg(tr!("this device is in a group already: leave it first (cbb leave)")));
-    }
-    if invite {
-        return request(g, &Message::new(Header { kind: "invite".into(), ..header("join") }, Vec::new())).map(drop);
+    if let Some(from) = invite {
+        if in_group {
+            return Err(Error::msg(tr!("this device is in a group already: leave it first (cbb leave)")));
+        }
+        return crate::invite_cli::join(g, &Joins { from, yes, app });
     }
     // A device that waits here for an answer goes before the next one. The apps
     // have no screen that says which admin forwarded it, so they do not get it.
@@ -63,7 +66,8 @@ pub(crate) fn pair(g: &Global, args: &[String]) -> Result<()> {
     } else {
         Zeroizing::default()
     };
-    let joined = Pairing { g, typed, out, in_group, shown: String::new() }.run(&first, request)?;
+    let by = if in_group { By::Code } else { By::OwnCode };
+    let joined = Pairing::new(g, typed, out, by).run(&first, request)?;
     if !joined {
         println!("{}", tr!("Nothing changed."));
         std::process::exit(1);
@@ -103,7 +107,7 @@ fn says(p: &Process) -> String {
 }
 
 /// The lines that come on standard input, until its end.
-fn lines() -> Receiver<Zeroizing<String>> {
+pub(crate) fn lines() -> Receiver<Zeroizing<String>> {
     let (tx, rx) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
         for line in std::io::stdin().lock().lines() {
@@ -124,7 +128,7 @@ fn begin(g: &Global, in_group: bool, typed: &str, asks: &str) -> Result<(String,
     stands(request(g, &Message::new(h, typed.into()))?)
 }
 
-fn stands(m: Message) -> Result<(String, Process)> {
+pub(crate) fn stands(m: Message) -> Result<(String, Process)> {
     let p = serde_json::from_slice(&m.payload);
     Ok((m.header.code, p.map_err(|e| Error::with(tr!("the service sent no state"), e))?))
 }
@@ -135,29 +139,72 @@ fn close(g: &Global, code: &str) {
     let _ = request(g, &Message::new(h, Vec::new()));
 }
 
+/// How the new device comes.
+#[derive(PartialEq, Eq)]
+pub(crate) enum By {
+    /// This device adds one that is near.
+    Code,
+    /// This device joins one that is near.
+    OwnCode,
+    /// This device invites one, whose invitation lies in this file.
+    Invitation { file: String },
+    /// This device has an invitation.
+    Invited,
+}
+
 /// A device that joins, as the person at this one follows it.
-struct Pairing<'a, W: Write> {
+pub(crate) struct Pairing<'a, W: Write> {
     g: &'a Global,
     typed: Receiver<Zeroizing<String>>,
     out: W,
+    by: By,
     in_group: bool,
     /// The code on the screen.
     shown: String,
 }
 
-impl<W: Write> Pairing<'_, W> {
+impl<'a, W: Write> Pairing<'a, W> {
+    pub fn new(g: &'a Global, typed: Receiver<Zeroizing<String>>, out: W, by: By) -> Pairing<'a, W> {
+        let in_group = matches!(by, By::Code | By::Invitation { .. });
+        Pairing { g, typed, out, by, in_group, shown: String::new() }
+    }
+
     /// Whether the device joined; the person may have said no.
     fn run(&mut self, first: &str, asks: &str) -> Result<bool> {
-        let (mut code, mut p) = begin(self.g, self.in_group, first, asks)?;
+        let begun = begin(self.g, self.in_group, first, asks)?;
+        self.goes_on(begun)
+    }
+
+    /// The same for a process that has begun.
+    pub fn goes_on(&mut self, (mut code, mut p): (String, Process)) -> Result<bool> {
         let ends = self.follow(&mut code, &mut p);
         close(self.g, &code);
         ends
     }
 
+    /// Waits for the end of a process that a window goes on with, and shows nothing.
+    pub fn watches(&self, (code, mut p): (String, Process)) -> bool {
+        while !matches!(p.state.as_str(), "done" | "closed") {
+            // One that failed, or that the window left, is gone.
+            let Ok(next) = self.process(&code, "next", p.version) else { return false };
+            p = next;
+        }
+        p.state == "done"
+    }
+
     fn follow(&mut self, code: &mut String, p: &mut Process) -> Result<bool> {
         loop {
             match p.state.as_str() {
+                "show" if matches!(self.by, By::Invitation { .. }) => self.sends(p),
                 "show" => self.show(p),
+                "connecting" if self.by == By::Invited => self.say(tr!("Reaching the group over the internet…")),
+                "fingerprint" => {
+                    self.say(tr!("The person who invited you is asked about this device now. Its fingerprint:"));
+                    self.say(&format!("\n    {}\n", p.fingerprint));
+                    self.say(tr!(
+                        "Read it to them, for example over the telephone: they see the same one. Keep this running."
+                    ));
+                }
                 "connecting" if p.name.is_empty() => self.say(tr!("Looking for the other device…")),
                 "connecting" => self.say(&tr!("Adding {}…", p.name)),
                 "code" => self.ask(asks_code(true)),
@@ -183,6 +230,11 @@ impl<W: Write> Pairing<'_, W> {
                         ));
                     }
                     self.say(&says(p));
+                    if !p.fingerprint.is_empty() {
+                        self.say(tr!("Its fingerprint:"));
+                        self.say(&format!("\n    {}\n", p.fingerprint));
+                        self.say(tr!("The new device shows it too. If it shows another one, or none, somebody else has the invitation: answer no."));
+                    }
                     self.ask(&tr!("Add {} to the group? [y/N] ", p.name));
                 }
                 "done" if self.in_group => {
@@ -198,9 +250,14 @@ impl<W: Write> Pairing<'_, W> {
             }
             let (seen, of) = (p.version, code.clone());
             while p.version == seen && *code == of {
+                if stopped() {
+                    return Ok(false);
+                }
                 match self.typed.try_recv() {
                     Ok(line) if p.state == "confirm" => match line.trim().to_lowercase().as_str() {
                         "y" | "yes" => *p = self.process(code, "yes", seen)?,
+                        // A no uses up an invitation, so it has to be said.
+                        "" if self.by != By::Code => {}
                         "" | "n" | "no" => return self.process(code, "no", seen).map(|_| false),
                         _ => self.ask(&tr!("Add {} to the group? [y/N] ", p.name)),
                     },
@@ -219,6 +276,9 @@ impl<W: Write> Pairing<'_, W> {
     /// What the person typed while the process goes on: the code of the other
     /// device, or the wish for other digits.
     fn typed(&mut self, line: &str, code: &mut String, p: &mut Process) -> Result<()> {
+        if matches!(self.by, By::Invitation { .. } | By::Invited) {
+            return Ok(());
+        }
         let line = line.trim();
         if !self.in_group && !line.contains("://") {
             if p.state == "show" {
@@ -240,6 +300,24 @@ impl<W: Write> Pairing<'_, W> {
     fn process(&self, code: &str, name: &str, seq: u64) -> Result<Process> {
         let h = Header { code: code.into(), name: name.into(), seq, ..header(op::PROCESS) };
         Ok(stands(request(self.g, &Message::new(h, Vec::new()))?)?.1)
+    }
+
+    /// What the person does with the invitation.
+    fn sends(&mut self, p: &Process) {
+        let By::Invitation { file } = &self.by else { return };
+        let file = file.clone();
+        let until = crate::cli::local_minute(i64::try_from(p.expires_ms).unwrap_or(i64::MAX));
+        self.say(&tr!("The invitation is in the file {}, for one device, until {}.", file, until));
+        self.say(tr!(
+            "Send the file, or the text in it, only over a channel you trust: whoever has it can ask to join."
+        ));
+        if cbb_engine::cpb::read_invite(&p.invite).is_ok_and(|i| i.server.path.is_some()) {
+            self.say(tr!(
+                "The secret path of your group's own server is in it too: whoever has it can use that server."
+            ));
+        }
+        self.say(&tr!("On the new device open Join with an invitation in the app, or run cbb pair -invite {}.", file));
+        self.say(tr!("Keep this running: it asks you about the device. Ctrl+C cancels the invitation; its file is deleted when it ends."));
     }
 
     fn show(&mut self, p: &Process) {
