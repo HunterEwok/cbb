@@ -14,7 +14,7 @@ Ningún servidor, red, proveedor de internet ni dispositivo intermedio sin una c
 
 ## Qué ven los dispositivos intermedios
 
-Tus dispositivos se envían las copias directamente entre sí. Cuando eso no es posible, pasan por un servidor con buzones, en un hub de tu grupo o en el del proyecto. Ese servidor reenvía paquetes sellados o los guarda para un dispositivo en reposo hasta que la copia caduca. Ve:
+Tus dispositivos se envían las copias directamente entre sí. Cuando eso no es posible, pasan por un servidor con buzones, en un hub de tu grupo o en el servidor del proyecto. Ese servidor reenvía paquetes sellados o los guarda para un dispositivo en reposo hasta que la copia caduca. Ve:
 
 - **La dirección** de cada dispositivo que se conecta y cuándo está conectado.
 - **Cuántos paquetes** recibe un buzón, cuándo y cuánto tiempo pueden permanecer allí. Todos los paquetes tienen el mismo tamaño y el número se redondea hacia arriba a 1, 2, 4 y así sucesivamente hasta 64, de modo que una palabra corta y una contraseña tienen el mismo aspecto.
