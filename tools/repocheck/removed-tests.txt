@@ -2036,3 +2036,7 @@ internal/release/release_test.go TestEntriesVectors: no other program reads its 
 core/src/http.rs a_header_is_read_once: the reader of HTTP/1.1 answers is gone; a device speaks HTTP/2 with a server (core/src/http2, core/src/mailbox/answer.rs)
 core/src/http.rs reads_chunks_in_any_pieces: the reader of HTTP/1.1 answers is gone; a device speaks HTTP/2 with a server (core/src/http2)
 core/src/http.rs reads_responses: the reader of HTTP/1.1 answers is gone; a device speaks HTTP/2 with a server (core/src/http2)
+apps/desktop/invite_test.go TestInviteStateAsCbbWritesIt: cbb no longer writes the state of an invitation into a file; TestInvite follows it as the service says it
+apps/desktop/invite_test.go TestReadAppInvite: the file with the state of an invitation is gone; TestInvite and TestInviteEnds take the state from the service
+apps/desktop/join_test.go TestReadAppJoin: the file with the state of a joining is gone; TestJoinInvite takes the state from the service
+member/src/group_cli.rs pair_and_invite_ask_the_service_what_their_usage_says: both commands follow the service while they run; member/src/invite_cli/tests.rs a_wrong_use_asks_the_service_nothing and the_main_device_shows_the_fingerprint_and_asks keep what it checked
