@@ -62,7 +62,7 @@ impl Ask {
     /// The path at a server, with the one of its own before it.
     pub fn path_at(&self, to: &Address) -> Zeroizing<String> {
         let own = to.path.as_ref().map(|p| format!("/{}", p.word())).unwrap_or_default();
-        Zeroizing::new(own + &self.path)
+        Zeroizing::new(format!("{own}{}", self.path))
     }
 
     /// The fields of the request before a body of so many bytes, their names in
