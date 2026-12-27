@@ -68,6 +68,11 @@ struct InviteSheet: View {
                             Text("The invitation is open until \(invite.expires.formatted(date: .omitted, time: .shortened)). Show or send its QR code only to the person who joins; its file is the fallback.")
                                 .font(.footnote)
                                 .foregroundStyle(palette.textDim)
+                            if invite.ownServer {
+                                Text("The invitation holds the secret path of your group's own server too: whoever has it can use that server.")
+                                    .font(.footnote)
+                                    .foregroundStyle(palette.textDim)
+                            }
                             ShareLink(item: invite.file) { Text("Share the invitation") }
                             Button(role: .destructive) { model.cancelInvite() } label: { Text("Cancel the invitation") }
                         } else {
@@ -102,7 +107,7 @@ struct InviteSheet: View {
                 Button { model.answer(true) } label: { Text("Admit") }
                 Button(role: .cancel) { model.answer(false) } label: { Text("Not this one") }
             } message: {
-                Text("A device (\(model.invite?.request?.os ?? "")) used the invitation. Admit it only if the device shows the same fingerprint:\n\n\(model.invite?.request?.fingerprint ?? "")")
+                Text("A device (\(DeviceSays.kind(model.invite?.request?.kind ?? .unspecified))) used the invitation. Admit it only if the device shows the same fingerprint:\n\n\(model.invite?.request?.fingerprint ?? "")")
             }
         }
     }

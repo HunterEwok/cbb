@@ -2668,8 +2668,6 @@ pub mod process_state {
     pub struct Confirm {
         #[prost(string, tag = "1")]
         pub name: ::prost::alloc::string::String,
-        #[prost(string, tag = "2")]
-        pub os: ::prost::alloc::string::String,
         /// Fingerprint of the new device's key, which that device shows as well;
         /// empty unless it came with an invitation.
         #[prost(string, tag = "3")]

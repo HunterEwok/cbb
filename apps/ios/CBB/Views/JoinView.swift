@@ -49,7 +49,7 @@ struct JoinView: View {
                     .font(.system(.title2, design: .monospaced).weight(.bold))
                     .multilineTextAlignment(.center)
                     .textSelection(.enabled)
-                Text("Whoever invited you sees these words on their device and admits this phone if they match. Keep this screen open.")
+                Text("Whoever invited you sees the same fingerprint on their device. Read it to them, so that they admit this phone. Keep this screen open.")
                     .multilineTextAlignment(.center)
                     .foregroundStyle(palette.textDim)
                 ProgressView()

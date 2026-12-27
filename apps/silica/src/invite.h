@@ -26,7 +26,7 @@ class Invite : public QObject
     Q_PROPERTY(QStringList modules READ modules NOTIFY changed)
     Q_PROPERTY(double expiresMs READ expiresMs NOTIFY changed)
     Q_PROPERTY(QString joiningName READ joiningName NOTIFY changed)
-    Q_PROPERTY(QString joiningOs READ joiningOs NOTIFY changed)
+    Q_PROPERTY(QString joiningKind READ joiningKind NOTIFY changed)
     Q_PROPERTY(QString fingerprint READ fingerprint NOTIFY changed)
     Q_PROPERTY(QString joined READ joined NOTIFY changed)
     Q_PROPERTY(QString error READ error NOTIFY changed)
@@ -36,7 +36,7 @@ public:
     ~Invite() override;
 
     // idle, preparing, opening (waiting for the
-    // server), open, joining (the user is asked), done or failed.
+    // server), open, joining (the user is asked), admitting, done or failed.
     QString state() const { return m_state; }
     // The invitation's text, cbb://join#..., and its QR code's rows.
     QString text() const { return m_text; }
@@ -45,7 +45,7 @@ public:
     double expiresMs() const { return m_expiresMs; }
     // The device that used it, while the user is asked.
     QString joiningName() const { return m_joiningName; }
-    QString joiningOs() const { return m_joiningOs; }
+    QString joiningKind() const { return m_joiningKind; }
     QString fingerprint() const { return m_fingerprint; }
     // The name of the device that joined by it.
     QString joined() const { return m_joined; }
@@ -87,7 +87,7 @@ private:
     QStringList m_modules;
     double m_expiresMs = 0;
     QString m_joiningName;
-    QString m_joiningOs;
+    QString m_joiningKind;
     QString m_fingerprint;
     // The version of the state that asked about the device.
     uint64_t m_askedVersion = 0;

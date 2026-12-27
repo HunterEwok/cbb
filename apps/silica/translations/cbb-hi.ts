@@ -537,6 +537,14 @@
         <translation>इस समूह को CBB के पुराने संस्करण ने बनाया है।</translation>
     </message>
     <message>
+        <source>Another device used this invitation first. Tell the person who invited you, and ask for a new one.</source>
+        <translation>किसी दूसरे डिवाइस ने यह निमंत्रण पहले इस्तेमाल कर लिया। जिसने आपको आमंत्रित किया उन्हें बताएँ, और नया माँगें।</translation>
+    </message>
+    <message>
+        <source>Another server answered in place of the group's. Try again from another network.</source>
+        <translation>समूह के सर्वर की जगह किसी दूसरे सर्वर ने जवाब दिया। किसी दूसरे नेटवर्क से फिर कोशिश करें।</translation>
+    </message>
+    <message>
         <source>CBB cannot do this yet.</source>
         <translation>CBB यह अभी नहीं कर सकता।</translation>
     </message>
@@ -617,6 +625,10 @@
         <translation>%1 पर सिंक बंद है। उसे वहाँ चालू करें और फिर कोशिश करें।</translation>
     </message>
     <message>
+        <source>Sync over the internet is off on this device. Turn it on to invite from another network.</source>
+        <translation>इस डिवाइस पर इंटरनेट से सिंक बंद है। दूसरे नेटवर्क से आमंत्रित करने के लिए इसे चालू करें।</translation>
+    </message>
+    <message>
         <source>That is more than %1 takes at once. Send less.</source>
         <translation>यह उससे ज़्यादा है जितना %1 एक बार में लेता है। कम भेजें।</translation>
     </message>
@@ -657,6 +669,10 @@
         <translation>डिवाइस कनेक्ट नहीं है। जब वह कनेक्ट दिखे, तब फिर से कोशिश करें।</translation>
     </message>
     <message>
+        <source>The device was not let in, and the invitation is no longer valid. Make a new one.</source>
+        <translation>डिवाइस को शामिल नहीं किया गया, और निमंत्रण अब मान्य नहीं है। नया बनाएँ।</translation>
+    </message>
+    <message>
         <source>The group does not allow this now.</source>
         <translation>समूह अभी इसकी अनुमति नहीं देता।</translation>
     </message>
@@ -673,12 +689,20 @@
         <translation>समूह बंद है।</translation>
     </message>
     <message>
-        <source>The group's server did not answer. Check that the invitation is still valid and that this device is online, then try again.</source>
-        <translation>समूह के सर्वर ने जवाब नहीं दिया। जाँचें कि निमंत्रण अभी मान्य है और इस डिवाइस पर इंटरनेट है, फिर दोबारा कोशिश करें।</translation>
+        <source>The group's server did not answer. Check that this device is online, then try again.</source>
+        <translation>समूह के सर्वर ने जवाब नहीं दिया। जाँचें कि इस डिवाइस पर इंटरनेट है, फिर दोबारा कोशिश करें।</translation>
+    </message>
+    <message>
+        <source>The group's server has no room now. Try again later.</source>
+        <translation>समूह के सर्वर पर अभी जगह नहीं है। बाद में फिर कोशिश करें।</translation>
     </message>
     <message>
         <source>The images or files did not reach %1. Try again.</source>
         <translation>चित्र या फ़ाइलें %1 तक नहीं पहुँचीं। फिर से कोशिश करें।</translation>
+    </message>
+    <message>
+        <source>The invitation is no longer valid: this device uses another server now, or none. Make a new one.</source>
+        <translation>निमंत्रण अब मान्य नहीं है: यह डिवाइस अब दूसरा सर्वर इस्तेमाल करता है, या कोई नहीं। नया बनाएँ।</translation>
     </message>
     <message>
         <source>The main device did not answer. Show a new code on it, then try again.</source>
@@ -749,6 +773,10 @@
         <translation>इस डिवाइस पर सहेजा गया समूह खराब हो गया है। यहाँ समूह छोड़ें, फिर दोबारा शामिल हों।</translation>
     </message>
     <message>
+        <source>The time of this invitation is over. Ask for a new one.</source>
+        <translation>इस निमंत्रण का समय खत्म हो गया। नया माँगें।</translation>
+    </message>
+    <message>
         <source>These are not the digits of a new device. Type all that it shows.</source>
         <translation>ये किसी नए डिवाइस के अंक नहीं हैं। उस पर दिखने वाले सभी अंक टाइप करें।</translation>
     </message>
@@ -793,6 +821,10 @@
         <translation>यह डिवाइस नए डिवाइस का अनुरोध सहेज नहीं सका। इसकी डिस्क जाँचें, फिर डिवाइस को दोबारा जोड़ें।</translation>
     </message>
     <message>
+        <source>This device has not reached the group's server yet. Try again in a moment.</source>
+        <translation>यह डिवाइस अभी समूह के सर्वर तक नहीं पहुँचा है। थोड़ी देर में फिर कोशिश करें।</translation>
+    </message>
+    <message>
         <source>This device is already in a group.</source>
         <translation>यह डिवाइस पहले से एक समूह में है।</translation>
     </message>
@@ -815,6 +847,10 @@
     <message>
         <source>This device's storage is full. Free up some space, then try again. If that does not help, restart this device.</source>
         <translation>इस डिवाइस का स्टोरेज भर गया है। कुछ जगह खाली करें, फिर दोबारा कोशिश करें। अगर इससे काम न बने, तो यह डिवाइस रीस्टार्ट करें।</translation>
+    </message>
+    <message>
+        <source>This invitation is no longer valid. Ask for a new one.</source>
+        <translation>यह निमंत्रण अब मान्य नहीं है। नया माँगें।</translation>
     </message>
     <message>
         <source>This is not a CBB invitation.</source>
@@ -958,8 +994,8 @@
         <translation>जुड़ें</translation>
     </message>
     <message>
-        <source>Join only if you asked for this invitation. Whoever made it admits this phone once they see the words it shows.</source>
-        <translation>तभी जुड़ें जब आपने यह निमंत्रण माँगा हो। इसे बनाने वाला इस फ़ोन के दिखाए शब्द देखकर इसे शामिल करता है।</translation>
+        <source>Join only if you asked for this invitation. Whoever made it admits this phone once they have compared its fingerprint.</source>
+        <translation>तभी जुड़ें जब आपने यह निमंत्रण माँगा हो। इसे बनाने वाला इस फ़ोन का फ़िंगरप्रिंट मिलाने के बाद इसे शामिल करता है।</translation>
     </message>
     <message>
         <source>Join with an invitation</source>
@@ -985,16 +1021,16 @@
 <context>
     <name>InvitePage</name>
     <message>
+        <source>%1 (%2) used the invitation. Admit it only if the device shows the same fingerprint:</source>
+        <translation>%1 (%2) ने निमंत्रण का उपयोग किया। केवल तभी शामिल करें जब डिवाइस वही फ़िंगरप्रिंट दिखाए:</translation>
+    </message>
+    <message>
         <source>%1 joined the group; it appears in the list once it connects.</source>
         <translation>%1 समूह में जुड़ गया; जुड़ने पर यह सूची में दिखेगा।</translation>
     </message>
     <message>
         <source>Admit</source>
         <translation>शामिल करें</translation>
-    </message>
-    <message>
-        <source>Admit %1 (%2)? Admit it only if the device shows the same words:</source>
-        <translation>%1 (%2) को शामिल करें? केवल तभी शामिल करें जब डिवाइस वही शब्द दिखाए:</translation>
     </message>
     <message>
         <source>Copy the invitation's text</source>
@@ -1025,8 +1061,16 @@
         <translation>कोड केवल जुड़ने वाले व्यक्ति को दिखाएँ या भेजें: जिसके पास भी यह है वह जुड़ने का अनुरोध कर सकता है।</translation>
     </message>
     <message>
+        <source>The invitation holds the secret path of your group's own server too: whoever has it can use that server.</source>
+        <translation>निमंत्रण में आपके समूह के अपने सर्वर का गुप्त पथ भी है: जिसके पास वह है, वह उस सर्वर का उपयोग कर सकता है।</translation>
+    </message>
+    <message>
         <source>Try again</source>
         <translation>फिर से कोशिश करें</translation>
+    </message>
+    <message>
+        <source>Waiting for %1…</source>
+        <translation>%1 की प्रतीक्षा…</translation>
     </message>
 </context>
 <context>
@@ -1067,8 +1111,8 @@
         <translation>फिर से कोशिश करें</translation>
     </message>
     <message>
-        <source>Whoever invited you sees these words on their device and admits this phone if they match. Keep this screen open.</source>
-        <translation>जिसने आपको आमंत्रित किया वह अपने डिवाइस पर ये शब्द देखता है और मेल खाने पर इस फ़ोन को शामिल करता है। यह स्क्रीन खुली रखें।</translation>
+        <source>Whoever invited you sees the same fingerprint on their device. Read it to them, so that they admit this phone. Keep this screen open.</source>
+        <translation>जिसने आपको आमंत्रित किया, उन्हें अपने डिवाइस पर यही फ़िंगरप्रिंट दिखता है। इसे उन्हें पढ़कर सुनाएँ ताकि वे इस फ़ोन को शामिल करें। यह स्क्रीन खुली रखें।</translation>
     </message>
 </context>
 <context>

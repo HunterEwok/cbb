@@ -19,7 +19,7 @@ export class Join {
   // joining (waiting for the inviting admin), joined or failed.
   @Trace state: string = 'idle';
   @Trace error: string = '';
-  // The words the phone shows while it joins by an invitation, which the
+  // The fingerprint the phone shows while it joins by an invitation, which the
   // inviting admin compares.
   @Trace fingerprint: string = '';
 
@@ -86,13 +86,12 @@ export class Join {
       }
       this.process = '';
       const e = f.error;
-      const failure = e !== null && e !== undefined ? failureOf(e, 'join') : new Failure(t('error_broken'), 'join: failed');
-      this.fail(this.answered ? failure : new Failure(t('error_invite_no_server'), failure.details));
+      this.fail(e !== null && e !== undefined ? failureOf(e, 'join') : new Failure(t('error_broken'), 'join: failed'));
       return;
     }
     if (s.closed !== null && s.closed !== undefined) {
       this.process = '';
-      this.fail(new Failure(t('error_broken'), `join: closed: ${s.closed.reason ?? ''}`));
+      this.fail(new Failure(t('error_not_finished'), `join: closed: ${s.closed.reason ?? ''}`));
       return;
     }
     this.state = this.answered ? 'joining' : 'dialing';

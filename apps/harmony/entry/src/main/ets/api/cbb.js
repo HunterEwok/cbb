@@ -21142,7 +21142,6 @@ this[keys[i]] = properties[keys[i]];
 }
 
 Confirm.prototype.name = "";
-Confirm.prototype.os = "";
 Confirm.prototype.fingerprint = "";
 Confirm.prototype.acceptedBy = null;
 Confirm.prototype.key = 0;
@@ -21162,8 +21161,6 @@ if (q > $util.recursionLimit)
 throw Error("max depth exceeded");
 if (message.name != null && Object.hasOwnProperty.call(message, "name"))
 writer.uint32(10).string(message.name);
-if (message.os != null && Object.hasOwnProperty.call(message, "os"))
-writer.uint32(18).string(message.os);
 if (message.fingerprint != null && Object.hasOwnProperty.call(message, "fingerprint"))
 writer.uint32(26).string(message.fingerprint);
 if (message.acceptedBy != null && Object.hasOwnProperty.call(message, "acceptedBy"))
@@ -21202,10 +21199,6 @@ break;
 switch (tag >>> 3) {
 case 1: {
 message.name = reader.string();
-break;
-}
-case 2: {
-message.os = reader.string();
 break;
 }
 case 3: {

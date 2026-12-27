@@ -1169,13 +1169,6 @@ public class ProcessState(
       schemaIndex = 0,
     )
     public val name: String = "",
-    @field:WireField(
-      tag = 2,
-      adapter = "com.squareup.wire.ProtoAdapter#STRING",
-      label = WireField.Label.OMIT_IDENTITY,
-      schemaIndex = 1,
-    )
-    public val os: String = "",
     /**
      * Fingerprint of the new device's key, which that device shows as well;
      * empty unless it came with an invitation.
@@ -1184,7 +1177,7 @@ public class ProcessState(
       tag = 3,
       adapter = "com.squareup.wire.ProtoAdapter#STRING",
       label = WireField.Label.OMIT_IDENTITY,
-      schemaIndex = 2,
+      schemaIndex = 1,
     )
     public val fingerprint: String = "",
     /**
@@ -1196,7 +1189,7 @@ public class ProcessState(
       adapter = "cbb.api.v1.DeviceRef#ADAPTER",
       label = WireField.Label.OMIT_IDENTITY,
       jsonName = "acceptedBy",
-      schemaIndex = 3,
+      schemaIndex = 2,
     )
     public val accepted_by: DeviceRef? = null,
     /**
@@ -1207,14 +1200,14 @@ public class ProcessState(
       tag = 5,
       adapter = "cbb.api.v1.KeyLevel#ADAPTER",
       label = WireField.Label.OMIT_IDENTITY,
-      schemaIndex = 4,
+      schemaIndex = 3,
     )
     public val key: KeyLevel = KeyLevel.KEY_LEVEL_UNSPECIFIED,
     @field:WireField(
       tag = 6,
       adapter = "cbb.api.v1.DeviceKind#ADAPTER",
       label = WireField.Label.OMIT_IDENTITY,
-      schemaIndex = 5,
+      schemaIndex = 4,
     )
     public val kind: DeviceKind = DeviceKind.DEVICE_KIND_UNSPECIFIED,
     /**
@@ -1226,7 +1219,7 @@ public class ProcessState(
       adapter = "com.squareup.wire.ProtoAdapter#BOOL",
       label = WireField.Label.OMIT_IDENTITY,
       jsonName = "thenAlone",
-      schemaIndex = 6,
+      schemaIndex = 5,
     )
     public val then_alone: Boolean = false,
     unknownFields: ByteString = ByteString.EMPTY,
@@ -1242,7 +1235,6 @@ public class ProcessState(
       if (other !is Confirm) return false
       if (unknownFields != other.unknownFields) return false
       if (name != other.name) return false
-      if (os != other.os) return false
       if (fingerprint != other.fingerprint) return false
       if (accepted_by != other.accepted_by) return false
       if (key != other.key) return false
@@ -1256,7 +1248,6 @@ public class ProcessState(
       if (result == 0) {
         result = unknownFields.hashCode()
         result = result * 37 + name.hashCode()
-        result = result * 37 + os.hashCode()
         result = result * 37 + fingerprint.hashCode()
         result = result * 37 + (accepted_by?.hashCode() ?: 0)
         result = result * 37 + key.hashCode()
@@ -1270,7 +1261,6 @@ public class ProcessState(
     override fun toString(): String {
       val result = mutableListOf<String>()
       result += """name=${sanitize(name)}"""
-      result += """os=${sanitize(os)}"""
       result += """fingerprint=${sanitize(fingerprint)}"""
       if (accepted_by != null) result += """accepted_by=$accepted_by"""
       result += """key=$key"""
@@ -1281,14 +1271,13 @@ public class ProcessState(
 
     public fun copy(
       name: String = this.name,
-      os: String = this.os,
       fingerprint: String = this.fingerprint,
       accepted_by: DeviceRef? = this.accepted_by,
       key: KeyLevel = this.key,
       kind: DeviceKind = this.kind,
       then_alone: Boolean = this.then_alone,
       unknownFields: ByteString = this.unknownFields,
-    ): Confirm = Confirm(name, os, fingerprint, accepted_by, key, kind, then_alone, unknownFields)
+    ): Confirm = Confirm(name, fingerprint, accepted_by, key, kind, then_alone, unknownFields)
 
     public companion object {
       @JvmField
@@ -1304,9 +1293,6 @@ public class ProcessState(
           var size = value.unknownFields.size
           if (value.name != "") {
             size += ProtoAdapter.STRING.encodedSizeWithTag(1, value.name)
-          }
-          if (value.os != "") {
-            size += ProtoAdapter.STRING.encodedSizeWithTag(2, value.os)
           }
           if (value.fingerprint != "") {
             size += ProtoAdapter.STRING.encodedSizeWithTag(3, value.fingerprint)
@@ -1329,9 +1315,6 @@ public class ProcessState(
         override fun encode(writer: ProtoWriter, `value`: Confirm) {
           if (value.name != "") {
             ProtoAdapter.STRING.encodeWithTag(writer, 1, value.name)
-          }
-          if (value.os != "") {
-            ProtoAdapter.STRING.encodeWithTag(writer, 2, value.os)
           }
           if (value.fingerprint != "") {
             ProtoAdapter.STRING.encodeWithTag(writer, 3, value.fingerprint)
@@ -1368,9 +1351,6 @@ public class ProcessState(
           if (value.fingerprint != "") {
             ProtoAdapter.STRING.encodeWithTag(writer, 3, value.fingerprint)
           }
-          if (value.os != "") {
-            ProtoAdapter.STRING.encodeWithTag(writer, 2, value.os)
-          }
           if (value.name != "") {
             ProtoAdapter.STRING.encodeWithTag(writer, 1, value.name)
           }
@@ -1378,7 +1358,6 @@ public class ProcessState(
 
         override fun decode(reader: ProtoReader): Confirm {
           var name: String = ""
-          var os: String = ""
           var fingerprint: String = ""
           var accepted_by: DeviceRef? = null
           var key: KeyLevel = KeyLevel.KEY_LEVEL_UNSPECIFIED
@@ -1395,7 +1374,6 @@ public class ProcessState(
             }
             when (tag) {
               1 -> name = ProtoAdapter.STRING.decode(reader)
-              2 -> os = ProtoAdapter.STRING.decode(reader)
               3 -> fingerprint = ProtoAdapter.STRING.decode(reader)
               4 -> accepted_by = decodeMessageOrMerge(DeviceRef.ADAPTER, reader, accepted_by)
               5 -> try {
@@ -1414,7 +1392,6 @@ public class ProcessState(
           }
           return Confirm(
             name = name,
-            os = os,
             fingerprint = fingerprint,
             accepted_by = accepted_by,
             key = key,

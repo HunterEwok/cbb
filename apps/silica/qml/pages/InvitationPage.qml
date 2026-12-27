@@ -111,7 +111,7 @@ Page {
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
                 color: Theme.secondaryHighlightColor
-                text: qsTr("Join only if you asked for this invitation. Whoever made it admits this phone once they see the words it shows.")
+                text: qsTr("Join only if you asked for this invitation. Whoever made it admits this phone once they have compared its fingerprint.")
             }
 
             Button {

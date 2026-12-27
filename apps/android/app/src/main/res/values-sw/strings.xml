@@ -107,6 +107,8 @@
     <string name="error_admins_chip_key">Ufunguo wa mmiliki uko kwenye chipu ya usalama ya kifaa hiki, kwa hiyo unathibitisha kila kifaa wewe mwenyewe.</string>
     <string name="error_admins_full">Kikundi kina wasimamizi 16, na hakiwezi kuwa na zaidi.</string>
     <string name="error_arrangement">Vigae vinabaki kama vilivyokuwa: badiliko hilo halifai.</string>
+    <string name="error_away_not_yet">Kifaa hiki bado hakijafikia seva ya kikundi. Jaribu tena baada ya muda mfupi.</string>
+    <string name="error_away_off">Usawazishaji kupitia intaneti umezimwa kwenye kifaa hiki. Uwashe ili kualika kutoka mtandao mwingine.</string>
     <string name="error_chip">Chipu ya usalama ya simu hii haikujibu. Jaribu tena.</string>
     <string name="error_clipboard_unreadable">Ubao wa kunakili una kitu ambacho CBB haitumi kutoka ubao wa kunakili, kwa hiyo umeachwa kama ulivyo. Nakili maandishi, au fungua kifaa katika CBB ili ukitumie picha na faili.</string>
     <string name="error_command_refused">Kompyuta ilikataa.</string>
@@ -145,7 +147,9 @@
     <string name="error_root_leaves">Hiki ni kifaa kikuu cha kikundi: badala ya kuondoka, funga kikundi.</string>
     <string name="error_saved_damaged">Kikundi kilichohifadhiwa kwenye kifaa hiki kimeharibika. Ondoka kwenye kikundi hapa, kisha ujiunge tena.</string>
     <string name="error_saved_newer">Toleo jipya zaidi la CBB lilihifadhi kikundi hiki. Sasisha CBB kwenye kifaa hiki.</string>
-    <string name="error_server_unreachable">Seva ya kikundi haikujibu. Hakikisha mwaliko bado ni halali na kifaa hiki kina intaneti, kisha jaribu tena.</string>
+    <string name="error_server_another">Seva nyingine imejibu badala ya seva ya kikundi. Jaribu tena kutoka mtandao mwingine.</string>
+    <string name="error_server_full">Seva ya kikundi haina nafasi sasa. Jaribu tena baadaye.</string>
+    <string name="error_server_unreachable">Seva ya kikundi haikujibu. Hakikisha kifaa hiki kina intaneti, kisha jaribu tena.</string>
     <string name="error_storage_full">Hifadhi ya kifaa hiki imejaa. Ondoa baadhi ya vitu ili kupata nafasi, kisha ujaribu tena. Isiposaidia, washa upya kifaa hiki.</string>
     <string name="error_timed_out">Hakuna simu iliyochanganua msimbo ndani ya dakika tano. Jaribu tena.</string>
     <string name="error_too_long">Maandishi haya ni marefu mno.</string>
@@ -175,10 +179,10 @@
     <string name="group_closed_done">Kikundi kimefungwa. Acha kifaa hiki kikiwa kimewashwa hadi vingine vyote viwashwe, kisha ondoka kwenye kikundi.</string>
     <string name="hidden_by_system">imefichwa na mfumo</string>
     <string name="invitation_accept">Jiunge</string>
-    <string name="invitation_answer_hint">Jiunge tu ikiwa uliomba mwaliko huu. Aliyeuunda ataikubali simu hii akiona maneno inayoonyesha.</string>
+    <string name="invitation_answer_hint">Jiunge tu ikiwa uliomba mwaliko huu. Aliyeuunda ataikubali simu hii akishalinganisha alama yake.</string>
     <string name="invitation_connecting">Inaunganisha na seva ya kikundi…</string>
     <string name="invitation_decline">Kataa</string>
-    <string name="invitation_fingerprint_hint">Aliyekualika anaona maneno haya kwenye kifaa chake na ataikubali simu hii yakilingana. Acha skrini hii wazi.</string>
+    <string name="invitation_fingerprint_hint">Aliyekualika anaona alama ileile kwenye kifaa chake. Msomee ili aikubali simu hii. Acha skrini hii wazi.</string>
     <string name="invitation_has_group">Simu hii tayari iko kwenye kikundi. Ondoka kwanza ili ujiunge na kingine.</string>
     <string name="invitation_join">Jiunge kwa mwaliko</string>
     <string name="invitation_joined">Simu hii iko kwenye kikundi. Kupitia intaneti, inasawazisha kupitia seva ya kikundi.</string>
@@ -198,6 +202,7 @@
     <string name="invite_on_main">Tuma mwaliko kutoka kifaa kikuu cha kikundi.</string>
     <string name="invite_open">Unda mwaliko</string>
     <string name="invite_open_until">Mwaliko uko wazi hadi %1$s. Onyesha au tuma msimbo wake wa QR kwa anayejiunga pekee; faili lake ni la akiba.</string>
+    <string name="invite_own_server">Mwaliko una pia njia ya siri ya seva ya kikundi chako: yeyote aliye nayo anaweza kutumia seva hiyo.</string>
     <string name="invite_qr_label">Msimbo wa QR wa mwaliko</string>
     <string name="invite_send">Tuma mwaliko</string>
     <string name="invite_share">Shiriki mwaliko</string>
@@ -212,6 +217,11 @@
     <string name="join_go">Jiunge</string>
     <string name="join_group">Jiunge na kikundi</string>
     <string name="join_group_code">Huu ni msimbo wa kikundi. Uchanganue kwa kifaa kipya.</string>
+    <string name="join_invite_ended">Mwaliko si halali tena: kifaa hiki sasa kinatumia seva nyingine, au hakitumii yoyote. Unda mpya.</string>
+    <string name="join_invite_late">Muda wa mwaliko huu umeisha. Omba mpya.</string>
+    <string name="join_invite_over">Mwaliko huu si halali tena. Omba mpya.</string>
+    <string name="join_invite_refused">Kifaa hakikukubaliwa, na mwaliko si halali tena. Unda mpya.</string>
+    <string name="join_invite_used">Kifaa kingine kilitumia mwaliko huu kwanza. Mwambie aliyekualika, na uombe mpya.</string>
     <string name="join_late">Hakuna kifaa kilichojiunga kwa wakati. Ongeza kifaa tena.</string>
     <string name="join_looking">Inatafuta kifaa…</string>
     <string name="join_lost">Kifaa kikuu hakifikiki. Ongeza kifaa hiki tena.</string>

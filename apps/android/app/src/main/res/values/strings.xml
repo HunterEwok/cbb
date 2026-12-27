@@ -109,6 +109,8 @@
     <string name="error_admins_chip_key">The owner key is in the security chip of this device, so you confirm each device yourself.</string>
     <string name="error_admins_full">The group has 16 admins, and it can have no more.</string>
     <string name="error_arrangement">The tiles stay as they were: that change does not fit.</string>
+    <string name="error_away_not_yet">This device has not reached the group\'s server yet. Try again in a moment.</string>
+    <string name="error_away_off">Sync over the internet is off on this device. Turn it on to invite from another network.</string>
     <string name="error_chip">This phone\'s security chip did not answer. Try again.</string>
     <string name="error_clipboard_unreadable">The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text, or open a device in CBB to send it images and files.</string>
     <string name="error_command_refused">The computer refused.</string>
@@ -147,7 +149,9 @@
     <string name="error_root_leaves">This is the group\'s main device: close the group instead of leaving it.</string>
     <string name="error_saved_damaged">The saved group of this device is damaged. Leave the group here, then join again.</string>
     <string name="error_saved_newer">A newer version of CBB saved this group. Update CBB on this device.</string>
-    <string name="error_server_unreachable">The group\'s server did not answer. Check that the invitation is still valid and that this device is online, then try again.</string>
+    <string name="error_server_another">Another server answered in place of the group\'s. Try again from another network.</string>
+    <string name="error_server_full">The group\'s server has no room now. Try again later.</string>
+    <string name="error_server_unreachable">The group\'s server did not answer. Check that this device is online, then try again.</string>
     <string name="error_storage_full">This device\'s storage is full. Free up some space, then try again. If that does not help, restart this device.</string>
     <string name="error_timed_out">No phone scanned the code in five minutes. Try again.</string>
     <string name="error_too_long">This text is too long.</string>
@@ -178,10 +182,10 @@
     <string name="group_closed_done">The group is closed. Keep this device on until the others have all been on, then leave the group.</string>
     <string name="hidden_by_system">hidden by the system</string>
     <string name="invitation_accept">Join</string>
-    <string name="invitation_answer_hint">Join only if you asked for this invitation. Whoever made it admits this phone once they see the words it shows.</string>
+    <string name="invitation_answer_hint">Join only if you asked for this invitation. Whoever made it admits this phone once they have compared its fingerprint.</string>
     <string name="invitation_connecting">Connecting to the group\'s server…</string>
     <string name="invitation_decline">Decline</string>
-    <string name="invitation_fingerprint_hint">Whoever invited you sees these words on their device and admits this phone if they match. Keep this screen open.</string>
+    <string name="invitation_fingerprint_hint">Whoever invited you sees the same fingerprint on their device. Read it to them, so that they admit this phone. Keep this screen open.</string>
     <string name="invitation_has_group">This phone is in a group already. Leave it first to join another.</string>
     <string name="invitation_join">Join with an invitation</string>
     <string name="invitation_joined">This phone is in the group. Over the internet it syncs through the group\'s server.</string>
@@ -201,6 +205,7 @@
     <string name="invite_on_main">Send the invitation from the group\'s main device.</string>
     <string name="invite_open">Make an invitation</string>
     <string name="invite_open_until">The invitation is open until %1$s. Show or send its QR code only to the person who joins; its file is the fallback.</string>
+    <string name="invite_own_server">The invitation holds the secret path of your group\'s own server too: whoever has it can use that server.</string>
     <string name="invite_qr_label">The invitation\'s QR code</string>
     <string name="invite_send">Send an invitation</string>
     <string name="invite_share">Share the invitation</string>
@@ -215,6 +220,11 @@
     <string name="join_go">Join</string>
     <string name="join_group">Join a group</string>
     <string name="join_group_code">This is the code of a group. Scan it with the new device.</string>
+    <string name="join_invite_ended">The invitation is no longer valid: this device uses another server now, or none. Make a new one.</string>
+    <string name="join_invite_late">The time of this invitation is over. Ask for a new one.</string>
+    <string name="join_invite_over">This invitation is no longer valid. Ask for a new one.</string>
+    <string name="join_invite_refused">The device was not let in, and the invitation is no longer valid. Make a new one.</string>
+    <string name="join_invite_used">Another device used this invitation first. Tell the person who invited you, and ask for a new one.</string>
     <string name="join_late">No device joined in time. Add the device again.</string>
     <string name="join_looking">Looking for the device…</string>
     <string name="join_lost">The main device is out of reach. Add this device once more.</string>

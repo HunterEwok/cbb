@@ -796,13 +796,15 @@ void Member::readAway(const cbb_api_v1_Away *away)
     const QString status = !on ? QStringLiteral("off") : connected ? QStringLiteral("connected") : QStringLiteral("connecting");
     // Why the last connection ended says nothing of one that stands.
     const Failure failure = on && !connected && away->has_server ? Failure{Api::text(away->server.error), Api::text(away->server.detail)} : Failure();
-    bool changed = on != m_awayOn || status != m_awayStatus;
+    const bool ownServer = away && away->has_server && away->server.secret_path;
+    bool changed = on != m_awayOn || status != m_awayStatus || ownServer != m_ownServer;
     if (failure.message != m_awayFailure) {
         m_awayFailure = failure.message;
         m_awayError = failure.isNull() ? QString() : Errors::shown(failure);
         changed = true;
     }
     m_awayOn = on;
+    m_ownServer = ownServer;
     m_awayStatus = status;
     if (changed)
         emit awayChanged();

@@ -525,6 +525,8 @@ final class AppModel: ObservableObject {
     struct Invitation {
         var text: String
         var expires: Date
+        /// The text holds the secret path of the group's own server too.
+        var ownServer: Bool
         var cancel: () -> Void
     }
 
@@ -535,6 +537,7 @@ final class AppModel: ObservableObject {
         var text: String
         var expires: Date
         var file: URL
+        var ownServer: Bool
         var request: Asking?
     }
 
@@ -1185,7 +1188,7 @@ final class AppModel: ObservableObject {
                 await self?.ask(req) ?? false
             }, ended: { [weak self] r in self?.inviteEnded(r) })
             let file = try Self.inviteFile(inv.text)
-            (invitation, invite, inviteNote) = (inv, Invite(text: inv.text, expires: inv.expires, file: file), nil)
+            (invitation, invite, inviteNote) = (inv, Invite(text: inv.text, expires: inv.expires, file: file, ownServer: inv.ownServer), nil)
         } catch {
             inviteNote = Self.describe(error)
         }
@@ -1201,17 +1204,16 @@ final class AppModel: ObservableObject {
         return url
     }
 
-    /// Asks the user about a device that used the invitation, for up to 5
-    /// minutes (docs/protocol.md, section 12).
+    /// Asks the user about a device that used the invitation, until they
+    /// answer or the invitation ends.
     private func ask(_ req: Asking) async -> Bool {
         answer?.resume(returning: false)
         invite?.request = req
-        let timeout = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(300))
-            if !Task.isCancelled { self?.answer(false) }
+        let yes = await withTaskCancellationHandler {
+            await withCheckedContinuation { answer = $0 }
+        } onCancel: {
+            Task { @MainActor [weak self] in self?.answer(false) }
         }
-        defer { timeout.cancel() }
-        let yes = await withCheckedContinuation { answer = $0 }
         invite?.request = nil
         return yes
     }
@@ -1933,8 +1935,6 @@ final class AppModel: ObservableObject {
             case .notRoot: return String(localized: "Only the group's main device can do this.", bundle: .app)
             case .noGroup:
                 return String(localized: "This phone is in no group, so there is nothing to leave.", bundle: .app)
-            case .serverUnreachable:
-                return String(localized: "The group's server did not answer. Check that the invitation is still valid and that this device is online, then try again.", bundle: .app)
             case .notConnected: return String(localized: "The computer is not connected to this phone. Try again when it shows online.", bundle: .app)
             case .muted: return String(localized: "This device is muted: its copies do not reach the group.", bundle: .app)
             case .belowKeyLevel:
@@ -2006,6 +2006,16 @@ final class AppModel: ObservableObject {
             case "join/digits_tried": return String(localized: "Wrong digits were typed too often. Show new digits here.", bundle: .app)
             case "join/wrong_digits": return String(localized: "These are not the digits of the new device. Show new digits on it, and type them here.", bundle: .app)
             case "join/refused": return String(localized: "The person at the main device did not let this device in.", bundle: .app)
+            case "join/invite_over": return String(localized: "This invitation is no longer valid. Ask for a new one.", bundle: .app)
+            case "join/invite_late": return String(localized: "The time of this invitation is over. Ask for a new one.", bundle: .app)
+            case "join/invite_used": return String(localized: "Another device used this invitation first. Tell the person who invited you, and ask for a new one.", bundle: .app)
+            case "join/invite_refused": return String(localized: "The device was not let in, and the invitation is no longer valid. Make a new one.", bundle: .app)
+            case "join/invite_ended": return String(localized: "The invitation is no longer valid: this device uses another server now, or none. Make a new one.", bundle: .app)
+            case "away/off": return String(localized: "Sync over the internet is off on this device. Turn it on to invite from another network.", bundle: .app)
+            case "away/not_yet": return String(localized: "This device has not reached the group's server yet. Try again in a moment.", bundle: .app)
+            case "server/another": return String(localized: "Another server answered in place of the group's. Try again from another network.", bundle: .app)
+            case "server/full", "share/full", "mailbox/full", "mailbox/busy": return String(localized: "The group's server has no room now. Try again later.", bundle: .app)
+            case let c where c.hasPrefix("server/"): return String(localized: "The group's server did not answer. Check that this device is online, then try again.", bundle: .app)
             case "join/lost": return String(localized: "The main device is out of reach. Add this device once more.", bundle: .app)
             case "join/no_answer": return String(localized: "The main device did not answer. Show a new code on it, then try again.", bundle: .app)
             case "join/late": return String(localized: "No device joined in time. Add the device again.", bundle: .app)

@@ -1326,8 +1326,10 @@ async function invite() {
   inviting = true;
   const dlg = $("invite-dialog");
   $("invite-wait").hidden = false;
+  $("invite-wait").textContent = t("Allow cbb to run as the administrator; the invitation opens on the group's server next.");
   $("invite-code").hidden = true;
   $("invite-ask").hidden = true;
+  $("invite-own-server").hidden = !state.status?.away?.secret_path;
   let running = true;
   const ended = call("Invite").catch((e) => console.error("Invite", e)).finally(() => {
     running = false;
@@ -1347,15 +1349,18 @@ async function invite() {
     } catch (e) {
       console.error("InviteState", e);
     }
-    if (i?.image) {
-      $("invite-wait").hidden = true;
-      $("invite-code").hidden = !!i.joining;
-      $("invite-qr").src = i.image;
-      $("invite-text").textContent = i.text;
-      $("invite-ends").textContent = t("The invitation is valid until %s.", new Date(i.ends).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
+    if (i?.text || i?.joining || i?.adding) {
+      $("invite-wait").hidden = !i.adding;
+      if (i.adding) $("invite-wait").textContent = t("Waiting for %s…", i.adding);
+      $("invite-code").hidden = !i.text;
+      if (i.text) {
+        $("invite-qr").src = i.image ?? "";
+        $("invite-text").textContent = i.text;
+        $("invite-ends").textContent = t("The invitation is valid until %s.", new Date(i.ends).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
+      }
       $("invite-ask").hidden = !i.joining;
       if (i.joining) {
-        $("invite-ask-title").textContent = t("%s (%s) used the invitation. Admit it only if the device shows the same fingerprint:", i.joining.name, i.joining.os);
+        $("invite-ask-title").textContent = t("%s (%s) used the invitation. Admit it only if the device shows the same fingerprint:", i.joining.name, t(saidKinds[i.joining.kind] ?? "Kind unknown"));
         $("invite-fingerprint").textContent = i.joining.fingerprint;
       }
     }

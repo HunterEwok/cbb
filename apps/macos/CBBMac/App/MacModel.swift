@@ -813,7 +813,7 @@ final class MacModel: ObservableObject {
     struct Invitation: Equatable {
         struct Joining: Equatable {
             let name: String
-            let os: String
+            let kind: Cbb_Api_V1_DeviceKind
             let fingerprint: String
         }
 
@@ -849,7 +849,7 @@ final class MacModel: ObservableObject {
                     let inv = Invitation(invite: c.invite.isEmpty ? c.qr : c.invite, ends: ends, joining: nil)
                     if invitation != inv { invitation = inv }
                 case let .confirm(c):
-                    invitation?.joining = Invitation.Joining(name: c.name, os: c.os, fingerprint: c.fingerprint)
+                    invitation?.joining = Invitation.Joining(name: c.name, kind: c.kind, fingerprint: c.fingerprint)
                 case .connecting:
                     invitation?.joining = nil
                 default:
@@ -1104,6 +1104,16 @@ final class MacModel: ObservableObject {
         case "join/digits_tried": String(localized: "Wrong digits were typed too often. Show new digits here.")
         case "join/wrong_digits": String(localized: "These are not the digits of the new device. Show new digits on it, and type them here.")
         case "join/refused": String(localized: "The person at the main device did not let this device in.")
+        case "join/invite_over": String(localized: "This invitation is no longer valid. Ask for a new one.")
+        case "join/invite_late": String(localized: "The time of this invitation is over. Ask for a new one.")
+        case "join/invite_used": String(localized: "Another device used this invitation first. Tell the person who invited you, and ask for a new one.")
+        case "join/invite_refused": String(localized: "The device was not let in, and the invitation is no longer valid. Make a new one.")
+        case "join/invite_ended": String(localized: "The invitation is no longer valid: this device uses another server now, or none. Make a new one.")
+        case "away/off": String(localized: "Sync over the internet is off on this device. Turn it on to invite from another network.")
+        case "away/not_yet": String(localized: "This device has not reached the group's server yet. Try again in a moment.")
+        case "server/another": String(localized: "Another server answered in place of the group's. Try again from another network.")
+        case "server/full", "share/full", "mailbox/full", "mailbox/busy": String(localized: "The group's server has no room now. Try again later.")
+        case let c where c.hasPrefix("server/"): String(localized: "The group's server did not answer. Check that this device is online, then try again.")
         case "join/lost": String(localized: "The main device is out of reach. Add this device once more.")
         case "join/no_answer": String(localized: "The main device did not answer. Show a new code on it, then try again.")
         case "join/late": String(localized: "No device joined in time. Add the device again.")

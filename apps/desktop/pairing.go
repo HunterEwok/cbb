@@ -53,17 +53,21 @@ type Pairing struct {
 
 // pairingState is what the service answers (member/src/control.rs, Process).
 type pairingState struct {
-	Version uint64   `json:"version"`
-	State   string   `json:"state"`
-	QR      string   `json:"qr"`
-	Digits  string   `json:"digits"`
-	Expires int64    `json:"expires_ms"`
-	Name    string   `json:"name"`
-	Kind    string   `json:"kind"`
-	Store   string   `json:"store"`
-	Error   string   `json:"error"`
-	Reason  string   `json:"reason"`
-	Strange []string `json:"strange"`
+	Version uint64 `json:"version"`
+	State   string `json:"state"`
+	QR      string `json:"qr"`
+	// Invite is the text of an invitation, Fingerprint the new device's when
+	// it comes in by one.
+	Invite      string   `json:"invite"`
+	Fingerprint string   `json:"fingerprint"`
+	Digits      string   `json:"digits"`
+	Expires     int64    `json:"expires_ms"`
+	Name        string   `json:"name"`
+	Kind        string   `json:"kind"`
+	Store       string   `json:"store"`
+	Error       string   `json:"error"`
+	Reason      string   `json:"reason"`
+	Strange     []string `json:"strange"`
 }
 
 // BeginPairing begins to add a device or to join a group, whichever this

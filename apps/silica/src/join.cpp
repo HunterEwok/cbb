@@ -59,16 +59,12 @@ void Join::onState(const cbb_api_v1_ProcessState &st)
     case cbb_api_v1_ProcessState_failed_tag: {
         if (st.state.failed.retry)
             return;
-        const Failure f = st.state.failed.has_error
-            ? Api::failure(st.state.failed.error)
-            : Failure{QCoreApplication::translate("Errors", "This build of CBB is broken."), QStringLiteral("join: failed with no error")};
-        if (!m_answered)
-            return fail({QCoreApplication::translate("Errors", "The group's server did not answer. Check that the invitation is still valid and that this device is online, then try again."),
-                         f.details});
-        return fail(f);
+        return fail(st.state.failed.has_error
+                        ? Api::failure(st.state.failed.error)
+                        : Failure{QCoreApplication::translate("Errors", "This build of CBB is broken."), QStringLiteral("join: failed with no error")});
     }
     case cbb_api_v1_ProcessState_closed_tag:
-        return fail({QCoreApplication::translate("Errors", "The group's server did not answer. Check that the invitation is still valid and that this device is online, then try again."),
+        return fail({QCoreApplication::translate("Errors", "This was not finished. Start it again."),
                      QStringLiteral("join: closed: %1").arg(Api::text(st.state.closed.reason))});
     default:
         return;

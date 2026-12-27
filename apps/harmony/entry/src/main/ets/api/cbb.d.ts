@@ -4053,7 +4053,6 @@ export namespace cbb {
 
                 interface IConfirm {
                     name?: (string|null);
-                    os?: (string|null);
                     fingerprint?: (string|null);
                     acceptedBy?: (cbb.api.v1.IDeviceRef|null);
                     key?: (cbb.api.v1.KeyLevel|null);
@@ -4064,7 +4063,6 @@ export namespace cbb {
                 class Confirm implements IConfirm {
                     constructor(properties?: cbb.api.v1.ProcessState.IConfirm);
                     public name: string;
-                    public os: string;
                     public fingerprint: string;
                     public acceptedBy?: (cbb.api.v1.IDeviceRef|null);
                     public key: cbb.api.v1.KeyLevel;

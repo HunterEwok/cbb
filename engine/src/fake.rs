@@ -641,10 +641,9 @@ fn waits(state: Ps) -> Step {
     Step { state, waits: true }
 }
 
-fn confirm(name: &str, os: &str, by: Option<api::DeviceRef>) -> Ps {
+fn confirm(name: &str, by: Option<api::DeviceRef>) -> Ps {
     Ps::Confirm(api::process_state::Confirm {
         name: name.into(),
-        os: os.into(),
         fingerprint: FINGERPRINT.into(),
         accepted_by: by,
         key: api::KeyLevel::KeyHardware as i32,
@@ -698,10 +697,7 @@ fn script(st: &State, kind: &api::process_open::Kind) -> Result<(Kind, Vec<Step>
             };
             let connecting = Ps::Connecting(s::Connecting { name: "Pixel".into() });
             let added = done(pixel, Some(me), st.root_generation);
-            (
-                Kind::AddDevice,
-                vec![step(first), waits(confirm("Pixel", "android", None)), step(connecting), step(added)],
-            )
+            (Kind::AddDevice, vec![step(first), waits(confirm("Pixel", None)), step(connecting), step(added)])
         }
         K::Invite(_) => {
             st.root()?;
@@ -712,7 +708,7 @@ fn script(st: &State, kind: &api::process_open::Kind) -> Result<(Kind, Vec<Step>
             });
             let connecting = Ps::Connecting(s::Connecting { name: "Pixel".into() });
             let added = done(pixel, Some(me), st.root_generation);
-            (Kind::Invite, vec![step(code), step(connecting), waits(confirm("Pixel", "android", None)), step(added)])
+            (Kind::Invite, vec![step(code), step(connecting), waits(confirm("Pixel", None)), step(added)])
         }
         K::Join(j) => {
             if st.in_group {
@@ -787,7 +783,7 @@ fn script(st: &State, kind: &api::process_open::Kind) -> Result<(Kind, Vec<Step>
             let by = st.devices.iter().find(|d| d.admin).map(Dev::r);
             let connecting = Ps::Connecting(s::Connecting { name: "Pixel".into() });
             let added = done(pixel, Some(me), st.root_generation);
-            (Kind::AddDevice, vec![waits(confirm("Pixel", "android", by)), step(connecting), step(added)])
+            (Kind::AddDevice, vec![waits(confirm("Pixel", by)), step(connecting), step(added)])
         }
     })
 }

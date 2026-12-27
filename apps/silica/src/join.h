@@ -26,7 +26,7 @@ public:
     // joining (waiting for the inviting admin), joined or failed.
     QString state() const { return m_state; }
     QString error() const { return m_error; }
-    // The words the phone shows while it joins by an invitation, which the
+    // The fingerprint the phone shows while it joins by an invitation, which the
     // inviting admin compares.
     QString fingerprint() const { return m_fingerprint; }
     bool byInvite() const { return !m_invite.isEmpty(); }

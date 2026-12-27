@@ -77,6 +77,7 @@ class Member : public QObject
     Q_PROPERTY(bool awayOn READ awayOn NOTIFY awayChanged)
     Q_PROPERTY(QString awayStatus READ awayStatus NOTIFY awayChanged)
     Q_PROPERTY(QString awayError READ awayError NOTIFY awayChanged)
+    Q_PROPERTY(bool ownServer READ ownServer NOTIFY awayChanged)
 
 public:
     explicit Member(QObject *parent = nullptr);
@@ -118,6 +119,9 @@ public:
     bool awayOn() const { return m_awayOn; }
     QString awayStatus() const { return m_awayStatus; }
     QString awayError() const { return m_awayError; }
+    // The link of the group's server has a secret path, which an invitation
+    // holds.
+    bool ownServer() const { return m_ownServer; }
 
     // Opens the engine on cfg; false with failure set when it refuses. The
     // group, if the engine runs one, starts with it.
@@ -274,6 +278,7 @@ private:
     bool m_muted = false;
     QDateTime m_mutedUntil;
     bool m_awayOn = false;
+    bool m_ownServer = false;
     QString m_awayStatus = QStringLiteral("off");
     QString m_awayError;
     // The engine's last error message, so that each is shown and logged once.
