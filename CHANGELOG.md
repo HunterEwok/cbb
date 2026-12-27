@@ -719,6 +719,8 @@ All notable changes to cbb are documented in this file. The format follows
   before.
 
 ### Fixed
+- The Android app calls a computer whose CBB runs without root by the right words in Hindi and Swahili:
+  it said that this was a member "without the main device".
 - On the iPhone, the iPad and the Watch the ✕ and the link of the cards on the home screen are as large as
   a finger needs, and on the Mac the ✕ is as large as a pointer needs.
 - With the largest text sizes the sidebar of the iPad shows its symbols above the words, so that no name is

@@ -464,7 +464,7 @@
     <string name="restricted_hint">Android ikisema mpangilio umezuiliwa: fungua Maelezo ya programu, gusa ⋮, chagua Ruhusu mipangilio iliyozuiliwa, kisha ujaribu tena.</string>
     <string name="role">Jukumu</string>
     <string name="role_member">Mwanachama</string>
-    <string name="role_member_rootless">Mwanachama, bila kifaa kikuu</string>
+    <string name="role_member_rootless">Mwanachama, bila root</string>
     <string name="role_phone">Programu ya simu</string>
     <string name="root">kifaa kikuu</string>
     <string name="root_changed_body">%1$s sasa ni kifaa kikuu cha kikundi, mahali pa %2$s.</string>

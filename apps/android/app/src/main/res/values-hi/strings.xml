@@ -464,7 +464,7 @@
     <string name="restricted_hint">अगर Android कहे कि सेटिंग प्रतिबंधित है: ऐप जानकारी खोलें, ⋮ टैप करें, प्रतिबंधित सेटिंग्स की अनुमति दें चुनें, फिर दोबारा कोशिश करें।</string>
     <string name="role">भूमिका</string>
     <string name="role_member">सदस्य</string>
-    <string name="role_member_rootless">सदस्य, बिना मुख्य डिवाइस</string>
+    <string name="role_member_rootless">सदस्य, बिना root</string>
     <string name="role_phone">फ़ोन ऐप</string>
     <string name="root">मुख्य डिवाइस</string>
     <string name="root_changed_body">%1$s अब %2$s की जगह समूह का मुख्य डिवाइस है।</string>
