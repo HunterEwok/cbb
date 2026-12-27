@@ -3342,7 +3342,6 @@ export namespace cbb {
             interface IHostReleaseCheck {
                 release?: (Uint8Array|null);
                 status?: (Uint8Array|null);
-                entries?: (Uint8Array|null);
                 keys?: (Uint8Array|null);
                 channel?: (Uint8Array|null);
                 name?: (string|null);
@@ -3355,14 +3354,13 @@ export namespace cbb {
                 constructor(properties?: cbb.api.v1.IHostReleaseCheck);
                 public release?: (Uint8Array|null);
                 public status?: (Uint8Array|null);
-                public entries?: (Uint8Array|null);
                 public keys: Uint8Array;
                 public channel: Uint8Array;
                 public name: string;
                 public nowMs: number;
                 public seen: Uint8Array;
                 public roots: cbb.api.v1.HostReleaseCheck.IRoot[];
-                public what?: ("release"|"status"|"entries");
+                public what?: ("release"|"status");
                 public static create(properties?: cbb.api.v1.IHostReleaseCheck): cbb.api.v1.HostReleaseCheck;
                 public static encode(message: cbb.api.v1.IHostReleaseCheck, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostReleaseCheck;
@@ -3485,14 +3483,12 @@ export namespace cbb {
 
             interface IHostReleaseOffer {
                 release?: (Uint8Array|null);
-                entries?: (Uint8Array|null);
             }
 
             class HostReleaseOffer implements IHostReleaseOffer {
                 constructor(properties?: cbb.api.v1.IHostReleaseOffer);
                 public release?: (Uint8Array|null);
-                public entries?: (Uint8Array|null);
-                public what?: ("release"|"entries");
+                public what?: "release";
                 public static create(properties?: cbb.api.v1.IHostReleaseOffer): cbb.api.v1.HostReleaseOffer;
                 public static encode(message: cbb.api.v1.IHostReleaseOffer, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostReleaseOffer;
@@ -3500,12 +3496,10 @@ export namespace cbb {
             }
 
             interface IHostReleaseHeld {
-                entries?: (boolean|null);
             }
 
             class HostReleaseHeld implements IHostReleaseHeld {
                 constructor(properties?: cbb.api.v1.IHostReleaseHeld);
-                public entries: boolean;
                 public static create(properties?: cbb.api.v1.IHostReleaseHeld): cbb.api.v1.HostReleaseHeld;
                 public static encode(message: cbb.api.v1.IHostReleaseHeld, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostReleaseHeld;

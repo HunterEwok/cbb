@@ -661,6 +661,10 @@ All notable changes to cbb are documented in this file. The format follows
 - The way over the internet of 0.6: the WireGuard and AmneziaWG tunnel, hubs, the VLESS transport,
   the forwarder `cbb forward` and the blind relay `cbb-relay`, in Rust and in Go, with their
   packages, settings and test hooks. Servers of 0.6 stay on release 0.6.3. A device reaches a server over TLS alone.
+- The signed entry points, `entries.json`, in the core, the service and the apps: a group's settings
+  say which server it has. The control socket's `entries` and `entries_get`, the core's
+  `release_check_entries` and the `entries` of `host.release.check`, `.offer` and `.held` are gone.
+  The project goes on signing the file for release 0.6.
 - The options that nothing reads any more: `cbb pair -name`, `cbb service -peer`, `-no-listen`,
   `-tunnel-via`, `cbb next link -window` and `-fp`.
 - The core's records, joining, copies, commands, push bodies and the rest of the format of 0.6, with

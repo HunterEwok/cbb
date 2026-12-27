@@ -19,11 +19,10 @@ import okio.ByteString.Companion.toByteString
  * as stable.json, which names the current release of its channel until it
  * expires. The same keys.json certifies the status key that signs
  * attest-status.json, the mirror of Google's revocation list for Android
- * attestations (section 17), and the keys of entries.json. The Rust core
- * checks them all through the engine's host.release.check (docs/api.md;
- * docs/core-api.md, "Release files"): both signatures of every file, the
- * roots it pins, the expiries and the sequence numbers. The kit only carries
- * the files and reads the answer.
+ * attestations (section 17). The Rust core checks them all through the
+ * engine's host.release.check (docs/api.md; docs/core-api.md, "Release
+ * files"): both signatures of every file, the roots it pins, the expiries and
+ * the sequence numbers. The kit only carries the files and reads the answer.
  */
 object Releases {
     /** The largest body a file may carry. */
@@ -75,9 +74,6 @@ object Releases {
         val statusSeq: Long = 0,
         val channelKeysSeq: Long = 0,
         val statusKeysSeq: Long = 0,
-        /** The highest entries.json seq taken and the keys.json seq it was taken under, kept apart from the release's. */
-        val entriesSeq: Long = 0,
-        val entriesKeysSeq: Long = 0,
     ) {
         fun toJson(): JsonObject = Wire.obj(
             "keys_seq" to Wire.num(keysSeq),
@@ -86,8 +82,6 @@ object Releases {
             "status_seq" to Wire.num(statusSeq),
             "channel_keys_seq" to Wire.num(channelKeysSeq),
             "status_keys_seq" to Wire.num(statusKeysSeq),
-            "entries_seq" to Wire.num(entriesSeq),
-            "entries_keys_seq" to Wire.num(entriesKeysSeq),
         )
 
         companion object {
@@ -98,8 +92,6 @@ object Releases {
                 o.optLong("status_seq") ?: 0,
                 o.optLong("channel_keys_seq") ?: 0,
                 o.optLong("status_keys_seq") ?: 0,
-                o.optLong("entries_seq") ?: 0,
-                o.optLong("entries_keys_seq") ?: 0,
             )
         }
     }
@@ -195,45 +187,5 @@ object Releases {
         val (v, next) = ask(engine, HostReleaseCheck(status = status.data.bytes(), keys = keys.data.bytes()), roots, nowMS, seen)
         val list = v.optArray("android_revoked")?.map { (it as JsonPrimitive).content } ?: emptyList()
         return Status(v.optLong("seq") ?: 0, v.optLong("time_ms") ?: 0, v.optLong("expires_ms") ?: 0, v.optLong("source_ms") ?: 0, list) to next
-    }
-
-    /** A way in over VLESS to a forwarder that entries.json lists. */
-    data class EntryVLESS(val transport: String, val serverName: String, val port: Int, val path: String) {
-        fun toJson(): JsonObject = JsonObject(
-            mapOf("transport" to JsonPrimitive(transport), "server_name" to JsonPrimitive(serverName), "port" to JsonPrimitive(port), "path" to JsonPrimitive(path)),
-        )
-    }
-
-    /** A forwarder of the project in entries.json: host:port and its ways in. */
-    data class EntryForwarder(val name: String, val vless: List<EntryVLESS>)
-
-    /** The body of entries.json, the signed list of the project's entry points (docs/protocol.md, section 16, "Entry points"). */
-    class Entries(val seq: Long, val timeMS: Long, val expiresMS: Long, val forwarders: List<EntryForwarder>) {
-        /** The entry of the forwarder named [name]. */
-        fun forwarder(name: String): EntryForwarder? = forwarders.firstOrNull { it.name == name }
-    }
-
-    /**
-     * The signed entry points as members pass them, `{"keys": keys.json, "entries": entries.json}`,
-     * as they were received or kept: the core reads them.
-     */
-    class EntriesSet(val data: ByteArray)
-
-    /**
-     * Checks entries.json: keys.json under the roots (the pinned ones when null), the list under a
-     * release or channel key of it, its expiry, and that neither is older than seen. Returns the
-     * list and the Seen to keep.
-     */
-    fun checkEntries(engine: Engine, set: EntriesSet, roots: List<Key>? = null, nowMS: Long, seen: Seen): Pair<Entries, Seen> {
-        val (v, next) = ask(engine, HostReleaseCheck(entries = set.data.bytes()), roots, nowMS, seen)
-        val fws = v.optArray("forwarders")?.map { f ->
-            val fo = f.jsonObject
-            val ways = fo.optArray("vless")?.map { w ->
-                val wo = w.jsonObject
-                EntryVLESS(wo.optString("transport") ?: "", wo.optString("server_name") ?: "", (wo.optLong("port") ?: 0).toInt(), wo.optString("path") ?: "")
-            } ?: emptyList()
-            EntryForwarder(fo.optString("name") ?: "", ways)
-        } ?: emptyList()
-        return Entries(v.optLong("seq") ?: 0, v.optLong("time_ms") ?: 0, v.optLong("expires_ms") ?: 0, fws) to next
     }
 }

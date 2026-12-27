@@ -898,8 +898,8 @@ public nonisolated struct Cbb_Api_V1_HostBugSent: Sendable {
   public init() {}
 }
 
-/// host.release.check: verify a fetched release, channel, revocation list
-/// or entry points file against the pinned keys.
+/// host.release.check: verify a fetched release, channel or revocation list
+/// file against the pinned keys.
 public nonisolated struct Cbb_Api_V1_HostReleaseCheck: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -923,14 +923,6 @@ public nonisolated struct Cbb_Api_V1_HostReleaseCheck: Sendable {
     set {what = .status(newValue)}
   }
 
-  public var entries: Data {
-    get {
-      if case .entries(let v)? = what {return v}
-      return Data()
-    }
-    set {what = .entries(newValue)}
-  }
-
   public var keys: Data = Data()
 
   public var channel: Data = Data()
@@ -950,7 +942,6 @@ public nonisolated struct Cbb_Api_V1_HostReleaseCheck: Sendable {
   public nonisolated enum OneOf_What: Equatable, Sendable {
     case release(Data)
     case status(Data)
-    case entries(Data)
 
   }
 
@@ -1081,8 +1072,8 @@ public nonisolated struct Cbb_Api_V1_HostAdminRegisterKey: Sendable {
   public init() {}
 }
 
-/// host.release.offer: a signed release or entry points file to keep if
-/// newer and pass to the group (the service engine).
+/// host.release.offer: a signed release to keep if newer and pass to the
+/// group (the service engine).
 public nonisolated struct Cbb_Api_V1_HostReleaseOffer: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -1099,35 +1090,22 @@ public nonisolated struct Cbb_Api_V1_HostReleaseOffer: Sendable {
     set {what = .release(newValue)}
   }
 
-  /// JSON {keys, entries}.
-  public var entries: Data {
-    get {
-      if case .entries(let v)? = what {return v}
-      return Data()
-    }
-    set {what = .entries(newValue)}
-  }
-
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_What: Equatable, Sendable {
     /// JSON {keys, channel, release}.
     case release(Data)
-    /// JSON {keys, entries}.
-    case entries(Data)
 
   }
 
   public init() {}
 }
 
-/// host.release.held: the newest held release or entry points file.
+/// host.release.held: the newest held release.
 public nonisolated struct Cbb_Api_V1_HostReleaseHeld: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
-
-  public var entries: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -3114,7 +3092,7 @@ nonisolated extension Cbb_Api_V1_HostBugSent: SwiftProtobuf.Message, SwiftProtob
 
 nonisolated extension Cbb_Api_V1_HostReleaseCheck: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".HostReleaseCheck"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}release\0\u{1}status\0\u{1}entries\0\u{1}keys\0\u{1}channel\0\u{1}name\0\u{3}now_ms\0\u{1}seen\0\u{1}roots\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}release\0\u{1}status\0\u{2}\u{2}keys\0\u{1}channel\0\u{1}name\0\u{3}now_ms\0\u{1}seen\0\u{1}roots\0\u{b}entries\0\u{c}\u{3}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -3136,14 +3114,6 @@ nonisolated extension Cbb_Api_V1_HostReleaseCheck: SwiftProtobuf.Message, SwiftP
         if let v = v {
           if self.what != nil {try decoder.handleConflictingOneOf()}
           self.what = .status(v)
-        }
-      }()
-      case 3: try {
-        var v: Data?
-        try decoder.decodeSingularBytesField(value: &v)
-        if let v = v {
-          if self.what != nil {try decoder.handleConflictingOneOf()}
-          self.what = .entries(v)
         }
       }()
       case 4: try { try decoder.decodeSingularBytesField(value: &self.keys) }()
@@ -3170,10 +3140,6 @@ nonisolated extension Cbb_Api_V1_HostReleaseCheck: SwiftProtobuf.Message, SwiftP
     case .status?: try {
       guard case .status(let v)? = self.what else { preconditionFailure() }
       try visitor.visitSingularBytesField(value: v, fieldNumber: 2)
-    }()
-    case .entries?: try {
-      guard case .entries(let v)? = self.what else { preconditionFailure() }
-      try visitor.visitSingularBytesField(value: v, fieldNumber: 3)
     }()
     case nil: break
     }
@@ -3473,7 +3439,7 @@ nonisolated extension Cbb_Api_V1_HostAdminRegisterKey: SwiftProtobuf.Message, Sw
 
 nonisolated extension Cbb_Api_V1_HostReleaseOffer: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".HostReleaseOffer"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}release\0\u{1}entries\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}release\0\u{b}entries\0\u{c}\u{2}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -3489,14 +3455,6 @@ nonisolated extension Cbb_Api_V1_HostReleaseOffer: SwiftProtobuf.Message, SwiftP
           self.what = .release(v)
         }
       }()
-      case 2: try {
-        var v: Data?
-        try decoder.decodeSingularBytesField(value: &v)
-        if let v = v {
-          if self.what != nil {try decoder.handleConflictingOneOf()}
-          self.what = .entries(v)
-        }
-      }()
       default: break
       }
     }
@@ -3507,17 +3465,9 @@ nonisolated extension Cbb_Api_V1_HostReleaseOffer: SwiftProtobuf.Message, SwiftP
     // allocates stack space for every if/case branch local when no optimizations
     // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
     // https://github.com/apple/swift-protobuf/issues/1182
-    switch self.what {
-    case .release?: try {
-      guard case .release(let v)? = self.what else { preconditionFailure() }
+    try { if case .release(let v)? = self.what {
       try visitor.visitSingularBytesField(value: v, fieldNumber: 1)
-    }()
-    case .entries?: try {
-      guard case .entries(let v)? = self.what else { preconditionFailure() }
-      try visitor.visitSingularBytesField(value: v, fieldNumber: 2)
-    }()
-    case nil: break
-    }
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -3530,29 +3480,18 @@ nonisolated extension Cbb_Api_V1_HostReleaseOffer: SwiftProtobuf.Message, SwiftP
 
 nonisolated extension Cbb_Api_V1_HostReleaseHeld: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".HostReleaseHeld"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}entries\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{b}entries\0\u{c}\u{1}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularBoolField(value: &self.entries) }()
-      default: break
-      }
-    }
+    // Load everything into unknown fields
+    while try decoder.nextFieldNumber() != nil {}
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if self.entries != false {
-      try visitor.visitSingularBoolField(value: self.entries, fieldNumber: 1)
-    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Cbb_Api_V1_HostReleaseHeld, rhs: Cbb_Api_V1_HostReleaseHeld) -> Bool {
-    if lhs.entries != rhs.entries {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

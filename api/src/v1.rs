@@ -2151,8 +2151,8 @@ pub struct HostBugSent {
     #[prost(string, tag = "3")]
     pub fixed_in: ::prost::alloc::string::String,
 }
-/// host.release.check: verify a fetched release, channel, revocation list
-/// or entry points file against the pinned keys.
+/// host.release.check: verify a fetched release, channel or revocation list
+/// file against the pinned keys.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct HostReleaseCheck {
     #[prost(bytes = "vec", tag = "4")]
@@ -2169,7 +2169,7 @@ pub struct HostReleaseCheck {
     /// with roots of their own; none checks it under the roots the core pins.
     #[prost(message, repeated, tag = "9")]
     pub roots: ::prost::alloc::vec::Vec<host_release_check::Root>,
-    #[prost(oneof = "host_release_check::What", tags = "1, 2, 3")]
+    #[prost(oneof = "host_release_check::What", tags = "1, 2")]
     pub what: ::core::option::Option<host_release_check::What>,
 }
 /// Nested message and enum types in `HostReleaseCheck`.
@@ -2192,8 +2192,6 @@ pub mod host_release_check {
         Release(::prost::alloc::vec::Vec<u8>),
         #[prost(bytes, tag = "2")]
         Status(::prost::alloc::vec::Vec<u8>),
-        #[prost(bytes, tag = "3")]
-        Entries(::prost::alloc::vec::Vec<u8>),
     }
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2259,11 +2257,11 @@ pub struct HostAdminRegisterKey {
     #[prost(bytes = "vec", tag = "2")]
     pub key: ::prost::alloc::vec::Vec<u8>,
 }
-/// host.release.offer: a signed release or entry points file to keep if
-/// newer and pass to the group (the service engine).
+/// host.release.offer: a signed release to keep if newer and pass to the
+/// group (the service engine).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct HostReleaseOffer {
-    #[prost(oneof = "host_release_offer::What", tags = "1, 2")]
+    #[prost(oneof = "host_release_offer::What", tags = "1")]
     pub what: ::core::option::Option<host_release_offer::What>,
 }
 /// Nested message and enum types in `HostReleaseOffer`.
@@ -2273,17 +2271,11 @@ pub mod host_release_offer {
         /// JSON {keys, channel, release}.
         #[prost(bytes, tag = "1")]
         Release(::prost::alloc::vec::Vec<u8>),
-        /// JSON {keys, entries}.
-        #[prost(bytes, tag = "2")]
-        Entries(::prost::alloc::vec::Vec<u8>),
     }
 }
-/// host.release.held: the newest held release or entry points file.
+/// host.release.held: the newest held release.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct HostReleaseHeld {
-    #[prost(bool, tag = "1")]
-    pub entries: bool,
-}
+pub struct HostReleaseHeld {}
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct HostReleaseHeldResult {
     #[prost(bytes = "vec", tag = "1")]

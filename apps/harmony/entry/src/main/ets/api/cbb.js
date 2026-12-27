@@ -17347,7 +17347,6 @@ this[keys[i]] = properties[keys[i]];
 
 HostReleaseCheck.prototype.release = null;
 HostReleaseCheck.prototype.status = null;
-HostReleaseCheck.prototype.entries = null;
 HostReleaseCheck.prototype.keys = $util.newBuffer([]);
 HostReleaseCheck.prototype.channel = $util.newBuffer([]);
 HostReleaseCheck.prototype.name = "";
@@ -17358,7 +17357,7 @@ HostReleaseCheck.prototype.roots = $util.emptyArray;
 let $oneOfFields;
 
 Object.defineProperty(HostReleaseCheck.prototype, "what", {
-get: $util.oneOfGetter($oneOfFields = ["release", "status", "entries"]),
+get: $util.oneOfGetter($oneOfFields = ["release", "status"]),
 set: $util.oneOfSetter($oneOfFields)
 });
 
@@ -17377,8 +17376,6 @@ if (message.release != null && Object.hasOwnProperty.call(message, "release"))
 writer.uint32(10).bytes(message.release);
 if (message.status != null && Object.hasOwnProperty.call(message, "status"))
 writer.uint32(18).bytes(message.status);
-if (message.entries != null && Object.hasOwnProperty.call(message, "entries"))
-writer.uint32(26).bytes(message.entries);
 if (message.keys != null && Object.hasOwnProperty.call(message, "keys"))
 writer.uint32(34).bytes(message.keys);
 if (message.channel != null && Object.hasOwnProperty.call(message, "channel"))
@@ -17424,10 +17421,6 @@ break;
 }
 case 2: {
 message.status = reader.bytes();
-break;
-}
-case 3: {
-message.entries = reader.bytes();
 break;
 }
 case 4: {
@@ -18098,12 +18091,11 @@ this[keys[i]] = properties[keys[i]];
 }
 
 HostReleaseOffer.prototype.release = null;
-HostReleaseOffer.prototype.entries = null;
 
 let $oneOfFields;
 
 Object.defineProperty(HostReleaseOffer.prototype, "what", {
-get: $util.oneOfGetter($oneOfFields = ["release", "entries"]),
+get: $util.oneOfGetter($oneOfFields = ["release"]),
 set: $util.oneOfSetter($oneOfFields)
 });
 
@@ -18120,8 +18112,6 @@ if (q > $util.recursionLimit)
 throw Error("max depth exceeded");
 if (message.release != null && Object.hasOwnProperty.call(message, "release"))
 writer.uint32(10).bytes(message.release);
-if (message.entries != null && Object.hasOwnProperty.call(message, "entries"))
-writer.uint32(18).bytes(message.entries);
 return writer;
 };
 
@@ -18150,10 +18140,6 @@ break;
 switch (tag >>> 3) {
 case 1: {
 message.release = reader.bytes();
-break;
-}
-case 2: {
-message.entries = reader.bytes();
 break;
 }
 default:
@@ -18188,8 +18174,6 @@ if (properties[keys[i]] != null && keys[i] !== "__proto__")
 this[keys[i]] = properties[keys[i]];
 }
 
-HostReleaseHeld.prototype.entries = false;
-
 HostReleaseHeld.create = function create(properties) {
 return new HostReleaseHeld(properties);
 };
@@ -18201,8 +18185,6 @@ if (q === undefined)
 q = 0;
 if (q > $util.recursionLimit)
 throw Error("max depth exceeded");
-if (message.entries != null && Object.hasOwnProperty.call(message, "entries"))
-writer.uint32(8).bool(message.entries);
 return writer;
 };
 
@@ -18229,10 +18211,6 @@ let tag = reader.uint32();
 if (tag === error)
 break;
 switch (tag >>> 3) {
-case 1: {
-message.entries = reader.bool();
-break;
-}
 default:
 reader.skipType(tag & 7, long);
 break;

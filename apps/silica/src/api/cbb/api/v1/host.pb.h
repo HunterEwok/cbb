@@ -361,14 +361,13 @@ typedef struct _cbb_api_v1_HostBugSent {
     char *fixed_in;
 } cbb_api_v1_HostBugSent;
 
-/* host.release.check: verify a fetched release, channel, revocation list
- or entry points file against the pinned keys. */
+/* host.release.check: verify a fetched release, channel or revocation list
+ file against the pinned keys. */
 typedef struct _cbb_api_v1_HostReleaseCheck {
     pb_size_t which_what;
     union {
         pb_bytes_array_t *release;
         pb_bytes_array_t *status;
-        pb_bytes_array_t *entries;
     } what;
     pb_bytes_array_t *keys;
     pb_bytes_array_t *channel;
@@ -439,21 +438,19 @@ typedef struct _cbb_api_v1_HostAdminRegisterKey {
     pb_bytes_array_t *key;
 } cbb_api_v1_HostAdminRegisterKey;
 
-/* host.release.offer: a signed release or entry points file to keep if
- newer and pass to the group (the service engine). */
+/* host.release.offer: a signed release to keep if newer and pass to the
+ group (the service engine). */
 typedef struct _cbb_api_v1_HostReleaseOffer {
     pb_size_t which_what;
     union {
         /* JSON {keys, channel, release}. */
         pb_bytes_array_t *release;
-        /* JSON {keys, entries}. */
-        pb_bytes_array_t *entries;
     } what;
 } cbb_api_v1_HostReleaseOffer;
 
-/* host.release.held: the newest held release or entry points file. */
+/* host.release.held: the newest held release. */
 typedef struct _cbb_api_v1_HostReleaseHeld {
-    bool entries;
+    char dummy_field;
 } cbb_api_v1_HostReleaseHeld;
 
 typedef struct _cbb_api_v1_HostReleaseHeldResult {
@@ -742,7 +739,6 @@ extern "C" {
 #define cbb_api_v1_HostBugSent_fixed_in_tag      3
 #define cbb_api_v1_HostReleaseCheck_release_tag  1
 #define cbb_api_v1_HostReleaseCheck_status_tag   2
-#define cbb_api_v1_HostReleaseCheck_entries_tag  3
 #define cbb_api_v1_HostReleaseCheck_keys_tag     4
 #define cbb_api_v1_HostReleaseCheck_channel_tag  5
 #define cbb_api_v1_HostReleaseCheck_name_tag     6
@@ -767,8 +763,6 @@ extern "C" {
 #define cbb_api_v1_HostAdminRegisterKey_user_tag 1
 #define cbb_api_v1_HostAdminRegisterKey_key_tag  2
 #define cbb_api_v1_HostReleaseOffer_release_tag  1
-#define cbb_api_v1_HostReleaseOffer_entries_tag  2
-#define cbb_api_v1_HostReleaseHeld_entries_tag   1
 #define cbb_api_v1_HostReleaseHeldResult_file_tag 1
 #define cbb_api_v1_HostReleaseStore_sha256_tag   1
 #define cbb_api_v1_HostReleaseStore_file_tag     2
@@ -1121,7 +1115,6 @@ X(a, POINTER,  SINGULAR, STRING,   fixed_in,          3)
 #define cbb_api_v1_HostReleaseCheck_FIELDLIST(X, a) \
 X(a, POINTER,  ONEOF,    BYTES,    (what,release,what.release),   1) \
 X(a, POINTER,  ONEOF,    BYTES,    (what,status,what.status),   2) \
-X(a, POINTER,  ONEOF,    BYTES,    (what,entries,what.entries),   3) \
 X(a, POINTER,  SINGULAR, BYTES,    keys,              4) \
 X(a, POINTER,  SINGULAR, BYTES,    channel,           5) \
 X(a, POINTER,  SINGULAR, STRING,   name,              6) \
@@ -1178,13 +1171,12 @@ X(a, POINTER,  SINGULAR, BYTES,    key,               2)
 #define cbb_api_v1_HostAdminRegisterKey_DEFAULT NULL
 
 #define cbb_api_v1_HostReleaseOffer_FIELDLIST(X, a) \
-X(a, POINTER,  ONEOF,    BYTES,    (what,release,what.release),   1) \
-X(a, POINTER,  ONEOF,    BYTES,    (what,entries,what.entries),   2)
+X(a, POINTER,  ONEOF,    BYTES,    (what,release,what.release),   1)
 #define cbb_api_v1_HostReleaseOffer_CALLBACK NULL
 #define cbb_api_v1_HostReleaseOffer_DEFAULT NULL
 
 #define cbb_api_v1_HostReleaseHeld_FIELDLIST(X, a) \
-X(a, STATIC,   SINGULAR, BOOL,     entries,           1)
+
 #define cbb_api_v1_HostReleaseHeld_CALLBACK NULL
 #define cbb_api_v1_HostReleaseHeld_DEFAULT NULL
 
@@ -1413,7 +1405,7 @@ extern const pb_msgdesc_t cbb_api_v1_HostReleaseWantedResult_msg;
 #define cbb_api_v1_HostPushLimits_size           6
 #define cbb_api_v1_HostPushOpening_size          0
 #define cbb_api_v1_HostPushRenewals_size         0
-#define cbb_api_v1_HostReleaseHeld_size          2
+#define cbb_api_v1_HostReleaseHeld_size          0
 #define cbb_api_v1_HostReleaseWanted_size        0
 #define cbb_api_v1_HostResume_size               0
 #define cbb_api_v1_HostWaitResult_size           2

@@ -865,8 +865,6 @@ pub fn is_admin(op: &str) -> bool {
             | "release"
             | "release_get"
             | "release_held"
-            | "entries"
-            | "entries_get"
             // The challenge that confirms an admin action (confirm.rs).
             | "confirm"
             // The way to the owner key in a Mac's chip (ownerkey.rs).

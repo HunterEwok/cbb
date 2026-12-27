@@ -1753,6 +1753,21 @@ mod tests {
         assert!(e.message().starts_with("it does not answer;"), "{}", e.message());
     }
 
+    /// The updater's file reads with fields that are not read here, and the
+    /// device still knows the keys.json and the release it has seen.
+    #[test]
+    fn a_state_with_fields_not_read_here() {
+        let dir = tmp("other-fields");
+        let kept = r#"{"method":"get","seen":{"keys_seq":7,"channel_seq":9,"version":"0.6.3","channel_keys_seq":7,"entries_seq":5,"entries_keys_seq":7}}"#;
+        fs::write(dir.join(STATE_FILE), kept).unwrap();
+        let st = load_state(&dir).unwrap();
+        let seen =
+            Seen { keys_seq: 7, channel_seq: 9, version: "0.6.3".into(), channel_keys_seq: 7, ..Seen::default() };
+        assert_eq!(st, State { method: "get".into(), seen, ..State::default() });
+        save_state(&dir, &st).unwrap();
+        assert_eq!(load_state(&dir).unwrap(), st);
+    }
+
     #[test]
     fn sources_and_damaged_state() {
         let d = Source::defaults("").unwrap();

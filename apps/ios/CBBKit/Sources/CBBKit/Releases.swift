@@ -10,11 +10,11 @@ import Foundation
 /// as stable.json, which names the current release of its channel until it
 /// expires. The same keys.json certifies the status key that signs
 /// attest-status.json, the mirror of Google's revocation list for Android
-/// attestations (section 17), and the keys of entries.json. The Rust core
-/// checks them all through the engine's host.release.check (docs/api.md;
-/// docs/core-api.md, "Release files"): both signatures of every file, the
-/// roots it pins, the expiries and the sequence numbers. The kit only
-/// carries the files and reads the answer.
+/// attestations (section 17). The Rust core checks them all through the
+/// engine's host.release.check (docs/api.md; docs/core-api.md, "Release
+/// files"): both signatures of every file, the roots it pins, the expiries
+/// and the sequence numbers. The kit only carries the files and reads the
+/// answer.
 public enum Releases {
     /// The largest body a file may carry.
     public static let maxBody = 256 << 10
@@ -99,10 +99,6 @@ public enum Releases {
         public var status_seq: UInt64? = nil
         public var channel_keys_seq: UInt64? = nil
         public var status_keys_seq: UInt64? = nil
-        /// The highest entries.json seq taken and the keys.json seq it
-        /// was taken under, kept apart from the release's.
-        public var entries_seq: UInt64? = nil
-        public var entries_keys_seq: UInt64? = nil
 
         public init(keys_seq: UInt64 = 0, channel_seq: UInt64 = 0, version: String? = nil, status_seq: UInt64? = nil,
                     channel_keys_seq: UInt64? = nil, status_keys_seq: UInt64? = nil) {
@@ -123,54 +119,6 @@ public enum Releases {
         public var expires_ms: Int64
         public var source_ms: Int64?
         public var android_revoked: [String]
-    }
-
-    /// A way in over VLESS to a forwarder that entries.json lists.
-    public struct EntryVLESS: Codable, Equatable, Sendable {
-        public var transport: String
-        public var server_name: String
-        public var port: UInt16
-        public var path: String
-
-        public init(transport: String, server_name: String, port: UInt16, path: String) {
-            (self.transport, self.server_name, self.port, self.path) = (transport, server_name, port, path)
-        }
-    }
-
-    /// A forwarder of the project in entries.json: host:port and its ways in.
-    public struct EntryForwarder: Codable, Equatable, Sendable {
-        public var name: String
-        public var vless: [EntryVLESS]
-
-        enum CodingKeys: String, CodingKey { case name, vless }
-
-        public init(from decoder: Decoder) throws {
-            let c = try decoder.container(keyedBy: CodingKeys.self)
-            name = try c.decode(String.self, forKey: .name)
-            // The core leaves out a forwarder's empty list.
-            vless = try c.decodeIfPresent([EntryVLESS].self, forKey: .vless) ?? []
-        }
-    }
-
-    /// The body of entries.json, the signed list of the project's entry
-    /// points (docs/protocol.md, section 16, "Entry points").
-    public struct Entries: Decodable, Equatable, Sendable {
-        public var seq: UInt64
-        public var time_ms: Int64
-        public var expires_ms: Int64
-        public var forwarders: [EntryForwarder]
-
-        /// The entry of the forwarder named name.
-        public func forwarder(_ name: String) -> EntryForwarder? { forwarders.first { $0.name == name } }
-    }
-
-    /// The signed entry points as members pass them, `{"keys": keys.json,
-    /// "entries": entries.json}`, as they were received or kept: the core
-    /// reads them.
-    public struct EntriesSet: Equatable, Sendable {
-        public let data: Data
-
-        public init(_ data: Data) { self.data = data }
     }
 
     /// Asks the engine to check `check` (its file set): the file's body
@@ -194,17 +142,6 @@ public enum Releases {
         }
         let d = JSONDecoder()
         return (try d.decode(T.self, from: ok.value), try d.decode(Seen.self, from: ok.seen))
-    }
-
-    /// Checks entries.json: keys.json under the roots (the pinned ones when
-    /// nil), the list under a release or channel key of it, its expiry, and
-    /// that neither is older than seen. Returns the list and the Seen to
-    /// keep.
-    public static func checkEntries(_ engine: Engine, _ set: EntriesSet, roots: [Key]? = nil, nowMS: Int64,
-                                    seen: Seen) throws -> (Entries, Seen) {
-        var c = Cbb_Api_V1_HostReleaseCheck()
-        c.entries = set.data
-        return try ask(engine, c, roots: roots, nowMS: nowMS, seen: seen, as: Entries.self)
     }
 
     /// Checks a channel file and the release.json it names: keys.json under

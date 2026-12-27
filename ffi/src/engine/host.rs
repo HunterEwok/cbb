@@ -90,11 +90,6 @@ pub(super) fn release_check(
             put(&mut args, "status", json!(b64::encode(&st)));
             "release_check_status"
         }
-        // Without keys.json, the signed entry points as members pass them.
-        Some(What::Entries(e)) => {
-            put(&mut args, if c.keys.is_empty() { "set" } else { "entries" }, json!(b64::encode(&e)));
-            "release_check_entries"
-        }
         None => return Err(error::refused("api/args", "The check names no file.")),
     };
     let a = core(json!({ "abi": 1, "op": op, "args": args }))?;

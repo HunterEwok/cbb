@@ -2026,3 +2026,10 @@ core/src/vless.rs streams_reach_the_registrations: VLESS is gone; a device reach
 core/src/vless.rs frames_go_both_ways: VLESS is gone; a device reaches a server over TLS (engine/src/mailbox)
 core/src/vless.rs requests_have_xrays_shape: VLESS is gone; a device reaches a server over TLS (engine/src/mailbox)
 apps/ios/CBBKit/Tests/CBBKitTests/AwayFromHomeTests.swift testAwayStatus: no device of the group is a hub now; ServerLinkTests.swift testStatus checks how a device stands with the server
+apps/android/kit/src/test/kotlin/tools/cbb/kit/ReleasesTest.kt goEntries: only release 0.6 takes entries.json; internal/release/release_test.go TestEntriesCases checks what is signed for it
+apps/ios/CBBKit/Tests/CBBKitTests/KitEdgesTests.swift testEntriesForwarders: only release 0.6 takes entries.json
+apps/ios/CBBKit/Tests/CBBKitTests/ReleaseTests.swift testGoEntries: only release 0.6 takes entries.json; internal/release/release_test.go TestEntriesCases checks what is signed for it
+core/src/api/signed.rs entries: only release 0.6 takes entries.json; internal/release/release_test.go TestCheckEntries
+core/src/release.rs relays_are_es256_pins: no program but release 0.6 reads a relay's pins; internal/release/release_test.go TestRelayEntries
+core/src/vectors.rs go_entries: only release 0.6 takes entries.json; internal/release/release_test.go TestEntriesCases checks what is signed for it
+internal/release/release_test.go TestEntriesVectors: no other program reads its file; TestEntriesCases checks the same cases

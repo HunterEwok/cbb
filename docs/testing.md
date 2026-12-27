@@ -53,11 +53,11 @@ protection; skipped jobs count as passed because `main` already tested those unc
 `testdata/interop` holds JSON test vectors that keep Go, the Rust core (`cbb_core`), the Swift kit,
 and the Kotlin kit aligned on shared encodings and rules:
 
-- **Go-generated vectors** (`go-attest.json`, `go-entries.json`, `go-release.json`,
-  `go-release-envelopes.json`, `go-zxnext.json`, `media-names.json`): Written by
-  Go tests with `-update` and verified by `cbb_core` (`core/src/vectors.rs`, `core/src/attest.rs`,
-  `core/src/api/signed.rs`), the Swift kit, and the Kotlin kit. A Go test fails if a committed vector
-  is out of date and prints the command to regenerate it.
+- **Go-generated vectors** (`go-attest.json`, `go-release.json`, `go-release-envelopes.json`,
+  `go-zxnext.json`, `media-names.json`): Written by Go tests with `-update` and verified by
+  `cbb_core` (`core/src/vectors.rs`, `core/src/attest.rs`, `core/src/api/signed.rs`), the Swift kit,
+  and the Kotlin kit. A Go test fails if a committed vector is out of date and prints the command to
+  regenerate it.
 - **A fixed vector**: `go-sekey-seal.json` holds a secret that a program in Go sealed in the format of
   the Secure Enclave ([Protocol](protocol.md), section 17). `member/src/sekey.rs` opens it.
 - **Rust-generated and cross-checked vectors**: `seal-go.json` holds messages sealed by Go's
