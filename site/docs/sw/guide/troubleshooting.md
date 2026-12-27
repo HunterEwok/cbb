@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 9a271cc0a223 -->
+<!-- source: 3d0cbdfe47d9 -->
 # Utatuzi wa matatizo
 
 Kwa yeyote ambaye vifaa vyake havisawazishi, vinashindwa kuoanishwa, au vinatoa hitilafu. Kila kipengee hapa chini kinaorodhesha **dalili**, **chanzo**, na **suluhisho**.
@@ -97,18 +97,19 @@ Kabla ya kubadilisha mipangilio, angalia kile Connect Beyond Borders inaripoti:
 
 ### Kifaa kinachounganishwa kupitia intaneti hakiwezi kuunganishwa na kitovu
 
-- **Chanzo:** Mojawapo ya matatizo manne ya kawaida:
-  - Kipanga njia chako hakielekezi mlango wa UDP 8764 kwenye kitovu, ngome ya kitovu inaudondosha, au anwani ya umma iliyopewa `cbb global hub` iko nyuma ya carrier-grade NAT.
-  - Kifaa kinachounganishwa kupitia intaneti hakijakutana na kitovu kwenye mtandao wa karibu tangu usawazishaji kupitia intaneti uwashwe au tangu kitovu kibadilishe mipangilio yake ya handaki (`-obfuscate`, `-vless` na aina zake za `-no-`).
-  - Anwani yako ya IP ya umma imebadilika na kanuni ya mfumo ya mtandao unaotoka nje ya kompyuta bado inaruhusu anwani ya zamani pekee.
-  - Mtandao unaotembelea unazuia trafiki ya WireGuard au UDP.
+- **Chanzo:** Mojawapo ya haya:
+  - Kipanga njia chako hakielekezi mlango wa TCP wa kitovu (8765, au ule ulioweka) kwake, ngome ya kitovu inaudondosha, au mtoa huduma wako anaweka mtandao wako nyuma ya carrier-grade NAT.
+  - Anwani yako ya umma imebadilika, na kitovu bado kinataja ile ya zamani.
+  - Kifaa hakijakutana na kitovu kwenye mtandao wa karibu tangu kitovu kiwashwe au kipate anwani nyingine.
+  - Kanuni ya mfumo ya mtandao unaotoka nje ya kompyuta bado haina kitovu hicho.
+  - Mtandao unaotembelea unazuia muunganisho.
 - **Suluhisho:**
-  1. Endesha `cbb global` kwenye kifaa kinachounganishwa kupitia intaneti na kwenye kitovu vyote viwili ili kusoma hitilafu halisi.
-  2. Ikiwa mtandao wako uko nyuma ya carrier-grade NAT au uelekezaji wa milango unashindwa, badilisha kitovu kitumie kisambazaji (`sudo cbb global hub` kwa kisambazaji cha mradi; tazama [Kupitia intaneti](over-the-internet.md#5-when-the-internet-cannot-reach-your-network-a-forwarder)).
-  3. Ikiwa `cbb global` inasema kanuni ya mfumo ya mtandao unaotoka nje iko nyuma, endesha `sudo cbb global allow` kwenye kompyuta hiyo.
-  4. Ikiwa kifaa hakijakuwa kwenye mtandao wa karibu wa kitovu tangu badiliko la mipangilio, kiunganishe na mtandao wa karibu mara moja (na ufungue programu ya simu kwa muda mfupi).
-  5. Ikiwa mtandao unaotembelea unachuja VPN, hakikisha AmneziaWG na VLESS zimewashwa kwenye kitovu ([Mitandao inayozuia VPN](blocked-networks.md)). Ikiwa milango ya kuingilia ya kisambazaji cha mradi imepitwa na wakati, ingiza milango mipya iliyotiwa sahihi kwa `sudo cbb global entries import STRING`.
-  6. Ili kuweka kumbukumbu za mikono ya salamu ya WireGuard kwenye Linux, weka `CBB_DEBUG=1` kwenye huduma na uianzishe upya:
+  1. Endesha `cbb global` kwenye kifaa na kwenye kitovu vyote viwili ili kusoma hitilafu halisi.
+  2. Linganisha anwani ya kitovu na anwani ya umma ambayo kipanga njia chako kinaonyesha. Zinapotofautiana, endesha `sudo cbb global hub ADDRESS:PORT` kwenye kitovu ukitumia anwani sahihi. Jina la kikoa ambalo kipanga njia chako hulisasisha hukuondolea haja hii. Ukiwa nyuma ya carrier-grade NAT, tazama [Kupitia intaneti](over-the-internet.md#when-the-internet-cannot-reach-your-network).
+  3. Ikiwa `cbb global` inasema kuwa kanuni ya mfumo ya mtandao unaotoka nje iko nyuma, endesha `sudo cbb global allow` kwenye kompyuta hiyo.
+  4. Unganisha kifaa kwenye mtandao wa karibu mara moja, na ufungue programu ya simu kwa muda mfupi.
+  5. Ikiwa inafanya kazi kwenye data ya simu na si kwenye mtandao huu, tazama [Mitandao inayozuia miunganisho](blocked-networks.md).
+  6. Ili kuweka kumbukumbu za maelezo kwenye Linux, weka `CBB_DEBUG=1` kwenye huduma na uianzishe upya:
 
      ```sh
      sudo systemctl edit cbb

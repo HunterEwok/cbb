@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: d554f7756d56 -->
+<!-- source: bc88300a8bba -->
 # Programu
 
 Kwa yeyote anayetumia programu za Connect Beyond Borders kwenye simu, kompyuta kibao, saa, TV, au kompyuta. Kwa kusakinisha huduma ya chinichini kwenye kompyuta, vipanga njia, na seva, tazama [Kusakinisha](install.md). Kwa maelezo ya kihandisi, tazama [Vipimo vya programu](../apps.md).
@@ -84,23 +84,21 @@ Unaweza kupanga vifaa vyako kwa mpangilio wako mwenyewe na kuvigawa katika **mik
 
 Gusa kifaa chochote kwenye **Mwanzo** ili kuona hali yake, jukumu lake, mfumo wake wa uendeshaji, na toleo la Connect Beyond Borders, pamoja na maelezo ya ziada ya kiufundi (aina ya kifaa, anwani ya MAC, kitambulisho cha kifaa) chini ya **Zaidi**.
 
-Ikiwa simu yako ni kifaa kikuu au msimamizi, ukurasa wa kifaa hukuruhusu:
+Ukurasa wa kifaa una vitufe ambavyo simu yako inaweza kutumia juu yake:
 
 - **Sawazisha** au **Nyamazisha / Ondoa unyamazishaji:** Washa au zima usawazishaji kwenye kompyuta iliyounganishwa, au nyamazisha kifaa chochote kwa dakika 15, saa 1, saa 8, au hadi unyamazishaji uondolewe (unaweza pia kunyamazisha moja kwa moja kutoka kitufe cha kona kwenye kigae cha kifaa).
 - **Bandika:** Tuma maandishi, picha, au faili moja kwa moja kwenye programu iliyolengwa kwenye kompyuta iliyowasha kubandika kwa mbali ([Kubandika kwa mbali](remote-paste.md)).
 - **Vitendo vya haraka:** Endesha vitendo vilivyoruhusiwa kama kufunga au kulaza kompyuta ([Vitendo vya haraka](quick-actions.md)).
-- **Badilisha jina:** Badilisha jina la kifaa katika kikundi kizima.
-- **Kifanye msimamizi** (kifaa kikuu pekee): Kompyuta ya msimamizi [huanza kuongeza vifaa kwa `cbb pair`](without-app.md#3-add-a-second-admin-and-keep-your-recovery-sheet-safe), nawe unathibitisha kila kimoja kwenye kifaa kikuu. Programu huongeza vifaa kwenye kifaa kikuu pekee. Mac zenye Apple silicon au chipu ya T2 huhifadhi funguo zake kwenye Secure Enclave, na kompyuta za Linux na Windows zenye TPM huzihifadhi kwenye TPM. Kompyuta inayohifadhi funguo zake kwenye faili haiwi kamwe msimamizi; bado inaweza kuwa kitovu ([Funguo na uthibitisho](keys.md#admins-and-attestation)).
+- **Kifanye msimamizi** (kifaa kikuu pekee): Kompyuta ya msimamizi [huanza kuongeza vifaa kwa `cbb pair`](without-app.md#3-add-a-second-admin-and-keep-your-recovery-sheet-safe), nawe unathibitisha kila kimoja kwenye kifaa kikuu. Programu huongeza vifaa kwenye kifaa kikuu pekee. Mac zenye Apple silicon au chipu ya T2 huhifadhi funguo zake kwenye Secure Enclave, na kompyuta za Linux na Windows zenye TPM huzihifadhi kwenye TPM. Yeyote anayenakili funguo za kifaa kinachozihifadhi kwenye faili anaweza kutenda kama msimamizi huyu, na programu husema hivyo kwanza ([Funguo na uthibitisho](keys.md#admins-and-attestation)).
 - **Kifanye kitovu:** Badilisha kompyuta ya msimamizi kuwa kitovu kwa ajili ya kusawazisha kupitia intaneti (simu kamwe si kitovu).
-- **Gandisha / Yeyusha:** Gandisha kompyuta ya msimamizi iliyoibiwa ili hakuna kitu kinachotiwa sahihi nacho kinachohesabika hadi kifaa kikuu kikiyeyushe au kukiondoa.
-- **Ondoa:** Ondoa kifaa kwenye kikundi mara moja.
+- **Badilisha jina** na **Ondoa** (kifaa kikuu pekee): Kipe kifaa jina lingine, au kiondoe kwenye kikundi.
 
-Kila kitendo kinachobadilisha kikundi huomba uso wako, alama ya kidole, nambari ya siri, au (kwenye kifaa kikuu chenye Aurora OS 5) PIN yako ya msimamizi. Kwenye Aurora OS 5, kifaa kikuu pekee huomba PIN ya msimamizi; simu ya msimamizi ambayo si kifaa kikuu haiiombi. Kipengele salama cha simu hutekeleza PIN hiyo, na PIN saba zisizo sahihi hufunga kabisa hifadhi ya funguo iliyo nyuma yake. Simu haiwezi tena kubadilisha kikundi. Kwa kuwa kufungwa huko hubaki hata baada ya kuondoka kwenye kikundi, simu inaweza kuwa kifaa kikuu tena baada tu ya **CBB** kusakinishwa upya. Kwenye kifaa kikuu, programu pia huomba kufanya upya vitambulisho vya seva vya kikundi vya kusawazisha kupitia intaneti kila baada ya siku 30.
+Kila kitendo kinachobadilisha kikundi huomba uso wako, alama ya kidole, nambari ya siri, au (kwenye Aurora OS 5) PIN yako ya msimamizi. Kipengele salama cha simu hutekeleza PIN hiyo, na PIN saba zisizo sahihi hufunga kabisa hifadhi ya funguo iliyo nyuma yake. Simu haiwezi tena kubadilisha kikundi. Kwa kuwa kufungwa huko hubaki hata baada ya kuondoka kwenye kikundi, simu inaweza kuwa kifaa kikuu tena baada tu ya **CBB** kusakinishwa upya. Kwenye kifaa kikuu, programu pia huomba kufanya upya vitambulisho vya seva vya kikundi vya kusawazisha kupitia intaneti kila baada ya siku 30.
 
 ### Simu ya pili na simu iliyopotea
 
-- **Ongeza simu ya pili:** Kwenye simu ya pili gusa **Jiunge na kikundi**, kisha **Onyesha msimbo wa QR**. Kwenye simu yako kuu gusa **+**, chagua **Ongeza kifaa** na uchanganue msimbo huo. Simu ya pili inajiunga kama mwanachama. Ifungue kwenye **Mwanzo** kwenye simu yako kuu na uguse **Kifanye msimamizi** ili uwe na simu ya pili ya msimamizi.
-- **Simu ikipotea:** Iondoe kutoka **Mwanzo** kwenye simu nyingine ya msimamizi. Vifaa vyako vingine hubaki kwenye kikundi. Ikiwa simu iliyopotea ilikuwa **kifaa kikuu**, fungua **Mipangilio > Hamishia kikundi kwenye simu hii** kwenye kifaa kingine cha kikundi, weka ufunguo wako wa urejeshaji (karatasi au YubiKey), na uache simu iliyopotea bila alama ili kikundi kiikatae. Tazama [Kifaa kikipotea](lost-device.md).
+- **Ongeza simu ya pili:** Kwenye simu ya pili gusa **Jiunge na kikundi**, kisha **Onyesha msimbo wa QR**. Kwenye simu yako kuu gusa **+**, chagua **Ongeza kifaa** na uchanganue msimbo huo. Simu ya pili inajiunga kama mwanachama.
+- **Simu ikipotea:** Iondoe kutoka **Mwanzo** kwenye kifaa kikuu. Vifaa vyako vingine hubaki kwenye kikundi. Ikiwa simu iliyopotea ilikuwa **kifaa kikuu**, fungua **Mipangilio > Hamishia kikundi kwenye simu hii** kwenye kifaa kingine cha kikundi, weka ufunguo wako wa urejeshaji (karatasi au YubiKey), na uache simu iliyopotea bila alama ili kikundi kiikatae. Tazama [Kifaa kikipotea](lost-device.md).
 
 ### Mipangilio
 
@@ -108,7 +106,7 @@ Mipangilio ya msingi huonekana kwanza kwenye skrini ya **Mipangilio**:
 
 - **Mwonekano na mandhari:** Chagua mwonekano wa **Mfumo**, **Giza**, au **Mwanga** na mojawapo ya **mandhari kumi na mbili** (Ubao, Ramani, Sahihi, Kioo, Laini, Uswisi, Maunzi, Art Deco, Kioo kiowevu, Terminal, Zamani, na Karatasi). Android 12 na mpya zaidi pia hutoa **Material You** (rangi za mandhari ya skrini); Aurora OS hufuata mandhari ya mfumo.
 - **Lugha:** Fuata lugha ya mfumo au chagua kutoka lugha nane: Kiingereza, Kichina (Kilichorahisishwa), Kihispania, Kirusi, Kiarabu, Kiswahili, Kiebrania, na Kihindi. Kiarabu na Kiebrania hupanga kiolesura kutoka kulia kwenda kushoto.
-- **Arifa:** Washa au zima swichi moja moja kwa vifaa vinavyojiunga au kuondoka, mabadiliko ya wasimamizi, ugandishaji, mabadiliko ya kifaa kikuu, na matatizo ya muunganisho wa kitovu (kwenye iPhone, chini ya **Mipangilio ya kina**, **Niarifu wakati**). Kwenye Android, **Niarifu programu ikiwa imefungwa** huwasha arifa zilizofungwa zinazoiamsha simu bila kufichua nakala zako; swichi hiyo husema kile ambacho Google na huduma ya arifa za kusukuma ya mradi hupata kujua. Kwenye iPhone, **Washa arifa** huonekana wakati arifa zimezimwa na husema kile ambacho Apple na huduma ya arifa za kusukuma ya mradi hupata kujua; ukiziruhusu, arifa zilizofungwa huja zenyewe, na huzimwa katika mipangilio ya iOS.
+- **Arifa:** Washa au zima swichi moja moja kwa vifaa vinavyojiunga au kuondoka, mabadiliko ya wasimamizi, mabadiliko ya kifaa kikuu, na matatizo ya muunganisho wa kitovu (kwenye iPhone, chini ya **Mipangilio ya kina**, **Niarifu wakati**). Kwenye Android, **Niarifu programu ikiwa imefungwa** huwasha arifa zilizofungwa zinazoiamsha simu bila kufichua nakala zako; swichi hiyo husema kile ambacho Google na huduma ya arifa za kusukuma ya mradi hupata kujua. Kwenye iPhone, **Washa arifa** huonekana wakati arifa zimezimwa na husema kile ambacho Apple na huduma ya arifa za kusukuma ya mradi hupata kujua; ukiziruhusu, arifa zilizofungwa huja zenyewe, na huzimwa katika mipangilio ya iOS.
 - **Ufunguo wa urejeshaji** (kwenye kifaa kikuu), au kwenye simu nyingine **Hamishia kikundi kwenye simu hii** chini ya **Mipangilio ya kina**.
 - **Ondoka kwenye kikundi:** Hufuta funguo za simu hii na data ya kikundi huku ikibakiza mapendeleo yako. Vifaa vya kikundi vilivyowashwa vinaiondoa simu hii kwenye orodha zao mara moja. Ikiwa simu hii ndiyo kifaa kikuu na bado kuna vifaa vingine, kitufe ni **Funga kikundi**: hukitaja kila kifaa, na kikundi kinaisha kwa vyote. Vifaa vilivyowashwa hukifuta mara moja; vilivyozimwa hukifuta vinapofikia tena simu hii. Kwa hiyo simu hii inabaki kwenye kikundi kilichofungwa; ondoka hapo vingine vyote vikishawashwa.
 - **Kuhusu na maelezo ya hitilafu:** Gusa safu ya **Toleo** mara saba ili kufichua **Onyesha maelezo ya hitilafu**, ambayo huonyesha chanzo chini ya ujumbe mfupi wa hitilafu unaporipoti tatizo. Kwenye Android (APK ya toleo kamili), **Kuhusu** pia hujumuisha ukaguzi wa masasisho na mipangilio ya masasisho ya kiotomatiki.
@@ -116,12 +114,12 @@ Mipangilio ya msingi huonekana kwanza kwenye skrini ya **Mipangilio**:
 Washa **Mipangilio ya kina** ili kufikia:
 
 - **Kwa nini haisawazishi:** Hueleza kwa maneno rahisi kwa nini kifaa hiki hakisawazishi na la kufanya baadaye (kwenye iPhone na iPad iko kwenye **Mwanzo** badala yake, wakati kuna hitilafu).
-- **Kikundi** (wasimamizi pekee): Weka **Muda wa nakala** (dakika 1 hadi saa 1; dakika 5 kwa chaguo-msingi), **Muda wa siri** (sekunde 5 hadi dakika 1; sekunde 60 kwa chaguo-msingi), na **Hitaji uthibitisho** (kwenye kifaa kikuu; [Funguo na uthibitisho](keys.md#require-attestation)).
+- **Kikundi** (kwenye kifaa kikuu pekee): Weka **Muda wa nakala** (dakika 1 hadi saa 1; dakika 5 kwa chaguo-msingi), **Muda wa siri** (sekunde 5 hadi dakika 2; sekunde 60 kwa chaguo-msingi), na **Hitaji uthibitisho** ([Funguo na uthibitisho](keys.md#require-attestation)).
 - **Maabara** (Android, Aurora OS, na HarmonyOS): Vipengele vya majaribio kama kibodi ya Bluetooth ([Maabara](lab.md)).
 
 ### Kompyuta kibao na simu zinazokunjika
 
-Kwenye skrini pana—iPad, kompyuta kibao za Android, kompyuta kibao za Aurora, kompyuta kibao za HarmonyOS, na simu zinazokunjika zikiwa zimekunjuliwa—programu hubadilika kiotomatiki hadi mwonekano uliogawanyika wenye upau wa pembeni (sehemu za **Vifaa vyote**, **Inahitaji uangalifu**, mikusanyiko, na mipangilio), chaguo la mpangilio wa **Obiti**, kidirisha cha maelezo ya kifaa upande kwa upande, njia za mkato za kibodi, na kuburuta na kudondosha (dondosha maandishi au faili kwenye kigae cha kifaa ili kubandika kwa mbali, au pembeni mwa vigae ili kunakili kwenye kikundi). Kwenye dirisha jembamba, kama hali ya skrini iliyogawanyika, hurudi kwenye mpangilio wa simu.
+Kwenye skrini pana—iPad, kompyuta kibao za Android, kompyuta kibao za Aurora, kompyuta kibao za HarmonyOS, na simu zinazokunjika zikiwa zimekunjuliwa—programu hubadilika kiotomatiki hadi mwonekano uliogawanyika wenye upau wa pembeni (sehemu za **Vifaa vyote**, mikusanyiko, na mipangilio), chaguo la mpangilio wa **Obiti**, kidirisha cha maelezo ya kifaa upande kwa upande, njia za mkato za kibodi, na kuburuta na kudondosha (dondosha maandishi au faili kwenye kigae cha kifaa ili kubandika kwa mbali, au pembeni mwa vigae ili kunakili kwenye kikundi). Kwenye dirisha jembamba, kama hali ya skrini iliyogawanyika, hurudi kwenye mpangilio wa simu.
 
 ### Android TV
 
@@ -150,7 +148,7 @@ Programu zote mbili za kompyuta hutoa:
 - **Ikoni ya trei ya mfumo au upau wa menyu:** Huonyesha idadi ya vifaa vilivyo mtandaoni, **Sawazisha** (pamoja na muda wa kusitisha), **Intaneti**, **Fungua CBB**, **Mipangilio**, arifa za sasisho, na **Acha**.
 - **Dirisha kuu:** Huonyesha vifaa kama **Vigae**, **Orodha**, au **Obiti**, huunga mkono mpangilio maalum na **mikusanyiko**, huonyesha taarifa na arifa za kikundi, na hufungua kidirisha cha maelezo ya kifaa kando ya orodha.
 - **Kuanza na kuoanisha:** Isipokuwa kwenye kikundi, hutoa **Unda kikundi**, **Jiunge na kikundi**, **Jiunge kwa mwaliko**, na **Hamishia kikundi kwenye kompyuta hii** (kwa kutumia ufunguo wa urejeshaji). Kwenye kifaa kikuu cha kikundi, **+** huongeza kifaa kwa tarakimu nane kinazoonyesha, au huonyesha msimbo wa QR ili simu iuchanganue, au hutuma mwaliko.
-- **Vidhibiti vya msimamizi na kitovu:** Hukuruhusu kubadilisha jina, kunyamazisha, kugandisha, kuondoa, kupandisha cheo wasimamizi, kusanidi kompyuta kama kitovu, na kurekebisha muda wa nakala na uthibitisho wa kikundi. Vitendo vinavyobadilisha kikundi huomba nywila yako ya msimamizi wa mfumo au uthibitisho wa mfumo (Touch ID, Windows Hello, au polkit).
+- **Vidhibiti vya msimamizi na kitovu:** Hukuruhusu kunyamazisha vifaa na kusanidi kompyuta kama kitovu. Kwenye kifaa kikuu pia huondoa na kubadilisha majina ya vifaa, hufanya wasimamizi, na huweka muda wa nakala na uthibitisho wa kikundi. Vitendo vinavyobadilisha kikundi huomba nywila yako ya msimamizi wa mfumo au uthibitisho wa mfumo (Touch ID, Windows Hello, au polkit).
 - **Kubandika kwa mbali kwenye macOS:** Programu ya Mac hufanya kazi kama kipokeaji cha kubandika kwa mbali ikiwa wazi, mara unapoiwekea ruhusa ya Ufikivu katika **Mipangilio ya Mfumo > Faragha na Usalama > Ufikivu**.
 - **Mipangilio:** Mwonekano, mandhari zote kumi na mbili, lugha nane, **Fungua wakati wa kuingia**, **Mipangilio ya kina** (kwenye programu ya trei ikiwemo **Kwa nini haisawazishi**), na **Onyesha maelezo ya hitilafu** (kubofya mara saba kwenye toleo). Programu ya Mac ina vitufe viwili vilevile vya mviringo na alama ileile ya muunganisho chini ya dirisha lake kama iPhone (elekeza kiashiria kwenye alama usome sababu, bofya kwa zaidi).
 

@@ -1,12 +1,12 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 691423fd4c70 -->
+<!-- source: 539675427434 -->
 # Bila programu
 
 Kwa yeyote anayetaka kuunda na kusimamia kikundi cha Connect Beyond Borders kwa kutumia kompyuta pekee, bila programu ya simu. Kwenye ukurasa huu, unaunda kikundi kwenye kompyuta moja, unaongeza kompyuta zaidi kwenye mtandao wako wa karibu, na unaweka msimamizi wa pili.
 
 ![Kompyuta ya Linux inashikilia kikundi na kuongeza Mac na Windows kwa tarakimu nane](../images/without-app.svg)
 
-Kompyuta inayounda kikundi inakuwa **kifaa kikuu** chake (kinachoitwa *root* katika zana za mstari wa amri na michoro). [Usakinishaji wa Linux bila root](install.md#without-sudo-rootless) hauwezi kamwe kuwa kifaa kikuu, na kontena ya Docker inahitaji `CBB_KEYS_IN_FILE=yes` katika mazingira yake kabla ya kushikilia funguo za kikundi.
+Kompyuta inayounda kikundi inakuwa **kifaa kikuu** chake (kinachoitwa *root* katika zana za mstari wa amri). [Usakinishaji wa Linux bila root](install.md#without-sudo-rootless) hauwezi kamwe kuwa kifaa kikuu, na kontena ya Docker inahitaji `CBB_KEYS_IN_FILE=yes` katika mazingira yake kabla ya kushikilia funguo za kikundi.
 
 ## 1. Unda kikundi kwenye kompyuta
 
@@ -83,4 +83,4 @@ Kisha andika ufunguo wa urejeshaji kutoka kwenye karatasi unapoulizwa (au pitish
 
 ## Kujiunga kutoka mtandao mwingine
 
-[Mwaliko kupitia kitovu](over-the-internet.md#a-computer-that-is-not-on-the-local-network-an-invitation) huongeza kompyuta ambayo haiko kwenye mtandao wa karibu. Toleo linalofuata 0.6.3 [bado haliwezi kufanya hivyo](../bus-joining.md#not-built): kwa toleo hilo, ongeza kompyuta ikiwa kwenye mtandao wa karibu.
+CBB bado haiwezi kuongeza kompyuta kutoka mtandao mwingine: iongeze ikiwa kwenye mtandao wa karibu wa kifaa kikuu ([Kompyuta isiyo kwenye mtandao wa karibu](over-the-internet.md#a-computer-that-is-not-on-the-local-network-an-invitation)).
