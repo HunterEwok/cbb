@@ -1,11 +1,9 @@
 {
   "string": [
     {"name": "away", "value": "الإنترنت"},
-    {"name": "away_at_home", "value": "الشبكة المحلية: مزامنة مباشرة."},
-    {"name": "away_connected", "value": "عبر محورك."},
-    {"name": "away_connecting", "value": "جارٍ الاتصال بالمحور…"},
+    {"name": "away_connected", "value": "متصل بالخادم."},
+    {"name": "away_connecting", "value": "جارٍ الاتصال بالخادم…"},
     {"name": "away_off", "value": "متوقف"},
-    {"name": "away_waiting", "value": "في انتظار المحور."},
     {"name": "devices", "value": "الأجهزة"},
     {"name": "latest", "value": "الأحدث"},
     {"name": "module_desc", "value": "انسخ على جهاز، والصق على آخر."},

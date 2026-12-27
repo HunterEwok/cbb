@@ -97,8 +97,6 @@ describe('the phone in the fake group', () => {
     assert.deepStrictEqual(m.devices.map((d) => d.name), ['Phone', 'Mac', 'Office PC']);
     const mac = m.devices.find((d) => d.id === MAC);
     assert.strictEqual(mac.root, true);
-    // The fake's Mac is the group's hub.
-    assert.strictEqual(mac.hub, true);
     assert.strictEqual(mac.keys, 'hardware');
     assert.strictEqual(m.devices.find((d) => d.self).role, 'phone');
     assert.strictEqual(m.nameOf(MAC), 'Mac');
@@ -272,8 +270,8 @@ describe('the phone in the fake group', () => {
     assert.strictEqual(m.pausedUntil, 0);
     await m.setAway(true);
     assert.strictEqual(m.awayOn, true);
-    // On, with the Mac, the group's hub, at home.
-    assert.strictEqual(m.awayStatus, 'home');
+    // The fake reaches its server at once.
+    assert.strictEqual(m.awayStatus, 'connected');
     await m.setAway(false);
     assert.strictEqual(m.awayOn, false);
     assert.strictEqual(m.awayStatus, 'off');
@@ -357,7 +355,7 @@ describe('the phone on a scripted engine', () => {
   it('reads the group: offers, notices, mutes and why', async () => {
     const listed = [
       { id: id(ME), name: 'Phone', self: true, online: true, kind: V1.DeviceKind.PHONE },
-      { id: id(MAC), name: 'Mac', displayName: 'Desk', online: true, standing: { muted: true }, hubRank: 1, key: V1.KeyLevel.KEY_PROVEN },
+      { id: id(MAC), name: 'Mac', displayName: 'Desk', online: true, standing: { muted: true }, key: V1.KeyLevel.KEY_PROVEN },
       { id: id(OFFICE), name: '', online: true, actions: ['make_admin'], kind: V1.DeviceKind.WATCH, key: V1.KeyLevel.KEY_FILES },
     ];
     const { m } = onScript({
@@ -387,7 +385,6 @@ describe('the phone on a scripted engine', () => {
     assert.deepStrictEqual(m.mutedPeers, [MAC]);
     assert.deepStrictEqual(m.devices[2].may, ['make_admin']);
     assert.strictEqual(m.devices[1].name, 'Desk');
-    assert.strictEqual(m.devices[1].hub, true);
     assert.strictEqual(m.devices[1].keys, 'proven');
     assert.strictEqual(m.devices[2].role, 'watch');
     assert.strictEqual(m.devices[2].keys, 'file');
@@ -825,24 +822,22 @@ describe('the phone on a scripted engine', () => {
     assert.strictEqual(await no.m.attestPending(), 0);
   });
 
-  it('over the internet: waiting, on the local network, connecting, connected and errors', () => {
+  it('over the internet: off, connecting, connected and errors', () => {
     const m = new Member();
-    m.devices = [{ id: MAC, name: 'Mac', online: true }, { id: OFFICE, name: 'Office', online: true, through: true }];
     m.readAway({ on: true });
-    assert.strictEqual(m.awayStatus, 'waiting');
-    m.readAway({ on: true, hub: { id: id(MAC) } });
-    assert.strictEqual(m.awayStatus, 'home');
-    assert.strictEqual(m.awayHub, 'Mac');
-    m.readAway({ on: true, hub: { id: id(OFFICE) } });
     assert.strictEqual(m.awayStatus, 'connecting');
-    m.readAway({ on: true, hub: { id: id('0b'.repeat(16)), name: 'Far' }, through: {} });
+    m.readAway({ on: true, server: { connected: false, error: 'no way there', detail: 'why' } });
+    assert.strictEqual(m.awayStatus, 'connecting');
+    assert.strictEqual(m.awayError, 'no way there\n\nwhy');
+    // Connected: what ended the last connection is over.
+    m.readAway({ on: true, server: { connected: true, error: 'no way there', detail: 'why' } });
     assert.strictEqual(m.awayStatus, 'connected');
-    assert.strictEqual(m.awayHub, 'Far');
-    m.readAway({ on: false, error: 'away broke', detail: 'why' });
-    assert.strictEqual(m.awayStatus, 'off');
-    assert.strictEqual(m.awayError, 'away broke\n\nwhy');
-    m.readAway(undefined);
     assert.strictEqual(m.awayError, '');
+    m.readAway({ on: false, server: { connected: false, error: 'no way there' } });
+    assert.strictEqual(m.awayStatus, 'off');
+    assert.strictEqual(m.awayError, '');
+    m.readAway(undefined);
+    assert.strictEqual(m.awayOn, false);
   });
 
   it('shows what fails over the internet', async () => {
@@ -892,7 +887,6 @@ describe('the model\'s pieces', () => {
     assert.strictEqual(d.keys, '');
     assert.strictEqual(d.mac, 'aa');
     assert.strictEqual(d.mode, 'leaf');
-    assert.deepStrictEqual(d.caps, []);
   });
 
   it('the parts of a copy of files', () => {

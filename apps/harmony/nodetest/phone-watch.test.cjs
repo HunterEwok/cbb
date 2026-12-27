@@ -88,13 +88,13 @@ describe('the phone and its HarmonyOS watch', () => {
     app.member.devices = devices;
     app.member.paused = true;
     app.member.awayOn = true;
-    app.member.awayStatus = 'home';
+    app.member.awayStatus = 'connected';
     app.events.recent = ['a', 'b', 'c', 'd', 'e', 'f'];
     const s = W.stateOf();
     assert.strictEqual(s.type, 'state');
     assert.strictEqual(s.group, true);
     assert.strictEqual(s.sync, false);
-    assert.strictEqual(s.away, 'home');
+    assert.strictEqual(s.away, 'connected');
     assert.deepStrictEqual(s.events, ['a', 'b', 'c', 'd', 'e']);
     // This phone counts as online.
     assert.strictEqual(s.online, 2);

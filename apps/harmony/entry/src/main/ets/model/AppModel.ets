@@ -93,7 +93,7 @@ export class AppModel {
   // group…": the pages show it over everything instead of the old screen
   // (Cover).
   @Trace covering: string = '';
-  // The device (hex ID) asked to change (hub, admin, name) that
+  // The device (hex ID) asked to change (admin, name) that
   // has not answered yet: its card says whom it waits for, and app.busy
   // keeps every button from sending again (docs/apps.md, "Waiting for a
   // device").
@@ -103,7 +103,7 @@ export class AppModel {
   @Trace recoveryModules: string[] = [];
   // The sheet's QR code text, which sealing it onto a YubiKey takes.
   recoveryQr: string = '';
-  // The admins and hubs the key level set last does not let in.
+  // The admins the key level set last does not let in.
   // Bumped when the user's arrangement of the tiles changes.
   @Trace arrangement: number = 0;
   @Trace deviceList: boolean = false;
@@ -181,7 +181,7 @@ export class AppModel {
       this.keep(Membership.of(device, group, false));
       this.startDuties();
     };
-    // Joined from afar, through the group's hub.
+    // Joined from afar, through the group's server.
     this.join.onJoined = (group: string, device: string) => {
       this.keep(Membership.of(device, group, false));
       this.startDuties();
@@ -342,8 +342,7 @@ export class AppModel {
   }
 
   // An admin's change to a device (remove, rename, make_admin, take_admin) or command
-  // for it (mute, unmute, sync_on, sync_off; hub: an admin computer a hub
-  // over the internet), signed with the group's key; forMinutes: how long a
+  // for it (mute, unmute, sync_on, sync_off), signed with the group's key; forMinutes: how long a
   // mute or a sync off lasts, 0 for until undone. True once the change is in the records or the device took
   // the command.
   async manage(action: string, device: string, name?: string, forMinutes?: number): Promise<boolean> {
@@ -363,13 +362,6 @@ export class AppModel {
       case 'take_admin':
         request = { adminsTake: { device: id } };
         break;
-      case 'hub':
-        request = { awayServe: { device: id, on: true } };
-        break;
-      case 'hub_off':
-        // The person saw whether the group keeps another hub.
-        request = { awayServe: { device: id, on: false, force: true } };
-        break;
       case 'mute':
         request = { commandSend: { device: id, mute: { forMs: forMs } } };
         break;
@@ -386,7 +378,7 @@ export class AppModel {
         this.show(Errors.shown(new Failure(t('error_broken'), `manage: no action ${action}`)));
         return false;
     }
-    const waits = ['rename', 'make_admin', 'take_admin', 'hub', 'hub_off'].includes(action);
+    const waits = ['rename', 'make_admin', 'take_admin'].includes(action);
     if (waits) {
       this.waitingFor = device;
     }
@@ -976,7 +968,7 @@ export function refusal(why: string, device: string): string {
   const d = device.length > 0 ? device : t('refused_device');
   const known = ['paste_off', 'enter_off', 'console_off', 'app_closed', 'no_target', 'locked', 'busy', 'too_many',
     'copy_missing', 'action_off', 'action_missing', 'action_not_for_you', 'action_key_in_file',
-    'hub_off', 'not_a_hub', 'no_files', 'too_large', 'no_room', 'sync_off', 'no_command', 'no_answer'];
+    'no_files', 'too_large', 'no_room', 'sync_off', 'no_command', 'no_answer'];
   // What has the words of another one.
   const word = why === 'no_user' ? 'no_target' : why === 'late' ? 'busy' : why;
   return t(known.includes(word) ? `refused_${word}` : 'refused_other', d);

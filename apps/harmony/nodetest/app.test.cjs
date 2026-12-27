@@ -239,8 +239,6 @@ describe('the app on the fake engine', () => {
     assert.strictEqual(await a.manage('mute', OFFICE), false);
     assert.match(a.error, /^error_device_not_connected/);
     assert.match(a.error, /the device is offline/);
-    // The fake takes the hub order; the Mac is a hub already.
-    assert.strictEqual(await a.manage('hub', MAC), true);
     assert.strictEqual(await a.manage('nope', MAC), false);
     assert.match(a.error, /^error_broken/);
     assert.strictEqual(await a.manage('remove', OFFICE), true);
@@ -566,13 +564,13 @@ describe('the app on the fake engine', () => {
 describe('the app on a scripted engine', () => {
   it('a command a device refused says why, by its word', async () => {
     let answer = refused('command/paste_off', 'off');
-    const { a } = onScript({ commandSend: () => answer, awayServe: () => answer, engineStatus: () => ({ engineStatus: {} }), devicesList: () => ({ devicesList: { devices: [{ id: Buffer.from(MAC, 'hex'), name: 'Mac' }] } }) });
+    const { a } = onScript({ commandSend: () => answer, engineStatus: () => ({ engineStatus: {} }), devicesList: () => ({ devicesList: { devices: [{ id: Buffer.from(MAC, 'hex'), name: 'Mac' }] } }) });
     await a.member.pollDevices();
     assert.strictEqual(await a.pasteOn(MAC, 'x', 'paste', false, true), false);
     assert.match(a.error, /^refused_paste_off\n\npaste: on 0202.*command\/paste_off: off/);
-    answer = refused('command/hub_off', 'the hub is off');
-    assert.strictEqual(await a.manage('hub', MAC), false);
-    assert.match(a.error, /^refused_hub_off/);
+    answer = refused('command/locked', 'nobody is at it');
+    assert.strictEqual(await a.manage('mute', MAC), false);
+    assert.match(a.error, /^refused_locked/);
     answer = refused('command/refused');
     assert.strictEqual(await a.manage('mute', MAC), false);
     assert.match(a.error, /^refused_other/);

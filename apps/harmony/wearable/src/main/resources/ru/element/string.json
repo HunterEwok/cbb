@@ -1,11 +1,9 @@
 {
   "string": [
     {"name": "away", "value": "Интернет"},
-    {"name": "away_at_home", "value": "Локальная сеть: синхронизация напрямую."},
-    {"name": "away_connected", "value": "Через ваш хаб."},
-    {"name": "away_connecting", "value": "Подключение к хабу…"},
+    {"name": "away_connected", "value": "Подключено к серверу."},
+    {"name": "away_connecting", "value": "Подключение к серверу…"},
     {"name": "away_off", "value": "Выключено"},
-    {"name": "away_waiting", "value": "Ждём хаб."},
     {"name": "devices", "value": "Устройства"},
     {"name": "latest", "value": "Последнее"},
     {"name": "module_desc", "value": "Копируйте на одном устройстве, вставляйте на другом."},

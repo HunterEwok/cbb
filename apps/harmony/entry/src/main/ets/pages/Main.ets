@@ -346,16 +346,7 @@ struct Main {
     if (m.paused) {
       return t('away_paused');
     }
-    if (m.awayStatus === 'home') {
-      return t('away_home');
-    }
-    if (m.awayStatus === 'connecting') {
-      return t('away_connecting');
-    }
-    if (m.awayStatus === 'connected') {
-      return m.awayHub.length > 0 ? t('away_connected_hub', m.awayHub) : t('away_connected');
-    }
-    return t('away_waiting');
+    return t(m.awayStatus === 'connected' ? 'away_connected' : 'away_connecting');
   }
 
   mutedLine(): string {

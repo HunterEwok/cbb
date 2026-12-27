@@ -3,8 +3,7 @@
 
 // Live View (Live View Kit), the iPhone's Live Activity twin: what runs shows
 // on the lock screen and in the status bar's capsule, never what was copied:
-// adding a device, with a timer, then its result for a moment; sync away from
-// home through the hub, with the time since it connected; and the
+// adding a device, with a timer, then its result for a moment; and the
 // result of a quick sync for a few seconds (docs/apps.md, "Dynamic Island").
 // Huawei grants an app Live View on request; until then isLiveViewEnabled
 // answers false and nothing shows.
@@ -16,8 +15,7 @@ import { t } from '../core/Text';
 
 // The Live Views' IDs, one for each thing that runs.
 const ADMIT_ID: number = 1;
-const AWAY_ID: number = 2;
-const SYNC_ID: number = 3;
+const SYNC_ID: number = 2;
 // The scene Huawei grants the app with Live View.
 const EVENT: string = 'SCHEDULE';
 // How long a result stays, in seconds.
@@ -100,14 +98,6 @@ export class Live {
 
   added(ok: boolean, why: string): void {
     this.end(ADMIT_ID, t('admit_title'), ok ? t('live_added') : why, RESULT_S);
-  }
-
-  away(connected: boolean, hub: string, since: number): void {
-    if (connected) {
-      this.show(AWAY_ID, t('live_away'), hub, since);
-    } else {
-      this.end(AWAY_ID, t('live_away'), '', 0);
-    }
   }
 
   async synced(text: string): Promise<void> {

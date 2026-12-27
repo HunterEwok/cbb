@@ -9,7 +9,7 @@ import { Why } from '../model/Member';
 
 // The codes with a title and an action of their own.
 const TITLED: string[] = ['not_in_group', 'removed', 'group_closed', 'key_copied', 'behind', 'nothing_here', 'sync_off', 'away_off', 'new_network',
-  'clock_off', 'no_proof', 'not_met', 'no_hub', 'host_silent', 'broken', 'key_lost', 'damaged', 'disk_full', 'alone', 'muted', 'group_older', 'newer',
+  'clock_off', 'no_proof', 'not_met', 'host_silent', 'broken', 'key_lost', 'damaged', 'disk_full', 'alone', 'muted', 'group_older', 'newer',
   'devices_offline', 'devices_sync_off', 'devices_muted', 'update'];
 const NO_ACTION: string[] = ['devices_offline', 'devices_sync_off', 'devices_muted', 'update'];
 
