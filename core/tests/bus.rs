@@ -1594,6 +1594,27 @@ fn a_shorter_lifetime_holds_for_the_copy_there_is() {
     assert_eq!((g.shown(HOST), g.shown(ONE)), (None, None));
 }
 
+/// A device of the group that this one did not meet yet is in the group all the
+/// same: only of a strange one it says that there is none.
+#[test]
+fn a_device_that_was_not_met_is_in_the_group() {
+    let mut g = Group::with(&[HOST, ONE]);
+    let (one, two, nobody) = (g.ids[ONE], g.ids[TWO], DeviceId([9; 32]));
+    let lists = |g: &mut Group<'_>, d, id| g.member(d).lists(id);
+    assert!(!g.member(ONE).devices().iter().any(|d| d.peer.id == two));
+    assert_eq!([two, nobody].map(|id| lists(&mut g, HOST, id)), [Some(true), Some(false)]);
+    assert_eq!([two, nobody].map(|id| lists(&mut g, ONE, id)), [None, None], "it has no settings yet");
+    g.set_admin(TWO, true).unwrap();
+    g.settle();
+    assert!(!g.member(ONE).devices().iter().any(|d| d.peer.id == two));
+    assert_eq!([two, nobody, one].map(|id| lists(&mut g, ONE, id)), [Some(true), Some(false), Some(false)]);
+    // Nor does one that is not the host say so: it may not do it.
+    for f in [Member::set_admin, Member::set_copy] {
+        let (owner, now) = (Box::new(g.hand(false)), g.now);
+        assert_eq!(f(g.member(ONE), now, owner, two, true).unwrap_err().code(), "rights/not_root");
+    }
+}
+
 #[test]
 fn only_the_host_changes_the_settings_and_within_the_rules() {
     let mut g = Group::managed(&[HOST, ONE]);

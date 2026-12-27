@@ -730,6 +730,8 @@ All notable changes to cbb are documented in this file. The format follows
   before.
 
 ### Fixed
+- A device of the group that this device did not meet yet is called offline, not unknown, when a person sends
+  something to it.
 - The Android app calls a computer whose CBB runs without root by the right words in Hindi and Swahili:
   it said that this was a member "without the main device".
 - On the iPhone, the iPad and the Watch the ✕ and the link of the cards on the home screen are as large as

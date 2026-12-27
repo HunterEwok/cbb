@@ -390,6 +390,12 @@ impl App {
         }
     }
 
+    /// The device has the settings of the group, which tell it who is in there.
+    fn has_settings(&mut self) {
+        self.group.set_admin(TWO, true).unwrap();
+        self.until("the settings", |a| (a.code(tell(&[9; 32], paste("x"))) == "devices/unknown").then_some(()));
+    }
+
     fn devices(&self) -> Vec<api::Device> {
         match self.call(Op::DevicesList(api::DevicesList { offline: true })) {
             Ok(R::DevicesList(l)) => l.devices,
@@ -792,6 +798,26 @@ fn files_of_another_device_are_pasted() {
     assert!(std::fs::read(&parts[0].1).unwrap() == png);
 }
 
+/// A device of the group that this one did not meet yet is away. Only of one that is
+/// not in the group it says that there is none.
+#[test]
+fn a_device_that_was_not_met_is_offline_and_not_unknown() {
+    let mut a = App::start(ONE, &[HOST]);
+    a.meet(1);
+    let two = a.id(TWO);
+    let media = |a: &App| {
+        Op::ClipSendMedia(api::ClipSendMedia {
+            device: a.id(TWO),
+            parts: vec![part("", "a.jpg", b"a")],
+            ..Default::default()
+        })
+    };
+    let away = |a: &App| [tell(&two, paste("x")), media(a)].map(|op| a.code(op));
+    assert_eq!(away(&a), ["commands/not_done"; 2]);
+    a.has_settings();
+    assert_eq!(away(&a), ["commands/not_done"; 2]);
+}
+
 /// Images and files that the app copies stay here; the ones that it sends to a
 /// device go there, and the answer says how that ended.
 #[test]
@@ -865,6 +891,7 @@ fn files_of_this_device_go_to_one_device() {
     let op = to(&a, TWO);
     assert_eq!(a.wait(op).unwrap_err().code, "command/no_files");
     let nobody = api::ClipSendMedia { parts: parts.clone(), device: vec![9; 32], ..Default::default() };
+    a.has_settings();
     assert_eq!(a.code(Op::ClipSendMedia(nobody)), "devices/unknown");
 }
 
@@ -1395,6 +1422,7 @@ fn a_command_of_the_app_is_carried_out_and_its_end_comes_back() {
         assert_eq!((away.code.as_str(), away.details.as_str()), ("commands/not_done", "the device is offline"));
     }
     assert_eq!(a.code(tell(b"nobody", paste("x"))), "devices/unknown");
+    a.has_settings();
     assert_eq!(a.code(tell(&[9; 32], paste("x"))), "devices/unknown");
     assert_eq!(a.code(tell(&a.id(ONE), paste("x"))), "api/args", "not on itself");
     assert_eq!(a.code(Op::CommandSend(api::CommandSend { device: two, command: None })), "api/args");

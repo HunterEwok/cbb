@@ -525,6 +525,21 @@ impl<'m> Member<'m> {
         self.with_known(peers).into_iter().map(met).collect()
     }
 
+    /// Whether the group has the other device `id`. Only the host has the whole
+    /// list; another device goes by those it knows and by the settings, and None
+    /// says that it has no settings yet and cannot tell.
+    pub fn lists(&self, id: DeviceId) -> Option<bool> {
+        let settings = &self.settings;
+        let carded = || settings.cards.iter().any(|(d, _)| *d == id);
+        let known = || self.devices().iter().any(|d| d.peer.id == id);
+        match self.node.standing() {
+            s if s.me == Some(id) => Some(false),
+            s if s.role != Role::Member => Some(self.node.has(id)),
+            _ if settings.mark(id).is_some() || carded() || known() => Some(true),
+            _ => (settings.number > 0 && self.has_signed()).then_some(false),
+        }
+    }
+
     /// The copy on the clipboard, or what is left of it.
     pub fn current(&self) -> Option<&Held> {
         self.clip.held()
@@ -580,6 +595,7 @@ impl<'m> Member<'m> {
     /// The person made another device of the group an admin, or took that
     /// back. Only the host may.
     pub fn set_admin(&mut self, now: u64, owner: Box<dyn Signer>, device: DeviceId, on: bool) -> Result<(), Error> {
+        self.node.check_host()?;
         if !self.node.has(device) || self.node.standing().me == Some(device) {
             return Err(Error::Rule { code: "devices/unknown", message: "There is no such device in the group." });
         }
@@ -589,6 +605,7 @@ impl<'m> Member<'m> {
     /// The person let another device of the group keep a copy of it, or took
     /// that back: the device erases its copy then. Only the host may.
     pub fn set_copy(&mut self, now: u64, owner: Box<dyn Signer>, device: DeviceId, on: bool) -> Result<(), Error> {
+        self.node.check_host()?;
         if !self.node.has(device) || self.node.standing().me == Some(device) {
             return Err(Error::Rule { code: "devices/unknown", message: "There is no such device in the group." });
         }
