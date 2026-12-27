@@ -363,7 +363,6 @@ Changing a group: [the calls that CBB cannot do yet](bus-owner.md#not-built).
 The rest that CBB has not written yet:
 
 - everything allowed on a new device by default;
-- releases that one device of the group fetches for the others;
 - the apps' screens for files that a phone takes: the engine takes them once an app has one
   ([Files on a phone](api.md#files-on-a-phone));
 - the proof that a device's key is in its hardware;

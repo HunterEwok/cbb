@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 6be0fd3dbe7f -->
+<!-- source: 7af17c43c105 -->
 # Instalación
 
 Para cualquiera que instale, actualice, verifique o desinstale Connect Beyond Borders en un ordenador, un router o un servidor doméstico. Para las apps de teléfono, tableta, reloj y televisor, consulta [Las apps](apps.md).
@@ -219,7 +219,7 @@ Mantén todos los dispositivos de un grupo en la misma versión. Consulta [Versi
   - Comprobar si hay una versión más nueva: `cbb update -check`
   - Instalar la versión firmada más reciente: `sudo cbb update` (en Windows, ejecuta `cbb update` en una terminal de administrador; en Linux sin root, ejecuta `cbb update` sin `sudo`; en SteamOS, ejecuta `sudo /opt/cbb/bin/cbb update`).
 
-  `cbb update` conserva tus ajustes y claves, instala solo versiones firmadas por el proyecto, rechaza versiones anteriores y restaura automáticamente la versión previa si el servicio actualizado no arranca en un minuto. Volver a ejecutar el comando original de `get.sh` o `get.ps1` también actualiza. En un Mac configurado con el `.pkg`, también actualiza la app, que se vuelve a abrir sola.
+  `cbb update` conserva tus ajustes y claves, instala solo versiones firmadas por el proyecto, rechaza versiones anteriores y restaura automáticamente la versión previa si el servicio actualizado no arranca en un minuto. Volver a ejecutar el comando original de `get.sh` o `get.ps1` también actualiza. Un ordenador sin acceso a internet también se actualiza, desde un dispositivo de su grupo que ya tenga la nueva versión. En un Mac configurado con el `.pkg`, también actualiza la app, que se vuelve a abrir sola.
 - **Homebrew:** Ejecuta `brew upgrade cbb` y luego vuelve a ejecutar el comando `install.sh` de la sección [Mac](#mac) o [Linux](#linux).
 - **winget:** Ejecuta `winget upgrade HunterEwok.cbb` y luego ejecuta `cbb install` en una terminal de administrador.
 - **Docker:** Ejecuta `docker compose -f compose.home.yaml pull` y vuelve a crear el contenedor.

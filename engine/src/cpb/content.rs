@@ -47,7 +47,7 @@ type Hash = [u8; 32];
 /// The type of a text's formatting.
 pub(super) const HTML: &str = "text/html";
 
-fn system(doing: &'static str) -> impl Fn(io::Error) -> RecordError {
+pub(super) fn system(doing: &'static str) -> impl Fn(io::Error) -> RecordError {
     move |e| RecordError { code: e.raw_os_error().unwrap_or(0), doing }
 }
 

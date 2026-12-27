@@ -782,8 +782,12 @@ taken it no longer accepts anything that key signs.
 operation `release`), which checks them again, keeps them if they are newer (`release.json` in its
 state directory) and says in `cbb status` and the tray app when the release is above this computer's
 version. The service keeps an archive it is handed (`release_file`) when the held `release.json`
-lists it with that size and hash, and deletes it once it holds a newer release. The devices of a
-group do not pass releases to each other yet ([On the bus](bus.md#not-built)).
+lists it with that size and hash, and deletes it once it holds a newer release.
+
+The service has both for the other devices of its group, and takes a newer release from them
+([Releases](bus-exchange.md#releases)). A device MUST check a release of another device as one of a
+server. `cbb update` asks the group for the archive first, and downloads it when nobody there gives it. When no
+server answers, it installs the release that the service holds.
 
 ### Entry points
 

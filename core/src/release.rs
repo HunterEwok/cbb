@@ -24,6 +24,9 @@ pub const MAX_BODY: usize = 256 << 10;
 /// The largest a release file may be whole, its body and signatures in
 /// base64: room for several post-quantum signatures beside the largest body.
 pub const MAX_FILE: usize = 1 << 20;
+/// The largest a set of a release may be: its keys, its channel file and its
+/// `release.json`, and the JSON around them.
+pub const MAX_SET: usize = 3 * MAX_FILE + 64;
 /// The longest a keys or channel file may stay valid after it was signed.
 pub const MAX_LIFETIME_MS: i64 = 100 * 24 * 3600 * 1000;
 /// The longest attest-status.json stays valid after it was signed: it

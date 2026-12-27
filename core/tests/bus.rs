@@ -1773,6 +1773,7 @@ fn offers(g: &mut Group, device: usize, to: &[usize], other: &Settings) -> (usiz
         card: None,
         copy: None,
         group: None,
+        release: None,
     };
     let state = Request::State(state.into());
     let (mut told, mut answered, mut asked) = (Vec::new(), 0, 0);

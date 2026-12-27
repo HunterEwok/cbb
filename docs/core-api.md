@@ -149,11 +149,11 @@ socket once the person at the screen confirms it.
 | `hub_allow` | `name`? (`on` or `off`; none reads it) | `{status}` with `hub_allow`, the Hub setting of this computer, and `away`. |
 | `hubs` | `hubs`: names or device IDs in priority order | `{}`. Which computers serve the group over the internet. Not written yet. |
 | `config` | `name`? (`max-copy` or `max-copy-away`), `value`? (size string such as `200MiB`) | `{status}` with `status.media` (`{max_copy, max_copy_away, failed?}` in bytes). Saves the setting first when `name` is given. |
-| `release` | payload: JSON `{keys, channel, release}` ([Protocol](protocol.md), section 16) | `{}`. Verifies the signed release and keeps it if newer. It does not go to the other devices yet. |
+| `release` | payload: JSON `{keys, channel, release}` ([Protocol](protocol.md), section 16) | `{}`. Verifies the signed release and keeps it if newer, for the other devices too ([Releases](bus-exchange.md#releases)). |
 | `release_held` | none | Payload: held release JSON `{keys, channel, release}`, or error if none is held. |
 | `release_file` | `value` (archive SHA-256), `part` (with `size`), followed by `data` chunks | `{}`. Keeps a verified release archive. Admin socket only. |
-| `release_get` | `value` (archive SHA-256) | Streams `{part}`, raw archive chunks, and closing `{done}` from the archives kept here. |
-| `release_want` | none | Payload: the archives the group's devices want from this one, `null` for none, as releases do not pass in the group yet. Admin socket only. |
+| `release_get` | `value` (archive SHA-256) | Streams `{part}`, raw archive chunks, and closing `{done}`. An archive that is not kept here comes from another device of the group first. |
+| `release_want` | none | Payload: the archives the group's devices want from this one. Always `null`: each device gets its own. Admin socket only. |
 | `entries` | payload: signed entry points JSON `{keys, entries}` ([Protocol](protocol.md), section 16) | Keeps the entry points and passes them on. Not written yet. |
 | `entries_get` | none | The entry points kept here. Not written yet. |
 | `bug` | none | Payload containing the filtered bug report JSON from a panic before the last restart (empty if none waits); see [Bug reports](#bug-reports). |

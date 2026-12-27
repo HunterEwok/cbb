@@ -29,7 +29,7 @@ use cbb_core::bus::error::{Error as BusError, Kind};
 use cbb_core::bus::group::{Missing, Recovery};
 use cbb_core::bus::group_copy::{Beside, NAME, Opens};
 use cbb_core::bus::member::{About, Event, Member, Waiting};
-use cbb_core::bus::message::{Carries, Id};
+use cbb_core::bus::message::{Carries, Id, Release};
 use cbb_core::bus::moving::Key;
 use cbb_core::bus::node::{Role as BusRole, Signer, StopReason};
 use cbb_core::bus::switch::Off;
@@ -57,6 +57,7 @@ pub mod owner;
 mod posts;
 mod process;
 mod received;
+mod releases;
 mod running;
 mod show;
 mod tiles;
@@ -242,6 +243,30 @@ pub trait Place: Send + Sync {
         (content::MAX_COPY, content::MAX_COPY)
     }
 
+    /// The signed release that this device has for the others; None for none. It runs
+    /// on the group's thread; after a change the place calls [`Cpb::release_changed`].
+    fn release(&self) -> Option<Release> {
+        None
+    }
+
+    /// The file with this SHA-256 of that release: its signed files together, or
+    /// an archive. It runs on the group's thread.
+    fn release_file(&self, _: &[u8; 32]) -> Option<PathBuf> {
+        None
+    }
+
+    /// Whether this device would take the release `r` that another one says it has.
+    fn wants_release(&self, _r: &Release) -> bool {
+        false
+    }
+
+    /// Keeps the signed files of a release that another device gave, once they
+    /// check out; false when they are no newer than those here. The error says for
+    /// the log why they do not hold.
+    fn takes_release(&self, _files: &[u8]) -> Result<bool, String> {
+        Ok(false)
+    }
+
     /// Whether this device serves its group as a hub while the way over the
     /// internet is on here. It runs on the group's thread; after a change the
     /// place calls [`Cpb::hub_changed`].
@@ -338,6 +363,7 @@ struct Inner {
     /// closes the notice.
     asks_each_time: Mutex<Option<String>>,
     offers: files::Offers,
+    releases: releases::Releases,
     processes: process::Processes,
     /// On the host, the new device that came by the code of an admin.
     request: Mutex<Option<carried::Request>>,
@@ -420,6 +446,7 @@ impl Cpb {
             chip_keys: Mutex::default(),
             asks_each_time: Mutex::default(),
             offers: files::Offers::default(),
+            releases: releases::Releases::default(),
             processes: process::Processes::default(),
             request: Mutex::default(),
             linking: Mutex::default(),
@@ -502,6 +529,7 @@ impl Inner {
             self.exchanges(off.is_none());
         }
         self.carries();
+        self.has_release();
         self.hub();
         // Err: as above.
         let me = self.clone();
@@ -580,6 +608,7 @@ impl Inner {
                 self.exchanges(m.off().is_none());
                 self.emit(E::ClipStanding(show::standing(m, &self.names(m))));
             }
+            Event::Release => self.look_for_release(),
             Event::Away | Event::Entry => self.away_came(m),
             Event::Over(_) => self.over(),
             Event::Joining(step) => self.lets_in(m, step),

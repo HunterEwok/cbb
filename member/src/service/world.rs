@@ -29,8 +29,12 @@ pub(super) struct World {
     /// What this computer told the others to do.
     pub orders: Vec<Order>,
     me: usize,
-    lines: Arc<Mutex<Vec<String>>>,
+    lines: Lines,
+    /// The computers of the same group that run beside this one.
+    beside: Vec<(Arc<Service>, PathBuf)>,
 }
+
+type Lines = Arc<Mutex<Vec<String>>>;
 
 /// What the service runs with as the device `me` of `group`, whose network is
 /// in the memory.
@@ -50,6 +54,30 @@ fn start(group: &Group, me: usize, content: PathBuf) -> Start {
         owner: (me == HOST).then(|| testgroup::keys(group, &KeyStore::new(&[], true).unwrap()).unwrap()),
         key: KeyPlace::File,
     }
+}
+
+/// The service of the device `me` of `group`, or in no group unless `member`: with
+/// its folder and what it logs.
+fn service(name: &str, group: &Group, me: usize, member: bool) -> (Arc<Service>, PathBuf, Lines) {
+    let dir = std::env::temp_dir().join(format!("cbb-svc-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let socket = dir.join("cbb.sock");
+    let cfg = Config {
+        state_dir: dir.clone(),
+        socket_name: socket.display().to_string(),
+        socket,
+        name: "desk".into(),
+        port: None,
+        peers: Vec::new(),
+        mdns: false,
+        hub_socket: None,
+    };
+    let start = member.then(|| start(group, me, dir.clone()));
+    let lines = Arc::new(Mutex::new(Vec::<String>::new()));
+    let l = lines.clone();
+    let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(move |s| l.lock().unwrap().push(s.to_string()));
+    (Service::new(&cfg, log, false, start).unwrap(), dir, lines)
 }
 
 impl World {
@@ -76,26 +104,18 @@ impl World {
         w
     }
 
+    /// Another computer in the group beside this one: its device `me`, with a
+    /// service of its own.
+    pub fn beside(&mut self, name: &str, me: usize) -> Arc<Service> {
+        self.group.net.set(self.group.ids[me], true);
+        let (svc, dir, _) = service(name, &self.group, me, true);
+        self.beside.push((svc.clone(), dir));
+        svc
+    }
+
     fn open(name: &str, group: Group<'static>, me: usize, member: bool) -> World {
-        let dir = std::env::temp_dir().join(format!("cbb-svc-{name}-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        let socket = dir.join("cbb.sock");
-        let cfg = Config {
-            state_dir: dir.clone(),
-            socket_name: socket.display().to_string(),
-            socket,
-            name: "desk".into(),
-            port: None,
-            peers: Vec::new(),
-            mdns: false,
-            hub_socket: None,
-        };
-        let start = member.then(|| start(&group, me, dir.clone()));
-        let lines = Arc::new(Mutex::new(Vec::<String>::new()));
-        let l = lines.clone();
-        let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(move |s| l.lock().unwrap().push(s.to_string()));
-        World { svc: Service::new(&cfg, log, false, start).unwrap(), dir, group, orders: Vec::new(), me, lines }
+        let (svc, dir, lines) = service(name, &group, me, member);
+        World { svc, dir, group, orders: Vec::new(), me, lines, beside: Vec::new() }
     }
 
     /// Lets the others work until `f` gives something.
@@ -125,6 +145,11 @@ impl World {
     /// Whether the service logged `what`.
     pub fn said(&self, what: &str) -> bool {
         self.lines.lock().unwrap().iter().any(|l| l.contains(what))
+    }
+
+    /// How many lines of the log have `what`.
+    pub fn count(&self, what: &str) -> usize {
+        self.lines.lock().unwrap().iter().filter(|l| l.contains(what)).count()
     }
 
     pub fn id(&self, device: usize) -> Vec<u8> {
@@ -235,6 +260,10 @@ impl Drop for World {
     fn drop(&mut self) {
         cbb_engine::Engine::close(self.svc.engine());
         let _ = std::fs::remove_dir_all(&self.dir);
+        for (svc, dir) in &self.beside {
+            cbb_engine::Engine::close(svc.engine());
+            let _ = std::fs::remove_dir_all(dir);
+        }
     }
 }
 
