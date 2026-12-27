@@ -46,6 +46,8 @@
 //   - no compiled program (ELF, Mach-O, PE) and no file over 1 MiB is
 //     committed: build output belongs outside the repository, and a large
 //     file stays in git's history for good;
+//   - no folder that a build or a fuzzer fills is committed, whatever is in it
+//     (builds.go);
 //   - every exception to the repository's own checks (a skipped test, a
 //     lint turned off, an advisory let through, a dependency held back, a
 //     way around a fault) is listed in exceptions.toml with a reason and a review
@@ -132,7 +134,8 @@ func checkRepo(testsSince string) (problems []string, checked int, err error) {
 	}
 	var files []file
 	listed := make(map[string]bool)
-	for _, name := range strings.Split(out, "\x00") {
+	names, problems := buildFolders(strings.Split(out, "\x00"))
+	for _, name := range names {
 		if name == "" {
 			continue
 		}

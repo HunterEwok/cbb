@@ -173,7 +173,7 @@ python3 -m venv /tmp/lint && /tmp/lint/bin/pip install -q --require-hashes --onl
 mkdir -p /tmp/npm && cp .github/tools/package*.json /tmp/npm/ && npm ci --prefix /tmp/npm --ignore-scripts
 /tmp/lint/bin/zizmor --offline --min-severity low .github/workflows   # their security
 go run ./tools/prcheck -base origin/main   # the branch's authors and co-authors (PR_TITLE, PR_BODY: the texts)
-go run ./tools/repocheck       # English only, license headers, copied code, no programs or files over 1 MiB, documentation links and names
+go run ./tools/repocheck       # English only, license headers, copied code, no build output or files over 1 MiB, documentation links and names
 go run ./tools/tokens -check   # apps/design/tokens.json -> Swift and Kotlin, WCAG contrast
 go run ./tools/strings -check  # apps/l10n -> the apps' String Catalogs, strings.xml, .ts, string.json and tray l10n
 go run ./tools/strings -lint   # the apps' words: the termbase apps/l10n/terms.json and Vale (docs/apps.md, "Words in the apps")

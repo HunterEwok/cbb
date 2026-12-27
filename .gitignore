@@ -58,5 +58,14 @@ go.work.sum
 # The Rust workspace and the ESP32 firmware
 /target/
 /esp32/target/
+# What cargo-fuzz builds and finds
+/core/fuzz/artifacts/
+/core/fuzz/corpus/
+/core/fuzz/coverage/
+/core/fuzz/target/
+/member/fuzz/artifacts/
+/member/fuzz/corpus/
+/member/fuzz/coverage/
+/member/fuzz/target/
 __pycache__/
 *.profraw
