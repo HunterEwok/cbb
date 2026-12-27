@@ -68,7 +68,7 @@ from the group and need nothing. `cbb global` says which server the group has an
 
 Open one TCP port, 8765 or the one of the setting `listen`: in the firewall of the machine, and in the router if the
 machine is behind one. Neither the installation nor the server changes a firewall. On OpenWrt alone the port is open
-from the internet while the server runs.
+from the internet while the server runs, unless the server stands behind a web server.
 
 ## Behind a web server
 
@@ -96,6 +96,9 @@ location ^~ /PATH/cbb/1/ {
     access_log off;
 }
 ```
+
+Keep the server's own port closed to the internet: the server takes a device's address from that header, and whoever
+comes past nginx could write any address there. On OpenWrt no rule opens the port with this setting.
 
 Whoever asks for anything else hears from nginx and your site alone. The certificate's key type does not matter to the
 devices, and the link has no `fp`.
