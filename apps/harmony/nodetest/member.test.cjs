@@ -126,7 +126,7 @@ describe('the phone in the fake group', () => {
     assert.strictEqual(m.running, false);
     assert.deepStrictEqual(m.devices, []);
     assert.strictEqual(await m.sendPasteboard(), false);
-    assert.strictEqual(await m.sendDropped('text', [], []), false);
+    assert.strictEqual(await m.sendDropped('text', 0), false);
     const left = await m.leave(Leaving.LEAVE);
     assert.ok(left instanceof Left);
     assert.strictEqual(left.failure, undefined);
@@ -238,21 +238,22 @@ describe('the phone in the fake group', () => {
     assert.strictEqual(board.data.getPrimaryText(), 'Hello from the Mac');
   });
 
-  it('sends a dropped text, a secret and files', async () => {
+  it('sends a dropped text and a secret, and no files', async () => {
     const m = await opened('member');
-    assert.strictEqual(await m.sendDropped('dropped text', [], []), true);
+    assert.strictEqual(await m.sendDropped('dropped text', 0), true);
     assert.strictEqual(m.last, 'dropped text');
-    assert.strictEqual(await m.sendDropped('hush', [], [], true), true);
+    assert.strictEqual(await m.sendDropped('hush', 0, true), true);
     assert.strictEqual(m.last, 'last_secret');
-    assert.strictEqual(await m.sendDropped('', [], []), false);
+    assert.strictEqual(await m.sendDropped('', 0), false);
     const dir = folder();
     const a = path.join(dir, 'a.txt');
     fs.writeFileSync(a, 'abc');
-    assert.strictEqual(await m.sendDropped('', [a], ['text/plain']), true);
+    // Files go to one device, from its page: none goes to the group, and the
+    // text beside them does not either.
     assert.strictEqual(m.error, '');
-    // A file that is not there: nothing readable to send.
-    assert.strictEqual(await m.sendDropped('', [path.join(dir, 'gone')], ['text/plain']), false);
-    assert.ok(m.error.startsWith('error_share_nothing'));
+    assert.strictEqual(await m.sendDropped('beside a file', 1), false);
+    assert.match(m.error, /^error_media_one_device/);
+    assert.strictEqual(m.last, 'last_secret');
     const paste = await m.copyForPaste([a], ['text/plain']);
     assert.match(paste.ok, /^[0-9a-f]{64}$/);
   });
@@ -685,12 +686,17 @@ describe('the phone on a scripted engine', () => {
     board.listeners.forEach((f) => f());
     assert.strictEqual(await m.sendPasteboard(false, true), true);
     assert.deepStrictEqual(sent.at(-1), ['asked', true]);
-    // An image goes as a PNG.
-    board.data = pasteData('pixelMap', { pixels: 1 });
-    board.listeners.forEach((f) => f());
-    assert.strictEqual(await m.sendPasteboard(), true);
-    assert.deepStrictEqual(sent.at(-1), ['image', 'image/png']);
-    assert.strictEqual(m.last, 'last_image');
+    // An image goes to one device, from its page: the button says so or,
+    // quiet, only logs it, and nothing goes to the group.
+    const before = sent.length;
+    for (const quiet of [true, false]) {
+      m.error = '';
+      board.data = pasteData('pixelMap', { pixels: 1 });
+      board.listeners.forEach((f) => f());
+      assert.strictEqual(await m.sendPasteboard(quiet), false);
+      assert.match(m.error, quiet ? /^$/ : /^error_media_one_device/);
+    }
+    assert.strictEqual(sent.length, before);
     // An image that does not pack: nothing sent, the failure shown.
     images.packFails = new Error('pack');
     board.listeners.forEach((f) => f());
@@ -732,13 +738,6 @@ describe('the phone on a scripted engine', () => {
     board.data = pasteData('text/plain', 'y');
     assert.strictEqual(await s.m.sendPasteboard(), false);
     assert.match(s.m.error, /^refused rights\/publish/);
-    const i = onScript({ clipButton: () => ({ clipButton: { sends: true } }), clipSendMedia: () => refused('clip/big') });
-    board.data = pasteData('pixelMap', {});
-    assert.strictEqual(await i.m.sendPasteboard(), false);
-    assert.match(i.m.error, /^refused clip\/big/);
-    // An image over the limit never goes.
-    images.png = new ArrayBuffer(M.MAX_SEND_BYTES + 1);
-    assert.strictEqual(await i.m.sendPasteboard(), false);
   });
 
   it('takes the group\'s files into the received folder, one image into the pasteboard', async () => {

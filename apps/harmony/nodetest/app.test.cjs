@@ -492,8 +492,9 @@ describe('the app on the fake engine', () => {
     const f = new Shared();
     f.files = [file];
     f.types = ['text/plain'];
-    assert.strictEqual(queueShared(dir, f), undefined);
-    assert.strictEqual(queuedShares(dir).length, 2);
+    // Files go to one device, from its page: Share keeps none.
+    assert.match(queueShared(dir, f).message, /^error_media_one_device/);
+    assert.strictEqual(queuedShares(dir).length, 1);
     a.init(dir, prefs());
     await a.startMember();
     assert.strictEqual(queuedShares(dir).length, 0);
@@ -849,18 +850,18 @@ describe('the pieces beside the app', () => {
     const dir = folder();
     Membership.of(ME, GROUP, false).save(dir);
     assert.match(queueShared(dir, new Shared()).message, /^error_share_nothing/);
-    const big = path.join(folder(), 'big');
-    fs.writeFileSync(big, '');
-    fs.truncateSync(big, 50 * 1024 * 1024 + 1);
+    // Files, with a text beside them or without: they go to one device.
     const b = new Shared();
-    b.files = [big, path.join(dir, 'gone')];
-    b.types = ['x', 'y'];
-    assert.match(queueShared(dir, b).message, /^error_share_too_large/);
-    // A file that cannot be moved: nothing kept.
+    b.files = [path.join(dir, 'a')];
+    b.types = ['x'];
+    b.text = 'beside';
+    assert.match(queueShared(dir, b).message, /^error_media_one_device/);
+    // A text that cannot be written: nothing kept.
     const g = new Shared();
-    g.files = [path.join(dir, 'gone')];
-    g.types = ['x'];
+    g.text = 'x';
+    fs.writeFileSync(path.join(dir, 'share-queue'), '');
     assert.match(queueShared(dir, g).message, /^share_failed/);
+    fs.rmSync(path.join(dir, 'share-queue'));
     assert.strictEqual(queuedShares(dir).length, 0);
     // One cut short, one that does not read: both go.
     fs.mkdirSync(path.join(dir, 'share-queue', '1-cut'), { recursive: true });
