@@ -17,17 +17,24 @@ holds no key of the group and reads nothing ([Privacy](../guide/privacy.md)). Im
 - Little else: with its default settings it takes at most 64 MiB of memory for what is on its way, and 4 GiB of the
   disk ([Settings](../mailbox-settings.md)).
 
-## Start it
-
-The server is the program `cbb-mailbox`, and it works without settings:
+## Install it
 
 ```sh
-cargo build --release -p cbb-mailbox
-sudo install -m 755 target/release/cbb-mailbox /usr/local/bin/
+curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | sudo sh -s -- --server
 ```
 
-Run it as a user of its own that owns the folder `/var/lib/cbb-mailbox` and nothing else. At its first start it makes
-its key and the secret path of its link there. On Linux it then closes itself to every other file.
+On FreeBSD and OpenWrt run it as root, without `sudo`. It checks the release's signatures, installs the program
+`cbb-mailbox` with a user of its own that reads nothing else on the machine, and starts it now and with each start of
+the machine. At its first start the server makes its key and the secret path of its link. It works without settings;
+[Settings](../mailbox-settings.md) has them all, and [its files and logs](../reference/devices.md#files-and-logs) says
+where they are.
+
+- **Update it** with the same command: the link and the settings stay. The server does not update itself, so do it when
+  a release says so.
+- **Remove it** with the command that the installation prints. The key and the link stay for a new installation, and go
+  with `--purge`.
+- **On a router** with OpenWrt it keeps at most 16 MiB on the flash and takes 16 MiB of memory. There is none for
+  routers with MIPS.
 
 ## Give the group its link
 
@@ -60,12 +67,13 @@ from the group and need nothing. `cbb global` says which server the group has an
 ## The port
 
 Open one TCP port, 8765 or the one of the setting `listen`: in the firewall of the machine, and in the router if the
-machine is behind one. `cbb-mailbox` changes no firewall.
+machine is behind one. Neither the installation nor the server changes a firewall. On OpenWrt alone the port is open
+from the internet while the server runs.
 
 ## Behind a web server
 
 On a machine with a web site and a certificate of a public CA, the server can stand behind that site on port 443. In
-`/etc/cbb-mailbox.conf`:
+its settings, `/etc/cbb-mailbox.conf`, on FreeBSD `/usr/local/etc/cbb-mailbox.conf`:
 
 ```text
 listen = 127.0.0.1:8765
@@ -106,9 +114,18 @@ devices, and the link has no `fp`.
 After a device was lost or removed, it still knows the path and could fill the room of your server.
 
 ```sh
-sudo cbb-mailbox new-path      # then start the server again
+sudo cbb-mailbox new-path
 sudo cbb-mailbox link mail.example.org
 ```
+
+Between the two start the server again:
+
+| System | Command |
+|---|---|
+| Linux | `sudo systemctl restart cbb-mailbox` |
+| macOS | `sudo launchctl kickstart -k system/tools.cbb.mailbox` |
+| FreeBSD | `service cbb_mailbox restart` |
+| OpenWrt | `/etc/init.d/cbb-mailbox restart` |
 
 Give the group the new link as before. The old path goes on working, so that devices that sleep hear of the change.
 When they all have been on line, delete `path.old` from the server's folder and start the server again.

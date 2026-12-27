@@ -105,6 +105,8 @@ permanent vector.
   - `next_link.rs`: Exercises `cbb next link` UART framing against a real echo server.
 - **Docker image (`tools/e2e/docker.sh`)**: Starts two containers of the image, checks that a
   container makes no group without `CBB_KEYS_IN_FILE`, and that each stops cleanly and starts again.
+- **A server of one's own (`tools/e2e/server.sh`)**: `get.sh --server` on Linux, macOS, FreeBSD and OpenWrt in the
+  installer jobs: an update keeps the link, wrong settings are told, and `uninstall.sh` leaves nothing.
 - **Installer jobs**: `packaging`, `windows installer`, `OpenWrt`, `test (freebsd)`,
   `cbb (Rust), the optimized builds and the installers`, and the
   macOS installer steps in `test and build (macOS), homebrew, Mac app` install, start, verify,

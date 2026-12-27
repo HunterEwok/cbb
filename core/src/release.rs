@@ -275,7 +275,7 @@ pub struct EntryRelay {
 pub struct EntryForwarder {
     /// Its address as keys.json names its key, host:port.
     pub name: String,
-    /// The ways in over VLESS for a hub's first registration.
+    /// The ways in over VLESS, which only release 0.6 takes.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub vless: Vec<EntryVless>,
 }

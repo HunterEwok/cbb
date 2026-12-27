@@ -76,8 +76,6 @@ Each verdict line has one of four values:
     written again.
   - `release`: Signed release file parsing.
   - `sheet`: Recovery sheet text and QR parsing and round-trip stability.
-  - `vless`: VLESS and XHTTP responses split at arbitrary chunk boundaries, checking chunk-size
-    independence.
   - `wire`: The forms of the core that only programs of one device read.
   - `yubikey_object`: YubiKey PIV recovery object parsing (must reject unsealed inputs).
 - **Nightly Rust service fuzz targets** (`cargo-fuzz-service` job, `member/fuzz`, 10 minutes each):

@@ -357,7 +357,6 @@ func TestCheckTunnelWord(t *testing.T) {
 		{"docs/admin/routers.md", wg + "\n", 0},
 		{"packaging/openwrt/cbb.init", "a" + "wg*\n", 0},
 		{"api/proto/cbb/api/v1/away.proto", "reserved \"obfuscate_" + "on\";\n", 0},
-		{"core/src/vless.rs", wg + "'s port\n", 0},
 		{"CHANGELOG.md", wg + " is gone.\n", 0},
 		{"tools/repocheck/removed-tests.txt", "a.rs a: " + wg + " is gone\n", 0},
 		{"a.png", "\x00" + wg, 0},

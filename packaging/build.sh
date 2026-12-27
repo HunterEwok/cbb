@@ -5,8 +5,10 @@
 # Builds cbb, the Rust program, for one of the release's targets, named as
 # Go names it, and prints the folder that holds it:
 #
-#   sh packaging/build.sh GOOS/GOARCH[/GOARM]
+#   sh packaging/build.sh GOOS/GOARCH[/GOARM] [cbb-mailbox]
 #
+# With cbb-mailbox it builds the server that a person may run instead
+# (packaging/mailbox), which there is none of for Windows and MIPS.
 # For Windows the folder holds cbb.exe and cbbw.exe, the same program
 # without a console window. Linux's builds are static musl binaries linked
 # with Rust's own lld (.cargo/config.toml); FreeBSD's and Windows' are linked
@@ -24,6 +26,18 @@ nightly=$(sed -n 's/^nightly="\(.*\)"$/\1/p' packaging/mips.sh)
 # of rust-toolchain.toml, with which CI tests them.
 rust=$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)
 tool=build toolchain=$rust std='' features='' flags='' swift=''
+package=${2:-cbb-member}
+case $package:${1:-} in
+cbb-mailbox:windows/* | cbb-mailbox:linux/mips*)
+	echo "build.sh: there is no server for $1" >&2
+	exit 2
+	;;
+cbb-member:* | cbb-mailbox:*) ;;
+*)
+	echo "build.sh: unknown package $package" >&2
+	exit 2
+	;;
+esac
 case ${1:-} in
 linux/amd64) target=x86_64-unknown-linux-musl ;;
 linux/arm64) target=aarch64-unknown-linux-musl ;;
@@ -47,7 +61,7 @@ windows/arm64)
 	target=aarch64-pc-windows-gnullvm tool=zigbuild features=windowless flags=',"-Clink-arg=-lunwind"'
 	;;
 *)
-	echo "usage: sh packaging/build.sh GOOS/GOARCH[/GOARM]" >&2
+	echo "usage: sh packaging/build.sh GOOS/GOARCH[/GOARM] [cbb-mailbox]" >&2
 	exit 2
 	;;
 esac
@@ -67,8 +81,8 @@ fi
 # array in --config joins the target's rustflags of .cargo/config.toml.
 remap="--remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo"
 # shellcheck disable=SC2086 # std and the features are one word or none
-cargo "+$toolchain" "$tool" --locked --release -p cbb-member --target "$target" \
+cargo "+$toolchain" "$tool" --locked --release -p "$package" --target "$target" \
 	--config "target.$target.rustflags=[\"$remap\"$flags]" \
 	${std} ${features:+--features "$features"} >&2
-[ -z "$swift" ] || sh packaging/macos/owner-key.sh "$swift" "target/$target/release" >&2
+[ -z "$swift" ] || [ "$package" != cbb-member ] || sh packaging/macos/owner-key.sh "$swift" "target/$target/release" >&2
 echo "target/$target/release"

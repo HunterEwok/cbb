@@ -187,8 +187,6 @@ var tunnelFiles = []string{
 	// The translated guides, until they follow the English ones.
 	"site/docs/",
 	"site/l10n/",
-	// VLESS as the tunnel had it, until it carries a TCP connection.
-	"core/src/vless.rs",
 	// The bench's cases of the tunnel.
 	"tools/bench/",
 	// Certificates and signatures in base64.

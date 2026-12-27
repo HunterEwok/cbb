@@ -47,6 +47,8 @@ enum Job {
     Post(Post),
     /// The units up to this number.
     Erase(Owner, u64),
+    /// A mailbox that this device had.
+    Close(Owner),
 }
 
 #[derive(Default)]
@@ -111,6 +113,10 @@ impl Posts {
 
     pub fn erase(&self, at: Address, owner: Owner, upto: u64) {
         self.hand(at, Job::Erase(owner, upto));
+    }
+
+    pub fn close(&self, at: Address, owner: Owner) {
+        self.hand(at, Job::Close(owner));
     }
 
     /// Hands `job` to the line to `at`; false when the system gives no thread
@@ -218,6 +224,15 @@ impl Line {
                 // erased then.
                 if let Err(f) = self.client.erase(&owner, upto)
                     && !self.stop.told()
+                {
+                    self.say(&f);
+                }
+            }
+            Job::Close(owner) => {
+                // It may have been closed before, or its time was over.
+                if let Err(f) = self.client.close(&owner)
+                    && !self.stop.told()
+                    && Code::of(&f.code) != Some(Code::Closed)
                 {
                     self.say(&f);
                 }

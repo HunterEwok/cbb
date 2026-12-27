@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 HunterEwok
 #
-# Builds cbb (packaging/build.sh) and cbb-helper twice, from two copies of
+# Builds cbb and cbb-mailbox (packaging/build.sh) and cbb-helper twice, from two copies of
 # this commit in different folders with different cargo homes, as a release
 # builds them, and fails unless both builds are the same bytes
 # (docs/own-build.md, "Checking a release"):
@@ -29,6 +29,11 @@ for n in 1 2; do
 	dir=$(cd "$tmp/src$n" && CARGO_HOME=$home CBB_RELEASE_BUILD=1 CBB_VERSION=$version CBB_SOURCE=reproducible \
 		sh packaging/build.sh "$target")
 	mkdir -p "$tmp/out$n"
+	for f in $(sh .github/release-programs.sh server "${target%%/*}" "${target#*/}"); do
+		server=$(cd "$tmp/src$n" && CARGO_HOME=$home CBB_RELEASE_BUILD=1 CBB_VERSION=$version \
+			sh packaging/build.sh "$target" "$f")
+		cp "$tmp/src$n/$server/$f" "$tmp/out$n/"
+	done
 	for f in cbb cbb.exe cbbw.exe; do
 		[ ! -f "$tmp/src$n/$dir/$f" ] || cp "$tmp/src$n/$dir/$f" "$tmp/out$n/"
 	done

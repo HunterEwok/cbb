@@ -7,7 +7,6 @@ Firewall: closed the hub's port %s.	جدار الحماية: أُغلق منفذ
     Pass, protocol UDP, the same sources, destination This Firewall, port 5353	    Pass، البروتوكول UDP، المصادر نفسها، الوجهة This Firewall، المنفذ 5353
   Add to /etc/pf.conf, before the rules that block, and run pfctl -f /etc/pf.conf:	  أضف إلى /etc/pf.conf قبل قواعد الحظر، ثم شغّل pfctl -f /etc/pf.conf:
   and the same lines in the script that firewall_script in rc.conf names, to keep them.	  والأسطر نفسها في السكربت الذي يسمّيه firewall_script في rc.conf، كي تبقى.
-  In Firewall > Rules on WAN: Pass, protocol TCP, source any, destination WAN address, port %s	  في Firewall > Rules على WAN: Pass، البروتوكول TCP، المصدر any، الوجهة WAN address، المنفذ %s
 %s [y/N]	%s [y/N]
 No terminal to answer on; taken as No.	لا توجد طرفية للإجابة؛ اعتُبرت الإجابة لا.
  (express installation)	 (تثبيت سريع)
@@ -38,7 +37,7 @@ CBB is removed. Its keys stay in /var/db/cbb for a reinstall; --purge removes th
 --port needs a port number	يحتاج --port إلى رقم منفذ
 --home-cgnat needs on or off	يحتاج --home-cgnat إلى on أو off
 --auto-update needs on or off	يحتاج --auto-update إلى on أو off
-unknown option %s (known: --no-helper, --no-pair, --rootless, --console, --uinput, --port N, --home-cgnat on|off, --auto-update on|off, --express, --no-firewall)	خيار غير معروف %s (المعروفة: --no-helper، --no-pair، --rootless، --console، --uinput، --port N، --home-cgnat on|off، --auto-update on|off، --express، --no-firewall)
+unknown option %s (known: --no-helper, --no-pair, --rootless, --console, --uinput, --port N, --home-cgnat on|off, --auto-update on|off, --express, --no-firewall, --server)	خيار غير معروف %s (المعروفة: --no-helper، --no-pair، --rootless، --console، --uinput، --port N، --home-cgnat on|off، --auto-update on|off، --express، --no-firewall، --server)
 --rootless installs for your own user: run it without sudo: %s	يثبّت --rootless لمستخدمك أنت: شغّله دون sudo: %s
 --rootless is for Linux computers	--rootless مخصّص لحواسيب Linux
 run it with sudo: %s	شغّله باستخدام sudo: %s
@@ -98,13 +97,12 @@ a rootless install runs as a systemd user unit, and this session has no systemd 
 CBB is installed for the whole system here (%s), and one device runs one service; remove it first or keep it	CBB مثبّت هنا للنظام كله (%s)، والجهاز الواحد يشغّل خدمة واحدة؛ أزله أولًا أو أبقِ عليه
 the desktop agent did not start; it starts at your next login	لم يبدأ وكيل سطح المكتب؛ سيبدأ عند تسجيل دخولك التالي
 CBB runs while you are logged in. To keep it running after you log out, an administrator runs: sudo loginctl enable-linger %s	يعمل CBB ما دمت مسجّل الدخول. ليستمر بعد تسجيل الخروج، يشغّل المسؤول: sudo loginctl enable-linger %s
-CBB is running for %s on TCP port %s, installed without root: it can never be the group's root, an admin or the hub. If a firewall limits incoming connections here, an administrator allows TCP %s and UDP 5353 from the local network. To remove it: %s	يعمل CBB للمستخدم %s على منفذ TCP %s، مثبّتًا دون root: لا يمكنه أبدًا أن يكون جذر المجموعة أو مسؤولًا أو المحور. إذا كان جدار الحماية هنا يقيّد الاتصالات الواردة، يسمح المسؤول بـ TCP %s وUDP 5353 من الشبكة المحلية. لإزالته: %s
+CBB is running for %s on TCP port %s, installed without root: it can never be the group's main device or an admin. If a firewall limits incoming connections here, an administrator allows TCP %s and UDP 5353 from the local network. To remove it: %s	يعمل CBB للمستخدم %s على منفذ TCP %s، مثبّتًا دون root: لا يمكنه أبدًا أن يكون الجهاز الرئيسي للمجموعة أو مسؤولًا. إذا كان جدار الحماية هنا يقيّد الاتصالات الواردة، يسمح المسؤول بـ TCP %s وUDP 5353 من الشبكة المحلية. لإزالته: %s
 For copy and paste in tmux, add this line to ~/.tmux.conf: source-file -q %s/tmux.conf	للنسخ واللصق في tmux، أضف هذا السطر إلى ~/.tmux.conf: source-file -q %s/tmux.conf
 Next: run %s pair here, then choose Add a device on the group's main device and scan the code or type the digits shown here.	التالي: شغّل %s pair هنا، ثم اختر «إضافة جهاز» على الجهاز الرئيسي للمجموعة وامسح الرمز المعروض هنا أو اكتب الأرقام المعروضة هنا.
 this archive has no install-rootless.sh, so it cannot install without root	لا يحتوي هذا الأرشيف على install-rootless.sh، لذا لا يمكنه التثبيت دون root
 systemd is required	يلزم systemd
 an account named cbb exists here and is not this service's (its comment is not "cbb service"); it would get the group's keys. Rename or remove it, then run install.sh again.	يوجد هنا حساب باسم cbb لا يخص هذه الخدمة (تعليقه ليس "cbb service")؛ وسيحصل على مفاتيح المجموعة. أعد تسميته أو احذفه، ثم شغّل install.sh مرة أخرى.
-an account named %s exists here and is not that of CBB's hub server; it would read what the group keeps on its hub. Rename or remove it, then run install.sh again.	يوجد هنا حساب باسم %s وليس حساب خادم المحور في CBB؛ وسيقرأ ما تحفظه المجموعة على محورها. أعد تسميته أو احذفه، ثم شغّل install.sh مرة أخرى.
 a group named cbb exists here with members (%s), and no service account; they would reach the service. Rename or remove the group, then run install.sh again.	توجد هنا مجموعة مستخدمين باسم cbb فيها أعضاء (%s)، ولا يوجد حساب للخدمة؛ وسيصل أعضاؤها إلى الخدمة. أعد تسمية المجموعة أو احذفها، ثم شغّل install.sh مرة أخرى.
 Not installed: the tray app, which needs GTK 4 and WebKitGTK 6.0 (Debian and Ubuntu: %s; Fedora: %s). Install them and run this again to add it.	لم يُثبَّت: تطبيق شريط النظام، الذي يحتاج إلى GTK 4 وWebKitGTK 6.0 (Debian وUbuntu: %s؛ Fedora: %s). ثبّتها وشغّل هذا مرة أخرى لإضافته.
 could not load the uinput module now; it loads at the next boot	تعذّر تحميل وحدة uinput الآن؛ ستُحمَّل عند الإقلاع التالي
@@ -179,8 +177,6 @@ making the %s group	إنشاء مجموعة %s
 adding %s to the %s group	إضافة %s إلى مجموعة %s
 net localgroup %s %s /add exited with %s: %s	انتهى net localgroup %s %s /add بالرمز %s: %s
 creating the service	إنشاء الخدمة
-removing the server of the hub	إزالة خادم المحور
-This PC is no hub any more: a hub runs on Linux, macOS and FreeBSD.	لم يعد هذا الكمبيوتر محورًا: يعمل المحور على Linux وmacOS وFreeBSD.
 setting the service's path failed with %s	فشل ضبط مسار الخدمة: %s
 setting the port	ضبط المنفذ
 100.64.0.0/10 counts as the local network on this PC (-HomeCgnat on).	يُعدّ 100.64.0.0/10 شبكة محلية على هذا الحاسوب (-HomeCgnat on).
@@ -253,3 +249,16 @@ Windows Firewall is on: CBB allowed the group's devices through it%s and keeps t
 Windows Firewall is on and blocks CBB, so the group's devices cannot reach this computer. To allow them, run in an administrator PowerShell:	جدار حماية Windows مُفعّل ويحجب CBB، لذا لا تستطيع أجهزة المجموعة الوصول إلى هذا الحاسوب. للسماح لها، شغّل في PowerShell بصلاحيات المسؤول:
 Or run the installer again with -Express ($env:CBB_FIREWALL = "express" for get.ps1), and CBB does it for you.	أو شغّل المثبّت مرة أخرى مع -Express ($env:CBB_FIREWALL = "express" لـ get.ps1)، وسيقوم CBB بذلك نيابةً عنك.
 Another cbb is at %s: the cbb command may run it instead of %s. Remove it (a Homebrew copy: brew uninstall cbb).	يوجد cbb آخر في %s: قد يشغّله الأمر cbb بدلًا من %s. أزِله (نسخة Homebrew: brew uninstall cbb).
+the server runs on Linux, macOS, FreeBSD and OpenWrt	يعمل الخادم على Linux وmacOS وFreeBSD وOpenWrt
+an account named %s exists here and is not this server's; it would get the server's key. Rename or remove it, then run install.sh again.	يوجد هنا حساب باسم %s وليس حساب هذا الخادم؛ وسيحصل على مفتاح الخادم. أعد تسميته أو احذفه، ثم شغّل install.sh من جديد.
+The server is installed; procd is not running here, so it starts at the next boot.	تم تثبيت الخادم؛ لا يعمل procd هنا، لذلك سيبدأ عند الإقلاع التالي.
+the server does not run; its log says why: %s	الخادم لا يعمل؛ السبب في سجلّه: %s
+The server runs on TCP port %s.	يعمل الخادم على منفذ TCP %s.
+While it runs, this router lets connections from the internet to that port.	ما دام يعمل، يسمح هذا الموجّه بالاتصالات من الإنترنت إلى ذلك المنفذ.
+Open that port to the internet in this machine's firewall, and forward it in the router if the machine is behind one.	افتح ذلك المنفذ للإنترنت في جدار حماية هذا الجهاز، وأعد توجيهه في الموجّه إذا كان الجهاز خلف موجّه.
+Next, print the link for the group's main device, with the name or address of this machine on the internet: %s	بعد ذلك، اطبع الرابط للجهاز الرئيسي للمجموعة، مع اسم هذا الجهاز أو عنوانه على الإنترنت: %s
+To remove the server: %s	لإزالة الخادم: %s
+The server is removed, with its key: its link does not work any more.	أُزيل الخادم مع مفتاحه: لم يعد رابطه يعمل.
+The server is removed. Its key and the path of its link stay in %s for a reinstall; --purge removes them.	أُزيل الخادم. يبقى مفتاحه ومسار رابطه في %s لإعادة التثبيت؛ يحذفهما --purge.
+--server goes with no other option	لا يُستخدم --server مع أي خيار آخر
+there is no server for MIPS	لا يوجد خادم لمعمارية MIPS

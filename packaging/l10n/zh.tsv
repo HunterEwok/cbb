@@ -7,7 +7,6 @@ Firewall: closed the hub's port %s.	防火墙：已关闭中心节点的端口 %
     Pass, protocol UDP, the same sources, destination This Firewall, port 5353	    Pass，协议 UDP，相同来源，目标 This Firewall，端口 5353
   Add to /etc/pf.conf, before the rules that block, and run pfctl -f /etc/pf.conf:	  添加到 /etc/pf.conf 中拦截规则之前，然后运行 pfctl -f /etc/pf.conf：
   and the same lines in the script that firewall_script in rc.conf names, to keep them.	  并把相同的行加入 rc.conf 中 firewall_script 指定的脚本，以便保留。
-  In Firewall > Rules on WAN: Pass, protocol TCP, source any, destination WAN address, port %s	  在 WAN 的 Firewall > Rules 中：Pass，协议 TCP，来源 any，目标 WAN address，端口 %s
 %s [y/N]	%s [y/N]
 No terminal to answer on; taken as No.	没有可回答的终端；按“否”处理。
  (express installation)	（快速安装）
@@ -38,7 +37,7 @@ CBB is removed. Its keys stay in /var/db/cbb for a reinstall; --purge removes th
 --port needs a port number	--port 需要端口号
 --home-cgnat needs on or off	--home-cgnat 需要 on 或 off
 --auto-update needs on or off	--auto-update 需要 on 或 off
-unknown option %s (known: --no-helper, --no-pair, --rootless, --console, --uinput, --port N, --home-cgnat on|off, --auto-update on|off, --express, --no-firewall)	未知选项 %s（可用：--no-helper、--no-pair、--rootless、--console、--uinput、--port N、--home-cgnat on|off、--auto-update on|off、--express、--no-firewall）
+unknown option %s (known: --no-helper, --no-pair, --rootless, --console, --uinput, --port N, --home-cgnat on|off, --auto-update on|off, --express, --no-firewall, --server)	未知选项 %s（可用：--no-helper、--no-pair、--rootless、--console、--uinput、--port N、--home-cgnat on|off、--auto-update on|off、--express、--no-firewall、--server）
 --rootless installs for your own user: run it without sudo: %s	--rootless 为你自己的用户安装：请不用 sudo 运行：%s
 --rootless is for Linux computers	--rootless 仅用于 Linux 电脑
 run it with sudo: %s	请用 sudo 运行：%s
@@ -98,13 +97,12 @@ a rootless install runs as a systemd user unit, and this session has no systemd 
 CBB is installed for the whole system here (%s), and one device runs one service; remove it first or keep it	这里已为整个系统安装了 CBB（%s），一台设备只运行一个服务；请先卸载它，或保留它
 the desktop agent did not start; it starts at your next login	桌面代理未启动；它会在你下次登录时启动
 CBB runs while you are logged in. To keep it running after you log out, an administrator runs: sudo loginctl enable-linger %s	CBB 在你登录期间运行。要在注销后继续运行，请管理员执行：sudo loginctl enable-linger %s
-CBB is running for %s on TCP port %s, installed without root: it can never be the group's root, an admin or the hub. If a firewall limits incoming connections here, an administrator allows TCP %s and UDP 5353 from the local network. To remove it: %s	CBB 正在为 %s 在 TCP 端口 %s 上运行，未使用 root 安装：它不能成为群组的根、管理员或中心节点。如果这里的防火墙限制入站连接，需由管理员允许来自本地网络的 TCP %s 和 UDP 5353。卸载：%s
+CBB is running for %s on TCP port %s, installed without root: it can never be the group's main device or an admin. If a firewall limits incoming connections here, an administrator allows TCP %s and UDP 5353 from the local network. To remove it: %s	CBB 正在为 %s 在 TCP 端口 %s 上运行，未使用 root 安装：它不能成为群组的主设备或管理员。如果这里的防火墙限制入站连接，需由管理员允许来自本地网络的 TCP %s 和 UDP 5353。卸载：%s
 For copy and paste in tmux, add this line to ~/.tmux.conf: source-file -q %s/tmux.conf	要在 tmux 中复制粘贴，请在 ~/.tmux.conf 中加入这一行：source-file -q %s/tmux.conf
 Next: run %s pair here, then choose Add a device on the group's main device and scan the code or type the digits shown here.	下一步：在此处运行 %s pair，然后在群组的主设备上选择“添加设备”，扫描此处显示的二维码或输入此处显示的数字。
 this archive has no install-rootless.sh, so it cannot install without root	此压缩包没有 install-rootless.sh，因此无法在没有 root 的情况下安装
 systemd is required	需要 systemd
 an account named cbb exists here and is not this service's (its comment is not "cbb service"); it would get the group's keys. Rename or remove it, then run install.sh again.	这里已有名为 cbb 的账户，且不属于本服务（其注释不是“cbb service”）；它会获得群组的密钥。请重命名或删除它，然后再次运行 install.sh。
-an account named %s exists here and is not that of CBB's hub server; it would read what the group keeps on its hub. Rename or remove it, then run install.sh again.	这里已有名为 %s 的账户，它不属于 CBB 的中心节点服务器；它会读到群组保存在中心节点上的内容。请重命名或删除它，然后重新运行 install.sh。
 a group named cbb exists here with members (%s), and no service account; they would reach the service. Rename or remove the group, then run install.sh again.	这里已有名为 cbb 的用户组，其中有成员（%s），但没有服务账户；这些成员将能访问服务。请重命名或删除该用户组，然后再次运行 install.sh。
 Not installed: the tray app, which needs GTK 4 and WebKitGTK 6.0 (Debian and Ubuntu: %s; Fedora: %s). Install them and run this again to add it.	未安装：托盘应用，它需要 GTK 4 和 WebKitGTK 6.0（Debian 和 Ubuntu：%s；Fedora：%s）。安装它们后再次运行即可添加。
 could not load the uinput module now; it loads at the next boot	现在无法加载 uinput 模块；它会在下次启动时加载
@@ -179,8 +177,6 @@ making the %s group	创建 %s 用户组
 adding %s to the %s group	将 %s 加入 %s 用户组
 net localgroup %s %s /add exited with %s: %s	net localgroup %s %s /add 退出，代码 %s：%s
 creating the service	创建服务
-removing the server of the hub	移除中心节点的服务器
-This PC is no hub any more: a hub runs on Linux, macOS and FreeBSD.	这台电脑不再是中心节点：中心节点只能在 Linux、macOS 和 FreeBSD 上运行。
 setting the service's path failed with %s	设置服务路径失败：%s
 setting the port	设置端口
 100.64.0.0/10 counts as the local network on this PC (-HomeCgnat on).	在这台电脑上，100.64.0.0/10 算作本地网络（-HomeCgnat on）。
@@ -253,3 +249,16 @@ Windows Firewall is on: CBB allowed the group's devices through it%s and keeps t
 Windows Firewall is on and blocks CBB, so the group's devices cannot reach this computer. To allow them, run in an administrator PowerShell:	Windows 防火墙已开启并阻止了 CBB，因此群组的设备无法连接这台电脑。要放行它们，请在管理员 PowerShell 中运行：
 Or run the installer again with -Express ($env:CBB_FIREWALL = "express" for get.ps1), and CBB does it for you.	或者使用 -Express 再次运行安装程序（get.ps1 用 $env:CBB_FIREWALL = "express"），由 CBB 替你完成。
 Another cbb is at %s: the cbb command may run it instead of %s. Remove it (a Homebrew copy: brew uninstall cbb).	%s 处还有另一个 cbb：cbb 命令可能会运行它，而不是 %s。请删除它（Homebrew 安装的副本：brew uninstall cbb）。
+the server runs on Linux, macOS, FreeBSD and OpenWrt	服务器可在 Linux、macOS、FreeBSD 和 OpenWrt 上运行
+an account named %s exists here and is not this server's; it would get the server's key. Rename or remove it, then run install.sh again.	这里已有名为 %s 的账户，且不属于此服务器；它会得到服务器的密钥。请将其重命名或删除，然后重新运行 install.sh。
+The server is installed; procd is not running here, so it starts at the next boot.	服务器已安装；此处没有运行 procd，因此它会在下次启动时运行。
+the server does not run; its log says why: %s	服务器没有运行；原因见其日志：%s
+The server runs on TCP port %s.	服务器正在 TCP 端口 %s 上运行。
+While it runs, this router lets connections from the internet to that port.	服务器运行期间，此路由器允许来自互联网的连接访问该端口。
+Open that port to the internet in this machine's firewall, and forward it in the router if the machine is behind one.	请在这台机器的防火墙中向互联网开放该端口；如果机器位于路由器之后，还要在路由器上转发该端口。
+Next, print the link for the group's main device, with the name or address of this machine on the internet: %s	接下来，用这台机器在互联网上的名称或地址，为群组的主设备打印链接：%s
+To remove the server: %s	卸载服务器：%s
+The server is removed, with its key: its link does not work any more.	服务器及其密钥已删除：它的链接不再有效。
+The server is removed. Its key and the path of its link stay in %s for a reinstall; --purge removes them.	服务器已删除。它的密钥和链接路径保留在 %s 中，供重新安装时使用；--purge 会将其删除。
+--server goes with no other option	--server 不能与其他选项一起使用
+there is no server for MIPS	没有适用于 MIPS 的服务器

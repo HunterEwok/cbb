@@ -59,10 +59,8 @@ $catalogs = Join-Path $PSScriptRoot '..\l10n'
 . (Join-Path $PSScriptRoot 'l10n.ps1') $catalogs
 
 $name = 'cbb'
-$hubName = 'cbb-hub'
 $programDir = Join-Path $env:ProgramFiles $name
 $dataDir = Join-Path ([Environment]::GetFolderPath('CommonApplicationData')) $name
-$hubDir = Join-Path ([Environment]::GetFolderPath('CommonApplicationData')) $hubName
 $serviceKey = "HKLM:\SYSTEM\CurrentControlSet\Services\$name"
 $runKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run'
 $trayRun = "$name tray"
@@ -157,22 +155,9 @@ if (-not $user) {
 }
 
 $step = T 'stopping cbb'
-foreach ($svc in @($name, $hubName)) {
-	$service = Get-Service -Name $svc -ErrorAction SilentlyContinue
-	if ($service -and $service.Status -ne 'Stopped') {
-		Stop-Service -Name $svc -Force
-	}
-}
-# A hub runs on Linux, macOS and FreeBSD: the server of one here goes, with
-# the mailboxes that nobody reaches any more. Only where the service is, as
-# then the folder let in nobody but it and the administrators.
-if (Get-Service -Name $hubName -ErrorAction SilentlyContinue) {
-	$step = T 'removing the server of the hub'
-	if (Test-Path -LiteralPath $hubDir) {
-		Remove-Item -Recurse -Force -LiteralPath $hubDir
-	}
-	exe sc.exe @('delete', $hubName) | Out-Null
-	Write-Host (T 'This PC is no hub any more: a hub runs on Linux, macOS and FreeBSD.')
+$service = Get-Service -Name $name -ErrorAction SilentlyContinue
+if ($service -and $service.Status -ne 'Stopped') {
+	Stop-Service -Name $name -Force
 }
 # The agents of every session and any cbb still running keep the files open.
 # Stopping a process takes a moment, and an agent the last install started
@@ -426,7 +411,7 @@ $step = T 'allowing cbb in Windows Firewall'
 # Every rule carries the group cbb, so these lines and
 # uninstall.ps1 remove exactly the rules added here. The outbound rule stays
 # as cbb global left it.
-$ours = @(Get-NetFirewallRule -Group $name -ErrorAction SilentlyContinue | Where-Object { [string]$_.Direction -eq 'Inbound' -or $_.Name -eq "$hubName-closed" })
+$ours = @(Get-NetFirewallRule -Group $name -ErrorAction SilentlyContinue | Where-Object { [string]$_.Direction -eq 'Inbound' })
 $ours | Remove-NetFirewallRule
 $on = @(Get-NetFirewallProfile | Where-Object { [string]$_.Enabled -eq 'True' } | ForEach-Object { $_.Name })
 # With -HomeCgnat on, 100.64.0.0/10 is the local network too.
@@ -498,7 +483,7 @@ $step = T 'keeping the service on the local network'
 # whatever the answer above. Allowed are loopback, private IPv4,
 # link-local, multicast and broadcast, and unique-local, link-local and
 # multicast IPv6, and with -HomeCgnat on 100.64.0.0/10; the rule lists the
-# rest. cbb global lets the service reach its group's hubs too
+# rest. cbb global lets the service reach its group's server too
 # (member/src/awaynet.rs, which keeps the same list), and a reinstall keeps
 # what it allowed; while it allows nothing (no AwayAllow), every run writes
 # the home-only rule again for the current setting.

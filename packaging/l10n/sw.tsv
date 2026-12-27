@@ -7,7 +7,6 @@ Firewall: closed the hub's port %s.	Firewall: mlango wa %s wa kitovu umefungwa.
     Pass, protocol UDP, the same sources, destination This Firewall, port 5353	    Pass, itifaki UDP, vyanzo vilevile, lengwa This Firewall, mlango 5353
   Add to /etc/pf.conf, before the rules that block, and run pfctl -f /etc/pf.conf:	  Ongeza kwenye /etc/pf.conf, kabla ya kanuni zinazozuia, kisha endesha pfctl -f /etc/pf.conf:
   and the same lines in the script that firewall_script in rc.conf names, to keep them.	  na mistari hiyohiyo kwenye skripti ambayo firewall_script katika rc.conf inaitaja, ili ibaki.
-  In Firewall > Rules on WAN: Pass, protocol TCP, source any, destination WAN address, port %s	  Katika Firewall > Rules kwenye WAN: Pass, itifaki TCP, chanzo any, lengwa WAN address, mlango %s
 %s [y/N]	%s [y/N]
 No terminal to answer on; taken as No.	Hakuna terminal ya kujibu; imechukuliwa kama Hapana.
  (express installation)	 (usakinishaji wa haraka)
@@ -38,7 +37,7 @@ CBB is removed. Its keys stay in /var/db/cbb for a reinstall; --purge removes th
 --port needs a port number	--port inahitaji namba ya mlango
 --home-cgnat needs on or off	--home-cgnat inahitaji on au off
 --auto-update needs on or off	--auto-update inahitaji on au off
-unknown option %s (known: --no-helper, --no-pair, --rootless, --console, --uinput, --port N, --home-cgnat on|off, --auto-update on|off, --express, --no-firewall)	chaguo lisilojulikana %s (yanayojulikana: --no-helper, --no-pair, --rootless, --console, --uinput, --port N, --home-cgnat on|off, --auto-update on|off, --express, --no-firewall)
+unknown option %s (known: --no-helper, --no-pair, --rootless, --console, --uinput, --port N, --home-cgnat on|off, --auto-update on|off, --express, --no-firewall, --server)	chaguo lisilojulikana %s (yanayojulikana: --no-helper, --no-pair, --rootless, --console, --uinput, --port N, --home-cgnat on|off, --auto-update on|off, --express, --no-firewall, --server)
 --rootless installs for your own user: run it without sudo: %s	--rootless husakinisha kwa mtumiaji wako mwenyewe: iendeshe bila sudo: %s
 --rootless is for Linux computers	--rootless ni kwa kompyuta za Linux
 run it with sudo: %s	iendeshe kwa sudo: %s
@@ -98,13 +97,12 @@ a rootless install runs as a systemd user unit, and this session has no systemd 
 CBB is installed for the whole system here (%s), and one device runs one service; remove it first or keep it	CBB imesakinishwa kwa mfumo wote hapa (%s), na kifaa kimoja huendesha huduma moja; iondoe kwanza au uibakize
 the desktop agent did not start; it starts at your next login	wakala wa eneo-kazi haukuanza; utaanza utakapoingia tena
 CBB runs while you are logged in. To keep it running after you log out, an administrator runs: sudo loginctl enable-linger %s	CBB huendeshwa ukiwa umeingia. Ili iendelee kuendeshwa baada ya kutoka, msimamizi anaendesha: sudo loginctl enable-linger %s
-CBB is running for %s on TCP port %s, installed without root: it can never be the group's root, an admin or the hub. If a firewall limits incoming connections here, an administrator allows TCP %s and UDP 5353 from the local network. To remove it: %s	CBB inaendeshwa kwa ajili ya %s kwenye mlango wa TCP %s, imesakinishwa bila root: haiwezi kamwe kuwa mzizi wa kikundi, msimamizi au kitovu. Ikiwa firewall inazuia miunganisho inayoingia hapa, msimamizi anaruhusu TCP %s na UDP 5353 kutoka mtandao wa karibu. Kuiondoa: %s
+CBB is running for %s on TCP port %s, installed without root: it can never be the group's main device or an admin. If a firewall limits incoming connections here, an administrator allows TCP %s and UDP 5353 from the local network. To remove it: %s	CBB inaendeshwa kwa ajili ya %s kwenye mlango wa TCP %s, imesakinishwa bila root: haiwezi kamwe kuwa kifaa kikuu cha kikundi wala msimamizi. Ikiwa firewall inazuia miunganisho inayoingia hapa, msimamizi anaruhusu TCP %s na UDP 5353 kutoka mtandao wa karibu. Kuiondoa: %s
 For copy and paste in tmux, add this line to ~/.tmux.conf: source-file -q %s/tmux.conf	Kwa kunakili na kubandika katika tmux, ongeza mstari huu kwenye ~/.tmux.conf: source-file -q %s/tmux.conf
 Next: run %s pair here, then choose Add a device on the group's main device and scan the code or type the digits shown here.	Kinachofuata: endesha %s pair hapa, kisha chagua Ongeza kifaa kwenye kifaa kikuu cha kikundi na uchanganue msimbo au uandike tarakimu zinazoonyeshwa hapa.
 this archive has no install-rootless.sh, so it cannot install without root	kumbukumbu hii haina install-rootless.sh, kwa hiyo haiwezi kusakinisha bila root
 systemd is required	systemd inahitajika
 an account named cbb exists here and is not this service's (its comment is not "cbb service"); it would get the group's keys. Rename or remove it, then run install.sh again.	akaunti iitwayo cbb ipo hapa na si ya huduma hii (maelezo yake si "cbb service"); ingepata funguo za kikundi. Ibadilishe jina au iondoe, kisha endesha install.sh tena.
-an account named %s exists here and is not that of CBB's hub server; it would read what the group keeps on its hub. Rename or remove it, then run install.sh again.	akaunti iitwayo %s ipo hapa na si ya seva ya kitovu ya CBB; ingesoma kile kikundi kinachohifadhi kwenye kitovu chake. Ibadilishe jina au iondoe, kisha endesha install.sh tena.
 a group named cbb exists here with members (%s), and no service account; they would reach the service. Rename or remove the group, then run install.sh again.	kikundi kiitwacho cbb kipo hapa chenye wanachama (%s), na hakuna akaunti ya huduma; wangefikia huduma. Badilisha jina la kikundi au kiondoe, kisha endesha install.sh tena.
 Not installed: the tray app, which needs GTK 4 and WebKitGTK 6.0 (Debian and Ubuntu: %s; Fedora: %s). Install them and run this again to add it.	Haijasakinishwa: programu ya trei, inayohitaji GTK 4 na WebKitGTK 6.0 (Debian na Ubuntu: %s; Fedora: %s). Zisakinishe kisha endesha hii tena ili kuiongeza.
 could not load the uinput module now; it loads at the next boot	imeshindwa kupakia moduli ya uinput sasa; itapakiwa wakati wa kuwasha unaofuata
@@ -179,8 +177,6 @@ making the %s group	inaunda kikundi %s
 adding %s to the %s group	inaongeza %s kwenye kikundi %s
 net localgroup %s %s /add exited with %s: %s	net localgroup %s %s /add imetoka na %s: %s
 creating the service	inaunda huduma
-removing the server of the hub	kuondoa seva ya kitovu
-This PC is no hub any more: a hub runs on Linux, macOS and FreeBSD.	Kompyuta hii si kitovu tena: kitovu hufanya kazi kwenye Linux, macOS na FreeBSD.
 setting the service's path failed with %s	kuweka njia ya huduma kumeshindwa na %s
 setting the port	inaweka mlango
 100.64.0.0/10 counts as the local network on this PC (-HomeCgnat on).	100.64.0.0/10 inahesabiwa kama mtandao wa karibu kwenye PC hii (-HomeCgnat on).
@@ -253,3 +249,16 @@ Windows Firewall is on: CBB allowed the group's devices through it%s and keeps t
 Windows Firewall is on and blocks CBB, so the group's devices cannot reach this computer. To allow them, run in an administrator PowerShell:	Windows Firewall imewashwa na inazuia CBB, kwa hiyo vifaa vya kikundi haviwezi kufikia kompyuta hii. Ili kuviruhusu, endesha katika PowerShell ya msimamizi:
 Or run the installer again with -Express ($env:CBB_FIREWALL = "express" for get.ps1), and CBB does it for you.	Au endesha kisakinishi tena kwa -Express ($env:CBB_FIREWALL = "express" kwa get.ps1), na CBB itakufanyia.
 Another cbb is at %s: the cbb command may run it instead of %s. Remove it (a Homebrew copy: brew uninstall cbb).	Kuna cbb nyingine kwenye %s: amri ya cbb inaweza kuiendesha badala ya %s. Iondoe (nakala ya Homebrew: brew uninstall cbb).
+the server runs on Linux, macOS, FreeBSD and OpenWrt	seva inaendeshwa kwenye Linux, macOS, FreeBSD na OpenWrt
+an account named %s exists here and is not this server's; it would get the server's key. Rename or remove it, then run install.sh again.	kuna akaunti yenye jina %s hapa ambayo si ya seva hii; ingepata ufunguo wa seva. Ibadilishe jina au iondoe, kisha endesha install.sh tena.
+The server is installed; procd is not running here, so it starts at the next boot.	Seva imesakinishwa; procd haiendeshwi hapa, kwa hiyo itaanza mfumo utakapowashwa tena.
+the server does not run; its log says why: %s	seva haiendeshwi; sababu iko kwenye kumbukumbu zake: %s
+The server runs on TCP port %s.	Seva inaendeshwa kwenye mlango wa TCP %s.
+While it runs, this router lets connections from the internet to that port.	Inapoendeshwa, ruta hii inaruhusu miunganisho kutoka intaneti kwenye mlango huo.
+Open that port to the internet in this machine's firewall, and forward it in the router if the machine is behind one.	Fungua mlango huo kwa intaneti kwenye firewall ya mashine hii, na uuelekeze kwenye ruta ikiwa mashine iko nyuma ya ruta.
+Next, print the link for the group's main device, with the name or address of this machine on the internet: %s	Kisha, chapisha kiungo cha kifaa kikuu cha kikundi, kwa jina au anwani ya mashine hii kwenye intaneti: %s
+To remove the server: %s	Kuondoa seva: %s
+The server is removed, with its key: its link does not work any more.	Seva imeondolewa pamoja na ufunguo wake: kiungo chake hakifanyi kazi tena.
+The server is removed. Its key and the path of its link stay in %s for a reinstall; --purge removes them.	Seva imeondolewa. Ufunguo wake na njia ya kiungo chake vinabaki katika %s kwa usakinishaji mpya; --purge huviondoa.
+--server goes with no other option	--server haitumiki pamoja na chaguo lingine
+there is no server for MIPS	hakuna seva ya MIPS

@@ -199,9 +199,13 @@ All notable changes to cbb are documented in this file. The format follows
   `cbb.tools`, or [one of your own](docs/admin/server.md), which any Linux, macOS, FreeBSD or OpenWrt machine runs, in
   the group or not. `cbb global server LINK` on the main device gives the group its server for all devices at once, and
   the owner confirms it; `-` reads the link, which is a secret, from standard input, and `default` goes back to
-  `cbb.tools`. A device that slept through the change comes along. `cbb global` and `cbb status` say which server it is
+  `cbb.tools`. A device that slept through the change comes along. The mailbox of a device at the server before is
+  closed, and so is that of a device that leaves the group, so nobody hears that a copy waits where no one looks. `cbb global` and `cbb status` say which server it is
   and why it is out of reach; no device goes to another one by itself. On Linux and Windows `cbb global allow` lets the
   service reach the server as it is now. No computer of a group is a hub any more, and the Hub setting is gone.
+- `get.sh --server` installs or updates [a server of your own](docs/admin/server.md) on Linux, macOS, FreeBSD and
+  OpenWrt, with the release's signatures checked, and says what to open and how to print its link. Its user reads
+  nothing else on the machine. A release has it in archives of its own, `cbb-mailbox-*.tar.gz`.
 - A Mac with a camera offers **Scan QR Code** on **Join a group** and **Add a device**; computers
   still show their own code or the window first. The app asks for the camera only then.
 - The group's recovery key restores the group on a device in no group, without joining first, with the
@@ -711,7 +715,7 @@ All notable changes to cbb are documented in this file. The format follows
   can: these commands answer "CBB cannot do this yet."
 - The way over the internet of 0.6: the WireGuard and AmneziaWG tunnel, hubs, the VLESS transport,
   the forwarder `cbb forward` and the blind relay `cbb-relay`, in Rust and in Go, with their
-  packages, settings and test hooks. Servers of 0.6 stay on release 0.6.3.
+  packages, settings and test hooks. Servers of 0.6 stay on release 0.6.3. A device reaches a server over TLS alone.
 - The options that nothing reads any more: `cbb pair -name`, `cbb service -peer`, `-no-listen`,
   `-tunnel-via`, `cbb next link -window` and `-fp`.
 - The core's records, joining, copies, commands, push bodies and the rest of the format of 0.6, with
@@ -737,6 +741,7 @@ All notable changes to cbb are documented in this file. The format follows
   before.
 
 ### Fixed
+- The installers speak Russian on an OpenWrt router too: they did not read that language there and spoke English.
 - A device of the group that this device did not meet yet is called offline, not unknown, when a person sends
   something to it. For a name that it never heard `cbb` says that this computer knows no such device, not that the
   group has none.

@@ -647,6 +647,7 @@ impl Inner {
         self.no_away();
         group.stop();
         drop(group);
+        self.mail.over();
         let gone = self.place.forget_group(over);
         drop(erasing);
         if let Err(e) = gone {

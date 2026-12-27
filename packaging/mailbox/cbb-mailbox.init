@@ -1,0 +1,61 @@
+#!/bin/sh /etc/rc.common
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 HunterEwok
+
+# A server of one's own on OpenWrt (docs/admin/server.md,
+# /etc/init.d/cbb-mailbox). procd runs it as the user cbb-mailbox, with no
+# capabilities and no_new_privs, and starts it again when it stops. Its
+# settings are in /etc/cbb-mailbox.conf, its key and path in /etc/cbb-mailbox,
+# which sysupgrade keeps.
+#
+# The rule that lets the internet to its port is the service's own data, which
+# fw4 reads while the server runs and drops when it stops.
+# /etc/config/firewall is never touched.
+
+# shellcheck disable=SC3043 # busybox ash has local
+# shellcheck disable=SC2034 # rc.common reads these
+START=99
+STOP=10
+USE_PROCD=1
+
+PROG=/usr/bin/cbb-mailbox
+CONF=/etc/cbb-mailbox.conf
+
+start_service() {
+	local port
+	port=$(sed -n 's/^listen *=.*:\([0-9]*\) *$/\1/p' "$CONF" | tail -n 1)
+
+	procd_open_instance
+	procd_set_param command "$PROG"
+	procd_set_param user cbb-mailbox
+	procd_set_param group cbb-mailbox
+	procd_set_param no_new_privs 1
+	procd_set_param capabilities /etc/capabilities/cbb-mailbox.json
+	procd_set_param respawn 3600 5 0
+	procd_set_param stdout 1
+	procd_set_param stderr 1
+	procd_set_param file "$CONF"
+
+	procd_open_data
+	json_add_array firewall
+	json_add_object ""
+	json_add_string type rule
+	json_add_string name "cbb server"
+	json_add_string src wan
+	json_add_string proto tcp
+	json_add_string dest_port "${port:-8765}"
+	json_add_string target ACCEPT
+	json_close_object
+	json_close_array
+	procd_close_data
+	procd_close_instance
+}
+
+# fw4 takes the rule in, and lets it go.
+service_started() {
+	procd_set_config_changed firewall
+}
+
+service_stopped() {
+	procd_set_config_changed firewall
+}

@@ -245,7 +245,7 @@ mod in_memory {
             s.kept = s.kept.saturating_add(usize::from(life > 0));
             s.units = s.units.saturating_add(count);
             let until = s.now.saturating_add(life);
-            let Some(b) = s.boxes.get_mut(&to.name) else { return Posted::Refused("mailbox/unknown") };
+            let Some(b) = s.boxes.get_mut(&to.name) else { return Posted::Refused("access/refused") };
             let connected = b.connected;
             if life == 0 {
                 if !connected {
@@ -292,6 +292,16 @@ mod in_memory {
         /// Connects its mailbox, or is gone.
         pub fn connect(&self, on: bool) {
             self.office.connect(self.name, on);
+        }
+
+        /// Its device closes its mailbox, with everything in it. A server that
+        /// answers nobody does not hear it.
+        pub fn close(self) {
+            self.connect(false);
+            let mut s = self.office.state();
+            if !s.down {
+                s.boxes.remove(&self.name);
+            }
         }
 
         /// Calls `waker` whenever something comes. It must not call the office.

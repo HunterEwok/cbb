@@ -1,0 +1,6 @@
+/etc/cbb-mailbox/
+/etc/cbb-mailbox.conf
+/etc/init.d/cbb-mailbox
+/etc/capabilities/cbb-mailbox.json
+/usr/bin/cbb-mailbox
+/usr/share/cbb-mailbox/

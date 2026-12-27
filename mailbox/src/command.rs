@@ -18,7 +18,16 @@ use crate::settings::{Door, EXAMPLE, OPEN_EXAMPLE, Settings};
 use crate::tls::Keys;
 
 /// Where the settings are unless the command line says it.
-const SETTINGS: &str = "/etc/cbb-mailbox.conf";
+const SETTINGS: &str =
+    if cfg!(target_os = "freebsd") { "/usr/local/etc/cbb-mailbox.conf" } else { "/etc/cbb-mailbox.conf" };
+/// Where the folder is unless the settings or the system say it.
+const FOLDER: &str = if cfg!(target_os = "freebsd") {
+    "/var/db/cbb-mailbox"
+} else if cfg!(target_os = "macos") {
+    "/Library/Application Support/cbb-mailbox"
+} else {
+    "/var/lib/cbb-mailbox"
+};
 
 const USAGE: &str = "\
 cbb-mailbox is the server with mailboxes of cbb.
@@ -37,9 +46,10 @@ cbb-mailbox is the server with mailboxes of cbb.
                                            open: of a server for everybody
   cbb-mailbox version
 
-The settings are in /etc/cbb-mailbox.conf unless -settings names another file;
-without that file the defaults hold. The server reads them when it starts, and
-does not start with a line that it does not take.
+The settings are in /etc/cbb-mailbox.conf, on FreeBSD in
+/usr/local/etc/cbb-mailbox.conf, unless -settings names another file; without
+that file the defaults hold. The server reads them when it starts, and does not
+start with a line that it does not take.
 CBB_DEBUG=1 shows the details of errors and logs each request; 0 does not.
 ";
 
@@ -66,7 +76,7 @@ fn file(args: &[String]) -> Result<Option<PathBuf>> {
 /// The settings with their folder.
 fn settings(file: Option<PathBuf>, state_dir: Option<String>) -> Result<(Settings, PathBuf)> {
     let s = Settings::read(file.as_deref().unwrap_or(Path::new(SETTINGS)), file.is_some())?;
-    let system = || state_dir.filter(|d| !d.is_empty()).unwrap_or_else(|| "/var/lib/cbb-mailbox".into()).into();
+    let system = || state_dir.filter(|d| !d.is_empty()).unwrap_or_else(|| FOLDER.into()).into();
     let dir = s.folder.clone().unwrap_or_else(system);
     Ok((s, dir))
 }
@@ -376,6 +386,6 @@ mod tests {
         }
         assert_eq!(p.says("example", "0"), (0, EXAMPLE.to_string(), String::new()));
         assert_eq!(p.says("example open", "0"), (0, OPEN_EXAMPLE.to_string(), String::new()));
-        assert!(USAGE.contains(&format!("in {SETTINGS} unless")));
+        assert!(USAGE.contains(SETTINGS));
     }
 }

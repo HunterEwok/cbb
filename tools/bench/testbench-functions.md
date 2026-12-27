@@ -372,7 +372,6 @@ catalogue.
 | W.21 | The free limit of the project's server | W31 |
 | W.22 | The settings file of the server | W32 |
 | W.23 | Groups apart at one server | W33 |
-| W.24 | VLESS over XHTTP in front of the server | W34 |
 | W.25 | What the server writes down | W40, S8, S18 |
 | W.26 | The push sender | W41 |
 | W.27 | Phones over the internet | W42 |

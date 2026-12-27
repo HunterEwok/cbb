@@ -162,6 +162,9 @@ A device keeps its switch, the server and the seed of its mailboxes in the recor
 - **Who slept through the change** still opens its mailbox at the server before. The others put things into both until
   it says in its state that it moved, and the new settings come to it that way. When the server before is gone, it hears
   of the change once it meets a device of the group on a local network.
+- **The mailbox at the server before is closed** by its device, once, as soon as the one at the new server is open. Nobody
+  looks into it any more. So who did not hear of the change is refused there at once, and is not told that a
+  copy lies there.
 - **After two changes in a row** a card says nothing of the third server. Such a device is met again as after a server that is gone.
 - **A new host** finds the server in the [copy of the group](bus-owner.md#the-copy-of-the-group). It counts on from
   there, and a device that sees a count it had already makes itself a new seed.
@@ -281,7 +284,8 @@ The host of a closed group stays in it.
 1. The bus writes the record that says so and stops. The core reads this record back from the disk and
    says `Over` only then; one that is not there is looked for again a minute later.
 2. The engine erases the group as after a leave, the key of its folder first. The write that erases the
-   key keeps why the group is over in its place, until the device comes into another group. After a power
+   key keeps why the group is over in its place, until the device comes into another group. After a leave and
+   here the mailbox at the server is closed too, once: what the others still put there would reach nobody. After a power
    cut the next start goes on: with the erasing, or before that with step 1.
 3. `engine.status` of a device in no group has this reason, `removed` or `group_closed`, in `why`; the
    start screens and `cbb status` say it, also after a restart.

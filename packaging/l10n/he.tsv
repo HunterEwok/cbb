@@ -7,7 +7,6 @@ Firewall: closed the hub's port %s.	חומת אש: יציאת %s של הרכזת
     Pass, protocol UDP, the same sources, destination This Firewall, port 5353	    Pass, פרוטוקול UDP, אותם מקורות, יעד This Firewall, יציאה 5353
   Add to /etc/pf.conf, before the rules that block, and run pfctl -f /etc/pf.conf:	  הוסף ל-/etc/pf.conf, לפני הכללים שחוסמים, והרץ pfctl -f /etc/pf.conf:
   and the same lines in the script that firewall_script in rc.conf names, to keep them.	  ואת אותן שורות בסקריפט ש-firewall_script ב-rc.conf מציין, כדי לשמור אותן.
-  In Firewall > Rules on WAN: Pass, protocol TCP, source any, destination WAN address, port %s	  ב-Firewall > Rules ב-WAN: Pass, פרוטוקול TCP, מקור any, יעד WAN address, יציאה %s
 %s [y/N]	%s [y/N]
 No terminal to answer on; taken as No.	אין מסוף לענות בו; נחשב כ"לא".
  (express installation)	 (התקנה מהירה)
@@ -38,7 +37,7 @@ CBB is removed. Its keys stay in /var/db/cbb for a reinstall; --purge removes th
 --port needs a port number	--port צריך מספר יציאה
 --home-cgnat needs on or off	--home-cgnat צריך on או off
 --auto-update needs on or off	--auto-update צריך on או off
-unknown option %s (known: --no-helper, --no-pair, --rootless, --console, --uinput, --port N, --home-cgnat on|off, --auto-update on|off, --express, --no-firewall)	אפשרות לא מוכרת %s (מוכרות: --no-helper, --no-pair, --rootless, --console, --uinput, --port N, --home-cgnat on|off, --auto-update on|off, --express, --no-firewall)
+unknown option %s (known: --no-helper, --no-pair, --rootless, --console, --uinput, --port N, --home-cgnat on|off, --auto-update on|off, --express, --no-firewall, --server)	אפשרות לא מוכרת %s (מוכרות: --no-helper, --no-pair, --rootless, --console, --uinput, --port N, --home-cgnat on|off, --auto-update on|off, --express, --no-firewall, --server)
 --rootless installs for your own user: run it without sudo: %s	--rootless מתקין עבור המשתמש שלך: הרץ אותו בלי sudo: %s
 --rootless is for Linux computers	--rootless מיועד למחשבי Linux
 run it with sudo: %s	הרץ אותו עם sudo: %s
@@ -98,13 +97,12 @@ a rootless install runs as a systemd user unit, and this session has no systemd 
 CBB is installed for the whole system here (%s), and one device runs one service; remove it first or keep it	CBB מותקן כאן לכל המערכת (%s), ומכשיר אחד מריץ שירות אחד; הסר אותו קודם או השאר אותו
 the desktop agent did not start; it starts at your next login	סוכן שולחן העבודה לא הופעל; הוא יופעל בכניסה הבאה שלך
 CBB runs while you are logged in. To keep it running after you log out, an administrator runs: sudo loginctl enable-linger %s	CBB רץ כל עוד אתה מחובר. כדי שימשיך לרוץ אחרי שתתנתק, מנהל מערכת מריץ: sudo loginctl enable-linger %s
-CBB is running for %s on TCP port %s, installed without root: it can never be the group's root, an admin or the hub. If a firewall limits incoming connections here, an administrator allows TCP %s and UDP 5353 from the local network. To remove it: %s	CBB רץ עבור %s ביציאת TCP %s, מותקן בלי root: הוא לעולם לא יוכל להיות השורש של הקבוצה, מנהל או הרכזת. אם חומת אש מגבילה כאן חיבורים נכנסים, מנהל מערכת מאפשר TCP %s ו-UDP 5353 מהרשת המקומית. להסרה: %s
+CBB is running for %s on TCP port %s, installed without root: it can never be the group's main device or an admin. If a firewall limits incoming connections here, an administrator allows TCP %s and UDP 5353 from the local network. To remove it: %s	CBB רץ עבור %s ביציאת TCP %s, מותקן בלי root: הוא לעולם לא יוכל להיות המכשיר הראשי של הקבוצה או מנהל. אם חומת אש מגבילה כאן חיבורים נכנסים, מנהל מערכת מאפשר TCP %s ו-UDP 5353 מהרשת המקומית. להסרה: %s
 For copy and paste in tmux, add this line to ~/.tmux.conf: source-file -q %s/tmux.conf	להעתקה והדבקה ב-tmux, הוסף את השורה הזו ל-~/.tmux.conf: source-file -q %s/tmux.conf
 Next: run %s pair here, then choose Add a device on the group's main device and scan the code or type the digits shown here.	הבא: הרץ כאן %s pair, ולאחר מכן בחר "הוספת מכשיר" במכשיר הראשי של הקבוצה וסרוק את הקוד או הקלד את הספרות שמוצגים כאן.
 this archive has no install-rootless.sh, so it cannot install without root	בארכיון הזה אין install-rootless.sh, לכן אי אפשר להתקין בלי root
 systemd is required	נדרש systemd
 an account named cbb exists here and is not this service's (its comment is not "cbb service"); it would get the group's keys. Rename or remove it, then run install.sh again.	קיים כאן חשבון בשם cbb שאינו של השירות הזה (ההערה שלו אינה "cbb service"); הוא היה מקבל את המפתחות של הקבוצה. שנה את שמו או הסר אותו, ואז הרץ install.sh שוב.
-an account named %s exists here and is not that of CBB's hub server; it would read what the group keeps on its hub. Rename or remove it, then run install.sh again.	קיים כאן חשבון בשם %s שאינו של שרת הרכזת של CBB; הוא היה קורא את מה שהקבוצה שומרת ברכזת שלה. שנו את שמו או הסירו אותו, ואז הריצו שוב את install.sh.
 a group named cbb exists here with members (%s), and no service account; they would reach the service. Rename or remove the group, then run install.sh again.	קיימת כאן קבוצה בשם cbb עם חברים (%s), ואין חשבון שירות; הם היו מגיעים לשירות. שנה את שם הקבוצה או הסר אותה, ואז הרץ install.sh שוב.
 Not installed: the tray app, which needs GTK 4 and WebKitGTK 6.0 (Debian and Ubuntu: %s; Fedora: %s). Install them and run this again to add it.	לא הותקן: אפליקציית המגש, שצריכה GTK 4 ו-WebKitGTK 6.0 (Debian ו-Ubuntu: %s; Fedora: %s). התקן אותם והרץ את זה שוב כדי להוסיף אותה.
 could not load the uinput module now; it loads at the next boot	לא ניתן לטעון עכשיו את המודול uinput; הוא ייטען באתחול הבא
@@ -179,8 +177,6 @@ making the %s group	יוצר את הקבוצה %s
 adding %s to the %s group	מוסיף את %s לקבוצה %s
 net localgroup %s %s /add exited with %s: %s	net localgroup %s %s /add הסתיים עם %s: %s
 creating the service	יוצר את השירות
-removing the server of the hub	הסרת השרת של הרכזת
-This PC is no hub any more: a hub runs on Linux, macOS and FreeBSD.	המחשב הזה כבר אינו רכזת: רכזת פועלת ב-Linux, ב-macOS וב-FreeBSD.
 setting the service's path failed with %s	הגדרת הנתיב של השירות נכשלה עם %s
 setting the port	מגדיר את היציאה
 100.64.0.0/10 counts as the local network on this PC (-HomeCgnat on).	100.64.0.0/10 נחשב לרשת המקומית במחשב הזה (-HomeCgnat on).
@@ -253,3 +249,16 @@ Windows Firewall is on: CBB allowed the group's devices through it%s and keeps t
 Windows Firewall is on and blocks CBB, so the group's devices cannot reach this computer. To allow them, run in an administrator PowerShell:	חומת האש של Windows פועלת וחוסמת את CBB, ולכן המכשירים בקבוצה לא יכולים להגיע למחשב הזה. כדי להתיר אותם, הרץ ב-PowerShell של מנהל מערכת:
 Or run the installer again with -Express ($env:CBB_FIREWALL = "express" for get.ps1), and CBB does it for you.	או הרץ את תוכנית ההתקנה שוב עם -Express ($env:CBB_FIREWALL = "express" עבור get.ps1), ו-CBB יעשה זאת בשבילך.
 Another cbb is at %s: the cbb command may run it instead of %s. Remove it (a Homebrew copy: brew uninstall cbb).	יש cbb נוסף ב-%s: הפקודה cbb עלולה להריץ אותו במקום %s. הסר אותו (עותק של Homebrew: ‏brew uninstall cbb).
+the server runs on Linux, macOS, FreeBSD and OpenWrt	השרת פועל ב-Linux, macOS, FreeBSD ו-OpenWrt
+an account named %s exists here and is not this server's; it would get the server's key. Rename or remove it, then run install.sh again.	קיים כאן חשבון בשם %s שאינו של השרת הזה; הוא יקבל את המפתח של השרת. שנה את שמו או הסר אותו, ואז הפעל שוב את install.sh.
+The server is installed; procd is not running here, so it starts at the next boot.	השרת הותקן; procd אינו פועל כאן, ולכן הוא יתחיל באתחול הבא.
+the server does not run; its log says why: %s	השרת אינו פועל; הסיבה ביומן שלו: %s
+The server runs on TCP port %s.	השרת פועל ביציאת TCP %s.
+While it runs, this router lets connections from the internet to that port.	כל עוד הוא פועל, הנתב הזה מאפשר חיבורים מהאינטרנט ליציאה הזו.
+Open that port to the internet in this machine's firewall, and forward it in the router if the machine is behind one.	פתח את היציאה הזו לאינטרנט בחומת האש של המחשב הזה, והעבר אותה בנתב אם המחשב נמצא מאחורי נתב.
+Next, print the link for the group's main device, with the name or address of this machine on the internet: %s	כעת, הדפס את הקישור עבור המכשיר הראשי של הקבוצה, עם השם או הכתובת של המחשב הזה באינטרנט: %s
+To remove the server: %s	להסרת השרת: %s
+The server is removed, with its key: its link does not work any more.	השרת הוסר עם המפתח שלו: הקישור שלו אינו פועל עוד.
+The server is removed. Its key and the path of its link stay in %s for a reinstall; --purge removes them.	השרת הוסר. המפתח שלו ונתיב הקישור שלו נשארים ב-%s להתקנה חוזרת; --purge מסיר אותם.
+--server goes with no other option	אי אפשר לשלב את --server עם אפשרות אחרת
+there is no server for MIPS	אין שרת עבור MIPS
