@@ -80,7 +80,7 @@ pub(super) fn question(
 ) -> State {
     let (key, kind) = (show::key(says.key) as i32, show::kind(says.kind) as i32);
     let (name, accepted_by) = (name.into(), by);
-    State::Confirm(state::Confirm { name, key, kind, accepted_by, then_alone, fingerprint, ..Default::default() })
+    State::Confirm(state::Confirm { name, key, kind, accepted_by, then_alone, fingerprint })
 }
 
 pub(super) fn wrong_digits() -> api::Error {

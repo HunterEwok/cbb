@@ -275,8 +275,7 @@ fn cases() -> Vec<(&'static str, Case)> {
                 version: 3,
                 state: Some(State::Confirm(api::process_state::Confirm {
                     name: "Pixel".into(),
-                    os: "android".into(),
-                    fingerprint: String::new(),
+                    fingerprint: "95033 69295 39689 82151 53342 19187".into(),
                     accepted_by: Some(dev(1, "Mac")),
                     key: api::KeyLevel::KeyFiles as i32,
                     kind: api::DeviceKind::Phone as i32,
