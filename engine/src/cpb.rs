@@ -644,7 +644,7 @@ impl Inner {
         let erasing = lock(&self.erasing);
         let group = lock(&self.group).take().ok_or_else(error::no_group)?;
         self.way(Lan::close);
-        self.no_away();
+        self.offers.close();
         group.stop();
         drop(group);
         self.mail.over();

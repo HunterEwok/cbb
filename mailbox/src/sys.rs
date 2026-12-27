@@ -6,6 +6,7 @@
 //! number of files that may be open, and the signals that stop it.
 
 use std::io::{self, Read, Write};
+use std::net::TcpStream;
 use std::os::fd::AsRawFd;
 use std::os::unix::net::UnixStream;
 use std::time::Duration;
@@ -21,6 +22,28 @@ pub fn since_boot() -> Duration {
     // SAFETY: clock_gettime writes the timespec it is given.
     unsafe { libc::clock_gettime(clock, &mut ts) };
     Duration::new(ts.tv_sec as u64, ts.tv_nsec as u32)
+}
+
+/// Leaves what waits for a slow line with the program, which still chooses what
+/// goes first, and little of it with the system. Where it cannot be done, a short
+/// answer waits for more of a long one.
+pub fn keep_little_unsent(tcp: &TcpStream) {
+    #[cfg(any(target_os = "linux", target_os = "android"))]
+    {
+        let most: libc::c_int = 32 << 10;
+        // SAFETY: the option takes an int, of this address and size.
+        unsafe {
+            libc::setsockopt(
+                tcp.as_raw_fd(),
+                libc::IPPROTO_TCP,
+                libc::TCP_NOTSENT_LOWAT,
+                (&raw const most).cast(),
+                size_of_val(&most) as libc::socklen_t,
+            );
+        }
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "android")))]
+    let _ = tcp;
 }
 
 pub type PollFd = libc::pollfd;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! The frames of the format, on a live connection: a length of 4 bytes,
+//! The frames of the format, of a live answer: a length of 4 bytes,
 //! big-endian, then a CBOR map (docs/mailbox.md, "Live").
 
 use alloc::vec::Vec;
@@ -9,7 +9,6 @@ use alloc::vec::Vec;
 use super::answer::Failure;
 use super::unit::UNIT;
 use crate::cbor::{Encoder, Value, decode};
-use crate::http::Chunked;
 
 /// The kinds of frame on a live connection, as key 0 names them.
 pub const READY: u64 = 1;
@@ -44,10 +43,15 @@ pub fn unit(number: Option<u64>, bytes: &[u8]) -> Vec<u8> {
     }
 }
 
+/// A ping with so many bytes that say nothing.
+pub fn ping(pad: usize) -> Vec<u8> {
+    of(PING, 1, |e| e.uint(1).bytes(&alloc::vec![0; pad.min(UNIT)]))
+}
+
 /// What a live connection says.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum Heard {
-    /// The connection is there; the seconds between two pings.
+    /// The connection is there; the longest time between two pings, in seconds.
     Ready(u64),
     /// A unit, with its number if the server keeps it until the owner erases
     /// it. The numbers grow.
@@ -73,22 +77,16 @@ pub enum End {
     Other(u64),
 }
 
-/// Reads the body of a live connection, in pieces of any size.
+/// Reads the body of a live answer, in pieces of any size.
 #[derive(Default)]
 pub struct Reader {
-    chunks: Chunked,
     plain: Vec<u8>,
 }
 
 impl Reader {
     /// Takes the next bytes of the body as they came.
-    pub fn push(&mut self, data: &[u8]) -> Result<(), Failure> {
-        self.chunks.push(data, &mut self.plain).map_err(|e| Failure::unread(&e.for_log()))
-    }
-
-    /// Whether the body is over: nothing more comes.
-    pub fn over(&self) -> bool {
-        self.chunks.done()
+    pub fn push(&mut self, data: &[u8]) {
+        self.plain.extend_from_slice(data);
     }
 
     /// The next frame that has all come. One of a kind that this version
@@ -136,56 +134,49 @@ impl Heard {
 
 #[cfg(test)]
 mod tests {
-    use alloc::format;
     use alloc::vec;
 
     use super::*;
 
-    fn chunked(frames: &[Vec<u8>]) -> Vec<u8> {
-        let mut out = Vec::new();
-        for f in frames {
-            out.extend(format!("{:x}\r\n", f.len()).bytes());
-            out.extend(f);
-            out.extend(b"\r\n");
-        }
-        out
-    }
-
     /// What a reader hears of a body that comes in pieces of this size.
-    fn hears(body: &[u8], size: usize) -> (Vec<Heard>, bool) {
+    fn hears(body: &[u8], size: usize) -> Vec<Heard> {
         let mut r = Reader::default();
         let mut got = Vec::new();
         for piece in body.chunks(size) {
-            r.push(piece).unwrap();
+            r.push(piece);
             while let Some(h) = r.take().unwrap() {
                 got.push(h);
             }
         }
-        (got, r.over())
+        got
     }
 
     #[test]
     fn frames_read_the_same_in_any_pieces() {
-        let body = chunked(&[
+        let body = [
             of(READY, 1, |e| e.uint(1).uint(30)),
             of(9, 1, |e| e.uint(1).text("of a later version")),
             unit(Some(1 << 62), &[7; UNIT]),
-            [of(ALL, 0, |e| e), of(PING, 0, |e| e)].concat(),
-            [unit(None, &[8; UNIT]), unit(Some(1), &[9; UNIT])].concat(),
+            of(ALL, 0, |e| e),
+            of(PING, 0, |e| e),
+            unit(None, &[8; UNIT]),
+            ping(UNIT + 1),
+            unit(Some(1), &[9; UNIT]),
             of(END, 1, |e| e.uint(1).uint(3)),
-        ]);
-        let body = [body, b"0\r\n\r\n".to_vec()].concat();
+        ]
+        .concat();
         let want = [
             Heard::Ready(30),
             Heard::Unit(Some(1 << 62), vec![7; UNIT]),
             Heard::All,
             Heard::Ping,
             Heard::Unit(None, vec![8; UNIT]),
+            Heard::Ping,
             Heard::Unit(Some(1), vec![9; UNIT]),
             Heard::End(End::Stops),
         ];
         for size in (1..100).chain([1000, body.len()]) {
-            assert_eq!(hears(&body, size), (want.to_vec(), true), "pieces of {size}");
+            assert_eq!(hears(&body, size), want, "pieces of {size}");
         }
     }
 
@@ -193,7 +184,7 @@ mod tests {
     fn what_is_no_frame_is_refused() {
         let read = |f: Vec<u8>| {
             let mut r = Reader::default();
-            r.push(&chunked(&[f])).unwrap();
+            r.push(&f);
             r.take()
         };
         for bad in [
@@ -214,8 +205,7 @@ mod tests {
         // A longer frame is not waited for.
         let mut r = Reader::default();
         let longer = (LONGEST as u32 + 1).to_be_bytes();
-        r.push(&[b"4\r\n", &longer[..], b"\r\n"].concat()).unwrap();
+        r.push(&longer);
         assert_eq!(r.take().unwrap_err().code, "server/unread");
-        assert_eq!(Reader::default().push(b"no size\r\n").unwrap_err().code, "server/unread");
     }
 }

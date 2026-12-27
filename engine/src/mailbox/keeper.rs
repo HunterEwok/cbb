@@ -2,24 +2,23 @@
 // Copyright (C) 2026 HunterEwok
 
 //! The owner's side that runs all the time: it keeps the mailbox open and one
-//! live connection to it, and connects again when that ends (docs/mailbox.md,
+//! live answer of it, and connects again when that ends (docs/mailbox.md,
 //! "Opening and closing" and "Live").
 
-use std::sync::{Arc, Condvar, Mutex, PoisonError};
+use std::sync::Arc;
+use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use cbb_core::bytes::random_bytes;
-use cbb_core::mailbox::address::Address;
 use cbb_core::mailbox::answer::Failure;
 use cbb_core::mailbox::ask::Owner;
 use cbb_core::mailbox::frames::{End, Heard, Reader};
 use cbb_core::mailbox::tiers::Tier;
 
-use super::conn::Conn;
-use super::{Client, Stop};
+use super::link::Hears;
+use super::{Client, Live};
 use crate::Log;
-use crate::cpb::lock;
 
 /// How often a mailbox is opened anew while the device runs, and when it is
 /// tried again after a refusal.
@@ -30,6 +29,10 @@ const HOURLY: Duration = Duration::from_secs(3600);
 const FIRST: Duration = Duration::from_secs(1);
 const LONGEST: Duration = Duration::from_secs(300);
 const HELD: Duration = Duration::from_secs(60);
+/// The most that chance adds to a wait, in seconds.
+const CHANCE: f64 = 3.0;
+/// How long a server may be silent before it said how often it pings.
+const SILENCE: Duration = Duration::from_secs(75);
 /// The bounds of what a server may say about its pings, in seconds.
 const PINGS: std::ops::RangeInclusive<u64> = 1..=600;
 
@@ -50,53 +53,63 @@ pub enum News {
 
 /// What a keeper needs.
 pub struct Start {
-    pub server: Address,
+    pub client: Client,
     pub owner: Owner,
     /// Gets the news, on the keeper's thread.
     pub hear: Box<dyn FnMut(News) + Send>,
     pub log: Log,
 }
 
-#[derive(Default)]
-struct Bell {
-    rung: Mutex<bool>,
-    rings: Condvar,
+/// What the keeper's thread hears. The number says which request it is about.
+enum Word {
+    Opened(u64, Result<Tier, Failure>),
+    Lives(u64, Result<Live, Failure>),
+    /// A live answer has something to take.
+    Came(u64),
+    /// Somebody connected to the server.
+    Connected,
+    Again,
+    Stop,
 }
 
-/// The running side. It ends, with its connection, when it is dropped.
+/// The running side. It ends, with its live answer, when it is dropped.
 pub struct Keeper {
-    stop: Stop,
-    bell: Arc<Bell>,
+    tell: Sender<Word>,
     thread: Option<JoinHandle<()>>,
 }
 
 impl Keeper {
     pub fn start(s: Start) -> std::io::Result<Keeper> {
-        let (stop, bell) = (Stop::default(), Arc::new(Bell::default()));
+        let (tell, words) = channel();
+        let to = tell.clone();
+        // The thread is there for as long as it is told anything.
+        let connected: Hears = Arc::new(move || drop(to.send(Word::Connected)));
+        s.client.tells(&connected);
         let run = Run {
-            client: Client::new(s.server.clone(), stop.clone()),
-            stop: stop.clone(),
-            bell: bell.clone(),
+            tell: tell.clone(),
+            words,
+            _connected: connected,
+            number: 0,
             wait: FIRST,
             said: String::new(),
+            stopped: false,
             s,
         };
-        let thread = std::thread::Builder::new().name("mailbox".into()).spawn(move || run.run())?;
-        Ok(Keeper { stop, bell, thread: Some(thread) })
+        let thread = std::thread::Builder::new().name("mailbox-keep".into()).spawn(move || run.run())?;
+        Ok(Keeper { tell, thread: Some(thread) })
     }
 
-    /// Connects anew at once: the network changed.
+    /// The network changed: connects at once, or looks whether the connection is
+    /// alive.
     pub fn again(&self) {
-        *lock(&self.bell.rung) = true;
-        self.bell.rings.notify_all();
-        self.stop.cut();
+        // The thread is there until the drop.
+        let _ = self.tell.send(Word::Again);
     }
 }
 
 impl Drop for Keeper {
     fn drop(&mut self) {
-        self.stop.stop();
-        self.bell.rings.notify_all();
+        let _ = self.tell.send(Word::Stop);
         if let Some(t) = self.thread.take() {
             // A panic of the listener was reported where it happened.
             let _ = t.join();
@@ -107,108 +120,241 @@ impl Drop for Keeper {
 /// The keeper's thread.
 struct Run {
     s: Start,
-    client: Client,
-    stop: Stop,
-    bell: Arc<Bell>,
+    tell: Sender<Word>,
+    words: Receiver<Word>,
+    _connected: Hears,
+    /// The last request.
+    number: u64,
     /// The next wait before connecting again.
     wait: Duration,
     /// The code that the log said last: the same one again says nothing new.
     said: String,
+    stopped: bool,
+}
+
+/// A live answer that is read.
+struct Reads {
+    number: u64,
+    live: Live,
+    frames: Reader,
+    /// When a frame came last, and how long none may come.
+    heard: Instant,
+    silence: Duration,
+    /// Its connection takes no more requests, so another live answer was asked for.
+    closing: bool,
+}
+
+impl Reads {
+    fn end(&self) -> Instant {
+        self.heard + self.silence
+    }
 }
 
 impl Run {
     fn run(mut self) {
-        while !self.stop.told() {
+        while !self.stopped {
             let mut held = None;
-            let Err(f) = self.once(&mut held);
-            if self.stop.told() {
+            let f = self.once(&mut held);
+            if self.stopped {
                 return;
             }
             if held.is_some_and(|h: Instant| h.elapsed() >= HELD) {
                 self.wait = FIRST;
             }
             // Many devices of one server do not come back in one moment.
-            let spread = 0.75 + f64::from(random_bytes::<1>()[0]) / 512.0;
-            let named = Duration::from_secs(f.wait.unwrap_or(0).into()).min(HOURLY);
-            let wait = self.wait.max(named).mul_f64(spread);
+            let chance = || f64::from(u16::from_be_bytes(random_bytes())) / 65_536.0;
+            let named = f.wait.map(|s| Duration::from_secs(s.into()).min(HOURLY));
+            let wait = self.wait.max(named.unwrap_or_default()).mul_f64(0.75 + chance() / 2.0);
             self.wait = (self.wait * 2).min(LONGEST);
             if self.said != f.code {
                 self.said.clone_from(&f.code);
-                (self.s.log)(&cbb_core::said!("mailbox: {}: {f}", self.s.server));
+                (self.s.log)(&cbb_core::said!("mailbox: {}: {f}", self.s.client.address()));
             }
             (self.s.hear)(News::Gone(f));
-            self.nap(wait);
+            self.nap(wait + Duration::from_secs_f64(CHANCE * chance()), named.is_some());
         }
     }
 
-    /// Waits, unless somebody rings.
-    fn nap(&mut self, wait: Duration) {
-        let rung = lock(&self.bell.rung);
-        let waits = |r: &mut bool| !*r && !self.stop.told();
-        let (mut rung, _) =
-            self.bell.rings.wait_timeout_while(rung, wait, waits).unwrap_or_else(PoisonError::into_inner);
-        if std::mem::take(&mut *rung) {
-            self.wait = FIRST;
-        }
-    }
-
-    /// Opens the mailbox and connects, until the connection ends. `held` is
-    /// the moment from which on units could arrive.
-    fn once(&mut self, held: &mut Option<Instant>) -> Result<std::convert::Infallible, Failure> {
-        let tier = self.client.open(&self.s.owner)?;
-        (self.s.hear)(News::Open(tier));
-        let mut next_open = Instant::now() + DAILY;
-        let mut frames = Reader::default();
-        let mut c: Conn = self.client.live(&self.s.owner)?;
-        let mut silence = Duration::from_secs(75);
-        let mut heard = Instant::now();
+    /// Waits, unless somebody rings. A connection that another request opened is
+    /// as good as one of the keeper's own, but the time that the server `named`
+    /// holds.
+    fn nap(&mut self, wait: Duration, named: bool) {
+        let (end, opened) = (Instant::now() + wait, self.s.client.opened());
         loop {
-            frames.push(&c.take())?;
-            while let Some(h) = frames.take()? {
-                heard = Instant::now();
-                match h {
-                    Heard::Ready(ping) => {
-                        // Two pings and a half: one may come late.
-                        silence = Duration::from_secs(ping.clamp(*PINGS.start(), *PINGS.end())) * 5 / 2;
-                        *held = Some(heard);
-                        self.said.clear();
-                        (self.s.log)(&cbb_core::said!("mailbox: connected to {}", self.s.server));
-                        (self.s.hear)(News::Here);
+            match self.words.recv_timeout(end.saturating_duration_since(Instant::now())) {
+                Ok(Word::Again) => return self.wait = FIRST,
+                Ok(Word::Connected) if !named && self.s.client.opened() != opened => return,
+                Ok(Word::Stop) => return self.stopped = true,
+                Ok(_) => {}
+                Err(_) => return,
+            }
+        }
+    }
+
+    /// The next word before `end`; None at the end of it.
+    fn word(&mut self, end: Instant) -> Option<Word> {
+        let word = match self.words.recv_timeout(end.saturating_duration_since(Instant::now())) {
+            Ok(word) => word,
+            Err(RecvTimeoutError::Timeout) => return None,
+            Err(RecvTimeoutError::Disconnected) => Word::Stop,
+        };
+        match word {
+            Word::Stop => self.stopped = true,
+            Word::Again => self.s.client.check(),
+            _ => {}
+        }
+        Some(word)
+    }
+
+    fn opens(&mut self) -> u64 {
+        self.number = self.number.wrapping_add(1);
+        let (number, tell) = (self.number, self.tell.clone());
+        // Nobody wants the answer when the thread is gone.
+        self.s.client.opens(&self.s.owner, move |r| drop(tell.send(Word::Opened(number, r))));
+        number
+    }
+
+    fn lives(&mut self) -> u64 {
+        self.number = self.number.wrapping_add(1);
+        let (number, tell, came) = (self.number, self.tell.clone(), self.tell.clone());
+        let wake = move || drop(came.send(Word::Came(number)));
+        self.s.client.lives(&self.s.owner, wake, move |r| drop(tell.send(Word::Lives(number, r))));
+        number
+    }
+
+    /// Opens the mailbox and connects, until there is no live answer any more, and
+    /// says why. `held` is the moment from which on units could arrive.
+    fn once(&mut self, held: &mut Option<Instant>) -> Failure {
+        let number = self.opens();
+        // Every request has an end, so this wait has one too.
+        let far = Instant::now() + DAILY;
+        let tier = loop {
+            match self.word(far) {
+                Some(Word::Opened(n, r)) if n == number => break r,
+                Some(Word::Stop) | None => return Failure::stopped(),
+                Some(_) => {}
+            }
+        };
+        match tier {
+            Ok(tier) => (self.s.hear)(News::Open(tier)),
+            Err(f) => return f,
+        }
+        let mut now = Alive {
+            all: Vec::new(),
+            next: Some(self.lives()),
+            prolongs: None,
+            prolong: Instant::now() + DAILY,
+            why: None,
+            held,
+        };
+        loop {
+            // One that is only asked for has its own end.
+            let end = now.all.iter().map(Reads::end).fold(now.prolong, Instant::min);
+            let word = self.word(end);
+            if self.stopped {
+                return Failure::stopped();
+            }
+            match word {
+                Some(word) => self.hears(&mut now, word),
+                None if Instant::now() >= now.prolong => {
+                    now.prolongs = Some(self.opens());
+                    now.prolong = Instant::now() + DAILY;
+                }
+                None => {
+                    for r in now.all.extract_if(.., |r| Instant::now() >= r.end()) {
+                        // Nothing else on its connection lives either.
+                        r.live.is_silent();
+                        now.why = Some(Failure::cut("the server is silent"));
                     }
-                    Heard::Unit(number, bytes) => (self.s.hear)(News::Unit(number, bytes)),
-                    Heard::All => (self.s.hear)(News::All),
-                    Heard::Ping => {}
-                    Heard::End(why) => return Err(Failure::cut(ended(why))),
                 }
             }
-            if frames.over() {
-                return Err(Failure::cut("the answer ended"));
-            }
-            if Instant::now() >= next_open {
-                next_open = Instant::now() + self.prolong();
-                continue;
-            }
-            let end = heard + silence;
-            match c.more(end.min(next_open)) {
-                Ok(true) => {}
-                Ok(false) => return Err(Failure::cut("the server ended the connection")),
-                Err(_) if Instant::now() < end && Instant::now() >= next_open => {}
-                Err(f) => return Err(f),
+            if now.all.is_empty() && now.next.is_none() {
+                return now.why.take().unwrap_or_else(Failure::stopped);
             }
         }
     }
 
-    /// Opens the mailbox anew beside the live connection, and says when the
-    /// next time is.
-    fn prolong(&mut self) -> Duration {
-        match self.client.open(&self.s.owner) {
-            Ok(_) => DAILY,
-            Err(f) => {
-                (self.s.log)(&cbb_core::said!("mailbox: {}: cannot prolong: {f}", self.s.server));
-                HOURLY
+    fn hears(&mut self, now: &mut Alive<'_>, word: Word) {
+        match word {
+            Word::Opened(n, r) if now.prolongs == Some(n) => {
+                now.prolongs = None;
+                if let Err(f) = r {
+                    (self.s.log)(&cbb_core::said!("mailbox: {}: cannot prolong: {f}", self.s.client.address()));
+                    now.prolong = Instant::now() + HOURLY;
+                }
             }
+            Word::Lives(n, r) if now.next == Some(n) => {
+                now.next = None;
+                match r {
+                    Ok(live) => {
+                        let (frames, heard) = (Reader::default(), Instant::now());
+                        now.all.push(Reads { number: n, live, frames, heard, silence: SILENCE, closing: false });
+                    }
+                    Err(f) => now.why = Some(f),
+                }
+            }
+            Word::Came(n) => {
+                let Some(i) = now.all.iter().position(|r| r.number == n) else { return };
+                match self.reads(now, i) {
+                    // The next one carries on, and this one is read until the server
+                    // ends it.
+                    Ok(true) if now.next.is_none() => now.next = Some(self.lives()),
+                    Ok(_) => {}
+                    Err(f) => {
+                        now.why = Some(f);
+                        now.all.remove(i);
+                    }
+                }
+            }
+            _ => {}
         }
     }
+
+    /// Reads what came of a live answer. It says whether its connection takes no
+    /// more requests from now on.
+    fn reads(&mut self, now: &mut Alive<'_>, i: usize) -> Result<bool, Failure> {
+        let Some(r) = now.all.get_mut(i) else { return Ok(false) };
+        let came = r.live.take();
+        r.frames.push(&came.bytes);
+        while let Some(h) = r.frames.take()? {
+            r.heard = Instant::now();
+            match h {
+                Heard::Ready(ping) => {
+                    // Twice the longest time: a ping may come late.
+                    r.silence = Duration::from_secs(ping.clamp(*PINGS.start(), *PINGS.end())) * 2;
+                    if now.held.is_none() {
+                        *now.held = Some(r.heard);
+                        self.said.clear();
+                        (self.s.log)(&cbb_core::said!("mailbox: connected to {}", self.s.client.address()));
+                        (self.s.hear)(News::Here);
+                    }
+                }
+                Heard::Unit(number, bytes) => (self.s.hear)(News::Unit(number, bytes)),
+                Heard::All => (self.s.hear)(News::All),
+                Heard::Ping => {}
+                Heard::End(why) => return Err(Failure::cut(ended(why))),
+            }
+        }
+        if let Some(f) = came.end {
+            return Err(f);
+        }
+        Ok(came.closing && !std::mem::replace(&mut r.closing, true))
+    }
+}
+
+/// How the owner is connected now.
+struct Alive<'h> {
+    /// The live answers that are read: the last one, and the one before it until
+    /// it ends.
+    all: Vec<Reads>,
+    /// The number of one that is asked for.
+    next: Option<u64>,
+    /// The request that prolongs the mailbox, and when the next one is due.
+    prolongs: Option<u64>,
+    prolong: Instant,
+    /// Why the last live answer ended.
+    why: Option<Failure>,
+    held: &'h mut Option<Instant>,
 }
 
 fn ended(why: End) -> &'static str {

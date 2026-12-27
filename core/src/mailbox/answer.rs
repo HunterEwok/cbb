@@ -12,7 +12,6 @@ use core::fmt;
 use super::code::{Code, Kind};
 use super::tiers::Tier;
 use crate::cbor::{Value, decode};
-use crate::http;
 
 /// The largest body of an answer: the tiers, an error.
 pub const SMALL: usize = 64 << 10;
@@ -132,36 +131,29 @@ impl Failure {
 /// The first part of an answer.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Head {
-    pub http: http::Head,
+    pub status: u16,
     /// After how many seconds to try again.
     retry_after: Option<u32>,
 }
 
 impl Head {
-    /// Reads the head at the start of what came; None while it has not all
-    /// come.
-    pub fn read(b: &[u8]) -> Result<Option<Head>, Failure> {
-        let Some(http) = http::parse_head(b).map_err(|e| Failure::unread(&e.for_log()))? else { return Ok(None) };
-        let head = b.get(..http.len).unwrap_or_default();
-        Ok(Some(Head::of(http, |name| http::header(head, name))))
-    }
-
-    /// The head from a system that speaks HTTP itself: the value of a header
-    /// by its name.
-    pub fn of<'a>(http: http::Head, header: impl Fn(&str) -> Option<&'a str>) -> Head {
-        let retry = header("retry-after").filter(|v| v.bytes().all(|b| b.is_ascii_digit()));
-        Head { http, retry_after: retry.and_then(|v| v.parse().ok()) }
+    /// The head with this status; `field` gives the value of a field by its name
+    /// in lower case.
+    pub fn of<'a>(status: u16, field: impl Fn(&str) -> Option<&'a [u8]>) -> Head {
+        let retry = field("retry-after").filter(|v| v.iter().all(u8::is_ascii_digit));
+        let retry = retry.and_then(|v| core::str::from_utf8(v).ok()?.parse().ok());
+        Head { status, retry_after: retry }
     }
 
     /// Whether the request was done; an error's body reads with
     /// [`Head::failure`].
     pub fn done(&self) -> bool {
-        (200..300).contains(&self.http.status)
+        (200..300).contains(&self.status)
     }
 
     /// The error that the body of an answer carries.
     pub fn failure(&self, body: &[u8]) -> Failure {
-        Failure::of(self.http.status, self.retry_after, body)
+        Failure::of(self.status, self.retry_after, body)
     }
 }
 
@@ -251,12 +243,13 @@ mod tests {
 
     #[test]
     fn a_head_says_whether_it_was_done() {
-        let h = Head::read(b"HTTP/1.1 200 OK\r\nRetry-After: 4\r\nContent-Length: 1\r\n\r\nx").unwrap().unwrap();
+        let of = |status, after: &'static [u8]| Head::of(status, |name| (name == "retry-after").then_some(after));
+        let h = of(200, b"4");
         assert_eq!((h.done(), h.failure(b"").wait), (true, Some(4)));
-        let h = Head::read(b"HTTP/1.1 404 No\r\nRetry-After: -1\r\n\r\n").unwrap().unwrap();
-        assert_eq!((h.done(), h.failure(b"").wait), (false, None));
-        assert_eq!(Head::read(b"HTTP/1.1 200 OK\r\n").unwrap(), None);
-        assert_eq!(Head::read(b"what\r\n\r\n").unwrap_err().code, "server/unread");
+        for odd in [&b"-1"[..], b"", b"99999999999", b"\xff"] {
+            let h = of(404, odd);
+            assert_eq!((h.done(), h.failure(b"").wait), (false, None));
+        }
     }
 
     #[test]

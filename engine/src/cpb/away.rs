@@ -21,7 +21,7 @@ use super::posts::Posts;
 use super::running::Waker;
 use super::{Cpb, bus_error, lock};
 use crate::error;
-use crate::mailbox::{Client, Keeper, News, Start, Stop, api_error};
+use crate::mailbox::{Clients, Keeper, News, Start, api_error};
 use crate::{Answer, Log};
 
 /// The mailbox that the group wants open: None while the way is off, or before
@@ -86,6 +86,8 @@ pub struct Link {
 
 struct Shared {
     state: Mutex<State>,
+    /// The mailbox, the posts and every other request share the connections.
+    clients: Clients,
     posts: Posts,
     /// The app has something new to show.
     changed: Box<dyn Fn() + Send + Sync>,
@@ -99,7 +101,9 @@ impl Mail {
     /// None is open before [`Mail::want`]. `changed` runs when
     /// [`Mail::link`] answers something else, on a thread of the mailbox too.
     pub fn new(changed: Box<dyn Fn() + Send + Sync>, log: Log) -> Mail {
-        Mail(Arc::new(Shared { state: Mutex::default(), posts: Posts::new(log.clone()), changed, log }))
+        let clients = Clients::default();
+        let posts = Posts::new(clients.clone(), log.clone());
+        Mail(Arc::new(Shared { state: Mutex::default(), clients, posts, changed, log }))
     }
 
     /// The switch or the server changed.
@@ -130,7 +134,7 @@ impl Mail {
     /// This device is in the group no more: nobody gets a word that something
     /// lies in its mailbox, where nobody looks for it.
     pub fn over(&self) {
-        self.close();
+        self.ends();
         let mut s = lock(&self.0.state);
         let mut mailboxes = core::mem::take(&mut s.former);
         mailboxes.extend(s.last.take());
@@ -138,15 +142,21 @@ impl Mail {
         self.0.shut(mailboxes);
     }
 
-    /// The end, with the connection.
+    /// The end, with the connections.
     pub fn close(&self) {
+        self.ends();
+        self.0.posts.cut();
+    }
+
+    /// Nobody listens to the mailbox any more.
+    fn ends(&self) {
         let at = {
             let mut s = lock(&self.0.state);
             s.want = Want::default();
             s.at.take()
         };
+        // Outside of the lock: its news may be on their way here.
         drop(at);
-        self.0.posts.cut();
     }
 
     pub fn link(&self) -> Link {
@@ -178,7 +188,7 @@ struct Carrier(Arc<Shared>);
 
 impl mail::Mail for Carrier {
     fn post(&mut self, token: u64, to: &Card, life: u64, units: Vec<u8>) {
-        self.0.posts.post(to.address.clone(), token, to, life, units);
+        self.0.posts.post(&to.address, token, to.putter(), life, units);
     }
 
     fn came(&mut self) -> Option<Came> {
@@ -221,7 +231,7 @@ impl Shared {
         let number = s.opened;
         let me: Weak<Shared> = Arc::downgrade(self);
         let start = Start {
-            server: address.clone(),
+            client: self.clients.to(&address),
             owner: owner.clone(),
             hear: Box::new(move |n| {
                 if let Some(me) = me.upgrade() {
@@ -272,7 +282,7 @@ impl Shared {
     /// Closes mailboxes that this device had, once: who does not know yet that it
     /// moved hears that nothing is taken there.
     fn shut(&self, mailboxes: Vec<(Address, Owner)>) {
-        mailboxes.into_iter().for_each(|(at, owner)| self.posts.close(at, owner));
+        mailboxes.into_iter().for_each(|(at, owner)| self.posts.close(&at, &owner));
     }
 
     /// The server erases what this device has, up to this number.
@@ -280,7 +290,7 @@ impl Shared {
         let at = lock(&self.state).at.as_ref().map(|at| (at.address.clone(), at.owner.clone()));
         // Without one it comes once more, and is erased then.
         if let Some((at, owner)) = at {
-            self.posts.erase(at, owner, number);
+            self.posts.erase(&at, owner, number);
         }
     }
 }
@@ -324,7 +334,7 @@ impl Cpb {
         if self.inner.ask(|m, _, _| m.settings().server())? != server {
             if server != Address::project() {
                 agreed(a.consent)?;
-                Client::new(server.clone(), Stop::default()).about().map_err(|f| api_error(&f))?;
+                self.inner.mail.0.clients.to(&server).about().map_err(|f| api_error(&f))?;
             }
             self.sign(move |m, now, key| m.set_server(now, key, server), |_, _| ())?;
         }
@@ -347,7 +357,7 @@ mod tests {
     use cbb_core::mailbox::unit::UNIT;
 
     use super::*;
-    use crate::mailbox::tests::Serves;
+    use crate::mailbox::tests::{Serves, live};
 
     const LONG: Duration = Duration::from_secs(60);
 
@@ -419,14 +429,14 @@ mod tests {
     /// neighbour that knows nothing of it put something there.
     #[track_caller]
     fn closed(server: &Serves, secret: u8, to: &Putter) {
-        let mut owner = server.client();
-        // It is closed already, or the last frame says when.
-        match owner.live(&own(secret)) {
+        // It is closed already, or the end of the answer says when.
+        match live(&server.client(), &own(secret)) {
             Err(f) => assert_eq!(f.code, "mailbox/closed"),
-            Ok(mut c) => {
+            Ok(live) => {
                 let end = Instant::now() + LONG;
-                while c.more(end).unwrap() {
-                    c.take();
+                while live.take().end.is_none() {
+                    assert!(Instant::now() < end, "it stays open");
+                    std::thread::sleep(Duration::from_millis(5));
                 }
             }
         }

@@ -369,6 +369,20 @@ fn a_connection_between_devices_is_hybrid_or_none() {
     }
 }
 
+/// A client of the server with this key, with the hello that rustls itself makes.
+#[cfg(feature = "web")]
+fn client_of_key(key: [u8; 32], protocol: &[u8], clock: &Clock) -> Result<rustls::ClientConfig> {
+    let mut cfg = rustls::ClientConfig::builder_with_details(Arc::new(web::provider()), clock.clone())
+        .with_protocol_versions(&[&rustls::version::TLS13])
+        .map_err(|e| Error::with(crate::en!("cannot set up TLS"), TlsError(e)))?
+        .dangerous()
+        .with_custom_certificate_verifier(verifier_of_key(key))
+        .with_no_client_auth();
+    cfg.alpn_protocols = vec![protocol.to_vec()];
+    cfg.resumption = rustls::client::Resumption::disabled();
+    Ok(cfg)
+}
+
 /// A web server that has only one of the cipher suites and of the key
 /// exchanges, and the client of [`client_of_key`].
 #[cfg(feature = "web")]

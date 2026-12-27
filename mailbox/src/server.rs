@@ -1,38 +1,37 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! The server itself: it accepts connections, answers the requests of
-//! docs/mailbox.md one after another, and looks after what is due. Each
-//! connection has a thread while its client asks something; one that waits
-//! for units goes to the few threads of [`crate::live`].
+//! The server itself: it accepts connections and looks after what is due. A
+//! device's connection has a thread for its handshake, then the few threads of
+//! [`crate::live`] watch it. The requests of a web server in front are answered
+//! here, on a thread of each connection.
 
 use std::io;
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, TcpListener, TcpStream};
+use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr, TcpListener, TcpStream};
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-use std::sync::{Arc, Condvar, Mutex, Weak};
+use std::sync::atomic::Ordering;
+use std::sync::{Arc, Condvar, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use cbb_core::cbor::Encoder;
 use cbb_core::error::{Error, Result as CoreResult};
+use cbb_core::mailbox::address::SecretPath;
 
 use crate::boxes::{Boxes, Settings};
-use crate::budget::{HANDSHAKE, LASTING_REQUEST, REQUEST, Source};
+use crate::budget::{HANDSHAKE, Source};
 use crate::clock::Clock;
+use crate::desk::{Asked, Desk, Does, Hour, Said, Takes};
 use crate::disk::Disk;
 use crate::fail::{Code, Fail, Result};
 use crate::gate::{Gate, Held, What};
-use crate::http::{Answer, BYTES, CBOR, Head, Method, Target, next};
+use crate::http::{Answer, next};
 use crate::limits::{Tier, Times, Totals, check_tier};
-use crate::live::{Conn, Given, Lives, Owner, Queue};
-use crate::net::{Cut, Pace, Wire};
+use crate::line::Line;
+use crate::live::{Conn, Lives, Queue};
+use crate::net::{Cut, Pace, Wire, greet};
 use crate::sys::{Waker, poll, ready, watch};
 use crate::tls::{Keys, Tls};
 use crate::{Log, lock};
-use cbb_core::mailbox::address::SecretPath;
-use cbb_core::mailbox::names::{Name, Token};
-use cbb_core::mailbox::unit::UNIT;
 
 /// How a client reaches the server.
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -67,35 +66,14 @@ pub struct Config {
 
 /// The files that the server needs beside those of its live connections.
 const OTHER_FILES: u64 = 2048;
-/// The stack of a connection's thread. The hybrid key exchange needs the most.
-const STACK: usize = 512 << 10;
-/// A piece of a body.
-const PIECE: usize = 64 << 10;
 /// How long a stop waits for the requests under way.
-const LAST: Duration = Duration::from_secs(10);
+pub const LAST: Duration = Duration::from_secs(10);
 
 struct Shared {
-    boxes: Boxes,
-    gate: Arc<Gate>,
+    desk: Arc<Desk>,
     lives: Lives,
     tls: Option<Tls>,
-    /// The header that names the client, behind a web server.
-    source_header: Option<String>,
-    paths: Vec<SecretPath>,
-    times: Times,
-    debug: bool,
-    clock: Arc<dyn Clock>,
-    log: Log,
-    stop: Arc<AtomicBool>,
     waker: Waker,
-    /// Threads of connections, with a word at the end of each.
-    running: Mutex<usize>,
-    ended: Condvar,
-    /// How often each code was the answer since the last hourly line, in the
-    /// order of Code::ALL. Not an AtomicU64, which 32-bit MIPS has not.
-    refused: Vec<AtomicUsize>,
-    /// Whether the log has it in this hour that the disk has no room.
-    full_said: AtomicBool,
     /// Why the server ended by itself.
     fatal: Mutex<Option<Error>>,
     done: Condvar,
@@ -189,23 +167,24 @@ impl Server {
         let system = |e| Error::with(cbb_core::en!("cannot start the server"), e);
         let listeners = listen(cfg.listen)?;
         let addr = listeners.first().map(TcpListener::local_addr).transpose().map_err(system)?.unwrap_or(cfg.listen);
-        let s = Arc::new(Shared {
-            boxes,
+        let desk = Desk {
+            boxes: Arc::new(boxes),
             gate,
-            lives: Lives::start(totals.live, cfg.times, &cfg.log).map_err(system)?,
-            tls,
-            source_header,
             paths: cfg.paths,
+            source_header,
             times: cfg.times,
             debug: cfg.debug,
             clock: cfg.clock,
             log: cfg.log,
-            stop: Arc::new(AtomicBool::new(false)),
+            crew: Arc::default(),
+            stop: Arc::default(),
+            hour: Hour::default(),
+        };
+        let s = Arc::new(Shared {
+            lives: Lives::start(totals.live.saturating_add(totals.handshakes), &desk.log).map_err(system)?,
+            desk: Arc::new(desk),
+            tls,
             waker: Waker::new().map_err(system)?,
-            running: Mutex::new(0),
-            ended: Condvar::new(),
-            refused: Code::ALL.iter().map(|_| AtomicUsize::new(0)).collect(),
-            full_said: AtomicBool::new(false),
             fatal: Mutex::new(None),
             done: Condvar::new(),
         });
@@ -218,7 +197,7 @@ impl Server {
             let t = std::thread::Builder::new().name(name.into()).spawn(run).map_err(system)?;
             lock(&server.threads).push(t);
         }
-        (server.s.log)(&cbb_core::said!("mailbox: listening on {}", server.addr));
+        (server.s.desk.log)(&cbb_core::said!("mailbox: listening on {}", server.addr));
         Ok(server)
     }
 
@@ -233,14 +212,14 @@ impl Server {
 
     /// The mailboxes, the bytes on the disk and the live connections.
     pub fn counts(&self) -> [u64; 3] {
-        self.s.boxes.counts()
+        self.s.desk.boxes.counts()
     }
 
     /// Waits until the server ends by itself, or until stop: then without an
     /// error.
     pub fn wait(&self) -> Option<Error> {
         let mut fatal = lock(&self.s.fatal);
-        while fatal.is_none() && !self.s.stop.load(Ordering::SeqCst) {
+        while fatal.is_none() && !self.s.desk.stopping() {
             fatal = self.s.done.wait(fatal).unwrap_or_else(|e| e.into_inner());
         }
         fatal.take()
@@ -257,35 +236,30 @@ impl Server {
         for t in threads.drain(..) {
             let _ = t.join();
         }
-        self.s.boxes.stop();
-        let until = Instant::now() + LAST;
-        let mut n = lock(&self.s.running);
-        while *n > 0 && Instant::now() < until {
-            let left = until.saturating_duration_since(Instant::now());
-            n = self.s.ended.wait_timeout(n, left).unwrap_or_else(|e| e.into_inner()).0;
-        }
-        let all = *n == 0;
-        drop(n);
+        let desk = &self.s.desk;
+        desk.boxes.stop();
+        self.s.lives.wake();
+        let all = desk.crew.wait(Instant::now() + LAST);
         self.s.lives.stop();
-        if let Err(f) = self.s.boxes.save_clock() {
-            self.s.note(&f);
+        if let Err(f) = desk.boxes.save_clock() {
+            desk.note(&f);
         }
         if all {
             // Nobody writes any more: the next server may have the folder,
             // also before the last thread is quite gone.
-            self.s.boxes.leave();
+            desk.boxes.leave();
         }
-        (self.s.log)("mailbox: stopped");
+        (desk.log)("mailbox: stopped");
     }
 
     #[cfg(test)]
     pub(crate) fn boxes(&self) -> &Boxes {
-        &self.s.boxes
+        &self.s.desk.boxes
     }
 
     #[cfg(test)]
     pub(crate) fn gate(&self) -> &Arc<Gate> {
-        &self.s.gate
+        &self.s.desk.gate
     }
 
     #[cfg(test)]
@@ -295,7 +269,7 @@ impl Server {
 
     #[cfg(test)]
     pub(crate) fn hourly(&self) {
-        self.s.hourly();
+        self.s.desk.hourly();
     }
 }
 
@@ -313,31 +287,13 @@ impl Shared {
     fn halt(&self, why: Option<Error>) {
         {
             let mut fatal = lock(&self.fatal);
-            self.stop.store(true, Ordering::SeqCst);
+            self.desk.stop.store(true, Ordering::SeqCst);
             if fatal.is_none() {
                 *fatal = why;
             }
             self.done.notify_all();
         }
         self.waker.wake();
-    }
-
-    fn stopping(&self) -> bool {
-        self.stop.load(Ordering::SeqCst)
-    }
-
-    /// Writes a bug to the log, and once an hour that the disk has no room;
-    /// counts every refusal.
-    fn note(&self, f: &Fail) {
-        if let Some(n) = Code::ALL.iter().position(|c| *c == f.code).and_then(|i| self.refused.get(i)) {
-            n.fetch_add(1, Ordering::Relaxed);
-        }
-        if let Some(line) = f.log_line() {
-            (self.log)(&line);
-        }
-        if let Some(line) = f.full_disk_line().filter(|_| !self.full_said.swap(true, Ordering::Relaxed)) {
-            (self.log)(&line);
-        }
     }
 
     fn accept(self: &Arc<Shared>, listeners: &[TcpListener]) {
@@ -353,7 +309,7 @@ impl Shared {
                     return;
                 }
             }
-            if self.stopping() {
+            if self.desk.stopping() {
                 return;
             }
         }
@@ -364,7 +320,7 @@ impl Shared {
     fn take_all(self: &Arc<Shared>, mut accept: impl FnMut() -> Accepted) -> bool {
         let mut said = false;
         for _ in 0..256 {
-            if self.stopping() {
+            if self.desk.stopping() {
                 break;
             }
             match accept() {
@@ -372,11 +328,11 @@ impl Shared {
                 Err(e) if e.kind() == io::ErrorKind::WouldBlock => return true,
                 Err(e) if passes(&e) => {
                     if !said {
-                        (self.log)(&cbb_core::said!("mailbox: cannot accept a connection now: {e}"));
+                        (self.desk.log)(&cbb_core::said!("mailbox: cannot accept a connection now: {e}"));
                         said = true;
                     }
                     // Until a connection ends and gives its file back.
-                    std::thread::sleep(self.times.tick / 10);
+                    std::thread::sleep(self.desk.times.tick / 10);
                 }
                 Err(e) => {
                     self.halt(Some(Error::with(cbb_core::en!("cannot accept connections any more"), e)));
@@ -389,127 +345,140 @@ impl Shared {
 
     /// Gives a connection its thread, if its source may have one.
     fn welcome(self: &Arc<Shared>, tcp: TcpStream, from: SocketAddr) {
+        let desk = &self.desk;
         // Behind a web server the source is known with the first request.
-        let source = if self.source_header.is_some() { Source::Kept } else { Source::at(from.ip()) };
-        let now = self.clock.boot();
-        let seat = self.gate.work(source, HANDSHAKE, now).and_then(|()| self.gate.take(What::Setups, source, 1));
+        let source = if desk.source_header.is_some() { Source::Kept } else { Source::at(from.ip()) };
+        let now = desk.clock.boot();
+        let seat = desk.gate.work(source, HANDSHAKE, now).and_then(|()| desk.gate.take(What::Setups, source, 1));
         let seat = match seat {
             Ok(s) => s,
             // A handshake is what there is no room for, so there is no answer.
-            Err(f) => return self.note(&f),
+            Err(f) => return desk.note(&f),
         };
-        *lock(&self.running) += 1;
         let s = self.clone();
         let run = move || {
-            let _end = End(&s);
-            let _ = tcp.set_nonblocking(false);
-            s.serve(tcp, source, seat);
+            if tcp.set_nonblocking(false).is_err() {
+                return;
+            }
+            match &s.tls {
+                Some(tls) => s.greet(tcp, tls, source, seat),
+                None => s.serve(tcp, source, seat),
+            }
         };
-        if let Err(e) = std::thread::Builder::new().name("client".into()).stack_size(STACK).spawn(run) {
-            // The closure is gone, and End with it was never made.
-            *lock(&self.running) -= 1;
-            self.note(&Fail::why(Code::ServerFull, format!("no thread: {e}")));
+        if let Err(e) = desk.crew.run("client", run) {
+            desk.note(&Fail::why(Code::ServerFull, format!("no thread: {e}")));
         }
     }
 
-    /// Answers the requests of one connection.
-    fn serve(self: &Arc<Shared>, tcp: TcpStream, source: Source, seat: Held) {
-        let until = Instant::now() + self.times.greeting;
-        let tls = self.tls.as_ref().map(Tls::config);
-        let Ok(mut wire) = Wire::accept(tcp, tls, until, self.stop.clone()) else { return };
-        let mut seat = Seat { gate: self.gate.clone(), source, held: Some(seat) };
+    /// Does the handshake of a device and hands its connection to the threads that
+    /// watch them.
+    fn greet(&self, tcp: TcpStream, tls: &Tls, source: Source, seat: Held) {
+        let desk = &self.desk;
+        let until = Instant::now() + desk.times.greeting;
+        let Ok(session) = greet(&tcp, tls.config(), until, &desk.stop) else { return };
+        let l = self.lives.least();
+        // Else the connection broke meanwhile.
+        if let Ok(line) = Line::new(tcp, session, desk.clone(), source, seat, l.waker()) {
+            l.add(Box::new(line));
+        }
+    }
+
+    /// Answers the requests of a web server in front, one after another.
+    fn serve(&self, tcp: TcpStream, own: Source, seat: Held) {
+        let desk = &self.desk;
+        let Ok(mut wire) = Wire::new(tcp, desk.stop.clone()) else { return };
+        let mut seat = Some(seat);
         loop {
             let mut stamp = None;
-            let idle = Instant::now() + self.times.idle;
-            let head = next(&mut wire, idle, self.times.greeting, || stamp = Some(self.boxes.now()));
+            let idle = Instant::now() + desk.times.idle;
+            let head = next(&mut wire, idle, desk.times.greeting, || stamp = Some(desk.boxes.now()));
             let mut head = match head {
                 Ok(Some(h)) => h,
                 Ok(None) => return wire.end(None),
                 Err(f) => {
-                    self.note(&f);
-                    self.refuse(&mut wire, &f, false, !self.paths.is_empty());
-                    return wire.end(Some(self.times.drain));
+                    desk.note(&f);
+                    self.send(&mut wire, &desk.refusal(&f, !desk.paths.is_empty()), false);
+                    return wire.end(Some(desk.times.drain));
                 }
             };
-            let arrived = stamp.unwrap_or_else(|| self.boxes.now());
+            let arrived = stamp.unwrap_or_else(|| desk.boxes.now());
             let start = Instant::now();
-            let mut talk = Talk {
-                s: self,
-                wire: &mut wire,
-                left: head.length.unwrap_or(0),
-                waits: head.expects,
-                seat: &mut seat,
-                arrived,
-                bytes: 0,
-                keep: head.keep && !self.stopping(),
-                begun: false,
-                stranger: false,
-            };
-            let done = talk.answer(&mut head);
-            let (left, bytes, keep, begun) = (talk.left, talk.bytes, talk.keep, talk.begun);
-            let stranger = talk.stranger;
-            let status = match &done {
-                Ok(Next::Answered(status)) => *status,
-                Ok(Next::Live(_)) => 200,
-                Err(f) => f.code.status(),
-            };
-            if self.debug {
-                (self.log)(&said_request(&head, bytes, status, start.elapsed(), done.as_ref().err()));
-            }
-            match done {
-                Ok(Next::Answered(_)) if keep && seat.back() => {}
-                Ok(Next::Answered(_)) => return wire.end(None),
-                Ok(Next::Live(live)) => return self.go_live(wire, live),
-                Err(f) => {
-                    self.note(&f);
-                    if begun {
-                        // The end of the connection is all that can still
-                        // tell the client that its answer is not whole.
-                        return;
-                    }
-                    // What still comes of the body is thrown away, and the
-                    // connection with it.
-                    let keep = keep && left == 0 && f.code != Code::Slow;
-                    let sent = self.refuse(&mut wire, &f, keep, stranger);
-                    if !(keep && sent && seat.back()) {
-                        return wire.end((left > 0).then_some(self.times.drain));
-                    }
+            let stranger = desk.takes_off(&mut head);
+            let asked = Asked::of(&head);
+            let mut left = head.length.unwrap_or(0);
+            let l = self.lives.least();
+            let done = match desk.begin(&head, own, arrived, || Queue::new(l.waker())) {
+                Ok(Does::Says(said)) => Ok(said),
+                Ok(Does::Waits(work)) => work(),
+                Ok(Does::Takes(takes)) => {
+                    // A body has a place of its own.
+                    seat = None;
+                    self.receive(&mut wire, *takes, &mut left, head.expects)
                 }
+                Ok(Does::Lives(live)) => {
+                    desk.said(asked, 0, 200, start.elapsed(), None);
+                    let (tcp, early) = wire.split();
+                    let head = desk.lives().text(desk.clock.wall_ms(), true);
+                    // Else the connection broke meanwhile, or a byte after the
+                    // request ended it.
+                    if let Ok(c) = Conn::new(tcp, head, live.queue.clone(), Box::new(live), desk.times)
+                        && !early
+                    {
+                        l.add(Box::new(c));
+                    }
+                    return;
+                }
+                Err(f) => Err(f),
+            };
+            let bytes = head.length.unwrap_or(0) - left;
+            let f = done.as_ref().err();
+            // What still comes of the body is thrown away, and the connection
+            // with it.
+            let mut keep = head.keep && !desk.stopping() && left == 0 && f.is_none_or(|f| f.code != Code::Slow);
+            if keep && seat.is_none() {
+                seat = desk.gate.take(What::Setups, own, 1).ok();
+                keep = seat.is_some();
+            }
+            let status = f.map_or(200, |f| f.code.status());
+            desk.said(asked, bytes, status, start.elapsed(), f);
+            let answer = match done {
+                Ok(said) => desk.done(said),
+                Err(f) => {
+                    desk.note(&f);
+                    desk.refusal(&f, stranger)
+                }
+            };
+            if !self.send(&mut wire, &answer, keep) || !keep {
+                return wire.end((left > 0).then_some(desk.times.drain));
             }
         }
     }
 
-    /// Sends an error; false when the client does not take it. A stranger, who
-    /// did not name the path of this server, gets the bare status that any web
-    /// server answers with.
-    fn refuse(&self, wire: &mut Wire, f: &Fail, keep: bool, stranger: bool) -> bool {
-        if stranger {
-            let head = Answer { length: Some(0), ..Answer::new(f.code.status()) }.head(self.clock.wall_ms(), keep);
-            return wire.send(head.as_bytes(), Instant::now() + self.times.write).is_ok();
-        }
-        let body = f.body(self.debug);
-        let mut a = Answer::with(f.code.status(), CBOR, body.len() as u64);
-        if let Some(w) = f.wait {
-            a = a.header("Retry-After", w.to_string());
-        }
-        let mut b = a.head(self.clock.wall_ms(), keep).into_bytes();
-        b.extend_from_slice(&body);
-        wire.send(&b, Instant::now() + self.times.write).is_ok()
+    /// Sends an answer; false when the client does not take it.
+    fn send(&self, wire: &mut Wire, a: &Answer, keep: bool) -> bool {
+        let text = a.text(self.desk.clock.wall_ms(), keep);
+        wire.send(&text, Instant::now() + self.desk.times.write).is_ok()
     }
 
-    /// Hands the connection of an owner to the threads that watch them.
-    fn go_live(self: &Arc<Shared>, wire: Wire, live: Live) {
-        let (tcp, tls, early) = wire.split();
-        let mut a = Answer::new(200);
-        a.kind = Some(BYTES);
-        let head = a.head(self.clock.wall_ms(), true);
-        match Conn::new(tcp, tls, live.queue.clone(), head.as_bytes(), &self.times, Box::new(live)) {
-            // A byte after the request ends the connection.
-            Ok(c) if early => drop(c),
-            Ok(c) => self.lives.add(c),
-            // The connection broke meanwhile.
-            Err(_) => {}
+    /// Reads a whole body, no faster than its mailbox takes it.
+    fn receive(&self, wire: &mut Wire, mut takes: Takes, left: &mut u64, waits: bool) -> Result<Said> {
+        let mut pace = Pace::start(&self.desk.times);
+        if waits && wire.unread().is_empty() {
+            wire.send(b"HTTP/1.1 100 Continue\r\n\r\n", pace.until()).map_err(broke)?;
         }
+        while *left > 0 {
+            if wire.unread().is_empty() && !wire.more(pace.until(), false).map_err(broke)? {
+                break;
+            }
+            let b = wire.unread();
+            let n = usize::try_from(*left).unwrap_or(usize::MAX).min(b.len());
+            let wait = takes.take(b.get(..n).unwrap_or_default())?;
+            wire.take(n);
+            *left -= n as u64;
+            pace.moved(n as u64);
+            std::thread::sleep(pace.hold(wait));
+        }
+        takes.end()
     }
 
     /// Does what is due, until the server stops.
@@ -519,316 +488,32 @@ impl Shared {
         loop {
             {
                 let g = lock(&self.fatal);
-                if self.stopping() {
+                if self.desk.stopping() {
                     return;
                 }
-                let _ = self.done.wait_timeout(g, self.times.tick);
+                let _ = self.done.wait_timeout(g, self.desk.times.tick);
             }
-            if self.stopping() {
+            if self.desk.stopping() {
                 return;
             }
-            if let Err(f) = self.boxes.expire() {
-                self.note(&f);
+            if let Err(f) = self.desk.boxes.expire() {
+                self.desk.note(&f);
             }
             if minute.elapsed() >= Duration::from_secs(60) {
                 minute = Instant::now();
-                self.gate.sweep(self.clock.boot());
+                self.desk.gate.sweep(self.desk.clock.boot());
                 if let Some(t) = &self.tls {
-                    t.renew(&self.log);
+                    t.renew(&self.desk.log);
                 }
-                if let Err(f) = self.boxes.save_clock() {
-                    self.note(&f);
+                if let Err(f) = self.desk.boxes.save_clock() {
+                    self.desk.note(&f);
                 }
             }
             if hour.elapsed() >= Duration::from_secs(3600) {
                 hour = Instant::now();
-                self.hourly();
+                self.desk.hourly();
             }
         }
-    }
-
-    /// Says how the server does, and how often each limit refused, but not
-    /// whom.
-    fn hourly(&self) {
-        self.full_said.store(false, Ordering::Relaxed);
-        let [boxes, bytes, lives] = self.boxes.counts();
-        (self.log)(&cbb_core::said!("mailbox: {boxes} mailboxes, {bytes} bytes on the disk, {lives} live connections"));
-        let refused: Vec<String> = Code::ALL
-            .iter()
-            .zip(&self.refused)
-            .map(|(c, n)| (c, n.swap(0, Ordering::Relaxed)))
-            .filter(|(_, n)| *n > 0)
-            .map(|(c, n)| format!("{} {n}", c.text()))
-            .collect();
-        if !refused.is_empty() {
-            (self.log)(&cbb_core::said!("mailbox: refused in the last hour: {}", refused.join(", ")));
-        }
-    }
-}
-
-/// The end of a connection's thread.
-struct End<'a>(&'a Shared);
-
-impl Drop for End<'_> {
-    fn drop(&mut self) {
-        *lock(&self.0.running) -= 1;
-        self.0.ended.notify_all();
-    }
-}
-
-/// The line of a request in debug mode: nothing in it tells whose it was.
-fn said_request(h: &Head, bytes: u64, status: u16, took: Duration, f: Option<&Fail>) -> String {
-    let what = match (h.method, Target::of(&h.path).ok()) {
-        (Method::Get, Some(Target::Server)) => "server",
-        (Method::Put, Some(Target::Box(_))) => "open",
-        (Method::Delete, Some(Target::Box(_))) => "close",
-        (Method::Get, Some(Target::Live(_))) => "live",
-        (Method::Post, Some(Target::Units(_))) => "put",
-        (Method::Delete, Some(Target::Upto(..))) => "erase",
-        _ => "another request",
-    };
-    let why = f.map_or(String::new(), |f| format!(", {} {}", f.code.text(), f.details));
-    cbb_core::said!("mailbox: {what}, {bytes} bytes: {status} in {} ms{}", took.as_millis(), why.trim_end())
-}
-
-/// The place that a connection takes: one of those that wait for a request,
-/// or, while a body is on its way, one of those.
-struct Seat {
-    gate: Arc<Gate>,
-    /// The connection's own source; behind a web server the web server.
-    source: Source,
-    held: Option<Held>,
-}
-
-impl Seat {
-    /// Takes the place of a body.
-    fn body(&mut self, source: Source) -> Result<()> {
-        self.held = Some(self.gate.take(What::Bodies, source, 1)?);
-        Ok(())
-    }
-
-    /// Goes back to waiting for a request; false when there is no place.
-    fn back(&mut self) -> bool {
-        if self.held.as_ref().is_some_and(|h| h.is(What::Setups)) {
-            return true;
-        }
-        self.held = None;
-        self.held = self.gate.take(What::Setups, self.source, 1).ok();
-        self.held.is_some()
-    }
-}
-
-/// An owner's connection.
-struct Live {
-    s: Weak<Shared>,
-    name: Name,
-    source: Source,
-    queue: Arc<Queue>,
-}
-
-impl Owner for Live {
-    fn give(&mut self, from: u64, to: u64) -> Given {
-        let Some(s) = self.s.upgrade() else { return Given::Nothing };
-        // A unit that the disk does not give keeps nobody from the next.
-        s.boxes.give(&self.name, from, to, self.source).unwrap_or_else(|(number, f)| {
-            s.note(&f);
-            Given::Unread(number)
-        })
-    }
-}
-
-impl Drop for Live {
-    fn drop(&mut self) {
-        if let Some(s) = self.s.upgrade() {
-            s.boxes.detach(&self.name, &self.queue);
-        }
-    }
-}
-
-enum Next {
-    /// The answer is sent, with this status.
-    Answered(u16),
-    Live(Live),
-}
-
-/// One request under way.
-struct Talk<'a> {
-    s: &'a Arc<Shared>,
-    wire: &'a mut Wire,
-    /// What is still to come of the body.
-    left: u64,
-    /// Whether the client waits for a word before the body.
-    waits: bool,
-    seat: &'a mut Seat,
-    /// The server's clock when the first line came.
-    arrived: u64,
-    /// The bytes that went in or out, for the log.
-    bytes: u64,
-    /// Whether another request may follow.
-    keep: bool,
-    /// Whether the answer is on its way: then no other can come.
-    begun: bool,
-    /// Whether the request does not name the path of this server.
-    stranger: bool,
-}
-
-impl Talk<'_> {
-    fn answer(&mut self, h: &mut Head) -> Result<Next> {
-        if !self.s.paths.is_empty() {
-            let rest = self.s.paths.iter().find_map(|word| word.strip(&h.path)).map(str::to_string);
-            self.stranger = rest.is_none();
-            // Nothing after this sees the word, the log of requests least.
-            h.path = rest.unwrap_or_default();
-        }
-        let source = self.source(h)?;
-        let place = Target::of(&h.path);
-        let units = match (h.method, &place) {
-            (Method::Put | Method::Delete, Ok(Target::Box(_))) => LASTING_REQUEST,
-            _ => REQUEST,
-        };
-        self.s.gate.work(source, units, self.s.clock.boot())?;
-        if self.s.stopping() {
-            return Err(Fail::new(Code::Stopping).after(5));
-        }
-        let place = place?;
-        let has_body = matches!((h.method, place), (Method::Post, Target::Units(_)));
-        match h.length {
-            None if has_body => return Err(Fail::new(Code::NoLength)),
-            Some(n) if has_body && (n == 0 || n % UNIT as u64 > 0) => {
-                return Err(Fail::why(Code::Malformed, "a body that is not whole units"));
-            }
-            Some(1..) if !has_body => return Err(Fail::why(Code::Malformed, "a body where none is expected")),
-            _ => {}
-        }
-        let size = h.length.unwrap_or(0);
-        let boxes = &self.s.boxes;
-        match (h.method, place) {
-            (Method::Get, Target::Server) => self.cbor(self.about()),
-            (Method::Put, Target::Box(name)) => {
-                let tier = boxes.open_box(&name, &h.token()?, source)?;
-                let mut e = Encoder::new();
-                tier.encode(&mut e);
-                self.cbor(e.finish())
-            }
-            (Method::Delete, Target::Box(name)) => {
-                boxes.close_box(&name, &h.token()?)?;
-                self.empty()
-            }
-            (Method::Get, Target::Live(name)) => {
-                let queue = self.s.lives.queue();
-                boxes.attach(&name, &h.token()?, source, &queue)?;
-                Ok(Next::Live(Live { s: Arc::downgrade(self.s), name, source, queue }))
-            }
-            (Method::Post, Target::Units(name)) => {
-                let connected = match h.life()? {
-                    0 => self.pass(&name, &h.token()?, size, source)?,
-                    life => self.keep(&name, &h.token()?, size, life, source)?,
-                };
-                let mut e = Encoder::new();
-                e.map(usize::from(connected));
-                if connected {
-                    e.uint(0).uint(1);
-                }
-                self.cbor(e.finish())
-            }
-            (Method::Delete, Target::Upto(name, n)) => {
-                boxes.erase(&name, &h.token()?, n)?;
-                self.empty()
-            }
-            _ => Err(Fail::new(Code::Unknown)),
-        }
-    }
-
-    /// Passes the units on to an owner who is connected, as they come, or drops
-    /// them.
-    fn pass(&mut self, name: &Name, token: &Token, size: u64, source: Source) -> Result<bool> {
-        let boxes = &self.s.boxes;
-        let meter = boxes.may_pass(name, token, size)?;
-        self.seat.body(source)?;
-        // It goes in here and out to the owner.
-        self.receive(&|n| meter.pass(2 * n, self.s.clock.boot()), |units| {
-            let held = self.s.gate.take(What::Waiting, source, units.len() as u64)?;
-            boxes.pass(name, token, units, held)
-        })?;
-        Ok(true)
-    }
-
-    /// Keeps the units, as they come; whether their owner is connected.
-    fn keep(&mut self, name: &Name, token: &Token, size: u64, life: u64, source: Source) -> Result<bool> {
-        let mut put = self.s.boxes.put(name, token, size / UNIT as u64, life, source, self.arrived)?;
-        self.seat.body(source)?;
-        let meter = put.meter();
-        self.receive(&|n| meter.pass(n, self.s.clock.boot()), |units| {
-            units.as_chunks().0.iter().try_for_each(|u| put.unit(u))
-        })?;
-        Ok(put.connected())
-    }
-
-    /// Whom the request is charged to.
-    fn source(&self, h: &Head) -> Result<Source> {
-        match &self.s.source_header {
-            None => Ok(self.seat.source),
-            Some(name) => {
-                let a: Option<IpAddr> = h.one(name)?.and_then(|v| v.parse().ok());
-                Ok(a.map_or(Source::Unknown, Source::at))
-            }
-        }
-    }
-
-    /// What the server takes.
-    fn about(&self) -> Vec<u8> {
-        let (boxes, mut e) = (&self.s.boxes, Encoder::new());
-        e.map(1).uint(1).array(boxes.tiers().len());
-        for t in boxes.tiers() {
-            t.encode(&mut e);
-        }
-        e.finish()
-    }
-
-    /// Reads the whole body, no faster than wait says, and hands over the units
-    /// that have come whole.
-    fn receive(&mut self, wait: &dyn Fn(u64) -> Duration, mut take: impl FnMut(Vec<u8>) -> Result<()>) -> Result<()> {
-        let mut units = Vec::new();
-        let mut pace = Pace::start(&self.s.times);
-        if self.waits && self.wire.unread().is_empty() {
-            self.wire.send(b"HTTP/1.1 100 Continue\r\n\r\n", pace.until()).map_err(broke)?;
-        }
-        while self.left > 0 {
-            if self.wire.unread().is_empty() && !self.wire.more(pace.until(), false).map_err(broke)? {
-                return Err(Fail::why(Code::Slow, "the body broke off"));
-            }
-            let b = self.wire.unread();
-            let n = usize::try_from(self.left).unwrap_or(usize::MAX).min(b.len()).min(PIECE);
-            units.extend_from_slice(b.get(..n).unwrap_or_default());
-            self.wire.take(n);
-            let part = units.split_off(units.len() / UNIT * UNIT);
-            let whole = std::mem::replace(&mut units, part);
-            if !whole.is_empty() {
-                take(whole)?;
-            }
-            let n = n as u64;
-            self.left -= n;
-            self.bytes += n;
-            pace.moved(n);
-            pace.wait(wait(n));
-        }
-        Ok(())
-    }
-
-    fn send(&mut self, a: Answer, body: &[u8]) -> Result<Next> {
-        let mut b = a.head(self.s.clock.wall_ms(), self.keep).into_bytes();
-        b.extend_from_slice(body);
-        self.begun = true;
-        self.wire.send(&b, Instant::now() + self.s.times.write).map_err(broke)?;
-        Ok(Next::Answered(a.status))
-    }
-
-    fn empty(&mut self) -> Result<Next> {
-        self.send(Answer::new(204), &[])
-    }
-
-    fn cbor(&mut self, body: Vec<u8>) -> Result<Next> {
-        self.send(Answer::with(200, CBOR, body.len() as u64), &body)
     }
 }
 

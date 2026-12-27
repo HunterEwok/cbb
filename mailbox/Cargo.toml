@@ -21,8 +21,8 @@ name = "cbb-mailbox"
 path = "src/main.rs"
 
 [dependencies]
-# TLS, the CBOR profile, certificates and errors.
-cbb-core = { path = "../core", features = ["std", "tls"] }
+# TLS, HTTP/2, the CBOR profile, certificates and errors.
+cbb-core = { path = "../core", features = ["std", "tls", "http2"] }
 rustls = { version = "0.23.46", default-features = false, features = ["std"] }
 # The clock since boot, poll, the limit of open files and the signals (src/sys.rs).
 libc = "0.2.189"

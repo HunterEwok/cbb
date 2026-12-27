@@ -23,7 +23,7 @@ pub enum What {
     Lives,
     /// Bytes in memory on their way to a connected owner.
     Waiting,
-    /// Connections in their handshake or between two requests.
+    /// Connections in their handshake or without a live answer.
     Setups,
     Bodies,
 }
@@ -105,10 +105,6 @@ fn refusal(what: What, full: Full) -> Fail {
 }
 
 impl Held {
-    pub fn is(&self, what: What) -> bool {
-        self.what == what
-    }
-
     /// Charges it to another source instead; an error leaves it as it is.
     pub fn move_to(&mut self, source: Source) -> Result<()> {
         let mut a = lock(&self.gate.0);

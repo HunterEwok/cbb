@@ -13,9 +13,9 @@ use rustls::pki_types::{CertificateDer, ServerName, UnixTime};
 use rustls::{DigitallySignedStruct, SignatureScheme};
 
 use super::provider::SCHEME;
-use super::{Clock, TlsError, no_tls12, tls_err, verify_sig};
+use super::{no_tls12, tls_err, verify_sig};
 use crate::certs::Cert;
-use crate::error::{Error, Result};
+use crate::error::Result;
 
 /// Takes the one server whose public key has this SHA-256, whatever name,
 /// dates and signer its certificate has.
@@ -61,18 +61,9 @@ impl ServerCertVerifier for OfKey {
     }
 }
 
-/// The configuration of a client of the server whose public key (its
-/// SubjectPublicKeyInfo) has this SHA-256 (docs/mailbox.md, "A server's
-/// address"): the handshake fails with any other, before the client has said
-/// anything. The client shows no certificate.
-pub fn client_of_key(key: [u8; 32], protocol: &[u8], clock: &Clock) -> Result<rustls::ClientConfig> {
-    let mut cfg = rustls::ClientConfig::builder_with_details(Arc::new(super::web::provider()), clock.clone())
-        .with_protocol_versions(&[&rustls::version::TLS13])
-        .map_err(|e| Error::with(crate::en!("cannot set up TLS"), TlsError(e)))?
-        .dangerous()
-        .with_custom_certificate_verifier(Arc::new(OfKey(key)))
-        .with_no_client_auth();
-    cfg.alpn_protocols = vec![protocol.to_vec()];
-    cfg.resumption = rustls::client::Resumption::disabled();
-    Ok(cfg)
+/// Takes the server whose public key (its SubjectPublicKeyInfo) has this SHA-256
+/// (docs/mailbox.md, "A server's address"): the handshake fails with any other,
+/// before the client has said anything.
+pub fn verifier_of_key(key: [u8; 32]) -> Arc<dyn ServerCertVerifier> {
+    Arc::new(OfKey(key))
 }

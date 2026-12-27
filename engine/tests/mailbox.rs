@@ -8,144 +8,39 @@
 #![cfg(not(windows))]
 
 use std::io::{Read, Write};
-use std::net::{Shutdown, TcpListener, TcpStream};
-use std::path::PathBuf;
-use std::sync::mpsc::{Receiver, channel};
-use std::sync::{Arc, Mutex};
+use std::net::{TcpListener, TcpStream};
+use std::sync::mpsc::channel;
 use std::time::{Duration, Instant};
 
-use cbb_core::bytes::{hex, random_bytes};
-use cbb_core::certs::{Cert, new_key, self_signed, signing_key};
+use cbb_core::bytes::hex;
+use cbb_core::http2::Code as H2;
 use cbb_core::mailbox::address::Address;
 use cbb_core::mailbox::answer::Failure;
-use cbb_core::mailbox::ask::Owner;
 use cbb_core::mailbox::code::{Code, Kind};
-use cbb_core::mailbox::names::Token;
 use cbb_core::mailbox::tiers::{HOUR, Tier};
 use cbb_core::mailbox::unit::{UNIT, UNITS_MAX, units_of};
-use cbb_core::tls::{Session, provider, rustls};
-use cbb_engine::Log;
-use cbb_engine::cpb::lan::tls_clock;
-use cbb_engine::mailbox::{Client, Keeper, News, Start, Stop, api_error};
+use cbb_engine::mailbox::{Client, News, api_error};
 use cbb_mailbox::limits::Times;
-use cbb_mailbox::server::{Config, Front, Server};
-use cbb_mailbox::settings::{self, Settings};
-use cbb_mailbox::tls::Keys;
 
-/// A test that waits so long has failed.
-const LONG: Duration = Duration::from_secs(60);
+#[path = "mailbox/front.rs"]
+mod front;
+#[path = "mailbox/line.rs"]
+mod line;
+#[path = "mailbox/own.rs"]
+mod own;
 
-/// A server and its folder.
-struct Own {
-    dir: PathBuf,
-    said: Arc<Mutex<Vec<String>>>,
-    times: Times,
-    /// The lines of the settings file.
-    settings: &'static str,
-    server: Option<Server>,
-    port: u16,
-}
-
-impl Own {
-    fn new() -> Own {
-        Own::with(Times::PAGE)
-    }
-
-    fn with(times: Times) -> Own {
-        Own::set(times, "")
-    }
-
-    fn set(times: Times, settings: &'static str) -> Own {
-        let dir = std::env::temp_dir().join(format!("cbb-own-{}", hex(&random_bytes::<8>())));
-        let mut h = Own { dir, said: Arc::default(), times, settings, server: None, port: 0 };
-        h.start();
-        h
-    }
-
-    fn start(&mut self) {
-        let said = self.said.clone();
-        std::fs::create_dir_all(&self.dir).unwrap();
-        let file = self.dir.join(settings::FILE);
-        std::fs::write(&file, self.settings).unwrap();
-        let set = Settings::read(&file, true).unwrap();
-        let server = Server::start(Config {
-            listen: ([127, 0, 0, 1], self.port).into(),
-            dir: self.dir.clone(),
-            front: Front::Tls(Keys::Own),
-            paths: Vec::new(),
-            shares: false,
-            tiers: set.tiers,
-            totals: set.totals,
-            times: self.times,
-            debug: true,
-            clock: Arc::new(cbb_mailbox::clock::System),
-            log: Arc::new(move |s: &str| said.lock().unwrap().push(s.into())),
-        });
-        let server = server.unwrap();
-        self.port = server.port();
-        self.server = Some(server);
-    }
-
-    fn stop(&mut self) {
-        self.server.take();
-    }
-
-    fn address(&self) -> Address {
-        let key = self.server.as_ref().unwrap().key();
-        Address { key, ..Address::typed(&format!("127.0.0.1:{}", self.port)).unwrap() }
-    }
-
-    fn client(&self) -> Client {
-        Client::new(self.address(), Stop::default())
-    }
-
-    /// The log once it has `line` as often as that: the server writes the
-    /// line of a request after its answer.
-    fn said(&self, line: &str, times: usize) -> String {
-        let end = Instant::now() + Duration::from_secs(60);
-        loop {
-            let said = self.said.lock().unwrap().join("\n");
-            if said.matches(line).count() >= times {
-                return said;
-            }
-            assert!(Instant::now() < end, "no {line:?} {times} times: {said}");
-            std::thread::sleep(Duration::from_millis(5));
-        }
-    }
-}
-
-impl Drop for Own {
-    fn drop(&mut self) {
-        self.stop();
-        let _ = std::fs::remove_dir_all(&self.dir);
-    }
-}
-
-fn owner(n: u8) -> Owner {
-    Owner::new(Token::new([n; 32]))
-}
-
-/// So many units with bytes in them.
-fn units(n: u64) -> Vec<u8> {
-    (0..n as usize * UNIT).map(|i| (i.wrapping_mul(7) >> 3) as u8).collect()
-}
-
-/// One unit that begins with these bytes.
-fn unit(b: &[u8]) -> Vec<u8> {
-    let mut u = b.to_vec();
-    u.resize(UNIT, 0);
-    u
-}
+use front::Front;
+use own::{Ears, Own, lies, owner, unit, units};
 
 #[test]
 fn a_mailbox_from_its_opening_to_its_end() {
     let own = Own::new();
-    let (me, mut c) = (owner(1), own.client());
+    let (me, c) = (owner(1), own.client());
     let (about, _) = c.about().unwrap();
     assert_eq!(about.tiers, [Tier::OWN]);
     assert_eq!(c.open(&me), Ok(Tier::OWN));
 
-    let (mut sender, to) = (own.client(), me.putter(&Tier::OWN));
+    let (sender, to) = (own.client(), me.putter(&Tier::OWN));
     // As much as a request may have, and more than one read.
     let many = units(UNITS_MAX);
     assert!(!sender.put(&to, 60, &many).unwrap());
@@ -174,7 +69,7 @@ fn a_mailbox_from_its_opening_to_its_end() {
 #[test]
 fn a_refusal_before_the_body_says_why() {
     let own = Own::set(Times::PAGE, "[tier 0]\npackets = 32\n");
-    let (me, mut c) = (owner(1), own.client());
+    let (me, c) = (owner(1), own.client());
     c.open(&me).unwrap();
     let f = c.put(&me.putter(&Tier::OWN), 60, &units(UNITS_MAX)).unwrap_err();
     assert!(f.is(Code::TooLarge) && f.kind == Kind::Refused, "{f}");
@@ -192,7 +87,7 @@ fn the_servers_number_holds_for_both() {
     let one = Own::set(Times::PAGE, "[tier 0]\npackets = 32\n");
     let other = Own::set(Times::PAGE, "[tier 0]\npackets = 100\n");
     for (own, packets) in [(&one, 32), (&other, 100)] {
-        let (me, mut c) = (owner(1), own.client());
+        let (me, c) = (owner(1), own.client());
         let tier = c.open(&me).unwrap();
         assert_eq!(tier.packets, packets);
         let (to, most) = (me.putter(&tier), units(units_of(packets)));
@@ -215,11 +110,11 @@ fn the_servers_number_holds_for_both() {
 fn another_server_hears_nothing() {
     let own = Own::new();
     let to = Address { key: Some([1; 32]), ..own.address() };
-    let f = Client::new(to, Stop::default()).open(&owner(1)).unwrap_err();
+    let f = Client::new(to).open(&owner(1)).unwrap_err();
     assert_eq!((f.code.as_str(), f.kind), ("server/another", Kind::Refused), "{f}");
     // Nor does one that no public CA knows.
     let to = Address { key: None, ..own.address() };
-    let f = Client::new(to, Stop::default()).open(&owner(1)).unwrap_err();
+    let f = Client::new(to).open(&owner(1)).unwrap_err();
     assert_eq!(f.code, "server/another", "{f}");
     // The server answers this after the two above.
     own.client().about().unwrap();
@@ -231,7 +126,7 @@ fn another_server_hears_nothing() {
 #[test]
 fn a_dead_connection_is_replaced() {
     let mut own = Own::new();
-    let (me, mut c) = (owner(1), own.client());
+    let (me, c) = (owner(1), own.client());
     c.open(&me).unwrap();
     own.stop();
     assert_eq!(c.erase(&me, 1).unwrap_err().code, "server/unreachable");
@@ -246,55 +141,6 @@ fn a_dead_connection_is_replaced() {
     assert!(c.put(&me.putter(&Tier::OWN), 0, &unit(b"x")).unwrap_err().is(Code::Away));
 }
 
-struct Ears {
-    keeper: Keeper,
-    news: Receiver<News>,
-    said: Receiver<String>,
-}
-
-impl Ears {
-    fn new(to: Address, me: &Owner) -> Ears {
-        let ((tell, news), (say, said)) = (channel(), channel());
-        let log: Log = Arc::new(move |s: &str| drop(say.send(s.to_string())));
-        let keeper =
-            Keeper::start(Start { server: to, owner: me.clone(), hear: Box::new(move |n| drop(tell.send(n))), log });
-        Ears { keeper: keeper.unwrap(), news, said }
-    }
-
-    fn next(&self) -> News {
-        self.news.recv_timeout(LONG).unwrap()
-    }
-
-    /// Waits until units arrive, and returns why they did not before.
-    #[track_caller]
-    fn here(&self) -> Vec<Failure> {
-        let mut gone = Vec::new();
-        loop {
-            match self.next() {
-                News::Here => return gone,
-                News::Gone(f) => gone.push(f),
-                News::Open(_) => {}
-                n => panic!("{n:?} before the connection"),
-            }
-        }
-    }
-}
-
-/// What lies in a mailbox, the oldest first, as a new connection gets it.
-#[track_caller]
-fn lies(own: &Own, me: &Owner) -> Vec<(u64, Vec<u8>)> {
-    let ears = Ears::new(own.address(), me);
-    ears.here();
-    let mut all = Vec::new();
-    loop {
-        match ears.next() {
-            News::Unit(Some(n), b) => all.push((n, b)),
-            News::All => return all,
-            n => panic!("{n:?} among what lay there"),
-        }
-    }
-}
-
 #[test]
 fn an_owner_hears_what_comes() {
     let mut own = Own::new();
@@ -303,7 +149,7 @@ fn an_owner_hears_what_comes() {
     assert_eq!(ears.next(), News::Open(Tier::OWN));
     assert_eq!(ears.next(), News::Here);
     assert_eq!(ears.next(), News::All);
-    let (mut c, to) = (own.client(), me.putter(&Tier::OWN));
+    let (c, to) = (own.client(), me.putter(&Tier::OWN));
     for n in [1, 3, UNITS_MAX] {
         assert!(c.put(&to, 0, &units(n)).unwrap());
         for u in units(n).chunks(UNIT) {
@@ -388,110 +234,85 @@ fn an_owner_notices_silence() {
     way.join().unwrap();
 }
 
-/// A server that answers each connection with these bytes, and what came to
-/// it before.
-fn odd(answer: Vec<u8>) -> (Address, Receiver<Vec<u8>>) {
-    let der = new_key().unwrap();
-    let cert = self_signed("odd", &signing_key(&der).unwrap()).unwrap();
-    let key = Some(Cert::parse(&cert).unwrap().key_hash());
-    let mut cfg = rustls::ServerConfig::builder_with_details(Arc::new(provider()), tls_clock())
-        .with_protocol_versions(&[&rustls::version::TLS13])
-        .unwrap()
-        .with_no_client_auth()
-        .with_single_cert(vec![cert.into()], rustls::pki_types::PrivatePkcs8KeyDer::from(der).into())
-        .unwrap();
-    cfg.alpn_protocols = vec![b"http/1.1".to_vec()];
-    let cfg = Arc::new(cfg);
-    let l = TcpListener::bind("127.0.0.1:0").unwrap();
-    let port = l.local_addr().unwrap().port();
-    let (tell, came) = channel();
-    std::thread::spawn(move || {
-        while let Ok((mut tcp, _)) = l.accept() {
-            let mut s = Session::server(cfg.clone()).unwrap();
-            let (mut buf, mut got) = ([0; 8192], Vec::new());
-            while !got.windows(4).any(|w| w == b"\r\n\r\n") {
-                let n = tcp.read(&mut buf).unwrap_or(0);
-                if n == 0 || s.feed(&buf[..n]).is_err() {
-                    break;
-                }
-                tcp.write_all(&s.take_outgoing()).unwrap();
-                while let n @ 1.. = s.read(&mut buf) {
-                    got.extend_from_slice(&buf[..n]);
-                }
-            }
-            if s.write(&answer).is_ok() && s.close().is_ok() {
-                let _ = tcp.write_all(&s.take_outgoing());
-            }
-            // The client ends it once it has read everything.
-            let _ = tcp.shutdown(Shutdown::Write);
-            let _ = std::io::copy(&mut tcp, &mut std::io::sink());
-            if tell.send(got).is_err() {
-                return;
-            }
-        }
-    });
-    (Address { key, ..Address::typed(&format!("127.0.0.1:{port}")).unwrap() }, came)
-}
-
 #[test]
 fn an_answer_that_is_none_is_a_failure() {
     let me = owner(1);
-    let put = |answer: &str| {
-        let (to, _came) = odd(answer.replace('\n', "\r\n").into_bytes());
-        Client::new(to, Stop::default()).put(&me.putter(&Tier::OWN), 60, &unit(b"x"))
+    let put = |front: &Front| {
+        let c = Client::new(front.address.clone());
+        let to = me.putter(&Tier::OWN);
+        std::thread::spawn(move || c.put(&to, 60, &unit(b"x")).unwrap_err())
     };
-    for (answer, code) in [
-        ("HTTP/1.1 502 Bad Gateway\nContent-Length: 6\n\n<html>", "server/between"),
-        ("HTTP/1.1 503 Busy\nRetry-After: 9\n\n<html>", "server/between"),
-        ("HTTP/1.1 200 OK\nContent-Length: 2\n\n{}", "server/unread"),
-        ("HTTP/1.1 200 OK\nContent-Length: 9999999\n\n", "server/unread"),
-        ("HTTP/1.1 200 OK\nContent-Length: 9\n\nshort", "server/cut"),
-        ("HTTP/1.1 200 OK\nTransfer-Encoding: chunked\n\nz\n", "server/unread"),
-        ("HTTP/1.1 200 OK\nTransfer-Encoding: chunked\n\n1\na\n", "server/cut"),
-        ("SSH-2.0-x\n\n", "server/unread"),
-        ("", "server/cut"),
+    let long = vec![0; 100_000];
+    let wait = [("retry-after", "9")];
+    for (status, fields, body, end, code) in [
+        (502, &[][..], &b"<html>"[..], true, "server/between"),
+        (503, &wait[..], b"<html>", true, "server/between"),
+        (200, &[], b"{}", true, "server/unread"),
+        (200, &[], &long, false, "server/unread"),
+        (200, &[], b"short", false, "server/cut"),
+        (200, &[], b"", true, "server/unread"),
     ] {
-        let f = put(answer).unwrap_err();
-        assert_eq!(f.code, code, "{answer:?}: {f}");
-        assert_eq!(f.wait, answer.contains("Retry").then_some(9));
+        let front = Front::new(b"h2");
+        let asks = put(&front);
+        let request = front.request();
+        front.on(request.wire, |h2| {
+            h2.respond(request.stream, status, fields, false).unwrap();
+            h2.send(request.stream, body, end).unwrap();
+        });
+        if !end && body.len() < 100 {
+            front.cut(request.wire);
+        }
+        let f = asks.join().unwrap();
+        assert_eq!(f.code, code, "{status} {fields:?}: {f}");
+        assert_eq!(f.wait, (!fields.is_empty()).then_some(9));
     }
-    // Whole in chunks and up to the end, after a word before it.
-    for form in ["Transfer-Encoding: chunked\n\n4\nabcd\n0\n\n", "\nabcd"] {
-        let f = put(&format!("HTTP/1.1 103 Early Hints\n\nHTTP/1.1 200 OK\n{form}")).unwrap_err();
-        assert!(f.code == "server/unread" && f.details.starts_with("what a put did: "), "{f}");
-    }
+    // What is no HTTP/2, a stream that ends, and nothing at all.
+    let front = Front::new(b"h2");
+    let asks = put(&front);
+    let request = front.request();
+    front.raw(request.wire, b"SSH-2.0-x\r\n and more\r\n");
+    assert_eq!(asks.join().unwrap().code, "server/unread");
+    let asks = put(&front);
+    let request = front.request();
+    front.on(request.wire, |h2| h2.reset(request.stream, H2::INTERNAL_ERROR));
+    assert_eq!(asks.join().unwrap().code, "server/cut");
+    let asks = put(&front);
+    front.cut(front.request().wire);
+    assert_eq!(asks.join().unwrap().code, "server/cut");
+}
+
+/// A web server in front that knows only the older HTTP.
+#[test]
+fn a_server_without_http_2_says_so() {
+    let front = Front::new(b"http/1.1");
+    let f = Client::new(front.address.clone()).about().unwrap_err();
+    assert_eq!((f.code.as_str(), f.details.as_str()), ("server/unread", "the server speaks no HTTP/2"));
 }
 
 /// A server that names no tier for the mailbox.
 #[test]
 fn an_answer_that_lacks_something_is_refused() {
-    let me = owner(1);
-    let (to, _came) = odd(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n\xa1\x00".to_vec());
-    let ears = Ears::new(to, &me);
+    let front = Front::new(b"h2");
+    let ears = Ears::new(front.address.clone(), &owner(1));
+    front.answers(&front.request(), b"\xa1\x00");
     let News::Gone(f) = ears.next() else { panic!("it took no tier for one") };
     assert_eq!(f.code, "server/unread");
 }
 
 /// A server that takes the connection and says nothing.
 #[test]
-fn a_stop_ends_what_waits() {
+fn a_cut_ends_what_waits() {
     let l = TcpListener::bind("127.0.0.1:0").unwrap();
     let to = Address::typed(&l.local_addr().unwrap().to_string()).unwrap();
-    let to = Address { key: Some([0; 32]), ..to };
-    let (stop, there) = (Stop::default(), to.clone());
-    let mut c = Client::new(to, stop.clone());
-    let waits = std::thread::spawn(move || {
-        let first = c.about().unwrap_err();
-        (first, c.about().unwrap_err())
-    });
+    let c = Client::new(Address { key: Some([0; 32]), ..to.clone() });
+    let there = c.clone();
+    let waits = std::thread::spawn(move || there.about().unwrap_err());
     let (mut tcp, _) = l.accept().unwrap();
     // The hello is there, so the client waits for the answer to it.
     tcp.read_exact(&mut [0; 5]).unwrap();
-    stop.stop();
-    let (first, second) = waits.join().unwrap();
-    assert_eq!((first, second), (Failure::stopped(), Failure::stopped()));
+    c.cut();
+    assert_eq!(waits.join().unwrap(), Failure::stopped());
     let nobody = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
-    let to = Address { port: nobody, ..there };
-    let f = Client::new(to, Stop::default()).about().unwrap_err();
+    let f = Client::new(Address { port: nobody, ..to }).about().unwrap_err();
     assert!(f.code == "server/unreachable" && f.details.contains(&nobody.to_string()), "{f}");
 }

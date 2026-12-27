@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! The HTTP/1.1 of the format (docs/mailbox.md, "Requests"), read strictly:
-//! a request that two readers could understand in two ways is refused, so a
-//! web server in front of this one and this one never disagree about where a
-//! request ends.
+//! The heads of requests and answers (docs/mailbox.md, "Requests"). Behind a web
+//! server they are those of HTTP/1.1, read strictly: a request that two readers
+//! could understand in two ways is refused, so the web server and this one never
+//! disagree about where a request ends. From a device they come over HTTP/2
+//! ([`crate::line`]).
 
 use std::time::Instant;
 
+use cbb_core::http2::Request;
 use cbb_core::secret::Zeroizing;
 
 use crate::fail::{Code, Fail, Result};
@@ -24,6 +26,18 @@ pub enum Method {
     Post,
     Delete,
     Other,
+}
+
+impl Method {
+    fn of(name: &str) -> Method {
+        match name {
+            "GET" => Method::Get,
+            "PUT" => Method::Put,
+            "POST" => Method::Post,
+            "DELETE" => Method::Delete,
+            _ => Method::Other,
+        }
+    }
 }
 
 /// The first part of a request.
@@ -49,6 +63,16 @@ fn is_token(s: &str) -> bool {
 }
 
 impl Head {
+    /// The head of a request of HTTP/2, which is checked already.
+    pub fn of(r: &Request) -> Result<Head> {
+        let text = |b: &[u8]| String::from_utf8(b.to_vec()).map_err(|_| bad("a byte that is no text"));
+        let headers: Vec<_> = r.fields.iter().map(|(n, v)| Ok((text(n)?, text(v)?))).collect::<Result<_>>()?;
+        let method = Method::of(&text(&r.method)?);
+        let mut h = Head { method, path: text(&r.path)?, headers, length: None, expects: false, keep: true };
+        h.length = h.one("content-length")?.and_then(|n| n.parse().ok());
+        Ok(h)
+    }
+
     /// Reads the text of a head, without the empty line at its end.
     pub fn parse(b: &[u8]) -> Result<Head> {
         let text = std::str::from_utf8(b)
@@ -65,13 +89,7 @@ impl Head {
         if version != "HTTP/1.1" || !path.starts_with('/') || !is_token(method) {
             return Err(bad("the request line"));
         }
-        let method = match method {
-            "GET" => Method::Get,
-            "PUT" => Method::Put,
-            "POST" => Method::Post,
-            "DELETE" => Method::Delete,
-            _ => Method::Other,
-        };
+        let method = Method::of(method);
         let mut headers = Vec::new();
         for line in lines {
             let (name, value) = line.split_once(':').ok_or_else(|| bad("a header without a colon"))?;
@@ -210,25 +228,29 @@ pub fn next(wire: &mut Wire, idle: Instant, all: std::time::Duration, arrived: i
     }
 }
 
-/// An answer: its status, its headers, and its body, if it has one.
+/// What an answer carries.
+pub enum Body {
+    /// Nothing, as its status says.
+    None,
+    /// These bytes, of this type; none of no type.
+    Whole(Option<&'static str>, Vec<u8>),
+    /// Bytes of this type that come without a known end.
+    Goes(&'static str),
+}
+
+/// An answer: its status, its headers, and its body.
 pub struct Answer {
     pub status: u16,
     pub headers: Vec<(&'static str, String)>,
-    pub kind: Option<&'static str>,
-    /// The length of the body; none for one in chunks.
-    pub length: Option<u64>,
+    pub body: Body,
 }
 
 pub const CBOR: &str = "application/cbor";
 pub const BYTES: &str = "application/octet-stream";
 
 impl Answer {
-    pub fn new(status: u16) -> Answer {
-        Answer { status, headers: Vec::new(), kind: None, length: None }
-    }
-
-    pub fn with(status: u16, kind: &'static str, length: u64) -> Answer {
-        Answer { kind: Some(kind), length: Some(length), ..Answer::new(status) }
+    pub fn new(status: u16, body: Body) -> Answer {
+        Answer { status, headers: Vec::new(), body }
     }
 
     pub fn header(mut self, name: &'static str, value: String) -> Answer {
@@ -236,29 +258,42 @@ impl Answer {
         self
     }
 
-    /// The text before the body.
-    pub fn head(&self, date_ms: u64, keep: bool) -> String {
-        let mut s = format!(
-            "HTTP/1.1 {} {}\r\nDate: {}\r\nCache-Control: no-store\r\n",
-            self.status,
-            reason(self.status),
-            date(date_ms / 1000)
-        );
-        if let Some(k) = self.kind {
-            s += &format!("Content-Type: {k}\r\n");
-        }
-        s += &match (self.length, self.kind) {
-            (Some(n), _) => format!("Content-Length: {n}\r\n"),
-            (None, Some(_)) => "Transfer-Encoding: chunked\r\n".to_string(),
-            (None, None) => String::new(),
+    /// All headers but those that only HTTP/1.1 has.
+    fn all(&self, date_ms: u64) -> Vec<(&'static str, String)> {
+        let mut all = vec![("Date", date(date_ms / 1000)), ("Cache-Control", "no-store".into())];
+        let (kind, length) = match &self.body {
+            Body::None => (None, None),
+            Body::Whole(kind, b) => (*kind, Some(b.len())),
+            Body::Goes(kind) => (Some(*kind), None),
         };
-        for (n, v) in &self.headers {
+        all.extend(kind.map(|k| ("Content-Type", k.into())));
+        all.extend(length.map(|n| ("Content-Length", n.to_string())));
+        all.extend(self.headers.iter().cloned());
+        all
+    }
+
+    /// The fields of HTTP/2.
+    pub fn fields(&self, date_ms: u64) -> Vec<(String, String)> {
+        self.all(date_ms).into_iter().map(|(n, v)| (n.to_ascii_lowercase(), v)).collect()
+    }
+
+    /// The bytes of HTTP/1.1, with the body if it is known.
+    pub fn text(&self, date_ms: u64, keep: bool) -> Vec<u8> {
+        let mut s = format!("HTTP/1.1 {} {}\r\n", self.status, reason(self.status));
+        for (n, v) in self.all(date_ms) {
             s += &format!("{n}: {v}\r\n");
+        }
+        if matches!(self.body, Body::Goes(_)) {
+            s += "Transfer-Encoding: chunked\r\n";
         }
         if !keep {
             s += "Connection: close\r\n";
         }
-        s + "\r\n"
+        let mut b = (s + "\r\n").into_bytes();
+        if let Body::Whole(_, body) = &self.body {
+            b.extend_from_slice(body);
+        }
+        b
     }
 }
 

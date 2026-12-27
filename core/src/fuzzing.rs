@@ -58,17 +58,13 @@ pub fn mailbox(data: &[u8]) {
     use crate::mailbox::answer::{self, Failure, Head};
     use crate::mailbox::frames::{Heard, Reader};
     let Some((&step, data)) = data.split_first() else { return };
-    if let Ok(Some(h)) = Head::read(data) {
-        let _ = h.failure(data.get(h.http.len..).unwrap_or_default());
-    }
+    let _ = Head::of(500, |_| Some(data)).failure(data);
     let _ = Failure::of(500, None, data);
     let _ = (answer::about(data), answer::opened(data), answer::put(data));
     let heard = |step: usize| -> (Vec<Heard>, bool) {
         let (mut r, mut all) = (Reader::default(), Vec::new());
         for piece in data.chunks(step) {
-            if r.push(piece).is_err() {
-                return (all, true);
-            }
+            r.push(piece);
             loop {
                 match r.take() {
                     Ok(Some(h)) => all.push(h),
@@ -79,11 +75,8 @@ pub fn mailbox(data: &[u8]) {
         }
         (all, false)
     };
-    let ((pieces, broke), (whole, broke_whole)) = (heard(usize::from(step).max(1)), heard(data.len().max(1)));
-    // The bytes at once break before the frames that came first are read.
-    if !broke_whole {
-        assert!(!broke && pieces == whole, "the frames depend on how the bytes came");
-    }
+    let (pieces, whole) = (heard(usize::from(step).max(1)), heard(data.len().max(1)));
+    assert_eq!(pieces, whole, "the frames depend on how the bytes came");
     let Ok(text) = core::str::from_utf8(data) else { return };
     if let Ok(a) = Address::from_link(text) {
         assert_eq!(Address::from_link(&a.link()), Ok(a), "a link written again gives another address");

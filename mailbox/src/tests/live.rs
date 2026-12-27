@@ -21,7 +21,7 @@ fn units_pass_to_the_owner() {
     assert_eq!(c.put(me, 0, &[1; 3]).code(), "mailbox/away");
     let mut c = Client::to(&s);
     let mut l = Client::to(&s).live(me);
-    assert_eq!((l.any(), l.any()), (Some(Frame::Ready(30)), Some(Frame::All)));
+    assert_eq!((l.any(), l.any()), (Some(Frame::Ready(40)), Some(Frame::All)));
     for n in 1..=5 {
         assert!(c.put(me, 0, &[n; 3]).connected());
     }
@@ -206,10 +206,11 @@ fn a_stranger_ends_no_live() {
     assert_eq!(l.next(), Some(passed(4)));
 }
 
-/// After a byte from the owner nothing stays but the mailbox.
+/// Behind a web server a live answer has its connection for itself: after a byte
+/// from the owner nothing stays but the mailbox.
 #[test]
 fn a_byte_from_the_owner_ends_live() {
-    let w = World::own();
+    let w = World::behind();
     let s = w.start();
     let me = Owner(1);
     Client::to(&s).open(me).ok();

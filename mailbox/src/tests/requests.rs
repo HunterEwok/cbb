@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! Requests and answers over TLS: rights, forms and limits.
+//! Requests and answers: rights, forms and limits.
 
 use std::io::Write;
 
@@ -75,7 +75,12 @@ fn each_right_has_its_token() {
 /// they ask, and however wrong, no answer has a word of the format.
 #[test]
 fn a_stranger_finds_no_server_of_cbb() {
-    let mut w = World::own();
+    for front in [World::own, World::behind] {
+        stranger(front());
+    }
+}
+
+fn stranger(mut w: World) {
     w.paths = ["a_Path-9", "the_old_one"].iter().map(|p| SecretPath::read(p).unwrap()).collect();
     let s = w.start();
     let me = Owner(1);
@@ -84,8 +89,8 @@ fn a_stranger_finds_no_server_of_cbb() {
         assert_eq!(Client::to(&s).through(word).ask("GET /cbb/2/server", None, &[], &[]).code(), "request/unknown");
     }
     let bare = |r: Reply, status: u16| {
-        let names: Vec<_> = r.headers.iter().map(|(n, _)| n.as_str()).filter(|n| *n != "Connection").collect();
-        assert_eq!((r.status, names), (status, vec!["Date", "Cache-Control", "Content-Length"]));
+        let names: Vec<_> = r.headers.iter().map(|(n, _)| n.to_lowercase()).filter(|n| *n != "connection").collect();
+        assert_eq!((r.status, names.join(" ").as_str()), (status, "date cache-control content-length"));
         assert!(r.body.is_empty());
     };
     let (path, secret) = (me.path(), me.secret());
@@ -93,9 +98,11 @@ fn a_stranger_finds_no_server_of_cbb() {
         bare(Client::to(&s).ask(line, Some(&secret), &[], &[]), 404);
     }
     bare(Client::to(&s).through("A_Path-9").put(me, 60, b"x"), 404);
-    let mut c = Client::to(&s);
-    c.raw(b"nonsense\r\n\r\n").unwrap();
-    bare(c.reply().unwrap(), 400);
+    if s.key().is_none() {
+        let mut c = Client::to(&s);
+        c.raw(b"nonsense\r\n\r\n").unwrap();
+        bare(c.reply().unwrap(), 400);
+    }
     assert_eq!(Client::to(&s).through("a_Path-9").live(me).begun().lies(), []);
     let said = lock(&w.said).join("\n");
     assert!(!said.contains("Path-9") && !said.contains("the_old_one"), "{said}");
@@ -153,7 +160,9 @@ fn the_largest_and_one_more() {
         let b = vec![7; most as usize + UNIT];
         assert_eq!(Client::to(&s).post(me, life, &b[UNIT..]).code(), "", "{life}");
         assert_eq!(Client::to(&s).post(me, life, &b).code(), "request/too_large", "{life}");
-        assert_eq!(Client::to(&s).post(me, life, &b[UNIT + 1..]).code(), "request/malformed", "{life}");
+        // What is more than whole units is no unit.
+        let padded = [&b[UNIT..], &[1; UNIT - 1]].concat();
+        assert_eq!(Client::to(&s).post(me, life, &padded).code(), "", "{life}");
     }
     assert_eq!(Client::to(&s).put(me, HOUR + 1, b"x").code(), "request/malformed");
 }
@@ -192,10 +201,14 @@ fn a_tier_bounds_its_mailboxes() {
 /// The answer to each request that does not have the page's form.
 #[test]
 fn what_has_no_form_is_refused() {
-    let w = World::own();
-    let s = w.start();
+    for front in [World::own, World::behind] {
+        formless(&front().start());
+    }
+}
+
+fn formless(s: &Server) {
     let me = Owner(1);
-    Client::to(&s).open(me).ok();
+    Client::to(s).open(me).ok();
     let put = format!("POST {}/units", me.path());
     let token = format!("Bearer {}", hex(&*me.put_token()));
     let auth = ("Authorization", token.as_str());
@@ -203,7 +216,7 @@ fn what_has_no_form_is_refused() {
     let live = format!("POST {}/live", me.path());
     let gets = format!("GET {}/units", me.path());
     let one = ("Content-Length", "1280");
-    let cases: [(&str, Headers<'_>, &str); 16] = [
+    let cases: [(&str, Headers<'_>, &str); 15] = [
         ("GET /", &[], "request/unknown"),
         ("GET /cbb/2/server", &[], "request/unknown"),
         ("POST /cbb/1/server", &[], "request/unknown"),
@@ -215,26 +228,52 @@ fn what_has_no_form_is_refused() {
         (&put, &[auth, life], "request/no_length"),
         (&put, &[auth, life, ("Content-Length", "0")], "request/malformed"),
         (&put, &[auth, life, ("Content-Length", "1279")], "request/malformed"),
-        (&put, &[auth, life, ("Content-Length", "2561")], "request/malformed"),
         (&put, &[auth, one], "request/malformed"),
         (&put, &[auth, auth, life, one], "request/malformed"),
         (&live, &[auth, ("Content-Length", "1")], "request/malformed"),
         (&gets, &[auth], "request/unknown"),
     ];
+    let own = s.key().is_some();
     for (line, headers, code) in cases {
-        let mut c = Client::to(&s);
+        if own && headers.iter().any(|h| matches!(h.0, "Transfer-Encoding" | "Host")) {
+            // Fields of HTTP/1.1 alone.
+            continue;
+        }
+        let mut c = Client::to(s);
         c.head(line, headers).unwrap();
         assert_eq!(c.reply().unwrap().code(), code, "{line} {headers:?}");
     }
-    let mut c = Client::to(&s);
-    let _ = c.raw(&vec![b'a'; 9000]);
-    assert_eq!(c.reply().unwrap().code(), "request/malformed");
+    if !own {
+        let mut c = Client::to(s);
+        let _ = c.raw(&vec![b'a'; 9000]);
+        assert_eq!(c.reply().unwrap().code(), "request/malformed");
+    }
 }
 
-/// A refusal comes before the body, and ends the connection.
+/// Over HTTP/2 a refusal ends its own request, and the connection goes on for the
+/// others.
+#[test]
+fn a_refusal_ends_one_request() {
+    let w = World::own();
+    let s = w.start();
+    let (me, mut c) = (Owner(1), Client::to(&s));
+    c.open(me).ok();
+    let mut l = Client::to(&s).live(me).ready();
+    for n in 1..=100 {
+        // Before a byte of the body, and long before its end.
+        c.begin_put(me, 3600, 1_280_000);
+        let r = c.reply().unwrap();
+        assert_eq!((r.status, r.code()), (413, "request/too_large"));
+        c.put(me, 0, &[n; 3]).ok();
+        assert_eq!(l.next(), Some(Frame::Unit(None, vec![n; 3])));
+    }
+}
+
+/// Behind a web server a refusal comes before the body too, and ends the
+/// connection.
 #[test]
 fn a_refusal_comes_before_the_body() {
-    let w = World::own();
+    let w = World::behind();
     let s = w.start();
     let me = Owner(1);
     let mut c = Client::to(&s);
@@ -260,7 +299,7 @@ fn a_refusal_comes_before_the_body() {
 /// Two requests in one piece get two answers, and Connection: close ends it.
 #[test]
 fn requests_follow_one_another() {
-    let w = World::own();
+    let w = World::behind();
     let s = w.start();
     let mut c = Client::to(&s);
     let one = "GET /cbb/1/server HTTP/1.1\r\nHost: a\r\n";
@@ -515,20 +554,16 @@ fn each_code_has_a_test() {
     }
 }
 
-/// TLS as the page has it: the group of the key exchange aside, version 1.3,
-/// http/1.1 and nothing else.
+/// TLS as the page has it: the group of the key exchange aside, version 1.3, h2 and
+/// nothing else.
 #[test]
 fn another_protocol_gets_no_connection() {
     let w = World::own();
     let s = w.start();
-    let mut c = Client {
-        tcp: TcpStream::connect(("127.0.0.1", s.port())).unwrap(),
-        tls: Some(session(b"cbb-relay/3")),
-        buf: Vec::new(),
-        source: None,
-        word: None,
-    };
-    assert!(!c.shake(), "the server took another protocol");
+    for other in [&b"http/1.1"[..], b"cbb/1"] {
+        let mut c = Client::on(TcpStream::connect(("127.0.0.1", s.port())).unwrap(), Some(session(other)));
+        assert!(!c.shake(), "the server took another protocol");
+    }
     // Plain HTTP on the port of TLS is no handshake.
     let mut tcp = TcpStream::connect(("127.0.0.1", s.port())).unwrap();
     tcp.write_all(b"GET /cbb/1/server HTTP/1.1\r\nHost: a\r\n\r\n").unwrap();

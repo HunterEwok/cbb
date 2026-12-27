@@ -3,8 +3,8 @@
 
 //! The requests of a device (docs/mailbox.md, "Requests"): what the owner of
 //! a mailbox asks, and what a sender does. An [`Ask`] is a request without
-//! its body, which its program writes as HTTP/1.1 or gives to a system that
-//! speaks HTTP.
+//! its body, which its program sends with HTTP/2 ([`crate::http2`]) or gives to a
+//! system that speaks HTTP.
 
 use alloc::format;
 use alloc::string::{String, ToString};
@@ -15,14 +15,13 @@ use zeroize::Zeroizing;
 
 use super::address::Address;
 use super::names::{Name, Token, name_of, put_token_of};
+use super::pad;
 use super::tiers::{PACKETS_MAX, Tier};
 use super::unit::{UNITS_MAX, units_of};
 use crate::bytes::hex;
 
 /// Where the paths begin; the number is the version of the format.
 const ROOT: &str = "/cbb/1";
-/// A body longer than this waits for the server's word: it may refuse it.
-pub const WAITS: usize = 64 << 10;
 
 /// One request, without its body.
 pub struct Ask {
@@ -32,9 +31,6 @@ pub struct Ask {
     pub path: String,
     /// They hold tokens, and are wiped.
     pub headers: Vec<(&'static str, Zeroizing<String>)>,
-    /// Whether asking twice does what asking once does. A program asks again
-    /// by itself only then.
-    pub repeats: bool,
 }
 
 impl fmt::Debug for Ask {
@@ -45,7 +41,7 @@ impl fmt::Debug for Ask {
 
 impl Ask {
     fn new(method: &'static str, path: String) -> Ask {
-        Ask { method, path: format!("{ROOT}/{path}"), headers: Vec::new(), repeats: true }
+        Ask { method, path: format!("{ROOT}/{path}"), headers: Vec::new() }
     }
 
     fn with(mut self, name: &'static str, value: Zeroizing<String>) -> Ask {
@@ -55,7 +51,7 @@ impl Ask {
 
     fn token(self, token: &Token) -> Ask {
         let hex = Zeroizing::new(hex(&**token));
-        self.with("Authorization", Zeroizing::new(format!("Bearer {}", *hex)))
+        self.with("authorization", Zeroizing::new(format!("Bearer {}", *hex)))
     }
 
     /// What the server takes.
@@ -63,37 +59,23 @@ impl Ask {
         Ask::new("GET", "server".into())
     }
 
-    /// The text of the request in HTTP/1.1 before a body of so many bytes.
-    /// Before a long one the client waits for the server's word
-    /// ([`Ask::waits`]).
-    pub fn head(&self, to: &Address, body: usize) -> Zeroizing<String> {
-        // As long as it gets, so that no copy of a token stays behind.
-        let mut s = Zeroizing::new(String::with_capacity(1024));
-        let mut line = |parts: &[&str]| {
-            parts.iter().for_each(|p| s.push_str(p));
-            s.push_str("\r\n");
-        };
-        let (slash, word) = to.path.as_ref().map_or(("", ""), |p| ("/", p.word()));
-        line(&[self.method, " ", slash, word, &self.path, " HTTP/1.1"]);
-        line(&["Host: ", &to.to_string()]);
-        for (name, value) in &self.headers {
-            line(&[name, ": ", value]);
-        }
-        if body > 0 {
-            line(&["Content-Type: application/octet-stream"]);
-            line(&["Content-Length: ", &body.to_string()]);
-        }
-        if Ask::waits(body) {
-            line(&["Expect: 100-continue"]);
-        }
-        line(&[]);
-        s
+    /// The path at a server, with the one of its own before it.
+    pub fn path_at(&self, to: &Address) -> Zeroizing<String> {
+        let own = to.path.as_ref().map(|p| format!("/{}", p.word())).unwrap_or_default();
+        Zeroizing::new(own + &self.path)
     }
 
-    /// Whether a body of so many bytes waits until the server says that it
-    /// takes it.
-    pub fn waits(body: usize) -> bool {
-        body > WAITS
+    /// The fields of the request before a body of so many bytes, their names in
+    /// lower case. One without a body has some that hide its length.
+    pub fn fields(&self, body: usize) -> Vec<(&'static str, Zeroizing<String>)> {
+        let mut all = self.headers.clone();
+        if body > 0 {
+            all.push(("content-type", Zeroizing::new("application/octet-stream".into())));
+            all.push(("content-length", Zeroizing::new(body.to_string())));
+        } else {
+            all.push((pad::FIELD, Zeroizing::new(pad::text())));
+        }
+        all
     }
 }
 
@@ -169,7 +151,7 @@ impl Putter {
     /// twice, and the bus drops the second.
     pub fn put(&self, life: u64) -> Ask {
         let path = format!("box/{}/units", hex(&self.name.0));
-        Ask::new("POST", path).token(&self.token).with("CBB-Life", Zeroizing::new(life.to_string()))
+        Ask::new("POST", path).token(&self.token).with("cbb-life", Zeroizing::new(life.to_string()))
     }
 }
 
@@ -188,33 +170,25 @@ mod tests {
         let owner = Owner::new(secret());
         let to = Address::typed("[::1]:443").unwrap();
         let name = hex(&name_of(&secret()).0);
-        let token = hex(&*secret());
-        assert_eq!(
-            *owner.open().head(&to, 0),
-            format!("PUT /cbb/1/box/{name} HTTP/1.1\r\nHost: [::1]:443\r\nAuthorization: Bearer {token}\r\n\r\n")
-        );
-        let put = owner.putter(&Tier::OWN).put(60).head(&to, 5);
-        assert!(put.starts_with(&format!("POST /cbb/1/box/{name}/units HTTP/1.1\r\n")));
-        assert!(
-            put.ends_with("\r\nCBB-Life: 60\r\nContent-Type: application/octet-stream\r\nContent-Length: 5\r\n\r\n")
-        );
-        assert!(put.contains(&hex(&*put_token_of(&secret()))) && !put.contains(&token));
-        assert!(owner.putter(&Tier::OWN).put(0).head(&to, WAITS + 1).ends_with("\r\nExpect: 100-continue\r\n\r\n"));
-        let behind = Address { path: SecretPath::read("a_Path-9"), ..to.clone() };
-        assert!(
-            Ask::about().head(&behind, 0).starts_with("GET /a_Path-9/cbb/1/server HTTP/1.1\r\nHost: [::1]:443\r\n")
-        );
-        let erase = owner.erase(0x0a0b).head(&to, 0);
-        assert!(erase.starts_with(&format!("DELETE /cbb/1/box/{name}/units/0000000000000a0b HTTP/1.1\r\n")));
-    }
-
-    #[test]
-    fn every_request_of_a_mailbox_may_be_asked_twice() {
-        let owner = Owner::new(secret());
-        let erase = owner.erase(3);
-        for a in [Ask::about(), owner.open(), owner.close(), owner.live(), erase, owner.putter(&Tier::OWN).put(1)] {
-            assert!(a.repeats, "{} {}", a.method, a.path);
-            assert_eq!(format!("{a:?}"), format!("Ask({} ..)", a.method));
-        }
+        let bearer = |token: &Token| ("authorization", format!("Bearer {}", hex(&**token)));
+        let plain = |ask: &Ask, body| {
+            let all = ask.fields(body).into_iter().map(|(n, v)| (n, v.to_string()));
+            all.filter(|(n, v)| *n != pad::FIELD || v.len() > pad::MOST).collect::<Vec<_>>()
+        };
+        let open = owner.open();
+        assert_eq!((open.method, &**open.path_at(&to)), ("PUT", &*format!("/cbb/1/box/{name}")));
+        assert_eq!(plain(&open, 0), [bearer(&secret())]);
+        assert!(open.fields(0).iter().any(|(n, _)| *n == pad::FIELD), "nothing hides its length");
+        let put = owner.putter(&Tier::OWN).put(60);
+        assert_eq!((put.method, &**put.path_at(&to)), ("POST", &*format!("/cbb/1/box/{name}/units")));
+        let life = ("cbb-life", "60".into());
+        let kind = ("content-type", "application/octet-stream".into());
+        let length = ("content-length", "5".into());
+        assert_eq!(plain(&put, 5), [bearer(&put_token_of(&secret())), life, kind, length]);
+        let behind = Address { path: SecretPath::read("a_Path-9"), ..to };
+        assert_eq!(*Ask::about().path_at(&behind), "/a_Path-9/cbb/1/server");
+        let erase = owner.erase(0x0a0b);
+        assert_eq!((erase.method, erase.path), ("DELETE", format!("/cbb/1/box/{name}/units/0000000000000a0b")));
+        assert_eq!(format!("{open:?}"), "Ask(PUT ..)");
     }
 }

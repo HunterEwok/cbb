@@ -22,9 +22,13 @@ fn trickle(c: &mut Client, more: impl Fn(usize) -> Vec<u8>) -> Duration {
     c.tcp.set_read_timeout(Some(Duration::from_millis(10))).unwrap();
     for n in 0.. {
         let gone = c.raw(&more(n)).is_err();
-        let mut b = [0u8; 1];
-        // Whatever comes is the end of it: a refusal or a close.
-        if gone || c.tcp.peek(&mut b).is_ok() {
+        // The end of it is a refusal or a close; beside a body HTTP/2 has words of
+        // its own.
+        let end = match c.come() {
+            Came::Bytes => c.h2.is_none() || c.head.is_some(),
+            came => came == Came::End,
+        };
+        if gone || end {
             break;
         }
         assert!(start.elapsed() < Duration::from_secs(60), "it goes on and on");
@@ -38,26 +42,20 @@ fn a_trickled_handshake_is_cut() {
     let mut w = World::own();
     w.times.greeting = SHORT;
     let s = w.start();
-    let hello = session(b"http/1.1").take_outgoing();
+    let hello = session(b"h2").take_outgoing();
     let tcp = TcpStream::connect(("127.0.0.1", s.port())).unwrap();
-    let mut c = Client { tcp, tls: None, buf: Vec::new(), source: None, word: None };
+    let mut c = Client::on(tcp, None);
     let took = trickle(&mut c, |n| vec![hello[n % hello.len()]]);
     assert!(took >= SHORT - Duration::from_millis(50), "{took:?}");
     until("its place is free", || s.gate().held(What::Setups) == 0);
     // The same for a client that says nothing.
-    let mut c = Client {
-        tcp: TcpStream::connect(("127.0.0.1", s.port())).unwrap(),
-        tls: None,
-        buf: Vec::new(),
-        source: None,
-        word: None,
-    };
+    let mut c = Client::on(TcpStream::connect(("127.0.0.1", s.port())).unwrap(), None);
     assert!(c.rest().is_empty());
 }
 
 #[test]
 fn trickled_headers_are_cut() {
-    let mut w = World::own();
+    let mut w = World::behind();
     w.times.greeting = SHORT;
     let s = w.start();
     let mut c = Client::to(&s);
@@ -66,6 +64,25 @@ fn trickled_headers_are_cut() {
     // The refusal says which limit it was.
     let r = c.reply().unwrap();
     assert_eq!((r.status, r.code()), (408, "request/slow"));
+}
+
+/// Over HTTP/2 a head that never ends is no request, so its connection ends when
+/// nothing is asked for a while.
+#[test]
+fn a_trickled_head_keeps_no_connection() {
+    let mut w = World::own();
+    w.times.idle = SHORT;
+    let s = w.start();
+    let mut c = Client::to(&s);
+    c.flush().unwrap();
+    // HEADERS of 8,000 bytes on the stream 1, which come one by one.
+    c.plain(&[0, 0x1f, 0x40, 1, 4, 0, 0, 0, 1]).unwrap();
+    let start = Instant::now();
+    c.tcp.set_read_timeout(Some(Duration::from_millis(10))).unwrap();
+    while c.plain(b"a").is_ok() && c.come() != Came::End {
+        assert!(start.elapsed() < Duration::from_secs(60), "it goes on and on");
+    }
+    until("its place is free", || s.gate().held(What::Setups) == 0);
 }
 
 #[test]

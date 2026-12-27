@@ -329,7 +329,15 @@ impl Boxes {
     /// Begins to keep `n` units for `life` seconds from this moment of the
     /// server's clock: checks the right, the number and the room, and charges
     /// them all.
-    pub fn put(&self, name: &Name, token: &Token, n: u64, life: u64, source: Source, arrived: u64) -> Result<Put<'_>> {
+    pub fn put(
+        self: &Arc<Self>,
+        name: &Name,
+        token: &Token,
+        n: u64,
+        life: u64,
+        source: Source,
+        arrived: u64,
+    ) -> Result<Put> {
         let bytes = n.saturating_mul(UNIT as u64);
         let (generation, meter) = {
             let mut st = lock(&self.state);
@@ -349,7 +357,8 @@ impl Boxes {
         };
         // From here on the Put takes back what was counted.
         let until = arrived.saturating_add(life.saturating_mul(1000));
-        let mut put = Put { boxes: self, name: *name, generation, meter, until, left: n, connected: false, held: None };
+        let mut put =
+            Put { boxes: self.clone(), name: *name, generation, meter, until, left: n, connected: false, held: None };
         put.held = Some(Arc::new(self.gate.take(What::Units, source, bytes.max(PUT_LEAST))?));
         Ok(put)
     }
@@ -461,12 +470,12 @@ impl Boxes {
 
     /// Passes whole units on to the owner's connection, and keeps nothing of
     /// them.
-    pub fn pass(&self, name: &Name, token: &Token, bytes: Vec<u8>, held: Held) -> Result<()> {
+    pub fn pass(&self, name: &Name, token: &Token, bytes: Vec<u8>, held: Held, long: bool) -> Result<()> {
         let mut st = lock(&self.state);
         let b = st.putter(name, token, self.now())?;
         match &b.live {
             None => Err(Fail::new(Code::Away)),
-            Some((q, _)) => q.pass(bytes, held),
+            Some((q, _)) => q.pass(bytes, held, long),
         }
     }
 
@@ -570,8 +579,8 @@ impl Mailbox {
 /// A put whose units come one after another. Each lies in the mailbox as soon as
 /// it is there. When the put goes before its end, what came of it stays: the
 /// sender puts the whole again, and the owner's bus takes each packet once.
-pub struct Put<'a> {
-    boxes: &'a Boxes,
+pub struct Put {
+    boxes: Arc<Boxes>,
     name: Name,
     generation: u64,
     meter: Arc<Meter>,
@@ -582,7 +591,7 @@ pub struct Put<'a> {
     held: Option<Arc<Held>>,
 }
 
-impl Put<'_> {
+impl Put {
     pub fn meter(&self) -> Arc<Meter> {
         self.meter.clone()
     }
@@ -592,11 +601,10 @@ impl Put<'_> {
         let Some(held) = self.held.clone().filter(|_| self.left > 0) else {
             return Err(Fail::why(Code::Malformed, "more units than were said"));
         };
-        let disk = &self.boxes.disk;
-        let cell = disk.write(unit).map_err(|e| Fail::disk("cannot write a unit", e))?;
+        let cell = self.boxes.disk.write(unit).map_err(|e| Fail::disk("cannot write a unit", e))?;
         let laid = self.lay(cell, held);
         if laid.is_err() {
-            disk.free([cell]).map_err(|e| Fail::disk("cannot free the disk", e))?;
+            self.boxes.disk.free([cell]).map_err(|e| Fail::disk("cannot free the disk", e))?;
         }
         laid
     }
@@ -629,7 +637,7 @@ impl Put<'_> {
     }
 }
 
-impl Drop for Put<'_> {
+impl Drop for Put {
     fn drop(&mut self) {
         if self.left > 0
             && let Some(b) = lock(&self.boxes.state).boxes.get_mut(&self.name)

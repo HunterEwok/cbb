@@ -37,7 +37,7 @@ use core::fmt;
 #[cfg(all(feature = "web", feature = "fuzzing"))]
 pub(crate) use brotli::unpack_chain;
 #[cfg(feature = "web")]
-pub use of_key::client_of_key;
+pub use of_key::verifier_of_key;
 pub use provider::provider;
 /// The rustls this TLS is built on, for its types.
 pub use rustls;

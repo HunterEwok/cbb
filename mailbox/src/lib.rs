@@ -6,10 +6,12 @@
 //! a device that sleeps. It holds no key of a group and reads nothing that
 //! it carries.
 //!
-//! - [`server`] accepts connections and answers requests ([`http`],
-//!   [`net`]);
+//! - [`server`] accepts connections; [`line`] is one of a device, over HTTP/2,
+//!   and [`net`] with [`http`] one of a web server in front;
+//! - [`desk`] does what a request asks;
 //! - [`boxes`] is the mailboxes and what lies in them, [`disk`] their files,
-//!   and [`live`] the open connections of their owners;
+//!   and [`live`] what their owners hear, with the threads that watch the
+//!   connections;
 //! - [`gate`] charges everything a stranger can take to its source, with the
 //!   accounts of [`budget`] and the numbers of [`limits`];
 //! - [`command`] is the program `cbb-mailbox`, and [`confine`] closes its
@@ -22,11 +24,14 @@ pub mod budget;
 pub mod clock;
 pub mod command;
 pub mod confine;
+pub mod crew;
+pub mod desk;
 pub mod disk;
 pub mod fail;
 pub mod gate;
 pub mod http;
 pub mod limits;
+pub mod line;
 pub mod link;
 pub mod live;
 pub mod net;

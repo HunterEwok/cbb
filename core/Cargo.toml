@@ -25,7 +25,10 @@ tls = ["dep:rustls", "dep:aes-gcm", "dep:ml-kem"]
 # web adds to the TLS what a public web server needs (RSA, P-384, AES-256-GCM,
 # the key exchanges P-256 and P-384), for a server with mailboxes behind a website
 # (src/tls/web.rs), and the hello of a browser (src/tls/hello.rs).
-web = ["tls", "dep:brotli-decompressor", "dep:crypto-bigint", "dep:p384", "p256/ecdh", "p384/ecdh"]
+web = ["tls", "http2", "dep:brotli-decompressor", "dep:crypto-bigint", "dep:p384", "p256/ecdh", "p384/ecdh"]
+# http2 is HTTP/2 without I/O, for both sides of the connection to a server with
+# mailboxes (src/http2.rs).
+http2 = []
 # fuzzing opens the readers of network input to the cargo fuzz targets in
 # fuzz/; nothing else turns it on.
 fuzzing = []

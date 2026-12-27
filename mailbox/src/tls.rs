@@ -75,7 +75,7 @@ fn config(chain: Vec<CertificateDer<'static>>, key: PrivateKeyDer<'static>) -> R
         .with_no_client_auth()
         .with_single_cert(chain, key)
         .map_err(bad)?;
-    cfg.alpn_protocols = vec![b"http/1.1".to_vec()];
+    cfg.alpn_protocols = vec![b"h2".to_vec()];
     // Neither tickets nor early data: each connection stands for itself.
     cfg.send_tls13_tickets = 0;
     cfg.max_early_data_size = 0;
@@ -87,7 +87,7 @@ fn load(keys: &Keys, dir: &Path) -> Result<(Arc<ServerConfig>, [u8; 32])> {
         Keys::Own => {
             let key = Zeroizing::new(read_or_make(&dir.join("key.p8"), new_key)?);
             let signer = signing_key(&key)?;
-            let cert = read_or_make(&dir.join("cert.der"), || self_signed("cbb-mailbox", &signer))?;
+            let cert = read_or_make(&dir.join("cert.der"), || self_signed("localhost", &signer))?;
             config(vec![cert.into()], PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(key.to_vec())))
         }
         Keys::Files(cert, key) => {

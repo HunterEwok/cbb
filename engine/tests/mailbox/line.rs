@@ -1,0 +1,365 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+//! One connection to a server for everything (docs/mailbox-client.md, "One
+//! connection"): what shares it, how often there is a new one, and what goes
+//! again when it ends.
+
+use std::collections::BTreeSet;
+use std::io::{Read, Write};
+use std::net::{Shutdown, TcpListener, TcpStream};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst};
+use std::sync::mpsc::{TryRecvError, channel};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+use cbb_core::http2::Code as H2;
+use cbb_core::mailbox::address::Address;
+use cbb_core::mailbox::frames;
+use cbb_core::mailbox::tiers::{HOUR, Tier};
+use cbb_core::mailbox::unit::{UNIT, UNITS_MAX};
+use cbb_engine::mailbox::{Client, News};
+
+use super::front::Front;
+use super::own::{Ears, LONG, Own, owner, unit, units};
+
+/// The line between the device and the server.
+struct Way {
+    address: Address,
+    /// The connections so far, those that are there, and the most at once.
+    count: Arc<AtomicUsize>,
+    most: Arc<AtomicUsize>,
+    open: Arc<Mutex<Vec<(TcpStream, TcpStream)>>>,
+    /// Nothing passes any more, and nothing ends.
+    hush: Arc<AtomicBool>,
+}
+
+impl Way {
+    /// Passes `speed` bytes a second at most to the server.
+    fn new(own: &Own, speed: Option<usize>) -> Way {
+        let l = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = Address { port: l.local_addr().unwrap().port(), ..own.address() };
+        if speed.is_some() {
+            // The line itself holds little.
+            socket2::SockRef::from(&l).set_recv_buffer_size(8 << 10).unwrap();
+        }
+        let way =
+            Way { address, count: Arc::default(), most: Arc::default(), open: Arc::default(), hush: Arc::default() };
+        let (count, most, open, hush, port) =
+            (way.count.clone(), way.most.clone(), way.open.clone(), way.hush.clone(), own.port);
+        let now = Arc::new(AtomicUsize::new(0));
+        std::thread::spawn(move || {
+            while let Ok((client, _)) = l.accept() {
+                let Ok(server) = TcpStream::connect(("127.0.0.1", port)) else { continue };
+                count.fetch_add(1, SeqCst);
+                most.fetch_max(now.fetch_add(1, SeqCst) + 1, SeqCst);
+                let two = || (client.try_clone().unwrap(), server.try_clone().unwrap());
+                open.lock().unwrap().push(two());
+                let (up, down) = (two(), two());
+                let (hush, back, now) = (hush.clone(), hush.clone(), now.clone());
+                std::thread::spawn(move || passes(down.1, down.0, None, &back));
+                std::thread::spawn(move || {
+                    passes(up.0, up.1, speed, &hush);
+                    now.fetch_sub(1, SeqCst);
+                });
+            }
+        });
+        way
+    }
+
+    fn client(&self) -> Client {
+        Client::new(self.address.clone())
+    }
+
+    fn count(&self) -> usize {
+        self.count.load(SeqCst)
+    }
+
+    /// Breaks off what is there.
+    fn cut(&self) {
+        for (a, b) in self.open.lock().unwrap().drain(..) {
+            for s in [a, b] {
+                // It may have ended already.
+                let _ = s.shutdown(Shutdown::Both);
+            }
+        }
+    }
+}
+
+fn passes(mut from: TcpStream, mut to: TcpStream, speed: Option<usize>, hush: &AtomicBool) {
+    let mut buf = [0; 4096];
+    while let Ok(n @ 1..) = from.read(&mut buf) {
+        while hush.load(SeqCst) {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        if let Some(speed) = speed {
+            std::thread::sleep(Duration::from_secs_f64(n as f64 / speed as f64));
+        }
+        if to.write_all(&buf[..n]).is_err() {
+            break;
+        }
+    }
+    for s in [from, to] {
+        let _ = s.shutdown(Shutdown::Both);
+    }
+}
+
+/// The live answer, texts, erasing and the closing of a former mailbox go side by
+/// side over one connection, and none ends another.
+#[test]
+fn everything_shares_one_connection() {
+    let own = Own::new();
+    let way = Way::new(&own, None);
+    let (c, me, former) = (way.client(), owner(1), owner(2));
+    c.open(&former).unwrap();
+    let ears = Ears::on(c.clone(), &me);
+    ears.here();
+    assert_eq!(ears.next(), News::All);
+    let (to, gone) = (me.putter(&Tier::OWN), former.putter(&Tier::OWN));
+    let putting = |c: Client, to| {
+        std::thread::spawn(move || {
+            for _ in 0..100 {
+                assert!(c.put(&to, HOUR, &unit(b"text")).unwrap());
+            }
+        })
+    };
+    let putting = [putting(c.clone(), to.clone()), putting(c.clone(), to.clone())];
+    c.close(&former).unwrap();
+    let mut last = 0;
+    for _ in 0..200 {
+        let News::Unit(Some(n), _) = ears.next() else { panic!("something else than the texts") };
+        last = last.max(n);
+    }
+    putting.into_iter().for_each(|t| t.join().unwrap());
+    c.erase(&me, last).unwrap();
+    assert!(c.put(&gone, HOUR, &unit(b"x")).is_err(), "the former mailbox is there still");
+    assert!(matches!(ears.news.try_recv(), Err(TryRecvError::Empty)));
+    assert_eq!(way.count(), 1);
+}
+
+/// A start, a break, and texts in a row during all of it: whoever watches the line
+/// sees few handshakes, a second apart, and never more than two connections.
+#[test]
+fn there_are_few_handshakes() {
+    let own = Own::new();
+    let way = Way::new(&own, None);
+    let (c, me) = (way.client(), owner(1));
+    let (ears, from) = (Ears::on(c.clone(), &me), Instant::now());
+    ears.here();
+    let to = me.putter(&Tier::OWN);
+    for round in 1..=3 {
+        for _ in 0..100 {
+            // One fails while there is no connection, and does not go again.
+            let _ = c.put(&to, 0, &unit(b"text"));
+        }
+        assert_eq!(way.count(), round);
+        way.cut();
+        // A text brings the connection back at once, and the owner uses it too.
+        while c.put(&to, HOUR, &unit(b"text")).is_err() {}
+        loop {
+            match ears.next() {
+                News::Here => break,
+                News::Gone(f) => assert_eq!(f.code, "server/cut"),
+                _ => {}
+            }
+        }
+    }
+    assert_eq!(way.count(), 4);
+    assert!(way.most.load(SeqCst) <= 2);
+    assert!(from.elapsed() >= Duration::from_secs(3), "a handshake a second at most");
+}
+
+/// A server that does not answer costs a text one try, and no pause of the keeper
+/// holds it up.
+#[test]
+fn a_text_tries_at_once_and_once() {
+    let mut own = Own::new();
+    let way = Way::new(&own, None);
+    let (c, me) = (way.client(), owner(1));
+    let ears = Ears::on(c.clone(), &me);
+    ears.here();
+    own.stop();
+    way.cut();
+    // By now the keeper waits longer each time.
+    let gone = |ears: &Ears| loop {
+        if let News::Gone(f) = ears.next() {
+            break f;
+        }
+    };
+    gone(&ears);
+    gone(&ears);
+    let from = Instant::now();
+    c.put(&me.putter(&Tier::OWN), HOUR, &unit(b"text")).unwrap_err();
+    assert!(from.elapsed() < Duration::from_secs(5), "it waited for the keeper: {:?}", from.elapsed());
+}
+
+/// The connection dies while the server works on a text: nobody knows whether it
+/// arrived, so it does not go again.
+#[test]
+fn what_the_server_may_have_goes_once() {
+    let front = Front::new(b"h2");
+    let (c, to) = (Client::new(front.address.clone()), owner(1).putter(&Tier::OWN));
+    let there = c.clone();
+    let asks = std::thread::spawn(move || there.put(&to, 0, &unit(b"text")).unwrap_err());
+    front.cut(front.request().wire);
+    let f = asks.join().unwrap();
+    assert_eq!(f.code, "server/cut", "{f}");
+    // The next one is the next request that the server sees.
+    let next = std::thread::spawn(move || c.about().unwrap_err());
+    let r = front.request();
+    assert_eq!((r.wire, r.method.as_str()), (1, "GET"));
+    front.cut(r.wire);
+    next.join().unwrap();
+}
+
+/// The server ends the connection and says that it did not take a request: that one
+/// goes over another connection, once.
+#[test]
+fn what_the_server_did_not_take_goes_again_once() {
+    let front = Front::new(b"h2");
+    let c = Client::new(front.address.clone());
+    let there = c.clone();
+    let first = std::thread::spawn(move || there.about());
+    let held = front.request();
+    let to = owner(1).putter(&Tier::OWN);
+    let text = std::thread::spawn(move || c.put(&to, 0, &unit(b"text")));
+    let refuses = |wire| {
+        let r = front.request();
+        assert_eq!((r.wire, r.method.as_str()), (wire, "POST"));
+        front.on(wire, |h2| {
+            h2.close();
+            h2.reset(r.stream, H2::REFUSED_STREAM);
+        });
+    };
+    refuses(0);
+    refuses(1);
+    assert_eq!(text.join().unwrap().unwrap_err().code, "server/cut");
+    assert_eq!(front.count(), 2);
+    // What the server had begun comes to its end.
+    front.answers(&held, b"\xa0");
+    assert_eq!(first.join().unwrap().unwrap_err().code, "server/unread");
+}
+
+/// A web server ends a connection after some time or some requests. The owner goes
+/// on over the next one, and reads the one before to its end.
+#[test]
+fn a_live_answer_moves_to_the_next_connection() {
+    let front = Front::new(b"h2");
+    let ears = Ears::new(front.address.clone(), &owner(1));
+    let mut tier = cbb_core::cbor::Encoder::new();
+    Tier::OWN.encode(&mut tier);
+    front.answers(&front.request(), &tier.finish());
+    assert_eq!(ears.next(), News::Open(Tier::OWN));
+    let says = |r: &super::front::Request, all: &[Vec<u8>], end| {
+        front.on(r.wire, |h2| h2.send(r.stream, &all.concat(), end).unwrap());
+    };
+    let lives = || {
+        let r = front.request();
+        front.on(r.wire, |h2| h2.respond(r.stream, 200, &[], false).unwrap());
+        says(&r, &[frames::of(frames::READY, 1, |e| e.uint(1).uint(40)), frames::of(frames::ALL, 0, |e| e)], false);
+        r
+    };
+    let one = lives();
+    assert_eq!([ears.next(), ears.next()], [News::Here, News::All]);
+    front.on(one.wire, |h2| h2.close());
+    let two = lives();
+    assert_eq!((one.wire, two.wire), (0, 1));
+    assert_eq!(ears.next(), News::All);
+    says(&two, &[frames::unit(None, &unit(b"new"))], false);
+    assert_eq!(ears.next(), News::Unit(None, unit(b"new")));
+    says(&one, &[frames::unit(None, &unit(b"old")), frames::of(frames::END, 1, |e| e.uint(1).uint(1))], true);
+    assert_eq!(ears.next(), News::Unit(None, unit(b"old")));
+    says(&two, &[frames::unit(None, &unit(b"more"))], false);
+    assert_eq!(ears.next(), News::Unit(None, unit(b"more")));
+    // The app never heard that the owner was away.
+    front.cut(two.wire);
+    assert!(matches!(ears.next(), News::Gone(_)));
+    assert_eq!(front.count(), 2);
+}
+
+/// A line that carries 100 KB a second and four transfers of 165 KB: a text that
+/// comes last is there long before them, and so is what comes for the owner.
+#[test]
+fn a_text_passes_long_transfers_on_a_slow_line() {
+    let own = Own::new();
+    let way = Way::new(&own, Some(100_000));
+    let (c, me, other) = (way.client(), owner(1), owner(2));
+    c.open(&other).unwrap();
+    let ears = Ears::on(c.clone(), &me);
+    ears.here();
+    assert_eq!(ears.next(), News::All);
+    let (tell, done) = channel();
+    let from = Instant::now();
+    for _ in 0..4 {
+        let (c, to, tell) = (c.clone(), other.putter(&Tier::OWN), tell.clone());
+        std::thread::spawn(move || {
+            c.put(&to, HOUR, &units(UNITS_MAX)).unwrap();
+            tell.send(from.elapsed()).unwrap();
+        });
+    }
+    // They fill the line.
+    std::thread::sleep(Duration::from_millis(500));
+    let mut worst = Duration::ZERO;
+    for _ in 0..5 {
+        let asked = Instant::now();
+        assert!(c.put(&me.putter(&Tier::OWN), 0, &unit(b"text")).unwrap());
+        assert_eq!(ears.next(), News::Unit(None, unit(b"text")));
+        worst = worst.max(asked.elapsed());
+    }
+    assert!(done.try_recv().is_err(), "the transfers were over before the texts");
+    let long = done.recv_timeout(LONG).unwrap();
+    assert!(worst < long / 3, "a text took {worst:?}, a transfer {long:?}");
+    assert_eq!(way.count(), 1);
+}
+
+/// Nothing came for a while, and the connection is dead: a text notices that before
+/// it goes, so it arrives over another one, and once.
+#[test]
+fn a_dead_connection_costs_no_text() {
+    let own = Own::new();
+    let way = Way::new(&own, None);
+    let (c, me) = (way.client(), owner(1));
+    c.open(&me).unwrap();
+    way.hush.store(true, SeqCst);
+    std::thread::sleep(Duration::from_secs(11));
+    let (there, to) = (c.clone(), me.putter(&Tier::OWN));
+    let text = std::thread::spawn(move || there.put(&to, HOUR, &unit(b"text")));
+    let end = Instant::now() + LONG;
+    while way.count() < 2 {
+        assert!(Instant::now() < end, "it waits for the dead one");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    way.open.lock().unwrap().drain(..1).for_each(|(a, _)| a.shutdown(Shutdown::Both).unwrap_or(()));
+    way.hush.store(false, SeqCst);
+    text.join().unwrap().unwrap();
+    assert_eq!(super::lies(&own, &me).len(), 1);
+}
+
+/// Nobody knows a request by its length.
+#[test]
+fn equal_requests_have_no_equal_length() {
+    let front = Front::new(b"h2");
+    let (c, me) = (Client::new(front.address.clone()), owner(1));
+    let (there, to) = (c.clone(), me.putter(&Tier::OWN));
+    let asks = std::thread::spawn(move || {
+        for _ in 0..500 {
+            there.put(&to, 0, &unit(b"text")).unwrap();
+            there.close(&owner(1)).unwrap();
+        }
+    });
+    let (mut heads, mut bodies) = (BTreeSet::new(), BTreeSet::new());
+    for _ in 0..1000 {
+        let r = front.request();
+        let body = front.bodies.recv_timeout(LONG).unwrap();
+        if r.method == "DELETE" {
+            heads.insert(r.size);
+        } else {
+            bodies.insert(body);
+        }
+        front.answers(&r, b"\xa0");
+    }
+    asks.join().unwrap();
+    assert!(heads.len() > 150 && bodies.len() > 300, "{} heads, {} bodies", heads.len(), bodies.len());
+    assert!(bodies.iter().all(|n| (UNIT..2 * UNIT).contains(n)));
+    assert_eq!(front.count(), 1);
+}

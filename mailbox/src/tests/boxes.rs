@@ -20,13 +20,13 @@ use cbb_core::mailbox::names::Name;
 
 const A: Source = Source::Unknown;
 
-fn try_open(w: &World) -> cbb_core::error::Result<Boxes> {
+fn try_open(w: &World) -> cbb_core::error::Result<Arc<Boxes>> {
     let gate = Gate::new(&w.totals, w.shares);
     let set = Settings { tiers: w.tiers.clone() };
-    Boxes::open(Disk::open(&w.folder.0)?, gate, w.clock.clone(), set, &w.log())
+    Boxes::open(Disk::open(&w.folder.0)?, gate, w.clock.clone(), set, &w.log()).map(Arc::new)
 }
 
-fn boxes(w: &World) -> Boxes {
+fn boxes(w: &World) -> Arc<Boxes> {
     try_open(w).unwrap()
 }
 
@@ -38,12 +38,12 @@ fn open(b: &Boxes, o: Owner) -> Result<Tier> {
     b.open_box(&name(o), &o.secret(), A)
 }
 
-fn begin(b: &Boxes, o: Owner, life: u64, units: u64) -> Result<crate::boxes::Put<'_>> {
+fn begin(b: &Arc<Boxes>, o: Owner, life: u64, units: u64) -> Result<crate::boxes::Put> {
     b.put(&name(o), &o.put_token(), units, life, A, b.now())
 }
 
 /// A put of one unit with these bytes.
-fn put(b: &Boxes, o: Owner, life: u64, bytes: &[u8]) -> Result<()> {
+fn put(b: &Arc<Boxes>, o: Owner, life: u64, bytes: &[u8]) -> Result<()> {
     begin(b, o, life, 1)?.unit(&unit(bytes))
 }
 
@@ -308,6 +308,7 @@ fn a_unit_waits_for_memory() {
     let gate = Gate::new(&w.totals, false);
     let set = Settings { tiers: w.tiers.clone() };
     let b = Boxes::open(Disk::open(&w.folder.0).unwrap(), gate.clone(), w.clock.clone(), set, &w.log()).unwrap();
+    let b = Arc::new(b);
     open(&b, ME).unwrap();
     put(&b, ME, 60, &[7; 1000]).unwrap();
     let held = gate.take(What::Waiting, A, 256 * KIB - UNIT as u64 + 1).unwrap();
@@ -385,9 +386,9 @@ fn passed_units_meet_the_mailbox_of_their_end() {
     assert_eq!(code(b.may_pass(&name(ME), &ME.put_token(), 1).map(|_| ())), Some(Code::Away));
     let gate = Gate::new(&w.totals, false);
     let held = |n| gate.take(What::Waiting, A, n).unwrap();
-    assert_eq!(code(b.pass(&name(ME), &ME.put_token(), vec![1], held(1))), Some(Code::Away));
+    assert_eq!(code(b.pass(&name(ME), &ME.put_token(), vec![1], held(1), false)), Some(Code::Away));
     b.close_box(&name(ME), &ME.secret()).unwrap();
-    assert_eq!(code(b.pass(&name(ME), &ME.put_token(), vec![1], held(1))), Some(Code::Refused));
+    assert_eq!(code(b.pass(&name(ME), &ME.put_token(), vec![1], held(1), false)), Some(Code::Refused));
     assert_eq!(gate.held(What::Waiting), 0);
 }
 
@@ -435,7 +436,7 @@ fn some_do() -> impl Strategy<Value = Do> {
 /// The units with their lives; None for a mailbox that is not open.
 type Lies = Option<Vec<(u64, Vec<u8>)>>;
 
-fn does(b: &Boxes, d: &Do) -> bool {
+fn does(b: &Arc<Boxes>, d: &Do) -> bool {
     match d {
         Do::Open => open(b, ME).is_ok(),
         Do::Put(life, body) => put(b, ME, *life, body).is_ok(),
@@ -520,12 +521,10 @@ fn a_unit_counts_in_and_out() {
         _ => panic!("no unit"),
     };
     assert_eq!([wait(), wait()], [Duration::ZERO, Duration::from_secs(1)]);
-    let gate = Gate::new(&w.totals, false);
-    let lives = crate::live::Lives::start(1, Times::PAGE, &w.log()).unwrap();
-    b.attach(&name(ME), &ME.secret(), A, &lives.queue()).unwrap();
+    let queue = crate::live::Queue::new(Arc::new(crate::sys::Waker::new().unwrap()));
+    b.attach(&name(ME), &ME.secret(), A, &queue).unwrap();
     let relay = b.may_pass(&name(ME), &ME.put_token(), UNIT as u64).unwrap();
     assert_eq!(relay.pass(UNIT as u64 + 1, now()), Duration::from_secs(1));
-    drop((gate, lives.stop()));
 }
 
 /// Many at once on one mailbox: nothing is lost, nothing comes back, and the

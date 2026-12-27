@@ -487,7 +487,7 @@ impl Connection {
             if data.is_empty() {
                 self.patience.spend()?;
             }
-            self.consumed_of_all(whole);
+            self.consumed_of_all(whole as usize);
             return Ok(());
         };
         let wrong = if stream.peer_ended {
@@ -509,7 +509,7 @@ impl Connection {
             }
         };
         if let Some(code) = wrong {
-            self.consumed_of_all(whole);
+            self.consumed_of_all(whole as usize);
             return Err(Wrong::Stream(code));
         }
         if data.is_empty() {
@@ -918,15 +918,23 @@ impl Connection {
     /// Says that the caller is done with so many bytes of a stream's body, so that
     /// the peer may send more.
     pub fn consumed(&mut self, stream: u32, n: usize) {
-        let n = u32::try_from(n).unwrap_or(u32::MAX);
         self.consumed_of_all(n);
+        self.consumed_of_one(stream, n);
+    }
+
+    /// The same for the window of one stream: a caller that has a sender wait holds
+    /// this back and not that of all, which other streams need.
+    pub fn consumed_of_one(&mut self, stream: u32, n: usize) {
+        let n = u32::try_from(n).unwrap_or(u32::MAX);
         let more = self.streams.get_mut(&stream).filter(|s| !s.peer_ended).and_then(|s| s.inward.consume(n));
         if let Some(more) = more {
             frame::put(&mut self.out, frame::WINDOW_UPDATE, 0, stream, &more.to_be_bytes());
         }
     }
 
-    fn consumed_of_all(&mut self, n: u32) {
+    /// The same for the window of all streams together.
+    pub fn consumed_of_all(&mut self, n: usize) {
+        let n = u32::try_from(n).unwrap_or(u32::MAX);
         if self.failed.is_none()
             && let Some(more) = self.inward.consume(n)
         {
@@ -951,7 +959,7 @@ impl Connection {
             }
             _ => true,
         });
-        self.consumed_of_all(u32::try_from(passed).unwrap_or(u32::MAX));
+        self.consumed_of_all(passed);
     }
 
     /// Asks the peer for a sign of life; [`Event::Pong`] brings `payload` back.
