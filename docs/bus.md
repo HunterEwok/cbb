@@ -369,7 +369,6 @@ The rest that CBB has not written yet:
 - the apps' screens for files that a phone takes: the engine takes them once an app has one
   ([Files on a phone](api.md#files-on-a-phone));
 - the proof that a device's key is in its hardware;
-- a connection to the server that looks like one to any website;
 - a screen of the phone apps for [a server of your own](admin/server.md): the link goes to the group on a main device
   that is a computer;
 - the project's server for this version at `cbb.tools`: until it runs there, a group needs a server of its own;
