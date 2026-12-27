@@ -7,7 +7,8 @@
 // and the relay's ports take a connection, and the signed files that
 // devices fetch (keys.json, stable.json, attest-status.json) are not
 // close to their expiry, which would mean a timer on cbb.tools stopped;
-// and, with -traffic, that the server's traffic of the last 24 hours
+// with -server, that the server where the devices meet answers; and,
+// with -traffic, that the server's traffic of the last 24 hours
 // stays inside its budget (docs/relay-budget.md, "Money and traffic").
 // It prints one line per check and exits 1 when any fails, so that the
 // failed run mails the maintainer.
@@ -15,6 +16,7 @@
 // Usage:
 //
 //	go run ./tools/monitor [-require-files] [-ports cbb.tools:8764,cbb.tools:8765]
+//	    [-server https://cbb.tools/cbb/1/server]
 //	    [-traffic https://cbb.tools/status/traffic.json -traffic-budget 1TB]
 //
 // Before the first signed release the files are not served yet (404); a
@@ -72,6 +74,7 @@ const timeout = 20 * time.Second
 func main() {
 	requireFiles := flag.Bool("require-files", false, "count a signed file that is not served (404) as a failure")
 	ports := flag.String("ports", "cbb.tools:8764", "the forwarder's and the relay's addresses, comma-separated, that must take a TCP connection")
+	serverURL := flag.String("server", "", "the URL that the server where the devices meet (cbb-mailbox) answers anyone, which must be 200")
 	trafficURL := flag.String("traffic", "", "the URL of the server's traffic.json (site/deploy/cbb-traffic.sh), checked against -traffic-budget")
 	trafficBudget := flag.String("traffic-budget", "1TB", "the bytes the server may move in 24 hours before the check fails, such as 800GB or 1.5TB")
 	flag.Parse()
@@ -88,6 +91,9 @@ func main() {
 		if p = strings.TrimSpace(p); p != "" {
 			c.port(p)
 		}
+	}
+	if *serverURL != "" {
+		c.server(*serverURL)
 	}
 	for _, f := range files {
 		c.file(f)
@@ -166,6 +172,22 @@ func (c *checker) port(addr string) {
 	}
 	_ = conn.Close()
 	c.ok("%s takes connections", addr)
+}
+
+// server checks that the server where the devices meet answers at url, which
+// goes through nginx to cbb-mailbox as a device's request does.
+func (c *checker) server(url string) {
+	resp, err := c.client.Get(url)
+	if err != nil {
+		c.fail("%s: %v", url, err)
+		return
+	}
+	_ = resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		c.fail("%s: %s: check cbb-mailbox and nginx on cbb.tools", url, resp.Status)
+		return
+	}
+	c.ok("%s answers", url)
 }
 
 // file checks that a signed file is served and not close to its expiry.
