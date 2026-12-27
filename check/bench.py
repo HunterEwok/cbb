@@ -64,8 +64,8 @@ def missing():
 
 
 def build():
-    """The bench, and cbb twice: as a release has it, and against the computer's C library
-    for the cases whose clock is wrong. What is wrong, None when all is there."""
+    """The bench, and twice cbb and the server of a group: as a release has them, and against
+    the computer's C library for the cases whose clock is wrong. What is wrong, None when all is there."""
     for folder in (STATIC, CLOCK):
         shutil.rmtree(folder, ignore_errors=True)
         folder.mkdir()
@@ -75,11 +75,13 @@ set -eu
 go build -o {shlex.quote(str(PROGRAM))} ./tools/bench
 folder=$(sh packaging/build.sh "linux/$(go env GOARCH)" | tail -n 1)
 cp "$folder/cbb" {static}/cbb
-cargo build --locked --release --bin cbb
-cp "$CARGO_TARGET_DIR/release/cbb" {clock}/cbb
+folder=$(sh packaging/build.sh "linux/$(go env GOARCH)" cbb-mailbox | tail -n 1)
+cp "$folder/cbb-mailbox" {static}/cbb-mailbox
+cargo build --locked --release --bin cbb --bin cbb-mailbox
+cp "$CARGO_TARGET_DIR/release/cbb" "$CARGO_TARGET_DIR/release/cbb-mailbox" {clock}/
 CGO_ENABLED=0 go build -trimpath -o {static}/cbb-helper ./cmd/cbb-helper
 cp {static}/cbb-helper {clock}/cbb-helper
-test -x {static}/cbb
+test -x {static}/cbb && test -x {static}/cbb-mailbox
 """
     code = run(["bash", "-c", script], log, TREE, environment(TREE / "target"))
     return None if code == 0 else f"the programs do not build, see {log}: {last_line(log)}"
