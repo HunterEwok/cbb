@@ -312,6 +312,23 @@ fn a_text_passes_long_transfers_on_a_slow_line() {
     assert_eq!(way.count(), 1);
 }
 
+/// A line that carries 12 KB a second: for a long time nothing comes back, and the
+/// transfer arrives all the same, together with a text that began after it.
+#[test]
+fn a_very_slow_line_is_not_a_dead_one() {
+    let own = Own::new();
+    let way = Way::new(&own, Some(12_000));
+    let (c, me) = (way.client(), owner(1));
+    c.open(&me).unwrap();
+    let (there, to) = (c.clone(), me.putter(&Tier::OWN));
+    let long = std::thread::spawn(move || there.put(&to, HOUR, &units(UNITS_MAX)));
+    std::thread::sleep(Duration::from_secs(1));
+    c.put(&me.putter(&Tier::OWN), HOUR, &unit(b"text")).unwrap();
+    assert!(!long.is_finished());
+    long.join().unwrap().unwrap();
+    assert_eq!(way.count(), 1);
+}
+
 /// Nothing came for a while, and the connection is dead: a text notices that before
 /// it goes, so it arrives over another one, and once.
 #[test]

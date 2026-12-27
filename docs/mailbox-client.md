@@ -59,8 +59,8 @@ opens a connection to a server.
   server said so. When a connection breaks off in the middle, nobody knows whether the request arrived, and it fails.
 - **What a person copies tries at once**, also while the keeper waits before its next try: a new connection, if it is a
   second since the last handshake, and one try. If that fails, it is over.
-- **A dead connection is noticed before a request goes.** If nothing came for 10 seconds, a ping goes first. Without a
-  sign of life in 5 seconds the request goes over a new connection, since it never left. This costs one more way there
+- **A dead connection is noticed before a request goes.** If nothing moved for 10 seconds, or the machine slept, a ping
+  goes first. Without a sign of life in 5 seconds the request goes over a new connection, since it never left. This costs one more way there
   and back after a silence.
 - **Short ones pass long ones.** At most 8 posts are on their way to a server, 4 of them with more than 16 units. The
   bodies take turns, and the system keeps at most 32 KiB for a slow line (on Apple's systems and Windows about 192 KiB).
@@ -74,7 +74,7 @@ opens a connection to a server.
 | For one address of the server, of 6 at most | 5 s |
 | For the TLS handshake | 10 s |
 | For the next bytes about a request, or until the server takes some of it | 45 s |
-| For any sign of life while a request is under way | 20 s |
+| For any sign of life while a request is under way | 30 s |
 | Of a post behind others, before it goes nowhere | 20 s |
 
 ## The live answer

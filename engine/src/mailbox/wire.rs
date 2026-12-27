@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 use std::io::{self, Read, Write};
 use std::net::{Shutdown, SocketAddr, TcpStream, ToSocketAddrs};
 use std::sync::{Arc, Condvar, Mutex, PoisonError, Weak};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use cbb_core::http2::{Code, Connection, Denied, Event, Limits};
 use cbb_core::mailbox::address::{Address, Host};
@@ -33,6 +33,9 @@ const SILENCE: Duration = Duration::from_secs(45);
 /// ping before a request goes, or one under way goes on.
 const QUIET: Duration = Duration::from_secs(10);
 const PONG: Duration = Duration::from_secs(5);
+/// The same while requests are under way: on a slow line the ping waits behind
+/// them.
+const SLOW_PONG: Duration = Duration::from_secs(20);
 /// A connection stays open this long after its last request.
 const IDLE: Duration = Duration::from_secs(30);
 /// The addresses tried of one name.
@@ -159,13 +162,33 @@ struct At {
     /// Requests that wait for a sign of life.
     held: Vec<Question>,
     start: Instant,
-    /// When something came last.
-    heard: Instant,
-    /// Until when the answer to a ping has to be there.
+    /// The last sign of life.
+    alive: Alive,
+    /// Since when a ping waits for its answer.
     ping: Option<Instant>,
     /// Since when nothing is asked.
     free: Instant,
     over: bool,
+}
+
+/// When the line moved last: something came, or the system took something, which
+/// it does only while the server takes it from there.
+#[derive(Clone, Copy)]
+struct Alive {
+    at: Instant,
+    /// The clock of [`Instant`] stands while the machine sleeps, and the date does
+    /// not. One that somebody set costs a ping.
+    date: SystemTime,
+}
+
+impl Alive {
+    fn now() -> Alive {
+        Alive { at: Instant::now(), date: SystemTime::now() }
+    }
+
+    fn is_long_ago(&self) -> bool {
+        self.at.elapsed() >= QUIET || self.date.elapsed().is_ok_and(|d| d >= QUIET)
+    }
 }
 
 /// A request under way.
@@ -316,7 +339,7 @@ impl Wire {
             asked: BTreeMap::new(),
             held: Vec::new(),
             start: now,
-            heard: now,
+            alive: Alive::now(),
             ping: None,
             free: now,
             over: false,
@@ -339,11 +362,11 @@ impl Wire {
             if a.over || a.h2.closing() {
                 return Err(Box::new((q, None)));
             }
-            if a.ping.is_none() && now < a.heard + QUIET {
+            if a.ping.is_none() && !a.alive.is_long_ago() {
                 return a.begin(&self.to, q, now);
             }
             a.held.push(q);
-            a.pings(now + PONG);
+            a.pings(now);
             Ok(())
         })
     }
@@ -355,7 +378,7 @@ impl Wire {
 
     /// Has the server give a sign of life, or the connection ends.
     pub fn check(&self) {
-        self.change(|a| a.pings(Instant::now() + PONG));
+        self.change(|a| a.pings(Instant::now()));
     }
 
     /// Reads until the connection ends.
@@ -424,11 +447,11 @@ impl Wire {
                 Ok(n) => {
                     b = b.get(n..).unwrap_or_default();
                     moved = Instant::now();
+                    lock(&self.at).alive = Alive::now();
                 }
                 Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
                 Err(e) if waits(&e) && moved.elapsed() < SILENCE => {
-                    let now = Instant::now();
-                    if lock(&self.at).ping.is_some_and(|until| now >= until) {
+                    if lock(&self.at).ping_ends().is_some_and(|end| Instant::now() >= end) {
                         return Err(silent());
                     }
                 }
@@ -498,11 +521,17 @@ impl Wire {
 }
 
 impl At {
-    fn pings(&mut self, until: Instant) {
+    fn pings(&mut self, now: Instant) {
         if self.ping.is_none() {
             self.h2.ping([0; 8]);
+            self.ping = Some(now);
         }
-        self.ping = Some(self.ping.map_or(until, |p| p.min(until)));
+    }
+
+    /// Until when a sign of life has to be there, if a ping asked for one.
+    fn ping_ends(&self) -> Option<Instant> {
+        let busy = self.asked.values().any(|a| a.flow.is_none());
+        self.ping.map(|since| since.max(self.alive.at) + if busy { SLOW_PONG } else { PONG })
     }
 
     fn begin(&mut self, to: &Address, mut q: Question, now: Instant) -> Result<(), Back> {
@@ -539,7 +568,7 @@ impl At {
         }
         let now = Instant::now();
         if !b.is_empty() {
-            (self.heard, self.ping) = (now, None);
+            (self.alive, self.ping) = (Alive::now(), None);
         }
         if let Err(e) = self.tls.feed(b) {
             return (then, Some(Failure::cut(&e.for_log())));
@@ -650,12 +679,12 @@ impl At {
     /// What is due now, and what is next.
     fn due(&mut self, now: Instant) -> (Vec<Then>, Next) {
         let mut then = Vec::new();
-        if self.ping.is_some_and(|until| now >= until) {
+        if self.ping_ends().is_some_and(|end| now >= end) {
             return (then, Err(Some(silent())));
         }
         let mut late = Vec::new();
-        let mut next = self.ping.unwrap_or(now + FAR);
-        let mut pings = false;
+        let mut next = now + FAR;
+        let quiet = self.alive.at + QUIET;
         for (stream, a) in self.asked.iter_mut().filter(|(_, a)| a.flow.is_none()) {
             let left = self.h2.waiting(*stream).unwrap_or(0);
             if left != a.left {
@@ -665,14 +694,14 @@ impl At {
                 late.push(*stream);
                 continue;
             }
-            let quiet = a.began.max(self.heard) + QUIET;
-            pings |= now >= quiet;
-            next = next.min(a.moved + SILENCE).min(if now < quiet { quiet } else { next });
+            next = next.min(a.moved + SILENCE);
+            // Something is under way, so the line has to move.
+            if self.ping.is_none() {
+                next = next.min(quiet);
+            }
         }
-        if pings {
-            let until = now + 2 * PONG;
-            self.pings(until);
-            next = next.min(until);
+        if next == quiet && now >= quiet {
+            self.pings(now);
         }
         for stream in late {
             self.h2.reset(stream, Code::CANCEL);
@@ -687,6 +716,22 @@ impl At {
             }
             next = next.min(end);
         }
+        next = self.ping_ends().map_or(next, |end| next.min(end));
         (then, Ok(next))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_connection_from_before_a_sleep_has_to_answer_first() {
+        let now = Alive::now();
+        assert!(!now.is_long_ago());
+        // The machine slept: only the date went on.
+        assert!(Alive { date: now.date - QUIET, ..now }.is_long_ago());
+        // Somebody set the date back.
+        assert!(!Alive { date: now.date + QUIET, ..now }.is_long_ago());
     }
 }

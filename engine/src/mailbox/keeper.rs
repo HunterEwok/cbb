@@ -289,6 +289,8 @@ impl Run {
                     Ok(live) => {
                         let (frames, heard) = (Reader::default(), Instant::now());
                         now.all.push(Reads { number: n, live, frames, heard, silence: SILENCE, closing: false });
+                        // What came before this word rang for nobody.
+                        self.hears(now, Word::Came(n));
                     }
                     Err(f) => now.why = Some(f),
                 }
