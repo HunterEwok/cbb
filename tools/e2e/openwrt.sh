@@ -48,6 +48,12 @@ test "$(ls -ld /etc/cbb/state | awk "{print \$3}")" = cbb
 ls /etc/rc.d | grep -q cbb
 ash -n /etc/init.d/cbb
 '
+# Each language is found with the tools of a router.
+languages='
+for l in zh es ru ar sw he hi; do
+	test "$(CBB_LANG=$l ash -c ". /usr/share/cbb/l10n.sh; cbb_lang")" = $l
+done
+'
 # set -x names the check that failed in CI's log.
 installed="
 set -ex
@@ -71,6 +77,7 @@ rootfs)
 		mkdir -p /var/lock /var/run /tmp
 		CBB_VERIFY=skip CBB_RELEASE_DIR=/rel sh /rel/get.sh --port 9000
 		$installed
+		$languages
 		sh /usr/share/cbb/uninstall.sh --purge
 		$removed
 		echo 'rootfs: installed and removed'

@@ -37,7 +37,8 @@ cbb_pick() {
 		cbb_ifs=$IFS
 		IFS=:
 		for cbb_e in $cbb_v; do
-			cbb_c=$(printf '%s' "${cbb_e%%[_.@-]*}" | tr '[:upper:]' '[:lower:]')
+			# The tr of OpenWrt's busybox knows no [:upper:].
+			cbb_c=$(printf '%s' "${cbb_e%%[_.@-]*}" | sed y/ABCDEFGHIJKLMNOPQRSTUVWXYZ/abcdefghijklmnopqrstuvwxyz/)
 			case $cbb_c in
 			c | posix | en)
 				IFS=$cbb_ifs

@@ -732,6 +732,7 @@ All notable changes to cbb are documented in this file. The format follows
   before.
 
 ### Fixed
+- The installers speak Russian on an OpenWrt router too: they did not read that language there and spoke English.
 - A device of the group that this device did not meet yet is called offline, not unknown, when a person sends
   something to it. For a name that it never heard `cbb` says that this computer knows no such device, not that the
   group has none.
