@@ -256,7 +256,7 @@ group downloads it once.
 - **Which one is there** stands in the state, field 13, with at most 16 archives. Only a computer or a small device
   that runs the service says it.
 - **The signed files** go to every service that has older ones: it asks the device with the newest for them with
-  `get`, at most 192 KiB. They are its own once their signatures, dates and numbers hold, as if they came from a
+  `get`, at most 3 MiB. They are its own once their signatures, dates and numbers hold, as if they came from a
   server, and then it has them for the others too. What does not hold is not asked for again from that device.
 - **An archive** goes only to a device that wants to install it. It asks one device that has it after the other. The
   length and the SHA-256 have to be those of the signed files.
