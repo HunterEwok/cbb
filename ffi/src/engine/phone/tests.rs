@@ -99,7 +99,7 @@ fn an_app_in_no_group_hears_what_cbb_cannot_do_yet() {
     let h = c.hello();
     assert_eq!((h.core.as_str(), h.place.as_str(), h.version.as_str(), h.in_group), ("cpb", "inapp", "0.7.0", false));
     // What the app provides and nothing here takes is not listed.
-    assert_eq!(h.capabilities, ["qr.read", "recovery.card", "presence"]);
+    assert_eq!(h.capabilities, ["qr.read", "media.send", "recovery.card", "presence"]);
     assert_eq!(c.code(Op::ClipSend(api::ClipSend { text: "x".into(), secret: false })), "group/none");
     assert_eq!(c.code(Op::HostPushFace(Default::default())), "group/none");
     // This app keeps no key of a group owner.
@@ -112,8 +112,6 @@ fn an_app_in_no_group_hears_what_cbb_cannot_do_yet() {
     let R::ProcessOpen(o) = c.ok(process(K::ChangeRoot(Default::default()))) else { panic!("no process") };
     let asks = o.state.and_then(|s| s.state);
     assert!(matches!(asks, Some(api::process_state::State::NeedKey(_))), "{asks:?}");
-    let settings = c.call(Op::SettingsGet(Default::default())).unwrap_err();
-    assert_eq!((settings.code.as_str(), settings.kind), ("engine/unavailable", api::error::Kind::Unavailable as i32));
     c.e.close();
     assert_eq!(c.code(Op::EngineStatus(Default::default())), "engine/closed");
     let _ = std::fs::remove_dir_all(&d);
@@ -690,6 +688,116 @@ fn an_app_goes_on_in_the_group_its_folder_keeps() {
     assert!(!c.hello().in_group);
     c.done();
     let _ = std::fs::remove_dir_all(&d);
+}
+
+/// The largest copy is the person's to say, also in no group, and stays.
+#[test]
+fn a_phone_keeps_its_largest_copy() {
+    let d = dir("limits");
+    let mut c = Calls::open(config(&d));
+    let get = Op::SettingsGet(Default::default());
+    let is = |home, away| R::Settings(api::Settings { max_copy: home, max_copy_away: away });
+    let set = |home, away| Op::SettingsSet(api::SettingsSet { max_copy: home, max_copy_away: away });
+    assert_eq!(c.ok(get.clone()), is(100 << 20, 25 << 20));
+    assert_eq!(c.ok(set(Some(50 << 20), None)), is(50 << 20, 25 << 20));
+    assert_eq!(c.ok(set(None, Some(2 << 20))), is(50 << 20, 2 << 20));
+    let e = c.call(set(Some(1), None)).unwrap_err();
+    assert_eq!((e.code.as_str(), e.kind()), ("core/refused", api::error::Kind::Refused), "{e:?}");
+    c.done();
+    let mut c = Calls::open(config(&d));
+    assert_eq!(c.ok(get), is(50 << 20, 2 << 20));
+    c.done();
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+/// Three phones of the group, which reach each other over this computer's network:
+/// one that shows received files takes them and keeps them over a new start until the
+/// person has them; one that does not is asked for nothing.
+#[test]
+fn a_phone_takes_files_and_keeps_them_for_the_person() {
+    use cbb_core::bus::records::{RecordName, Records as _};
+    let g = group::Group::new();
+    let dirs = [group::HOST, group::ONE, group::TWO].map(|me| {
+        let d = dir(&format!("files-{me}"));
+        let mut disk = Disk::create(Path::new(&d), &KeyStore::new(&[0x5f; 32], false).unwrap()).unwrap();
+        for (name, bytes) in g.records[me].clone().load().unwrap() {
+            disk.write(name, true, &bytes).unwrap();
+        }
+        disk.write(RecordName::Local, true, &g.recognizes(me)).unwrap();
+        disk.stand().unwrap();
+        d
+    });
+    let shows = |d: &str| {
+        let base = config(d);
+        let host = [base.host.clone(), vec!["media.receive".into()]].concat();
+        api::EngineConfig { host, no_mdns: true, ..base }
+    };
+    let configs = [api::EngineConfig { no_mdns: true, ..config(&dirs[0]) }, shows(&dirs[1]), shows(&dirs[2])];
+    // One that the system ended while files came: what is not whole goes at the start.
+    let received = Path::new(&dirs[1]).join("received");
+    let part = received.join(format!("{}.part", "ab".repeat(16)));
+    std::fs::create_dir_all(&part).unwrap();
+    std::fs::write(part.join("content"), b"half").unwrap();
+    let mut all = configs.clone().map(Calls::open);
+    assert!(!part.exists());
+    assert!(!all[0].hello().capabilities.contains(&"media.receive".into()));
+    assert!(all[1].hello().capabilities.contains(&"media.receive".into()));
+
+    let ports = all.each_mut().map(|c| {
+        c.ok(Op::HostResume(Default::default()));
+        let R::HostListen(l) = c.ok(Op::HostListen(api::HostListen { port: 0 })) else { panic!() };
+        l.port
+    });
+    for (i, c) in all.iter_mut().enumerate() {
+        for (j, port) in ports.iter().enumerate().filter(|(j, _)| *j != i) {
+            let addrs = vec![format!("127.0.0.1:{port}")];
+            c.ok(Op::HostFound(api::HostFound { key: format!("phone {j}"), addrs, ..Default::default() }));
+        }
+    }
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(60);
+    let picture: Vec<u8> = (0..700_000_u32).map(|n| (n % 251) as u8).collect();
+    let photo = Path::new(&dirs[2]).join("photo");
+    std::fs::write(&photo, &picture).unwrap();
+    let part = api::MediaPart { file: photo.display().to_string(), path: "Trip/cat.jpg".into(), ..Default::default() };
+    let [host, one, two] = &mut all;
+    let mut send = |to: usize, not_yet: &[&str]| loop {
+        let device = g.ids[to].0.to_vec();
+        let send = api::ClipSendMedia { parts: vec![part.clone()], device, ..Default::default() };
+        match two.call(Op::ClipSendMedia(send)) {
+            // They do not know each other yet.
+            Err(e) if not_yet.contains(&e.code.as_str()) && std::time::Instant::now() < until => {
+                std::thread::sleep(std::time::Duration::from_millis(20));
+            }
+            answer => break answer.map(drop).map_err(|e| e.code),
+        }
+    };
+    let away = ["devices/offline", "command/offline", "commands/not_done", "group/waits"];
+    assert_eq!(send(group::ONE, &away), Ok(()));
+    assert_eq!(send(group::HOST, &away), Err("command/no_files".into()));
+
+    let list = |c: &mut Calls| match c.ok(Op::ClipFiles(Default::default())) {
+        R::ClipFiles(f) => f.files,
+        r => panic!("{r:?}"),
+    };
+    let there = list(one);
+    assert_eq!((there.len(), there[0].parts[0].path.as_str()), (1, "Trip/cat.jpg"));
+    assert_eq!(list(host), []);
+    let sealed = received.join(cbb_core::bytes::hex(&there[0].id)).join("content");
+    let sealed = std::fs::read(sealed).unwrap();
+    assert!(!sealed.windows(64).any(|w| w == &picture[..64]), "it lies open");
+
+    one.e.close();
+    let mut one = Calls::open(configs[1].clone());
+    assert_eq!(list(&mut one), there);
+    let into = Path::new(&dirs[1]).join("taken").display().to_string();
+    let save = Op::ClipMedia(api::ClipMedia { copy: there[0].id.clone(), into, max: 0 });
+    let R::ClipMedia(m) = one.ok(save) else { panic!() };
+    assert!(std::fs::read(&m.parts[0].file).unwrap() == picture);
+    one.ok(Op::ClipFilesTook(api::ClipFilesTook { id: there[0].id.clone() }));
+    assert_eq!(list(&mut one), []);
+    one.done();
+    all.into_iter().for_each(Calls::done);
+    dirs.iter().for_each(|d| drop(std::fs::remove_dir_all(d)));
 }
 
 /// A phone that was off when its bus wrote that the group is closed, or that

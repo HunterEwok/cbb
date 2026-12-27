@@ -510,7 +510,7 @@ public nonisolated struct Cbb_Api_V1_EngineConfig: Sendable {
   public var errors: Cbb_Api_V1_ErrorMode = .unspecified
 
   /// What the host itself provides: "push", "attest", "recovery.card",
-  /// "presence". The engine adds them to its capabilities.
+  /// "presence", "media.receive". The engine adds them to its capabilities.
   public var host: [String] = []
 
   /// Addresses host:port to dial besides the ones found on the network.

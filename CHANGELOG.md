@@ -32,6 +32,10 @@ All notable changes to cbb are documented in this file. The format follows
   the person names: `cbb send -on DEVICE FILE...`. A computer with a desktop saves them in `CBB` in its
   downloads folder, one without keeps them sealed for `cbb paste -o DIR`, also over a restart. What a broken connection stopped goes on where it was.
   Images and files that somebody copies stay on that device.
+- The engine of the phones takes files that another device sends, once the app has a screen for them
+  ([docs/api.md](docs/api.md), "Files on a phone"): they wait sealed until the person has them, also over a
+  restart and after the phone left its group. The largest copy is a setting on the phones too. No app has the screen
+  yet.
 - Copies and commands go over the internet: straight where the devices reach each other, and otherwise
   through the server with mailboxes of a hub, sealed by the bus and in a wrapper that hides from the
   server who sent them, what they are and how long. A device that sleeps gets a copy when it wakes up, while the

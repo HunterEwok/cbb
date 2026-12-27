@@ -957,6 +957,12 @@ impl Engine for Cpb {
     fn call(&self, op: Op) -> Answer {
         let s = &self.inner;
         s.open()?;
+        // What waits here is this device's, in a group or not.
+        if let Op::ClipMedia(m) = &op
+            && let Some(saved) = self.save_waiting(m)
+        {
+            return saved;
+        }
         match op {
             Op::EngineStatus(_) => self.status(),
             Op::EventsSubscribe(_) => done(),
@@ -1063,7 +1069,14 @@ impl Engine for Cpb {
                 s.group()?;
                 Err(not_written("the proof that a device's key is in its hardware"))
             }
-            op => s.place.call(op, &|| s.device_names()),
+            op => {
+                let limits = matches!(op, Op::SettingsSet(_));
+                let answer = s.place.call(op, &|| s.device_names());
+                if limits {
+                    s.carries();
+                }
+                answer
+            }
         }
     }
 
@@ -1269,7 +1282,7 @@ impl Cpb {
             }
             Op::ClipSendMedia(m) => R::ClipSendMedia(api::ClipSendMediaResult { copy: self.send_media(m)? }),
             Op::ClipMedia(m) => {
-                let max = if m.max == 0 { content::MAX_COPY } else { m.max };
+                let max = if m.max == 0 { s.place.most().0 } else { m.max };
                 let parts = self.fetch(&m.copy, max)?.save(m.into.as_ref())?;
                 R::ClipMedia(api::ClipMediaResult { parts })
             }

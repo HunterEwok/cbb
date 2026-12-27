@@ -60,6 +60,15 @@ fn segment(n: u64) -> String {
     format!("content-{n}")
 }
 
+/// A new file for sealed content, which no other user reads.
+fn new_file(at: &Path) -> io::Result<File> {
+    let mut open = OpenOptions::new();
+    open.read(true).write(true).create_new(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut open, 0o600);
+    open.open(at)
+}
+
 /// A file that goes with this.
 struct Temporary(PathBuf);
 
@@ -77,9 +86,8 @@ pub(super) struct Blob {
     length: u64,
     /// Where each image or file begins.
     items: BTreeMap<Hash, (u64, u64)>,
-    path: PathBuf,
     /// The file goes with this, unless it waits for the person.
-    _goes: Option<Temporary>,
+    goes: Mutex<Option<Temporary>>,
 }
 
 /// What opens a [`Blob`] that waits for the person. It is secret.
@@ -93,11 +101,22 @@ pub(super) struct Opens {
 }
 
 impl Blob {
-    /// Puts the same file at `at`, where a power cut takes nothing of it. What
-    /// opens it there.
+    /// Has the file at `at`, where a power cut takes nothing of it. What opens
+    /// it there. The file moves there, so that it needs its room on the disk only
+    /// once; one that waits for the person already, and one on another disk, is
+    /// copied.
     fn keep(&self, at: &Path) -> io::Result<Opens> {
-        fs::copy(&self.path, at)?;
-        OpenOptions::new().write(true).open(at)?.sync_all()?;
+        let mut file = lock(&self.file);
+        let moved = lock(&self.goes).take_if(|t| fs::rename(&t.0, at).is_ok());
+        if moved.is_some() {
+            file.sync_all()?;
+        } else {
+            let mut copy = new_file(at)?;
+            file.seek(SeekFrom::Start(0))?;
+            io::copy(&mut *file, &mut copy)?;
+            copy.sync_all()?;
+        }
+        drop(file);
         let items = self.items.iter().map(|(sha256, (begins, size))| (b64::encode(sha256), *begins, *size));
         Ok(Opens { key: Zeroizing::new(self.key.as_bytes().to_vec()), length: self.length, items: items.collect() })
     }
@@ -114,8 +133,7 @@ impl Blob {
             key: StoreKey::from_bytes(&opens.key).ok_or_else(other)?,
             length: opens.length,
             items: opens.items.iter().map(item).collect::<Option<_>>().ok_or_else(other)?,
-            path: at.to_owned(),
-            _goes: None,
+            goes: Mutex::default(),
         })
     }
 
@@ -169,11 +187,7 @@ impl Writer {
         let mut random = [0; 8];
         getrandom::fill(&mut random).map_err(|e| Error::Random(e.to_string()))?;
         let path = folder.join(format!("{:016x}.content", u64::from_be_bytes(random)));
-        let mut open = OpenOptions::new();
-        open.read(true).write(true).create_new(true);
-        #[cfg(unix)]
-        std::os::unix::fs::OpenOptionsExt::mode(&mut open, 0o600);
-        let file = open.open(&path).map_err(|e| Error::Keep(system("create")(e)))?;
+        let file = new_file(&path).map_err(|e| Error::Keep(system("create")(e)))?;
         Ok(Writer {
             file,
             key: StoreKey::random()?,
@@ -220,7 +234,7 @@ impl Writer {
             self.seal()?;
         }
         let Writer { file, key, length, items, path, .. } = self;
-        Ok(Blob { file: Mutex::new(file), key, length, items, path: path.0.clone(), _goes: Some(path) })
+        Ok(Blob { file: Mutex::new(file), key, length, items, goes: Mutex::new(Some(path)) })
     }
 }
 

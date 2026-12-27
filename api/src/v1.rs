@@ -1075,7 +1075,7 @@ pub struct EngineConfig {
     #[prost(enumeration = "ErrorMode", tag = "6")]
     pub errors: i32,
     /// What the host itself provides: "push", "attest", "recovery.card",
-    /// "presence". The engine adds them to its capabilities.
+    /// "presence", "media.receive". The engine adds them to its capabilities.
     #[prost(string, repeated, tag = "9")]
     pub host: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     /// Addresses host:port to dial besides the ones found on the network.

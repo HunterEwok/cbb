@@ -418,6 +418,26 @@ fn sync_off_reports_the_standing() {
 }
 
 #[test]
+fn files_wait_until_the_person_has_them() {
+    let mut app = App::new("member");
+    let list = |app: &mut App| match app.ok(Op::ClipFiles(api::ClipFiles {})) {
+        R::ClipFiles(f) => f.files,
+        r => panic!("{r:?}"),
+    };
+    let files = list(&mut app);
+    assert_eq!((files.len(), files[0].parts.len()), (1, 2));
+    let id = files[0].id.clone();
+    let save = Op::ClipMedia(api::ClipMedia { copy: id.clone(), into: "/tmp/new/".into(), max: 0 });
+    let R::ClipMedia(m) = app.ok(save.clone()) else { panic!() };
+    assert_eq!(m.parts[0].file, "/tmp/new/Trip/beach.jpg");
+    let took = Op::ClipFilesTook(api::ClipFilesTook { id });
+    app.ok(took.clone());
+    assert_eq!(list(&mut app), []);
+    assert_eq!(app.call(took).unwrap_err().code, "clip/gone");
+    assert_eq!(app.call(save).unwrap_err().code, "clip/no_media");
+}
+
+#[test]
 fn processes_step_by_themselves_when_asked() {
     let events = Arc::new(Mutex::new(Vec::new()));
     let (tx, rx) = std::sync::mpsc::channel();

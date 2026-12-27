@@ -26,7 +26,7 @@ mod cli;
 mod clients;
 mod confirm;
 pub mod control;
-mod copies;
+pub mod copies;
 mod devices_cli;
 #[cfg(feature = "web")]
 pub mod digestd;

@@ -36,7 +36,8 @@ Every engine stands behind the same dispatcher (`cbb-engine`, `engine/src/lib.rs
 
 | Capability | Meaning |
 |---|---|
-| `media.send`, `media.receive` | Images and files. |
+| `media.send` | The app sends images and files. |
+| `media.receive` | This device takes files of others ([Files on a phone](#files-on-a-phone)). |
 | `paste.receive` | This device takes remote paste. |
 | `keyboard.bluetooth` | The Linux Bluetooth keyboard. |
 | `tv.remote` | TV remotes on the local network. |
@@ -52,7 +53,7 @@ Every engine stands behind the same dispatcher (`cbb-engine`, `engine/src/lib.rs
 | `group.admins` | The service's core: admins (`admins.*`). |
 
 An engine inside the app adds what the host itself provides (`EngineConfig.host`: `push`,
-`attest`, `recovery.card`, `presence`).
+`attest`, `recovery.card`, `presence`, `media.receive`).
 
 ### The fake engine
 
@@ -64,7 +65,7 @@ the process. Its clock stands at `NOW_MS`.
 | `scenario` | The group |
 |---|---|
 | `no_group` | A new device: it joins (by any code) or creates a group. |
-| `member` | A member of a group whose main device is a Mac, with a computer offline and a copy waiting. |
+| `member` | A member of a group whose main device is a Mac, with a computer offline, a copy waiting and two files that another device sent. |
 | `root` | The main device, with an admin Mac and a computer offline. |
 | `root_key_lost` | The same, but the keys of the group owner are gone from it for good. |
 
@@ -115,10 +116,31 @@ YubiKey, the camera and the bug reports.
   ([Records on a disk](bus.md#records-on-a-disk)). While the key store does not answer, as before the
   first unlock, the app passes an empty key: `cbb_engine_open` then gives `records/key`, and the app
   opens the engine again later.
-- `engine.hello` names core `cpb` and place `inapp`, with `qr.read`, what the host provides, and
+- `engine.hello` names core `cpb` and place `inapp`, with `qr.read`, `media.send`, what the host provides, and
   `group.create` when the app gave `owner` and its keys are not in a file.
 - The engine keeps its bug reports in `EngineConfig.dir` and hands their posts to the app
   ([Bug reports](#bug-reports)).
+
+### Files on a phone
+
+An app that has a screen for received files says `media.receive` in `EngineConfig.host`. Without that the
+sender hears that this device takes no files (`command/no_files`), so none lie here unseen.
+
+- **They wait sealed** in the folder `received` of the app's folder until the person has them, also over a new
+  start and after the device left its group ([Files and long texts](bus-exchange.md#files-and-long-texts)). Of a lot
+  that did not come whole nothing stays: the next start removes it.
+- **The app hears of a lot** by the event `clip_files_arrived`, and of all that wait by `clip.files`, which it
+  asks at its start.
+- **`clip.media`** with the ID of a lot saves its files, open, into a new folder of the app, which the app removes.
+  `clip.files_took` removes the lot, once the person has the files or does not want them.
+- **How large** a lot may be is `max_copy` on the local network and `max_copy_away` over the internet, 100 MiB and
+  25 MiB at first. `settings.set` changes them, from 1 MiB on, and `settings.get` reads them.
+
+| Code | When |
+|---|---|
+| `clip/gone` | No files wait under this ID. |
+| `clip/files` | The files could not be saved: `details` has the path and the system's error. |
+| `clip/too_large` | They are more than the `max` of the call. |
 
 ## The engine on the bus
 

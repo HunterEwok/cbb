@@ -28,7 +28,7 @@ use cbb_core::bus::transport::{Address, Path, SendError, To, Transport};
 #[cfg(not(windows))]
 use cbb_core::mailbox::address::Address as Where;
 use cbb_core::media::Manifest;
-use cbb_engine::cpb::content::Shelf;
+use cbb_engine::cpb::content::{MAX_COPY, Shelf};
 use cbb_engine::cpb::disk::{Over, Unopened, Vault, Wrapped};
 use cbb_engine::cpb::owner::Safe;
 use cbb_engine::cpb::{Command, Commander, Cpb, Door, Home, Place, Setup, Start};
@@ -135,7 +135,7 @@ impl Place for Around {
     }
 
     fn most(&self) -> (u64, u64) {
-        self.6.lock().unwrap().as_ref().map_or((0, 0), |r| (r.1, r.1))
+        self.6.lock().unwrap().as_ref().map_or((MAX_COPY, MAX_COPY), |r| (r.1, r.1))
     }
 
     fn serves(&self) -> bool {
@@ -678,6 +678,50 @@ fn files_of_another_device_wait_for_the_person() {
     a.call(took.clone()).unwrap();
     assert_eq!(listed(&a), []);
     assert_eq!((a.code(took), a.code(save("late", 0))), ("clip/gone".into(), "clip/gone".into()));
+}
+
+/// What waits is on the disk once, and is the person's in no group too: also when the
+/// largest copy is smaller by then, and one lot after another of the same files.
+#[test]
+fn files_that_wait_stay_when_the_group_goes() {
+    let mut a = App::start(ONE, &[HOST, TWO]);
+    let (at, out, there) = (folder(), folder(), folder());
+    *a.around.6.lock().unwrap() = Some((at.to_path_buf(), 1 << 20));
+    a.engine.carries_changed();
+    a.meet(2);
+    let shelf = Shelf::new(there.to_path_buf());
+    a.group.member(TWO).gives(Box::new(shelf.clone()));
+    let png = picture(300_000);
+    let mut picked = shelf.outgoing(u64::MAX).unwrap();
+    picked.part("", "cat.png").unwrap();
+    picked.write(&png).unwrap();
+    let media = shelf.put(picked).unwrap();
+    for _ in 0..2 {
+        let ended = offers(&mut a, TWO, false, &media);
+        a.until("the files", |_| (*ended.lock().unwrap() == Some(Outcome::Done)).then_some(()));
+    }
+    let ids: Vec<_> = a.engine.files().into_iter().map(|f| f.id).collect();
+    assert_eq!(ids.len(), 2);
+    let content = a._content.as_ref().unwrap().to_path_buf();
+    assert_eq!(all_in(&content), [""; 0].map(PathBuf::from), "a second copy of them stays");
+
+    *a.around.6.lock().unwrap() = Some((at.to_path_buf(), 1));
+    a.engine.carries_changed();
+    let save = |id: &[u8], into: &str, max| {
+        Op::ClipMedia(api::ClipMedia { copy: id.to_vec(), into: out.join(into).display().to_string(), max })
+    };
+    let took = |id: &[u8]| Op::ClipFilesTook(api::ClipFilesTook { id: id.to_vec() });
+    assert!(std::fs::read(&saved(a.call(save(&ids[0], "in the group", 0)))[0].1).unwrap() == png);
+    a.call(took(&ids[0])).unwrap();
+    a.call(LEAVE).unwrap();
+    assert_eq!(a.code(Op::ClipCurrent(api::ClipCurrent {})), "group/none");
+    let Ok(R::ClipFiles(f)) = a.call(Op::ClipFiles(api::ClipFiles {})) else { panic!() };
+    assert_eq!(f.files.iter().map(|f| &f.id).collect::<Vec<_>>(), [&ids[1]]);
+    assert_eq!(a.code(save(&ids[1], "small", 1000)), "clip/too_large");
+    assert!(std::fs::read(&saved(a.call(save(&ids[1], "in no group", 0)))[0].1).unwrap() == png);
+    a.call(took(&ids[1])).unwrap();
+    assert_eq!(a.code(save(&ids[1], "late", 0)), "group/none");
+    assert_eq!(a.code(took(&ids[1])), "clip/gone");
 }
 
 /// The chip lost the key that the received files lie under. Nobody opens them any
