@@ -723,7 +723,7 @@ export class AppModel {
     const a: Result<cbb.api.v1.Response> = await this.member.manage(request, what);
     this.busy = false;
     let failure = a.failure;
-    const target = request.commandSend?.device ?? request.awayServe?.device;
+    const target = request.commandSend?.device;
     const name = target !== null && target !== undefined ? this.member.nameOf(hex(target)) : '';
     // A command the device refused: the engine's code command/<word>.
     if (failure !== undefined && failure.code.startsWith('command/')) {
