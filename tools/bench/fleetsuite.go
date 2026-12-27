@@ -75,6 +75,7 @@ func FleetSuite(ctx context.Context, r *Report, cbb string, size int, timeout ti
 		{"U7-damaged", func() { damagedRecords(ctx, r, f, timeout) }},
 		{"U13-second-instance", func() { secondInstance(ctx, r, f, timeout) }},
 		{"Q6-actions", func() { quickActions(ctx, r, f, timeout) }},
+		{"G49-invitation", func() { invitations(ctx, r, f, timeout) }},
 		{"Y37-mailbox", func() { mailboxes(ctx, r, f, timeout) }},
 		{"Y34-hidden-memory", func() { hiddenMemory(ctx, r, f, timeout) }},
 		{"D10-wan", func() { wanSide(ctx, r, f) }},

@@ -142,6 +142,7 @@ catalogue.
 | G.76 | The main device closes the group (`cbb leave -close`) and leaves it then | G46 |
 | G.77 | A removed device erases the group and says why | G23, G46 |
 | G.78 | An admin takes the code of a new device to the main device (`cbb pair`) | G47 |
+| G.79 | An invitation for a device on another network (`cbb invite`, `cbb pair -invite`) | G49 |
 
 ## K. Clocks and keys
 
