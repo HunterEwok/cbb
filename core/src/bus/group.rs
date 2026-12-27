@@ -152,13 +152,12 @@ pub fn create(now: u64, parts: Parts, owner: Box<dyn Signer>, name: &str, says: 
     let me = node.standing().me.ok_or(Error::Broken("device/key"))?;
     let settings = Settings { recovery: recovery.mark, ..Settings::default() }.next(0, &[me], me, says)?;
     let hash = settings.hash();
-    node.owner_does(now, &mut keys, "approve the new group", |bus| {
+    node.owner_approves(now, &mut keys, "approve the new group", &this, |bus| {
         bus.draft_begin()?;
         bus.draft_set_application_data_hash(&hash)?;
         bus.draft_add_member(None, name.as_bytes())?;
         bus.draft_set_session_lifetime(SESSION)?;
-        bus.draft_set_group_name(NAME)?;
-        bus.approve_draft(now, &this)
+        bus.draft_set_group_name(NAME)
     })?;
     node.owner_does(now, &mut keys, "sign the closure", |bus| bus.sign_group_closure(&next))?;
     let closure = node.made().ok_or(Error::Broken("group/closure"))?;
@@ -368,11 +367,10 @@ impl Member<'_> {
         let hash = next.hash();
         let key = owner.public_key().to_vec();
         self.write_next(Some(next))?;
-        let done = self.node.owner_does(now, &mut vec![owner], doing, |bus| {
+        let done = self.node.owner_approves(now, &mut vec![owner], doing, &key, |bus| {
             bus.draft_begin()?;
             draft(bus)?;
-            bus.draft_set_application_data_hash(&hash)?;
-            bus.approve_draft(now, &key)
+            bus.draft_set_application_data_hash(&hash)
         });
         if done == Err(Error::Awaits) {
             self.awaited = Some(Awaited { what, hash });

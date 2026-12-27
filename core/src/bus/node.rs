@@ -607,9 +607,37 @@ impl<'m> Node<'m> {
         doing: &'static str,
         change: impl FnOnce(&mut Core<'_>) -> Result<(), Status>,
     ) -> Result<(), Error> {
+        self.owner_acts(now, owners, doing, |node| Ok(change(&mut node.core)))
+    }
+
+    /// The group owner approves the next group state, which `draft` puts together:
+    /// [`Node::owner_does`] with `key`, the public owner key. The names in it
+    /// get random values, for which the bus may wait for the disk; the draft stays
+    /// then, and only its approval is asked for again.
+    pub(crate) fn owner_approves(
+        &mut self,
+        now: u64,
+        owners: &mut Vec<Box<dyn Signer>>,
+        doing: &'static str,
+        key: &[u8],
+        draft: impl FnOnce(&mut Core<'_>) -> Result<(), Status>,
+    ) -> Result<(), Error> {
+        self.owner_acts(now, owners, doing, |node| match draft(&mut node.core) {
+            Ok(()) => node.seeded(|bus| bus.approve_draft(now, key)),
+            refused => Ok(refused),
+        })
+    }
+
+    fn owner_acts(
+        &mut self,
+        now: u64,
+        owners: &mut Vec<Box<dyn Signer>>,
+        doing: &'static str,
+        change: impl FnOnce(&mut Self) -> Result<Result<(), Status>, Error>,
+    ) -> Result<(), Error> {
         (self.owners, self.unsigned) = (core::mem::take(owners), false);
-        let done = change(&mut self.core);
-        let mut done = self.check(doing, done).and_then(|()| self.pump(now));
+        let done = change(self).and_then(|done| self.check(doing, done));
+        let mut done = done.and_then(|()| self.pump(now));
         *owners = core::mem::take(&mut self.owners);
         self.asked.retain(|r| self.away.as_ref().is_none_or(|(away, _)| away != r));
         if done.is_ok() && self.away.is_some() {

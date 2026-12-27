@@ -3,6 +3,9 @@
 
 //! A group made from nothing on the real bus (`cbb_core::bus::group::create`).
 
+#[allow(dead_code, reason = "the tests of bus.rs use the rest of it")]
+mod group;
+
 use std::sync::{Arc, Mutex};
 
 use cbb_core::bus::DeviceId;
@@ -73,6 +76,37 @@ fn a_new_group_has_its_host_alone_and_goes_on_after_a_start() {
             m.copy(NOW, Content { text: "a text".to_owned().into(), ..Content::default() }).unwrap();
         });
     }
+}
+
+/// A device key held outside takes no random value from the bus, so the names in the
+/// new group need the first one. The seed of these values goes to the disk before
+/// the group is approved; a disk that does not take it is what the person hears of.
+#[test]
+fn a_device_whose_key_is_outside_makes_a_group() {
+    let make = |records: &MemoryRecords, log: &Lines| {
+        let mut parts = parts(records, Box::new(Nowhere), log);
+        parts.key = DeviceKey::Outside(Box::new(group::Element::default()));
+        create(NOW, parts, owner(), "Phone", MAC)
+    };
+    let seed = RecordName::Bus { kind: RecordKind::BootCountAndSeed.value(), index: 0 };
+    let mut failed = Vec::new();
+    for after in 0.. {
+        let (records, log) = (MemoryRecords::default(), Lines::default());
+        records.slip(after, 28);
+        let made = make(&records, &log);
+        if records.slips() {
+            assert!(made.is_ok(), "{:?} {:?}", made.err(), log.lock().unwrap());
+            break;
+        }
+        match made {
+            Err(e @ Error::Record { name, .. }) => {
+                assert_eq!(e.code(), "records/full", "{after}");
+                failed.push(name);
+            }
+            other => panic!("{after}: {:?}", other.err()),
+        }
+    }
+    assert!(failed.contains(&seed), "{failed:?}");
 }
 
 #[test]

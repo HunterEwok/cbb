@@ -405,7 +405,7 @@ impl Offer {
         let settings = Settings { recovery: mark(last), ..self.settings.clone().unwrap_or_default() };
         let settings = settings.with_alone(settings.alone && self.can_alone);
         let settings = settings.next(epoch, &devices, me, says)?;
-        node.owner_does(now, &mut signers, "approve the moved group", |bus| {
+        node.owner_approves(now, &mut signers, "approve the moved group", &owner_key, |bus| {
             bus.draft_begin()?;
             for device in self.listed.devices.iter().filter(|d| without.contains(d)) {
                 bus.draft_remove_member(&device.0)?;
@@ -418,8 +418,7 @@ impl Offer {
             for line in 0..count {
                 bus.draft_set_permissions(line, 0, count, true)?;
             }
-            bus.draft_set_application_data_hash(&settings.hash())?;
-            bus.approve_draft(now, &owner_key)
+            bus.draft_set_application_data_hash(&settings.hash())
         })?;
         node.owner_does(now, &mut signers, "sign the closure", |bus| bus.sign_group_closure(last))?;
         let closure = node.made().ok_or(Error::Broken("group/closure"))?;
