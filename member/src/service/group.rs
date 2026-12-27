@@ -126,6 +126,9 @@ pub(crate) fn error(e: api::Error) -> Error {
         "away/not_yet" => {
             cbb_core::en!("this device has not reached the group's server yet; try again in a moment").into()
         }
+        "server/full" | "share/full" | "mailbox/full" | "mailbox/busy" => {
+            cbb_core::en!("the group's server has no room now; try again later").into()
+        }
         "group/closed" => cbb_core::en!("the group is closed").into(),
         "move/host" => cbb_core::en!("this is the group's main device already").into(),
         "move/key" => cbb_core::en!("this recovery key does not open this group").into(),

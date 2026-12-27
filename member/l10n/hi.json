@@ -1077,6 +1077,7 @@
  "the device was not let in, and the invitation is no longer valid; make a new one": "डिवाइस को शामिल नहीं किया गया, और निमंत्रण अब मान्य नहीं है; नया बनाएँ",
  "the invitation is no longer valid: this device uses another server now, or none; make a new one": "निमंत्रण अब मान्य नहीं है: यह डिवाइस अब दूसरा सर्वर इस्तेमाल करता है, या कोई नहीं; नया बनाएँ",
  "the time of this invitation is over; ask for a new one": "इस निमंत्रण का समय खत्म हो गया; नया माँगें",
+ "the group's server has no room now; try again later": "समूह के सर्वर पर अभी जगह नहीं है; बाद में फिर कोशिश करें",
  "this device has not reached the group's server yet; try again in a moment": "यह डिवाइस अभी समूह के सर्वर तक नहीं पहुँचा है; थोड़ी देर में फिर कोशिश करें",
  "this invitation is no longer valid; ask for a new one": "यह निमंत्रण अब मान्य नहीं है; नया माँगें",
  "this is not an invitation of CBB": "यह CBB का निमंत्रण नहीं है",

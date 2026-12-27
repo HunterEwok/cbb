@@ -1077,6 +1077,7 @@
  "the device was not let in, and the invitation is no longer valid; make a new one": "устройство не принято, и приглашение больше не действует; сделайте новое",
  "the invitation is no longer valid: this device uses another server now, or none; make a new one": "приглашение больше не действует: это устройство теперь пользуется другим сервером или никаким; сделайте новое",
  "the time of this invitation is over; ask for a new one": "срок этого приглашения истёк; попросите новое",
+ "the group's server has no room now; try again later": "на сервере группы сейчас нет места; попробуйте позже",
  "this device has not reached the group's server yet; try again in a moment": "это устройство ещё не связалось с сервером группы; попробуйте снова чуть позже",
  "this invitation is no longer valid; ask for a new one": "это приглашение больше не действует; попросите новое",
  "this is not an invitation of CBB": "это не приглашение CBB",

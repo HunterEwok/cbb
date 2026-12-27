@@ -1077,6 +1077,7 @@
  "the device was not let in, and the invitation is no longer valid; make a new one": "המכשיר לא התקבל, וההזמנה כבר לא בתוקף; צרו הזמנה חדשה",
  "the invitation is no longer valid: this device uses another server now, or none; make a new one": "ההזמנה כבר לא בתוקף: המכשיר הזה משתמש עכשיו בשרת אחר, או באף שרת; צרו הזמנה חדשה",
  "the time of this invitation is over; ask for a new one": "תוקף ההזמנה הזו פג; בקשו הזמנה חדשה",
+ "the group's server has no room now; try again later": "אין כרגע מקום בשרת של הקבוצה; נסו שוב מאוחר יותר",
  "this device has not reached the group's server yet; try again in a moment": "המכשיר הזה עוד לא הגיע לשרת של הקבוצה; נסו שוב בעוד רגע",
  "this invitation is no longer valid; ask for a new one": "ההזמנה הזו כבר לא בתוקף; בקשו הזמנה חדשה",
  "this is not an invitation of CBB": "זו לא הזמנה של CBB",

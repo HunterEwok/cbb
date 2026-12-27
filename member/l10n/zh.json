@@ -1077,6 +1077,7 @@
  "the device was not let in, and the invitation is no longer valid; make a new one": "该设备未被接纳，邀请也不再有效；请创建新的邀请",
  "the invitation is no longer valid: this device uses another server now, or none; make a new one": "邀请不再有效：此设备现在使用另一个服务器，或不使用服务器；请创建新的邀请",
  "the time of this invitation is over; ask for a new one": "此邀请已过期；请索取新的邀请",
+ "the group's server has no room now; try again later": "群组的服务器现在没有空间；请稍后再试",
  "this device has not reached the group's server yet; try again in a moment": "此设备尚未连接到群组的服务器；请稍后重试",
  "this invitation is no longer valid; ask for a new one": "此邀请不再有效；请索取新的邀请",
  "this is not an invitation of CBB": "这不是 CBB 邀请",

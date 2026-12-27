@@ -1077,6 +1077,7 @@
  "the device was not let in, and the invitation is no longer valid; make a new one": "el dispositivo no se admitió y la invitación ya no es válida; crea una nueva",
  "the invitation is no longer valid: this device uses another server now, or none; make a new one": "la invitación ya no es válida: este dispositivo usa ahora otro servidor, o ninguno; crea una nueva",
  "the time of this invitation is over; ask for a new one": "esta invitación ha caducado; pide una nueva",
+ "the group's server has no room now; try again later": "el servidor del grupo no tiene espacio ahora; inténtalo más tarde",
  "this device has not reached the group's server yet; try again in a moment": "este dispositivo aún no ha llegado al servidor del grupo; vuelve a intentarlo en un momento",
  "this invitation is no longer valid; ask for a new one": "esta invitación ya no es válida; pide una nueva",
  "this is not an invitation of CBB": "esto no es una invitación de CBB",

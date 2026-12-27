@@ -1077,6 +1077,7 @@
  "the device was not let in, and the invitation is no longer valid; make a new one": "kifaa hakikukubaliwa, na mwaliko si halali tena; unda mpya",
  "the invitation is no longer valid: this device uses another server now, or none; make a new one": "mwaliko si halali tena: kifaa hiki sasa kinatumia seva nyingine, au hakitumii yoyote; unda mpya",
  "the time of this invitation is over; ask for a new one": "muda wa mwaliko huu umeisha; omba mpya",
+ "the group's server has no room now; try again later": "seva ya kikundi haina nafasi sasa; jaribu tena baadaye",
  "this device has not reached the group's server yet; try again in a moment": "kifaa hiki bado hakijafikia seva ya kikundi; jaribu tena baada ya muda mfupi",
  "this invitation is no longer valid; ask for a new one": "mwaliko huu si halali tena; omba mpya",
  "this is not an invitation of CBB": "huu si mwaliko wa CBB",

@@ -1077,6 +1077,7 @@
  "the device was not let in, and the invitation is no longer valid; make a new one": "لم يُقبل الجهاز، ولم تعد الدعوة صالحة؛ أنشئ دعوة جديدة",
  "the invitation is no longer valid: this device uses another server now, or none; make a new one": "لم تعد الدعوة صالحة: يستخدم هذا الجهاز الآن خادمًا آخر أو لا يستخدم أي خادم؛ أنشئ دعوة جديدة",
  "the time of this invitation is over; ask for a new one": "انتهت مدة هذه الدعوة؛ اطلب دعوة جديدة",
+ "the group's server has no room now; try again later": "لا مساحة الآن على خادم المجموعة؛ حاول لاحقًا",
  "this device has not reached the group's server yet; try again in a moment": "لم يصل هذا الجهاز إلى خادم المجموعة بعد؛ حاول مجددًا بعد قليل",
  "this invitation is no longer valid; ask for a new one": "لم تعد هذه الدعوة صالحة؛ اطلب دعوة جديدة",
  "this is not an invitation of CBB": "هذه ليست دعوة CBB",
