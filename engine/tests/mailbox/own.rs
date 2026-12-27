@@ -128,6 +128,7 @@ pub fn unit(b: &[u8]) -> Vec<u8> {
 
 pub struct Ears {
     pub keeper: Keeper,
+    pub client: Client,
     pub news: Receiver<News>,
     pub said: Receiver<String>,
 }
@@ -141,9 +142,9 @@ impl Ears {
     pub fn on(client: Client, me: &Owner) -> Ears {
         let ((tell, news), (say, said)) = (channel(), channel());
         let log: Log = Arc::new(move |s: &str| drop(say.send(s.to_string())));
-        let keeper =
-            Keeper::start(Start { client, owner: me.clone(), hear: Box::new(move |n| drop(tell.send(n))), log });
-        Ears { keeper: keeper.unwrap(), news, said }
+        let start =
+            Start { client: client.clone(), owner: me.clone(), hear: Box::new(move |n| drop(tell.send(n))), log };
+        Ears { keeper: Keeper::start(start).unwrap(), client, news, said }
     }
 
     pub fn next(&self) -> News {

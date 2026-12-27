@@ -121,6 +121,10 @@ pub trait Place: Send + Sync {
         None
     }
 
+    /// The system said that this device is on another network, or that it slept:
+    /// whoever looks where it is does so at once.
+    fn moved(&self) {}
+
     /// Whether a bug report waits for the person.
     fn bug_waits(&self) -> bool;
 
@@ -737,6 +741,14 @@ impl Inner {
         }
     }
 
+    /// This device is on another network, or it slept: whatever is connected shows
+    /// that it lives, and what is not tries at once.
+    fn moved(&self) {
+        self.place.moved();
+        self.mail.moved();
+        self.way(Lan::moved);
+    }
+
     /// Wakes those who wait for something in the group.
     fn count(&self) {
         let mut happened = lock(&self.happened);
@@ -1027,6 +1039,11 @@ impl Engine for Cpb {
                 let on = matches!(op, Op::HostResume(_));
                 s.link(|place| Some(place.on_screen(on)));
                 group.wake();
+                done()
+            }
+            // In no group nothing is open, so nothing is done.
+            Op::HostNetwork(_) => {
+                s.moved();
                 done()
             }
             Op::HostFound(f) => {

@@ -45,6 +45,13 @@ typedef struct _cbb_api_v1_HostResume {
     char dummy_field;
 } cbb_api_v1_HostResume;
 
+/* host.network: the system said that the phone is on another network, or that
+ its addresses or its way out are others (docs/mailbox-client.md, "Another
+ network"). The engine looks itself, also in no group and off the screen. */
+typedef struct _cbb_api_v1_HostNetwork {
+    char dummy_field;
+} cbb_api_v1_HostNetwork;
+
 /* host.near: the devices this app reaches now over a link of its own that
  wakes their app, beside the group's connections (on Apple's devices
  WatchConnectivity between an iPhone and its watch); each call replaces
@@ -494,6 +501,7 @@ extern "C" {
 #define cbb_api_v1_HostListenResult_init_default {0}
 #define cbb_api_v1_HostPause_init_default        {0}
 #define cbb_api_v1_HostResume_init_default       {0}
+#define cbb_api_v1_HostNetwork_init_default      {0}
 #define cbb_api_v1_HostNear_init_default         {0, NULL}
 #define cbb_api_v1_HostWait_init_default         {0}
 #define cbb_api_v1_HostWaitResult_init_default   {0}
@@ -560,6 +568,7 @@ extern "C" {
 #define cbb_api_v1_HostListenResult_init_zero    {0}
 #define cbb_api_v1_HostPause_init_zero           {0}
 #define cbb_api_v1_HostResume_init_zero          {0}
+#define cbb_api_v1_HostNetwork_init_zero         {0}
 #define cbb_api_v1_HostNear_init_zero            {0, NULL}
 #define cbb_api_v1_HostWait_init_zero            {0}
 #define cbb_api_v1_HostWaitResult_init_zero      {0}
@@ -802,6 +811,11 @@ X(a, STATIC,   SINGULAR, UINT32,   port,              1)
 
 #define cbb_api_v1_HostResume_CALLBACK NULL
 #define cbb_api_v1_HostResume_DEFAULT NULL
+
+#define cbb_api_v1_HostNetwork_FIELDLIST(X, a) \
+
+#define cbb_api_v1_HostNetwork_CALLBACK NULL
+#define cbb_api_v1_HostNetwork_DEFAULT NULL
 
 #define cbb_api_v1_HostNear_FIELDLIST(X, a) \
 X(a, POINTER,  REPEATED, BYTES,    devices,           1)
@@ -1213,6 +1227,7 @@ extern const pb_msgdesc_t cbb_api_v1_HostListen_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostListenResult_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostPause_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostResume_msg;
+extern const pb_msgdesc_t cbb_api_v1_HostNetwork_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostNear_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostWait_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostWaitResult_msg;
@@ -1281,6 +1296,7 @@ extern const pb_msgdesc_t cbb_api_v1_HostReleaseWantedResult_msg;
 #define cbb_api_v1_HostListenResult_fields &cbb_api_v1_HostListenResult_msg
 #define cbb_api_v1_HostPause_fields &cbb_api_v1_HostPause_msg
 #define cbb_api_v1_HostResume_fields &cbb_api_v1_HostResume_msg
+#define cbb_api_v1_HostNetwork_fields &cbb_api_v1_HostNetwork_msg
 #define cbb_api_v1_HostNear_fields &cbb_api_v1_HostNear_msg
 #define cbb_api_v1_HostWait_fields &cbb_api_v1_HostWait_msg
 #define cbb_api_v1_HostWaitResult_fields &cbb_api_v1_HostWaitResult_msg
@@ -1397,6 +1413,7 @@ extern const pb_msgdesc_t cbb_api_v1_HostReleaseWantedResult_msg;
 #define cbb_api_v1_HostBugOutbox_size            0
 #define cbb_api_v1_HostListenResult_size         6
 #define cbb_api_v1_HostListen_size               6
+#define cbb_api_v1_HostNetwork_size              0
 #define cbb_api_v1_HostNewDeviceKey_size         0
 #define cbb_api_v1_HostPause_size                0
 #define cbb_api_v1_HostPushFace_size             0

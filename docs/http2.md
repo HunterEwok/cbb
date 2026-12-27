@@ -37,6 +37,12 @@ The caller also keeps the time: the library has no timeouts, so a caller closes 
   into a table. This side keeps no table for what it sends, so the length of a head
   says nothing about an earlier one.
 
+## Pings
+
+A ping and the answer to it have a length of their own, by which anybody knows them. With `fills` the caller has an
+unknown frame go after each, of the kind `0x2a` and as long as the caller says. Every peer passes over a frame of an
+unknown kind (RFC 9113, section 5.5). A web server in front answers without one, so there the answer keeps its length.
+
 ## Limits
 
 | What | Client | Server |

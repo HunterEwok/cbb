@@ -106,6 +106,7 @@ TLS hides what is said, and not how long it is. So nothing here has the same len
 | A request without a body, and every answer | The header `CBB-Pad` with 0 to 255 characters. |
 | Units on a live answer | A ping of up to 1,279 bytes after them. |
 | A ping while nothing comes | 0 to 255 bytes, after a pause of 20 to 40 s. |
+| A ping of HTTP/2, and the answer to it | A frame of 0 to 255 bytes after it ([Pings](http2.md#pings)). |
 
 A reader MUST take each of these with any length, also with none. The server's shares and speeds count units and
 not these bytes. They hide the length of one text, and not that much or little goes.

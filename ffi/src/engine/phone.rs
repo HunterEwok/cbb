@@ -282,6 +282,12 @@ impl Place for App {
         self.near().as_ref().map(|n| n.exchanges(on))
     }
 
+    fn moved(&self) {
+        if let Some(near) = self.near().as_ref() {
+            near.moved();
+        }
+    }
+
     fn bug_waits(&self) -> bool {
         self.bugs.waiting()
     }

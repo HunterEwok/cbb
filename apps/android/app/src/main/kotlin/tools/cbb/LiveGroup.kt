@@ -47,6 +47,7 @@ import cbb.api.v1.GroupSnapshot
 import cbb.api.v1.GroupSnapshotResult
 import cbb.api.v1.HostAttestEvidence
 import cbb.api.v1.HostFound
+import cbb.api.v1.HostNetwork
 import cbb.api.v1.HostPause
 import cbb.api.v1.HostResume
 import cbb.api.v1.HostWait
@@ -953,6 +954,12 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         runCatching { call(request) }.onFailure { Log.w(TAG, "telling the engine whether the app is on the screen", it) }
     }
 
+    /** Tells the engine that the phone is on another network, in a group or while it joins one. */
+    private fun tellNetwork() {
+        if (synchronized(lock) { engine } == null) return
+        runCatching { call(Request(host_network = HostNetwork())) }.onFailure { Log.w(TAG, "telling the engine of another network", it) }
+    }
+
     /** Why the phone does not sync (docs/apps.md, "Why it does not sync"): the member's reasons. Blocks. */
     fun why(): List<Why> {
         if (!hasGroup) return listOf(Why(code = over ?: "not_in_group", level = Why.Level.STOP))
@@ -961,6 +968,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
 
     init {
         open()
+        NetworkChanges { engineEvents.execute(::tellNetwork) }.follow(context)
     }
 
     /** This phone's name for the other devices: the one in the system's settings, else the model. */

@@ -22,6 +22,7 @@ mod awaynet;
 #[cfg(feature = "web")]
 pub mod bugd;
 pub mod bugs;
+pub mod changes;
 mod cli;
 mod clients;
 mod confirm;

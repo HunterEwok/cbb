@@ -22,6 +22,8 @@ use cbb_core::mailbox::unit::{UNIT, UNITS_MAX, units_of};
 use cbb_engine::mailbox::{Client, News, api_error};
 use cbb_mailbox::limits::Times;
 
+#[path = "mailbox/changes.rs"]
+mod changes;
 #[path = "mailbox/front.rs"]
 mod front;
 #[path = "mailbox/line.rs"]
@@ -171,7 +173,7 @@ fn an_owner_hears_what_comes() {
     // mailbox back.
     let News::Gone(f) = ears.next() else { panic!("no word of the other") };
     assert_eq!(f.details, "another connection took its place");
-    ears.keeper.again();
+    ears.client.changed();
     ears.here();
     assert!(matches!(ears.next(), News::Unit(Some(n), _) if n == last));
     assert_eq!(ears.next(), News::All);
@@ -181,7 +183,7 @@ fn an_owner_hears_what_comes() {
     let News::Gone(f) = ears.next() else { panic!("no word of the end") };
     assert_eq!((f.code.as_str(), f.details.as_str()), ("server/cut", "the server stops"));
     own.start();
-    ears.keeper.again();
+    ears.client.changed();
     ears.here();
     assert_eq!(ears.next(), News::All, "a restart of the server keeps the mailbox alone");
     c.put(&to, 0, &unit(b"back")).unwrap();

@@ -377,6 +377,7 @@ the app icon.
 | OS6 | Any of OS1 to OS5 without a group | ST opens |
 | OS7 | A push about a group event the person must know: a new main device, the group stopped, this device removed | Shows; a tap opens the screen the event belongs to. Every other event comes silently |
 | OS8 | A copy for the group while this phone is not connected | A silent push wakes the app in the background; nothing shows; the copy is ready for the next OS1 or opening |
+| OS9 | The device is on another network, or woke up | Nothing shows. The app tells the engine (`host.network`), which checks its connections and makes new ones, so the next copy does not go into a dead one |
 
 ## Common states
 

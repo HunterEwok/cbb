@@ -105,6 +105,10 @@ const PING_MS: u64 = 5_000;
 /// has made another one.
 const SILENT_MS: u64 = 15_000;
 const SILENT_BESIDE_MS: u64 = 7_000;
+/// The same after the network of this device changed: an end that lives says
+/// something every [`PING_MS`]. Changes within the second time are one.
+const SILENT_CHANGED_MS: u64 = 7_000;
+const CHANGES_MS: u64 = 1_000;
 /// Beside another connection of its device one has this often a sign of life,
 /// so that both ends soon know which of them is alive.
 const PING_BESIDE_MS: u64 = 1_000;
@@ -267,6 +271,9 @@ struct Link {
     opened: u64,
     heard: u64,
     wrote: u64,
+    /// When the network changed last: nothing says yet that the line is still
+    /// there.
+    changed: Option<u64>,
     /// The start of the next frame.
     part: Vec<u8>,
     /// What came before the proof.
@@ -294,6 +301,7 @@ impl Link {
             opened: 0,
             heard: 0,
             wrote: 0,
+            changed: None,
             part: Vec::new(),
             messages: 0,
             bytes: 0,
@@ -1096,6 +1104,31 @@ impl Links {
         }
     }
 
+    /// The network of this device is another one, or the device slept: every
+    /// place is dialed at once, and what is connected has to show that it lives. The
+    /// other end learns by the frame that goes there now whether its own end does.
+    pub fn network_changed(&mut self, now: u64) {
+        self.try_again(now);
+        let news = |l: &Link| l.changed.is_none_or(|c| now >= c.saturating_add(CHANGES_MS));
+        let known = |l: &Link| l.is_open() && l.device.is_some();
+        let open: Vec<Conn> = self.links.iter().filter(|(_, l)| known(l) && news(l)).map(|(c, _)| *c).collect();
+        for c in open {
+            self.speaks(now, c);
+            if let Some(l) = self.links.get_mut(&c) {
+                l.changed = Some(now);
+            }
+        }
+    }
+
+    /// Says nothing over a connection but that this end lives.
+    fn speaks(&mut self, now: u64, c: Conn) {
+        // What did not go out keeps the connection alive as well.
+        let _ = self.write(now, c, &[]);
+        if let Some(l) = self.links.get_mut(&c) {
+            l.wrote = now;
+        }
+    }
+
     /// Does what is due and says when to call again at the latest.
     pub fn tick(&mut self, now: u64) -> Option<u64> {
         self.look(now);
@@ -1107,11 +1140,7 @@ impl Links {
         let quiet: Vec<Conn> =
             self.links.iter().filter(|(_, l)| self.pings(l).is_some_and(|at| at <= now)).map(|(c, _)| *c).collect();
         for c in quiet {
-            // What did not go out keeps the connection alive as well.
-            let _ = self.write(now, c, &[]);
-            if let Some(l) = self.links.get_mut(&c) {
-                l.wrote = now;
-            }
+            self.speaks(now, c);
         }
         if self.on {
             self.dial(now);
@@ -1137,7 +1166,9 @@ impl Links {
         }
         let mut beside = self.links.values().filter(|o| o.tag != l.tag && o.serves(&device)).peekable();
         let silent = if beside.peek().is_some() { SILENT_BESIDE_MS } else { SILENT_MS };
-        let mut silent = (l.heard.saturating_add(silent), Why::Silent);
+        let unheard = l.changed.filter(|c| *c >= l.heard).map(|c| c.saturating_add(SILENT_CHANGED_MS));
+        let end = l.heard.saturating_add(silent);
+        let mut silent = (unheard.map_or(end, |u| u.min(end)), Why::Silent);
         if !l.proven {
             let proof = (since.saturating_add(PROOF_MS), Why::Stranger);
             silent = [silent, proof].into_iter().min_by_key(|e| e.0).unwrap_or(silent);

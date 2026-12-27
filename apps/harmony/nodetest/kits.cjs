@@ -162,13 +162,25 @@ function prefs() {
   };
 }
 
+// The networks: where the phone is, what the app listens to, or why the
+// system refuses it.
+const net = { at: { netId: 0 }, properties: {}, heard: {}, fails: null };
+const connection = {
+  getDefaultNetSync: () => net.at,
+  getConnectionPropertiesSync: () => net.properties,
+  createNetConnection: () => ({
+    register: (f) => f(net.fails === null ? undefined : net.fails),
+    on: (event, f) => { net.heard[event] = f; },
+  }),
+};
+
 globalThis.cbbKits = {
   ...(globalThis.cbbKits || {}),
   '@kit.BasicServicesKit': { pasteboard, deviceInfo: { osFullName: 'HarmonyOS 6.0', marketName: 'Mate', productModel: 'ALN-AL00', sdkApiVersion: 20, abiList: 'arm64-v8a' } },
   '@kit.ImageKit': { image },
   '@kit.CoreFileKit': { fileIo },
   '@kit.CryptoArchitectureKit': { cryptoFramework },
-  '@kit.NetworkKit': { http },
+  '@kit.NetworkKit': { http, connection },
   '@kit.NotificationKit': { notificationManager },
 };
 
@@ -185,6 +197,10 @@ function reset() {
   web.asked = [];
   notes.posted = [];
   notes.fails = null;
+  net.at = { netId: 0 };
+  net.properties = {};
+  net.heard = {};
+  net.fails = null;
 }
 
 // Waits until cond holds: the model reads the group again on the engine's
@@ -193,4 +209,4 @@ async function until(cond) {
   while (!cond()) await new Promise((r) => later(r, 5));
 }
 
-module.exports = { later, pasteData, board, pasteboard, images, fileIo, web, notes, prefs, reset, until };
+module.exports = { later, pasteData, board, pasteboard, images, fileIo, web, net, notes, prefs, reset, until };

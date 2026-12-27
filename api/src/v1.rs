@@ -1726,6 +1726,11 @@ pub struct HostListenResult {
 pub struct HostPause {}
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct HostResume {}
+/// host.network: the system said that the phone is on another network, or that
+/// its addresses or its way out are others (docs/mailbox-client.md, "Another
+/// network"). The engine looks itself, also in no group and off the screen.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HostNetwork {}
 /// host.near: the devices this app reaches now over a link of its own that
 /// wakes their app, beside the group's connections (on Apple's devices
 /// WatchConnectivity between an iPhone and its watch); each call replaces
@@ -3110,7 +3115,7 @@ pub struct Request {
     pub auth: ::prost::alloc::string::String,
     #[prost(
         oneof = "request::Op",
-        tags = "3, 4, 5, 6, 7, 8, 9, 10, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 40, 41, 42, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 68, 70, 71, 72, 73, 80, 84, 85, 86, 74, 90, 91, 92, 93, 100, 101, 106, 105, 110, 111, 112, 113, 114, 120, 121, 122, 130, 131, 132, 200, 201, 202, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 220, 221, 222, 230, 231, 232, 233, 234, 235, 236, 237, 240, 241, 250, 251, 252, 253, 254, 255, 256, 260, 261"
+        tags = "3, 4, 5, 6, 7, 8, 9, 10, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 40, 41, 42, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 68, 70, 71, 72, 73, 80, 84, 85, 86, 74, 90, 91, 92, 93, 100, 101, 106, 105, 110, 111, 112, 113, 114, 120, 121, 122, 130, 131, 132, 200, 201, 202, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 215, 220, 221, 222, 230, 231, 232, 233, 234, 235, 236, 237, 240, 241, 250, 251, 252, 253, 254, 255, 256, 260, 261"
     )]
     pub op: ::core::option::Option<request::Op>,
 }
@@ -3266,6 +3271,8 @@ pub mod request {
         HostQrRead(super::HostQrRead),
         #[prost(message, tag = "213")]
         HostCard(super::HostCard),
+        #[prost(message, tag = "215")]
+        HostNetwork(super::HostNetwork),
         #[prost(message, tag = "220")]
         HostAttestEvidence(super::HostAttestEvidence),
         #[prost(message, tag = "221")]

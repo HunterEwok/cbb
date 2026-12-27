@@ -274,6 +274,23 @@ fn a_restart_with_another_port() {
     }
 }
 
+/// The system says that the network is another one, and what lives goes on.
+#[test]
+fn another_network() {
+    let (host, one) = (Device::new("network", HOST), Device::new("network", ONE));
+    one.found("host", host.listen());
+    meet(&[&host, &one]);
+    for turn in 0..3 {
+        one.call(Op::HostNetwork(api::HostNetwork {}));
+        let text = format!("copy {turn}");
+        host.copy(&text);
+        until("the copy arrives", &[&host, &one], || one.has(&text));
+        one.copy(&format!("back {turn}"));
+        until("the copy arrives", &[&host, &one], || host.has(&format!("back {turn}")));
+        assert!(host.sees(&one) && one.sees(&host), "the connection stays");
+    }
+}
+
 /// The app sleeps and wakes.
 #[test]
 fn a_pause() {
@@ -367,6 +384,12 @@ fn a_phone_with_its_exchange_off_is_away() {
     host.copy("meanwhile");
     switch(&one, true);
     meet(&[&host, &one]);
+    // The host still has the phone's word that it takes no copies.
+    let off = |d: &api::Device| d.id == one.id && d.standing.as_ref().is_some_and(|s| s.sync_off);
+    until("the host knows", &[&host, &one], || {
+        let R::DevicesList(l) = host.call(Op::DevicesList(api::DevicesList::default())) else { panic!("no list") };
+        !l.devices.iter().any(off)
+    });
     host.copy("the next one");
     until("the next one arrives", &[&host, &one], || one.has("the next one"));
     assert!(!one.has("meanwhile"), "a copy goes once");

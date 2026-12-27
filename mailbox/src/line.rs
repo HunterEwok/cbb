@@ -13,6 +13,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use cbb_core::http2::{Code, Connection, Event, Limits, Request};
+use cbb_core::mailbox::pad;
 use cbb_core::tls::Session;
 
 use crate::budget::Source;
@@ -105,10 +106,12 @@ impl Line {
         tcp.set_nonblocking(true)?;
         keep_little_unsent(&tcp);
         let now = Instant::now();
+        let mut h2 = Connection::server(LIMITS);
+        h2.fills(pad::quiet);
         let mut line = Line {
             tcp,
             tls,
-            h2: Connection::server(LIMITS),
+            h2,
             desk,
             source,
             waker,
