@@ -36,11 +36,12 @@ const FOUND_DISTANT: [(u64, &str); 1] = [(1706, "what the bus says once pushed o
 const FOUND_JOINING: [(u64, &str); 1] = [(89, "what a new device said of itself forgotten when its connection ended")];
 
 /// The same of a group that moves.
-const FOUND_MOVED: [(u64, &str); 4] = [
+const FOUND_MOVED: [(u64, &str); 5] = [
     (38, "no place left for transfers after hours of lost packets"),
     (128, "the word that brings a device to the new host lost"),
     (1044, "the way into the group state forgotten with a session of the host"),
     (1116, "the closure lost on the way from a host whose device key is outside"),
+    (910_033, "an answer made in an earlier group state of the session sent again"),
 ];
 
 fn number(name: &str) -> Option<u64> {
