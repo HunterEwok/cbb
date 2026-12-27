@@ -944,6 +944,9 @@ fn a_yubikey_gives_the_key_and_takes_the_new_one() {
     *host.card.0.lock().unwrap() = keys;
     found(&host, &one);
     until("the former main device is a member", &[&host, &one], || host.hello().role() == Role::Member);
+    // The settings say which key is the group's, and they come after the group.
+    let named = |d: &Device| cbb_core::bus::moving::tag(&records(d));
+    until("it has the settings of the group", &[&host, &one], || named(&host) == named(&one));
     finds(&host, &[(&records(&one), 1, "Pixel")]);
     let (process, _) = host.open_process(CHANGE).unwrap();
     host.answer(&process, 0, card("right")).unwrap();
