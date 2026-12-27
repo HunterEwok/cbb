@@ -142,9 +142,9 @@ static QString ownText(const QString &code, int kind, const QString &words)
     if (code == QLatin1String("clip/too_long"))
         return QCoreApplication::translate("Errors", "This text is too long.");
     if (code == QLatin1String("clip/over_limit"))
-        return QCoreApplication::translate("Errors", "Not sent: this text is too large for the free server. More goes through your own hub.");
+        return QCoreApplication::translate("Errors", "Not sent: this text is too large for the free server. More goes through a server of your own.");
     if (code == QLatin1String("clip/no_files"))
-        return QCoreApplication::translate("Errors", "Not sent: images and files do not go through the free server. They go inside one network or through your own hub.");
+        return QCoreApplication::translate("Errors", "Not sent: images and files do not go through the free server. They go inside one network or through a server of your own.");
     if (code == QLatin1String("records/newer"))
         return QCoreApplication::translate("Errors", "A newer version of CBB saved this group. Update CBB on this device.");
     if (code == QLatin1String("records/older"))
@@ -232,16 +232,13 @@ QVariantMap device(const cbb_api_v1_Device &d)
         {QStringLiteral("os_version"), text(d.os_version)},
         {QStringLiteral("version"), text(d.version)},
         {QStringLiteral("online"), d.online},
-        {QStringLiteral("through_hub"), d.through_hub},
         {QStringLiteral("root"), d.root},
         {QStringLiteral("admin"), d.admin},
-        {QStringLiteral("hub"), d.relay},
         {QStringLiteral("self"), d.self},
         {QStringLiteral("listed"), !d.unlisted},
         {QStringLiteral("muted"), d.has_standing && d.standing.muted},
         {QStringLiteral("mode"), d.has_standing && d.standing.sync_off ? QStringLiteral("own") : QStringLiteral("shared")},
         {QStringLiteral("store"), store},
-        {QStringLiteral("hub_rank"), int(d.hub_rank)},
         {QStringLiteral("may"), may},
     };
 }

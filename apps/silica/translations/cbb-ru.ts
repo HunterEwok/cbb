@@ -77,8 +77,8 @@
         <translation>Включить</translation>
     </message>
     <message>
-        <source>When this device is not on the local network, it syncs through your group's own hub, encrypted end to end.</source>
-        <translation>Когда это устройство не в локальной сети, оно синхронизируется через собственный хаб вашей группы, со сквозным шифрованием.</translation>
+        <source>When this device is not on the local network, it syncs through the group's server, encrypted end to end.</source>
+        <translation>Когда это устройство не в локальной сети, оно синхронизируется через сервер группы, со сквозным шифрованием.</translation>
     </message>
 </context>
 <context>
@@ -356,14 +356,6 @@
         <translation>Сделать администратором</translation>
     </message>
     <message>
-        <source>Make it a hub</source>
-        <translation>Сделать хабом</translation>
-    </message>
-    <message>
-        <source>Making %1 a hub</source>
-        <translation>%1 становится хабом</translation>
-    </message>
-    <message>
         <source>Making %1 an admin</source>
         <translation>%1 становится администратором</translation>
     </message>
@@ -400,14 +392,6 @@
         <translation>Переименовать</translation>
     </message>
     <message>
-        <source>Stop being a hub</source>
-        <translation>Перестать быть хабом</translation>
-    </message>
-    <message>
-        <source>Stopping %1 being a hub</source>
-        <translation>%1 перестаёт быть хабом</translation>
-    </message>
-    <message>
         <source>Sync</source>
         <translation>Синхронизация</translation>
     </message>
@@ -422,10 +406,6 @@
     <message>
         <source>System version</source>
         <translation>Версия системы</translation>
-    </message>
-    <message>
-        <source>The group then has no hub</source>
-        <translation>В группе не останется хаба</translation>
     </message>
     <message>
         <source>The group was closed.</source>
@@ -500,14 +480,6 @@
 </context>
 <context>
     <name>Errors</name>
-    <message>
-        <source>%1 becomes a hub once Internet is turned on there.</source>
-        <translation>%1 станет хабом, когда на нём включат «Интернет».</translation>
-    </message>
-    <message>
-        <source>%1 cannot be a hub.</source>
-        <translation>%1 не может быть хабом.</translation>
-    </message>
     <message>
         <source>%1 did not answer in time. Try again.</source>
         <translation>%1 не ответил вовремя. Попробуйте снова.</translation>
@@ -589,12 +561,12 @@
         <translation>Ни одно устройство не вступило вовремя. Добавьте устройство ещё раз.</translation>
     </message>
     <message>
-        <source>Not sent: images and files do not go through the free server. They go inside one network or through your own hub.</source>
-        <translation>Не отправлено: картинки и файлы через бесплатный сервер не идут. Они идут внутри одной сети или через свой хаб.</translation>
+        <source>Not sent: images and files do not go through the free server. They go inside one network or through a server of your own.</source>
+        <translation>Не отправлено: картинки и файлы через бесплатный сервер не идут. Они идут внутри одной сети или через свой сервер.</translation>
     </message>
     <message>
-        <source>Not sent: this text is too large for the free server. More goes through your own hub.</source>
-        <translation>Не отправлено: этот текст слишком велик для бесплатного сервера. Больше можно через свой хаб.</translation>
+        <source>Not sent: this text is too large for the free server. More goes through a server of your own.</source>
+        <translation>Не отправлено: этот текст слишком велик для бесплатного сервера. Больше можно через свой сервер.</translation>
     </message>
     <message>
         <source>Nothing on %1 can paste now: no one is signed in, or CBB does not run there.</source>
@@ -701,8 +673,8 @@
         <translation>Группа закрыта.</translation>
     </message>
     <message>
-        <source>The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</source>
-        <translation>Хаб группы не ответил. Проверьте, что приглашение ещё действует и хаб включён, и попробуйте снова.</translation>
+        <source>The group's server did not answer. Check that the invitation is still valid and that this device is online, then try again.</source>
+        <translation>Сервер группы не ответил. Проверьте, что приглашение ещё действует и у этого устройства есть интернет, и попробуйте снова.</translation>
     </message>
     <message>
         <source>The images or files did not reach %1. Try again.</source>
@@ -1041,8 +1013,8 @@
         <translation>На новом телефоне откройте CBB, нажмите «Вступить по приглашению» и отсканируйте код. На компьютере выполните cbb pair -invite - и вставьте его текст. Приглашение работает один раз, до %1.</translation>
     </message>
     <message>
-        <source>Opening the invitation on the group's hub…</source>
-        <translation>Приглашение открывается на хабе группы…</translation>
+        <source>Opening the invitation on the group's server…</source>
+        <translation>Приглашение открывается на сервере группы…</translation>
     </message>
     <message>
         <source>Send an invitation</source>
@@ -1079,8 +1051,8 @@
 <context>
     <name>JoinPage</name>
     <message>
-        <source>Connecting to the group's hub…</source>
-        <translation>Подключение к хабу группы…</translation>
+        <source>Connecting to the group's server…</source>
+        <translation>Подключение к серверу группы…</translation>
     </message>
     <message>
         <source>Join with an invitation</source>
@@ -1330,8 +1302,12 @@
         <translation>Проверить ключ снова</translation>
     </message>
     <message>
-        <source>Connecting to the hub…</source>
-        <translation>Подключение к хабу…</translation>
+        <source>Connected to the server.</source>
+        <translation>Подключено к серверу.</translation>
+    </message>
+    <message>
+        <source>Connecting to the server…</source>
+        <translation>Подключение к серверу…</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -1368,10 +1344,6 @@
     <message>
         <source>Last received from %1</source>
         <translation>Последнее пришедшее, с устройства %1</translation>
-    </message>
-    <message>
-        <source>Local network: syncing directly.</source>
-        <translation>Локальная сеть: синхронизация напрямую.</translation>
     </message>
     <message>
         <source>Lost phone?</source>
@@ -1450,14 +1422,6 @@
         <translation>Это устройство удалено из группы. Оно может снова вступить в группу.</translation>
     </message>
     <message>
-        <source>Through the hub %1.</source>
-        <translation>Через хаб %1.</translation>
-    </message>
-    <message>
-        <source>Through your hub.</source>
-        <translation>Через ваш хаб.</translation>
-    </message>
-    <message>
         <source>Turn Internet off</source>
         <translation>Выключить «Интернет»</translation>
     </message>
@@ -1476,10 +1440,6 @@
     <message>
         <source>Type the clipboard on %1</source>
         <translation>Набрать буфер обмена на %1</translation>
-    </message>
-    <message>
-        <source>Waiting for the hub.</source>
-        <translation>Ждём хаб.</translation>
     </message>
     <message>
         <source>the keyboard's device</source>
@@ -2055,10 +2015,6 @@
         <translation>Если вы доверяете этой сети, отметьте её как доверенную.</translation>
     </message>
     <message>
-        <source>Internet is on, but the group has no hub.</source>
-        <translation>«Интернет» включён, но в группе нет хаба.</translation>
-    </message>
-    <message>
         <source>Leave the group here, and add this device again.</source>
         <translation>Выйдите здесь из группы и добавьте это устройство заново.</translation>
     </message>
@@ -2069,10 +2025,6 @@
     <message>
         <source>Leave the group on this device, then join again.</source>
         <translation>Выйдите из группы на этом устройстве и вступите снова.</translation>
-    </message>
-    <message>
-        <source>Make one of your computers the hub, on its page in the app.</source>
-        <translation>Сделайте один из своих компьютеров хабом на его странице в приложении.</translation>
     </message>
     <message>
         <source>Muted: %1.</source>

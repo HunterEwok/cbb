@@ -81,7 +81,7 @@ object Records {
 
     /**
      * A rootless install's keys: in a file every program of its user may
-     * read, so the device is never the root, an admin or a hub.
+     * read, so the device is never the root or an admin.
      */
     const val ROOTLESS = "rootless"
 

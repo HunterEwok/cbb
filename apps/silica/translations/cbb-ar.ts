@@ -77,8 +77,8 @@
         <translation>تشغيل</translation>
     </message>
     <message>
-        <source>When this device is not on the local network, it syncs through your group's own hub, encrypted end to end.</source>
-        <translation>عندما لا يكون هذا الجهاز على الشبكة المحلية، يتزامن عبر المحور الخاص بمجموعتك، مشفّرًا من طرف إلى طرف.</translation>
+        <source>When this device is not on the local network, it syncs through the group's server, encrypted end to end.</source>
+        <translation>عندما لا يكون هذا الجهاز على الشبكة المحلية، يتزامن عبر خادم المجموعة، مشفّرًا من طرف إلى طرف.</translation>
     </message>
 </context>
 <context>
@@ -356,14 +356,6 @@
         <translation>اجعله مشرفًا</translation>
     </message>
     <message>
-        <source>Make it a hub</source>
-        <translation>جعله محورًا</translation>
-    </message>
-    <message>
-        <source>Making %1 a hub</source>
-        <translation>جارٍ جعل %1 محورًا</translation>
-    </message>
-    <message>
         <source>Making %1 an admin</source>
         <translation>جارٍ جعل %1 مشرفًا</translation>
     </message>
@@ -400,14 +392,6 @@
         <translation>إعادة تسمية</translation>
     </message>
     <message>
-        <source>Stop being a hub</source>
-        <translation>التوقف عن كونه محورًا</translation>
-    </message>
-    <message>
-        <source>Stopping %1 being a hub</source>
-        <translation>يتوقف %1 عن كونه محورًا</translation>
-    </message>
-    <message>
         <source>Sync</source>
         <translation>المزامنة</translation>
     </message>
@@ -422,10 +406,6 @@
     <message>
         <source>System version</source>
         <translation>إصدار النظام</translation>
-    </message>
-    <message>
-        <source>The group then has no hub</source>
-        <translation>لن يبقى للمجموعة محور</translation>
     </message>
     <message>
         <source>The group was closed.</source>
@@ -500,14 +480,6 @@
 </context>
 <context>
     <name>Errors</name>
-    <message>
-        <source>%1 becomes a hub once Internet is turned on there.</source>
-        <translation>سيصبح %1 محورًا عند تشغيل «الإنترنت» عليه.</translation>
-    </message>
-    <message>
-        <source>%1 cannot be a hub.</source>
-        <translation>لا يمكن أن يكون %1 محورًا.</translation>
-    </message>
     <message>
         <source>%1 did not answer in time. Try again.</source>
         <translation>لم يُجب %1 في الوقت المناسب. حاول مرة أخرى.</translation>
@@ -589,12 +561,12 @@
         <translation>لم ينضم أي جهاز في الوقت المحدد. أضف الجهاز مرة أخرى.</translation>
     </message>
     <message>
-        <source>Not sent: images and files do not go through the free server. They go inside one network or through your own hub.</source>
-        <translation>لم يُرسل: لا تمر الصور والملفات عبر الخادم المجاني. يمكن إرسالها داخل شبكة واحدة أو عبر محورك الخاص.</translation>
+        <source>Not sent: images and files do not go through the free server. They go inside one network or through a server of your own.</source>
+        <translation>لم يُرسل: لا تمر الصور والملفات عبر الخادم المجاني. يمكن إرسالها داخل شبكة واحدة أو عبر خادمك الخاص.</translation>
     </message>
     <message>
-        <source>Not sent: this text is too large for the free server. More goes through your own hub.</source>
-        <translation>لم يُرسل: هذا النص أكبر مما يمرّره الخادم المجاني. يمكن إرسال نصوص أكبر عبر محورك الخاص.</translation>
+        <source>Not sent: this text is too large for the free server. More goes through a server of your own.</source>
+        <translation>لم يُرسل: هذا النص أكبر مما يمرّره الخادم المجاني. يمكن إرسال نصوص أكبر عبر خادمك الخاص.</translation>
     </message>
     <message>
         <source>Nothing on %1 can paste now: no one is signed in, or CBB does not run there.</source>
@@ -701,8 +673,8 @@
         <translation>المجموعة مغلقة.</translation>
     </message>
     <message>
-        <source>The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</source>
-        <translation>لم يستجب محور المجموعة. تحقّق من أن الدعوة ما زالت صالحة وأن المحور يعمل، ثم حاول مجددًا.</translation>
+        <source>The group's server did not answer. Check that the invitation is still valid and that this device is online, then try again.</source>
+        <translation>لم يستجب خادم المجموعة. تحقّق من أن الدعوة ما زالت صالحة وأن هذا الجهاز متصل بالإنترنت، ثم حاول مجددًا.</translation>
     </message>
     <message>
         <source>The images or files did not reach %1. Try again.</source>
@@ -1041,8 +1013,8 @@
         <translation>على هاتف جديد، افتح CBB واضغط «الانضمام بدعوة» وامسح الرمز. على حاسوب، شغّل cbb pair -invite - والصق نصها. تعمل مرة واحدة، حتى %1.</translation>
     </message>
     <message>
-        <source>Opening the invitation on the group's hub…</source>
-        <translation>جارٍ فتح الدعوة على محور المجموعة…</translation>
+        <source>Opening the invitation on the group's server…</source>
+        <translation>جارٍ فتح الدعوة على خادم المجموعة…</translation>
     </message>
     <message>
         <source>Send an invitation</source>
@@ -1079,8 +1051,8 @@
 <context>
     <name>JoinPage</name>
     <message>
-        <source>Connecting to the group's hub…</source>
-        <translation>جارٍ الاتصال بمحور المجموعة…</translation>
+        <source>Connecting to the group's server…</source>
+        <translation>جارٍ الاتصال بخادم المجموعة…</translation>
     </message>
     <message>
         <source>Join with an invitation</source>
@@ -1330,8 +1302,12 @@
         <translation>افحص المفتاح مجددًا</translation>
     </message>
     <message>
-        <source>Connecting to the hub…</source>
-        <translation>جارٍ الاتصال بالمحور…</translation>
+        <source>Connected to the server.</source>
+        <translation>متصل بالخادم.</translation>
+    </message>
+    <message>
+        <source>Connecting to the server…</source>
+        <translation>جارٍ الاتصال بالخادم…</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -1368,10 +1344,6 @@
     <message>
         <source>Last received from %1</source>
         <translation>آخر ما وصل، من %1</translation>
-    </message>
-    <message>
-        <source>Local network: syncing directly.</source>
-        <translation>الشبكة المحلية: مزامنة مباشرة.</translation>
     </message>
     <message>
         <source>Lost phone?</source>
@@ -1450,14 +1422,6 @@
         <translation>أُزيل هذا الجهاز من المجموعة. يمكنه الانضمام إلى مجموعة مرة أخرى.</translation>
     </message>
     <message>
-        <source>Through the hub %1.</source>
-        <translation>عبر المحور %1.</translation>
-    </message>
-    <message>
-        <source>Through your hub.</source>
-        <translation>عبر محورك.</translation>
-    </message>
-    <message>
         <source>Turn Internet off</source>
         <translation>إيقاف «الإنترنت»</translation>
     </message>
@@ -1476,10 +1440,6 @@
     <message>
         <source>Type the clipboard on %1</source>
         <translation>اكتب محتوى الحافظة على %1</translation>
-    </message>
-    <message>
-        <source>Waiting for the hub.</source>
-        <translation>في انتظار المحور.</translation>
     </message>
     <message>
         <source>the keyboard's device</source>
@@ -2055,10 +2015,6 @@
         <translation>إن كنت تثق بهذه الشبكة، فحدّدها كشبكة موثوقة.</translation>
     </message>
     <message>
-        <source>Internet is on, but the group has no hub.</source>
-        <translation>«الإنترنت» مفعّل، لكن ليس للمجموعة محور.</translation>
-    </message>
-    <message>
         <source>Leave the group here, and add this device again.</source>
         <translation>غادر المجموعة هنا، ثم أضف هذا الجهاز من جديد.</translation>
     </message>
@@ -2069,10 +2025,6 @@
     <message>
         <source>Leave the group on this device, then join again.</source>
         <translation>غادر المجموعة على هذا الجهاز ثم انضم مجددًا.</translation>
-    </message>
-    <message>
-        <source>Make one of your computers the hub, on its page in the app.</source>
-        <translation>اجعل أحد حواسيبك محورًا من صفحته في التطبيق.</translation>
     </message>
     <message>
         <source>Muted: %1.</source>

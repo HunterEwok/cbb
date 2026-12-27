@@ -102,7 +102,6 @@ public class Command(
     PASTE_OFF(5),
     ACTIONS_OFF(6),
     AWAY_OFF(7),
-    RELAY(8),
     ATTEST(9),
     SYNC_ON(10),
     ACTION(11),
@@ -128,7 +127,6 @@ public class Command(
         5 -> PASTE_OFF
         6 -> ACTIONS_OFF
         7 -> AWAY_OFF
-        8 -> RELAY
         9 -> ATTEST
         10 -> SYNC_ON
         11 -> ACTION

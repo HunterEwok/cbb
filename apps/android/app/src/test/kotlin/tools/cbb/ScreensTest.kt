@@ -181,7 +181,7 @@ class ScreensTest {
         compose.setContent { AppTheme("terminal", Appearance.DARK) { DeviceDetail(model, "nas") {} } }
         compose.onNodeWithContentDescription(str(R.string.more)).performClick()
         compose.onNodeWithText(str(R.string.remove)).assertExists()
-        for (gone in listOf(R.string.rename, R.string.make_admin, R.string.make_hub)) compose.onNodeWithText(str(gone)).assertDoesNotExist()
+        for (gone in listOf(R.string.rename, R.string.make_admin)) compose.onNodeWithText(str(gone)).assertDoesNotExist()
         // An admin's rights go only after the question.
         compose.onNodeWithText(str(R.string.take_admin)).performClick()
         compose.onNodeWithText(context.getString(R.string.take_admin_title, "nas")).assertExists()

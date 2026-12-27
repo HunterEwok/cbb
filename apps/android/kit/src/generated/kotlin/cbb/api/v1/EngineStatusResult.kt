@@ -110,9 +110,8 @@ public class EngineStatusResult(
   )
   public val update_command: String = "",
   /**
-   * A computer's remote paste (computer.paste_receive) and whether the
-   * group's devices may make it a hub (computer.hub_allow), which its
-   * Advanced settings show; unset and false in the phones.
+   * A computer's remote paste (computer.paste_receive), which its Advanced
+   * settings show; unset in the phones.
    */
   @field:WireField(
     tag = 10,
@@ -121,14 +120,6 @@ public class EngineStatusResult(
     schemaIndex = 9,
   )
   public val paste: ComputerPasteReceive? = null,
-  @field:WireField(
-    tag = 11,
-    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
-    label = WireField.Label.OMIT_IDENTITY,
-    jsonName = "hubAllow",
-    schemaIndex = 10,
-  )
-  public val hub_allow: Boolean = false,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<EngineStatusResult, Nothing>(ADAPTER, unknownFields) {
   /**
@@ -164,7 +155,6 @@ public class EngineStatusResult(
     if (bug != other.bug) return false
     if (update_command != other.update_command) return false
     if (paste != other.paste) return false
-    if (hub_allow != other.hub_allow) return false
     return true
   }
 
@@ -182,7 +172,6 @@ public class EngineStatusResult(
       result = result * 37 + bug.hashCode()
       result = result * 37 + update_command.hashCode()
       result = result * 37 + (paste?.hashCode() ?: 0)
-      result = result * 37 + hub_allow.hashCode()
       super.hashCode = result
     }
     return result
@@ -200,7 +189,6 @@ public class EngineStatusResult(
     result += """bug=$bug"""
     result += """update_command=${sanitize(update_command)}"""
     if (paste != null) result += """paste=$paste"""
-    result += """hub_allow=$hub_allow"""
     return result.joinToString(prefix = "EngineStatusResult{", separator = ", ", postfix = "}")
   }
 
@@ -215,9 +203,8 @@ public class EngineStatusResult(
     bug: Boolean = this.bug,
     update_command: String = this.update_command,
     paste: ComputerPasteReceive? = this.paste,
-    hub_allow: Boolean = this.hub_allow,
     unknownFields: ByteString = this.unknownFields,
-  ): EngineStatusResult = EngineStatusResult(device, role, group, standing, away_on, why, update, bug, update_command, paste, hub_allow, unknownFields)
+  ): EngineStatusResult = EngineStatusResult(device, role, group, standing, away_on, why, update, bug, update_command, paste, unknownFields)
 
   public companion object {
     @JvmField
@@ -260,9 +247,6 @@ public class EngineStatusResult(
         if (value.paste != null) {
           size += ComputerPasteReceive.ADAPTER.encodedSizeWithTag(10, value.paste)
         }
-        if (value.hub_allow != false) {
-          size += ProtoAdapter.BOOL.encodedSizeWithTag(11, value.hub_allow)
-        }
         return size
       }
 
@@ -295,17 +279,11 @@ public class EngineStatusResult(
         if (value.paste != null) {
           ComputerPasteReceive.ADAPTER.encodeWithTag(writer, 10, value.paste)
         }
-        if (value.hub_allow != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 11, value.hub_allow)
-        }
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: EngineStatusResult) {
         writer.writeBytes(value.unknownFields)
-        if (value.hub_allow != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 11, value.hub_allow)
-        }
         if (value.paste != null) {
           ComputerPasteReceive.ADAPTER.encodeWithTag(writer, 10, value.paste)
         }
@@ -347,11 +325,10 @@ public class EngineStatusResult(
         var bug: Boolean = false
         var update_command: String = ""
         var paste: ComputerPasteReceive? = null
-        var hub_allow: Boolean = false
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
             when (tag) {
-              2, 5, 8, 11 -> {
+              2, 5, 8 -> {
                 reader.readUnknownField(tag)
                 return@forEachTag Unit
               }
@@ -372,7 +349,6 @@ public class EngineStatusResult(
             8 -> bug = ProtoAdapter.BOOL.decode(reader)
             9 -> update_command = ProtoAdapter.STRING.decode(reader)
             10 -> paste = decodeMessageOrMerge(ComputerPasteReceive.ADAPTER, reader, paste)
-            11 -> hub_allow = ProtoAdapter.BOOL.decode(reader)
             else -> reader.readUnknownField(tag)
           }
         }
@@ -387,7 +363,6 @@ public class EngineStatusResult(
           bug = bug,
           update_command = update_command,
           paste = paste,
-          hub_allow = hub_allow,
           unknownFields = unknownFields
         )
       }

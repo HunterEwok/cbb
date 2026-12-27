@@ -475,7 +475,7 @@ typedef struct _cbb_api_v1_HostReleaseGet {
     char *into;
 } cbb_api_v1_HostReleaseGet;
 
-/* host.release.wanted: archives the group asked this hub for. */
+/* host.release.wanted: archives the group asked this computer for. */
 typedef struct _cbb_api_v1_HostReleaseWanted {
     char dummy_field;
 } cbb_api_v1_HostReleaseWanted;

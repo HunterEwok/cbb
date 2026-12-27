@@ -100,7 +100,7 @@ public class AppState(
   public val internet: Away? = null,
   /**
    * What the screens need of engine.status: an update, a bug report that
-   * waits, a computer's remote paste and hub permission.
+   * waits, a computer's remote paste.
    */
   @field:WireField(
     tag = 8,

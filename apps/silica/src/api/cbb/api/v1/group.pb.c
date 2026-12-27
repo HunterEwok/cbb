@@ -48,12 +48,6 @@ PB_BIND(cbb_api_v1_GroupKeyLevel, cbb_api_v1_GroupKeyLevel, AUTO)
 PB_BIND(cbb_api_v1_GroupKeyLevelResult, cbb_api_v1_GroupKeyLevelResult, AUTO)
 
 
-PB_BIND(cbb_api_v1_GroupHardwareForHelpers, cbb_api_v1_GroupHardwareForHelpers, AUTO)
-
-
-PB_BIND(cbb_api_v1_GroupHardwareForHelpersResult, cbb_api_v1_GroupHardwareForHelpersResult, AUTO)
-
-
 PB_BIND(cbb_api_v1_MembersRemove, cbb_api_v1_MembersRemove, AUTO)
 
 

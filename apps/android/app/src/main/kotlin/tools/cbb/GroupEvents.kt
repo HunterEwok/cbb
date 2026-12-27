@@ -28,7 +28,7 @@ data class GroupEvent(val what: What, val name: String = "") {
         DEVICES("notify.devices", R.string.notify_devices),
         ADMINS("notify.admins", R.string.notify_admins),
         TAKEOVER("notify.takeover", R.string.notify_takeover),
-        HUB("notify.hub", R.string.notify_hub),
+        SERVER("notify.server", R.string.notify_server),
     }
 
     enum class What(val kind: Kind, @StringRes val text: Int) {
@@ -36,7 +36,7 @@ data class GroupEvent(val what: What, val name: String = "") {
         REMOVED(Kind.DEVICES, R.string.event_removed),
         MADE_ADMIN(Kind.ADMINS, R.string.event_made_admin),
         TAKEN_OVER(Kind.TAKEOVER, R.string.event_taken_over),
-        HUB_UNREACHABLE(Kind.HUB, R.string.away_error),
+        SERVER_UNREACHABLE(Kind.SERVER, R.string.away_error),
     }
 
     /** What the app knew of a device when it last looked. */
@@ -84,13 +84,13 @@ data class GroupEvent(val what: What, val name: String = "") {
 /**
  * Notifies of the group's events: compares the devices with what it saw
  * last time, whenever records arrive (the service keeps the connections in
- * the background) and at each refresh, and watches the hub while it
+ * the background) and at each refresh, and watches the server while it
  * syncs over the internet.
  */
 class Notifier(private val context: Context) {
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
     private var failingSince: Long? = null
-    private var hubNotified = false
+    private var serverNotified = false
 
     fun on(kind: GroupEvent.Kind): Boolean = prefs.getBoolean(kind.key, true)
 
@@ -113,21 +113,21 @@ class Notifier(private val context: Context) {
         prefs.edit().remove(SEEN).apply()
         recent = emptyList()
         failingSince = null
-        hubNotified = false
+        serverNotified = false
     }
 
-    /** Notifies once when the hub has not answered for a while, and again only after it answered. */
+    /** Notifies once when the server has not answered for a while, and again only after it answered. */
     @Synchronized
     fun away(trying: Boolean, nowMS: Long = System.currentTimeMillis()) {
         if (!trying) {
             failingSince = null
-            hubNotified = false
+            serverNotified = false
             return
         }
         val since = failingSince ?: nowMS.also { failingSince = it }
-        if (!hubNotified && nowMS - since >= HUB_GRACE_MS) {
-            hubNotified = true
-            post(GroupEvent(GroupEvent.What.HUB_UNREACHABLE))
+        if (!serverNotified && nowMS - since >= SERVER_GRACE_MS) {
+            serverNotified = true
+            post(GroupEvent(GroupEvent.What.SERVER_UNREACHABLE))
         }
     }
 
@@ -173,7 +173,7 @@ class Notifier(private val context: Context) {
         private const val TAG = "cbb"
         private const val CHANNEL = "events"
         private const val SEEN = "events.seen"
-        const val HUB_GRACE_MS = 120_000L
+        const val SERVER_GRACE_MS = 120_000L
 
         /** Ids above the service's own notification. */
         private var next = 100

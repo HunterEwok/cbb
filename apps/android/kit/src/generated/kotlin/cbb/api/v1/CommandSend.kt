@@ -127,21 +127,11 @@ public class CommandSend(
     schemaIndex = 10,
   )
   public val attest: Empty? = null,
-  /**
-   * Core cpb: serve as a relay.
-   */
-  @field:WireField(
-    tag = 12,
-    adapter = "cbb.api.v1.CommandSend${'$'}Relay#ADAPTER",
-    oneofName = "command",
-    schemaIndex = 11,
-  )
-  public val relay: Relay? = null,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<CommandSend, Nothing>(ADAPTER, unknownFields) {
   init {
-    require(countNonNull(mute, unmute, sync_off, sync_on, paste, paste_off, actions_off, away_off, action, attest, relay) <= 1) {
-      "At most one of mute, unmute, sync_off, sync_on, paste, paste_off, actions_off, away_off, action, attest, relay may be non-null"
+    require(countNonNull(mute, unmute, sync_off, sync_on, paste, paste_off, actions_off, away_off, action, attest) <= 1) {
+      "At most one of mute, unmute, sync_off, sync_on, paste, paste_off, actions_off, away_off, action, attest may be non-null"
     }
   }
 
@@ -166,7 +156,6 @@ public class CommandSend(
     if (away_off != other.away_off) return false
     if (action != other.action) return false
     if (attest != other.attest) return false
-    if (relay != other.relay) return false
     return true
   }
 
@@ -185,7 +174,6 @@ public class CommandSend(
       result = result * 37 + (away_off?.hashCode() ?: 0)
       result = result * 37 + (action?.hashCode() ?: 0)
       result = result * 37 + (attest?.hashCode() ?: 0)
-      result = result * 37 + (relay?.hashCode() ?: 0)
       super.hashCode = result
     }
     return result
@@ -204,7 +192,6 @@ public class CommandSend(
     if (away_off != null) result += """away_off=$away_off"""
     if (action != null) result += """action=$action"""
     if (attest != null) result += """attest=$attest"""
-    if (relay != null) result += """relay=$relay"""
     return result.joinToString(prefix = "CommandSend{", separator = ", ", postfix = "}")
   }
 
@@ -220,9 +207,8 @@ public class CommandSend(
     away_off: Empty? = this.away_off,
     action: Action? = this.action,
     attest: Empty? = this.attest,
-    relay: Relay? = this.relay,
     unknownFields: ByteString = this.unknownFields,
-  ): CommandSend = CommandSend(device, mute, unmute, sync_off, sync_on, paste, paste_off, actions_off, away_off, action, attest, relay, unknownFields)
+  ): CommandSend = CommandSend(device, mute, unmute, sync_off, sync_on, paste, paste_off, actions_off, away_off, action, attest, unknownFields)
 
   public companion object {
     @JvmField
@@ -249,7 +235,6 @@ public class CommandSend(
         size += Empty.ADAPTER.encodedSizeWithTag(9, value.away_off)
         size += Action.ADAPTER.encodedSizeWithTag(10, value.action)
         size += Empty.ADAPTER.encodedSizeWithTag(11, value.attest)
-        size += Relay.ADAPTER.encodedSizeWithTag(12, value.relay)
         return size
       }
 
@@ -267,13 +252,11 @@ public class CommandSend(
         Empty.ADAPTER.encodeWithTag(writer, 9, value.away_off)
         Action.ADAPTER.encodeWithTag(writer, 10, value.action)
         Empty.ADAPTER.encodeWithTag(writer, 11, value.attest)
-        Relay.ADAPTER.encodeWithTag(writer, 12, value.relay)
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: CommandSend) {
         writer.writeBytes(value.unknownFields)
-        Relay.ADAPTER.encodeWithTag(writer, 12, value.relay)
         Empty.ADAPTER.encodeWithTag(writer, 11, value.attest)
         Action.ADAPTER.encodeWithTag(writer, 10, value.action)
         Empty.ADAPTER.encodeWithTag(writer, 9, value.away_off)
@@ -301,7 +284,6 @@ public class CommandSend(
         var away_off: Empty? = null
         var action: Action? = null
         var attest: Empty? = null
-        var relay: Relay? = null
         var command_tag: Int = 0
         val unknownFields = reader.forEachTag { tag ->
           when (tag) {
@@ -386,14 +368,6 @@ public class CommandSend(
               command_tag = 11
             }
 
-            12 -> run {
-              if (command_tag != 12) {
-                relay = null
-              }
-              relay = decodeMessageOrMerge(Relay.ADAPTER, reader, relay)
-              command_tag = 12
-            }
-
             else -> reader.readUnknownField(tag)
           }
         }
@@ -409,7 +383,6 @@ public class CommandSend(
           away_off = if (command_tag == 9) away_off else null,
           action = if (command_tag == 10) action else null,
           attest = if (command_tag == 11) attest else null,
-          relay = if (command_tag == 12) relay else null,
           unknownFields = unknownFields
         )
       }
@@ -425,7 +398,6 @@ public class CommandSend(
         away_off = value.away_off?.let(Empty.ADAPTER::redact),
         action = value.action?.let(Action.ADAPTER::redact),
         attest = value.attest?.let(Empty.ADAPTER::redact),
-        relay = value.relay?.let(Relay.ADAPTER::redact),
         unknownFields = ByteString.EMPTY
       )
     }
@@ -911,111 +883,6 @@ public class CommandSend(
         }
 
         override fun redact(`value`: Action): Action = value.copy(
-          unknownFields = ByteString.EMPTY
-        )
-      }
-
-      private const val serialVersionUID: Long = 0L
-    }
-  }
-
-  public class Relay(
-    @field:WireField(
-      tag = 1,
-      adapter = "com.squareup.wire.ProtoAdapter#BOOL",
-      label = WireField.Label.OMIT_IDENTITY,
-      schemaIndex = 0,
-    )
-    public val on: Boolean = false,
-    unknownFields: ByteString = ByteString.EMPTY,
-  ) : Message<Relay, Nothing>(ADAPTER, unknownFields) {
-    @Deprecated(
-      message = "Shouldn't be used in Kotlin",
-      level = DeprecationLevel.HIDDEN,
-    )
-    override fun newBuilder(): Nothing = throw AssertionError("Builders are deprecated and only available in a javaInterop build; see https://square.github.io/wire/wire_compiler/#kotlin")
-
-    override fun equals(other: Any?): Boolean {
-      if (other === this) return true
-      if (other !is Relay) return false
-      if (unknownFields != other.unknownFields) return false
-      if (on != other.on) return false
-      return true
-    }
-
-    override fun hashCode(): Int {
-      var result = super.hashCode
-      if (result == 0) {
-        result = unknownFields.hashCode()
-        result = result * 37 + on.hashCode()
-        super.hashCode = result
-      }
-      return result
-    }
-
-    override fun toString(): String {
-      val result = mutableListOf<String>()
-      result += """on=$on"""
-      return result.joinToString(prefix = "Relay{", separator = ", ", postfix = "}")
-    }
-
-    public fun copy(on: Boolean = this.on, unknownFields: ByteString = this.unknownFields): Relay = Relay(on, unknownFields)
-
-    public companion object {
-      @JvmField
-      public val ADAPTER: ProtoAdapter<Relay> = object : ProtoAdapter<Relay>(
-        FieldEncoding.LENGTH_DELIMITED,
-        Relay::class,
-        "type.googleapis.com/cbb.api.v1.CommandSend.Relay",
-        PROTO_3,
-        null,
-        "cbb/api/v1/commands.proto"
-      ) {
-        override fun encodedSize(`value`: Relay): Int {
-          var size = value.unknownFields.size
-          if (value.on != false) {
-            size += ProtoAdapter.BOOL.encodedSizeWithTag(1, value.on)
-          }
-          return size
-        }
-
-        override fun encode(writer: ProtoWriter, `value`: Relay) {
-          if (value.on != false) {
-            ProtoAdapter.BOOL.encodeWithTag(writer, 1, value.on)
-          }
-          writer.writeBytes(value.unknownFields)
-        }
-
-        override fun encode(writer: ReverseProtoWriter, `value`: Relay) {
-          writer.writeBytes(value.unknownFields)
-          if (value.on != false) {
-            ProtoAdapter.BOOL.encodeWithTag(writer, 1, value.on)
-          }
-        }
-
-        override fun decode(reader: ProtoReader): Relay {
-          var on: Boolean = false
-          val unknownFields = reader.forEachTag { tag ->
-            if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
-              when (tag) {
-                1 -> {
-                  reader.readUnknownField(tag)
-                  return@forEachTag Unit
-                }
-              }
-            }
-            when (tag) {
-              1 -> on = ProtoAdapter.BOOL.decode(reader)
-              else -> reader.readUnknownField(tag)
-            }
-          }
-          return Relay(
-            on = on,
-            unknownFields = unknownFields
-          )
-        }
-
-        override fun redact(`value`: Relay): Relay = value.copy(
           unknownFields = ByteString.EMPTY
         )
       }

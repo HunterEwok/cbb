@@ -51,23 +51,13 @@ public class Rights(
   )
   public val publish: Boolean = false,
   /**
-   * Serve as a hub or relay.
-   */
-  @field:WireField(
-    tag = 3,
-    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
-    label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 2,
-  )
-  public val relay: Boolean = false,
-  /**
    * Read secrets.
    */
   @field:WireField(
     tag = 4,
     adapter = "com.squareup.wire.ProtoAdapter#BOOL",
     label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 3,
+    schemaIndex = 2,
   )
   public val secrets: Boolean = false,
   unknownFields: ByteString = ByteString.EMPTY,
@@ -84,7 +74,6 @@ public class Rights(
     if (unknownFields != other.unknownFields) return false
     if (read != other.read) return false
     if (publish != other.publish) return false
-    if (relay != other.relay) return false
     if (secrets != other.secrets) return false
     return true
   }
@@ -95,7 +84,6 @@ public class Rights(
       result = unknownFields.hashCode()
       result = result * 37 + read.hashCode()
       result = result * 37 + publish.hashCode()
-      result = result * 37 + relay.hashCode()
       result = result * 37 + secrets.hashCode()
       super.hashCode = result
     }
@@ -106,7 +94,6 @@ public class Rights(
     val result = mutableListOf<String>()
     result += """read=$read"""
     result += """publish=$publish"""
-    result += """relay=$relay"""
     result += """secrets=$secrets"""
     return result.joinToString(prefix = "Rights{", separator = ", ", postfix = "}")
   }
@@ -114,10 +101,9 @@ public class Rights(
   public fun copy(
     read: Boolean = this.read,
     publish: Boolean = this.publish,
-    relay: Boolean = this.relay,
     secrets: Boolean = this.secrets,
     unknownFields: ByteString = this.unknownFields,
-  ): Rights = Rights(read, publish, relay, secrets, unknownFields)
+  ): Rights = Rights(read, publish, secrets, unknownFields)
 
   public companion object {
     @JvmField
@@ -137,9 +123,6 @@ public class Rights(
         if (value.publish != false) {
           size += ProtoAdapter.BOOL.encodedSizeWithTag(2, value.publish)
         }
-        if (value.relay != false) {
-          size += ProtoAdapter.BOOL.encodedSizeWithTag(3, value.relay)
-        }
         if (value.secrets != false) {
           size += ProtoAdapter.BOOL.encodedSizeWithTag(4, value.secrets)
         }
@@ -153,9 +136,6 @@ public class Rights(
         if (value.publish != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 2, value.publish)
         }
-        if (value.relay != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 3, value.relay)
-        }
         if (value.secrets != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 4, value.secrets)
         }
@@ -166,9 +146,6 @@ public class Rights(
         writer.writeBytes(value.unknownFields)
         if (value.secrets != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 4, value.secrets)
-        }
-        if (value.relay != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 3, value.relay)
         }
         if (value.publish != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 2, value.publish)
@@ -181,12 +158,11 @@ public class Rights(
       override fun decode(reader: ProtoReader): Rights {
         var read: Boolean = false
         var publish: Boolean = false
-        var relay: Boolean = false
         var secrets: Boolean = false
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
             when (tag) {
-              1, 2, 3, 4 -> {
+              1, 2, 4 -> {
                 reader.readUnknownField(tag)
                 return@forEachTag Unit
               }
@@ -195,7 +171,6 @@ public class Rights(
           when (tag) {
             1 -> read = ProtoAdapter.BOOL.decode(reader)
             2 -> publish = ProtoAdapter.BOOL.decode(reader)
-            3 -> relay = ProtoAdapter.BOOL.decode(reader)
             4 -> secrets = ProtoAdapter.BOOL.decode(reader)
             else -> reader.readUnknownField(tag)
           }
@@ -203,7 +178,6 @@ public class Rights(
         return Rights(
           read = read,
           publish = publish,
-          relay = relay,
           secrets = secrets,
           unknownFields = unknownFields
         )

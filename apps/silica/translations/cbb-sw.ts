@@ -77,8 +77,8 @@
         <translation>Washa</translation>
     </message>
     <message>
-        <source>When this device is not on the local network, it syncs through your group's own hub, encrypted end to end.</source>
-        <translation>Kifaa hiki kisipokuwa kwenye mtandao wa karibu, husawazisha kupitia kitovu cha kikundi chako mwenyewe, kwa usimbaji wa mwisho hadi mwisho.</translation>
+        <source>When this device is not on the local network, it syncs through the group's server, encrypted end to end.</source>
+        <translation>Kifaa hiki kisipokuwa kwenye mtandao wa karibu, husawazisha kupitia seva ya kikundi, kwa usimbaji wa mwisho hadi mwisho.</translation>
     </message>
 </context>
 <context>
@@ -356,14 +356,6 @@
         <translation>Fanya msimamizi</translation>
     </message>
     <message>
-        <source>Make it a hub</source>
-        <translation>Kifanye kitovu</translation>
-    </message>
-    <message>
-        <source>Making %1 a hub</source>
-        <translation>Inafanya %1 kuwa kitovu</translation>
-    </message>
-    <message>
         <source>Making %1 an admin</source>
         <translation>Inamfanya %1 kuwa msimamizi</translation>
     </message>
@@ -400,14 +392,6 @@
         <translation>Badilisha jina</translation>
     </message>
     <message>
-        <source>Stop being a hub</source>
-        <translation>Acha kuwa kitovu</translation>
-    </message>
-    <message>
-        <source>Stopping %1 being a hub</source>
-        <translation>%1 inaacha kuwa kitovu</translation>
-    </message>
-    <message>
         <source>Sync</source>
         <translation>Usawazishaji</translation>
     </message>
@@ -422,10 +406,6 @@
     <message>
         <source>System version</source>
         <translation>Toleo la mfumo</translation>
-    </message>
-    <message>
-        <source>The group then has no hub</source>
-        <translation>Kikundi hakitabaki na kitovu</translation>
     </message>
     <message>
         <source>The group was closed.</source>
@@ -500,14 +480,6 @@
 </context>
 <context>
     <name>Errors</name>
-    <message>
-        <source>%1 becomes a hub once Internet is turned on there.</source>
-        <translation>%1 itakuwa kitovu Intaneti ikiwashwa juu yake.</translation>
-    </message>
-    <message>
-        <source>%1 cannot be a hub.</source>
-        <translation>%1 haiwezi kuwa kitovu.</translation>
-    </message>
     <message>
         <source>%1 did not answer in time. Try again.</source>
         <translation>%1 haikujibu kwa wakati. Jaribu tena.</translation>
@@ -589,12 +561,12 @@
         <translation>Hakuna kifaa kilichojiunga kwa wakati. Ongeza kifaa tena.</translation>
     </message>
     <message>
-        <source>Not sent: images and files do not go through the free server. They go inside one network or through your own hub.</source>
-        <translation>Haikutumwa: picha na faili hazipiti kwenye seva ya bure. Hupitia ndani ya mtandao mmoja au kitovu chako mwenyewe.</translation>
+        <source>Not sent: images and files do not go through the free server. They go inside one network or through a server of your own.</source>
+        <translation>Haikutumwa: picha na faili hazipiti kwenye seva ya bure. Hupitia ndani ya mtandao mmoja au seva yako mwenyewe.</translation>
     </message>
     <message>
-        <source>Not sent: this text is too large for the free server. More goes through your own hub.</source>
-        <translation>Haikutumwa: maandishi haya ni makubwa mno kwa seva ya bure. Makubwa zaidi hupitia kitovu chako mwenyewe.</translation>
+        <source>Not sent: this text is too large for the free server. More goes through a server of your own.</source>
+        <translation>Haikutumwa: maandishi haya ni makubwa mno kwa seva ya bure. Makubwa zaidi hupitia seva yako mwenyewe.</translation>
     </message>
     <message>
         <source>Nothing on %1 can paste now: no one is signed in, or CBB does not run there.</source>
@@ -701,8 +673,8 @@
         <translation>Kikundi kimefungwa.</translation>
     </message>
     <message>
-        <source>The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</source>
-        <translation>Kitovu cha kikundi hakikujibu. Hakikisha mwaliko bado ni halali na kitovu kimewashwa, kisha jaribu tena.</translation>
+        <source>The group's server did not answer. Check that the invitation is still valid and that this device is online, then try again.</source>
+        <translation>Seva ya kikundi haikujibu. Hakikisha mwaliko bado ni halali na kifaa hiki kina intaneti, kisha jaribu tena.</translation>
     </message>
     <message>
         <source>The images or files did not reach %1. Try again.</source>
@@ -1041,8 +1013,8 @@
         <translation>Kwenye simu mpya, fungua CBB, gusa Jiunge kwa mwaliko na uchanganue msimbo. Kwenye kompyuta, endesha cbb pair -invite - na ubandike maandishi yake. Unafanya kazi mara moja, hadi %1.</translation>
     </message>
     <message>
-        <source>Opening the invitation on the group's hub…</source>
-        <translation>Inafungua mwaliko kwenye kitovu cha kikundi…</translation>
+        <source>Opening the invitation on the group's server…</source>
+        <translation>Inafungua mwaliko kwenye seva ya kikundi…</translation>
     </message>
     <message>
         <source>Send an invitation</source>
@@ -1079,8 +1051,8 @@
 <context>
     <name>JoinPage</name>
     <message>
-        <source>Connecting to the group's hub…</source>
-        <translation>Inaunganisha na kitovu cha kikundi…</translation>
+        <source>Connecting to the group's server…</source>
+        <translation>Inaunganisha na seva ya kikundi…</translation>
     </message>
     <message>
         <source>Join with an invitation</source>
@@ -1330,8 +1302,12 @@
         <translation>Kagua ufunguo tena</translation>
     </message>
     <message>
-        <source>Connecting to the hub…</source>
-        <translation>Inaunganisha na kitovu…</translation>
+        <source>Connected to the server.</source>
+        <translation>Imeunganishwa na seva.</translation>
+    </message>
+    <message>
+        <source>Connecting to the server…</source>
+        <translation>Inaunganisha na seva…</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -1368,10 +1344,6 @@
     <message>
         <source>Last received from %1</source>
         <translation>Kilichopokelewa mwisho, kutoka %1</translation>
-    </message>
-    <message>
-        <source>Local network: syncing directly.</source>
-        <translation>Mtandao wa karibu: inasawazisha moja kwa moja.</translation>
     </message>
     <message>
         <source>Lost phone?</source>
@@ -1450,14 +1422,6 @@
         <translation>Kifaa hiki kiliondolewa kwenye kikundi. Kinaweza kujiunga na kikundi tena.</translation>
     </message>
     <message>
-        <source>Through the hub %1.</source>
-        <translation>Kupitia kitovu %1.</translation>
-    </message>
-    <message>
-        <source>Through your hub.</source>
-        <translation>Kupitia kitovu chako.</translation>
-    </message>
-    <message>
         <source>Turn Internet off</source>
         <translation>Zima Intaneti</translation>
     </message>
@@ -1476,10 +1440,6 @@
     <message>
         <source>Type the clipboard on %1</source>
         <translation>Andika ubao wa kunakili kwenye %1</translation>
-    </message>
-    <message>
-        <source>Waiting for the hub.</source>
-        <translation>Inasubiri kitovu.</translation>
     </message>
     <message>
         <source>the keyboard's device</source>
@@ -2055,10 +2015,6 @@
         <translation>Ikiwa unauamini mtandao huu, uutie alama kama unaoaminika.</translation>
     </message>
     <message>
-        <source>Internet is on, but the group has no hub.</source>
-        <translation>Intaneti imewashwa, lakini kikundi hakina kitovu.</translation>
-    </message>
-    <message>
         <source>Leave the group here, and add this device again.</source>
         <translation>Ondoka kwenye kikundi hapa, kisha uongeze kifaa hiki tena.</translation>
     </message>
@@ -2069,10 +2025,6 @@
     <message>
         <source>Leave the group on this device, then join again.</source>
         <translation>Ondoka kwenye kikundi kwenye kifaa hiki, kisha ujiunge tena.</translation>
-    </message>
-    <message>
-        <source>Make one of your computers the hub, on its page in the app.</source>
-        <translation>Fanya mojawapo ya kompyuta zako kuwa kitovu, kwenye ukurasa wake katika programu.</translation>
     </message>
     <message>
         <source>Muted: %1.</source>

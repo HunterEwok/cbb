@@ -77,8 +77,8 @@
         <translation>चालू करें</translation>
     </message>
     <message>
-        <source>When this device is not on the local network, it syncs through your group's own hub, encrypted end to end.</source>
-        <translation>जब यह डिवाइस लोकल नेटवर्क पर नहीं होता, तो यह आपके समूह के अपने हब के ज़रिए एंड-टू-एंड एन्क्रिप्टेड सिंक करता है।</translation>
+        <source>When this device is not on the local network, it syncs through the group's server, encrypted end to end.</source>
+        <translation>जब यह डिवाइस लोकल नेटवर्क पर नहीं होता, तो यह समूह के सर्वर के ज़रिए एंड-टू-एंड एन्क्रिप्टेड सिंक करता है।</translation>
     </message>
 </context>
 <context>
@@ -356,14 +356,6 @@
         <translation>एडमिन बनाएँ</translation>
     </message>
     <message>
-        <source>Make it a hub</source>
-        <translation>इसे हब बनाएँ</translation>
-    </message>
-    <message>
-        <source>Making %1 a hub</source>
-        <translation>%1 को हब बनाया जा रहा है</translation>
-    </message>
-    <message>
         <source>Making %1 an admin</source>
         <translation>%1 को एडमिन बनाया जा रहा है</translation>
     </message>
@@ -400,14 +392,6 @@
         <translation>नाम बदलें</translation>
     </message>
     <message>
-        <source>Stop being a hub</source>
-        <translation>हब होना बंद करें</translation>
-    </message>
-    <message>
-        <source>Stopping %1 being a hub</source>
-        <translation>%1 का हब होना बंद हो रहा है</translation>
-    </message>
-    <message>
         <source>Sync</source>
         <translation>सिंक</translation>
     </message>
@@ -422,10 +406,6 @@
     <message>
         <source>System version</source>
         <translation>सिस्टम संस्करण</translation>
-    </message>
-    <message>
-        <source>The group then has no hub</source>
-        <translation>समूह में कोई हब नहीं रहेगा</translation>
     </message>
     <message>
         <source>The group was closed.</source>
@@ -500,14 +480,6 @@
 </context>
 <context>
     <name>Errors</name>
-    <message>
-        <source>%1 becomes a hub once Internet is turned on there.</source>
-        <translation>%1 पर इंटरनेट चालू होते ही वह हब बन जाएगा।</translation>
-    </message>
-    <message>
-        <source>%1 cannot be a hub.</source>
-        <translation>%1 हब नहीं हो सकता।</translation>
-    </message>
     <message>
         <source>%1 did not answer in time. Try again.</source>
         <translation>%1 ने समय पर जवाब नहीं दिया। फिर से कोशिश करें।</translation>
@@ -589,12 +561,12 @@
         <translation>कोई डिवाइस समय पर नहीं जुड़ा। डिवाइस को फिर से जोड़ें।</translation>
     </message>
     <message>
-        <source>Not sent: images and files do not go through the free server. They go inside one network or through your own hub.</source>
-        <translation>नहीं भेजा गया: तस्वीरें और फ़ाइलें मुफ़्त सर्वर से नहीं जातीं। वे एक ही नेटवर्क के अंदर या आपके अपने हब से जाती हैं।</translation>
+        <source>Not sent: images and files do not go through the free server. They go inside one network or through a server of your own.</source>
+        <translation>नहीं भेजा गया: तस्वीरें और फ़ाइलें मुफ़्त सर्वर से नहीं जातीं। वे एक ही नेटवर्क के अंदर या आपके अपने सर्वर से जाती हैं।</translation>
     </message>
     <message>
-        <source>Not sent: this text is too large for the free server. More goes through your own hub.</source>
-        <translation>नहीं भेजा गया: यह टेक्स्ट मुफ़्त सर्वर के लिए बहुत बड़ा है। इससे बड़ा आपके अपने हब से जाता है।</translation>
+        <source>Not sent: this text is too large for the free server. More goes through a server of your own.</source>
+        <translation>नहीं भेजा गया: यह टेक्स्ट मुफ़्त सर्वर के लिए बहुत बड़ा है। इससे बड़ा आपके अपने सर्वर से जाता है।</translation>
     </message>
     <message>
         <source>Nothing on %1 can paste now: no one is signed in, or CBB does not run there.</source>
@@ -701,8 +673,8 @@
         <translation>समूह बंद है।</translation>
     </message>
     <message>
-        <source>The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</source>
-        <translation>समूह के हब ने जवाब नहीं दिया। जाँचें कि निमंत्रण अभी मान्य है और हब चालू है, फिर दोबारा कोशिश करें।</translation>
+        <source>The group's server did not answer. Check that the invitation is still valid and that this device is online, then try again.</source>
+        <translation>समूह के सर्वर ने जवाब नहीं दिया। जाँचें कि निमंत्रण अभी मान्य है और इस डिवाइस पर इंटरनेट है, फिर दोबारा कोशिश करें।</translation>
     </message>
     <message>
         <source>The images or files did not reach %1. Try again.</source>
@@ -1041,8 +1013,8 @@
         <translation>नए फ़ोन पर CBB खोलें, निमंत्रण से जुड़ें पर टैप करें और कोड स्कैन करें। कंप्यूटर पर cbb pair -invite - चलाएँ और इसका पाठ पेस्ट करें। यह एक बार, %1 तक काम करता है।</translation>
     </message>
     <message>
-        <source>Opening the invitation on the group's hub…</source>
-        <translation>समूह के हब पर निमंत्रण खुल रहा है…</translation>
+        <source>Opening the invitation on the group's server…</source>
+        <translation>समूह के सर्वर पर निमंत्रण खुल रहा है…</translation>
     </message>
     <message>
         <source>Send an invitation</source>
@@ -1079,8 +1051,8 @@
 <context>
     <name>JoinPage</name>
     <message>
-        <source>Connecting to the group's hub…</source>
-        <translation>समूह के हब से जुड़ रहा है…</translation>
+        <source>Connecting to the group's server…</source>
+        <translation>समूह के सर्वर से जुड़ रहा है…</translation>
     </message>
     <message>
         <source>Join with an invitation</source>
@@ -1330,8 +1302,12 @@
         <translation>कुंजी फिर से जाँचें</translation>
     </message>
     <message>
-        <source>Connecting to the hub…</source>
-        <translation>हब से जुड़ रहा है…</translation>
+        <source>Connected to the server.</source>
+        <translation>सर्वर से जुड़ा है।</translation>
+    </message>
+    <message>
+        <source>Connecting to the server…</source>
+        <translation>सर्वर से जुड़ रहा है…</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -1368,10 +1344,6 @@
     <message>
         <source>Last received from %1</source>
         <translation>आख़िरी बार मिला, %1 से</translation>
-    </message>
-    <message>
-        <source>Local network: syncing directly.</source>
-        <translation>लोकल नेटवर्क: सीधे सिंक हो रहा है।</translation>
     </message>
     <message>
         <source>Lost phone?</source>
@@ -1450,14 +1422,6 @@
         <translation>यह डिवाइस समूह से हटा दिया गया। यह फिर से किसी समूह से जुड़ सकता है।</translation>
     </message>
     <message>
-        <source>Through the hub %1.</source>
-        <translation>हब %1 के ज़रिए।</translation>
-    </message>
-    <message>
-        <source>Through your hub.</source>
-        <translation>आपके हब के ज़रिए।</translation>
-    </message>
-    <message>
         <source>Turn Internet off</source>
         <translation>“इंटरनेट” बंद करें</translation>
     </message>
@@ -1476,10 +1440,6 @@
     <message>
         <source>Type the clipboard on %1</source>
         <translation>%1 पर क्लिपबोर्ड टाइप करें</translation>
-    </message>
-    <message>
-        <source>Waiting for the hub.</source>
-        <translation>हब का इंतज़ार।</translation>
     </message>
     <message>
         <source>the keyboard's device</source>
@@ -2055,10 +2015,6 @@
         <translation>अगर आप इस नेटवर्क पर भरोसा करते हैं, तो इसे विश्वसनीय के रूप में चिह्नित करें।</translation>
     </message>
     <message>
-        <source>Internet is on, but the group has no hub.</source>
-        <translation>इंटरनेट चालू है, पर समूह में कोई हब नहीं है।</translation>
-    </message>
-    <message>
         <source>Leave the group here, and add this device again.</source>
         <translation>यहाँ समूह छोड़ें और इस डिवाइस को फिर से जोड़ें।</translation>
     </message>
@@ -2069,10 +2025,6 @@
     <message>
         <source>Leave the group on this device, then join again.</source>
         <translation>इस डिवाइस पर समूह छोड़ें, फिर दोबारा शामिल हों।</translation>
-    </message>
-    <message>
-        <source>Make one of your computers the hub, on its page in the app.</source>
-        <translation>ऐप में अपने किसी कंप्यूटर के पेज पर उसे हब बनाएँ।</translation>
     </message>
     <message>
         <source>Muted: %1.</source>

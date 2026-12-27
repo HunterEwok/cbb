@@ -3,7 +3,7 @@
 
 // Joining a group of 0.6 from afar by a remote invitation (docs/protocol.md,
 // section 12), as the engine's join process with the invitation's text: the
-// phone dials the group's hub and shows its fingerprint, which the inviting
+// phone dials the group's server and shows its fingerprint, which the inviting
 // admin compares; once admitted, the group runs in the engine. A phone joins
 // on the local network by a code (joining.h).
 #pragma once
@@ -22,7 +22,7 @@ public:
     explicit Join(QObject *parent = nullptr);
     ~Join() override;
 
-    // idle, dialing (until the hub answered),
+    // idle, dialing (until the server answered),
     // joining (waiting for the inviting admin), joined or failed.
     QString state() const { return m_state; }
     QString error() const { return m_error; }

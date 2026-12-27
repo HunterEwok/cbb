@@ -77,8 +77,8 @@
         <translation>开启</translation>
     </message>
     <message>
-        <source>When this device is not on the local network, it syncs through your group's own hub, encrypted end to end.</source>
-        <translation>当此设备不在本地网络中时，会通过你群组自己的中心节点同步，端到端加密。</translation>
+        <source>When this device is not on the local network, it syncs through the group's server, encrypted end to end.</source>
+        <translation>当此设备不在本地网络中时，会通过群组的服务器同步，端到端加密。</translation>
     </message>
 </context>
 <context>
@@ -356,14 +356,6 @@
         <translation>设为管理员</translation>
     </message>
     <message>
-        <source>Make it a hub</source>
-        <translation>设为中心节点</translation>
-    </message>
-    <message>
-        <source>Making %1 a hub</source>
-        <translation>正在将 %1 设为中心节点</translation>
-    </message>
-    <message>
         <source>Making %1 an admin</source>
         <translation>正在将 %1 设为管理员</translation>
     </message>
@@ -400,14 +392,6 @@
         <translation>重命名</translation>
     </message>
     <message>
-        <source>Stop being a hub</source>
-        <translation>不再作为中心节点</translation>
-    </message>
-    <message>
-        <source>Stopping %1 being a hub</source>
-        <translation>%1 正在停止作为中心节点</translation>
-    </message>
-    <message>
         <source>Sync</source>
         <translation>同步</translation>
     </message>
@@ -422,10 +406,6 @@
     <message>
         <source>System version</source>
         <translation>系统版本</translation>
-    </message>
-    <message>
-        <source>The group then has no hub</source>
-        <translation>群组将没有中心节点</translation>
     </message>
     <message>
         <source>The group was closed.</source>
@@ -500,14 +480,6 @@
 </context>
 <context>
     <name>Errors</name>
-    <message>
-        <source>%1 becomes a hub once Internet is turned on there.</source>
-        <translation>在 %1 上打开“互联网”后，它就会成为中心节点。</translation>
-    </message>
-    <message>
-        <source>%1 cannot be a hub.</source>
-        <translation>%1 不能成为中心节点。</translation>
-    </message>
     <message>
         <source>%1 did not answer in time. Try again.</source>
         <translation>%1 没有及时回应。请重试。</translation>
@@ -589,12 +561,12 @@
         <translation>没有设备及时加入。请重新添加设备。</translation>
     </message>
     <message>
-        <source>Not sent: images and files do not go through the free server. They go inside one network or through your own hub.</source>
-        <translation>未发送：图片和文件不通过免费服务器传输。它们可在同一网络内或通过您自己的中心节点传输。</translation>
+        <source>Not sent: images and files do not go through the free server. They go inside one network or through a server of your own.</source>
+        <translation>未发送：图片和文件不通过免费服务器传输。它们可在同一网络内或通过您自己的服务器传输。</translation>
     </message>
     <message>
-        <source>Not sent: this text is too large for the free server. More goes through your own hub.</source>
-        <translation>未发送：此文本对免费服务器来说过大。更大的文本可通过您自己的中心节点传输。</translation>
+        <source>Not sent: this text is too large for the free server. More goes through a server of your own.</source>
+        <translation>未发送：此文本对免费服务器来说过大。更大的文本可通过您自己的服务器传输。</translation>
     </message>
     <message>
         <source>Nothing on %1 can paste now: no one is signed in, or CBB does not run there.</source>
@@ -701,8 +673,8 @@
         <translation>群组已关闭。</translation>
     </message>
     <message>
-        <source>The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</source>
-        <translation>群组的中心节点没有响应。请确认邀请仍然有效且中心节点已开启，然后重试。</translation>
+        <source>The group's server did not answer. Check that the invitation is still valid and that this device is online, then try again.</source>
+        <translation>群组的服务器没有响应。请确认邀请仍然有效且此设备已连接互联网，然后重试。</translation>
     </message>
     <message>
         <source>The images or files did not reach %1. Try again.</source>
@@ -1041,8 +1013,8 @@
         <translation>在新手机上打开 CBB，点按“通过邀请加入”并扫描二维码。在电脑上运行 cbb pair -invite - 并粘贴其文本。只能使用一次，有效期至 %1。</translation>
     </message>
     <message>
-        <source>Opening the invitation on the group's hub…</source>
-        <translation>正在群组的中心节点上打开邀请…</translation>
+        <source>Opening the invitation on the group's server…</source>
+        <translation>正在群组的服务器上打开邀请…</translation>
     </message>
     <message>
         <source>Send an invitation</source>
@@ -1079,8 +1051,8 @@
 <context>
     <name>JoinPage</name>
     <message>
-        <source>Connecting to the group's hub…</source>
-        <translation>正在连接群组的中心节点…</translation>
+        <source>Connecting to the group's server…</source>
+        <translation>正在连接群组的服务器…</translation>
     </message>
     <message>
         <source>Join with an invitation</source>
@@ -1330,8 +1302,12 @@
         <translation>重新检查密钥</translation>
     </message>
     <message>
-        <source>Connecting to the hub…</source>
-        <translation>正在连接中心节点…</translation>
+        <source>Connected to the server.</source>
+        <translation>已连接到服务器。</translation>
+    </message>
+    <message>
+        <source>Connecting to the server…</source>
+        <translation>正在连接服务器…</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -1368,10 +1344,6 @@
     <message>
         <source>Last received from %1</source>
         <translation>最近收到，来自 %1</translation>
-    </message>
-    <message>
-        <source>Local network: syncing directly.</source>
-        <translation>本地网络：直接同步。</translation>
     </message>
     <message>
         <source>Lost phone?</source>
@@ -1450,14 +1422,6 @@
         <translation>此设备已被移出群组。它可以再次加入群组。</translation>
     </message>
     <message>
-        <source>Through the hub %1.</source>
-        <translation>通过中心节点 %1。</translation>
-    </message>
-    <message>
-        <source>Through your hub.</source>
-        <translation>通过你的中心节点。</translation>
-    </message>
-    <message>
         <source>Turn Internet off</source>
         <translation>关闭“互联网”</translation>
     </message>
@@ -1476,10 +1440,6 @@
     <message>
         <source>Type the clipboard on %1</source>
         <translation>在 %1 上输入剪贴板内容</translation>
-    </message>
-    <message>
-        <source>Waiting for the hub.</source>
-        <translation>正在等待中心节点。</translation>
     </message>
     <message>
         <source>the keyboard's device</source>
@@ -2055,10 +2015,6 @@
         <translation>如果你信任此网络，请将其标记为受信任。</translation>
     </message>
     <message>
-        <source>Internet is on, but the group has no hub.</source>
-        <translation>“互联网”已打开，但群组没有中心节点。</translation>
-    </message>
-    <message>
         <source>Leave the group here, and add this device again.</source>
         <translation>请在此处退出群组，然后重新添加此设备。</translation>
     </message>
@@ -2069,10 +2025,6 @@
     <message>
         <source>Leave the group on this device, then join again.</source>
         <translation>在此设备上退出群组，然后重新加入。</translation>
-    </message>
-    <message>
-        <source>Make one of your computers the hub, on its page in the app.</source>
-        <translation>在应用中打开你某台电脑的页面，将它设为中心节点。</translation>
     </message>
     <message>
         <source>Muted: %1.</source>

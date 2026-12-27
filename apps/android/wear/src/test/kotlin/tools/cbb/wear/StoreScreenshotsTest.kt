@@ -94,7 +94,7 @@ class StoreScreenshotsTest(private val locale: String) {
             WatchState(
                 hasGroup = true,
                 devices = devices,
-                away = WatchState.Away.AT_HOME,
+                away = WatchState.Away.CONNECTED,
                 sync = true,
                 events = listOf(phoneString("event_added", "pi4"), phoneString("event_made_admin", "iphone")),
             ),

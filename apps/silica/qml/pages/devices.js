@@ -35,11 +35,6 @@ function system(d) {
     }
 }
 
-// Whether it is a member with the capability c: admin, dials or hub.
-function can(d, c) {
-    return d.role === "member" && (d.caps || []).indexOf(c) >= 0
-}
-
 // Whether it takes a remote paste: a member; the phones take none in 0.6.
 function takesPaste(d) {
     return !d.self && d.role === "member"

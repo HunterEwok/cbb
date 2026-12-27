@@ -406,20 +406,6 @@ void App::manage(const QString &action, const QString &device, const QString &na
             r.which_op = cbb_api_v1_Request_admins_take_tag;
             r.op.admins_take.device = a.id(device);
         };
-    } else if (action == QStringLiteral("hub")) {
-        build = [device](cbb_api_v1_Request &r, Api::Arena &a) {
-            r.which_op = cbb_api_v1_Request_away_serve_tag;
-            r.op.away_serve.device = a.id(device);
-            r.op.away_serve.on = true;
-        };
-    } else if (action == QStringLiteral("hub_off")) {
-        // The person saw whether the group keeps another hub.
-        build = [device](cbb_api_v1_Request &r, Api::Arena &a) {
-            r.which_op = cbb_api_v1_Request_away_serve_tag;
-            r.op.away_serve.device = a.id(device);
-            r.op.away_serve.on = false;
-            r.op.away_serve.force = true;
-        };
     } else if (action == QStringLiteral("mute") || action == QStringLiteral("unmute") || action == QStringLiteral("sync_off")
                || action == QStringLiteral("sync_on")) {
         build = [device, action, forMs](cbb_api_v1_Request &r, Api::Arena &a) {
@@ -443,8 +429,7 @@ void App::manage(const QString &action, const QString &device, const QString &na
         emit managed(action, device, false);
         return;
     }
-    static const QStringList waits = {QStringLiteral("rename"), QStringLiteral("make_admin"), QStringLiteral("take_admin"),
-                                      QStringLiteral("hub"), QStringLiteral("hub_off")};
+    static const QStringList waits = {QStringLiteral("rename"), QStringLiteral("make_admin"), QStringLiteral("take_admin")};
     if (waits.contains(action)) {
         // Nothing goes twice while the device has not answered.
         if (m_waitingFor == device)
@@ -487,10 +472,6 @@ static QString refusal(const QString &why, const QString &name)
         return tr("%1 runs this quick action only for other devices.").arg(d);
     if (why == QLatin1String("action_key_in_file"))
         return tr("%1 runs this quick action only for devices whose keys are in hardware.").arg(d);
-    if (why == QLatin1String("hub_off"))
-        return tr("%1 becomes a hub once Internet is turned on there.").arg(d);
-    if (why == QLatin1String("not_a_hub"))
-        return tr("%1 cannot be a hub.").arg(d);
     if (why == QLatin1String("no_files"))
         return tr("%1 does not take files.").arg(d);
     if (why == QLatin1String("too_large"))
@@ -1268,7 +1249,7 @@ void App::showcase()
                {{QStringLiteral("self"), true}, {QStringLiteral("admin"), true}, {QStringLiteral("root"), true},
                 {QStringLiteral("os_version"), QStringLiteral("5.1.5")}, {QStringLiteral("version"), version()}}),
         device(QStringLiteral("a41c9e07d25b6f83"), QStringLiteral("studio-mac"), member, QStringLiteral("macos"), true,
-               {{QStringLiteral("admin"), true}, {QStringLiteral("caps"), QStringList{QStringLiteral("admin"), QStringLiteral("dials"), QStringLiteral("hub")}},
+               {{QStringLiteral("admin"), true},
                 {QStringLiteral("os_version"), QStringLiteral("26.1")}, {QStringLiteral("version"), version()}}),
         device(QStringLiteral("0d93b2f6e81c4a57"), QStringLiteral("thinkpad"), member, QStringLiteral("linux"), true,
                {{QStringLiteral("os_version"), QStringLiteral("Ubuntu 26.04")}, {QStringLiteral("version"), version()}}),

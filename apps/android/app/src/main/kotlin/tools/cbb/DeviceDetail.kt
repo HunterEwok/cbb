@@ -88,7 +88,7 @@ internal fun DeviceDetail(model: AppModel, id: String, close: (() -> Unit)? = nu
 
 /**
  * The card's head (docs/apps.md, Devices): the icon, the name, the online
- * dot and the badges (root, admin, hub), one line "system · CBB version ·
+ * dot and the badges (root, admin), one line "system · CBB version ·
  * where its keys are",
  * and on an admin phone ⋯ with what changes the device in the group.
  */
@@ -105,13 +105,7 @@ private fun Header(model: AppModel, d: LiveGroup.Device, close: (() -> Unit)?) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 OnlineDot(d.online)
                 Text(
-                    stringResource(
-                        when {
-                            d.throughHub -> R.string.online_through_hub
-                            d.online -> R.string.online
-                            else -> R.string.offline
-                        },
-                    ),
+                    stringResource(if (d.online) R.string.online else R.string.offline),
                     color = if (d.online) palette.accent else palette.textDim,
                 )
                 for (b in badges(d)) Badge(stringResource(b))
@@ -135,7 +129,6 @@ private fun Header(model: AppModel, d: LiveGroup.Device, close: (() -> Unit)?) {
 /** The badges after the online dot. */
 private fun badges(d: LiveGroup.Device): List<Int> = buildList {
     if (d.isRoot) add(R.string.root) else if (d.admin) add(R.string.admin)
-    if (d.hub != null) add(R.string.badge_hub)
 }
 
 @Composable
@@ -150,9 +143,9 @@ private fun Badge(text: String) {
 }
 
 /** The actions of [DeviceMenu], as the engine names them. */
-private val MENU = setOf("rename", "make_admin", "take_admin", "make_hub", "stop_hub", "remove")
+private val MENU = setOf("rename", "make_admin", "take_admin", "remove")
 
-/** ⋯: rename, make it an admin or take that back, make a computer a hub, remove; each asks first where it should. */
+/** ⋯: rename, make it an admin or take that back, remove; each asks first where it should. */
 @Composable
 private fun DeviceMenu(model: AppModel, d: LiveGroup.Device) {
     val scope = rememberCoroutineScope()
@@ -160,8 +153,6 @@ private fun DeviceMenu(model: AppModel, d: LiveGroup.Device) {
     var removing by remember { mutableStateOf(false) }
     var promoting by remember { mutableStateOf(false) }
     var demoting by remember { mutableStateOf(false) }
-    var hubbing by remember { mutableStateOf(false) }
-    var unhubbing by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
     // Asked and not yet answered: whom it waits for, and nothing to send
     // again until the answer.
@@ -190,15 +181,6 @@ private fun DeviceMenu(model: AppModel, d: LiveGroup.Device) {
             if ("rename" in d.may) item(R.string.rename) { renaming = true }()
             if (d.canMakeAdmin) item(R.string.make_admin) { promoting = true }()
             if ("take_admin" in d.may) item(R.string.take_admin, danger = true) { demoting = true }()
-            // A hub is a computer, a router or a board, never a phone; an
-            // admin phone makes an admin computer one, as cbb global hub -on
-            // does. What the engine says this phone may do (Device.actions):
-            // the root also names a computer with the cap hub among the hubs.
-            if ("stop_hub" in d.may) {
-                item(R.string.stop_hub, danger = true) { unhubbing = true }()
-            } else if ("make_hub" in d.may) {
-                item(R.string.make_hub) { hubbing = true }()
-            }
             if ("remove" in d.may) item(R.string.remove, danger = true) { removing = true }()
         }
     }
@@ -226,24 +208,6 @@ private fun DeviceMenu(model: AppModel, d: LiveGroup.Device) {
         ) { scope.launch { model.takeAdmin(d.id) } }
     }
     if (renaming) Rename(d, dismiss = { renaming = false }) { name -> scope.launch { model.rename(d.id, name) } }
-    if (hubbing) {
-        Confirm(
-            title = stringResource(R.string.make_hub_title, d.name),
-            body = stringResource(R.string.make_hub_body),
-            action = stringResource(R.string.make_hub),
-            dismiss = { hubbing = false },
-        ) { scope.launch { model.makeHub(d.id) } }
-    }
-    if (unhubbing) {
-        // The last hub: said plainly, as the Mac app says it.
-        val others = model.devices.any { it.id != d.id && it.hub != null }
-        Confirm(
-            title = stringResource(R.string.stop_hub_title, d.name),
-            body = stringResource(if (others) R.string.stop_hub_body else R.string.stop_hub_last_body),
-            action = stringResource(R.string.stop_hub),
-            dismiss = { unhubbing = false },
-        ) { scope.launch { model.stopHub(d.id) } }
-    }
 }
 
 /**
@@ -346,11 +310,9 @@ private fun Summary(d: LiveGroup.Device) {
             add(Line(stringResource(R.string.mac_address), stringResource(R.string.hidden_by_system), dim = true))
         }
         add(Line(stringResource(R.string.role), stringResource(roleTitle(d.role, d.rootless))))
-        if (d.forwardOnly) add(Line(stringResource(R.string.copies), stringResource(R.string.copies_forward_only)))
         d.muted?.let { m ->
             add(Line(stringResource(R.string.copies), m.until?.let { stringResource(R.string.muted_until, shortTime(it, date = true)) } ?: stringResource(R.string.muted_until_unmuted)))
         }
-        d.hub?.let { add(Line(stringResource(R.string.away_title), stringResource(if (it == LiveGroup.HubMark.IN_USE) R.string.group_hub_in_use else R.string.group_hub))) }
         add(Line(stringResource(R.string.device_id), d.id, mono = true))
     }
     Column(Modifier.fillMaxWidth().card()) {
@@ -373,7 +335,7 @@ private fun Summary(d: LiveGroup.Device) {
     }
 }
 
-/** A rootless install is never a hub, so its role says so. */
+/** The role as the details name it; a rootless install says so. */
 private fun roleTitle(role: String, rootless: Boolean) = when (role) {
     "phone" -> R.string.role_phone
     "watch" -> R.string.kind_watch

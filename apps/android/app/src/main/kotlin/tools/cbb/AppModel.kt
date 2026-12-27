@@ -121,12 +121,11 @@ class AppModel(private val app: Context) {
             messageIn = null
         }
 
-    /** How things stood at the first update after the message came, which already shows what its action changed (a new hub stays a hub): once they stand otherwise, as when the hub that refused is a hub no more, update takes it off the screen. */
+    /** How things stood at the first update after the message came, which already shows what its action changed: once they stand otherwise, update takes it off the screen. */
     private var messageIn: String? = null
 
-    /** What a message may depend on: sync from the internet here and which devices are hubs. */
-    private fun situation(): String =
-        "${away?.on}|${away?.status}|" + devices.filter { it.hub != null }.joinToString(",") { it.id }
+    /** What a message may depend on: sync over the internet here. */
+    private fun situation(): String = "${away?.on}|${away?.status}"
 
     var busy by mutableStateOf(false)
         private set
@@ -159,7 +158,7 @@ class AppModel(private val app: Context) {
         private set
 
     /** Sync over the internet as Settings shows it: null without a group. */
-    data class Away(val on: Boolean, val status: AwayFromHome.Status, val error: Note? = null)
+    data class Away(val on: Boolean, val status: ServerLink.Status, val error: Note? = null)
 
     var away by mutableStateOf<Away?>(null)
         private set
@@ -277,7 +276,7 @@ class AppModel(private val app: Context) {
      * Reads a remote invitation the user scanned, opened or pasted, for the
      * screen that accepts or declines it; false with a message when it is
      * none or the phone is in a group already.
-     * It carries no expiry: the hub refuses one whose time is over.
+     * It carries no expiry: the group refuses one whose time is over.
      */
     fun readInvitation(text: String): Boolean {
         val t = text.trim()
@@ -632,11 +631,11 @@ class AppModel(private val app: Context) {
     /** Sync over the internet, from where the engine says it stands. */
     private suspend fun updateAway() {
         val a = withContext(Dispatchers.IO) { group.awayState }
-        val status = withContext(Dispatchers.IO) { AwayFromHome.status(a) { group.reaches(it) } }
-        val failed = a?.takeIf { status == AwayFromHome.Status.CONNECTING && it.error.isNotEmpty() }?.let { Exception(if (it.detail.isEmpty()) it.error else "${it.error} (${it.detail})") }
+        val status = ServerLink.status(a)
+        val failed = a?.server?.takeIf { status == ServerLink.Status.CONNECTING && it.error.isNotEmpty() }?.let { Exception(if (it.detail.isEmpty()) it.error else "${it.error} (${it.detail})") }
         notifier.away(failed != null)
         if (failed != null) Log.w(TAG, "sync over the internet: ${failed.message}")
-        away = Away(a != null && status != AwayFromHome.Status.OFF, status, failed?.let { describe(it, R.string.away_error, log = false) })
+        away = Away(a != null && status != ServerLink.Status.OFF, status, failed?.let { describe(it, R.string.away_error, log = false) })
     }
 
     /**
@@ -689,10 +688,10 @@ class AppModel(private val app: Context) {
         inviteNote = r.fold({ Note(R.string.invite_admitted) }, { e -> describe(e as? Exception ?: Exception(e)) })
     }
 
-    /** Turns sync over the internet on or off; the hub's answer comes on the next connection on the local network. */
+    /** Turns sync over the internet on or off. */
     suspend fun setAway(on: Boolean) {
         awayNote = try {
-            withContext(Dispatchers.IO) { group.setAwayFromHome(on) }
+            withContext(Dispatchers.IO) { group.setInternet(on) }
             null
         } catch (e: CancellationException) {
             throw e
@@ -932,34 +931,8 @@ class AppModel(private val app: Context) {
         return done
     }
 
-    /** Makes a computer a hub with a hub command. */
-    suspend fun makeHub(id: String) = waitingOn(id) {
-        message = try {
-            group.makeHub(id)
-            Note(R.string.made_hub)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            describe(e)
-        }
-        update()
-    }
-
-    /** Stops a computer being a hub with the hub command off. */
-    suspend fun stopHub(id: String) = waitingOn(id) {
-        message = try {
-            group.stopHub(id)
-            Note(R.string.stopped_hub)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            describe(e)
-        }
-        update()
-    }
-
     /** The mutes asked for and not yet answered, by device: the tile shows the new state at once and goes back only when it is refused. */
-    /** The devices asked to change (hub, admin, name) that have not answered yet: their card says "Waiting for … to confirm" and sends nothing again meanwhile (docs/apps.md, "Waiting for a device"). */
+    /** The devices asked to change (admin, name) that have not answered yet: their card says "Waiting for … to confirm" and sends nothing again meanwhile (docs/apps.md, "Waiting for a device"). */
     val waiting = mutableStateMapOf<String, Boolean>()
 
     private suspend fun waitingOn(id: String, change: suspend () -> Unit) {
@@ -1080,7 +1053,7 @@ class AppModel(private val app: Context) {
         cardPrompt = null
     }
 
-    /** Sets which keys may be the group's admins and hubs. */
+    /** Sets which keys may be the group's admins. */
     suspend fun setKeyLevel(level: String) {
         keyLevelNote = try {
             group.setKeyLevel(level)
@@ -1245,8 +1218,6 @@ class AppModel(private val app: Context) {
             "action_missing" -> R.string.refused_action_missing
             "action_not_for_you" -> R.string.refused_action_not_for_you
             "action_key_in_file" -> R.string.refused_action_key_in_file
-            "hub_off" -> R.string.refused_hub_off
-            "not_a_hub" -> R.string.refused_not_a_hub
             "no_files" -> R.string.refused_no_files
             "too_large" -> R.string.refused_too_large
             "no_room" -> R.string.refused_no_room
@@ -1306,7 +1277,7 @@ class AppModel(private val app: Context) {
                 LiveGroup.Failure.Kind.UNREACHABLE -> R.string.error_unreachable
                 LiveGroup.Failure.Kind.NO_SCREEN -> R.string.error_no_screen
                 LiveGroup.Failure.Kind.NO_GROUP -> R.string.error_nothing_to_leave
-                LiveGroup.Failure.Kind.HUB_UNREACHABLE -> R.string.error_hub_unreachable
+                LiveGroup.Failure.Kind.SERVER_UNREACHABLE -> R.string.error_server_unreachable
                 LiveGroup.Failure.Kind.ONLY_ROOT -> R.string.error_not_root
                 LiveGroup.Failure.Kind.MEDIA_ONE_DEVICE -> R.string.error_media_one_device
             }

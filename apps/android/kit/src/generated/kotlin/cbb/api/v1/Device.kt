@@ -127,39 +127,18 @@ public class Device(
     schemaIndex = 10,
   )
   public val admin: Boolean = false,
-  /**
-   * Serves as a hub or relay.
-   */
-  @field:WireField(
-    tag = 13,
-    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
-    label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 11,
-  )
-  public val relay: Boolean = false,
-  /**
-   * 1-based priority among hubs; 0 when not a hub.
-   */
-  @field:WireField(
-    tag = 14,
-    adapter = "com.squareup.wire.ProtoAdapter#UINT32",
-    label = WireField.Label.OMIT_IDENTITY,
-    jsonName = "hubRank",
-    schemaIndex = 12,
-  )
-  public val hub_rank: Int = 0,
   @field:WireField(
     tag = 15,
     adapter = "cbb.api.v1.Rights#ADAPTER",
     label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 13,
+    schemaIndex = 11,
   )
   public val rights: Rights? = null,
   @field:WireField(
     tag = 16,
     adapter = "cbb.api.v1.Standing#ADAPTER",
     label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 14,
+    schemaIndex = 12,
   )
   public val standing: Standing? = null,
   /**
@@ -170,7 +149,7 @@ public class Device(
     tag = 17,
     adapter = "cbb.api.v1.KeyLevel#ADAPTER",
     label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 15,
+    schemaIndex = 13,
   )
   public val key: KeyLevel = KeyLevel.KEY_LEVEL_UNSPECIFIED,
   /**
@@ -180,7 +159,7 @@ public class Device(
     tag = 18,
     adapter = "com.squareup.wire.ProtoAdapter#BOOL",
     label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 16,
+    schemaIndex = 14,
   )
   public val self: Boolean = false,
   /**
@@ -190,7 +169,7 @@ public class Device(
     tag = 19,
     adapter = "com.squareup.wire.ProtoAdapter#BOOL",
     label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 17,
+    schemaIndex = 15,
   )
   public val unlisted: Boolean = false,
   /**
@@ -200,56 +179,20 @@ public class Device(
     tag = 20,
     adapter = "com.squareup.wire.ProtoAdapter#BOOL",
     label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 18,
+    schemaIndex = 16,
   )
   public val leaving: Boolean = false,
   /**
-   * Online only through another connected device that reaches it, a hub as
-   * a rule; online is set with it.
-   */
-  @field:WireField(
-    tag = 22,
-    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
-    label = WireField.Label.OMIT_IDENTITY,
-    jsonName = "throughHub",
-    schemaIndex = 19,
-  )
-  public val through_hub: Boolean = false,
-  /**
    * Core 0.6 only: installed without the system's rights, so never an
-   * admin or a hub.
+   * admin.
    */
   @field:WireField(
     tag = 23,
     adapter = "com.squareup.wire.ProtoAdapter#BOOL",
     label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 20,
+    schemaIndex = 17,
   )
   public val rootless: Boolean = false,
-  /**
-   * Core 0.6 only: the records let it be a hub (the main device, an admin
-   * with the hub right, or a hub that only passes copies on).
-   */
-  @field:WireField(
-    tag = 24,
-    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
-    label = WireField.Label.OMIT_IDENTITY,
-    jsonName = "mayHub",
-    schemaIndex = 21,
-  )
-  public val may_hub: Boolean = false,
-  /**
-   * Core 0.6 only: a hub that only passes the copies on; none is sealed
-   * to it.
-   */
-  @field:WireField(
-    tag = 25,
-    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
-    label = WireField.Label.OMIT_IDENTITY,
-    jsonName = "forwardOnly",
-    schemaIndex = 22,
-  )
-  public val forward_only: Boolean = false,
   /**
    * Its sync mode as its hello says ("own", "shared", "receive" or
    * "send"); empty when it says none or is not connected.
@@ -258,7 +201,7 @@ public class Device(
     tag = 26,
     adapter = "com.squareup.wire.ProtoAdapter#STRING",
     label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 23,
+    schemaIndex = 18,
   )
   public val mode: String = "",
   /**
@@ -269,7 +212,7 @@ public class Device(
     tag = 27,
     adapter = "com.squareup.wire.ProtoAdapter#STRING",
     label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 24,
+    schemaIndex = 19,
   )
   public val mac: String = "",
   caps: List<String> = emptyList(),
@@ -282,7 +225,7 @@ public class Device(
     tag = 29,
     adapter = "com.squareup.wire.ProtoAdapter#STRING",
     label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 26,
+    schemaIndex = 21,
   )
   public val form: String = "",
   actions: List<String> = emptyList(),
@@ -296,22 +239,9 @@ public class Device(
     tag = 31,
     adapter = "com.squareup.wire.ProtoAdapter#BOOL",
     label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 28,
+    schemaIndex = 23,
   )
   public val near: Boolean = false,
-  /**
-   * Where the device stands as a hub, as the app's state shows it
-   * (docs/api.md, "The app's state"); the engine's own lists leave it
-   * unspecified.
-   */
-  @field:WireField(
-    tag = 32,
-    adapter = "cbb.api.v1.HubStage#ADAPTER",
-    label = WireField.Label.OMIT_IDENTITY,
-    jsonName = "hubStage",
-    schemaIndex = 29,
-  )
-  public val hub_stage: HubStage = HubStage.HUB_STAGE_UNSPECIFIED,
   /**
    * On the main device, for a phone or a computer: whether it keeps the
    * present copy of the group, as it said last (docs/bus-owner.md, "The copy
@@ -322,7 +252,7 @@ public class Device(
     tag = 33,
     adapter = "com.squareup.wire.ProtoAdapter#BOOL",
     jsonName = "groupCopy",
-    schemaIndex = 30,
+    schemaIndex = 24,
   )
   public val group_copy: Boolean? = null,
   /**
@@ -334,27 +264,27 @@ public class Device(
     adapter = "com.squareup.wire.ProtoAdapter#BOOL",
     label = WireField.Label.OMIT_IDENTITY,
     jsonName = "addsAlone",
-    schemaIndex = 31,
+    schemaIndex = 25,
   )
   public val adds_alone: Boolean = false,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<Device, Nothing>(ADAPTER, unknownFields) {
   /**
-   * Core 0.6 only: what its record lets it be, "admin", "hub" and "dials",
+   * Core 0.6 only: what its record lets it be, "admin" and "dials",
    * or what its hello says while no record lists it.
    */
   @field:WireField(
     tag = 28,
     adapter = "com.squareup.wire.ProtoAdapter#STRING",
     label = WireField.Label.REPEATED,
-    schemaIndex = 25,
+    schemaIndex = 20,
   )
   public val caps: List<String> = immutableCopyOf("caps", caps)
 
   /**
    * What this device may do to it now, as the records and its state allow,
    * so that a screen shows exactly these actions and no others: "rename",
-   * "remove", "mute", "unmute", "make_hub", "stop_hub", "make_admin",
+   * "remove", "mute", "unmute", "make_admin",
    * "take_admin", "keep_copy", "drop_copy", "ask_again", and "paste" and "actions" while its user lets others
    * paste there and run a quick action; a name this version does not know
    * is left out by a screen.
@@ -363,7 +293,7 @@ public class Device(
     tag = 30,
     adapter = "com.squareup.wire.ProtoAdapter#STRING",
     label = WireField.Label.REPEATED,
-    schemaIndex = 27,
+    schemaIndex = 22,
   )
   public val actions: List<String> = immutableCopyOf("actions", actions)
 
@@ -388,25 +318,19 @@ public class Device(
     if (last_seen_ms != other.last_seen_ms) return false
     if (root != other.root) return false
     if (admin != other.admin) return false
-    if (relay != other.relay) return false
-    if (hub_rank != other.hub_rank) return false
     if (rights != other.rights) return false
     if (standing != other.standing) return false
     if (key != other.key) return false
     if (self != other.self) return false
     if (unlisted != other.unlisted) return false
     if (leaving != other.leaving) return false
-    if (through_hub != other.through_hub) return false
     if (rootless != other.rootless) return false
-    if (may_hub != other.may_hub) return false
-    if (forward_only != other.forward_only) return false
     if (mode != other.mode) return false
     if (mac != other.mac) return false
     if (caps != other.caps) return false
     if (form != other.form) return false
     if (actions != other.actions) return false
     if (near != other.near) return false
-    if (hub_stage != other.hub_stage) return false
     if (group_copy != other.group_copy) return false
     if (adds_alone != other.adds_alone) return false
     return true
@@ -427,25 +351,19 @@ public class Device(
       result = result * 37 + last_seen_ms.hashCode()
       result = result * 37 + root.hashCode()
       result = result * 37 + admin.hashCode()
-      result = result * 37 + relay.hashCode()
-      result = result * 37 + hub_rank.hashCode()
       result = result * 37 + (rights?.hashCode() ?: 0)
       result = result * 37 + (standing?.hashCode() ?: 0)
       result = result * 37 + key.hashCode()
       result = result * 37 + self.hashCode()
       result = result * 37 + unlisted.hashCode()
       result = result * 37 + leaving.hashCode()
-      result = result * 37 + through_hub.hashCode()
       result = result * 37 + rootless.hashCode()
-      result = result * 37 + may_hub.hashCode()
-      result = result * 37 + forward_only.hashCode()
       result = result * 37 + mode.hashCode()
       result = result * 37 + mac.hashCode()
       result = result * 37 + caps.hashCode()
       result = result * 37 + form.hashCode()
       result = result * 37 + actions.hashCode()
       result = result * 37 + near.hashCode()
-      result = result * 37 + hub_stage.hashCode()
       result = result * 37 + (group_copy?.hashCode() ?: 0)
       result = result * 37 + adds_alone.hashCode()
       super.hashCode = result
@@ -466,25 +384,19 @@ public class Device(
     result += """last_seen_ms=$last_seen_ms"""
     result += """root=$root"""
     result += """admin=$admin"""
-    result += """relay=$relay"""
-    result += """hub_rank=$hub_rank"""
     if (rights != null) result += """rights=$rights"""
     if (standing != null) result += """standing=$standing"""
     result += """key=$key"""
     result += """self=$self"""
     result += """unlisted=$unlisted"""
     result += """leaving=$leaving"""
-    result += """through_hub=$through_hub"""
     result += """rootless=$rootless"""
-    result += """may_hub=$may_hub"""
-    result += """forward_only=$forward_only"""
     result += """mode=${sanitize(mode)}"""
     result += """mac=${sanitize(mac)}"""
     if (caps.isNotEmpty()) result += """caps=${sanitize(caps)}"""
     result += """form=${sanitize(form)}"""
     if (actions.isNotEmpty()) result += """actions=${sanitize(actions)}"""
     result += """near=$near"""
-    result += """hub_stage=$hub_stage"""
     if (group_copy != null) result += """group_copy=$group_copy"""
     result += """adds_alone=$adds_alone"""
     return result.joinToString(prefix = "Device{", separator = ", ", postfix = "}")
@@ -502,29 +414,23 @@ public class Device(
     last_seen_ms: Long = this.last_seen_ms,
     root: Boolean = this.root,
     admin: Boolean = this.admin,
-    relay: Boolean = this.relay,
-    hub_rank: Int = this.hub_rank,
     rights: Rights? = this.rights,
     standing: Standing? = this.standing,
     key: KeyLevel = this.key,
     self: Boolean = this.self,
     unlisted: Boolean = this.unlisted,
     leaving: Boolean = this.leaving,
-    through_hub: Boolean = this.through_hub,
     rootless: Boolean = this.rootless,
-    may_hub: Boolean = this.may_hub,
-    forward_only: Boolean = this.forward_only,
     mode: String = this.mode,
     mac: String = this.mac,
     caps: List<String> = this.caps,
     form: String = this.form,
     actions: List<String> = this.actions,
     near: Boolean = this.near,
-    hub_stage: HubStage = this.hub_stage,
     group_copy: Boolean? = this.group_copy,
     adds_alone: Boolean = this.adds_alone,
     unknownFields: ByteString = this.unknownFields,
-  ): Device = Device(id, name, display_name, kind, os, os_version, version, online, last_seen_ms, root, admin, relay, hub_rank, rights, standing, key, self, unlisted, leaving, through_hub, rootless, may_hub, forward_only, mode, mac, caps, form, actions, near, hub_stage, group_copy, adds_alone, unknownFields)
+  ): Device = Device(id, name, display_name, kind, os, os_version, version, online, last_seen_ms, root, admin, rights, standing, key, self, unlisted, leaving, rootless, mode, mac, caps, form, actions, near, group_copy, adds_alone, unknownFields)
 
   public companion object {
     @JvmField
@@ -571,12 +477,6 @@ public class Device(
         if (value.admin != false) {
           size += ProtoAdapter.BOOL.encodedSizeWithTag(11, value.admin)
         }
-        if (value.relay != false) {
-          size += ProtoAdapter.BOOL.encodedSizeWithTag(13, value.relay)
-        }
-        if (value.hub_rank != 0) {
-          size += ProtoAdapter.UINT32.encodedSizeWithTag(14, value.hub_rank)
-        }
         if (value.rights != null) {
           size += Rights.ADAPTER.encodedSizeWithTag(15, value.rights)
         }
@@ -595,17 +495,8 @@ public class Device(
         if (value.leaving != false) {
           size += ProtoAdapter.BOOL.encodedSizeWithTag(20, value.leaving)
         }
-        if (value.through_hub != false) {
-          size += ProtoAdapter.BOOL.encodedSizeWithTag(22, value.through_hub)
-        }
         if (value.rootless != false) {
           size += ProtoAdapter.BOOL.encodedSizeWithTag(23, value.rootless)
-        }
-        if (value.may_hub != false) {
-          size += ProtoAdapter.BOOL.encodedSizeWithTag(24, value.may_hub)
-        }
-        if (value.forward_only != false) {
-          size += ProtoAdapter.BOOL.encodedSizeWithTag(25, value.forward_only)
         }
         if (value.mode != "") {
           size += ProtoAdapter.STRING.encodedSizeWithTag(26, value.mode)
@@ -620,9 +511,6 @@ public class Device(
         size += ProtoAdapter.STRING.asRepeated().encodedSizeWithTag(30, value.actions)
         if (value.near != false) {
           size += ProtoAdapter.BOOL.encodedSizeWithTag(31, value.near)
-        }
-        if (value.hub_stage != cbb.api.v1.HubStage.HUB_STAGE_UNSPECIFIED) {
-          size += HubStage.ADAPTER.encodedSizeWithTag(32, value.hub_stage)
         }
         size += ProtoAdapter.BOOL.encodedSizeWithTag(33, value.group_copy)
         if (value.adds_alone != false) {
@@ -665,12 +553,6 @@ public class Device(
         if (value.admin != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 11, value.admin)
         }
-        if (value.relay != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 13, value.relay)
-        }
-        if (value.hub_rank != 0) {
-          ProtoAdapter.UINT32.encodeWithTag(writer, 14, value.hub_rank)
-        }
         if (value.rights != null) {
           Rights.ADAPTER.encodeWithTag(writer, 15, value.rights)
         }
@@ -689,17 +571,8 @@ public class Device(
         if (value.leaving != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 20, value.leaving)
         }
-        if (value.through_hub != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 22, value.through_hub)
-        }
         if (value.rootless != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 23, value.rootless)
-        }
-        if (value.may_hub != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 24, value.may_hub)
-        }
-        if (value.forward_only != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 25, value.forward_only)
         }
         if (value.mode != "") {
           ProtoAdapter.STRING.encodeWithTag(writer, 26, value.mode)
@@ -714,9 +587,6 @@ public class Device(
         ProtoAdapter.STRING.asRepeated().encodeWithTag(writer, 30, value.actions)
         if (value.near != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 31, value.near)
-        }
-        if (value.hub_stage != cbb.api.v1.HubStage.HUB_STAGE_UNSPECIFIED) {
-          HubStage.ADAPTER.encodeWithTag(writer, 32, value.hub_stage)
         }
         ProtoAdapter.BOOL.encodeWithTag(writer, 33, value.group_copy)
         if (value.adds_alone != false) {
@@ -731,9 +601,6 @@ public class Device(
           ProtoAdapter.BOOL.encodeWithTag(writer, 34, value.adds_alone)
         }
         ProtoAdapter.BOOL.encodeWithTag(writer, 33, value.group_copy)
-        if (value.hub_stage != cbb.api.v1.HubStage.HUB_STAGE_UNSPECIFIED) {
-          HubStage.ADAPTER.encodeWithTag(writer, 32, value.hub_stage)
-        }
         if (value.near != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 31, value.near)
         }
@@ -748,17 +615,8 @@ public class Device(
         if (value.mode != "") {
           ProtoAdapter.STRING.encodeWithTag(writer, 26, value.mode)
         }
-        if (value.forward_only != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 25, value.forward_only)
-        }
-        if (value.may_hub != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 24, value.may_hub)
-        }
         if (value.rootless != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 23, value.rootless)
-        }
-        if (value.through_hub != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 22, value.through_hub)
         }
         if (value.leaving != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 20, value.leaving)
@@ -777,12 +635,6 @@ public class Device(
         }
         if (value.rights != null) {
           Rights.ADAPTER.encodeWithTag(writer, 15, value.rights)
-        }
-        if (value.hub_rank != 0) {
-          ProtoAdapter.UINT32.encodeWithTag(writer, 14, value.hub_rank)
-        }
-        if (value.relay != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 13, value.relay)
         }
         if (value.admin != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 11, value.admin)
@@ -831,31 +683,25 @@ public class Device(
         var last_seen_ms: Long = 0L
         var root: Boolean = false
         var admin: Boolean = false
-        var relay: Boolean = false
-        var hub_rank: Int = 0
         var rights: Rights? = null
         var standing: Standing? = null
         var key: KeyLevel = KeyLevel.KEY_LEVEL_UNSPECIFIED
         var self: Boolean = false
         var unlisted: Boolean = false
         var leaving: Boolean = false
-        var through_hub: Boolean = false
         var rootless: Boolean = false
-        var may_hub: Boolean = false
-        var forward_only: Boolean = false
         var mode: String = ""
         var mac: String = ""
         val caps = mutableListOf<String>()
         var form: String = ""
         val actions = mutableListOf<String>()
         var near: Boolean = false
-        var hub_stage: HubStage = HubStage.HUB_STAGE_UNSPECIFIED
         var group_copy: Boolean? = null
         var adds_alone: Boolean = false
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
             when (tag) {
-              4, 8, 9, 10, 11, 13, 14, 17, 18, 19, 20, 22, 23, 24, 25, 31, 32, 33, 34 -> {
+              4, 8, 9, 10, 11, 17, 18, 19, 20, 23, 31, 33, 34 -> {
                 reader.readUnknownField(tag)
                 return@forEachTag Unit
               }
@@ -877,8 +723,6 @@ public class Device(
             9 -> last_seen_ms = ProtoAdapter.UINT64.decode(reader)
             10 -> root = ProtoAdapter.BOOL.decode(reader)
             11 -> admin = ProtoAdapter.BOOL.decode(reader)
-            13 -> relay = ProtoAdapter.BOOL.decode(reader)
-            14 -> hub_rank = ProtoAdapter.UINT32.decode(reader)
             15 -> rights = decodeMessageOrMerge(Rights.ADAPTER, reader, rights)
             16 -> standing = decodeMessageOrMerge(Standing.ADAPTER, reader, standing)
             17 -> try {
@@ -889,21 +733,13 @@ public class Device(
             18 -> self = ProtoAdapter.BOOL.decode(reader)
             19 -> unlisted = ProtoAdapter.BOOL.decode(reader)
             20 -> leaving = ProtoAdapter.BOOL.decode(reader)
-            22 -> through_hub = ProtoAdapter.BOOL.decode(reader)
             23 -> rootless = ProtoAdapter.BOOL.decode(reader)
-            24 -> may_hub = ProtoAdapter.BOOL.decode(reader)
-            25 -> forward_only = ProtoAdapter.BOOL.decode(reader)
             26 -> mode = ProtoAdapter.STRING.decode(reader)
             27 -> mac = ProtoAdapter.STRING.decode(reader)
             28 -> caps.add(ProtoAdapter.STRING.decode(reader))
             29 -> form = ProtoAdapter.STRING.decode(reader)
             30 -> actions.add(ProtoAdapter.STRING.decode(reader))
             31 -> near = ProtoAdapter.BOOL.decode(reader)
-            32 -> try {
-              hub_stage = HubStage.ADAPTER.decode(reader)
-            } catch (e: ProtoAdapter.EnumConstantNotFoundException) {
-              reader.addUnknownField(tag, FieldEncoding.VARINT, e.value.toLong())
-            }
             33 -> group_copy = ProtoAdapter.BOOL.decode(reader)
             34 -> adds_alone = ProtoAdapter.BOOL.decode(reader)
             else -> reader.readUnknownField(tag)
@@ -921,25 +757,19 @@ public class Device(
           last_seen_ms = last_seen_ms,
           root = root,
           admin = admin,
-          relay = relay,
-          hub_rank = hub_rank,
           rights = rights,
           standing = standing,
           key = key,
           self = self,
           unlisted = unlisted,
           leaving = leaving,
-          through_hub = through_hub,
           rootless = rootless,
-          may_hub = may_hub,
-          forward_only = forward_only,
           mode = mode,
           mac = mac,
           caps = caps,
           form = form,
           actions = actions,
           near = near,
-          hub_stage = hub_stage,
           group_copy = group_copy,
           adds_alone = adds_alone,
           unknownFields = unknownFields

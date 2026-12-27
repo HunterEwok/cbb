@@ -5,7 +5,7 @@ import QtQuick 2.6
 import Sailfish.Silica 1.0
 
 // Joining by an invitation the user accepted (docs/protocol.md, section
-// 12): the phone dials the invitation's hub and shows the words the
+// 12): the phone dials the invitation's server and shows the words the
 // inviting admin compares. Joining on the local network is JoiningPage's.
 Page {
     id: page
@@ -64,7 +64,7 @@ Page {
                 textFormat: Text.PlainText
                 visible: app.join.state === "dialing"
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: qsTr("Connecting to the group's hub…")
+                text: qsTr("Connecting to the group's server…")
                 color: Theme.secondaryHighlightColor
             }
 
