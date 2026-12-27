@@ -52,7 +52,7 @@ For normative wire bounds, see [Protocol](../protocol.md).
 |---|---|
 | Code or digits of `cbb pair` | Good for 5 minutes and one device; one try with each eight digits |
 | Device name | 1 to 64 characters |
-| Remote invitation (`cbb invite`) | 1 hour default, up to 24 hours (`-for`); 5 minutes for admin confirmation once a device connects |
+| Invitation (`cbb invite`) | One device; 1 hour by default, up to 24 hours (`-for`) |
 
 ## Keys and signed files
 

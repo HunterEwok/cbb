@@ -110,6 +110,24 @@ say how that ended.
 | `join/main_failed` | The main device failed; the details name its reason. | Look at its log. |
 | `join/request_over` | On the main device: the question is over. | Begin again on the admin. |
 
+### Joining from another network
+
+An [invitation](../bus-joining.md#from-another-network) ends with one of these codes. A server that does not answer is no
+end of an invitation: the codes `server/...` say what is wrong with it.
+
+| Code | Meaning | What to do |
+|---|---|---|
+| `away/off` | Sync over the internet is off on the main device. | Turn it on there, then invite. |
+| `away/not_yet` | The main device has not reached the group's server yet. | Try again in a moment; `cbb global` says how it stands. |
+| `away/consent` | Nobody agreed that this device goes over the internet. | Agree, or use `-yes`. |
+| `join/not_invite` | The text is no invitation, or a part of it is missing. | Copy all of it, or send the file. |
+| `join/invite_late` | Its time is over by the clock of this device. | Ask for a new one; check the clock. |
+| `join/invite_over` | The server has no door for it any more: it was cancelled, or the main device started again. | Ask for a new one. |
+| `join/invite_used` | Another device came with it first. | Tell the person who invited you: somebody else may have read it. |
+| `join/invite_refused` | On the main device: you said no. | Make a new one for the device that you meant. |
+| `join/invite_ended` | On the main device: the group has another server now, or none. | Make a new one. |
+| `server/full`, `share/full`, `mailbox/full`, `mailbox/busy` | The server has no room, or your network has used its share. | Try again later, or use [a server of your own](../admin/server.md). |
+
 ### Exit codes
 
 `cbb` uses the following process exit codes:
@@ -123,7 +141,7 @@ say how that ended.
 | `77` | Interactive admin confirmation is unavailable for this user; rerun with `sudo` or as administrator. |
 | `78` | `cbb leave -close -yes` on a main device that does not have the key for closing the group any more. |
 | `79` | `cbb new -yes` or `-app` on a computer that keeps no keys in hardware, without `-keys-in-file`. |
-| `130` | `cbb invite` was cancelled by `SIGINT` or `SIGTERM` (and its invitation file was deleted). |
+| `130` | `cbb invite` was cancelled by `Ctrl+C`, `SIGTERM` or `SIGHUP`: the invitation is over and its file is deleted. |
 | `141` | The program that read the output has closed it, as `cbb … \| head` does. |
 
 ## Reporting a problem

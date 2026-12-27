@@ -56,11 +56,13 @@ In the user interface, the device that holds the group's root key is called the 
      eight digits instead, and a device without a camera starts with them. The screen then waits until the
      person at the main device has answered. **Show new digits** shows other digits, after wrong ones too;
      the app never does it by itself. A field takes the pasted line of a QR code (`cbb://pair?...`).
-   - **Join with an invitation:** For joining over the internet through the group's server
-     ([protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 12). The user scans the invitation QR code, pastes its
+   - **Join with an invitation:** For joining from another network through the group's server
+     ([Joining a group](bus-joining.md#from-another-network)). The user scans the invitation QR code, pastes its
      text, or opens an invitation file (up to 4096 bytes). A confirmation screen warns to join only
      requested invitations (invitations disclose no group, server, or expiry before joining) and offers **Join** or **Decline** (declining sends
-     nothing). While joining, the phone shows its key fingerprint to compare on the main device.
+     nothing). While joining, the phone shows its key fingerprint, which the user reads to whoever invited them. When it does
+     not come about, the app says why: the invitation is over, late or used, the person said no, or the server does not
+     answer ([Errors](reference/errors.md#joining-from-another-network)).
    - **A group of CBB 0.6:** At the first start the engine erases its folder unread and the app the
      keys and files it kept for that group (`Membership`, `LiveGroup.eraseOldGroup`), without a
      question; the app's settings stay, and it opens on **Start**.
@@ -242,11 +244,13 @@ In the user interface, the device that holds the group's root key is called the 
      and Home says where it stands. The devices meet at [the server of the group](bus-group.md#the-server-of-the-group),
      which `cbb global server` on the main device changes.
    - **Remote invitations:** On the main phone, **+ > Send an invitation** (or the pull-down menu on
-     Aurora OS) creates a 1-hour single-use invitation through the group's server
-     ([protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 12), displays its QR code, and shares `cbb.cbbinvite`
+     Aurora OS) creates a 1-hour invitation for one device through the group's server
+     ([Joining a group](bus-joining.md#from-another-network)), displays its QR code, and shares `cbb.cbbinvite`
      (or copies the invitation text on Aurora OS and HarmonyOS) for `cbb pair -invite` on a
-     computer. When a device connects, the app shows its fingerprint and asks **Admit …?** before
-     signing admission.
+     computer. With a server of the group's own it says that the secret path is in the invitation too. When a device
+     comes, the app shows its name, its kind and its fingerprint and asks **Admit …?** before
+     signing admission. The question stays until the user answers or the invitation ends; a no ends the
+     invitation, and the screen offers a new one.
    - **Leave the group** ([design.md](design.md), "Leaving the group"): Asks once, tells the
      other devices, deletes the device's keys and records ([Leaving](bus-group.md#leaving)), keeps UI
      preferences, and returns to **Start**. When the phone is the group's main device and other devices remain, its
@@ -798,8 +802,7 @@ polls status and devices every 4 seconds.
   (`JoiningSheet.swift`: this Mac's own QR code and eight digits, the API's `join` with `own_code`, beside a field
   for the pasted `cbb://pair?...` line, and **Scan QR Code** only on a Mac with a
   camera, `QRScanner.swift`; **Add a device** is the same sheet on the main device, with a field for the eight digits), **Join with an invitation** (`JoinInviteSheet.swift`,
-  `cbb pair -invite - -app FILE` showing this Mac's fingerprint from the status JSON file while
-  joining), and **Restore a group** (`RecoverySheet` in no group: the recovery key, or a YubiKey).
+  the API's `join` with `invite`, showing this Mac's fingerprint while joining), and **Restore a group** (`RecoverySheet` in no group: the recovery key, or a YubiKey).
 - **Main window (`MainView.swift`, `Switches.swift`, `OrbitView.swift`, `Tiles.swift`):** Group
   header with the two round switches, Internet and CBB on this Mac, update banner, alerts card (`GroupAlerts.swift`: a stop, the
   local mute banner, newer records), group notices
@@ -824,9 +827,8 @@ polls status and devices every 4 seconds.
   `add_device` process of the service ([Joining a group](bus-joining.md)): the main device takes the eight digits
   or shows a QR code, and any other Mac says to use the main device. The service asks for the
   confirmation itself. On the main device, **Device far away? Send an
-  invitation** runs
-  `cbb invite -for 1h -app FILE -answers FILE`, displays the QR code and text, prompts with the
-  joiner's fingerprint, and writes the decision to the answers file.
+  invitation** opens the process `invite`, displays the QR code and text, and asks about the device that comes with
+  its fingerprint.
 - **Settings (`SettingsView.swift`):** Sheet (opened from menu bar or `Command-,`), laid out as the
   iPhone's, with appearance icons, **12 themes** (shared `Theme.swift` and `Tokens.swift`), language
   (`AppleLanguages`, applied on reopen), **Open at sign-in**, **Move the group to this device** via
@@ -900,8 +902,9 @@ clipboard agent keep syncing independently.
   run `cbb pair -app FILE`, which writes the code of the joining into the pre-created file; the window then goes on
   with it over the service's socket (`process`, [the core's entry point](core-api.md)): the main device takes the eight
   digits or shows a QR code and asks about the device by its name, and a computer in no group shows its QR
-  code and digits. **Send an invitation** runs `cbb invite -for 1h -app FILE -answers FILE`, and
-  **Join with an invitation** runs `cbb pair -invite - -app FILE`.
+  code and digits. **Send an invitation** runs `cbb invite -for 1h -app FILE`, and
+  **Join with an invitation** runs `cbb pair -invite - -yes -app FILE` with the text on standard input. Both write the ID of the
+  process into the file, and the window goes on with it over the socket too.
 
 CI vets, tests, and builds `cbb-desktop` in the `tray app` jobs on Linux and Windows. Windows
 releases bundle `cbb-desktop.exe` (built without cgo); `install.ps1` adds the `cbb tray` Run entry

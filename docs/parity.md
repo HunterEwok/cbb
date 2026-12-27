@@ -52,7 +52,7 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 | Act as a Bluetooth LE keyboard | yes (`cbb keyboard`, BlueZ) | **OS** | **OS** | macOS and Windows reserve the Bluetooth HID service for the OS |
 | Network TV remote (Android TV, Google TV, Apple TV, Roku) | yes (`cbb remote`) | yes | yes | Shared Go helper implementation |
 | Group settings in desktop apps (lifetimes, key level, recovery key on YubiKey) | yes (tray app) | yes (Mac app) | yes (tray app) | Invokes `cbb ttl`, `cbb keys`, and `cbb recovery -leave … -yubikey` |
-| Group notices and remote invitation join in desktop apps | yes (tray app) | yes (Mac app) | yes (tray app) | Displays `cbb status` notices; runs `cbb pair -invite - -app FILE` |
+| Group notices, and invitations in desktop apps | yes (tray app) | yes (Mac app) | yes (tray app) | Displays `cbb status` notices; invites and joins [from another network](bus-joining.md#from-another-network) |
 | Tested on physical hardware | yes | yes | not yet | Windows tested in an Arm Windows 11 VM |
 
 ## Phones
@@ -78,7 +78,7 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 | Error details switch without developer tools | yes | yes | yes | yes | Revealed by tapping version 7 times in Settings |
 | Dynamic wallpaper color theme | yes (Material You) | **OS** | System ambience | no | Material You is Android-only |
 | Images, files, and sending remote paste to computers | yes | yes | yes | yes | Phones send images and files and take none until their apps have a screen for them ([Files on a phone](api.md#files-on-a-phone)). Phones do not receive remote paste; iOS forbids apps from typing into other apps (**OS**) |
-| Remote invitations | not yet | not yet | not yet | not yet | Not built ([On the bus](bus.md), "Not built") |
+| Invite and join [from another network](bus-joining.md#from-another-network) | yes | yes | yes | yes | Any phone joins by an invitation, and the main device sends one; not tried on real phones yet |
 | Arrange tiles and local collections | yes | yes | yes | yes | Stored locally per installation; mirrored to paired watches |
 | Act as a Bluetooth LE keyboard | yes (where OEM includes HID profile) | **OS** | yes (BlueZ) | yes (HID over GATT, without LED reports) | iOS reserves Bluetooth HID for the OS |
 | Tested on physical phone | not yet | yes (iPhone 12 Pro Max) | yes (F+ R570E, Aurora 5.1.5) | not yet | Android tested in CI emulator; HarmonyOS native module, ArkTS, and Node logic tests run in CI |

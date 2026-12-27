@@ -102,6 +102,5 @@ YubiKey). See [If a device is lost or stolen](lost-device.md) for the complete p
 
 ## Joining from another network
 
-CBB cannot add a computer from another network yet: add it while it is on the local network of the main
-device ([A computer that is not on the local
-network](over-the-internet.md#a-computer-that-is-not-on-the-local-network-an-invitation)).
+Run `sudo cbb invite` on the main device and `sudo cbb pair -invite FILE` on the new computer ([A computer that is not
+on the local network](over-the-internet.md#a-computer-that-is-not-on-the-local-network-an-invitation)).

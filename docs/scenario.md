@@ -136,12 +136,12 @@ Shows: how to get the invitation, then the confirmation, then the key's fingerpr
 | Row | Press or event | What happens |
 |---|---|---|
 | JI1 | Scan, paste text or open a file | The invitation is read |
-| JI2 | The invitation does not read or has expired | One line with the reason; the screen stays |
+| JI2 | The text is no invitation, or its time is over | One line with the reason; the screen stays |
 | JI3 | The invitation is read | "Join only with an invitation you asked for": "Join" and "Decline" |
 | JI4 | "Decline" | ST, nothing sent |
-| JI5 | "Join" | "Joining…" and the key's fingerprint, to compare with the one who invited |
+| JI5 | "Join" | "Joining…" and the key's fingerprint, to read to the one who invited. It waits for a main device that sleeps, until the invitation ends |
 | JI6 | The person at the main device accepted | HM |
-| JI7 | They refused, or time ran out | One line with the reason, back to ST |
+| JI7 | They refused, the invitation is over or used, or the server does not answer | One line with the reason of its own for each, back to ST |
 
 ### HM. Home
 
@@ -206,12 +206,12 @@ server of the group connected.
 
 | Row | Press or event | What happens |
 |---|---|---|
-| IN1 | The screen opens, the server connected | The invitation is made and shown |
-| IN2 | The screen opens, no server | One line with the reason and what to do; no invitation |
+| IN1 | The screen opens, the server connected | The invitation is made and shown. With a server of the group's own: one line that its secret path is in it |
+| IN2 | The screen opens, "Internet" off or no server | One line with the reason and what to do; no invitation |
 | IN3 | "Share" | The system's sheet with the invitation file |
-| IN4 | A device arrives with the invitation | Its name and key fingerprint, and "Accept NAME?" |
+| IN4 | A device arrives with the invitation | Its name, kind and key fingerprint, and "Accept NAME?", until the person answers |
 | IN5 | "Accept" | Human confirmation; the device is in the group, HM |
-| IN6 | "Decline" | The device is refused; the invitation is used |
+| IN6 | "Decline" | The device is refused and the invitation is over: one line that says so, and "Try again" for a new one |
 | IN7 | Time runs out, or close | The invitation is void, HM |
 
 ### DC. Device card
