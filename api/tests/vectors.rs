@@ -342,6 +342,7 @@ fn cases() -> Vec<(&'static str, Case)> {
             })),
         ),
         ("host.pause", req(21, request::Op::HostPause(api::HostPause {}))),
+        ("host.network", req(26, request::Op::HostNetwork(api::HostNetwork {}))),
         ("host.near", req(23, request::Op::HostNear(api::HostNear { devices: vec![vec![0x0a; 32]] }))),
         ("host.listen answer", resp(22, response::Result::HostListen(api::HostListenResult { port: 7400 }))),
         ("state.watch", req(24, request::Op::StateWatch(api::StateWatch { have_epoch: 7, have_revision: 3 }))),

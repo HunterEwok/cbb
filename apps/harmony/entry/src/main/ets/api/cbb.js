@@ -8498,6 +8498,7 @@ Request.prototype.hostNewDeviceKey = null;
 Request.prototype.hostSignDigest = null;
 Request.prototype.hostQrRead = null;
 Request.prototype.hostCard = null;
+Request.prototype.hostNetwork = null;
 Request.prototype.hostAttestEvidence = null;
 Request.prototype.hostAttestStatus = null;
 Request.prototype.hostAttestVerify = null;
@@ -8524,7 +8525,7 @@ Request.prototype.hostAdminRegisterKey = null;
 let $oneOfFields;
 
 Object.defineProperty(Request.prototype, "op", {
-get: $util.oneOfGetter($oneOfFields = ["engineHello", "engineStatus", "eventsSubscribe", "settingsGet", "settingsSet", "engineBug", "engineBugAnswer", "engineBugReport", "clipSend", "clipSendMedia", "clipCurrent", "clipMedia", "clipButton", "clipOpened", "clipTook", "clipSync", "clipStanding", "clipFiles", "clipFilesTook", "devicesList", "devicesView", "devicesArrange", "devicesDisplayName", "devicesWhy", "devicesAddWatch", "groupSnapshot", "groupNotices", "groupDismiss", "groupRootChangeSeen", "groupLeave", "groupLifetimes", "groupKeyLevel", "recoveryErase", "membersRemove", "membersRights", "membersSecrets", "membersCommands", "adminsMake", "adminsTake", "adminsAlone", "adminsAskAgain", "membersKeepCopy", "commandSend", "actionsList", "actionsSet", "actionsRemove", "awayStatus", "awaySet", "awayServer", "networkHome", "processOpen", "processAnswer", "processNext", "processClose", "processReadInvite", "computerPasteReceive", "computerKeyboard", "computerTv", "stateWatch", "stateGet", "intentCancel", "hostFound", "hostLost", "hostListen", "hostPause", "hostResume", "hostWait", "hostNear", "hostAbilities", "hostEntered", "hostNewDeviceKey", "hostSignDigest", "hostQrRead", "hostCard", "hostAttestEvidence", "hostAttestStatus", "hostAttestVerify", "hostPushFace", "hostPushKey", "hostPushLimits", "hostPushRegistration", "hostPushSend", "hostPushRenewals", "hostPushOpen", "hostPushOpening", "hostBugOutbox", "hostBugSent", "hostReleaseCheck", "hostReleaseNamed", "hostReleaseOffer", "hostReleaseHeld", "hostReleaseStore", "hostReleaseGet", "hostReleaseWanted", "hostAdminConfirm", "hostAdminRegisterKey"]),
+get: $util.oneOfGetter($oneOfFields = ["engineHello", "engineStatus", "eventsSubscribe", "settingsGet", "settingsSet", "engineBug", "engineBugAnswer", "engineBugReport", "clipSend", "clipSendMedia", "clipCurrent", "clipMedia", "clipButton", "clipOpened", "clipTook", "clipSync", "clipStanding", "clipFiles", "clipFilesTook", "devicesList", "devicesView", "devicesArrange", "devicesDisplayName", "devicesWhy", "devicesAddWatch", "groupSnapshot", "groupNotices", "groupDismiss", "groupRootChangeSeen", "groupLeave", "groupLifetimes", "groupKeyLevel", "recoveryErase", "membersRemove", "membersRights", "membersSecrets", "membersCommands", "adminsMake", "adminsTake", "adminsAlone", "adminsAskAgain", "membersKeepCopy", "commandSend", "actionsList", "actionsSet", "actionsRemove", "awayStatus", "awaySet", "awayServer", "networkHome", "processOpen", "processAnswer", "processNext", "processClose", "processReadInvite", "computerPasteReceive", "computerKeyboard", "computerTv", "stateWatch", "stateGet", "intentCancel", "hostFound", "hostLost", "hostListen", "hostPause", "hostResume", "hostWait", "hostNear", "hostAbilities", "hostEntered", "hostNewDeviceKey", "hostSignDigest", "hostQrRead", "hostCard", "hostNetwork", "hostAttestEvidence", "hostAttestStatus", "hostAttestVerify", "hostPushFace", "hostPushKey", "hostPushLimits", "hostPushRegistration", "hostPushSend", "hostPushRenewals", "hostPushOpen", "hostPushOpening", "hostBugOutbox", "hostBugSent", "hostReleaseCheck", "hostReleaseNamed", "hostReleaseOffer", "hostReleaseHeld", "hostReleaseStore", "hostReleaseGet", "hostReleaseWanted", "hostAdminConfirm", "hostAdminRegisterKey"]),
 set: $util.oneOfSetter($oneOfFields)
 });
 
@@ -8691,6 +8692,8 @@ if (message.hostQrRead != null && Object.hasOwnProperty.call(message, "hostQrRea
 $root.cbb.api.v1.HostQrRead.encode(message.hostQrRead, writer.uint32(1698).fork(), q + 1).ldelim();
 if (message.hostCard != null && Object.hasOwnProperty.call(message, "hostCard"))
 $root.cbb.api.v1.HostCard.encode(message.hostCard, writer.uint32(1706).fork(), q + 1).ldelim();
+if (message.hostNetwork != null && Object.hasOwnProperty.call(message, "hostNetwork"))
+$root.cbb.api.v1.HostNetwork.encode(message.hostNetwork, writer.uint32(1722).fork(), q + 1).ldelim();
 if (message.hostAttestEvidence != null && Object.hasOwnProperty.call(message, "hostAttestEvidence"))
 $root.cbb.api.v1.HostAttestEvidence.encode(message.hostAttestEvidence, writer.uint32(1762).fork(), q + 1).ldelim();
 if (message.hostAttestStatus != null && Object.hasOwnProperty.call(message, "hostAttestStatus"))
@@ -9069,6 +9072,10 @@ break;
 }
 case 213: {
 message.hostCard = $root.cbb.api.v1.HostCard.decode(reader, reader.uint32(), undefined, long + 1);
+break;
+}
+case 215: {
+message.hostNetwork = $root.cbb.api.v1.HostNetwork.decode(reader, reader.uint32(), undefined, long + 1);
 break;
 }
 case 220: {
@@ -13366,6 +13373,75 @@ return typeUrlPrefix + "/cbb.api.v1.HostResume";
 };
 
 return HostResume;
+})();
+
+v1.HostNetwork = (function() {
+
+function HostNetwork(properties) {
+if (properties)
+for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+if (properties[keys[i]] != null && keys[i] !== "__proto__")
+this[keys[i]] = properties[keys[i]];
+}
+
+HostNetwork.create = function create(properties) {
+return new HostNetwork(properties);
+};
+
+HostNetwork.encode = function encode(message, writer, q) {
+if (!writer)
+writer = $Writer.create();
+if (q === undefined)
+q = 0;
+if (q > $util.recursionLimit)
+throw Error("max depth exceeded");
+return writer;
+};
+
+HostNetwork.decode = function decode(reader, length, error, long) {
+if (!(reader instanceof $Reader))
+reader = $Reader.create(reader);
+if (long === undefined)
+long = 0;
+if (long > $Reader.recursionLimit)
+throw Error("maximum nesting depth exceeded");
+let end, message;
+if (length === undefined)
+end = reader.len;
+else {
+end = reader.pos + length;
+if (end > reader.len)
+throw RangeError("index out of range");
+length = reader.len;
+reader.len = end;
+}
+message = new $root.cbb.api.v1.HostNetwork();
+while (reader.pos < end) {
+let tag = reader.uint32();
+if (tag === error)
+break;
+switch (tag >>> 3) {
+default:
+reader.skipType(tag & 7, long);
+break;
+}
+}
+if (length !== undefined) {
+if (reader.pos !== end)
+throw RangeError("index out of range");
+reader.len = length;
+}
+return message;
+};
+
+HostNetwork.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+if (typeUrlPrefix === undefined) {
+typeUrlPrefix = "type.googleapis.com";
+}
+return typeUrlPrefix + "/cbb.api.v1.HostNetwork";
+};
+
+return HostNetwork;
 })();
 
 v1.HostNear = (function() {

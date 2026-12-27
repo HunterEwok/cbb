@@ -38,6 +38,11 @@ message HostPause {}
 
 message HostResume {}
 
+// host.network: the system said that this phone's networks, its addresses or
+// its way out changed (docs/api.md, "Another network"). It names nothing: the
+// engine looks itself. The app is in a group or not, on the screen or not.
+message HostNetwork {}
+
 // host.near: the devices this app reaches now over a link of its own that
 // wakes their app, beside the group's connections (on Apple's devices
 // WatchConnectivity between an iPhone and its watch); each call replaces

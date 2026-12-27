@@ -167,6 +167,11 @@
       "hex": "08011015e20c00"
     },
     {
+      "name": "host.network",
+      "message": "Request",
+      "hex": "0801101aba0d00"
+    },
+    {
       "name": "host.near",
       "message": "Request",
       "hex": "08011017fa0c220a200a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a"

@@ -24,6 +24,9 @@ PB_BIND(cbb_api_v1_HostPause, cbb_api_v1_HostPause, AUTO)
 PB_BIND(cbb_api_v1_HostResume, cbb_api_v1_HostResume, AUTO)
 
 
+PB_BIND(cbb_api_v1_HostNetwork, cbb_api_v1_HostNetwork, AUTO)
+
+
 PB_BIND(cbb_api_v1_HostNear, cbb_api_v1_HostNear, AUTO)
 
 

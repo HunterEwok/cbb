@@ -21,6 +21,7 @@ import { Result } from '../core/Core';
 import { fromBase64, shortLine } from '../core/Bytes';
 import { Engine, failureOf, hex, unhex } from '../core/Engine';
 import { Errors, Failure } from '../core/Errors';
+import { NetworkChanges } from '../core/Network';
 import { OS, osVersion } from '../core/Phone';
 import { t } from '../core/Text';
 import { dropAdmin, ensure, folderKey } from '../core/Keys';
@@ -284,6 +285,7 @@ export class Member {
   // The engine did not open the last time: it tries again when the app comes
   // to the screen, with the name it was given then.
   private openFailed: boolean = false;
+  private network: NetworkChanges | null = null;
   private name: string = '';
   // boardChanges as the app last saw the pasteboard, -1 when it does not
   // know; and the key of what it held then.
@@ -312,6 +314,10 @@ export class Member {
     } finally {
       this.opening = false;
       this.openFailed = this.engine === null;
+    }
+    if (this.network === null) {
+      this.network = new NetworkChanges(() => this.tellNetwork());
+      this.network.follow();
     }
   }
 
@@ -716,6 +722,14 @@ export class Member {
     if (this.engine !== null && this.running) {
       const on = this.foreground;
       this.req(on ? { hostResume: {} } : { hostPause: {} }, on ? 'engine: resume' : 'engine: pause');
+    }
+  }
+
+  // Tells the engine that the phone is on another network, in a group or while
+  // it joins one.
+  private tellNetwork(): void {
+    if (this.engine !== null) {
+      this.req({ hostNetwork: {} }, 'engine: another network');
     }
   }
 

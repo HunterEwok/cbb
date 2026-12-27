@@ -152,6 +152,15 @@ fn start(
     chip: Option<Arc<chip::Chip>>,
 ) -> Result<Arc<dyn cbb_engine::Engine>, api::Error> {
     let engine = engine(cfg, host, chip)?;
+    // On the others the app hears it from the system and says it.
+    if cfg.fake.is_none() && matches!(cfg.os.as_str(), "aurora" | "sailfish") {
+        let engine = Arc::downgrade(&engine);
+        cbb_member::changes::follow(&*host.log(), move || {
+            let Some(engine) = engine.upgrade() else { return false };
+            let _ = engine.call(api::request::Op::HostNetwork(api::HostNetwork {}));
+            true
+        });
+    }
     Ok(Arc::new(cbb_engine::state::Stateful::new(engine, host.events(), cbb_engine::state::Timing::default())))
 }
 

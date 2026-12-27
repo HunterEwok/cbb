@@ -232,6 +232,9 @@ struct Service {
     lan: Mutex<Option<cbb_engine::cpb::lan::Lan>>,
     /// The thread that has this computer on the networks of its group.
     network: Mutex<Option<std::thread::JoinHandle<()>>>,
+    /// The system said that this computer is elsewhere; that thread did not
+    /// look yet.
+    moved: AtomicBool,
     /// The port for the others, whether to search for them, and addresses to
     /// connect to besides (Config).
     reach: network::Reach,
@@ -325,6 +328,14 @@ pub fn run(cfg: Config) -> Result<()> {
     } else {
         svc.forget_networks();
         log("cbb: this device is in no group yet; run cbb new or cbb pair");
+    }
+    {
+        let elsewhere = svc.clone();
+        let told = move || {
+            elsewhere.is_elsewhere();
+            true
+        };
+        crate::changes::follow(&*log, told);
     }
     let admin_socket = control::admin_socket(&cfg.socket);
     crate::confirm::install(&|l: &str| log(l), &cfg.state_dir);
@@ -552,6 +563,7 @@ impl Service {
             port: AtomicU32::new(0),
             lan: Mutex::default(),
             network: Mutex::default(),
+            moved: AtomicBool::new(false),
             reach: network::Reach { port: cfg.port, mdns: cfg.mdns, peers: cfg.peers.clone() },
             networks: Arc::new(crate::networks::Networks::open(
                 &cfg.state_dir,

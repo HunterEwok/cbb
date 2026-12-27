@@ -16,7 +16,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { describe, it, afterEach } = require('node:test');
 
-const { later, pasteData, board, pasteboard, images, fileIo, web, reset, until } = require('./kits.cjs');
+const { later, pasteData, board, pasteboard, images, fileIo, web, net, reset, until } = require('./kits.cjs');
 
 const { out } = require('./shim.cjs');
 const ets = path.join(out, 'entry/src/main/ets');
@@ -481,6 +481,52 @@ describe('the phone on a scripted engine', () => {
     m.setForeground(true);
     await until(() => heard.length === 3);
     assert.deepStrictEqual(heard, ['on', 'off', 'on']);
+  });
+
+  it('the engine hears of another network, and of nothing else the system says of one', async () => {
+    const place = (netId, address, gateway) => ({
+      netHandle: { netId },
+      connectionProperties: {
+        linkAddresses: [{ address: { address } }, { address: { address: 'fe80::1' } }],
+        routes: [
+          { interface: 'wlan0', isDefaultRoute: true, gateway: { address: gateway } },
+          { interface: 'wlan0', isDefaultRoute: false, gateway: { address: '' } },
+        ],
+      },
+    });
+    const home = place(100, '192.0.2.5', '192.0.2.1');
+    net.at = home.netHandle;
+    net.properties = home.connectionProperties;
+    const m = await opened('no_group');
+    let told = 0;
+    m.req = async (r) => { if (r.hostNetwork !== undefined) told++; return Result.failed(refused('x')); };
+    const says = (event, value) => { const before = told; net.heard[event](value); return told - before; };
+    const change = 'netConnectionPropertiesChange';
+    assert.strictEqual(says(change, home), 0, 'where it was');
+    assert.strictEqual(says(change, place(100, '192.0.2.6', '192.0.2.1')), 1, 'another address');
+    assert.strictEqual(says(change, place(100, '192.0.2.6', '192.0.2.9')), 1, 'another gateway');
+    assert.strictEqual(says(change, place(101, '192.0.2.6', '192.0.2.9')), 1, 'another network');
+    assert.strictEqual(says('netLost', { netId: 100 }), 0, 'the next one is there');
+    assert.strictEqual(says('netLost', { netId: 101 }), 1);
+    assert.strictEqual(says(change, home), 1, 'it is back');
+    assert.deepStrictEqual([true, true, false, false].map((blocked) => says('netBlockStatusChange', { blocked })), [0, 0, 1, 0]);
+    // Without an engine nobody hears it.
+    await m.stop();
+    assert.strictEqual(says('netLost', { netId: 100 }), 0);
+  });
+
+  it('says once that the system keeps the network to itself', async () => {
+    const lines = [];
+    const log = Errors.log;
+    Errors.log = (l) => { lines.push(l); };
+    try {
+      net.fails = { code: 201, message: 'Permission denied.' };
+      const m = await opened('no_group');
+      assert.strictEqual(m.isOpen(), true);
+    } finally {
+      Errors.log = log;
+    }
+    assert.deepStrictEqual(lines.filter((l) => l.startsWith('network:')), ['network: the system does not say when it changes: 201 Permission denied.']);
   });
 
   it('a process follows its states, early ones and the last kept', async () => {

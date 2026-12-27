@@ -102,6 +102,7 @@ typedef struct _cbb_api_v1_Request {
         cbb_api_v1_HostSignDigest host_sign_digest;
         cbb_api_v1_HostQrRead host_qr_read;
         cbb_api_v1_HostCard host_card;
+        cbb_api_v1_HostNetwork host_network;
         cbb_api_v1_HostAttestEvidence host_attest_evidence;
         cbb_api_v1_HostAttestStatus host_attest_status;
         cbb_api_v1_HostAttestVerify host_attest_verify;
@@ -349,6 +350,7 @@ extern "C" {
 #define cbb_api_v1_Request_host_sign_digest_tag  211
 #define cbb_api_v1_Request_host_qr_read_tag      212
 #define cbb_api_v1_Request_host_card_tag         213
+#define cbb_api_v1_Request_host_network_tag      215
 #define cbb_api_v1_Request_host_attest_evidence_tag 220
 #define cbb_api_v1_Request_host_attest_status_tag 221
 #define cbb_api_v1_Request_host_attest_verify_tag 222
@@ -532,6 +534,7 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (op,host_new_device_key,op.host_new_device_ke
 X(a, STATIC,   ONEOF,    MESSAGE,  (op,host_sign_digest,op.host_sign_digest), 211) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (op,host_qr_read,op.host_qr_read), 212) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (op,host_card,op.host_card), 213) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (op,host_network,op.host_network), 215) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (op,host_attest_evidence,op.host_attest_evidence), 220) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (op,host_attest_status,op.host_attest_status), 221) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (op,host_attest_verify,op.host_attest_verify), 222) \
@@ -631,6 +634,7 @@ X(a, POINTER,  SINGULAR, STRING,   auth,            300)
 #define cbb_api_v1_Request_op_host_sign_digest_MSGTYPE cbb_api_v1_HostSignDigest
 #define cbb_api_v1_Request_op_host_qr_read_MSGTYPE cbb_api_v1_HostQrRead
 #define cbb_api_v1_Request_op_host_card_MSGTYPE cbb_api_v1_HostCard
+#define cbb_api_v1_Request_op_host_network_MSGTYPE cbb_api_v1_HostNetwork
 #define cbb_api_v1_Request_op_host_attest_evidence_MSGTYPE cbb_api_v1_HostAttestEvidence
 #define cbb_api_v1_Request_op_host_attest_status_MSGTYPE cbb_api_v1_HostAttestStatus
 #define cbb_api_v1_Request_op_host_attest_verify_MSGTYPE cbb_api_v1_HostAttestVerify

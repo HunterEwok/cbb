@@ -110,6 +110,19 @@ public nonisolated struct Cbb_Api_V1_HostResume: Sendable {
   public init() {}
 }
 
+/// host.network: the system said that this phone's networks, its addresses or
+/// its way out changed (docs/api.md, "Another network"). It names nothing: the
+/// engine looks itself. The app is in a group or not, on the screen or not.
+public nonisolated struct Cbb_Api_V1_HostNetwork: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 /// host.near: the devices this app reaches now over a link of its own that
 /// wakes their app, beside the group's connections (on Apple's devices
 /// WatchConnectivity between an iPhone and its watch); each call replaces
@@ -1347,6 +1360,25 @@ nonisolated extension Cbb_Api_V1_HostResume: SwiftProtobuf.Message, SwiftProtobu
   }
 
   public static func ==(lhs: Cbb_Api_V1_HostResume, rhs: Cbb_Api_V1_HostResume) -> Bool {
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_HostNetwork: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".HostNetwork"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap()
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    // Load everything into unknown fields
+    while try decoder.nextFieldNumber() != nil {}
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_HostNetwork, rhs: Cbb_Api_V1_HostNetwork) -> Bool {
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
