@@ -5,6 +5,7 @@
 //! `tests/group` in troubles that all come from one number.
 
 mod distant;
+mod invited;
 mod joined;
 mod made;
 mod moved;
@@ -30,6 +31,7 @@ use cpb::status::Status;
 
 use crate::group::{Change, Desk, EPOCH, Group, HOST, Hand, ONE, OUTSIDE, Says, TWO, plain};
 pub use distant::{Distant, distant};
+pub use invited::{Invited, invited};
 pub use joined::{Joined, joined};
 pub use made::{Life, made};
 use moved::Road;

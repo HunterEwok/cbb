@@ -4,6 +4,8 @@
 //! The simulation of a group (docs/testing.md, "The simulation"): each run
 //! draws everything from its number, so that the number repeats it.
 
+#[allow(dead_code, reason = "the tests of invite.rs use the rest of it")]
+mod far;
 #[allow(dead_code, reason = "the tests of bus.rs use the rest of it")]
 mod group;
 mod sim;
@@ -11,7 +13,7 @@ mod sim;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use sim::{Distant, Done, Failure, Joined, Life, distant, joined, made, moved, run};
+use sim::{Distant, Done, Failure, Invited, Joined, Life, distant, invited, joined, made, moved, run};
 
 /// The runs of an ordinary `cargo test`.
 const RUNS: u64 = 40;
@@ -238,6 +240,39 @@ fn devices_far_from_each_other_come_together() {
     );
 }
 
+/// Whatever goes wrong while devices in other networks come with invitations, the
+/// person is asked about one device for each and only while it is good, whoever was let in
+/// reaches all the others, everybody else hears why not, and no door stays open.
+#[test]
+fn devices_with_an_invitation_are_in_or_know_why_not() {
+    if let Some(n) = number("CBB_SIM_INVITED") {
+        println!("run {n}: {:?}", runs(&[n], invited));
+        return;
+    }
+    let numbers = numbers();
+    let done = runs(&numbers, invited);
+    let sum = |of: fn(&Invited) -> usize| done.iter().map(of).sum::<usize>();
+    println!(
+        "{} groups that invite: {} invitations, {} devices came and {} are in, {} times no, {} times another one was \
+         first, {} closed doors, {} came too late, {} let in and lost, {} removed, {} times a device slept, {} starts, \
+         {} units kept, {} passed on",
+        numbers.len(),
+        sum(|i| i.made),
+        sum(|i| i.came),
+        sum(|i| i.inside),
+        sum(|i| i.refused),
+        sum(|i| i.used),
+        sum(|i| i.closed),
+        sum(|i| i.late),
+        sum(|i| i.lost),
+        sum(|i| i.removed),
+        sum(|i| i.slept),
+        sum(|i| i.starts),
+        sum(|i| i.kept),
+        sum(|i| i.passed),
+    );
+}
+
 /// The same number is the same run, to the last byte on the network.
 #[test]
 fn a_number_repeats_its_run() {
@@ -252,5 +287,7 @@ fn a_number_repeats_its_run() {
         assert_eq!(a, b, "run {n} of a group that others join");
         let [a, b] = [0; 2].map(|_| distant(n).unwrap_or_else(|f| panic!("{f}")));
         assert_eq!(a, b, "run {n} of a group over servers");
+        let [a, b] = [0; 2].map(|_| invited(n).unwrap_or_else(|f| panic!("{f}")));
+        assert_eq!(a, b, "run {n} of a group that invites");
     }
 }

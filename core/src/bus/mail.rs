@@ -237,6 +237,11 @@ mod in_memory {
             self.state().fails.insert(at, how);
         }
 
+        /// Whether this mailbox is there.
+        pub fn has(&self, name: Name) -> bool {
+            self.state().boxes.contains_key(&name)
+        }
+
         /// How many units lie in a mailbox.
         pub fn lie(&self, name: Name) -> usize {
             self.state().boxes.get(&name).map_or(0, |b| b.lies.len())

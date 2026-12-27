@@ -177,6 +177,11 @@ the middle, the servers answer nobody for a while, and a stranger puts junk into
 the runs the host is lost for good, and a device that was never in the group takes its place. No command is done
 twice, and what a device says of one is true. When all are awake, everybody gets the next copy.
 
+A sixth kind invites devices from other networks, each over a server with mailboxes. The person makes invitations, cancels
+them, says yes or no, or does not answer; two devices come with the same one, or one comes too late; the devices sleep,
+lose their connection, restart, and lose messages. At the end every device is in the group and exchanges with the host, it
+says why not with the right reason, or the host says that it was lost on its way in. No mailbox of an invitation is left at the server.
+
 In every eighth run of the first four kinds the owner key is in a [chip](bus-owner.md#an-owner-key-born-in-the-chip): a change waits
 until the person confirms it or not, up to two days, while the group goes on and the power may go.
 
@@ -194,6 +199,7 @@ CBB_SIM_MADE=26 cargo test -p cbb-core --test simulation -- --nocapture   # of a
 CBB_SIM_JOINED=30 cargo test -p cbb-core --test simulation -- --nocapture # of devices that join
 CBB_SIM_MOVED=30 cargo test -p cbb-core --test simulation -- --nocapture  # of a group that moves
 CBB_SIM_DISTANT=30 cargo test -p cbb-core --test simulation -- --nocapture # of devices far from each other
+CBB_SIM_INVITED=30 cargo test -p cbb-core --test simulation -- --nocapture # of devices with an invitation
 ```
 
 `engine/tests/moving/many.rs` moves a group six times in a run through the engine's processes, with its
