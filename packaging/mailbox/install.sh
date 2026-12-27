@@ -233,10 +233,10 @@ while [ "$up" -lt 3 ]; do
 	fi
 done
 
-port=$(sed -n 's/^listen *=.*:\([0-9]*\) *$/\1/p' "$conf" 2>/dev/null | tail -n 1)
+port=$(sed -n 's/^[[:space:]]*listen[[:space:]]*=[^#]*:\([0-9]*\)[[:space:]]*\(#.*\)\{0,1\}$/\1/p' "$conf" 2>/dev/null | tail -n 1)
 port=${port:-8765}
 say "The server runs on TCP port %s." "$port"
-if ! grep -q '^client-header *=' "$conf" 2>/dev/null; then
+if ! grep -q '^[[:space:]]*client-header[[:space:]]*=' "$conf" 2>/dev/null; then
 	if [ "$system" = openwrt ]; then
 		say "While it runs, this router lets connections from the internet to that port."
 	else
