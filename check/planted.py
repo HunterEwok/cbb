@@ -264,10 +264,10 @@ PLANTED = [
     ("a device sends all and lets the server refuse", [CLIENT], {}, [
         ("engine/src/mailbox.rs", "if n > most {", "if n > most && n == 0 {"),
     ]),
-    ("a hub takes settings that do not read for empty ones", [SERVER], {}, [
+    ("a server takes settings that do not read for empty ones", [SERVER], {}, [
         ("mailbox/src/settings.rs",
-         "            Err(e) => Err(Error::with(cbb_core::en!(\"cannot read the settings {}\", file.display()), e)),",
-         "            Err(_) => Ok(Settings::hub()),"),
+         "Err(e) if e.kind() == std::io::ErrorKind::NotFound && !must => return Ok(Settings::own()),",
+         "Err(_) if !must => return Ok(Settings::own()),"),
     ]),
     ("a mailbox takes more than its room", [SERVER], {}, [
         ("mailbox/src/boxes.rs", "if b.used + bytes > b.tier.room {", "if b.used > b.tier.room {"),
