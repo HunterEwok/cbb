@@ -27,6 +27,7 @@ use cbb_core::mailbox::unit::UNIT;
 
 pub use keeper::{Keeper, News, Start};
 use link::{Hears, Link, Links};
+pub(crate) use wire::this_device;
 use wire::{Answer, Live, Question, Wants};
 
 use crate::error;

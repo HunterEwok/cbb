@@ -274,6 +274,23 @@ fn a_restart_with_another_port() {
     }
 }
 
+/// The system says that the network is another one, and what lives goes on.
+#[test]
+fn another_network() {
+    let (host, one) = (Device::new("network", HOST), Device::new("network", ONE));
+    one.found("host", host.listen());
+    meet(&[&host, &one]);
+    for turn in 0..3 {
+        one.call(Op::HostNetwork(api::HostNetwork {}));
+        let text = format!("copy {turn}");
+        host.copy(&text);
+        until("the copy arrives", &[&host, &one], || one.has(&text));
+        one.copy(&format!("back {turn}"));
+        until("the copy arrives", &[&host, &one], || host.has(&format!("back {turn}")));
+        assert!(host.sees(&one) && one.sees(&host), "the connection stays");
+    }
+}
+
 /// The app sleeps and wakes.
 #[test]
 fn a_pause() {

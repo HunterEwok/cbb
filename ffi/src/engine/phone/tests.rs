@@ -466,6 +466,7 @@ fn an_extension_opens_an_engine_without_keys() {
 fn the_library_signs_and_reads_codes() {
     let d = dir("lib");
     let mut c = Calls::open(config(&d));
+    c.ok(Op::HostNetwork(Default::default()));
     let R::HostNewDeviceKey(k) = c.ok(Op::HostNewDeviceKey(Default::default())) else { panic!() };
     assert_eq!(k.public.len(), 65);
     let R::HostSignDigest(s) =
@@ -773,6 +774,9 @@ fn a_phone_takes_files_and_keeps_them_for_the_person() {
     };
     let away = ["devices/offline", "command/offline", "commands/not_done", "group/waits"];
     assert_eq!(send(group::ONE, &away), Ok(()));
+    // What the system says of the network ends no connection that lives.
+    one.ok(Op::HostNetwork(Default::default()));
+    host.ok(Op::HostNetwork(Default::default()));
     assert_eq!(send(group::HOST, &away), Err("command/no_files".into()));
 
     let list = |c: &mut Calls| match c.ok(Op::ClipFiles(Default::default())) {

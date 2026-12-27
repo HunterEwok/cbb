@@ -75,6 +75,10 @@ fn the_port_closes_with_the_screen_and_with_the_exchange() -> std::io::Result<()
     assert!(!near.on_screen(true), "the screen brings connections with the exchange off");
     assert!(near.exchanges(true));
     until("no port with the exchange on again", || lan.port().is_some());
+    let port = lan.port();
+    near.moved();
+    until("the thread does not hear of another network", || !lock(&near.0.state).moved);
+    assert_eq!(lan.port(), port, "the same port on another network");
     // Once it is told, all of it is over.
     assert!(!near.on_screen(false));
     assert_eq!(lan.port(), None);

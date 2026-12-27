@@ -13,7 +13,7 @@
 
 use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::io::{self, Read, Write};
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, Shutdown, SocketAddr, TcpListener, TcpStream, UdpSocket};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -31,6 +31,7 @@ use cbb_core::tls::{self, Session, rustls};
 
 use super::{Clock, Waker, lock, show};
 use crate::Log;
+use crate::mailbox::this_device;
 
 pub mod copies;
 
@@ -218,12 +219,6 @@ impl TimeProvider for SystemClock {
 /// The system's clock for a TLS.
 pub fn tls_clock() -> tls::Clock {
     Arc::new(SystemClock)
-}
-
-/// Whether the address is one of this device's own: only on those it can open a
-/// port.
-fn this_device(ip: IpAddr) -> bool {
-    ip.is_loopback() || UdpSocket::bind((ip, 0)).is_ok()
 }
 
 /// The addresses of a place in the order they are tried. A link-local one
@@ -504,6 +499,15 @@ impl Lan {
             s.links.try_again(self.now());
             self.0.due.notify_all();
         }
+    }
+
+    /// This device is on another network, or it slept: tries every place at once,
+    /// and what is connected has to show that it lives. Nothing while it is paused.
+    pub fn moved(&self) {
+        let mut s = self.state();
+        s.links.network_changed(self.now());
+        self.act(&mut s);
+        self.0.due.notify_all();
     }
 
     /// Whether it is closed for good.
@@ -873,7 +877,7 @@ impl Transport for Lan {
     fn door(&mut self, door: Door) {
         let door = match door {
             Door::To(addrs) => Door::To(self.allowed(&addrs)),
-            Door::Named(addrs) => Door::To(self.allowed(&addrs).into_iter().filter(|a| !this_device(a.ip())).collect()),
+            Door::Named(addrs) => Door::To(self.allowed(&addrs).into_iter().filter(|a| !this_device(*a)).collect()),
             other => other,
         };
         let mut s = self.state();

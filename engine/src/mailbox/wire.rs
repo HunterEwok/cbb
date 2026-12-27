@@ -237,8 +237,9 @@ fn silent() -> Failure {
     Failure::cut("the server is silent")
 }
 
-/// Whether this device has the address: only at one of its own it can open a port.
-fn is_here(mut at: SocketAddr) -> bool {
+/// Whether the address is one of this device's own: only on those it can open a
+/// port.
+pub(crate) fn this_device(mut at: SocketAddr) -> bool {
     at.set_port(0);
     UdpSocket::bind(at).is_ok()
 }
@@ -584,7 +585,7 @@ impl At {
             return Some(late);
         }
         // Without its address the line is dead, however much of it the system took.
-        let gone = *self.gone.get_or_insert_with(|| !is_here(self.local));
+        let gone = *self.gone.get_or_insert_with(|| !this_device(self.local));
         Some(if gone { late } else { moved + SLOW_PONG })
     }
 

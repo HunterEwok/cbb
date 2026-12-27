@@ -366,11 +366,65 @@ fn a_door_that_another_device_names_leads_to_no_own_address() {
     // A closed door ends the connection before the test sees the guest.
     b.lan.door(Door::Open);
     let to = b.local();
-    assert!(this_device(to.ip()) && !this_device("192.0.2.1".parse().unwrap()));
+    assert!(this_device(to) && !this_device("192.0.2.1:7400".parse().unwrap()));
     a.lan.door(Door::Named(vec![to]));
     std::thread::sleep(Duration::from_millis(300));
     assert!(a.lan.guests().is_empty() && b.lan.guests().is_empty());
     // A person at this device may name it.
     a.lan.door(Door::To(vec![to]));
     until("it comes to the door", || !a.lan.guests().is_empty());
+}
+
+/// The way to `to`, over which nothing passes and nothing ends any more once `dead`
+/// holds, but for connections made after that.
+fn line(to: SocketAddr, dead: Arc<AtomicBool>) -> SocketAddr {
+    use std::io::{Read, Write};
+    let l = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+    let at = l.local_addr().unwrap();
+    std::thread::spawn(move || {
+        while let Ok((near, _)) = l.accept() {
+            let (far, new) = (TcpStream::connect(to).unwrap(), dead.load(Ordering::SeqCst));
+            for (mut from, mut to) in
+                [(near.try_clone().unwrap(), far.try_clone().unwrap()), (far.try_clone().unwrap(), near)]
+            {
+                let dead = dead.clone();
+                std::thread::spawn(move || {
+                    let mut buf = [0; 4096];
+                    while let Ok(n @ 1..) = from.read(&mut buf) {
+                        if (new || !dead.load(Ordering::SeqCst)) && to.write_all(&buf[..n]).is_err() {
+                            break;
+                        }
+                    }
+                    let _ = to.shutdown(Shutdown::Both);
+                });
+            }
+        }
+    });
+    at
+}
+
+/// The two find each other again in the time in which one that nobody told of
+/// the other network does not even notice that the line is dead.
+#[test]
+fn another_network() {
+    let (mut a, mut b) = (end(A, home()), end(B, home()));
+    b.lan.listen(0).unwrap();
+    let dead = Arc::new(AtomicBool::new(false));
+    a.lan.found("b", &[line(b.local(), dead.clone())]);
+    meet(&mut a, &mut b);
+    // A line that lives stays.
+    a.lan.moved();
+    std::thread::sleep(Duration::from_millis(1500));
+    assert!(sees(&a, B) && !a.says("silent"));
+    dead.store(true, Ordering::SeqCst);
+    let from = Instant::now();
+    a.lan.moved();
+    until("the dead line ends", || !sees(&a, B));
+    meet(&mut a, &mut b);
+    assert!(from.elapsed() < Duration::from_secs(12), "{:?}", from.elapsed());
+    // What is paused does nothing.
+    a.lan.pause();
+    a.lan.moved();
+    std::thread::sleep(Duration::from_millis(500));
+    assert!(!sees(&a, B));
 }

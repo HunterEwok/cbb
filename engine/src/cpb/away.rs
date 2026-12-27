@@ -175,6 +175,16 @@ impl Mail {
         }
     }
 
+    /// This device is on another network, or it slept. Off the network nothing goes
+    /// out, whatever is still open.
+    pub fn moved(&self) {
+        let s = lock(&self.0.state);
+        if s.at.is_some() || s.door.is_some() {
+            drop(s);
+            self.0.clients.changed();
+        }
+    }
+
     /// The way over the servers for the core of a group that begins to run;
     /// `waker` has it look what came.
     pub fn carrier(&self, waker: Waker) -> Box<dyn mail::Mail> {
@@ -487,6 +497,7 @@ pub(super) fn agreed(consent: bool) -> Result<(), api::Error> {
 #[cfg(all(test, not(windows)))]
 mod tests {
     use std::sync::Condvar;
+    use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
 
     use cbb_core::mailbox::ask::Putter;
     use cbb_core::mailbox::unit::UNIT;
@@ -606,5 +617,70 @@ mod tests {
         assert!(two.client().put(&to, 3600, &[7; UNIT]).is_ok());
         mail.0.over();
         closed(&two, 3, &to);
+    }
+
+    /// A server that hangs up at once, and how often one connected to it.
+    fn hangs_up() -> (Address, Arc<AtomicUsize>) {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = Address::typed(&l.local_addr().unwrap().to_string()).unwrap();
+        let calls = Arc::new(AtomicUsize::new(0));
+        let n = calls.clone();
+        std::thread::spawn(move || {
+            while l.accept().is_ok() {
+                n.fetch_add(1, SeqCst);
+            }
+        });
+        (address, calls)
+    }
+
+    fn comes_to(calls: &AtomicUsize, n: usize) {
+        let end = Instant::now() + LONG;
+        while calls.load(SeqCst) < n {
+            assert!(Instant::now() < end, "it never connects");
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+
+    /// A device that is off the network, or has no mailbox, stays silent when its
+    /// network changes.
+    #[test]
+    fn another_network_wakes_nobody_who_is_off() {
+        let (address, calls) = hangs_up();
+        let mail = Mail::new(Box::new(|| ()), Arc::new(|_: &str| ()));
+        let silent = || {
+            let before = calls.load(SeqCst);
+            for _ in 0..3 {
+                mail.moved();
+                std::thread::sleep(Duration::from_millis(500));
+            }
+            assert_eq!(calls.load(SeqCst), before);
+        };
+        silent();
+        mail.want(Want { mailbox: Some((address, own(7))), ..Want::default() });
+        comes_to(&calls, 1);
+        mail.quiet(true);
+        silent();
+        mail.quiet(false);
+        mail.want(Want::default());
+        std::thread::sleep(Duration::from_millis(1500));
+        silent();
+        mail.close();
+    }
+
+    /// The door of an invitation is open also where no mailbox is, and whoever comes
+    /// must find it on the other network too.
+    #[test]
+    fn another_network_wakes_the_door_alone() {
+        let (address, calls) = hangs_up();
+        let mail = Mail::new(Box::new(|| ()), Arc::new(|_: &str| ()));
+        mail.want(Want { door: Some((address, own(8))), ..Want::default() });
+        // The next wait is 4 seconds long.
+        comes_to(&calls, 3);
+        std::thread::sleep(Duration::from_millis(200));
+        let from = Instant::now();
+        mail.moved();
+        comes_to(&calls, 4);
+        assert!(from.elapsed() < Duration::from_millis(2500), "{:?}", from.elapsed());
+        mail.close();
     }
 }

@@ -599,3 +599,15 @@ fn an_admin_takes_a_code_to_the_main_device() {
     let s = admin.next(&p.process, s.version);
     assert!(matches!(&s.state, Some(Ps::Done(d)) if d.admitted_by.as_ref().unwrap().name == "Mac"), "{s:?}");
 }
+
+/// What the platform says is for the engine alone: no screen changes by it.
+#[test]
+fn the_fake_hears_the_platform() {
+    for scenario in ["no_group", "member", "root"] {
+        let mut app = App::new(scenario);
+        app.ok(Op::HostPause(Default::default()));
+        app.ok(Op::HostResume(Default::default()));
+        app.ok(Op::HostNetwork(Default::default()));
+        assert!(app.events.lock().unwrap().is_empty(), "{scenario}");
+    }
+}
