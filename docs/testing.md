@@ -364,8 +364,8 @@ Wi-Fi. The test bench (`tools/bench`) verifies physical devices across every pla
 that cannot run remain on the list with a recorded skip reason.
 
 `tools/bench/long.sh` starts the runs that take long on a Linux computer with Docker, each with one
-command: it builds the program as a release has it, goes on without the terminal, and shows the log.
-The last line is the result.
+command: it builds `cbb`, `cbb-helper` and the server `cbb-mailbox` as a release has them, goes on
+without the terminal, and shows the log. The last line is the result.
 
 ```sh
 sh tools/bench/long.sh fleet                       # every scenario in containers

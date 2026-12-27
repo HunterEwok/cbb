@@ -16,7 +16,7 @@ import (
 // member port, -no-listen opens none, -no-mdns publishes nothing on UDP 5353
 // and -peer dials a computer at its address, so that the small device syncs
 // with mDNS off; -name is what the main device asks about.
-func smallOptions(ctx context.Context, r *Report, f *Fleet, g *benchGroup, hub, small *Device, timeout time.Duration) {
+func smallOptions(ctx context.Context, r *Report, f *Fleet, g *benchGroup, main, small *Device, timeout time.Duration) {
 	const p = "fleet/H5-small-options/"
 	// with restarts the small device's service with opts and waits until
 	// it answers.
@@ -36,14 +36,14 @@ func smallOptions(ctx context.Context, r *Report, f *Fleet, g *benchGroup, hub, 
 		}); err != nil {
 			return err
 		}
-		return syncs(ctx, g, hub, small, "with -port 8800", timeout)
+		return syncs(ctx, g, main, small, "with -port 8800", timeout)
 	})
 	r.Case(p+"no-listen", func() error {
 		if err := with("-no-listen"); err != nil {
 			return err
 		}
 		// It still connects to the computers.
-		if err := syncs(ctx, g, hub, small, "with -no-listen", timeout); err != nil {
+		if err := syncs(ctx, g, main, small, "with -no-listen", timeout); err != nil {
 			return err
 		}
 		open, err := ports(ctx, small, "t")
@@ -53,14 +53,14 @@ func smallOptions(ctx context.Context, r *Report, f *Fleet, g *benchGroup, hub, 
 		return err
 	})
 	r.Case(p+"no-mdns-peer", func() error {
-		ip, err := fleetIP(ctx, hub)
+		ip, err := fleetIP(ctx, main)
 		if err != nil {
 			return err
 		}
 		if err := with("-no-mdns -peer " + net.JoinHostPort(ip, "8764")); err != nil {
 			return err
 		}
-		if err := syncs(ctx, g, hub, small, "with -no-mdns and -peer", timeout); err != nil {
+		if err := syncs(ctx, g, main, small, "with -no-mdns and -peer", timeout); err != nil {
 			return err
 		}
 		open, err := ports(ctx, small, "u")
@@ -79,7 +79,7 @@ func smallOptions(ctx context.Context, r *Report, f *Fleet, g *benchGroup, hub, 
 		if err := smallRestart(ctx, fresh, "-name h5-fresh -no-mdns"); err != nil {
 			return err
 		}
-		pr, err := startPairing(ctx, hub, fresh, byNewLink)
+		pr, err := startPairing(ctx, main, fresh, byNewLink)
 		if err != nil {
 			return err
 		}
@@ -90,7 +90,7 @@ func smallOptions(ctx context.Context, r *Report, f *Fleet, g *benchGroup, hub, 
 		if err := pr.admit(); err != nil {
 			return err
 		}
-		return listsAs(ctx, []*Device{hub}, "h5-fresh", "", false, timeout)
+		return listsAs(ctx, []*Device{main}, "h5-fresh", "", false, timeout)
 	})
 }
 

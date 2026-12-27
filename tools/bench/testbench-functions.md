@@ -113,7 +113,6 @@ catalogue.
 | G.28 | A QR code of another session refused | G10 |
 | G.30 | A second phone joins and becomes an admin | G11 |
 | G.31 | The iPad joins as a phone | G11, H15 |
-| G.38 | The hub's addresses allowed for a join and taken back | G15 |
 | G.39 | A joining broken off leaves a device whole in the group or outside it | G16 |
 | G.40 | `cbb admin` and `cbb admin -revoke` | G20 |
 | G.41 | The main device alone changes the group | G21 |
@@ -228,7 +227,7 @@ catalogue.
 | Y.32 | `cbb paste -terminal`, `-lines`, `-hidden` | Y35, H3 |
 | Y.33 | A device that joins reads copies from the next one on | Y36 |
 | Y.34 | The mailbox of a device that is not there | Y37, Y41 |
-| Y.35 | Devices that see only the hub | Y38 |
+| Y.35 | Devices that see only the server | Y38 |
 | Y.36 | How long a copy waits | Y40 |
 
 ## M. Sync on and off
@@ -355,19 +354,15 @@ catalogue.
 | W.4 | The Windows rule `cbb-home-only` | W2 |
 | W.5 | `cbb global allow` | W2 |
 | W.6 | Fail closed | W3, S9 |
-| W.7 | `cbb global hub`, with an address and without | W4 |
-| W.8 | `-firewall ask/yes/no` and closing the port | W4 |
-| W.9 | The router as a hub | W4 |
+| W.7 | `cbb global server`: a link, `-` and `default` | W4 |
+| W.8 | The installer of a server and its port in the firewall | W10 |
+| W.9 | The router as a server | W10 |
 | W.10 | `cbb global` status | W5 |
-| W.11 | The order of a hub's addresses | W10 |
-| W.12 | The hub's addresses change | W11 |
-| W.13 | The hub down or hung | W13, Y41 |
-| W.14 | Several hubs | W14 |
-| W.15 | `cbb global move` | W15 |
-| W.16 | No phone is a hub | W16 |
-| W.17 | `cbb global hub off`, `-on DEVICE`, `-yes` | W22 |
-| W.18 | One port on the hub, and a server apart from the service | S3, S4 |
-| W.19 | The entry to a hub, and who has none | S5, W21 |
+| W.11 | The ways to a server: IPv6, a name, a forwarded port | W10 |
+| W.12 | The group goes to another server or address | W11, Y42 |
+| W.13 | The server down or hung | W13, Y41 |
+| W.18 | One port on a server, and what its program reaches | S3, S4 |
+| W.19 | The path of a server's link, and who has none | S5, W21 |
 | W.20 | The key and the certificate of a server | W30 |
 | W.21 | The free limit of the project's server | W31 |
 | W.22 | The settings file of the server | W32 |
@@ -486,7 +481,7 @@ catalogue.
 | E.3 | Many members | E3 |
 | E.4 | Big transfers at once | E4 |
 | E.5 | Many local clients | E5 |
-| E.6 | The hub under load | E6 |
+| E.6 | A server under load | E6 |
 | E.7 | A bad network | E7 |
 | E.8 | A blocked member port | E8 |
 | E.9 | Restarts at random | E9 |

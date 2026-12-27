@@ -106,7 +106,7 @@ func isInGroup(ctx context.Context, d *Device, want string) error {
 	return err
 }
 
-// Smoke makes a group of the devices around the hub and sends one text from
+// Smoke makes a group of the devices around the main device and sends one text from
 // each device to every other one.
 func Smoke(ctx context.Context, r *Report, inv *Inventory, devices []*Device, timeout time.Duration) {
 	g := formGroup(ctx, r, "smoke", devices)
@@ -129,8 +129,8 @@ func Smoke(ctx context.Context, r *Report, inv *Inventory, devices []*Device, ti
 type benchGroup struct {
 	suite   string
 	run     string
-	hub     *Device
-	members []*Device // the hub first
+	main    *Device
+	members []*Device // the main device first
 	tag     string
 	codes   []string  // the pairing codes of the run, which no log may hold
 	sheet   string    // the recovery key that cbb new showed, on one line
@@ -138,25 +138,25 @@ type benchGroup struct {
 	undo    []func()
 }
 
-// formGroup makes a group of the devices around the hub: each must start
+// formGroup makes a group of the devices around the main device: each must start
 // in no group, the bench never touches a group it did not make. It returns
 // nil when the run cannot go on.
 func formGroup(ctx context.Context, r *Report, suite string, devices []*Device) *benchGroup {
 	devices = atHome(devices)
-	var hub *Device
+	var main *Device
 	for _, d := range devices {
-		if d.Has("hub") {
-			hub = d
+		if d.Has("main") {
+			main = d
 		}
 	}
-	if hub == nil || (hub.OS != "linux" && hub.OS != "openwrt" && hub.OS != "freebsd" && hub.OS != "fleet") {
+	if main == nil || (main.OS != "linux" && main.OS != "openwrt" && main.OS != "freebsd" && main.OS != "fleet") {
 		r.Case(suite+"/setup", func() error {
-			return errors.New(suite + " needs a Linux, OpenWrt or FreeBSD device with the role hub in the inventory: it makes the group with cbb new")
+			return errors.New(suite + " needs a Linux, OpenWrt or FreeBSD device with the role main in the inventory: it makes the group with cbb new")
 		})
 		return nil
 	}
-	g := &benchGroup{suite: suite, run: runID(), hub: hub, members: []*Device{hub}}
-	_, _ = fmt.Fprintf(r.out, "run %s, hub %s\n", g.run, hub.Name)
+	g := &benchGroup{suite: suite, run: runID(), main: main, members: []*Device{main}}
+	_, _ = fmt.Fprintf(r.out, "run %s, main device %s\n", g.run, main.Name)
 
 	ok := true
 	for _, d := range devices {
@@ -180,14 +180,14 @@ func formGroup(ctx context.Context, r *Report, suite string, devices []*Device) 
 	}
 
 	// mDNS does not cross subnets: a device in another subnet is told where
-	// the hub is for the run, and the service goes back to its own settings
+	// the main device is for the run, and the service goes back to its own settings
 	// after it.
-	if hub.Address != "" {
+	if main.Address != "" {
 		for _, d := range devices {
 			if !d.Peer || d.OS != "linux" {
 				continue
 			}
-			if r.Do(suite+"/"+d.Name+"/peer", func() error { return peerDropIn(ctx, d, hub.Address) }) == nil {
+			if r.Do(suite+"/"+d.Name+"/peer", func() error { return peerDropIn(ctx, d, main.Address) }) == nil {
 				g.undo = append(g.undo, func() {
 					r.Case(suite+"/"+d.Name+"/unpeer", func() error { return peerDropIn(context.WithoutCancel(ctx), d, "") })
 				})
@@ -195,24 +195,24 @@ func formGroup(ctx context.Context, r *Report, suite string, devices []*Device) 
 		}
 	}
 
-	if r.Do(suite+"/"+hub.Name+"/new", func() error {
-		out, err := Run(ctx, hub, adminCmd(hub)+" new -yes -keys-in-file", "")
+	if r.Do(suite+"/"+main.Name+"/new", func() error {
+		out, err := Run(ctx, main, adminCmd(main)+" new -yes -keys-in-file", "")
 		if err == nil {
 			g.sheet = sheetOf(out)
-			err = shareClipboard(ctx, hub)
+			err = shareClipboard(ctx, main)
 		}
-		return noSudo(hub, err)
+		return noSudo(main, err)
 	}) != nil {
 		g.undoAll()
 		return nil
 	}
 	for _, d := range devices {
-		if d == hub {
+		if d == main {
 			continue
 		}
 		joined := false
 		if r.Do(suite+"/"+d.Name+"/join", func() error {
-			code, err := pairOne(ctx, hub, d)
+			code, err := pairOne(ctx, main, d)
 			if code != "" {
 				g.codes = append(g.codes, code)
 			}
@@ -233,9 +233,9 @@ func formGroup(ctx context.Context, r *Report, suite string, devices []*Device) 
 	}
 	r.Case(suite+"/group", func() error {
 		var err error
-		g.tag, err = groupOf(ctx, hub)
+		g.tag, err = groupOf(ctx, main)
 		if err == nil && g.tag == "" {
-			err = fmt.Errorf("%s made no group", hub.Name)
+			err = fmt.Errorf("%s made no group", main.Name)
 		}
 		if err != nil {
 			return err
@@ -255,20 +255,20 @@ func formGroup(ctx context.Context, r *Report, suite string, devices []*Device) 
 }
 
 // atHome leaves out the devices that are only over the internet (the role away
-// without member or hub): a device joins on the network of the main one.
+// without member or main): a device joins on the network of the main one.
 func atHome(devices []*Device) []*Device {
 	var out []*Device
 	for _, d := range devices {
-		if d.Has("member") || d.Has("hub") {
+		if d.Has("member") || d.Has("main") {
 			out = append(out, d)
 		}
 	}
 	return out
 }
 
-// end closes the run. The hub revokes the others, so nothing copied on
+// end closes the run. The main device revokes the others, so nothing copied on
 // them after the run (the Mac is also someone's own computer) reaches the
-// bench's group. Only the hub, the group's root, holds its CA keys, so
+// bench's group. Only the main device, the group's root, holds its CA keys, so
 // every other member can be removed.
 func (g *benchGroup) end(ctx context.Context, r *Report) {
 	ctx = context.WithoutCancel(ctx)
@@ -278,8 +278,8 @@ func (g *benchGroup) end(ctx context.Context, r *Report) {
 			if err != nil {
 				return err
 			}
-			_, err = Run(ctx, g.hub, adminCmd(g.hub)+" remove "+id, "")
-			return noSudo(g.hub, err)
+			_, err = Run(ctx, g.main, adminCmd(g.main)+" remove "+id, "")
+			return noSudo(g.main, err)
 		})
 	}
 	g.undoAll()

@@ -5,6 +5,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -20,8 +21,8 @@ const (
 	syncOffTo   = "sync is off"
 	overLimit   = "limit of 1 MiB"
 	overThere   = "more than that device takes at once"
-	overTheHub  = "on, through the hub"
-	isTheHub    = "this computer is a hub of the group"
+	overServer  = "Sync over the internet: on, through "
+	noServer    = "but not connected to "
 )
 
 // send has from send what (files and folders) to the device to, and returns
@@ -47,27 +48,71 @@ func savesNothing(ctx context.Context, d *Device) error {
 	return nil
 }
 
-// serverOn makes d the hub of the group g and turns sync over the internet on
-// at every member: from then on each has a mailbox on d, and what finds no way
-// between two of them goes over d.
-func serverOn(ctx context.Context, g *benchGroup, d *Device) error {
+// runServer runs cbb-mailbox, and again a second after it ended, as the
+// system's services do.
+const runServer = "while :; do cbb-mailbox; sleep 1; done"
+
+// newServer starts a server of a person's own in a container on the fleet's
+// network and returns it with its link.
+func (f *Fleet) newServer(ctx context.Context) (*Device, string, error) {
+	if !fileExists(f.beside("cbb-mailbox")) {
+		return nil, "", fmt.Errorf("the server of a group needs cbb-mailbox of the build under test, a static Linux program, beside %s", f.cbb)
+	}
+	d, err := f.addServer(ctx, f.net, nil, runServer)
+	if err != nil {
+		return nil, "", err
+	}
+	link, err := serverLink(ctx, d)
+	return d, link, err
+}
+
+// serverLink waits until the server on d runs and returns its link.
+func serverLink(ctx context.Context, d *Device) (link string, err error) {
 	ip, err := fleetIP(ctx, d)
+	if err != nil {
+		return "", err
+	}
+	err = eventually(ctx, 20*time.Second, func() error {
+		out, err := Run(ctx, d, "curl -sk -o /dev/null https://127.0.0.1:8765/ && cbb-mailbox link "+ip, "")
+		link = strings.TrimSpace(out)
+		if err == nil && !strings.HasPrefix(link, "cbb://server?") {
+			err = fmt.Errorf("cbb-mailbox link on %s says %q", d.Name, out)
+		}
+		return err
+	})
+	return link, err
+}
+
+// startServer starts the container of a server again.
+func startServer(ctx context.Context, d *Device) error {
+	if _, err := docker(ctx, "start", d.Container); err != nil {
+		return err
+	}
+	_, err := serverLink(ctx, d)
+	return err
+}
+
+// moveToServer gives the group g the server that link names, on the main device.
+func moveToServer(ctx context.Context, g *benchGroup, link string) error {
+	out, err := RunFor(ctx, g.main, "cbb global server -yes -", link+"\n", time.Minute)
+	if err == nil && !strings.Contains(out, "The server of the group: ") {
+		err = fmt.Errorf("cbb global server on %s says %q", g.main.Name, out)
+	}
+	return err
+}
+
+// atServer waits until each of ds is connected to the server at the address of
+// server.
+func atServer(ctx context.Context, server *Device, ds ...*Device) error {
+	ip, err := fleetIP(ctx, server)
 	if err != nil {
 		return err
 	}
-	for _, m := range g.members {
-		if _, err := RunFor(ctx, m, "cbb global on -yes -firewall no", "", time.Minute); err != nil {
-			return err
-		}
-	}
-	if _, err := RunFor(ctx, d, "cbb global hub -firewall no "+ip+":8765", "", time.Minute); err != nil {
-		return err
-	}
-	for _, m := range g.members {
+	for _, m := range ds {
 		if err := eventually(ctx, time.Minute, func() error {
 			out, err := Run(ctx, m, "cbb status", "")
-			if err == nil && !strings.Contains(out, overTheHub) && !strings.Contains(out, isTheHub) {
-				err = fmt.Errorf("%s does not reach the hub: %q", m.Name, out)
+			if err == nil && !strings.Contains(out, overServer+ip+":8765") {
+				err = fmt.Errorf("%s is not connected to the server at %s: %q", m.Name, ip, out)
 			}
 			return err
 		}); err != nil {
@@ -75,6 +120,25 @@ func serverOn(ctx context.Context, g *benchGroup, d *Device) error {
 		}
 	}
 	return nil
+}
+
+// serverOn gives the group g a server of its own and turns sync over the
+// internet on at every member: from then on each has a mailbox there, and what
+// finds no way between two of them goes over the server.
+func serverOn(ctx context.Context, f *Fleet, g *benchGroup) (*Device, error) {
+	d, link, err := f.newServer(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := moveToServer(ctx, g, link); err != nil {
+		return nil, err
+	}
+	for _, m := range g.members {
+		if _, err := RunFor(ctx, m, "cbb global on -yes", "", time.Minute); err != nil {
+			return nil, err
+		}
+	}
+	return d, atServer(ctx, d, g.members...)
 }
 
 // asleep freezes d while act runs, as a phone that the system put to sleep: it
@@ -90,20 +154,25 @@ func asleep(ctx context.Context, d *Device, act func() error) error {
 	return err
 }
 
-// mailboxes (Y37 to Y41, T22): a group whose hub runs the server. It only
+// mailboxes (Y37 to Y42, T22): a group with a server of its own. It only
 // helps: with it off two devices that see each other sync as before. What
 // a sleeping device misses waits for it there, sealed, as long as the copy
 // lives; two devices that do not see each other sync and send files through
-// it; a command is too old after ten seconds; and a copy is sent once, so a
-// device whose service started anew does not get those of before.
+// it; a command is too old after ten seconds; a copy is sent once, so a
+// device whose service started anew does not get those of before; and the
+// group moves to another server with a device that slept meanwhile.
 func mailboxes(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	const p = "fleet/Y37-mailbox/"
 	g := fleetGroup(ctx, r, f, "fleet/Y37-mailbox", 4)
 	if g == nil || len(g.members) < 4 {
 		return
 	}
-	root, hub, a, b := g.members[0], g.members[1], g.members[2], g.members[3]
-	if r.Do(p+"server", func() error { return serverOn(ctx, g, hub) }) != nil {
+	root, other, a, b := g.members[0], g.members[1], g.members[2], g.members[3]
+	var server *Device
+	if r.Do(p+"server", func() (err error) {
+		server, err = serverOn(ctx, f, g)
+		return err
+	}) != nil {
 		return
 	}
 	text := func(what string) string { return "cbb-bench " + g.run + " " + what }
@@ -120,9 +189,9 @@ func mailboxes(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 				time.Sleep(3 * time.Second)
 			}
 			// The server has them sealed.
-			out, err := Run(ctx, hub, "grep -rl -- '"+last+"' /var/lib/cbb /run/cbb /tmp || true", "")
+			out, err := Run(ctx, server, "grep -rl -- '"+last+"' /var/lib /run /tmp || true", "")
 			if err == nil && strings.TrimSpace(out) != "" {
-				err = fmt.Errorf("the copy is readable on the disk of the hub: %s", out)
+				err = fmt.Errorf("the copy is readable on the disk of the server: %s", out)
 			}
 			return err
 		}); err != nil {
@@ -132,7 +201,7 @@ func mailboxes(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 	})
 	r.Case("fleet/Y37-short-cut", func() error {
 		// The connection is there still for both, and nothing gets through.
-		others := []*Device{root, hub, a}
+		others := []*Device{root, other, a, server}
 		for _, m := range others {
 			if err := cut(ctx, m, b); err != nil {
 				return err
@@ -141,13 +210,13 @@ func mailboxes(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 		t := text("in a cut of three seconds")
 		err := Copy(ctx, a, t)
 		time.Sleep(3 * time.Second)
-		if err := heal(ctx, g.members...); err != nil {
+		if err := heal(ctx, append(others, b)...); err != nil {
 			return err
 		}
 		if err != nil {
 			return err
 		}
-		for _, m := range []*Device{root, hub, b} {
+		for _, m := range []*Device{root, other, b} {
 			if err := arrives(ctx, m, t, time.Minute); err != nil {
 				return err
 			}
@@ -159,15 +228,15 @@ func mailboxes(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 			return err
 		}
 		defer func() { _ = heal(ctx, a, b) }()
-		// The direct connection ends, and the two are online over the hub.
+		// The direct connection ends, and the two are online over the server.
 		time.Sleep(20 * time.Second)
 		if err := online(ctx, a, b, true, time.Minute); err != nil {
 			return err
 		}
-		if err := syncs(ctx, g, a, b, "over the hub", timeout); err != nil {
+		if err := syncs(ctx, g, a, b, "over the server", timeout); err != nil {
 			return err
 		}
-		if err := syncs(ctx, g, b, a, "over the hub and back", timeout); err != nil {
+		if err := syncs(ctx, g, b, a, "over the server and back", timeout); err != nil {
 			return err
 		}
 		sum, err := fileOn(ctx, a, "/tmp/over", 5)
@@ -292,17 +361,19 @@ func mailboxes(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 		return err
 	})
 	r.Case("fleet/Y41-server-off", func() error {
-		// The hub is a device like any other: without it the rest go on.
-		if err := f.stop(ctx, hub); err != nil {
+		if err := f.stop(ctx, server); err != nil {
+			return err
+		}
+		if err := succeedsSoon(ctx, a, "cbb status", noServer, time.Minute); err != nil {
 			return err
 		}
 		if err := syncs(ctx, g, a, b, "without the server", time.Minute); err != nil {
 			return err
 		}
-		if err := f.start(ctx, hub); err != nil {
+		if err := startServer(ctx, server); err != nil {
 			return err
 		}
-		if err := syncs(ctx, g, a, hub, "to the hub that is back", time.Minute); err != nil {
+		if err := atServer(ctx, server, g.members...); err != nil {
 			return err
 		}
 		t := text("asleep after the server came back")
@@ -315,6 +386,41 @@ func mailboxes(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 		}
 		return arrives(ctx, b, t, timeout)
 	})
+	r.Case("fleet/Y42-another-server", func() error { return anotherServer(ctx, f, g, server, a, b, timeout) })
+}
+
+// anotherServer (Y42): the group goes to another server of the person while b
+// sleeps, and the one before still answers for a while. b hears of the change
+// when it wakes up, all are at the new server, and once the one before is gone
+// two devices that do not see each other sync over the new one.
+func anotherServer(ctx context.Context, f *Fleet, g *benchGroup, before *Device, a, b *Device, timeout time.Duration) error {
+	next, link, err := f.newServer(ctx)
+	if err != nil {
+		return err
+	}
+	if err := asleep(ctx, b, func() error {
+		if err := moveToServer(ctx, g, link); err != nil {
+			return err
+		}
+		return atServer(ctx, next, g.main, a)
+	}); err != nil {
+		return err
+	}
+	if err := atServer(ctx, next, g.members...); err != nil {
+		return err
+	}
+	if err := f.stop(ctx, before); err != nil {
+		return err
+	}
+	if err := cut(ctx, a, b); err != nil {
+		return err
+	}
+	defer func() { _ = heal(ctx, a, b) }()
+	time.Sleep(20 * time.Second)
+	if err := online(ctx, a, b, true, time.Minute); err != nil {
+		return err
+	}
+	return errors.Join(syncs(ctx, g, a, b, "over the next server", timeout), syncs(ctx, g, b, a, "over the next server and back", timeout))
 }
 
 // succeedsSoon is succeeds for what takes a moment to be so.

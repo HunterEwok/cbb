@@ -27,7 +27,7 @@ controller = "controller"
 os = "linux"
 ssh = "user@desktop.lan"
 clipboard = "wayland"
-roles = ["member", "hub"]
+roles = ["member", "main"]
 
 [device.small]
 os = "linux"
@@ -51,7 +51,7 @@ kind = "openwrt"
 		t.Fatal(err)
 	}
 	ds, err := inv.Select("")
-	if err != nil || len(ds) != 3 || ds[0].Name != "desktop" || !ds[0].Has("hub") {
+	if err != nil || len(ds) != 3 || ds[0].Name != "desktop" || !ds[0].Has("main") {
 		t.Fatalf("Select = %v, %v", ds, err)
 	}
 	if ds[1].Clipboard != "none" || !ds[1].Peer || ds[0].Peer || ds[2].VM.Snapshot != "clean" {
@@ -61,11 +61,11 @@ kind = "openwrt"
 		t.Fatal("Select took an unknown device")
 	}
 
-	if err := os.WriteFile(path, []byte("[device.nas]\nos = \"docker\"\nssh = \"a@b\"\nroles = [\"hub\"]\n"), 0o600); err != nil {
+	if err := os.WriteFile(path, []byte("[device.nas]\nos = \"docker\"\nssh = \"a@b\"\nroles = [\"main\"]\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := LoadInventory(path); err == nil || !strings.Contains(err.Error(), "ordinary member") {
-		t.Fatalf("a container as the hub: %v", err)
+		t.Fatalf("a container as the main device: %v", err)
 	}
 	if err := os.WriteFile(path, []byte("[device.nas]\nos = \"docker\"\nssh = \"a@b\"\n"), 0o600); err != nil {
 		t.Fatal(err)
@@ -104,7 +104,7 @@ kind = "openwrt"
 		t.Fatalf("a member in a namespace: %q, %q", cbbCmd(vpn), serviceCmd(vpn, "restart"))
 	}
 	for _, bad := range []string{
-		"[device.vpn]\nos = \"netns\"\nssh = \"a@b\"\nroles = [\"hub\"]\n",
+		"[device.vpn]\nos = \"netns\"\nssh = \"a@b\"\nroles = [\"main\"]\n",
 		"[device.vpn]\nos = \"netns\"\nssh = \"a@b\"\nclipboard = \"x11\"\n",
 		"[device.Remote-VPN]\nos = \"netns\"\nssh = \"a@b\"\n",
 		"[device.waytoolongname]\nos = \"netns\"\nssh = \"a@b\"\n",

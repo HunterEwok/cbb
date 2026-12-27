@@ -163,7 +163,7 @@ func (f *Fleet) AddWith(ctx context.Context, net string, run []string, env ...st
 }
 
 // addServer starts a container on the network net that runs cmd instead
-// of the service, such as a TV of the forge.
+// of the service, such as a TV of the forge or the server of a group.
 func (f *Fleet) addServer(ctx context.Context, net string, run []string, cmd string) (*Device, error) {
 	return f.container(ctx, net, run, nil, cmd)
 }
@@ -184,9 +184,12 @@ func (f *Fleet) containerOf(ctx context.Context, bin, net string, run, env []str
 		"--network", net, "--label", fleetMark, "--label", ownerLabel + "=" + owner(),
 		"--cap-add", "NET_ADMIN", "--cpu-shares", strconv.Itoa(fleetShares),
 		"-v", bin + ":/usr/local/bin/cbb:ro"}
-	// cbb-helper, the Go helper the Rust cbb starts, beside it when built.
-	if path := filepath.Join(filepath.Dir(bin), "cbb-helper"); fileExists(path) {
-		args = append(args, "-v", path+":/usr/local/bin/cbb-helper:ro")
+	// Beside it when built: cbb-helper, the Go helper that cbb starts, and
+	// cbb-mailbox, the server of a group.
+	for _, name := range []string{"cbb-helper", "cbb-mailbox"} {
+		if path := filepath.Join(filepath.Dir(bin), name); fileExists(path) {
+			args = append(args, "-v", path+":/usr/local/bin/"+name+":ro")
+		}
 	}
 	if fleetCoverDir != "" {
 		args = append(args, "-v", fleetCoverDir+":/cover", "-e", "GOCOVERDIR=/cover", "-e", "LLVM_PROFILE_FILE=/cover/cbb-%p-%m.profraw")
@@ -205,6 +208,10 @@ func (f *Fleet) containerOf(ctx context.Context, bin, net string, run, env []str
 	f.mu.Unlock()
 	return d, nil
 }
+
+// beside is the path of the program name of the build under test, which lies
+// beside its cbb.
+func (f *Fleet) beside(name string) string { return filepath.Join(filepath.Dir(f.cbb), name) }
 
 // AddN starts n members at once.
 func (f *Fleet) AddN(ctx context.Context, n int, env ...string) ([]*Device, error) {
@@ -236,7 +243,7 @@ func (f *Fleet) Close(ctx context.Context) {
 			wg.Add(1)
 			go func() {
 				defer wg.Done()
-				_, _ = docker(ctx, "exec", d.Container, "sh", "-c", "pkill -TERM -x cbb; sleep 2")
+				_, _ = docker(ctx, "exec", d.Container, "sh", "-c", "pkill -TERM -x 'cbb|cbb-mailbox'; sleep 2")
 			}()
 		}
 		wg.Wait()

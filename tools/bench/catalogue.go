@@ -55,7 +55,7 @@ var automated = map[string][]string{
 	"S17": {"fleet"}, "K11": {"fleet"}, "G41": {"fleet"}, "Y6": {"fleet"}, "I3": {"fleet"}, "I8": {"fleet"}, "I9": {"fleet"}, "I10": {"fleet"}, "I11": {"fleet"}, "I12": {"fleet"}, "I2": {"fleet"}, "I4": {"fleet"}, "I6": {"fleet"}, "I7": {"fleet"}, "O9": {"fleet"}, "U9": {"fleet"}, "O6": {"fleet"}, "S22": {"fleet"}, "I1": {"fleet"},
 	"I5": {"fleet"}, "I20": {"fleet"}, "S12": {"fleet"}, "H5": {"fleet"},
 	"M8": {"fleet"}, "M9": {"fleet"}, "M10": {"fleet"},
-	"Y36": {"fleet"}, "Y37": {"fleet"}, "Y38": {"fleet"}, "Y39": {"fleet"}, "Y40": {"fleet"}, "Y41": {"fleet"}, "T22": {"fleet"},
+	"Y36": {"fleet"}, "Y37": {"fleet"}, "Y38": {"fleet"}, "Y39": {"fleet"}, "Y40": {"fleet"}, "Y41": {"fleet"}, "Y42": {"fleet"}, "T22": {"fleet"},
 	"D1": {"fleet"}, "Y34": {"fleet"}, "I25": {"fleet"}, "D10": {"fleet"},
 	// The desktops' own clipboards.
 	"Y24": {"desktop"}, "Y25": {"desktop"}, "Y31": {"desktop"}, "Y32": {"desktop"},

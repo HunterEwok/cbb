@@ -39,7 +39,7 @@ func joinPaths(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 			if err != nil {
 				return err
 			}
-			hub, err := f.AddOn(ctx, n)
+			main, err := f.AddOn(ctx, n)
 			if err != nil {
 				return err
 			}
@@ -47,16 +47,16 @@ func joinPaths(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 			if err != nil {
 				return err
 			}
-			if _, err := Run(ctx, hub, "cbb new -yes -keys-in-file", ""); err != nil {
+			if _, err := Run(ctx, main, "cbb new -yes -keys-in-file", ""); err != nil {
 				return err
 			}
 			// Neither end shows a code there.
-			for _, on := range []*Device{hub, d} {
+			for _, on := range []*Device{main, d} {
 				if err := errorShown(ctx, on, errorCase{cmd: "cbb pair", want: []string{"on no local network"}}); err != nil {
 					return err
 				}
 			}
-			return notLetIn(ctx, hub, d)
+			return notLetIn(ctx, main, d)
 		})
 	}
 	// D7: public addresses (a documentation range stands for one).
@@ -104,21 +104,21 @@ func joinPaths(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 // opens no port, so a code from there leads nowhere. cbb pair says so and how
 // the person makes the network one of the group's; it does not do that itself.
 func pairElsewhere(ctx context.Context, f *Fleet) error {
-	hub, err := f.Add(ctx)
+	main, err := f.Add(ctx)
 	if err != nil {
 		return err
 	}
-	if _, err := Run(ctx, hub, "cbb new -yes -keys-in-file", ""); err != nil {
+	if _, err := Run(ctx, main, "cbb new -yes -keys-in-file", ""); err != nil {
 		return err
 	}
 	other, err := f.Network(ctx)
 	if err != nil {
 		return err
 	}
-	if _, err := docker(ctx, "network", "connect", other, hub.Container); err != nil {
+	if _, err := docker(ctx, "network", "connect", other, main.Container); err != nil {
 		return err
 	}
-	ip, err := fleetIPOn(ctx, hub, other)
+	ip, err := fleetIPOn(ctx, main, other)
 	if err != nil {
 		return err
 	}
@@ -126,7 +126,7 @@ func pairElsewhere(ctx context.Context, f *Fleet) error {
 	// On both networks: a code works on the one that the group knows, and the
 	// person hears of the other, once the service has seen it.
 	beside := eventually(ctx, 20*time.Second, func() error {
-		t, _, err := showPair(ctx, hub, byMainLink)
+		t, _, err := showPair(ctx, main, byMainLink)
 		if err != nil {
 			return err
 		}
@@ -137,21 +137,21 @@ func pairElsewhere(ctx context.Context, f *Fleet) error {
 		return nil
 	})
 	// Only on the one that it does not know: there is no code to show.
-	if _, err := docker(ctx, "network", "disconnect", hub.Network, hub.Container); err != nil {
+	if _, err := docker(ctx, "network", "disconnect", main.Network, main.Container); err != nil {
 		return err
 	}
-	hub.Network = other
+	main.Network = other
 	alone := eventually(ctx, 20*time.Second, func() error {
-		out, err := Run(ctx, hub, "cbb status", "")
+		out, err := Run(ctx, main, "cbb status", "")
 		if err == nil && !strings.Contains(out, "cannot find this one on this network") {
 			err = fmt.Errorf("cbb status does not say that the others cannot find it: %q", out)
 		}
 		return err
 	})
 	if alone == nil {
-		alone = errorShown(ctx, hub, errorCase{cmd: "cbb pair", want: []string{words}})
+		alone = errorShown(ctx, main, errorCase{cmd: "cbb pair", want: []string{words}})
 	}
-	open, err := ports(ctx, hub, "t")
+	open, err := ports(ctx, main, "t")
 	if err == nil && len(open) > 0 {
 		err = fmt.Errorf("after cbb pair the main device has the ports %v open on a network that nobody trusted", open)
 	}

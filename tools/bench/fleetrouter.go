@@ -66,7 +66,7 @@ func routerMedia(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 	}) != nil {
 		return
 	}
-	ds[0].Roles = []string{"member", "hub"}
+	ds[0].Roles = []string{"member", "main"}
 	g := formGroup(ctx, r, "fleet/O14-router", ds)
 	if g == nil || len(g.members) != 3 {
 		return

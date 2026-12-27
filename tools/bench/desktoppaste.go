@@ -84,7 +84,7 @@ func winPaste(ctx context.Context, r *Report, g *benchGroup, d *Device, timeout 
 		if err := Copy(ctx, d, own); err != nil {
 			return err
 		}
-		return arrives(ctx, g.hub, own, timeout)
+		return arrives(ctx, g.main, own, timeout)
 	}) != nil {
 		return
 	}
@@ -97,14 +97,14 @@ func winPaste(ctx context.Context, r *Report, g *benchGroup, d *Device, timeout 
 			time.Sleep(wait)
 		}
 		defer func() { last = time.Now() }()
-		out, err := RunFor(ctx, g.hub, adminCmd(g.hub)+" paste -on "+id+flags, text, time.Minute)
+		out, err := RunFor(ctx, g.main, adminCmd(g.main)+" paste -on "+id+flags, text, time.Minute)
 		if err == nil && !strings.Contains(out, "Pasted on") {
 			err = fmt.Errorf("cbb paste -on printed %q", firstLine(out))
 		}
 		return err
 	}
 	inBox := func(text string) error {
-		want := seen(text, g.hub, d)
+		want := seen(text, g.main, d)
 		return eventually(ctx, timeout, func() error {
 			got, err := boxText(ctx, d)
 			if err == nil && got != want {
@@ -123,8 +123,8 @@ func winPaste(ctx context.Context, r *Report, g *benchGroup, d *Device, timeout 
 			return err
 		}
 		// What a paste puts on the clipboard for a moment is no copy.
-		if got, err = Paste(ctx, g.hub); err == nil && got != own {
-			err = fmt.Errorf("after the paste %s holds %s, not the text copied before it", g.hub.Name, describe(got))
+		if got, err = Paste(ctx, g.main); err == nil && got != own {
+			err = fmt.Errorf("after the paste %s holds %s, not the text copied before it", g.main.Name, describe(got))
 		}
 		return err
 	}
@@ -169,7 +169,7 @@ func winPaste(ctx context.Context, r *Report, g *benchGroup, d *Device, timeout 
 		return nil
 	})
 	r.Case("desktop/T12-log/"+d.Name, func() error {
-		hubID, err := deviceOf(ctx, g.hub)
+		mainID, err := deviceOf(ctx, g.main)
 		if err != nil {
 			return err
 		}
@@ -201,8 +201,8 @@ func winPaste(ctx context.Context, r *Report, g *benchGroup, d *Device, timeout 
 				method = "type"
 			}
 			e := es[i]
-			if e.By != hubID || e.Len != len(c.text) || e.Method != method || e.Result != "done" {
-				return fmt.Errorf("the log's entry for %s is %+v, not by %s, %d bytes, %s, done", c.name, e, hubID, len(c.text), method)
+			if e.By != mainID || e.Len != len(c.text) || e.Method != method || e.Result != "done" {
+				return fmt.Errorf("the log's entry for %s is %+v, not by %s, %d bytes, %s, done", c.name, e, mainID, len(c.text), method)
 			}
 		}
 		return nil

@@ -60,7 +60,7 @@ func joinWays(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 					return err
 				}
 			}
-			pr, err := startPairing(ctx, g.hub, d, c.way)
+			pr, err := startPairing(ctx, g.main, d, c.way)
 			if err != nil {
 				return err
 			}
@@ -78,7 +78,7 @@ func joinWays(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 			if err := pr.admit(); err != nil {
 				return err
 			}
-			want, err := groupOf(ctx, g.hub)
+			want, err := groupOf(ctx, g.main)
 			if err != nil {
 				return err
 			}
@@ -88,10 +88,10 @@ func joinWays(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 			if err := setMode(ctx, d, "shared"); err != nil {
 				return err
 			}
-			if err := syncs(ctx, g, g.hub, d, "to a device that joined by "+c.name, timeout); err != nil {
+			if err := syncs(ctx, g, g.main, d, "to a device that joined by "+c.name, timeout); err != nil {
 				return err
 			}
-			return syncs(ctx, g, d, g.hub, "from a device that joined by "+c.name, timeout)
+			return syncs(ctx, g, d, g.main, "from a device that joined by "+c.name, timeout)
 		})
 	}
 }
@@ -113,17 +113,17 @@ func pairingWindow(ctx context.Context, r *Report, f *Fleet) {
 	}) != nil {
 		return
 	}
-	r.Case(p+"wrong-digits", func() error { return wrongDigits(ctx, g.hub, a) })
+	r.Case(p+"wrong-digits", func() error { return wrongDigits(ctx, g.main, a) })
 	r.Case(p+"not-digits", func() error {
 		for _, typed := range []string{"00000000", "1234", "abcdefgh"} {
-			if err := errorShown(ctx, g.hub, errorCase{cmd: "cbb pair -code", stdin: typed + "\n", want: []string{"not the digits of a new device"}}); err != nil {
+			if err := errorShown(ctx, g.main, errorCase{cmd: "cbb pair -code", stdin: typed + "\n", want: []string{"not the digits of a new device"}}); err != nil {
 				return err
 			}
 		}
 		return errorShown(ctx, a, errorCase{cmd: "cbb pair -code", stdin: "12345678\n", want: []string{"not a code of CBB"}})
 	})
 	r.Case(p+"no", func() error {
-		pr, err := startPairing(ctx, g.hub, a, byDigits)
+		pr, err := startPairing(ctx, g.main, a, byDigits)
 		if err != nil {
 			return err
 		}
@@ -134,11 +134,11 @@ func pairingWindow(ctx context.Context, r *Report, f *Fleet) {
 		if err := errors.Join(pr.main.refuses("Nothing changed", joinTime), pr.new.refuses("did not let this device in", joinTime)); err != nil {
 			return err
 		}
-		return notLetIn(ctx, g.hub, a)
+		return notLetIn(ctx, g.main, a)
 	})
 	r.Case("fleet/G6-another-code", func() error {
 		// Another cbb pair on the main device ends the joining before it.
-		first, old, err := showPair(ctx, g.hub, byMainLink)
+		first, old, err := showPair(ctx, g.main, byMainLink)
 		if err != nil {
 			return err
 		}
@@ -151,7 +151,7 @@ func pairingWindow(ctx context.Context, r *Report, f *Fleet) {
 		if _, err := first.see(asksRE, joinTime, late); err != nil {
 			return err
 		}
-		pr, err := startPairing(ctx, g.hub, a, byDigits)
+		pr, err := startPairing(ctx, g.main, a, byDigits)
 		if err != nil {
 			return err
 		}
@@ -165,12 +165,12 @@ func pairingWindow(ctx context.Context, r *Report, f *Fleet) {
 		if err := pr.main.say("n"); err != nil {
 			return err
 		}
-		return errors.Join(notLetIn(ctx, g.hub, b), notLetIn(ctx, g.hub, a))
+		return errors.Join(notLetIn(ctx, g.main, b), notLetIn(ctx, g.main, a))
 	})
 	r.Case(p+"code-once", func() error {
 		// b types the code with which a is in, and then the main device
 		// lets b in by b's own: it asked nothing in between.
-		pr, err := startPairing(ctx, g.hub, a, byMainLink)
+		pr, err := startPairing(ctx, g.main, a, byMainLink)
 		if err != nil {
 			return err
 		}
@@ -183,11 +183,11 @@ func pairingWindow(ctx context.Context, r *Report, f *Fleet) {
 		if err := pr.admit(); err != nil {
 			return err
 		}
-		if err := notLetIn(ctx, g.hub, b); err != nil {
+		if err := notLetIn(ctx, g.main, b); err != nil {
 			return err
 		}
 		second.stop()
-		_, err = pairOne(ctx, g.hub, b)
+		_, err = pairOne(ctx, g.main, b)
 		return err
 	})
 	r.Case("fleet/G9-not-main", func() error {
@@ -208,7 +208,7 @@ func pairingWindow(ctx context.Context, r *Report, f *Fleet) {
 // wrongDigits: one wrong try takes the digits that d shows. Both devices say
 // so, not even the right digits work then, and those that the person at d asks
 // for do.
-func wrongDigits(ctx context.Context, hub, d *Device) error {
+func wrongDigits(ctx context.Context, main, d *Device) error {
 	showing, dead, err := showPair(ctx, d, byDigits)
 	if err != nil {
 		return err
@@ -225,7 +225,7 @@ func wrongDigits(ctx context.Context, hub, d *Device) error {
 	if err != nil {
 		return err
 	}
-	typing, err := typeCode(ctx, hub, dead)
+	typing, err := typeCode(ctx, main, dead)
 	if err != nil {
 		return err
 	}
@@ -272,16 +272,16 @@ func wrongDigits(ctx context.Context, hub, d *Device) error {
 	if err := typing.refuses("Nothing changed", joinTime); err != nil {
 		return err
 	}
-	return notLetIn(ctx, hub, d)
+	return notLetIn(ctx, main, d)
 }
 
-// notLetIn checks that d is in no group and hub does not list it.
-func notLetIn(ctx context.Context, hub, d *Device) error {
+// notLetIn checks that d is in no group and main does not list it.
+func notLetIn(ctx context.Context, main, d *Device) error {
 	if err := inNoGroup(ctx, d); err != nil {
 		return err
 	}
-	if row, err := statusRow(ctx, hub, d.Name); err == nil {
-		return fmt.Errorf("%s lists %s, which did not join: %s", hub.Name, d.Name, row)
+	if row, err := statusRow(ctx, main, d.Name); err == nil {
+		return fmt.Errorf("%s lists %s, which did not join: %s", main.Name, d.Name, row)
 	}
 	return nil
 }
@@ -291,7 +291,7 @@ func notLetIn(ctx context.Context, hub, d *Device) error {
 // main device which is over, or used, does not look for it without an end.
 func lateCodes(ctx context.Context, r *Report, f *Fleet) {
 	const p = "fleet/G5-late/"
-	var hub, d, late *Device
+	var main, d, late *Device
 	var window, showing *talk
 	var link, digits string
 	shown := time.Now()
@@ -300,12 +300,12 @@ func lateCodes(ctx context.Context, r *Report, f *Fleet) {
 		if err != nil {
 			return err
 		}
-		hub, d, late = ds[0], ds[1], ds[2]
-		if _, err := Run(ctx, hub, "cbb new -yes -keys-in-file", ""); err != nil {
+		main, d, late = ds[0], ds[1], ds[2]
+		if _, err := Run(ctx, main, "cbb new -yes -keys-in-file", ""); err != nil {
 			return err
 		}
 		shown = time.Now()
-		if window, link, err = showPair(ctx, hub, byMainLink); err != nil {
+		if window, link, err = showPair(ctx, main, byMainLink); err != nil {
 			return err
 		}
 		showing, digits, err = showPair(ctx, d, byDigits)
@@ -340,7 +340,7 @@ func lateCodes(ctx context.Context, r *Report, f *Fleet) {
 			return err
 		}
 		defer old.stop()
-		typing, err := typeCode(ctx, hub, digits)
+		typing, err := typeCode(ctx, main, digits)
 		if err != nil {
 			return err
 		}
@@ -365,7 +365,7 @@ func lateCodes(ctx context.Context, r *Report, f *Fleet) {
 		if err := pr.admit(); err != nil {
 			return err
 		}
-		return notLetIn(ctx, hub, late)
+		return notLetIn(ctx, main, late)
 	})
 	r.Case(p+"looks-no-longer", func() error {
 		// Whatever is wrong with the code, the new device hears the same: from
@@ -374,7 +374,7 @@ func lateCodes(ctx context.Context, r *Report, f *Fleet) {
 		if err != nil {
 			return err
 		}
-		if deadLinks["used"], err = pairBy(ctx, hub, ds[0], byMainLink); err != nil {
+		if deadLinks["used"], err = pairBy(ctx, main, ds[0], byMainLink); err != nil {
 			return err
 		}
 		looking := map[string]*talk{}
@@ -445,15 +445,15 @@ func (p *pairing) again() error {
 // other joining: then both devices say so, and new digits work.
 func twoAtOnce(ctx context.Context, r *Report, f *Fleet) {
 	const p = "fleet/G7-two-at-once/"
-	var hubs, news [2]*Device
+	var mains, news [2]*Device
 	var late *Device
 	if r.Do(p+"groups", func() error {
 		ds, err := f.AddN(ctx, 5)
 		if err != nil {
 			return err
 		}
-		hubs, news, late = [2]*Device(ds[:2]), [2]*Device(ds[2:4]), ds[4]
-		for _, h := range hubs {
+		mains, news, late = [2]*Device(ds[:2]), [2]*Device(ds[2:4]), ds[4]
+		for _, h := range mains {
 			if _, err := Run(ctx, h, "cbb new -yes -keys-in-file", ""); err != nil {
 				return err
 			}
@@ -462,14 +462,14 @@ func twoAtOnce(ctx context.Context, r *Report, f *Fleet) {
 	}) != nil {
 		return
 	}
-	r.Case(p+"each-to-its-own", func() error { return twoGroupsAtOnce(ctx, hubs, news) })
-	r.Case(p+"one-main-device", func() error { return oneOfTwo(ctx, f, hubs[0], late) })
+	r.Case(p+"each-to-its-own", func() error { return twoGroupsAtOnce(ctx, mains, news) })
+	r.Case(p+"one-main-device", func() error { return oneOfTwo(ctx, f, mains[0], late) })
 }
 
-// twoGroupsAtOnce: each of hubs lets one of news in at the same time. At least
+// twoGroupsAtOnce: each of mains lets one of news in at the same time. At least
 // one of them joins by its first digits, the other one by those or by new
 // ones, and none is ever in the other group.
-func twoGroupsAtOnce(ctx context.Context, hubs, news [2]*Device) error {
+func twoGroupsAtOnce(ctx context.Context, mains, news [2]*Device) error {
 	// Both show their digits before a main device looks for any.
 	var prs [2]*pairing
 	for i, d := range news {
@@ -482,7 +482,7 @@ func twoGroupsAtOnce(ctx context.Context, hubs, news [2]*Device) error {
 	}
 	var errs [2]error
 	var wg sync.WaitGroup
-	for i, h := range hubs {
+	for i, h := range mains {
 		wg.Go(func() { prs[i].main, errs[i] = typeCode(ctx, h, prs[i].code) })
 	}
 	wg.Wait()
@@ -521,15 +521,15 @@ func twoGroupsAtOnce(ctx context.Context, hubs, news [2]*Device) error {
 		}
 	}
 	for i, d := range news {
-		want, err := groupOf(ctx, hubs[i])
+		want, err := groupOf(ctx, mains[i])
 		if err != nil {
 			return err
 		}
 		if err := isInGroup(ctx, d, want); err != nil {
 			return err
 		}
-		if row, err := statusRow(ctx, hubs[1-i], d.Name); err == nil {
-			return fmt.Errorf("%s lists %s, which joined the other group: %s", hubs[1-i].Name, d.Name, row)
+		if row, err := statusRow(ctx, mains[1-i], d.Name); err == nil {
+			return fmt.Errorf("%s lists %s, which joined the other group: %s", mains[1-i].Name, d.Name, row)
 		}
 	}
 	return nil
@@ -538,7 +538,7 @@ func twoGroupsAtOnce(ctx context.Context, hubs, news [2]*Device) error {
 // oneOfTwo: two new devices show their digits to one main device. The one
 // whose digits are typed joins by them. When the main device tried them on the
 // other one first, that one says so at once, and joins by new ones.
-func oneOfTwo(ctx context.Context, f *Fleet, hub, first *Device) error {
+func oneOfTwo(ctx context.Context, f *Fleet, main, first *Device) error {
 	second, err := f.Add(ctx)
 	if err != nil {
 		return err
@@ -553,7 +553,7 @@ func oneOfTwo(ctx context.Context, f *Fleet, hub, first *Device) error {
 		return err
 	}
 	defer other.new.stop()
-	if pr.main, err = typeCode(ctx, hub, pr.code); err != nil {
+	if pr.main, err = typeCode(ctx, main, pr.code); err != nil {
 		return err
 	}
 	defer pr.main.stop()
@@ -572,7 +572,7 @@ func oneOfTwo(ctx context.Context, f *Fleet, hub, first *Device) error {
 	}
 	// The main device asked once its digits had their turn everywhere before.
 	lost := other.new.next(otherTypedRE) != nil
-	if other.main, err = typeCode(ctx, hub, other.code); err != nil {
+	if other.main, err = typeCode(ctx, main, other.code); err != nil {
 		return err
 	}
 	defer other.main.stop()
@@ -593,18 +593,18 @@ func oneOfTwo(ctx context.Context, f *Fleet, hub, first *Device) error {
 	if err := other.admit(); err != nil {
 		return err
 	}
-	want, err := groupOf(ctx, hub)
+	want, err := groupOf(ctx, main)
 	if err != nil {
 		return err
 	}
 	return errors.Join(isInGroup(ctx, first, want), isInGroup(ctx, second, want))
 }
 
-// keepDoorOpen has hub let new devices in until stop: it begins again when
+// keepDoorOpen has main let new devices in until stop: it begins again when
 // the code is over.
-func keepDoorOpen(ctx context.Context, hub *Device) (stop func(), err error) {
+func keepDoorOpen(ctx context.Context, main *Device) (stop func(), err error) {
 	ctx, cancel := context.WithCancel(ctx)
-	t, _, err := showPair(ctx, hub, byMainLink)
+	t, _, err := showPair(ctx, main, byMainLink)
 	if err != nil {
 		cancel()
 		return nil, err
@@ -619,7 +619,7 @@ func keepDoorOpen(ctx context.Context, hub *Device) (stop func(), err error) {
 				return
 			case <-t.done:
 				t.stop()
-				t, _, _ = showPair(ctx, hub, byMainLink)
+				t, _, _ = showPair(ctx, main, byMainLink)
 			}
 		}
 	}()

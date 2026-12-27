@@ -85,7 +85,7 @@ func groupUpdate(ctx context.Context, r *Report, f *Fleet, fd *feed, builds map[
 		}
 		return nil
 	})
-	ds[0].Roles = []string{"member", "hub"}
+	ds[0].Roles = []string{"member", "main"}
 	g := formGroup(ctx, r, p+"group", ds[:])
 	if g == nil || len(g.members) != 2 {
 		return

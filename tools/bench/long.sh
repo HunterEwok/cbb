@@ -68,10 +68,11 @@ work() {
 	mkdir -p "$out/bin"
 	if [ "$1" = time ]; then
 		# libfaketime gets into no static program.
-		cargo build -q --locked --release --bin cbb
-		cp target/release/cbb "$out/bin/cbb"
+		cargo build -q --locked --release --bin cbb --bin cbb-mailbox
+		cp target/release/cbb target/release/cbb-mailbox "$out/bin/"
 	else
-		cp "$(sh packaging/build.sh "linux/$arch" | tail -n 1)/cbb" "$out/bin/cbb"
+		cp "$(sh packaging/build.sh "linux/$arch" | tail -n 1)/cbb" "$out/bin/"
+		cp "$(sh packaging/build.sh "linux/$arch" cbb-mailbox | tail -n 1)/cbb-mailbox" "$out/bin/"
 	fi
 	CGO_ENABLED=0 go build -trimpath -o "$out/bin/cbb-helper" ./cmd/cbb-helper
 	go build -o "$out/bin/bench" ./tools/bench

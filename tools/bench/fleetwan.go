@@ -32,7 +32,7 @@ func refusesSide(ctx context.Context, r *Report, f *Fleet, name string, subnet f
 	if g == nil || len(g.members) < 1 {
 		return
 	}
-	rt := g.hub
+	rt := g.main
 	var wan string
 	var inside, outside *Device
 	if r.Do(p+"setup", func() error {

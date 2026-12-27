@@ -11,13 +11,13 @@ ssh = "user@desktop.lan"
 # GNOME has no Wayland data-control protocol: cbb agent and the bench use
 # its XWayland display. On KDE or wlroots, "wayland".
 clipboard = "x11"
-roles = ["member", "hub", "away"]
+roles = ["member", "main", "away"]
 # reset: the installer opens the member port in the firewall.
 firewall = "yes"
 
 [device.small]
 # A small board without cbb-helper (get.sh --no-helper) in a second subnet:
-# its service is told the hub's address with -peer for the run.
+# its service is told the main device's address with -peer for the run.
 os = "linux"
 ssh = "user@pi.lan"
 roles = ["member"]
