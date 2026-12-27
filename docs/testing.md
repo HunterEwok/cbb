@@ -180,7 +180,8 @@ twice, and what a device says of one is true. When all are awake, everybody gets
 A sixth kind invites devices from other networks, each over a server with mailboxes. The person makes invitations, cancels
 them, says yes or no, or does not answer; two devices come with the same one, or one comes too late; the devices sleep,
 lose their connection, restart, and lose messages. At the end every device is in the group and exchanges with the host, it
-says why not with the right reason, or the host says that it was lost on its way in. No mailbox of an invitation is left at the server.
+says why not with the right reason, or the host says that it was lost on its way in. No mailbox of an invitation is left
+at the server. Then, with nothing lost, a second device hears that another one was first, and the first one hears the no.
 
 In every eighth run of the first four kinds the owner key is in a [chip](bus-owner.md#an-owner-key-born-in-the-chip): a change waits
 until the person confirms it or not, up to two days, while the group goes on and the power may go.

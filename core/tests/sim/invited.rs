@@ -28,7 +28,7 @@ const HOUR: u64 = 60 * MINUTE;
 /// The devices of a run at most, its host among them.
 const MANY: usize = 10;
 /// The starts of a run, each in memory of its own.
-const STARTS: usize = 32;
+const STARTS: usize = 34;
 /// The path of a server of the person's own.
 const PATH: &str = "0123456789abcdefghijklmnopqrstuvwxyz";
 
@@ -137,7 +137,8 @@ impl Run<'_> {
         }
         self.quiet()?;
         self.together()?;
-        self.one_more()
+        self.one_more()?;
+        self.exact_words()
     }
 
     /// One trouble, or something a person does.
@@ -296,7 +297,7 @@ impl Run<'_> {
 
     /// A device starts again. One that joins keeps nothing and is gone.
     fn starts(&mut self, d: usize) {
-        if self.is[d] != Is::In || self.did.starts >= STARTS - MANY - 1 {
+        if self.is[d] != Is::In || self.did.starts >= STARTS - MANY - 3 {
             return;
         }
         self.wakes(d);
@@ -508,6 +509,29 @@ impl Run<'_> {
                     return Err(format!("device {o} does not have the text of device {d}, but {there:?}"));
                 }
             }
+        }
+        Ok(())
+    }
+
+    /// With nothing lost on the way who was not let in hears why, and not only that
+    /// the door is closed.
+    fn exact_words(&mut self) -> Result<(), String> {
+        self.invite()?;
+        self.wait(SECOND)?;
+        let line = self.invitations.last().ok_or("no invitation")?.line.clone();
+        let before = (self.did.used, self.did.refused);
+        for _ in 0..2 {
+            self.w.joins(&line).map_err(|e| format!("a device cannot come at the end: {e:?}"))?;
+            self.is.push(Is::New(self.invitations.len() - 1));
+            self.wait(10 * SECOND)?;
+        }
+        if (self.did.used, self.did.refused) != (before.0 + 1, before.1) {
+            return Err("the second device does not hear that another one was first".into());
+        }
+        self.decides(false)?;
+        self.wait(10 * SECOND)?;
+        if self.did.refused != before.1 + 1 {
+            return Err("the first device does not hear the no".into());
         }
         Ok(())
     }
