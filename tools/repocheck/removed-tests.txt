@@ -2033,3 +2033,6 @@ core/src/api/signed.rs entries: only release 0.6 takes entries.json; internal/re
 core/src/release.rs relays_are_es256_pins: no program but release 0.6 reads a relay's pins; internal/release/release_test.go TestRelayEntries
 core/src/vectors.rs go_entries: only release 0.6 takes entries.json; internal/release/release_test.go TestEntriesCases checks what is signed for it
 internal/release/release_test.go TestEntriesVectors: no other program reads its file; TestEntriesCases checks the same cases
+core/src/http.rs a_header_is_read_once: the reader of HTTP/1.1 answers is gone; a device speaks HTTP/2 with a server (core/src/http2, core/src/mailbox/answer.rs)
+core/src/http.rs reads_chunks_in_any_pieces: the reader of HTTP/1.1 answers is gone; a device speaks HTTP/2 with a server (core/src/http2)
+core/src/http.rs reads_responses: the reader of HTTP/1.1 answers is gone; a device speaks HTTP/2 with a server (core/src/http2)

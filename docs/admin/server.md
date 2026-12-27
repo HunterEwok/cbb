@@ -83,6 +83,10 @@ client-header = X-Real-IP
 And in the site's `server` block of nginx, with the path from the link in place of `PATH`:
 
 ```text
+http2 on;
+keepalive_requests 1000000;
+keepalive_time 1d;
+
 location ^~ /PATH/cbb/1/ {
     proxy_pass http://127.0.0.1:8765;
     proxy_http_version 1.1;
@@ -96,6 +100,11 @@ location ^~ /PATH/cbb/1/ {
     access_log off;
 }
 ```
+
+- **The site has to speak HTTP/2**, or the devices say that the server speaks none. nginx before 1.25.1 has
+  `listen 443 ssl http2;` instead of the first line.
+- **The two lines after it** let a connection live for a day. Without them nginx ends each one after an hour or 1,000
+  requests: the devices go on over a new one and lose nothing, but connect more often.
 
 Keep the server's own port closed to the internet: the server takes a device's address from that header, and whoever
 comes past nginx could write any address there. On OpenWrt no rule opens the port with this setting.
@@ -111,6 +120,9 @@ devices, and the link has no `fp`.
   nothing.
 - **The path is in no log**, of the server or of a device; `cbb global` and a bug report say only that there is one.
   Do not log it in a web server in front either: `access_log off` above.
+- **The devices connect like a browser**, and requests have random lengths. It is harder to tell them from visitors of a
+  web site, not impossible: a connection stays open for days, and a network that blocks the address of your server
+  blocks the way.
 
 ## A new path
 

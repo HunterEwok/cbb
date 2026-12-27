@@ -301,7 +301,7 @@ fn an_answer_that_lacks_something_is_refused() {
 
 /// A server that takes the connection and says nothing.
 #[test]
-fn a_cut_ends_what_waits() {
+fn a_stop_ends_what_waits() {
     let l = TcpListener::bind("127.0.0.1:0").unwrap();
     let to = Address::typed(&l.local_addr().unwrap().to_string()).unwrap();
     let c = Client::new(Address { key: Some([0; 32]), ..to.clone() });

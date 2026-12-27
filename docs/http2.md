@@ -2,8 +2,8 @@
 # HTTP/2 in the core
 
 For engineers who work on the core. `core/src/http2` speaks HTTP/2 (RFC 9113) as a client and as a server,
-without I/O and without the standard library. Nothing uses it yet: it is for the connection between a
-device and a [server with mailboxes](mailbox.md), whose [first message](cryptography.md#a-hello-like-a-browsers) offers HTTP/2.
+without I/O and without the standard library. A device and a [server with mailboxes](mailbox.md) speak it with each
+other: the client in `engine/src/mailbox/wire.rs` and the server in `mailbox/src/line.rs`.
 
 | Part | Does |
 |---|---|
@@ -16,7 +16,8 @@ device and a [server with mailboxes](mailbox.md), whose [first message](cryptogr
 
 1. It feeds what TLS decrypted with `feed`, together with the time, and takes what happened with `event`.
 2. It asks with `request` or answers with `respond`, and queues a body with `send`, which says how much it took.
-3. It says with `consumed` how much of a body it is done with. Only then may the peer send more.
+3. It says with `consumed` how much of a body it is done with. Only then may the peer send more. A server that has one
+   sender wait holds back the window of that stream alone, with `consumed_of_all` and `consumed_of_one`.
 4. It sends what `take_outgoing` gives. An error of `feed` leaves a last frame there that tells the peer why.
 
 The caller also keeps the time: the library has no timeouts, so a caller closes a connection on which nothing happens.
@@ -42,7 +43,7 @@ The caller also keeps the time: the library has no timeouts, so a caller closes 
 |---|---|---|
 | Streams at once | 100, or what the server allows | 64 |
 | Bytes of a body that nobody consumed, on a stream and in all | 6 MiB and 15 MiB | 256 KiB and 1 MiB |
-| A head, packed and unpacked | 256 KiB | 16 KiB |
+| A head, packed and unpacked | 256 KiB | 16 KiB; the server with mailboxes takes 8 KiB |
 | Frames of one head | 32 | 32 |
 | The peer's table of fields | 64 KiB | 4 KiB |
 | A body that waits for the line, on each stream | 256 KiB | 256 KiB |

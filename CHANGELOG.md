@@ -55,9 +55,11 @@ All notable changes to cbb are documented in this file. The format follows
   and downloads it when none does. A computer without a way to the update servers updates from the group too.
 - The way to a server works with web servers that take only the key exchange P-256 or P-384, or only
   AES-256-GCM.
-- The core can open a TLS connection whose first message is like Chrome's
-  ([docs/cryptography.md](docs/cryptography.md#a-hello-like-a-browsers)), and speak HTTP/2 on it
-  ([docs/http2.md](docs/http2.md)). Nothing uses it yet.
+- A device keeps one connection to a server for everything. It begins like Chrome's, speaks HTTP/2, and has random
+  lengths and pauses ([docs/mailbox-client.md](docs/mailbox-client.md#like-a-browser)). A text passes long transfers on a
+  slow line, and a server or a web server may end a connection without a loss. This makes the way harder to tell from
+  that of a browser, and promises no way around a block. A web server in front of `cbb-mailbox` has to speak HTTP/2
+  ([docs/admin/server.md](docs/admin/server.md#behind-a-web-server)).
 - When a device's key was copied, the other devices of its group say so, and `cbb status` says what to
   do ([docs/bus-group.md](docs/bus-group.md#a-key-that-is-copied)).
 - The devices of a group tell each other their system, its version and, on Linux, the MAC address of

@@ -86,8 +86,8 @@ levels and hardware attestation, see [Keys and attestation](guide/keys.md) and
 The first message of a TLS connection, the `ClientHello`, goes unencrypted and names what the
 client can do. Its list differs from program to program, so a network can tell programs
 apart by it. `core/src/tls/hello.rs` makes a client whose hello has the content and the form of
-Chrome's on a computer; no connection of Connect Beyond Borders uses it yet. The hello of every
-other connection is rustls's own.
+Chrome's on a computer. The connections to a [server with mailboxes](mailbox-client.md#like-a-browser) begin with it. The
+hello of every other connection, on the local network too, is rustls's own.
 
 - **One template.** `core/src/tls/hello/chrome.rs` lists the cipher suites and extensions as data.
   What Chrome draws for each connection is drawn for each here too: the order of the extensions, the

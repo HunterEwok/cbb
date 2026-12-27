@@ -77,4 +77,4 @@ packets = 32
 | How many empty units hide the length of a thing | The sender adds them; the server knows nothing of it. |
 | 1 hour for a unit, 35 days for a mailbox that nobody opens | The devices rely on them. |
 | How many requests one address may send in a second | It bounds the work of the processor, whatever else the server holds. |
-| 15 minutes for a whole upload, 30 seconds for a write, a ping every 30 seconds | They end what hangs; the bounds that a server of another size needs are above. |
+| 15 minutes for a whole upload, 30 seconds for a write, a ping after 20 to 40 seconds | They end what hangs; the bounds that a server of another size needs are above. |

@@ -25,7 +25,8 @@ A device knows a server by these values:
 | `path` | The word with which every path of a request begins: 8 to 64 letters, digits, `-` or `_`. Absent for a server that answers everybody. |
 | `key` | SHA-256 of the server's public key (the SubjectPublicKeyInfo in DER). Absent for a server whose certificate a public CA signed. |
 
-- A connection is TLS 1.3, with the key exchange X25519MLKEM768 or X25519 and ALPN `http/1.1`. There
+- A connection is TLS 1.3, with the key exchange X25519MLKEM768 or X25519. ALPN chooses `h2`: the client offers
+  `http/1.1` beside it, [as a browser does](mailbox-client.md#like-a-browser), and ends a connection without `h2`. There
   are no session tickets and no early data. The client also takes P-256, P-384 and AES-256-GCM, for a web server
   in front that asks for them.
 - Without a certificate in its settings a server makes its own P-256 key and certificate at its first start. With a `key`, the client MUST
@@ -59,8 +60,10 @@ cbb://server?addr=<host:port>&path=<word>&fp=<64 hex digits>
 
 ## Requests
 
-Requests are HTTP/1.1 ([RFC 9110](https://www.rfc-editor.org/rfc/rfc9110),
-[RFC 9112](https://www.rfc-editor.org/rfc/rfc9112)). A connection carries one request after another.
+Requests are HTTP/2 ([RFC 9110](https://www.rfc-editor.org/rfc/rfc9110),
+[RFC 9113](https://www.rfc-editor.org/rfc/rfc9113)). A device has one connection to a server, on which its live
+answer and all its requests go side by side. Behind a web server on the same machine this one hears HTTP/1.1
+([RFC 9112](https://www.rfc-editor.org/rfc/rfc9112)), one request after another on a connection.
 
 - **Paths** begin with `/cbb/1/`; the `1` is the version of this page. A change that an old reader
   would misread gets a new number.
@@ -76,9 +79,11 @@ Requests are HTTP/1.1 ([RFC 9110](https://www.rfc-editor.org/rfc/rfc9110),
 - **A request's body** needs `Content-Length` and is not empty where one is expected. The server
   refuses `Transfer-Encoding` in a request.
 - **Checks come before the body.** The server checks the form, the right, the size and the room, and
-  only then reads the body. A client SHOULD send `Expect: 100-continue` with a body over 64 KiB.
-  When the server refuses before the body, it answers, throws away what still comes for at most 2 s,
-  and closes the connection.
+  only then takes the body. When it refuses before the body, it answers and ends that request alone. In HTTP/1.1 it
+  throws away what still comes for at most 2 s, and closes the connection.
+- **A long request holds up no short one.** On one connection the bodies take turns, in pieces of 16 KiB at most.
+- **At the end of a connection** the server says which request was the last that it took (`GOAWAY`), and brings
+  those to their end. A client asks again only what the server certainly did not take.
 - **Every answer** has `Cache-Control: no-store`. The server sets no cookies and follows no
   `Origin`.
 
@@ -90,6 +95,20 @@ Requests are HTTP/1.1 ([RFC 9110](https://www.rfc-editor.org/rfc/rfc9110),
 | `GET /cbb/1/box/NAME/live` | owner | *live*: an open connection on which the owner gets everything. |
 | `POST /cbb/1/box/NAME/units` | putter | *put*: keeps units, or only passes them on. |
 | `DELETE /cbb/1/box/NAME/units/NUMBER` | owner | *erase*: removes every unit up to this one. |
+
+### Random lengths
+
+TLS hides what is said, and not how long it is. So nothing here has the same length twice, except by chance:
+
+| What | Gets |
+|---|---|
+| The body of a put | 0 to 1,279 bytes after its last unit, always fewer than a unit. The server throws them away. |
+| A request without a body, and every answer | The header `CBB-Pad` with 0 to 255 characters. |
+| Units on a live answer | A ping of up to 1,279 bytes after them. |
+| A ping while nothing comes | 0 to 255 bytes, after a pause of 20 to 40 s. |
+
+A reader MUST take each of these with any length, also with none. The server's shares and speeds count units and
+not these bytes. They hide the length of one text, and not that much or little goes.
 
 The answer of `GET /cbb/1/server`, which also serves to measure the response time:
 
@@ -196,15 +215,15 @@ in it. Closing does the same at once and answers `204`.
 
 ### Live
 
-`GET /cbb/1/box/NAME/live` answers `200` with a body in chunks that does not end. The body is a row
+`GET /cbb/1/box/NAME/live` answers `200` with a body that does not end. The body is a row
 of frames: a length of 4 bytes, big-endian, then a CBOR map of that length.
 
 | Key 0 | Frame | Other keys | Meaning |
 |---|---|---|---|
-| 1 | `ready` | 1 the seconds between two pings | The first frame. |
+| 1 | `ready` | 1 the most seconds between two pings | The first frame. |
 | 2 | `unit` | 1 the number of the unit, if it is kept; 2 its bytes | One unit. |
 | 3 | `all` | none | Everything that lay in the mailbox has come. What follows is new. |
-| 4 | `ping` | none | The connection lives. |
+| 4 | `ping` | 1 bytes that say nothing | The connection lives. |
 | 5 | `end` | 1 why: 1 another connection, 2 the mailbox closed, 3 the server stops | The last frame. |
 
 - **First comes what lies there**, in the order in which it arrived, then `all`, then each new unit
@@ -217,9 +236,10 @@ of frames: a length of 4 bytes, big-endian, then a CBOR map of that length.
   that changed its network is not kept out by its own dead connection.
 - A kept unit waits on the disk for its turn, and only its bytes on their way are in memory. If there
   is no memory for them, it comes a little later.
-- A ping comes after 30 s without another frame. A client that hears nothing for 75 s connects anew.
-- The owner sends nothing after its request: a byte from it ends the connection. Units that were only
-  passed on and still waited are gone then.
+- **A short transfer does not wait for a long one.** What is only passed on waits in two rows, one for transfers of
+  up to 16 units and one for longer ones, and the two take turns.
+- A ping comes after 20 to 40 s without another frame. A client that hears nothing for 80 s connects anew.
+- Units that were only passed on and still waited are gone when the live answer ends.
 
 ### Put
 
@@ -304,7 +324,9 @@ comes after the end of a life, has what it wants.
 |---|---|
 | Mailbox | 35 days after the last opening |
 | Units not kept that wait for one owner | 2 MiB |
-| Request line and headers | 8 KiB, all there within 10 s |
+| The head of a request | 8 KiB, all there within 10 s |
+| Requests at once on one connection | 64 |
+| Bytes of a body that the server did not take yet | 256 KiB for a request, 1 MiB for a connection |
 | TLS handshake | 10 s |
 | Body in each direction | 64 KiB in every 15 s, and all of it within 15 minutes |
 | Connection between two requests | 60 s |
@@ -343,7 +365,7 @@ budget](relay-budget.md#payers).
 
 - **Lasting shares are not for a server with a path.** There nothing lasting begins without the link or a put
   token, so its totals are enough. The short shares hold on both. A connection for which none is
-  free after an answer is closed.
+  free after an answer is closed. A connection with a live answer on it waits for nothing and needs none.
 - A mailbox is charged to the source that opened it last, and a put to the source that sent it. The charge
   of a put ends with its last unit. After a restart a mailbox counts in the total alone, until it is
   opened anew.

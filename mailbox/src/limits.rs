@@ -213,7 +213,7 @@ mod tests {
         assert!(row("**Short**: bodies").last().unwrap() == &h.bodies.to_string());
         let t = Times::PAGE;
         assert_eq!(row("TLS handshake"), [format!("{} s", t.greeting.as_secs())]);
-        assert_eq!(row("Request line and headers"), [format!("8 KiB, all there within {} s", t.greeting.as_secs())]);
+        assert_eq!(row("The head of a request"), [format!("8 KiB, all there within {} s", t.greeting.as_secs())]);
         assert_eq!(row("Connection between two requests"), [format!("{} s", t.idle.as_secs())]);
         assert_eq!(row("A write that"), [format!("{} s", t.write.as_secs())]);
         let body = &row("Body in each direction")[0];
