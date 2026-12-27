@@ -373,8 +373,7 @@ the state differs from the last one sent:
 ### Actions that wait
 
 An action that needs another device's answer is an intent (the scenario's "Actions that wait"):
-`rename` (another device), `make_admin`, `take_admin`, `make_hub`, `stop_hub` (`away.serve` with
-a device), `remove`, and the
+`rename` (another device), `make_admin`, `take_admin`, `remove`, and the
 commands `paste`, `action`, `mute` and `unmute`. The app calls its operation as before; while it
 runs, `pending` holds it with its `stage`, `can` refuses every other action on the device with
 `waiting`, and the engine refuses one with `intent/waiting` (DC15). It leaves `pending` in the revision where its outcome shows in the state.
