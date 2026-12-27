@@ -384,6 +384,12 @@ fn a_phone_with_its_exchange_off_is_away() {
     host.copy("meanwhile");
     switch(&one, true);
     meet(&[&host, &one]);
+    // The host still has the phone's word that it takes no copies.
+    let off = |d: &api::Device| d.id == one.id && d.standing.as_ref().is_some_and(|s| s.sync_off);
+    until("the host knows", &[&host, &one], || {
+        let R::DevicesList(l) = host.call(Op::DevicesList(api::DevicesList::default())) else { panic!("no list") };
+        !l.devices.iter().any(off)
+    });
     host.copy("the next one");
     until("the next one arrives", &[&host, &one], || one.has("the next one"));
     assert!(!one.has("meanwhile"), "a copy goes once");
