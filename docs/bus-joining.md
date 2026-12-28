@@ -210,8 +210,8 @@ What follows is a joining like any other, with these differences:
 
 **The door closes** when the new device is in and was met on the way it keeps, after a No, at the end of the time,
 when the person cancels, when the group changes its server, and when the host starts again: the code of the
-bus is in memory alone. A host that has no connection then closes it once it is back. What lies there the server
-erases after an hour in any case.
+bus is in memory alone. A host that has no connection then closes it once it is back. It remembers 16 such doors, and those
+that an invitation names go last. What lies there the server erases after an hour in any case.
 
 - **A new device learns of a closed door from the server** (`join/invite_over`), and from nothing else: a server that does
   not answer is an error of its own, with its reason. When the host started again, the new device hears

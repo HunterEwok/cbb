@@ -253,6 +253,9 @@ impl Member<'_> {
         let (server, secret) = self.away().door().cloned().ok_or(Error::Broken("away/door"))?;
         let door = Owner::new(secret).putter(tier);
         let changes = self.settings().changes;
+        let mut away = self.away().clone();
+        away.names_door();
+        self.keep_away(away)?;
         self.opens = false;
         let line = self.node.make_invite(now, (seconds, until), &door, (server, changes))?;
         self.drive(now)?;

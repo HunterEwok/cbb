@@ -74,13 +74,17 @@ pub struct Away {
     /// The mailboxes for invitations that a server may still have, with the
     /// secrets that open them: each goes once its server closed it.
     doors: Vec<(Address, Token)>,
+    /// The secrets of those that no invitation names: the server did not answer
+    /// when they were made.
+    idle: Vec<Token>,
     /// The last of them is open. No record says so: the code of its invitation
     /// does not outlive a restart either.
     lives: bool,
 }
 
-/// So many doors of before are remembered. A server closes one by itself in the
-/// end (docs/mailbox.md).
+/// So many doors of before are remembered, first of all those that an invitation
+/// names: a device that waits at one hears that it is over from the server alone. A
+/// server closes one by itself in the end (docs/mailbox.md).
 const DOORS: usize = 16;
 
 impl Away {
@@ -98,6 +102,7 @@ impl Away {
             [link, secret] => Some((server(link)?, seed(secret)?)),
             _ => None,
         };
+        let secrets = |v: &Value<'_>| v.as_array()?.iter().map(seed).collect();
         Ok(Away {
             on: v.get(1).and_then(Value::as_uint) == Some(1),
             seed: v.get(2).map(|s| seed(s).ok_or_else(broken)).transpose()?,
@@ -108,6 +113,7 @@ impl Away {
                 .get(6)
                 .map_or(Some(Vec::new()), |d| d.as_array()?.iter().map(door).collect())
                 .ok_or_else(broken)?,
+            idle: v.get(7).map_or(Some(Vec::new()), secrets).ok_or_else(broken)?,
             lives: false,
         })
     }
@@ -130,6 +136,8 @@ impl Away {
         let links: Vec<_> = self.doors.iter().map(|(at, secret)| (Zeroizing::new(at.link()), secret)).collect();
         let doors = links.iter().map(|(l, s)| Value::Array(Vec::from([Value::Text(l), Value::Bytes(s.as_slice())])));
         m.extend((!links.is_empty()).then(|| (6, Value::Array(doors.collect()))));
+        let idle = self.idle.iter().map(|s| Value::Bytes(s.as_slice()));
+        m.extend((!self.idle.is_empty()).then(|| (7, Value::Array(idle.collect()))));
         Zeroizing::new(Value::Map(m).encode())
     }
 
@@ -181,9 +189,13 @@ impl Away {
     pub fn open_door(&mut self) -> Result<(), Error> {
         let server = self.server.clone().filter(|_| self.on).ok_or(NO_WAY)?;
         if self.doors.len() >= DOORS {
-            self.doors.remove(0);
+            let idle = self.doors.iter().position(|(_, s)| self.idle.contains(s));
+            let (_, gone) = self.doors.remove(idle.unwrap_or(0));
+            self.idle.retain(|s| *s != gone);
         }
-        self.doors.push((server, random()?));
+        let secret = random()?;
+        self.idle.push(secret.clone());
+        self.doors.push((server, secret));
         self.lives = true;
         Ok(())
     }
@@ -199,6 +211,12 @@ impl Away {
         self.doors.get(..self.doors.len().saturating_sub(open)).unwrap_or_default()
     }
 
+    /// An invitation names the door that is open.
+    pub(crate) fn names_door(&mut self) {
+        let named = self.door().map(|(_, secret)| secret.clone());
+        self.idle.retain(|s| Some(s) != named.as_ref());
+    }
+
     /// The door is left. False when none was open.
     pub(crate) fn leave_door(&mut self) -> bool {
         core::mem::replace(&mut self.lives, false)
@@ -208,6 +226,7 @@ impl Away {
     pub(crate) fn shut(&mut self, secret: &Token) -> bool {
         let Some(at) = self.left().iter().position(|(_, s)| s == secret) else { return false };
         self.doors.remove(at);
+        self.idle.retain(|s| s != secret);
         true
     }
 
@@ -344,6 +363,38 @@ mod tests {
             a.open_door().unwrap();
         }
         assert_eq!(a.left().len(), DOORS - 1);
+    }
+
+    /// Whoever waits at a door that an invitation names hears from the server alone that
+    /// it is over: it stays among those to be closed, however often the person tried
+    /// in vain after it, also with a restart between.
+    #[test]
+    fn a_door_of_an_invitation_is_not_forgotten_for_doors_that_nobody_knows() {
+        let mut a = Away::default();
+        a.turn(true).unwrap();
+        a.at(&own(), 0).unwrap();
+        let mut named = Vec::new();
+        for _ in 0..3 {
+            a.open_door().unwrap();
+            a.names_door();
+            named.push(a.door().unwrap().clone());
+            for _ in 0..DOORS {
+                a.open_door().unwrap();
+            }
+            a = Away::restore(&a.keep()).unwrap();
+        }
+        assert_eq!(a.left().len(), DOORS);
+        assert!(named.iter().all(|d| a.left().contains(d)));
+        assert_eq!(a.idle.len(), DOORS - named.len());
+        a.left().to_vec().iter().for_each(|(_, s)| assert!(a.shut(s)));
+        assert!(a.idle.is_empty());
+        // Of those that invitations name the first one goes, once there are too many.
+        for n in 0..=DOORS {
+            a.open_door().unwrap();
+            a.names_door();
+            named.push(a.door().unwrap().clone());
+            assert_eq!(a.left().contains(&named[3]), (1..DOORS).contains(&n), "after {n} others");
+        }
     }
 
     #[test]
