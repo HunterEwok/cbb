@@ -225,6 +225,23 @@ fn devices_in_other_networks_exchange_over_their_servers() {
     assert_eq!(sees(&mut g, ONE, TWO), (true, false));
 }
 
+/// The straight way between two devices ends while both are connected to the
+/// server, and nobody copies anything: they see each other there at once, not
+/// when each looks over the mailboxes the next time.
+#[test]
+fn devices_that_lose_the_straight_way_see_each_other_over_the_server_at_once() {
+    let mut g = group();
+    g.pass(5 * SECOND);
+    for d in [ONE, TWO] {
+        assert_eq!(sees(&mut g, d, HOST), (true, false));
+        g.path(d, false);
+    }
+    g.pass(5 * SECOND);
+    for (a, b) in [(HOST, ONE), (ONE, TWO), (TWO, HOST)] {
+        assert_eq!((sees(&mut g, a, b), sees(&mut g, b, a)), ((true, true), (true, true)), "{}", g.log(a));
+    }
+}
+
 /// The devices leave home, and two of them start again: only their servers
 /// connect them, and each still knows where the mailbox of the other is, as it
 /// said at home. The owner signed nothing since that would tell it.

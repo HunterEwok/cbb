@@ -183,7 +183,8 @@ A device whose user allows the internet has a mailbox at the [server of the grou
 - **Empty units** hide how long a text is: what is kept in a mailbox goes in 1, 2, 4 and so on up to 64
   units. What is only passed on has none.
 - **Two devices that only a server connects** find each other by their announcements, which each passes to
-  the others' mailboxes every 2 minutes. They keep nothing there, so a device that sleeps misses them.
+  the others' mailboxes every 2 minutes, and at once when the straight way between them ends. They keep
+  nothing there, so a device that sleeps misses them.
 - **A new host** that nobody knows yet, on a phone that was never in the group, does the same with
   the cards of the group's copy, and its own card beside. A device answers an announcement from a device
   it has no session with by its own, at most once a minute to each, for the last 8 of them.

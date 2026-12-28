@@ -41,7 +41,7 @@ All notable changes to cbb are documented in this file. The format follows
   confirmation in a program that did not begin the joining.
 - Copies and commands go over the internet: straight where the devices reach each other, and otherwise
   through the server of the group, sealed by the bus and in a wrapper that hides from the
-  server who sent them, what they are and how long. A device that sleeps gets a copy when it wakes up, while the
+  server who sent them, what they are and how long. Two devices whose straight way ends meet at the server at once. A device that sleeps gets a copy when it wakes up, while the
   copy lives. Files need one local network or a server of your own. A text that the mailbox of a sleeping device does not take says so,
   with both lengths.
 - A copy, a command and an offer of files go once: straight, and after 2 seconds without an answer, or at once

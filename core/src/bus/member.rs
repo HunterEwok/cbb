@@ -1499,11 +1499,9 @@ impl<'m> Member<'m> {
             self.ask_anew(now, *d);
             self.wake(now, *d);
         }
-        for d in ways {
-            if self.others.get(&d).is_some_and(|o| o.near || o.relay) {
-                self.node.repeat(d);
-            }
-        }
+        // To one whose straight way ended it goes over a server: so the two find each
+        // other there at once.
+        ways.into_iter().for_each(|d| self.node.repeat(d));
         Ok(())
     }
 
