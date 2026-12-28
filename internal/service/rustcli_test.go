@@ -12,7 +12,7 @@ import (
 
 // TestRustCommandLine runs cbb's commands against a service in a group:
 // each says what it did, a wrong use exits with 2 and says how it is used,
-// and what this version does not do yet ends with 1 and says so.
+// and what it cannot do now ends with 1 and says why.
 func TestRustCommandLine(t *testing.T) {
 	pi := startInGroup(t, "pi")
 	want := func(part string, args ...string) {
@@ -27,13 +27,6 @@ func TestRustCommandLine(t *testing.T) {
 			t.Fatalf("cbb %s exited with %d: %s; want a usage error", strings.Join(args, " "), code, out)
 		}
 	}
-	notYet := func(args ...string) {
-		t.Helper()
-		if out, code := pi.run(t, "yes\n", args...); code != 1 || !strings.Contains(out, "cannot do this yet") {
-			t.Fatalf("cbb %s exited with %d: %s; want that CBB cannot do it yet", strings.Join(args, " "), code, out)
-		}
-	}
-
 	misuse("new", "now")
 	misuse("ttl", "soon")
 	misuse("ttl", "30s")
@@ -60,7 +53,10 @@ func TestRustCommandLine(t *testing.T) {
 	misuse("sync", "-on", "desk", "off", "-for", "1h")
 	misuse("remove")
 
-	notYet("invite")
+	// The invitation goes over the internet, which is off in a new group.
+	if out, code := pi.run(t, "", "invite"); code != 1 || !strings.Contains(out, "sync over the internet is off on this device") {
+		t.Fatalf("cbb invite exited with %d: %s; want that the internet is off", code, out)
+	}
 	want(" 2m in the group and a hidden text 30s", "ttl", "2m", "30s")
 
 	if out, code := pi.run(t, "a hidden text", "copy", "-hidden"); code != 0 {
