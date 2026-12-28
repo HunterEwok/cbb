@@ -272,6 +272,7 @@ def others():
             "cargo clippy --locked -p cbb-member --no-default-features --all-targets" + strict]),
              ("cargo",), target=linted),
         Step("build of the service", "cargo build --locked --release -p cbb-member --features testhooks && "
+             "cargo build --locked --release -p cbb-mailbox && "
              'CGO_ENABLED=0 go build -tags testhooks -o "$CARGO_TARGET_DIR/release/cbb-helper" ./cmd/cbb-helper',
              ("cargo", "cc", *go), target=RELEASE),
         Step("service", SERVICE, (*go, "unshare", "ip"), "build of the service", {"OUT": WORK / "out"}, target=RELEASE,

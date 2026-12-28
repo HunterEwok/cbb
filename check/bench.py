@@ -77,7 +77,7 @@ folder=$(sh packaging/build.sh "linux/$(go env GOARCH)" | tail -n 1)
 cp "$folder/cbb" {static}/cbb
 folder=$(sh packaging/build.sh "linux/$(go env GOARCH)" cbb-mailbox | tail -n 1)
 cp "$folder/cbb-mailbox" {static}/cbb-mailbox
-cargo build --locked --release --bin cbb --bin cbb-mailbox
+cargo build --locked --release -p cbb-member -p cbb-mailbox --bin cbb --bin cbb-mailbox
 cp "$CARGO_TARGET_DIR/release/cbb" "$CARGO_TARGET_DIR/release/cbb-mailbox" {clock}/
 CGO_ENABLED=0 go build -trimpath -o {static}/cbb-helper ./cmd/cbb-helper
 cp {static}/cbb-helper {clock}/cbb-helper

@@ -79,6 +79,12 @@ def modest(seconds):
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
 
 
+def some(numbers):
+    """The first ten numbers of runs, and how many more there are."""
+    more = f" and {len(numbers) - 10} more" if len(numbers) > 10 else ""
+    return ", ".join(map(str, sorted(numbers)[:10])) + more
+
+
 def simulate(program, test, one, slot, seconds):
     """One run in one process. Why it failed and its log, None when it did not."""
     path = WORK / f"run-{slot}.txt"
@@ -118,7 +124,7 @@ def run_simulations(only):
         return None
     done, failed = {label: 0 for label, _ in SIMULATIONS}, {label: [] for label, _ in SIMULATIONS}
     left, taking, left_out = iter(turns), threading.Lock(), {label: [] for label in done}
-    slow, slowly = [], {label: 0 for label in done}
+    slow, slowly = [], {label: [] for label in done}
 
     def worker(slot):
         while not STOP.is_set():
@@ -139,8 +145,8 @@ def run_simulations(only):
                 wrong = repr(e), b""
             if wrong == SLOW:
                 with taking:
-                    slowly[label] += 1
-                    if slowly[label] <= ENOUGH:
+                    slowly[label].append(one)
+                    if len(slowly[label]) <= ENOUGH:
                         slow.append(turn)
                         continue
                 wrong = f"no end after {SECONDS} s of a processor, as {ENOUGH} others", b""
@@ -164,7 +170,7 @@ def run_simulations(only):
     DOING.pop(RUNS, None)
     for label, n in done.items():
         rest = f", and {len(left_out[label])} left out after so many failures" if left_out[label] else ""
-        took = f", {slowly[label]} took over {SECONDS} s" if slowly[label] else ""
+        took = f", {len(slowly[label])} took over {SECONDS} s ({some(slowly[label])})" if slowly[label] else ""
         result(f"  {'FAILED  ' if failed[label] else 'ok      '} {label}: {n} runs, "
                f"{len(failed[label])} failed{took}{rest}", RUNS)
         for one, why in sorted(failed[label])[:20]:
