@@ -26,11 +26,16 @@ use crate::bus::error::Error;
 use crate::bus::transport::{Address, To, announces};
 use crate::bytes::sha256;
 
-/// The answers kept, their length together, and how often each goes again: anybody
-/// may repeat what it answers.
-const MAX_ANSWERS: usize = 16;
-const MAX_BYTES: usize = 512 << 10;
+/// The answers kept, those of one device among them, and their length together. A
+/// device has two in a session, and one that begins session after session pushes out
+/// its own first ones, not those of the others.
+const MAX_ANSWERS: usize = 64;
+const MAX_OF_ONE: usize = 4;
+const MAX_BYTES: usize = 2 << 20;
+/// How often each goes again in `EACH_MS`: anybody may repeat what it answers. It goes
+/// for as long as it is kept, since a bad connection may last for hours.
 const TIMES: u32 = 16;
+const EACH_MS: u64 = 60_000;
 /// Over the connection it went to last an answer goes again only after this long: it
 /// may be on its way.
 const PAUSE_MS: u64 = 2_000;
@@ -39,6 +44,7 @@ const PAUSE_MS: u64 = 2_000;
 /// next, but gives none before this device has announced its own session, and may take
 /// the announcements of other devices of the group meanwhile.
 const MAX_ASKED: usize = 64;
+const MAX_ASKED_BYTES: usize = 512 << 10;
 
 /// A message that the bus took and may answer.
 struct Asked {
@@ -56,7 +62,8 @@ struct Answer {
     device: Option<DeviceId>,
     message: Vec<u8>,
     sent: (Address, u64),
-    times: u32,
+    /// How often it went again since that moment.
+    times: (u64, u32),
 }
 
 /// The answers of one session of this device.
@@ -68,9 +75,9 @@ pub(super) struct Notice {
     answers: VecDeque<Answer>,
 }
 
-/// Forgets the first ones until there are `most` at most, with `MAX_BYTES` together.
-fn forget<T>(all: &mut VecDeque<T>, most: usize, bytes: impl Fn(&T) -> usize) {
-    while all.len() > most || all.iter().map(&bytes).sum::<usize>() > MAX_BYTES {
+/// Forgets the first ones until there are `most` at most, of `length` together.
+fn forget<T>(all: &mut VecDeque<T>, most: usize, length: usize, bytes: impl Fn(&T) -> usize) {
+    while all.len() > most || all.iter().map(&bytes).sum::<usize>() > length {
         all.pop_front();
     }
 }
@@ -103,7 +110,7 @@ impl Notice {
             // The one who told this device something also announces itself.
             self.asked.retain(|a| a.from != from || told(&a.message) != told(message));
             self.asked.push_back(Asked { from, at: now, message: message.to_vec() });
-            forget(&mut self.asked, MAX_ASKED, |a| a.message.len());
+            forget(&mut self.asked, MAX_ASKED, MAX_ASKED_BYTES, |a| a.message.len());
         }
     }
 
@@ -112,12 +119,12 @@ impl Notice {
         let of = |a: &Asked| a.from == to && answers(&a.message, message);
         let Some(asked) = self.asked.iter().position(of).and_then(|n| self.asked.remove(n)) else { return };
         let (hash, sent) = (sha256(&asked.message), (to, asked.at));
-        // The answer to one session is the same whatever asked for it.
-        self.answers.retain(|o| o.to != hash && o.message != message);
         // What the device itself was asked is of its own session.
         let asked = Some(asked).filter(|a| !is(&a.message, MessageKind::KeyNotInGroup));
-        self.answers.push_back(Answer { to: hash, asked, device: None, message: message.to_vec(), sent, times: 0 });
-        forget(&mut self.answers, MAX_ANSWERS, |a| a.message.len());
+        self.answers.retain(|o| o.to != hash && (asked.is_some() || o.message != message));
+        let times = (sent.1, 0);
+        self.answers.push_back(Answer { to: hash, asked, device: None, message: message.to_vec(), sent, times });
+        forget(&mut self.answers, MAX_ANSWERS, MAX_BYTES, |a| a.message.len());
     }
 
     /// Once this device has announced its session, the bus answers at once, except where
@@ -129,10 +136,20 @@ impl Notice {
     /// The next answered message that the bus did not say yet whose it is; `whose` says it.
     /// False when there is none.
     fn name(&mut self, whose: impl FnOnce(&Asked) -> Result<Option<DeviceId>, Error>) -> Result<bool, Error> {
-        let Some((a, asked)) = self.answers.iter_mut().find_map(|a| a.asked.take().map(|asked| (a, asked))) else {
-            return Ok(false);
-        };
-        a.device = whose(&asked)?;
+        let waits = |(n, a): (usize, &mut Answer)| a.asked.take().map(|asked| (n, asked));
+        let Some((n, asked)) = self.answers.iter_mut().enumerate().find_map(waits) else { return Ok(false) };
+        let Some(device) = whose(&asked)? else { return Ok(true) };
+        let Some(mut a) = self.answers.remove(n) else { return Ok(true) };
+        a.device = Some(device);
+        // The answer to one session is the same whatever asked for it. A host says the
+        // same line to other devices too, and they need theirs.
+        self.answers.retain(|o| o.device != a.device || o.message != a.message);
+        if self.answers.iter().filter(|o| o.device == a.device).count() >= MAX_OF_ONE
+            && let Some(first) = self.answers.iter().position(|o| o.device == a.device)
+        {
+            self.answers.remove(first);
+        }
+        self.answers.push_back(a);
         Ok(true)
     }
 
@@ -148,8 +165,11 @@ impl Notice {
         let mut go = Vec::new();
         for a in self.answers.iter_mut().filter(|a| its(a)) {
             let on_its_way = a.sent.0 == from && now < a.sent.1.saturating_add(PAUSE_MS);
-            if !on_its_way && a.times < TIMES {
-                (a.sent, a.times) = ((from, now), a.times.saturating_add(1));
+            if now >= a.times.0.saturating_add(EACH_MS) {
+                a.times = (now, 0);
+            }
+            if !on_its_way && a.times.1 < TIMES {
+                (a.sent, a.times.1) = ((from, now), a.times.1.saturating_add(1));
                 go.push(a.message.clone());
             }
         }
@@ -215,7 +235,8 @@ mod tests {
     }
 
     /// An answer goes again at once over another connection, and later over the same
-    /// one; so many times and no more, for anybody may ask.
+    /// one: so many times in a minute, for anybody may ask, and for as long as anybody
+    /// does.
     #[test]
     fn an_answer_goes_again_but_not_for_ever() {
         let mut n = Notice::default();
@@ -226,8 +247,13 @@ mod tests {
         assert_eq!(n.again(PAUSE_MS - 1, at(1), &session, D), none, "it is on its way");
         assert_eq!(n.again(1, at(2), &session, D), core::slice::from_ref(&no));
         assert_eq!(n.again(1, at(1), &message(MessageKind::KeyNotInGroup, 1), D), none);
-        let more = (1..100).filter(|k| !n.again(k * PAUSE_MS + 1, at(2), &session, D).is_empty()).count();
-        assert_eq!(more, usize::try_from(TIMES).unwrap() - 1);
+        let mut goes = |from: u64, every: u64, asks: u64| {
+            (0..asks).filter(|k| !n.again(from + k * every, at((k % 2) as u8), &session, D).is_empty()).count()
+        };
+        assert_eq!(goes(EACH_MS, 100, EACH_MS / 100), usize::try_from(TIMES).unwrap());
+        // A day of a bad connection, over which one ask in some minutes comes through.
+        let (day, every) = (24 * 60 * EACH_MS, 3 * EACH_MS);
+        assert_eq!(goes(2 * EACH_MS, every, day / every), usize::try_from(day / every).unwrap());
         // What answers another message is no part of it.
         n.keep(at(3), &no);
         n.keep(at(1), &message(MessageKind::Packet, 0));
@@ -286,9 +312,28 @@ mod tests {
         n.within(8);
         assert!(n.again(PAUSE_MS, at(2), &asks, D).is_empty());
         for k in 0..100 {
-            n.took(0, at(k), &[message(MessageKind::AnnouncementWithLine, k), vec![0; MAX_BYTES / 10]].concat());
+            n.took(0, at(k), &[message(MessageKind::AnnouncementWithLine, k), vec![0; MAX_ASKED_BYTES / 10]].concat());
             assert!(n.asked.len() < 10);
         }
+    }
+
+    /// The host says the same line to every device that it removed, and each of them
+    /// can have it again. One that begins session after session costs no other its own.
+    #[test]
+    fn each_device_keeps_its_answers() {
+        let mut n = Notice::default();
+        let line = message(MessageKind::HostLine, 0);
+        let (shown, id) = (|k: u8| message(MessageKind::AnnouncementWithState, k), |k: u8| Some(DeviceId([k; 32])));
+        (1..=20).for_each(|k| answered(&mut n, k, &shown(k), &line, id(k)));
+        for k in 1..=20 {
+            assert_eq!(n.again(1, at(90), &shown(k), id(k)), core::slice::from_ref(&line), "device {k}");
+        }
+        for k in 21..=200 {
+            let no = message(MessageKind::KeyNotInGroup, k);
+            answered(&mut n, 1, &message(MessageKind::AnnouncementWithLine, k), &no, id(1));
+        }
+        assert_eq!(n.answers.iter().filter(|a| a.device == id(1)).count(), MAX_OF_ONE);
+        assert!((2..=20).all(|k| n.answers.iter().any(|a| a.device == id(k))));
     }
 
     /// However many devices were removed, only so much is kept.
