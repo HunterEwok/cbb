@@ -69,7 +69,7 @@ pub(crate) fn invite(g: &Global, args: &[String]) -> Result<()> {
     let mut p = Pairing::new(g, lines(), std::io::stdout(), By::Invitation { file: out.to_owned() });
     let joined = p.goes_on(begun);
     drop(kept);
-    if STOPPED.load(Ordering::SeqCst) {
+    if stopped() {
         println!("{}", tr!("\nThe invitation is cancelled, and its file is deleted."));
         std::process::exit(130);
     }
@@ -115,15 +115,16 @@ fn write_new<'a>(path: &'a str, text: &str) -> std::io::Result<Kept<'a>> {
     Ok(kept)
 }
 
-/// The person ended cbb invite: the invitation ends with it.
+/// The person ended the command: the invitation, or the door that cbb pair opened,
+/// closes with it.
 static STOPPED: AtomicBool = AtomicBool::new(false);
 
 pub(crate) fn stopped() -> bool {
     STOPPED.load(Ordering::SeqCst)
 }
 
-/// Has Ctrl+C, and a stop of the program, end the invitation first.
-fn stop_on_interrupt() {
+/// Has Ctrl+C, and a stop of the program, close it first.
+pub(crate) fn stop_on_interrupt() {
     #[cfg(unix)]
     {
         extern "C" fn stop(_: libc::c_int) {

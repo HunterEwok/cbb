@@ -755,6 +755,9 @@ All notable changes to cbb are documented in this file. The format follows
 - Two devices on the bus that connected to each other at the same moment lost both connections now and
   then and were back only 2 seconds later: each answered every message of the other end, and a device
   that said much before it was proven was taken for a stranger.
+- Digits that a main device called wrong are used up: it no longer tries them on each new device that
+  comes later, whose own digits were lost by that. **Ctrl+C** in `cbb pair` ends the joining at once, not after 30
+  seconds.
 - What the simulation found in the exchange over the bus ([docs/testing.md](docs/testing.md)):
   - A device whose disk is full, or whose device key refuses to sign, when its session ends tries again
     after a minute, then more seldom, at least every ten minutes. It waited for a restart.

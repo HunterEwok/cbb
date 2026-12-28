@@ -664,7 +664,7 @@ impl Inner {
                 l.asks = Some((device, name));
                 Some(asks)
             }
-            // Any new device nearby may say so, and the right one ask later.
+            // None of the new devices nearby took them. Other digits begin anew.
             Step::Wrong if matches!(was, State::Connecting(_)) => Some(failed(wrong_digits(), true)),
             Step::Over(over) => {
                 let e = match over {

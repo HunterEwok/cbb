@@ -67,7 +67,8 @@ begins with. Nothing proves a word, so none of them lets anybody in.
 with `j=1` in place of the marks: that it is new, and nothing else. The host goes to such places one
 after another, by the names they are announced under, until the digits fit one. Its person hears that they
 are wrong once they fit none that is there, and not in the first
-5 seconds: the network may find their device late. The new device serves one host with digits at a time, and the
+5 seconds: the network may find their device late. From then on it goes nowhere with them: a device that
+comes later has other digits, and would lose those to a try with these. The new device serves one host with digits at a time, and the
 next one once that one is gone: the bus takes one try with them, and a host that began one in vain could
 try no other device for a minute.
 
@@ -257,7 +258,8 @@ A device that asks is no device of the group: no list has it, and nothing is sai
   On an admin `add_device` takes a code and follows it at the host, and `admit_request` is the question about a
   device that an admin brought.
 - **`cbb pair`** does both on a computer ([command line](reference/cli.md)). The service keeps a joining while a program
-  asks about it, and ends it 30 seconds after the last question (`member/src/service/pairing.rs`). The user's other
+  asks about it, and ends it 30 seconds after the last question (`member/src/service/pairing.rs`); Ctrl+C
+  ends it at once. The user's other
   programs [follow it](api.md#one-process-in-several-programs). The window
   on Linux and Windows goes on with the joining that `cbb pair -app` began.
 - **The apps** have one screen for both ends ([the apps](apps.md)): the camera first, the code and the digits of the

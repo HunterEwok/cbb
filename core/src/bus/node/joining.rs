@@ -864,6 +864,10 @@ impl Node<'_> {
         let looks = searches || now < h.typed.saturating_add(LOOK_MS);
         h.wrong = (looks && h.asks.is_none()).then(|| now.saturating_add(SEARCH_MS));
         if !looks && h.asks.is_none() {
+            // They are used up with it: a new device that comes later has others,
+            // and would lose its own to these.
+            h.word = None;
+            self.parts.transport.door(Door::Closed);
             self.step(Step::Wrong);
         }
     }

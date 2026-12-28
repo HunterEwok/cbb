@@ -296,6 +296,26 @@ fn digits_that_a_neighbour_tried_are_said_to_be_wrong() {
     home.is_in(new);
 }
 
+/// Digits that are said to be wrong are used up. The host goes nowhere with them
+/// any more, so a device that comes later joins with its own at the host whose
+/// person has them.
+#[test]
+fn used_up_digits_spoil_no_later_joining() {
+    let mut home = Home::new();
+    let near = home.neighbour();
+    let (_, old) = home.new_device("Other", None);
+    home.take(Came::Digits(&wrong(&old.digits)));
+    home.wait(LOOKS);
+    assert_eq!(home.devices[HOST].steps(), [Step::Wrong], "{}", home.said());
+    let (new, shown) = home.new_device("Phone", None);
+    home.wait(LOOKS);
+    assert_eq!((home.devices[HOST].steps(), home.devices[new].steps()), (vec![], vec![]), "{}", home.said());
+    home.gets(near, Came::Digits(&shown.digits));
+    home.wait(LOOKS);
+    let (steps, id) = (home.devices[near].steps(), home.devices[new].id());
+    assert!(matches!(&steps[..], [Step::Asks { device, .. }] if *device == id), "{steps:?}\n{}", home.said());
+}
+
 /// Two hosts have digits at once: the new device serves one of them, and the
 /// other one hears that there is nothing for it.
 #[test]

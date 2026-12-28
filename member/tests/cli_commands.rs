@@ -1147,6 +1147,36 @@ fn new_group() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// Whoever ends cbb pair closes the door that it opened, and no other device is
+/// tried with the digits after it.
+#[test]
+fn a_joining_ends_with_its_command() {
+    let dir = tempdir("pair-ends");
+    let (sock, got) = (dir.join("control.sock"), Arc::new(Mutex::new(Vec::new())));
+    let says = handler(move |s| match (s.op(), s.s("name")) {
+        ("status", _) => vec![(in_group(json!({})), Vec::new())],
+        (_, "close") => vec![done(json!({}))],
+        _ => vec![(json!({"done": true, "code": "c0de"}), br#"{"state":"connecting","version":1}"#.to_vec())],
+    });
+    for at in [&sock, &dir.join("admin.sock")] {
+        serve(UnixListener::bind(at).unwrap(), says.clone(), got.clone());
+    }
+    let mut cmd = Command::new(bin::cbb());
+    cmd.args(["pair", "-code"]).current_dir(&dir).stdin(Stdio::piped()).stdout(Stdio::piped());
+    let mut cbb =
+        cmd.env("CBB_LANG", "en").env("CBB_SOCKET", &sock).env("CBB_STATE", dir.join("state")).spawn().unwrap();
+    std::io::Write::write_all(cbb.stdin.as_mut().unwrap(), b"5566 7788\n").unwrap();
+    let mut out = std::io::BufReader::new(cbb.stdout.take().unwrap());
+    let mut said = String::new();
+    while !said.contains("Looking for") {
+        assert_ne!(std::io::BufRead::read_line(&mut out, &mut said).unwrap(), 0, "{said}");
+    }
+    assert!(Command::new("kill").args(["-INT", &cbb.id().to_string()]).status().unwrap().success());
+    assert_eq!(cbb.wait().unwrap().code(), Some(130));
+    assert_eq!(got.lock().unwrap().last().map(|s: &Sent| s.s("name").to_owned()).as_deref(), Some("close"));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// Ctrl+C ends the invitation at the service, and its file goes with it. The text
 /// is in the file alone: not in what cbb prints, and not in its arguments.
 #[test]

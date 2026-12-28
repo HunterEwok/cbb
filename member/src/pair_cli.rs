@@ -15,7 +15,7 @@ use crate::cli::{hand_over, open_app_file, usage};
 use crate::control::{Header, Message, Process, op};
 use crate::error::{Error, Result};
 use crate::group_cli::{header, status};
-use crate::invite_cli::{Joins, stopped};
+use crate::invite_cli::{Joins, stop_on_interrupt, stopped};
 use crate::{Global, flag, request};
 
 /// What cbb pair takes.
@@ -67,7 +67,13 @@ pub(crate) fn pair(g: &Global, args: &[String]) -> Result<()> {
         Zeroizing::default()
     };
     let by = if in_group { By::Code } else { By::OwnCode };
+    // Or the main device would look for a device by the digits, and the new one wait
+    // for it, until the service saw that nobody asks any more.
+    stop_on_interrupt();
     let joined = Pairing::new(g, typed, out, by).run(&first, request)?;
+    if stopped() {
+        std::process::exit(130);
+    }
     if !joined {
         println!("{}", tr!("Nothing changed."));
         std::process::exit(1);
