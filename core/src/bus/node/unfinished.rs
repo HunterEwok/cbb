@@ -132,13 +132,16 @@ impl Unfinished {
 }
 
 impl Node<'_> {
-    /// Frees the places of transfers that do not come any more. Later while this
-    /// device did not take its mailbox yet: the rest of one may lie there, and the
-    /// bus takes nothing with a lower number than one it forgot.
-    pub(super) fn forget_unfinished(&mut self, now: u64) -> Result<(), Error> {
+    /// Frees the places of transfers that do not come any more, and says whether
+    /// there were such. Later while this device did not take its mailbox yet: the
+    /// rest of one may lie there, and the bus takes nothing with a lower number
+    /// than one it forgot. Every event of the bus is taken before.
+    pub(super) fn forget_unfinished(&mut self, now: u64) -> Result<bool, Error> {
         let slept = self.unfinished.slept(now);
         let lie = self.ways.lies(slept);
-        for (device, (from, up_to)) in self.unfinished.old(now, self.places, lie) {
+        let old = self.unfinished.old(now, self.places, lie);
+        let some = !old.is_empty();
+        for (device, (from, up_to)) in old {
             self.say(&format!("packets of {device:?} were lost: its transfers up to {up_to} are over"));
             match self.core.forget_transfers(from.as_bytes(), up_to) {
                 // Its session ended, and they with it.
@@ -146,7 +149,7 @@ impl Node<'_> {
                 forgot => self.check("forget lost transfers", forgot)?,
             }
         }
-        Ok(())
+        Ok(some)
     }
 }
 

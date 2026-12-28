@@ -1303,7 +1303,6 @@ impl<'m> Node<'m> {
 
     /// Asks the core for everything it has, until it has nothing.
     fn pump(&mut self, now: u64) -> Result<(), Error> {
-        self.forget_unfinished(now)?;
         loop {
             loop {
                 let mut moved = self.store()?;
@@ -1320,7 +1319,9 @@ impl<'m> Node<'m> {
             moved |= self.transmit_fed()?;
             self.fed = false;
             moved |= self.protocol_events();
-            if !moved {
+            // Once the bus has nothing more to say: the numbers begin anew with a
+            // session, and one of the session before would shut out all of this one.
+            if !moved && !self.forget_unfinished(now)? {
                 break;
             }
         }

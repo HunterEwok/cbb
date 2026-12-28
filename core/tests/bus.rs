@@ -315,6 +315,30 @@ fn a_copy_goes_once_whatever_is_lost() {
     }
 }
 
+/// A device starts anew while the host still waits for the rest of what it sent
+/// before. The numbers of its transfers begin anew too, so the host gives up those
+/// of the session before without shutting out the ones of this session.
+#[test]
+fn what_was_lost_before_a_new_session_shuts_nothing_out() {
+    let mut g = Group::with(&[HOST, ONE]);
+    // Of each copy the setup packet comes, and the data packet is lost.
+    for _ in 0..Room::group(4).transfers {
+        g.net.hold();
+        g.copy(ONE, "half of it");
+        g.net.deliver(&g.net.take_held()[0]);
+        g.net.release(false);
+        g.now += 3_000;
+        g.settle();
+    }
+    assert_eq!(g.shown(HOST), None);
+    g.now += 120_000;
+    g.start(ONE).unwrap();
+    g.pass(5_000);
+    g.copy(ONE, "all of it");
+    g.settle();
+    assert_eq!(g.shown(HOST).as_deref(), Some("all of it"), "{}", g.log(HOST));
+}
+
 /// The device says once that a copy reached somebody, however many devices
 /// took it.
 #[test]
