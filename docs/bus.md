@@ -322,7 +322,9 @@ A device exchanges only after the host answered in this session. Until then `Mem
 `Host`; it also names a suspension by the host and the reason of a final stop.
 
 The bus makes each message of a session once: the announcement, the answer to another device's, and
-the certificate of the host. If one is lost, the two devices never have common keys.
+the certificate of the host. If one is lost, the two devices never have common keys. Only its answer it
+sends again, when the same announcement comes once more and with each later group state. That is of no help to
+a new device, which announces its session to nobody before it is in the group.
 
 So `node` keeps these messages for each device until that device answers under the keys of both
 sessions. `member` sends them again when a path to the device comes back. After that it waits
@@ -343,10 +345,6 @@ again keeps its session.
 A message whose record is not written is given to the bus again each minute until it is; up to 8 wait.
 A record that the bus writes anew by itself takes no place among them. A ninth message takes the place
 of the oldest, and the log says so.
-
-A group that changes just while two members begin a pipe can keep them apart until the next session
-of either: the bus of one discards the answer of the other as one of an earlier group state, and makes
-no new one. The simulation allows this one case (`apart` in `core/tests/sim`).
 
 ## The end of a group and a new owner key
 

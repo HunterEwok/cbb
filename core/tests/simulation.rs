@@ -105,8 +105,7 @@ fn a_group_in_any_trouble_ends_as_its_owner_left_it() {
     let sum = |of: fn(&Done) -> usize| done.iter().map(of).sum::<usize>();
     println!(
         "{} runs: {} messages, {} power cuts, {} owner keys, {} devices removed, {} groups closed, \
-         {} devices left behind, {} signatures lost with the power, {} changes that waited for the person at a chip, \
-         {} times devices that met in their next session, {} times a device that the bus stopped without a session",
+         {} devices left behind, {} signatures lost with the power, {} changes that waited for the person at a chip",
         numbers.len(),
         sum(|d| d.messages),
         sum(|d| d.cuts),
@@ -116,8 +115,6 @@ fn a_group_in_any_trouble_ends_as_its_owner_left_it() {
         sum(|d| d.behind),
         sum(|d| d.lost_signatures),
         sum(|d| d.waited),
-        sum(|d| d.met_late),
-        sum(|d| d.defects),
     );
 }
 
@@ -134,8 +131,7 @@ fn a_group_that_moves_in_any_trouble_has_one_host() {
     let sum = |of: fn(&Done) -> usize| done.iter().map(of).sum::<usize>();
     println!(
         "{} groups that move: {} moves, {} of them with a copy that some device kept, {} repeated a lost one, {} more than one, {} times it stayed, {} messages, {} power cuts, {} devices removed, \
-         {} groups closed, {} devices left behind, {} times devices that met in their next session, \
-         {} times a device that the bus stopped without a session",
+         {} groups closed, {} devices left behind",
         numbers.len(),
         sum(|d| d.moves),
         sum(|d| d.kept),
@@ -147,8 +143,6 @@ fn a_group_that_moves_in_any_trouble_has_one_host() {
         sum(|d| d.removed),
         sum(|d| d.closed),
         sum(|d| d.behind),
-        sum(|d| d.met_late),
-        sum(|d| d.defects),
     );
 }
 
@@ -193,7 +187,7 @@ fn devices_that_join_in_any_trouble_are_in_or_out() {
         "{} groups that others join: {} devices are in, {} questions, {} of them about devices \
          whose code came over an admin ({} went out), {} devices of admins came in alone, {} times no, {} times wrong digits, \
          {} devices let in that never came, {} removed, {} changes that waited for the person at a chip, {} times the host lost its power, \
-         {} times devices that met in their next session, {} messages",
+         {} messages",
         numbers.len(),
         sum(|j| j.inside),
         sum(|j| j.asked),
@@ -206,7 +200,6 @@ fn devices_that_join_in_any_trouble_are_in_or_out() {
         sum(|j| j.removed),
         sum(|j| j.waited),
         sum(|j| j.cuts),
-        sum(|j| j.met_late),
         sum(|j| j.messages),
     );
 }

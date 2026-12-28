@@ -146,10 +146,6 @@ another device appears where the exchange is off. Then the network is quiet, and
   the owner, the recovery key among them, was in a message or in a record.
 - No device asked for the time that is, over and over.
 
-Two faults of the bus are allowed, each in its one form, and the runs count both: two members that the
-group's change kept apart ([Joining the exchange](bus.md#joining-the-exchange)), and a device without a
-session that stops until its next start when the host says it is not in the group.
-
 A second kind of run makes a group from nothing, with the power, the disk, the owner or the device key
 failing. Such a group is whole and has a recovery key, or there is none and the device makes another one.
 Its host then lives alone for days, among messages of another group, until the closure ends the group in

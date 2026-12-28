@@ -11,7 +11,9 @@
 //! ([`crate::bus::member`]) says when it goes again. The same holds for the
 //! messages of the bus itself, those that begin a session and those of the
 //! host: the core makes each of them once, so they are kept here until the
-//! device they are for proves to have them.
+//! device they are for proves to have them. Its answer to a session the core
+//! sends again when that one is announced again. A new device announces none
+//! before it is in the group, so both ends keep the answers too.
 
 use alloc::borrow::ToOwned;
 use alloc::boxed::Box;

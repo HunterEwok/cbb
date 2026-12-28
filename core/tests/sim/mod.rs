@@ -27,7 +27,6 @@ use cbb_core::bus::switch::Off;
 use cbb_core::bus::transport::Flying;
 use cbb_core::random::testing::Repeats;
 use cpb::device::names::{KeyLocation, RecordKind, Role, StopReason};
-use cpb::status::Status;
 
 use crate::group::{Change, Desk, EPOCH, Group, HOST, Hand, ONE, OUTSIDE, Says, TWO, plain};
 pub use distant::{Distant, distant};
@@ -127,10 +126,6 @@ pub struct Done {
     pub lost_signatures: usize,
     /// The changes that waited for the person, and what they said to it.
     pub waited: usize,
-    pub met_late: usize,
-    /// How many times the bus stopped a device by its own defect: see
-    /// [`World::excuse`].
-    pub defects: usize,
     pub moves: usize,
     /// The moves that the person gave up, or that a rule or the disk refused.
     pub stays: usize,
@@ -225,9 +220,6 @@ struct World<'m> {
     filled: bool,
     watch: Watch,
     cuts: usize,
-    /// The runs whose devices heard each other only in the next session.
-    met_late: usize,
-    defects: usize,
     history: Vec<String>,
     /// Whether the history is a close one, and what of each log is in it.
     close: bool,
@@ -269,8 +261,6 @@ impl<'m> World<'m> {
             filled: false,
             watch: Watch::new(),
             cuts: 0,
-            met_late: 0,
-            defects: 0,
             history: Vec::new(),
             close,
             logged: [0; 4],
@@ -288,8 +278,6 @@ impl<'m> World<'m> {
             behind: ALL.iter().filter(|d| self.waiting(**d) == Some(Waiting::Behind)).count(),
             lost_signatures: self.g.desk.lost,
             waited: self.waited,
-            met_late: self.met_late,
-            defects: self.defects,
             moves: self.road.as_ref().map_or(0, |r| r.moves),
             stays: self.road.as_ref().map_or(0, |r| r.stays),
             kept: self.road.as_ref().map_or(0, |r| r.kept),
@@ -480,9 +468,6 @@ impl<'m> World<'m> {
     fn arrive(&mut self, m: &Flying) -> Result<(), String> {
         // It may have come back as another device meanwhile.
         let Some(d) = self.g.ids.iter().position(|id| *id == m.to) else { return Ok(()) };
-        if let Some(to) = &self.g.members[d] {
-            self.watch.arrives(m, to.standing().group);
-        }
         self.g.net.deliver(m);
         self.drive(d)
     }
@@ -530,16 +515,9 @@ impl<'m> World<'m> {
         self.full[d] || self.g.records[d].dark() || self.slipped[d]
     }
 
-    /// An error is excused by a disk that did not write, and by one defect of
-    /// the bus, at this one place in it: `KeyNotInGroup` stops a device that
-    /// has no session, because the record of a new one was not written. The
-    /// runs count it. This exception goes once the bus discards that message
-    /// (format 7.6 of the bus).
+    /// An error is excused by a disk that did not write.
     fn excuse(&mut self, d: usize, doing: &str, e: &Error) -> Result<(), String> {
-        const PLACE: &str = "at cpb/src/device/removal.rs:201";
-        let defect = matches!(e, Error::Bus { status: Status::Internal, cause, .. } if cause.ends_with(PLACE));
-        self.defects += usize::from(defect);
-        if self.wrong(d) || defect {
+        if self.wrong(d) {
             self.tell(format!("{} does not {doing}: {e}", NAMES[d]));
             return Ok(());
         }
@@ -842,7 +820,7 @@ impl<'m> World<'m> {
         }
         for m in self.g.net.take_held() {
             self.watch.message(&m)?;
-            self.watch.sends(&m, &self.knows[d], m.to)?;
+            self.watch.sends(&m, &self.knows[d])?;
             if self.close {
                 // A device that comes anew has another key.
                 let of = |id| self.g.ids.iter().position(|i| *i == id).map_or("one that is gone", |d| NAMES[d]);
@@ -1044,27 +1022,9 @@ impl<'m> World<'m> {
         self.pass(MINUTE)
     }
 
-    /// Whether two devices do not hear each other because the group changed
-    /// while they began to. The bus brings them together in the next session
-    /// of either. The host answers once more instead (format 7.4 of the bus).
-    /// This exception goes once the bus answers again (docs/bus.md,
-    /// "Joining the exchange").
-    fn apart(&mut self, a: usize, b: usize) -> bool {
-        if a == b || a == self.g.host || b == self.g.host || !self.on(a) || !self.on(b) {
-            return false;
-        }
-        let mut of = |d: usize| {
-            let s = self.g.member(d).standing();
-            ((self.g.ids[d].0.to_vec(), s.boots), s.group)
-        };
-        let ((a, in_a), (b, in_b)) = (of(a), of(b));
-        self.watch.missed(&a, &b, in_b) || self.watch.missed(&b, &a, in_a)
-    }
-
-    /// Copies the last thing on `from`: all devices of `there` have it, but
-    /// for those that are `apart` from it, and nobody else. False when one of
-    /// those did not get it.
-    fn last(&mut self, from: usize, there: &[usize], apart: [bool; 4]) -> Result<bool, String> {
+    /// Copies the last thing on `from`: all devices of `there` have it, and
+    /// nobody else.
+    fn last(&mut self, from: usize, there: &[usize]) -> Result<(), String> {
         self.copies += 1;
         let last = self.watch.text(self.copies);
         self.tell(format!("{} copies number {}, the last", NAMES[from], self.copies));
@@ -1072,15 +1032,13 @@ impl<'m> World<'m> {
         self.act(from, |m, now| m.copy(now, plain(&text)).map(drop))?;
         // A copy lives a minute at least.
         self.pass(MINUTE / 2)?;
-        let mut all = true;
         for d in ALL {
             let has = self.on(d) && self.g.shown(d).is_some_and(|t| t == last);
-            if has != there.contains(&d) && (has || !apart[d]) {
+            if has != there.contains(&d) {
                 return Err(format!("{} has the last copy: {has}", NAMES[d]));
             }
-            all &= has == there.contains(&d);
         }
-        Ok(all)
+        Ok(())
     }
 
     /// Whether `epoch` is of a host before the one of now, which may not serve
@@ -1177,13 +1135,7 @@ impl<'m> World<'m> {
         self.check_moves(&there)?;
         if !there.is_empty() {
             let from = self.random.one(&there);
-            let apart = ALL.map(|d| self.apart(from, d));
-            if !self.last(from, &there, apart)? {
-                // Until one of the two begins its next session.
-                self.pass(self.session + MINUTE)?;
-                self.last(from, &there, [false; 4])?;
-                self.met_late += 1;
-            }
+            self.last(from, &there)?;
         }
         for d in ALL {
             self.watch.records(NAMES[d], &mut self.g.records[d])?;
