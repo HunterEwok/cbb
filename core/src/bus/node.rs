@@ -1187,6 +1187,7 @@ impl<'m> Node<'m> {
     /// not be written.
     fn receive_again(&mut self, now: u64, from: Address, message: Vec<u8>) -> Result<(), Error> {
         self.pump(now)?;
+        self.name_notice(now)?;
         if self.unwritten
             && let Some(kind) = self.again.keep(now.saturating_add(BEGIN_AGAIN_MS), from, message)
         {

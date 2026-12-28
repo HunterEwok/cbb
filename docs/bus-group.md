@@ -196,7 +196,7 @@ change takes out one device or several; on a computer the prompt names up to 8.
 - **No other device has to be on.** Each one hears of the removal when it meets the host again.
 - **A message that is lost.** The host says a removal in two answers, and the device asks in between. The
   bus makes each of the three once in a session, so the core keeps them (`core/src/bus/node/notice.rs`) and
-  sends the same one again when what it answers comes again: up to 16 times, and over one connection not
+  sends the same one again when that device asks again: up to 16 times, and over one connection not
   within 2 seconds. A device that was removed so hears it within a minute, whatever was lost.
 - **A record that is not written** after the first one: the error `group/unfinished` says so once, and the
   host goes on by itself, first a minute later, then after twice the time, up to 10 minutes. So it does

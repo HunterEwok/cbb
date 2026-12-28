@@ -11,7 +11,7 @@ use cbb_core::bus::error::Error;
 use cbb_core::bus::member::{Event, Waiting};
 use cbb_core::bus::records::{RecordError, RecordName, Records};
 use cbb_core::bus::switch::Off;
-use cbb_core::bus::transport::Flying;
+use cbb_core::bus::transport::{Flying, announces};
 use cpb::codec::MessageKind;
 use cpb::device::names::{RecordKind, Role, StopReason};
 use group::{Change, EPOCH, Group, HOST, ONE, OUTSIDE, Says, TWO};
@@ -1189,6 +1189,62 @@ fn a_device_removed_while_it_connects_learns_it_at_once() {
         assert!(said > 8 && breaks.is_none(), "{said}, {breaks:?}");
         assert_eq!(g.member(ONE).waiting(), removed, "{breaks:?}: {}", g.log(ONE));
         g.net.release(false);
+        reaches(&mut g, HOST, TWO);
+    }
+}
+
+/// A device announces one session with two messages: to everybody, and to the host
+/// alone. Whichever the host that removed it hears first, also with a byte wrong that
+/// it cannot check, and with the answer lost, the other one is answered.
+#[test]
+fn a_removed_device_learns_it_from_either_of_its_announcements() {
+    let removed = Some(Waiting::Stopped(StopReason::Removed));
+    for (first, damaged) in [(0, false), (0, true), (1, false), (1, true)] {
+        let mut g = managed(&[HOST, ONE, TWO]);
+        g.pass(MINUTE);
+        let (host, one) = (g.ids[HOST], g.ids[ONE]);
+        g.net.hold();
+        g.start(ONE).unwrap();
+        let mut both: Vec<Flying> = Vec::new();
+        for _ in 0..100 {
+            g.pass(50);
+            for m in g.net.take_held() {
+                let new = both.iter().all(|a| a.bytes != m.bytes);
+                if (m.from, m.to) == (one, host) && announces(&m.bytes) && new {
+                    both.push(m.clone());
+                }
+                g.net.deliver(&m);
+            }
+            g.net.connect_again();
+        }
+        assert_eq!(both.len(), 2, "to everybody and to the host");
+        assert!(both.iter().any(|m| m.all) && both.iter().any(|m| !m.all));
+
+        g.remove(ONE).unwrap();
+        g.net.take_held();
+        g.net.connect_again();
+        g.pass(5_000);
+        // It is said again over the connection that they have now.
+        let line = g.net.take_held().iter().find(|m| (m.from, m.to) == (one, host)).unwrap().line;
+        both.iter_mut().for_each(|m| m.line = line);
+        let other = both.remove(1 - first);
+        let mut heard = both.remove(0);
+        if damaged {
+            *heard.bytes.last_mut().unwrap() ^= 1;
+        }
+        let answers = |g: &mut Group, m: &Flying| {
+            g.net.deliver(m);
+            g.pass(100);
+            let of = |m: &Flying| m.to == one && m.bytes[2] == MessageKind::KeyNotInGroup.value();
+            g.net.take_held().iter().filter(|m| of(m)).count()
+        };
+        assert_eq!(answers(&mut g, &heard), 1, "{first}, {damaged}: {}", g.log(HOST));
+        g.pass(5_000);
+        g.net.take_held();
+        assert_eq!(answers(&mut g, &other), 1, "{first}, {damaged}: {}", g.log(HOST));
+        g.net.release(false);
+        g.pass(2 * MINUTE);
+        assert_eq!(g.member(ONE).waiting(), removed, "{first}, {damaged}: {}", g.log(ONE));
         reaches(&mut g, HOST, TWO);
     }
 }
