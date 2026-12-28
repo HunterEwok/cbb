@@ -280,28 +280,99 @@ func stolenState(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		}
 		return succeeds(ctx, m1, "cbb sync", "", "Sync is off")
 	})
-	// The owner's own computer, back on, sees that its key is copied: the bus
-	// stops there for good, and the person leaves the group on it.
+	// The owner's own computer, back on, hears that it was removed, as the thief's
+	// did, and erases the group.
 	r.Case(p+"own-computer", func() error {
 		if err := f.start(ctx, admin); err != nil {
 			return err
 		}
-		if err := eventually(ctx, time.Minute, func() error {
-			return succeeds(ctx, admin, "cbb status", "", "Why it does not sync: ")
-		}); err != nil {
+		if err := overFor(ctx, admin, wasRemoved, time.Minute); err != nil {
 			return err
 		}
-		text := "cbb-bench " + g.run + " past the computer whose key is copied"
+		text := "cbb-bench " + g.run + " past the computer that was removed"
 		if err := Copy(ctx, root, text); err != nil {
 			return err
 		}
-		if err := errors.Join(arrives(ctx, m2, text, timeout), staysAway(ctx, admin, text)); err != nil {
+		return errors.Join(arrives(ctx, m2, text, timeout), hasNot(ctx, admin, text))
+	})
+	r.Case(p+"key-copied", func() error {
+		// The copied state turned it off.
+		if err := succeeds(ctx, m1, "cbb sync on", "", "Sync is on"); err != nil {
 			return err
 		}
-		if err := succeeds(ctx, admin, "cbb leave -yes", "", "Left the group"); err != nil {
+		return keyCopied(ctx, f, g, m2, m1, timeout)
+	})
+}
+
+// keyCopied (S24): a computer and a copy of its state are on at one time, and
+// nobody removed it. The other devices see that two use one key, say so and
+// deal with neither; the person leaves the group on the computer and removes it.
+func keyCopied(ctx context.Context, f *Fleet, g *benchGroup, d, other *Device, timeout time.Duration) error {
+	dir, err := os.MkdirTemp("", "cbbfleet-copied")
+	if err != nil {
+		return err
+	}
+	defer func() { _ = os.RemoveAll(dir) }()
+	thief, err := f.Add(ctx)
+	if err != nil {
+		return err
+	}
+	if err := errors.Join(f.stop(ctx, d), f.stop(ctx, thief)); err != nil {
+		return err
+	}
+	for _, from := range [][2]string{{d.Container + ":/var/lib/cbb/.", dir}, {dir + "/.", thief.Container + ":/var/lib/cbb/"}} {
+		if _, err := docker(ctx, "cp", from[0], from[1]); err != nil {
 			return err
 		}
-		return errors.Join(inNoGroup(ctx, admin), keepsNothing(ctx, admin))
+	}
+	if err := f.start(ctx, d); err != nil {
+		return err
+	}
+	if err := syncs(ctx, g, d, other, "before its key was copied", 2*timeout); err != nil {
+		return err
+	}
+	// The computer sleeps when the copy comes: if the two met first, the copy
+	// would stop before anybody else heard of it.
+	if _, err := docker(ctx, "pause", d.Container); err != nil {
+		return err
+	}
+	told := "The key of " + d.Name + " was copied"
+	err = f.start(ctx, thief)
+	for _, m := range []*Device{g.main, other} {
+		if err == nil {
+			err = succeedsSoon(ctx, m, "cbb status", told, time.Minute)
+		}
+	}
+	if _, again := docker(context.WithoutCancel(ctx), "unpause", d.Container); again != nil || err != nil {
+		return errors.Join(err, again)
+	}
+	text := "cbb-bench " + g.run + " past the computer whose key is copied"
+	if err := Copy(ctx, g.main, text); err != nil {
+		return err
+	}
+	if err := errors.Join(arrives(ctx, other, text, timeout), staysAway(ctx, d, text), hasNot(ctx, thief, text)); err != nil {
+		return err
+	}
+	for _, m := range []*Device{d, thief} {
+		if err := succeedsSoon(ctx, m, "cbb status", "Why it does not sync: ", time.Minute); err != nil {
+			return err
+		}
+	}
+	if err := succeeds(ctx, d, "cbb leave -yes", "", "Left the group"); err != nil {
+		return err
+	}
+	if err := errors.Join(inNoGroup(ctx, d), keepsNothing(ctx, d)); err != nil {
+		return err
+	}
+	if err := succeeds(ctx, g.main, "cbb remove "+d.Name, "", "Removed "); err != nil {
+		return err
+	}
+	return eventually(ctx, timeout, func() error {
+		out, err := Run(ctx, g.main, "cbb status", "")
+		if err == nil && strings.Contains(out, told) {
+			err = fmt.Errorf("%s still says that the key of a removed device was copied: %q", g.main.Name, out)
+		}
+		return err
 	})
 }
 

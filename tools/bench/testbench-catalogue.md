@@ -452,7 +452,7 @@ it is a server of the group's own or the project's.
 | S21 | A stranger on the network learns no name, no device ID and no group: neither from mDNS nor from the port, which answers nothing and ends the connection in 10 s | fleet | |
 | S22 | Signed releases: the envelope checks against the shared vectors on the devices themselves (Go, cbb, both kits) | fleet, ui | |
 | S23 | Commands passed on by a member cannot be changed or forged by it | fleet | |
-| S24 | A stolen admin computer (its state, with keys in a file, copied to a fresh container): it copies and commands as that computer and changes nothing in the group; once the main device removed the computer, the copy erases the group, and the same state put back copies and commands nothing; the computer itself, back on, stops for good, for the bus sees its key copied | fleet | |
+| S24 | A stolen admin computer (its state, with keys in a file, copied to a fresh container): it copies and commands as that computer and changes nothing in the group; once the main device removed the computer, the copy erases the group, and the same state put back copies and commands nothing; the computer itself, back on, hears that it was removed and erases the group too. A computer and a copy of its state that are on at one time while nobody removed it: every other device says that its key is copied and sends neither anything, until the computer leaves and the main device removes it | fleet | |
 
 ## 15. Load, concurrency and faults (E)
 

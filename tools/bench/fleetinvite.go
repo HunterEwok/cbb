@@ -13,17 +13,16 @@ import (
 )
 
 // What cbb invite and cbb pair -invite show; keep these in step with
-// member/src/pair_cli.rs and engine/src/cpb/joining.rs.
+// member/src/pair_cli.rs and member/src/service/group.rs.
 var (
 	invitedRE     = regexp.MustCompile(`Keep this running: it asks you`)
 	fingerprintRE = regexp.MustCompile(`(?m)^ {4}(\d{5}(?: \d{5}){5})\r?\n`)
 )
 
 const (
-	inviteOver    = "This invitation is no longer valid."
-	inviteLate    = "The time of this invitation is over."
-	inviteUsed    = "Another device used this invitation first."
-	inviteAnother = "Make a new one."
+	inviteOver    = "this invitation is no longer valid; ask for a new one"
+	inviteUsed    = "another device used this invitation first; tell the person who invited you"
+	inviteAnother = "the invitation is no longer valid; make a new one"
 	notLetInHere  = "did not let this device in"
 )
 
@@ -222,10 +221,10 @@ func invitations(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 			return err
 		}
 		defer t.stop()
-		if err := t.refuses("No device joined in time.", time.Minute); err != nil {
+		if err := t.refuses("no device joined in time", time.Minute); err != nil {
 			return err
 		}
-		return errors.Join(v.noFile(ctx), v.turnedAway(ctx, b, text, inviteLate))
+		return errors.Join(v.noFile(ctx), v.turnedAway(ctx, b, text, inviteOver))
 	})
 	r.Case(p+"cancelled", func() error {
 		t, text, err := v.invite(ctx, "1h")
