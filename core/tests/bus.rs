@@ -7,6 +7,9 @@
 #[allow(dead_code, reason = "the tests of troubles.rs use the rest of it")]
 mod group;
 
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+
 use cbb_core::bus::DeviceId;
 use cbb_core::bus::clip::Content;
 use cbb_core::bus::content::object;
@@ -20,7 +23,7 @@ use cbb_core::bus::node::{Happened, Node, Way};
 use cbb_core::bus::records::{MemoryRecords, RecordError, RecordName, Records};
 use cbb_core::bus::settings::Settings;
 use cbb_core::bus::switch::Off;
-use cbb_core::bus::transport::{Address as Place, Flying, Path, SendError, To, Transport};
+use cbb_core::bus::transport::{Address as Place, Flying, Path, SendError, To, Transport, announces};
 use cpb::device::names::{KeyLocation, Role, StopReason};
 use cpb_application_protocols::ErrorCode;
 use group::{EPOCH, Group, HOST, ONE, OUTSIDE, TWO, plain};
@@ -1206,6 +1209,70 @@ fn devices_on_unproven_paths_come_to_rest() {
     let sent = g.net.sent();
     g.pass(600_000);
     assert_eq!(g.net.sent(), sent, "{}", g.log(ONE));
+}
+
+/// A network that brings the announcement of a device once more, over a second
+/// connection beside the proven one.
+struct Second {
+    net: Box<dyn Transport>,
+    announced: Option<(Place, Vec<u8>)>,
+    comes: Arc<AtomicBool>,
+    beside: Option<Place>,
+}
+
+impl Transport for Second {
+    fn send(&mut self, to: To, message: &[u8]) -> Result<(), SendError> {
+        self.net.send(to, message)
+    }
+
+    fn receive(&mut self) -> Option<(Place, Vec<u8>)> {
+        if self.comes.swap(false, Relaxed) {
+            let (from, message) = self.announced.clone().unwrap();
+            self.beside = Place::new(&[from.as_bytes(), b"second"].concat());
+            return Some((self.beside.unwrap(), message));
+        }
+        let (from, message) = self.net.receive()?;
+        if announces(&message) {
+            self.announced = Some((from, message.clone()));
+        }
+        Some((from, message))
+    }
+
+    fn reached(&self) -> Vec<Path> {
+        self.net.reached()
+    }
+
+    fn asks(&self, from: &Place) -> bool {
+        self.beside.as_ref() == Some(from)
+    }
+
+    fn whose(&mut self, from: &Place, _: DeviceId, _: bool) -> bool {
+        self.asks(from)
+    }
+}
+
+/// Two devices have a proven connection and nothing to say to each other when a
+/// second one comes up. Only a packet proves that one, so the device asks something
+/// at once, and hears an answer: once, and not again.
+#[test]
+fn a_second_connection_gets_its_proof_at_once() {
+    let mut g = Group::new();
+    g.start(ONE).unwrap();
+    let mut parts = g.parts(HOST);
+    let comes = Arc::new(AtomicBool::new(false));
+    parts.transport = Box::new(Second { net: parts.transport, announced: None, comes: comes.clone(), beside: None });
+    let memory = Box::leak(Box::new(parts.memory(Room::group(4)).unwrap()));
+    g.members[HOST] = Some(Member::start(g.time(HOST), memory, parts, g.about.clone(), g.times).unwrap());
+    g.pass(10_000);
+    let sent = g.net.sent();
+    g.pass(1_000);
+    assert_eq!(g.net.sent(), sent, "they have nothing to say");
+    comes.store(true, Relaxed);
+    g.settle();
+    // The question and its answer, each a setup and a data packet.
+    assert_eq!(g.net.sent(), sent + 4, "{}", g.log(HOST));
+    g.pass(10_000);
+    assert_eq!(g.net.sent(), sent + 4, "{}", g.log(HOST));
 }
 
 /// Loss, separations, starts and copies in any order: nothing breaks, the

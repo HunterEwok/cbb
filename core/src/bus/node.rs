@@ -170,6 +170,8 @@ pub enum Happened {
     /// `device` announced a session of a later epoch, which the bus cannot
     /// take. Only an answer to an announcement of this device brings it there.
     Later(DeviceId),
+    /// `device` has a second connection beside the one that the bus proved.
+    Beside(DeviceId),
     /// The group owner's name of `device` came.
     Name(DeviceId, String),
     /// The key of this device is copied, or a new host does not hold it for
@@ -1290,9 +1292,14 @@ impl<'m> Node<'m> {
             .filter_map(|p| DeviceId::from_reference(p.device.as_bytes()))
             .find(sent);
         let Some(d) = device else { return };
-        let beside = self.parts.transport.reached().iter().any(|p| p.device == d && !p.proven);
+        let beside = self.parts.transport.reached().iter().find(|p| p.device == d).map(|p| p.proven);
         let new = self.whose(from, d, packet);
-        if new && beside {
+        if new && beside == Some(true) && !packet {
+            // Only a packet proves the new one, and the two may have nothing to
+            // say to each other for long.
+            self.happened.push_back(Happened::Beside(d));
+        }
+        if new && beside == Some(false) {
             // What went out before may have gone to somebody else only, who
             // repeats what the device once said. Once for each connection:
             // the other end does the same, and two that answer everything

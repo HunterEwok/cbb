@@ -1557,6 +1557,13 @@ impl<'m> Member<'m> {
                 self.wake(now, d);
                 self.events.push_back(Event::Devices);
             }
+            // The smallest question there is goes over both, and so does its answer:
+            // each end has its proof, and one connection ends.
+            Happened::Beside(d) => {
+                if let Some(o) = self.others.get_mut(&d) {
+                    o.clock_next = now;
+                }
+            }
             // The keys this device had with it are gone there.
             Happened::Later(d) => {
                 if self.others.get(&d).is_some_and(|o| (o.near || o.relay) && o.meeting.is_none()) {
