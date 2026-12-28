@@ -265,9 +265,9 @@ func TestFallbackDial(t *testing.T) {
 // TestRestartWithANewPort: a device that starts again at another port is
 // connected again, while the other one still looks for it at the old one.
 func TestRestartWithANewPort(t *testing.T) {
-	was := freeAddr(t)
+	one := startMember(t, "one", "-port", "0")
+	was := one.addr(t)
 	host := startMember(t, "host", "-port", "0", "-peer", was)
-	one := startMember(t, "one", "-port", portOf(t, was))
 	online(t, host, one)
 	one = restartMember(t, one, "-port", "0", "-peer", host.addr(t))
 	if one.addr(t) == was {
@@ -304,21 +304,23 @@ func TestAloneSteadyPeers(t *testing.T) { steady(t, "host", "one", "two") }
 // which copies go, and nobody connects again.
 func steady(t *testing.T, devices ...string) {
 	t.Helper()
-	at := make([]string, len(devices))
 	proxies := make([]*countingProxy, len(devices))
 	for i := range devices {
-		at[i] = freeAddr(t)
-		proxies[i] = newCountingProxy(t, at[i])
+		proxies[i] = newCountingProxy(t)
 	}
 	all := make([]*testService, len(devices))
 	for i, d := range devices {
-		args := []string{"-port", portOf(t, at[i])}
+		// The service takes a port itself: one chosen before may be gone by then, to a
+		// connection that another service makes.
+		args := []string{"-port", "0"}
 		for j, p := range proxies {
 			if j != i {
 				args = append(args, "-peer", p.addr())
 			}
 		}
 		all[i] = startMember(t, d, args...)
+		to := all[i].addr(t)
+		proxies[i].to.Store(&to)
 	}
 	online(t, all...)
 	pairs := len(devices) * (len(devices) - 1) / 2
@@ -355,11 +357,13 @@ func steady(t *testing.T, devices ...string) {
 // countingProxy passes TCP connections on to a service's port and counts
 // them: those it passes on now, and all it ever took.
 type countingProxy struct {
-	ln          net.Listener
+	ln net.Listener
+	// Where the service is; until it is there a connection ends at once.
+	to          atomic.Pointer[string]
 	live, count atomic.Int64
 }
 
-func newCountingProxy(t *testing.T, to string) *countingProxy {
+func newCountingProxy(t *testing.T) *countingProxy {
 	t.Helper()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -373,15 +377,19 @@ func newCountingProxy(t *testing.T, to string) *countingProxy {
 			if err != nil {
 				return
 			}
-			go p.pass(c, to)
+			go p.pass(c)
 		}
 	}()
 	return p
 }
 
-func (p *countingProxy) pass(c net.Conn, to string) {
+func (p *countingProxy) pass(c net.Conn) {
 	defer func() { _ = c.Close() }()
-	up, err := net.DialTimeout("tcp", to, 5*time.Second)
+	to := p.to.Load()
+	if to == nil {
+		return
+	}
+	up, err := net.DialTimeout("tcp", *to, 5*time.Second)
 	if err != nil {
 		return
 	}
