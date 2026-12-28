@@ -221,7 +221,7 @@ dependencies {
     implementation("androidx.camera:camera-camera2:1.7.0")
     implementation("androidx.camera:camera-lifecycle:1.7.0")
     implementation("androidx.camera:camera-view:1.7.0")
-    implementation("com.google.zxing:core:3.5.4")
+    implementation("com.google.zxing:core:3.6.0")
     constraints {
         // Guava comes in through the libraries above at 33.3.1, which GHSA-xxph-c9ww-hj94
         // affects; 33.7.2 fixes it.
