@@ -947,7 +947,6 @@ impl<'m> Node<'m> {
                     // own session, for which the bus makes it once.
                     self.kept.retain(|_, k| k.line.is_some());
                     self.kept.values_mut().for_each(|k| (k.answer, k.rest) = (None, VecDeque::new()));
-                    self.notice = notice::Notice::default();
                 }
                 self.announced = Some((session, message.to_owned()));
             }
@@ -971,7 +970,10 @@ impl<'m> Node<'m> {
             // What the layer above sends it repeats itself.
             To::Device(..) if is(MessageKind::Packet) && self.fed => {}
             To::Device(d, _) => self.kept.entry(d).or_default().later(message),
-            To::Reply(a) => self.notice.keep(a, message),
+            To::Reply(a) => {
+                self.notice.within(self.core.state().boot_count);
+                self.notice.keep(a, message);
+            }
             // Anything else is on its own.
             To::All => {}
         }
@@ -1160,9 +1162,11 @@ impl<'m> Node<'m> {
 
     fn receive(&mut self, now: u64, from: &Address, message: &[u8]) -> Result<(), Status> {
         (self.unwritten, self.sends_back) = (false, None);
-        self.notice.takes(now, *from, message);
         let length = u64::try_from(message.len()).unwrap_or(u64::MAX);
-        self.core.receive(now, from, length, 0, message)
+        self.core.receive(now, from, length, 0, message)?;
+        self.notice.within(self.core.state().boot_count);
+        self.notice.took(now, *from, message);
+        Ok(())
     }
 
     /// Sees to an announcement that the bus just discarded, as its log says: one
@@ -1187,7 +1191,6 @@ impl<'m> Node<'m> {
     /// not be written.
     fn receive_again(&mut self, now: u64, from: Address, message: Vec<u8>) -> Result<(), Error> {
         self.pump(now)?;
-        self.name_notice(now)?;
         if self.unwritten
             && let Some(kind) = self.again.keep(now.saturating_add(BEGIN_AGAIN_MS), from, message)
         {
@@ -1353,11 +1356,15 @@ impl<'m> Node<'m> {
             moved |= self.protocol_events();
             // Once the bus has nothing more to say: the numbers begin anew with a
             // session, and one of the session before would shut out all of this one.
-            if !moved && !self.forget_unfinished(now)? {
+            if !moved && !self.forget_unfinished(now)? && !self.name_notice(now)? {
                 break;
             }
         }
         self.leave_units();
+        let session = self.standing().boots;
+        if self.announced.as_ref().is_some_and(|(of, _)| *of == session) {
+            self.notice.announced();
+        }
         while let Some(l) = self.protocols.poll_log() {
             self.say(&format!("bus: {l}"));
         }

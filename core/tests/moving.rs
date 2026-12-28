@@ -19,7 +19,7 @@ use cbb_core::bus::node::{Diagnostics, Parts, Role, Signer as _};
 use cbb_core::bus::owner::{OwnerKey, SEED, Seed};
 use cbb_core::bus::records::{MemoryRecords, RecordName, Records as _, Stored};
 use cbb_core::bus::settings::Settings;
-use cbb_core::bus::transport::Nowhere;
+use cbb_core::bus::transport::{Nowhere, announces};
 use cbb_core::sheet::secret;
 use cbb_core::sheet::yubikey::Place;
 use cpb::codec::MessageKind;
@@ -264,6 +264,50 @@ fn a_certificate_the_host_did_not_sign_is_made_later() {
     g.settle();
     assert_eq!(g.member(TWO).waiting(), None, "{}", g.log(TWO));
     exchanges(&mut g, &[OUTSIDE, TWO]);
+}
+
+/// The host is told to remove a device, starts again, and its key waits for the person
+/// before it signs its announcement. The question of the removed device comes meanwhile,
+/// and is answered after that. The answer is lost: the next question is answered too.
+#[test]
+fn a_question_that_comes_before_the_host_announced_itself_is_answered_again() {
+    let (mut g, key) = group(&ALL);
+    let new = take(&mut g, HOST, OUTSIDE, &key, &[]);
+    g.pass(60_000);
+    together(&mut g, OUTSIDE, &ALL);
+    let (now, host, one) = (g.now, g.ids[OUTSIDE], g.ids[ONE]);
+    g.net.part(host, one, true);
+    g.member(OUTSIDE).remove(now, Box::new(new.owner), &[one]).unwrap();
+    g.pass(1_000);
+
+    g.stop(OUTSIDE);
+    *g.element.lock().unwrap() = Says::Nothing;
+    g.start(OUTSIDE).unwrap();
+    g.net.hold();
+    g.net.part(host, one, false);
+    let (mut asked, mut answered) = (0, 0);
+    for n in 0..100 {
+        if n == 50 {
+            assert!(asked > 0 && answered == 0, "{asked}, {answered}: {}", g.log(OUTSIDE));
+            *g.element.lock().unwrap() = Says::Yes;
+        }
+        g.net.greets(one, host);
+        g.pass(100);
+        for m in g.net.take_held() {
+            asked += usize::from((m.from, m.to) == (one, host) && announces(&m.bytes));
+            if (m.from, m.to) == (host, one) && m.bytes[2] == MessageKind::KeyNotInGroup.value() {
+                answered += 1;
+                if answered == 1 {
+                    continue;
+                }
+            }
+            g.net.deliver(&m);
+        }
+    }
+    assert!(answered > 0, "{}", g.log(OUTSIDE));
+    g.net.release(false);
+    g.pass(2 * 60_000);
+    assert_eq!(g.member(ONE).waiting(), Some(Waiting::Stopped(StopReason::Removed)), "{}", g.log(OUTSIDE));
 }
 
 /// The message that brings a device into the moved group is lost on the way.
