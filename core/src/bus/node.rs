@@ -678,7 +678,9 @@ impl<'m> Node<'m> {
         self.supply_owner(request, signature)?;
         self.pump(now)?;
         self.record_error.take().map_or(Ok(()), Err)?;
-        if self.unsigned { Err(Error::Unsigned) } else { Ok(()) }
+        // The person may take days, and the group may end or get another host
+        // meanwhile.
+        if self.unsigned { Err(self.check_host().err().unwrap_or(Error::Unsigned)) } else { Ok(()) }
     }
 
     /// Goes on with a change of the group that is approved, and whose records
@@ -1617,8 +1619,15 @@ impl<'m> Node<'m> {
     /// for.
     fn unsigned(&mut self, request: u32) -> Result<(), Error> {
         self.unsigned = true;
-        let cancelled = self.core.cancel_signature_request(request);
-        self.check("go without a signature", cancelled)
+        match self.core.cancel_signature_request(request) {
+            // The group ended or got another host while the person thought, and
+            // the change went with it. The bus does not say so.
+            Err(Status::InvalidArgument) if self.core.last_error().is_some_and(|l| l.rule == Rule::None) => {
+                self.say("bus: the change that waited for the owner key is gone already");
+                Ok(())
+            }
+            cancelled => self.check("go without a signature", cancelled),
+        }
     }
 
     /// Gives the bus what a device key outside signed.

@@ -7,12 +7,15 @@
 #[allow(dead_code, reason = "the tests of the joining use the rest of it")]
 mod home;
 
+use cbb_core::bus::DeviceId;
 use cbb_core::bus::error::Error;
-use cbb_core::bus::group::Came;
+use cbb_core::bus::group::{self, Came};
 use cbb_core::bus::member::Member;
 use cbb_core::bus::node::Signer as _;
-use cbb_core::bus::owner::InChip;
-use cbb_core::bus::{DeviceId, records::RecordName, records::Records as _};
+use cbb_core::bus::owner::{InChip, OwnerKey};
+use cbb_core::bus::records::{MemoryRecords, RecordName, Records as _};
+use cbb_core::bus::transport::Nowhere;
+use cpb::device::names::Role;
 use home::*;
 
 const DAY: u64 = 24 * 60 * 60_000;
@@ -98,6 +101,35 @@ fn a_change_without_a_signature_that_holds_is_not_made() {
     assert_eq!(ADMIN(home.host(), now, key, phone), Err(Error::Awaits));
     let signature = confirm(&mut home);
     home.host().owner_signs(now, Some(&signature)).unwrap();
+}
+
+/// The group is closed while the person is asked: the disk was full when its
+/// closure came, and takes the record once the question is on the screen. The
+/// person hears that the group is closed, whatever they said, and the host goes
+/// on.
+#[test]
+fn a_question_ends_with_its_group() {
+    for yes in [true, false] {
+        let (records, owner) = (MemoryRecords::default(), OwnerKey::random().unwrap());
+        let signs = Box::new(OwnerKey::of(owner.private(), owner.public_key()).unwrap());
+        let new = parts(&records, Box::new(Nowhere), &Lines::default(), "host");
+        let made = group::create(1, new, signs, "Mac", laptop().says()).unwrap();
+        let mut home = Home::of(&records, owner);
+        let now = home.now;
+        records.fail(Some(28));
+        assert_eq!(home.host().close(now, &made.closure).unwrap_err().code(), "group/unfinished");
+        records.fail(None);
+        let key = chip(&home);
+        assert_eq!(home.host().set_lifetimes(now, key, Some(10 * 60_000), None), Err(Error::Awaits));
+        assert_eq!(home.host().standing().role, Role::Host);
+        home.wait(60_000);
+        assert_eq!(home.host().standing().role, Role::HostAfterClosure);
+        let (now, signature) = (home.now, confirm(&mut home));
+        let done = home.host().owner_signs(now, yes.then_some(&*signature));
+        assert_eq!(done.unwrap_err().code(), "group/closed", "the person confirmed: {yes}");
+        home.wait(60_000);
+        assert!(home.host().to_sign().is_none());
+    }
 }
 
 /// The question stays on the screen for longer than a session lasts, and the
