@@ -667,12 +667,14 @@ impl Lan {
         }
     }
 
-    /// Connects to the first address that answers.
+    /// Connects to the first address that answers. When nobody of the group is there,
+    /// the rules begin with another one the next time.
     fn dial(&self, c: Conn, addrs: &[SocketAddr], way: Way) {
         let mut why = String::new();
         for a in addrs {
             match TcpStream::connect_timeout(a, CONNECT) {
                 Ok(sock) => {
+                    self.state().links.answered(c, *a);
                     let made = throw_away().and_then(|(cert, key)| {
                         let config = tls::client(&cert, &key, protocol(way), &tls_clock())?;
                         Ok((Session::exporting_client(config, tls::server_name())?, sha256(&cert)))

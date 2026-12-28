@@ -196,8 +196,9 @@ impl Link {
                 // Over before the socket was there to be ended.
                 let _ = sock.shutdown(Shutdown::Both);
             }
+            s.turn == turn
         };
-        let wire = match Wire::open(&self.to, Arc::downgrade(&self), dialed) {
+        let wire = match Wire::open(&self.to, &Arc::downgrade(&self), dialed) {
             Ok(wire) => wire,
             Err(f) => return self.gives_up(turn, &f),
         };

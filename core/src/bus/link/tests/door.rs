@@ -232,6 +232,34 @@ fn a_named_place_is_visited_until_somebody_answers() {
     assert_eq!(visited(&mut l, now + 60_000), None);
 }
 
+/// Another computer answers at the first address of the new device.
+#[test]
+fn every_address_of_a_new_device_has_its_turn() {
+    let mut l = device();
+    let all = addrs(&[2, 3]);
+    l.set_door(0, Door::To(all.clone()));
+    let (c, to) = visited(&mut l, 0).unwrap();
+    assert_eq!(to, all);
+    l.answered(c, to[0]);
+    l.closed(0, c);
+    let (c, to) = visited(&mut l, AGAIN_MS).unwrap();
+    assert_eq!(to, [all[1], all[0]]);
+    l.answered(c, to[0]);
+    is_there(&mut l, AGAIN_MS, c, 1);
+    assert_eq!(guests(&l), [(c, true)]);
+
+    // The one the host looks for has had no turn before all of its addresses had.
+    let mut l = device();
+    assert!(l.found_new(0, "x", all.clone()));
+    l.set_door(GATHER_MS, Door::Search);
+    for (now, waits) in [(GATHER_MS, true), (GATHER_MS + AGAIN_MS, false)] {
+        let (c, to) = visited(&mut l, now).unwrap();
+        l.answered(c, to[0]);
+        l.closed(now, c);
+        assert_eq!(l.searches(), waits);
+    }
+}
+
 /// The network may be full of devices that say they are new.
 #[test]
 fn new_devices_are_few() {

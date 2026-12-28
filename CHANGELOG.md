@@ -708,6 +708,9 @@ All notable changes to cbb are documented in this file. The format follows
   before.
 
 ### Fixed
+- A device or a server with several addresses is found when somebody else has one of them: `cbb` and the apps
+  try each in turn and no longer stay with the first one that takes a connection, and `cbb service -peer` takes
+  every address of a name.
 - A removed device hears of it within a minute also when the connection ends at that moment.
 - `cbb next image -tape` stops when the ZX Spectrum Next says so also while the Pi's sound stands still
   and takes nothing more.

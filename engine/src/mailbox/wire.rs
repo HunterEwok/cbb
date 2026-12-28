@@ -252,23 +252,33 @@ fn cut(e: &io::Error) -> Failure {
     if waits(e) { silent() } else { Failure::cut(&e.to_string()) }
 }
 
-/// Connects to the first of the addresses that answers.
-fn dial(to: &Address) -> Result<TcpStream, Failure> {
-    let addrs: Vec<SocketAddr> = match &to.host {
-        Host::Ip(a) => vec![(*a, to.port).into()],
+/// The addresses of the server.
+fn addresses(to: &Address) -> Result<Vec<SocketAddr>, Failure> {
+    match &to.host {
+        Host::Ip(a) => Ok(vec![(*a, to.port).into()]),
         Host::Name(n) => {
             let found = (n.as_str(), to.port).to_socket_addrs();
-            found.map_err(|e| Failure::unreachable(&format!("the name of the server: {e}")))?.collect()
-        }
-    };
-    let mut why = String::from("its name has no address");
-    for a in addrs.iter().take(MAX_ADDRESSES) {
-        match TcpStream::connect_timeout(a, CONNECT) {
-            Ok(s) => return Ok(s),
-            Err(e) => why = format!("{a}: {e}"),
+            let found = found.map_err(|e| Failure::unreachable(&format!("the name of the server: {e}")))?;
+            Ok(found.take(MAX_ADDRESSES).collect())
         }
     }
-    Err(Failure::unreachable(&why))
+}
+
+/// Does `shakes` at the first of the addresses where it succeeds: somebody else may
+/// answer at one of them, or nothing after the connection. The failure is that of the
+/// first one that answered.
+fn first<T>(addrs: &[SocketAddr], mut shakes: impl FnMut(TcpStream) -> Result<T, Failure>) -> Result<T, Failure> {
+    let (mut nobody, mut failed) = (String::from("its name has no address"), None);
+    for a in addrs {
+        match TcpStream::connect_timeout(a, CONNECT) {
+            Ok(sock) => match shakes(sock) {
+                Ok(done) => return Ok(done),
+                Err(f) => drop(failed.get_or_insert(f)),
+            },
+            Err(e) => nobody = format!("{a}: {e}"),
+        }
+    }
+    Err(failed.unwrap_or_else(|| Failure::unreachable(&nobody)))
 }
 
 /// Has the system keep little of what waits for the line. Where it does not, a
@@ -339,14 +349,28 @@ impl Shake<'_> {
 
 impl Wire {
     /// Connects and does the handshake, which fails with any server but the
-    /// right one: nothing is said to it then. `dialed` gets the socket, by which
-    /// another thread can end the wait.
-    pub fn open(to: &Address, link: Weak<Link>, dialed: impl FnOnce(&TcpStream)) -> Result<Arc<Wire>, Failure> {
-        let tls = trust::config(to).and_then(|cfg| Session::client(Arc::new(cfg), trust::name(to)?));
+    /// right one: nothing is said to it then. `dialed` gets each socket, by which
+    /// another thread can end the wait, and says whether it still lasts.
+    pub fn open(to: &Address, link: &Weak<Link>, dialed: impl Fn(&TcpStream) -> bool) -> Result<Arc<Wire>, Failure> {
         // Without its own trust the device takes no server.
+        let cfg = Arc::new(trust::config(to).map_err(|e| Failure::another(&e.for_log()))?);
+        first(&addresses(to)?, |sock| {
+            if !dialed(&sock) {
+                return Err(Failure::stopped());
+            }
+            Wire::on(sock, to, &cfg, link.clone())
+        })
+    }
+
+    /// The same on a socket that is connected.
+    fn on(
+        sock: TcpStream,
+        to: &Address,
+        cfg: &Arc<rustls::ClientConfig>,
+        link: Weak<Link>,
+    ) -> Result<Arc<Wire>, Failure> {
+        let tls = trust::name(to).and_then(|name| Session::client(cfg.clone(), name));
         let tls = tls.map_err(|e| Failure::another(&e.for_log()))?;
-        let sock = dial(to)?;
-        dialed(&sock);
         sock.set_nodelay(true).map_err(|e| cut(&e))?;
         let tls = Shake { sock: &sock, tls, until: Instant::now() + HANDSHAKE }.does()?;
         keep_little_unsent(&sock);
@@ -814,6 +838,27 @@ mod tests {
         assert!(Alive { date: now.date - QUIET, ..now }.is_long_ago());
         // Somebody set the date back.
         assert!(!Alive { date: now.date + QUIET, ..now }.is_long_ago());
+    }
+
+    /// Whoever answers at one address of a server and is not the server keeps nobody
+    /// from the next one, and the reason is that of the first who answered.
+    #[test]
+    fn a_wrong_answer_at_one_address_leads_to_the_next() {
+        let there = [(); 3].map(|()| std::net::TcpListener::bind("127.0.0.1:0").unwrap());
+        let at = there.each_ref().map(|l| l.local_addr().unwrap());
+        let [wrong, silent, right] = at;
+        let to = |good: Option<SocketAddr>| {
+            move |sock: TcpStream| {
+                let at = sock.peer_addr().unwrap();
+                if Some(at) == good { Ok(at) } else { Err(Failure::another(&at.to_string())) }
+            }
+        };
+        assert_eq!(first(&at, to(Some(right))).ok(), Some(right));
+        let f = first(&[wrong, silent], to(None)).unwrap_err();
+        assert!(format!("{f:?}").contains(&wrong.to_string()), "{f:?}");
+        drop(there);
+        assert_eq!(first(&at, to(Some(right))).unwrap_err().code, Failure::unreachable("").code);
+        assert!(first(&[], to(None)).is_err());
     }
 
     /// How long a connection has for its answer to a ping: a line that takes what

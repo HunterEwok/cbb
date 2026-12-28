@@ -103,7 +103,7 @@ the clock:
 | Wait | Longest |
 |---|---|
 | For one address of the server, of 6 at most | 5 s |
-| For the TLS handshake | 10 s |
+| For the TLS handshake at one address; when it fails there, the next one has its turn | 10 s |
 | For the next bytes about a request, or until the server takes some of it | 45 s |
 | For any sign of life while a request is under way | 30 s |
 | Of a post behind others, before it goes nowhere | 20 s |

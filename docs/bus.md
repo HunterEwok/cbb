@@ -157,7 +157,8 @@ which device it is the bus proves. `cbb_core::bus::link` has the rules, `lan.rs`
   proven one that is alive, one that nobody proves ends as well: the worse one after 2 seconds, the better one after 10.
 - **Connecting.** The caller names places, up to 1,024, each with up to 8 addresses (`host.found`,
   `cbb service -peer`, mDNS). A place where nobody answers is tried again after 1 second, then twice as
-  long each time, up to 60.
+  long each time, up to 60. When somebody answers at an address and proves nothing, the next try begins with the address after
+  it, and the wait grows only once each had its turn.
 - **From where.** Only private, link-local and loopback addresses, and on a computer `100.64.0.0/10`
   when `CBB_HOME_CGNAT` is `1`. The same addresses count where a device joins and announces itself. With `CBB_INTERFACES` a connection counts only when it arrives on one of
   those interfaces, from its own network.

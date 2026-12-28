@@ -257,6 +257,80 @@ fn dials_grow_rare() {
     assert_eq!(acts(&mut l).len(), MAX_DIALS);
 }
 
+/// The addresses `last` of the network, of one place.
+fn addrs(last: &[u8]) -> Vec<SocketAddr> {
+    last.iter().map(|n| SocketAddr::new(ip(*n), 8764)).collect()
+}
+
+/// What is dialed now.
+fn dialed(l: &mut Links, now: u64) -> Vec<(Conn, Vec<SocketAddr>)> {
+    l.tick(now);
+    let dial = |a| if let Act::Dial(c, to, _) = a { Some((c, to)) } else { None };
+    acts(l).into_iter().filter_map(dial).collect()
+}
+
+/// Somebody else answers at the first address of a place, or nothing comes after
+/// the connection: the next time the device goes to the next one, without waiting
+/// longer than for the first. Once all had their turn it waits longer, as for a
+/// place that does not answer.
+#[test]
+fn every_address_of_a_place_has_its_turn() {
+    let mut l = device();
+    let all = addrs(&[2, 3, 4]);
+    l.found(0, "b", all.clone(), None);
+    let (mut now, mut turns) = (0, Vec::new());
+    for _ in 0..7 {
+        let [(c, to)] = &dialed(&mut l, now)[..] else { panic!("no dial at {now}") };
+        assert_eq!(to.len(), 3, "the others are tried when it does not answer at all");
+        l.answered(*c, to[0]);
+        l.closed(now, *c);
+        let next = l.tick(now).unwrap();
+        turns.push((to[0], (next - now) / 1_000));
+        now = next;
+    }
+    let first: Vec<SocketAddr> = turns.iter().map(|t| t.0).collect();
+    assert_eq!(first, [&all[..], &all[..], &all[..1]].concat());
+    assert_eq!(turns.iter().map(|t| t.1).collect::<Vec<_>>(), [1, 1, 1, 1, 1, 2, 1]);
+
+    // Where nobody answered, none of them had its turn.
+    let mut l = device();
+    l.found(0, "b", all.clone(), None);
+    let (c, _) = dialed(&mut l, 0).remove(0);
+    l.closed(0, c);
+    let (c, to) = dialed(&mut l, 1_000).remove(0);
+    assert_eq!(to, all);
+
+    // The one that proves nothing by its answer is another one too; and the address
+    // where the device was stays the first one.
+    l.answered(c, to[0]);
+    l.opened(1_000, c, [1; 32], exported([1; 32]), Way::Group);
+    acts(&mut l);
+    l.came(1_000, c, &frame(&[1; PROOF]));
+    assert_eq!(acts(&mut l), [Act::Close(c, Why::NoProof)]);
+    let (c, to) = dialed(&mut l, 2_000).remove(0);
+    assert_eq!(to, [all[1], all[2], all[0]]);
+    l.answered(c, to[0]);
+    l.opened(2_000, c, [2; 32], exported([2; 32]), Way::Group);
+    answer([2; 32], &mut l, 2_000, c);
+    whose(&mut l, 2_000, c, B, true);
+    l.closed(3_000, c);
+    let next = l.tick(3_000).unwrap();
+    let (c, to) = dialed(&mut l, next).remove(0);
+    assert_eq!(to[0], all[1]);
+
+    // One that is only too many beside a better connection does not lose its place.
+    l.answered(c, to[0]);
+    l.opened(next, c, [3; 32], exported([3; 32]), Way::Group);
+    answer([3; 32], &mut l, next, c);
+    whose(&mut l, next, c, B, false);
+    let other = taken(&mut l, next, 1);
+    whose(&mut l, next, other, B, true);
+    l.closed(next, c);
+    l.closed(next, other);
+    let next = l.tick(next).unwrap();
+    assert_eq!(dialed(&mut l, next).remove(0).1[0], all[1]);
+}
+
 /// A device that was removed sends first all it had for this one. The packets of it
 /// end nothing, and what it answers to the news of its removal still comes.
 #[test]

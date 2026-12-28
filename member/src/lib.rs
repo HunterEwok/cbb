@@ -473,10 +473,12 @@ pub(crate) fn host_name() -> String {
     if cbb_core::names::device_ok(&name) { name } else { "member".into() }
 }
 
-fn resolve(s: &str) -> Result<std::net::SocketAddr> {
+/// Every address of a place that the person names: only some of them may lead there.
+fn resolve(s: &str) -> Result<Vec<std::net::SocketAddr>> {
     use std::net::ToSocketAddrs;
-    let mut found = s.to_socket_addrs().context(tr!("{} is not host:port", format!("{:?}", s)))?;
-    found.next().ok_or_else(|| Error::msg(tr!("{} has no address", format!("{:?}", s))))
+    let found = s.to_socket_addrs().context(tr!("{} is not host:port", format!("{:?}", s)))?;
+    let found: Vec<_> = found.collect();
+    if found.is_empty() { Err(Error::msg(tr!("{} has no address", format!("{:?}", s)))) } else { Ok(found) }
 }
 
 /// Draws text as a QR code with half blocks, black on white whatever the
@@ -529,7 +531,7 @@ fn cmd_service(g: &Global, args: &[String]) -> Result<()> {
                 cfg.socket_name = cfg.socket.display().to_string();
             }
             Some("user") => run_user = Some(next()?),
-            Some("peer") => cfg.peers.push(resolve(&next()?)?),
+            Some("peer") => cfg.peers.extend(resolve(&next()?)?),
             Some("port") => cfg.port = Some(next()?.parse().context(tr!("the port is a number"))?),
             Some("no-mdns") => {
                 cfg.mdns = false;

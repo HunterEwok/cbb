@@ -185,7 +185,12 @@ impl Device {
     }
 
     fn found(&self, key: &str, at: SocketAddr) {
-        let found = api::HostFound { key: key.into(), addrs: vec![at.to_string()], ..Default::default() };
+        self.found_at(key, &[at]);
+    }
+
+    fn found_at(&self, key: &str, at: &[SocketAddr]) {
+        let addrs = at.iter().map(SocketAddr::to_string).collect();
+        let found = api::HostFound { key: key.into(), addrs, ..Default::default() };
         self.call(Op::HostFound(found));
     }
 
@@ -607,6 +612,34 @@ fn a_recorded_announcement_makes_nobody_online() {
     one.copy("the real one");
     until("the copy arrives", &[&host, &one], || host.has("the real one"));
     assert!(host.said("connected to ") >= 1);
+}
+
+/// A place has many addresses, and somebody else answers at the first of
+/// them: one that says nothing, one that closes, one without the secret. Each
+/// has its turn, and the device gets to the one behind them.
+#[test]
+fn every_address_of_a_place_has_its_turn() {
+    let (host, one) = (Device::new("turns", HOST), Device::new("turns", ONE));
+    // The device goes by the ports, and the real place has the last one.
+    let mut all = [(); 4].map(|()| TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap());
+    all.sort_by_key(|l| l.local_addr().unwrap());
+    let at = all.each_ref().map(|l| l.local_addr().unwrap());
+    let [silent, closes, without, last] = all;
+    drop(last);
+    host.call(Op::HostListen(api::HostListen { port: at[3].port().into() }));
+    std::thread::spawn(move || closes.incoming().for_each(drop));
+    std::thread::spawn(move || {
+        for sock in without.incoming() {
+            let mut sock = sock.unwrap();
+            let mut s = stranger(&mut sock, false);
+            say(&mut s, &mut sock, &[7; PROOF]);
+        }
+    });
+    one.found_at("host", &at);
+    meet(&[&host, &one]);
+    one.copy("behind them");
+    until("the copy arrives", &[&host, &one], || host.has("behind them"));
+    drop(silent);
 }
 
 fn why(d: &Device) -> Vec<api::Why> {

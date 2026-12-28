@@ -183,11 +183,12 @@ impl Around {
     }
 }
 
-/// What the first of the addresses of a place that takes the connection says.
+/// What the first of the addresses of a place that has a copy says. A computer of
+/// another group may have one of them too.
 fn first(addrs: &[SocketAddr], opens: &Opens, log: &dyn Fn(&str)) -> Came {
     for at in addrs {
         match copies::ask(*at, opens) {
-            Ok(None) => return None,
+            Ok(None) => {}
             Ok(Some(Answered::Copy { from, state, local, copy })) => {
                 return Some(Found { from, state, local, copy: Some(copy) });
             }
@@ -359,6 +360,17 @@ mod tests {
         let used = (format!("127.0.0.1:{used}"), (0, 0), false);
         assert_eq!(got, [used, ("one".into(), (2, 3), true), ("own".into(), (2, 2), false)]);
         assert!(around(Vec::new(), Vec::new(), false).find(&KEY, None).unwrap().is_empty());
+        there.iter().for_each(Lan::close);
+    }
+
+    /// A computer of another group at one address of a place hides no copy at the next.
+    #[test]
+    fn another_group_at_one_address_hides_no_copy() {
+        const KEY: [u8; SEED] = [7; SEED];
+        let there = [gives("other", &[8; SEED], false), gives("one", &KEY, false)];
+        let at = there.each_ref().map(|l| (std::net::Ipv4Addr::LOCALHOST, l.open(0).unwrap()).into());
+        let got = first(&at, &Opens::of(&KEY), &|l| println!("{l}"));
+        assert_eq!(got.map(|f| f.from).as_deref(), Some("one"));
         there.iter().for_each(Lan::close);
     }
 
