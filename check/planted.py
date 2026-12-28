@@ -15,6 +15,8 @@ ENGINE = [
 ]
 YUBIKEY = ["-p", "cbb-member", "--lib", "recovery"]
 NEARBY = ["-p", "cbb-member", "--lib", "a_large_group_is_no_flood"]
+SEARCH = ["-p", "cbb-member", "--lib", "an_own_copy_ends_no_search"]
+KNOWN = ["-p", "cbb-member", "--lib", "it_asks_whom_the_group_knows_and_not_itself"]
 BUS = ["-p", "cbb-core", "--all-features", "--lib", "bus"]
 AWAY = ["-p", "cbb-core", "--all-features", "--test", "away"]
 CONTENT = ["-p", "cbb-core", "--all-features", "--test", "content"]
@@ -167,7 +169,23 @@ PLANTED = [
         ("core/src/bus/link.rs", "same && failed.is_some_and(|at| f.addrs.fails(at));", "same && false;"),
     ]),
     ("removal 1: a removed device is told once", [TROUBLES], {}, [
-        ("core/src/bus/node.rs", "To::Reply(a) => self.notice.keep(a, message),", "To::Reply(_) => {}"),
+        ("core/src/bus/node.rs", "self.notice.keep(a, message);", "let _ = (a, message);"),
+    ]),
+    ("removal 2: a removed device is told again only by the same bytes", [TROUBLES], {}, [
+        ("core/src/bus/node/notice.rs", "own || device.is_some() && a.device == device", "own"),
+    ]),
+    ("removal 3: a question is forgotten when the host announces itself", [CORE], {}, [
+        ("core/src/bus/node.rs", "(k.answer, k.rest) = (None, VecDeque::new()));",
+         "(k.answer, k.rest) = (None, VecDeque::new()));\n                    self.notice = notice::Notice::default();"),
+    ]),
+    ("search 1: the own copy of the group ends the search", [SEARCH], {}, [
+        ("member/src/nearby.rs", "found.iter().all(|f| f.own)", "found.is_empty()"),
+    ]),
+    ("search 2: the devices that the group knows are not asked", [KNOWN], {}, [
+        ("member/src/nearby.rs", "lan.map(Lan::places).unwrap_or_default()", "Vec::<Vec<SocketAddr>>::new()"),
+    ]),
+    ("search 3: a device asks itself", [KNOWN], {}, [
+        ("member/src/nearby.rs", "!self.is_me(*a, port) && asked.len()", "(true || self.is_me(*a, port)) && asked.len()"),
     ]),
     ("silence 1: a device that never answers is asked each minute", [TROUBLES], {}, [
         ("core/src/bus/member/state.rs",
