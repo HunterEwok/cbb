@@ -195,7 +195,10 @@ PLANTED = [
     ("lock 9: a lock with the key of its safe in the open", [ENGINE], {}, [
         ("engine/src/cpb/locks.rs",
          "let sealed = key.seal(LOCK, &inner).map_err(|e| bus_error(&e))?;",
-         "let mut sealed = key.seal(LOCK, &inner).map_err(|e| bus_error(&e))?;\n        sealed.extend(safe.as_bytes());"),
+         "let mut sealed = key.seal(LOCK, &inner).map_err(|e| bus_error(&e))?;\n        sealed.extend(open);"),
+        ("engine/src/cpb/locks.rs",
+         "let inner = store_key(secret)?.seal(LOCK, inner.as_bytes())",
+         "let open = inner.as_bytes().to_vec();\n        let inner = store_key(secret)?.seal(LOCK, inner.as_bytes())"),
     ]),
     ("lock 10: an admin with its key in a file sends a secret", [ENGINE], {}, [
         ("engine/src/cpb/locks.rs", "if !matches!(kept.secret, How::Wrapped(_)) {", "if false {"),
