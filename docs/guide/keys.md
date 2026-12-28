@@ -46,9 +46,10 @@ the TPM (as in most rootless installs). If the hardware is there and fails,
 ### The recovery key
 
 When you create a group, Connect Beyond Borders derives the group's **recovery key** (a
-post-quantum ML-DSA-87 key) from one random 32-byte secret. The secret is shown once and is never stored on any device in the group. You keep it on paper (the
-recovery sheet), sealed in an unused retired PIV slot (slots 95 down to 82) on a YubiKey
-(firmware 5.3 or later), or both.
+post-quantum ML-DSA-87 key) from one random 32-byte secret. The secret is shown once and
+is never stored on any device in the group. You keep it on paper (the recovery sheet),
+sealed in an unused retired PIV slot (slots 95 down to 82) on a YubiKey (firmware 5.3 or
+later), or both.
 
 ## How a key is proven
 
