@@ -163,6 +163,17 @@ PLANTED = [
         ("core/src/bus/link.rs",
          "latest.min(self.door_at).saturating_add(GATHER_MS)", "latest.min(self.door_at)"),
     ]),
+    ("place 1: only the first address of a place is ever tried", [CORE], {}, [
+        ("core/src/bus/link.rs", "same && failed.is_some_and(|at| f.addrs.fails(at));", "same && false;"),
+    ]),
+    ("removal 1: a removed device is told once", [TROUBLES], {}, [
+        ("core/src/bus/node.rs", "To::Reply(a) => self.notice.keep(a, message),", "To::Reply(_) => {}"),
+    ]),
+    ("silence 1: a device that never answers is asked each minute", [TROUBLES], {}, [
+        ("core/src/bus/member/state.rs",
+         "if m.tries < SILENT_TRIES { STATE_MOST_MS } else { SILENT_MOST_MS }",
+         "if m.tries < SILENT_TRIES { STATE_MOST_MS } else { STATE_MOST_MS.min(SILENT_MOST_MS) }"),
+    ]),
     ("flood 1: a large group is a flood", [NEARBY], {}, [
         ("member/src/discovery/own.rs", "(timers > MAX_TIMERS)", "(timers > MAX_RECORDS)"),
     ]),
