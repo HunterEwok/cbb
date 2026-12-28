@@ -14,7 +14,7 @@ ENGINE = [
     "joining",
 ]
 YUBIKEY = ["-p", "cbb-member", "--lib", "recovery"]
-SIMULATION = ["--release", "-p", "cbb-core", "--test", "simulation", "devices_that"]
+NEARBY = ["-p", "cbb-member", "--lib", "a_large_group_is_no_flood"]
 BUS = ["-p", "cbb-core", "--all-features", "--lib", "bus"]
 AWAY = ["-p", "cbb-core", "--all-features", "--test", "away"]
 CONTENT = ["-p", "cbb-core", "--all-features", "--test", "content"]
@@ -154,10 +154,17 @@ PLANTED = [
          "let waits = self.ports.get(a).is_some_and(|p| p.door != Door::Closed);",
          "let waits = self.ports.get(a).is_some();"),
     ]),
-    ("door 3: the meeting that waits for the bus", [SIMULATION], {"CBB_SIM_JOINED": "83001"}, [
-        ("core/tests/sim/joined.rs",
-         "self.watch.missed(&a, &b, in_b) || self.watch.missed(&b, &a, in_a)",
-         "false && (self.watch.missed(&a, &b, in_b) || self.watch.missed(&b, &a, in_a))"),
+    ("door 3: wrong digits go on being tried", [CORE], {}, [
+        ("core/src/bus/node/joining.rs",
+         "h.word = None;\n            self.parts.transport.door(Door::Closed);\n            self.step(Step::Wrong);",
+         "self.step(Step::Wrong);"),
+    ]),
+    ("door 4: a host does not wait for the other new devices", [CORE], {}, [
+        ("core/src/bus/link.rs",
+         "latest.min(self.door_at).saturating_add(GATHER_MS)", "latest.min(self.door_at)"),
+    ]),
+    ("flood 1: a large group is a flood", [NEARBY], {}, [
+        ("member/src/discovery/own.rs", "(timers > MAX_TIMERS)", "(timers > MAX_RECORDS)"),
     ]),
     ("lock 1: also without the owner's word", [CORE], {}, [
         ("core/src/bus/locks.rs", "self.settings().alone && self.may_bring(admin)", "self.may_bring(admin)"),
