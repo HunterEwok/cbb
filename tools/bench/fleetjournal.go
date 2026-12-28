@@ -111,8 +111,8 @@ func (f *Fleet) journal(ctx context.Context, r *Report, dir string) {
 	})
 }
 
-// systemdState is how a container with systemd stands: docker's log of it is
-// empty, so this alone says why the system does not come up.
+// systemdState is how a container with systemd stands: docker's log of it has
+// only what systemd says before its journal runs.
 func systemdState(ctx context.Context, d *Device) string {
 	var b strings.Builder
 	part := func(what, out string, err error) {

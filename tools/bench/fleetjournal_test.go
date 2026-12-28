@@ -56,3 +56,11 @@ func TestEachFailureIsLookedAt(t *testing.T) {
 		t.Errorf("looked at %q", got)
 	}
 }
+
+// TestPlain reads what systemd tells a terminal.
+func TestPlain(t *testing.T) {
+	said := "\x1b[0;1;31mFailed to allocate manager object: Too many open files\x1b[0m\r\n[\x1b[0;1;31m!!!!!!\x1b[0m] Exiting PID 1...\x1b[0m\r\n"
+	if got := plain(said); got != "Failed to allocate manager object: Too many open files [!!!!!!] Exiting PID 1..." {
+		t.Errorf("it says %q", got)
+	}
+}
