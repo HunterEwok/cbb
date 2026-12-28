@@ -78,6 +78,9 @@ updates:
     ignore:
       - dependency-name: "esp-*"
       - dependency-name: "xtensa-lx*"
+      # The Ciphered Private Bus: the core follows its rules, so each version is tried with the
+      # simulations and moved by hand (Cargo.toml).
+      - dependency-name: "ciphered-private-bus*"
       # smoltcp follows embassy-net (esp32/): embassy-net 0.9 builds on smoltcp 0.13,
       # and a second copy of smoltcp beside it fails to build (both turn on features of the
       # `managed` crate). Lift this when embassy-net moves to a newer smoltcp.

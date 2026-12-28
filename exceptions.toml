@@ -178,15 +178,15 @@ what = "xtensa-lx*"
 reason = "moves with esp-hal, by hand"
 review = 2027-06-01
 
+[[exception]]
+kind = "dependabot"
+file = ".github/dependabot.yml"
+what = "ciphered-private-bus*"
+reason = "the bus the core stands on, the project's own: moved by hand once the simulations pass with it"
+review = 2027-06-01
+
 
 # Git sources
-
-[[exception]]
-kind = "deny-git"
-file = "deny.toml"
-what = "https://github.com/HunterEwok/ciphered-private-bus"
-reason = "the bus the core stands on, the project's own, pinned to a commit (Cargo.toml) until it has releases"
-review = 2027-06-01
 
 [[exception]]
 kind = "deny-git"

@@ -329,7 +329,7 @@ pub(crate) fn cause(l: &LogRecord) -> String {
 /// built it.
 fn place(location: &CStr) -> &str {
     let at = location.to_str().unwrap_or("");
-    at.find("cpb/src/").and_then(|i| at.get(i..)).unwrap_or(at)
+    at.find("ciphered-private-bus").and_then(|i| at.get(i..)).unwrap_or(at)
 }
 
 #[cfg(test)]
@@ -416,12 +416,13 @@ mod tests {
         let e = Error::failure("configure the bus", &f);
         assert_eq!(e.code(), "bus/invalid_argument");
         assert!(e.details().starts_with("configure the bus: CPB_STATUS_INVALID_ARGUMENT ("), "{}", e.details());
-        assert!(e.details().contains(", at cpb/src/device/config.rs:"), "{}", e.details());
+        assert!(e.details().contains(", at ciphered-private-bus-"), "{}", e.details());
     }
 
     #[test]
     fn a_place_says_nothing_of_the_computer_that_built_it() {
-        assert_eq!(place(c"/home/somebody/.cargo/x/crates/cpb/src/device/core.rs:7"), "cpb/src/device/core.rs:7");
+        let at = c"/home/somebody/.cargo/registry/src/x/ciphered-private-bus-1.0.0/src/device/core.rs:7";
+        assert_eq!(place(at), "ciphered-private-bus-1.0.0/src/device/core.rs:7");
         assert_eq!(place(c"elsewhere.rs:1"), "elsewhere.rs:1");
     }
 }

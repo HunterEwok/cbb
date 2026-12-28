@@ -143,7 +143,7 @@ dependencies = [
  "chacha20",
  "chacha20poly1305",
  "ciphered-private-bus",
- "ciphered-private-bus-application-protocols",
+ "ciphered-private-bus-protocols",
  "crypto-bigint",
  "der",
  "getrandom 0.4.4",
@@ -318,13 +318,14 @@ dependencies = [
 
 [[package]]
 name = "ciphered-private-bus"
-version = "1.0.0-rc.1"
-source = "git+https://github.com/HunterEwok/ciphered-private-bus?rev=ca513bcf6b629637b84dc105fcfb3872ec94185a#ca513bcf6b629637b84dc105fcfb3872ec94185a"
+version = "1.0.0-rc.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a3e4e60d9b24adcc8e0b6f8cca4282635aef42b9cf3e545fab98d7de5b42d193"
 dependencies = [
  "chacha20",
  "chacha20poly1305",
  "cipher",
- "ciphered-private-bus-mldsa-native",
+ "ciphered-private-bus-lowmem",
  "hmac",
  "ml-dsa",
  "ml-kem",
@@ -340,19 +341,21 @@ dependencies = [
 ]
 
 [[package]]
-name = "ciphered-private-bus-application-protocols"
-version = "1.0.0-rc.1"
-source = "git+https://github.com/HunterEwok/ciphered-private-bus?rev=ca513bcf6b629637b84dc105fcfb3872ec94185a#ca513bcf6b629637b84dc105fcfb3872ec94185a"
+name = "ciphered-private-bus-lowmem"
+version = "1.0.0-rc.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "46f88a0048cb4fbc9f38e042caae6b2301ac1460c4524caaaebc3757b6c03a6c"
 dependencies = [
- "ciphered-private-bus",
+ "cc",
 ]
 
 [[package]]
-name = "ciphered-private-bus-mldsa-native"
-version = "1.0.0-rc.1"
-source = "git+https://github.com/HunterEwok/ciphered-private-bus?rev=ca513bcf6b629637b84dc105fcfb3872ec94185a#ca513bcf6b629637b84dc105fcfb3872ec94185a"
+name = "ciphered-private-bus-protocols"
+version = "1.0.0-rc.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "724f74552149d42a9275b79e96c6efdac892137f3326f19dc78fd42169fbcbd6"
 dependencies = [
- "cc",
+ "ciphered-private-bus",
 ]
 
 [[package]]
