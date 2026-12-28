@@ -244,9 +244,10 @@ fn the_end_of_a_connection_is_told() {
     let mut w = World::own();
     w.times.idle = Duration::from_millis(300);
     let s = w.start();
+    // The time of the server begins with the connection.
+    let start = Instant::now();
     let mut m = Many::to(&s);
     // Signs of life are no requests.
-    let start = Instant::now();
     m.c.tcp.set_read_timeout(Some(Duration::from_millis(30))).unwrap();
     let mut said = false;
     loop {

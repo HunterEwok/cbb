@@ -156,7 +156,8 @@ fn there_are_few_handshakes() {
     let own = Own::new();
     let way = Way::new(&own, None);
     let (c, me) = (way.client(), owner(1));
-    let (ears, from) = (Ears::on(c.clone(), &me), Instant::now());
+    // Before the first connection, whose time counts.
+    let (from, ears) = (Instant::now(), Ears::on(c.clone(), &me));
     ears.here();
     let to = me.putter(&Tier::OWN);
     for round in 1..=3 {
