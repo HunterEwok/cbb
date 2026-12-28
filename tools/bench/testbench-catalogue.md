@@ -460,7 +460,7 @@ it is a server of the group's own or the project's.
 |---|---|---|---|
 | E1 | Latency: 200 copies from different members; p50 and p95 at each receiver (p95 at most 2 s on the local network, 5 s through a server) | real, fleet | |
 | E2 | Throughput: every member copies every 100 ms for 3 minutes; all end on one text; no restarts; memory and descriptors back to where they started | real, fleet | |
-| E3 | Many members: 32 members with cbb-helper and 8 without in one group; all join, a copy reaches all within 5 s, half are removed | fleet | |
+| E3 | Many members: 32 members with cbb-helper and 8 without in one group; all join and within 2 minutes see each other online, a copy reaches all within 5 s, half are removed | fleet | |
 | E4 | Big transfers at once: three members send 50 MB files to one while texts flow; each is delivered whole (SHA-256), texts on time | real, fleet | |
 | E5 | Many clients on one member: 100 `cbb status` and `paste` at once; 20 joiners with wrong codes at once | fleet | |
 | E6 | A server under load: 16 devices over the internet, each copying; the CPU and memory of the server on the router and a small board | fleet, real | |

@@ -249,6 +249,49 @@ func online(ctx context.Context, a, b *Device, want bool, within time.Duration) 
 	})
 }
 
+// allOnline waits until each of ds lists every other one online. A copy goes
+// once, to the devices that are connected then.
+func allOnline(ctx context.Context, ds []*Device, within time.Duration) error {
+	ctx, cancel := context.WithTimeout(ctx, within)
+	defer cancel()
+	errs := make([]error, len(ds))
+	var wg sync.WaitGroup
+	for i, d := range ds {
+		wg.Go(func() {
+			errs[i] = eventually(ctx, within, func() error {
+				out, err := Run(ctx, d, "cbb status", "")
+				if err != nil {
+					return err
+				}
+				if off := missing(out, d, ds); len(off) > 0 {
+					return fmt.Errorf("%s does not list online: %s", d.Name, strings.Join(off, ", "))
+				}
+				return nil
+			})
+		})
+	}
+	wg.Wait()
+	return errors.Join(errs...)
+}
+
+// missing are the names of ds beside d that status, of cbb status on d, does
+// not list online.
+func missing(status string, d *Device, ds []*Device) []string {
+	on := map[string]bool{}
+	for l := range strings.Lines(status) {
+		if fs := strings.Fields(l); len(fs) > 0 && deviceIDRE.MatchString(fs[len(fs)-1]) {
+			on[fs[0]] = strings.Contains(l, " online ")
+		}
+	}
+	var off []string
+	for _, o := range ds {
+		if o != d && !on[o.Name] {
+			off = append(off, o.Name)
+		}
+	}
+	return off
+}
+
 // heartbeats (D12): two devices that lose each other for a moment right after
 // the joining are online again without a word of the person; a connection that
 // goes silent ends after 15 seconds; and a large message over a slow link gets

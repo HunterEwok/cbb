@@ -571,3 +571,19 @@ func TestUnknownScenario(t *testing.T) {
 		t.Errorf("%d failed cases for one unknown name", r.Failed())
 	}
 }
+
+// TestMissing names the devices that cbb status does not list online.
+func TestMissing(t *testing.T) {
+	var ds []*Device
+	for _, name := range []string{"m01", "m02", "m03", "m04"} {
+		ds = append(ds, &Device{Name: name})
+	}
+	status := "NAME               SYSTEM  VERSION  ROLE    ADMIN  KEYS       SYNC  SEEN           ID\n" +
+		"m01 (this device)  Linux   dev      member  root   in a file  on    online         53f753b56916fd7a\n" +
+		"m02                Linux   dev      member         in a file  on    online         30747bdc075d17f1\n" +
+		"m03                Linux   dev      member         in a file  on    2 minutes ago  3af89fd3934d50ac\n" +
+		"m04 is online now\n"
+	if got := strings.Join(missing(status, ds[0], ds), " "); got != "m03 m04" {
+		t.Errorf("missing: %q", got)
+	}
+}

@@ -647,8 +647,8 @@ func restarts(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	})
 }
 
-// manyMembers (E3): one group of size members; all join, a copy reaches all,
-// half are removed and the rest still sync.
+// manyMembers (E3): one group of size members; all join and see each other
+// online, a copy reaches all, half are removed and the rest still sync.
 func manyMembers(ctx context.Context, r *Report, f *Fleet, size int, timeout time.Duration) {
 	const p = "fleet/E3-many/"
 	if size < 4 {
@@ -657,6 +657,9 @@ func manyMembers(ctx context.Context, r *Report, f *Fleet, size int, timeout tim
 	}
 	g := fleetGroup(ctx, r, f, "fleet/E3-many", size)
 	if g == nil || len(g.members) < size {
+		return
+	}
+	if r.Do(p+"all-online", func() error { return allOnline(ctx, g.members, 2*time.Minute) }) != nil {
 		return
 	}
 	text := "cbb-bench " + g.run + " to many"
