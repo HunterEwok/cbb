@@ -29,14 +29,14 @@ type walker struct {
 	d        *Device
 	id, name string
 	mark     string // the ADMIN column: "root", "admin" or ""
-	text     string // the last text copied since it joined
+	text     string // the last text copied since it joined or began anew
 }
 
 // randomWalk (G40): steps chosen at random among join, leave, remove, make admin,
 // take the rights back, restart, sleep, network cut and copy; after each step every
 // member lists the same devices with the admin marks the steps gave them, is
-// connected to each other one, and holds the last text copied since it joined. The
-// seed is printed, and CBB_BENCH_SEED repeats a walk.
+// connected to each other one, and holds the last text copied since it joined or began
+// anew. The seed is printed, and CBB_BENCH_SEED repeats a walk.
 func randomWalk(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	const p = "fleet/G40-random-walk/"
 	g := fleetGroup(ctx, r, f, "fleet/G40-random-walk", 4)
@@ -207,7 +207,10 @@ func randomWalk(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 			return w.name, nil
 		}},
 		{"restart", 3, func() bool { return true }, func(int) (string, error) {
+			// It begins with nothing of the group's: a copy goes once, and nobody
+			// sends it again to a device that began anew.
 			w := pick(live)
+			w.text = ""
 			return w.name, signalService(ctx, w.d, "KILL")
 		}},
 		{"sleep", 2, func() bool { return len(live) > 1 }, func(step int) (string, error) {
