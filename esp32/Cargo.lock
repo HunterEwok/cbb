@@ -345,7 +345,7 @@ dependencies = [
 [[package]]
 name = "ciphered-private-bus"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/HunterEwok/ciphered-private-bus?rev=3f7c80efe445cbcc04f6904b5c968c2f9b0f559a#3f7c80efe445cbcc04f6904b5c968c2f9b0f559a"
+source = "git+https://github.com/HunterEwok/ciphered-private-bus?rev=ca513bcf6b629637b84dc105fcfb3872ec94185a#ca513bcf6b629637b84dc105fcfb3872ec94185a"
 dependencies = [
  "chacha20",
  "chacha20poly1305",
@@ -368,7 +368,7 @@ dependencies = [
 [[package]]
 name = "ciphered-private-bus-application-protocols"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/HunterEwok/ciphered-private-bus?rev=3f7c80efe445cbcc04f6904b5c968c2f9b0f559a#3f7c80efe445cbcc04f6904b5c968c2f9b0f559a"
+source = "git+https://github.com/HunterEwok/ciphered-private-bus?rev=ca513bcf6b629637b84dc105fcfb3872ec94185a#ca513bcf6b629637b84dc105fcfb3872ec94185a"
 dependencies = [
  "ciphered-private-bus",
 ]
@@ -376,7 +376,7 @@ dependencies = [
 [[package]]
 name = "ciphered-private-bus-mldsa-native"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/HunterEwok/ciphered-private-bus?rev=3f7c80efe445cbcc04f6904b5c968c2f9b0f559a#3f7c80efe445cbcc04f6904b5c968c2f9b0f559a"
+source = "git+https://github.com/HunterEwok/ciphered-private-bus?rev=ca513bcf6b629637b84dc105fcfb3872ec94185a#ca513bcf6b629637b84dc105fcfb3872ec94185a"
 dependencies = [
  "cc",
 ]
