@@ -52,6 +52,7 @@ use crate::bus::transport::{Address, Path, To, Transport, announces};
 use crate::mailbox::{self, names::Token, tiers::Tier};
 
 pub mod data;
+mod early;
 mod far;
 pub mod joining;
 mod notice;
@@ -466,6 +467,8 @@ pub struct Node<'m> {
     /// The messages whose records could not be written, and when the core
     /// gets each once more: its sender may say it once in a session only.
     again: Again,
+    /// The announcements that came before the group state they are of.
+    early: early::Early,
     kept: BTreeMap<DeviceId, Kept>,
     /// What tells removed devices so.
     notice: notice::Notice,
@@ -597,6 +600,7 @@ impl<'m> Node<'m> {
             failed: Vec::new(),
             unwritten: false,
             again: Again::default(),
+            early: early::Early::default(),
             kept: BTreeMap::new(),
             notice: notice::Notice::default(),
             sends_back: None,
@@ -1131,6 +1135,7 @@ impl<'m> Node<'m> {
                     if self.joining.is_some() {
                         self.discarded(now, from);
                     }
+                    self.keep_early(from, &message);
                     self.old_or_later();
                     self.notice_again(now, from, &message);
                 }
@@ -1159,7 +1164,8 @@ impl<'m> Node<'m> {
         let bus = self.check("ask for the next deadline", bus)?;
         let again = self.again.0.front().map(|(at, ..)| *at);
         let due = bus.into_iter().chain(self.ways.due()).chain(self.begin_again).chain(answer);
-        Ok(due.chain(again).chain(self.finish).chain(self.joining_due()).min())
+        let early = self.has_early().then_some(now);
+        Ok(due.chain(early).chain(again).chain(self.finish).chain(self.joining_due()).min())
     }
 
     fn receive(&mut self, now: u64, from: &Address, message: &[u8]) -> Result<(), Status> {
@@ -1242,7 +1248,7 @@ impl<'m> Node<'m> {
                 self.failed.clear();
                 Some((from, message))
             }
-            None => match self.next_inside(now) {
+            None => match self.next_early().or_else(|| self.next_inside(now)) {
                 None => match self.next_far() {
                     None if self.ways.first(now) => None,
                     None => self.parts.transport.receive(),

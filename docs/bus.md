@@ -149,6 +149,8 @@ which device it is the bus proves. `cbb_core::bus::link` has the rules, `lan.rs`
   first packet that opens under the keys of the session proves the device. Only then is it online.
   Until then a message to it goes over every connection that names it. A connection that names a device for
   the first time beside one that is not proven brings once more what the bus had to say to it.
+  An announcement may come before the group state that it is of. The device keeps it, the last one of each
+  connection, and gives it to the bus again as soon as it has the next state from the host.
 - **Before that packet** a connection has 60 seconds, 64 messages and 512 KiB, whatever keeps it busy.
   Of those that others made there are at most 4 of one device, 8 from one address and 64 in all, and
   as many of its own; the next one takes the place of the oldest one from the address that has the

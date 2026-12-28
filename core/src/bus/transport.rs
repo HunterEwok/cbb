@@ -250,6 +250,8 @@ mod in_memory {
         /// Who, of a new device and another one, knows by the bus who the other
         /// is.
         named: Vec<(usize, usize)>,
+        /// Who does not know yet whose the connection of another device of the group is.
+        unnamed: Vec<(usize, usize)>,
         /// Who goes to whom no longer: it was the wrong one.
         dismissed: Vec<(usize, usize)>,
         sent: usize,
@@ -566,6 +568,21 @@ mod in_memory {
             }
         }
 
+        /// `device` has a connection with `other` and does not know whose it is until the
+        /// bus names it, as a real one does with each ([`crate::bus::link`]).
+        pub fn unnamed(&self, device: DeviceId, other: DeviceId) {
+            let mut s = self.state();
+            if let (Some(at), Some(from)) = (s.port(device), s.port(other)) {
+                s.unnamed.push((at, from));
+            }
+        }
+
+        /// Whether `device` knows whose every connection is.
+        pub fn all_named(&self, device: DeviceId) -> bool {
+            let s = self.state();
+            s.port(device).is_some_and(|at| s.unnamed.iter().all(|(a, _)| *a != at))
+        }
+
         /// The path between two devices is gone, or there again.
         pub fn part(&self, a: DeviceId, b: DeviceId, parted: bool) {
             let mut s = self.state();
@@ -672,11 +689,16 @@ mod in_memory {
 
         fn asks(&self, from: &Address) -> bool {
             let s = self.net.state();
-            place(from).is_some_and(|p| s.is_new(self.port, p) && !s.named.contains(&(self.port, p)))
+            let new = |p: usize| s.is_new(self.port, p) && !s.named.contains(&(self.port, p));
+            place(from).is_some_and(|p| new(p) || s.unnamed.contains(&(self.port, p)))
         }
 
         fn whose(&mut self, from: &Address, device: DeviceId, _: bool) -> bool {
             let mut s = self.net.state();
+            if let Some(p) = place(from).filter(|p| s.unnamed.contains(&(self.port, *p))) {
+                s.unnamed.retain(|u| *u != (self.port, p));
+                return true;
+            }
             let Some(p) = place(from).filter(|p| s.is_new(self.port, *p)) else { return false };
             if let Some(port) = s.ports.get_mut(p).filter(|p| p.new) {
                 port.device = device;

@@ -717,6 +717,8 @@ All notable changes to cbb are documented in this file. The format follows
   is bad for long as soon as a question and its answer come through, however many devices were removed.
 - A copy never covers a newer one in the clipboard, on computers and phones: when two came at the same moment, the older
   one could be written last.
+- Two devices that connect while one of them has still to hear of a change of the group see each other as soon as it did,
+  and no longer about 10 seconds later over a new connection.
 - A device whose network went away shows as offline after 7 seconds of silence, not after 15, and the others
   look for a new way to it at once.
 - A device with a full disk checks an answer of the main device that came many times once a minute, not up to eight times.

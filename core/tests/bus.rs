@@ -1314,6 +1314,41 @@ fn a_second_connection_gets_its_proof_at_once() {
     assert_eq!(g.net.sent(), sent + 4, "{}", g.log(HOST));
 }
 
+/// A device says who it is on its connection to another one, which has still the group
+/// state before and cannot check that. It is said once. As soon as the other one has the
+/// new state from the host, it knows whose the connection is.
+#[test]
+fn an_announcement_that_came_before_its_group_state_names_the_connection() {
+    let mut g = Group::managed(&[HOST, ONE, TWO]);
+    g.settle();
+    let [host, one, two, _] = g.ids;
+    g.net.part(host, two, true);
+    g.net.part(one, two, true);
+    g.set_admin(ONE, true).unwrap();
+    g.settle();
+    let state = g.member(ONE).standing().group;
+    assert_ne!(g.member(TWO).standing().group, state);
+
+    g.net.hold();
+    g.net.part(one, two, false);
+    g.net.unnamed(two, one);
+    g.net.greets(one, two);
+    let said = g.net.take_held();
+    let [early] = &said[..] else { panic!("{said:?}") };
+    g.net.deliver(early);
+    g.pass(100);
+    assert!(!g.net.all_named(two), "{}", g.log(TWO));
+
+    g.net.part(host, two, false);
+    for _ in 0..50 {
+        g.pass(100);
+        // Nothing more comes from the device over that connection.
+        g.net.take_held().iter().filter(|m| (m.from, m.to) != (one, two)).for_each(|m| g.net.deliver(m));
+    }
+    assert_eq!(g.member(TWO).standing().group, state, "{}", g.log(TWO));
+    assert!(g.net.all_named(two), "{}", g.log(TWO));
+}
+
 /// Loss, separations, starts and copies in any order: nothing breaks, the
 /// devices come to rest, and the next copy with all of them there reaches
 /// everybody.
