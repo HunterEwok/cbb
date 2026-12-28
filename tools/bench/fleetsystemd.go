@@ -56,7 +56,7 @@ func (f *Fleet) AddSystemd(ctx context.Context, net string) (*Device, error) {
 	if _, err := docker(ctx, append(args, systemdImage)...); err != nil {
 		return nil, err
 	}
-	d := &Device{Name: fmt.Sprintf("m%02d", n), OS: "fleet", Clipboard: "none", Container: name, Roles: []string{"member"}, Network: net}
+	d := &Device{Name: fmt.Sprintf("m%02d", n), OS: "fleet", Clipboard: "none", Container: name, Roles: []string{"member"}, Network: net, Systemd: true}
 	f.mu.Lock()
 	f.members = append(f.members, d)
 	f.mu.Unlock()

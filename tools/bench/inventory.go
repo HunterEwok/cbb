@@ -34,6 +34,7 @@ type Device struct {
 	Firewall  string   `toml:"firewall"`  // linux and windows, for reset: "yes" lets the installer open the member port, "no" leaves the firewall alone
 	Setup     string   `toml:"setup"`     // os docker or netns, for reset: tools/bench/setup-docker.sh or setup-netns.sh on the host
 	Network   string   `toml:"-"`         // os fleet: the Docker network it started on
+	Systemd   bool     `toml:"-"`         // os fleet: it boots systemd
 	Env       []string `toml:"-"`         // os fleet: the environment of its commands, such as CBB_SOCKET
 }
 

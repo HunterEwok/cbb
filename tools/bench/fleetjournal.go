@@ -111,6 +111,25 @@ func (f *Fleet) journal(ctx context.Context, r *Report, dir string) {
 	})
 }
 
+// systemdState is how a container with systemd stands: docker's log of it is
+// empty, so this alone says why the system does not come up.
+func systemdState(ctx context.Context, d *Device) string {
+	var b strings.Builder
+	part := func(what, out string, err error) {
+		fmt.Fprintf(&b, "== %s\n%s\n", what, strings.TrimSpace(out))
+		if err != nil {
+			fmt.Fprintln(&b, err)
+		}
+	}
+	out, err := docker(ctx, "inspect", d.Container)
+	part("docker inspect", out, err)
+	for _, c := range []string{"systemctl status --no-pager", "systemctl list-jobs --no-pager", "systemctl --failed --no-pager", "journalctl -b -n 300 --no-pager"} {
+		out, err := RunFor(ctx, d, c, "", 20*time.Second)
+		part(c, out, err)
+	}
+	return b.String()
+}
+
 // keepDevice writes the log of d and its status at the end of the case c. One
 // with a secret in it is a mistake of cbb, and is not kept.
 func keepDevice(ctx context.Context, d *Device, dir, c string) error {
@@ -126,7 +145,11 @@ func keepDevice(ctx context.Context, d *Device, dir, c string) error {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
 	}
-	for name, text := range map[string]string{d.Name + ".log": logs, c + "." + d.Name + ".status.txt": status} {
+	files := map[string]string{d.Name + ".log": logs, c + "." + d.Name + ".status.txt": status}
+	if d.Systemd {
+		files[c+"."+d.Name+".systemd.txt"] = systemdState(ctx, d)
+	}
+	for name, text := range files {
 		if what := said.in(text); what != "" {
 			return fmt.Errorf("%s of %s shows %s, so it is not kept", name, d.Name, what)
 		}
