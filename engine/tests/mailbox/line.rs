@@ -304,6 +304,46 @@ fn a_live_answer_moves_to_the_next_connection() {
     assert_eq!(front.count(), 2);
 }
 
+/// A server that stops says so on the live answer, and takes no other connection.
+/// Whichever comes first, that it stops is the reason, and the time that it names
+/// holds.
+#[test]
+fn a_server_that_stops_is_the_reason() {
+    for refused_first in [true, false] {
+        let front = Front::new(b"h2");
+        let ears = Ears::new(front.address.clone(), &owner(1));
+        let mut tier = cbb_core::cbor::Encoder::new();
+        Tier::OWN.encode(&mut tier);
+        front.answers(&front.request(), &tier.finish());
+        let one = front.request();
+        front.on(one.wire, |h2| h2.respond(one.stream, 200, &[], false).unwrap());
+        let ready = frames::of(frames::READY, 1, |e| e.uint(1).uint(40));
+        front.on(one.wire, |h2| h2.send(one.stream, &ready, false).unwrap());
+        ears.here();
+        front.on(one.wire, |h2| h2.close());
+        let two = front.request();
+        assert_eq!((one.wire, two.wire), (0, 1));
+        let stops = || {
+            let end = frames::of(frames::END, 1, |e| e.uint(1).uint(3));
+            front.on(one.wire, |h2| h2.send(one.stream, &end, true).unwrap());
+        };
+        let refuses = || front.on(two.wire, |h2| h2.respond(two.stream, 503, &[("retry-after", "4")], true).unwrap());
+        // Nothing says that the first of them was heard.
+        let then = || std::thread::sleep(Duration::from_millis(200));
+        if refused_first {
+            refuses();
+            then();
+            stops();
+        } else {
+            stops();
+            then();
+            refuses();
+        }
+        let News::Gone(f) = ears.next() else { panic!("no word of the end") };
+        assert_eq!((f.details.as_str(), f.wait), ("the server stops", Some(4)), "refused first: {refused_first}");
+    }
+}
+
 /// A line that carries 100 KB a second and four transfers of 165 KB on it, each
 /// followed by another one: a text that comes last is there long before them, and so
 /// is what comes for the owner.

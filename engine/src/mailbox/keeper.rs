@@ -253,7 +253,8 @@ impl Run {
             next: Some(self.lives()),
             prolongs: None,
             prolong: Instant::now() + DAILY,
-            why: None,
+            ended: None,
+            refused: None,
             held,
         };
         loop {
@@ -273,12 +274,12 @@ impl Run {
                     for r in now.all.extract_if(.., |r| Instant::now() >= r.end()) {
                         // Nothing else on its connection lives either.
                         r.live.is_silent();
-                        now.why = Some(Failure::cut("the server is silent"));
+                        now.ended = Some(Failure::cut("the server is silent"));
                     }
                 }
             }
             if now.all.is_empty() && now.next.is_none() {
-                return now.why.take().unwrap_or_else(Failure::stopped);
+                return now.why();
             }
         }
     }
@@ -296,12 +297,13 @@ impl Run {
                 now.next = None;
                 match r {
                     Ok(live) => {
+                        now.ended = None;
                         let (frames, heard) = (Reader::default(), Instant::now());
                         now.all.push(Reads { number: n, live, frames, heard, silence: SILENCE, closing: false });
                         // What came before this word rang for nobody.
                         self.hears(now, Word::Came(n));
                     }
-                    Err(f) => now.why = Some(f),
+                    Err(f) => now.refused = Some(f),
                 }
             }
             Word::Came(n) => {
@@ -312,7 +314,7 @@ impl Run {
                     Ok(true) if now.next.is_none() => now.next = Some(self.lives()),
                     Ok(_) => {}
                     Err(f) => {
-                        now.why = Some(f);
+                        now.ended = Some(f);
                         now.all.remove(i);
                     }
                 }
@@ -363,9 +365,22 @@ struct Alive<'h> {
     /// The request that prolongs the mailbox, and when the next one is due.
     prolongs: Option<u64>,
     prolong: Instant,
-    /// Why the last live answer ended.
-    why: Option<Failure>,
+    /// Why the last live answer ended, and why there is no next one.
+    ended: Option<Failure>,
+    refused: Option<Failure>,
     held: &'h mut Option<Instant>,
+}
+
+impl Alive<'_> {
+    /// Why there is none any more. A server that stops says so on its connection and
+    /// takes no other one, in either order: the first is the reason. A time that it
+    /// names holds in any case.
+    fn why(&mut self) -> Failure {
+        let (ended, refused) = (self.ended.take(), self.refused.take());
+        let wait = refused.as_ref().and_then(|f| f.wait);
+        let ended = ended.map(|f| Failure { wait: f.wait.or(wait), ..f });
+        ended.or(refused).unwrap_or_else(Failure::stopped)
+    }
 }
 
 fn ended(why: End) -> &'static str {
