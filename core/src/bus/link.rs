@@ -124,6 +124,9 @@ const DOUBLE_MS: u64 = 10_000;
 /// twice the time, up to the second. A connection that held for the third
 /// begins anew.
 const AGAIN_MS: u64 = 1_000;
+/// How long a host waits for the other new devices when one has just come: mDNS
+/// answers a question within half a second.
+const GATHER_MS: u64 = 1_000;
 const MAX_AGAIN_MS: u64 = 60_000;
 const HELD_MS: u64 = 30_000;
 /// The same for a place this device goes to for a joining: a person waits.
@@ -223,6 +226,8 @@ struct Found {
 
 /// A place this device goes to for a joining.
 struct Visit {
+    /// When it was found, wherever the door stood.
+    since: u64,
     addrs: Vec<SocketAddr>,
     /// It was the wrong one.
     over: bool,
@@ -235,7 +240,7 @@ struct Visit {
 
 impl Visit {
     fn new(now: u64, addrs: Vec<SocketAddr>) -> Visit {
-        Visit { addrs, over: false, device: None, conn: None, next: now, wait: AGAIN_MS }
+        Visit { since: now, addrs, over: false, device: None, conn: None, next: now, wait: AGAIN_MS }
     }
 }
 
@@ -366,6 +371,8 @@ pub struct Links {
     links: BTreeMap<Conn, Link>,
     found: BTreeMap<String, Found>,
     door: Door,
+    /// Since when.
+    door_at: u64,
     /// The new devices that announce themselves, by their names on the network,
     /// and where [`Door::To`] leads.
     new: BTreeMap<String, Visit>,
@@ -399,6 +406,7 @@ impl Default for Links {
             links: BTreeMap::new(),
             found: BTreeMap::new(),
             door: Door::Closed,
+            door_at: 0,
             new: BTreeMap::new(),
             named: None,
             announced: None,
@@ -605,7 +613,11 @@ impl Links {
             Some(v) if v.addrs == addrs => {}
             // Another address makes no other device of it: the bus of one whose
             // digits did not fit takes no second try.
-            Some(v) => *v = Visit { conn: v.conn, over: v.over, ..Visit::new(now, addrs) },
+            // Nor does it lose its place in the order.
+            Some(v) => {
+                let (since, next) = (v.since, v.next.min(now));
+                *v = Visit { since, conn: v.conn, over: v.over, next, ..Visit::new(now, addrs) };
+            }
             None if full => return false,
             None => drop(self.new.insert(name.to_owned(), Visit::new(now, addrs))),
         }
@@ -629,13 +641,13 @@ impl Links {
             self.close(now, c, Why::Door);
         }
         for v in self.new.values_mut() {
-            *v = Visit::new(now, core::mem::take(&mut v.addrs));
+            *v = Visit { since: v.since, ..Visit::new(now, core::mem::take(&mut v.addrs)) };
         }
         self.named = match &door {
             Door::To(addrs) | Door::Named(addrs) => Some(Visit::new(now, addrs.clone())),
             Door::Closed | Door::Open | Door::Search => None,
         };
-        self.door = door;
+        (self.door, self.door_at) = (door, now);
     }
 
     /// Who is at the door ([`crate::bus::transport::Transport::guests`]).
@@ -1229,9 +1241,21 @@ impl Links {
         let named = self.named.iter().map(|v| (None, v));
         let new = self.new.iter().filter(|_| self.door == Door::Search).map(|(name, v)| (Some(name), v));
         let all = named.chain(new).filter(|(_, v)| !v.over);
-        // Where the device was is where it is looked for.
-        let next = all.min_by_key(|(_, v)| (v.device.is_none(), v.next));
-        next.map(|(name, v)| (name, v.next))
+        // Where the device was is where it is looked for. Two that are due at one
+        // time go by their names, which every host sees the same.
+        let begins = self.search_begins();
+        let due = |name: Option<&String>, v: &Visit| if name.is_some() { v.next.max(begins) } else { v.next };
+        let next = all.min_by_key(|(name, v)| (v.device.is_none(), due(*name, v)));
+        next.map(|(name, v)| (name, due(name, v)))
+    }
+
+    /// When the host goes to the first new device. The network may tell two hosts
+    /// of the same devices in another order: when one of them has just come, it
+    /// waits for the others, so that both begin at the same place. Otherwise each
+    /// could use up the digits of the other.
+    fn search_begins(&self) -> u64 {
+        let latest = self.new.values().map(|v| v.since).max().unwrap_or_default();
+        latest.min(self.door_at).saturating_add(GATHER_MS)
     }
 
     fn visit(&mut self, now: u64) {

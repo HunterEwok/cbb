@@ -113,31 +113,63 @@ fn a_named_guest_stays() {
 fn the_host_looks_for_the_device_of_the_digits() {
     let mut l = device();
     assert!(l.found_new(0, "x", place(2)) && l.found_new(0, "y", place(3)));
-    assert_eq!(visited(&mut l, 0), None, "nobody typed digits");
-    l.set_door(1, Door::Search);
-    let (x, at) = visited(&mut l, 1).unwrap();
-    assert_eq!((at, visited(&mut l, 1)), (place(2), None), "one at a time");
+    let t = GATHER_MS;
+    assert_eq!(visited(&mut l, t), None, "nobody typed digits");
+    l.set_door(t + 1, Door::Search);
+    let (x, at) = visited(&mut l, t + 1).unwrap();
+    assert_eq!((at, visited(&mut l, t + 1)), (place(2), None), "one at a time");
     assert!(l.searches());
-    is_there(&mut l, 2, x, 1);
-    assert_eq!((guests(&l), visited(&mut l, 2)), (vec![(x, true)], None));
-    l.dismiss(3, &address(x).unwrap());
+    is_there(&mut l, t + 2, x, 1);
+    assert_eq!((guests(&l), visited(&mut l, t + 2)), (vec![(x, true)], None));
+    l.dismiss(t + 3, &address(x).unwrap());
     assert_eq!(l.act(), Some(Act::Close(x, Why::Door)));
-    let (y, at) = visited(&mut l, 3).unwrap();
+    let (y, at) = visited(&mut l, t + 3).unwrap();
     assert_eq!(at, place(3));
-    is_there(&mut l, 4, y, 2);
-    whose(&mut l, 4, y, B, true);
-    l.closed(5, y);
+    is_there(&mut l, t + 4, y, 2);
+    whose(&mut l, t + 4, y, B, true);
+    l.closed(t + 5, y);
     // Somebody else announces itself meanwhile.
-    assert!(l.found_new(5, "z", place(4)));
-    assert_eq!(visited(&mut l, 5), None);
-    let (y, at) = visited(&mut l, 5 + AGAIN_MS).unwrap();
+    assert!(l.found_new(t + 5, "z", place(4)));
+    assert_eq!(visited(&mut l, t + 5), None);
+    let (y, at) = visited(&mut l, t + 5 + AGAIN_MS).unwrap();
     assert_eq!(at, place(3), "it was there");
     assert!(l.searches(), "z had no turn");
-    l.closed(2_000, y);
+    l.closed(t + 2_000, y);
     // Other digits may be of the device the first ones were not of.
-    l.set_door(2_000, Door::Closed);
-    l.set_door(2_000, Door::Search);
-    assert_eq!(visited(&mut l, 2_000).unwrap().1, place(2));
+    l.set_door(t + 2_000, Door::Closed);
+    l.set_door(t + 2_000, Door::Search);
+    assert_eq!(visited(&mut l, t + 2_000).unwrap().1, place(2));
+}
+
+/// The network tells two hosts of the same new devices in another order, and with
+/// another address later. Both go to the same one first: else each would use up
+/// the digits that the other one was given.
+#[test]
+fn every_host_begins_at_the_same_device() {
+    let first = |found: &[(u64, &str, u8)], door: u64| {
+        let mut l = device();
+        let mut found = found.iter().peekable();
+        for at in 0..10_000 {
+            while let Some((_, name, last)) = found.next_if(|(when, ..)| *when == at) {
+                assert!(l.found_new(at, name, place(*last)));
+            }
+            if at == door {
+                l.set_door(at, Door::Search);
+            }
+            if let Some((_, addrs)) = visited(&mut l, at) {
+                return (at, addrs);
+            }
+        }
+        panic!("it went nowhere");
+    };
+    let begins = 500 + GATHER_MS;
+    assert_eq!(first(&[(500, "a", 2), (510, "b", 3)], 520), (begins + 10, place(2)));
+    assert_eq!(first(&[(500, "b", 3), (900, "a", 2)], 510), (begins + 10, place(2)));
+    assert_eq!(first(&[(500, "a", 2), (501, "b", 3), (900, "a", 4)], 510), (begins + 1, place(4)));
+    // Nobody waits for those that were there before.
+    assert_eq!(first(&[(0, "b", 3), (1, "a", 2)], 2_000), (2_000, place(2)));
+    // Nor when the first comes while the person waits.
+    assert_eq!(first(&[(5_000, "b", 3)], 1_000), (5_000, place(3)));
 }
 
 /// A new device had its turn once its digits did not fit, or once it did not
@@ -145,17 +177,18 @@ fn the_host_looks_for_the_device_of_the_digits() {
 #[test]
 fn every_new_device_has_its_turn() {
     let mut l = device();
+    let t = GATHER_MS;
     assert!(l.found_new(0, "x", place(2)) && l.found_new(0, "y", place(3)));
     assert!(!l.searches(), "nobody typed digits");
-    l.set_door(1, Door::Search);
-    let (x, _) = visited(&mut l, 1).unwrap();
-    is_there(&mut l, 2, x, 1);
-    l.dismiss(3, &address(x).unwrap());
+    l.set_door(t + 1, Door::Search);
+    let (x, _) = visited(&mut l, t + 1).unwrap();
+    is_there(&mut l, t + 2, x, 1);
+    l.dismiss(t + 3, &address(x).unwrap());
     acts(&mut l);
     assert!(l.searches());
-    let (y, _) = visited(&mut l, 3).unwrap();
+    let (y, _) = visited(&mut l, t + 3).unwrap();
     assert!(l.searches());
-    l.closed(4, y);
+    l.closed(t + 4, y);
     assert!(!l.searches());
 }
 

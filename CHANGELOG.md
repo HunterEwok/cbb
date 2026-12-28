@@ -758,6 +758,8 @@ All notable changes to cbb are documented in this file. The format follows
 - Digits that a main device called wrong are used up: it no longer tries them on each new device that
   comes later, whose own digits were lost by that. **Ctrl+C** in `cbb pair` ends the joining at once, not after 30
   seconds.
+- Two main devices that begin at one moment go to the new devices in one order, so that one does not use up the digits
+  of the other.
 - What the simulation found in the exchange over the bus ([docs/testing.md](docs/testing.md)):
   - A device whose disk is full, or whose device key refuses to sign, when its session ends tries again
     after a minute, then more seldom, at least every ten minutes. It waited for a restart.

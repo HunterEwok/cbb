@@ -65,7 +65,8 @@ begins with. Nothing proves a word, so none of them lets anybody in.
 
 **Finding the device of the digits.** A new device announces `_cbb._tcp` as [the others do](bus.md#finding-each-other),
 with `j=1` in place of the marks: that it is new, and nothing else. The host goes to such places one
-after another, by the names they are announced under, until the digits fit one. Its person hears that they
+after another, by the names they are announced under, until the digits fit one. When it has just heard of
+a place, it waits a second for the others before the first. Its person hears that they
 are wrong once they fit none that is there, and not in the first
 5 seconds: the network may find their device late. From then on it goes nowhere with them: a device that
 comes later has other digits, and would lose those to a try with these. The new device serves one host with digits at a time, and the
@@ -73,9 +74,10 @@ next one once that one is gone: the bus takes one try with them, and a host that
 try no other device for a minute.
 
 **Two hosts at once.** One of them may use up the digits that the other one was given; then both devices of
-that joining say so, and new digits work. Not both joinings fail: the hosts go from place to place in the same
+that joining say so, and new digits work. The other joining goes on: the hosts go from place to place in the same
 order, and a host that hears word 8 stays there for a second, so that the one before it gets to its own
-device.
+device. Only where the network tells one of them of a new device over a second late may both have to type
+new digits.
 
 ## From the code to the group
 
