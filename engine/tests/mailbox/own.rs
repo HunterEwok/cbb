@@ -20,6 +20,7 @@ use cbb_mailbox::limits::Times;
 use cbb_mailbox::server::{Config, Front, Server};
 use cbb_mailbox::settings::{self, Settings};
 use cbb_mailbox::tls::Keys;
+use socket2::{Domain, Socket, Type};
 
 /// A test that waits so long has failed.
 pub const LONG: Duration = Duration::from_secs(60);
@@ -32,6 +33,10 @@ pub struct Own {
     /// The lines of the settings file.
     settings: &'static str,
     server: Option<Server>,
+    /// Holds the port of a server that is stopped: whoever still dials it hears that
+    /// nobody is there, and does not come to the server of another test, which would
+    /// have got the port.
+    held: Option<Socket>,
     pub port: u16,
 }
 
@@ -46,7 +51,7 @@ impl Own {
 
     pub fn set(times: Times, settings: &'static str) -> Own {
         let dir = std::env::temp_dir().join(format!("cbb-own-{}", hex(&random_bytes::<8>())));
-        let mut h = Own { dir, said: Arc::default(), times, settings, server: None, port: 0 };
+        let mut h = Own { dir, said: Arc::default(), times, settings, server: None, held: None, port: 0 };
         h.start();
         h
     }
@@ -57,6 +62,11 @@ impl Own {
         let file = self.dir.join(settings::FILE);
         std::fs::write(&file, self.settings).unwrap();
         let set = Settings::read(&file, true).unwrap();
+        // Linux gives the port to the server beside the socket that holds it, so it is
+        // never free. The other systems do not.
+        if cfg!(not(target_os = "linux")) {
+            self.held = None;
+        }
         let server = Server::start(Config {
             listen: ([127, 0, 0, 1], self.port).into(),
             dir: self.dir.clone(),
@@ -71,12 +81,18 @@ impl Own {
             log: Arc::new(move |s: &str| said.lock().unwrap().push(s.into())),
         });
         let server = server.unwrap();
+        self.held = None;
         self.port = server.port();
         self.server = Some(server);
     }
 
     pub fn stop(&mut self) {
         self.server.take();
+        let held = Socket::new(Domain::IPV4, Type::STREAM, None).unwrap();
+        // The connections of the server may still be at their end.
+        held.set_reuse_address(true).unwrap();
+        held.bind(&std::net::SocketAddr::from(([127, 0, 0, 1], self.port)).into()).unwrap();
+        self.held = Some(held);
     }
 
     pub fn address(&self) -> Address {
@@ -105,7 +121,7 @@ impl Own {
 
 impl Drop for Own {
     fn drop(&mut self) {
-        self.stop();
+        self.server.take();
         let _ = std::fs::remove_dir_all(&self.dir);
     }
 }
