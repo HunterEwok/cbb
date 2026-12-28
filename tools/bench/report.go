@@ -29,6 +29,7 @@ type Report struct {
 	cases   []Case
 	metrics []Metric // what the load cases measured (trend.go)
 	prefix  string   // put before each case's name, as "all" and -repeat do
+	failed  func(name string)
 }
 
 // Case is one test case's result.
@@ -43,6 +44,10 @@ type Case struct {
 func NewReport(suite string, out io.Writer, debug bool) *Report {
 	return &Report{suite: suite, out: out, debug: debug, start: time.Now()}
 }
+
+// onFailure has f look at what a case that failed left behind, before the next
+// one begins; f gets the name of the case.
+func (r *Report) onFailure(f func(name string)) { r.failed = f }
 
 // Case runs one case and records it, for a caller that goes on whatever
 // the outcome: the report holds the failure. f returns nil when the case
@@ -68,6 +73,9 @@ func (r *Report) run(name string, f func() error) error {
 		}
 	}
 	r.add(c)
+	if c.Failure != "" && r.failed != nil {
+		r.failed(name)
+	}
 	return err
 }
 

@@ -24,7 +24,7 @@ var clockEnv = []string{"LD_PRELOAD=/usr/local/lib/faketime.so", "FAKETIME_TIMES
 	"FAKETIME_NO_CACHE=1", "FAKETIME_DONT_FAKE_MONOTONIC=1"}
 
 // TimeSuite runs the cases with a clock that is wrong, on the fleet.
-func TimeSuite(ctx context.Context, r *Report, cbb string, timeout time.Duration) {
+func TimeSuite(ctx context.Context, r *Report, cbb, reportDir string, timeout time.Duration) {
 	cleanFleet(ctx)
 	var f *Fleet
 	if r.Do("time/setup", func() error {
@@ -38,6 +38,7 @@ func TimeSuite(ctx context.Context, r *Report, cbb string, timeout time.Duration
 		return
 	}
 	defer f.Close(ctx)
+	f.journal(ctx, r, reportDir)
 
 	for _, s := range []struct {
 		name string
@@ -48,6 +49,7 @@ func TimeSuite(ctx context.Context, r *Report, cbb string, timeout time.Duration
 		{"G48-out-of-touch", func() { outOfTouch(ctx, r, f, timeout) }},
 	} {
 		if ctx.Err() == nil && scenario(s.name) {
+			f.scenario("time/" + s.name)
 			r.Whole("time/"+s.name, s.run)
 		}
 	}

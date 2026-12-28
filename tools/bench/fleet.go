@@ -51,6 +51,8 @@ type Fleet struct {
 	extra         []string // the run's other networks
 	mu            sync.Mutex
 	n, nets       int
+	now           string // the scenario that runs, and its first device
+	first         int
 }
 
 // NewFleet makes the run's network; members come with Add. cbb is a static

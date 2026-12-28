@@ -42,7 +42,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	fs.SetOutput(stderr)
 	home, _ := os.UserHomeDir()
 	invPath := fs.String("inventory", filepath.Join(home, ".config", "cbb-bench", "inventory.toml"), "the bench's inventory")
-	reportDir := fs.String("report", "", "write report.xml (JUnit) and report.txt here")
+	reportDir := fs.String("report", "", "write report.xml (JUnit) and report.txt here; fleet, time, phone: also the logs of the devices of a scenario in which a case failed (devices/)")
 	only := fs.String("only", "", "comma-separated devices to use instead of all of them")
 	timeout := fs.Duration("timeout", 20*time.Second, "how long a text may take to arrive")
 	buildDir := fs.String("build", "", "reset: the directory with the release archives (and SHA256SUMS) to install")
@@ -108,11 +108,11 @@ func run(args []string, stdout, stderr io.Writer) int {
 			}
 			switch s {
 			case "phone":
-				Phone(ctx, r, *cbb, *android, *timeout)
+				Phone(ctx, r, *cbb, *android, *reportDir, *timeout)
 			case "time":
-				TimeSuite(ctx, r, *cbb, *timeout)
+				TimeSuite(ctx, r, *cbb, *reportDir, *timeout)
 			default:
-				FleetSuite(ctx, r, *cbb, *fleetSize, *timeout)
+				FleetSuite(ctx, r, *cbb, *reportDir, *fleetSize, *timeout)
 			}
 		}
 		r.within("")
@@ -160,7 +160,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	case "desktop":
 		Desktop(ctx, r, devices, *timeout)
 	case "all":
-		All(ctx, r, inv, devices, *timeout, *cbb, *fleetSize)
+		All(ctx, r, inv, devices, *timeout, *cbb, *reportDir, *fleetSize)
 	case "reset":
 		var b *Build
 		if *buildDir != "" {

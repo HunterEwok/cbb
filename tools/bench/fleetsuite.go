@@ -20,7 +20,7 @@ import (
 // (fleet.go). Every group it makes is thrown away with its containers, so
 // nothing is revoked at the end. size is the number of members of the "many
 // members" case (E3).
-func FleetSuite(ctx context.Context, r *Report, cbb string, size int, timeout time.Duration) {
+func FleetSuite(ctx context.Context, r *Report, cbb, reportDir string, size int, timeout time.Duration) {
 	cleanFleet(ctx)
 	var f *Fleet
 	if r.Do("fleet/setup", func() error {
@@ -31,6 +31,7 @@ func FleetSuite(ctx context.Context, r *Report, cbb string, size int, timeout ti
 		return
 	}
 	defer f.Close(ctx)
+	f.journal(ctx, r, reportDir)
 
 	var runs []suiteRun
 	for _, s := range []suiteRun{
@@ -118,6 +119,7 @@ func FleetSuite(ctx context.Context, r *Report, cbb string, size int, timeout ti
 			return
 		}
 		r.Progress(i+1, len(runs), s.name)
+		f.scenario("fleet/" + s.name)
 		r.Whole("fleet/"+s.name, s.run)
 	}
 }

@@ -426,6 +426,7 @@ func sheetOf(out string) string {
 	if len(lines) != 4 {
 		return ""
 	}
+	said.note("a recovery key", lines[0])
 	return strings.Join(lines, " ")
 }
 
@@ -490,7 +491,7 @@ func noSudo(d *Device, err error) error {
 // controller's containers, the time suite on containers with clocks of their
 // own, and a last quick reset, so the devices end in no group. One report holds
 // them all.
-func All(ctx context.Context, r *Report, inv *Inventory, devices []*Device, timeout time.Duration, cbb string, fleetSize int) {
+func All(ctx context.Context, r *Report, inv *Inventory, devices []*Device, timeout time.Duration, cbb, reportDir string, fleetSize int) {
 	Check(ctx, r, devices)
 	if r.Failed() > 0 {
 		r.Skip("all", "check failed; the other suites need a healthy bench")
@@ -511,9 +512,9 @@ func All(ctx context.Context, r *Report, inv *Inventory, devices []*Device, time
 			case cbb == "":
 				r.Skip(s, "give -cbb FILE, the Linux cbb of the build for the controller, to run the "+s+" suite")
 			case s == "fleet":
-				FleetSuite(ctx, r, cbb, fleetSize, timeout)
+				FleetSuite(ctx, r, cbb, reportDir, fleetSize, timeout)
 			default:
-				TimeSuite(ctx, r, cbb, timeout)
+				TimeSuite(ctx, r, cbb, reportDir, timeout)
 			}
 			continue
 		}

@@ -372,7 +372,9 @@ that cannot run remain on the list with a recorded skip reason.
 
 `tools/bench/long.sh` starts the runs that take long on a Linux computer with Docker, each with one
 command: it builds `cbb`, `cbb-helper` and the server `cbb-mailbox` as a release has them, goes on
-without the terminal, and shows the log. The last line is the result.
+without the terminal, and shows the log. The last line is the result. When a case in containers fails, the
+report has the logs of the scenario's devices and what `cbb status` said on each, in `report/devices`: at most 5 MiB
+of a log, from its end. One that shows an invitation, a key or a copied text is not kept, and fails a case of its own.
 
 ```sh
 sh tools/bench/long.sh fleet                       # every scenario in containers

@@ -31,13 +31,14 @@ const (
 type inviting struct {
 	f     *Fleet
 	g     *benchGroup
-	texts []string // the invitations of the run, which nothing else may show
+	files int // the invitations of the run so far
 }
 
 // invite runs cbb invite on the main device and returns it with the text of the
 // invitation, from the file that its owner alone reads.
 func (v *inviting) invite(ctx context.Context, valid string) (*talk, string, error) {
-	file := fmt.Sprintf("/tmp/%d.cbbinvite", len(v.texts))
+	file := fmt.Sprintf("/tmp/%d.cbbinvite", v.files)
+	v.files++
 	t, err := startTalk(ctx, v.g.main, "cbb invite -for "+valid+" -o "+file)
 	if err != nil {
 		return nil, "", err
@@ -55,7 +56,7 @@ func (v *inviting) invite(ctx context.Context, valid string) (*talk, string, err
 		t.stop()
 		return nil, "", err
 	}
-	v.texts = append(v.texts, text)
+	said.note("an invitation", text)
 	return t, text, nil
 }
 
@@ -313,11 +314,8 @@ func invitations(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 			if err != nil {
 				return err
 			}
-			for _, text := range v.texts {
-				// The code itself stands at the beginning.
-				if secret := strings.TrimPrefix(text, "cbb://join#")[:40]; strings.Contains(logs, secret) {
-					return fmt.Errorf("the log of %s has an invitation", d.Name)
-				}
+			if what := said.in(logs); what != "" {
+				return fmt.Errorf("the log of %s shows %s", d.Name, what)
 			}
 		}
 		return nil
