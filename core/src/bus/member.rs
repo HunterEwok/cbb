@@ -1578,6 +1578,11 @@ impl<'m> Member<'m> {
             }
             Happened::Copied(d, copied) => {
                 self.know_copied(now, d, copied);
+                if copied {
+                    // Nothing goes over them any more, and at the other end the
+                    // group would look as if it were there.
+                    self.node.end(d);
+                }
                 self.events.push_back(Event::Devices);
             }
             Happened::Conflict(state) => {

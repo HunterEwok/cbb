@@ -629,6 +629,8 @@ fn the_others_know_whose_key_is_copied() {
     assert_eq!((copied(&mut g, HOST), copied(&mut g, TWO)), (one.clone(), one.clone()), "{}", g.log(HOST));
     assert!(had(&mut g, TWO, &Event::Devices));
     assert!(g.log(TWO).contains("another device uses the key of"), "{}", g.log(TWO));
+    let heard = |g: &mut Group| g.member(TWO).devices().into_iter().find(|d| d.peer.copied).and_then(|d| d.peer.heard);
+    assert_eq!(heard(&mut g), None, "nobody says when it was here");
     assert!(g.member(ONE).waiting().is_some(), "it exchanges with nobody");
     for d in [HOST, TWO] {
         g.start(d).unwrap();

@@ -808,7 +808,8 @@ impl<'m> Node<'m> {
                 name => String::from_utf8_lossy(name).into_owned(),
             },
             host: p.link.is_host,
-            heard: Some(p.last_received),
+            // The bus says 0 of one whose key is copied.
+            heard: Some(p.last_received).filter(|at| *at > 0),
             boots: p.boot_count,
             // The host revokes a key only when it is copied.
             copied: p.marks.key_copied || p.marks.key_revoked,
@@ -884,7 +885,7 @@ impl<'m> Node<'m> {
         self.parts.transport.connection(device)
     }
 
-    /// Ends the connections to a device that was removed
+    /// Ends the connections to a device that was removed, or whose key is copied
     /// ([`Transport::end`]).
     pub fn end(&mut self, device: DeviceId) {
         self.parts.transport.end(device);

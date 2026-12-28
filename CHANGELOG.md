@@ -72,7 +72,8 @@ All notable changes to cbb are documented in this file. The format follows
   and FreeBSD, in Docker and on OpenWrt, and in the apps for Android, HarmonyOS and Aurora OS. A copy no longer goes into
   a connection that died with the last network ([docs/mailbox-client.md](docs/mailbox-client.md#another-network)).
 - When a device's key was copied, the other devices of its group say so, and `cbb status` says what to
-  do ([docs/bus-group.md](docs/bus-group.md#a-key-that-is-copied)).
+  do ([docs/bus-group.md](docs/bus-group.md#a-key-that-is-copied)). They end their connections to that device, which
+  so says that it does not sync.
 - When the owner key signed two different states of the group under one number, because it was stolen or because the main
   device runs from an old copy of its files, the devices that see it say so, and `cbb status` says what to do
   ([docs/bus-owner.md](docs/bus-owner.md#two-states-with-one-number)).

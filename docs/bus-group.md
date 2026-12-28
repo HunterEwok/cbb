@@ -212,9 +212,9 @@ The bus proves it when two devices use one key, and stops dealing with that key 
 once; `core/src/bus/known.rs` keeps it over a restart.
 
 - **The others** show the notice `device_key_copied` until the device is out of the group. `cbb status`
-  has the words for it, and the log of the service has the moment.
-- **The device itself** shows the reason `key_copied` when the bus told it, and else that the main device
-  does not answer.
+  has the words for it, and the log of the service has the moment. They end their connections to it.
+- **The device itself** shows the reason `key_copied` when the bus told it, and else that no other device is
+  here.
 - **The person** removes the device on the main device and adds it again: it gets a new key.
 
 ## Leaving
