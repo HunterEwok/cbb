@@ -624,13 +624,96 @@ fn silence() {
     let mut now = 0;
     let mut told = Vec::new();
     while let Some(next) = l.tick(now) {
-        now = next;
         told.extend(acts(&mut l).into_iter().map(|a| (now, a)));
+        now = next;
     }
     let ping = |at| (at, Act::Write(c, frame(b"")));
-    assert_eq!(told[..2], [ping(10_000), ping(SILENT_MS)][..], "{told:?}");
+    assert_eq!(told[..], [ping(PING_MS), ping(2 * PING_MS)][..]);
+    assert_eq!(now, SILENT_MS);
     assert_eq!(acts(&mut l), [Act::Close(c, Why::Silent)]);
     assert_eq!(l.reached(), []);
+}
+
+/// An end that lives speaks every five seconds. One silent for longer is no way to its
+/// device: nobody sees it as connected and nothing is sent to it, long before its
+/// connection ends. Its first bytes bring it back.
+#[test]
+fn a_silent_end_is_not_reached() {
+    let mut l = device();
+    let c = taken(&mut l, 0, 1);
+    whose(&mut l, 0, c, B, true);
+    assert_eq!(l.tick(0), Some(PING_MS));
+    assert_eq!(l.tick(PING_MS), Some(QUIET_MS), "it looks when the end counts as silent");
+    assert!(!l.turned());
+    assert_eq!(l.reached(), path(B, true));
+    l.tick(QUIET_MS);
+    assert!(l.turned() && !l.turned(), "told once");
+    assert_eq!(l.reached(), []);
+    assert!(!acts(&mut l).iter().any(|a| matches!(a, Act::Close(..))), "it may come back");
+    l.came(QUIET_MS + 1, c, &frame(b""));
+    assert!(l.turned());
+    assert_eq!(l.reached(), path(B, true));
+}
+
+/// The device of a silent end is dialed anew at once, beside the silent connection. The
+/// new one carries what is sent, and the silent one ends as soon as the new one is there.
+#[test]
+fn a_silent_end_is_dialed_beside() {
+    let mut l = device();
+    by_hand(&mut l, 0, "b", 2);
+    l.tick(0);
+    let Some(Act::Dial(old, ..)) = acts(&mut l).pop() else { panic!("no dial") };
+    assert!(l.opened(0, old, [1; 32], exported([1; 32]), Way::Group));
+    answer([1; 32], &mut l, 0, old);
+    whose(&mut l, 0, old, B, true);
+    l.tick(PING_MS);
+    acts(&mut l);
+    l.tick(QUIET_MS);
+    let dialed: Vec<Act> = acts(&mut l).into_iter().filter(|a| matches!(a, Act::Dial(..))).collect();
+    let [Act::Dial(new, to, _)] = &dialed[..] else { panic!("no dial beside it: {dialed:?}") };
+    assert_eq!(*to, place(2));
+    let at = QUIET_MS + 100;
+    l.tick(at);
+    assert!(!acts(&mut l).iter().any(|a| matches!(a, Act::Dial(..))), "one is enough");
+    assert!(l.opened(at, *new, [2; 32], exported([2; 32]), Way::Group));
+    answer([2; 32], &mut l, at, *new);
+    whose(&mut l, at, *new, B, true);
+    assert_eq!(l.reached(), path(B, true));
+    l.tick(at);
+    let after = acts(&mut l);
+    assert!(after.contains(&Act::Close(old, Why::Silent)), "{after:?}");
+    l.closed(at, old);
+    l.tick(at + 1);
+    assert!(!acts(&mut l).iter().any(|a| matches!(a, Act::Dial(..))), "the new one serves its place");
+}
+
+/// Over a slow line one record takes longer than an end may be silent. Its bytes come
+/// all the time, so the end lives.
+#[test]
+fn a_slow_line_is_not_silent() {
+    let mut l = device();
+    let c = taken(&mut l, 0, 1);
+    whose(&mut l, 0, c, B, true);
+    for at in (0..SILENT_MS).step_by(1_000) {
+        l.feeds(at, c);
+        l.tick(at);
+        assert_eq!(l.reached(), path(B, true), "at {at}");
+    }
+}
+
+/// A busy device looks late, and what came meanwhile lies unread. It reads first, and
+/// calls nobody silent before that.
+#[test]
+fn a_late_look_calls_nobody_silent() {
+    let mut l = device();
+    let c = taken(&mut l, 0, 1);
+    whose(&mut l, 0, c, B, true);
+    l.tick(0);
+    let late = QUIET_MS + 1_000;
+    assert_eq!(l.tick(late), Some(late + READ_MS));
+    assert_eq!(l.reached(), path(B, true));
+    l.tick(late + READ_MS);
+    assert_eq!(l.reached(), [], "nothing was there to read");
 }
 
 /// The network of this device changed. A connection on which nothing comes is over

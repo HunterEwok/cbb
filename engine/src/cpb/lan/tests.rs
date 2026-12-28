@@ -5,7 +5,7 @@
 //! with real sockets on this computer. The test is the bus: it says whose a
 //! connection is. The groups themselves are in tests/lan.rs.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use cbb_core::bus::recognition::{Secret, step};
 use cbb_core::bus::transport::announces;
@@ -22,6 +22,8 @@ struct End {
     lan: Lan,
     lines: Arc<Mutex<Vec<String>>>,
     hello: Vec<u8>,
+    /// How often the bus was told to look.
+    woken: Arc<AtomicUsize>,
 }
 
 impl Drop for End {
@@ -42,14 +44,19 @@ fn end(id: DeviceId, gate: impl Gate + 'static) -> End {
     let (since, to) = (Instant::now(), lines.clone());
     let clock = Arc::new(move || since.elapsed().as_millis() as u64);
     let log = Arc::new(move |l: &str| lock(&to).push(l.to_owned()));
-    let mut lan = Lan::new(clock, Arc::new(|| ()), Box::new(gate), log).unwrap();
+    let woken = Arc::new(AtomicUsize::new(0));
+    let told = woken.clone();
+    let waker = Arc::new(move || {
+        told.fetch_add(1, Ordering::SeqCst);
+    });
+    let mut lan = Lan::new(clock, waker, Box::new(gate), log).unwrap();
     lan.recognizes(&of_group(1));
     // A message as the bus has it, as far as the way looks into it: the version,
     // the kind, the length and the device.
     let kind = (0..=u8::MAX).find(|k| announces(&[1, 0, *k, 0, 0, 0, 32])).unwrap();
     let hello = [&[1, 0, kind, 0, 0, 0, 32][..], &id.0].concat();
     lan.send(To::All, &hello).unwrap();
-    End { lan, lines, hello }
+    End { lan, lines, hello, woken }
 }
 
 fn home() -> Home {
@@ -401,6 +408,24 @@ fn line(to: SocketAddr, dead: Arc<AtomicBool>) -> SocketAddr {
         }
     });
     at
+}
+
+/// A line goes dead and nobody says so. The two soon see each other no more, and meet
+/// again over a new connection in the time in which the dead one is not even over.
+#[test]
+fn a_line_that_went_dead() {
+    let (mut a, mut b) = (end(A, home()), end(B, home()));
+    b.lan.listen(0).unwrap();
+    let dead = Arc::new(AtomicBool::new(false));
+    a.lan.found("b", &[line(b.local(), dead.clone())]);
+    meet(&mut a, &mut b);
+    dead.store(true, Ordering::SeqCst);
+    let (from, woken) = (Instant::now(), a.woken.load(Ordering::SeqCst));
+    until("the dead line is no way any more", || !sees(&a, B));
+    assert!(a.woken.load(Ordering::SeqCst) > woken, "nobody was told to look");
+    assert!(!a.says("silent"), "it ended");
+    meet(&mut a, &mut b);
+    assert!(from.elapsed() < Duration::from_secs(12), "{:?}", from.elapsed());
 }
 
 /// The two find each other again in the time in which one that nobody told of

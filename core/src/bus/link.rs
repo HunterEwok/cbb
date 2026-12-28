@@ -115,6 +115,14 @@ const SILENT_BESIDE_MS: u64 = 7_000;
 /// something every [`PING_MS`]. Changes within the second time are one.
 const SILENT_CHANGED_MS: u64 = 7_000;
 const CHANGES_MS: u64 = 1_000;
+/// An end that lives says something every [`PING_MS`]. One silent for this long is no
+/// way to its device any more: nobody sees it as connected, and it is dialed anew
+/// beside the silent connection, which may still come back.
+const QUIET_MS: u64 = 7_000;
+/// A device that was busy or asleep and looks this much later than it should has
+/// first to read what came meanwhile.
+const LATE_MS: u64 = 1_000;
+const READ_MS: u64 = 2_000;
 /// Beside another connection of its device one has this often a sign of life,
 /// so that both ends soon know which of them is alive.
 const PING_BESIDE_MS: u64 = 1_000;
@@ -323,6 +331,11 @@ struct Link {
     opened: u64,
     heard: u64,
     wrote: u64,
+    /// When its last bytes came, also those of a record that is not whole yet: over
+    /// a slow line one takes seconds.
+    fed: u64,
+    /// Nothing came for [`QUIET_MS`].
+    quiet: bool,
     /// When the network changed last: nothing says yet that the line is still
     /// there.
     changed: Option<u64>,
@@ -358,6 +371,8 @@ impl Link {
             opened: 0,
             heard: 0,
             wrote: 0,
+            fed: 0,
+            quiet: false,
             changed: None,
             part: Vec::new(),
             messages: 0,
@@ -423,6 +438,11 @@ impl Link {
         matches!(self.stage, Stage::Proved(First::This))
     }
 
+    /// Whether it is dialed or open in the group's name, and not silent.
+    fn is_busy(&self) -> bool {
+        self.way == Way::Group && self.dialed.is_some() && !self.quiet
+    }
+
     /// Whether it carries what is sent to `device`.
     fn serves(&self, device: &DeviceId) -> bool {
         self.is_open() && self.leaves.is_none() && self.device.is_some_and(|(d, _)| d == *device)
@@ -448,6 +468,12 @@ pub struct Links {
     acts: VecDeque<Act>,
     last: Conn,
     on: bool,
+    /// When [`Links::tick`] is due, and when it last came late.
+    due: Option<u64>,
+    woke: Option<u64>,
+    /// [`Links::reached`] gives something else than before since a connection fell
+    /// silent or was heard again.
+    turned: bool,
     /// What the group is recognized by.
     by: Shared,
     /// The time of day in seconds since 1970, and when it was said.
@@ -478,6 +504,9 @@ impl Default for Links {
             acts: VecDeque::new(),
             last: 0,
             on: true,
+            due: None,
+            woke: None,
+            turned: false,
             by: Shared::default(),
             wall: None,
             looked: None,
@@ -802,7 +831,7 @@ impl Links {
             return false;
         }
         l.tag = Some(tag);
-        (l.opened, l.heard, l.wrote) = (now, now, now);
+        (l.opened, l.heard, l.wrote, l.fed) = (now, now, now, now);
         if way == Way::Door {
             (l.way, l.stage) = (way, Stage::Door);
             return true;
@@ -886,7 +915,8 @@ impl Links {
         }
         for (name, f) in &mut self.found {
             let same = l.way == Way::Group && l.dialed.is_some() && f.addrs.all == l.place;
-            if l.way == Way::Group && l.dialed.as_ref() == Some(name) {
+            // A silent one has another beside it already.
+            if l.way == Way::Group && l.dialed.as_ref() == Some(name) && f.conn.is_none_or(|c| c == conn) {
                 f.conn = None;
                 f.unproven |= unproven;
                 if held {
@@ -918,8 +948,17 @@ impl Links {
         }
     }
 
+    /// Bytes came over `conn`, whole or not: its other end lives.
+    pub fn feeds(&mut self, now: u64, conn: Conn) {
+        if let Some(l) = self.links.get_mut(&conn).filter(|l| l.is_open()) {
+            l.fed = now;
+            self.turned |= core::mem::take(&mut l.quiet);
+        }
+    }
+
     /// Bytes came over `conn`.
     pub fn came(&mut self, now: u64, conn: Conn, bytes: &[u8]) {
+        self.feeds(now, conn);
         let Some(l) = self.links.get_mut(&conn).filter(|l| l.is_open()) else { return };
         l.heard = now;
         l.part.extend_from_slice(bytes);
@@ -1108,10 +1147,16 @@ impl Links {
         Some((address(conn)?, message))
     }
 
-    /// The devices there is a connection to.
+    /// Whether [`Links::reached`] is to be asked again, though no connection came or
+    /// ended.
+    pub fn turned(&mut self) -> bool {
+        core::mem::take(&mut self.turned)
+    }
+
+    /// The devices there is a connection to that is not silent.
     pub fn reached(&self) -> Vec<Path> {
         let mut paths: BTreeMap<DeviceId, bool> = BTreeMap::new();
-        for l in self.links.values().filter(|l| l.leaves.is_none()) {
+        for l in self.links.values().filter(|l| l.leaves.is_none() && !l.quiet) {
             if let Some((d, _)) = l.device {
                 *paths.entry(d).or_default() |= l.proven;
             }
@@ -1267,7 +1312,11 @@ impl Links {
 
     /// Does what is due and says when to call again at the latest.
     pub fn tick(&mut self, now: u64) -> Option<u64> {
+        if self.due.is_some_and(|due| now > due.saturating_add(LATE_MS)) {
+            self.woke = Some(now);
+        }
         self.look(now);
+        self.listen(now);
         let due: Vec<(Conn, Why)> =
             self.links.iter().filter_map(|(c, l)| self.ends(l).filter(|e| e.0 <= now).map(|e| (*c, e.1))).collect();
         for (c, why) in due {
@@ -1289,7 +1338,31 @@ impl Links {
         let marks = self.found.values().any(|f| f.marked.is_some());
         let over = self.step(now).filter(|_| marks).map(|(_, over)| STEP_S.saturating_sub(over));
         let step = over.map(|left| now.saturating_add(left.saturating_mul(1000)));
-        ends.chain(pings).chain(dials).chain(visit).chain(step).min()
+        let silent = self.links.values().filter_map(|l| self.falls_silent(l));
+        self.due = ends.chain(pings).chain(silent).chain(dials).chain(visit).chain(step).min();
+        self.due
+    }
+
+    /// When a connection counts as silent if nothing comes.
+    fn falls_silent(&self, l: &Link) -> Option<u64> {
+        l.device.filter(|_| l.is_open() && !l.quiet)?;
+        let at = l.fed.saturating_add(QUIET_MS);
+        Some(self.woke.map_or(at, |w| at.max(w.saturating_add(READ_MS))))
+    }
+
+    /// Notes the connections that fell silent, and dials their devices anew.
+    fn listen(&mut self, now: u64) {
+        let silent = |(c, l): (&Conn, &Link)| self.falls_silent(l).filter(|at| *at <= now).map(|_| *c);
+        let silent: Vec<Conn> = self.links.iter().filter_map(silent).collect();
+        for c in silent {
+            let Some(l) = self.links.get_mut(&c) else { continue };
+            l.quiet = true;
+            self.turned = true;
+            let device = l.device.map(|(d, _)| d);
+            for f in self.found.values_mut().filter(|f| f.device.is_some() && f.device == device) {
+                (f.next, f.wait) = (now, AGAIN_MS);
+            }
+        }
     }
 
     /// When an open connection ends if nothing comes, and why.
@@ -1332,10 +1405,12 @@ impl Links {
     }
 
     /// The places of the group without a connection whose device has proven
-    /// none either.
+    /// none either. A silent one does not count.
     fn waiting(&self) -> impl Iterator<Item = (&String, &Found)> {
-        let has = |d: DeviceId| self.links.values().any(|l| l.proven && l.serves(&d));
-        self.found.iter().filter(move |(_, f)| f.fit.is_some() && f.conn.is_none() && !f.device.is_some_and(has))
+        let has = |d: DeviceId| self.links.values().any(|l| l.proven && !l.quiet && l.serves(&d));
+        let silent = |c: Conn| self.links.get(&c).is_some_and(|l| l.quiet);
+        let free = move |f: &Found| f.conn.is_none_or(silent) && !f.device.is_some_and(has);
+        self.found.iter().filter(move |(_, f)| f.fit.is_some() && free(f))
     }
 
     /// Those of them to dial, when this device `may`, and at which addresses. A device
@@ -1345,7 +1420,7 @@ impl Links {
         if !may {
             return Vec::new();
         }
-        let busy: Vec<&Link> = self.links.values().filter(|l| l.way == Way::Group && l.dialed.is_some()).collect();
+        let busy: Vec<&Link> = self.links.values().filter(|l| l.is_busy()).collect();
         let free = self.waiting().filter(|(_, f)| !busy.iter().any(|l| l.place == f.addrs.all));
         let at = |f: &Found| -> Vec<SocketAddr> {
             f.addrs.in_turn().filter(|a| !busy.iter().any(|l| l.at == Some(*a))).collect()

@@ -134,6 +134,10 @@ which device it is the bus proves. `cbb_core::bus::link` has the rules, `lan.rs`
   is a sign of life. A connection sends one after 5 seconds without a message, and ends after 15
   seconds without anything from the other end. Beside another connection of the same device it is each
   second, and 7 seconds: so one whose other end is gone keeps nobody waiting.
+- **A silent connection** is no way to its device any more after 7 seconds without a byte: the device shows
+  as offline, a copy for it goes to its mailbox, and this one dials it anew at once beside the silent
+  connection. The first bytes of either bring it back. Over a slow line the bytes of a long message count while they
+  come. A device that itself was too busy to look, by a second or more, first takes 2 seconds to read what came.
 - **Who speaks first.** The first two messages are [the proof](#the-proof), which also says which end
   announces itself first. The other end says nothing of its own until the bus took an announcement of
   a device of the group from that connection; then it answers with its own. A stranger has

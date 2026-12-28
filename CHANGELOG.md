@@ -717,6 +717,8 @@ All notable changes to cbb are documented in this file. The format follows
   is bad for long as soon as a question and its answer come through, however many devices were removed.
 - A copy never covers a newer one in the clipboard, on computers and phones: when two came at the same moment, the older
   one could be written last.
+- A device whose network went away shows as offline after 7 seconds of silence, not after 15, and the others
+  look for a new way to it at once.
 - Two devices that cannot follow each other any more, because one was away for too long, no longer send each other the same
   messages every minute.
 - `cbb next image -tape` stops when the ZX Spectrum Next says so also while the Pi's sound stands still

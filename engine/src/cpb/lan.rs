@@ -571,7 +571,7 @@ impl Lan {
                 }
             }
         }
-        if gone {
+        if s.links.turned() || gone {
             self.0.room.notify_all();
             (self.0.waker)();
         }
@@ -797,6 +797,10 @@ impl Lan {
                 while s.links.is_full(c) {
                     s = self.0.room.wait(s).unwrap_or_else(PoisonError::into_inner);
                 }
+            } else if n > 0 {
+                let mut s = self.state();
+                s.links.feeds(self.now(), c);
+                self.act(&mut s);
             }
             if over {
                 return Ok(());
