@@ -23,7 +23,8 @@ result says so.
 BRANCH is the tested branch. SIMULATE is how many runs each simulation has and FIRST
 the number of the first, REPEAT the minutes of a test that runs again and again, FUZZ
 those of a fuzz target, HOURS those of a soak, JOBS how many scenarios run at once.
-ANDROID_ENV names a file to read before the Android build.
+ANDROID_ENV names a file to read before the Android build. check/tools.sh fetches what
+the tests of the phones' apps need.
 """
 
 import json
@@ -234,6 +235,9 @@ def start(args):
 def main():
     WORK.mkdir(exist_ok=True)
     os.environ["PATH"] += f":{Path.home() / '.cargo/bin'}"
+    if (tools := WORK / "tools").joinpath("env.sh").exists():
+        os.environ["PATH"] = f"{tools / 'node/bin'}:{os.environ['PATH']}"
+        os.environ.setdefault("ANDROID_ENV", str(tools / "env.sh"))
     args, pid = sys.argv[1:], running()
     if args[:1] == ["work"]:
         return work(args[1:])
