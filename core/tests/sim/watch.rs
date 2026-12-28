@@ -85,6 +85,8 @@ pub struct Watch {
     answers: BTreeMap<(Session, Session), Answer>,
     /// The private keys of the owner, or what is in each of them alone.
     keys: Vec<Vec<u8>>,
+    /// With which two bytes one of them starts.
+    starts: Vec<bool>,
     pub seen: usize,
     pub sum: u64,
 }
@@ -109,6 +111,11 @@ pub fn holds(bytes: &[u8], part: &[u8]) -> bool {
     bytes.windows(part.len()).any(|w| w == part)
 }
 
+/// The first two bytes of a key, or of a place where one may be.
+fn start(bytes: &[u8]) -> usize {
+    usize::from(u16::from_be_bytes([bytes[0], bytes[1]]))
+}
+
 impl Watch {
     pub fn new() -> Watch {
         let mut w = Watch::of(Vec::new());
@@ -118,19 +125,30 @@ impl Watch {
 
     /// Of a group with these private keys of its owner.
     pub fn of(keys: Vec<Vec<u8>>) -> Watch {
-        Watch {
+        let mut w = Watch {
             announced: BTreeMap::new(),
             to_all: BTreeSet::new(),
             answers: BTreeMap::new(),
-            keys,
+            keys: Vec::new(),
+            starts: vec![false; 1 << 16],
             seen: 0,
             sum: 0xcbf2_9ce4_8422_2325,
-        }
+        };
+        keys.into_iter().for_each(|k| w.secret(k));
+        w
     }
 
     /// One more private key of the owner.
     pub fn secret(&mut self, key: Vec<u8>) {
+        self.starts[start(&key)] = true;
         self.keys.push(key);
+    }
+
+    /// Whether a private key of the owner is in `bytes`. A long run looks for many
+    /// keys in some hundred thousand messages, so the first two bytes go first.
+    fn has_key(&self, bytes: &[u8]) -> bool {
+        let known = |at: usize| self.keys.iter().any(|k| bytes[at..].starts_with(k));
+        bytes.windows(2).enumerate().any(|(at, w)| self.starts[start(w)] && known(at))
     }
 
     /// The group comes to `epoch`, with the two keys of it.
@@ -138,7 +156,7 @@ impl Watch {
         let first = EPOCH + self.keys.len() as u16 / 2;
         let keys = (first..=epoch).flat_map(|e| [Owner::of(e), Owner::recovery(e)]);
         // The private key as the bus writes it has the seed in it.
-        self.keys.extend(keys.map(|o| o.seed().to_vec()));
+        keys.for_each(|o| self.secret(o.seed().to_vec()));
     }
 
     /// The text of copy `number`.
@@ -155,7 +173,7 @@ impl Watch {
         if holds(&m.bytes, MARK.as_bytes()) {
             return Err("the text of a copy is on the network for everybody to read".into());
         }
-        if self.keys.iter().any(|k| holds(&m.bytes, k)) {
+        if self.has_key(&m.bytes) {
             return Err("a key of the owner is on the network".into());
         }
         Ok(())
@@ -213,7 +231,7 @@ impl Watch {
     /// Looks into the records of `whose`.
     pub fn records(&self, whose: &str, records: &mut MemoryRecords) -> Result<(), String> {
         for (name, bytes) in records.load().unwrap() {
-            if self.keys.iter().any(|k| holds(&bytes, k)) {
+            if self.has_key(&bytes) {
                 return Err(format!("a key of the owner is in {name} of {whose}"));
             }
             if holds(&bytes, MARK.as_bytes()) {
@@ -221,5 +239,23 @@ impl Watch {
             }
         }
         Ok(())
+    }
+}
+
+/// The simulation sees a private key wherever it is in a message, and nothing where
+/// only a part of one is.
+#[test]
+fn a_private_key_in_a_message_is_seen() {
+    let keys = [[1, 2, 3], [1, 2, 4], [9, 9, 1]].map(|k| k.to_vec());
+    let w = Watch::of(keys.to_vec());
+    for (bytes, seen) in [
+        (&[1, 2, 3][..], true),
+        (&[0, 1, 2, 4], true),
+        (&[9, 9, 9, 1, 5], true),
+        (&[1, 2, 5, 9, 9], false),
+        (&[1], false),
+        (&[], false),
+    ] {
+        assert_eq!(w.has_key(bytes), seen, "{bytes:?}");
     }
 }
