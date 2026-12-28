@@ -719,6 +719,7 @@ All notable changes to cbb are documented in this file. The format follows
   one could be written last.
 - A device whose network went away shows as offline after 7 seconds of silence, not after 15, and the others
   look for a new way to it at once.
+- A device with a full disk checks an answer of the main device that came many times once a minute, not up to eight times.
 - Two devices that cannot follow each other any more, because one was away for too long, no longer send each other the same
   messages every minute.
 - `cbb next image -tape` stops when the ZX Spectrum Next says so also while the Pi's sound stands still

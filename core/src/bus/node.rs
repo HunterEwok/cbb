@@ -388,9 +388,11 @@ fn add_entropy(core: &mut Core<'_>) -> Result<(), Error> {
 struct Again(VecDeque<(u64, Address, Vec<u8>)>);
 
 impl Again {
-    /// Keeps one more. When too many wait, the oldest is given up: its kind is
-    /// returned.
+    /// Keeps one more. One that waits already waits once, from where it came last:
+    /// a host gives the same answer each time that this device asks. When too many
+    /// wait, the oldest is given up: its kind is returned.
     fn keep(&mut self, at: u64, from: Address, message: Vec<u8>) -> Option<u8> {
+        self.0.retain(|(_, _, m)| *m != message);
         let oldest = if self.0.len() < MAX_AGAIN { None } else { self.0.pop_front() };
         self.0.push_back((at, from, message));
         oldest.map(|(_, _, m)| m.get(2).copied().unwrap_or_default())
@@ -1789,5 +1791,18 @@ mod tests {
         assert_eq!(again.keep(0, from, message(MAX_AGAIN)), Some(0));
         let kept: Vec<Vec<u8>> = again.0.into_iter().map(|(_, _, m)| m).collect();
         assert_eq!(kept, (1..=MAX_AGAIN).map(message).collect::<Vec<_>>());
+    }
+
+    /// While the disk is full a device asks again and again, and gets the same answer.
+    /// It waits once, and pushes nothing else out.
+    #[test]
+    fn a_message_that_comes_again_waits_once() {
+        let (from, later) = (Address::new(&[1]).unwrap(), Address::new(&[2]).unwrap());
+        let mut again = Again::default();
+        assert_eq!(again.keep(0, from, vec![0, 0, 1]), None);
+        for at in 1..100 {
+            assert_eq!(again.keep(at, later, vec![0, 0, 2]), None);
+        }
+        assert_eq!(again.0, [(0, from, vec![0, 0, 1]), (99, later, vec![0, 0, 2])]);
     }
 }
