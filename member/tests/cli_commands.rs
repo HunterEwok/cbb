@@ -192,13 +192,23 @@ fn run_in(dir: &Path, args: &[&str], stdin: &str, answer: Value, payload: &[u8])
 
 /// Runs cbb with args and env against a fake service in dir.
 fn run_with(dir: &Path, args: &[&str], stdin: &str, handle: Handler, env: &[(&str, &str)]) -> Run {
-    run_on(dir, args, stdin, handle, env, false)
+    run_on(dir, args, types(stdin), handle, env, false)
 }
 
 /// Runs cbb as run_with does with a terminal for its standard input, as a
 /// person at a terminal runs it: stdin is typed into the terminal.
 fn run_tty(dir: &Path, args: &[&str], stdin: &str, handle: Handler) -> Run {
-    run_on(dir, args, stdin, handle, &[], true)
+    run_on(dir, args, types(stdin), handle, &[], true)
+}
+
+/// Types what a command reads, and may wait for something first.
+type Types = Box<dyn FnOnce(&mut dyn Write) + Send>;
+
+/// Types all of `stdin` at once.
+fn types(stdin: &str) -> Types {
+    let input = stdin.as_bytes().to_vec();
+    // A command may end before it read everything.
+    Box::new(move |to| drop(to.write_all(&input)))
 }
 
 /// A new terminal: the side that types and the side a program reads.
@@ -215,7 +225,17 @@ fn terminal() -> (std::fs::File, std::fs::File) {
     unsafe { (std::fs::File::from_raw_fd(typing), std::fs::File::from_raw_fd(reading)) }
 }
 
-fn run_on(dir: &Path, args: &[&str], stdin: &str, handle: Handler, env: &[(&str, &str)], tty: bool) -> Run {
+/// How long a process has worked, in hundredths of a second of the processor;
+/// None once it is over. A machine with much to do gives a command little of its
+/// time, and that is no hang: one works and gets nowhere, or does nothing.
+fn worked(pid: u32) -> Option<u64> {
+    let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
+    // The name of the program, in brackets, may have spaces in it.
+    let mut fields = stat.rsplit_once(')')?.1.split_whitespace().skip(11);
+    Some(fields.next()?.parse::<u64>().ok()? + fields.next()?.parse::<u64>().ok()?)
+}
+
+fn run_on(dir: &Path, args: &[&str], stdin: Types, handle: Handler, env: &[(&str, &str)], tty: bool) -> Run {
     let sock = dir.join("control.sock");
     let admin = dir.join("admin.sock");
     let _ = std::fs::remove_file(&sock);
@@ -249,27 +269,29 @@ fn run_on(dir: &Path, args: &[&str], stdin: &str, handle: Handler, env: &[(&str,
     let mut child = cmd.spawn().unwrap();
     // The command's own copy of the terminal goes with it.
     drop(cmd);
-    let input = stdin.as_bytes().to_vec();
     match &typing {
         Some(t) => {
             let mut t = t.try_clone().unwrap();
-            std::thread::spawn(move || t.write_all(&input));
+            std::thread::spawn(move || stdin(&mut t));
         }
         None => {
             let mut pipe = child.stdin.take().unwrap();
-            std::thread::spawn(move || pipe.write_all(&input));
+            std::thread::spawn(move || stdin(&mut pipe));
         }
     }
     // A command that hangs fails its case rather than the whole run.
     let pid = child.id();
     let watchdog = std::thread::spawn(move || {
-        for _ in 0..300 {
-            std::thread::sleep(Duration::from_millis(100));
-            if !Path::new(&format!("/proc/{pid}")).exists() {
+        let (mut last, mut quiet) = (0, 0);
+        while let Some(worked) = worked(pid) {
+            quiet = if worked >= last + 10 { 0 } else { quiet + 1 };
+            last = if quiet == 0 { worked } else { last };
+            if quiet > 300 || worked > 3_000 {
+                let _ = Command::new("kill").arg(pid.to_string()).status();
                 return;
             }
+            std::thread::sleep(Duration::from_millis(100));
         }
-        let _ = Command::new("kill").arg(pid.to_string()).status();
     });
     let out = child.wait_with_output().unwrap();
     drop((watchdog, typing));
@@ -2741,6 +2763,20 @@ fn next_image() {
             let _ = std::fs::remove_file(&heard);
             let _ = std::fs::remove_file(dir.join("heard.part"));
         }
+        // The Next stops a tape whose sound takes nothing and never ends.
+        std::fs::write(&aplay, format!("#!/bin/sh\n: > '{}'\nexec /bin/sleep 1000\n", heard.display())).unwrap();
+        let (sounds, env) = (heard.clone(), [("PATH", path.as_str())]);
+        let stops: Types = Box::new(move |next| {
+            next.write_all(b"g").unwrap();
+            while !sounds.exists() {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            // By now the pipe is full, or will be: nothing reads it.
+            std::thread::sleep(Duration::from_millis(300));
+            next.write_all(&[3]).unwrap();
+        });
+        let r = run_on(&dir, &["next", "image", "-tape"], stops, png_part(), &env, false);
+        want("next image -tape stopped without a sound", &r, 0, "CBBI ", "");
         let empty = dir.join("empty");
         std::fs::create_dir_all(&empty).unwrap();
         let r = run_with(&dir, &["next", "image", "-tape"], "g", png_part(), &[("PATH", empty.to_str().unwrap())]);
