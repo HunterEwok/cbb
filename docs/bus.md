@@ -294,8 +294,10 @@ computer in every network, a phone while its app runs
   network; two computers that do not know it do not meet. While nobody is near, the reason
   `new_network` in `cbb status` and in the apps says so and names the interfaces.
 - **Interfaces.** `CBB_INTERFACES` limits all of it to the interfaces it names.
-- **Floods.** With more than 1,024 records mDNS starts again empty, and waits up to a minute before
-  it does while the flood lasts.
+- **Floods.** mDNS starts again empty with more than 4,096 records, with more than 524,288 timers for
+  what it heard, or when it is 3 seconds behind, and waits up to a minute before it does while that
+  lasts. A group of 256 devices stays below, and a busy computer is no flood. The log says which of
+  the three it was, and the device keeps its name, so nobody has to connect to it again.
 - **A phone** opens its port and announces itself only while its app is on the screen and its exchange
   is on, also during a background refresh of the iPhone; when the app leaves the screen, both are gone
   before `host.pause` answers. In the background Android's foreground service, Aurora OS and Sailfish OS
