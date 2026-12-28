@@ -88,6 +88,7 @@
  "The group's records give this device nothing.": "Rekodi za kikundi hazikipi kifaa hiki chochote.",
  "Without it nobody can move the group to another device: if this computer is lost, you make a new group and add every device again. Move the group here without a kept recovery key? [y/N] ": "Bila huo hakuna anayeweza kuhamisha kikundi kwenda kifaa kingine: kompyuta hii ikipotea, utaunda kikundi kipya na kuongeza kila kifaa tena. Uhamishe kikundi hapa bila kuhifadhi ufunguo wa urejeshaji? [y/N] ",
  "The copy of the group: {}": "Nakala ya kikundi: {}",
+ "No other device of the group answered, so there may be a newer copy. If one of them still works, turn it on in this network and run the command again.": "Hakuna kifaa kingine cha kikundi kilichojibu, kwa hiyo huenda kuna nakala mpya zaidi. Ikiwa kimoja bado kinafanya kazi, kiwashe katika mtandao huu na uendeshe amri tena.",
  "The group has changed since this copy was made: a device that was removed meanwhile would be in it again. Name it with -leave.": "Kikundi kimebadilika tangu nakala hii ilipotengenezwa: kifaa kilichoondolewa tangu wakati huo kitakuwa ndani yake tena. Kitaje kwa -leave.",
  "no device {} in this copy of the group": "hakuna kifaa {} katika nakala hii ya kikundi",
  "the service gave no list of devices": "huduma haikutoa orodha ya vifaa",

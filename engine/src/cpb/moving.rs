@@ -34,6 +34,7 @@ use cbb_core::sheet::yubikey::Which;
 
 use super::chip::{NewOwner, Purpose, Signing, Unmade};
 use super::disk::{Disk, Vault};
+use super::lan::Lan;
 use super::owner::Lock;
 use super::process::{Doing, NOW, Process, random_id, sheet, unfit, unknown};
 use super::running::{Running, diagnostics, says};
@@ -44,6 +45,8 @@ use crate::{Answer, Log};
 /// What a place has for a recovery key.
 #[derive(Clone)]
 pub struct Found {
+    /// This device has it itself: nobody else said that nothing is newer.
+    pub own: bool,
     /// The name of the place.
     pub from: String,
     /// The state of the group that it knows.
@@ -59,15 +62,17 @@ pub struct Found {
 pub trait Copies: Send {
     /// The copies there are for the recovery key with the seed `key`, in any
     /// order; `own` is the one that this device keeps itself. Nothing says yet
-    /// that they are good, or that it opens them.
-    fn find(&self, key: &[u8; SEED], own: Option<Found>) -> Result<Vec<Found>, api::Error>;
+    /// that they are good, or that it opens them. Another device may have a newer
+    /// copy, or know that the key was used, so an own one is no reason to look less.
+    /// `lan` is the way of the group that runs here, which knows other devices already.
+    fn find(&self, key: &[u8; SEED], own: Option<Found>, lan: Option<&Lan>) -> Result<Vec<Found>, api::Error>;
 }
 
 /// The copy that this device keeps, and no other.
 pub struct Own;
 
 impl Copies for Own {
-    fn find(&self, _: &[u8; SEED], own: Option<Found>) -> Result<Vec<Found>, api::Error> {
+    fn find(&self, _: &[u8; SEED], own: Option<Found>, _: Option<&Lan>) -> Result<Vec<Found>, api::Error> {
         Ok(own.into_iter().collect())
     }
 }
@@ -95,6 +100,8 @@ struct Group {
     from: String,
     /// Some device knows a later state of the group than the copy has.
     older: bool,
+    /// No other device said what it has.
+    alone: bool,
     /// The devices that do not stay.
     without: Vec<DeviceId>,
     /// The new recovery key, which stays the same when the list is shown again.
@@ -142,7 +149,14 @@ impl Group {
             rows.push(row(me.clone(), false, false));
         }
         let again = !self.again.is_empty();
-        state::Preview { rows, made_ms: self.made_ms, from: self.from.clone(), older: self.older, again }
+        state::Preview {
+            rows,
+            made_ms: self.made_ms,
+            from: self.from.clone(),
+            older: self.older,
+            again,
+            alone: self.alone,
+        }
     }
 
     /// Another device than this one that the list has.
@@ -340,12 +354,14 @@ impl Inner {
     fn look(self: &Arc<Self>, takes: &mut Takes, key: Key) -> Result<(), api::Error> {
         let kept = self.kept()?;
         let own = own_copy(&kept, &takes.me.name, &Opens::of(&key.seed))?;
-        let found = takes.copies.find(&key.seed, own)?;
+        let lan = lock(&self.lan).clone();
+        let found = takes.copies.find(&key.seed, own, lan.as_ref())?;
         if let Some(f) = found.iter().find(|f| f.copy.is_none()) {
             let cause = cbb_core::said!("{} says that it moved the group before", f.from);
             return Err(bus_error(&BusError::NotMoved { why: Refused::Used, cause }));
         }
         let known = found.iter().map(|f| f.state).max();
+        let alone = found.iter().all(|f| f.own);
         let (mut offers, mut why) = (Vec::new(), None);
         for Found { from, local, copy, .. } in found {
             let Some(copy) = copy else { continue };
@@ -382,7 +398,7 @@ impl Inner {
             Some(g) => (g.next, g.asks, g.without, g.again),
             None => (Recovery::random().map_err(|e| bus_error(&e))?.0, Asks::List, Vec::new(), Vec::new()),
         };
-        let mut group = Group { key, again, offer, made_ms, from, older, without: Vec::new(), next, asks };
+        let mut group = Group { key, again, offer, made_ms, from, older, alone, without: Vec::new(), next, asks };
         let others = group.others();
         without.retain(|d| others.contains(d));
         group.without = without;
@@ -527,7 +543,7 @@ fn own_copy(kept: &[Stored], name: &str, opens: &Opens) -> Result<Option<Found>,
     let held = Held::read(record).map_err(|e| bus_error(&e))?;
     let state = (held.edition.epoch, held.edition.state);
     let copy = (!held.is_used(&opens.name())).then_some(held);
-    Ok(Some(Found { from: name.to_owned(), state, local: None, copy }))
+    Ok(Some(Found { own: true, from: name.to_owned(), state, local: None, copy }))
 }
 
 fn no_copy() -> api::Error {

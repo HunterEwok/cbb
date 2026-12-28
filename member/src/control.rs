@@ -328,6 +328,9 @@ pub struct Moving {
     /// This computer knows of a later state of the group than the copy has.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub older: bool,
+    /// No other device said what it has, so there may be a newer copy.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub alone: bool,
     /// The person gave the recovery key of a move to a device that is lost now.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub again: bool,

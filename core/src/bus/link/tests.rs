@@ -337,6 +337,25 @@ fn every_address_of_a_place_has_its_turn() {
     assert_eq!(dialed(&mut l, next).remove(0).1[0], all[1]);
 }
 
+/// Whoever looks for the copies of the group asks every place that is known: those
+/// that were found, of whatever group, and those that this device has a connection with,
+/// also one that nobody announced.
+#[test]
+fn the_places_known_are_told() {
+    let mut l = device();
+    assert!(l.places(Some(8_764)).is_empty());
+    by_hand(&mut l, 0, "b", 2);
+    assert_eq!(l.places(None), [place(2)]);
+    l.accepted(ip(9)).unwrap();
+    assert_eq!(l.places(None), [place(2)], "nobody knows its port");
+    let port = Some(8_764);
+    assert_eq!(l.places(port), [vec![SocketAddr::new(ip(9), 8_764)], place(2)]);
+    // The network has the name no more, and the connection is there.
+    l.tick(0);
+    l.lost("b");
+    assert_eq!(l.places(port), [vec![SocketAddr::new(ip(9), 8_764)], place(2)]);
+}
+
 /// A device that started again some times is on the network under all the names it
 /// had: this one makes one connection to it, and one after another when the first
 /// comes to nothing. An address that only some of them share keeps no other device

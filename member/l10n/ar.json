@@ -88,6 +88,7 @@
  "The group's records give this device nothing.": "سجلات المجموعة لا تعطي هذا الجهاز شيئًا.",
  "Without it nobody can move the group to another device: if this computer is lost, you make a new group and add every device again. Move the group here without a kept recovery key? [y/N] ": "من دونه لا يستطيع أحد نقل المجموعة إلى جهاز آخر: إذا فُقد هذا الحاسوب فستُنشئ مجموعة جديدة وتضيف كل جهاز من جديد. هل تريد نقل المجموعة إلى هنا من دون حفظ مفتاح الاسترداد؟ [y/N] ",
  "The copy of the group: {}": "نسخة المجموعة: {}",
+ "No other device of the group answered, so there may be a newer copy. If one of them still works, turn it on in this network and run the command again.": "لم يُجب أي جهاز آخر في المجموعة، لذا قد توجد نسخة أحدث. إذا كان أحد هذه الأجهزة لا يزال يعمل، فشغّله على هذه الشبكة ثم نفّذ الأمر من جديد.",
  "The group has changed since this copy was made: a device that was removed meanwhile would be in it again. Name it with -leave.": "تغيّرت المجموعة منذ إنشاء هذه النسخة: أي جهاز أُزيل في هذه الأثناء سيعود إليها. حدّده باستخدام -leave.",
  "no device {} in this copy of the group": "لا يوجد جهاز {} في هذه النسخة من المجموعة",
  "the service gave no list of devices": "لم تُعطِ الخدمة قائمة بالأجهزة",

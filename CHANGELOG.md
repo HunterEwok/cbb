@@ -159,8 +159,8 @@ All notable changes to cbb are documented in this file. The format follows
   new recovery key, the main device before it becomes an ordinary one, and a power cut leaves the group as it was or
   moved. The engine and `cbb recovery` lead the person through it: they see the devices of the group, take
   out those that do not stay, and keep the new recovery key. The list marks the old main device, a computer
-  without a TPM or Secure Enclave asks first whether the keys may lie in a file, and `cbb recovery` says at
-  the end when to destroy the used key.
+  without a TPM or Secure Enclave asks first whether the keys may lie in a file, and `cbb recovery` says when
+  no other device answered, so that there may be a newer copy, and at the end when to destroy the used key.
 - A main device that is lost right after a move does not split the group ([docs/bus-owner.md](docs/bus-owner.md),
   "When the new host is lost too"): with the recovery keys of both moves another device takes the group
   over, and the devices that went along with the first move follow. `cbb recovery` asks for the second key, or takes

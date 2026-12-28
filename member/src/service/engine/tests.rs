@@ -196,11 +196,12 @@ impl cbb_engine::cpb::moving::Copies for Given {
         &self,
         key: &[u8; 32],
         _: Option<cbb_engine::cpb::moving::Found>,
+        _: Option<&cbb_engine::cpb::lan::Lan>,
     ) -> Result<Vec<cbb_engine::cpb::moving::Found>, api::Error> {
         use cbb_core::bus::group_copy::{Held, Recoveries};
         let state = (0, 1);
         let copy = Held::of_host(&self.0, state.into(), 5, &Recoveries::new(Some(key))).unwrap();
-        Ok(vec![cbb_engine::cpb::moving::Found { from: "desk".into(), state, local: None, copy }])
+        Ok(vec![cbb_engine::cpb::moving::Found { own: false, from: "desk".into(), state, local: None, copy }])
     }
 }
 

@@ -21895,6 +21895,7 @@ Preview.prototype.madeMs = $util.Long ? $util.Long.fromBits(0,0,true) : 0;
 Preview.prototype.from = "";
 Preview.prototype.older = false;
 Preview.prototype.again = false;
+Preview.prototype.alone = false;
 
 Preview.create = function create(properties) {
 return new Preview(properties);
@@ -21918,6 +21919,8 @@ if (message.older != null && Object.hasOwnProperty.call(message, "older"))
 writer.uint32(40).bool(message.older);
 if (message.again != null && Object.hasOwnProperty.call(message, "again"))
 writer.uint32(48).bool(message.again);
+if (message.alone != null && Object.hasOwnProperty.call(message, "alone"))
+writer.uint32(56).bool(message.alone);
 return writer;
 };
 
@@ -21964,6 +21967,10 @@ break;
 }
 case 6: {
 message.again = reader.bool();
+break;
+}
+case 7: {
+message.alone = reader.bool();
 break;
 }
 default:

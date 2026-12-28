@@ -112,9 +112,9 @@ pub type Finds = Arc<dyn Fn(&[u8; 32]) -> Result<Vec<Found>, api::Error> + Send 
 struct Places(Arc<Mutex<Option<Finds>>>);
 
 impl Copies for Places {
-    fn find(&self, key: &[u8; 32], own: Option<Found>) -> Result<Vec<Found>, api::Error> {
+    fn find(&self, key: &[u8; 32], own: Option<Found>, lan: Option<&Lan>) -> Result<Vec<Found>, api::Error> {
         let finds = self.0.lock().unwrap().clone();
-        finds.map_or_else(|| Own.find(key, own), |f| f(key))
+        finds.map_or_else(|| Own.find(key, own, lan), |f| f(key))
     }
 }
 

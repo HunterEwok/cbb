@@ -2804,6 +2804,10 @@ pub mod process_state {
         /// repeats that move first.
         #[prost(bool, tag = "6")]
         pub again: bool,
+        /// No other device said what it has, so nobody knows whether the group
+        /// changed since, or moved with this very key.
+        #[prost(bool, tag = "7")]
+        pub alone: bool,
     }
     /// Nested message and enum types in `Preview`.
     pub mod preview {

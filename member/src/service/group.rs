@@ -356,7 +356,15 @@ fn moving(version: u64, p: api::process_state::Preview) -> control::Moving {
         control::MovingDevice { id: hex(&d.id), name: d.name, out: r.outcome == "out", main: r.main }
     };
     let devices = p.rows.into_iter().map(device).collect();
-    control::Moving { version, devices, made_ms: p.made_ms, from: p.from, older: p.older, again: p.again }
+    control::Moving {
+        version,
+        devices,
+        made_ms: p.made_ms,
+        from: p.from,
+        older: p.older,
+        alone: p.alone,
+        again: p.again,
+    }
 }
 
 impl Service {

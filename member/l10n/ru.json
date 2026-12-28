@@ -88,6 +88,7 @@
  "The group's records give this device nothing.": "Записи группы ничего не дают этому устройству.",
  "Without it nobody can move the group to another device: if this computer is lost, you make a new group and add every device again. Move the group here without a kept recovery key? [y/N] ": "Без него никто не сможет перенести группу на другое устройство: если этот компьютер пропадёт, придётся создать новую группу и снова добавить все устройства. Перенести группу сюда, не сохранив ключ восстановления? [y/N] ",
  "The copy of the group: {}": "Копия группы: {}",
+ "No other device of the group answered, so there may be a newer copy. If one of them still works, turn it on in this network and run the command again.": "Ни одно другое устройство группы не ответило, поэтому где-то может быть более новая копия. Если какое-то из них ещё работает, включите его в этой сети и выполните команду ещё раз.",
  "The group has changed since this copy was made: a device that was removed meanwhile would be in it again. Name it with -leave.": "С тех пор как сделана эта копия, группа изменилась: устройство, которое за это время убрали, снова окажется в ней. Укажите его через -leave.",
  "no device {} in this copy of the group": "в этой копии группы нет устройства {}",
  "the service gave no list of devices": "служба не дала список устройств",

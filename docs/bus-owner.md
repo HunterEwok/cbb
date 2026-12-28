@@ -259,9 +259,14 @@ that keeps one has to be on in the same local network**. The new device asks eve
 3. A device that knows the name as that of a used recovery key proves so and gives nothing. Any other one closes the
    connection without a word.
 
-The search goes on for 3 seconds after the first answer could come, and for 10 when there is none. The newest copy
-wins, and the later state that somebody names makes the list `older`. A device of the group takes part in the same
-search, with its own copy among those found.
+The newest copy wins, and the later state that somebody names makes the list `older`. A device of the group takes
+part in the same search, with its own copy among those found:
+
+- **It asks first whom it knows**: the devices it has a connection with, and the places it has found (`Lan::places`).
+- **It never asks itself.** The search lasts 3 seconds once another device answered with a copy or with the word that the key was
+  used, and 10 seconds before that; a place that was asked has the time to answer. Its own copy makes the search no shorter.
+- **Nobody else answered** (`alone` in `preview`): the person hears that there may be a newer copy. When the key is a
+  used one, going on [splits the group](#when-the-new-host-is-lost-too).
 
 - **The seal hides** the names of the devices and the local secret, and proves nothing about who sent it. The bus
   checks every signature in the copy, so a false one is refused (`move/damaged`, `move/key`).
@@ -272,8 +277,8 @@ search, with its own copy among those found.
 ### Moves that a device has not heard of
 
 - **Older copy.** A copy from before the last change can hold a device that was removed since. When a device that knows
-  the later state is on in the same network, the list says so (`older`). When none is, nothing can say it: so
-  the person looks at the list of devices after every move, and removes what does not belong.
+  the later state is on in the same network, the list says so (`older`). When none is, nothing can say it,
+  and the list says that nobody answered (`alone`): so the person looks at the list of devices after every move, and removes what does not belong.
 - **Used recovery key.** Together with a copy from before the move it makes a group that goes on alone. Each device
   that knows of the move answers that the key is used, and the move ends (`move/used`).
 
@@ -294,7 +299,7 @@ A computer without hardware for the keys asks first whether they may lie in a fi
    devices they do not want (`leave_out`). The list marks the former host (`main`), which stays unless they
    take it out: most often it is the lost device, so an app shows it unticked. `confirm` names the version
    of the list they saw. The list says also when this device knows of a later state of the group than the
-   copy has (`older`): a device removed since then may be in it again.
+   copy has (`older`): a device removed since then may be in it again; and when no other device answered (`alone`).
    Whoever leads the person asks here whether [the key moved the group before](#when-the-new-host-is-lost-too).
 3. They keep a new recovery key, which is good for nothing yet (`show_recovery`): on the sheet, on a YubiKey,
    in another slot than the old one, or they go on without it.

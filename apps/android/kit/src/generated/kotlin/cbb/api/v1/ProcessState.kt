@@ -2187,6 +2187,17 @@ public class ProcessState(
       schemaIndex = 4,
     )
     public val again: Boolean = false,
+    /**
+     * No other device said what it has, so nobody knows whether the group
+     * changed since, or moved with this very key.
+     */
+    @field:WireField(
+      tag = 7,
+      adapter = "com.squareup.wire.ProtoAdapter#BOOL",
+      label = WireField.Label.OMIT_IDENTITY,
+      schemaIndex = 5,
+    )
+    public val alone: Boolean = false,
     unknownFields: ByteString = ByteString.EMPTY,
   ) : Message<Preview, Nothing>(ADAPTER, unknownFields) {
     @field:WireField(
@@ -2212,6 +2223,7 @@ public class ProcessState(
       if (from != other.from) return false
       if (older != other.older) return false
       if (again != other.again) return false
+      if (alone != other.alone) return false
       return true
     }
 
@@ -2224,6 +2236,7 @@ public class ProcessState(
         result = result * 37 + from.hashCode()
         result = result * 37 + older.hashCode()
         result = result * 37 + again.hashCode()
+        result = result * 37 + alone.hashCode()
         super.hashCode = result
       }
       return result
@@ -2236,6 +2249,7 @@ public class ProcessState(
       result += """from=${sanitize(from)}"""
       result += """older=$older"""
       result += """again=$again"""
+      result += """alone=$alone"""
       return result.joinToString(prefix = "Preview{", separator = ", ", postfix = "}")
     }
 
@@ -2245,8 +2259,9 @@ public class ProcessState(
       from: String = this.from,
       older: Boolean = this.older,
       again: Boolean = this.again,
+      alone: Boolean = this.alone,
       unknownFields: ByteString = this.unknownFields,
-    ): Preview = Preview(rows, made_ms, from, older, again, unknownFields)
+    ): Preview = Preview(rows, made_ms, from, older, again, alone, unknownFields)
 
     public companion object {
       @JvmField
@@ -2273,6 +2288,9 @@ public class ProcessState(
           if (value.again != false) {
             size += ProtoAdapter.BOOL.encodedSizeWithTag(6, value.again)
           }
+          if (value.alone != false) {
+            size += ProtoAdapter.BOOL.encodedSizeWithTag(7, value.alone)
+          }
           return size
         }
 
@@ -2290,11 +2308,17 @@ public class ProcessState(
           if (value.again != false) {
             ProtoAdapter.BOOL.encodeWithTag(writer, 6, value.again)
           }
+          if (value.alone != false) {
+            ProtoAdapter.BOOL.encodeWithTag(writer, 7, value.alone)
+          }
           writer.writeBytes(value.unknownFields)
         }
 
         override fun encode(writer: ReverseProtoWriter, `value`: Preview) {
           writer.writeBytes(value.unknownFields)
+          if (value.alone != false) {
+            ProtoAdapter.BOOL.encodeWithTag(writer, 7, value.alone)
+          }
           if (value.again != false) {
             ProtoAdapter.BOOL.encodeWithTag(writer, 6, value.again)
           }
@@ -2316,10 +2340,11 @@ public class ProcessState(
           var from: String = ""
           var older: Boolean = false
           var again: Boolean = false
+          var alone: Boolean = false
           val unknownFields = reader.forEachTag { tag ->
             if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
               when (tag) {
-                3, 5, 6 -> {
+                3, 5, 6, 7 -> {
                   reader.readUnknownField(tag)
                   return@forEachTag Unit
                 }
@@ -2331,6 +2356,7 @@ public class ProcessState(
               4 -> from = ProtoAdapter.STRING.decode(reader)
               5 -> older = ProtoAdapter.BOOL.decode(reader)
               6 -> again = ProtoAdapter.BOOL.decode(reader)
+              7 -> alone = ProtoAdapter.BOOL.decode(reader)
               else -> reader.readUnknownField(tag)
             }
           }
@@ -2340,6 +2366,7 @@ public class ProcessState(
             from = from,
             older = older,
             again = again,
+            alone = alone,
             unknownFields = unknownFields
           )
         }

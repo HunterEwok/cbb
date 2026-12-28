@@ -360,6 +360,14 @@ impl Lan {
         self.state().links.strange()
     }
 
+    /// The places on the network that this device knows and may connect to now, each by
+    /// its addresses.
+    pub fn places(&self) -> Vec<Vec<SocketAddr>> {
+        let port = self.port();
+        let places = self.state().links.places(port);
+        places.iter().map(|p| self.allowed(p)).filter(|p| !p.is_empty()).collect()
+    }
+
     /// The device `name` is at `addrs`, as a person or the app says. The
     /// addresses the device may not connect to are left out.
     pub fn found(&self, name: &str, addrs: &[SocketAddr]) {

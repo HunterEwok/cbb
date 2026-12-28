@@ -88,6 +88,7 @@
  "The group's records give this device nothing.": "समूह के रिकॉर्ड इस डिवाइस को कुछ नहीं देते।",
  "Without it nobody can move the group to another device: if this computer is lost, you make a new group and add every device again. Move the group here without a kept recovery key? [y/N] ": "इसके बिना कोई भी समूह को दूसरे डिवाइस पर नहीं ले जा सकता: यह कंप्यूटर खो जाने पर आपको नया समूह बनाकर हर डिवाइस फिर से जोड़ना होगा। रिकवरी कुंजी सहेजे बिना समूह को यहाँ ले आएँ? [y/N] ",
  "The copy of the group: {}": "समूह की कॉपी: {}",
+ "No other device of the group answered, so there may be a newer copy. If one of them still works, turn it on in this network and run the command again.": "समूह के किसी और डिवाइस ने जवाब नहीं दिया, इसलिए हो सकता है कि इससे नई कॉपी मौजूद हो। अगर उनमें से कोई अब भी काम करता है, तो उसे इसी नेटवर्क में चालू करें और कमांड फिर से चलाएँ।",
  "The group has changed since this copy was made: a device that was removed meanwhile would be in it again. Name it with -leave.": "यह कॉपी बनने के बाद समूह बदल गया है: इस बीच हटाया गया डिवाइस फिर से समूह में आ जाएगा। उसका नाम -leave से दें।",
  "no device {} in this copy of the group": "समूह की इस कॉपी में कोई डिवाइस {} नहीं",
  "the service gave no list of devices": "सेवा ने डिवाइसों की सूची नहीं दी",

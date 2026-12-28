@@ -88,6 +88,7 @@
  "The group's records give this device nothing.": "הרשומות של הקבוצה אינן נותנות דבר למכשיר הזה.",
  "Without it nobody can move the group to another device: if this computer is lost, you make a new group and add every device again. Move the group here without a kept recovery key? [y/N] ": "בלעדיו איש לא יוכל להעביר את הקבוצה למכשיר אחר: אם המחשב הזה יאבד, תיצרו קבוצה חדשה ותוסיפו שוב כל מכשיר. להעביר את הקבוצה לכאן בלי לשמור את מפתח השחזור? [y/N] ",
  "The copy of the group: {}": "העותק של הקבוצה: {}",
+ "No other device of the group answered, so there may be a newer copy. If one of them still works, turn it on in this network and run the command again.": "אף מכשיר אחר בקבוצה לא ענה, ולכן ייתכן שיש עותק חדש יותר. אם אחד מהם עדיין פועל, הפעילו אותו ברשת הזו והריצו את הפקודה שוב.",
  "The group has changed since this copy was made: a device that was removed meanwhile would be in it again. Name it with -leave.": "הקבוצה השתנתה מאז שנוצר העותק הזה: מכשיר שהוצא בינתיים יהיה בה שוב. ציינו אותו עם -leave.",
  "no device {} in this copy of the group": "אין מכשיר {} בעותק הזה של הקבוצה",
  "the service gave no list of devices": "השירות לא נתן רשימת מכשירים",

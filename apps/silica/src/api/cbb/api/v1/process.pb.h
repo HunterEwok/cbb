@@ -373,6 +373,9 @@ typedef struct _cbb_api_v1_ProcessState_Preview {
     /* The person gave the recovery key of the move before, so the change
  repeats that move first. */
     bool again;
+    /* No other device said what it has, so nobody knows whether the group
+ changed since, or moved with this very key. */
+    bool alone;
 } cbb_api_v1_ProcessState_Preview;
 
 typedef struct _cbb_api_v1_ProcessState_Preview_Row {
@@ -526,7 +529,7 @@ extern "C" {
 #define cbb_api_v1_ProcessState_ShowRecovery_init_default {0, NULL, NULL, 0, NULL}
 #define cbb_api_v1_ProcessState_NeedKey_init_default {0}
 #define cbb_api_v1_ProcessState_TouchCard_init_default {0}
-#define cbb_api_v1_ProcessState_Preview_init_default {0, NULL, 0, NULL, 0, 0}
+#define cbb_api_v1_ProcessState_Preview_init_default {0, NULL, 0, NULL, 0, 0, 0}
 #define cbb_api_v1_ProcessState_Preview_Row_init_default {false, cbb_api_v1_DeviceRef_init_default, NULL, NULL, 0}
 #define cbb_api_v1_ProcessState_Done_init_default {false, cbb_api_v1_DeviceRef_init_default, NULL, false, cbb_api_v1_DeviceRef_init_default, 0}
 #define cbb_api_v1_ProcessState_Failed_init_default {false, cbb_api_v1_Error_init_default, 0}
@@ -566,7 +569,7 @@ extern "C" {
 #define cbb_api_v1_ProcessState_ShowRecovery_init_zero {0, NULL, NULL, 0, NULL}
 #define cbb_api_v1_ProcessState_NeedKey_init_zero {0}
 #define cbb_api_v1_ProcessState_TouchCard_init_zero {0}
-#define cbb_api_v1_ProcessState_Preview_init_zero {0, NULL, 0, NULL, 0, 0}
+#define cbb_api_v1_ProcessState_Preview_init_zero {0, NULL, 0, NULL, 0, 0, 0}
 #define cbb_api_v1_ProcessState_Preview_Row_init_zero {false, cbb_api_v1_DeviceRef_init_zero, NULL, NULL, 0}
 #define cbb_api_v1_ProcessState_Done_init_zero   {false, cbb_api_v1_DeviceRef_init_zero, NULL, false, cbb_api_v1_DeviceRef_init_zero, 0}
 #define cbb_api_v1_ProcessState_Failed_init_zero {false, cbb_api_v1_Error_init_zero, 0}
@@ -654,6 +657,7 @@ extern "C" {
 #define cbb_api_v1_ProcessState_Preview_from_tag 4
 #define cbb_api_v1_ProcessState_Preview_older_tag 5
 #define cbb_api_v1_ProcessState_Preview_again_tag 6
+#define cbb_api_v1_ProcessState_Preview_alone_tag 7
 #define cbb_api_v1_ProcessState_Preview_Row_device_tag 1
 #define cbb_api_v1_ProcessState_Preview_Row_os_tag 2
 #define cbb_api_v1_ProcessState_Preview_Row_outcome_tag 3
@@ -967,7 +971,8 @@ X(a, POINTER,  REPEATED, MESSAGE,  rows,              1) \
 X(a, STATIC,   SINGULAR, UINT64,   made_ms,           3) \
 X(a, POINTER,  SINGULAR, STRING,   from,              4) \
 X(a, STATIC,   SINGULAR, BOOL,     older,             5) \
-X(a, STATIC,   SINGULAR, BOOL,     again,             6)
+X(a, STATIC,   SINGULAR, BOOL,     again,             6) \
+X(a, STATIC,   SINGULAR, BOOL,     alone,             7)
 #define cbb_api_v1_ProcessState_Preview_CALLBACK NULL
 #define cbb_api_v1_ProcessState_Preview_DEFAULT NULL
 #define cbb_api_v1_ProcessState_Preview_rows_MSGTYPE cbb_api_v1_ProcessState_Preview_Row

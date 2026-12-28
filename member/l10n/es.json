@@ -88,6 +88,7 @@
  "The group's records give this device nothing.": "Los registros del grupo no dan nada a este dispositivo.",
  "Without it nobody can move the group to another device: if this computer is lost, you make a new group and add every device again. Move the group here without a kept recovery key? [y/N] ": "Sin ella nadie puede pasar el grupo a otro dispositivo: si pierdes este ordenador, tendrás que crear un grupo nuevo y volver a añadir todos los dispositivos. ¿Pasar el grupo aquí sin haber guardado la clave de recuperación? [y/N] ",
  "The copy of the group: {}": "La copia del grupo: {}",
+ "No other device of the group answered, so there may be a newer copy. If one of them still works, turn it on in this network and run the command again.": "No ha respondido ningún otro dispositivo del grupo, así que puede haber una copia más reciente. Si alguno todavía funciona, enciéndelo en esta red y vuelve a ejecutar el comando.",
  "The group has changed since this copy was made: a device that was removed meanwhile would be in it again. Name it with -leave.": "El grupo ha cambiado desde que se hizo esta copia: un dispositivo que se quitó entretanto volvería a estar en él. Indícalo con -leave.",
  "no device {} in this copy of the group": "no existe el dispositivo {} en esta copia del grupo",
  "the service gave no list of devices": "el servicio no dio ninguna lista de dispositivos",

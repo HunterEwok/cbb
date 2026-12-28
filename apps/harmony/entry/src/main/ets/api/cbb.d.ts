@@ -4196,6 +4196,7 @@ export namespace cbb {
                     from?: (string|null);
                     older?: (boolean|null);
                     again?: (boolean|null);
+                    alone?: (boolean|null);
                 }
 
                 class Preview implements IPreview {
@@ -4205,6 +4206,7 @@ export namespace cbb {
                     public from: string;
                     public older: boolean;
                     public again: boolean;
+                    public alone: boolean;
                     public static create(properties?: cbb.api.v1.ProcessState.IPreview): cbb.api.v1.ProcessState.Preview;
                     public static encode(message: cbb.api.v1.ProcessState.IPreview, writer?: $protobuf.Writer): $protobuf.Writer;
                     public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessState.Preview;

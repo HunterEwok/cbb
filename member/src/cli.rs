@@ -1026,6 +1026,14 @@ fn moving_lines(list: &crate::control::Moving) -> Vec<String> {
             .into(),
         );
     }
+    if list.alone {
+        lines.push(
+            tr!(
+                "No other device of the group answered, so there may be a newer copy. If one of them still works, turn it on in this network and run the command again."
+            )
+            .into(),
+        );
+    }
     if list.again {
         lines.push(
             tr!("Devices that the lost device added are not in this list. Add them again after the move.").into(),
@@ -1271,6 +1279,9 @@ mod tests {
         assert_eq!(lines[0], format!("The copy of the group: {}, Mac", local_minute(1_766_600_000_000)));
         assert!(lines[1].contains("-leave"), "{lines:?}");
         assert_eq!(lines[2..], ["Stays in the group: Phone (a1a1a1a1), Phone (b2b2b2b2)"]);
+        (list.older, list.alone) = (false, true);
+        let lines = moving_lines(&list);
+        assert!(lines[1].contains("newer copy") && lines.len() == 3, "{lines:?}");
     }
 
     /// After a move the person sees the devices, whatever the copy was, and hears

@@ -74,7 +74,7 @@ fn kept(host: &[Stored], ms: u64, from: &str, seed: &[u8; 32]) -> Option<Found> 
     let used = held.is_used(&name);
     let local = host.iter().find(|(n, _)| *n == RecordName::Local).map(|(_, b)| b.as_slice());
     let local = Local::restore(local, None).unwrap().present();
-    held.knows(&name).then(|| Found { from: from.into(), state, local, copy: (!used).then_some(held) })
+    held.knows(&name).then(|| Found { own: false, from: from.into(), state, local, copy: (!used).then_some(held) })
 }
 
 /// The device finds these copies: the records of the host they are of, their
@@ -748,9 +748,21 @@ fn a_later_state_that_somebody_knows_is_told() {
             Ok(found)
         }));
         let (process, _, p) = shown(&phone, &key);
-        assert_eq!(p.older, older);
+        assert_eq!((p.older, p.alone), (older, false));
         phone.close(&process);
     }
+}
+
+/// A member finds nothing but its own copy: the person hears that nobody else said
+/// whether it is the newest.
+#[test]
+fn a_copy_that_nobody_else_knows_is_told() {
+    let (host, one, key) = two("alone");
+    keeps(&one, &host);
+    *one.finds.lock().unwrap() = None;
+    let (process, _, p) = shown(&one, &key);
+    assert_eq!((p.from.as_str(), p.older, p.alone), ("Pixel", false, true));
+    one.close(&process);
 }
 
 /// The person kept no new recovery key: nobody takes the group with the copies

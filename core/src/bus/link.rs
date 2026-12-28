@@ -675,6 +675,19 @@ impl Links {
         failed.map(|(name, _)| name.clone()).collect()
     }
 
+    /// The places this device knows of whatever group they are of, by the addresses each
+    /// may be at, and where its connections go. One that came in is not from the port
+    /// that the other end has open: it most often has the same one as this device, `port`.
+    pub fn places(&self, port: Option<u16>) -> Vec<Vec<SocketAddr>> {
+        let place = |l: &Link| match l.dialed {
+            Some(_) if l.at.is_some() => l.at.into_iter().collect(),
+            Some(_) => l.place.clone(),
+            None => l.from.zip(port).map(|at| at.into()).into_iter().collect(),
+        };
+        let all = self.links.values().map(place).chain(self.found.values().map(|f| f.addrs.all.clone()));
+        all.filter(|p| !p.is_empty()).collect()
+    }
+
     /// A new device announces itself on the network as `name`, at `addrs`. This
     /// device goes there only when a person typed digits. False when there are
     /// too many of them.

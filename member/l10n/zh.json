@@ -88,6 +88,7 @@
  "The group's records give this device nothing.": "群组的记录不给此设备任何内容。",
  "Without it nobody can move the group to another device: if this computer is lost, you make a new group and add every device again. Move the group here without a kept recovery key? [y/N] ": "没有它，谁也无法把群组移到另一台设备：如果这台电脑丢失，你需要新建群组并重新添加每台设备。不保存恢复密钥就把群组移到这里吗？[y/N] ",
  "The copy of the group: {}": "群组的副本：{}",
+ "No other device of the group answered, so there may be a newer copy. If one of them still works, turn it on in this network and run the command again.": "群组中没有其他设备应答，因此可能存在更新的副本。如果其中还有能用的设备，请在此网络中将其开机，然后重新运行该命令。",
  "The group has changed since this copy was made: a device that was removed meanwhile would be in it again. Name it with -leave.": "创建此副本后，群组发生了变化：在此期间被移除的设备会重新出现在群组中。请用 -leave 指定该设备。",
  "no device {} in this copy of the group": "群组的这个副本中没有设备 {}",
  "the service gave no list of devices": "服务没有给出设备列表",

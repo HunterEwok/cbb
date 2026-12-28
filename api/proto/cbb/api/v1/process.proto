@@ -379,6 +379,9 @@ message ProcessState {
     // The person gave the recovery key of the move before, so the change
     // repeats that move first.
     bool again = 6;
+    // No other device said what it has, so nobody knows whether the group
+    // changed since, or moved with this very key.
+    bool alone = 7;
 
     message Row {
       DeviceRef device = 1;
