@@ -284,6 +284,33 @@ fn a_device_that_slept_through_80_owner_keys_hears_of_it() {
     }
 }
 
+/// Two devices that cannot have a session say so a few times and then rarely: no
+/// traffic every minute for good. When their connection begins anew they say it at once.
+#[test]
+fn devices_that_cannot_follow_each_other_grow_quiet() {
+    for keys in [80, 81] {
+        let mut g = Group::with(&[HOST, ONE]);
+        // Each new session begins from the start: they last a day.
+        g.stop(HOST);
+        g.owner(Change::Sessions(24 * 3_600)).unwrap();
+        g.start(HOST).unwrap();
+        g.pass(MINUTE);
+        g.stop(ONE);
+        g.change_owner_key(keys);
+        g.start(HOST).unwrap();
+        g.start(ONE).unwrap();
+        g.pass(60 * MINUTE);
+        let before = g.net.sent();
+        g.pass(10 * 60 * MINUTE);
+        let sent = g.net.sent() - before;
+        assert!(sent <= 10 * 2 * 8, "{sent} messages in ten hours, {keys} keys");
+        g.net.breaks(g.ids[HOST], g.ids[ONE]);
+        let before = g.net.sent();
+        g.pass(MINUTE);
+        assert!(g.net.sent() > before, "{keys} keys");
+    }
+}
+
 /// A device that was removed, and one of a closed group, start and say so.
 #[test]
 fn a_device_whose_group_is_over_starts_and_says_why() {

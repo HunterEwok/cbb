@@ -26,6 +26,11 @@ pub const TAKES_MS: u64 = 10_000;
 pub const STATE_AGAIN_MS: u64 = 3_000;
 /// The longest such wait.
 pub const STATE_MOST_MS: u64 = 60_000;
+/// The same after so many tries without an answer: a message lost on the way has come
+/// by then. One of the two missed too many changes of the owner key, or was removed.
+/// Whatever changes between them, or a word of the other one, begins from the start.
+pub const SILENT_TRIES: u32 = 15;
+pub const SILENT_MOST_MS: u64 = 3_600_000;
 
 /// The clock of another device is read again after this long.
 pub const CLOCK_EVERY_MS: u64 = 3_600_000;

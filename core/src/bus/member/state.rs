@@ -21,7 +21,9 @@ use crate::bus::card::Card;
 use crate::bus::content::object;
 use crate::bus::error::Error;
 use crate::bus::group_time::{Clock, Host, Reading};
-use crate::bus::limits::{CLOCK_WAIT_MS, RELAY_LOOK_MS, STATE_AGAIN_MS, STATE_MOST_MS, room_again};
+use crate::bus::limits::{
+    CLOCK_WAIT_MS, RELAY_LOOK_MS, SILENT_MOST_MS, SILENT_TRIES, STATE_AGAIN_MS, STATE_MOST_MS, room_again,
+};
 use crate::bus::local::{Number, Time};
 use crate::bus::mark::{DeviceKind, KeyPlace, Says};
 use crate::bus::message::{self, LocalSecret, Object, Request, State, Takes};
@@ -43,6 +45,7 @@ pub(super) struct Meeting {
     /// When it goes, or goes again, and the wait after that.
     next: u64,
     wait: u64,
+    tries: u32,
     /// How long it waited for the bus last.
     paused: u64,
     exchange: Option<ExchangeId>,
@@ -53,7 +56,7 @@ pub(super) struct Meeting {
 
 impl Meeting {
     pub fn new(now: u64) -> Meeting {
-        Meeting { next: now, wait: STATE_AGAIN_MS, paused: 0, exchange: None, overtaken: false }
+        Meeting { next: now, wait: STATE_AGAIN_MS, tries: 0, paused: 0, exchange: None, overtaken: false }
     }
 
     pub fn due(&self) -> u64 {
@@ -89,7 +92,9 @@ impl Member<'_> {
             let Some(m) = o.meeting.as_mut() else { continue };
             let again = m.wait > STATE_AGAIN_MS;
             m.next = now.saturating_add(m.wait);
-            m.wait = m.wait.saturating_mul(2).min(STATE_MOST_MS);
+            m.tries = m.tries.saturating_add(1);
+            let most = if m.tries < SILENT_TRIES { STATE_MOST_MS } else { SILENT_MOST_MS };
+            m.wait = m.wait.saturating_mul(2).min(most);
             let exchange = m.exchange;
             if again {
                 // No answer: it may miss a message of the bus.
@@ -200,7 +205,13 @@ impl Member<'_> {
             return;
         }
         o.said = Some(exchange);
-        o.meeting.iter_mut().for_each(|m| m.overtaken = true);
+        if let Some(m) = &mut o.meeting {
+            m.overtaken = true;
+            if m.wait > STATE_MOST_MS {
+                // It was silent for long, and is there now.
+                (m.next, m.wait, m.tries) = (now, STATE_AGAIN_MS, 0);
+            }
+        }
         self.heard(now, from, s);
     }
 

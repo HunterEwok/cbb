@@ -331,8 +331,9 @@ a new device, which announces its session to nobody before it is in the group.
 
 So `node` keeps these messages for each device until that device answers under the keys of both
 sessions. `member` sends them again when a path to the device comes back. After that it waits
-5 seconds, then twice as long each time, up to 60. The bus takes each message once, however often it
-comes.
+5 seconds, then twice as long each time, up to 60. After 15 tries without an answer something else is wrong:
+one of the two missed too many owner keys or was removed. The wait then grows to an hour, until a connection or
+a session begins anew or the other device says something. The bus takes each message once, however often it comes.
 
 A session that cannot begin, because its record is not written or the device key does not sign its
 announcement, begins anew a minute later, then after twice the time, up to 10 minutes, and at once when

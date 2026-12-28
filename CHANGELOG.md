@@ -714,6 +714,8 @@ All notable changes to cbb are documented in this file. The format follows
 - A device that started again gets one connection from each other one: they no longer connect to each of the names that
   it had before.
 - A removed device hears of it within a minute also when the connection ends at that moment.
+- Two devices that cannot follow each other any more, because one was away for too long, no longer send each other the same
+  messages every minute.
 - `cbb next image -tape` stops when the ZX Spectrum Next says so also while the Pi's sound stands still
   and takes nothing more.
 - The installers speak Russian on an OpenWrt router too: they did not read that language there and spoke English.
