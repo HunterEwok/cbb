@@ -4,7 +4,9 @@
 //! The service on the group its state folder keeps.
 
 use super::*;
+use crate::service::world::{HOST, TWO, World};
 use crate::vault::Hardware;
+use cbb_api::v1::response::Result as R;
 use testgroup::group::ONE;
 
 pub(in crate::service) struct Dir(pub PathBuf);
@@ -89,12 +91,60 @@ fn a_hidden_text_stays_hidden_when_it_is_copied_again() {
     copies("pin", Kind::Text);
     assert_eq!(holds(), pin, "cbb copy");
     for (text, kind) in [("code", Kind::Secret), ("one more", Kind::Text)] {
-        svc.copied(text, kind).unwrap();
+        svc.copied(text, kind, Via::Copy, u64::MAX).unwrap();
         assert_eq!(holds(), Some((text.into(), kind)));
     }
-    svc.copied("code", Kind::Text).unwrap();
+    svc.copied("code", Kind::Text, Via::Copy, u64::MAX).unwrap();
     assert_eq!(holds(), Some(("code".into(), Kind::Secret)), "a program");
     cbb_engine::Engine::close(svc.engine());
+}
+
+/// What this computer's clipboard was told to hold last, and what the group's
+/// current copy is.
+fn last(w: &World) -> (String, String) {
+    let write = w.svc.pending.lock().unwrap().as_ref().map(|w| w.text.clone()).unwrap_or_default();
+    let holds = w.svc.clipboard.text().map(|(t, _)| t.to_string()).unwrap_or_default();
+    assert_eq!(write, holds);
+    let R::ClipCurrent(now) = w.svc.engine().call(Op::ClipCurrent(api::ClipCurrent {})).unwrap() else { panic!() };
+    (write, now.copy.unwrap_or_default().text)
+}
+
+/// The user copies here while a copy of another device comes, and the service
+/// hears of the older of the two last: the newer one stays in the clipboard.
+#[test]
+fn an_older_copy_that_is_heard_of_last_stays_out_of_the_clipboard() {
+    let mut w = World::with("at-once", ONE, &[HOST, TWO]);
+    let own = w.svc.engine().copy_text("own".into(), false).unwrap().copy.unwrap();
+    w.group.now += 1_000;
+    w.group.copy(TWO, "from another");
+    w.until("the other's copy is there", |w| (last(w).0 == "from another").then_some(()));
+    assert!(!w.svc.put(&own, None, Via::Copy, None));
+    assert_eq!(last(&w), ("from another".into(), "from another".into()));
+
+    let R::ClipCurrent(came) = w.svc.engine().call(Op::ClipCurrent(api::ClipCurrent {})).unwrap() else { panic!() };
+    w.svc.send("own again".into(), Kind::Text, Via::Copy).unwrap();
+    w.svc.arrived(&came.copy.unwrap());
+    assert_eq!(last(&w), ("own again".into(), "own again".into()));
+}
+
+/// A copy that a watcher reports late, after a write that was still on its way
+/// to the clipboard, comes back there.
+#[test]
+fn a_write_on_its_way_does_not_cover_a_newer_copy() {
+    let mut w = World::with("covered", ONE, &[HOST, TWO]);
+    let latest = |w: &World| *w.svc.latest.lock().unwrap();
+    w.group.copy(TWO, "from another");
+    w.until("the write", |w| (last(w).0 == "from another").then_some(()));
+    let seen = latest(&w);
+    // The clipboard had that write before the user copied: nothing goes over it.
+    w.svc.copied("own", Kind::Text, Via::Copy, seen).unwrap();
+    assert_eq!(latest(&w), seen);
+    w.group.now += 1_000;
+    w.group.copy(TWO, "the next");
+    w.until("the next write", |w| (latest(w) > seen).then_some(()));
+    // The user copied before it was there.
+    w.svc.copied("own again", Kind::Text, Via::Copy, seen).unwrap();
+    assert_eq!((latest(&w), last(&w).0.as_str()), (seen + 2, "own again"));
 }
 
 /// LV4: files of the group that do not read stop neither the service nor

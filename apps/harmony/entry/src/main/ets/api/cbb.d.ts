@@ -178,6 +178,7 @@ export namespace cbb {
                 media?: (cbb.api.v1.IMediaPart[]|null);
                 unread?: (boolean|null);
                 ttlMs?: (number|null);
+                place?: (number|null);
             }
 
             class Copy implements ICopy {
@@ -190,6 +191,7 @@ export namespace cbb {
                 public media: cbb.api.v1.IMediaPart[];
                 public unread: boolean;
                 public ttlMs: number;
+                public place: number;
                 public static create(properties?: cbb.api.v1.ICopy): cbb.api.v1.Copy;
                 public static encode(message: cbb.api.v1.ICopy, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.Copy;

@@ -653,6 +653,52 @@ describe('the phone on a scripted engine', () => {
     assert.strictEqual(m.lastId, '');
   });
 
+  it('an older copy never goes over a newer one, whichever the app hears of first', async () => {
+    const came = (place, text) => V1.Event.create({
+      clipArrived: { id: id(`a${place}`), origin: { id: id(MAC) }, kind: V1.CopyKind.TEXT, text, place },
+    });
+    let place = 2;
+    let meanwhile = () => {};
+    let copy;
+    const { m } = onScript({
+      clipButton: () => ({ clipButton: { sends: true, copy } }),
+      clipSend: (r) => { meanwhile(); return { clipSend: { copy: { id: id('ff'), kind: V1.CopyKind.TEXT, text: r.text, place } } }; },
+      clipTook: () => done(),
+    }, { me: ME, foreground: true });
+    m.watchBoard();
+    const holds = () => board.data.getPrimaryText();
+    const copies = async (text) => {
+      board.data = pasteData('text/plain', text);
+      board.listeners.forEach((f) => f());
+      assert.strictEqual(await m.sendPasteboard(), true);
+    };
+    // The app hears of the other's older copy only after its own went.
+    await copies('own');
+    m.event(came(1, 'older'));
+    assert.strictEqual(holds(), 'own');
+    // It comes while the phone's own is on its way.
+    place = 4;
+    meanwhile = () => m.event(came(3, 'older'));
+    await copies('own again');
+    assert.strictEqual(holds(), 'own again');
+    // A newer one stays.
+    place = 5;
+    meanwhile = () => m.event(came(6, 'newer'));
+    await copies('own once more');
+    assert.strictEqual(holds(), 'newer');
+    // The button swaps: the group's copy goes in after the phone's own went.
+    place = 7;
+    meanwhile = () => {};
+    copy = { id: id('a6'), kind: V1.CopyKind.TEXT, text: 'newer', place: 6 };
+    await copies('swapped');
+    assert.strictEqual(holds(), 'newer');
+    // Unless one newer than both came meanwhile.
+    place = 8;
+    meanwhile = () => m.event(came(9, 'the newest'));
+    await copies('swapped again');
+    assert.strictEqual(holds(), 'the newest');
+  });
+
   it('a pasteboard that refuses the write shows it', async () => {
     const { m } = onScript({ clipTook: () => done() }, { me: ME, foreground: true });
     board.writeFails = Object.assign(new Error('denied'), { code: 201 });

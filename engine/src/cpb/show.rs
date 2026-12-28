@@ -4,6 +4,7 @@
 //! The group and its copy as the app API says them.
 
 use std::collections::BTreeMap;
+use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use cbb_api::v1::{self as api, engine_hello_result::Role, why::Level};
@@ -13,12 +14,12 @@ use cbb_core::bus::error::FULL;
 use cbb_core::bus::group_copy::{Former, NAME};
 use cbb_core::bus::mark::{DeviceKind, KeyPlace};
 use cbb_core::bus::member::{Member, Met, Waiting};
-use cbb_core::bus::message::{Carries, Mac};
+use cbb_core::bus::message::{Carries, Id, Mac};
 use cbb_core::bus::node::{Role as BusRole, StopReason};
 
-use super::Setup;
 use super::content::{html, shown};
 use super::disk::{KEY_LOST, Over};
+use super::{Setup, lock};
 
 /// What the devices are called: another device by the name the group owner
 /// gave it, this one by its own.
@@ -82,7 +83,20 @@ pub fn copy(m: &Member<'_>, h: &Held, now: u64, names: &Names) -> api::Copy {
         unread: hidden,
         // What the copy lived before it came here is over.
         ttl_ms: life.saturating_sub(h.age(now).saturating_sub(h.here(now))).max(1),
+        place: place(h.id),
     }
+}
+
+/// The place of the current copy `id` among those this program showed. Only the
+/// group's thread shows copies, and each time the current one, so the places
+/// grow in the order in which the copies were made, in another group too.
+fn place(id: Id) -> u64 {
+    static LAST: Mutex<(Option<Id>, u64)> = Mutex::new((None, 0));
+    let mut last = lock(&LAST);
+    if last.0 != Some(id) {
+        *last = (Some(id), last.1 + 1);
+    }
+    last.1
 }
 
 /// Milliseconds since 1970.

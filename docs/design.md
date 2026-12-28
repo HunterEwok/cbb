@@ -677,7 +677,10 @@ What the devices say to each other, and which copy wins, is in
     its own clipboard and the group's copy, and while its app is on screen it works as a
     device that always listens.
 
-  Writes carry a sequence number, so they are applied in order. On a device without a
+  A copy never goes over a newer one. The engine numbers the copies that a device has, and its clipboard takes
+  only one with a greater number (`Copy.place`), whichever of its threads or answers comes first: the service
+  decides it for its watchers (`member/src/service/clipboard.rs`), and each phone app for itself (`BoardOrder`, the
+  same rule and the same tests in the four). Writes carry a sequence number, so they are applied in order. On a device without a
   desktop, the service keeps this own clipboard text itself, and `cbb paste`, tmux and the
   console helper use it.
 - **No echo.** A device does not report a text it wrote into its clipboard as a new copy,

@@ -303,14 +303,17 @@ A desktop connector or the Mac's pasteboard agent keeps a `watch` connection ope
   an event. If a write was pending (decided while no watcher was connected) and is still the
   member's own text, the watcher gets that write instead.
 - Watcher to service, any number, no answers:
-  - `copied` (payload, `kind`, `via`): the clipboard changed; the service decides whether it is
-    a copy. A watcher reports `via` `universal-clipboard` for items that came
+  - `copied` (payload, `kind`, `via`, `seq`): the clipboard changed; the service decides whether
+    it is a copy. `seq` is that of the last write the clipboard had, at first the `seq` of the
+    answer to the watch request, and goes with `copied_media` too: the service writes the copy
+    once more when a later write, of an older copy, is still on its way to the watcher. A
+    watcher reports `via` `universal-clipboard` for items that came
     through Universal Clipboard.
   - `clipboard` (payload, `kind`): what the clipboard holds, without a change; used for items
     that a password manager marked (`kind` `secret`), which the service remembers as secrets.
     The Go connector sends marked items only this way, never as `copied`.
 - Service to watcher: `write` (payload, `kind`, `via`, `seq`, and for a secret `ttl_ms`).
-  `seq` grows with every write the service decides on (starting at 1 per service run); the
+  `seq` grows with every write the service decides on (starting above 0 per service run); the
   service sends each write to every connected watcher, dropping the oldest queued write for
   one that falls 16 behind. A watcher MUST ignore a write whose `seq` is not greater than the
   last one it applied. `ttl_ms` is the secret's remaining lifetime (its own `ttl`, 60 s by default, minus its

@@ -102,7 +102,7 @@ func TestSend(t *testing.T) {
 	}
 	dial, got := service(t)
 	c := dial()
-	if err := Send(c, control.OpCopyMedia, parts, "text"); err != nil {
+	if err := Send(c, control.Header{Op: control.OpCopyMedia}, parts, "text"); err != nil {
 		t.Fatal(err)
 	}
 	_ = c.Close()
@@ -148,7 +148,7 @@ func TestSendFails(t *testing.T) {
 	} {
 		dial, _ := service(t)
 		c := dial()
-		if err := Send(c, control.OpCopyMedia, []Part{part}, ""); err == nil {
+		if err := Send(c, control.Header{Op: control.OpCopyMedia}, []Part{part}, ""); err == nil {
 			t.Errorf("%s was sent", name)
 		}
 		_ = c.Close()
@@ -157,7 +157,7 @@ func TestSendFails(t *testing.T) {
 	dial, _ := service(t)
 	c := dial()
 	_ = c.Close()
-	if err := Send(c, control.OpCopyMedia, nil, ""); err == nil {
+	if err := Send(c, control.Header{Op: control.OpCopyMedia}, nil, ""); err == nil {
 		t.Error("sent over a closed connection")
 	}
 	if _, err := control.Dial(filepath.Join(dir, "none")); err == nil {

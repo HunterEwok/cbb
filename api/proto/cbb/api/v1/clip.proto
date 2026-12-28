@@ -26,6 +26,11 @@ message Copy {
   bool unread = 7;
   // How long the copy lives after this device received it; 0 for the group's default.
   uint64 ttl_ms = 8;
+  // Its place among the copies this device had while the engine's process
+  // runs, from 1: a copy never goes into the clipboard over one with a
+  // greater place. The answer to a copy made here and the event of one that
+  // came may reach the app in the other order.
+  uint64 place = 9;
 }
 
 enum CopyKind {

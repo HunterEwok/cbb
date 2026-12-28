@@ -184,23 +184,13 @@ impl Service {
             return Err(Error::msg(cbb_core::en!("the copy has no parts")));
         }
         // The same content reported again is no copy of the user's.
-        let copied = self.engine().copy_media(text.clone(), media, !reported).map_err(group::error)?;
-        self.clipboard.media(&text);
-        if !reported {
+        let copied = self.engine().copy_media(text, media, !reported).map_err(group::error)?;
+        if let Some(c) = &copied.copy {
             // It goes into this computer's own clipboard too, as a text does.
-            self.deliver(WriteReq {
-                text,
-                kind: Kind::Media,
-                media: Some(has),
-                via: Via::Copy,
-                seq: self.next_write(),
-                ttl: None,
-            });
-            if let Some(e) = copied.over_limit {
-                return Err(group::error(e));
-            }
+            self.put(c, Some(has), Via::Copy, reported.then(|| seen(&m.header)));
         }
-        Ok(())
+        // Nobody is here to hear that a reported one is too long for the others.
+        copied.over_limit.filter(|_| !reported).map_or(Ok(()), |e| Err(group::error(e)))
     }
 
     /// Answers `cbb paste -o` and a watcher's fetch: the images or files of

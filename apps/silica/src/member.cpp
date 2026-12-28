@@ -305,6 +305,7 @@ void Member::opened()
 {
     if (!running() || m_paused)
         return;
+    const quint64 before = m_order.writes();
     const QMimeData *data = QGuiApplication::clipboard()->mimeData();
     QByteArray png;
     QString key;
@@ -356,7 +357,7 @@ void Member::opened()
         if (!png.isEmpty())
             refuseMedia(QStringLiteral("the clipboard holds an image"));
         else
-            sendBoardText(key, secret);
+            sendBoardText(key, secret, before);
         return;
     }
     if (b.has_copy)
@@ -381,22 +382,27 @@ void Member::copyReceived()
         take(a->result.clip_current.copy);
 }
 
-void Member::sendBoardText(const QString &text, bool secret)
+void Member::sendBoardText(const QString &text, bool secret, quint64 before)
 {
     // A text goes out once, and an app that comes to the front has no
     // connection yet. Off the GUI thread: both answers wait for the network.
     cbb_api_v1_Request w = Api::request(cbb_api_v1_Request_host_wait_tag);
     w.op.host_wait.timeout_ms = connectWaitMs;
-    EngineThread::launch(m_engine, w, this, [this, text, secret](EngineThread &) {
+    EngineThread::launch(m_engine, w, this, [this, text, secret, before](EngineThread &) {
         Api::Arena arena;
         cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_clip_send_tag);
         r.op.clip_send.text = arena.str(text);
         r.op.clip_send.secret = secret;
-        EngineThread::launch(m_engine, r, this, [this, text, secret](EngineThread &t) {
+        EngineThread::launch(m_engine, r, this, [this, text, secret, before](EngineThread &t) {
             if (!t.failure.isNull())
                 return showError(t.failure);
             m_error.clear();
             setLast(text, secret);
+            // A copy of another device that is older went over it meanwhile.
+            const cbb_api_v1_Copy &copy = t.response->result.clip_send.copy;
+            const bool hidden = isSecret(copy.kind);
+            if (m_order.sent(copy.place, before))
+                write(text, hidden, hidden ? (copy.ttl_ms ? qint64(copy.ttl_ms) : secretTtlMs) : 0);
         });
     });
 }
@@ -405,7 +411,7 @@ void Member::sendText(const QString &text, bool secret)
 {
     if (!running() || m_muted || text.isEmpty())
         return;
-    sendBoardText(text, secret);
+    sendBoardText(text, secret, m_order.writes());
 }
 
 QString Member::imageKey(const QByteArray &png)
@@ -492,7 +498,8 @@ void Member::take(const cbb_api_v1_Copy &copy)
         // A secret the phone took leaves the clipboard when its lifetime runs
         // out, a minute unless its sender set another.
         const bool secret = isSecret(copy.kind);
-        write(Api::text(copy.text), secret, secret ? (copy.ttl_ms ? qint64(copy.ttl_ms) : secretTtlMs) : 0);
+        if (m_order.put(copy.place))
+            write(Api::text(copy.text), secret, secret ? (copy.ttl_ms ? qint64(copy.ttl_ms) : secretTtlMs) : 0);
         took(id);
         return;
     }
@@ -509,7 +516,8 @@ void Member::take(const cbb_api_v1_Copy &copy)
     m_fetching = true;
     emit changed();
     // The engine fetches off the GUI thread: it waits for the network.
-    EngineThread::launch(m_engine, r, this, [this, id, folder](EngineThread &t) {
+    const quint64 place = copy.place;
+    EngineThread::launch(m_engine, r, this, [this, id, folder, place](EngineThread &t) {
         m_fetching = false;
         if (!t.failure.isNull())
             return showError(t.failure);
@@ -551,7 +559,7 @@ void Member::take(const cbb_api_v1_Copy &copy)
             Errors::log(QStringLiteral("member: the image stays a file: too many pixels to decode"));
         } else if (files == 1 && !image.isEmpty()) {
             const QImage img(image);
-            if (!img.isNull()) {
+            if (!img.isNull() && m_order.put(place)) {
                 QGuiApplication::clipboard()->setImage(img);
                 QByteArray png;
                 QBuffer buf(&png);

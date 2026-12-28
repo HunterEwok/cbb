@@ -43,6 +43,11 @@ typedef struct _cbb_api_v1_Copy {
     bool unread;
     /* How long the copy lives after this device received it; 0 for the group's default. */
     uint64_t ttl_ms;
+    /* Its place among the copies this device had while the engine's process
+ runs, from 1: a copy never goes into the clipboard over one with a
+ greater place. The answer to a copy made here and the event of one that
+ came may reach the app in the other order. */
+    uint64_t place;
 } cbb_api_v1_Copy;
 
 /* One image or file of a media copy. */
@@ -222,7 +227,7 @@ extern "C" {
 
 
 /* Initializer values for message structs */
-#define cbb_api_v1_Copy_init_default             {NULL, false, cbb_api_v1_DeviceRef_init_default, 0, _cbb_api_v1_CopyKind_MIN, NULL, 0, NULL, 0, 0}
+#define cbb_api_v1_Copy_init_default             {NULL, false, cbb_api_v1_DeviceRef_init_default, 0, _cbb_api_v1_CopyKind_MIN, NULL, 0, NULL, 0, 0, 0}
 #define cbb_api_v1_MediaPart_init_default        {NULL, NULL, 0, 0, NULL, NULL}
 #define cbb_api_v1_ClipSend_init_default         {NULL, 0}
 #define cbb_api_v1_ClipSendResult_init_default   {false, cbb_api_v1_Copy_init_default}
@@ -243,7 +248,7 @@ extern "C" {
 #define cbb_api_v1_ClipTookResult_init_default   {0}
 #define cbb_api_v1_ClipSync_init_default         {0, 0}
 #define cbb_api_v1_ClipStanding_init_default     {0}
-#define cbb_api_v1_Copy_init_zero                {NULL, false, cbb_api_v1_DeviceRef_init_zero, 0, _cbb_api_v1_CopyKind_MIN, NULL, 0, NULL, 0, 0}
+#define cbb_api_v1_Copy_init_zero                {NULL, false, cbb_api_v1_DeviceRef_init_zero, 0, _cbb_api_v1_CopyKind_MIN, NULL, 0, NULL, 0, 0, 0}
 #define cbb_api_v1_MediaPart_init_zero           {NULL, NULL, 0, 0, NULL, NULL}
 #define cbb_api_v1_ClipSend_init_zero            {NULL, 0}
 #define cbb_api_v1_ClipSendResult_init_zero      {false, cbb_api_v1_Copy_init_zero}
@@ -274,6 +279,7 @@ extern "C" {
 #define cbb_api_v1_Copy_media_tag                6
 #define cbb_api_v1_Copy_unread_tag               7
 #define cbb_api_v1_Copy_ttl_ms_tag               8
+#define cbb_api_v1_Copy_place_tag                9
 #define cbb_api_v1_MediaPart_type_tag            1
 #define cbb_api_v1_MediaPart_path_tag            2
 #define cbb_api_v1_MediaPart_dir_tag             3
@@ -316,7 +322,8 @@ X(a, STATIC,   SINGULAR, UENUM,    kind,              4) \
 X(a, POINTER,  SINGULAR, STRING,   text,              5) \
 X(a, POINTER,  REPEATED, MESSAGE,  media,             6) \
 X(a, STATIC,   SINGULAR, BOOL,     unread,            7) \
-X(a, STATIC,   SINGULAR, UINT64,   ttl_ms,            8)
+X(a, STATIC,   SINGULAR, UINT64,   ttl_ms,            8) \
+X(a, STATIC,   SINGULAR, UINT64,   place,             9)
 #define cbb_api_v1_Copy_CALLBACK NULL
 #define cbb_api_v1_Copy_DEFAULT NULL
 #define cbb_api_v1_Copy_origin_MSGTYPE cbb_api_v1_DeviceRef

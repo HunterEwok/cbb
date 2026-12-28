@@ -497,6 +497,7 @@ fn a_copy_goes_from_the_app_to_the_others_and_back() {
     let sent = sent.copy.unwrap();
     assert_eq!((sent.text.as_str(), sent.kind), ("from the app", api::CopyKind::Text as i32));
     assert_eq!(sent.origin.unwrap().name, "This phone");
+    assert!(sent.place > 0);
     a.until("the others have it", |a| {
         [HOST, TWO].into_iter().all(|d| a.group.shown(d).as_deref() == Some("from the app")).then_some(())
     });
@@ -512,10 +513,23 @@ fn a_copy_goes_from_the_app_to_the_others_and_back() {
     assert_eq!(came.origin, Some(api::DeviceRef { id: a.id(TWO), name: format!("device {TWO}") }));
     let Ok(R::ClipCurrent(now)) = a.call(Op::ClipCurrent(api::ClipCurrent {})) else { panic!("no copy") };
     assert_eq!(now.copy.unwrap().id, came.id);
+    // The app tells the older of the two by their places, whichever it hears of first.
+    assert!(came.place > sent.place, "{} after {}", came.place, sent.place);
+    let Ok(R::ClipSend(next)) = a.call(send("the app's next")) else { panic!("not sent") };
+    assert!(next.copy.unwrap().place > came.place);
+    a.group.now += 1_000;
+    a.group.copy(TWO, "from the laptop");
+    let came = a.until("the second copy arrives", |a| {
+        let new = |e: &E| match e {
+            E::ClipArrived(c) if c.id != came.id => Some(c.clone()),
+            _ => None,
+        };
+        a.events.lock().unwrap().iter().find_map(new)
+    });
 
     // The clipboard still holds the phone's own text, which went already:
     // only the group's copy comes in, and once taken it does not go back.
-    let b = a.button(press("from the app"));
+    let b = a.button(press("the app's next"));
     assert!(!b.sends && b.copy.unwrap().id == came.id);
     a.call(Op::ClipTook(api::ClipTook { copy: came.id })).unwrap();
     let opened = |board: &str| Op::ClipOpened(api::ClipOpened { board: board.into(), changed: true });

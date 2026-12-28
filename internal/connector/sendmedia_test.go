@@ -58,7 +58,7 @@ func TestSendMedia(t *testing.T) {
 	} {
 		socket, got := taking(t)
 		it := Item{Text: c.text, Image: &Image{Type: clip.TypePNG, Data: []byte("png")}}
-		if err := sendMedia(t.Context(), socket, it, t.Logf); err != nil {
+		if err := sendMedia(t.Context(), socket, it, 3, t.Logf); err != nil {
 			t.Fatal(err)
 		}
 		if ms := <-got; string(ms[0].Payload) != c.want || string(ms[2].Payload) != "png" {
@@ -78,7 +78,7 @@ func TestSendMedia(t *testing.T) {
 	}
 	socket, got := taking(t)
 	l := make(logs, 4)
-	if err := sendMedia(t.Context(), socket, Item{Files: []string{dir}}, l.logf); err != nil {
+	if err := sendMedia(t.Context(), socket, Item{Files: []string{dir}}, 3, l.logf); err != nil {
 		t.Fatal(err)
 	}
 	l.expect(t, "left out 1 links")
@@ -107,7 +107,7 @@ func TestSendMediaRefuses(t *testing.T) {
 	gone := filepath.Join(t.TempDir(), "none")
 	img := Item{Image: &Image{Type: clip.TypePNG, Data: []byte("png")}}
 	for name, it := range map[string]Item{"no such file": {Files: []string{gone}}, "too large": {Files: []string{big}}, "no service": img} {
-		if err := sendMedia(t.Context(), gone, it, t.Logf); err == nil {
+		if err := sendMedia(t.Context(), gone, it, 3, t.Logf); err == nil {
 			t.Errorf("%s: the copy went", name)
 		} else if name == "too large" && !strings.Contains(err.Error(), "at most 1 GiB") {
 			t.Errorf("%s: %v", name, err)
@@ -116,7 +116,7 @@ func TestSendMediaRefuses(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 	socket, _ := taking(t)
-	if err := sendMedia(ctx, socket, img, t.Logf); !errors.Is(err, context.Canceled) {
+	if err := sendMedia(ctx, socket, img, 3, t.Logf); !errors.Is(err, context.Canceled) {
 		t.Errorf("a cancelled copy: %v", err)
 	}
 }

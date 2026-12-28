@@ -60,6 +60,7 @@ SOURCES += \
 HEADERS += \
     src/invite.h \
     src/blekeyboard.h \
+    src/boardorder.h \
     src/app.h \
     src/bugs.h \
     src/core.h \

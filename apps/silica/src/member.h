@@ -10,6 +10,7 @@
 // background).
 #pragma once
 
+#include "boardorder.h"
 #include "engine.h"
 
 #include <QByteArray>
@@ -234,7 +235,9 @@ private:
     // Images and files are not for the whole group.
     void refuseMedia(const QString &what);
     // Sends a text the clipboard held, as the opening decided.
-    void sendBoardText(const QString &text, bool secret = false);
+    // before is m_order.writes() before the text was read from the clipboard, or
+    // now for a text from elsewhere.
+    void sendBoardText(const QString &text, bool secret, quint64 before);
     // Sends images or files as one copy, up to maxSendBytes together, and
     // returns its ID in hex, or none with failure set.
     QString copyMedia(const QStringList &paths, Failure *failure);
@@ -264,6 +267,8 @@ private:
     // as the clipboard gives it back, encoded anew, and the key the core
     // compares the copy by, its file's hash.
     QString m_ownRead;
+    // Which copy of the group the clipboard has.
+    BoardOrder m_order;
     QString m_ownKey;
     // The clipboard as the app last saw it: Aurora has no change count, so
     // opening compares the clipboard with it to tell a copy made since. It

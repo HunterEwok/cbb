@@ -87,11 +87,21 @@ fn files_copied_here_stay_here() {
 
     // An image a watcher reports is written nowhere.
     let png = [(part("image/png", "", 4), &b"\x89PNG"[..])];
-    let latest = w.svc.next_write();
+    let latest = || *w.svc.latest.lock().unwrap();
+    let before = latest();
     copy(&w, "copied_media", "a cat", &stream(&png)).unwrap();
-    assert_eq!(w.svc.next_write(), latest + 1);
+    assert_eq!(latest(), before);
     assert_eq!(w.ask(message("paste")).unwrap().payload, b"a cat");
     assert_eq!(paste(&w, "").unwrap().1[0].1, b"\x89PNG");
+
+    // Unless a write that its clipboard did not have yet is going over it.
+    assert!(before > 0);
+    let png = [(part("image/png", "", 4), &b"\x89PNI"[..])];
+    let late = Header { seq: before - 1, ..message("copied_media") };
+    let mut sends = true;
+    let wire = stream(&png);
+    w.svc.copy_media(&Message::new(late, Vec::new()), &mut control::Reader::new(wire.as_slice()), &mut sends).unwrap();
+    assert_eq!(latest(), before + 1);
 
     // An image alone is no text.
     copy(&w, "copied_media", "", &stream(&[(part("image/png", "", 4), &b"\x89PNH"[..])])).unwrap();

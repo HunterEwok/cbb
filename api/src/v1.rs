@@ -218,6 +218,12 @@ pub struct Copy {
     /// How long the copy lives after this device received it; 0 for the group's default.
     #[prost(uint64, tag = "8")]
     pub ttl_ms: u64,
+    /// Its place among the copies this device had while the engine's process
+    /// runs, from 1: a copy never goes into the clipboard over one with a
+    /// greater place. The answer to a copy made here and the event of one that
+    /// came may reach the app in the other order.
+    #[prost(uint64, tag = "9")]
+    pub place: u64,
 }
 /// One image or file of a media copy.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

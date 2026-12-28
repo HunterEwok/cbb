@@ -3458,6 +3458,10 @@ jobs:
         run: |
           c++ -std=c++17 -Wall -Wextra -Werror apps/silica/tests/pinrule_test.cpp -o "$RUNNER_TEMP/pinrule_test"
           "$RUNNER_TEMP/pinrule_test"
+      - name: the order of copies in the clipboard (apps/silica/tests/boardorder_test.cpp)
+        run: |
+          c++ -std=c++17 -Wall -Wextra -Werror apps/silica/tests/boardorder_test.cpp -o "$RUNNER_TEMP/boardorder_test"
+          "$RUNNER_TEMP/boardorder_test"
       - name: room for the Platform SDK
         # The SDK takes about 10 GB; the runner's preinstalled toolchains
         # that this job does not use make room for it.

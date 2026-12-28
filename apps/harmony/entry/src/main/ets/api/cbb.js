@@ -849,6 +849,7 @@ Copy.prototype.text = "";
 Copy.prototype.media = $util.emptyArray;
 Copy.prototype.unread = false;
 Copy.prototype.ttlMs = $util.Long ? $util.Long.fromBits(0,0,true) : 0;
+Copy.prototype.place = $util.Long ? $util.Long.fromBits(0,0,true) : 0;
 
 Copy.create = function create(properties) {
 return new Copy(properties);
@@ -878,6 +879,8 @@ if (message.unread != null && Object.hasOwnProperty.call(message, "unread"))
 writer.uint32(56).bool(message.unread);
 if (message.ttlMs != null && Object.hasOwnProperty.call(message, "ttlMs"))
 writer.uint32(64).uint64(message.ttlMs);
+if (message.place != null && Object.hasOwnProperty.call(message, "place"))
+writer.uint32(72).uint64(message.place);
 return writer;
 };
 
@@ -936,6 +939,10 @@ break;
 }
 case 8: {
 message.ttlMs = reader.uint64();
+break;
+}
+case 9: {
+message.place = reader.uint64();
 break;
 }
 default:

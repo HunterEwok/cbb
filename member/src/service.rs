@@ -210,8 +210,8 @@ struct Service {
     /// The limits of quick actions per sender, as remote paste's.
     acts: Mutex<remotepaste::Limiter>,
     pending: Mutex<Option<WriteReq>>, // a write decided while no watcher was connected
-    /// The seq of the latest write. A mutex, as 32-bit MIPS has no 64-bit
-    /// atomics.
+    /// The seq of the latest write. Who holds it decides what is written next
+    /// (`put`), so one copy at a time.
     latest: Mutex<u64>,
     /// Why the images or files a program asked for last did not come.
     fetch_failed: Mutex<String>,
@@ -550,7 +550,7 @@ impl Service {
             pastes: Mutex::new(remotepaste::Limiter::default()),
             acts: Mutex::new(remotepaste::Limiter::default()),
             pending: Mutex::new(None),
-            latest: Mutex::new(0),
+            latest: Mutex::new(1),
             fetch_failed: Mutex::default(),
             limits: Mutex::new(copies::Limits::load(&cfg.state_dir).unwrap_or_else(|e| {
                 log(&cbb_core::said!("cbb: {}; the largest copy is the default", e.for_log()));
@@ -725,13 +725,6 @@ impl Service {
         if !Self::send_write(&mut ws, &w) {
             *self.pending.lock().unwrap() = Some(w);
         }
-    }
-
-    /// The number of the next write.
-    fn next_write(&self) -> u64 {
-        let mut latest = self.latest.lock().unwrap();
-        *latest += 1;
-        *latest
     }
 
     /// Sends the write to each watcher that holds a clipboard; reports
@@ -1140,7 +1133,10 @@ impl Service {
         // list before its request is answered: from then on it misses none.
         let (tx, rx) = mpsc::sync_channel::<ToWatcher>(WATCH_QUEUE);
         let id = self.next_watcher.fetch_add(1, Ordering::SeqCst);
+        let latest = self.latest.lock().unwrap();
         let mut ws = self.watchers.lock().unwrap();
+        // What was written before it came is no write that it has not seen.
+        let seq = *latest;
         let missed = if board {
             self.pending.lock().unwrap().take().filter(|w| self.clipboard.still(&w.text, w.kind))
         } else {
@@ -1157,7 +1153,8 @@ impl Service {
         }
         ws.push(Watcher { id, target: target.clone(), board, uid, act, takes, tx });
         drop(ws);
-        if control::write(&mut out, &Message::new(Header { op: "reply".into(), ..Default::default() }, Vec::new()))
+        drop(latest);
+        if control::write(&mut out, &Message::new(Header { op: "reply".into(), seq, ..Default::default() }, Vec::new()))
             .is_err()
         {
             self.watchers.lock().unwrap().retain(|w| w.id != id);
@@ -1244,7 +1241,7 @@ impl Service {
                 continue;
             }
             let text = String::from_utf8(m.payload).unwrap_or_default();
-            let (Ok(kind), Ok(_)) = (kind_of(&m.header.kind), via_of(&m.header.via)) else {
+            let (Ok(kind), Ok(via)) = (kind_of(&m.header.kind), via_of(&m.header.via)) else {
                 (self.log)(&cbb_core::said!(
                     "cbb: a watcher reported an unknown kind {:?} or via {:?}",
                     m.header.kind,
@@ -1254,7 +1251,7 @@ impl Service {
             };
             match m.header.op.as_str() {
                 "copied" => {
-                    if let Err(e) = self.copied(&text, kind) {
+                    if let Err(e) = self.copied(&text, kind, via, seen(&m.header)) {
                         (self.log)(&cbb_core::said!("cbb: a copy from a watcher: {}", e.for_log()));
                     }
                 }
@@ -1267,6 +1264,12 @@ impl Service {
         self.watchers.lock().unwrap().retain(|w| w.id != id);
         waiting.lock().unwrap().clear();
     }
+}
+
+/// The last write that the clipboard of a watcher had when it sent `h`. One that
+/// does not say had them all.
+fn seen(h: &Header) -> u64 {
+    if h.seq == 0 { u64::MAX } else { h.seq }
 }
 
 /// The status and reason of an injected answer, as a full member reads it.

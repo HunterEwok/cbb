@@ -143,6 +143,8 @@ struct State {
     left_out: Vec<Vec<u8>>,
     next_process: u64,
     next_copy: u8,
+    /// The place of the last copy.
+    place: u64,
     next_device: u8,
     /// The bug report that waits for the person's answer.
     bug: Option<api::EngineBugResult>,
@@ -283,6 +285,7 @@ impl State {
 
     fn copy(&mut self, kind: api::CopyKind, text: String, media: Vec<api::MediaPart>) -> api::Copy {
         self.next_copy = self.next_copy.wrapping_add(1);
+        self.place += 1;
         let ttl_ms = if kind == api::CopyKind::Secret { self.secret_ttl_ms } else { self.copy_ttl_ms };
         let copy = api::Copy {
             id: vec![self.next_copy; 32],
@@ -291,6 +294,7 @@ impl State {
             text,
             media,
             ttl_ms,
+            place: self.place,
             ..Default::default()
         };
         self.current = Some(copy.clone());
@@ -331,6 +335,7 @@ fn scenario(name: &str, my_name: &str, my_os: &str) -> Result<State, api::Error>
         kind: api::CopyKind::Text as i32,
         text: "Hello from the Mac".into(),
         ttl_ms: COPY_TTL_MS,
+        place: 1,
         ..Default::default()
     });
     let part = |kind: &str, path: &str, size| api::MediaPart {
@@ -365,6 +370,7 @@ fn scenario(name: &str, my_name: &str, my_os: &str) -> Result<State, api::Error>
         processes: BTreeMap::new(),
         next_process: 0,
         next_copy: 0,
+        place: 1,
         left_out: Vec::new(),
         next_device: 10,
         bug: None,

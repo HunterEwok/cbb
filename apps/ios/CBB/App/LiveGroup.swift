@@ -1557,7 +1557,8 @@ final class LiveGroup: GroupController {
                 var s = Cbb_Api_V1_ClipSend()
                 s.text = item.text
                 s.secret = item.secret ?? false
-                try await call(.clipSend(s))
+                let copy = try await sendText(s)
+                order.sent(at: copy.place, before: order.writes)
                 ShareQueue.remove(folder)
             } catch {
                 syncLog.error("sending what was shared: \(String(reflecting: error), privacy: .public)")
@@ -1752,29 +1753,28 @@ final class LiveGroup: GroupController {
     /// its lifetime.
     nonisolated private static func isSecret(_ c: Cbb_Api_V1_Copy) -> Bool { c.kind == .secret || c.kind == .secretHidden }
 
+    /// Which copy this phone's clipboard has.
+    private var order = BoardOrder()
+
     /// Puts a copy from another device in this phone's clipboard: a text,
     /// an image fetched whole, or files saved in Files, or one image or
-    /// video in Photos (true); then it waits no more.
+    /// video in Photos (true); then it waits no more. A text or an image goes in
+    /// over the copy at the place over, its own without one, and not over a newer.
     @discardableResult
-    private func take(_ c: Cbb_Api_V1_Copy) async throws -> Bool {
+    private func take(_ c: Cbb_Api_V1_Copy, over: UInt64? = nil) async throws -> Bool {
         var photos = false
-        var wrote: String?
         guard inGroup else { throw PendingGroup.Failure.noComputers }
         if c.kind == .files {
             guard await connected() else { throw PendingGroup.Failure.noComputers }
             photos = try await save(c)
         } else if let part = Images.part(of: c) {
-            wrote = try await receive(c, image: part)
-        } else if !c.text.isEmpty {
-            write(c.text, secret: Self.isSecret(c), ttlMS: c.ttlMs > 0 ? Int64(clamping: c.ttlMs) : nil)
-            wrote = c.text
+            try await receive(c, image: part, over: over ?? c.place)
+        } else if !c.text.isEmpty, order.put(over: over ?? c.place) {
+            write(c)
         }
         var t = Cbb_Api_V1_ClipTook()
         t.copy = c.id
         _ = try? await call(.clipTook(t))
-        // The app's own write is no copy: neither the next opening nor the
-        // button reads it back while the change count stays.
-        if let wrote { seen(UIPasteboard.general.changeCount, key: wrote) }
         return photos
     }
 
@@ -1838,6 +1838,7 @@ final class LiveGroup: GroupController {
     func opened(mayRead: Bool) async throws -> AppModel.SyncResult? {
         guard inGroup else { return nil }
         _ = await connected()
+        let before = order.writes
         let count = UIPasteboard.general.changeCount
         let changed = count != seenCount
         if changed && !mayRead { return nil }
@@ -1849,7 +1850,7 @@ final class LiveGroup: GroupController {
         let s = try await decide(.clipOpened(o), "clip.opened")
         // Opening is the phone syncing by itself, so it follows the sync mode:
         // in the mode receive it sends nothing, in the mode send it takes nothing.
-        if s.sends, let board, Member.sends(syncMode) { return try await send(board) }
+        if s.sends, let board, Member.sends(syncMode) { return try await send(board, before: before).result }
         guard s.hasCopy, Member.receives(syncMode) else { return nil }
         let photos = try await take(s.copy)
         return fetched(s.copy, photos: photos)
@@ -1865,6 +1866,7 @@ final class LiveGroup: GroupController {
     func sync(board given: AppModel.Board?, secret: Bool) async throws -> AppModel.SyncResult {
         guard inGroup else { throw PendingGroup.Failure.noComputers }
         var board: AppModel.Board
+        let before = order.writes
         let count = UIPasteboard.general.changeCount
         if count == seenCount, let own = seenKey {
             // What the app itself wrote is still there: not read back.
@@ -1877,28 +1879,43 @@ final class LiveGroup: GroupController {
         // An image goes to one device, from its page: it stays in the clipboard.
         if s.sends, board.own == nil, board.image != nil { throw PendingGroup.Failure.mediaToOneDevice }
         var sent: AppModel.SyncResult?
-        if s.sends, board.own == nil { sent = try await send(board) }
+        var over = s.copy.place
+        if s.sends, board.own == nil {
+            // The group's copy goes in after the phone's own went, though that is the newer one.
+            let own = try await send(board, before: before)
+            (sent, over) = (own.result, max(over, own.place))
+        }
         guard s.hasCopy else {
             if let sent { return sent }
             if !(await connected()) { throw PendingGroup.Failure.noComputers }
             return .nothingNew
         }
-        let photos = try await take(s.copy)
+        let photos = try await take(s.copy, over: over)
         let got = fetched(s.copy, photos: photos)
         if sent != nil, case let .fetched(from, preview) = got { return .swapped(from: from, preview: preview) }
         return got
     }
 
     /// Sends the text that the clipboard held to the group, once: a device that
-    /// is not connected finds it in its mailbox.
-    private func send(_ board: AppModel.Board) async throws -> AppModel.SyncResult {
+    /// is not connected finds it in its mailbox. It held it when `order.writes`
+    /// was before, and holds it again when an older copy went over it meanwhile
+    /// and the user copied nothing since. Answers with the place of its copy too.
+    private func send(_ board: AppModel.Board, before: UInt64) async throws -> (result: AppModel.SyncResult, place: UInt64) {
         try notMuted()
+        var place: UInt64 = 0
         if let t = board.text {
             var s = Cbb_Api_V1_ClipSend()
             (s.text, s.secret) = (t, board.secret)
-            try await call(.clipSend(s))
+            let copy = try await sendText(s)
+            place = copy.place
+            if order.sent(at: place, before: before), UIPasteboard.general.changeCount == seenCount { write(copy) }
         }
-        return .sent(to: devices.filter { $0.online && !$0.isSelf }.map(\.name).sorted())
+        return (.sent(to: devices.filter { $0.online && !$0.isSelf }.map(\.name).sorted()), place)
+    }
+
+    /// Sends a text and answers with the copy it made.
+    private func sendText(_ s: Cbb_Api_V1_ClipSend) async throws -> Cbb_Api_V1_Copy {
+        try await ask(.clipSend(s), "clip.send") { if case let .clipSend(r) = $0 { r.copy } else { nil } }
     }
 
     /// A copy of images or files, which stays on this phone until a paste
@@ -2016,37 +2033,44 @@ final class LiveGroup: GroupController {
     }
 
     /// Fetches a computer's image whole and puts it on this phone's
-    /// clipboard, with its text.
-    /// Answers the key the core compares the image by.
-    private func receive(_ c: Cbb_Api_V1_Copy, image part: Cbb_Api_V1_MediaPart) async throws -> String {
+    /// clipboard, with its text, unless a copy newer than the one at the place
+    /// over came meanwhile.
+    private func receive(_ c: Cbb_Api_V1_Copy, image part: Cbb_Api_V1_MediaPart, over: UInt64) async throws {
         let (dir, parts) = try await fetch(c, limit: Images.maxCopy)
         defer { try? FileManager.default.removeItem(at: dir) }
         guard let got = parts.first(where: { !$0.dir && $0.type == part.type }) else { throw Content.Failure.noParts }
         let data = try Data(contentsOf: URL(fileURLWithPath: got.file))
         let type = part.type.isEmpty ? "image/png" : part.type
-        Images.write(data, type: type, alt: c.text)
+        let key = Images.Copied(type: type, data: data).key
+        if order.put(over: over) {
+            Images.write(data, type: type, alt: c.text)
+            seen(UIPasteboard.general.changeCount, key: key)
+        }
         await Gallery.keep(data, type: type)
-        return Images.Copied(type: type, data: data).key
     }
 
     /// How long a secret stays in the clipboard when it carries no lifetime
     /// of its own (docs/design.md, "Secrets").
     nonisolated static let secretTTL: TimeInterval = 60
 
-    /// Puts a text into the phone's clipboard; a secret stays on this phone
-    /// only and for its lifetime, as its sender stamped it.
-    private func write(_ text: String, secret: Bool, ttlMS: Int64? = nil) {
+    /// Puts the text of a copy into the phone's clipboard; a secret stays on
+    /// this phone only and for its lifetime, as its sender stamped it.
+    private func write(_ c: Cbb_Api_V1_Copy) {
+        let text = c.text
         // Local only: the group carries its copies itself, and Universal
         // Clipboard would hand them to Apple devices outside it. A secret
         // is marked concealed, as password managers mark theirs, and leaves
         // when its lifetime ends.
-        if secret {
-            let ttl = ttlMS.map { TimeInterval($0) / 1000 } ?? Self.secretTTL
+        if Self.isSecret(c) {
+            let ttl = c.ttlMs > 0 ? TimeInterval(c.ttlMs) / 1000 : Self.secretTTL
             UIPasteboard.general.setItems([[UTType.plainText.identifier: text, Self.concealedType: Data()]],
                                           options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(ttl)])
         } else {
             UIPasteboard.general.setItems([[UTType.plainText.identifier: text]], options: [.localOnly: true])
         }
+        // The app's own write is no copy: neither the next opening nor the
+        // button reads it back while the change count stays.
+        seen(UIPasteboard.general.changeCount, key: text)
     }
 
     // MARK: Names and keys

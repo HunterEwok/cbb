@@ -143,6 +143,7 @@ fn cases() -> Vec<(&'static str, Case)> {
                         media: vec![],
                         unread: true,
                         ttl_ms: 300_000,
+                        place: 0,
                     }),
                 }),
             ),
@@ -327,6 +328,7 @@ fn cases() -> Vec<(&'static str, Case)> {
                 kind: api::CopyKind::Secret as i32,
                 text: "pa55word".into(),
                 ttl_ms: 60_000,
+                place: 7,
                 ..Default::default()
             })),
         ),

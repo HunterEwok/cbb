@@ -457,11 +457,7 @@ class AppModel(private val app: Context) {
     suspend fun copyReceived() {
         val r = received ?: return
         try {
-            when (val got = withContext(Dispatchers.IO) { group.copyReceived(r.id) }) {
-                is LiveGroup.Got.Text -> Clipboard.write(app, got.text, got.kind, got.ttlMS)
-                is LiveGroup.Got.Image -> Clipboard.writeImage(app, got.file, got.alt)
-                is LiveGroup.Got.Files, null -> {}
-            }
+            withContext(Dispatchers.IO) { group.copyReceived(r.id) }?.let { group.put(it) }
             group.dismissReceived()
         } catch (e: CancellationException) {
             throw e
@@ -486,12 +482,7 @@ class AppModel(private val app: Context) {
             // A sync started meanwhile (the button pressed while the one as
             // the app opened was still going) says how it went, not this one.
             if (mine != syncs) return
-            when (fetched) {
-                is LiveGroup.Got.Text -> Clipboard.write(app, fetched.text, fetched.kind, fetched.ttlMS)
-                is LiveGroup.Got.Image -> Clipboard.writeImage(app, fetched.file, fetched.alt)
-                is LiveGroup.Got.Files -> {}
-                null -> {}
-            }
+            fetched?.let { group.put(it) }
             sendFailed = false
             message = if (fetched is LiveGroup.Got.Files) Note(if (fetched.gallery) R.string.saved_to_gallery else R.string.files_saved) else Note(
                 when (result) {

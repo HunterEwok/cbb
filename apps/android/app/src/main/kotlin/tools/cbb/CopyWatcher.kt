@@ -120,9 +120,10 @@ class CopyWatcher : AccessibilityService() {
             override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
                 super.onWindowFocusChanged(hasWindowFocus)
                 if (hasWindowFocus) {
+                    val before = (application as CBBApp).model.group.order.writes
                     val text = Clipboard.readForAutoSend(context)
                     removeOverlay()
-                    if (text != null) send(text)
+                    if (text != null) send(text, before)
                 }
             }
         }
@@ -153,10 +154,10 @@ class CopyWatcher : AccessibilityService() {
         runCatching { getSystemService(WindowManager::class.java).removeView(v) }.onFailure { Log.w(TAG, "removing the overlay", it) }
     }
 
-    private fun send(text: String) {
+    private fun send(text: String, before: Long) {
         val model = (application as CBBApp).model
         scope.launch {
-            runCatching { withContext(Dispatchers.IO) { model.group.send(text) } }.onFailure { Log.w(TAG, "sending the copy", it) }
+            runCatching { withContext(Dispatchers.IO) { model.group.send(text, before = before) } }.onFailure { Log.w(TAG, "sending the copy", it) }
         }
     }
 

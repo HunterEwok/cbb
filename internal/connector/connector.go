@@ -26,6 +26,7 @@ import (
 	"errors"
 	"fmt"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unicode/utf8"
 
@@ -370,7 +371,8 @@ func session(ctx context.Context, cfg Config, exp *expiry, cp *copies) error {
 			}
 		}
 	}
-	if m, err := c.Do(watchReq); err != nil {
+	m, err := c.Do(watchReq)
+	if err != nil {
 		if m != nil {
 			return &refusedError{err}
 		}
@@ -384,10 +386,15 @@ func session(ctx context.Context, cfg Config, exp *expiry, cp *copies) error {
 		return c.Send(m)
 	}
 	errc := make(chan error, 2)
+	// The last write that the clipboard had. A copy is reported with it: the
+	// service puts the copy back when an older one of the group, on its way
+	// here meanwhile, goes over it.
+	var seen atomic.Uint64
+	seen.Store(m.Seq)
 	if cfg.Board != nil {
-		go func() { errc <- watch(ctx, cfg.Socket, cfg.Board, send, cfg.Logf) }()
+		go func() { errc <- watch(ctx, cfg.Socket, cfg.Board, &seen, send, cfg.Logf) }()
 	}
-	go func() { errc <- apply(ctx, cfg, tgt, c, send, exp, cp) }()
+	go func() { errc <- apply(ctx, cfg, tgt, c, &seen, send, exp, cp) }()
 	err = <-errc
 	cancel()
 	return err
@@ -413,7 +420,7 @@ func report(op string, it Item) *control.Message {
 
 // watch reports clipboard changes to the service. An image or files go on
 // the side, and a newer copy stops them.
-func watch(ctx context.Context, socket string, b Board, send func(*control.Message) error, logf func(string, ...any)) error {
+func watch(ctx context.Context, socket string, b Board, seen *atomic.Uint64, send func(*control.Message) error, logf func(string, ...any)) error {
 	stopMedia := func() {}
 	defer func() { stopMedia() }()
 	for {
@@ -428,8 +435,9 @@ func watch(ctx context.Context, socket string, b Board, send func(*control.Messa
 		if it.media() {
 			mctx, cancel := context.WithCancel(ctx)
 			stopMedia = cancel
+			had := seen.Load()
 			go func() {
-				if err := sendMedia(mctx, socket, it, logf); err != nil && mctx.Err() == nil {
+				if err := sendMedia(mctx, socket, it, had, logf); err != nil && mctx.Err() == nil {
 					what := "a copied image"
 					switch {
 					case it.formatted():
@@ -449,6 +457,9 @@ func watch(ctx context.Context, socket string, b Board, send func(*control.Messa
 			}
 			continue
 		}
+		if m.Op == control.OpCopied {
+			m.Seq = seen.Load()
+		}
 		if err := send(m); err != nil {
 			return err
 		}
@@ -459,7 +470,7 @@ func watch(ctx context.Context, socket string, b Board, send func(*control.Messa
 // sets the expiry of a secret; it hands remote pastes to the target, one
 // at a time, and answers each. An image is fetched on the side, and
 // written only if no newer write came meanwhile.
-func apply(ctx context.Context, cfg Config, tgt Target, c *control.Client, send func(*control.Message) error, exp *expiry, cp *copies) error {
+func apply(ctx context.Context, cfg Config, tgt Target, c *control.Client, seen *atomic.Uint64, send func(*control.Message) error, exp *expiry, cp *copies) error {
 	socket, b, act, logf := cfg.Socket, cfg.Board, cfg.Actor, cfg.Logf
 	var last uint64
 	filesWait := startSaver(ctx, socket, cfg.Downloads, logf)
@@ -507,7 +518,7 @@ func apply(ctx context.Context, cfg Config, tgt Target, c *control.Client, send 
 		if m.Kind == control.KindMedia {
 			mctx, cancel := context.WithCancel(ctx)
 			stopMedia = cancel
-			text := string(m.Payload)
+			text, seq := string(m.Payload), m.Seq
 			go func() {
 				got, err := fetchMedia(mctx, socket, cp, "")
 				mu.Lock()
@@ -515,6 +526,7 @@ func apply(ctx context.Context, cfg Config, tgt Target, c *control.Client, send 
 				if mctx.Err() != nil {
 					return // a newer write came
 				}
+				defer seen.Store(seq)
 				if err != nil {
 					err = fmt.Errorf("fetching it: %w", err)
 				} else {
@@ -538,6 +550,7 @@ func apply(ctx context.Context, cfg Config, tgt Target, c *control.Client, send 
 		secret := m.Kind == control.KindSecret
 		mu.Lock()
 		err = b.Write(string(m.Payload), secret)
+		seen.Store(m.Seq)
 		mu.Unlock()
 		if err != nil {
 			logf("cbb: writing the clipboard: %v", err)

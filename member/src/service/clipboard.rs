@@ -34,11 +34,18 @@ struct Text {
     lives: Duration,
 }
 
+/// What the text `c` is in a clipboard.
+pub(super) fn kind(c: &api::Copy) -> Kind {
+    if c.kind() == api::CopyKind::Secret { Kind::Secret } else { Kind::Text }
+}
+
 #[derive(Default)]
 struct Inner {
     holds: Option<Text>,
     /// The hashes of the texts written lately, and when.
     written: VecDeque<([u8; 32], Instant)>,
+    /// The place of the newest copy of the group that it held.
+    place: u64,
 }
 
 impl Inner {
@@ -50,6 +57,25 @@ impl Inner {
     fn put(&mut self, text: &str, kind: Kind, now: Instant) {
         self.holds = Some(Text { text: Zeroizing::new(text.to_owned()), kind, at: now, lives: HIDDEN });
     }
+
+    /// Whether the copy `c` may take the place of what it holds: one that a newer
+    /// copy of the group followed may not, however late somebody hears of it.
+    fn takes(&mut self, c: &api::Copy) -> bool {
+        let takes = c.place >= self.place;
+        self.place = self.place.max(c.place);
+        takes
+    }
+}
+
+/// What became of a copy of the group in the clipboard ([`Clipboard::write`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Put {
+    /// It is there now.
+    New,
+    /// It was there already.
+    There,
+    /// A newer copy is there, and stays.
+    Older,
 }
 
 #[derive(Default)]
@@ -84,39 +110,42 @@ impl Clipboard {
         true
     }
 
-    /// `text` goes into the clipboard: whether it is not there yet.
-    pub fn write(&self, text: &str, kind: Kind) -> bool {
-        self.write_at(text, kind, Instant::now())
+    /// The copy `c` of the group, a text, goes into the clipboard. A hidden one
+    /// ends there with the copy, and one that was hidden lately stays hidden,
+    /// whoever copied it again and how.
+    pub fn write(&self, c: &api::Copy) -> Put {
+        self.write_at(c, Instant::now())
     }
 
-    fn write_at(&self, text: &str, kind: Kind, now: Instant) -> bool {
+    fn write_at(&self, c: &api::Copy, now: Instant) -> Put {
         let mut b = self.lock();
-        let new = !b.holds(text);
-        b.put(text, kind, now);
-        if new {
-            b.written.push_back((sha256(text.as_bytes()), now));
-            while b.written.len() > WRITTEN {
-                b.written.pop_front();
-            }
+        if !b.takes(c) {
+            return Put::Older;
         }
-        new
-    }
-
-    /// The copy `c` of the group is what it holds: a hidden text ends with it, and
-    /// one that was hidden lately stays so, whoever copied it again and how.
-    pub fn lives(&self, c: &api::Copy) {
-        let mut b = self.lock();
-        if let Some(h) = b.holds.as_mut().filter(|h| h.text.as_str() == c.text) {
+        let there = b.holds(&c.text);
+        b.put(&c.text, kind(c), now);
+        if let Some(h) = &mut b.holds {
             h.lives = Duration::from_millis(c.ttl_ms.saturating_sub(c.age_ms));
-            if c.kind() == api::CopyKind::Secret {
-                h.kind = Kind::Secret;
-            }
         }
+        if there {
+            return Put::There;
+        }
+        b.written.push_back((sha256(c.text.as_bytes()), now));
+        while b.written.len() > WRITTEN {
+            b.written.pop_front();
+        }
+        Put::New
     }
 
-    /// It holds images or files now, with `text` as their plain text.
-    pub fn media(&self, text: &str) {
-        self.lock().put(text, Kind::Media, Instant::now());
+    /// The copy `c` of the group, images or files with its text as their plain
+    /// text, goes into the clipboard; false when a newer copy is there.
+    pub fn media(&self, c: &api::Copy) -> bool {
+        let mut b = self.lock();
+        let takes = b.takes(c);
+        if takes {
+            b.put(&c.text, Kind::Media, Instant::now());
+        }
+        takes
     }
 
     pub fn is_media(&self) -> bool {
@@ -160,33 +189,55 @@ impl Clipboard {
 mod tests {
     use super::*;
 
+    /// A text of the group, the `place`th copy.
+    fn text(place: u64, text: &str) -> api::Copy {
+        let kind = api::CopyKind::Text.into();
+        api::Copy { place, text: text.into(), kind, ttl_ms: 300_000, ..Default::default() }
+    }
+
+    fn secret(place: u64, s: &str) -> api::Copy {
+        api::Copy { kind: api::CopyKind::Secret.into(), ttl_ms: 60_000, ..text(place, s) }
+    }
+
     #[test]
     fn a_copy_is_news_once_and_the_echo_of_a_write_is_none() {
         let (b, t) = (Clipboard::default(), Instant::now());
+        let other = text(1, "from another");
         assert!(b.copied_at("hello", Kind::Text, t));
         assert!(!b.copied_at("hello", Kind::Text, t), "the same text again");
-        assert!(b.write_at("from another", Kind::Text, t), "it is not there yet");
+        assert_eq!(b.write_at(&other, t), Put::New, "it is not there yet");
         assert!(b.copied_at("hello", Kind::Text, t), "copied again after another");
         assert!(!b.copied_at("from another", Kind::Text, t + ECHO), "the echo of the write");
         assert!(b.copied_at("from another", Kind::Text, t + ECHO * 2), "the user copied it later");
-        assert!(!b.write_at("from another", Kind::Text, t), "the clipboard holds it already");
+        assert_eq!(b.write_at(&other, t), Put::There, "the clipboard holds it already");
+    }
+
+    #[test]
+    fn an_older_copy_never_goes_over_a_newer_one() {
+        let (b, t) = (Clipboard::default(), Instant::now());
+        let holds = || b.text_at(t).map(|(t, _)| t.to_string()).unwrap();
+        assert_eq!(b.write_at(&text(2, "newer"), t), Put::New);
+        assert_eq!(b.write_at(&text(1, "older"), t), Put::Older);
+        assert!(!b.media(&text(1, "an older picture")));
+        assert_eq!((holds().as_str(), b.is_media()), ("newer", false));
+        // The user copies here while a copy of another device goes in: the last
+        // that was made stays, the user's own here.
+        assert!(b.copied_at("own", Kind::Text, t));
+        assert_eq!(b.write_at(&text(3, "came"), t), Put::New);
+        assert_eq!(b.write_at(&text(4, "own"), t), Put::New);
+        assert_eq!(holds(), "own");
+        assert!(b.media(&text(5, "a newer picture")) && b.is_media());
+        assert_eq!(b.write_at(&text(4, "own"), t), Put::Older);
+        assert!(b.is_media());
     }
 
     #[test]
     fn a_hidden_text_that_is_copied_again_stays_hidden() {
-        let b = Clipboard::default();
-        let secret = |text: &str| api::Copy {
-            text: text.into(),
-            kind: api::CopyKind::Secret.into(),
-            ttl_ms: 60_000,
-            age_ms: 59_000,
-            ..Default::default()
-        };
-        let t = Instant::now();
+        let (b, t) = (Clipboard::default(), Instant::now());
+        let old = |c: api::Copy| api::Copy { age_ms: 59_000, ..c };
         assert!(b.copied_at("pin", Kind::Text, t));
-        b.lives(&secret("other"));
         assert_eq!(b.text_at(t).map(|h| h.1), Some(Kind::Text));
-        b.lives(&secret("pin"));
+        assert_eq!(b.write_at(&old(secret(1, "pin")), t), Put::There);
         assert_eq!(b.text_at(t).map(|h| h.1), Some(Kind::Secret));
         assert!(b.text_at(t + Duration::from_secs(1)).is_none(), "and ends with the copy");
     }
@@ -195,7 +246,7 @@ mod tests {
     fn it_forgets_old_writes() {
         let (b, t) = (Clipboard::default(), Instant::now());
         for i in 0..=WRITTEN {
-            b.write_at(&format!("text {i}"), Kind::Text, t);
+            b.write_at(&text(i as u64, &format!("text {i}")), t);
         }
         assert!(b.copied_at("text 0", Kind::Text, t));
         assert!(!b.copied_at("text 1", Kind::Text, t));
@@ -204,12 +255,12 @@ mod tests {
     #[test]
     fn images_and_files_are_no_text() {
         let (b, t) = (Clipboard::default(), Instant::now());
-        b.media("a cat");
+        b.media(&text(1, "a cat"));
         assert!(b.is_media() && b.still("", Kind::Media));
         assert_eq!(b.text().map(|h| h.0.to_string()), Some("a cat".into()), "what a program without images pastes");
         assert!(b.copied_at("a cat", Kind::Text, t), "the text alone is another copy");
         assert!(!b.is_media() && !b.still("", Kind::Media) && b.still("a cat", Kind::Text));
-        b.media("");
+        b.media(&text(2, ""));
         b.is("", Kind::Text);
         assert!(b.text().is_none() && b.is_media(), "a watcher that comes back says no text");
         b.is("other", Kind::Text);
@@ -223,7 +274,7 @@ mod tests {
         b.is("told", Kind::Text);
         assert_eq!(b.text().map(|h| h.0.to_string()), Some("told".into()));
         assert!(!b.copied_at("told", Kind::Text, t), "nobody copied it now");
-        b.write_at("pin", Kind::Secret, t);
+        b.write_at(&secret(1, "pin"), t);
         assert_eq!(b.text_at(t).map(|h| h.1), Some(Kind::Secret));
         assert!(b.text_at(t + HIDDEN).is_none(), "a hidden text past its time");
         b.is("pin", Kind::Text);

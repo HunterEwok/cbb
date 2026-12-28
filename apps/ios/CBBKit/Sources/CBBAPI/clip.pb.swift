@@ -120,6 +120,12 @@ public nonisolated struct Cbb_Api_V1_Copy: Sendable {
   /// How long the copy lives after this device received it; 0 for the group's default.
   public var ttlMs: UInt64 = 0
 
+  /// Its place among the copies this device had while the engine's process
+  /// runs, from 1: a copy never goes into the clipboard over one with a
+  /// greater place. The answer to a copy made here and the event of one that
+  /// came may reach the app in the other order.
+  public var place: UInt64 = 0
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -484,7 +490,7 @@ nonisolated extension Cbb_Api_V1_CopyKind: SwiftProtobuf._ProtoNameProviding {
 
 nonisolated extension Cbb_Api_V1_Copy: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Copy"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}origin\0\u{3}age_ms\0\u{1}kind\0\u{1}text\0\u{1}media\0\u{1}unread\0\u{3}ttl_ms\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}origin\0\u{3}age_ms\0\u{1}kind\0\u{1}text\0\u{1}media\0\u{1}unread\0\u{3}ttl_ms\0\u{1}place\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -500,6 +506,7 @@ nonisolated extension Cbb_Api_V1_Copy: SwiftProtobuf.Message, SwiftProtobuf._Mes
       case 6: try { try decoder.decodeRepeatedMessageField(value: &self.media) }()
       case 7: try { try decoder.decodeSingularBoolField(value: &self.unread) }()
       case 8: try { try decoder.decodeSingularUInt64Field(value: &self.ttlMs) }()
+      case 9: try { try decoder.decodeSingularUInt64Field(value: &self.place) }()
       default: break
       }
     }
@@ -534,6 +541,9 @@ nonisolated extension Cbb_Api_V1_Copy: SwiftProtobuf.Message, SwiftProtobuf._Mes
     if self.ttlMs != 0 {
       try visitor.visitSingularUInt64Field(value: self.ttlMs, fieldNumber: 8)
     }
+    if self.place != 0 {
+      try visitor.visitSingularUInt64Field(value: self.place, fieldNumber: 9)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -546,6 +556,7 @@ nonisolated extension Cbb_Api_V1_Copy: SwiftProtobuf.Message, SwiftProtobuf._Mes
     if lhs.media != rhs.media {return false}
     if lhs.unread != rhs.unread {return false}
     if lhs.ttlMs != rhs.ttlMs {return false}
+    if lhs.place != rhs.place {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

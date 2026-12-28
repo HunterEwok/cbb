@@ -27,6 +27,7 @@ use cbb_engine::cpb::{Command, Commander, Copied, Cpb, Home, Place, Setup, Start
 use cbb_engine::error::{self, Details};
 use cbb_engine::{Answer, Engine, capability};
 
+use super::clipboard::{self, Put};
 use super::*;
 use crate::piv;
 use zeroize::Zeroizing;
@@ -307,55 +308,71 @@ impl Service {
         let from = c.origin.as_ref().map(|o| o.name.clone()).unwrap_or_default();
         if !c.media.is_empty() {
             // The formatting of the text, which a watcher fetches.
-            self.clipboard.media(&c.text);
-            (self.log)(&cbb_core::said!("cbb: a formatted text of {} bytes, from {from}", c.text.len()));
             let kinds = c.media.iter().map(|p| (p.r#type.as_str(), !p.path.is_empty()));
-            let (media, seq) = (Some(media::Forms::of(kinds)), self.next_write());
-            self.deliver(WriteReq { text: c.text.clone(), kind: Kind::Media, media, via: Via::Copy, seq, ttl: None });
+            if self.put(c, Some(media::Forms::of(kinds)), Via::Copy, None) {
+                (self.log)(&cbb_core::said!("cbb: a formatted text of {} bytes, from {from}", c.text.len()));
+            }
             return;
         }
-        let kind = if c.kind == api::CopyKind::Secret as i32 { Kind::Secret } else { Kind::Text };
-        if c.text.is_empty() || !self.clipboard.write(&c.text, kind) {
-            return;
+        if !c.text.is_empty() && self.put(c, None, Via::Copy, None) {
+            let kind = kind_name(clipboard::kind(c));
+            (self.log)(&cbb_core::said!("cbb: wrote a {} of {} bytes from {from}", kind, c.text.len()));
         }
-        self.clipboard.lives(c);
-        (self.log)(&cbb_core::said!("cbb: wrote a {} of {} bytes from {from}", kind_name(kind), c.text.len()));
-        self.deliver(WriteReq {
-            text: c.text.clone(),
-            kind,
-            media: None,
-            via: Via::Copy,
-            seq: self.next_write(),
-            ttl: (kind == Kind::Secret).then(|| Duration::from_millis(c.ttl_ms.saturating_sub(c.age_ms).max(1))),
-        });
+    }
+
+    /// Puts the copy `c` of the group, with its images or files `media`, into
+    /// this computer's clipboard; false when nothing is written, since it is
+    /// there or a newer copy is. `seen` is given for a copy that a watcher
+    /// reports: the last write that the clipboard had then. One after it goes
+    /// over the copy, which is newer and has to come back.
+    ///
+    /// A copy of another device comes on the group's thread while the user
+    /// copies here on another, so one lock holds what is newer and the order of
+    /// the writes.
+    pub(super) fn put(&self, c: &api::Copy, media: Option<media::Forms>, via: Via, seen: Option<u64>) -> bool {
+        let mut latest = self.latest.lock().unwrap();
+        let covered = seen.is_some_and(|n| n < *latest);
+        let writes = match media {
+            Some(_) => self.clipboard.media(c) && (covered || seen.is_none()),
+            None => match self.clipboard.write(c) {
+                Put::New => true,
+                Put::There => covered,
+                Put::Older => false,
+            },
+        };
+        if writes {
+            *latest += 1;
+            let kind = if media.is_some() { Kind::Media } else { clipboard::kind(c) };
+            let ttl = (kind == Kind::Secret).then(|| Duration::from_millis(c.ttl_ms.saturating_sub(c.age_ms).max(1)));
+            self.deliver(WriteReq { text: c.text.clone(), kind, media, via, seq: *latest, ttl });
+        }
+        writes
     }
 
     /// Sends `text` to the group and puts it into this computer's
     /// clipboard, unless it is there.
     pub(super) fn send(&self, text: String, kind: Kind, via: Via) -> Result<Option<api::Copy>, api::Error> {
         crate::clip::check_text(&text).map_err(|e| error::refused("clip/text", e.message()).details(e.details()))?;
-        let Copied { copy, over_limit } = self.engine().copy_text(text.clone(), kind == Kind::Secret)?;
-        // One that was hidden lately stays hidden, whatever the person says now.
-        let kind = copy.as_ref().filter(|c| c.kind() == api::CopyKind::Secret).map_or(kind, |_| Kind::Secret);
-        if self.clipboard.write(&text, kind) {
-            self.deliver(WriteReq { text, kind, media: None, via, seq: self.next_write(), ttl: None });
-        }
+        let Copied { copy, over_limit } = self.engine().copy_text(text, kind == Kind::Secret)?;
         if let Some(c) = &copy {
-            self.clipboard.lives(c);
+            self.put(c, None, via, None);
         }
         // It is this computer's copy also when it is too long for the others.
         over_limit.map_or(Ok(copy), Err)
     }
 
-    /// A watcher reported a copy of this computer's user.
-    pub(super) fn copied(&self, text: &str, kind: Kind) -> Result<()> {
+    /// A watcher reported a copy of this computer's user, made after the write
+    /// `seen`.
+    pub(super) fn copied(&self, text: &str, kind: Kind, via: Via, seen: u64) -> Result<()> {
         crate::clip::check_text(text)?;
         if !self.clipboard.copied(text, kind) || !self.in_group() {
             return Ok(());
         }
         // Nobody is here to hear that it is too long for the others; the log says that.
         let copied = self.engine().copy_text(text.to_owned(), kind == Kind::Secret).map_err(group::error)?;
-        copied.copy.iter().for_each(|c| self.clipboard.lives(c));
+        if let Some(c) = &copied.copy {
+            self.put(c, None, via, Some(seen));
+        }
         Ok(())
     }
 

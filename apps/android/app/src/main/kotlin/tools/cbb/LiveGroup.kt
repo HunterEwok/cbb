@@ -1419,6 +1419,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
      */
     fun sync(opening: Boolean = false, secret: Boolean = false, board: () -> Clipboard.Board?): Pair<SyncResult, Got?> {
         if (!hasGroup) throw Failure(Failure.Kind.NO_COMPUTERS)
+        val before = order.writes
         val b = board()
         val key = b?.key.orEmpty()
         val changed = key.isNotEmpty() && boardSeen != key
@@ -1433,6 +1434,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         // core started since no longer knows it.
         val mode = syncMode
         val sends = s.sends && b != null && b !is Clipboard.Board.Own && (!opening || Member.sends(mode))
+        var over = s.copy?.place ?: 0
         if (sends) {
             notMuted()
             when (b) {
@@ -1441,7 +1443,8 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
                 // just opened waits for its connections first.
                 is Clipboard.Board.Text -> {
                     if (opening) connected()
-                    call(Request(clip_send = ClipSend(text = b.text, secret = b.secret || secret)))
+                    // The swap puts the group's copy in after the phone's own went, though that is the newer one.
+                    over = maxOf(over, sendText(b.text, b.secret || secret, before))
                 }
                 // An image goes to one device, from its page: it stays in the clipboard.
                 is Clipboard.Board.Image -> {
@@ -1458,7 +1461,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             if (!connected()) throw Failure(Failure.Kind.NO_COMPUTERS)
             return SyncResult.NOTHING_NEW to null
         }
-        val got = take(w)
+        val got = take(w, over)
         return (if (sends) SyncResult.SWAPPED else SyncResult.FETCHED) to got
     }
 
@@ -1466,8 +1469,43 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     private fun imagePart(c: Copy): MediaPart? =
         if (c.kind != CopyKind.MEDIA) null else IMAGE_TYPES.firstNotNullOfOrNull { t -> c.media.firstOrNull { it.type == t && it.path.isEmpty() } }
 
-    /** Takes the group's copy w for the phone: its text, its image fetched, or its files saved. */
-    private fun take(w: Copy): Got {
+    /**
+     * Sends [text] to the group and returns the place of its copy. The
+     * clipboard held it when [BoardOrder.writes] was [before], or never, with null.
+     */
+    private fun sendText(text: String, secret: Boolean, before: Long?): Long {
+        val copy = call(Request(clip_send = ClipSend(text = text, secret = secret))).clip_send?.copy ?: return 0
+        val again = {
+            onCopy?.invoke(copy.text, kindOf(copy), copy.ttl_ms.takeIf { it > 0 })
+            seen(copy.text)
+        }
+        order.sent(copy.place, before ?: 0, again.takeIf { before != null })
+        return copy.place
+    }
+
+    /** Which copy the phone's clipboard has. */
+    internal val order = BoardOrder()
+
+    /** Puts what [sync] or [copyReceived] got into the clipboard, unless a newer copy came meanwhile. */
+    fun put(got: Got) {
+        when (got) {
+            is Got.Text -> order.put(got.over) {
+                onCopy?.invoke(got.text, got.kind, got.ttlMS)
+                seen(got.text)
+            }
+            is Got.Image -> order.put(got.over) {
+                onImage?.invoke(got.file, got.alt)
+                seen(Images.key(got.file))
+            }
+            is Got.Files -> {}
+        }
+    }
+
+    /**
+     * Takes the group's copy w for the phone: its text, its image fetched, or its
+     * files saved. A text or an image goes in over the copy at the place [over].
+     */
+    private fun take(w: Copy, over: Long = w.place): Got {
         if (w.kind == CopyKind.FILES) {
             if (!connected()) throw Failure(Failure.Kind.NO_COMPUTERS)
             val saved = Files.save(context, this, w)
@@ -1477,17 +1515,15 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         val image = imagePart(w)
         if (image == null) {
             took(w)
-            seen(w.text)
-            return Got.Text(w.text, kindOf(w), w.ttl_ms.takeIf { it > 0 })
+            return Got.Text(w.text, kindOf(w), w.ttl_ms.takeIf { it > 0 }, over)
         }
         if (!connected()) throw Failure(Failure.Kind.NO_COMPUTERS)
         val f = fetchImage(w, image, quiet = false) ?: throw Failure(Failure.Kind.NO_COMPUTERS)
         took(w)
-        seen(Images.key(f))
         // The image the button fetched goes to the gallery's album too, as the Aurora app keeps it.
         runCatching { Files.toGallery(context, f, "CBB ${w.id.hex().take(12)}.${f.extension}", image.type) }
             .onFailure { Log.w(TAG, "putting the image in the gallery", it) }
-        return Got.Image(f, w.text)
+        return Got.Image(f, w.text, over)
     }
 
     private fun took(c: Copy) {
@@ -1562,9 +1598,9 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     /** What the button fetched for the phone's clipboard: a text, or an image in the app's cache with its text. */
     sealed class Got {
         /** ttlMS: the lifetime its sender stamped, after which a secret leaves the clipboard. */
-        data class Text(val text: String, val kind: Member.Kind, val ttlMS: Long? = null) : Got()
+        data class Text(val text: String, val kind: Member.Kind, val ttlMS: Long?, val over: Long) : Got()
 
-        data class Image(val file: File, val alt: String) : Got()
+        data class Image(val file: File, val alt: String, val over: Long) : Got()
 
         /** Files saved in Downloads/CBB, or one image or video in the gallery's album "CBB" (gallery). */
         data class Files(val count: Int, val gallery: Boolean = false) : Got()
@@ -1591,19 +1627,15 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         if (!foreground || !Member.receives(syncMode)) return
         if (image != null) {
             // Fetched off the events' thread, which the next events wait for.
-            onImage?.let { f ->
-                Thread({
-                    fetchImage(c, image)?.let {
-                        f(it, c.text)
-                        took(c)
-                        seen(Images.key(it))
-                    }
-                }, "image").start()
-            }
+            Thread({
+                fetchImage(c, image)?.let {
+                    put(Got.Image(it, c.text, c.place))
+                    took(c)
+                }
+            }, "image").start()
         } else {
-            onCopy?.invoke(c.text, kind, c.ttl_ms.takeIf { it > 0 })
+            put(Got.Text(c.text, kind, c.ttl_ms.takeIf { it > 0 }, c.place))
             took(c)
-            seen(c.text)
         }
     }
 
@@ -1663,14 +1695,16 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
 
     /**
      * Sends a text the phone's clipboard holds, unless it is the group's
-     * current text already; as a secret when the user chose so.
+     * current text already; as a secret when the user chose so. before is
+     * [BoardOrder.writes] before the text was read from the clipboard, null for a
+     * text from elsewhere.
      */
-    fun send(text: String, secret: Boolean = false): SyncResult {
+    fun send(text: String, secret: Boolean = false, before: Long? = null): SyncResult {
         if (!hasGroup || !connected()) throw Failure(Failure.Kind.NO_COMPUTERS)
         val cur = latestCopy
         if (cur != null && !cur.unread && (cur.kind == CopyKind.TEXT || cur.kind == CopyKind.SECRET) && cur.text == text) return SyncResult.NOTHING_NEW
         notMuted()
-        call(Request(clip_send = ClipSend(text = text, secret = secret)))
+        sendText(text, secret, before)
         return SyncResult.SENT
     }
 
