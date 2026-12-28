@@ -62,10 +62,24 @@ pub const INSIDE: usize = 120 << 10;
 pub const STATE: u32 = 8;
 /// The longest content, in packets: the largest file, which is 1 GiB.
 pub const CONTENT: u32 = 1 << 20;
-/// The packets of a content that are on their way at once, at most.
+/// The packets of a content that are on their way at once, at most. No more than
+/// came in the last [`PACE_MS`], and never fewer than the second number: what else
+/// goes to the device waits behind them, on a slow line as well.
 pub const WINDOW: u32 = 512;
-/// A device says how far a content came after so many packets.
+/// See [`WINDOW`].
+pub const WINDOW_LEAST: u32 = 32;
+/// See [`WINDOW`].
+pub const PACE_MS: u64 = 2_000;
+/// A device says how far a content came after so many packets, or with the next one
+/// after this long.
 pub const TOOK: u32 = 64;
+/// The same at its start, while few are on their way.
+pub const TOOK_FIRST: u32 = WINDOW_LEAST / 2;
+/// See [`TOOK`].
+pub const TOOK_MS: u64 = 500;
+/// While it is not known yet which of two connections to a device stays, no content
+/// goes there: it would go over both. So long it is until the next look.
+pub const SETTLES_MS: u64 = 100;
 /// A content, or the rest of one, up to this long comes in the answer and needs
 /// no transfer of its own.
 pub const SHORT: usize = 7 << 10;

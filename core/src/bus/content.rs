@@ -20,7 +20,8 @@ use zeroize::Zeroizing;
 use crate::bus::DeviceId;
 use crate::bus::error::Error;
 use crate::bus::limits::{
-    COMING, CONTENT_AWAY_MS, FILES, LIST, LOST_MS, QUIET_MS, QUIET_TIMES, TOOK, WINDOW, bytes_of, room_again,
+    COMING, CONTENT_AWAY_MS, FILES, LIST, LOST_MS, PACE_MS, QUIET_MS, QUIET_TIMES, TOOK, TOOK_FIRST, TOOK_MS, WINDOW,
+    WINDOW_LEAST, bytes_of, room_again,
 };
 use crate::bus::message::{Get, Given, Object, ROWS, Took};
 use crate::bus::node::ExchangeId;
@@ -161,8 +162,9 @@ struct Stream {
     early: BTreeMap<u32, Zeroizing<Vec<u8>>>,
     /// What came without a gap and is not written yet.
     whole: VecDeque<Zeroizing<Vec<u8>>>,
-    /// How far the other device knows it came.
+    /// How far the other device knows it came, and since when.
     told: u32,
+    told_at: u64,
     /// When the lost packets are named again, and the wait after that.
     lost_at: u64,
     lost_wait: u64,
@@ -180,6 +182,7 @@ impl Stream {
             early: BTreeMap::new(),
             whole: VecDeque::new(),
             told: 0,
+            told_at: 0,
             lost_at: u64::MAX,
             lost_wait: LOST_MS,
         }
@@ -406,6 +409,7 @@ impl Fetch {
         match given {
             Given::In(transfer) => {
                 s.transfer = Some(transfer);
+                s.told_at = now;
                 s.lost_at = now.saturating_add(s.lost_wait);
                 self.acts.push(Act::Tell(s.took(transfer, 0, false)));
                 Ok(())
@@ -448,6 +452,7 @@ impl Fetch {
         (s.lost_wait, s.lost_at) = (LOST_MS, now.saturating_add(LOST_MS));
         let last = s.early.last_key_value().map_or(s.up_to, |(n, _)| *n);
         let gap = packet > last.saturating_add(1);
+        let often = if s.up_to < TOOK.saturating_mul(2) { TOOK_FIRST } else { TOOK };
         s.early.insert(packet, bytes);
         while let Some(b) = s.early.remove(&s.up_to.saturating_add(1)) {
             s.up_to = s.up_to.saturating_add(1);
@@ -457,9 +462,13 @@ impl Fetch {
             // The transfer ended with its last packet.
             s.transfer = None;
             s.lost_at = u64::MAX;
-        } else if gap || s.up_to.saturating_sub(s.told) >= TOOK || s.up_to.saturating_add(1) == count {
+        } else if gap
+            || s.up_to.saturating_sub(s.told) >= often
+            || s.up_to > s.told && now >= s.told_at.saturating_add(TOOK_MS)
+            || s.up_to.saturating_add(1) == count
+        {
             // The last packet goes only when all the others are here.
-            s.told = s.up_to;
+            (s.told, s.told_at) = (s.up_to, now);
             self.acts.push(Act::Tell(s.took(transfer, count, false)));
         }
         self.write()
@@ -507,12 +516,24 @@ pub(crate) struct Giving {
     /// The highest packet that went, and how far the other device says it came.
     sent: u32,
     up_to: u32,
+    /// How many packets behind that may be on their way, and when it said the last
+    /// news.
+    window: u32,
+    news: u64,
     /// The device knows the transfer.
     known: bool,
     /// The packets that go again.
     lost: Vec<(u32, u32)>,
+    /// The connection they go over, the last packet that went before it was there,
+    /// and the last of those that went again since. Only what is between the two is
+    /// lost: the rest is on its way, however long a slow line takes.
+    over: Option<u64>,
+    before_it: u32,
+    since_it: u32,
     /// When it is given up, unless the device says something before.
     pub until: u64,
+    /// No connection to the device is chosen yet: when to look again.
+    pub waits: Option<u64>,
     /// What was read last, and where that begins.
     read: (u64, Zeroizing<Vec<u8>>),
 }
@@ -540,24 +561,53 @@ impl Giving {
             count: Giving::count(g).unwrap_or(0),
             sent: 0,
             up_to: 0,
+            window: WINDOW_LEAST,
+            news: now,
             known: false,
             lost: Vec::new(),
+            over: None,
+            before_it: 0,
+            since_it: 0,
             until: now.saturating_add(CONTENT_AWAY_MS),
+            waits: None,
             read: (Giving::begins(g), first),
         }
     }
 
-    /// The device says how far it came.
-    pub fn took(&mut self, now: u64, t: &Took) {
-        self.known = true;
+    /// The device says how far it came. True when more of it is there.
+    pub fn took(&mut self, now: u64, t: &Took) -> bool {
+        if !core::mem::replace(&mut self.known, true) {
+            self.news = now;
+        }
         self.until = now.saturating_add(CONTENT_AWAY_MS);
+        let before = self.up_to;
         self.up_to = self.up_to.max(t.up_to.min(self.sent));
+        let more = self.up_to.saturating_sub(before);
+        if more > 0 {
+            let took = now.saturating_sub(self.news).max(1);
+            let ahead = u64::from(more).saturating_mul(PACE_MS).checked_div(took).unwrap_or(0);
+            // Twice as many at once: two words that came together say little.
+            let most = self.window.saturating_mul(2).min(WINDOW);
+            self.window = u32::try_from(ahead).unwrap_or(WINDOW).clamp(WINDOW_LEAST, most);
+            self.news = now;
+        }
         let (up_to, sent) = (self.up_to, self.sent);
+        let (on_its_way, before, since) = (self.over.is_some(), self.before_it, self.since_it);
         let row = |(first, last): &(u32, u32)| {
-            let row = ((*first).max(up_to.saturating_add(1)), (*last).min(sent));
+            let (from, to) = if on_its_way { (up_to.max(since), before) } else { (up_to, sent) };
+            let row = ((*first).max(from.saturating_add(1)), (*last).min(to));
             (row.0 <= row.1).then_some(row)
         };
         self.lost = t.lost.iter().filter_map(row).collect();
+        more > 0
+    }
+
+    /// The packets go over this connection from now on; None where they may get
+    /// lost.
+    pub fn goes_over(&mut self, connection: Option<u64>) {
+        if self.over != connection {
+            (self.over, self.before_it, self.since_it) = (connection, self.sent, 0);
+        }
     }
 
     /// The next packet that may go, and whether it is the last one: that one goes
@@ -571,13 +621,15 @@ impl Giving {
         }
         let next = self.sent.saturating_add(1);
         let last = next == self.count;
-        let may = if last { self.up_to.saturating_add(1) == next } else { next <= self.up_to.saturating_add(WINDOW) };
+        let may =
+            if last { self.up_to.saturating_add(1) == next } else { next <= self.up_to.saturating_add(self.window) };
         (may && next <= self.count).then_some((next, last))
     }
 
     /// The packet that [`Giving::next`] named went. True when it was the last one.
     pub fn went(&mut self, packet: u32) -> bool {
         if let Some(row) = self.lost.first_mut().filter(|row| row.0 == packet) {
+            self.since_it = packet;
             row.0 = packet.saturating_add(1);
             if row.0 > row.1 {
                 self.lost.remove(0);
@@ -604,5 +656,81 @@ impl Giving {
     /// The bytes from `at` on were read.
     pub fn reads(&mut self, at: u64, bytes: Zeroizing<Vec<u8>>) {
         self.read = (at, bytes);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use alloc::vec;
+
+    use super::*;
+
+    /// What goes next until nothing may, the last packet left aside.
+    fn all(g: &mut Giving) -> Vec<u32> {
+        let mut went = Vec::new();
+        while let Some((packet, false)) = g.next() {
+            went.push(packet);
+            g.went(packet);
+        }
+        went
+    }
+
+    fn giving() -> Giving {
+        let object = Object { sha256: [1; 32], length: PACKET * 1_000 };
+        let get = Get { object, from: 0, instead: None };
+        Giving::new(0, DeviceId([2; 32]), &get, 7, Zeroizing::new(Vec::new()))
+    }
+
+    fn took(up_to: u32, lost: Vec<(u32, u32)>) -> Took {
+        Took { transfer: 7, up_to, lost }
+    }
+
+    /// On a connection that loses nothing, what the device misses is still on its
+    /// way. What went before that one was there goes again, once.
+    #[test]
+    fn only_what_an_ended_connection_took_with_it_goes_again() {
+        let mut g = giving();
+        g.goes_over(Some(1));
+        g.took(0, &took(0, vec![]));
+        assert_eq!(all(&mut g), (1..=32).collect::<Vec<_>>());
+        g.took(4_000, &took(10, vec![(11, u32::MAX)]));
+        assert_eq!(all(&mut g), (33..=42).collect::<Vec<_>>());
+
+        g.goes_over(Some(2));
+        g.took(5_000, &took(10, vec![(11, u32::MAX)]));
+        assert_eq!(all(&mut g), (11..=42).collect::<Vec<_>>());
+        g.took(6_000, &took(20, vec![(21, u32::MAX)]));
+        let next = all(&mut g);
+        assert!(next.iter().all(|p| *p > 42), "again: {next:?}");
+    }
+
+    /// Where messages get lost, what the device names goes again each time.
+    #[test]
+    fn what_was_lost_goes_again() {
+        let mut g = giving();
+        g.took(0, &took(0, vec![]));
+        assert_eq!(all(&mut g).len(), 32);
+        for at in [1_000, 2_000] {
+            g.took(at, &took(3, vec![(4, 5)]));
+            assert_eq!(all(&mut g).into_iter().filter(|p| *p <= 32).collect::<Vec<_>>(), [4, 5]);
+        }
+    }
+
+    /// As many packets are on their way as came in the last two seconds, from 32 to
+    /// 512, and no more than twice as many as before.
+    #[test]
+    fn a_fast_line_gets_more_at_once() {
+        let mut g = giving();
+        g.took(0, &took(0, vec![]));
+        let mut now = 0;
+        for ahead in [32, 64, 128, 256, 512, 512] {
+            let went = all(&mut g);
+            let last = *went.last().unwrap();
+            assert_eq!(last - g.up_to, ahead);
+            now += 10;
+            g.took(now, &took(last.min(g.up_to + 32), vec![]));
+        }
+        g.took(now + 60_000, &took(g.up_to + 1, vec![]));
+        assert_eq!(g.window, WINDOW_LEAST);
     }
 }

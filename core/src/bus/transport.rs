@@ -94,6 +94,19 @@ pub trait Transport: Send {
     /// session of a device outlives its connection.
     fn reached(&self) -> Vec<Path>;
 
+    /// Whether it is known which way to `device` stays. Until then a message for it
+    /// may go over several connections.
+    fn is_settled(&self, _device: &DeviceId) -> bool {
+        true
+    }
+
+    /// The number of the connection that carries what goes to `device`: all of it
+    /// comes, in its order, as long as that one is there. None where a message may
+    /// get lost.
+    fn connection(&self, _device: &DeviceId) -> Option<u64> {
+        None
+    }
+
     /// Whether the transport wants to know whose the messages from `from`
     /// are ([`Transport::whose`]).
     fn asks(&self, _from: &Address) -> bool {

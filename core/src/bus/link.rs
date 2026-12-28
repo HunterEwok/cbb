@@ -880,7 +880,7 @@ impl Links {
 
     /// The best connection to `device`: a proven one, and of two the one
     /// with the lesser tag, which both ends see alike.
-    fn way(&self, device: &DeviceId) -> Option<Conn> {
+    pub fn way(&self, device: &DeviceId) -> Option<Conn> {
         let serve = self.links.iter().filter(|(_, l)| l.serves(device));
         serve.min_by_key(|(_, l)| (!l.proven, l.tag)).map(|(c, _)| *c)
     }
@@ -899,6 +899,14 @@ impl Links {
         let new = |l: &Link| l.device.is_some_and(|(_, since)| now < since.saturating_add(LEAVE_MS));
         let better = |l: &Link| l.serves(device) && l.tag < best.tag && new(l);
         best.proven && self.lives(best, device) && !self.links.values().any(better)
+    }
+
+    /// Whether what goes to `device` goes over one connection
+    /// ([`crate::bus::transport::Transport::is_settled`]).
+    pub fn is_settled(&self, now: u64, device: &DeviceId) -> bool {
+        let several = self.links.values().filter(|l| l.serves(device)).count() > 1;
+        let best = self.way(device).and_then(|c| self.links.get(&c));
+        !several || best.is_some_and(|l| self.is_chosen(now, l, device))
     }
 
     /// Of the proven connections to `device` the best one stays, once it is known

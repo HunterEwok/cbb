@@ -872,6 +872,18 @@ impl<'m> Node<'m> {
         self.parts.transport.reached()
     }
 
+    /// Whether it is known which connection to `device` stays
+    /// ([`Transport::is_settled`]).
+    pub fn is_settled(&self, device: &DeviceId) -> bool {
+        self.parts.transport.is_settled(device)
+    }
+
+    /// The connection that carries what goes to `device`
+    /// ([`Transport::connection`]).
+    pub fn connection(&self, device: &DeviceId) -> Option<u64> {
+        self.parts.transport.connection(device)
+    }
+
     /// Ends the connections to a device that was removed
     /// ([`Transport::end`]).
     pub fn end(&mut self, device: DeviceId) {

@@ -22,7 +22,7 @@ use crate::bus::command::{End, Order, Outcome, Paste, What as Pastes};
 use crate::bus::content::{Act, Fetch, Giving, Item, Over, Sink, object, objects, read_list, write_list};
 use crate::bus::error::Error;
 use crate::bus::group_copy::Edition;
-use crate::bus::limits::{GIVING, INSIDE, MESSAGE, OFFER_MS, OUTCOME_MS, SHORT};
+use crate::bus::limits::{GIVING, INSIDE, MESSAGE, OFFER_MS, OUTCOME_MS, SETTLES_MS, SHORT};
 use crate::bus::message::{
     Arrived, Bring, Code, Copy, Do, Get, Id, List, Made, Object, Offer, Purpose, Request, Text, Took,
 };
@@ -354,6 +354,7 @@ impl Member<'_> {
         }
         match self.node.open(now, from, count) {
             Ok(transfer) => {
+                self.goes_on(now, from, &g.object);
                 self.givings.push(Giving::new(now, from, g, transfer, first));
                 self.node.reply(now, request, &Given::In(transfer).encode());
             }
@@ -366,8 +367,15 @@ impl Member<'_> {
 
     /// `from` says how far a content came to it.
     pub(super) fn took(&mut self, now: u64, from: DeviceId, t: &Took) {
-        if let Some(g) = self.givings.iter_mut().find(|g| (g.to, g.transfer) == (from, t.transfer)) {
-            g.took(now, t);
+        let over = self.node.connection(&from);
+        if let Some(g) = self.givings.iter_mut().find(|g| (g.to, g.transfer) == (from, t.transfer))
+            && {
+                g.goes_over(over);
+                g.took(now, t)
+            }
+        {
+            let o = g.object;
+            self.goes_on(now, from, &o);
         }
     }
 
@@ -379,7 +387,11 @@ impl Member<'_> {
                 self.node.cancel(now, g.to, g.transfer);
                 continue;
             }
-            if self.give_some(now, &mut g, &mut moved)? {
+            // While nothing may go, nothing is asked.
+            let waits = g.next().is_some() && !self.node.is_settled(&g.to);
+            g.goes_over(self.node.connection(&g.to));
+            g.waits = waits.then(|| now.saturating_add(SETTLES_MS));
+            if waits || self.give_some(now, &mut g, &mut moved)? {
                 self.givings.push(g);
             }
         }
@@ -531,7 +543,7 @@ impl Member<'_> {
     /// When [`Member::files_due`] has something to do.
     pub(super) fn files_next(&self) -> Option<u64> {
         let offers = self.offers.iter().map(|o| o.until);
-        let givings = self.givings.iter().map(|g| g.until);
+        let givings = self.givings.iter().map(|g| g.waits.map_or(g.until, |at| at.min(g.until)));
         let lent = self.lent.iter().map(|l| l.until);
         self.fetches.iter().map(Fetch::due).chain(offers).chain(givings).chain(lent).min()
     }

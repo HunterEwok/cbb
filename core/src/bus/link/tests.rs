@@ -393,16 +393,20 @@ fn a_dead_connection_takes_nothing_with_it() {
 #[test]
 fn the_better_of_two_gets_its_proof() {
     let mut l = device();
+    assert!(l.is_settled(0, &B), "there is none");
     let worse = taken(&mut l, 0, 9);
     whose(&mut l, 0, worse, B, true);
+    assert!(l.is_settled(0, &B), "there is one");
     let better = taken(&mut l, 10, 1);
     whose(&mut l, 10, better, B, false);
+    assert!(!l.is_settled(20, &B), "nobody knows which one stays");
     l.came(20, worse, &frame(b""));
     acts(&mut l);
     l.send(30, To::Device(B, None), b"for b").unwrap();
     assert_eq!(acts(&mut l), [Act::Write(better, frame(b"for b")), Act::Write(worse, frame(b"for b"))]);
     l.came(40, better, &frame(b"the answer"));
     whose(&mut l, 40, better, B, true);
+    assert!(l.is_settled(40, &B) && l.way(&B) == Some(better));
     l.send(50, To::Device(B, None), b"next").unwrap();
     assert_eq!(acts(&mut l), [Act::Write(better, frame(b"next"))]);
     let due = l.tick(1_000).unwrap();

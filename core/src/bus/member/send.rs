@@ -27,7 +27,7 @@ use crate::bus::limits::{
 };
 use crate::bus::local::Number;
 use crate::bus::mail::Posted;
-use crate::bus::message::{Arrived, Copy, Do, Id, List, Made, Offer, Request, Text};
+use crate::bus::message::{Arrived, Copy, Do, Id, List, Made, Object, Offer, Request, Text};
 use crate::bus::node::{Answer, ExchangeId, Way};
 use crate::mailbox::tiers::UNIT_LIFE;
 
@@ -88,8 +88,8 @@ pub(super) struct Sending {
     lies: bool,
     /// It went somewhere.
     went: bool,
-    /// The device asks this one for the rest of it.
-    asks_back: bool,
+    /// What the device asks this one for before it answers.
+    rest: Vec<Object>,
     /// Who hears the outcome of a command.
     end: Option<End>,
 }
@@ -127,17 +127,20 @@ pub(super) enum Fate {
     NoFiles,
 }
 
+/// The contents that a request names, which the device asks for.
+fn named(r: &Request) -> Vec<Object> {
+    let texts = match r {
+        Request::Copy(c) => [c.text.as_ref(), c.html.as_ref()],
+        Request::Do(Do { order: Order::Paste(Paste { what: Pastes::Text(t), .. }), .. }) => [Some(t), None],
+        _ => [None, None],
+    };
+    let object = |t: &Text| if let Text::Object(o) = t { Some(*o) } else { None };
+    texts.into_iter().flatten().filter_map(object).collect()
+}
+
 /// The bytes that a request names beside those it has.
 fn beside(r: &Request) -> usize {
-    let long = |t: Option<&Text>| match t {
-        Some(Text::Object(o)) => usize::try_from(o.length).unwrap_or(usize::MAX),
-        _ => 0,
-    };
-    match r {
-        Request::Copy(c) => long(c.text.as_ref()).saturating_add(long(c.html.as_ref())),
-        Request::Do(Do { order: Order::Paste(Paste { what: Pastes::Text(t), .. }), .. }) => long(Some(t)),
-        _ => 0,
-    }
+    named(r).iter().fold(0, |sum, o| sum.saturating_add(usize::try_from(o.length).unwrap_or(usize::MAX)))
 }
 
 impl Member<'_> {
@@ -164,7 +167,7 @@ impl Member<'_> {
             token: None,
             lies: false,
             went: false,
-            asks_back: false,
+            rest: Vec::new(),
             end: None,
         });
     }
@@ -187,6 +190,14 @@ impl Member<'_> {
     pub(super) fn wake(&mut self, now: u64, to: DeviceId) {
         self.sendings.iter_mut().filter(|s| s.to == to && s.token.is_none() && !s.lies).for_each(|s| {
             (s.next, s.paused) = (now, 0);
+        });
+    }
+
+    /// `to` got more of the content `o`, or asks for it. What names it is answered once
+    /// the device has all of it, however slow the line is: the wait begins anew.
+    pub(super) fn goes_on(&mut self, now: u64, to: DeviceId, o: &Object) {
+        self.sendings.iter_mut().filter(|s| s.to == to && s.exchange.is_some() && s.rest.contains(o)).for_each(|s| {
+            s.until = s.until.max(now.saturating_add(OUTCOME_MS));
         });
     }
 
@@ -244,7 +255,7 @@ impl Member<'_> {
                 }
                 // What a mailbox does not take whole may go there without its
                 // formatting. The device knows a copy by its ID, should it have it.
-                if matches!(s.what, What::Copy(_)) && (!s.asks_back || !straight) {
+                if matches!(s.what, What::Copy(_)) && (s.rest.is_empty() || !straight) {
                     self.node.stop(now, x);
                     (s.exchange, s.until) = (None, now.saturating_add(TAKES_MS));
                     return self.ask(now, s, Some(life));
@@ -319,7 +330,7 @@ impl Member<'_> {
         (s.asked, s.paused) = (now, 0);
         // The outcome of a command is its answer, and what the device has to ask
         // for takes as long as that.
-        let slow = s.asks_back || matches!(s.what, What::Do(_));
+        let slow = !s.rest.is_empty() || matches!(s.what, What::Do(_));
         let more = if slow { OUTCOME_MS } else { ANSWER_MS };
         s.until = now.saturating_add(more).saturating_add(s.long);
         // The next look says how long the answer is waited for.
@@ -334,7 +345,7 @@ impl Member<'_> {
 
     /// Whether the mailbox of its device takes the request as it went out.
     fn fits(&self, s: &Sending) -> bool {
-        !s.asks_back && self.node.card(s.to).is_some_and(|c| s.length <= room(c.packets))
+        s.rest.is_empty() && self.node.card(s.to).is_some_and(|c| s.length <= room(c.packets))
     }
 
     /// The messages that went out go into the mailbox too, for `life` seconds. In
@@ -398,7 +409,7 @@ impl Member<'_> {
             let body = request.encode();
             let long = body.len().saturating_add(beside(&request)) / LONG_STEP;
             s.long = u64::try_from(long).unwrap_or(0).saturating_mul(LONG_MS);
-            (s.length, s.asks_back) = (body.len(), beside(&request) > 0);
+            (s.length, s.rest) = (body.len(), named(&request));
             let way = if life.is_some() { Way::Held } else { Way::Now };
             self.node.ask(now, s.to, (request.protocol(), request.answer()), &body, way)
         };

@@ -857,6 +857,14 @@ impl Transport for Lan {
         self.state().links.reached()
     }
 
+    fn is_settled(&self, device: &DeviceId) -> bool {
+        self.state().links.is_settled(self.now(), device)
+    }
+
+    fn connection(&self, device: &DeviceId) -> Option<u64> {
+        self.state().links.way(device)
+    }
+
     fn asks(&self, from: &Address) -> bool {
         self.state().links.asks(from)
     }

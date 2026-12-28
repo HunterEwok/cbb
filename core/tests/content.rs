@@ -479,8 +479,8 @@ fn only_the_lost_packets_go_again() {
 /// there: wherever one of them was lost, it goes again alone.
 #[test]
 fn the_last_packet_waits_for_all_the_others() {
-    for (lost, at) in [("the first", 0), ("one in the middle", 20), ("the last that went", 38)] {
-        let mut f = Folder::new(&[40 << 10]);
+    for (lost, at) in [("the first", 0), ("one in the middle", 20), ("the last that went", 28)] {
+        let mut f = Folder::new(&[30 << 10]);
         f.send(TWO);
         f.g.settle();
         let basket = f.fetch(TWO, Basket::default());
@@ -493,7 +493,7 @@ fn the_last_packet_waits_for_all_the_others() {
         let now = f.g.now;
         f.g.member(ONE).drive(now).unwrap();
         let sent = f.g.net.take_held();
-        assert_eq!(sent.len(), 39, "{lost}: the 40 packets of the file without the last");
+        assert_eq!(sent.len(), 29, "{lost}: the 30 packets of the file without the last");
         f.g.net.release(false);
         sent.iter().enumerate().filter(|(i, _)| *i != at).for_each(|(_, m)| f.g.net.deliver(m));
         let before = f.g.net.sent();

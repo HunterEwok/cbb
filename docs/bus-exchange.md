@@ -225,10 +225,12 @@ named by its SHA-256, and the receiver asks for it.
 1. **`get`** names the content and how many packets of it are there. The answer has the bytes themselves up to
    7 KiB, or the number of the transfer on `0xF012` that brings them: packet n has the bytes from
    (packets that were there + n - 1) × 1,024.
-2. **At most 512 packets** are on their way. The bus gives each packet as it comes, once, in any order.
-   The receiver puts them in order, and after every 64 it says with `took` up to where it has them and
-   which ones are missing.
-3. **Only the missing ones** go again, for the bus keeps nothing that it sent. The sender holds back the packet it
+2. **As many packets are on their way** as came in the last 2 seconds, from 32 to 512, so that a slow line stays
+   free for what is short. The bus gives each packet as it comes, once, in any order.
+   The receiver puts them in order, and after every 64, or half a second, it says with `took` up to where it has
+   them and which ones are missing.
+3. **Only the missing ones** go again, for the bus keeps nothing that it sent. Over a straight connection those are
+   the ones that went before it was there: it loses nothing, however long a slow line takes. The sender holds back the packet it
    marks as the last until all others are there: after it the bus takes nothing more in that transfer.
 4. **The whole** is checked by its SHA-256 before anybody gets it.
 
@@ -279,7 +281,7 @@ group downloads it once.
 | A thing waits for the answer before it goes to the mailbox | 2 s, and 1 s more for each 64 KiB |
 | A thing that the bus does not take yet waits | 10 s |
 | A command is begun only when it is at most this old | 10 s |
-| The outcome of a command is waited for | 30 s |
+| The outcome of a command is waited for | 30 s, anew each time more of its content came |
 | Commands of others that a device carries out at once | 8 |
 | A device that leaves waits for the others | 3 s |
 | The clock of another device is read again after | 1 h |

@@ -7,6 +7,7 @@
 #[allow(dead_code, reason = "the tests of troubles.rs use the rest of it")]
 mod group;
 
+use std::collections::VecDeque;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 
@@ -1209,6 +1210,42 @@ fn devices_on_unproven_paths_come_to_rest() {
     let sent = g.net.sent();
     g.pass(600_000);
     assert_eq!(g.net.sent(), sent, "{}", g.log(ONE));
+}
+
+/// 900 KB go over a line of 20 KB a second, which takes longer than any answer is
+/// waited for at first. They go once, and never so many of them at a time that
+/// something else would wait for long behind them.
+#[test]
+fn a_long_text_comes_over_a_slow_line() {
+    const TEXT: usize = 900 << 10;
+    let mut g = Group::with(&[HOST, ONE]);
+    let text = "x".repeat(TEXT);
+    g.net.hold();
+    g.copy(ONE, &text);
+    let (mut line, mut room) = (VecDeque::<Flying>::new(), 0);
+    let (mut waited, mut went) = (0, 0);
+    let begins = g.now;
+    while g.shown(HOST).as_ref() != Some(&text) {
+        g.pass(50);
+        assert!(g.now < begins + 60_000, "{went} bytes went: {}", g.log(ONE));
+        for m in g.net.take_held() {
+            if m.from == g.ids[ONE] { line.push_back(m) } else { g.net.deliver(&m) }
+        }
+        waited = waited.max(line.iter().map(|m| m.bytes.len()).sum());
+        room += 1_000;
+        while let Some(m) = line.pop_front_if(|m| m.bytes.len() <= room) {
+            room -= m.bytes.len();
+            went += m.bytes.len();
+            g.net.deliver(&m);
+        }
+        room = room.min(2_000);
+    }
+    g.net.release(false);
+    g.settle();
+    assert!(went < TEXT * 11 / 10, "{went} bytes went");
+    assert!(waited < 100_000, "{waited} bytes waited");
+    let sent = g.events[ONE].iter().any(|e| matches!(e, Event::Sent { reached: true, .. }));
+    assert!(sent, "{}", g.log(ONE));
 }
 
 /// A network that brings the announcement of a device once more, over a second
