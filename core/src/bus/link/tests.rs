@@ -104,6 +104,12 @@ fn by_hand(l: &mut Links, now: u64, name: &str, last: u8) -> bool {
     l.found(now, name, place(last), None)
 }
 
+/// The place `n` of many, each at a port of its own.
+fn one_of_many(l: &mut Links, now: u64, n: usize) -> bool {
+    let at = SocketAddr::new(ip(2), u16::try_from(1_000 + n).unwrap());
+    l.found(now, &alloc::format!("{n}"), vec![at], None)
+}
+
 fn whose(l: &mut Links, now: u64, c: Conn, d: DeviceId, proven: bool) -> bool {
     l.whose(now, &address(c).unwrap(), d, proven)
 }
@@ -249,10 +255,10 @@ fn dials_grow_rare() {
 
     let mut l = device();
     for i in 0..MAX_FOUND {
-        assert!(by_hand(&mut l, 0, &alloc::format!("{i}"), 2));
+        assert!(one_of_many(&mut l, 0, i));
     }
     assert!(!by_hand(&mut l, 0, "more", 2));
-    assert!(by_hand(&mut l, 0, "1", 2));
+    assert!(one_of_many(&mut l, 0, 1));
     l.tick(0);
     assert_eq!(acts(&mut l).len(), MAX_DIALS);
 }
@@ -329,6 +335,46 @@ fn every_address_of_a_place_has_its_turn() {
     l.closed(next, other);
     let next = l.tick(next).unwrap();
     assert_eq!(dialed(&mut l, next).remove(0).1[0], all[1]);
+}
+
+/// A device that started again some times is on the network under all the names it
+/// had: this one makes one connection to it, and one after another when the first
+/// comes to nothing. An address that only some of them share keeps no other device
+/// waiting.
+#[test]
+fn the_names_of_one_place_get_one_connection() {
+    let mut l = device();
+    let all = addrs(&[2, 3]);
+    for name in ["a", "b", "c", "d"] {
+        l.found(0, name, all.clone(), None);
+    }
+    let [(c, to)] = &dialed(&mut l, 0)[..] else { panic!("more than one") };
+    assert_eq!(*to, all);
+    l.answered(*c, to[0]);
+    assert_eq!(dialed(&mut l, 500), []);
+    // What this one learned holds for the others.
+    l.closed(600, *c);
+    let [(c, to)] = &dialed(&mut l, 600)[..] else { panic!("no other name at once") };
+    assert_eq!(to[0], all[1]);
+    l.answered(*c, to[0]);
+    l.opened(700, *c, [1; 32], exported([1; 32]), Way::Group);
+    answer([1; 32], &mut l, 700, *c);
+    whose(&mut l, 700, *c, B, true);
+    l.came(20_000, *c, &frame(b""));
+    assert_eq!(dialed(&mut l, 20_000), []);
+
+    // The network of a virtual machine has the same address on another computer.
+    l.found(20_000, "other", addrs(&[3, 9]), None);
+    assert_eq!(dialed(&mut l, 20_000).into_iter().map(|d| d.1).collect::<Vec<_>>(), [addrs(&[9])]);
+    l.found(20_000, "nothing else", addrs(&[3]), None);
+    assert_eq!(dialed(&mut l, 20_000), []);
+
+    // The device started again under one more name: one connection, not five.
+    l.closed(21_000, *c);
+    l.found(21_000, "e", all.clone(), None);
+    let again = dialed(&mut l, 21_000);
+    assert_eq!(again.iter().filter(|d| d.1 == [all[1], all[0]] || d.1 == all).count(), 1, "{again:?}");
+    whose(&mut l, 21_000, again[0].0, B, true);
 }
 
 /// A device that was removed sends first all it had for this one. The packets of it
@@ -777,7 +823,7 @@ fn unproven_places_leave_room() {
 
     let mut l = device();
     for n in 0..200 {
-        by_hand(&mut l, 0, &alloc::format!("{n}"), 3);
+        one_of_many(&mut l, 0, n);
     }
     let (mut now, mut dialed) = (0, 0);
     while now < 10 * PROOF_MS {

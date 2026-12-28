@@ -307,8 +307,11 @@ struct Link {
     way: Way,
     /// The place this device dialed; None when the other end did.
     dialed: Option<String>,
-    /// The address of that place where somebody answered.
+    /// The addresses of that place, the one it is dialed at, and whether somebody
+    /// answered there.
+    place: Vec<SocketAddr>,
     at: Option<SocketAddr>,
+    answered: bool,
     /// Where the other end dialed from.
     from: Option<IpAddr>,
     tag: Option<Tag>,
@@ -344,7 +347,9 @@ impl Link {
             stage: Stage::Closed,
             way: Way::Group,
             dialed,
+            place: Vec::new(),
             at: None,
+            answered: false,
             from,
             tag: None,
             device: None,
@@ -769,7 +774,7 @@ impl Links {
     /// Somebody takes the connection `conn` that this device makes at the address `at`.
     pub fn answered(&mut self, conn: Conn, at: SocketAddr) {
         if let Some(l) = self.links.get_mut(&conn) {
-            l.at = Some(at);
+            (l.at, l.answered) = (Some(at), true);
         }
     }
 
@@ -854,7 +859,7 @@ impl Links {
         let held = l.is_open() && l.device.is_some() && l.opened.saturating_add(HELD_MS) <= now;
         // One that ends beside a proven one was only too many.
         let too_many = l.device.is_some_and(|(d, _)| self.links.values().any(|o| o.proven && o.serves(&d)));
-        let failed = l.at.filter(|_| !l.proven && !too_many);
+        let failed = l.at.filter(|_| l.answered && !l.proven && !too_many);
         if let Some(v) = self.visit_of(conn) {
             v.conn = None;
             if held {
@@ -867,17 +872,21 @@ impl Links {
             }
         }
         for (name, f) in &mut self.found {
+            let same = l.way == Way::Group && l.dialed.is_some() && f.addrs.all == l.place;
             if l.way == Way::Group && l.dialed.as_ref() == Some(name) {
                 f.conn = None;
                 f.unproven |= unproven;
                 if held {
                     f.wait = AGAIN_MS;
                 }
-                let goes_on = failed.is_some_and(|at| f.addrs.fails(at));
+                let goes_on = same && failed.is_some_and(|at| f.addrs.fails(at));
                 f.next = now.saturating_add(if goes_on { AGAIN_MS } else { f.wait });
                 if !goes_on {
                     f.wait = f.wait.saturating_mul(2).min(MAX_AGAIN_MS);
                 }
+            } else if let Some(at) = failed.filter(|_| same) {
+                // Another name of the same place goes on where this one stopped.
+                f.addrs.fails(at);
             } else if l.device.is_some_and(|(d, _)| f.device == Some(d)) {
                 // Its other connection ended: this place is worth a try.
                 f.wait = AGAIN_MS;
@@ -1123,13 +1132,17 @@ impl Links {
         }
         l.proven |= proven;
         let place = l.dialed.clone().filter(|_| l.way == Way::Group);
+        let addrs = l.place.clone();
         // Who proves itself at the door has a session with this device.
         let knows = l.goes_first() || l.is_at_door() && proven;
         if let Some(v) = self.visit_of(c) {
             v.device = Some(device);
         }
-        if let Some(f) = place.as_ref().and_then(|name| self.found.get_mut(name)) {
-            f.device = Some(device);
+        if place.is_some() {
+            // The names a device had before lead there too, until the network forgets
+            // them.
+            let is = |(name, f): &(&String, &mut Found)| place.as_ref() == Some(*name) || f.addrs.all == addrs;
+            self.found.iter_mut().filter(is).for_each(|(_, f)| f.device = Some(device));
         }
         if new && !proven {
             self.make_room(now, c);
@@ -1257,7 +1270,8 @@ impl Links {
         }
         let ends = self.links.values().filter_map(|l| self.ends(l).map(|e| e.0));
         let pings = self.links.values().filter_map(|l| self.pings(l));
-        let dials = self.waiting().filter(|_| self.may_dial()).map(|(_, f)| f.next);
+        let may_dial = self.may_dial();
+        let dials = self.free(may_dial).into_iter().map(|(_, f, _)| f.next);
         let visit = self.next_visit().map(|(_, next)| next);
         let marks = self.found.values().any(|f| f.marked.is_some());
         let over = self.step(now).filter(|_| marks).map(|(_, over)| STEP_S.saturating_sub(over));
@@ -1309,6 +1323,21 @@ impl Links {
     fn waiting(&self) -> impl Iterator<Item = (&String, &Found)> {
         let has = |d: DeviceId| self.links.values().any(|l| l.proven && l.serves(&d));
         self.found.iter().filter(move |(_, f)| f.fit.is_some() && f.conn.is_none() && !f.device.is_some_and(has))
+    }
+
+    /// Those of them to dial, when this device `may`, and at which addresses. A device
+    /// that started again has another name there, and the network keeps those it had
+    /// for more than an hour: they all lead to one place, which gets one connection.
+    fn free(&self, may: bool) -> Vec<(&String, &Found, Vec<SocketAddr>)> {
+        if !may {
+            return Vec::new();
+        }
+        let busy: Vec<&Link> = self.links.values().filter(|l| l.way == Way::Group && l.dialed.is_some()).collect();
+        let free = self.waiting().filter(|(_, f)| !busy.iter().any(|l| l.place == f.addrs.all));
+        let at = |f: &Found| -> Vec<SocketAddr> {
+            f.addrs.in_turn().filter(|a| !busy.iter().any(|l| l.at == Some(*a))).collect()
+        };
+        free.map(|(name, f)| (name, f, at(f))).filter(|(.., addrs)| !addrs.is_empty()).collect()
     }
 
     fn may_dial(&self) -> bool {
@@ -1367,9 +1396,11 @@ impl Links {
         while self.may_dial() {
             // Who waits longest goes first, so that places nobody answers at
             // hold up no other.
-            let next = self.waiting().filter(|(_, f)| f.next <= now).min_by_key(|(_, f)| f.next);
-            let Some((name, addrs)) = next.map(|(name, f)| (name.clone(), f.addrs.in_turn().collect())) else { return };
-            let c = self.add(Link::new(Some(name.clone()), None));
+            let next = self.free(true).into_iter().filter(|(_, f, _)| f.next <= now).min_by_key(|(_, f, _)| f.next);
+            let Some((name, place, addrs)) = next.map(|(name, f, to)| (name.clone(), f.addrs.all.clone(), to)) else {
+                return;
+            };
+            let c = self.add(Link { place, at: addrs.first().copied(), ..Link::new(Some(name.clone()), None) });
             if let Some(f) = self.found.get_mut(&name) {
                 f.conn = Some(c);
             }
