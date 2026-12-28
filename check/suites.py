@@ -328,8 +328,9 @@ def run_tests(only):
         while more := {s.after for s in steps if s.name in wanted and s.after} - wanted:
             wanted |= more
         steps[:] = [s for s in steps if s.name in wanted]
+        there = {s.name for s in steps}
         for s in steps:
-            s.after = s.after if s.after in wanted else None
+            s.after = s.after if s.after in there else None
     going = []
     while any(s.state in ("waits", "runs") for s in list(steps)):
         known = {s.name: s for s in list(steps)}
