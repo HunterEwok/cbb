@@ -8,7 +8,7 @@
 use std::collections::BTreeSet;
 use std::io::{Read, Write};
 use std::net::{Shutdown, TcpListener, TcpStream};
-use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst};
 use std::sync::mpsc::{TryRecvError, channel};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -34,6 +34,8 @@ pub struct Way {
     pub hush: Arc<AtomicUsize>,
     /// The same for what goes to the server; its answers still come.
     pub deaf: Arc<AtomicUsize>,
+    /// The bytes that went to the server.
+    carried: Arc<AtomicUsize>,
 }
 
 impl Way {
@@ -56,9 +58,11 @@ impl Way {
             open: Arc::default(),
             hush: Arc::default(),
             deaf: Arc::default(),
+            carried: Arc::default(),
         };
         let (count, most, open, hush, deaf, port) =
             (way.count.clone(), way.most.clone(), way.open.clone(), way.hush.clone(), way.deaf.clone(), server.port);
+        let carried = way.carried.clone();
         let now = Arc::new(AtomicUsize::new(0));
         std::thread::spawn(move || {
             while let Ok((client, _)) = l.accept() {
@@ -69,9 +73,12 @@ impl Way {
                 open.lock().unwrap().push(two());
                 let (up, down) = (two(), two());
                 let (hush, back, deaf, now) = (hush.clone(), hush.clone(), deaf.clone(), now.clone());
-                std::thread::spawn(move || passes(down.1, down.0, None, || back.load(SeqCst) > n));
+                let carried = carried.clone();
                 std::thread::spawn(move || {
-                    passes(up.0, up.1, speed, || hush.load(SeqCst).max(deaf.load(SeqCst)) > n);
+                    passes(down.1, down.0, None, || back.load(SeqCst) > n, &AtomicUsize::new(0))
+                });
+                std::thread::spawn(move || {
+                    passes(up.0, up.1, speed, || hush.load(SeqCst).max(deaf.load(SeqCst)) > n, &carried);
                     now.fetch_sub(1, SeqCst);
                 });
             }
@@ -98,7 +105,13 @@ impl Way {
     }
 }
 
-fn passes(mut from: TcpStream, mut to: TcpStream, speed: Option<usize>, hush: impl Fn() -> bool) {
+fn passes(
+    mut from: TcpStream,
+    mut to: TcpStream,
+    speed: Option<usize>,
+    hush: impl Fn() -> bool,
+    carried: &AtomicUsize,
+) {
     let mut buf = [0; 4096];
     while let Ok(n @ 1..) = from.read(&mut buf) {
         while hush() {
@@ -110,6 +123,7 @@ fn passes(mut from: TcpStream, mut to: TcpStream, speed: Option<usize>, hush: im
         if to.write_all(&buf[..n]).is_err() {
             break;
         }
+        carried.fetch_add(n, SeqCst);
     }
     for s in [from, to] {
         let _ = s.shutdown(Shutdown::Both);
@@ -290,8 +304,9 @@ fn a_live_answer_moves_to_the_next_connection() {
     assert_eq!(front.count(), 2);
 }
 
-/// A line that carries 100 KB a second and four transfers of 165 KB: a text that
-/// comes last is there long before them, and so is what comes for the owner.
+/// A line that carries 100 KB a second and four transfers of 165 KB on it, each
+/// followed by another one: a text that comes last is there long before them, and so
+/// is what comes for the owner.
 #[test]
 fn a_text_passes_long_transfers_on_a_slow_line() {
     let own = Own::new();
@@ -302,26 +317,35 @@ fn a_text_passes_long_transfers_on_a_slow_line() {
     ears.here();
     assert_eq!(ears.next(), News::All);
     let (tell, done) = channel();
-    let from = Instant::now();
-    for _ in 0..4 {
-        let (c, to, tell) = (c.clone(), other.putter(&Tier::OWN), tell.clone());
+    let enough = Arc::new(AtomicBool::new(false));
+    let began = way.carried.load(SeqCst);
+    let transfers = [(); 4].map(|()| {
+        let (c, to, tell, enough) = (c.clone(), other.putter(&Tier::OWN), tell.clone(), enough.clone());
         std::thread::spawn(move || {
-            c.put(&to, HOUR, &units(UNITS_MAX)).unwrap();
-            tell.send(from.elapsed()).unwrap();
-        });
+            while !enough.load(SeqCst) {
+                let from = Instant::now();
+                c.put(&to, HOUR, &units(UNITS_MAX)).unwrap();
+                tell.send(from.elapsed()).unwrap();
+            }
+        })
+    });
+    let start = Instant::now();
+    while way.carried.load(SeqCst) - began < 50_000 {
+        assert!(start.elapsed() < LONG, "they do not fill the line");
+        std::thread::sleep(Duration::from_millis(5));
     }
-    // They fill the line.
-    std::thread::sleep(Duration::from_millis(500));
     let mut worst = Duration::ZERO;
     for _ in 0..5 {
+        let (to, text) = (me.putter(&Tier::OWN), unit(b"text"));
         let asked = Instant::now();
-        assert!(c.put(&me.putter(&Tier::OWN), 0, &unit(b"text")).unwrap());
-        assert_eq!(ears.next(), News::Unit(None, unit(b"text")));
+        assert!(c.put(&to, 0, &text).unwrap());
+        assert_eq!(ears.next(), News::Unit(None, text));
         worst = worst.max(asked.elapsed());
     }
-    assert!(done.try_recv().is_err(), "the transfers were over before the texts");
+    enough.store(true, SeqCst);
     let long = done.recv_timeout(LONG).unwrap();
     assert!(worst < long / 3, "a text took {worst:?}, a transfer {long:?}");
+    transfers.into_iter().for_each(|t| t.join().unwrap());
     assert_eq!(way.count(), 1);
 }
 
