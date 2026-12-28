@@ -17,6 +17,11 @@ import (
 	"time"
 )
 
+// cutShows is how long after the network of a device was cut every other one is sure
+// to have noticed: a connection that broke off without a word looks alive until nothing
+// came over it for 7 seconds (docs/bus.md, "A silent connection").
+const cutShows = 8 * time.Second
+
 // walkSteps is how many steps the random walk takes.
 const walkSteps = 200
 
@@ -231,10 +236,16 @@ func randomWalk(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 			if err := isolate(w.d); err != nil {
 				return "", err
 			}
+			dark := time.Now()
 			from := pick(slices.DeleteFunc(slices.Clone(live), func(x *walker) bool { return x == w }))
 			err := copyPast(step, w, from)
 			time.Sleep(time.Duration(rng.IntN(40)) * time.Second)
-			return w.name + ", copied on " + from.name, errors.Join(err, heal(ctx, w.d))
+			err = errors.Join(err, heal(ctx, w.d))
+			// Before that a device may still show as online whose connection is dead, and
+			// a copy goes once. In a sleep the system goes on answering, so there the
+			// connections stay alive.
+			time.Sleep(time.Until(dark.Add(cutShows)))
+			return w.name + ", copied on " + from.name, err
 		}},
 	}
 	total := 0
