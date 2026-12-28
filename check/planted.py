@@ -17,6 +17,9 @@ YUBIKEY = ["-p", "cbb-member", "--lib", "recovery"]
 NEARBY = ["-p", "cbb-member", "--lib", "a_large_group_is_no_flood"]
 SEARCH = ["-p", "cbb-member", "--lib", "an_own_copy_ends_no_search"]
 KNOWN = ["-p", "cbb-member", "--lib", "it_asks_whom_the_group_knows_and_not_itself"]
+ORDER = ["-p", "cbb-member", "--lib", "older_copy"]
+COVERED = ["-p", "cbb-member", "--lib", "a_write_on_its_way"]
+DEAD = ["-p", "cbb-engine", "--features", "cpb,faults", "--lib", "a_line_that_went_dead"]
 BUS = ["-p", "cbb-core", "--all-features", "--lib", "bus"]
 AWAY = ["-p", "cbb-core", "--all-features", "--test", "away"]
 CONTENT = ["-p", "cbb-core", "--all-features", "--test", "content"]
@@ -177,6 +180,31 @@ PLANTED = [
     ("removal 3: a question is forgotten when the host announces itself", [CORE], {}, [
         ("core/src/bus/node.rs", "(k.answer, k.rest) = (None, VecDeque::new()));",
          "(k.answer, k.rest) = (None, VecDeque::new()));\n                    self.notice = notice::Notice::default();"),
+    ]),
+    ("removal 4: an answer goes again so many times and never more", [BUS], {}, [
+        ("core/src/bus/node/notice.rs", "if now >= a.times.0.saturating_add(EACH_MS) {", "if false {"),
+    ]),
+    ("removal 5: the answer to one device takes that of another", [BUS], {}, [
+        ("core/src/bus/node/notice.rs",
+         "o.device != a.device || o.message != a.message", "o.message != a.message"),
+    ]),
+    ("order 1: an older copy goes over a newer one", [ORDER], {}, [
+        ("member/src/service/clipboard.rs", "let takes = c.place >= self.place;", "let takes = true;"),
+    ]),
+    ("order 2: a write on its way covers the newer copy", [COVERED], {}, [
+        ("member/src/service/engine.rs", "Put::There => covered,", "Put::There => false,"),
+    ]),
+    ("quiet 1: a silent device counts as reached", [BUS], {}, [
+        ("core/src/bus/link.rs", "l.leaves.is_none() && !l.quiet", "l.leaves.is_none()"),
+    ]),
+    ("quiet 2: a silent device is not dialed anew", [BUS], {}, [
+        ("core/src/bus/link.rs", "f.conn.is_none_or(silent)", "f.conn.is_none()"),
+    ]),
+    ("quiet 3: nobody is told that a device fell silent", [DEAD], {}, [
+        ("engine/src/cpb/lan.rs", "if s.links.turned() || gone {", "if gone {"),
+    ]),
+    ("full disk 1: a message that comes again waits once more", [BUS], {}, [
+        ("core/src/bus/node.rs", "self.0.retain(|(_, _, m)| *m != message);", ""),
     ]),
     ("search 1: the own copy of the group ends the search", [SEARCH], {}, [
         ("member/src/nearby.rs", "found.iter().all(|f| f.own)", "found.is_empty()"),
