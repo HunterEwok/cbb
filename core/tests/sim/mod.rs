@@ -453,7 +453,7 @@ impl<'m> World<'m> {
         self.tell(format!("{} gets messages of earlier once more", NAMES[d]));
         for _ in 0..self.past.len().min(20) {
             let at = self.random.below(self.past.len() as u64) as usize;
-            let mut m = Flying { to: self.g.ids[d], ..self.past[at].clone() };
+            let mut m = Flying { to: self.g.ids[d], line: Flying::ANY, ..self.past[at].clone() };
             if self.random.of(30) {
                 m.from = self.random.one(&self.g.ids);
             }
@@ -974,6 +974,8 @@ impl<'m> World<'m> {
             }
             for other in ALL {
                 self.g.net.part(self.g.ids[d], self.g.ids[other], false);
+                // A real connection that lost something is over, and there is another one.
+                self.g.net.breaks(self.g.ids[d], self.g.ids[other]);
             }
         }
         if self.change.is_some() {
@@ -991,35 +993,32 @@ impl<'m> World<'m> {
         }
         self.close()?;
         // A device that could not begin a session tries again within ten.
-        self.pass(if self.filled || self.refused { 11 } else { 5 } * MINUTE)?;
+        for _ in 0..if self.filled || self.refused { 11 } else { 5 } {
+            // Two devices that do not know each other connect again each minute.
+            for d in ALL.into_iter().filter(|d| self.removed[*d]) {
+                self.g.net.greets(self.g.ids[d], self.g.ids[self.g.host]);
+            }
+            self.pass(MINUTE)?;
+        }
         if owes {
             self.pass(self.session + MINUTE)?;
         }
         // One that the bus stopped (see `excuse`) is started by its person.
         self.start_all()?;
-        // The host and a device it no longer knows talk of that once in a
-        // session of each (format 7.6 of the bus). When a message of it was
-        // lost, the device hears of it in the next session.
-        if ALL.iter().any(|d| self.removed[*d] && matches!(self.waiting(*d), None | Some(Waiting::Host))) {
-            for _ in 0..2 {
-                self.pass(self.session)?;
-                self.drift()?;
-            }
+        // The host tells a removed device so within these minutes. One that it cannot
+        // tell goes on in its session until that ends.
+        if ALL.into_iter().any(|d| self.untold(d)) {
+            self.pass(self.session + MINUTE)?;
         }
         self.start_all()
     }
 
-    /// The clocks of the devices move apart, as real ones do within a day.
-    /// Devices turned on in one millisecond would otherwise begin every
-    /// session in one, and what the host says of the session of a removed
-    /// device would always come just after its end.
-    fn drift(&mut self) -> Result<(), String> {
-        for d in ALL {
-            self.g.ahead[d] += d as u64 * SECOND;
-            self.drive(d)?;
+    /// Whether `d` was removed and the host says nothing to it (see `check`).
+    fn untold(&mut self, d: usize) -> bool {
+        if !self.on(d) || !self.removed[d] {
+            return false;
         }
-        // One whose session began anew for it is ready in a moment.
-        self.pass(MINUTE)
+        self.closure.is_some() || self.epoch - self.g.member(d).standing().group.0 > KEPT_EPOCHS
     }
 
     /// Copies the last thing on `from`: all devices of `there` have it, and

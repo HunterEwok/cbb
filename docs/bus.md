@@ -137,9 +137,10 @@ which device it is the bus proves. `cbb_core::bus::link` has the rules, `lan.rs`
 - **Who speaks first.** The first two messages are [the proof](#the-proof), which also says which end
   announces itself first. The other end says nothing of its own until the bus took an announcement of
   a device of the group from that connection; then it answers with its own. A stranger has
-  10 seconds and, after the proof, 8 messages and 512 KiB: a former host does not know the new one that
-  brings it all the changes of the owner key at once. There are no more than 4 connections of strangers
-  from one address and 16 in all.
+  10 seconds and, after the proof, 16 messages and 512 KiB: a former host does not know the new one that
+  brings it all the changes of the owner key at once. Packets do not count: a device that was removed sends
+  first what it had for this one. The bus gets 64 of them, and the rest is thrown away. There are no more
+  than 4 connections of strangers from one address and 16 in all.
 - **Whose a connection is.** An announcement names a device; anybody who heard it can repeat it. The
   first packet that opens under the keys of the session proves the device. Only then is it online.
   Until then a message to it goes over every connection that names it. A connection that names a device for

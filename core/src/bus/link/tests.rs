@@ -257,6 +257,33 @@ fn dials_grow_rare() {
     assert_eq!(acts(&mut l).len(), MAX_DIALS);
 }
 
+/// A device that was removed sends first all it had for this one. The packets of it
+/// end nothing, and what it answers to the news of its removal still comes.
+#[test]
+fn the_queue_of_a_removed_device_ends_no_connection() {
+    let mut l = device();
+    let first = taken(&mut l, 0, 9);
+    whose(&mut l, 0, first, B, true);
+    let opens = taken(&mut l, 0, 3);
+    l.end(1, B);
+    acts(&mut l);
+    let packet = |n: usize| [message(MessageKind::Packet, &[0; 40]), n.to_be_bytes().to_vec()].concat();
+    l.came(1, opens, &frame(&announcement(B)));
+    for n in 0..1_000 {
+        let whole = frame(&packet(n));
+        // Its header may come in two parts.
+        l.came(1, opens, &whole[..6]);
+        l.came(1, opens, &whole[6..]);
+    }
+    l.send(1, To::Reply(address(opens).unwrap()), b"removed").unwrap();
+    assert_eq!(acts(&mut l), [Act::Write(opens, frame(b"removed"))]);
+    let shown = message(MessageKind::AnnouncementWithState, &[]);
+    l.came(1, opens, &frame(&shown));
+    let got = received(&mut l);
+    assert_eq!(got.len(), 1 + MAX_STRANGE_PACKETS + 1);
+    assert_eq!((&got[0], got.last()), (&announcement(B), Some(&shown)));
+}
+
 /// Two connections to one device: messages go over the one that proved to be
 /// it, and of two that did over the one both ends choose; the other ends once what was on its way came.
 #[test]

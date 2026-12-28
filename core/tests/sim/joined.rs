@@ -32,7 +32,7 @@ use cbb_core::random::testing::Repeats;
 use cpb::device::names::{KeyLocation, StopReason};
 use zeroize::Zeroizing;
 
-use super::{DAY, Failure, MINUTE, RESTLESS, Random, SECOND, watch::Knows, watch::Watch, watch::holds};
+use super::{Failure, MINUTE, RESTLESS, Random, SECOND, watch::Knows, watch::Watch, watch::holds};
 use crate::group::plain;
 
 const HOST: usize = 0;
@@ -1084,14 +1084,8 @@ impl<'m> House<'m> {
                 self.remove(id)?;
             }
         }
-        self.pass(MINUTE)?;
-        // The host and a device prove a removal to each other once in a session
-        // (format 7.6). When the connection breaks at that moment, the device
-        // hears it in the next one, within a day.
-        if self.unheard().is_some() {
-            self.tell("a day more".into());
-            self.pass(DAY + MINUTE)?;
-        }
+        // Whatever message of it was lost, the device hears that it is removed.
+        self.pass(2 * MINUTE)?;
         match self.unheard() {
             Some(d) => Err(format!("{} never hears that it is removed", self.devices[d].name)),
             None => Ok(()),

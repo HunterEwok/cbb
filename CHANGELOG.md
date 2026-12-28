@@ -708,6 +708,7 @@ All notable changes to cbb are documented in this file. The format follows
   before.
 
 ### Fixed
+- A removed device hears of it within a minute also when the connection ends at that moment.
 - `cbb next image -tape` stops when the ZX Spectrum Next says so also while the Pi's sound stands still
   and takes nothing more.
 - The installers speak Russian on an OpenWrt router too: they did not read that language there and spoke English.

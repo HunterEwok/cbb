@@ -37,6 +37,8 @@ use alloc::vec::Vec;
 use core::cmp::Reverse;
 use core::net::{IpAddr, SocketAddr};
 
+use cpb::codec::{MESSAGE_HEADER_LENGTH, MessageKind};
+
 use crate::bus::DeviceId;
 use crate::bus::recognition::{DIAL, Exported, First, Marks, PROOF, Place, STEP_S, Shared, Waited, step};
 use crate::bus::transport::{Address, Door, Guest, Path, SendError, To, announces};
@@ -58,10 +60,14 @@ pub const MAX_MESSAGE: usize = 256 << 10;
 /// The same from a guest at the door. An announcement with the group state of its
 /// device has less than 23 KiB.
 pub const MAX_STRANGE_MESSAGE: usize = 32 << 10;
-/// The messages an end may send before the bus knows its device.
-const MAX_STRANGE_MESSAGES: usize = 8;
-/// The same of a guest at the door.
-const MAX_GUEST_MESSAGES: usize = 16;
+/// The messages an end may send before the bus knows its device, or as a guest at the
+/// door.
+pub(crate) const MAX_STRANGE_MESSAGES: usize = 16;
+/// The packets that the bus gets of an end that knows a secret of the group and that
+/// it has not named: they tell it nothing. What comes after them is thrown away and
+/// ends no connection, for a device that was removed sends first what it had for this
+/// one, and only then hears that it was.
+const MAX_STRANGE_PACKETS: usize = 64;
 /// The connections of ends nobody knows yet that others made to this device,
 /// and those of them from one address.
 pub const MAX_STRANGERS: usize = 16;
@@ -284,6 +290,8 @@ struct Link {
     /// What came before the proof.
     messages: usize,
     bytes: usize,
+    /// The packets among it, while nobody knows whose they are.
+    packets: usize,
     unread: usize,
     /// The messages the bus is not done with.
     undone: usize,
@@ -310,6 +318,7 @@ impl Link {
             part: Vec::new(),
             messages: 0,
             bytes: 0,
+            packets: 0,
             unread: 0,
             undone: 0,
             held: false,
@@ -334,11 +343,21 @@ impl Link {
             return length > MAX_MESSAGE;
         }
         let (long, messages, bytes) = match self.device {
-            None if self.is_at_door() => (MAX_STRANGE_MESSAGE, MAX_GUEST_MESSAGES, MAX_UNPROVEN_BYTES),
+            None if self.is_at_door() => (MAX_STRANGE_MESSAGE, MAX_STRANGE_MESSAGES, MAX_UNPROVEN_BYTES),
             None => (MAX_MESSAGE, MAX_STRANGE_MESSAGES, MAX_UNPROVEN_BYTES),
             Some(_) => (MAX_MESSAGE, MAX_UNPROVEN_MESSAGES, MAX_UNPROVEN_BYTES),
         };
         length > long || self.messages >= messages || self.bytes.saturating_add(length) > bytes
+    }
+
+    /// Whether the next message, of `length` bytes, is a packet of an end that the bus
+    /// has not named. None while its header is on its way.
+    fn is_strange_packet(&self, length: usize) -> Option<bool> {
+        if !matches!(self.stage, Stage::Proved(_)) || self.device.is_some() || length > MAX_MESSAGE {
+            return Some(false);
+        }
+        let header = self.part.get(HEAD..HEAD.saturating_add(length.min(MESSAGE_HEADER_LENGTH)))?;
+        Some(MessageKind::of_message(header) == Some(MessageKind::Packet))
     }
 
     fn is_at_door(&self) -> bool {
@@ -835,7 +854,8 @@ impl Links {
         {
             let length = usize::try_from(u32::from_be_bytes(*head)).unwrap_or(usize::MAX);
             // Before the message is there, so that nobody has it kept.
-            if length > 0 && l.is_too_much(length) {
+            let Some(packet) = l.is_strange_packet(length) else { return };
+            if length > 0 && !packet && l.is_too_much(length) {
                 // A device that sends much at once may have proven itself
                 // with what the bus has still to look at.
                 if l.undone > 0 {
@@ -856,8 +876,15 @@ impl Links {
                 }
                 continue;
             }
-            l.messages = l.messages.saturating_add(1);
-            l.bytes = l.bytes.saturating_add(length);
+            if packet {
+                l.packets = l.packets.saturating_add(1);
+                if l.packets > MAX_STRANGE_PACKETS {
+                    continue;
+                }
+            } else {
+                l.messages = l.messages.saturating_add(1);
+                l.bytes = l.bytes.saturating_add(length);
+            }
             l.unread = l.unread.saturating_add(length);
             l.undone = l.undone.saturating_add(1);
             self.inbox.push_back((conn, message));

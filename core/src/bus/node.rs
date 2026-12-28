@@ -14,6 +14,7 @@
 //! device they are for proves to have them. Its answer to a session the core
 //! sends again when that one is announced again. A new device announces none
 //! before it is in the group, so both ends keep the answers too.
+//! What tells a removed device of its removal goes again from [`notice`].
 
 use alloc::borrow::ToOwned;
 use alloc::boxed::Box;
@@ -53,6 +54,7 @@ use crate::mailbox::{self, names::Token, tiers::Tier};
 pub mod data;
 mod far;
 pub mod joining;
+mod notice;
 mod unfinished;
 mod ways;
 
@@ -463,6 +465,8 @@ pub struct Node<'m> {
     /// gets each once more: its sender may say it once in a session only.
     again: Again,
     kept: BTreeMap<DeviceId, Kept>,
+    /// What tells removed devices so.
+    notice: notice::Notice,
     /// The device whose earlier announcement the bus just discarded: it sends
     /// that device its own later one back.
     sends_back: Option<DeviceId>,
@@ -592,6 +596,7 @@ impl<'m> Node<'m> {
             unwritten: false,
             again: Again::default(),
             kept: BTreeMap::new(),
+            notice: notice::Notice::default(),
             sends_back: None,
             fed: false,
             hosted: None,
@@ -942,6 +947,7 @@ impl<'m> Node<'m> {
                     // own session, for which the bus makes it once.
                     self.kept.retain(|_, k| k.line.is_some());
                     self.kept.values_mut().for_each(|k| (k.answer, k.rest) = (None, VecDeque::new()));
+                    self.notice = notice::Notice::default();
                 }
                 self.announced = Some((session, message.to_owned()));
             }
@@ -965,8 +971,9 @@ impl<'m> Node<'m> {
             // What the layer above sends it repeats itself.
             To::Device(..) if is(MessageKind::Packet) && self.fed => {}
             To::Device(d, _) => self.kept.entry(d).or_default().later(message),
-            // Anything else is on its own and answers what comes again.
-            To::All | To::Reply(_) => {}
+            To::Reply(a) => self.notice.keep(a, message),
+            // Anything else is on its own.
+            To::All => {}
         }
     }
 
@@ -1121,6 +1128,7 @@ impl<'m> Node<'m> {
                         self.discarded(now, from);
                     }
                     self.old_or_later();
+                    self.notice_again(now, from, &message);
                 }
                 Err(s) => {
                     let e = Error::bus("take a message", s, self.core.last_error());
@@ -1152,6 +1160,7 @@ impl<'m> Node<'m> {
 
     fn receive(&mut self, now: u64, from: &Address, message: &[u8]) -> Result<(), Status> {
         (self.unwritten, self.sends_back) = (false, None);
+        self.notice.takes(now, *from, message);
         let length = u64::try_from(message.len()).unwrap_or(u64::MAX);
         self.core.receive(now, from, length, 0, message)
     }

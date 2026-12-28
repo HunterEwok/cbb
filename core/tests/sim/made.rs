@@ -341,7 +341,7 @@ impl Alone {
                     let of = self.random.below(self.foreign.len() as u64) as usize;
                     self.tell(format!("message {of} of another group comes"));
                     let bytes = self.foreign[of].clone();
-                    self.net.deliver(&Flying { from: SOMEBODY, to: ME, all: false, bytes });
+                    self.net.deliver(&Flying { from: SOMEBODY, to: ME, all: false, bytes, line: Flying::ANY });
                 }
                 85..95 => {
                     let says = self.random.one(&[Says::Yes, Says::No, Says::Nothing, Says::Locked]);
@@ -351,7 +351,13 @@ impl Alone {
                 _ => {
                     self.tell("the closure comes".into());
                     self.closing = true;
-                    self.net.deliver(&Flying { from: SOMEBODY, to: ME, all: false, bytes: made.closure.to_vec() });
+                    self.net.deliver(&Flying {
+                        from: SOMEBODY,
+                        to: ME,
+                        all: false,
+                        bytes: made.closure.to_vec(),
+                        line: Flying::ANY,
+                    });
                 }
             }
             self.pass(&mut host, ms)?;

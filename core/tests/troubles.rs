@@ -560,8 +560,8 @@ fn an_old_word_that_comes_late_does_not_turn_the_exchange_off() {
 }
 
 /// A device is removed, or its group is closed, and the one record of it is
-/// not written. The host says it once in a session only, so the device takes
-/// the same message again.
+/// not written. The device takes the same message again, also when nobody says it
+/// once more.
 #[test]
 fn a_device_learns_that_the_group_is_over_when_the_record_of_it_fails_once() {
     for (device, over) in [(ONE, StopReason::Removed), (HOST, StopReason::GroupClosed)] {
@@ -582,8 +582,16 @@ fn a_device_learns_that_the_group_is_over_when_the_record_of_it_fails_once() {
             let e = g.close(&closure).unwrap_err();
             assert!(matches!(&e, Error::Unfinished(e) if matches!(**e, Error::Record { .. })), "{e:?}");
         }
-        g.pass(10_000);
+        for _ in 0..100 {
+            if g.records[device].slips() {
+                g.pass(100);
+            }
+        }
         assert!(!g.records[device].slips(), "{over:?}: a record failed");
+        if over == StopReason::Removed {
+            let host = g.ids[HOST];
+            g.net.set(host, false);
+        }
         assert_ne!(g.member(device).waiting(), Some(Waiting::Stopped(over)));
         g.pass(MINUTE);
         assert_eq!(g.member(device).waiting(), Some(Waiting::Stopped(over)), "{}", g.log(device));
@@ -711,12 +719,11 @@ fn a_removed_device_is_told_again_in_its_next_session() {
             }
         }
     }
-    g.net.release(true);
-    g.pass(MINUTE);
-    assert!(lost > 0, "{}", g.log(HOST));
+    assert!(lost > 1, "it goes again: {}", g.log(HOST));
     assert_ne!(g.member(ONE).waiting(), removed, "it cannot know yet");
     let boots = g.member(HOST).standing().boots;
     g.start(ONE).unwrap();
+    g.net.release(true);
     g.pass(MINUTE);
     assert_eq!(g.member(ONE).waiting(), removed, "{}", g.log(HOST));
     assert_eq!(g.member(HOST).standing().boots, boots, "the host began no other session");
@@ -1071,12 +1078,11 @@ fn a_removal_is_whole_or_not_at_all_after_the_power_went() {
     assert_eq!(ends.iter().filter(|left| !**left).count(), 3, "only without the record of the approval: {ends:?}");
 }
 
-/// One message between the host and the removed device is lost, each in turn:
-/// without one of the three of the notice the device hears of it once it
-/// began a new session, and else at once or some seconds later.
+/// One message between the host and the removed device is lost, each in turn: the
+/// device hears of its removal at once or some seconds later, and never only in its
+/// next session.
 #[test]
 fn a_removed_device_learns_it_whatever_message_was_lost() {
-    let mut late = 0;
     for lost in 0.. {
         let mut g = managed(&[HOST, ONE, TWO]);
         // Its session ends some time after the host's.
@@ -1107,8 +1113,6 @@ fn a_removed_device_learns_it_whatever_message_was_lost() {
         let removed = Some(Waiting::Stopped(StopReason::Removed));
         let at_once = g.member(ONE).waiting() == removed;
         g.pass(MINUTE);
-        late += usize::from(g.member(ONE).waiting() != removed);
-        g.pass(2 * HOUR);
         assert_eq!(g.member(ONE).waiting(), removed, "message {lost}: {}", g.log(ONE));
         reaches(&mut g, HOST, TWO);
         if between <= lost {
@@ -1116,7 +1120,50 @@ fn a_removed_device_learns_it_whatever_message_was_lost() {
             break;
         }
     }
-    assert_eq!(late, 3);
+}
+
+/// The host removes a device while that one opens one more connection and has more
+/// for the host than a stranger may say. The first of it goes where the removal
+/// closes the connection, and any one of the three messages of the notice with it.
+#[test]
+fn a_device_removed_while_it_connects_learns_it_at_once() {
+    let removed = Some(Waiting::Stopped(StopReason::Removed));
+    let notice = [MessageKind::KeyNotInGroup, MessageKind::AnnouncementWithState, MessageKind::HostLine];
+    for breaks in [None, Some(notice[0]), Some(notice[1]), Some(notice[2])] {
+        let mut g = managed(&[HOST, ONE, TWO]);
+        g.pass(MINUTE);
+        g.net.hold();
+        g.remove(ONE).unwrap();
+        g.net.take_held();
+        g.net.connect_again();
+        let (host, one) = (g.ids[HOST], g.ids[ONE]);
+        let (mut breaks, mut said, mut late) = (breaks, 0, Vec::new());
+        for n in 0..200 {
+            // What it copies before it hears anything goes first.
+            if n < 12 {
+                g.copy(ONE, &format!("text {n}"));
+            }
+            g.pass(50);
+            let mut now = g.net.take_held();
+            if n < 12 {
+                late.extend(now.extract_if(.., |m| (m.from, m.to) == (host, one)));
+            } else {
+                now.append(&mut late);
+            }
+            for m in now {
+                said += usize::from((m.from, m.to) == (one, host));
+                if breaks.take_if(|k| m.bytes.get(2) == Some(&k.value())).is_some() {
+                    g.net.breaks(host, one);
+                }
+                g.net.deliver(&m);
+            }
+            g.net.connect_again();
+        }
+        assert!(said > 8 && breaks.is_none(), "{said}, {breaks:?}");
+        assert_eq!(g.member(ONE).waiting(), removed, "{breaks:?}: {}", g.log(ONE));
+        g.net.release(false);
+        reaches(&mut g, HOST, TWO);
+    }
 }
 
 /// The word of the bus that brings the line of a device to another one is lost,

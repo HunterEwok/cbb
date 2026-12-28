@@ -178,14 +178,17 @@ pub use in_memory::{Endpoint, Flying, Network};
 
 #[cfg(feature = "std")]
 mod in_memory {
-    use std::collections::{BTreeSet, VecDeque};
+    use std::collections::{BTreeMap, BTreeSet, VecDeque};
     use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
     use std::vec::Vec;
 
     use core::net::{Ipv4Addr, SocketAddr};
 
-    use super::{Address, Door, Guest, Path, SendError, To, Transport};
+    use cpb::codec::MessageKind;
+
+    use super::{Address, Door, Guest, Path, SendError, To, Transport, announces};
     use crate::bus::DeviceId;
+    use crate::bus::link::MAX_STRANGE_MESSAGES;
 
     struct Port {
         device: DeviceId,
@@ -195,11 +198,21 @@ mod in_memory {
         /// It is in no group: whoever has a path to it met it at a door.
         new: bool,
         door: Door,
+        /// What it said last to everybody of its session.
+        announced: Vec<u8>,
     }
 
     impl Port {
         fn new(device: DeviceId, new: bool) -> Port {
-            Port { device, up: true, inbox: VecDeque::new(), waker: None, new, door: Door::Closed }
+            Port {
+                device,
+                up: true,
+                inbox: VecDeque::new(),
+                waker: None,
+                new,
+                door: Door::Closed,
+                announced: Vec::new(),
+            }
         }
 
         fn take(&mut self, from: Address, message: Vec<u8>) {
@@ -222,6 +235,11 @@ mod in_memory {
         /// Whether messages are held back, and those that are.
         hold: bool,
         held: Vec<(usize, Address, bool, Vec<u8>)>,
+        /// How often a device closed the connection of two of them.
+        ended: BTreeMap<(usize, usize), u64>,
+        /// Who the second no longer knows since then, and how many messages that one
+        /// sent it over the connection there is, but for packets.
+        strange: BTreeMap<(usize, usize), usize>,
         /// What each port said to every device since the messages are held
         /// back, also when nobody was there.
         said: BTreeSet<(usize, Vec<u8>)>,
@@ -250,6 +268,15 @@ mod in_memory {
         pub all: bool,
         /// The message.
         pub bytes: Vec<u8>,
+        /// The connection it goes over, among those of the two: what is on its way is
+        /// lost when a device closes it. [`Flying::ANY`] is of none, as when somebody
+        /// repeats what they heard.
+        pub line: u64,
+    }
+
+    impl Flying {
+        /// See [`Flying::line`].
+        pub const ANY: u64 = u64::MAX;
     }
 
     impl State {
@@ -268,6 +295,37 @@ mod in_memory {
         fn meet(&self, a: usize, b: usize) -> bool {
             let up = |p: usize| self.ports.get(p).is_some_and(|p| p.up);
             a != b && up(a) && up(b) && self.joined(a, b)
+        }
+
+        /// The connection of two ports, by its number.
+        fn line(&self, a: usize, b: usize) -> u64 {
+            self.ended.get(&(a.min(b), a.max(b))).copied().unwrap_or_default()
+        }
+
+        /// One of the two closed the connection: what was on its way is lost, and what
+        /// came of it and nobody took.
+        fn end(&mut self, a: usize, b: usize) {
+            let pair = (a.min(b), a.max(b));
+            self.closed.push(pair);
+            let line = self.line(a, b).saturating_add(1);
+            self.ended.insert(pair, line);
+            self.strange.iter_mut().filter(|((x, y), _)| (*x.min(y), *x.max(y)) == pair).for_each(|(_, n)| *n = 0);
+            for (to, from) in [(a, address(b)), (b, address(a))] {
+                self.held.retain(|(t, f, ..)| *t != to || Some(*f) != from);
+                if let Some(p) = self.ports.get_mut(to) {
+                    p.inbox.retain(|(f, _)| Some(*f) != from);
+                }
+            }
+            self.ports.iter().for_each(Port::wake);
+        }
+
+        /// Whether `from` sends so much to `to`, which does not know it, that the
+        /// connection ends ([`crate::bus::link`]).
+        fn is_too_much(&mut self, from: usize, to: usize, message: &[u8]) -> bool {
+            let packet = MessageKind::of_message(message) == Some(MessageKind::Packet);
+            let Some(sent) = self.strange.get_mut(&(from, to)).filter(|_| !packet) else { return false };
+            *sent = sent.saturating_add(1);
+            *sent > MAX_STRANGE_MESSAGES
         }
 
         fn is_new(&self, a: usize, b: usize) -> bool {
@@ -330,6 +388,9 @@ mod in_memory {
             if sender.is_some_and(|s| !self.joined(s, to)) {
                 return;
             }
+            if let Some(s) = sender.filter(|s| self.is_too_much(*s, to, message)) {
+                return self.end(s, to);
+            }
             if self.hold {
                 self.held.push((to, from, all, message.to_vec()));
             } else if let Some(p) = self.ports.get_mut(to).filter(|p| p.up) {
@@ -382,7 +443,11 @@ mod in_memory {
         /// The new device `device` has what the devices of the group recognize
         /// each other by.
         pub fn admitted(&self, device: DeviceId) {
-            let ports = &mut self.state().ports;
+            let mut s = self.state();
+            if let Some(port) = s.port(device) {
+                s.strange.retain(|(from, to), _| *from != port && *to != port);
+            }
+            let ports = &mut s.ports;
             if let Some(p) = ports.iter_mut().find(|p| p.device == device) {
                 p.new = false;
             }
@@ -461,7 +526,8 @@ mod in_memory {
             let port = |p: usize| s.ports.get(p).map(|p| p.device);
             let flying = held.into_iter().filter_map(|(to, from, all, bytes)| {
                 let from = from.as_bytes().first().map(|p| usize::from(*p))?;
-                Some(Flying { from: port(from)?, to: port(to)?, all, bytes })
+                let line = s.line(from, to);
+                Some(Flying { from: port(from)?, to: port(to)?, all, bytes, line })
             });
             flying.collect()
         }
@@ -470,10 +536,33 @@ mod in_memory {
         pub fn deliver(&self, m: &Flying) {
             let mut s = self.state();
             let (Some(from), Some(to)) = (s.port(m.from), s.port(m.to)) else { return };
-            let there = s.joined(from, to);
+            let there = s.joined(from, to) && m.line >= s.line(from, to);
             let Some(p) = s.ports.get_mut(to).filter(|p| p.up && there) else { return };
             if let Some(from) = address(from) {
                 p.take(from, m.bytes.clone());
+            }
+        }
+
+        /// The connection of two devices breaks off, with all that is on its way. They
+        /// connect again as after one of them closed it.
+        pub fn breaks(&self, a: DeviceId, b: DeviceId) {
+            let mut s = self.state();
+            if let (Some(a), Some(b)) = (s.port(a), s.port(b))
+                && s.joined(a, b)
+            {
+                s.end(a, b);
+            }
+        }
+
+        /// `device` says to `to` who it is, as it does first on each connection
+        /// ([`crate::bus::link`]). A device of the group that `to` has not named yet has
+        /// no other way to it: nobody there says anything to such a one.
+        pub fn greets(&self, device: DeviceId, to: DeviceId) {
+            let mut s = self.state();
+            let (Some(from), Some(to)) = (s.port(device), s.port(to)) else { return };
+            let Some(said) = s.ports.get(from).map(|p| p.announced.clone()).filter(|m| !m.is_empty()) else { return };
+            if let Some(a) = address(from).filter(|_| s.meet(from, to) && !s.is_new(from, to)) {
+                s.put(to, a, false, &said);
             }
         }
 
@@ -553,6 +642,12 @@ mod in_memory {
                 .collect();
             let said = (self.port, message.to_vec());
             let all = to == To::All || s.said.contains(&said);
+            if to == To::All
+                && announces(message)
+                && let Some(p) = s.ports.get_mut(self.port)
+            {
+                p.announced = message.to_vec();
+            }
             if all && s.hold {
                 s.said.insert(said);
             }
@@ -627,13 +722,10 @@ mod in_memory {
             let Some(other) = s.port(device) else { return };
             s.forget(self.port, Some(other));
             let pair = (other.min(self.port), other.max(self.port));
-            if s.joined(pair.0, pair.1) {
-                s.closed.push(pair);
-                let from = address(other);
-                if let Some(p) = s.ports.get_mut(self.port) {
-                    p.inbox.retain(|(a, _)| Some(*a) != from);
-                }
-                s.ports.iter().for_each(Port::wake);
+            // A guest at the door has another connection, which only `dismiss` ends.
+            if s.joined(pair.0, pair.1) && !s.is_new(other, self.port) {
+                s.strange.insert((other, self.port), 0);
+                s.end(other, self.port);
             }
         }
     }

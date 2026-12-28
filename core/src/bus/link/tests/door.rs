@@ -69,10 +69,10 @@ fn a_guest_is_no_device_of_the_group() {
     assert_eq!(acts(&mut l), [Act::Close(c, Why::Stranger)]);
 
     let c = comes(&mut l, STRANGER_MS, 1).unwrap();
-    for _ in 0..MAX_GUEST_MESSAGES {
+    for _ in 0..MAX_STRANGE_MESSAGES {
         l.came(STRANGER_MS, c, &frame(b"word"));
     }
-    assert_eq!((received(&mut l).len(), acts(&mut l)), (MAX_GUEST_MESSAGES, vec![]));
+    assert_eq!((received(&mut l).len(), acts(&mut l)), (MAX_STRANGE_MESSAGES, vec![]));
     l.came(STRANGER_MS, c, &frame(b"word"));
     assert!(matches!(acts(&mut l)[..], [Act::Close(..)]));
 
