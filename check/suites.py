@@ -230,6 +230,18 @@ else
 fi
 """
 
+# Gradle names no numbers, so they come from its reports. A run of no tests is a failure.
+GRADLE_COUNT = r"""
+code=$?
+cat {app,kit,shared}/build/test-results/test*/*.xml | grep -o '<testsuite [^>]*' | awk '
+    function of(name, from) {
+        from = length(name) + 3
+        return match($0, " " name "=\"[0-9]+") ? substr($0, RSTART + from, RLENGTH - from) : 0
+    }
+    { all += of("tests"); bad += of("failures") + of("errors"); left += of("skipped") }
+    END { printf "Totals: %d passed, %d failed, %d skipped\n", all - bad - left, bad, left; exit !all }' || code=1
+exit $code
+"""
 ANDROID = """
 if [ -n "${ANDROID_ENV:-}" ]; then . "$ANDROID_ENV"; fi
 unset CARGO_TARGET_DIR
@@ -284,7 +296,8 @@ def others():
         Step("HarmonyOS", "sh apps/harmony/nodetest/run.sh", ("node", "npm", "cc"), built, {"CBB_FFI_LIB": phones}),
         Step("Aurora", qt + "sh apps/silica/tests/qt/run.sh", ("c++", "pkg-config"), built, {"CBB_FFI_LIB": phones}),
         Step("Android", ANDROID + "./gradlew --console=plain -p kit test --continue && ./gradlew --console=plain "
-             ":app:testFullDebugUnitTest :app:testFdroidDebugUnitTest :shared:testDebugUnitTest --continue"),
+             ":app:testFullDebugUnitTest :app:testFdroidDebugUnitTest :shared:testDebugUnitTest --continue"
+             + GRADLE_COUNT),
         *(fuzzing() if FULL else []),
     ]
 
