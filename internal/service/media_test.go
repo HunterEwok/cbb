@@ -169,6 +169,7 @@ func TestMedia(t *testing.T) {
 	if _, err := b.do(t, control.Header{Op: control.OpPaste}, ""); err == nil || !strings.Contains(err.Error(), "paste -o") {
 		t.Errorf("paste of an image without a text: %v", err)
 	}
+	b.untilNewer(t)
 	a.must(t, control.Header{Op: control.OpCopy}, "a text")
 	if m, err := texts.Receive(); err != nil || m.Op != control.OpWrite || string(m.Payload) != "a text" {
 		t.Errorf("the text watcher got %+v, %v", m, err)

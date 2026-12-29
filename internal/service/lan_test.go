@@ -107,6 +107,35 @@ func online(t *testing.T, all ...*testService) {
 	}
 }
 
+// groupTime is what a device logs when it takes the time of the group.
+var groupTime = regexp.MustCompile(`the time of the group is (-?\d+) ms ahead of this device's`)
+
+// untilNewer waits until a copy that the host makes now is newer than one that
+// s made before. Two copies made within the error of the clocks may stand in
+// the other order (docs/bus-exchange.md, "Which copy is current"). The services
+// of a test have one clock, so what s adds to it is that error.
+func (s *testService) untilNewer(t *testing.T) {
+	t.Helper()
+	made := time.Now()
+	var last []string
+	waitFor(t, s.name+" has the time of the group", func() bool {
+		s.logMu.Lock()
+		defer s.logMu.Unlock()
+		for _, l := range s.lines {
+			if m := groupTime.FindStringSubmatch(l); m != nil {
+				last = m
+			}
+		}
+		return last != nil
+	})
+	ms, err := strconv.Atoi(last[1])
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Two milliseconds more, since both copies count whole ones.
+	time.Sleep(time.Until(made.Add(time.Duration(ms+2) * time.Millisecond)))
+}
+
 // exchange copies on each service what every other one then has.
 func exchange(t *testing.T, all ...*testService) {
 	t.Helper()

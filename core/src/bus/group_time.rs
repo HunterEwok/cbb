@@ -69,6 +69,11 @@ impl GroupTime {
         wall.saturating_add_signed(self.correction)
     }
 
+    /// How many milliseconds it is ahead of this device's date.
+    pub fn ahead(&self) -> i64 {
+        self.correction
+    }
+
     /// How far it may be off.
     pub fn error(&self, wall: u64) -> u64 {
         if !self.sure {

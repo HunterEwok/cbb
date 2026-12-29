@@ -414,6 +414,9 @@ impl Member<'_> {
         {
             self.time = time;
             self.keep();
+            let ahead = time.ahead();
+            self.node
+                .log(&format!("the time of the group is {ahead} ms ahead of this device's, by {from:?} in {way} ms"));
         }
         self.clock_known(now, from);
     }
