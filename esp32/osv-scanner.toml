@@ -3,10 +3,10 @@
 # because OSV-Scanner, and Scorecard's run of it, read the file next to each lockfile.
 # Reference: https://google.github.io/osv-scanner/configuration/
 
-# Both come in with esp-hal, pinned to a git commit for the Nano ESP32 firmware
-# (esp32/), and run only at build time on the build machine: paste is a
-# proc macro, unsafe-libyaml reads esp-config's YAML in build scripts. Both are
-# unmaintained, not vulnerable; they go when esp-hal drops them.
+# Both come in with esp-hal for the Nano ESP32 firmware (esp32/), and run only
+# at build time on the build machine: paste is a proc macro, unsafe-libyaml
+# reads esp-config's YAML in build scripts. Both are unmaintained, not
+# vulnerable; they go when esp-hal drops them.
 [[IgnoredVulns]]
 id = "RUSTSEC-2024-0436"
 ignoreUntil = 2027-04-25T00:00:00Z
@@ -16,16 +16,6 @@ reason = "paste is unmaintained; a proc macro of esp-hal, build time only"
 id = "RUSTSEC-2024-0449"
 ignoreUntil = 2027-04-25T00:00:00Z
 reason = "unsafe-libyaml is unmaintained; esp-config's build scripts read YAML with it, build time only"
-
-# block-buffer before 0.12.1 can be left with a bad cursor when the compression
-# callback panics and the caller catches the panic and uses the buffer again.
-# Nothing here can catch one: the firmware has no unwinding at all. The 0.10
-# line comes with digest 0.10 through esp-hal; it goes when esp-hal moves to
-# digest 0.11, which carries 0.12.
-[[IgnoredVulns]]
-id = "GHSA-qwgh-2vcv-g2f7"
-ignoreUntil = 2027-01-27T00:00:00Z
-reason = "block-buffer 0.10 through esp-hal; the firmware does not unwind, nothing catches a panic"
 
 # crypto-bigint before 0.7.6 has branches that depend on secrets in operations
 # meant to be constant-time. The 0.5 line comes with p256 0.13 through
@@ -39,54 +29,3 @@ reason = "block-buffer 0.10 through esp-hal; the firmware does not unwind, nothi
 id = "RUSTSEC-2026-0387"
 ignoreUntil = 2027-01-27T00:00:00Z
 reason = "crypto-bigint 0.5 through trouble-host's p256 0.13, the Nano's Bluetooth pairing only"
-
-# heapless before 0.9.4 has nine soundness bugs in single APIs. The 0.8 line
-# comes with embassy-sync 0.6/0.7 and bt-hci through esp-hal (pinned to a git
-# commit), and of the APIs named only Deque::clear is reached, which goes
-# wrong only when a value's Drop panics and the caller unwinds; the firmware
-# does not unwind. The firmware is not shipped in 0.6; it goes when esp-hal
-# moves to heapless 0.9, which this lockfile already carries at 0.9.4.
-[[IgnoredVulns]]
-id = "RUSTSEC-2026-0574"
-ignoreUntil = 2027-01-27T00:00:00Z
-reason = "heapless 0.8 through esp-hal's embassy-sync and bt-hci; only Deque::clear is reached, and the firmware does not unwind"
-
-[[IgnoredVulns]]
-id = "RUSTSEC-2026-0575"
-ignoreUntil = 2027-01-27T00:00:00Z
-reason = "heapless 0.8 through esp-hal's embassy-sync and bt-hci; only Deque::clear is reached, and the firmware does not unwind"
-
-[[IgnoredVulns]]
-id = "RUSTSEC-2026-0576"
-ignoreUntil = 2027-01-27T00:00:00Z
-reason = "heapless 0.8 through esp-hal's embassy-sync and bt-hci; only Deque::clear is reached, and the firmware does not unwind"
-
-[[IgnoredVulns]]
-id = "RUSTSEC-2026-0577"
-ignoreUntil = 2027-01-27T00:00:00Z
-reason = "heapless 0.8 through esp-hal's embassy-sync and bt-hci; only Deque::clear is reached, and the firmware does not unwind"
-
-[[IgnoredVulns]]
-id = "RUSTSEC-2026-0578"
-ignoreUntil = 2027-01-27T00:00:00Z
-reason = "heapless 0.8 through esp-hal's embassy-sync and bt-hci; only Deque::clear is reached, and the firmware does not unwind"
-
-[[IgnoredVulns]]
-id = "RUSTSEC-2026-0579"
-ignoreUntil = 2027-01-27T00:00:00Z
-reason = "heapless 0.8 through esp-hal's embassy-sync and bt-hci; only Deque::clear is reached, and the firmware does not unwind"
-
-[[IgnoredVulns]]
-id = "RUSTSEC-2026-0580"
-ignoreUntil = 2027-01-27T00:00:00Z
-reason = "heapless 0.8 through esp-hal's embassy-sync and bt-hci; only Deque::clear is reached, and the firmware does not unwind"
-
-[[IgnoredVulns]]
-id = "RUSTSEC-2026-0581"
-ignoreUntil = 2027-01-27T00:00:00Z
-reason = "heapless 0.8 through esp-hal's embassy-sync and bt-hci; only Deque::clear is reached, and the firmware does not unwind"
-
-[[IgnoredVulns]]
-id = "RUSTSEC-2026-0582"
-ignoreUntil = 2027-01-27T00:00:00Z
-reason = "heapless 0.8 through esp-hal's embassy-sync and bt-hci; only Deque::clear is reached, and the firmware does not unwind"

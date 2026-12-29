@@ -22,8 +22,9 @@ use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
 use embassy_sync::channel::Channel;
 use embassy_sync::pipe::Pipe;
 use embassy_time::Timer;
-use embassy_usb::class::cdc_acm::{self, CdcAcmClass};
-use embassy_usb::class::hid::{self, HidBootProtocol, HidProtocolMode, HidSubclass, HidWriter, RequestHandler};
+use embassy_usb::class::cdc_acm::device::{self as cdc_acm, CdcAcmClass};
+use embassy_usb::class::hid::device::{self as hid, HidWriter, RequestHandler};
+use embassy_usb::class::hid::{HidBootProtocol, HidProtocolMode, HidSubclass};
 use embassy_usb::control::OutResponse;
 use embassy_usb::{Builder, UsbDevice};
 use esp_hal::peripherals::{GPIO19, GPIO20, LPWR, USB_FS};
@@ -135,9 +136,10 @@ pub fn start(
             max_packet_size: 8,
             hid_subclass: HidSubclass::Boot,
             hid_boot_protocol: HidBootProtocol::Keyboard,
+            interface_name: None,
         },
     );
-    let serial = CdcAcmClass::new(&mut builder, CDC_STATE.init(cdc_acm::State::new()), 64);
+    let serial = CdcAcmClass::new(&mut builder, CDC_STATE.init(cdc_acm::State::new()), cdc_acm::Config::new());
     let device = builder.build();
     ON_OTG.store(true, Ordering::Relaxed);
     let (tx, rx) = serial.split();

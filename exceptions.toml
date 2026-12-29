@@ -18,13 +18,6 @@
 [[exception]]
 kind = "osv"
 file = "esp32/osv-scanner.toml"
-what = "GHSA-qwgh-2vcv-g2f7"
-reason = "block-buffer 0.10 through esp-hal; the firmware does not unwind, nothing catches a panic"
-review = 2027-01-27
-
-[[exception]]
-kind = "osv"
-file = "esp32/osv-scanner.toml"
 what = "RUSTSEC-2024-0436"
 reason = "paste is unmaintained; a proc macro of esp-hal, build time only"
 review = 2027-04-25
@@ -43,77 +36,7 @@ what = "RUSTSEC-2026-0387"
 reason = "crypto-bigint 0.5 through trouble-host's p256 0.13, the Nano's Bluetooth pairing only"
 review = 2027-01-27
 
-[[exception]]
-kind = "osv"
-file = "esp32/osv-scanner.toml"
-what = "RUSTSEC-2026-0574"
-reason = "heapless 0.8 through esp-hal's embassy-sync and bt-hci; only Deque::clear is reached, and the firmware does not unwind"
-review = 2027-01-27
-
-[[exception]]
-kind = "osv"
-file = "esp32/osv-scanner.toml"
-what = "RUSTSEC-2026-0575"
-reason = "heapless 0.8 through esp-hal's embassy-sync and bt-hci; only Deque::clear is reached, and the firmware does not unwind"
-review = 2027-01-27
-
-[[exception]]
-kind = "osv"
-file = "esp32/osv-scanner.toml"
-what = "RUSTSEC-2026-0576"
-reason = "heapless 0.8 through esp-hal's embassy-sync and bt-hci; only Deque::clear is reached, and the firmware does not unwind"
-review = 2027-01-27
-
-[[exception]]
-kind = "osv"
-file = "esp32/osv-scanner.toml"
-what = "RUSTSEC-2026-0577"
-reason = "heapless 0.8 through esp-hal's embassy-sync and bt-hci; only Deque::clear is reached, and the firmware does not unwind"
-review = 2027-01-27
-
-[[exception]]
-kind = "osv"
-file = "esp32/osv-scanner.toml"
-what = "RUSTSEC-2026-0578"
-reason = "heapless 0.8 through esp-hal's embassy-sync and bt-hci; only Deque::clear is reached, and the firmware does not unwind"
-review = 2027-01-27
-
-[[exception]]
-kind = "osv"
-file = "esp32/osv-scanner.toml"
-what = "RUSTSEC-2026-0579"
-reason = "heapless 0.8 through esp-hal's embassy-sync and bt-hci; only Deque::clear is reached, and the firmware does not unwind"
-review = 2027-01-27
-
-[[exception]]
-kind = "osv"
-file = "esp32/osv-scanner.toml"
-what = "RUSTSEC-2026-0580"
-reason = "heapless 0.8 through esp-hal's embassy-sync and bt-hci; only Deque::clear is reached, and the firmware does not unwind"
-review = 2027-01-27
-
-[[exception]]
-kind = "osv"
-file = "esp32/osv-scanner.toml"
-what = "RUSTSEC-2026-0581"
-reason = "heapless 0.8 through esp-hal's embassy-sync and bt-hci; only Deque::clear is reached, and the firmware does not unwind"
-review = 2027-01-27
-
-[[exception]]
-kind = "osv"
-file = "esp32/osv-scanner.toml"
-what = "RUSTSEC-2026-0582"
-reason = "heapless 0.8 through esp-hal's embassy-sync and bt-hci; only Deque::clear is reached, and the firmware does not unwind"
-review = 2027-01-27
-
 # Dependencies held back
-
-[[exception]]
-kind = "dependabot"
-file = ".github/dependabot.yml"
-what = "esp-*"
-reason = "the firmware's esp-hal family is pinned to one git commit (esp32/Cargo.toml) and moved by hand together"
-review = 2027-06-01
 
 [[exception]]
 kind = "dependabot"
@@ -160,22 +83,8 @@ review = 2027-03-01
 [[exception]]
 kind = "dependabot"
 file = ".github/dependabot.yml"
-what = "embassy-usb"
-reason = "embassy-usb 0.7 needs embassy-usb-driver 0.3, while the pinned esp-hal implements 0.2; only 0.7 is held"
-review = 2027-06-01
-
-[[exception]]
-kind = "dependabot"
-file = ".github/dependabot.yml"
 what = "trouble-host"
-reason = "trouble-host 0.8 needs bt-hci 0.10, while esp-radio implements 0.9; only 0.8 is held"
-review = 2027-06-01
-
-[[exception]]
-kind = "dependabot"
-file = ".github/dependabot.yml"
-what = "xtensa-lx*"
-reason = "moves with esp-hal, by hand"
+reason = "trouble-host 0.8 needs bt-hci 0.10, while esp-radio 1.0.0-rc.0 implements 0.9; only 0.8 is held"
 review = 2027-06-01
 
 [[exception]]
@@ -183,30 +92,6 @@ kind = "dependabot"
 file = ".github/dependabot.yml"
 what = "ciphered-private-bus*"
 reason = "the bus the core stands on, the project's own: moved by hand once the simulations pass with it"
-review = 2027-06-01
-
-
-# Git sources
-
-[[exception]]
-kind = "deny-git"
-file = "deny.toml"
-what = "https://github.com/esp-rs/esp-hal"
-reason = "the firmware's esp-hal and its pieces are pinned to a git commit (esp32/Cargo.toml) until a release carries what it needs"
-review = 2027-06-01
-
-[[exception]]
-kind = "deny-git"
-file = "deny.toml"
-what = "https://github.com/esp-rs/esp-pacs.git"
-reason = "the firmware's esp-hal and its pieces are pinned to a git commit (esp32/Cargo.toml) until a release carries what it needs"
-review = 2027-06-01
-
-[[exception]]
-kind = "deny-git"
-file = "deny.toml"
-what = "https://github.com/esp-rs/esp-wifi-sys.git"
-reason = "the firmware's esp-hal and its pieces are pinned to a git commit (esp32/Cargo.toml) until a release carries what it needs"
 review = 2027-06-01
 
 

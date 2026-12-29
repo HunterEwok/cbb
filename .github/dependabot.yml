@@ -8,16 +8,16 @@
 # cargo covers cbb and the ESP32 firmware together: the firmware is its own
 # workspace with its own Cargo.lock but builds core/ by path, so every
 # update of their dependencies must change both lock files in one pull request (group-by
-# dependency-name), or the firmware's `cargo build --locked` fails. esp-hal and its crates are
-# pinned to a git commit on purpose and are left alone. gradle covers the Android app and its kit.
+# dependency-name), or the firmware's `cargo build --locked` fails. esp-hal and its crates come
+# in one pull request of their own: a release of one needs those of the others.
+# gradle covers the Android app and its kit.
 # npm covers the checks of the website in CI (site/package.json) and the TypeScript that runs
 # the HarmonyOS app's tests under Node (apps/harmony/nodetest/package.json) and the generator of its
 # API messages (apps/harmony/api/package.json), and CI's own npm tool, Biome
 # (.github/tools/package.json), as pip covers its Python ones (.github/tools/*requirements.txt).
 # swift covers the iPhone kit's packages. Versions written out by hand in the workflows (qemu,
-# zig, the ESP32 toolchain, the cargo tools CI installs) are checked weekly by tools/pins, as are
-# the code copied under third_party
-# and the age of the esp-hal commit: Dependabot proposes none of them.
+# zig, the ESP32 toolchain, the cargo tools CI installs) are checked weekly by tools/pins, as is
+# the code copied under third_party: Dependabot proposes none of them.
 # The cooldown waits a week after a release before proposing it, so a compromised release
 # has time to be noticed and pulled.
 # The pull requests are taken the week they come; a version is held back only by an ignore entry
@@ -76,8 +76,6 @@ updates:
     cooldown:
       default-days: 7
     ignore:
-      - dependency-name: "esp-*"
-      - dependency-name: "xtensa-lx*"
       # The Ciphered Private Bus: the core follows its rules, so each version is tried with the
       # simulations and moved by hand (Cargo.toml).
       - dependency-name: "ciphered-private-bus*"
@@ -86,18 +84,15 @@ updates:
       # `managed` crate). Lift this when embassy-net moves to a newer smoltcp.
       - dependency-name: "smoltcp"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
-      # trouble-host 0.8 builds on bt-hci 0.10, while esp-radio's BLE controller (esp-hal's
-      # pinned commit, and its main branch) implements bt-hci 0.9, so the firmware's Bluetooth
+      # trouble-host 0.8 builds on bt-hci 0.10, while esp-radio's BLE controller
+      # (1.0.0-rc.0) implements bt-hci 0.9, so the firmware's Bluetooth
       # keyboard does not build with it. Only 0.8 is skipped: a newer one comes as a pull
       # request, and CI's firmware build tells whether it fits esp-radio by then.
       - dependency-name: "trouble-host"
         versions: ["0.8.x"]
-      # embassy-usb 0.7 builds on embassy-usb-driver 0.3, while the USB driver of esp-hal's
-      # pinned commit implements 0.2, so the firmware's USB does not build with it. Take it
-      # together with an esp-hal commit whose driver implements 0.3.
-      - dependency-name: "embassy-usb"
-        versions: ["0.7.x"]
     groups:
+      esp:
+        patterns: ["esp-*"]
       cargo:
         patterns: ["*"]
         group-by: dependency-name

@@ -3289,9 +3289,9 @@ jobs:
     env:
       # The Rust toolchain for Xtensa (the ESP32-S3) from esp-rs/rust-build,
       # what espup installs, fetched directly and checked against these hashes.
-      ESP_RUST: 1.99.0.0
-      ESP_RUST_SHA256: b11376cf28b43ad31bd264de6987f6f50b8008824dcb12e6a7212331da5a8ed7
-      ESP_RUST_SRC_SHA256: 31cee3ac662c026437c895846cb093b5d8438c13aa6c5f8d561e22bf7f8be543
+      ESP_RUST: 1.100.0.0
+      ESP_RUST_SHA256: 5a9fad3e2f842dd72719e47e38d58d76dfb8e26074c641083e02d7f66a340a0c
+      ESP_RUST_SRC_SHA256: bec4a2e7d914c237391f9dda1f530975d92fda6fb15b3c7ccc3053cb116f9d4e
       # Espressif's QEMU (the ESP32-S3 machine) and espflash, which writes the
       # flash image, for the firmware's self-test.
       ESP_QEMU: esp-develop-9.2.2-20260417
@@ -3717,8 +3717,7 @@ jobs:
             -L apps/android/wear/gradle.lockfile -L apps/android/kit/gradle.lockfile
       - name: cargo-deny, the crates' licenses and sources
         # Every crate of cbb and of the ESP32 firmware under a license
-        # deny.toml allows (all fit the AGPL-3.0), from crates.io or the pinned
-        # esp-hal commit only.
+        # deny.toml allows (all fit the AGPL-3.0), from crates.io only.
         run: |
           cargo install --locked cargo-deny@0.20.2
           cargo deny --locked check licenses bans sources

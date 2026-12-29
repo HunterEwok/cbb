@@ -17,7 +17,7 @@ through the keyboard. It is not yet run on a real board.
 ## Build and flash
 
 The ESP32-S3 is an Xtensa chip, which needs Espressif's Rust toolchain:
-[espup](https://github.com/esp-rs/espup) installs it as `esp`, or take the 1.99.0.0
+[espup](https://github.com/esp-rs/espup) installs it as `esp`, or take the 1.100.0.0
 release of [esp-rs/rust-build](https://github.com/esp-rs/rust-build) as CI does. The
 firmware links with `rust-lld`, so no GCC is needed.
 
@@ -37,11 +37,6 @@ espflash flash --monitor --chip esp32s3 --partition-table partitions.csv \
 
 The partition table matters: the settings live in its partition `cbb`. A board flashed
 without it says so on the console and keeps the Wi-Fi network only until it restarts.
-
-esp-hal and its crates come from a fixed commit of their git repository. Rust 1.99 no
-longer keeps the order of `global_asm!` blocks, which breaks esp-hal 1.2.2's start-up code
-for the S3 (it does not link). The fix (esp-hal #6497) is in that commit but not yet in a
-release. Move back to crates.io once a release carries it.
 
 ## The console
 
