@@ -550,7 +550,8 @@ All notable changes to cbb are documented in this file. The format follows
   on OpenWrt, which has no `su`, root pairs with `cbb pair -code -name router`.
 - The Android build's lint and Gradle plugin tools use fixed releases of Guava, Commons Lang,
   HttpClient, Bouncy Castle, jose4j, JDOM and the Kotlin Gradle plugin, and the CI tools use
-  tar 8, so the dependency scan finds no known vulnerabilities.
+  tar 8 and semver 7.8.6. The dependency scan reads the npm packages of the website's checks, the
+  CI tools and the HarmonyOS app too, and finds no known vulnerabilities.
 - The HarmonyOS app's message generator (`apps/harmony/api`) takes glob 14.0.7 in place of the
   glob 8 that protobufjs-cli 1.3.3 asks for; the generated files are the same.
 - The roadmap's 0.7 says when the core's code moves onto the bus (after its gate G2), what the

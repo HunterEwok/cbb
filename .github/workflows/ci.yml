@@ -3643,7 +3643,7 @@ jobs:
           save: "true"
 
   advisories:
-    name: advisories (Rust, Android, tray app)
+    name: advisories (Rust, Android, tray app, npm)
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -3707,14 +3707,17 @@ jobs:
           fi
       - name: OSV-Scanner
         # govulncheck checks the service's Go module in the check job; this checks the
-        # cbb's crates with their fuzz targets', the Android apps' libraries and the
-        # tray app's module.
+        # cbb's crates with their fuzz targets', the Android apps' libraries, the
+        # tray app's module and the npm packages of the website's checks, the check
+        # job's tools and the HarmonyOS app's generator and tests.
         run: |
           go run github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.6.0 scan source \
             -L Cargo.lock -L esp32/Cargo.lock -L core/fuzz/Cargo.lock -L member/fuzz/Cargo.lock \
             -L apps/desktop/go.mod \
             -L apps/android/app/gradle.lockfile -L apps/android/shared/gradle.lockfile \
-            -L apps/android/wear/gradle.lockfile -L apps/android/kit/gradle.lockfile
+            -L apps/android/wear/gradle.lockfile -L apps/android/kit/gradle.lockfile \
+            -L site/package-lock.json -L .github/tools/package-lock.json \
+            -L apps/harmony/api/package-lock.json -L apps/harmony/nodetest/package-lock.json
       - name: cargo-deny, the crates' licenses and sources
         # Every crate of cbb and of the ESP32 firmware under a license
         # deny.toml allows (all fit the AGPL-3.0), from crates.io only.
