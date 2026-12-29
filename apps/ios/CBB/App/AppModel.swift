@@ -50,10 +50,6 @@ protocol GroupController: AnyObject {
     var ttlMS: (copy: Int64, secret: Int64) { get }
     /// Sets either, nil keeping it; the root and the admin phones do.
     func setTtl(ms: Int64?, secretMS: Int64?) async throws
-    /// Makes an admin computer a hub through the project's forwarder.
-    func makeHub(_ id: String) async throws
-    /// Stops a computer being a hub.
-    func stopHub(_ id: String) async throws
     /// Takes an admin's rights back; only the root phone does.
     func takeAdmin(_ id: String) async throws
     /// Whether this phone holds the group's root.
@@ -124,17 +120,16 @@ protocol GroupController: AnyObject {
     func observe(_ changed: @escaping @MainActor () -> Void)
     /// The app's entry (docs/scenario.md, "Entering the app"): asks for a
     /// face, a finger or the passcode; the check then counts as human
-    /// confirmation for 30 seconds and does the state's duties. True once
-    /// the person passed.
+    /// confirmation for 30 seconds. True once the person passed.
     func enter() async -> Bool
     /// Waits until a computer connects, up to timeoutMS milliseconds, as the
     /// engine tells (host.wait); true when one is connected.
     func waitConnected(timeoutMS: UInt32) async -> Bool
     /// Sync over the internet: whether it is on, where it stands and its last
     /// failure; nil without a group.
-    func awayStatus() async -> (on: Bool, status: AwayFromHome.Status, error: Error?, hub: String?, hubs: [String])?
+    func awayStatus() async -> (on: Bool, status: ServerLink.Status, error: Error?)?
     /// Turns sync over the internet on or off.
-    func setAwayFromHome(_ on: Bool) async throws
+    func setInternet(_ on: Bool) async throws
     /// Tells the group whether the app is in front.
     func setForeground(_ on: Bool)
     /// The app went to the background (true) or came back from it.
@@ -142,7 +137,7 @@ protocol GroupController: AnyObject {
     /// One pass of the background refresh begins (true) or ends: the
     /// member connects for it, and lets go again after.
     func backgroundPass(_ running: Bool)
-    /// Opens a remote invitation through a hub of the group, for a device
+    /// Opens a remote invitation through the group's server, for a device
     /// far away; ask asks the user about the device that uses it, ended gets
     /// its name or why it ended without one.
     func invite(lifetime: Int, ask: @escaping @MainActor (Asking) async -> Bool,
@@ -167,8 +162,8 @@ protocol GroupController: AnyObject {
                        plugged: @escaping @MainActor () -> Void) async throws -> ChangePreview
     /// Moves the group's root to this phone with the recovery key: a new
     /// root key in the Secure Enclave, Face ID, and leaveOut removed in the
-    /// same act; overWaiting writes over a change whose records never came.
-    func changeRoot(_ recovery: RecoveryInput, leaveOut: [String], overWaiting: Bool) async throws
+    /// same act.
+    func changeRoot(_ recovery: RecoveryInput, leaveOut: [String]) async throws
     /// Begins to make a group on this phone and returns its recovery sheet,
     /// which the app shows once: the phone is in the group after `sheetKept`
     /// or `sealOnCard`.
@@ -218,12 +213,10 @@ extension GroupController {
     func rootChangeSeen() {}
     func changePreview(_ recovery: RecoveryInput, leaveOut: [String],
                        plugged: @escaping @MainActor () -> Void) async throws -> ChangePreview { throw LiveGroup.Failure.noGroup }
-    func changeRoot(_ recovery: RecoveryInput, leaveOut: [String], overWaiting: Bool) async throws { throw LiveGroup.Failure.noGroup }
+    func changeRoot(_ recovery: RecoveryInput, leaveOut: [String]) async throws { throw LiveGroup.Failure.noGroup }
     /// A stand-in tag for the tests' and previews' groups.
     var groupTag: String? { hasGroup ? "group" : nil }
     func view(_ op: Arrangement.Op?) throws -> Arrangement.View<String>? { nil }
-    func makeHub(_ id: String) async throws { throw LiveGroup.Failure.notAdmin }
-    func stopHub(_ id: String) async throws { throw LiveGroup.Failure.notAdmin }
     func takeAdmin(_ id: String) async throws { throw LiveGroup.Failure.notRoot }
     var over: String? { nil }
     func leave(_ how: Leaving) async throws -> Bool { throw LiveGroup.Failure.noGroup }
@@ -245,8 +238,8 @@ extension GroupController {
     func pasteMedia(_ id: String, parts: [Cbb_Api_V1_MediaPart], enter: Bool) async throws {}
     func runAction(_ id: String, name: String) async throws {}
     func actionsOff(_ id: String) async throws {}
-    func awayStatus() async -> (on: Bool, status: AwayFromHome.Status, error: Error?, hub: String?, hubs: [String])? { nil }
-    func setAwayFromHome(_ on: Bool) async throws {}
+    func awayStatus() async -> (on: Bool, status: ServerLink.Status, error: Error?)? { nil }
+    func setInternet(_ on: Bool) async throws {}
     func setForeground(_ on: Bool) {}
     func setBackground(_ on: Bool) {}
     func backgroundPass(_ running: Bool) {}
@@ -296,16 +289,11 @@ final class AppModel: ObservableObject {
     struct Computer: Identifiable, Equatable {
         let id: String
         var name: String
-        /// Connected to this phone, or to a computer that is (throughHub).
+        /// This phone reaches it now, on the local network or over the
+        /// internet.
         var online: Bool
-        /// Online only through a connected computer, the hub over the
-        /// internet, which passes commands on to it (docs/protocol.md, section
-        /// 4); a hub command still needs it connected here.
-        var throughHub = false
         /// "member", "phone" or "watch".
         var role = "member"
-        /// What a member can do: "admin", "dials" and "hub".
-        var caps: [String] = []
         /// Its operating system; nil when its record does not tell.
         var os: String?
         var isSelf = false
@@ -323,27 +311,18 @@ final class AppModel: ObservableObject {
         var mode: String?
         /// The quick actions its hello says are on, while it is connected.
         var actions: [String] = []
-        /// The records let it be a hub: the root's own device, an admin
-        /// with the hub power, or a hub that only passes copies on.
-        var mayHub = false
-        /// A hub that only passes the copies on: none is sealed to it.
-        var forwardOnly = false
         /// It is muted: its copies stay its own (design.md, "Muting a
         /// device"). This phone's own, or what a connected device's hello says.
         var muted: Hold?
         /// Sync is off on this phone, until when or until turned on; only on
         /// its own entry.
         var syncOff: Hold?
-        /// One of the group's hubs, as the engine lists it.
-        var hub = false
         /// What this phone may do to it now, as the engine says (the app
         /// API's Device.actions: "rename", "remove", "mute", "unmute",
-        /// "make_hub", "stop_hub", "make_admin", "take_admin"): the card shows
-        /// these buttons and no others.
+        /// "make_admin", "take_admin"): the card shows these buttons and no
+        /// others.
         var may: Set<String> = []
 
-        /// Whether it is a member with the capability c.
-        func can(_ c: String) -> Bool { role == "member" && caps.contains(c) }
     }
 
     /// A mute or sync turned off that holds: until when, nil for until it is
@@ -443,7 +422,7 @@ final class AppModel: ObservableObject {
         didSet {
             // A change the card shows now waits no more.
             loadTiles()
-            SyncSwitch.publish(group.hasGroup ? syncOff == nil : nil)
+            SyncSwitch.publish(group.hasGroup ? syncOff == nil && !groupClosed : nil)
         }
     }
     /// The devices and collections, this phone among them, in the user's
@@ -461,16 +440,13 @@ final class AppModel: ObservableObject {
     }
 
     /// How things stood at the first refresh after the message came, which
-    /// already shows what its action changed (a new hub stays a hub): once
-    /// they stand otherwise, as when the hub that refused is a hub no more,
+    /// already shows what its action changed: once they stand otherwise,
     /// refresh takes the message off the screen.
     private var messageIn: String?
 
-    /// What a message may depend on: sync over the internet here and which
-    /// devices are hubs.
+    /// What a message may depend on: sync over the internet here.
     private var situation: String {
-        let a = away.map { "\($0.on)|\($0.status)|\($0.hub ?? "")|\($0.hubs)" } ?? ""
-        return a + "|" + devices.filter(\.hub).map(\.id).joined(separator: ",")
+        away.map { "\($0.on)|\($0.status)" } ?? ""
     }
     /// The devices an action waits for, as the app's state says: their card
     /// says "Waiting for … to confirm" and sends nothing again meanwhile
@@ -537,30 +513,9 @@ final class AppModel: ObservableObject {
     /// Sync over the internet as Home shows it: nil without a group.
     struct Away: Equatable {
         var on: Bool
-        var status: AwayFromHome.Status
+        var status: ServerLink.Status
         /// The last failure while it is still trying, in words.
         var error: String?
-        /// The hub the phone reaches now, by device ID; nil while it reaches none.
-        var hub: String?
-        /// The group's hubs whose offers the phone keeps, highest first.
-        var hubs: [String] = []
-    }
-
-    /// Where a device stands among the group's hubs, as the device list and
-    /// its page show it.
-    enum HubMark: Equatable {
-        /// One of the group's hubs.
-        case hub
-        /// The hub this phone reaches now.
-        case inUse
-    }
-
-    /// Whether d is one of the group's hubs, as this phone knows: a hub
-    /// whose offer it keeps; nil otherwise.
-    func hubMark(_ d: Computer) -> HubMark? {
-        guard let a = away, a.on else { return nil }
-        if a.hub == d.id, a.status == .connected || a.status == .atHome { return .inUse }
-        return a.hubs.contains(d.id) ? .hub : nil
     }
 
     @Published private(set) var away: Away?
@@ -570,6 +525,8 @@ final class AppModel: ObservableObject {
     struct Invitation {
         var text: String
         var expires: Date
+        /// The text holds the secret path of the group's own server too.
+        var ownServer: Bool
         var cancel: () -> Void
     }
 
@@ -580,6 +537,7 @@ final class AppModel: ObservableObject {
         var text: String
         var expires: Date
         var file: URL
+        var ownServer: Bool
         var request: Asking?
     }
 
@@ -740,7 +698,7 @@ final class AppModel: ObservableObject {
     /// Reads a remote invitation the user scanned, opened or pasted, for
     /// the screen that accepts or declines it; false with a message when it
     /// is none or the phone is in a group already. Any device joins by an
-    /// invitation. It carries no expiry: the hub refuses one whose time is over.
+    /// invitation. It carries no expiry: the group refuses one whose time is over.
     func readInvitation(_ text: String) -> Bool {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard phase == .start else {
@@ -786,7 +744,7 @@ final class AppModel: ObservableObject {
             isAdmin = group.isAdmin
             joiningInvite = nil
             phase = .home
-            message = String(localized: "This phone is in the group. Over the internet it syncs through the group's hub.", bundle: .app)
+            message = String(localized: "This phone is in the group. Over the internet it syncs through the group's server.", bundle: .app)
         } catch is CancellationError {
         } catch {
             message = Self.describe(error)
@@ -1209,22 +1167,15 @@ final class AppModel: ObservableObject {
     private func refreshAway() async {
         guard let a = await group.awayStatus() else {
             keep(\.away, nil)
-            Island.end(.away)
             return
         }
-        // Through the hub, the island says so for as long as it lasts.
-        if a.on, a.status == .connected {
-            Island.show(.away, String(localized: "Over the internet, through your hub", bundle: .app))
-        } else {
-            Island.end(.away)
-        }
-        // The last failure only while it is still trying; once connected or
-        // on the local network it is old news. The member logs each failure itself.
+        // The last failure only while it is still trying; once connected it
+        // is old news. The member logs each failure itself.
         let failing = a.status == .connecting ? a.error : nil
         if notifies { Notifier.shared.away(trying: a.on && failing != nil) }
         keep(\.away, Away(on: a.on, status: a.status, error: failing.map {
-            Self.describe($0, summary: String(localized: "The hub does not answer.", bundle: .app), log: false)
-        }, hub: a.hub, hubs: a.hubs))
+            Self.describe($0, summary: String(localized: "The server does not answer.", bundle: .app), log: false)
+        }))
     }
 
     /// Opens a remote invitation for a device far away (docs/protocol.md,
@@ -1237,7 +1188,7 @@ final class AppModel: ObservableObject {
                 await self?.ask(req) ?? false
             }, ended: { [weak self] r in self?.inviteEnded(r) })
             let file = try Self.inviteFile(inv.text)
-            (invitation, invite, inviteNote) = (inv, Invite(text: inv.text, expires: inv.expires, file: file), nil)
+            (invitation, invite, inviteNote) = (inv, Invite(text: inv.text, expires: inv.expires, file: file, ownServer: inv.ownServer), nil)
         } catch {
             inviteNote = Self.describe(error)
         }
@@ -1253,17 +1204,16 @@ final class AppModel: ObservableObject {
         return url
     }
 
-    /// Asks the user about a device that used the invitation, for up to 5
-    /// minutes (docs/protocol.md, section 12).
+    /// Asks the user about a device that used the invitation, until they
+    /// answer or the invitation ends.
     private func ask(_ req: Asking) async -> Bool {
         answer?.resume(returning: false)
         invite?.request = req
-        let timeout = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(300))
-            if !Task.isCancelled { self?.answer(false) }
+        let yes = await withTaskCancellationHandler {
+            await withCheckedContinuation { answer = $0 }
+        } onCancel: {
+            Task { @MainActor [weak self] in self?.answer(false) }
         }
-        defer { timeout.cancel() }
-        let yes = await withCheckedContinuation { answer = $0 }
         invite?.request = nil
         return yes
     }
@@ -1290,11 +1240,10 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// Turns sync over the internet on or off; the hub's answer comes on the
-    /// next connection on the local network.
+    /// Turns sync over the internet on or off.
     func setAway(_ on: Bool) async {
         do {
-            try await group.setAwayFromHome(on)
+            try await group.setInternet(on)
         } catch {
             // Home's globe stays as it was: it says why there.
             message = Self.describe(error)
@@ -1473,11 +1422,11 @@ final class AppModel: ObservableObject {
     }
 
     /// Moves the group's root to this phone; true once it is the root.
-    func changeRoot(_ recovery: RecoveryInput, leaveOut: [String], overWaiting: Bool) async -> Bool {
+    func changeRoot(_ recovery: RecoveryInput, leaveOut: [String]) async -> Bool {
         busy = true
         defer { busy = false }
         do {
-            try await group.changeRoot(recovery, leaveOut: leaveOut, overWaiting: overWaiting)
+            try await group.changeRoot(recovery, leaveOut: leaveOut)
             message = String(localized: "This phone is now the group's main device. The other devices hear of it as soon as they connect.", bundle: .app)
             await refresh()
             return true
@@ -1487,38 +1436,12 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// Stops a computer being a hub with a hub command; the computer
-    /// answers.
-    func stopHub(_ id: String) async {
-        guard !waiting.contains(id) else { return }
-        do {
-            try await group.stopHub(id)
-            message = String(localized: "It is no hub any more.", bundle: .app)
-        } catch {
-            message = Self.describe(error)
-        }
-        devices = group.devices
-    }
-
     /// Takes an admin's rights back; the device stays in the group.
     func takeAdmin(_ id: String) async {
         guard !waiting.contains(id) else { return }
         do {
             try await group.takeAdmin(id)
             message = String(localized: "It is no admin any more: it stays in the group.", bundle: .app)
-        } catch {
-            message = Self.describe(error)
-        }
-        devices = group.devices
-    }
-
-    /// Makes an admin computer a hub with a hub command; the computer
-    /// answers (a hub is never a phone).
-    func makeHub(_ id: String) async {
-        guard !waiting.contains(id) else { return }
-        do {
-            try await group.makeHub(id)
-            message = String(localized: "It is a hub now.", bundle: .app)
         } catch {
             message = Self.describe(error)
         }
@@ -1816,7 +1739,7 @@ final class AppModel: ObservableObject {
         guard !waiting.contains(id) else { return }
         do {
             try await group.makeAdmin(id)
-            message = String(localized: "It is an admin now: it adds and removes devices with cbb pair and cbb remove.", bundle: .app)
+            message = String(localized: "It is an admin now: it can start adding devices with cbb pair, and you confirm each one on the main device.", bundle: .app)
         } catch {
             message = Self.describe(error)
         }
@@ -1977,17 +1900,19 @@ final class AppModel: ObservableObject {
         case "enter_off": return String(localized: "\(d) does not take Enter or line breaks. Send one line, or allow Enter there: Settings, Advanced, Paste from other devices.", bundle: .app)
         case "console_off": return String(localized: "Only a text console is open on \(d), and pasting into consoles is off there.", bundle: .app)
         case "app_closed": return String(localized: "Open the CBB app on \(d). On a Mac, also allow it in System Settings, Privacy & Security, Accessibility.", bundle: .app)
-        case "no_target": return String(localized: "Nothing on \(d) can paste now: no one is signed in, or CBB does not run there.", bundle: .app)
+        case "no_target", "no_user": return String(localized: "Nothing on \(d) can paste now: no one is signed in, or CBB does not run there.", bundle: .app)
         case "locked": return String(localized: "\(d) is locked, or no one is at it. Unlock it and try again.", bundle: .app)
-        case "busy": return String(localized: "\(d) did not answer in time. Try again.", bundle: .app)
+        case "busy", "late": return String(localized: "\(d) did not answer in time. Try again.", bundle: .app)
         case "too_many": return String(localized: "Too many at once for \(d). Wait a moment and try again.", bundle: .app)
         case "copy_missing": return String(localized: "The images or files did not reach \(d). Try again.", bundle: .app)
         case "action_off": return String(localized: "This quick action is off on \(d). Its user turns it on there with sudo cbb action enable.", bundle: .app)
         case "action_missing": return String(localized: "\(d) has no such quick action.", bundle: .app)
         case "action_not_for_you": return String(localized: "\(d) runs this quick action only for other devices.", bundle: .app)
         case "action_key_in_file": return String(localized: "\(d) runs this quick action only for devices whose keys are in hardware.", bundle: .app)
-        case "hub_off": return String(localized: "\(d) becomes a hub once Internet is turned on there.", bundle: .app)
-        case "not_a_hub": return String(localized: "\(d) cannot be a hub.", bundle: .app)
+        case "no_files": return String(localized: "\(d) does not take files.", bundle: .app)
+        case "too_large": return String(localized: "That is more than \(d) takes at once. Send less.", bundle: .app)
+        case "no_room": return String(localized: "\(d) has no room for more files: those that came before are not taken yet.", bundle: .app)
+        case "sync_off": return String(localized: "Sync is off on \(d). Turn it on there and try again.", bundle: .app)
         case "no_command": return String(localized: "\(d) does not have this command.", bundle: .app)
         case "no_answer": return String(localized: "No answer from \(d). It may have done it: look before you try again.", bundle: .app)
         default: return String(localized: "\(d) refused it.", bundle: .app)
@@ -1996,18 +1921,20 @@ final class AppModel: ObservableObject {
 
     private static func summary(_ error: Error) -> String {
         if let f = error as? PendingGroup.Failure {
-            return f == .notReady ? String(localized: "Adding a computer is not ready yet.", bundle: .app) : String(localized: "No computers connected.", bundle: .app)
+            switch f {
+            case .notReady: return String(localized: "Adding a computer is not ready yet.", bundle: .app)
+            case .noComputers: return String(localized: "No computers connected.", bundle: .app)
+            case .mediaToOneDevice: return String(localized: "Images and files go to one device: open the device in CBB and send them there.", bundle: .app)
+            }
         }
         if let f = error as? LiveGroup.Failure {
             switch f {
             case .noNetwork: return String(localized: "Connect this phone to the same local network as your computers, then try again.", bundle: .app)
             case .timedOut: return String(localized: "No phone scanned the code in five minutes. Try again.", bundle: .app)
-            case .notAdmin: return String(localized: "Only an admin phone can do this.", bundle: .app)
+            case .notAdmin: return String(localized: "Only the main device or an admin can do this.", bundle: .app)
             case .notRoot: return String(localized: "Only the group's main device can do this.", bundle: .app)
             case .noGroup:
                 return String(localized: "This phone is in no group, so there is nothing to leave.", bundle: .app)
-            case .hubUnreachable:
-                return String(localized: "The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.", bundle: .app)
             case .notConnected: return String(localized: "The computer is not connected to this phone. Try again when it shows online.", bundle: .app)
             case .muted: return String(localized: "This device is muted: its copies do not reach the group.", bundle: .app)
             case .belowKeyLevel:
@@ -2048,7 +1975,7 @@ final class AppModel: ObservableObject {
             if f.code == "join/not_invite" { return String(localized: "This is not a CBB invitation.", bundle: .app) }
             if f.code == "rights/not_root" { return String(localized: "Only the group's main device can do this.", bundle: .app) }
             if f.code == "rights/admins" { return String(localized: "The group has 16 admins, and it can have no more.", bundle: .app) }
-            if f.code.hasPrefix("rights/") { return String(localized: "Only an admin phone can do this.", bundle: .app) }
+            if f.code.hasPrefix("rights/") { return String(localized: "Only the main device or an admin can do this.", bundle: .app) }
             if f.code == "group/refused" {
                 // An admin action the group's rules do not allow now: said
                 // as such, the rule's own words in the details.
@@ -2062,9 +1989,13 @@ final class AppModel: ObservableObject {
             switch f.code {
             case "commands/not_done": return String(localized: "The device is not connected. Try again when it shows as connected.", bundle: .app)
             case "clip/too_long": return String(localized: "This text is too long.", bundle: .app)
+            case "clip/over_limit": return String(localized: "Not sent: this text is too large for the free server. More goes through a server of your own.", bundle: .app)
+            case "clip/no_files": return String(localized: "Not sent: images and files do not go through the free server. They go inside one network or through a server of your own.", bundle: .app)
             case "records/newer": return String(localized: "A newer version of CBB saved this group. Update CBB on this device.", bundle: .app)
             case "records/older": return String(localized: "An earlier version of CBB made this group.", bundle: .app)
             case "records/key_lost": return String(localized: "This device's security chip does not have the key to its group.", bundle: .app)
+            case "records/damaged", "bus/broken_record": return String(localized: "The saved group of this device is damaged. Leave the group here, then join again.", bundle: .app)
+            case "records/full": return String(localized: "This device's storage is full. Free up some space, then try again. If that does not help, restart this device.", bundle: .app)
             case "join/not_code": return String(localized: "This is not a code of CBB.", bundle: .app)
             case "join/newer": return String(localized: "This code is of a newer version of CBB. Update CBB on this device.", bundle: .app)
             case "join/digits": return String(localized: "These are not the digits of a new device. Type all that it shows.", bundle: .app)
@@ -2075,6 +2006,17 @@ final class AppModel: ObservableObject {
             case "join/digits_tried": return String(localized: "Wrong digits were typed too often. Show new digits here.", bundle: .app)
             case "join/wrong_digits": return String(localized: "These are not the digits of the new device. Show new digits on it, and type them here.", bundle: .app)
             case "join/refused": return String(localized: "The person at the main device did not let this device in.", bundle: .app)
+            case "join/invite_over": return String(localized: "This invitation is no longer valid. Ask for a new one.", bundle: .app)
+            case "join/invite_late": return String(localized: "The time of this invitation is over. Ask for a new one.", bundle: .app)
+            case "join/invite_used": return String(localized: "Another device used this invitation first. Tell the person who invited you, and ask for a new one.", bundle: .app)
+            case "join/invite_refused": return String(localized: "The device was not let in, and the invitation is no longer valid. Make a new one.", bundle: .app)
+            case "join/invite_ended": return String(localized: "The invitation is no longer valid: this device uses another server now, or none. Make a new one.", bundle: .app)
+            case "away/off": return String(localized: "Sync over the internet is off on this device. Turn it on to invite from another network.", bundle: .app)
+            case "away/not_yet": return String(localized: "This device has not reached the group's server yet. Try again in a moment.", bundle: .app)
+            case "server/another": return String(localized: "Another server answered in place of the group's. Try again from another network.", bundle: .app)
+            case "server/old_http": return String(localized: "The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.", bundle: .app)
+            case "server/full", "share/full", "mailbox/full", "mailbox/busy": return String(localized: "The group's server has no room now. Try again later.", bundle: .app)
+            case let c where c.hasPrefix("server/"): return String(localized: "The group's server did not answer. Check that this device is online, then try again.", bundle: .app)
             case "join/lost": return String(localized: "The main device is out of reach. Add this device once more.", bundle: .app)
             case "join/no_answer": return String(localized: "The main device did not answer. Show a new code on it, then try again.", bundle: .app)
             case "join/late": return String(localized: "No device joined in time. Add the device again.", bundle: .app)
@@ -2083,7 +2025,9 @@ final class AppModel: ObservableObject {
             case "join/unfinished": return String(localized: "The device is in the group, but it did not get all it needs. Remove it, and add it again.", bundle: .app)
             case "join/no_network": return String(localized: "This device is on no local network where others reach it. Connect it to the network of the other device.", bundle: .app)
             case "process/unknown", "process/closed": return String(localized: "This was not finished. Start it again.", bundle: .app)
-            case "records/key": return String(localized: "This phone's security chip did not answer. Try again.", bundle: .app)
+            case "records/key", "owner/chip": return String(localized: "This phone's security chip did not answer. Try again.", bundle: .app)
+            case "admins/chip_key": return String(localized: "The owner key is in the security chip of this device, so you confirm each device yourself.", bundle: .app)
+            case "owner/asking": return String(localized: "Another change of the group waits for your confirmation.", bundle: .app)
             case "owner/declined": return String(localized: "You did not confirm it, so nothing changed.", bundle: .app)
             case "group/keys": return String(localized: "This device keeps its keys in a file, so it cannot make a group.", bundle: .app)
             case "group/already": return String(localized: "This device is already in a group.", bundle: .app)
@@ -2108,7 +2052,7 @@ final class AppModel: ObservableObject {
             return String(localized: "Could not get the image from the computers. Copy it there again, then try again.", bundle: .app)
         }
         if error is LiveGroup.ClipboardUnreadable {
-            return String(localized: "The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text or an image, or share files with CBB.", bundle: .app)
+            return String(localized: "The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text, or open a device in CBB to send it images and files.", bundle: .app)
         }
         if error is LiveGroup.Failure {
             return String(localized: "Could not reach the computer. Is it on the same network as this phone, and does its firewall let CBB in?", bundle: .app)
@@ -2120,7 +2064,7 @@ final class AppModel: ObservableObject {
 /// Stands in for the group in previews and tests: no group, no computers.
 @MainActor
 final class PendingGroup: GroupController {
-    enum Failure: Error { case notReady, noComputers }
+    enum Failure: Error { case notReady, noComputers, mediaToOneDevice }
     var hasGroup: Bool { false }
     var isAdmin: Bool { true }
     var computers: [AppModel.Computer] { [] }

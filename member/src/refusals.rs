@@ -126,7 +126,7 @@ mod tests {
         assert_eq!(r.notices(4_000).len(), 1);
         r.lifted_for(why::ACTION_OFF, "lock");
         assert!(r.notices(4_000).is_empty());
-        r.note(why::HUB_OFF, "Pixel", "", 0);
+        r.note(why::SYNC_OFF, "Pixel", "", 0);
         assert!(r.notices(KEEP_MS).is_empty(), "an old refusal is no notice");
     }
 }

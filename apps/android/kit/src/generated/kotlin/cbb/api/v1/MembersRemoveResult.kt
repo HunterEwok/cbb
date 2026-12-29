@@ -17,6 +17,8 @@ import com.squareup.wire.Syntax.PROTO_3
 import com.squareup.wire.WireField
 import com.squareup.wire.`internal`.JvmField
 import com.squareup.wire.`internal`.decodeMessageOrMerge
+import com.squareup.wire.`internal`.immutableCopyOf
+import com.squareup.wire.`internal`.redactElements
 import kotlin.Any
 import kotlin.AssertionError
 import kotlin.Boolean
@@ -27,6 +29,7 @@ import kotlin.Long
 import kotlin.Nothing
 import kotlin.String
 import kotlin.Suppress
+import kotlin.collections.List
 import okio.ByteString
 
 public class MembersRemoveResult(
@@ -37,8 +40,17 @@ public class MembersRemoveResult(
     schemaIndex = 0,
   )
   public val device: DeviceRef? = null,
+  others: List<DeviceRef> = emptyList(),
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<MembersRemoveResult, Nothing>(ADAPTER, unknownFields) {
+  @field:WireField(
+    tag = 2,
+    adapter = "cbb.api.v1.DeviceRef#ADAPTER",
+    label = WireField.Label.REPEATED,
+    schemaIndex = 1,
+  )
+  public val others: List<DeviceRef> = immutableCopyOf("others", others)
+
   @Deprecated(
     message = "Shouldn't be used in Kotlin",
     level = DeprecationLevel.HIDDEN,
@@ -50,6 +62,7 @@ public class MembersRemoveResult(
     if (other !is MembersRemoveResult) return false
     if (unknownFields != other.unknownFields) return false
     if (device != other.device) return false
+    if (others != other.others) return false
     return true
   }
 
@@ -58,6 +71,7 @@ public class MembersRemoveResult(
     if (result == 0) {
       result = unknownFields.hashCode()
       result = result * 37 + (device?.hashCode() ?: 0)
+      result = result * 37 + others.hashCode()
       super.hashCode = result
     }
     return result
@@ -66,10 +80,15 @@ public class MembersRemoveResult(
   override fun toString(): String {
     val result = mutableListOf<String>()
     if (device != null) result += """device=$device"""
+    if (others.isNotEmpty()) result += """others=$others"""
     return result.joinToString(prefix = "MembersRemoveResult{", separator = ", ", postfix = "}")
   }
 
-  public fun copy(device: DeviceRef? = this.device, unknownFields: ByteString = this.unknownFields): MembersRemoveResult = MembersRemoveResult(device, unknownFields)
+  public fun copy(
+    device: DeviceRef? = this.device,
+    others: List<DeviceRef> = this.others,
+    unknownFields: ByteString = this.unknownFields,
+  ): MembersRemoveResult = MembersRemoveResult(device, others, unknownFields)
 
   public companion object {
     @JvmField
@@ -87,6 +106,7 @@ public class MembersRemoveResult(
         if (value.device != null) {
           size += DeviceRef.ADAPTER.encodedSizeWithTag(1, value.device)
         }
+        size += DeviceRef.ADAPTER.asRepeated().encodedSizeWithTag(2, value.others)
         return size
       }
 
@@ -94,11 +114,13 @@ public class MembersRemoveResult(
         if (value.device != null) {
           DeviceRef.ADAPTER.encodeWithTag(writer, 1, value.device)
         }
+        DeviceRef.ADAPTER.asRepeated().encodeWithTag(writer, 2, value.others)
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: MembersRemoveResult) {
         writer.writeBytes(value.unknownFields)
+        DeviceRef.ADAPTER.asRepeated().encodeWithTag(writer, 2, value.others)
         if (value.device != null) {
           DeviceRef.ADAPTER.encodeWithTag(writer, 1, value.device)
         }
@@ -106,20 +128,24 @@ public class MembersRemoveResult(
 
       override fun decode(reader: ProtoReader): MembersRemoveResult {
         var device: DeviceRef? = null
+        val others = mutableListOf<DeviceRef>()
         val unknownFields = reader.forEachTag { tag ->
           when (tag) {
             1 -> device = decodeMessageOrMerge(DeviceRef.ADAPTER, reader, device)
+            2 -> others.add(DeviceRef.ADAPTER.decode(reader))
             else -> reader.readUnknownField(tag)
           }
         }
         return MembersRemoveResult(
           device = device,
+          others = others,
           unknownFields = unknownFields
         )
       }
 
       override fun redact(`value`: MembersRemoveResult): MembersRemoveResult = value.copy(
         device = value.device?.let(DeviceRef.ADAPTER::redact),
+        others = value.others.redactElements(DeviceRef.ADAPTER),
         unknownFields = ByteString.EMPTY
       )
     }

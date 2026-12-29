@@ -11,7 +11,6 @@ import android.util.Log
 import cbb.api.v1.AdminsMake
 import cbb.api.v1.AdminsTake
 import cbb.api.v1.Away
-import cbb.api.v1.AwayServe
 import cbb.api.v1.AwaySet
 import cbb.api.v1.AwayStatus
 import cbb.api.v1.ClipButton
@@ -48,6 +47,7 @@ import cbb.api.v1.GroupSnapshot
 import cbb.api.v1.GroupSnapshotResult
 import cbb.api.v1.HostAttestEvidence
 import cbb.api.v1.HostFound
+import cbb.api.v1.HostNetwork
 import cbb.api.v1.HostPause
 import cbb.api.v1.HostResume
 import cbb.api.v1.HostWait
@@ -68,7 +68,9 @@ import cbb.api.v1.Why
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -130,18 +132,16 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     class RootLeaves(val others: List<String>, cause: Throwable? = null) : Exception("group/root_leaves", cause)
 
     class Failure(val kind: Kind, cause: Throwable? = null) : Exception(kind.name, cause) {
-        enum class Kind { UNREACHABLE, NOT_CONFIRMED, NO_NETWORK, TIMED_OUT, TOO_MANY_WRONG_CODES, NOT_ADMIN, NO_COMPUTERS, NO_SCREEN, NO_GROUP, HUB_UNREACHABLE, ONLY_ROOT }
+        enum class Kind { UNREACHABLE, NOT_CONFIRMED, NO_NETWORK, TIMED_OUT, TOO_MANY_WRONG_CODES, NOT_ADMIN, NO_COMPUTERS, NO_SCREEN, NO_GROUP, ONLY_ROOT, MEDIA_ONE_DEVICE }
     }
 
     /** A device of the group, as the screens show it: a computer, or this phone. */
     data class Device(
         val id: String,
         val name: String,
-        /** Connected to this phone, or to a computer that is (throughHub). */
+        /** This phone reaches it now, on the local network or over the internet. */
         val online: Boolean,
         val role: String = "member",
-        /** What a member can do: "admin", "dials" and "hub". */
-        val caps: List<String> = emptyList(),
         /** Its system: linux, windows, macos, ios, android or none; null if unknown. */
         val os: String? = null,
         val isSelf: Boolean = false,
@@ -153,7 +153,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         val canMakeAdmin: Boolean = false,
         /** Where it says its keys are: "file", "hardware" or "proven"; null if it did not say. */
         val keys: String? = null,
-        /** It is a rootless install: never a hub. */
+        /** It is a rootless install: never an admin. */
         val rootless: Boolean = false,
         /** What the group knows of its device; this phone's own for itself. */
         val device: Member.DeviceInfo? = null,
@@ -161,27 +161,13 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         val mode: String? = null,
         /** The quick actions it has on, while it is connected. */
         val actions: List<String> = emptyList(),
-        /** The records let it be a hub. */
-        val mayHub: Boolean = false,
-        /** What this phone may do to it now, as the engine says (Device.actions): "make_hub", "stop_hub" and the rest. */
+        /** What this phone may do to it now, as the engine says (Device.actions): "rename", "remove" and the rest. */
         val may: List<String> = emptyList(),
-        /** A hub that only passes the copies on: none is sealed to it. */
-        val forwardOnly: Boolean = false,
-        /** Where it stands among the group's hubs, as this phone knows: null when it is none. */
-        val hub: HubMark? = null,
-        /**
-         * Online only through a connected computer, the hub over the internet, which
-         * passes commands on to it (docs/protocol.md, section 4).
-         */
-        val throughHub: Boolean = false,
         /** It is muted: its copies stay its own (design.md, "Muting a device"). */
         val muted: Hold? = null,
         /** This phone takes no copies from the group for now; only on its own entry. */
         val syncOff: Hold? = null,
-    ) {
-        /** Whether it is a member with the capability c. */
-        fun can(c: String): Boolean = role == "member" && c in caps
-    }
+    )
 
     /** A mute or a pause that holds: until when in Unix milliseconds, null for until it is lifted. */
     data class Hold(val until: Long?) {
@@ -196,19 +182,11 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         }
     }
 
-    /** A computer as one of the group's hubs, as this phone knows. */
-    enum class HubMark {
-        HUB,
-
-        /** The hub the phone reaches now. */
-        IN_USE,
-    }
-
     /** The recovery sheet of a new group: its QR code and its text, which the app shows once and keeps nowhere. */
     data class RecoverySheet(val qr: String, val text: String)
 
     /** A device that proved it knows an invitation's secret, which the person admits or not. */
-    data class Asking(val device: String, val name: String, val os: String, val fingerprint: String)
+    data class Asking(val name: String, val kind: cbb.api.v1.DeviceKind, val fingerprint: String)
 
     /** The recovery key the person gives to change the root: the sheet's QR code or text, or a YubiKey's PIN. */
     sealed class RecoveryInput {
@@ -333,8 +311,6 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             if (!hasGroup) return emptyList()
             val list = runCatching { call(Request(devices_list = DevicesList(offline = true))).devices_list?.devices }
                 .onFailure { Log.w(TAG, "the group's devices", it) }.getOrNull() ?: return emptyList()
-            val a = awayState
-            val inUse = a?.hub?.id?.hex()?.takeIf { a.through != null || list.any { d -> d.id == a.hub?.id && d.online && !d.through_hub } }
             val root = isRoot
             return list.map { d ->
                 val id = d.id.hex()
@@ -357,12 +333,6 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
                     rootless = d.rootless,
                     device = if (self) ownDevice.cleaned else Member.DeviceInfo(osVersion = d.os_version.ifEmpty { null }, version = d.version.ifEmpty { null }).cleaned,
                     mode = if (self) syncMode else if (d.standing?.sync_off == true) "own" else null,
-                    hub = when {
-                        inUse == id -> HubMark.IN_USE
-                        d.hub_rank > 0 -> HubMark.HUB
-                        else -> null
-                    },
-                    throughHub = !self && d.through_hub,
                     muted = if (self) Hold.of(mutedUntilMS) else d.standing?.takeIf { it.muted }?.let { Hold.of(it.muted_until_ms) },
                     syncOff = if (self) syncOffUntilMS?.let(Hold::of) else null,
                     may = d.actions,
@@ -446,13 +416,49 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     @Volatile private var card: CardLink? = null
 
     /** What the phone does for the engine (Engine.Host). */
-    private inner class Host : Engine.OwnerHost {
+    private inner class Host : Engine.ChipHost {
+        /** The owner key that the Keystore makes itself, under the same confirmation as the key that seals. */
+        private val chip = ChipOwnerKey(KeystoreOwnerChip(context), OwnerKey.window) { ask(asked().reason) }
+
+        private fun asked() = signing.latest() ?: throw IllegalStateException("the group's key opens only for an action the person asked for")
+
         override fun ownerKey(open: Boolean, bytes: ByteArray): ByteArray = OwnerKey.used {
-            val s = signing.latest() ?: throw IllegalStateException("the group's key opens only for an action the person asked for")
+            val s = asked()
             // The engine asks for a seal only where no group of this phone has a key yet.
             if (!open) Keys.makeOwner(context)
             val key = Keys.owner(context) { ask(s.reason) } ?: throw Engine.OwnerKeyLost()
             if (open) key.open(bytes) else key.seal(bytes)
+        }
+
+        override fun chipMake(): Engine.ChipKey {
+            if (Keys.asksNobody(context)) throw Engine.ChipError(Engine.ChipError.Outcome.UNSUPPORTED, "this phone has no screen lock")
+            val key = try {
+                chip.make()
+            } catch (e: ChipFailure) {
+                throw told(e)
+            }
+            return Engine.ChipKey(key.name.toByteArray(), key.publicKey)
+        }
+
+        override fun chipSign(bytes: ByteArray, reference: ByteArray, purpose: Engine.ChipPurpose, answer: (Result<ByteArray>) -> Unit) {
+            asked()
+            chip.sign(bytes, String(reference), reason = "", askAgain = purpose != Engine.ChipPurpose.CHANGE) { r ->
+                answer(r.recoverCatching { throw if (it is ChipFailure) told(it) else it })
+            }
+        }
+
+        override fun chipCancel() = chip.cancel()
+
+        override fun chipKeepOnly(references: List<ByteArray>) = chip.keepOnly(references.map { String(it) })
+
+        private fun told(e: ChipFailure): Engine.ChipError {
+            val outcome = when (e.kind) {
+                ChipFailure.Kind.DECLINED -> Engine.ChipError.Outcome.DECLINED
+                ChipFailure.Kind.LOST -> Engine.ChipError.Outcome.LOST
+                ChipFailure.Kind.UNSUPPORTED -> Engine.ChipError.Outcome.UNSUPPORTED
+                ChipFailure.Kind.FAILED -> Engine.ChipError.Outcome.FAILED
+            }
+            return Engine.ChipError(outcome, e.message, e)
         }
 
         override fun event(event: Event) {
@@ -689,6 +695,8 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         check(!hasGroup) { "this phone is in a group already" }
         Log.i(TAG, "making a group")
         Keys.checkOwner(context)
+        // A new group asks anew, whatever the person confirmed before.
+        OwnerKey.window.close()
         return asking(R.string.create_group) {
             val opened = call(Request(process_open = ProcessOpen(create_group = ProcessOpen.CreateGroup(name = validName(deviceName))))).process_open
                 ?: throw Failure(Failure.Kind.UNREACHABLE)
@@ -759,27 +767,25 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
 
     /**
      * Joins a group from afar by a remote invitation's text
-     * (docs/protocol.md, section 12): this phone dials the group's hub
-     * and shows its fingerprint (shown) for the inviting admin to compare; once admitted, the group runs. A hub that
-     * never answered is HUB_UNREACHABLE.
+     * (docs/protocol.md, section 12): this phone reaches the group
+     * through its server and shows its fingerprint (shown) for the main
+     * device's person to compare; once admitted, the group runs.
      */
     suspend fun joinByInvite(text: String, shown: (String) -> Unit) {
         if (hasGroup) return
         val opened = withContext(Dispatchers.IO) {
             call(Request(process_open = ProcessOpen(join = ProcessOpen.Join(invite = text, name = validName(deviceName), consent = true)))).process_open
         } ?: throw Failure(Failure.Kind.UNREACHABLE)
-        follow(opened.process, opened.state, invite = true, shown)
+        follow(opened.process, opened.state, shown)
     }
 
-    /** Follows a joining process to its end: on done the group runs here; by an invitation, a hub that never answered is HUB_UNREACHABLE. */
-    private suspend fun follow(p: String, first: ProcessState?, invite: Boolean, shown: (String) -> Unit) {
+    /** Follows a joining process to its end: on done the group runs here. */
+    private suspend fun follow(p: String, first: ProcessState?, shown: (String) -> Unit) {
         try {
             var st = first ?: throw Failure(Failure.Kind.UNREACHABLE)
-            var answered = false
             var fingerprint = ""
             while (true) {
                 st.show_fingerprint?.let { if (it.fingerprint != fingerprint) shown(it.fingerprint.also { f -> fingerprint = f }) }
-                answered = answered || st.connecting != null || st.confirm != null || st.sent_to_root != null
                 st.done?.let {
                     withContext(Dispatchers.IO) {
                         newDeviceMode()
@@ -788,8 +794,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
                     return
                 }
                 st.failed?.let { f ->
-                    val e = Engine.Failure(f.error ?: cbb.api.v1.Error(message = "joining failed"))
-                    if (!f.retry) throw if (invite && !answered) Failure(Failure.Kind.HUB_UNREACHABLE, e) else e
+                    if (!f.retry) throw Engine.Failure(f.error ?: cbb.api.v1.Error(message = "joining failed"))
                 }
                 st.closed?.let { throw Failure(Failure.Kind.TIMED_OUT) }
                 val v = st.version
@@ -821,10 +826,10 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     // Inviting from afar
 
     /** An open remote invitation: its text, as a file of one line holds it, when it expires, and how to cancel it. */
-    class Invitation(val text: String, val expires: Instant, val cancel: () -> Unit)
+    class Invitation(val text: String, val expires: Instant, val ownServer: Boolean, val cancel: () -> Unit)
 
     /**
-     * Opens a remote invitation through a hub of the group
+     * Opens a remote invitation through the group's server
      * (docs/protocol.md, section 12), for one device, for
      * lifetimeS seconds. ask asks the user whether to admit a device that
      * proved it knows the secret, showing its name and fingerprint; on yes
@@ -849,9 +854,15 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             var mine: Signing? = null
             try {
                 while (true) {
-                    s.confirm?.let { c ->
-                        // The window waits for the user, up to the 5 minutes the device waits.
-                        val yes = runBlocking { ask(Asking("", c.name, c.os, c.fingerprint)) && activity != null }
+                    val c = s.confirm
+                    if (c != null) {
+                        val (yes, now) = answered(p, s, Asking(c.name, c.kind, c.fingerprint), ask)
+                        if (yes == null) {
+                            s = now
+                            continue
+                        }
+                        // The app left the screen with the yes: the question comes back.
+                        if (yes && activity == null) continue
                         if (yes && mine == null) mine = allow(Signing(R.string.reason_add))
                         // The version of the question asked, so that a late answer never answers the
                         // next device's.
@@ -881,24 +892,36 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             }
         }, "invitation").apply { isDaemon = true }.start()
         val expires = if (code.expires_ms > 0) Instant.ofEpochMilli(code.expires_ms) else Instant.now().plusSeconds(lifetimeS.toLong())
-        return Invitation(code.invite, expires) { Thread { closeProcess(p) }.start() }
+        return Invitation(code.invite, expires, awayState?.server?.secret_path == true) { Thread { closeProcess(p) }.start() }
     }
+
+    /**
+     * The person's answer to the question that the process p asks in the state asked. It stands
+     * until they give one, or the invitation ends without them: then there is none, and the
+     * process is in the state that comes with it.
+     */
+    private fun answered(p: String, asked: ProcessState, question: Asking, ask: suspend (Asking) -> Boolean): Pair<Boolean?, ProcessState> =
+        runBlocking {
+            val given = async(Dispatchers.Default) { ask(question) }
+            var now = asked
+            while (!given.isCompleted && now.version == asked.version) now = next(p, asked.version)
+            if (given.isCompleted) return@runBlocking given.await() to asked
+            given.cancelAndJoin()
+            null to now
+        }
 
     // Internet
 
     /**
-     * Sync over the internet as the member runs it, with the hub the phone
-     * reaches; null outside a group.
+     * Sync over the internet as the member runs it, with how this phone
+     * stands with the group's server; null outside a group.
      */
     val awayState: Away?
         get() = if (!hasGroup) null else runCatching { call(Request(away_status = AwayStatus())).away }
             .onFailure { Log.w(TAG, "reading where sync over the internet stands", it) }.getOrNull()
 
-    /** Whether the member reaches device now, on the local network or by any way. */
-    fun reaches(device: String): Boolean = devices.any { it.id == device && it.online && !it.isSelf }
-
     /** Turns sync over the internet on or off in the member; on means the person agreed to reach a server on the internet. */
-    fun setAwayFromHome(on: Boolean) {
+    fun setInternet(on: Boolean) {
         call(Request(away_set = AwaySet(on = on, consent = on)))
     }
 
@@ -931,6 +954,12 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         runCatching { call(request) }.onFailure { Log.w(TAG, "telling the engine whether the app is on the screen", it) }
     }
 
+    /** Tells the engine that the phone is on another network, in a group or while it joins one. */
+    private fun tellNetwork() {
+        if (synchronized(lock) { engine } == null) return
+        runCatching { call(Request(host_network = HostNetwork())) }.onFailure { Log.w(TAG, "telling the engine of another network", it) }
+    }
+
     /** Why the phone does not sync (docs/apps.md, "Why it does not sync"): the member's reasons. Blocks. */
     fun why(): List<Why> {
         if (!hasGroup) return listOf(Why(code = over ?: "not_in_group", level = Why.Level.STOP))
@@ -939,6 +968,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
 
     init {
         open()
+        NetworkChanges { engineEvents.execute(::tellNetwork) }.follow(context)
     }
 
     /** This phone's name for the other devices: the one in the system's settings, else the model. */
@@ -999,21 +1029,6 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     /** Gives a device another name (docs/protocol.md, section 10): its record again, confirmed by this phone's person. */
     suspend fun rename(id: String, name: String) {
         admin(R.string.reason_rename) { call(Request(devices_display_name = DevicesDisplayName(device = id.decodeHex(), name = name))) }
-    }
-
-    /** Makes a computer a hub; the computer answers. */
-    suspend fun makeHub(id: String) {
-        admin(R.string.reason_make_hub) {
-            answered(id) { call(Request(away_serve = AwayServe(device = id.decodeHex(), on = true))) }
-        }
-    }
-
-    /** Stops a computer being a hub with the hub command off; the computer answers. */
-    suspend fun stopHub(id: String) {
-        admin(R.string.reason_stop_hub) {
-            // The person saw whether the group keeps another hub.
-            answered(id) { call(Request(away_serve = AwayServe(device = id.decodeHex(), on = false, force = true))) }
-        }
     }
 
     /** Gives a phone that just made or joined a group the sync mode of a new device, shared (receive on a TV), unless it has one from an earlier group. */
@@ -1089,8 +1104,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     /**
      * Mutes a device for the whole group for forMS milliseconds, 0 for
      * until it is unmuted, or with on false ends its mute: a command
-     * confirmed by this phone's person, passed on by a hub when
-     * this phone is not connected to it. This phone's own mute changes at
+     * confirmed by this phone's person. This phone's own mute changes at
      * once.
      */
     suspend fun setMuted(id: String, on: Boolean, forMS: Long = 0) {
@@ -1110,9 +1124,9 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
 
     /**
      * Pastes an image or files where a computer's focus is (docs/protocol.md,
-     * section 15): they go to the group as a copy, then a paste command of
-     * kind media names that copy; the computer fetches it, puts it in its
-     * clipboard and presses the paste keys.
+     * section 15): they stay on this phone as a copy, and a paste command
+     * names that copy; the computer fetches it, puts it in its clipboard and
+     * presses the paste keys.
      */
     suspend fun pasteShared(id: String, shared: Files.Shared, enter: Boolean) {
         if (!hasGroup) throw Failure(Failure.Kind.NO_COMPUTERS)
@@ -1268,6 +1282,9 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     /** The change of root under way: its process; null when none is. */
     @Volatile private var changing: String? = null
 
+    /** The version of the list of the change of root shown last. */
+    @Volatile private var changeVersion = 0L
+
     /**
      * Starts moving the group's root to this phone with the recovery key
      * (docs/design.md, "Changing the root"): answers the "who stays" list
@@ -1280,6 +1297,8 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             ?: throw Failure(Failure.Kind.UNREACHABLE)
         val p = opened.process
         changing = p
+        // The engine looks for the copy of the group on the Wi-Fi.
+        multicast.acquire()
         try {
             val answer = { a: ProcessAnswer -> call(Request(process_answer = a)) }
             when (recovery) {
@@ -1307,7 +1326,9 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     private fun preview(p: String): ProcessState.Preview {
         val st = call(Request(process_next = ProcessNext(process = p, version = 0, timeout_ms = 0))).process_state
         st?.failed?.let { throw Engine.Failure(it.error ?: cbb.api.v1.Error(message = "the change of root failed")) }
-        return st?.preview ?: throw Failure(Failure.Kind.UNREACHABLE)
+        val list = st?.preview ?: throw Failure(Failure.Kind.UNREACHABLE)
+        changeVersion = st.version
+        return list
     }
 
     /**
@@ -1318,10 +1339,25 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     suspend fun changeRoot() {
         val p = changing ?: throw Failure(Failure.Kind.UNREACHABLE)
         Keys.checkOwner(context)
+        // It asks anew, whatever the person confirmed before.
+        OwnerKey.window.close()
         asking(R.string.reason_change_root) {
-            call(Request(process_answer = ProcessAnswer(process = p, confirm = true)))
+            call(Request(process_answer = ProcessAnswer(process = p, version = changeVersion, confirm = true)))
             val st = call(Request(process_next = ProcessNext(process = p, version = 0, timeout_ms = 0))).process_state
             st?.failed?.let { throw Engine.Failure(it.error ?: cbb.api.v1.Error(message = "the change of root failed")) }
+            // Whatever else it is, as the group's new recovery key, which no
+            // screen here shows yet: the group has not moved.
+            if (st?.done == null) {
+                cancelChangeRoot()
+                throw Engine.Failure(
+                    cbb.api.v1.Error(
+                        code = "bus/not_built",
+                        kind = cbb.api.v1.Error.Kind.REFUSED,
+                        message = "This app has no screen for this step yet.",
+                        details = "change_root: after the list",
+                    ),
+                )
+            }
         }
         changing = null
         withContext(Dispatchers.IO) {
@@ -1334,6 +1370,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     fun cancelChangeRoot() {
         val p = changing ?: return
         changing = null
+        if (!synchronized(lock) { inGroup } && multicast.isHeld) multicast.release()
         Thread { closeProcess(p) }.start()
     }
 
@@ -1382,6 +1419,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
      */
     fun sync(opening: Boolean = false, secret: Boolean = false, board: () -> Clipboard.Board?): Pair<SyncResult, Got?> {
         if (!hasGroup) throw Failure(Failure.Kind.NO_COMPUTERS)
+        val before = order.writes
         val b = board()
         val key = b?.key.orEmpty()
         val changed = key.isNotEmpty() && boardSeen != key
@@ -1396,17 +1434,23 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         // core started since no longer knows it.
         val mode = syncMode
         val sends = s.sends && b != null && b !is Clipboard.Board.Own && (!opening || Member.sends(mode))
+        var over = s.copy?.place ?: 0
         if (sends) {
             notMuted()
             when (b) {
                 // A secret when the copying app marked it so, or the user sent it as one.
-                // Text goes without a connection: the member keeps it as the group's
-                // copy and hands it to each peer as its connection opens.
-                is Clipboard.Board.Text -> call(Request(clip_send = ClipSend(text = b.text, secret = b.secret || secret)))
+                // It goes once, to who is there or into the mailboxes, so an app that
+                // just opened waits for its connections first.
+                is Clipboard.Board.Text -> {
+                    if (opening) connected()
+                    // The swap puts the group's copy in after the phone's own went, though that is the newer one.
+                    over = maxOf(over, sendText(b.text, b.secret || secret, before))
+                }
+                // An image goes to one device, from its page: it stays in the clipboard.
                 is Clipboard.Board.Image -> {
-                    // An image waits for a computer, which fetches it from the phone.
-                    if (!connected()) throw Failure(Failure.Kind.NO_COMPUTERS)
-                    sendMedia(Files.Shared.Image(b.image))
+                    if (!opening) throw Failure(Failure.Kind.MEDIA_ONE_DEVICE)
+                    Log.i(TAG, "opening: the clipboard's image stays on this phone")
+                    return SyncResult.NOTHING_NEW to null
                 }
                 is Clipboard.Board.Own -> {}
             }
@@ -1417,7 +1461,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             if (!connected()) throw Failure(Failure.Kind.NO_COMPUTERS)
             return SyncResult.NOTHING_NEW to null
         }
-        val got = take(w)
+        val got = take(w, over)
         return (if (sends) SyncResult.SWAPPED else SyncResult.FETCHED) to got
     }
 
@@ -1425,8 +1469,43 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     private fun imagePart(c: Copy): MediaPart? =
         if (c.kind != CopyKind.MEDIA) null else IMAGE_TYPES.firstNotNullOfOrNull { t -> c.media.firstOrNull { it.type == t && it.path.isEmpty() } }
 
-    /** Takes the group's copy w for the phone: its text, its image fetched, or its files saved. */
-    private fun take(w: Copy): Got {
+    /**
+     * Sends [text] to the group and returns the place of its copy. The
+     * clipboard held it when [BoardOrder.writes] was [before], or never, with null.
+     */
+    private fun sendText(text: String, secret: Boolean, before: Long?): Long {
+        val copy = call(Request(clip_send = ClipSend(text = text, secret = secret))).clip_send?.copy ?: return 0
+        val again = {
+            onCopy?.invoke(copy.text, kindOf(copy), copy.ttl_ms.takeIf { it > 0 })
+            seen(copy.text)
+        }
+        order.sent(copy.place, before ?: 0, again.takeIf { before != null })
+        return copy.place
+    }
+
+    /** Which copy the phone's clipboard has. */
+    internal val order = BoardOrder()
+
+    /** Puts what [sync] or [copyReceived] got into the clipboard, unless a newer copy came meanwhile. */
+    fun put(got: Got) {
+        when (got) {
+            is Got.Text -> order.put(got.over) {
+                onCopy?.invoke(got.text, got.kind, got.ttlMS)
+                seen(got.text)
+            }
+            is Got.Image -> order.put(got.over) {
+                onImage?.invoke(got.file, got.alt)
+                seen(Images.key(got.file))
+            }
+            is Got.Files -> {}
+        }
+    }
+
+    /**
+     * Takes the group's copy w for the phone: its text, its image fetched, or its
+     * files saved. A text or an image goes in over the copy at the place [over].
+     */
+    private fun take(w: Copy, over: Long = w.place): Got {
         if (w.kind == CopyKind.FILES) {
             if (!connected()) throw Failure(Failure.Kind.NO_COMPUTERS)
             val saved = Files.save(context, this, w)
@@ -1436,17 +1515,15 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         val image = imagePart(w)
         if (image == null) {
             took(w)
-            seen(w.text)
-            return Got.Text(w.text, kindOf(w), w.ttl_ms.takeIf { it > 0 })
+            return Got.Text(w.text, kindOf(w), w.ttl_ms.takeIf { it > 0 }, over)
         }
         if (!connected()) throw Failure(Failure.Kind.NO_COMPUTERS)
         val f = fetchImage(w, image, quiet = false) ?: throw Failure(Failure.Kind.NO_COMPUTERS)
         took(w)
-        seen(Images.key(f))
         // The image the button fetched goes to the gallery's album too, as the Aurora app keeps it.
         runCatching { Files.toGallery(context, f, "CBB ${w.id.hex().take(12)}.${f.extension}", image.type) }
             .onFailure { Log.w(TAG, "putting the image in the gallery", it) }
-        return Got.Image(f, w.text)
+        return Got.Image(f, w.text, over)
     }
 
     private fun took(c: Copy) {
@@ -1521,9 +1598,9 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     /** What the button fetched for the phone's clipboard: a text, or an image in the app's cache with its text. */
     sealed class Got {
         /** ttlMS: the lifetime its sender stamped, after which a secret leaves the clipboard. */
-        data class Text(val text: String, val kind: Member.Kind, val ttlMS: Long? = null) : Got()
+        data class Text(val text: String, val kind: Member.Kind, val ttlMS: Long?, val over: Long) : Got()
 
-        data class Image(val file: File, val alt: String) : Got()
+        data class Image(val file: File, val alt: String, val over: Long) : Got()
 
         /** Files saved in Downloads/CBB, or one image or video in the gallery's album "CBB" (gallery). */
         data class Files(val count: Int, val gallery: Boolean = false) : Got()
@@ -1550,19 +1627,15 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         if (!foreground || !Member.receives(syncMode)) return
         if (image != null) {
             // Fetched off the events' thread, which the next events wait for.
-            onImage?.let { f ->
-                Thread({
-                    fetchImage(c, image)?.let {
-                        f(it, c.text)
-                        took(c)
-                        seen(Images.key(it))
-                    }
-                }, "image").start()
-            }
+            Thread({
+                fetchImage(c, image)?.let {
+                    put(Got.Image(it, c.text, c.place))
+                    took(c)
+                }
+            }, "image").start()
         } else {
-            onCopy?.invoke(c.text, kind, c.ttl_ms.takeIf { it > 0 })
+            put(Got.Text(c.text, kind, c.ttl_ms.takeIf { it > 0 }, c.place))
             took(c)
-            seen(c.text)
         }
     }
 
@@ -1599,15 +1672,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         return take(c)
     }
 
-    /** Sends what the user shared with the app: an image, or files, which the computers fetch from this phone. */
-    fun sendShared(shared: Files.Shared): SyncResult {
-        if (!hasGroup || !connected()) throw Failure(Failure.Kind.NO_COMPUTERS)
-        notMuted()
-        sendMedia(shared)
-        return SyncResult.SENT
-    }
-
-    /** Sends an image or files: the computers fetch them from this phone. Answers the copy as sent. */
+    /** A copy of an image or files, which stays on this phone until a paste command names it. */
     private fun sendMedia(shared: Files.Shared): Copy? {
         val parts = when (shared) {
             is Files.Shared.Image -> listOf(MediaPart(type = shared.image.type, data_ = shared.image.bytes.toByteString()))
@@ -1630,14 +1695,16 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
 
     /**
      * Sends a text the phone's clipboard holds, unless it is the group's
-     * current text already; as a secret when the user chose so.
+     * current text already; as a secret when the user chose so. before is
+     * [BoardOrder.writes] before the text was read from the clipboard, null for a
+     * text from elsewhere.
      */
-    fun send(text: String, secret: Boolean = false): SyncResult {
+    fun send(text: String, secret: Boolean = false, before: Long? = null): SyncResult {
         if (!hasGroup || !connected()) throw Failure(Failure.Kind.NO_COMPUTERS)
         val cur = latestCopy
         if (cur != null && !cur.unread && (cur.kind == CopyKind.TEXT || cur.kind == CopyKind.SECRET) && cur.text == text) return SyncResult.NOTHING_NEW
         notMuted()
-        call(Request(clip_send = ClipSend(text = text, secret = secret)))
+        sendText(text, secret, before)
         return SyncResult.SENT
     }
 

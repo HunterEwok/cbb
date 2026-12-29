@@ -77,8 +77,8 @@
         <translation>Washa</translation>
     </message>
     <message>
-        <source>When this device is not on the local network, it syncs through your group's own hub, encrypted end to end.</source>
-        <translation>Kifaa hiki kisipokuwa kwenye mtandao wa karibu, husawazisha kupitia kitovu cha kikundi chako mwenyewe, kwa usimbaji wa mwisho hadi mwisho.</translation>
+        <source>When this device is not on the local network, it syncs through the group's server, encrypted end to end.</source>
+        <translation>Kifaa hiki kisipokuwa kwenye mtandao wa karibu, husawazisha kupitia seva ya kikundi, kwa usimbaji wa mwisho hadi mwisho.</translation>
     </message>
 </context>
 <context>
@@ -189,10 +189,6 @@
 <context>
     <name>ChangeRootPage</name>
     <message>
-        <source>A change of the main device is already on its way, and its records have not all arrived. Connect to your devices first; write over it only if that change will never arrive, for example because the phone that made it is lost.</source>
-        <translation>Mabadiliko ya kifaa kikuu tayari yako njiani, na rekodi zake hazijafika zote. Unganisha vifaa vyako kwanza; andika juu yake tu ikiwa mabadiliko hayo hayatafika kamwe, kwa mfano kwa sababu simu iliyoyafanya imepotea.</translation>
-    </message>
-    <message>
         <source>Continue</source>
         <translation>Endelea</translation>
     </message>
@@ -225,14 +221,6 @@
         <translation>Kinabaki</translation>
     </message>
     <message>
-        <source>Stays, and stays an admin</source>
-        <translation>Kinabaki, na kinabaki msimamizi</translation>
-    </message>
-    <message>
-        <source>Stays, no longer an admin: make it an admin again later</source>
-        <translation>Kinabaki, si msimamizi tena: kifanye msimamizi tena baadaye</translation>
-    </message>
-    <message>
         <source>The YubiKey opened the recovery key.</source>
         <translation>YubiKey imefungua ufunguo wa urejeshaji.</translation>
     </message>
@@ -259,10 +247,6 @@
     <message>
         <source>With the group's recovery key, this phone becomes the main device, for example when the old one is lost.</source>
         <translation>Kwa ufunguo wa urejeshaji wa kikundi, simu hii inakuwa kifaa kikuu, kwa mfano kifaa cha zamani kikipotea.</translation>
-    </message>
-    <message>
-        <source>Write a new change over it</source>
-        <translation>Andika mabadiliko mapya juu yake</translation>
     </message>
 </context>
 <context>
@@ -372,14 +356,6 @@
         <translation>Fanya msimamizi</translation>
     </message>
     <message>
-        <source>Make it a hub</source>
-        <translation>Kifanye kitovu</translation>
-    </message>
-    <message>
-        <source>Making %1 a hub</source>
-        <translation>Inafanya %1 kuwa kitovu</translation>
-    </message>
-    <message>
         <source>Making %1 an admin</source>
         <translation>Inamfanya %1 kuwa msimamizi</translation>
     </message>
@@ -416,14 +392,6 @@
         <translation>Badilisha jina</translation>
     </message>
     <message>
-        <source>Stop being a hub</source>
-        <translation>Acha kuwa kitovu</translation>
-    </message>
-    <message>
-        <source>Stopping %1 being a hub</source>
-        <translation>%1 inaacha kuwa kitovu</translation>
-    </message>
-    <message>
         <source>Sync</source>
         <translation>Usawazishaji</translation>
     </message>
@@ -440,8 +408,8 @@
         <translation>Toleo la mfumo</translation>
     </message>
     <message>
-        <source>The group then has no hub</source>
-        <translation>Kikundi hakitabaki na kitovu</translation>
+        <source>The group was closed.</source>
+        <translation>Kikundi kimefungwa.</translation>
     </message>
     <message>
         <source>Type</source>
@@ -513,14 +481,6 @@
 <context>
     <name>Errors</name>
     <message>
-        <source>%1 becomes a hub once Internet is turned on there.</source>
-        <translation>%1 itakuwa kitovu Intaneti ikiwashwa juu yake.</translation>
-    </message>
-    <message>
-        <source>%1 cannot be a hub.</source>
-        <translation>%1 haiwezi kuwa kitovu.</translation>
-    </message>
-    <message>
         <source>%1 did not answer in time. Try again.</source>
         <translation>%1 haikujibu kwa wakati. Jaribu tena.</translation>
     </message>
@@ -531,6 +491,14 @@
     <message>
         <source>%1 does not take Enter or line breaks. Send one line, or allow Enter there: Settings, Advanced, Paste from other devices.</source>
         <translation>%1 haipokei Enter wala mistari mipya. Tuma mstari mmoja, au ruhusu Enter huko: Mipangilio, Ya kina, Bandika kutoka vifaa vingine.</translation>
+    </message>
+    <message>
+        <source>%1 does not take files.</source>
+        <translation>%1 haipokei faili.</translation>
+    </message>
+    <message>
+        <source>%1 has no room for more files: those that came before are not taken yet.</source>
+        <translation>%1 haina nafasi ya faili zaidi: zilizofika awali bado hazijachukuliwa.</translation>
     </message>
     <message>
         <source>%1 has no such quick action.</source>
@@ -569,6 +537,14 @@
         <translation>Toleo la awali la CBB liliunda kikundi hiki.</translation>
     </message>
     <message>
+        <source>Another device used this invitation first. Tell the person who invited you, and ask for a new one.</source>
+        <translation>Kifaa kingine kilitumia mwaliko huu kwanza. Mwambie aliyekualika, na uombe mpya.</translation>
+    </message>
+    <message>
+        <source>Another server answered in place of the group's. Try again from another network.</source>
+        <translation>Seva nyingine imejibu badala ya seva ya kikundi. Jaribu tena kutoka mtandao mwingine.</translation>
+    </message>
+    <message>
         <source>CBB cannot do this yet.</source>
         <translation>CBB bado haiwezi kufanya hivi.</translation>
     </message>
@@ -593,6 +569,14 @@
         <translation>Hakuna kifaa kilichojiunga kwa wakati. Ongeza kifaa tena.</translation>
     </message>
     <message>
+        <source>Not sent: images and files do not go through the free server. They go inside one network or through a server of your own.</source>
+        <translation>Haikutumwa: picha na faili hazipiti kwenye seva ya bure. Hupitia ndani ya mtandao mmoja au seva yako mwenyewe.</translation>
+    </message>
+    <message>
+        <source>Not sent: this text is too large for the free server. More goes through a server of your own.</source>
+        <translation>Haikutumwa: maandishi haya ni makubwa mno kwa seva ya bure. Makubwa zaidi hupitia seva yako mwenyewe.</translation>
+    </message>
+    <message>
         <source>Nothing on %1 can paste now: no one is signed in, or CBB does not run there.</source>
         <translation>Hakuna kitu kwenye %1 kinachoweza kubandika sasa: hakuna aliyeingia, au CBB haifanyi kazi huko.</translation>
     </message>
@@ -601,16 +585,12 @@
         <translation>Kwenye %1 kiweko cha maandishi pekee ndicho kimefunguliwa, na kubandika kwenye viweko kumezimwa huko.</translation>
     </message>
     <message>
-        <source>Only an admin can do this.</source>
-        <translation>Ni msimamizi pekee anayeweza kufanya hivi.</translation>
-    </message>
-    <message>
-        <source>Only an admin of the group changes its devices.</source>
-        <translation>Ni msimamizi wa kikundi pekee anayebadilisha vifaa vyake.</translation>
-    </message>
-    <message>
         <source>Only the group's main device can do this.</source>
         <translation>Kifaa kikuu cha kikundi pekee kinaweza kufanya hivi.</translation>
+    </message>
+    <message>
+        <source>Only the main device or an admin can do this.</source>
+        <translation>Ni kifaa kikuu au msimamizi pekee anayeweza kufanya hivi.</translation>
     </message>
     <message>
         <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>
@@ -639,6 +619,18 @@
     <message>
         <source>Something went wrong. Try again.</source>
         <translation>Hitilafu imetokea. Jaribu tena.</translation>
+    </message>
+    <message>
+        <source>Sync is off on %1. Turn it on there and try again.</source>
+        <translation>Usawazishaji umezimwa kwenye %1. Uwashe huko kisha ujaribu tena.</translation>
+    </message>
+    <message>
+        <source>Sync over the internet is off on this device. Turn it on to invite from another network.</source>
+        <translation>Usawazishaji kupitia intaneti umezimwa kwenye kifaa hiki. Uwashe ili kualika kutoka mtandao mwingine.</translation>
+    </message>
+    <message>
+        <source>That is more than %1 takes at once. Send less.</source>
+        <translation>Hii ni zaidi ya kile %1 hupokea kwa mara moja. Tuma kidogo.</translation>
     </message>
     <message>
         <source>The YubiKey did not answer as expected. Plug it in again and try again.</source>
@@ -677,6 +669,10 @@
         <translation>Kifaa hakijaunganishwa. Jaribu tena kitakapoonekana kimeunganishwa.</translation>
     </message>
     <message>
+        <source>The device was not let in, and the invitation is no longer valid. Make a new one.</source>
+        <translation>Kifaa hakikukubaliwa, na mwaliko si halali tena. Unda mpya.</translation>
+    </message>
+    <message>
         <source>The group does not allow this now.</source>
         <translation>Kikundi hakiruhusu hili sasa.</translation>
     </message>
@@ -693,12 +689,20 @@
         <translation>Kikundi kimefungwa.</translation>
     </message>
     <message>
-        <source>The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</source>
-        <translation>Kitovu cha kikundi hakikujibu. Hakikisha mwaliko bado ni halali na kitovu kimewashwa, kisha jaribu tena.</translation>
+        <source>The group's server did not answer. Check that this device is online, then try again.</source>
+        <translation>Seva ya kikundi haikujibu. Hakikisha kifaa hiki kina intaneti, kisha jaribu tena.</translation>
+    </message>
+    <message>
+        <source>The group's server has no room now. Try again later.</source>
+        <translation>Seva ya kikundi haina nafasi sasa. Jaribu tena baadaye.</translation>
     </message>
     <message>
         <source>The images or files did not reach %1. Try again.</source>
         <translation>Picha au faili hazikufika kwenye %1. Jaribu tena.</translation>
+    </message>
+    <message>
+        <source>The invitation is no longer valid: this device uses another server now, or none. Make a new one.</source>
+        <translation>Mwaliko si halali tena: kifaa hiki sasa kinatumia seva nyingine, au hakitumii yoyote. Unda mpya.</translation>
     </message>
     <message>
         <source>The main device did not answer. Show a new code on it, then try again.</source>
@@ -765,6 +769,18 @@
         <translation>Kipengele salama cha simu kina ufunguo ulioharibika.</translation>
     </message>
     <message>
+        <source>The saved group of this device is damaged. Leave the group here, then join again.</source>
+        <translation>Kikundi kilichohifadhiwa kwenye kifaa hiki kimeharibika. Ondoka kwenye kikundi hapa, kisha ujiunge tena.</translation>
+    </message>
+    <message>
+        <source>The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.</source>
+        <translation>Seva haitumii HTTP/2. Ikiwa ni yako mwenyewe, washa HTTP/2 kwenye seva ya wavuti iliyo mbele yake.</translation>
+    </message>
+    <message>
+        <source>The time of this invitation is over. Ask for a new one.</source>
+        <translation>Muda wa mwaliko huu umeisha. Omba mpya.</translation>
+    </message>
+    <message>
         <source>These are not the digits of a new device. Type all that it shows.</source>
         <translation>Hizi si tarakimu za kifaa kipya. Andika zote kinazoonyesha.</translation>
     </message>
@@ -809,6 +825,10 @@
         <translation>Kifaa hiki hakikuweza kuhifadhi ombi la kifaa kipya. Angalia diski yake, kisha uongeze kifaa tena.</translation>
     </message>
     <message>
+        <source>This device has not reached the group's server yet. Try again in a moment.</source>
+        <translation>Kifaa hiki bado hakijafikia seva ya kikundi. Jaribu tena baada ya muda mfupi.</translation>
+    </message>
+    <message>
         <source>This device is already in a group.</source>
         <translation>Kifaa hiki tayari kimo kwenye kikundi.</translation>
     </message>
@@ -827,6 +847,14 @@
     <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>Chipu ya usalama ya kifaa hiki haina ufunguo wa kikundi chake.</translation>
+    </message>
+    <message>
+        <source>This device's storage is full. Free up some space, then try again. If that does not help, restart this device.</source>
+        <translation>Hifadhi ya kifaa hiki imejaa. Ondoa baadhi ya vitu ili kupata nafasi, kisha ujaribu tena. Isiposaidia, washa upya kifaa hiki.</translation>
+    </message>
+    <message>
+        <source>This invitation is no longer valid. Ask for a new one.</source>
+        <translation>Mwaliko huu si halali tena. Omba mpya.</translation>
     </message>
     <message>
         <source>This is not a CBB invitation.</source>
@@ -970,8 +998,8 @@
         <translation>Jiunge</translation>
     </message>
     <message>
-        <source>Join only if you asked for this invitation. Whoever made it admits this phone once they see the words it shows.</source>
-        <translation>Jiunge tu ikiwa uliomba mwaliko huu. Aliyeuunda ataikubali simu hii akiona maneno inayoonyesha.</translation>
+        <source>Join only if you asked for this invitation. Whoever made it admits this phone once they have compared its fingerprint.</source>
+        <translation>Jiunge tu ikiwa uliomba mwaliko huu. Aliyeuunda ataikubali simu hii akishalinganisha alama yake.</translation>
     </message>
     <message>
         <source>Join with an invitation</source>
@@ -997,16 +1025,16 @@
 <context>
     <name>InvitePage</name>
     <message>
+        <source>%1 (%2) used the invitation. Admit it only if the device shows the same fingerprint:</source>
+        <translation>%1 (%2) kimetumia mwaliko. Kikubali tu ikiwa kifaa kinaonyesha alama ileile:</translation>
+    </message>
+    <message>
         <source>%1 joined the group; it appears in the list once it connects.</source>
         <translation>%1 kimejiunga na kikundi; kitaonekana kwenye orodha kikiunganishwa.</translation>
     </message>
     <message>
         <source>Admit</source>
         <translation>Kubali</translation>
-    </message>
-    <message>
-        <source>Admit %1 (%2)? Admit it only if the device shows the same words:</source>
-        <translation>Kukubali %1 (%2)? Kikubali tu ikiwa kifaa kinaonyesha maneno yaleyale:</translation>
     </message>
     <message>
         <source>Copy the invitation's text</source>
@@ -1025,8 +1053,8 @@
         <translation>Kwenye simu mpya, fungua CBB, gusa Jiunge kwa mwaliko na uchanganue msimbo. Kwenye kompyuta, endesha cbb pair -invite - na ubandike maandishi yake. Unafanya kazi mara moja, hadi %1.</translation>
     </message>
     <message>
-        <source>Opening the invitation on the group's hub…</source>
-        <translation>Inafungua mwaliko kwenye kitovu cha kikundi…</translation>
+        <source>Opening the invitation on the group's server…</source>
+        <translation>Inafungua mwaliko kwenye seva ya kikundi…</translation>
     </message>
     <message>
         <source>Send an invitation</source>
@@ -1037,8 +1065,16 @@
         <translation>Onyesha au tuma msimbo kwa anayejiunga pekee: yeyote aliye nao anaweza kuomba kujiunga.</translation>
     </message>
     <message>
+        <source>The invitation holds the secret path of your group's own server too: whoever has it can use that server.</source>
+        <translation>Mwaliko una pia njia ya siri ya seva ya kikundi chako: yeyote aliye nayo anaweza kutumia seva hiyo.</translation>
+    </message>
+    <message>
         <source>Try again</source>
         <translation>Jaribu tena</translation>
+    </message>
+    <message>
+        <source>Waiting for %1…</source>
+        <translation>Inasubiri %1…</translation>
     </message>
 </context>
 <context>
@@ -1063,8 +1099,8 @@
 <context>
     <name>JoinPage</name>
     <message>
-        <source>Connecting to the group's hub…</source>
-        <translation>Inaunganisha na kitovu cha kikundi…</translation>
+        <source>Connecting to the group's server…</source>
+        <translation>Inaunganisha na seva ya kikundi…</translation>
     </message>
     <message>
         <source>Join with an invitation</source>
@@ -1079,8 +1115,8 @@
         <translation>Jaribu tena</translation>
     </message>
     <message>
-        <source>Whoever invited you sees these words on their device and admits this phone if they match. Keep this screen open.</source>
-        <translation>Aliyekualika anaona maneno haya kwenye kifaa chake na ataikubali simu hii yakilingana. Acha skrini hii wazi.</translation>
+        <source>Whoever invited you sees the same fingerprint on their device. Read it to them, so that they admit this phone. Keep this screen open.</source>
+        <translation>Aliyekualika anaona alama ileile kwenye kifaa chake. Msomee ili aikubali simu hii. Acha skrini hii wazi.</translation>
     </message>
 </context>
 <context>
@@ -1314,8 +1350,12 @@
         <translation>Kagua ufunguo tena</translation>
     </message>
     <message>
-        <source>Connecting to the hub…</source>
-        <translation>Inaunganisha na kitovu…</translation>
+        <source>Connected to the server.</source>
+        <translation>Imeunganishwa na seva.</translation>
+    </message>
+    <message>
+        <source>Connecting to the server…</source>
+        <translation>Inaunganisha na seva…</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -1352,10 +1392,6 @@
     <message>
         <source>Last received from %1</source>
         <translation>Kilichopokelewa mwisho, kutoka %1</translation>
-    </message>
-    <message>
-        <source>Local network: syncing directly.</source>
-        <translation>Mtandao wa karibu: inasawazisha moja kwa moja.</translation>
     </message>
     <message>
         <source>Lost phone?</source>
@@ -1410,6 +1446,10 @@
         <translation>Usawazishaji umewashwa</translation>
     </message>
     <message>
+        <source>The group was closed.</source>
+        <translation>Kikundi kimefungwa.</translation>
+    </message>
+    <message>
         <source>The group was closed. This device can join a group again.</source>
         <translation>Kikundi kimefungwa. Kifaa hiki kinaweza kujiunga na kikundi tena.</translation>
     </message>
@@ -1430,14 +1470,6 @@
         <translation>Kifaa hiki kiliondolewa kwenye kikundi. Kinaweza kujiunga na kikundi tena.</translation>
     </message>
     <message>
-        <source>Through the hub %1.</source>
-        <translation>Kupitia kitovu %1.</translation>
-    </message>
-    <message>
-        <source>Through your hub.</source>
-        <translation>Kupitia kitovu chako.</translation>
-    </message>
-    <message>
         <source>Turn Internet off</source>
         <translation>Zima Intaneti</translation>
     </message>
@@ -1456,10 +1488,6 @@
     <message>
         <source>Type the clipboard on %1</source>
         <translation>Andika ubao wa kunakili kwenye %1</translation>
-    </message>
-    <message>
-        <source>Waiting for the hub.</source>
-        <translation>Inasubiri kitovu.</translation>
     </message>
     <message>
         <source>the keyboard's device</source>
@@ -1489,8 +1517,12 @@
         <translation>Picha</translation>
     </message>
     <message>
-        <source>The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text or an image, or share files with CBB.</source>
-        <translation>Ubao wa kunakili una kitu ambacho CBB haitumi kutoka ubao wa kunakili, kwa hiyo umeachwa kama ulivyo. Nakili maandishi au picha, au shiriki faili na CBB.</translation>
+        <source>Images and files go to one device: open the device in CBB and send them there.</source>
+        <translation>Picha na faili hutumwa kwenye kifaa kimoja: fungua kifaa hicho katika CBB na uzitume kutoka hapo.</translation>
+    </message>
+    <message>
+        <source>The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text, or open a device in CBB to send it images and files.</source>
+        <translation>Ubao wa kunakili una kitu ambacho CBB haitumi kutoka ubao wa kunakili, kwa hiyo umeachwa kama ulivyo. Nakili maandishi, au fungua kifaa katika CBB ili ukitumie picha na faili.</translation>
     </message>
     <message>
         <source>The files are too large: up to 50 MB go together.</source>
@@ -2023,12 +2055,12 @@
         <translation>Kila kitu kinasawazishwa.</translation>
     </message>
     <message>
-        <source>If you trust this network, mark it as trusted.</source>
-        <translation>Ikiwa unauamini mtandao huu, uutie alama kama unaoaminika.</translation>
+        <source>Free up some space, then restart this device.</source>
+        <translation>Ondoa baadhi ya vitu ili kupata nafasi, kisha uwashe upya kifaa hiki.</translation>
     </message>
     <message>
-        <source>Internet is on, but the group has no hub.</source>
-        <translation>Intaneti imewashwa, lakini kikundi hakina kitovu.</translation>
+        <source>If you trust this network, mark it as trusted.</source>
+        <translation>Ikiwa unauamini mtandao huu, uutie alama kama unaoaminika.</translation>
     </message>
     <message>
         <source>Leave the group here, and add this device again.</source>
@@ -2041,10 +2073,6 @@
     <message>
         <source>Leave the group on this device, then join again.</source>
         <translation>Ondoka kwenye kikundi kwenye kifaa hiki, kisha ujiunge tena.</translation>
-    </message>
-    <message>
-        <source>Make one of your computers the hub, on its page in the app.</source>
-        <translation>Fanya mojawapo ya kompyuta zako kuwa kitovu, kwenye ukurasa wake katika programu.</translation>
     </message>
     <message>
         <source>Muted: %1.</source>
@@ -2103,16 +2131,16 @@
         <translation>Kifaa kikuu cha kikundi, %1, hakijibu.</translation>
     </message>
     <message>
+        <source>The group's main device does not answer.</source>
+        <translation>Kifaa kikuu cha kikundi hakijibu.</translation>
+    </message>
+    <message>
         <source>The group's other computers cannot find this one on this network.</source>
         <translation>Kompyuta nyingine za kikundi haziwezi kuipata kompyuta hii kwenye mtandao huu.</translation>
     </message>
     <message>
-        <source>The group's owner decides on its alerts.</source>
-        <translation>Mmiliki wa kikundi huamua kwenye arifa zake.</translation>
-    </message>
-    <message>
-        <source>The group's records stop the exchange.</source>
-        <translation>Rekodi za kikundi zimesimamisha ubadilishanaji.</translation>
+        <source>The saved group of this device is damaged.</source>
+        <translation>Kikundi kilichohifadhiwa kwenye kifaa hiki kimeharibika.</translation>
     </message>
     <message>
         <source>This device is in no group.</source>
@@ -2135,8 +2163,16 @@
         <translation>Kifaa hiki kiliondolewa kwenye kikundi.</translation>
     </message>
     <message>
+        <source>This device's key was copied: another device uses it too.</source>
+        <translation>Ufunguo wa kifaa hiki umenakiliwa: kifaa kingine pia kinautumia.</translation>
+    </message>
+    <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>Chipu ya usalama ya kifaa hiki haina ufunguo wa kikundi chake.</translation>
+    </message>
+    <message>
+        <source>This device's storage is full.</source>
+        <translation>Hifadhi ya kifaa hiki imejaa.</translation>
     </message>
     <message>
         <source>Turn it on and bring it to this network.</source>

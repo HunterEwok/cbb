@@ -6,7 +6,7 @@ import CBBModel
 import SwiftUI
 
 /// A remote invitation for a device far away (docs/protocol.md, section
-/// 12): its QR code, once the group's hub opened it (MacModel.invite),
+/// 12): its QR code, once the group's server opened it (MacModel.invite),
 /// with its text as the fallback, and the question about the device that
 /// uses it, which the user admits only if it shows the same fingerprint.
 /// Cancel ends the invitation.
@@ -20,7 +20,7 @@ struct InviteSheet: View {
             if let inv = model.invitation {
                 if let j = inv.joining {
                     VStack(alignment: .leading, spacing: Tokens.spacingMedium) {
-                        Text("\(j.name) (\(j.os)) used the invitation. Admit it only if the device shows the same fingerprint:")
+                        Text("\(j.name) (\(DeviceSays.kind(j.kind))) used the invitation. Admit it only if the device shows the same fingerprint:")
                             .fixedSize(horizontal: false, vertical: true)
                         Text(verbatim: j.fingerprint)
                             .font(.system(.title3, design: .monospaced))
@@ -51,6 +51,12 @@ struct InviteSheet: View {
                                 .textSelection(.enabled)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         } label: { Text("The invitation's text").font(.caption).foregroundStyle(palette.textDim) }
+                        if model.status?.away?.secretPath == true {
+                            Text("The invitation holds the secret path of your group's own server too: whoever has it can use that server.")
+                                .font(.caption).foregroundStyle(palette.textDim)
+                                .multilineTextAlignment(.center)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                         Text("The invitation is valid until \(inv.ends.formatted(date: .omitted, time: .shortened)).")
                             .font(.caption).foregroundStyle(palette.textDim)
                     }
@@ -58,7 +64,7 @@ struct InviteSheet: View {
             } else {
                 HStack(spacing: Tokens.spacingMedium) {
                     ProgressView().controlSize(.small)
-                    Text("Opening the invitation on the group's hub…").foregroundStyle(palette.textDim)
+                    Text("Opening the invitation on the group's server…").foregroundStyle(palette.textDim)
                 }
             }
             HStack {

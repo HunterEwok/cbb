@@ -4,9 +4,9 @@
 // A device's details (docs/apps.md, Devices), the page Device and, on a big
 // screen, the pane beside Home's devices: its sync, and for an admin its
 // changes and commands: paste on it, rename, mute, make an admin (the root),
-// make an admin computer a hub (never a phone), hand the group over (the root), take the
-// group over (an admin, from a lost root), remove. A removal by the root is
-// final, so the page asks first and says so.
+// hand the group over (the root), take the group over (an admin, from a lost
+// root), remove. A removal by the root is final, so the page asks first and
+// says so.
 
 import { router } from '@kit.ArkUI';
 import { t } from '../core/Text';
@@ -120,10 +120,11 @@ export struct DeviceDetail {
               Text($r('app.string.main_switch_sync')).fontColor($r('app.color.text')).layoutWeight(1)
               Toggle({
                 type: ToggleType.Switch,
-                isOn: (this.device() as DeviceInfo).self === true ? !app.member.paused : (this.device() as DeviceInfo).mode === 'shared'
+                isOn: !app.member.groupClosed() &&
+                  ((this.device() as DeviceInfo).self === true ? !app.member.paused : (this.device() as DeviceInfo).mode === 'shared')
               })
                 .selectedColor($r('app.color.accent'))
-                .enabled(!app.busy)
+                .enabled(!app.busy && !app.member.groupClosed())
                 .onChange((on: boolean) => {
                   const d = this.device() as DeviceInfo;
                   if (d.self === true) {
@@ -181,24 +182,6 @@ export struct DeviceDetail {
                 this.action(t('device_take_admin'), true, () => {
                   this.confirm(t('device_take_admin_confirm'), t('device_take_admin'), () => {
                     app.manage('take_admin', this.deviceId);
-                  });
-                })
-              }
-              // A hub is a computer, a router or a board, never a phone:
-              // what the engine says this phone may do
-              // (Device.actions); the root also names a computer with the
-              // cap hub among the hubs.
-              if (((this.device() as DeviceInfo).may ?? []).includes('stop_hub')) {
-                this.action(t('stop_hub'), true, () => {
-                  const others = app.member.devices.some((x: DeviceInfo) => x.id !== this.deviceId && x.hub === true);
-                  this.confirm(t(others ? 'stop_hub_body' : 'stop_hub_last_body'), t('stop_hub'), () => {
-                    app.manage('hub_off', this.deviceId);
-                  });
-                })
-              } else if (((this.device() as DeviceInfo).may ?? []).includes('make_hub')) {
-                this.action(t('device_make_hub'), false, () => {
-                  this.confirm(t('device_make_hub_confirm'), t('device_make_hub'), () => {
-                    app.manage('hub', this.deviceId);
                   });
                 })
               }

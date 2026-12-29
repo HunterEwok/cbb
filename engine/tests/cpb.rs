@@ -21,16 +21,17 @@ use cbb_core::bus::command::{Order, Outcome, Set, Switch};
 use cbb_core::bus::mark::KeyPlace;
 use cbb_core::bus::member::{About, Event, Waiting};
 use cbb_core::bus::memory::Room;
-use cbb_core::bus::message::Carries;
+use cbb_core::bus::message::{Arrived, Carries, Purpose};
 use cbb_core::bus::node::{Signer as _, StopReason};
 use cbb_core::bus::records::{RecordName, Records as _};
 use cbb_core::bus::transport::{Address, Path, SendError, To, Transport};
-use cbb_core::mailbox::address::Address as Where;
-use cbb_engine::cpb::content::Shelf;
+#[cfg(not(windows))]
+use cbb_core::mailbox::address::{Address as Where, SecretPath};
+use cbb_core::media::Manifest;
+use cbb_engine::cpb::content::{MAX_COPY, Shelf};
 use cbb_engine::cpb::disk::{Over, Unopened, Vault, Wrapped};
 use cbb_engine::cpb::owner::Safe;
 use cbb_engine::cpb::{Command, Commander, Cpb, Door, Home, Place, Setup, Start};
-use cbb_engine::error::Details;
 use cbb_engine::state::{Keeper, Stateful, Timing};
 use cbb_engine::{API, Answer, Dispatcher, Engine, error};
 use group::{Change, EPOCH, Group, HOST, ONE, OUTSIDE, Owner, TWO};
@@ -41,16 +42,19 @@ const PATIENCE: Duration = Duration::from_secs(60);
 
 /// The program around the engine: it keeps the arrangement, answers one
 /// operation of its own, and carries out the quick action `lock` and pastes.
-/// The third says how forgetting the group ends, the fourth is its hub, the
-/// fifth why the last group is over, the last what keeps the owner's keys.
+/// The third says how forgetting the group ends, the fourth why the last group is
+/// over, the fifth what keeps the owner's keys, the sixth where files of the
+/// others wait, and the most bytes of them, and the last what keeps the key of
+/// those.
 #[derive(Clone, Default)]
 struct Around(
     Arc<Mutex<Option<Vec<u8>>>>,
     Arc<Mutex<Vec<(Commander, Command)>>>,
     Arc<Mutex<Option<api::Error>>>,
-    Arc<Mutex<AsHub>>,
     Arc<Mutex<Option<Over>>>,
     Arc<Mutex<Option<Chip>>>,
+    Arc<Mutex<Option<(PathBuf, u64)>>>,
+    Arc<Mutex<Chip>>,
 );
 
 /// Keeps each key as it is, counts how often one is asked back, and may
@@ -84,14 +88,6 @@ impl Vault for Closed {
     }
 }
 
-/// The hub setting of the device, the entries its server got, and its error.
-#[derive(Default)]
-struct AsHub {
-    on: bool,
-    entries: Vec<Option<[u8; 32]>>,
-    error: Option<api::Error>,
-}
-
 impl Place for Around {
     fn call(&self, op: Op, names: &dyn Fn() -> Vec<String>) -> Answer {
         match op {
@@ -116,28 +112,18 @@ impl Place for Around {
             Command::Action(a) if a.id == "lock" => Ok(()),
             Command::Action(a) if a.id == "break" => panic!("it broke"),
             Command::Action(_) => Err(error::command_refused("action_missing", "no such action")),
-            Command::Relay(_) => Ok(()),
             _ => Err(error::unavailable("the rest")),
         };
         self.1.lock().unwrap().push((from.clone(), command));
         result
     }
 
-    fn serves(&self) -> bool {
-        self.3.lock().unwrap().on
+    fn received(&self) -> Option<PathBuf> {
+        self.5.lock().unwrap().as_ref().map(|r| r.0.clone())
     }
 
-    fn serve(&self, s: &api::AwayServe) -> Result<(), api::Error> {
-        self.3.lock().unwrap().on = s.on;
-        Ok(())
-    }
-
-    fn entry(&self, entry: Option<[u8; 32]>) {
-        self.3.lock().unwrap().entries.push(entry);
-    }
-
-    fn hub_error(&self) -> Option<api::Error> {
-        self.3.lock().unwrap().error.clone()
+    fn most(&self) -> (u64, u64) {
+        self.5.lock().unwrap().as_ref().map_or((MAX_COPY, MAX_COPY), |r| (r.1, r.1))
     }
 
     fn arrangement(&self) -> Option<Vec<u8>> {
@@ -150,23 +136,24 @@ impl Place for Around {
     }
 
     fn home(&self) -> Result<Home, api::Error> {
-        Ok(Home { dir: PathBuf::new(), vault: Box::new(Closed) })
+        let chip = self.received().map(|_| Box::new(self.6.lock().unwrap().clone()) as Box<dyn Vault>);
+        Ok(Home { dir: PathBuf::new(), vault: chip.unwrap_or_else(|| Box::new(Closed)) })
     }
 
     fn owner(&self) -> Result<Box<dyn Vault>, api::Error> {
-        let chip = self.5.lock().unwrap().clone().ok_or_else(|| error::unavailable("a chip"))?;
+        let chip = self.4.lock().unwrap().clone().ok_or_else(|| error::unavailable("a chip"))?;
         Ok(Box::new(chip))
     }
 
     fn over(&self) -> Option<Over> {
-        *self.4.lock().unwrap()
+        *self.3.lock().unwrap()
     }
 
     fn forget_group(&self, over: Option<Over>) -> Result<(), api::Error> {
         if let Some(e) = self.2.lock().unwrap().take() {
             return Err(e);
         }
-        *self.4.lock().unwrap() = over;
+        *self.3.lock().unwrap() = over;
         *self.0.lock().unwrap() = None;
         Ok(())
     }
@@ -263,7 +250,7 @@ impl App {
         let mut safe = Safe::new(&chip, key.private(), key.public_key(), &closure).unwrap();
         safe.set_unkept(true);
         let app = App::of(group, HOST, others, Some(safe), |t| t);
-        *app.around.5.lock().unwrap() = Some(chip);
+        *app.around.4.lock().unwrap() = Some(chip);
         app
     }
 
@@ -336,8 +323,9 @@ impl App {
         let asked = std::thread::spawn(move || call(&d, op));
         self.until("the answer", |a| {
             for e in std::mem::take(&mut a.group.events[other]) {
-                if let Event::Order { from, id, .. } = e {
-                    a.group.member(other).ordered(from, id, outcome.clone()).unwrap();
+                if let Event::Order { request, .. } = e {
+                    let now = a.group.now;
+                    a.group.member(other).ordered(now, request, outcome).unwrap();
                 }
             }
             asked.is_finished().then_some(())
@@ -371,6 +359,12 @@ impl App {
             }
             std::thread::sleep(Duration::from_millis(1));
         }
+    }
+
+    /// The device has the settings of the group, which tell it who is in there.
+    fn has_settings(&mut self) {
+        self.group.set_admin(TWO, true).unwrap();
+        self.until("the settings", |a| (a.code(tell(&[9; 32], paste("x"))) == "devices/unknown").then_some(()));
     }
 
     fn devices(&self) -> Vec<api::Device> {
@@ -439,12 +433,6 @@ fn press(board: &str) -> Op {
     Op::ClipButton(api::ClipButton { board: board.into() })
 }
 
-/// The copy of another device that the app got last.
-fn arrived(a: &mut App) -> Option<api::Copy> {
-    let events = a.events.lock().unwrap();
-    events.iter().rev().find_map(|e| if let E::ClipArrived(c) = e { Some(c.clone()) } else { None })
-}
-
 fn send(text: &str) -> Op {
     Op::ClipSend(api::ClipSend { text: text.into(), secret: false })
 }
@@ -485,15 +473,18 @@ fn the_app_sees_its_group_and_what_the_devices_are() {
             assert_eq!(d.name, format!("device {line}"), "the name the group owner gave");
             if line == OUTSIDE {
                 assert!(me == HOST && !d.online && d.last_seen_ms == 0, "{d:?}");
-                assert_eq!((d.version.as_str(), d.actions), ("", vec!["remove".into(), "make_admin".into()]));
+                assert_eq!(
+                    (d.version.as_str(), d.actions),
+                    ("", vec!["remove".into(), "make_admin".into(), "drop_copy".into()])
+                );
                 continue;
             }
             assert_eq!((d.version.as_str(), d.form.as_str()), ("0.7.0", "laptop"));
             assert_eq!((d.os.as_str(), d.os_version.as_str()), ("linux", "Debian 13"));
             assert_eq!(d.mac, "02:00:00:00:0a:ff");
             assert_eq!(d.kind, api::DeviceKind::Computer as i32);
-            let host = ["remove", "make_admin", "mute", "make_hub"];
-            assert_eq!(d.actions, if me == HOST { &host[..] } else { &host[2..] }, "only the host changes the group");
+            let host = ["remove", "make_admin", "drop_copy", "mute"];
+            assert_eq!(d.actions, if me == HOST { &host[..] } else { &host[3..] }, "only the host changes the group");
         }
     }
 }
@@ -506,6 +497,7 @@ fn a_copy_goes_from_the_app_to_the_others_and_back() {
     let sent = sent.copy.unwrap();
     assert_eq!((sent.text.as_str(), sent.kind), ("from the app", api::CopyKind::Text as i32));
     assert_eq!(sent.origin.unwrap().name, "This phone");
+    assert!(sent.place > 0);
     a.until("the others have it", |a| {
         [HOST, TWO].into_iter().all(|d| a.group.shown(d).as_deref() == Some("from the app")).then_some(())
     });
@@ -521,10 +513,23 @@ fn a_copy_goes_from_the_app_to_the_others_and_back() {
     assert_eq!(came.origin, Some(api::DeviceRef { id: a.id(TWO), name: format!("device {TWO}") }));
     let Ok(R::ClipCurrent(now)) = a.call(Op::ClipCurrent(api::ClipCurrent {})) else { panic!("no copy") };
     assert_eq!(now.copy.unwrap().id, came.id);
+    // The app tells the older of the two by their places, whichever it hears of first.
+    assert!(came.place > sent.place, "{} after {}", came.place, sent.place);
+    let Ok(R::ClipSend(next)) = a.call(send("the app's next")) else { panic!("not sent") };
+    assert!(next.copy.unwrap().place > came.place);
+    a.group.now += 1_000;
+    a.group.copy(TWO, "from the laptop");
+    let came = a.until("the second copy arrives", |a| {
+        let new = |e: &E| match e {
+            E::ClipArrived(c) if c.id != came.id => Some(c.clone()),
+            _ => None,
+        };
+        a.events.lock().unwrap().iter().find_map(new)
+    });
 
     // The clipboard still holds the phone's own text, which went already:
     // only the group's copy comes in, and once taken it does not go back.
-    let b = a.button(press("from the app"));
+    let b = a.button(press("the app's next"));
     assert!(!b.sends && b.copy.unwrap().id == came.id);
     a.call(Op::ClipTook(api::ClipTook { copy: came.id })).unwrap();
     let opened = |board: &str| Op::ClipOpened(api::ClipOpened { board: board.into(), changed: true });
@@ -548,7 +553,7 @@ fn a_secret_is_shown_as_one() {
     assert_eq!(a.button(press("from the app")), api::ClipButtonResult::default());
 
     a.group.now += 1_000;
-    let id = a.group.secret_copy(TWO, "from the laptop");
+    let id = a.group.hidden_copy(TWO, "from the laptop");
     let came = a.until("the secret arrives as an event", |a| {
         a.events.lock().unwrap().iter().find_map(|e| if let E::ClipArrived(c) = e { Some(c.clone()) } else { None })
     });
@@ -557,34 +562,12 @@ fn a_secret_is_shown_as_one() {
     assert_eq!(came.ttl_ms, 60_000);
 }
 
-/// The source of a secret is gone when the phone comes: the others say that
-/// there is one and give it not, and it never goes into the clipboard.
-#[test]
-fn a_secret_that_does_not_come_is_shown_as_hidden() {
-    let mut a = App::start(ONE, &[HOST, TWO]);
-    a.group.path(ONE, false);
-    a.group.secret_copy(TWO, "not for the phone");
-    a.until("the host has it", |a| (a.group.shown(HOST).as_deref() == Some("not for the phone")).then_some(()));
-    a.group.path(TWO, false);
-    a.group.now += 10_000;
-    a.group.path(ONE, true);
-    let current = |a: &App| {
-        let Ok(R::ClipCurrent(now)) = a.call(Op::ClipCurrent(api::ClipCurrent {})) else { panic!("no copy") };
-        now.copy
-    };
-    let known = a.until("the phone knows of it", |a| current(a));
-    assert_eq!((known.text.as_str(), known.kind(), known.unread), ("", api::CopyKind::SecretHidden, true));
-    assert_eq!(known.ttl_ms, 50_000, "what is left of its minute");
-    let b = a.button(press("on the phone"));
-    assert!(b.sends && b.copy.is_none(), "{b:?}");
-}
-
 fn part(kind: &str, path: &str, data: &[u8]) -> api::MediaPart {
     api::MediaPart { r#type: kind.into(), path: path.into(), data: data.to_vec(), ..Default::default() }
 }
 
 fn send_media(text: &str, parts: Vec<api::MediaPart>) -> Op {
-    Op::ClipSendMedia(api::ClipSendMedia { text: text.into(), parts })
+    Op::ClipSendMedia(api::ClipSendMedia { text: text.into(), parts, ..Default::default() })
 }
 
 fn fetch(copy: &api::Copy, into: &File, max: u64) -> Op {
@@ -601,58 +584,229 @@ fn picture(length: usize) -> Vec<u8> {
     (0..length as u32).map(|n| (n.wrapping_mul(2_654_435_761) >> 13) as u8).collect()
 }
 
-/// Images and files that came from another device: the app gets the list,
-/// and the bytes when it asks for them.
-#[test]
-fn images_and_files_of_another_device_come_when_the_app_asks() {
-    let mut a = App::start(ONE, &[HOST, TWO]);
-    a.meet(2);
-    let at = folder();
-    let shelf = Shelf::new(at.to_path_buf());
-    a.group.member(TWO).gives(Box::new(shelf.clone()));
-    let png = picture((5 << 20) + 1234);
-    let mut copied = shelf.outgoing(u64::MAX).unwrap();
-    copied.part("image/png", "").unwrap();
-    png.chunks(100_000).for_each(|c| copied.write(c).unwrap());
-    let now = a.group.now;
-    let list = shelf.put(copied).unwrap();
-    a.group.member(TWO).media(now, String::from("a cat").into(), list).unwrap();
-    let copy = a.until("the picture", arrived);
-    assert_eq!((copy.kind(), copy.text.as_str(), copy.unread), (api::CopyKind::Media, "a cat", false));
-    assert_eq!(
-        (copy.media.len(), copy.media[0].size, copy.media[0].r#type.as_str()),
-        (1, png.len() as u64, "image/png")
-    );
-    let key = format!("\0image:{}", cbb_core::bytes::hex(&cbb_core::bytes::sha256(&png)));
-    let s = a.button(press("on the phone"));
-    assert!(s.sends && s.copy.is_some_and(|c| c.id == copy.id));
-    assert_eq!(a.button(press(&key)), Default::default(), "the clipboard has it");
-
-    let out = folder();
-    let e = a.call(fetch(&copy, &out.join("small"), 1 << 20)).unwrap_err();
-    assert_eq!((e.code.as_str(), e.kind()), ("clip/too_large", api::error::Kind::Refused));
-    assert!(e.details.contains("5244114"), "{e:?}");
-    let parts = saved(a.wait(fetch(&copy, &out.join("a/b"), 0)));
-    assert!(std::fs::read(&parts[0].1).unwrap() == png);
-    // It is here now, so nobody is needed.
-    a.group.members[TWO] = None;
-    let again = saved(a.call(fetch(&copy, &out.join("again"), 0)));
-    assert!(std::fs::read(&again[0].1).unwrap() == png);
-    let e = a.call(fetch(&copy, &out.join("again"), 0)).unwrap_err();
-    assert_eq!(e.code, "clip/files", "the folder is not new: {e:?}");
-    a.call(Op::ClipTook(api::ClipTook { copy: copy.id.clone() })).unwrap();
-
-    // A text has none, and a copy that is over is not to be had.
-    a.group.copy(HOST, "a text");
-    a.until("the text", |a| arrived(a).filter(|c| c.text == "a text"));
-    assert!(!a.button(press(&key)).sends, "the phone took it");
-    let Ok(R::ClipCurrent(now)) = a.call(Op::ClipCurrent(api::ClipCurrent {})) else { panic!("no copy") };
-    assert_eq!(a.code(fetch(&now.copy.unwrap(), &out.join("none"), 0)), "clip/no_media");
-    assert_eq!(a.code(fetch(&copy, &out.join("over"), 0)), "clip/gone");
+/// The files in a folder and in those in it.
+fn all_in(at: &File) -> Vec<PathBuf> {
+    let all = std::fs::read_dir(at).unwrap().map(|f| f.unwrap().path());
+    all.flat_map(|p| if p.is_dir() { all_in(&p) } else { vec![p] }).collect()
 }
 
+/// The device `other` offers `media` to the app, for a paste or to save.
+fn offers(a: &mut App, other: usize, pastes: bool, media: &Manifest) -> Arc<Mutex<Option<Outcome>>> {
+    let ended = Arc::new(Mutex::new(None));
+    let (end, now, me) = (ended.clone(), a.group.now, a.group.ids[a.me]);
+    let end = Box::new(move |o| *end.lock().unwrap() = Some(o));
+    let m = a.group.member(other);
+    if pastes { m.paste_files(now, me, media, true, end) } else { m.send_files(now, me, media, end) }.unwrap();
+    ended
+}
+
+/// Files that another device sends wait for the person, and go when the person
+/// has them. A device that saves none, or none so large, says so.
 #[test]
-fn files_of_this_device_go_to_the_others() {
+fn files_of_another_device_wait_for_the_person() {
+    let mut a = App::start(ONE, &[HOST, TWO]);
+    a.meet(2);
+    let (at, out) = (folder(), folder());
+    let there = folder();
+    let shelf = Shelf::new(there.to_path_buf());
+    a.group.member(TWO).gives(Box::new(shelf.clone()));
+    let png = picture((5 << 20) + 1234);
+    let mut picked = shelf.outgoing(u64::MAX).unwrap();
+    picked.part("", "Trip/cat.png").unwrap();
+    png.chunks(100_000).for_each(|c| picked.write(c).unwrap());
+    let media = shelf.put(picked).unwrap();
+
+    let refused = |a: &mut App, pastes| {
+        let e = offers(a, TWO, pastes, &media);
+        let Outcome::Refused { word, .. } = a.until("the refusal", |_| e.lock().unwrap().clone()) else { panic!() };
+        word
+    };
+    assert_eq!(refused(&mut a, false), "no_files");
+    *a.around.5.lock().unwrap() = Some((at.join("waits"), png.len() as u64 - 1));
+    a.engine.carries_changed();
+    assert_eq!(refused(&mut a, false), "too_large");
+    *a.around.5.lock().unwrap() = Some((at.join("waits"), png.len() as u64));
+    a.engine.carries_changed();
+
+    let ended = offers(&mut a, TWO, false, &media);
+    a.until("the files", |_| (*ended.lock().unwrap() == Some(Outcome::Done)).then_some(()));
+    let listed = |a: &App| match a.call(Op::ClipFiles(api::ClipFiles {})) {
+        Ok(R::ClipFiles(f)) => f.files,
+        r => panic!("{r:?}"),
+    };
+    let all = listed(&a);
+    let origin = Some(api::DeviceRef { id: a.id(TWO), name: format!("device {TWO}") });
+    assert_eq!((all.len(), &all[0].origin, all[0].parts.len()), (1, &origin, 1));
+    assert_eq!((all[0].parts[0].path.as_str(), all[0].parts[0].size), ("Trip/cat.png", png.len() as u64));
+    let told = |e: &E| matches!(e, E::ClipFilesArrived(f) if *f == all[0]);
+    assert!(a.events.lock().unwrap().iter().any(told), "the app hears of them");
+    let current = a.call(Op::ClipCurrent(api::ClipCurrent {}));
+    assert_eq!(current, Ok(R::ClipCurrent(api::ClipCurrentResult { copy: None })), "they are no copy");
+
+    // Whoever has the disk finds neither what is in them nor their names.
+    for file in all_in(&at) {
+        let has = std::fs::read(&file).unwrap();
+        let shows = |what: &[u8]| has.windows(what.len()).any(|w| w == what);
+        assert!(!shows(&png[..64]) && !shows(b"cat.png") && !shows(b"device"), "{}", file.display());
+    }
+    // They are here, so nobody is needed, and the program may have begun again.
+    a.group.stop(TWO);
+    let again = Cpb::open(setup(&a.events, &a.lines), Box::new(a.around.clone()), None);
+    assert_eq!(again.files(), all);
+    assert!(again.waiting(&all[0].id).unwrap().save(&out.join("again")).is_ok());
+    assert!(std::fs::read(out.join("again/Trip/cat.png")).unwrap() == png);
+    drop(again);
+    let save = |into: &str, max| {
+        Op::ClipMedia(api::ClipMedia { copy: all[0].id.clone(), into: out.join(into).display().to_string(), max })
+    };
+    let e = a.call(save("small", 1 << 20)).unwrap_err();
+    assert_eq!((e.code.as_str(), e.kind()), ("clip/too_large", api::error::Kind::Refused));
+    assert!(e.details.contains("5244114"), "{e:?}");
+    let parts = saved(a.call(save("a/b", 0)));
+    assert!(std::fs::read(&parts[0].1).unwrap() == png);
+    assert_eq!(a.code(save("a/b", 0)), "clip/files", "the folder is not new");
+    let took = Op::ClipFilesTook(api::ClipFilesTook { id: all[0].id.clone() });
+    a.call(took.clone()).unwrap();
+    assert_eq!(listed(&a), []);
+    assert_eq!((a.code(took), a.code(save("late", 0))), ("clip/gone".into(), "clip/gone".into()));
+}
+
+/// What waits is on the disk once, and is the person's in no group too: also when the
+/// largest copy is smaller by then, and one lot after another of the same files.
+#[test]
+fn files_that_wait_stay_when_the_group_goes() {
+    let mut a = App::start(ONE, &[HOST, TWO]);
+    let (at, out, there) = (folder(), folder(), folder());
+    *a.around.5.lock().unwrap() = Some((at.to_path_buf(), 1 << 20));
+    a.engine.carries_changed();
+    a.meet(2);
+    let shelf = Shelf::new(there.to_path_buf());
+    a.group.member(TWO).gives(Box::new(shelf.clone()));
+    let png = picture(300_000);
+    let mut picked = shelf.outgoing(u64::MAX).unwrap();
+    picked.part("", "cat.png").unwrap();
+    picked.write(&png).unwrap();
+    let media = shelf.put(picked).unwrap();
+    for _ in 0..2 {
+        let ended = offers(&mut a, TWO, false, &media);
+        a.until("the files", |_| (*ended.lock().unwrap() == Some(Outcome::Done)).then_some(()));
+    }
+    let ids: Vec<_> = a.engine.files().into_iter().map(|f| f.id).collect();
+    assert_eq!(ids.len(), 2);
+    let content = a._content.as_ref().unwrap().to_path_buf();
+    assert_eq!(all_in(&content), [""; 0].map(PathBuf::from), "a second copy of them stays");
+
+    *a.around.5.lock().unwrap() = Some((at.to_path_buf(), 1));
+    a.engine.carries_changed();
+    let save = |id: &[u8], into: &str, max| {
+        Op::ClipMedia(api::ClipMedia { copy: id.to_vec(), into: out.join(into).display().to_string(), max })
+    };
+    let took = |id: &[u8]| Op::ClipFilesTook(api::ClipFilesTook { id: id.to_vec() });
+    assert!(std::fs::read(&saved(a.call(save(&ids[0], "in the group", 0)))[0].1).unwrap() == png);
+    a.call(took(&ids[0])).unwrap();
+    a.call(LEAVE).unwrap();
+    assert_eq!(a.code(Op::ClipCurrent(api::ClipCurrent {})), "group/none");
+    let Ok(R::ClipFiles(f)) = a.call(Op::ClipFiles(api::ClipFiles {})) else { panic!() };
+    assert_eq!(f.files.iter().map(|f| &f.id).collect::<Vec<_>>(), [&ids[1]]);
+    assert_eq!(a.code(save(&ids[1], "small", 1000)), "clip/too_large");
+    assert!(std::fs::read(&saved(a.call(save(&ids[1], "in no group", 0)))[0].1).unwrap() == png);
+    a.call(took(&ids[1])).unwrap();
+    assert_eq!(a.code(save(&ids[1], "late", 0)), "group/none");
+    assert_eq!(a.code(took(&ids[1])), "clip/gone");
+}
+
+/// The chip lost the key that the received files lie under. Nobody opens them any
+/// more, and the next ones come all the same.
+#[test]
+fn files_come_after_the_chip_lost_their_key() {
+    let mut a = App::start(ONE, &[HOST, TWO]);
+    let (at, there) = (folder(), folder());
+    *a.around.5.lock().unwrap() = Some((at.to_path_buf(), 1 << 20));
+    a.engine.carries_changed();
+    a.meet(2);
+    let shelf = Shelf::new(there.to_path_buf());
+    a.group.member(TWO).gives(Box::new(shelf.clone()));
+    let gives = |a: &mut App, name: &str| {
+        let mut picked = shelf.outgoing(u64::MAX).unwrap();
+        picked.part("", name).unwrap();
+        picked.write(name.as_bytes()).unwrap();
+        let ended = offers(a, TWO, false, &shelf.put(picked).unwrap());
+        a.until("the outcome", |_| ended.lock().unwrap().clone())
+    };
+    assert_eq!(gives(&mut a, "one"), Outcome::Done);
+    let names = |e: &Cpb| e.files().iter().map(|f| f.parts[0].path.clone()).collect::<Vec<_>>();
+    assert_eq!(names(&a.engine), ["one"]);
+
+    // It has the files at another place, so that it asks for the key anew.
+    let moved = folder();
+    let now = moved.join("now");
+    std::fs::rename(&*at, &now).unwrap();
+    *a.around.5.lock().unwrap() = Some((now, 1 << 20));
+    *a.around.6.lock().unwrap() = Chip(Arc::default(), Some(Unopened::Now("busy".into())), Arc::default());
+    assert_eq!(names(&a.engine), [""; 0]);
+    assert!(matches!(gives(&mut a, "two"), Outcome::Refused { .. }), "the chip may give it later");
+    *a.around.6.lock().unwrap() = Chip::default();
+    assert_eq!(names(&a.engine), ["one"]);
+
+    let lost = moved.join("lost");
+    std::fs::rename(moved.join("now"), &lost).unwrap();
+    *a.around.5.lock().unwrap() = Some((lost, 1 << 20));
+    *a.around.6.lock().unwrap() = Chip(Arc::default(), Some(Unopened::Lost("reset".into())), Arc::default());
+    assert_eq!(gives(&mut a, "three"), Outcome::Done);
+    assert_eq!(names(&a.engine), ["three"]);
+}
+
+/// Files for a paste come before the paste, which the program around does with
+/// their ID.
+#[test]
+fn files_of_another_device_are_pasted() {
+    let mut a = App::start(ONE, &[HOST, TWO]);
+    *a.around.5.lock().unwrap() = Some((PathBuf::new(), 1 << 20));
+    a.engine.carries_changed();
+    a.meet(2);
+    let (at, out) = (folder(), folder());
+    let shelf = Shelf::new(at.to_path_buf());
+    a.group.member(TWO).gives(Box::new(shelf.clone()));
+    let png = picture(70_000);
+    let mut picked = shelf.outgoing(u64::MAX).unwrap();
+    picked.part("image/png", "").unwrap();
+    picked.write(&png).unwrap();
+    let media = shelf.put(picked).unwrap();
+    let ended = offers(&mut a, TWO, true, &media);
+    a.until("the paste", |_| (*ended.lock().unwrap() == Some(Outcome::Done)).then_some(()));
+    let (_, command) = a.around.1.lock().unwrap().last().cloned().unwrap();
+    let Command::Paste(p) = command else { panic!("{command:?}") };
+    let Some(api::command_send::paste::What::Copy(id)) = p.what else { panic!("{p:?}") };
+    assert!(p.enter && a.engine.offered(&id));
+    let into = out.join("in").display().to_string();
+    let parts = saved(a.call(Op::ClipMedia(api::ClipMedia { copy: id, into, max: 0 })));
+    assert!(std::fs::read(&parts[0].1).unwrap() == png);
+}
+
+/// A device of the group that this one did not meet yet is away. Only of one that is
+/// not in the group it says that there is none.
+#[test]
+fn a_device_that_was_not_met_is_offline_and_not_unknown() {
+    let mut a = App::start(ONE, &[HOST]);
+    a.meet(1);
+    let two = a.id(TWO);
+    let media = |a: &App| {
+        Op::ClipSendMedia(api::ClipSendMedia {
+            device: a.id(TWO),
+            parts: vec![part("", "a.jpg", b"a")],
+            ..Default::default()
+        })
+    };
+    let away = |a: &App| [tell(&two, paste("x")), media(a)].map(|op| a.code(op));
+    assert_eq!(away(&a), ["commands/not_done"; 2]);
+    a.has_settings();
+    assert_eq!(away(&a), ["commands/not_done"; 2]);
+}
+
+/// Images and files that the app copies stay here; the ones that it sends to a
+/// device go there, and the answer says how that ended.
+#[test]
+fn files_of_this_device_go_to_one_device() {
     let mut a = App::start(ONE, &[HOST, TWO]);
     a.meet(2);
     let at = folder();
@@ -660,7 +814,8 @@ fn files_of_this_device_go_to_the_others() {
     std::fs::write(at.join("photo"), &long).unwrap();
     let file = api::MediaPart { file: at.join("photo").display().to_string(), ..part("", "Trip/Ba\u{308}r?.jpg", b"") };
     let dir = api::MediaPart { dir: true, ..part("", "Trip", b"") };
-    let sent = a.call(send_media("", vec![dir, file, part("", "empty.txt", b""), part("", "same.jpg", &long)]));
+    let parts = vec![dir, file, part("", "empty.txt", b""), part("", "same.jpg", &long)];
+    let sent = a.call(send_media("", parts.clone()));
     let Ok(R::ClipSendMedia(sent)) = sent else { panic!("{sent:?}") };
     let copy = sent.copy.unwrap();
     let names: Vec<_> = copy.media.iter().map(|p| (p.path.as_str(), p.dir, p.size)).collect();
@@ -668,9 +823,14 @@ fn files_of_this_device_go_to_the_others() {
     let want =
         [("Trip", true, 0), ("Trip/B\u{e4}r_.jpg", false, size), ("empty.txt", false, 0), ("same.jpg", false, size)];
     assert_eq!((copy.kind(), names), (api::CopyKind::Files, want.to_vec()));
-    a.until("it reaches the host", |a| a.group.member(HOST).current()?.media.clone());
+    // The copy is here already, and saved under its names.
+    let mine = saved(a.call(fetch(&copy, &at.join("saved"), 0)));
+    assert_eq!(mine.len(), 4);
+    assert!(std::fs::read(&mine[1].1).unwrap() == long && std::fs::read(&mine[2].1).unwrap().is_empty());
+    let b = a.button(press("on the phone"));
+    assert!(b.sends && b.copy.is_some_and(|c| c.id == copy.id), "files are for saving, whatever the clipboard has");
+    a.call(Op::ClipTook(api::ClipTook { copy: copy.id })).unwrap();
 
-    // Another device asks for it.
     #[derive(Clone, Default)]
     struct Got(Arc<Mutex<(Vec<u8>, bool)>>);
     impl cbb_core::bus::content::Sink for Got {
@@ -683,21 +843,41 @@ fn files_of_this_device_go_to_the_others() {
             self.0.lock().unwrap().1 = true;
         }
     }
-    let got = Got::default();
-    let (now, source) = (a.group.now, a.group.ids[ONE]);
-    let item = cbb_core::bus::content::Item { sha256: cbb_core::bytes::sha256(&long), size };
-    a.group.member(HOST).fetch(now, source, vec![item], Box::new(got.clone()));
-    a.until("the host has the photo", |_| got.0.lock().unwrap().1.then_some(()));
-    assert!(got.0.lock().unwrap().0 == long);
-
-    // The phone's own copy is here already, and saved under its names.
-    let parts = saved(a.call(fetch(&copy, &at.join("saved"), 0)));
-    assert_eq!(parts.len(), 4);
-    assert!(std::fs::read(&parts[1].1).unwrap() == long && std::fs::read(&parts[2].1).unwrap().is_empty());
-    let b = a.button(press("on the phone"));
-    assert!(b.sends && b.copy.is_some_and(|c| c.id == copy.id), "files are for saving, whatever the clipboard has");
-    // What it sent from its clipboard stays its own after files.
-    a.call(Op::ClipTook(api::ClipTook { copy: copy.id })).unwrap();
+    let to = |a: &App, device: usize| {
+        Op::ClipSendMedia(api::ClipSendMedia { parts: parts.clone(), device: a.id(device), ..Default::default() })
+    };
+    let now = a.group.now;
+    a.group.member(HOST).takes_files(now, true);
+    for (how, answer) in [(Arrived::Saved, Ok(())), (Arrived::NoRoom, Err("command/no_room"))] {
+        let (d, op) = (a.d.clone(), to(&a, HOST));
+        let asked = std::thread::spawn(move || call(&d, op));
+        let (id, media) = a.until("the offer", |a| {
+            a.group.events[HOST].drain(..).find_map(|e| match e {
+                Event::Offer { id, media, purpose: Purpose::Files, .. } => Some((id, media)),
+                _ => None,
+            })
+        });
+        assert!(media.parts.iter().map(|p| p.path.as_str()).eq(want.iter().map(|w| w.0)));
+        let (got, source) = (Got::default(), a.group.ids[ONE]);
+        let item = cbb_core::bus::content::Item { sha256: cbb_core::bytes::sha256(&long), size };
+        a.group.member(HOST).fetch(now, source, vec![item], Box::new(got.clone()));
+        a.until("the host has the photo", |_| got.0.lock().unwrap().1.then_some(()));
+        assert!(got.0.lock().unwrap().0 == long);
+        assert!(!asked.is_finished(), "the host has not said yet that it saved them");
+        a.group.member(HOST).arrived(now, source, id, how).unwrap();
+        a.until("the answer", |_| asked.is_finished().then_some(()));
+        let ended = asked.join().unwrap();
+        match answer {
+            Ok(()) => assert_eq!(ended, Ok(R::ClipSendMedia(api::ClipSendMediaResult { copy: None }))),
+            Err(code) => assert_eq!(ended.unwrap_err().code, code),
+        }
+    }
+    // The other takes none, and one that is unknown is not asked.
+    let op = to(&a, TWO);
+    assert_eq!(a.wait(op).unwrap_err().code, "command/no_files");
+    let nobody = api::ClipSendMedia { parts: parts.clone(), device: vec![9; 32], ..Default::default() };
+    a.has_settings();
+    assert_eq!(a.code(Op::ClipSendMedia(nobody)), "devices/unknown");
 }
 
 #[test]
@@ -714,7 +894,6 @@ fn images_and_files_that_cannot_go_say_why() {
     ] {
         assert_eq!(a.code(send_media("", parts)), code);
     }
-    assert_eq!(a.code(send_media(&"x".repeat(300_000), vec![part("image/png", "", b"x")])), "clip/too_long");
 }
 
 #[test]
@@ -780,15 +959,10 @@ fn the_order_of_the_tiles_is_kept_with_this_device_first() {
 #[test]
 fn what_waits_for_the_bus_and_what_cbb_has_not_written_say_which() {
     use api::process_open::{self as p, Kind as K};
-    let hides = |hides: api::AwayServe| Op::AwayServe(hides);
-    let unwritten = || {
-        vec![
-            Op::AwayRelays(api::AwayRelays::default()),
-            Op::AwayHubs(api::AwayHubs::default()),
-            hides(api::AwayServe { on: true, vless_on: true, ..Default::default() }),
-            hides(api::AwayServe { on: true, forwarder: "default".into(), ..Default::default() }),
-        ]
-    };
+    let unwritten = [
+        Op::HostPushRenewals(api::HostPushRenewals::default()),
+        Op::HostAttestStatus(api::HostAttestStatus::default()),
+    ];
     let mut host = App::start(HOST, &[ONE]);
     host.meet(1);
     let mut member = App::start(ONE, &[HOST]);
@@ -799,20 +973,18 @@ fn what_waits_for_the_bus_and_what_cbb_has_not_written_say_which() {
     assert_eq!((e.code.as_str(), e.message.as_str()), ("bus/not_built", "CBB cannot do this yet."));
     assert!(e.details.contains("the bus has no function"), "{e:?}");
     assert_eq!(member.code(rename), "rights/not_root");
-    for op in [open(K::Invite(p::Invite::default())), open(K::AdmitRequest(p::AdmitRequest::default()))] {
-        assert_eq!((host.code(op.clone()), member.code(op)), ("engine/not_written".into(), "rights/not_root".into()));
-    }
+    let op = open(K::Invite(p::Invite::default()));
+    assert_eq!((host.code(op.clone()), member.code(op)), ("away/off".into(), "rights/not_root".into()));
     let add = p::AddDevice { digits: "55667788".into(), ..Default::default() };
-    assert_eq!(member.code(open(K::AddDevice(add))), "rights/not_root");
+    assert_eq!(member.code(open(K::AddDevice(add))), "rights/not_admin");
     for a in [&host, &member] {
-        for op in unwritten() {
+        for op in &unwritten {
             let e = a.call(op.clone()).unwrap_err();
             assert_eq!((e.code.as_str(), e.kind), ("engine/not_written", api::error::Kind::Refused as i32), "{op:?}");
             assert!(e.details.len() > "not written on the bus yet: ".len());
         }
         assert_eq!(a.code(open(K::CreateGroup(p::CreateGroup::default()))), "group/already");
         assert_eq!(a.code(open(K::Join(p::Join::default()))), "group/already");
-        assert_eq!(a.code(open(K::ChangeRoot(p::ChangeRoot {}))), "bus/not_built");
         assert_eq!(a.code(Op::ProcessOpen(api::ProcessOpen { kind: None, ..Default::default() })), "api/args");
         assert_eq!(a.code(Op::ProcessNext(api::ProcessNext::default())), "process/unknown");
         assert_eq!(a.code(Op::GroupDismiss(api::GroupDismiss::default())), "notice/unknown");
@@ -830,7 +1002,7 @@ fn what_waits_for_the_bus_and_what_cbb_has_not_written_say_which() {
 }
 
 fn remove(device: Vec<u8>) -> Op {
-    Op::MembersRemove(api::MembersRemove { device })
+    Op::MembersRemove(api::MembersRemove { device, ..Default::default() })
 }
 
 /// The person removes a device that is connected and one that is off: the
@@ -840,7 +1012,7 @@ fn remove(device: Vec<u8>) -> Op {
 fn the_main_device_removes_devices() {
     let mut a = App::hosts(&[ONE, TWO], Chip::default());
     a.meet(2);
-    let chip = a.around.5.lock().unwrap().clone().unwrap().0;
+    let chip = a.around.4.lock().unwrap().clone().unwrap().0;
     let opened = chip.load(Ordering::Relaxed);
     let (one, off) = (a.id(ONE), a.id(OUTSIDE));
     let named = |a: &App, id: &[u8]| a.devices().into_iter().find(|d| d.id == id).map(|d| (d.name, d.last_seen_ms));
@@ -881,7 +1053,7 @@ fn a_main_device_whose_owner_keys_do_not_open_removes_nobody() {
     }
     let a = App::start(HOST, &[]);
     assert_eq!(a.code(remove(a.id(ONE))), "engine/unavailable");
-    *a.around.5.lock().unwrap() = Some(Chip::default());
+    *a.around.4.lock().unwrap() = Some(Chip::default());
     let e = a.call(remove(a.id(ONE))).unwrap_err();
     assert_eq!(e.code, "records/damaged");
     assert!(e.details.contains("there is no record of them"), "{e:?}");
@@ -941,7 +1113,7 @@ fn the_main_device_closes_its_group() {
     assert_eq!((refused.code.as_str(), named.len()), ("group/root_leaves", 3));
     assert_eq!(named, others);
 
-    let chip = a.around.5.lock().unwrap().clone().unwrap().0;
+    let chip = a.around.4.lock().unwrap().clone().unwrap().0;
     let opened = chip.load(Ordering::Relaxed);
     let unsaved = |a: &App| {
         let R::GroupNotices(n) = a.call(Op::GroupNotices(api::GroupNotices {})).unwrap() else { panic!() };
@@ -958,11 +1130,7 @@ fn the_main_device_closes_its_group() {
     });
     assert!(a.hello().in_group);
     let shown = a.snapshot();
-    assert_eq!(
-        (shown.halted, shown.stop),
-        (true, api::group_snapshot_result::Stop::None as i32),
-        "nobody decides in a closed group"
-    );
+    assert!(shown.halted);
     assert_eq!(a.why().iter().map(|w| w.code.as_str()).collect::<Vec<_>>(), ["group_closed"]);
     assert!(a.devices().iter().filter(|d| d.id != me).all(|d| !d.actions.iter().any(|a| a == "remove")));
     assert_eq!(a.code(remove(a.id(ONE))), "group/closed");
@@ -1003,7 +1171,7 @@ fn a_group_is_closed_by_its_main_device_for_the_others() {
 #[test]
 fn a_main_device_whose_keys_are_gone_leaves_without_closing() {
     let hosts = |others: &[usize], why| App::hosts(others, Chip(Arc::default(), why, Arc::default()));
-    let opened = |a: &App| a.around.5.lock().unwrap().as_ref().unwrap().0.load(Ordering::Relaxed);
+    let opened = |a: &App| a.around.4.lock().unwrap().as_ref().unwrap().0.load(Ordering::Relaxed);
     for (why, code) in [
         (None, "group/root_leaves"),
         (Some(Unopened::Now("busy".into())), "records/key"),
@@ -1085,7 +1253,7 @@ fn a_device_of_a_closed_group_erases_it_by_itself() {
         let events = a.events.lock().unwrap();
         events.iter().any(|e| *e == E::GroupChanged(api::GroupSnapshotResult::default())).then_some(())
     });
-    assert_eq!(*a.around.4.lock().unwrap(), Some(Over::Closed));
+    assert_eq!(*a.around.3.lock().unwrap(), Some(Over::Closed));
     assert_eq!(codes(a.status().why), ["group_closed"]);
     assert_eq!(a.code(Op::DevicesWhy(api::DevicesWhy {})), "group/none");
     let shown = a.until("the state of the app says it", |a| {
@@ -1210,13 +1378,10 @@ fn a_command_of_the_app_is_carried_out_and_its_end_comes_back() {
         Ok(R::State(s)) => s.devices.iter().any(|d| d.id == two).then_some(()),
         r => panic!("{r:?}"),
     });
+    // The reason in words stays in the log of the device that refused.
     let ends = [
-        (
-            Outcome::Refused { word: "locked".into(), reason: "nobody is here".into() },
-            "command/locked",
-            "nobody is here",
-        ),
-        (Outcome::Refused { word: String::new(), reason: "not now".into() }, "command/refused", "not now"),
+        (Outcome::Refused { word: "locked".into(), reason: "nobody is here".into() }, "command/locked", ""),
+        (Outcome::Refused { word: String::new(), reason: "not now".into() }, "command/refused", "code 0x0007"),
     ];
     let both = [a.d.clone(), a.untold()];
     for d in &both {
@@ -1237,6 +1402,7 @@ fn a_command_of_the_app_is_carried_out_and_its_end_comes_back() {
         assert_eq!((away.code.as_str(), away.details.as_str()), ("commands/not_done", "the device is offline"));
     }
     assert_eq!(a.code(tell(b"nobody", paste("x"))), "devices/unknown");
+    a.has_settings();
     assert_eq!(a.code(tell(&[9; 32], paste("x"))), "devices/unknown");
     assert_eq!(a.code(tell(&a.id(ONE), paste("x"))), "api/args", "not on itself");
     assert_eq!(a.code(Op::CommandSend(api::CommandSend { device: two, command: None })), "api/args");
@@ -1260,10 +1426,12 @@ fn a_command_of_another_device_is_carried_out() {
     let (from, command) = a.around.1.lock().unwrap().last().cloned().unwrap();
     assert_eq!((from.device.id, from.host, from.kind), (a.id(HOST), true, api::DeviceKind::Computer));
     assert_eq!(command, action("lock"));
-    let missing = Outcome::Refused { word: "action_missing".into(), reason: "no such action".into() };
+    // The reason stays in the log of the device that refused.
+    let missing = Outcome::refused("action_missing");
     assert_eq!(ask(&mut a, act("dance")), missing);
     let Outcome::Refused { word, reason } = ask(&mut a, act("break")) else { panic!("it broke") };
-    assert!(word.is_empty() && reason.contains("it broke"), "{word}: {reason}");
+    assert_eq!((word.as_str(), reason.as_str()), ("", "code 0x0007"));
+    assert!(a.lines.lock().unwrap().iter().any(|l| l.contains("it broke")));
     let turn = |switch, on| Order::Set(Set { switch, on, for_ms: 0 });
     assert_eq!(ask(&mut a, turn(Switch::Paste, false)), Outcome::refused("no_command"));
     assert_eq!(ask(&mut a, turn(Switch::Actions, true)), Outcome::refused("no_command"));
@@ -1293,11 +1461,11 @@ fn a_mute_shows_on_both_ends_and_the_device_ends_it() {
     assert!(!standing(&a).muted);
     // The app mutes the other one.
     let muted = |a: &App| a.devices().into_iter().find(|d| d.id == host).unwrap();
-    assert_eq!(muted(&a).actions, ["mute", "make_hub"]);
+    assert_eq!(muted(&a).actions, ["mute"]);
     let r = a.wait(tell(&host, Command::Mute(api::command_send::Mute { for_ms: 60_000 })));
     assert_eq!(r, Ok(R::Done(api::Done {})));
     a.until("the other shows as muted", |a| muted(a).standing.filter(|s| s.muted && s.muted_until_ms > 0));
-    assert_eq!(muted(&a).actions, ["unmute", "make_hub"]);
+    assert_eq!(muted(&a).actions, ["unmute"]);
     assert!(a.why().iter().any(|w| w.code == "devices_muted" && w.devices[0].id == host));
     for (command, off) in [
         (Command::SyncOff(api::command_send::Mute::default()), true),
@@ -1305,6 +1473,7 @@ fn a_mute_shows_on_both_ends_and_the_device_ends_it() {
     ] {
         a.call(tell(&a.id(ONE), command)).unwrap();
         assert_eq!(standing(&a).sync_off, off);
+        assert_eq!(a.devices()[0].standing.as_ref().is_some_and(|s| s.sync_off), off, "its own row says so");
     }
 }
 
@@ -1316,11 +1485,11 @@ fn a_computer_shows_what_its_user_lets_the_others_do() {
     a.meet(1);
     let host = a.id(HOST);
     let does = |a: &App| a.devices().into_iter().find(|d| d.id == host).unwrap().actions;
-    assert_eq!(does(&a), ["mute", "make_hub"]);
+    assert_eq!(does(&a), ["mute"]);
     for (paste, actions, shows) in [
-        (true, false, vec!["mute", "make_hub", "paste"]),
-        (true, true, vec!["mute", "make_hub", "paste", "actions"]),
-        (false, false, vec!["mute", "make_hub"]),
+        (true, false, vec!["mute", "paste"]),
+        (true, true, vec!["mute", "paste", "actions"]),
+        (false, false, vec!["mute"]),
     ] {
         let now = a.group.now;
         a.group.member(HOST).carries_out(now, Carries { paste, actions });
@@ -1328,7 +1497,7 @@ fn a_computer_shows_what_its_user_lets_the_others_do() {
     }
     let now = a.group.now;
     a.group.member(HOST).carries_out(now, Carries { paste: true, actions: true });
-    a.until("the app shows it", |a| (does(a).len() == 4).then_some(()));
+    a.until("the app shows it", |a| (does(a).len() == 3).then_some(()));
     a.group.path(HOST, false);
     a.until("it is away", |a| does(a).is_empty().then_some(()));
 }
@@ -1340,7 +1509,7 @@ fn the_host_sets_the_lifetimes_and_the_admins() {
     let lives = |copy_ms, secret_ms| Op::GroupLifetimes(api::GroupLifetimes { copy_ms, secret_ms });
     let make = |device: &[u8]| Op::AdminsMake(api::AdminsMake { device: device.to_vec() });
     let take = |device: &[u8]| Op::AdminsTake(api::AdminsTake { device: device.to_vec() });
-    let mut host = App::start(HOST, &[ONE]);
+    let mut host = App::hosts(&[ONE], Chip::default());
     host.meet(1);
     let one = host.id(ONE);
     let snapshot = host.snapshot();
@@ -1357,7 +1526,7 @@ fn the_host_sets_the_lifetimes_and_the_admins() {
         let d = a.devices().into_iter().find(|d| d.id == one).unwrap();
         (d.admin, d.actions)
     };
-    assert_eq!(shown(&host), (true, ["remove", "take_admin", "mute", "make_hub"].map(String::from).to_vec()));
+    assert_eq!(shown(&host), (true, ["remove", "take_admin", "drop_copy", "mute"].map(String::from).to_vec()));
     host.until("the admin has the settings", |a| {
         let s = a.group.member(ONE).settings().clone();
         (s.copy_ms == 600_000 && s.is_admin(a.group.ids[ONE])).then_some(())
@@ -1371,13 +1540,14 @@ fn the_host_sets_the_lifetimes_and_the_admins() {
 /// An admin sees that it is one, and still changes nothing itself.
 #[test]
 fn an_admin_knows_it_and_changes_no_settings() {
-    let mut a = App::start(ONE, &[HOST]);
+    let mut group = Group::new();
+    group.change_owner_key(1);
+    let mut a = App::of(group, ONE, &[HOST], None, |t| t);
     a.meet(1);
-    let (now, one) = (a.group.now, a.group.ids[ONE]);
-    a.group.member(HOST).set_admin(now, one, true).unwrap();
+    a.group.set_admin(ONE, true).unwrap();
     a.until("the app is an admin's", |a| (a.snapshot().role == Role::Admin as i32).then_some(()));
     assert_eq!((a.hello().role, a.status().role), (Role::Admin as i32, Role::Admin as i32));
-    assert!(a.devices()[0].admin && a.devices()[1].actions == ["mute", "make_hub"]);
+    assert!(a.devices()[0].admin && a.devices()[1].actions == ["mute"]);
     for op in [
         Op::GroupLifetimes(api::GroupLifetimes { copy_ms: Some(60_000), secret_ms: None }),
         Op::AdminsTake(api::AdminsTake { device: a.id(ONE) }),
@@ -1400,13 +1570,12 @@ fn a_device_in_no_group_says_what_it_can_begin() {
     for (op, code) in [
         (join(None), "api/args"),
         (join(Some(Code::Digits("55667788".into()))), "join/host_digits"),
-        (join(Some(Code::Invite("x".into()))), "engine/not_written"),
-        (open(K::ChangeRoot(p::ChangeRoot {})), "bus/not_built"),
+        (join(Some(Code::Invite("x".into()))), "join/not_invite"),
     ] {
         assert_eq!(a.code(op), code);
     }
     let invite = api::ProcessReadInvite { invite: "cbb".into() };
-    assert_eq!(a.code(Op::ProcessReadInvite(invite)), "engine/not_written");
+    assert_eq!(a.code(Op::ProcessReadInvite(invite)), "join/not_invite");
     for op in [
         send("nobody hears"),
         press("x"),
@@ -1509,12 +1678,31 @@ fn a_group_that_does_not_start_says_why_and_the_app_goes_on() {
     assert!(a.hello().in_group && !a.status().group.is_empty(), "the device is in its group still");
     assert_eq!(a.call(send("lost")).unwrap_err(), e);
     let why = a.why();
-    assert_eq!(why[0].code, "broken");
+    assert_eq!((why[0].code.as_str(), why[0].value.as_str()), ("damaged", "records/damaged"));
     assert!(why[0].detail.contains("records/damaged") && why[0].detail.contains("2-0.record"), "{why:?}");
     assert!(a.lines.lock().unwrap().iter().any(|l| l.contains("2-0.record is missing")), "it is in the log");
     // What is about no group works.
     assert!(a.call(Op::EngineBug(api::EngineBug {})).is_ok());
     a.d.close();
+}
+
+/// A restart mends neither damaged records nor a full disk, so each has a
+/// reason of its own, and the person can do what it says, on the main device
+/// too.
+#[test]
+fn what_a_restart_does_not_mend_says_what_does() {
+    for (code, reason) in
+        [("records/damaged", "damaged"), ("bus/broken_record", "damaged"), ("records/full", "disk_full")]
+    {
+        let e = error::Details::details(error::failed(code, "No."), "why");
+        let a = App::open(Group::new(), HOST, Some(Err(e)));
+        let why = a.why();
+        assert_eq!((why[0].code.as_str(), why[0].value.as_str()), (reason, code));
+        assert!(why[0].detail.ends_with("(why)"), "{why:?}");
+        let R::GroupLeave(left) = a.call(Op::GroupLeave(api::GroupLeave::default())).unwrap() else { panic!() };
+        assert!(!left.closed && !a.hello().in_group, "{code}");
+        a.d.close();
+    }
 }
 
 /// Waiting does not help there, so the person is told another thing.
@@ -1556,23 +1744,29 @@ fn a_closed_engine_answers_that_it_stopped() {
     a.d.close();
 }
 
-/// The server of a hub, and its folder.
+/// A server of the group's own, and its folder. Windows runs none.
+#[cfg(not(windows))]
 struct Server {
     runs: Option<cbb_mailbox::server::Server>,
     _folder: Folder,
 }
 
+#[cfg(not(windows))]
+const PATH: &str = "a_path_that_only_the_link_names";
+
+#[cfg(not(windows))]
 impl Server {
-    fn new(entry: [u8; 32]) -> Server {
+    fn new() -> Server {
         use cbb_mailbox::server as mailbox;
         let dir = folder();
         let server = mailbox::Server::start(mailbox::Config {
             listen: ([127, 0, 0, 1], 0).into(),
             dir: dir.to_path_buf(),
             front: mailbox::Front::Tls(cbb_mailbox::tls::Keys::Own),
-            openers: cbb_mailbox::boxes::Openers::Group(entry),
-            tiers: vec![cbb_mailbox::limits::Tier::HUB],
-            totals: cbb_mailbox::limits::Totals::HUB,
+            paths: Vec::from([SecretPath::read(PATH).unwrap()]),
+            shares: false,
+            tiers: vec![cbb_mailbox::limits::Tier::OWN],
+            totals: cbb_mailbox::limits::Totals::OWN,
             times: cbb_mailbox::limits::Times::PAGE,
             debug: true,
             clock: Arc::new(cbb_mailbox::clock::System),
@@ -1583,10 +1777,12 @@ impl Server {
 
     fn address(&self) -> Where {
         let server = self.runs.as_ref().unwrap();
-        Where { key: server.key(), ..Where::typed(&format!("127.0.0.1:{}", server.port())).unwrap() }
+        let at = Where::typed(&format!("127.0.0.1:{}", server.port())).unwrap();
+        Where { key: server.key(), path: SecretPath::read(PATH), ..at }
     }
 }
 
+#[cfg(not(windows))]
 impl App {
     fn away(&self) -> api::Away {
         match self.call(Op::AwayStatus(api::AwayStatus {})) {
@@ -1595,113 +1791,79 @@ impl App {
         }
     }
 
+    fn at_server(&self) -> api::Endpoint {
+        self.away().server.unwrap()
+    }
+
     fn internet(&self, on: bool, consent: bool) -> Answer {
         self.call(Op::AwaySet(api::AwaySet { on, consent }))
     }
+
+    fn server(&self, link: &str, consent: bool) -> Answer {
+        self.call(Op::AwayServer(api::AwayServer { link: link.into(), consent }))
+    }
 }
 
-/// The device `d` of the test is a hub with this server.
-fn serves(a: &mut App, d: usize) -> Server {
-    let now = a.group.now;
-    a.group.member(d).serve(now, true).unwrap();
-    let entry = a.group.member(d).away().entry().unwrap();
-    let server = Server::new(entry);
-    a.group.member(d).serving(now, server.address(), entry);
-    server
-}
-
+#[cfg(not(windows))]
 #[test]
-fn a_device_keeps_its_mailbox_open_at_a_hub_while_the_person_wants_it() {
+fn a_device_keeps_its_mailbox_open_while_the_person_wants_it() {
     let mut a = App::start(ONE, &[HOST]);
     a.meet(1);
-    let mut server = serves(&mut a, HOST);
-    let host = a.id(HOST);
-    a.until("the app shows the hub", |a| {
-        let d = a.devices().into_iter().find(|d| d.id == host).unwrap();
-        (d.relay && d.actions == ["mute", "stop_hub"]).then_some(())
-    });
-    assert_eq!(a.away(), api::Away::default(), "the way is off");
+    let mut server = Server::new();
+    a.group.set_server(&server.address().link()).unwrap();
+    let own = a.until("it heard of the server", |a| Some(a.at_server()).filter(|s| !s.project));
+    assert_eq!((own.endpoint.as_str(), own.secret_path), (server.address().to_string().as_str(), true));
+    assert!(!a.away().on && !own.connected && own.error.is_empty(), "the way is off");
     assert_eq!(a.internet(true, false).unwrap_err().code, "away/consent");
     let Ok(R::Away(on)) = a.internet(true, true) else { panic!("it is on") };
     assert!(on.on && a.status().away_on);
-    let there = a.until("it is there", |a| Some(a.away()).filter(|w| w.relay.as_ref().is_some_and(|r| r.connected)));
-    assert_eq!(there.hub, Some(api::DeviceRef { id: host, name: format!("device {HOST}") }));
-    let relay = there.relay.unwrap();
-    assert_eq!((relay.endpoint, relay.error), (server.address().to_string(), String::new()));
-    assert!(!there.serving && there.error.is_empty());
+    let there = a.until("it is there", |a| Some(a.at_server()).filter(|s| s.connected));
+    assert_eq!((there.error.as_str(), there.most_text), ("", 0));
     // A phone off the screen keeps no connection.
     a.call(Op::HostPause(api::HostPause {})).unwrap();
-    assert_eq!((a.away().on, a.away().relay), (true, None));
+    assert!(a.away().on && !a.at_server().connected);
     a.call(Op::HostResume(api::HostResume {})).unwrap();
-    a.until("it is there again", |a| a.away().relay.is_some_and(|r| r.connected).then_some(()));
-    // The server goes: the person sees why.
+    a.until("it is there again", |a| a.at_server().connected.then_some(()));
+    // The server goes: the person sees why, and the device goes to no other one.
     drop(server.runs.take());
-    let gone = a.until("it is gone", |a| a.away().relay.filter(|r| !r.connected && !r.error.is_empty()));
-    assert!(gone.detail.starts_with("server/"), "{gone:?}");
+    let gone = a.until("it is gone", |a| Some(a.at_server()).filter(|s| !s.connected && !s.error.is_empty()));
+    assert!(gone.detail.starts_with("server/") && !gone.project, "{gone:?}");
     a.internet(false, false).unwrap();
-    assert_eq!(a.away(), api::Away::default());
+    assert!(!a.away().on && a.at_server().error.is_empty());
+    let said = a.lines.lock().unwrap().join("\n") + &format!("{:?}", a.events.lock().unwrap());
+    assert!(!said.contains(PATH), "the path is told: {said}");
 }
 
+/// The person names a server of their own on the host, and later goes back to
+/// that of the project.
+#[cfg(not(windows))]
 #[test]
-fn a_device_is_a_hub_while_its_setting_and_the_way_are_on() {
-    let mut a = App::start(ONE, &[HOST]);
+fn the_person_names_the_server_of_the_group_on_the_host() {
+    let mut a = App::hosts(&[ONE], Chip::default());
     a.meet(1);
-    let entry = |a: &App| a.around.3.lock().unwrap().entries.last().copied().flatten();
-    a.call(Op::AwayServe(api::AwayServe { on: true, ..Default::default() })).unwrap();
-    assert_eq!(entry(&a), None, "the way over the internet is off");
-    a.internet(true, true).unwrap();
-    let hash = entry(&a).expect("its server gets an entry");
-    assert!(!a.away().serving, "its server is not ready");
-    a.around.3.lock().unwrap().error = Some(error::failed("hub/server", "The server stopped.").details("why"));
-    let w = a.away();
-    assert_eq!((w.error.as_str(), w.detail.as_str()), ("The server stopped.", "hub/server: why"));
-    a.around.3.lock().unwrap().error = None;
-    // The others reach it at its public address, and it does itself here.
-    let server = Server::new(hash);
-    let public = Where { key: server.address().key, ..Where::typed("hub.example.org:8765").unwrap() };
-    a.engine.serving(public.clone(), server.address(), hash);
-    let me = a.group.ids[ONE];
-    a.until("the others know the hub", |a| {
-        let known = a.group.member(HOST).away().hubs().next().map(|(d, h)| (d, h.address.clone()));
-        (known == Some((me, public.clone()))).then_some(())
-    });
-    let there = a.until("it is there", |a| Some(a.away()).filter(|w| w.relay.as_ref().is_some_and(|r| r.connected)));
-    assert!(there.serving && there.hub.unwrap().id == me.0);
-    assert!(a.devices()[0].relay);
-    // The setting goes off, then on, and then the way over the internet off.
-    let myself = a.id(ONE);
-    let end = |device, force| Op::AwayServe(api::AwayServe { device, on: false, force, ..Default::default() });
-    for device in [Vec::new(), myself.clone()] {
-        assert_eq!(a.code(end(device, false)), "hub/last");
+    assert!(a.at_server().project);
+    let server = Server::new();
+    let link = server.address().link();
+    for (wrong, code) in [
+        ("https://example.org", "server_link/start"),
+        ("cbb://server?path=12345678", "server_link/addr"),
+        ("cbb://server?addr=a%3A1&path=1", "server_link/path"),
+    ] {
+        assert_eq!(a.server(wrong, true).unwrap_err().code, code);
     }
-    assert!(a.away().serving, "nothing changed");
-    a.engine.not_the_last_hub(&a.id(HOST)).unwrap();
-    a.call(end(myself, true)).unwrap();
-    assert!(entry(&a).is_none() && !a.away().serving);
-    a.until("the others know none", |a| a.group.member(HOST).away().hubs().next().is_none().then_some(()));
-    a.call(end(Vec::new(), false)).unwrap();
-    a.around.3.lock().unwrap().on = true;
-    a.engine.hub_changed();
-    a.until("its server gets a new entry", |a| entry(a).filter(|e| *e != hash));
-    a.internet(false, false).unwrap();
-    assert_eq!(entry(&a), None);
-}
+    assert_eq!(a.server(&link, false).unwrap_err().code, "away/consent");
+    // Without the path of its link the server is none.
+    let bare = Where { path: None, ..server.address() };
+    assert_eq!(a.server(&bare.link(), true).unwrap_err().code, "server/between");
+    assert!(a.at_server().project, "nothing changed");
+    let Ok(R::Away(now)) = a.server(&format!(" {link}\n"), true) else { panic!("it is the server") };
+    let now = now.server.unwrap();
+    assert!(!now.project && now.secret_path && now.endpoint == server.address().to_string());
+    a.until("the others heard of it", |a| (a.group.member(ONE).settings().server() == server.address()).then_some(()));
+    let Ok(R::Away(back)) = a.server("", false) else { panic!("it is the project's") };
+    assert!(back.server.unwrap().project);
+    a.until("the others went back too", |a| (a.group.member(ONE).settings().changes == 2).then_some(()));
 
-#[test]
-fn a_computer_is_made_a_hub_from_another_device() {
-    let mut a = App::start(ONE, &[HOST]);
-    a.meet(1);
-    let (host, one) = (a.id(HOST), a.group.ids[ONE]);
-    let serve = |more| Op::AwayServe(api::AwayServe { device: host.clone(), on: true, ..more });
-    assert_eq!(a.code(serve(api::AwayServe { addrs: vec!["a:1".into()], ..Default::default() })), "api/args");
-    assert_eq!(a.wait_with(serve(Default::default()), HOST, &Outcome::Done), Ok(R::Done(api::Done {})));
-    // And this one from there.
-    for on in [true, false] {
-        let (now, order) = (a.group.now, Order::Set(Set { switch: Switch::Hub, on, for_ms: 0 }));
-        a.group.member(HOST).command(now, one, order, Box::new(|_| ())).unwrap();
-        let relay = Command::Relay(api::command_send::Relay { on });
-        a.until("the program around has it", |a| {
-            a.around.1.lock().unwrap().last().filter(|(_, c)| *c == relay).map(|_| ())
-        });
-    }
+    let member = App::start(ONE, &[HOST]);
+    assert_eq!(member.code(Op::AwayServer(api::AwayServer { link, consent: true })), "rights/not_root");
 }

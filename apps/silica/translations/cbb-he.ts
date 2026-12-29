@@ -77,8 +77,8 @@
         <translation>הפעלה</translation>
     </message>
     <message>
-        <source>When this device is not on the local network, it syncs through your group's own hub, encrypted end to end.</source>
-        <translation>כשהמכשיר הזה לא ברשת המקומית, הוא מסנכרן דרך הרכזת של הקבוצה שלכם, מוצפן מקצה לקצה.</translation>
+        <source>When this device is not on the local network, it syncs through the group's server, encrypted end to end.</source>
+        <translation>כשהמכשיר הזה לא ברשת המקומית, הוא מסנכרן דרך השרת של הקבוצה, מוצפן מקצה לקצה.</translation>
     </message>
 </context>
 <context>
@@ -189,10 +189,6 @@
 <context>
     <name>ChangeRootPage</name>
     <message>
-        <source>A change of the main device is already on its way, and its records have not all arrived. Connect to your devices first; write over it only if that change will never arrive, for example because the phone that made it is lost.</source>
-        <translation>שינוי של המכשיר הראשי כבר בדרך, ולא כל הרשומות שלו הגיעו. התחברו קודם למכשירים שלכם; דרסו אותו רק אם השינוי הזה לא יגיע לעולם, למשל כי הטלפון שיצר אותו אבד.</translation>
-    </message>
-    <message>
         <source>Continue</source>
         <translation>המשך</translation>
     </message>
@@ -225,14 +221,6 @@
         <translation>נשאר</translation>
     </message>
     <message>
-        <source>Stays, and stays an admin</source>
-        <translation>נשאר, ונשאר מנהל</translation>
-    </message>
-    <message>
-        <source>Stays, no longer an admin: make it an admin again later</source>
-        <translation>נשאר, אבל כבר לא מנהל: הפכו אותו למנהל שוב מאוחר יותר</translation>
-    </message>
-    <message>
         <source>The YubiKey opened the recovery key.</source>
         <translation>ה-YubiKey פתח את מפתח השחזור.</translation>
     </message>
@@ -259,10 +247,6 @@
     <message>
         <source>With the group's recovery key, this phone becomes the main device, for example when the old one is lost.</source>
         <translation>בעזרת מפתח השחזור של הקבוצה, הטלפון הזה הופך למכשיר הראשי, למשל כשהקודם אבד.</translation>
-    </message>
-    <message>
-        <source>Write a new change over it</source>
-        <translation>לדרוס אותו בשינוי חדש</translation>
     </message>
 </context>
 <context>
@@ -372,14 +356,6 @@
         <translation>הפיכה למנהל</translation>
     </message>
     <message>
-        <source>Make it a hub</source>
-        <translation>הפיכה לרכזת</translation>
-    </message>
-    <message>
-        <source>Making %1 a hub</source>
-        <translation>הופך את %1 לרכזת</translation>
-    </message>
-    <message>
         <source>Making %1 an admin</source>
         <translation>הופך את %1 למנהל</translation>
     </message>
@@ -416,14 +392,6 @@
         <translation>שינוי שם</translation>
     </message>
     <message>
-        <source>Stop being a hub</source>
-        <translation>הפסקת התפקיד כרכזת</translation>
-    </message>
-    <message>
-        <source>Stopping %1 being a hub</source>
-        <translation>מפסיק את %1 מלהיות רכזת</translation>
-    </message>
-    <message>
         <source>Sync</source>
         <translation>סנכרון</translation>
     </message>
@@ -440,8 +408,8 @@
         <translation>גרסת המערכת</translation>
     </message>
     <message>
-        <source>The group then has no hub</source>
-        <translation>לקבוצה לא תישאר רכזת</translation>
+        <source>The group was closed.</source>
+        <translation>הקבוצה נסגרה.</translation>
     </message>
     <message>
         <source>Type</source>
@@ -513,14 +481,6 @@
 <context>
     <name>Errors</name>
     <message>
-        <source>%1 becomes a hub once Internet is turned on there.</source>
-        <translation>%1 יהפוך לרכזת כשיופעל בו ״אינטרנט״.</translation>
-    </message>
-    <message>
-        <source>%1 cannot be a hub.</source>
-        <translation>%1 אינו יכול להיות רכזת.</translation>
-    </message>
-    <message>
         <source>%1 did not answer in time. Try again.</source>
         <translation>%1 לא ענה בזמן. נסו שוב.</translation>
     </message>
@@ -531,6 +491,14 @@
     <message>
         <source>%1 does not take Enter or line breaks. Send one line, or allow Enter there: Settings, Advanced, Paste from other devices.</source>
         <translation>%1 לא מקבל Enter או מעברי שורה. שלחו שורה אחת, או התירו Enter שם: הגדרות, מתקדם, הדבקה ממכשירים אחרים.</translation>
+    </message>
+    <message>
+        <source>%1 does not take files.</source>
+        <translation>%1 לא מקבל קבצים.</translation>
+    </message>
+    <message>
+        <source>%1 has no room for more files: those that came before are not taken yet.</source>
+        <translation>אין ב־%1 מקום לקבצים נוספים: אלה שהגיעו קודם עדיין לא נלקחו.</translation>
     </message>
     <message>
         <source>%1 has no such quick action.</source>
@@ -569,6 +537,14 @@
         <translation>גרסה קודמת של CBB יצרה את הקבוצה הזו.</translation>
     </message>
     <message>
+        <source>Another device used this invitation first. Tell the person who invited you, and ask for a new one.</source>
+        <translation>מכשיר אחר השתמש בהזמנה הזו קודם. ספרו למי שהזמין אתכם ובקשו הזמנה חדשה.</translation>
+    </message>
+    <message>
+        <source>Another server answered in place of the group's. Try again from another network.</source>
+        <translation>שרת אחר ענה במקום השרת של הקבוצה. נסו שוב מרשת אחרת.</translation>
+    </message>
+    <message>
         <source>CBB cannot do this yet.</source>
         <translation>CBB עדיין לא יכול לעשות זאת.</translation>
     </message>
@@ -593,6 +569,14 @@
         <translation>אף מכשיר לא הצטרף בזמן. הוסיפו את המכשיר שוב.</translation>
     </message>
     <message>
+        <source>Not sent: images and files do not go through the free server. They go inside one network or through a server of your own.</source>
+        <translation>לא נשלח: תמונות וקבצים לא עוברים דרך השרת החינמי. הם עוברים בתוך רשת אחת או דרך שרת משלכם.</translation>
+    </message>
+    <message>
+        <source>Not sent: this text is too large for the free server. More goes through a server of your own.</source>
+        <translation>לא נשלח: הטקסט הזה גדול מדי לשרת החינמי. טקסט גדול יותר עובר דרך שרת משלכם.</translation>
+    </message>
+    <message>
         <source>Nothing on %1 can paste now: no one is signed in, or CBB does not run there.</source>
         <translation>שום דבר ב־%1 לא יכול להדביק עכשיו: אף אחד לא מחובר, או ש־CBB לא פועל שם.</translation>
     </message>
@@ -601,16 +585,12 @@
         <translation>ב־%1 פתוח רק מסוף טקסט, וההדבקה למסופים כבויה שם.</translation>
     </message>
     <message>
-        <source>Only an admin can do this.</source>
-        <translation>רק מנהל יכול לעשות זאת.</translation>
-    </message>
-    <message>
-        <source>Only an admin of the group changes its devices.</source>
-        <translation>רק מנהל של הקבוצה משנה את המכשירים שלה.</translation>
-    </message>
-    <message>
         <source>Only the group's main device can do this.</source>
         <translation>רק המכשיר הראשי של הקבוצה יכול לעשות זאת.</translation>
+    </message>
+    <message>
+        <source>Only the main device or an admin can do this.</source>
+        <translation>רק המכשיר הראשי או מנהל יכולים לעשות זאת.</translation>
     </message>
     <message>
         <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>
@@ -639,6 +619,18 @@
     <message>
         <source>Something went wrong. Try again.</source>
         <translation>משהו השתבש. נסו שוב.</translation>
+    </message>
+    <message>
+        <source>Sync is off on %1. Turn it on there and try again.</source>
+        <translation>הסנכרון כבוי ב־%1. הפעילו אותו שם ונסו שוב.</translation>
+    </message>
+    <message>
+        <source>Sync over the internet is off on this device. Turn it on to invite from another network.</source>
+        <translation>הסנכרון דרך האינטרנט כבוי במכשיר הזה. הפעילו אותו כדי להזמין מרשת אחרת.</translation>
+    </message>
+    <message>
+        <source>That is more than %1 takes at once. Send less.</source>
+        <translation>זה יותר ממה ש־%1 מקבל בבת אחת. שלחו פחות.</translation>
     </message>
     <message>
         <source>The YubiKey did not answer as expected. Plug it in again and try again.</source>
@@ -677,6 +669,10 @@
         <translation>המכשיר אינו מחובר. נסו שוב כשיופיע כמחובר.</translation>
     </message>
     <message>
+        <source>The device was not let in, and the invitation is no longer valid. Make a new one.</source>
+        <translation>המכשיר לא התקבל, וההזמנה כבר לא בתוקף. צרו הזמנה חדשה.</translation>
+    </message>
+    <message>
         <source>The group does not allow this now.</source>
         <translation>הקבוצה לא מאפשרת זאת כרגע.</translation>
     </message>
@@ -693,12 +689,20 @@
         <translation>הקבוצה סגורה.</translation>
     </message>
     <message>
-        <source>The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</source>
-        <translation>הרכזת של הקבוצה לא ענתה. ודאו שההזמנה עדיין בתוקף ושהרכזת פועלת, ונסו שוב.</translation>
+        <source>The group's server did not answer. Check that this device is online, then try again.</source>
+        <translation>השרת של הקבוצה לא ענה. ודאו שהמכשיר הזה מחובר לאינטרנט, ונסו שוב.</translation>
+    </message>
+    <message>
+        <source>The group's server has no room now. Try again later.</source>
+        <translation>אין כרגע מקום בשרת של הקבוצה. נסו שוב מאוחר יותר.</translation>
     </message>
     <message>
         <source>The images or files did not reach %1. Try again.</source>
         <translation>התמונות או הקבצים לא הגיעו אל %1. נסו שוב.</translation>
+    </message>
+    <message>
+        <source>The invitation is no longer valid: this device uses another server now, or none. Make a new one.</source>
+        <translation>ההזמנה כבר לא בתוקף: המכשיר הזה משתמש עכשיו בשרת אחר, או באף שרת. צרו הזמנה חדשה.</translation>
     </message>
     <message>
         <source>The main device did not answer. Show a new code on it, then try again.</source>
@@ -765,6 +769,18 @@
         <translation>הרכיב המאובטח של הטלפון מחזיק מפתח פגום.</translation>
     </message>
     <message>
+        <source>The saved group of this device is damaged. Leave the group here, then join again.</source>
+        <translation>הקבוצה השמורה במכשיר הזה פגומה. צאו מהקבוצה כאן והצטרפו שוב.</translation>
+    </message>
+    <message>
+        <source>The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.</source>
+        <translation>השרת אינו תומך ב־HTTP/2. אם זה השרת שלכם, הפעילו HTTP/2 בשרת האינטרנט שלפניו.</translation>
+    </message>
+    <message>
+        <source>The time of this invitation is over. Ask for a new one.</source>
+        <translation>תוקף ההזמנה הזו פג. בקשו הזמנה חדשה.</translation>
+    </message>
+    <message>
         <source>These are not the digits of a new device. Type all that it shows.</source>
         <translation>אלה לא הספרות של מכשיר חדש. הקלידו את כל הספרות שהוא מציג.</translation>
     </message>
@@ -809,6 +825,10 @@
         <translation>המכשיר הזה לא הצליח לשמור את הבקשה של המכשיר החדש. בדקו את הדיסק שלו, ואז הוסיפו את המכשיר שוב.</translation>
     </message>
     <message>
+        <source>This device has not reached the group's server yet. Try again in a moment.</source>
+        <translation>המכשיר הזה עוד לא הגיע לשרת של הקבוצה. נסו שוב בעוד רגע.</translation>
+    </message>
+    <message>
         <source>This device is already in a group.</source>
         <translation>המכשיר הזה כבר בקבוצה.</translation>
     </message>
@@ -827,6 +847,14 @@
     <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>בשבב האבטחה של המכשיר הזה אין את המפתח לקבוצה שלו.</translation>
+    </message>
+    <message>
+        <source>This device's storage is full. Free up some space, then try again. If that does not help, restart this device.</source>
+        <translation>האחסון במכשיר הזה מלא. פנו מקום ונסו שוב. אם זה לא עוזר, הפעילו מחדש את המכשיר הזה.</translation>
+    </message>
+    <message>
+        <source>This invitation is no longer valid. Ask for a new one.</source>
+        <translation>ההזמנה הזו כבר לא בתוקף. בקשו הזמנה חדשה.</translation>
     </message>
     <message>
         <source>This is not a CBB invitation.</source>
@@ -970,8 +998,8 @@
         <translation>הצטרפות</translation>
     </message>
     <message>
-        <source>Join only if you asked for this invitation. Whoever made it admits this phone once they see the words it shows.</source>
-        <translation>הצטרפו רק אם ביקשתם את ההזמנה הזו. מי שיצר אותה מקבל את הטלפון הזה ברגע שהוא רואה את המילים שהטלפון מציג.</translation>
+        <source>Join only if you asked for this invitation. Whoever made it admits this phone once they have compared its fingerprint.</source>
+        <translation>הצטרפו רק אם ביקשתם את ההזמנה הזו. מי שיצר אותה מקבל את הטלפון הזה אחרי שהוא משווה את טביעת האצבע שלו.</translation>
     </message>
     <message>
         <source>Join with an invitation</source>
@@ -997,16 +1025,16 @@
 <context>
     <name>InvitePage</name>
     <message>
+        <source>%1 (%2) used the invitation. Admit it only if the device shows the same fingerprint:</source>
+        <translation>%1 (%2) השתמש בהזמנה. קבלו אותו רק אם המכשיר מציג את אותה טביעת אצבע:</translation>
+    </message>
+    <message>
         <source>%1 joined the group; it appears in the list once it connects.</source>
         <translation>%1 הצטרף לקבוצה; הוא יופיע ברשימה כשיתחבר.</translation>
     </message>
     <message>
         <source>Admit</source>
         <translation>אישור</translation>
-    </message>
-    <message>
-        <source>Admit %1 (%2)? Admit it only if the device shows the same words:</source>
-        <translation>לקבל את %1 (%2)? קבלו אותו רק אם המכשיר מציג את אותן מילים:</translation>
     </message>
     <message>
         <source>Copy the invitation's text</source>
@@ -1025,8 +1053,8 @@
         <translation>בטלפון חדש, פתחו את CBB, הקישו על הצטרפות בהזמנה וסרקו את הקוד. במחשב, הריצו cbb pair -invite - והדביקו את הטקסט שלה. היא פועלת פעם אחת, עד %1.</translation>
     </message>
     <message>
-        <source>Opening the invitation on the group's hub…</source>
-        <translation>פותח את ההזמנה ברכזת של הקבוצה…</translation>
+        <source>Opening the invitation on the group's server…</source>
+        <translation>פותח את ההזמנה בשרת של הקבוצה…</translation>
     </message>
     <message>
         <source>Send an invitation</source>
@@ -1037,8 +1065,16 @@
         <translation>הציגו או שלחו את הקוד רק למי שמצטרף: כל מי שיש לו אותו יכול לבקש להצטרף.</translation>
     </message>
     <message>
+        <source>The invitation holds the secret path of your group's own server too: whoever has it can use that server.</source>
+        <translation>ההזמנה מכילה גם את הנתיב הסודי של השרת הפרטי של הקבוצה: כל מי שמחזיק בו יכול להשתמש בשרת הזה.</translation>
+    </message>
+    <message>
         <source>Try again</source>
         <translation>נסו שוב</translation>
+    </message>
+    <message>
+        <source>Waiting for %1…</source>
+        <translation>ממתינים ל־%1…</translation>
     </message>
 </context>
 <context>
@@ -1063,8 +1099,8 @@
 <context>
     <name>JoinPage</name>
     <message>
-        <source>Connecting to the group's hub…</source>
-        <translation>מתחבר לרכזת של הקבוצה…</translation>
+        <source>Connecting to the group's server…</source>
+        <translation>מתחבר לשרת של הקבוצה…</translation>
     </message>
     <message>
         <source>Join with an invitation</source>
@@ -1079,8 +1115,8 @@
         <translation>נסו שוב</translation>
     </message>
     <message>
-        <source>Whoever invited you sees these words on their device and admits this phone if they match. Keep this screen open.</source>
-        <translation>מי שהזמין אתכם רואה את המילים האלה במכשיר שלו ומקבל את הטלפון אם הן תואמות. השאירו את המסך הזה פתוח.</translation>
+        <source>Whoever invited you sees the same fingerprint on their device. Read it to them, so that they admit this phone. Keep this screen open.</source>
+        <translation>מי שהזמין אתכם רואה את אותה טביעת אצבע במכשיר שלו. הקריאו לו אותה כדי שיקבל את הטלפון הזה. השאירו את המסך הזה פתוח.</translation>
     </message>
 </context>
 <context>
@@ -1314,8 +1350,12 @@
         <translation>בדיקת המפתח שוב</translation>
     </message>
     <message>
-        <source>Connecting to the hub…</source>
-        <translation>מתחבר לרכזת…</translation>
+        <source>Connected to the server.</source>
+        <translation>מחובר לשרת.</translation>
+    </message>
+    <message>
+        <source>Connecting to the server…</source>
+        <translation>מתחבר לשרת…</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -1352,10 +1392,6 @@
     <message>
         <source>Last received from %1</source>
         <translation>האחרון שהתקבל, מ־%1</translation>
-    </message>
-    <message>
-        <source>Local network: syncing directly.</source>
-        <translation>רשת מקומית: מסנכרן ישירות.</translation>
     </message>
     <message>
         <source>Lost phone?</source>
@@ -1410,6 +1446,10 @@
         <translation>הסנכרון פועל</translation>
     </message>
     <message>
+        <source>The group was closed.</source>
+        <translation>הקבוצה נסגרה.</translation>
+    </message>
+    <message>
         <source>The group was closed. This device can join a group again.</source>
         <translation>הקבוצה נסגרה. המכשיר הזה יכול להצטרף שוב לקבוצה.</translation>
     </message>
@@ -1430,14 +1470,6 @@
         <translation>המכשיר הזה הוסר מהקבוצה. הוא יכול להצטרף שוב לקבוצה.</translation>
     </message>
     <message>
-        <source>Through the hub %1.</source>
-        <translation>דרך הרכזת %1.</translation>
-    </message>
-    <message>
-        <source>Through your hub.</source>
-        <translation>דרך הרכזת שלכם.</translation>
-    </message>
-    <message>
         <source>Turn Internet off</source>
         <translation>כיבוי ״אינטרנט״</translation>
     </message>
@@ -1456,10 +1488,6 @@
     <message>
         <source>Type the clipboard on %1</source>
         <translation>הקלדת הלוח ב-%1</translation>
-    </message>
-    <message>
-        <source>Waiting for the hub.</source>
-        <translation>ממתין לרכזת.</translation>
     </message>
     <message>
         <source>the keyboard's device</source>
@@ -1489,8 +1517,12 @@
         <translation>תמונה</translation>
     </message>
     <message>
-        <source>The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text or an image, or share files with CBB.</source>
-        <translation>בלוח ההעתקה יש משהו ש-CBB לא שולחת מלוח ההעתקה, ולכן הוא נשאר כמו שהוא. העתיקו טקסט או תמונה, או שתפו קבצים עם CBB.</translation>
+        <source>Images and files go to one device: open the device in CBB and send them there.</source>
+        <translation>תמונות וקבצים נשלחים למכשיר אחד: פתחו את המכשיר ב-CBB ושלחו אותם משם.</translation>
+    </message>
+    <message>
+        <source>The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text, or open a device in CBB to send it images and files.</source>
+        <translation>בלוח ההעתקה יש משהו ש-CBB לא שולחת מלוח ההעתקה, ולכן הוא נשאר כמו שהוא. העתיקו טקסט, או פתחו מכשיר ב-CBB כדי לשלוח אליו תמונות וקבצים.</translation>
     </message>
     <message>
         <source>The files are too large: up to 50 MB go together.</source>
@@ -2023,12 +2055,12 @@
         <translation>הכול מסתנכרן.</translation>
     </message>
     <message>
-        <source>If you trust this network, mark it as trusted.</source>
-        <translation>אם אתם סומכים על הרשת הזו, סמנו אותה כמהימנה.</translation>
+        <source>Free up some space, then restart this device.</source>
+        <translation>פנו מקום והפעילו מחדש את המכשיר הזה.</translation>
     </message>
     <message>
-        <source>Internet is on, but the group has no hub.</source>
-        <translation>״אינטרנט״ מופעל, אבל לקבוצה אין רכזת.</translation>
+        <source>If you trust this network, mark it as trusted.</source>
+        <translation>אם אתם סומכים על הרשת הזו, סמנו אותה כמהימנה.</translation>
     </message>
     <message>
         <source>Leave the group here, and add this device again.</source>
@@ -2041,10 +2073,6 @@
     <message>
         <source>Leave the group on this device, then join again.</source>
         <translation>צאו מהקבוצה במכשיר הזה והצטרפו שוב.</translation>
-    </message>
-    <message>
-        <source>Make one of your computers the hub, on its page in the app.</source>
-        <translation>הפכו אחד מהמחשבים שלכם לרכזת, בדף שלו באפליקציה.</translation>
     </message>
     <message>
         <source>Muted: %1.</source>
@@ -2103,16 +2131,16 @@
         <translation>המכשיר הראשי של הקבוצה, %1, לא עונה.</translation>
     </message>
     <message>
+        <source>The group's main device does not answer.</source>
+        <translation>המכשיר הראשי של הקבוצה אינו מגיב.</translation>
+    </message>
+    <message>
         <source>The group's other computers cannot find this one on this network.</source>
         <translation>המחשבים האחרים של הקבוצה לא יכולים למצוא את המחשב הזה ברשת הזו.</translation>
     </message>
     <message>
-        <source>The group's owner decides on its alerts.</source>
-        <translation>הבעלים של הקבוצה מחליטים דרך ההתראות שלהם.</translation>
-    </message>
-    <message>
-        <source>The group's records stop the exchange.</source>
-        <translation>הרשומות של הקבוצה עוצרות את ההחלפה.</translation>
+        <source>The saved group of this device is damaged.</source>
+        <translation>הקבוצה השמורה במכשיר הזה פגומה.</translation>
     </message>
     <message>
         <source>This device is in no group.</source>
@@ -2135,8 +2163,16 @@
         <translation>המכשיר הזה הוסר מהקבוצה.</translation>
     </message>
     <message>
+        <source>This device's key was copied: another device uses it too.</source>
+        <translation>המפתח של המכשיר הזה הועתק: גם מכשיר אחר משתמש בו.</translation>
+    </message>
+    <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>בשבב האבטחה של המכשיר הזה אין את המפתח לקבוצה שלו.</translation>
+    </message>
+    <message>
+        <source>This device's storage is full.</source>
+        <translation>האחסון במכשיר הזה מלא.</translation>
     </message>
     <message>
         <source>Turn it on and bring it to this network.</source>

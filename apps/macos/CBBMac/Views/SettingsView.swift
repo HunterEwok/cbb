@@ -199,13 +199,6 @@ struct SettingsView: View {
                         Text("Accessibility")
                     }
                     .help(Text("CBB types a paste from another device with the keyboard, which macOS allows in System Settings, Privacy & Security, Accessibility."))
-                    if model.inGroup, model.status?.paste != nil {
-                        Toggle(isOn: Binding(get: { model.status?.hubAllow ?? false }, set: { on in Task { await model.setHubAllow(on) } })) {
-                            Text("Hub")
-                            Text("While Internet is on, the group's devices that connect over the internet reach each other through this computer. Stop being a hub turns this off.")
-                        }
-                        .disabled(model.busy)
-                    }
                 } header: { Text("Advanced") }
                 if model.inGroup, model.isRoot {
                     groupSection
@@ -327,8 +320,8 @@ enum AppLanguage {
 }
 
 /// The menu bar item, as the tray app's menu: where the group stands, the
-/// two switches (On the local network, with a time to turn sync off for, and Away from
-/// home), the window, its settings, an update, quit (docs/apps.md, The Mac
+/// two switches (Sync, with a time to turn it off for, and
+/// Internet), the window, its settings, an update, quit (docs/apps.md, The Mac
 /// app).
 struct MenuContent: View {
     @EnvironmentObject private var model: MacModel
@@ -345,11 +338,11 @@ struct MenuContent: View {
         if let message = model.message { Text(verbatim: message) }
         if model.inGroup {
             Divider()
-            Toggle(isOn: Binding(get: { !model.syncOff }, set: { on in Task { await model.turnSync(on) } })) {
+            Toggle(isOn: Binding(get: { !model.syncOff && !model.groupClosed }, set: { on in Task { await model.turnSync(on) } })) {
                 model.syncOff ? Text(verbatim: SyncSwitches.syncOffTitle(until: model.syncOffUntil)) : Text(verbatim: "CBB")
             }
-            .disabled(model.busy)
-            if !model.syncOff {
+            .disabled(model.busy || model.groupClosed)
+            if !model.syncOff, !model.groupClosed {
                 Menu {
                     ForEach(MuteTime.allCases) { t in
                         Button { Task { await model.turnSync(false, forMS: t.ms()) } } label: { Text(t.title) }
@@ -368,7 +361,7 @@ struct MenuContent: View {
                     Task { await model.setAway(false) }
                 }
             })) { Text("Internet") }
-                .disabled(model.busy || model.syncOff)
+                .disabled(model.busy || model.syncOff || model.groupClosed)
         }
         Divider()
         Button { open() } label: { Text("Open CBB") }
@@ -413,7 +406,7 @@ struct WhySheet: View {
                 // why, which shows with the error details.
                 if let away = model.status?.away, let error = away.error {
                     Section {
-                        Text("The hub does not answer.")
+                        Text("The server does not answer.")
                         if errorDetails {
                             Text(verbatim: [error, away.detail].compactMap { $0 }.joined(separator: "\n"))
                                 .font(.caption.monospaced()).foregroundStyle(palette.textDim).textSelection(.enabled)

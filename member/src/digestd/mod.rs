@@ -309,6 +309,10 @@ const USAGE: &str = "usage: cbb-digest [-dir FOLDER] [-listen 127.0.0.1:8793] [-
 /// cbb-digest's command line.
 pub fn command(args: &[String], err: &mut impl Write) -> i32 {
     crate::error::from_env();
+    if args.first().is_some_and(|a| crate::help::is_flag(a)) {
+        println!("{USAGE}");
+        return 0;
+    }
     match run(args) {
         Ok(()) => 0,
         Err(e) if e.to_string().starts_with("usage") => {

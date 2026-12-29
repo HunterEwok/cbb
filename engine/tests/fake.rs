@@ -169,7 +169,7 @@ fn a_new_device_joins_by_an_invitation_and_sees_the_fingerprint_to_compare() {
     let p = app.open(api::process_open::Kind::Join(Join {
         code: Some(Code::Invite("cbb://join#fake".into())),
         name: "Pixel".into(),
-        consent: false,
+        consent: true,
     }));
     let mut version = 1;
     let mut seen = Vec::new();
@@ -180,7 +180,7 @@ fn a_new_device_joins_by_an_invitation_and_sees_the_fingerprint_to_compare() {
     }
     assert!(matches!(seen[0], Ps::Connecting(_)));
     let Ps::ShowFingerprint(f) = &seen[1] else { panic!("{seen:?}") };
-    assert_eq!(f.fingerprint.split(' ').count(), 4, "four groups of five digits");
+    assert_eq!(f.fingerprint.split(' ').count(), 6, "six groups of five digits");
     let Ps::Done(d) = &seen[2] else { panic!("{seen:?}") };
     assert_eq!(d.admitted_by.as_ref().unwrap().name, "Mac");
     assert!(app.hello().in_group);
@@ -220,7 +220,9 @@ fn a_declined_device_stays_out() {
     app.next(&p.process, s.version);
     app.answer(&p.process, api::process_answer::Answer::Confirm(false)).unwrap();
     let last = app.process_events().pop().unwrap();
-    assert!(matches!(last.state, Some(Ps::Closed(c)) if c.reason == "declined"));
+    // The invitation is used, so it says what comes next.
+    let Some(Ps::Failed(f)) = &last.state else { panic!("{last:?}") };
+    assert_eq!((f.error.as_ref().unwrap().code.as_str(), f.retry), ("join/invite_refused", false));
     // It is the end: no later step puts the device in after all.
     for _ in 0..3 {
         assert_eq!(app.next(&p.process, last.version).version, last.version);
@@ -245,7 +247,10 @@ fn a_member_may_copy_but_not_manage() {
     assert_eq!((copy.kind, copy.ttl_ms), (api::CopyKind::Secret as i32, 60_000));
 
     let office = app.devices().into_iter().find(|d| d.name == "Office PC").unwrap();
-    assert_eq!(app.code(Op::MembersRemove(api::MembersRemove { device: office.id.clone() })), "rights/not_admin");
+    assert_eq!(
+        app.code(Op::MembersRemove(api::MembersRemove { device: office.id.clone(), ..Default::default() })),
+        "rights/not_admin"
+    );
     assert_eq!(
         app.code(Op::MembersRights(api::MembersRights { device: office.id.clone(), rights: None })),
         "rights/not_root"
@@ -280,6 +285,15 @@ fn the_main_device_manages_and_the_group_reports_it() {
     assert_eq!(app.code(Op::CommandSend(api::CommandSend { device: me.id.clone(), command: mute(0) })), "devices/self");
 
     assert_eq!(app.code(Op::AdminsTake(api::AdminsTake { device: office.id.clone() })), "rights/take_admin");
+
+    let mac_now = |app: &mut App| app.devices().into_iter().find(|d| d.id == mac.id).unwrap();
+    let asks = |app: &mut App| app.call(Op::AdminsAskAgain(api::AdminsAskAgain { device: mac.id.clone() }));
+    assert_eq!(asks(&mut app).unwrap_err().code, "rights/asks");
+    app.ok(Op::AdminsAlone(api::AdminsAlone { on: true }));
+    assert!(mac_now(&mut app).adds_alone && mac_now(&mut app).actions.contains(&"ask_again".to_owned()));
+    asks(&mut app).unwrap();
+    assert!(!mac_now(&mut app).adds_alone && !mac_now(&mut app).actions.contains(&"ask_again".to_owned()));
+
     app.ok(Op::AdminsTake(api::AdminsTake { device: mac.id.clone() }));
     assert!(!app.devices().iter().find(|d| d.id == mac.id).unwrap().admin);
 
@@ -290,7 +304,7 @@ fn the_main_device_manages_and_the_group_reports_it() {
     assert_eq!(refused.code, "group/root_leaves");
     assert!(refused.details.contains("Office PC"), "the others are named: {}", refused.details);
 
-    app.ok(Op::MembersRemove(api::MembersRemove { device: office.id.clone() }));
+    app.ok(Op::MembersRemove(api::MembersRemove { device: office.id.clone(), ..Default::default() }));
     assert_eq!(app.devices().len(), 2);
     let changes: Vec<_> = app
         .events
@@ -302,7 +316,7 @@ fn the_main_device_manages_and_the_group_reports_it() {
             _ => None,
         })
         .collect();
-    assert_eq!(changes.len(), 3, "admin rights, lifetimes, removal");
+    assert_eq!(changes.len(), 5, "admins alone, asking again, admin rights, lifetimes, removal");
     assert_eq!(*changes.last().unwrap(), 600_000);
 
     let others: Vec<String> = app.devices().iter().filter(|d| !d.self_).map(|d| d.name.clone()).collect();
@@ -313,10 +327,26 @@ fn the_main_device_manages_and_the_group_reports_it() {
     assert!(left.closed, "it stays in the closed group");
     let R::EngineStatus(s) = app.ok(Op::EngineStatus(Default::default())) else { panic!() };
     assert_eq!((s.why.len(), s.why[0].code.as_str()), (1, "group_closed"));
-    assert_eq!(app.code(Op::MembersRemove(api::MembersRemove { device: mac.id.clone() })), "group/closed");
+    assert_eq!(
+        app.code(Op::MembersRemove(api::MembersRemove { device: mac.id.clone(), ..Default::default() })),
+        "group/closed"
+    );
     let R::GroupLeave(left) = app.ok(Op::GroupLeave(Default::default())) else { panic!() };
     assert!(!left.closed);
     assert_eq!(app.code(Op::GroupLeave(Default::default())), "group/none");
+}
+
+#[test]
+fn the_main_device_removes_several_devices_at_once() {
+    let mut app = App::new("root");
+    let id = |app: &mut App, name: &str| app.devices().into_iter().find(|d| d.name == name).unwrap().id;
+    let (mac, office) = (id(&mut app, "Mac"), id(&mut app, "Office PC"));
+    let remove = |others| Op::MembersRemove(api::MembersRemove { device: mac.clone(), others });
+    assert_eq!(app.code(remove(vec![vec![0; 32]])), "devices/unknown");
+    assert_eq!(app.devices().len(), 3, "all of them or none");
+    let R::MembersRemove(r) = app.ok(remove(vec![office.clone(), mac.clone()])) else { panic!() };
+    assert_eq!((r.device.unwrap().id, r.others.len()), (mac.clone(), 1));
+    assert_eq!(app.devices().len(), 1);
 }
 
 #[test]
@@ -326,7 +356,10 @@ fn a_main_device_without_its_key_leaves_when_the_person_agrees() {
     assert_eq!(app.code(leave(false, true)), "group/root_leaves", "its key is there");
     let mut app = App::new("root_key_lost");
     let mac = app.devices().iter().find(|d| d.name == "Mac").unwrap().id.clone();
-    assert_eq!(app.code(Op::MembersRemove(api::MembersRemove { device: mac })), "records/key_lost");
+    assert_eq!(
+        app.code(Op::MembersRemove(api::MembersRemove { device: mac, ..Default::default() })),
+        "records/key_lost"
+    );
     assert_eq!(app.code(leave(false, false)), "group/root_leaves");
     assert_eq!(app.code(leave(true, false)), "records/key_lost");
     let R::GroupLeave(left) = app.ok(leave(false, true)) else { panic!() };
@@ -344,19 +377,36 @@ fn a_member_takes_the_main_device_with_its_recovery_key() {
     app.answer(&p.process, api::process_answer::Answer::Sheet(sheet)).unwrap();
     let preview = app.process_events().pop().unwrap();
     let Some(Ps::Preview(rows)) = preview.state else { panic!("{preview:?}") };
-    assert_eq!(rows.rows.len(), 3);
-    // Leaving a device out shows the preview again; the yes writes it.
-    let out = rows.rows[0].device.clone().unwrap().id;
+    assert_eq!(rows.rows.iter().map(|r| r.main).collect::<Vec<_>>(), [false, true, false]);
+    // Leaving a device out shows the preview again; the yes is to that list.
+    let out = rows.rows[1].device.clone().unwrap().id;
     let leave = api::process_answer::LeaveOut { devices: vec![out] };
     app.answer(&p.process, api::process_answer::Answer::LeaveOut(leave)).unwrap();
     let again = app.process_events().pop().unwrap();
     let Some(Ps::Preview(again)) = again.state else { panic!("{again:?}") };
-    assert_eq!(again.rows[0].outcome, "out");
+    assert_eq!(again.rows.iter().map(|r| r.outcome.as_str()).collect::<Vec<_>>(), ["stays", "out", "stays"]);
+    let stale = app.answer_at(&p.process, preview.version, api::process_answer::Answer::Confirm(true));
+    assert_eq!(stale.unwrap_err().code, "process/stale");
     app.answer(&p.process, api::process_answer::Answer::Confirm(true)).unwrap();
+    assert_eq!(app.hello().role, role(Role::Member), "the new recovery key comes first");
+    app.answer(&p.process, api::process_answer::Answer::Saved(true)).unwrap();
     let h = app.hello();
-    assert_eq!(h.role, role(Role::Root));
+    assert_eq!((h.role, app.devices().len()), (role(Role::Root), 2));
     let R::GroupSnapshot(g) = app.ok(Op::GroupSnapshot(Default::default())) else { panic!() };
     assert_eq!(g.root_generation, 2);
+}
+
+#[test]
+fn a_device_in_no_group_takes_the_group_with_its_recovery_key() {
+    use api::engine_hello_result::Role;
+    use api::process_answer::{Answer as A, Card};
+    let mut app = App::new("no_group");
+    let p = app.open(api::process_open::Kind::ChangeRoot(Default::default()));
+    app.answer(&p.process, A::Card(Card::default())).unwrap();
+    app.answer(&p.process, A::Confirm(true)).unwrap();
+    app.answer(&p.process, A::Skip(true)).unwrap();
+    let h = app.hello();
+    assert_eq!((h.in_group, h.role, app.devices().len()), (true, role(Role::Root), 2));
 }
 
 #[test]
@@ -367,6 +417,26 @@ fn sync_off_reports_the_standing() {
     assert_eq!(s.sync_off_until_ms, cbb_engine::fake::NOW_MS + 3_600_000);
     let events = app.events.lock().unwrap();
     assert!(matches!(events.last().unwrap().event, Some(event::Event::ClipStanding(_))));
+}
+
+#[test]
+fn files_wait_until_the_person_has_them() {
+    let mut app = App::new("member");
+    let list = |app: &mut App| match app.ok(Op::ClipFiles(api::ClipFiles {})) {
+        R::ClipFiles(f) => f.files,
+        r => panic!("{r:?}"),
+    };
+    let files = list(&mut app);
+    assert_eq!((files.len(), files[0].parts.len()), (1, 2));
+    let id = files[0].id.clone();
+    let save = Op::ClipMedia(api::ClipMedia { copy: id.clone(), into: "/tmp/new/".into(), max: 0 });
+    let R::ClipMedia(m) = app.ok(save.clone()) else { panic!() };
+    assert_eq!(m.parts[0].file, "/tmp/new/Trip/beach.jpg");
+    let took = Op::ClipFilesTook(api::ClipFilesTook { id });
+    app.ok(took.clone());
+    assert_eq!(list(&mut app), []);
+    assert_eq!(app.call(took).unwrap_err().code, "clip/gone");
+    assert_eq!(app.call(save).unwrap_err().code, "clip/no_media");
 }
 
 #[test]
@@ -499,4 +569,45 @@ fn a_device_shows_its_own_code_and_the_main_device_takes_it() {
     assert!(matches!(first("", &own.digits), Ps::Connecting(_)));
     let Ps::Failed(f) = first("", "00000000") else { panic!() };
     assert!(f.retry && f.error.unwrap().code == "join/wrong_digits");
+}
+
+#[test]
+fn an_admin_takes_a_code_to_the_main_device() {
+    use api::process_open::{AddDevice, AdmitRequest, Kind};
+    use api::process_state::carried::Stage;
+    let mut root = App::new("root");
+    let request = |r: &str| Kind::AdmitRequest(AdmitRequest { request: r.into() });
+    let open = |kind| Op::ProcessOpen(api::ProcessOpen { kind: Some(kind), ..Default::default() });
+    assert_eq!(root.code(open(request("another"))), "join/request_over");
+    let p = root.open(request("fake"));
+    let Some(Ps::Confirm(c)) = p.state.unwrap().state else { panic!() };
+    assert!(c.accepted_by.is_some(), "{c:?}");
+    root.answer(&p.process, api::process_answer::Answer::Confirm(false)).unwrap();
+    let s = root.next(&p.process, 1);
+    assert!(matches!(&s.state, Some(Ps::Closed(c)) if c.reason == "refused"), "{s:?}");
+
+    let mut admin = App::new("admin");
+    assert_eq!(admin.code(open(request("fake"))), "rights/not_root");
+    let p = admin.open(Kind::AddDevice(Default::default()));
+    assert!(matches!(p.state.unwrap().state, Some(Ps::NeedCode(_))));
+    let code = AddDevice { digits: "12345678".into(), ..Default::default() };
+    let p = admin.open(Kind::AddDevice(code));
+    let Some(Ps::Carried(c)) = p.state.unwrap().state else { panic!() };
+    assert_eq!(c.stage(), Stage::Looks);
+    let s = admin.next(&p.process, 1);
+    assert!(matches!(&s.state, Some(Ps::Carried(c)) if c.stage() == Stage::Asks && c.name == "Pixel"), "{s:?}");
+    let s = admin.next(&p.process, s.version);
+    assert!(matches!(&s.state, Some(Ps::Done(d)) if d.admitted_by.as_ref().unwrap().name == "Mac"), "{s:?}");
+}
+
+/// What the platform says is for the engine alone: no screen changes by it.
+#[test]
+fn the_fake_hears_the_platform() {
+    for scenario in ["no_group", "member", "root"] {
+        let mut app = App::new(scenario);
+        app.ok(Op::HostPause(Default::default()));
+        app.ok(Op::HostResume(Default::default()));
+        app.ok(Op::HostNetwork(Default::default()));
+        assert!(app.events.lock().unwrap().is_empty(), "{scenario}");
+    }
 }

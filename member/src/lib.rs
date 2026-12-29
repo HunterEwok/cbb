@@ -12,20 +12,22 @@
 
 #[macro_use]
 mod l10n;
+#[macro_use]
+mod stdio;
 
 mod actions;
 mod admin;
 mod agent;
 mod awaynet;
-mod benchtime;
 #[cfg(feature = "web")]
 pub mod bugd;
 pub mod bugs;
+pub mod changes;
 mod cli;
 mod clients;
 mod confirm;
 pub mod control;
-mod copies;
+pub mod copies;
 mod devices_cli;
 #[cfg(feature = "web")]
 pub mod digestd;
@@ -37,12 +39,11 @@ pub mod files;
 pub mod fuzzing;
 mod global_cli;
 mod group_cli;
+mod help;
 mod helper;
-mod hub;
-mod hubport;
-mod hubserver;
 mod install;
 mod interfaces;
+mod invite_cli;
 mod logfile;
 mod media_cli;
 pub mod nearby;
@@ -52,6 +53,8 @@ mod nextimage;
 #[cfg(unix)]
 mod nextlink;
 
+#[cfg(unix)]
+mod ownerkey;
 mod pair_cli;
 #[cfg(unix)]
 mod pastehelper;
@@ -108,14 +111,15 @@ Start
   leave                Leave the group
 
 Every day
-  copy [FILE...]       Send standard input, or files, to the group
-  paste [-o DIR]       Print the group's text, or save its files in DIR
+  copy                 Send standard input to the group
+  send                 Send files to a device
+  paste [-o DIR]       Print the clipboard's text, or save files in DIR
   watch                Print every text the group sends here
   sync [on|off]        Pause or resume syncing on this device
   status               Show this device, its group and the group's devices
 
 Devices
-  pair                 Add a device, on the group's main device
+  pair                 Add a device, on the main device or an admin
   invite               Add a device from afar
   rename DEVICE NAME   Give a device another name
   remove DEVICE        Remove a device from the group
@@ -132,26 +136,33 @@ Guide: https://cbb.tools/docs/
 
 /// The commands of cbb help advanced, in cbb help all too.
 fn help_advanced() -> &'static str {
-    tr!("Admins (on the group's main device or an admin)
+    tr!("Admins and settings of the group (on its main device)
   admin <name or ID>      Make a phone or a computer an admin (on the main device).
+  admin -alone on|off     Let the devices that admins add come in without a question on
+                          the main device, or ask about each; it asks once for each admin.
   keys [proven|hardware]  Show or set which keys may be the main device or an admin (on the
                           main device; hardware by default).
-  ttl [copy [secret]]     Show or set how long a copy lives in the group: an ordinary
-                          copy 1m to 1h (5m by default), a secret 5s to 1m (1m by
+  ttl [copy [hidden]]     Show or set how long a copy lives in the group: an ordinary
+                          copy 1m to 1h (5m by default), a hidden text 5s to 2m (1m by
                           default); every device's copies then carry it; - keeps a
                           value as it is.
-  recovery [-yubikey] [-leave <name or ID>]...
+  recovery [-yes | -yubikey] [-leave <name or ID>]...
                           Make this computer the group's main device with the recovery
                           key, typed from the sheet or sealed on a YubiKey, when the main
                           device is lost; -leave names a device, such as the lost one,
-                          to remove from the group.
+                          to remove from the group. You get a new recovery key: with -yes
+                          it is printed and nothing is asked.
+  group-copy [-off] [<name or ID>]
+                          Show which phones and computers have the newest copy of the group,
+                          which a move to another device needs; with a name, let one keep a
+                          copy (each does by default), or with -off not.
 
 Over the internet
   global [on|off]         Show, or turn on or off, sync over the internet on this device;
-                          cbb global -h lists the rest (hub, hubs, move, relay).
-  global hub address:port Make this device the group's hub for sync over the internet.
-  global relay address:port
-                          Meet the group's other devices over the internet at a relay.
+                          cbb global -h lists the rest.
+  global server [-|LINK|default]
+                          Show the server where the group's devices meet over the internet,
+                          or give the group another one, such as your own, by its link.
 
 Remote control
   sync -on DEVICE on|off  Turn sync on or off on another device of the group.
@@ -159,9 +170,11 @@ Remote control
                           Keep a device's copies from the group for a while, or until
                           cbb unmute -on ends it.
   unmute -on DEVICE       End a device's mute.
-  paste -on DEVICE [-type] [-enter] [-secret]
+  paste -on DEVICE [-type] [-enter] [-hidden]
                           Put standard input, or this clipboard, where the focus is on
                           another device that allows remote paste.
+  paste -on DEVICE [-enter] [-image] FILE...
+                          Paste files there, or with -image one image.
   paste-receive [on [-enter] [-console] [-no-lock-check] | off]
                           Show, or turn on or off, remote paste on this device;
                           off -on DEVICE or off -all turns it off elsewhere.
@@ -191,22 +204,26 @@ Start
   pair                    In no group: show this device's QR code and eight digits, which
                           the group's main device scans or takes; this device then joins.
   pair -code              In no group: join by the code of the main device, typed here.
-  pair -invite FILE|- [-app FILE]
-                          Join from afar with an invitation from cbb invite
-                          (its file, or with - its text pasted on standard input);
-                          -app writes the key fingerprint into the desktop app's file.
+  pair -invite FILE|- [-yes]
+                          Join from another network with an invitation from cbb invite:
+                          its file, or with - its text on standard input. It shows this
+                          device's fingerprint, which the person who invited you compares;
+                          -yes agrees to reach the group's server without the question.
   leave [-yes]            Leave the group: delete this device's keys and the group's files,
                           keep the settings; then it can join this group or another one.
 
 Every day
-  copy [-secret]          Send standard input to the group.
-  copy [-text TEXT] FILE...
-                          Send files and folders to the group; -type png|jpeg|gif|html FILE
-                          sends one image or HTML as clipboard data.
-  paste [-terminal [-lines] [-secret]]
+  copy [-hidden]          Send standard input to the group; -hidden for a password or the
+                          like, which lives shorter and is never shown.
+  copy -type html -text TEXT FILE
+                          Send TEXT with the formatting in FILE to the group.
+  send -on DEVICE FILE... Send files and folders to a device, which saves them; both
+                          devices must be connected.
+  paste [-terminal [-lines] [-hidden]]
                           Print this member's clipboard text; -terminal makes it
                           safe to paste into a terminal.
-  paste -o DIR            Save the clipboard's images or files in the folder DIR.
+  paste -o DIR            Save the files that other devices sent here in the folder DIR,
+                          or with none the clipboard's images or files.
   watch [-0]              Print every text the group sends here, one per line
                           (with -0, each followed by a zero byte).
   sync [on | off [-for DURATION]]
@@ -217,15 +234,19 @@ Every day
 Devices
   pair                    In a group, on its main device: add a device. It shows a QR code
                           for the new device, and takes the digits that one shows; you
-                          confirm the device by its name.
-  pair -code              The same, with the digits or the code of the new one typed first.
-  invite [-for DURATION] [-o FILE | -app FILE -answers FILE] [-hub DEVICE]
-                          Invite a device from afar, on the main device or an admin: shows a
-                          QR code for the app and writes a file for a computer. Through the
-                          group's hub, the first connected one or -hub's.
+                          confirm the device by its name. On an admin: type the digits or
+                          the code of the new device, which go to the main device; the
+                          person there confirms it.
+  pair -code              On the main device: the same, with the digits or the code of the
+                          new one typed first.
+  invite [-for DURATION] [-o FILE]
+                          Invite a device from another network, on the main device: shows a
+                          QR code for the app and writes a file for a computer. It is for
+                          one device and holds for an hour, or up to 24h with -for; you
+                          compare the fingerprint of the device and confirm it.
   rename <name or ID> <new name>
-                          Give a device of the group another name (on an admin).
-  remove <name or ID>     Remove a device from the group.
+                          Give a device of the group another name (on the main device).
+  remove <name or ID>     Remove a device from the group (on the main device).
 
 This computer
   update [-check]         Install the newest signed release, as root or administrator;
@@ -243,14 +264,11 @@ This computer
 fn help_all_last() -> &'static str {
     tr!("
 Rarely needed
-  global hubs <name or ID>...
-                          Set the group's main hubs, in the order they serve, before the
-                          others (on the main device, or an admin that may be a hub).
   network                 Take the network this computer is on now as one where the group
                           is: it publishes itself and takes connections only on those.
   config [max-copy|max-copy-away SIZE]
-                          Show or set the largest copy of images and files this device
-                          sends or fetches, on the local network and over the internet.
+                          Show or set the most images and files this device sends or
+                          takes at once, on the local network and over the internet.
   update -auto [on|off]   Show, or turn on or off, daily automatic updates.
   update -mirror [URL|default]
                           Show or set where updates come from: GitHub, then dl.cbb.tools,
@@ -274,40 +292,16 @@ fn help_all() -> String {
 }
 
 /// cbb help [advanced|all|COMMAND]: the short help, the advanced commands,
-/// every command, or the entries of one command in cbb help all.
+/// every command, or what help.rs says of one.
 fn help(topic: Option<&str>) -> Result<String> {
     Ok(match topic {
         None => help_short().to_string(),
         Some("advanced") => format!("{}\n\n{}", tr!("Usage: cbb <command> [arguments]"), help_advanced()),
         Some("all") => help_all(),
         Some(cmd) => {
-            let entries = help_entries(&help_all(), cmd);
-            if entries.is_empty() {
-                return Err(Error::msg(tr!("no command \"{}\"; cbb help all lists every command", cmd)));
-            }
-            entries
+            help::of(cmd).ok_or_else(|| Error::msg(tr!("no command \"{}\"; cbb help all lists every command", cmd)))?
         }
     })
-}
-
-/// The entries of cbb help all whose command is cmd: an entry starts two
-/// spaces in, and its further lines further in.
-fn help_entries(all: &str, cmd: &str) -> String {
-    let mut out = String::new();
-    let mut take = false;
-    for line in all.lines() {
-        let entry = line.starts_with("  ") && !line.starts_with("   ");
-        if entry {
-            take = line.split_whitespace().next() == Some(cmd);
-        } else if !line.starts_with("   ") {
-            take = false;
-        }
-        if take {
-            out.push_str(line);
-            out.push('\n');
-        }
-    }
-    out
 }
 
 /// Reports whether this is an OpenWrt router, whose /var is in RAM and
@@ -343,7 +337,6 @@ impl Global {
 /// The program cbb: reads the arguments and runs the command.
 pub fn main() {
     error::from_env();
-    benchtime::start();
     let mut args: Vec<String> = std::env::args().skip(1).collect();
     let state = std::env::var_os("CBB_STATE").map(PathBuf::from).unwrap_or_else(|| {
         if rootless::is() {
@@ -373,21 +366,25 @@ pub fn main() {
         }
         Some(cmd) => {
             let rest = &args[1..];
+            // Before the command does anything.
+            if help::asked(rest)
+                && let Some(text) = help::after(cmd.trim_start_matches('-'))
+            {
+                print!("{text}");
+                std::process::exit(0);
+            }
             let res = match cmd {
                 "pair" => pair_cli::pair(&g, rest),
-                "invite" => group_cli::invite(&g, rest),
+                "invite" => invite_cli::invite(&g, rest),
                 "keyboard" => devices_cli::keyboard(&g, rest),
                 "recovery" => cli::recovery(&g, rest),
                 "remote" => devices_cli::remote(&g, rest),
                 "next" => std::process::exit(next::run(&g, rest)),
                 "service" => cmd_service(&g, rest),
-                hub::COMMAND => match hubserver::command(rest) {
-                    Ok(status) => std::process::exit(status),
-                    Err(e) => Err(e),
-                },
                 "agent" if rest.is_empty() => agent::run(&g.socket),
                 "agent" => Err(Error::msg(tr!("cbb agent takes no arguments"))),
                 "copy" => cmd_copy(&g, rest),
+                "send" => media_cli::send_to(&g, rest),
                 "paste" => cmd_paste(&g, rest),
                 "status" => cmd_status(&g, rest),
                 "leave" => group_cli::leave(&g, rest),
@@ -404,6 +401,7 @@ pub fn main() {
                 "keys" => cli::keys(&g, rest),
                 "ttl" => cli::ttl(&g, rest),
                 "admin" => cli::admin(&g, rest),
+                "group-copy" => cli::group_copy(&g, rest),
                 "new" => cli::new(&g, rest),
                 "mute" | "unmute" => cli::mute(&g, rest, cmd == "unmute"),
                 "config" => cli::config(&g, rest),
@@ -420,11 +418,9 @@ pub fn main() {
                 "own-paste-consent" => own_paste_consent_cli(rest),
                 "version" | "-version" | "--version" => {
                     // A build for tests only is never to be mistaken for a
-                    // release: the time-scaled one's certificates last
-                    // minutes, and the test clock moves at a file's word.
-                    let scaled = if cbb_core::benchtime::ENABLED { " (time-scaled bench build)" } else { "" };
+                    // release: its clock moves at a file's word.
                     println!(
-                        "cbb {} ({}/{}){scaled}{}",
+                        "cbb {} ({}/{}){}",
                         service::VERSION,
                         std::env::consts::OS,
                         std::env::consts::ARCH,
@@ -477,10 +473,12 @@ pub(crate) fn host_name() -> String {
     if cbb_core::names::device_ok(&name) { name } else { "member".into() }
 }
 
-fn resolve(s: &str) -> Result<std::net::SocketAddr> {
+/// Every address of a place that the person names: only some of them may lead there.
+fn resolve(s: &str) -> Result<Vec<std::net::SocketAddr>> {
     use std::net::ToSocketAddrs;
-    let mut found = s.to_socket_addrs().context(tr!("{} is not host:port", format!("{:?}", s)))?;
-    found.next().ok_or_else(|| Error::msg(tr!("{} has no address", format!("{:?}", s))))
+    let found = s.to_socket_addrs().context(tr!("{} is not host:port", format!("{:?}", s)))?;
+    let found: Vec<_> = found.collect();
+    if found.is_empty() { Err(Error::msg(tr!("{} has no address", format!("{:?}", s)))) } else { Ok(found) }
 }
 
 /// Draws text as a QR code with half blocks, black on white whatever the
@@ -518,7 +516,6 @@ fn cmd_service(g: &Global, args: &[String]) -> Result<()> {
         port: Some(settings::get("CBB_PORT").and_then(|p| p.trim().parse().ok()).unwrap_or(cbb_engine::cpb::lan::PORT)),
         peers: Vec::new(),
         mdns: true,
-        hub_socket: None,
     };
     let mut run_user = None;
     let mut i = 0;
@@ -533,9 +530,8 @@ fn cmd_service(g: &Global, args: &[String]) -> Result<()> {
                 cfg.socket = PathBuf::from(next()?);
                 cfg.socket_name = cfg.socket.display().to_string();
             }
-            Some("hub-socket") => cfg.hub_socket = Some(PathBuf::from(next()?)),
             Some("user") => run_user = Some(next()?),
-            Some("peer") => cfg.peers.push(resolve(&next()?)?),
+            Some("peer") => cfg.peers.extend(resolve(&next()?)?),
             Some("port") => cfg.port = Some(next()?.parse().context(tr!("the port is a number"))?),
             Some("no-mdns") => {
                 cfg.mdns = false;
@@ -653,6 +649,9 @@ pub(crate) fn open(g: &Global, h: &mut control::Header, payload: &[u8]) -> Resul
         let path = control::admin_socket(&g.socket);
         match UnixStream::connect(&path) {
             Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied && confirm::supported() => {
+                if chip_confirms(g, h)? {
+                    return connect(g);
+                }
                 // Confirmed first: the service waits a short time only for
                 // a connection's first request.
                 confirm::prepare(h, payload, &|q| request(g, &control::Message::new(q, Vec::new())).map(|m| m.header))?;
@@ -668,6 +667,17 @@ pub(crate) fn open(g: &Global, h: &mut control::Header, payload: &[u8]) -> Resul
     } else {
         connect(g)?
     })
+}
+
+/// Whether the owner key in this Mac's chip signs what `h` does: the chip asks the
+/// person then, and nothing else does.
+fn chip_confirms(g: &Global, h: &control::Header) -> Result<bool> {
+    if !cfg!(target_os = "macos") || !confirm::owner_signs(&h.op) {
+        return Ok(false);
+    }
+    let status = control::Header { op: "status".into(), ..Default::default() };
+    let status = request(g, &control::Message::new(status, Vec::new()))?.header.status;
+    Ok(status.is_some_and(|s| s.owner_key == "chip"))
 }
 
 pub(crate) fn check(m: control::Message) -> Result<control::Message> {
@@ -701,13 +711,18 @@ impl std::error::Error for Detail {}
 
 fn cmd_copy(g: &Global, args: &[String]) -> Result<()> {
     fn use_text() -> &'static str {
-        "cbb copy [-secret] < text\n       cbb copy [-text TEXT] [-type png|jpeg|gif|html] FILE..."
+        "cbb copy [-hidden] < text\n       cbb copy -type html -text TEXT FILE"
     }
-    let (mut secret, mut typ, mut alt, mut files) = (false, String::new(), String::new(), Vec::new());
+    let (mut hidden, mut typ, mut alt, mut files) = (false, String::new(), String::new(), Vec::new());
     let mut it = args.iter();
     while let Some(a) = it.next() {
         match flag(a) {
-            Some("secret") => secret = true,
+            Some("hidden") => hidden = true,
+            // An image goes the way of a file.
+            Some("image") => {
+                files.extend(it.by_ref().cloned());
+                return Err(Error::msg(to_one_device(&files)));
+            }
             Some("type") => typ = it.next().cloned().ok_or_else(|| cli::usage(use_text()))?,
             Some("text") => alt = it.next().cloned().ok_or_else(|| cli::usage(use_text()))?,
             Some(_) => return Err(cli::usage(use_text())),
@@ -717,14 +732,16 @@ fn cmd_copy(g: &Global, args: &[String]) -> Result<()> {
             }
         }
     }
-    if !files.is_empty() {
-        if secret {
-            return Err(cli::usage(tr!("-secret is for a text, not for files")));
-        }
-        return media_cli::copy(g, &files, &typ, &alt);
-    }
     if !typ.is_empty() || !alt.is_empty() {
-        return Err(cli::usage(tr!("-type and -text go with FILE")));
+        return match files.as_slice() {
+            [file] if !hidden && typ.eq_ignore_ascii_case("html") && !alt.is_empty() => {
+                media_cli::copy_html(g, file, &alt).map(|m| copied(&m))
+            }
+            _ => Err(cli::usage(use_text())),
+        };
+    }
+    if !files.is_empty() {
+        return Err(Error::msg(to_one_device(&files)));
     }
     let mut text = Vec::new();
     std::io::stdin()
@@ -733,43 +750,58 @@ fn cmd_copy(g: &Global, args: &[String]) -> Result<()> {
         .context(tr!("cannot read standard input"))?;
     let h = control::Header {
         op: "copy".into(),
-        kind: if secret { "secret".into() } else { String::new() },
+        kind: if hidden { "secret".into() } else { String::new() },
         ..Default::default()
     };
-    request(g, &control::Message::new(h, text))?;
-    Ok(())
+    request(g, &control::Message::new(h, text)).map(|m| copied(&m))
+}
+
+/// Why cbb copy takes no files.
+fn to_one_device(files: &[String]) -> String {
+    let files = if files.is_empty() { "FILE".to_owned() } else { files.join(" ") };
+    tr!("only a text goes to every device; send files to one device: cbb send -on DEVICE {}", files)
+}
+
+/// Says that a copy went nowhere, when the person turned that off.
+fn copied(answer: &control::Message) {
+    let Some(s) = &answer.header.standing else { return };
+    if s.sync_off {
+        println!("{}", tr!("Sync is off: the copy stayed on this device."));
+    } else if s.muted {
+        println!("{}", tr!("This device is muted: the copy stayed on it."));
+    }
 }
 
 fn cmd_paste(g: &Global, args: &[String]) -> Result<()> {
     if args.iter().any(|a| flag(a) == Some("on")) {
         return media_cli::paste_on(g, args);
     }
-    let (mut terminal, mut lines, mut secret, mut out) = (false, false, false, None);
+    let (mut terminal, mut lines, mut hidden, mut out) = (false, false, false, None);
     let mut it = args.iter();
     while let Some(a) = it.next() {
         match flag(a) {
             Some("terminal") => terminal = true,
             Some("lines") => lines = true,
-            Some("secret") => secret = true,
+            Some("hidden") => hidden = true,
             Some("o") => out = Some(it.next().cloned().ok_or_else(|| cli::usage("-o takes a folder"))?),
-            _ => return Err(cli::usage("cbb paste [-terminal [-lines] [-secret]] | -o DIR | -on DEVICE ...")),
+            _ => return Err(cli::usage("cbb paste [-terminal [-lines] [-hidden]] | -o DIR | -on DEVICE ...")),
         }
     }
     if let Some(dir) = out {
-        if terminal || lines || secret {
-            return Err(cli::usage(tr!("-o saves images or files; -terminal, -lines and -secret are for a text")));
+        if terminal || lines || hidden {
+            return Err(cli::usage(tr!("-o saves images or files; -terminal, -lines and -hidden are for a text")));
         }
         return media_cli::paste_to(g, &dir);
     }
-    if (lines || secret) && !terminal {
-        return Err(cli::usage(tr!("-lines and -secret go with -terminal")));
+    if (lines || hidden) && !terminal {
+        return Err(cli::usage(tr!("-lines and -hidden go with -terminal")));
     }
     let m =
         request(g, &control::Message::new(control::Header { op: "paste".into(), ..Default::default() }, Vec::new()))?;
     let mut out = m.payload;
     if terminal {
-        if m.header.kind == "secret" && !secret {
-            return Err(Error::msg(tr!("the clipboard holds a secret; add -secret to paste it")));
+        if m.header.kind == "secret" && !hidden {
+            return Err(Error::msg(tr!("the clipboard holds a hidden text; add -hidden to paste it")));
         }
         let (text, dropped) = terminal_text(&String::from_utf8_lossy(&out), lines);
         if dropped > 0 {
@@ -782,9 +814,7 @@ fn cmd_paste(g: &Global, args: &[String]) -> Result<()> {
     }
     // Flushed here: a full disk fails the paste rather than lose the text
     // quietly at exit.
-    let mut stdout = std::io::stdout();
-    stdout.write_all(&out).and_then(|_| stdout.flush()).context(tr!("cannot write the text"))?;
-    Ok(())
+    stdio::whole(&out).context(tr!("cannot write the text"))
 }
 
 /// Makes a text safe to paste into a terminal, as the full member's
@@ -1311,15 +1341,13 @@ fn cmd_watch(g: &Global, args: &[String]) -> Result<()> {
     let first = r.read()?.ok_or_else(|| Error::msg(tr!("the service closed the connection")))?;
     check(first)?;
     let mut last = 0;
-    let mut out = std::io::stdout();
-    while let Some(m) = r.read()? {
+    while let Some(mut m) = r.read()? {
         if m.header.op != "write" || m.header.seq <= last {
             continue;
         }
         last = m.header.seq;
-        out.write_all(&m.payload).context(tr!("cannot write the text"))?;
-        out.write_all(if zero { b"\0" } else { b"\n" }).context(tr!("cannot write the text"))?;
-        out.flush().ok();
+        m.payload.push(if zero { 0 } else { b'\n' });
+        stdio::whole(&m.payload).context(tr!("cannot write the text"))?;
     }
     Err(Error::msg(tr!("the service stopped")))
 }
@@ -1727,6 +1755,10 @@ fn core_version() -> String {
     format!("rules: the Rust core {}, abi {}, source {source} (built in)", api::VERSION, api::ABI)
 }
 
+#[cfg(all(test, feature = "web"))]
+#[path = "../tests/common/port.rs"]
+mod testport;
+
 #[cfg(test)]
 mod tests {
     use super::{control, core_version, help, help_all, help_short, hint, on_actions, qr, terminal_text};
@@ -1751,10 +1783,14 @@ mod tests {
                 assert!(!help(Some(cmd)).unwrap().is_empty(), "{cmd} is not in cbb help all");
             }
         }
-        // The commands systems start are only in the reference.
-        for cmd in ["service", "agent", "paste-helper", "next"] {
-            assert!(help(Some(cmd)).is_err(), "{cmd}");
+        // The commands systems start are not in the list, and say who starts
+        // them.
+        for cmd in ["service", "agent", "next"] {
+            let text = help(Some(cmd)).unwrap();
+            assert!(!all.contains(&format!("\n  {cmd} ")) && text.starts_with(&format!("usage: cbb {cmd}")), "{text}");
+            assert!(text.contains("Systems and installers start it."), "{text}");
         }
+        assert!(help(Some("frobnicate")).is_err());
         assert!(help(Some("update")).unwrap().contains("update -mirror"));
     }
 

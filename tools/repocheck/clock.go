@@ -10,14 +10,12 @@ import (
 
 // clockReaders are the files of the Rust service and of the server with
 // mailboxes that may read the system's wall clock themselves: the one clock
-// of each (uptime.rs and clock.rs, which the tests move), the bench's clock,
-// and reads that decide no rule (a scratch file's name, a trace line's time
+// of each (uptime.rs and clock.rs, which the tests move) and reads that decide no rule (a scratch file's name, a trace line's time
 // of day, the Next's link that sets the system clock, a certificate file's
 // age, tests). Every other file asks its one clock, so that a test that moves
 // the clock moves it everywhere (docs/testing.md, "Time").
 var clockReaders = map[string]bool{
 	"member/src/uptime.rs":        true,
-	"member/src/benchtime.rs":     true,
 	"member/src/files.rs":         true,
 	"member/src/nextlink/link.rs": true,
 	"mailbox/src/clock.rs":        true,

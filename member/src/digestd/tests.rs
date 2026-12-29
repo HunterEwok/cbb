@@ -558,7 +558,8 @@ fn the_service_asks_its_sources_mails_the_week_and_takes_a_machines_run() {
     let machines_file = dir.join("machines.json");
     let token = machines::add(&machines_file, "laptop").unwrap();
     let closed = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap();
-    let listen = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap();
+    let held = crate::testport::Port::held();
+    let listen = held.at;
     use base64::Engine as _;
     let args: Vec<String> = [
         "-dir",
@@ -707,4 +708,13 @@ fn github_is_asked_from_an_hour_before_its_cursor() {
     let ids: Vec<String> = got.as_ref().unwrap().0.iter().map(|r| r.id.clone()).collect();
     assert_eq!(ids.len(), 1, "{ids:?}");
     assert!(ids[0].contains('1'), "{ids:?}");
+}
+
+/// Who asks for help gets it on the standard output, and no error.
+#[test]
+fn help_is_no_error() {
+    for asks in ["-h", "--help"] {
+        let mut err = Vec::new();
+        assert_eq!((command(&[asks.to_string()], &mut err), err.len()), (0, 0), "{asks}");
+    }
 }

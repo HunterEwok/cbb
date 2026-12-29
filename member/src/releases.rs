@@ -3,13 +3,16 @@
 
 //! The newest signed release the group passes around (docs/protocol.md,
 //! section 16, "In the group"), as Go's releaseStore: a member keeps the
-//! newest that checks out for the stable channel, passes it on, says in
-//! cbb status when it is above this build, and keeps the archives of it
-//! that cbb update installed, which it serves to its peers.
+//! newest that checks out for the stable channel, says in cbb status when
+//! it is above this build, and keeps the archives of it that cbb update
+//! installed or that another device gave. The engine gives both to the
+//! group's other devices.
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
+use cbb_core::bus::content::object;
+use cbb_core::bus::message::{MAX_ARCHIVES, Object, Release};
 use cbb_core::release::{self, Asset, File, Seen};
 use serde::Deserialize;
 use serde_json::value::RawValue;
@@ -23,10 +26,6 @@ pub const FILE: &str = "release.json";
 /// The folder of the held release's archives, named by their SHA-256.
 pub const FILES_DIR: &str = "release-files";
 
-/// The largest release taken: its three files, each at most as large as
-/// any reader takes a release file, and the JSON around them.
-const MAX: usize = 3 * release::MAX_FILE + 64;
-
 #[derive(Deserialize)]
 struct Set {
     keys: File,
@@ -36,6 +35,8 @@ struct Set {
 
 struct Held {
     set: Box<RawValue>,
+    /// The bytes of the set, as another device asks for them.
+    object: Object,
     seen: Seen,
     version: String,
     files: Vec<Asset>,
@@ -95,7 +96,8 @@ impl Releases {
         let (r, next) =
             release::check(&set.keys, &set.channel, &set.release, roots, crate::update::CHANNEL, now_ms, &seen)?;
         let c = release::decode_channel(&set.channel.body)?;
-        Ok(Held { set: v.to_owned(), seen: next, version: r.version, files: r.files, expires_ms: c.expires_ms })
+        let object = object(v.get().as_bytes());
+        Ok(Held { set: v.to_owned(), object, seen: next, version: r.version, files: r.files, expires_ms: c.expires_ms })
     }
 
     /// The release held, `{keys, channel, release}`, while its channel file
@@ -107,6 +109,39 @@ impl Releases {
     /// The version of the release held, while it has not expired.
     pub fn version(&self, now_ms: i64) -> Option<String> {
         self.held.lock().unwrap().as_ref().filter(|h| now_ms < h.expires_ms).map(|h| h.version.clone())
+    }
+
+    /// The release held, as this device says it to the group: its numbers, its
+    /// signed files as a content and the archives held whole.
+    pub fn for_group(&self, now_ms: i64) -> Option<Release> {
+        let (keys, channel, set, files) = {
+            let held = self.held.lock().unwrap();
+            let h = held.as_ref().filter(|h| now_ms < h.expires_ms)?;
+            (h.seen.keys_seq, h.seen.channel_seq, h.object, h.files.clone())
+        };
+        let whole = files.iter().filter(|a| self.held(&a.sha256, now_ms).is_some());
+        let archives = whole.filter_map(|a| unhex(&a.sha256)?.try_into().ok()).take(MAX_ARCHIVES).collect();
+        Some(Release { keys, channel, set, archives })
+    }
+
+    /// The file with the SHA-256 sha that the group's other devices may have: the
+    /// signed files of the release held, or an archive of it held whole.
+    pub fn file_for_group(&self, sha: &[u8; 32], now_ms: i64) -> Option<PathBuf> {
+        let set = |h: &Held| now_ms < h.expires_ms && h.object.sha256 == *sha;
+        if self.held.lock().unwrap().as_ref().is_some_and(set) {
+            return Some(self.dir.join(FILE));
+        }
+        let sha = hex(sha);
+        self.held(&sha, now_ms).map(|_| self.path_of(&sha))
+    }
+
+    /// Whether the release r, which another device says it has, is newer than the
+    /// one held.
+    pub fn wants(&self, r: &Release, now_ms: i64) -> bool {
+        let held = self.held.lock().unwrap();
+        let live = held.as_ref().filter(|h| now_ms < h.expires_ms);
+        let have = live.map_or((0, 0), |h| (h.seen.keys_seq, h.seen.channel_seq));
+        !self.roots.is_empty() && newer((r.keys, r.channel), have)
     }
 
     /// The archive of the release held whose SHA-256 is sha, hex.
@@ -156,7 +191,7 @@ impl Releases {
     /// keeps it in the file and reports whether it did; the archives of
     /// the older one go.
     pub fn take(&self, v: &RawValue, now_ms: i64) -> Result<bool> {
-        if v.get().len() > MAX {
+        if v.get().len() > release::MAX_SET {
             return Err(Error::msg(cbb_core::en!("the release is too large")));
         }
         let mut held = self.held.lock().unwrap();
@@ -169,9 +204,9 @@ impl Releases {
         }
         write_atomic(&self.dir.join(FILE), v.get().as_bytes(), 0o600)?;
         let keep: Vec<String> = h.files.iter().map(|f| f.sha256.clone()).collect();
-        *held = Some(h);
-        drop(held);
+        // Who sees the new release may bring an archive of it at once.
         self.prune(&keep);
+        *held = Some(h);
         Ok(true)
     }
 
@@ -351,7 +386,7 @@ mod tests {
 
         let none = Releases::open(&dir.join("no-roots"), Vec::new(), now, &|_| {});
         assert!(none.take(&set, now).unwrap_err().to_string().contains("pins no release keys"));
-        let big = RawValue::from_string(format!("\"{}\"", "a".repeat(MAX))).unwrap();
+        let big = RawValue::from_string(format!("\"{}\"", "a".repeat(release::MAX_SET))).unwrap();
         assert!(r.take(&big, now).unwrap_err().to_string().contains("too large"));
         let _ = std::fs::remove_dir_all(&dir);
     }

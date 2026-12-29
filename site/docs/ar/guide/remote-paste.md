@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 4113ab070ad8 -->
+<!-- source: 45865bc5bb6d -->
 # اللصق عن بُعد
 
 لكل من يريد لصق نص أو صور أو ملفات من هاتف أو حاسوب آخر مباشرة في التطبيق النشط على حاسوب آخر — مثلًا كلمة مرور في حقل تسجيل دخول، أو أمر في طرفية، أو لقطة شاشة في محادثة.
@@ -49,10 +49,10 @@
 echo 'the text' | cbb paste -on DEVICE              # paste text from standard input
 cbb paste -on DEVICE                                # paste this computer's clipboard text
 cbb paste -on DEVICE -type < note.txt               # type text key by key (up to 4 KiB)
-cbb paste -on DEVICE -enter -secret < pass.txt      # paste as a secret and press Enter
+cbb paste -on DEVICE -enter -hidden < pass.txt      # paste a hidden text and press Enter
 cbb paste -on DEVICE photo.jpg notes/               # paste files into the focused app
 cbb paste -on DEVICE -image screenshot.png          # paste a PNG or JPEG as an image
-cbb paste -on DEVICE -copy                          # paste the group's current image or files
+cbb paste -on DEVICE -copy                          # paste this computer's image or files
 ```
 
 **النتيجة:** يطبع الأمر `Pasted on DEVICE.` عندما يقبل الجهاز المستهدف اللصق ويسلّمه، أو يذكر السبب الدقيق لرفض الجهاز المستهدف له.
@@ -76,7 +76,7 @@ cbb paste -on DEVICE -copy                          # paste the group's current 
 - أولًا **يلصق** النص. يعمل اللصق في معظم تطبيقات سطح المكتب ويدعم النص (حتى 1 MiB) والصور والملفات.
 - إذا لم يقبل الحقل اللصق، **يكتب** النص مفتاحًا مفتاحًا بدلًا من ذلك (حتى 4 KiB). ويمكنه معرفة ذلك على macOS وفي مربعات النص القياسية في Windows؛ ولا يُكتب النص الذي يحتوي على فواصل أسطر إلا إذا سمحت بضغط Enter.
 - في نافذة سطح مكتب بعيد أو جهاز افتراضي (سطح المكتب البعيد وVNC ومشاركة الشاشة وVirtualBox وما شابهها)، يكتب مباشرةً، لأن اللصق سيبقى على هذا الحاسوب.
-- يُلصق السرّ، ولا يُكتب إلا إذا فشل اللصق.
+- يُلصق النص المخفي، ولا يُكتب إلا إذا فشل اللصق.
 
 تعمل الكتابة عبر تخطيطات لوحة المفاتيح على X11 ومُركِّبات Wayland التي تدعم بروتوكول لوحة مفاتيح افتراضية وعلى Windows وmacOS. أما على GNOME وKDE عبر مربع حوار التحكم عن بُعد الخاص بالنظام، فلا يقوم الحاسوب إلا باللصق. ومن حاسوب، يطلب الأمر `cbb paste -type` الكتابة عن قصد.
 

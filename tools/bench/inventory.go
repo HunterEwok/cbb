@@ -26,14 +26,15 @@ type Device struct {
 	OS        string   `toml:"os"`        // linux, darwin, windows, docker, netns, openwrt, freebsd
 	SSH       string   `toml:"ssh"`       // user@host; the user is the one signed in on the desktop
 	Clipboard string   `toml:"clipboard"` // wayland, x11, none, macos, windows
-	Roles     []string `toml:"roles"`     // member, hub, away
-	Address   string   `toml:"address"`   // host:port others dial to pair with it, when mDNS cannot find it
-	Peer      bool     `toml:"peer"`      // linux, in another subnet: its service gets -peer to the hub's address for the run, and it joins at the address cbb pair prints
+	Roles     []string `toml:"roles"`     // member, main, away
+	Address   string   `toml:"address"`   // the main device: host:port that the devices with peer get for the run, as mDNS does not cross subnets
+	Peer      bool     `toml:"peer"`      // linux, in another subnet: its service gets -peer to the main device's address for the run, and it joins by the line of the main device's QR code
 	VM        *VM      `toml:"vm"`
 	Container string   `toml:"container"` // os docker: the container's name on the host ssh reaches
 	Firewall  string   `toml:"firewall"`  // linux and windows, for reset: "yes" lets the installer open the member port, "no" leaves the firewall alone
 	Setup     string   `toml:"setup"`     // os docker or netns, for reset: tools/bench/setup-docker.sh or setup-netns.sh on the host
 	Network   string   `toml:"-"`         // os fleet: the Docker network it started on
+	Systemd   bool     `toml:"-"`         // os fleet: it boots systemd
 	Env       []string `toml:"-"`         // os fleet: the environment of its commands, such as CBB_SOCKET
 }
 
@@ -87,7 +88,7 @@ func LoadInventory(path string) (*Inventory, error) {
 			return nil, fmt.Errorf("device %s: clipboard %q is not one of %s", name, d.Clipboard, strings.Join(knownClipboard, ", "))
 		}
 		if d.Peer && d.OS != "linux" {
-			// The bench tells the service of a Linux device where the hub is
+			// The bench tells the service of a Linux device where the main device is
 			// with a systemd drop-in.
 			return nil, fmt.Errorf("device %s: peer is only for os linux", name)
 		}
@@ -100,11 +101,11 @@ func LoadInventory(path string) (*Inventory, error) {
 			if d.Container == "" {
 				d.Container = "cbb"
 			}
-			// The hub makes the group with cbb new and so holds its CA
+			// The main device makes the group with cbb new and so holds its CA
 			// keys, which never go into a container (docs/design.md,
 			// "Docker"): it joins as an ordinary member.
-			if d.Has("hub") {
-				return nil, fmt.Errorf("device %s: a container joins as an ordinary member and never holds the group's keys; give the role hub to another device", name)
+			if d.Has("main") {
+				return nil, fmt.Errorf("device %s: a container joins as an ordinary member and never holds the group's keys; give the role main to another device", name)
 			}
 		} else if d.Container != "" {
 			return nil, fmt.Errorf("device %s: container is only for os docker", name)
@@ -119,8 +120,8 @@ func LoadInventory(path string) (*Inventory, error) {
 			if !netnsName.MatchString(name) {
 				return nil, fmt.Errorf("device %s: a device of os netns needs a name of 1 to 10 small letters and digits", name)
 			}
-			if d.Has("hub") {
-				return nil, fmt.Errorf("device %s: a member in a namespace keeps its keys in files; give the role hub to another device", name)
+			if d.Has("main") {
+				return nil, fmt.Errorf("device %s: a member in a namespace keeps its keys in files; give the role main to another device", name)
 			}
 		}
 	}

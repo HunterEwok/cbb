@@ -12,47 +12,27 @@
 
 /* Struct definitions */
 typedef struct _cbb_api_v1_Endpoint {
+    /* `host:port`. */
     char *endpoint;
     bool connected;
-    /* How many other devices of the group are at the relay now. */
-    uint32_t online;
-    bool registered;
-    /* Unix milliseconds. */
-    uint64_t seen_ms;
-    bool entries_stale;
+    /* Why the last connection ended, or none came about. */
     char *error;
     char *detail;
     /* The project's own server (cbb.tools), which the apps name rather than
  show by its address. */
     bool project;
+    /* The longest text that goes over it, in bytes; 0 where there is no such
+ limit, or nobody knows yet. */
+    uint64_t most_text;
+    /* Its link has a secret path, which is said nowhere. */
+    bool secret_path;
 } cbb_api_v1_Endpoint;
 
 typedef struct _cbb_api_v1_Away {
     bool on;
-    /* The hub this device goes through. */
-    bool has_hub;
-    cbb_api_v1_DeviceRef hub;
-    /* Waits for its hub; another device carries its copies meanwhile. */
-    bool standby;
-    bool has_through;
-    cbb_api_v1_DeviceRef through;
-    bool has_relay;
-    cbb_api_v1_Endpoint relay;
-    bool has_forwarder;
-    cbb_api_v1_Endpoint forwarder;
-    /* The keys of the tunnel are kept in a file. */
-    bool keys_in_file;
-    char *error;
-    char *detail;
-    /* The main device: server credential periods are due or overdue. */
-    bool period_due;
-    bool period_overdue;
-    /* This computer serves as a hub of the group. */
-    bool serving;
-    /* On a hub: its tunnel hides as AmneziaWG, and its clients may come over
- VLESS to its forwarder. */
-    bool obfuscated;
-    bool vless;
+    /* The server of the group, and how this device stands with it. */
+    bool has_server;
+    cbb_api_v1_Endpoint server;
 } cbb_api_v1_Away;
 
 /* away.status */
@@ -67,54 +47,14 @@ typedef struct _cbb_api_v1_AwaySet {
     bool consent;
 } cbb_api_v1_AwaySet;
 
-/* away.relays (the main device): "address pin" entries, "default" for the
- project's relay, empty for none. */
-typedef struct _cbb_api_v1_AwayRelays {
-    pb_size_t relays_count;
-    char **relays;
+/* away.server (the main device): the server that every device of the group
+ uses from now on. */
+typedef struct _cbb_api_v1_AwayServer {
+    /* Its link, cbb://server?…; empty for the project's own one. */
+    char *link;
+    /* The person agreed to reach that server. */
     bool consent;
-} cbb_api_v1_AwayRelays;
-
-typedef struct _cbb_api_v1_AwayRelaysResult {
-    pb_size_t relays_count;
-    char **relays;
-} cbb_api_v1_AwayRelaysResult;
-
-/* away.hubs (core 0.6, the main device or an admin with the hub power):
- the hubs in priority order, 1 to 16. */
-typedef struct _cbb_api_v1_AwayHubs {
-    pb_size_t hubs_count;
-    pb_bytes_array_t **hubs;
-} cbb_api_v1_AwayHubs;
-
-/* away.serve: make a computer serve as a hub, or stop. */
-typedef struct _cbb_api_v1_AwayServe {
-    /* Empty for this computer; another computer gets a command. */
-    pb_bytes_array_t *device;
-    bool on;
-    pb_size_t addrs_count;
-    char **addrs;
-    uint32_t port;
-    /* host:port or "default". */
-    char *forwarder;
-    /* Base64 pin or "default". */
-    char *forwarder_key;
-    /* A hub serves plain WireGuard; obfuscate_on turns AmneziaWG on, for
- networks that block VPNs, and vless_on VLESS at its forwarder as well,
- for networks that let only the web through. A hub set again keeps what
- it had where the request says neither on nor off. */
-    bool obfuscate_off;
-    bool vless_off;
-    bool keep;
-    bool consent;
-    /* Stop even while devices go through it. */
-    bool force;
-    /* Another computer that is no admin becomes a hub that only passes the
- copies on and reads none of them. */
-    bool forward_only;
-    bool obfuscate_on;
-    bool vless_on;
-} cbb_api_v1_AwayServe;
+} cbb_api_v1_AwayServer;
 
 /* network.home: the networks this computer is on now are home. */
 typedef struct _cbb_api_v1_NetworkHome {
@@ -127,103 +67,50 @@ extern "C" {
 #endif
 
 /* Initializer values for message structs */
-#define cbb_api_v1_Away_init_default             {0, false, cbb_api_v1_DeviceRef_init_default, 0, false, cbb_api_v1_DeviceRef_init_default, false, cbb_api_v1_Endpoint_init_default, false, cbb_api_v1_Endpoint_init_default, 0, NULL, NULL, 0, 0, 0, 0, 0}
-#define cbb_api_v1_Endpoint_init_default         {NULL, 0, 0, 0, 0, 0, NULL, NULL, 0}
+#define cbb_api_v1_Away_init_default             {0, false, cbb_api_v1_Endpoint_init_default}
+#define cbb_api_v1_Endpoint_init_default         {NULL, 0, NULL, NULL, 0, 0, 0}
 #define cbb_api_v1_AwayStatus_init_default       {0}
 #define cbb_api_v1_AwaySet_init_default          {0, 0}
-#define cbb_api_v1_AwayRelays_init_default       {0, NULL, 0}
-#define cbb_api_v1_AwayRelaysResult_init_default {0, NULL}
-#define cbb_api_v1_AwayHubs_init_default         {0, NULL}
-#define cbb_api_v1_AwayServe_init_default        {NULL, 0, 0, NULL, 0, NULL, NULL, 0, 0, 0, 0, 0, 0, 0, 0}
+#define cbb_api_v1_AwayServer_init_default       {NULL, 0}
 #define cbb_api_v1_NetworkHome_init_default      {0}
-#define cbb_api_v1_Away_init_zero                {0, false, cbb_api_v1_DeviceRef_init_zero, 0, false, cbb_api_v1_DeviceRef_init_zero, false, cbb_api_v1_Endpoint_init_zero, false, cbb_api_v1_Endpoint_init_zero, 0, NULL, NULL, 0, 0, 0, 0, 0}
-#define cbb_api_v1_Endpoint_init_zero            {NULL, 0, 0, 0, 0, 0, NULL, NULL, 0}
+#define cbb_api_v1_Away_init_zero                {0, false, cbb_api_v1_Endpoint_init_zero}
+#define cbb_api_v1_Endpoint_init_zero            {NULL, 0, NULL, NULL, 0, 0, 0}
 #define cbb_api_v1_AwayStatus_init_zero          {0}
 #define cbb_api_v1_AwaySet_init_zero             {0, 0}
-#define cbb_api_v1_AwayRelays_init_zero          {0, NULL, 0}
-#define cbb_api_v1_AwayRelaysResult_init_zero    {0, NULL}
-#define cbb_api_v1_AwayHubs_init_zero            {0, NULL}
-#define cbb_api_v1_AwayServe_init_zero           {NULL, 0, 0, NULL, 0, NULL, NULL, 0, 0, 0, 0, 0, 0, 0, 0}
+#define cbb_api_v1_AwayServer_init_zero          {NULL, 0}
 #define cbb_api_v1_NetworkHome_init_zero         {0}
 
 /* Field tags (for use in manual encoding/decoding) */
 #define cbb_api_v1_Endpoint_endpoint_tag         1
 #define cbb_api_v1_Endpoint_connected_tag        2
-#define cbb_api_v1_Endpoint_online_tag           3
-#define cbb_api_v1_Endpoint_registered_tag       4
-#define cbb_api_v1_Endpoint_seen_ms_tag          5
-#define cbb_api_v1_Endpoint_entries_stale_tag    6
 #define cbb_api_v1_Endpoint_error_tag            7
 #define cbb_api_v1_Endpoint_detail_tag           8
 #define cbb_api_v1_Endpoint_project_tag          9
+#define cbb_api_v1_Endpoint_most_text_tag        10
+#define cbb_api_v1_Endpoint_secret_path_tag      11
 #define cbb_api_v1_Away_on_tag                   1
-#define cbb_api_v1_Away_hub_tag                  2
-#define cbb_api_v1_Away_standby_tag              3
-#define cbb_api_v1_Away_through_tag              4
-#define cbb_api_v1_Away_relay_tag                5
-#define cbb_api_v1_Away_forwarder_tag            6
-#define cbb_api_v1_Away_keys_in_file_tag         7
-#define cbb_api_v1_Away_error_tag                8
-#define cbb_api_v1_Away_detail_tag               9
-#define cbb_api_v1_Away_period_due_tag           10
-#define cbb_api_v1_Away_period_overdue_tag       11
-#define cbb_api_v1_Away_serving_tag              12
-#define cbb_api_v1_Away_obfuscated_tag           13
-#define cbb_api_v1_Away_vless_tag                14
+#define cbb_api_v1_Away_server_tag               15
 #define cbb_api_v1_AwaySet_on_tag                1
 #define cbb_api_v1_AwaySet_consent_tag           2
-#define cbb_api_v1_AwayRelays_relays_tag         1
-#define cbb_api_v1_AwayRelays_consent_tag        2
-#define cbb_api_v1_AwayRelaysResult_relays_tag   1
-#define cbb_api_v1_AwayHubs_hubs_tag             1
-#define cbb_api_v1_AwayServe_device_tag          1
-#define cbb_api_v1_AwayServe_on_tag              2
-#define cbb_api_v1_AwayServe_addrs_tag           3
-#define cbb_api_v1_AwayServe_port_tag            4
-#define cbb_api_v1_AwayServe_forwarder_tag       5
-#define cbb_api_v1_AwayServe_forwarder_key_tag   6
-#define cbb_api_v1_AwayServe_obfuscate_off_tag   7
-#define cbb_api_v1_AwayServe_vless_off_tag       8
-#define cbb_api_v1_AwayServe_keep_tag            9
-#define cbb_api_v1_AwayServe_consent_tag         10
-#define cbb_api_v1_AwayServe_force_tag           11
-#define cbb_api_v1_AwayServe_forward_only_tag    12
-#define cbb_api_v1_AwayServe_obfuscate_on_tag    13
-#define cbb_api_v1_AwayServe_vless_on_tag        14
+#define cbb_api_v1_AwayServer_link_tag           1
+#define cbb_api_v1_AwayServer_consent_tag        2
 
 /* Struct field encoding specification for nanopb */
 #define cbb_api_v1_Away_FIELDLIST(X, a) \
 X(a, STATIC,   SINGULAR, BOOL,     on,                1) \
-X(a, STATIC,   OPTIONAL, MESSAGE,  hub,               2) \
-X(a, STATIC,   SINGULAR, BOOL,     standby,           3) \
-X(a, STATIC,   OPTIONAL, MESSAGE,  through,           4) \
-X(a, STATIC,   OPTIONAL, MESSAGE,  relay,             5) \
-X(a, STATIC,   OPTIONAL, MESSAGE,  forwarder,         6) \
-X(a, STATIC,   SINGULAR, BOOL,     keys_in_file,      7) \
-X(a, POINTER,  SINGULAR, STRING,   error,             8) \
-X(a, POINTER,  SINGULAR, STRING,   detail,            9) \
-X(a, STATIC,   SINGULAR, BOOL,     period_due,       10) \
-X(a, STATIC,   SINGULAR, BOOL,     period_overdue,   11) \
-X(a, STATIC,   SINGULAR, BOOL,     serving,          12) \
-X(a, STATIC,   SINGULAR, BOOL,     obfuscated,       13) \
-X(a, STATIC,   SINGULAR, BOOL,     vless,            14)
+X(a, STATIC,   OPTIONAL, MESSAGE,  server,           15)
 #define cbb_api_v1_Away_CALLBACK NULL
 #define cbb_api_v1_Away_DEFAULT NULL
-#define cbb_api_v1_Away_hub_MSGTYPE cbb_api_v1_DeviceRef
-#define cbb_api_v1_Away_through_MSGTYPE cbb_api_v1_DeviceRef
-#define cbb_api_v1_Away_relay_MSGTYPE cbb_api_v1_Endpoint
-#define cbb_api_v1_Away_forwarder_MSGTYPE cbb_api_v1_Endpoint
+#define cbb_api_v1_Away_server_MSGTYPE cbb_api_v1_Endpoint
 
 #define cbb_api_v1_Endpoint_FIELDLIST(X, a) \
 X(a, POINTER,  SINGULAR, STRING,   endpoint,          1) \
 X(a, STATIC,   SINGULAR, BOOL,     connected,         2) \
-X(a, STATIC,   SINGULAR, UINT32,   online,            3) \
-X(a, STATIC,   SINGULAR, BOOL,     registered,        4) \
-X(a, STATIC,   SINGULAR, UINT64,   seen_ms,           5) \
-X(a, STATIC,   SINGULAR, BOOL,     entries_stale,     6) \
 X(a, POINTER,  SINGULAR, STRING,   error,             7) \
 X(a, POINTER,  SINGULAR, STRING,   detail,            8) \
-X(a, STATIC,   SINGULAR, BOOL,     project,           9)
+X(a, STATIC,   SINGULAR, BOOL,     project,           9) \
+X(a, STATIC,   SINGULAR, UINT64,   most_text,        10) \
+X(a, STATIC,   SINGULAR, BOOL,     secret_path,      11)
 #define cbb_api_v1_Endpoint_CALLBACK NULL
 #define cbb_api_v1_Endpoint_DEFAULT NULL
 
@@ -238,39 +125,11 @@ X(a, STATIC,   SINGULAR, BOOL,     consent,           2)
 #define cbb_api_v1_AwaySet_CALLBACK NULL
 #define cbb_api_v1_AwaySet_DEFAULT NULL
 
-#define cbb_api_v1_AwayRelays_FIELDLIST(X, a) \
-X(a, POINTER,  REPEATED, STRING,   relays,            1) \
+#define cbb_api_v1_AwayServer_FIELDLIST(X, a) \
+X(a, POINTER,  SINGULAR, STRING,   link,              1) \
 X(a, STATIC,   SINGULAR, BOOL,     consent,           2)
-#define cbb_api_v1_AwayRelays_CALLBACK NULL
-#define cbb_api_v1_AwayRelays_DEFAULT NULL
-
-#define cbb_api_v1_AwayRelaysResult_FIELDLIST(X, a) \
-X(a, POINTER,  REPEATED, STRING,   relays,            1)
-#define cbb_api_v1_AwayRelaysResult_CALLBACK NULL
-#define cbb_api_v1_AwayRelaysResult_DEFAULT NULL
-
-#define cbb_api_v1_AwayHubs_FIELDLIST(X, a) \
-X(a, POINTER,  REPEATED, BYTES,    hubs,              1)
-#define cbb_api_v1_AwayHubs_CALLBACK NULL
-#define cbb_api_v1_AwayHubs_DEFAULT NULL
-
-#define cbb_api_v1_AwayServe_FIELDLIST(X, a) \
-X(a, POINTER,  SINGULAR, BYTES,    device,            1) \
-X(a, STATIC,   SINGULAR, BOOL,     on,                2) \
-X(a, POINTER,  REPEATED, STRING,   addrs,             3) \
-X(a, STATIC,   SINGULAR, UINT32,   port,              4) \
-X(a, POINTER,  SINGULAR, STRING,   forwarder,         5) \
-X(a, POINTER,  SINGULAR, STRING,   forwarder_key,     6) \
-X(a, STATIC,   SINGULAR, BOOL,     obfuscate_off,     7) \
-X(a, STATIC,   SINGULAR, BOOL,     vless_off,         8) \
-X(a, STATIC,   SINGULAR, BOOL,     keep,              9) \
-X(a, STATIC,   SINGULAR, BOOL,     consent,          10) \
-X(a, STATIC,   SINGULAR, BOOL,     force,            11) \
-X(a, STATIC,   SINGULAR, BOOL,     forward_only,     12) \
-X(a, STATIC,   SINGULAR, BOOL,     obfuscate_on,     13) \
-X(a, STATIC,   SINGULAR, BOOL,     vless_on,         14)
-#define cbb_api_v1_AwayServe_CALLBACK NULL
-#define cbb_api_v1_AwayServe_DEFAULT NULL
+#define cbb_api_v1_AwayServer_CALLBACK NULL
+#define cbb_api_v1_AwayServer_DEFAULT NULL
 
 #define cbb_api_v1_NetworkHome_FIELDLIST(X, a) \
 
@@ -281,10 +140,7 @@ extern const pb_msgdesc_t cbb_api_v1_Away_msg;
 extern const pb_msgdesc_t cbb_api_v1_Endpoint_msg;
 extern const pb_msgdesc_t cbb_api_v1_AwayStatus_msg;
 extern const pb_msgdesc_t cbb_api_v1_AwaySet_msg;
-extern const pb_msgdesc_t cbb_api_v1_AwayRelays_msg;
-extern const pb_msgdesc_t cbb_api_v1_AwayRelaysResult_msg;
-extern const pb_msgdesc_t cbb_api_v1_AwayHubs_msg;
-extern const pb_msgdesc_t cbb_api_v1_AwayServe_msg;
+extern const pb_msgdesc_t cbb_api_v1_AwayServer_msg;
 extern const pb_msgdesc_t cbb_api_v1_NetworkHome_msg;
 
 /* Defines for backwards compatibility with code written before nanopb-0.4.0 */
@@ -292,19 +148,13 @@ extern const pb_msgdesc_t cbb_api_v1_NetworkHome_msg;
 #define cbb_api_v1_Endpoint_fields &cbb_api_v1_Endpoint_msg
 #define cbb_api_v1_AwayStatus_fields &cbb_api_v1_AwayStatus_msg
 #define cbb_api_v1_AwaySet_fields &cbb_api_v1_AwaySet_msg
-#define cbb_api_v1_AwayRelays_fields &cbb_api_v1_AwayRelays_msg
-#define cbb_api_v1_AwayRelaysResult_fields &cbb_api_v1_AwayRelaysResult_msg
-#define cbb_api_v1_AwayHubs_fields &cbb_api_v1_AwayHubs_msg
-#define cbb_api_v1_AwayServe_fields &cbb_api_v1_AwayServe_msg
+#define cbb_api_v1_AwayServer_fields &cbb_api_v1_AwayServer_msg
 #define cbb_api_v1_NetworkHome_fields &cbb_api_v1_NetworkHome_msg
 
 /* Maximum encoded size of messages (where known) */
 /* cbb_api_v1_Away_size depends on runtime parameters */
 /* cbb_api_v1_Endpoint_size depends on runtime parameters */
-/* cbb_api_v1_AwayRelays_size depends on runtime parameters */
-/* cbb_api_v1_AwayRelaysResult_size depends on runtime parameters */
-/* cbb_api_v1_AwayHubs_size depends on runtime parameters */
-/* cbb_api_v1_AwayServe_size depends on runtime parameters */
+/* cbb_api_v1_AwayServer_size depends on runtime parameters */
 #define CBB_API_V1_CBB_API_V1_AWAY_PB_H_MAX_SIZE cbb_api_v1_AwaySet_size
 #define cbb_api_v1_AwaySet_size                  4
 #define cbb_api_v1_AwayStatus_size               0

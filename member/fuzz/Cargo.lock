@@ -118,7 +118,8 @@ dependencies = [
  "base64",
  "chacha20",
  "chacha20poly1305",
- "cpb",
+ "ciphered-private-bus",
+ "ciphered-private-bus-protocols",
  "crypto-bigint",
  "der",
  "getrandom 0.4.3",
@@ -153,17 +154,8 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+ "socket2",
  "zeroize",
-]
-
-[[package]]
-name = "cbb-mailbox"
-version = "0.1.0"
-dependencies = [
- "cbb-core",
- "libc",
- "rustls",
- "windows-sys 0.101.0",
 ]
 
 [[package]]
@@ -176,7 +168,6 @@ dependencies = [
  "cbb-api",
  "cbb-core",
  "cbb-engine",
- "cbb-mailbox",
  "des",
  "getrandom 0.4.3",
  "hkdf",
@@ -262,6 +253,48 @@ dependencies = [
 ]
 
 [[package]]
+name = "ciphered-private-bus"
+version = "1.0.0-rc.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a3e4e60d9b24adcc8e0b6f8cca4282635aef42b9cf3e545fab98d7de5b42d193"
+dependencies = [
+ "chacha20",
+ "chacha20poly1305",
+ "cipher",
+ "ciphered-private-bus-lowmem",
+ "hmac",
+ "ml-dsa",
+ "ml-kem",
+ "p256",
+ "poly1305",
+ "rand_core",
+ "sha2",
+ "sha3",
+ "shake",
+ "subtle",
+ "x25519-dalek",
+ "zeroize",
+]
+
+[[package]]
+name = "ciphered-private-bus-lowmem"
+version = "1.0.0-rc.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "46f88a0048cb4fbc9f38e042caae6b2301ac1460c4524caaaebc3757b6c03a6c"
+dependencies = [
+ "cc",
+]
+
+[[package]]
+name = "ciphered-private-bus-protocols"
+version = "1.0.0-rc.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "724f74552149d42a9275b79e96c6efdac892137f3326f19dc78fd42169fbcbd6"
+dependencies = [
+ "ciphered-private-bus",
+]
+
+[[package]]
 name = "cmov"
 version = "0.5.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -298,37 +331,6 @@ name = "core-foundation-sys"
 version = "0.8.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "773648b94d0e5d620f64f280777445740e61fe701025087ec8b57f45c791888b"
-
-[[package]]
-name = "cpb"
-version = "0.0.0"
-source = "git+https://github.com/HunterEwok/ciphered-private-bus?rev=3d9eb023396bdf7dd5416bfafb770dd7f48bc674#3d9eb023396bdf7dd5416bfafb770dd7f48bc674"
-dependencies = [
- "chacha20",
- "chacha20poly1305",
- "cipher",
- "cpb-mldsa-native",
- "hmac",
- "ml-dsa",
- "ml-kem",
- "p256",
- "poly1305",
- "rand_core",
- "sha2",
- "sha3",
- "shake",
- "subtle",
- "x25519-dalek",
- "zeroize",
-]
-
-[[package]]
-name = "cpb-mldsa-native"
-version = "0.0.0"
-source = "git+https://github.com/HunterEwok/ciphered-private-bus?rev=3d9eb023396bdf7dd5416bfafb770dd7f48bc674#3d9eb023396bdf7dd5416bfafb770dd7f48bc674"
-dependencies = [
- "cc",
-]
 
 [[package]]
 name = "cpubits"
@@ -1154,9 +1156,9 @@ dependencies = [
 
 [[package]]
 name = "rustls"
-version = "0.23.46"
+version = "0.23.49"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "48e13bd8c0e9365c43cfa5c9e8f9ad49d3c8444926c9aac819e0e4dc503c8fdf"
+checksum = "4f50569e424c72a5b49c9f321ca3ecde65f8eb362d4e4c97d651575eb6bec11f"
 dependencies = [
  "once_cell",
  "rustls-pki-types",
@@ -1204,7 +1206,7 @@ dependencies = [
  "security-framework",
  "security-framework-sys",
  "webpki-root-certs",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -1607,7 +1609,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

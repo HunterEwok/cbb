@@ -14,7 +14,6 @@ import com.squareup.wire.ProtoReader
 import com.squareup.wire.ProtoWriter
 import com.squareup.wire.ReverseProtoWriter
 import com.squareup.wire.Syntax.PROTO_3
-import com.squareup.wire.WireField
 import com.squareup.wire.`internal`.JvmField
 import kotlin.Any
 import kotlin.AssertionError
@@ -26,20 +25,12 @@ import kotlin.Long
 import kotlin.Nothing
 import kotlin.String
 import kotlin.Suppress
-import kotlin.Unit
 import okio.ByteString
 
 /**
- * host.release.held: the newest held release or entry points file.
+ * host.release.held: the newest held release.
  */
 public class HostReleaseHeld(
-  @field:WireField(
-    tag = 1,
-    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
-    label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 0,
-  )
-  public val entries: Boolean = false,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<HostReleaseHeld, Nothing>(ADAPTER, unknownFields) {
   @Deprecated(
@@ -52,27 +43,14 @@ public class HostReleaseHeld(
     if (other === this) return true
     if (other !is HostReleaseHeld) return false
     if (unknownFields != other.unknownFields) return false
-    if (entries != other.entries) return false
     return true
   }
 
-  override fun hashCode(): Int {
-    var result = super.hashCode
-    if (result == 0) {
-      result = unknownFields.hashCode()
-      result = result * 37 + entries.hashCode()
-      super.hashCode = result
-    }
-    return result
-  }
+  override fun hashCode(): Int = unknownFields.hashCode()
 
-  override fun toString(): String {
-    val result = mutableListOf<String>()
-    result += """entries=$entries"""
-    return result.joinToString(prefix = "HostReleaseHeld{", separator = ", ", postfix = "}")
-  }
+  override fun toString(): String = "HostReleaseHeld{}"
 
-  public fun copy(entries: Boolean = this.entries, unknownFields: ByteString = this.unknownFields): HostReleaseHeld = HostReleaseHeld(entries, unknownFields)
+  public fun copy(unknownFields: ByteString = this.unknownFields): HostReleaseHeld = HostReleaseHeld(unknownFields)
 
   public companion object {
     @JvmField
@@ -84,46 +62,19 @@ public class HostReleaseHeld(
       null,
       "cbb/api/v1/host.proto"
     ) {
-      override fun encodedSize(`value`: HostReleaseHeld): Int {
-        var size = value.unknownFields.size
-        if (value.entries != false) {
-          size += ProtoAdapter.BOOL.encodedSizeWithTag(1, value.entries)
-        }
-        return size
-      }
+      override fun encodedSize(`value`: HostReleaseHeld): Int = value.unknownFields.size
 
       override fun encode(writer: ProtoWriter, `value`: HostReleaseHeld) {
-        if (value.entries != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 1, value.entries)
-        }
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: HostReleaseHeld) {
         writer.writeBytes(value.unknownFields)
-        if (value.entries != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 1, value.entries)
-        }
       }
 
       override fun decode(reader: ProtoReader): HostReleaseHeld {
-        var entries: Boolean = false
-        val unknownFields = reader.forEachTag { tag ->
-          if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
-            when (tag) {
-              1 -> {
-                reader.readUnknownField(tag)
-                return@forEachTag Unit
-              }
-            }
-          }
-          when (tag) {
-            1 -> entries = ProtoAdapter.BOOL.decode(reader)
-            else -> reader.readUnknownField(tag)
-          }
-        }
+        val unknownFields = reader.forEachTag(reader::readUnknownField)
         return HostReleaseHeld(
-          entries = entries,
           unknownFields = unknownFields
         )
       }

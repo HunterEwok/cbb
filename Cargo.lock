@@ -126,13 +126,15 @@ dependencies = [
  "cbb-core",
  "chacha20",
  "chacha20poly1305",
- "cpb",
+ "ciphered-private-bus",
+ "ciphered-private-bus-protocols",
  "crypto-bigint",
  "der",
  "getrandom 0.4.4",
  "hkdf",
  "hmac",
  "hpke",
+ "ml-dsa",
  "ml-kem",
  "p256",
  "p384",
@@ -156,14 +158,17 @@ dependencies = [
  "cbb-api",
  "cbb-core",
  "cbb-mailbox",
- "cpb",
+ "ciphered-private-bus",
  "getrandom 0.4.4",
+ "hkdf",
+ "ml-dsa",
  "prost",
  "rustls",
  "rustls-platform-verifier",
  "serde",
  "serde_json",
  "sha2",
+ "socket2",
  "zeroize",
 ]
 
@@ -175,7 +180,8 @@ dependencies = [
  "cbb-core",
  "cbb-engine",
  "cbb-member",
- "cpb",
+ "ciphered-private-bus",
+ "ml-dsa",
  "prost",
  "qrcode",
  "rqrr",
@@ -192,7 +198,6 @@ dependencies = [
  "libc",
  "proptest",
  "rustls",
- "windows-sys 0.101.0",
 ]
 
 [[package]]
@@ -206,7 +211,7 @@ dependencies = [
  "cbb-core",
  "cbb-engine",
  "cbb-mailbox",
- "cpb",
+ "ciphered-private-bus",
  "des",
  "getrandom 0.4.4",
  "hkdf",
@@ -214,6 +219,7 @@ dependencies = [
  "if-addrs 0.16.0",
  "libc",
  "mdns-sd",
+ "ml-dsa",
  "p256",
  "png",
  "prost",
@@ -223,6 +229,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+ "socket2",
  "windows",
  "windows-sys 0.101.0",
  "zeroize",
@@ -295,6 +302,48 @@ dependencies = [
 ]
 
 [[package]]
+name = "ciphered-private-bus"
+version = "1.0.0-rc.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a3e4e60d9b24adcc8e0b6f8cca4282635aef42b9cf3e545fab98d7de5b42d193"
+dependencies = [
+ "chacha20",
+ "chacha20poly1305",
+ "cipher",
+ "ciphered-private-bus-lowmem",
+ "hmac",
+ "ml-dsa",
+ "ml-kem",
+ "p256",
+ "poly1305",
+ "rand_core",
+ "sha2",
+ "sha3",
+ "shake",
+ "subtle",
+ "x25519-dalek",
+ "zeroize",
+]
+
+[[package]]
+name = "ciphered-private-bus-lowmem"
+version = "1.0.0-rc.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "46f88a0048cb4fbc9f38e042caae6b2301ac1460c4524caaaebc3757b6c03a6c"
+dependencies = [
+ "cc",
+]
+
+[[package]]
+name = "ciphered-private-bus-protocols"
+version = "1.0.0-rc.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "724f74552149d42a9275b79e96c6efdac892137f3326f19dc78fd42169fbcbd6"
+dependencies = [
+ "ciphered-private-bus",
+]
+
+[[package]]
 name = "cmov"
 version = "0.5.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -337,37 +386,6 @@ name = "core_detect"
 version = "1.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7f8f80099a98041a3d1622845c271458a2d73e688351bf3cb999266764b81d48"
-
-[[package]]
-name = "cpb"
-version = "0.0.0"
-source = "git+https://github.com/HunterEwok/ciphered-private-bus?rev=3d9eb023396bdf7dd5416bfafb770dd7f48bc674#3d9eb023396bdf7dd5416bfafb770dd7f48bc674"
-dependencies = [
- "chacha20",
- "chacha20poly1305",
- "cipher",
- "cpb-mldsa-native",
- "hmac",
- "ml-dsa",
- "ml-kem",
- "p256",
- "poly1305",
- "rand_core",
- "sha2",
- "sha3",
- "shake",
- "subtle",
- "x25519-dalek",
- "zeroize",
-]
-
-[[package]]
-name = "cpb-mldsa-native"
-version = "0.0.0"
-source = "git+https://github.com/HunterEwok/ciphered-private-bus?rev=3d9eb023396bdf7dd5416bfafb770dd7f48bc674#3d9eb023396bdf7dd5416bfafb770dd7f48bc674"
-dependencies = [
- "cc",
-]
 
 [[package]]
 name = "cpubits"

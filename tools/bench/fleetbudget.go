@@ -91,7 +91,7 @@ func budgetsCase(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 	if g == nil || len(g.members) != 1 {
 		return
 	}
-	hub := g.hub
+	main := g.main
 	for _, b := range budgets {
 		p := name + "/" + b.class + "/"
 		var d *Device
@@ -100,19 +100,19 @@ func budgetsCase(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 			if d, err = f.AddSmallWith(ctx, []string{"--cpus", b.cpus, "--memory", b.mem, "--memory-swap", b.mem}); err != nil {
 				return err
 			}
-			if err := joinSmall(ctx, hub, d); err != nil {
+			if err := joinSmall(ctx, main, d); err != nil {
 				return err
 			}
-			return syncs(ctx, g, hub, d, "to the "+b.class, timeout)
+			return syncs(ctx, g, main, d, "to the "+b.class, timeout)
 		}) != nil {
 			continue
 		}
-		budgetOf(ctx, r, g, hub, d, b, p, timeout)
+		budgetOf(ctx, r, g, main, d, b, p, timeout)
 	}
 }
 
 // budgetOf measures the small device d against b.
-func budgetOf(ctx context.Context, r *Report, g *benchGroup, hub, d *Device, b budget, p string, timeout time.Duration) {
+func budgetOf(ctx context.Context, r *Report, g *benchGroup, main, d *Device, b budget, p string, timeout time.Duration) {
 	time.Sleep(time.Minute) // the join's work done
 	pid, rss, _, err := serviceUse(ctx, d)
 	if err != nil {
@@ -145,11 +145,11 @@ func budgetOf(ctx context.Context, r *Report, g *benchGroup, hub, d *Device, b b
 		sent := map[string]int64{}
 		for i := range 20 {
 			text := fmt.Sprintf("cbb-bench %s e12 %s %d", g.run, b.class, i)
-			t, err := nowNS(ctx, hub)
+			t, err := nowNS(ctx, main)
 			if err != nil {
 				return err
 			}
-			if err := Copy(ctx, hub, text); err != nil {
+			if err := Copy(ctx, main, text); err != nil {
 				return err
 			}
 			sent[text] = t
@@ -174,7 +174,7 @@ func budgetOf(ctx context.Context, r *Report, g *benchGroup, hub, d *Device, b b
 
 	if r.Do(p+"many-copies", func() error {
 		for i := range 200 {
-			if err := Copy(ctx, hub, fmt.Sprintf("cbb-bench %s e12 many %d", g.run, i)); err != nil {
+			if err := Copy(ctx, main, fmt.Sprintf("cbb-bench %s e12 many %d", g.run, i)); err != nil {
 				return err
 			}
 			time.Sleep(50 * time.Millisecond)

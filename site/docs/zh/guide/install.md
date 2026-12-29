@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 119129a23d43 -->
+<!-- source: 5f138cf46d4a -->
 # 安装
 
 写给在电脑、路由器或家用服务器上安装、更新、校验或卸载 Connect Beyond Borders 的人。手机、平板电脑、手表和电视应用见[应用](apps.md)。
@@ -57,7 +57,7 @@ curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | s
 
 这会将 `cbb` 安装到 `~/.local/bin`，并在你登录期间作为 `systemd` 用户服务运行。它不能与系统级安装共存。
 
-只有在无法进行常规安装时才使用无 root 安装。由于在你用户账户下运行的任何程序都可以读取其密钥文件，无 root 设备永远不能成为**主设备**、**管理员**或**中心节点**（[无 root 成员](how-it-works.md#rootless-members)）。无 root 安装也没有防火墙规则、不支持 TPM，也没有 `--console` 或 `--uinput` 辅助程序。
+只有在无法进行常规安装时才使用无 root 安装。由于在你用户账户下运行的任何程序都可以读取其密钥文件，无 root 设备永远不能成为**主设备**或**管理员**（[无 root 成员](how-it-works.md#rootless-members)）。无 root 安装也没有防火墙规则、不支持 TPM，也没有 `--console` 或 `--uinput` 辅助程序。
 
 - **注销后保持运行**：如果安装程序无法自动启用驻留（lingering），请让管理员运行一次 `sudo loginctl enable-linger YOUR-USER`。
 - **不带辅助程序**：传入 `--no-helper --rootless` 以同时省略 `cbb-helper`（见[小型设备上的无 root 安装](../../member/README.md#without-sudo-rootless)）。
@@ -156,7 +156,7 @@ curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | s
    apk update && apk add cbb
    ```
 
-`apk del cbb` 会移除软件包，同时保留 `/etc/cbb` 中的密钥。请注意，`mips` 和 `mipsle` 路由器版本仅在本地网络内同步（不支持通过互联网同步）。
+`apk del cbb` 会移除软件包，同时保留 `/etc/cbb` 中的密钥。
 
 ## FreeBSD
 
@@ -219,7 +219,7 @@ Connect Beyond Borders 需要传入的 **TCP 端口 8764**（或你自定义的�
   - 检查是否有新版本：`cbb update -check`
   - 安装最新的已签名版本：`sudo cbb update`（在 Windows 上，在管理员终端中运行 `cbb update`；在无 root 的 Linux 上，不用 `sudo` 直接运行 `cbb update`；在 SteamOS 上，运行 `sudo /opt/cbb/bin/cbb update`）。
 
-  `cbb update` 会保留你的设置和密钥，只安装项目签名的版本，拒绝旧版本；如果更新后的服务在一分钟内未能启动，会自动恢复到上一个版本。重新运行原来的 `get.sh` 或 `get.ps1` 命令同样可以更新。在用 `.pkg` 安装的 Mac 上，它还会更新 App，App 随后自动重新打开。
+  `cbb update` 会保留你的设置和密钥，只安装项目签名的版本，拒绝旧版本；如果更新后的服务在一分钟内未能启动，会自动恢复到上一个版本。重新运行原来的 `get.sh` 或 `get.ps1` 命令同样可以更新。无法访问互联网的电脑也能更新：从群组中已有新版本的设备获取。在用 `.pkg` 安装的 Mac 上，它还会更新 App，App 随后自动重新打开。
 - **Homebrew**：运行 `brew upgrade cbb`，然后重新运行 [Mac](#mac) 或 [Linux](#linux) 部分的 `install.sh` 命令。
 - **winget**：运行 `winget upgrade HunterEwok.cbb`，然后在管理员终端中运行 `cbb install`。
 - **Docker**：运行 `docker compose -f compose.home.yaml pull` 并重建容器。
@@ -285,6 +285,6 @@ Connect Beyond Borders 需要传入的 **TCP 端口 8764**（或你自定义的�
 
 卸载会移除程序、后台服务、剪贴板代理、更新定时器、安装程序添加的防火墙规则，以及（在 macOS 上）通过 `.pkg` 安装的 `/Applications/CBB.app`。你设备的密钥和群组状态会保留在磁盘上，这样重新安装即可重新加入同一个群组。
 
-- **同时删除密钥和群组状态**：在 Unix 系统上加上 `--purge`，或在 Windows 上以管理员身份在 PowerShell 中运行 `uninstall.ps1 -Purge`。之后，请在管理员设备上将该设备从群组中移除（`sudo cbb remove NAME` 或在手机应用中操作）。
+- **同时删除密钥和群组状态**：在 Unix 系统上加上 `--purge`，或在 Windows 上以管理员身份在 PowerShell 中运行 `uninstall.ps1 -Purge`。之后，请在主设备上将该设备从群组中移除（`sudo cbb remove NAME` 或在手机应用中操作）。
 - **退出群组但不卸载**：运行 `sudo cbb leave`（无 root 的 Linux 不加 `sudo`，Windows 上在管理员终端中运行 `cbb leave`）。这会删除设备的密钥和群组文件，同时保留 Connect Beyond Borders 已安装，使该设备可以再次加入群组。在主设备上，如果群组中还有其他设备，请加上 `-close`：群组对它们都会结束。等它们都开过机后，请在主设备上再次运行 `cbb leave`：当时关机的设备要从它那里得知。
   群组中开着的设备会立即将它从列表中移除。

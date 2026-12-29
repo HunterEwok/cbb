@@ -18,8 +18,6 @@ import com.squareup.wire.WireField
 import com.squareup.wire.`internal`.JvmField
 import com.squareup.wire.`internal`.countNonNull
 import com.squareup.wire.`internal`.decodeMessageOrMerge
-import com.squareup.wire.`internal`.immutableCopyOf
-import com.squareup.wire.`internal`.redactElements
 import com.squareup.wire.`internal`.sanitize
 import kotlin.Any
 import kotlin.AssertionError
@@ -32,7 +30,6 @@ import kotlin.Nothing
 import kotlin.String
 import kotlin.Suppress
 import kotlin.Unit
-import kotlin.collections.List
 import okio.ByteString
 
 public class Event(
@@ -60,16 +57,16 @@ public class Event(
   )
   public val clip_standing: Standing? = null,
   /**
-   * Core cpb: a large secret did not reach some readers.
+   * Files of another device are here whole.
    */
   @field:WireField(
-    tag = 22,
-    adapter = "cbb.api.v1.Event${'$'}SecretUndelivered#ADAPTER",
-    jsonName = "clipSecretUndelivered",
+    tag = 23,
+    adapter = "cbb.api.v1.Files#ADAPTER",
+    jsonName = "clipFilesArrived",
     oneofName = "event",
     schemaIndex = 2,
   )
-  public val clip_secret_undelivered: SecretUndelivered? = null,
+  public val clip_files_arrived: Files? = null,
   @field:WireField(
     tag = 60,
     adapter = "cbb.api.v1.GroupSnapshotResult#ADAPTER",
@@ -159,8 +156,8 @@ public class Event(
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<Event, Nothing>(ADAPTER, unknownFields) {
   init {
-    require(countNonNull(clip_arrived, clip_standing, clip_secret_undelivered, group_changed, group_notice, group_root_changed, group_halted, group_join_request, process, state_changed, engine_log, engine_bug) <= 1) {
-      "At most one of clip_arrived, clip_standing, clip_secret_undelivered, group_changed, group_notice, group_root_changed, group_halted, group_join_request, process, state_changed, engine_log, engine_bug may be non-null"
+    require(countNonNull(clip_arrived, clip_standing, clip_files_arrived, group_changed, group_notice, group_root_changed, group_halted, group_join_request, process, state_changed, engine_log, engine_bug) <= 1) {
+      "At most one of clip_arrived, clip_standing, clip_files_arrived, group_changed, group_notice, group_root_changed, group_halted, group_join_request, process, state_changed, engine_log, engine_bug may be non-null"
     }
   }
 
@@ -176,7 +173,7 @@ public class Event(
     if (unknownFields != other.unknownFields) return false
     if (clip_arrived != other.clip_arrived) return false
     if (clip_standing != other.clip_standing) return false
-    if (clip_secret_undelivered != other.clip_secret_undelivered) return false
+    if (clip_files_arrived != other.clip_files_arrived) return false
     if (group_changed != other.group_changed) return false
     if (group_notice != other.group_notice) return false
     if (group_root_changed != other.group_root_changed) return false
@@ -195,7 +192,7 @@ public class Event(
       result = unknownFields.hashCode()
       result = result * 37 + (clip_arrived?.hashCode() ?: 0)
       result = result * 37 + (clip_standing?.hashCode() ?: 0)
-      result = result * 37 + (clip_secret_undelivered?.hashCode() ?: 0)
+      result = result * 37 + (clip_files_arrived?.hashCode() ?: 0)
       result = result * 37 + (group_changed?.hashCode() ?: 0)
       result = result * 37 + (group_notice?.hashCode() ?: 0)
       result = result * 37 + (group_root_changed?.hashCode() ?: 0)
@@ -214,7 +211,7 @@ public class Event(
     val result = mutableListOf<String>()
     if (clip_arrived != null) result += """clip_arrived=$clip_arrived"""
     if (clip_standing != null) result += """clip_standing=$clip_standing"""
-    if (clip_secret_undelivered != null) result += """clip_secret_undelivered=$clip_secret_undelivered"""
+    if (clip_files_arrived != null) result += """clip_files_arrived=$clip_files_arrived"""
     if (group_changed != null) result += """group_changed=$group_changed"""
     if (group_notice != null) result += """group_notice=$group_notice"""
     if (group_root_changed != null) result += """group_root_changed=$group_root_changed"""
@@ -230,7 +227,7 @@ public class Event(
   public fun copy(
     clip_arrived: Copy? = this.clip_arrived,
     clip_standing: Standing? = this.clip_standing,
-    clip_secret_undelivered: SecretUndelivered? = this.clip_secret_undelivered,
+    clip_files_arrived: Files? = this.clip_files_arrived,
     group_changed: GroupSnapshotResult? = this.group_changed,
     group_notice: Notice? = this.group_notice,
     group_root_changed: RootChanged? = this.group_root_changed,
@@ -241,7 +238,7 @@ public class Event(
     engine_log: String? = this.engine_log,
     engine_bug: Error? = this.engine_bug,
     unknownFields: ByteString = this.unknownFields,
-  ): Event = Event(clip_arrived, clip_standing, clip_secret_undelivered, group_changed, group_notice, group_root_changed, group_halted, group_join_request, process, state_changed, engine_log, engine_bug, unknownFields)
+  ): Event = Event(clip_arrived, clip_standing, clip_files_arrived, group_changed, group_notice, group_root_changed, group_halted, group_join_request, process, state_changed, engine_log, engine_bug, unknownFields)
 
   public companion object {
     @JvmField
@@ -257,7 +254,7 @@ public class Event(
         var size = value.unknownFields.size
         size += Copy.ADAPTER.encodedSizeWithTag(20, value.clip_arrived)
         size += Standing.ADAPTER.encodedSizeWithTag(21, value.clip_standing)
-        size += SecretUndelivered.ADAPTER.encodedSizeWithTag(22, value.clip_secret_undelivered)
+        size += Files.ADAPTER.encodedSizeWithTag(23, value.clip_files_arrived)
         size += GroupSnapshotResult.ADAPTER.encodedSizeWithTag(60, value.group_changed)
         size += Notice.ADAPTER.encodedSizeWithTag(61, value.group_notice)
         size += RootChanged.ADAPTER.encodedSizeWithTag(62, value.group_root_changed)
@@ -273,7 +270,7 @@ public class Event(
       override fun encode(writer: ProtoWriter, `value`: Event) {
         Copy.ADAPTER.encodeWithTag(writer, 20, value.clip_arrived)
         Standing.ADAPTER.encodeWithTag(writer, 21, value.clip_standing)
-        SecretUndelivered.ADAPTER.encodeWithTag(writer, 22, value.clip_secret_undelivered)
+        Files.ADAPTER.encodeWithTag(writer, 23, value.clip_files_arrived)
         GroupSnapshotResult.ADAPTER.encodeWithTag(writer, 60, value.group_changed)
         Notice.ADAPTER.encodeWithTag(writer, 61, value.group_notice)
         RootChanged.ADAPTER.encodeWithTag(writer, 62, value.group_root_changed)
@@ -297,7 +294,7 @@ public class Event(
         RootChanged.ADAPTER.encodeWithTag(writer, 62, value.group_root_changed)
         Notice.ADAPTER.encodeWithTag(writer, 61, value.group_notice)
         GroupSnapshotResult.ADAPTER.encodeWithTag(writer, 60, value.group_changed)
-        SecretUndelivered.ADAPTER.encodeWithTag(writer, 22, value.clip_secret_undelivered)
+        Files.ADAPTER.encodeWithTag(writer, 23, value.clip_files_arrived)
         Standing.ADAPTER.encodeWithTag(writer, 21, value.clip_standing)
         Copy.ADAPTER.encodeWithTag(writer, 20, value.clip_arrived)
       }
@@ -305,7 +302,7 @@ public class Event(
       override fun decode(reader: ProtoReader): Event {
         var clip_arrived: Copy? = null
         var clip_standing: Standing? = null
-        var clip_secret_undelivered: SecretUndelivered? = null
+        var clip_files_arrived: Files? = null
         var group_changed: GroupSnapshotResult? = null
         var group_notice: Notice? = null
         var group_root_changed: RootChanged? = null
@@ -334,12 +331,12 @@ public class Event(
               event_tag = 21
             }
 
-            22 -> run {
-              if (event_tag != 22) {
-                clip_secret_undelivered = null
+            23 -> run {
+              if (event_tag != 23) {
+                clip_files_arrived = null
               }
-              clip_secret_undelivered = decodeMessageOrMerge(SecretUndelivered.ADAPTER, reader, clip_secret_undelivered)
-              event_tag = 22
+              clip_files_arrived = decodeMessageOrMerge(Files.ADAPTER, reader, clip_files_arrived)
+              event_tag = 23
             }
 
             60 -> run {
@@ -417,7 +414,7 @@ public class Event(
         return Event(
           clip_arrived = if (event_tag == 20) clip_arrived else null,
           clip_standing = if (event_tag == 21) clip_standing else null,
-          clip_secret_undelivered = if (event_tag == 22) clip_secret_undelivered else null,
+          clip_files_arrived = if (event_tag == 23) clip_files_arrived else null,
           group_changed = if (event_tag == 60) group_changed else null,
           group_notice = if (event_tag == 61) group_notice else null,
           group_root_changed = if (event_tag == 62) group_root_changed else null,
@@ -434,7 +431,7 @@ public class Event(
       override fun redact(`value`: Event): Event = value.copy(
         clip_arrived = value.clip_arrived?.let(Copy.ADAPTER::redact),
         clip_standing = value.clip_standing?.let(Standing.ADAPTER::redact),
-        clip_secret_undelivered = value.clip_secret_undelivered?.let(SecretUndelivered.ADAPTER::redact),
+        clip_files_arrived = value.clip_files_arrived?.let(Files.ADAPTER::redact),
         group_changed = value.group_changed?.let(GroupSnapshotResult.ADAPTER::redact),
         group_notice = value.group_notice?.let(Notice.ADAPTER::redact),
         group_root_changed = value.group_root_changed?.let(RootChanged.ADAPTER::redact),
@@ -448,127 +445,6 @@ public class Event(
     }
 
     private const val serialVersionUID: Long = 0L
-  }
-
-  public class SecretUndelivered(
-    @field:WireField(
-      tag = 1,
-      adapter = "com.squareup.wire.ProtoAdapter#BYTES",
-      label = WireField.Label.OMIT_IDENTITY,
-      schemaIndex = 0,
-    )
-    public val copy: ByteString = ByteString.EMPTY,
-    devices: List<DeviceRef> = emptyList(),
-    unknownFields: ByteString = ByteString.EMPTY,
-  ) : Message<SecretUndelivered, Nothing>(ADAPTER, unknownFields) {
-    @field:WireField(
-      tag = 2,
-      adapter = "cbb.api.v1.DeviceRef#ADAPTER",
-      label = WireField.Label.REPEATED,
-      schemaIndex = 1,
-    )
-    public val devices: List<DeviceRef> = immutableCopyOf("devices", devices)
-
-    @Deprecated(
-      message = "Shouldn't be used in Kotlin",
-      level = DeprecationLevel.HIDDEN,
-    )
-    override fun newBuilder(): Nothing = throw AssertionError("Builders are deprecated and only available in a javaInterop build; see https://square.github.io/wire/wire_compiler/#kotlin")
-
-    override fun equals(other: Any?): Boolean {
-      if (other === this) return true
-      if (other !is SecretUndelivered) return false
-      if (unknownFields != other.unknownFields) return false
-      if (copy != other.copy) return false
-      if (devices != other.devices) return false
-      return true
-    }
-
-    override fun hashCode(): Int {
-      var result = super.hashCode
-      if (result == 0) {
-        result = unknownFields.hashCode()
-        result = result * 37 + copy.hashCode()
-        result = result * 37 + devices.hashCode()
-        super.hashCode = result
-      }
-      return result
-    }
-
-    override fun toString(): String {
-      val result = mutableListOf<String>()
-      result += """copy=$copy"""
-      if (devices.isNotEmpty()) result += """devices=$devices"""
-      return result.joinToString(prefix = "SecretUndelivered{", separator = ", ", postfix = "}")
-    }
-
-    public fun copy(
-      copy: ByteString = this.copy,
-      devices: List<DeviceRef> = this.devices,
-      unknownFields: ByteString = this.unknownFields,
-    ): SecretUndelivered = SecretUndelivered(copy, devices, unknownFields)
-
-    public companion object {
-      @JvmField
-      public val ADAPTER: ProtoAdapter<SecretUndelivered> =
-          object : ProtoAdapter<SecretUndelivered>(
-        FieldEncoding.LENGTH_DELIMITED,
-        SecretUndelivered::class,
-        "type.googleapis.com/cbb.api.v1.Event.SecretUndelivered",
-        PROTO_3,
-        null,
-        "cbb/api/v1/envelope.proto"
-      ) {
-        override fun encodedSize(`value`: SecretUndelivered): Int {
-          var size = value.unknownFields.size
-          if (value.copy != okio.ByteString.EMPTY) {
-            size += ProtoAdapter.BYTES.encodedSizeWithTag(1, value.copy)
-          }
-          size += DeviceRef.ADAPTER.asRepeated().encodedSizeWithTag(2, value.devices)
-          return size
-        }
-
-        override fun encode(writer: ProtoWriter, `value`: SecretUndelivered) {
-          if (value.copy != okio.ByteString.EMPTY) {
-            ProtoAdapter.BYTES.encodeWithTag(writer, 1, value.copy)
-          }
-          DeviceRef.ADAPTER.asRepeated().encodeWithTag(writer, 2, value.devices)
-          writer.writeBytes(value.unknownFields)
-        }
-
-        override fun encode(writer: ReverseProtoWriter, `value`: SecretUndelivered) {
-          writer.writeBytes(value.unknownFields)
-          DeviceRef.ADAPTER.asRepeated().encodeWithTag(writer, 2, value.devices)
-          if (value.copy != okio.ByteString.EMPTY) {
-            ProtoAdapter.BYTES.encodeWithTag(writer, 1, value.copy)
-          }
-        }
-
-        override fun decode(reader: ProtoReader): SecretUndelivered {
-          var copy: ByteString = ByteString.EMPTY
-          val devices = mutableListOf<DeviceRef>()
-          val unknownFields = reader.forEachTag { tag ->
-            when (tag) {
-              1 -> copy = ProtoAdapter.BYTES.decode(reader)
-              2 -> devices.add(DeviceRef.ADAPTER.decode(reader))
-              else -> reader.readUnknownField(tag)
-            }
-          }
-          return SecretUndelivered(
-            copy = copy,
-            devices = devices,
-            unknownFields = unknownFields
-          )
-        }
-
-        override fun redact(`value`: SecretUndelivered): SecretUndelivered = value.copy(
-          devices = value.devices.redactElements(DeviceRef.ADAPTER),
-          unknownFields = ByteString.EMPTY
-        )
-      }
-
-      private const val serialVersionUID: Long = 0L
-    }
   }
 
   public class RootChanged(

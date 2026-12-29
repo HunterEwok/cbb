@@ -417,6 +417,39 @@ func TestSecretExpires(t *testing.T) {
 	expectCleared(t, b, ft, true)
 }
 
+// A copy is reported with the last write that the clipboard had, so that the service
+// sees whether an older copy was on its way over it.
+func TestCopySaysTheLastWrite(t *testing.T) {
+	socket := socketPath(t)
+	f := listenFake(t, socket)
+	b := newBoard()
+	runWith(t, func(context.Context) Config {
+		return Config{Socket: socket, Board: b, Logf: t.Logf}
+	})
+	s := f.next(t)
+	reported := func(text string) uint64 {
+		t.Helper()
+		b.copyOn(Item{Text: text})
+		m, err := s.r.Read()
+		if err != nil || m.Op != control.OpCopied || string(m.Payload) != text {
+			t.Fatalf("the service got %+v, %v", m, err)
+		}
+		return m.Seq
+	}
+	if seq := reported("before any write"); seq != 0 {
+		t.Errorf("a copy before any write says %d", seq)
+	}
+	// Once the clipboard has the second write, the first one is noted; the second
+	// one is noted a moment after the clipboard has it.
+	s.write(t, control.Header{Seq: 5}, "one")
+	expectWrite(t, b, "one", false)
+	s.write(t, control.Header{Seq: 6}, "two")
+	expectWrite(t, b, "two", false)
+	if seq := reported("after the writes"); seq != 5 && seq != 6 {
+		t.Errorf("a copy after the writes 5 and 6 says %d", seq)
+	}
+}
+
 func TestReconnect(t *testing.T) {
 	socket := socketPath(t)
 	b := newBoard()

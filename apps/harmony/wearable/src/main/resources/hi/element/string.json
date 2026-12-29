@@ -1,11 +1,9 @@
 {
   "string": [
     {"name": "away", "value": "इंटरनेट"},
-    {"name": "away_at_home", "value": "लोकल नेटवर्क: सीधे सिंक हो रहा है।"},
-    {"name": "away_connected", "value": "आपके हब के ज़रिए।"},
-    {"name": "away_connecting", "value": "हब से जुड़ रहा है…"},
+    {"name": "away_connected", "value": "सर्वर से जुड़ा है।"},
+    {"name": "away_connecting", "value": "सर्वर से जुड़ रहा है…"},
     {"name": "away_off", "value": "बंद"},
-    {"name": "away_waiting", "value": "हब का इंतज़ार।"},
     {"name": "devices", "value": "डिवाइस"},
     {"name": "latest", "value": "नवीनतम"},
     {"name": "module_desc", "value": "एक डिवाइस पर कॉपी करें, दूसरे पर पेस्ट करें।"},

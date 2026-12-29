@@ -22,19 +22,19 @@ impl TimeProvider for SystemClock {
     }
 }
 
-fn clock() -> Clock {
+pub(super) fn clock() -> Clock {
     Arc::new(SystemClock)
 }
 
 /// A device's self-signed certificate and its key.
-fn device() -> (Vec<u8>, Vec<u8>) {
+pub(super) fn device() -> (Vec<u8>, Vec<u8>) {
     let key = new_key().unwrap();
     let cert = self_signed("a device", &signing_key(&key).unwrap()).unwrap();
     (cert, key)
 }
 
 /// Moves the bytes between two sessions until neither has any to send.
-fn shuttle(a: &mut Session, b: &mut Session) {
+pub(super) fn shuttle(a: &mut Session, b: &mut Session) {
     loop {
         let (x, y) = (a.take_outgoing(), b.take_outgoing());
         if x.is_empty() && y.is_empty() {
@@ -45,7 +45,7 @@ fn shuttle(a: &mut Session, b: &mut Session) {
     }
 }
 
-fn read_all(s: &mut Session) -> Vec<u8> {
+pub(super) fn read_all(s: &mut Session) -> Vec<u8> {
     let mut out = Vec::new();
     let mut buf = [0u8; 1000];
     loop {
@@ -367,4 +367,92 @@ fn a_connection_between_devices_is_hybrid_or_none() {
         let e = s.feed(&c.take_outgoing()).unwrap_err();
         assert!(e.details().contains("NoKxGroupsInCommon"), "{}", e.details());
     }
+}
+
+/// A client of the server with this key.
+#[cfg(feature = "web")]
+fn client_of_key(key: [u8; 32], protocol: &[u8], clock: &Clock) -> Result<rustls::ClientConfig> {
+    web::client(verifier_of_key(key), protocol, clock)
+}
+
+/// A web server that has only one of the cipher suites and of the key
+/// exchanges, and the client of [`client_of_key`].
+#[cfg(feature = "web")]
+fn to_web_server(suite: usize, group: usize) -> (Session, Session) {
+    let (cert, key) = device();
+    let known = Cert::parse(&cert).unwrap().key_hash();
+    let mut only = web::provider();
+    only.cipher_suites = vec![only.cipher_suites[suite]];
+    only.kx_groups = vec![only.kx_groups[group]];
+    let (chain, key) = super::own_identity(&cert, &key);
+    let mut scfg = rustls::ServerConfig::builder_with_details(Arc::new(only), clock())
+        .with_protocol_versions(&[&rustls::version::TLS13])
+        .unwrap()
+        .with_no_client_auth()
+        .with_single_cert(chain, key)
+        .unwrap();
+    scfg.alpn_protocols = vec![PROTOCOL.to_vec()];
+    let ccfg = client_of_key(known, PROTOCOL, &clock()).unwrap();
+    (Session::client(Arc::new(ccfg), server_name()).unwrap(), Session::server(Arc::new(scfg)).unwrap())
+}
+
+/// Every cipher suite works with every key exchange, both ways and over many
+/// records; a server that wants P-256 or P-384 asks for it first.
+#[cfg(feature = "web")]
+#[test]
+fn whatever_a_web_server_picks_works() {
+    let p = web::provider();
+    let suites: Vec<_> = p.cipher_suites.iter().map(|s| s.suite()).collect();
+    use rustls::CipherSuite as S;
+    let want = [S::TLS13_CHACHA20_POLY1305_SHA256, S::TLS13_AES_128_GCM_SHA256, S::TLS13_AES_256_GCM_SHA384];
+    assert_eq!(suites, want);
+    use rustls::NamedGroup as G;
+    let groups: Vec<_> = p.kx_groups.iter().map(|g| g.name()).collect();
+    assert_eq!(groups, [G::X25519MLKEM768, G::X25519, G::secp256r1, G::secp384r1]);
+    let big: Vec<u8> = (0..100_000u32).map(|i| (i % 251) as u8).collect();
+    for (suite, picked) in suites.iter().enumerate() {
+        for (group, name) in groups.iter().enumerate() {
+            let (mut c, mut s) = to_web_server(suite, group);
+            s.feed(&c.take_outgoing()).unwrap();
+            // The hello has no share of the last two, so the server only asks.
+            let answer = s.take_outgoing();
+            let asks = answer.len() < 200;
+            assert_eq!(asks, group > 1, "{name:?}: {} bytes", answer.len());
+            c.feed(&answer).unwrap();
+            shuttle(&mut c, &mut s);
+            assert!(!c.is_handshaking() && !s.is_handshaking(), "{picked:?} with {name:?}");
+            c.write(&big).unwrap();
+            s.write(&big[1..]).unwrap();
+            shuttle(&mut c, &mut s);
+            assert!(read_all(&mut s) == big && read_all(&mut c) == big[1..], "{picked:?} with {name:?}");
+        }
+    }
+}
+
+/// A record that somebody changed on its way ends the connection.
+#[cfg(feature = "web")]
+#[test]
+fn a_changed_record_is_refused() {
+    for suite in 0..web::provider().cipher_suites.len() {
+        let (mut c, mut s) = to_web_server(suite, 0);
+        shuttle(&mut c, &mut s);
+        c.write(b"hello").unwrap();
+        let mut record = c.take_outgoing();
+        record[7] ^= 1;
+        let e = s.feed(&record).unwrap_err();
+        assert!(e.details().contains("cannot decrypt"), "{}", e.details());
+        assert!(read_all(&mut s).is_empty());
+    }
+}
+
+/// A server with another key hears nothing after the handshake began.
+#[cfg(feature = "web")]
+#[test]
+fn a_server_with_another_key_is_refused() {
+    let (_, mut s) = to_web_server(0, 0);
+    let ccfg = client_of_key([7; 32], PROTOCOL, &clock()).unwrap();
+    let mut c = Session::client(Arc::new(ccfg), server_name()).unwrap();
+    s.feed(&c.take_outgoing()).unwrap();
+    let e = c.feed(&s.take_outgoing()).unwrap_err();
+    assert!(e.details().contains("ApplicationVerificationFailure"), "{}", e.details());
 }

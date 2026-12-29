@@ -27,7 +27,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.time.Instant
 
@@ -121,12 +120,11 @@ class AppModel(private val app: Context) {
             messageIn = null
         }
 
-    /** How things stood at the first update after the message came, which already shows what its action changed (a new hub stays a hub): once they stand otherwise, as when the hub that refused is a hub no more, update takes it off the screen. */
+    /** How things stood at the first update after the message came, which already shows what its action changed: once they stand otherwise, update takes it off the screen. */
     private var messageIn: String? = null
 
-    /** What a message may depend on: sync from the internet here and which devices are hubs. */
-    private fun situation(): String =
-        "${away?.on}|${away?.status}|" + devices.filter { it.hub != null }.joinToString(",") { it.id }
+    /** What a message may depend on: sync over the internet here. */
+    private fun situation(): String = "${away?.on}|${away?.status}"
 
     var busy by mutableStateOf(false)
         private set
@@ -159,7 +157,7 @@ class AppModel(private val app: Context) {
         private set
 
     /** Sync over the internet as Settings shows it: null without a group. */
-    data class Away(val on: Boolean, val status: AwayFromHome.Status, val error: Note? = null)
+    data class Away(val on: Boolean, val status: ServerLink.Status, val error: Note? = null)
 
     var away by mutableStateOf<Away?>(null)
         private set
@@ -196,7 +194,7 @@ class AppModel(private val app: Context) {
      * when it expires, the file to share as the fallback, and the device
      * waiting for the user's answer.
      */
-    data class Invite(val text: String, val expires: Instant, val file: File, val request: LiveGroup.Asking? = null)
+    data class Invite(val text: String, val expires: Instant, val file: File, val ownServer: Boolean = false, val request: LiveGroup.Asking? = null)
 
     // Set here only; internal for the unit tests that show its screen.
     var invite by mutableStateOf<Invite?>(null)
@@ -277,7 +275,7 @@ class AppModel(private val app: Context) {
      * Reads a remote invitation the user scanned, opened or pasted, for the
      * screen that accepts or declines it; false with a message when it is
      * none or the phone is in a group already.
-     * It carries no expiry: the hub refuses one whose time is over.
+     * It carries no expiry: the group refuses one whose time is over.
      */
     fun readInvitation(text: String): Boolean {
         val t = text.trim()
@@ -459,11 +457,7 @@ class AppModel(private val app: Context) {
     suspend fun copyReceived() {
         val r = received ?: return
         try {
-            when (val got = withContext(Dispatchers.IO) { group.copyReceived(r.id) }) {
-                is LiveGroup.Got.Text -> Clipboard.write(app, got.text, got.kind, got.ttlMS)
-                is LiveGroup.Got.Image -> Clipboard.writeImage(app, got.file, got.alt)
-                is LiveGroup.Got.Files, null -> {}
-            }
+            withContext(Dispatchers.IO) { group.copyReceived(r.id) }?.let { group.put(it) }
             group.dismissReceived()
         } catch (e: CancellationException) {
             throw e
@@ -488,12 +482,7 @@ class AppModel(private val app: Context) {
             // A sync started meanwhile (the button pressed while the one as
             // the app opened was still going) says how it went, not this one.
             if (mine != syncs) return
-            when (fetched) {
-                is LiveGroup.Got.Text -> Clipboard.write(app, fetched.text, fetched.kind, fetched.ttlMS)
-                is LiveGroup.Got.Image -> Clipboard.writeImage(app, fetched.file, fetched.alt)
-                is LiveGroup.Got.Files -> {}
-                null -> {}
-            }
+            fetched?.let { group.put(it) }
             sendFailed = false
             message = if (fetched is LiveGroup.Got.Files) Note(if (fetched.gallery) R.string.saved_to_gallery else R.string.files_saved) else Note(
                 when (result) {
@@ -565,23 +554,11 @@ class AppModel(private val app: Context) {
     }
 
     /**
-     * Sends the images or files another app shared, which the computers
-     * fetch from this phone; with the app perhaps just started for it, it
-     * waits up to waitMS for a computer to connect. Returns what it says.
+     * Images or files that were shared with the app, or dropped beside its
+     * tiles, without a device to go to: they go to one device, from its page.
+     * Returns what it says.
      */
-    suspend fun sendShared(uris: List<android.net.Uri>, waitMS: Long = 5_000): Note {
-        val deadline = System.currentTimeMillis() + waitMS
-        while (group.hasGroup && System.currentTimeMillis() < deadline && !withContext(Dispatchers.IO) { group.online }) delay(250)
-        message = try {
-            withContext(Dispatchers.IO) { group.sendShared(Files.read(app, uris)) }
-            Note(R.string.files_sent)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            describe(e)
-        }
-        return message!!
-    }
+    fun sharedMedia(): Note = describe(LiveGroup.Failure(LiveGroup.Failure.Kind.MEDIA_ONE_DEVICE)).also { message = it }
 
     /** Updates the devices and which of them are online. */
     suspend fun refresh() {
@@ -644,11 +621,11 @@ class AppModel(private val app: Context) {
     /** Sync over the internet, from where the engine says it stands. */
     private suspend fun updateAway() {
         val a = withContext(Dispatchers.IO) { group.awayState }
-        val status = withContext(Dispatchers.IO) { AwayFromHome.status(a) { group.reaches(it) } }
-        val failed = a?.takeIf { status == AwayFromHome.Status.CONNECTING && it.error.isNotEmpty() }?.let { Exception(if (it.detail.isEmpty()) it.error else "${it.error} (${it.detail})") }
+        val status = ServerLink.status(a)
+        val failed = a?.server?.takeIf { status == ServerLink.Status.CONNECTING && it.error.isNotEmpty() }?.let { Exception(if (it.detail.isEmpty()) it.error else "${it.error} (${it.detail})") }
         notifier.away(failed != null)
         if (failed != null) Log.w(TAG, "sync over the internet: ${failed.message}")
-        away = Away(a != null && status != AwayFromHome.Status.OFF, status, failed?.let { describe(it, R.string.away_error, log = false) })
+        away = Away(a != null && status != ServerLink.Status.OFF, status, failed?.let { describe(it, R.string.away_error, log = false) })
     }
 
     /**
@@ -662,7 +639,7 @@ class AppModel(private val app: Context) {
             val inv = withContext(Dispatchers.IO) { group.invite(INVITE_SECONDS, ::ask) { r -> main.post { inviteEnded(r) } } }
             val file = withContext(Dispatchers.IO) { Invitations.write(app, inv.text) }
             invitation = inv
-            invite = Invite(inv.text, inv.expires, file)
+            invite = Invite(inv.text, inv.expires, file, inv.ownServer)
             null
         } catch (e: CancellationException) {
             throw e
@@ -671,14 +648,16 @@ class AppModel(private val app: Context) {
         }
     }
 
-    /** Asks the user about a device that used the invitation, for up to 5 minutes. */
+    /** Asks the user about a device that used the invitation, until they answer or the invitation ends. */
     private suspend fun ask(req: LiveGroup.Asking): Boolean = withContext(Dispatchers.Main) {
         val d = CompletableDeferred<Boolean>()
         answer = d
         invite = invite?.copy(request = req)
-        val yes = withTimeoutOrNull(CONFIRM_MS) { d.await() } ?: false
-        invite = invite?.copy(request = null)
-        yes
+        try {
+            d.await()
+        } finally {
+            invite = invite?.copy(request = null)
+        }
     }
 
     /** The user's answer about the device that used the invitation. */
@@ -701,10 +680,10 @@ class AppModel(private val app: Context) {
         inviteNote = r.fold({ Note(R.string.invite_admitted) }, { e -> describe(e as? Exception ?: Exception(e)) })
     }
 
-    /** Turns sync over the internet on or off; the hub's answer comes on the next connection on the local network. */
+    /** Turns sync over the internet on or off. */
     suspend fun setAway(on: Boolean) {
         awayNote = try {
-            withContext(Dispatchers.IO) { group.setAwayFromHome(on) }
+            withContext(Dispatchers.IO) { group.setInternet(on) }
             null
         } catch (e: CancellationException) {
             throw e
@@ -944,34 +923,8 @@ class AppModel(private val app: Context) {
         return done
     }
 
-    /** Makes a computer a hub with a hub command. */
-    suspend fun makeHub(id: String) = waitingOn(id) {
-        message = try {
-            group.makeHub(id)
-            Note(R.string.made_hub)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            describe(e)
-        }
-        update()
-    }
-
-    /** Stops a computer being a hub with the hub command off. */
-    suspend fun stopHub(id: String) = waitingOn(id) {
-        message = try {
-            group.stopHub(id)
-            Note(R.string.stopped_hub)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            describe(e)
-        }
-        update()
-    }
-
     /** The mutes asked for and not yet answered, by device: the tile shows the new state at once and goes back only when it is refused. */
-    /** The devices asked to change (hub, admin, name) that have not answered yet: their card says "Waiting for … to confirm" and sends nothing again meanwhile (docs/apps.md, "Waiting for a device"). */
+    /** The devices asked to change (admin, name) that have not answered yet: their card says "Waiting for … to confirm" and sends nothing again meanwhile (docs/apps.md, "Waiting for a device"). */
     val waiting = mutableStateMapOf<String, Boolean>()
 
     private suspend fun waitingOn(id: String, change: suspend () -> Unit) {
@@ -1092,7 +1045,7 @@ class AppModel(private val app: Context) {
         cardPrompt = null
     }
 
-    /** Sets which keys may be the group's admins and hubs. */
+    /** Sets which keys may be the group's admins. */
     suspend fun setKeyLevel(level: String) {
         keyLevelNote = try {
             group.setKeyLevel(level)
@@ -1248,17 +1201,19 @@ class AppModel(private val app: Context) {
             "enter_off" -> R.string.refused_enter_off
             "console_off" -> R.string.refused_console_off
             "app_closed" -> R.string.refused_app_closed
-            "no_target" -> R.string.refused_no_target
+            "no_target", "no_user" -> R.string.refused_no_target
             "locked" -> R.string.refused_locked
-            "busy" -> R.string.refused_busy
+            "busy", "late" -> R.string.refused_busy
             "too_many" -> R.string.refused_too_many
             "copy_missing" -> R.string.refused_copy_missing
             "action_off" -> R.string.refused_action_off
             "action_missing" -> R.string.refused_action_missing
             "action_not_for_you" -> R.string.refused_action_not_for_you
             "action_key_in_file" -> R.string.refused_action_key_in_file
-            "hub_off" -> R.string.refused_hub_off
-            "not_a_hub" -> R.string.refused_not_a_hub
+            "no_files" -> R.string.refused_no_files
+            "too_large" -> R.string.refused_too_large
+            "no_room" -> R.string.refused_no_room
+            "sync_off" -> R.string.refused_sync_off
             "no_command" -> R.string.refused_no_command
             "no_answer" -> R.string.refused_no_answer
             else -> R.string.refused_other
@@ -1277,9 +1232,6 @@ class AppModel(private val app: Context) {
         /** How long an invitation from the phone is valid: an hour, as cbb invite's default. */
         const val INVITE_SECONDS = 3600
 
-        /** How long the user may take to confirm a device that used an invitation (docs/protocol.md, section 12). */
-        const val CONFIRM_MS = 5 * 60_000L
-
 
         /** What a device that joins shows for its errors. */
         private val JOINING = mapOf(
@@ -1294,6 +1246,20 @@ class AppModel(private val app: Context) {
             "join/wrong_digits" to R.string.join_wrong_digits,
             "join/refused" to R.string.join_refused,
             "join/lost" to R.string.join_lost,
+            "join/not_invite" to R.string.invitation_not_one,
+            "join/invite_over" to R.string.join_invite_over,
+            "join/invite_late" to R.string.join_invite_late,
+            "join/invite_used" to R.string.join_invite_used,
+            "join/invite_refused" to R.string.join_invite_refused,
+            "join/invite_ended" to R.string.join_invite_ended,
+            "away/off" to R.string.error_away_off,
+            "away/not_yet" to R.string.error_away_not_yet,
+            "server/another" to R.string.error_server_another,
+            "server/old_http" to R.string.error_server_old_http,
+            "server/full" to R.string.error_server_full,
+            "share/full" to R.string.error_server_full,
+            "mailbox/full" to R.string.error_server_full,
+            "mailbox/busy" to R.string.error_server_full,
             "join/no_answer" to R.string.join_no_answer,
             "join/late" to R.string.join_late,
             "join/tried" to R.string.join_tried,
@@ -1314,8 +1280,8 @@ class AppModel(private val app: Context) {
                 LiveGroup.Failure.Kind.UNREACHABLE -> R.string.error_unreachable
                 LiveGroup.Failure.Kind.NO_SCREEN -> R.string.error_no_screen
                 LiveGroup.Failure.Kind.NO_GROUP -> R.string.error_nothing_to_leave
-                LiveGroup.Failure.Kind.HUB_UNREACHABLE -> R.string.error_hub_unreachable
                 LiveGroup.Failure.Kind.ONLY_ROOT -> R.string.error_not_root
+                LiveGroup.Failure.Kind.MEDIA_ONE_DEVICE -> R.string.error_media_one_device
             }
             is RecoveryCard.Failure -> when (e.kind) {
                 RecoveryCard.Kind.WRONG_PIN -> R.string.error_yubikey_wrong_pin
@@ -1339,7 +1305,6 @@ class AppModel(private val app: Context) {
             is LiveGroup.Unavailable -> R.string.error_image_unavailable
             is Engine.Failure -> when {
                 e.code == "commands/not_done" -> R.string.error_device_not_connected
-                e.code == "join/not_invite" -> R.string.invitation_not_one
                 e.code == "rights/not_root" -> R.string.error_not_root
                 e.code == "rights/admins" -> R.string.error_admins_full
                 e.code.startsWith("rights/") -> R.string.error_not_admin
@@ -1348,12 +1313,19 @@ class AppModel(private val app: Context) {
                 // "Not built"): never as another device's refusal.
                 e.code == "bus/not_built" || e.code == "engine/not_written" -> R.string.error_not_yet
                 e.code == "clip/too_long" -> R.string.error_too_long
+                e.code == "clip/over_limit" -> R.string.error_over_limit
+                e.code == "clip/no_files" -> R.string.error_no_files
                 e.code == "records/newer" -> R.string.error_saved_newer
                 e.code == "records/older" -> R.string.why_group_older_t
                 e.code == "records/key_lost" -> R.string.why_key_lost_t
+                e.code == "records/damaged" || e.code == "bus/broken_record" -> R.string.error_saved_damaged
+                e.code == "records/full" -> R.string.error_storage_full
                 e.code == "process/unknown" || e.code == "process/closed" -> R.string.error_not_finished
                 e.code in JOINING -> JOINING.getValue(e.code)
-                e.code == "records/key" -> R.string.error_chip
+                e.code.startsWith("server/") -> R.string.error_server_unreachable
+                e.code == "records/key" || e.code == "owner/chip" -> R.string.error_chip
+                e.code == "admins/chip_key" -> R.string.error_admins_chip_key
+                e.code == "owner/asking" -> R.string.error_owner_asking
                 e.code == "owner/declined" -> R.string.error_not_authenticated
                 e.code == "group/already" -> R.string.error_in_group
                 e.code == "group/keys" -> R.string.error_group_keys

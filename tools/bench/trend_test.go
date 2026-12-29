@@ -15,10 +15,10 @@ import (
 func TestFlaky(t *testing.T) {
 	r := NewReport("fleet", io.Discard, false)
 	results := map[string][]bool{ // case: passed in each run
-		"fleet/G5-window": {true, true, true},
-		"fleet/W14-hubs":  {true, false, true},
-		"fleet/D3-dial":   {false, false, false},
-		"fleet/E9-start":  {false, true, false},
+		"fleet/G5-window":  {true, true, true},
+		"fleet/W13-server": {true, false, true},
+		"fleet/D3-dial":    {false, false, false},
+		"fleet/E9-start":   {false, true, false},
 	}
 	for i := range 3 {
 		r.within("run" + string(rune('1'+i)) + "/")
@@ -35,9 +35,9 @@ func TestFlaky(t *testing.T) {
 	r.within("")
 	got := r.Flaky()
 	if len(got) != 2 {
-		t.Fatalf("flaky: %+v, want E9 and W14", got)
+		t.Fatalf("flaky: %+v, want E9 and W13", got)
 	}
-	if got[0] != (Flaky{"fleet/E9-start", 1, 2}) || got[1] != (Flaky{"fleet/W14-hubs", 2, 1}) {
+	if got[0] != (Flaky{"fleet/E9-start", 1, 2}) || got[1] != (Flaky{"fleet/W13-server", 2, 1}) {
 		t.Errorf("flaky: %+v", got)
 	}
 	// Every failure still fails the run.

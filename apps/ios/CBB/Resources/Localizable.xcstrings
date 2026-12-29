@@ -47,98 +47,6 @@
         }
       }
     },
-    "%@ becomes a hub once Internet is turned on there.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "سيصبح %@ محورًا عند تشغيل «الإنترنت» عليه."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ será un hub cuando se active Internet en él."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ יהפוך לרכזת כשיופעל בו ״אינטרנט״."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ पर इंटरनेट चालू होते ही वह हब बन जाएगा।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ станет хабом, когда на нём включат «Интернет»."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ itakuwa kitovu Intaneti ikiwashwa juu yake."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在 %@ 上打开“互联网”后，它就会成为中心节点。"
-          }
-        }
-      }
-    },
-    "%@ cannot be a hub.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "لا يمكن أن يكون %@ محورًا."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ no puede ser un hub."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ אינו יכול להיות רכזת."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ हब नहीं हो सकता।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ не может быть хабом."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ haiwezi kuwa kitovu."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 不能成为中心节点。"
-          }
-        }
-      }
-    },
     "%@ could not be read.": {
       "localizations": {
         "ar": {
@@ -323,6 +231,52 @@
         }
       }
     },
+    "%@ does not take files.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يستقبل %@ الملفات."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ no acepta archivos."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ לא מקבל קבצים."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ फ़ाइलें नहीं लेता।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ не принимает файлы."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ haipokei faili."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 不接收文件。"
+          }
+        }
+      }
+    },
     "%@ has no quick action turned on. Its user turns them on there, with sudo cbb action enable.": {
       "localizations": {
         "ar": {
@@ -365,6 +319,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 没有开启任何快捷操作。由它的用户在那里用 sudo cbb action enable 开启。"
+          }
+        }
+      }
+    },
+    "%@ has no room for more files: those that came before are not taken yet.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا توجد مساحة لملفات أخرى على %@: الملفات السابقة لم تؤخذ بعد."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ no tiene sitio para más archivos: los que llegaron antes aún no se han recogido."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין ב־%@ מקום לקבצים נוספים: אלה שהגיעו קודם עדיין לא נלקחו."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ पर और फ़ाइलों की जगह नहीं है: पहले आई फ़ाइलें अभी ली नहीं गई हैं।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На %@ нет места для новых файлов: прежние ещё не забрали."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ haina nafasi ya faili zaidi: zilizofika awali bado hazijachukuliwa."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 没有空间存放更多文件：之前收到的文件尚未取走。"
           }
         }
       }
@@ -1101,52 +1101,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "群组主设备的更换即将生效。"
-          }
-        }
-      }
-    },
-    "A change of the main device is already on its way, and its records have not all arrived. Connect to your devices first; write over it only if that change will never arrive, for example because the phone that made it is lost.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تغيير للجهاز الرئيسي في الطريق بالفعل، ولم تصل كل سجلاته بعد. اتصل بأجهزتك أولًا؛ ولا تكتب فوقه إلا إذا كان ذلك التغيير لن يصل أبدًا، مثلًا لأن الهاتف الذي أجراه قد فُقد."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ya hay un cambio del dispositivo principal en camino y no han llegado todos sus registros. Conéctate primero a tus dispositivos; sobrescríbelo solo si ese cambio nunca va a llegar, por ejemplo porque se perdió el teléfono que lo hizo."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "שינוי של המכשיר הראשי כבר בדרך, ולא כל הרשומות שלו הגיעו. התחברו קודם למכשירים שלכם; דרסו אותו רק אם השינוי הזה לא יגיע לעולם, למשל כי הטלפון שיצר אותו אבד."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "मुख्य डिवाइस का एक बदलाव पहले से रास्ते में है, और उसके सारे रिकॉर्ड अभी नहीं आए हैं। पहले अपने डिवाइस से जुड़ें; उसके ऊपर तभी लिखें जब वह बदलाव कभी नहीं आएगा, जैसे कि उसे करने वाला फ़ोन खो गया हो।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Смена главного устройства уже в пути, и её записи пришли не все. Сначала подключитесь к своим устройствам; записывайте поверх, только если та смена никогда не придёт, например, потому что телефон, который её сделал, потерян."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mabadiliko ya kifaa kikuu tayari yako njiani, na rekodi zake hazijafika zote. Unganisha vifaa vyako kwanza; andika juu yake tu ikiwa mabadiliko hayo hayatafika kamwe, kwa mfano kwa sababu simu iliyoyafanya imepotea."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "一次主设备更换已在途中，其记录尚未全部到达。请先连接你的设备；只有在那次更换永远不会到达时才覆盖它，例如发起它的手机已丢失。"
           }
         }
       }
@@ -2665,6 +2619,144 @@
           "stringUnit": {
             "state": "translated",
             "value": "一个错误使此设备上的群组停止。"
+          }
+        }
+      }
+    },
+    "Another change of the group waits for your confirmation.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هناك تغيير آخر في المجموعة ينتظر تأكيدك."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otro cambio del grupo espera tu confirmación."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שינוי אחר בקבוצה ממתין לאישור שלכם."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "समूह का एक और बदलाव आपकी पुष्टि की प्रतीक्षा कर रहा है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Другое изменение группы ждёт вашего подтверждения."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Badiliko lingine la kikundi linasubiri uthibitisho wako."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "群组的另一项更改正在等待你确认。"
+          }
+        }
+      }
+    },
+    "Another device used this invitation first. Tell the person who invited you, and ask for a new one.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استخدم جهاز آخر هذه الدعوة أولًا. أخبر من دعاك واطلب دعوة جديدة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otro dispositivo usó antes esta invitación. Díselo a la persona que te invitó y pide una nueva."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מכשיר אחר השתמש בהזמנה הזו קודם. ספרו למי שהזמין אתכם ובקשו הזמנה חדשה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "किसी दूसरे डिवाइस ने यह निमंत्रण पहले इस्तेमाल कर लिया। जिसने आपको आमंत्रित किया उन्हें बताएँ, और नया माँगें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этим приглашением раньше воспользовалось другое устройство. Скажите об этом тому, кто вас пригласил, и попросите новое."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kifaa kingine kilitumia mwaliko huu kwanza. Mwambie aliyekualika, na uombe mpya."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已有另一台设备先使用了此邀请。请告诉邀请你的人，并索取新的邀请。"
+          }
+        }
+      }
+    },
+    "Another server answered in place of the group's. Try again from another network.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استجاب خادم آخر بدل خادم المجموعة. حاول مجددًا من شبكة أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Respondió otro servidor en lugar del servidor del grupo. Vuelve a intentarlo desde otra red."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שרת אחר ענה במקום השרת של הקבוצה. נסו שוב מרשת אחרת."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "समूह के सर्वर की जगह किसी दूसरे सर्वर ने जवाब दिया। किसी दूसरे नेटवर्क से फिर कोशिश करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вместо сервера группы ответил другой сервер. Попробуйте снова из другой сети."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seva nyingine imejibu badala ya seva ya kikundi. Jaribu tena kutoka mtandao mwingine."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "响应的不是群组的服务器，而是另一个服务器。请换一个网络重试。"
           }
         }
       }
@@ -4374,48 +4466,48 @@
         }
       }
     },
-    "Connecting to the group's hub…": {
+    "Connecting to the group's server…": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "جارٍ الاتصال بمحور المجموعة…"
+            "value": "جارٍ الاتصال بخادم المجموعة…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conectando con el hub del grupo…"
+            "value": "Conectando con el servidor del grupo…"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מתחבר לרכזת של הקבוצה…"
+            "value": "מתחבר לשרת של הקבוצה…"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "समूह के हब से जुड़ रहा है…"
+            "value": "समूह के सर्वर से जुड़ रहा है…"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Подключение к хабу группы…"
+            "value": "Подключение к серверу группы…"
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inaunganisha na kitovu cha kikundi…"
+            "value": "Inaunganisha na seva ya kikundi…"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在连接群组的中心节点…"
+            "value": "正在连接群组的服务器…"
           }
         }
       }
@@ -5984,6 +6076,52 @@
         }
       }
     },
+    "Free up some space, then restart this device.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وفّر بعض المساحة ثم أعد تشغيل هذا الجهاز."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Libera espacio y reinicia este dispositivo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פנו מקום והפעילו מחדש את המכשיר הזה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कुछ जगह खाली करें, फिर यह डिवाइस रीस्टार्ट करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Освободите место и перезагрузите это устройство."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ondoa baadhi ya vitu ili kupata nafasi, kisha uwashe upya kifaa hiki."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请释放一些空间，然后重启此设备。"
+          }
+        }
+      }
+    },
     "Game console": {
       "localizations": {
         "ar": {
@@ -6306,52 +6444,6 @@
         }
       }
     },
-    "Hub": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "محور"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ser un hub"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "רכזת"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "हब"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Хаб"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kitovu"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "中心节点"
-          }
-        }
-      }
-    },
     "I kept it": {
       "localizations": {
         "ar": {
@@ -6582,6 +6674,52 @@
         }
       }
     },
+    "Images and files go to one device: open the device in CBB and send them there.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تُرسل الصور والملفات إلى جهاز واحد: افتح الجهاز في CBB وأرسلها من هناك."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las imágenes y los archivos van a un solo dispositivo: abre el dispositivo en CBB y envíalos desde ahí."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תמונות וקבצים נשלחים למכשיר אחד: פתחו את המכשיר ב-CBB ושלחו אותם משם."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इमेज और फ़ाइलें एक ही डिवाइस पर जाती हैं: CBB में वह डिवाइस खोलें और उन्हें वहीं से भेजें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Картинки и файлы отправляются на одно устройство: откройте его в CBB и отправьте оттуда."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Picha na faili hutumwa kwenye kifaa kimoja: fungua kifaa hicho katika CBB na uzitume kutoka hapo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "图片和文件只发送到一台设备：请在 CBB 中打开该设备并从那里发送。"
+          }
+        }
+      }
+    },
     "Insert your YubiKey or hold it to the phone.": {
       "localizations": {
         "ar": {
@@ -6674,52 +6812,6 @@
         }
       }
     },
-    "Internet is on, but the group has no hub.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "«الإنترنت» مفعّل، لكن ليس للمجموعة محور."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Internet está activado, pero el grupo no tiene hub."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "״אינטרנט״ מופעל, אבל לקבוצה אין רכזת."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "इंटरनेट चालू है, पर समूह में कोई हब नहीं है।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "«Интернет» включён, но в группе нет хаба."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Intaneti imewashwa, lakini kikundi hakina kitovu."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "“互联网”已打开，但群组没有中心节点。"
-          }
-        }
-      }
-    },
     "Invitation text": {
       "localizations": {
         "ar": {
@@ -6766,94 +6858,94 @@
         }
       }
     },
-    "It can then add and remove devices with cbb pair and cbb remove. Its keys are in its hardware, which never lets them out.": {
+    "It can then start adding devices with cbb pair; you confirm each one on the main device. Its keys are in its hardware, which never lets them out.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "يمكنه بعد ذلك إضافة الأجهزة وإزالتها باستخدام cbb pair وcbb remove. مفاتيحه في عتاده الذي لا يسمح بخروجها أبدًا."
+            "value": "يمكنه بعد ذلك بدء إضافة الأجهزة باستخدام cbb pair؛ وأنت تؤكد كل جهاز على الجهاز الرئيسي. مفاتيحه في عتاده الذي لا يسمح بخروجها أبدًا."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entonces podrá añadir y quitar dispositivos con cbb pair y cbb remove. Sus claves están en su hardware, que nunca las deja salir."
+            "value": "Entonces podrá empezar a añadir dispositivos con cbb pair; tú confirmas cada uno en el dispositivo principal. Sus claves están en su hardware, que nunca las deja salir."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אז הוא יוכל להוסיף ולהסיר מכשירים עם cbb pair ו-cbb remove. המפתחות שלו בחומרה שלו, שלעולם לא מוציאה אותם."
+            "value": "אז הוא יוכל להתחיל להוסיף מכשירים עם cbb pair; אתם מאשרים כל אחד במכשיר הראשי. המפתחות שלו בחומרה שלו, שלעולם לא מוציאה אותם."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "फिर वह cbb pair और cbb remove से डिवाइस जोड़ और हटा सकता है। उसकी कुंजियाँ उसके हार्डवेयर में हैं, जो उन्हें कभी बाहर नहीं जाने देता।"
+            "value": "फिर वह cbb pair से डिवाइस जोड़ना शुरू कर सकता है; आप हर एक की पुष्टि मुख्य डिवाइस पर करते हैं। उसकी कुंजियाँ उसके हार्डवेयर में हैं, जो उन्हें कभी बाहर नहीं जाने देता।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Тогда он сможет добавлять и удалять устройства командами cbb pair и cbb remove. Его ключи аппаратные и никогда не покидают компьютер."
+            "value": "Тогда он сможет начинать добавление устройств командой cbb pair, а вы подтвердите каждое на главном устройстве. Его ключи аппаратные и никогда не покидают компьютер."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kisha kitaweza kuongeza na kuondoa vifaa kwa cbb pair na cbb remove. Funguo zake ziko kwenye maunzi yake, ambayo hayaziachi zitoke kamwe."
+            "value": "Kisha kitaweza kuanza kuongeza vifaa kwa cbb pair; wewe unathibitisha kila kimoja kwenye kifaa kikuu. Funguo zake ziko kwenye maunzi yake, ambayo hayaziachi zitoke kamwe."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "之后它就可以用 cbb pair 和 cbb remove 添加和移除设备。它的密钥存放在硬件中，永远不会离开硬件。"
+            "value": "之后它就可以用 cbb pair 发起添加设备；您在主设备上逐一确认。它的密钥存放在硬件中，永远不会离开硬件。"
           }
         }
       }
     },
-    "It can then add and remove devices.": {
+    "It can then start adding devices; you confirm each one on the main device.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "سيتمكن بعدها من إضافة الأجهزة وإزالتها."
+            "value": "سيتمكن بعدها من بدء إضافة الأجهزة؛ وأنت تؤكد كل جهاز على الجهاز الرئيسي."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Así podrá añadir y quitar dispositivos."
+            "value": "Así podrá empezar a añadir dispositivos; tú confirmas cada uno en el dispositivo principal."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אז הוא יוכל להוסיף ולהסיר מכשירים."
+            "value": "אז הוא יוכל להתחיל להוסיף מכשירים; אתם מאשרים כל אחד במכשיר הראשי."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "फिर वह डिवाइस जोड़ और हटा सकेगा।"
+            "value": "फिर वह डिवाइस जोड़ना शुरू कर सकेगा; आप हर एक की पुष्टि मुख्य डिवाइस पर करते हैं।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Тогда он сможет добавлять и удалять устройства."
+            "value": "Тогда он сможет начинать добавление устройств, а вы подтвердите каждое на главном устройстве."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kisha itaweza kuongeza na kuondoa vifaa."
+            "value": "Kisha itaweza kuanza kuongeza vifaa; wewe unathibitisha kila kimoja kwenye kifaa kikuu."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "之后它可以添加和移除设备。"
+            "value": "之后它可以发起添加设备；您在主设备上逐一确认。"
           }
         }
       }
@@ -6950,52 +7042,6 @@
         }
       }
     },
-    "It is a hub now.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "أصبح الآن محورًا."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ahora es un hub."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "עכשיו זו רכזת."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "अब यह हब है।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Теперь это хаб."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sasa ni kitovu."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "它现在是中心节点。"
-          }
-        }
-      }
-    },
     "It is an admin now.": {
       "localizations": {
         "ar": {
@@ -7042,48 +7088,48 @@
         }
       }
     },
-    "It is an admin now: it adds and removes devices with cbb pair and cbb remove.": {
+    "It is an admin now: it can start adding devices with cbb pair, and you confirm each one on the main device.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "أصبح الآن مشرفًا: يضيف الأجهزة ويزيلها باستخدام cbb pair وcbb remove."
+            "value": "أصبح الآن مشرفًا: يمكنه بدء إضافة الأجهزة باستخدام cbb pair، وأنت تؤكد كل جهاز على الجهاز الرئيسي."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ahora es administrador: añade y quita dispositivos con cbb pair y cbb remove."
+            "value": "Ahora es administrador: puede empezar a añadir dispositivos con cbb pair, y tú confirmas cada uno en el dispositivo principal."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "עכשיו הוא מנהל: הוא מוסיף ומסיר מכשירים עם cbb pair ו-cbb remove."
+            "value": "עכשיו הוא מנהל: הוא יכול להתחיל להוסיף מכשירים עם cbb pair, ואתם מאשרים כל אחד במכשיר הראשי."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "अब यह एडमिन है: यह cbb pair और cbb remove से डिवाइस जोड़ता और हटाता है।"
+            "value": "अब यह एडमिन है: यह cbb pair से डिवाइस जोड़ना शुरू कर सकता है, और आप हर एक की पुष्टि मुख्य डिवाइस पर करते हैं।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Теперь это администратор: он добавляет и удаляет устройства командами cbb pair и cbb remove."
+            "value": "Теперь это администратор: он может начинать добавление устройств командой cbb pair, а вы подтверждаете каждое на главном устройстве."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sasa ni msimamizi: huongeza na kuondoa vifaa kwa cbb pair na cbb remove."
+            "value": "Sasa ni msimamizi: inaweza kuanza kuongeza vifaa kwa cbb pair, na wewe unathibitisha kila kimoja kwenye kifaa kikuu."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "它现在是管理员：可用 cbb pair 和 cbb remove 添加和移除设备。"
+            "value": "它现在是管理员：可用 cbb pair 发起添加设备，由您在主设备上逐一确认。"
           }
         }
       }
@@ -7134,52 +7180,6 @@
         }
       }
     },
-    "It is no hub any more.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "لم يعد محورًا."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ya no es un hub."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הוא כבר לא רכזת."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "यह अब हब नहीं है।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Больше не хаб."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Si kitovu tena."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "它不再是中心节点。"
-          }
-        }
-      }
-    },
     "It is offline: mute it once it is online.": {
       "localizations": {
         "ar": {
@@ -7226,48 +7226,48 @@
         }
       }
     },
-    "It stays in the group and syncs as before, but no longer adds or removes devices.": {
+    "It stays in the group and syncs as before, but no longer adds devices.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "يبقى في المجموعة ويتزامن كما كان، لكنه لم يعد يضيف الأجهزة أو يزيلها."
+            "value": "يبقى في المجموعة ويتزامن كما كان، لكنه لم يعد يضيف الأجهزة."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sigue en el grupo y se sincroniza como antes, pero ya no añade ni quita dispositivos."
+            "value": "Sigue en el grupo y se sincroniza como antes, pero ya no añade dispositivos."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הוא נשאר בקבוצה ומסתנכרן כמו קודם, אבל כבר לא מוסיף או מסיר מכשירים."
+            "value": "הוא נשאר בקבוצה ומסתנכרן כמו קודם, אבל כבר לא מוסיף מכשירים."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "यह समूह में रहता है और पहले की तरह सिंक करता है, पर अब डिवाइस नहीं जोड़ता या हटाता।"
+            "value": "यह समूह में रहता है और पहले की तरह सिंक करता है, पर अब डिवाइस नहीं जोड़ता।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Оно остаётся в группе и синхронизируется как прежде, но больше не добавляет и не удаляет устройства."
+            "value": "Оно остаётся в группе и синхронизируется как прежде, но больше не добавляет устройства."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kinabaki kwenye kikundi na kusawazisha kama awali, lakini hakiongezi wala kuondoa vifaa tena."
+            "value": "Kinabaki kwenye kikundi na kusawazisha kama awali, lakini hakiongezi vifaa tena."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "它仍留在群组中并照常同步，但不再添加或移除设备。"
+            "value": "它仍留在群组中并照常同步，但不再添加设备。"
           }
         }
       }
@@ -7502,48 +7502,48 @@
         }
       }
     },
-    "Join only if you asked for this invitation. Whoever made it admits this phone once they see the words it shows.": {
+    "Join only if you asked for this invitation. Whoever made it admits this phone once they have compared its fingerprint.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "انضم فقط إن كنت طلبت هذه الدعوة. من أنشأها يقبل هذا الهاتف حين يرى الكلمات التي يعرضها."
+            "value": "انضم فقط إن كنت طلبت هذه الدعوة. من أنشأها يقبل هذا الهاتف بعد أن يقارن بصمته."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Únete solo si pediste esta invitación. Quien la creó admite este teléfono cuando ve las palabras que muestra."
+            "value": "Únete solo si pediste esta invitación. Quien la creó admite este teléfono cuando ha comparado su huella."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הצטרפו רק אם ביקשתם את ההזמנה הזו. מי שיצר אותה מקבל את הטלפון הזה ברגע שהוא רואה את המילים שהטלפון מציג."
+            "value": "הצטרפו רק אם ביקשתם את ההזמנה הזו. מי שיצר אותה מקבל את הטלפון הזה אחרי שהוא משווה את טביעת האצבע שלו."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "तभी जुड़ें जब आपने यह निमंत्रण माँगा हो। इसे बनाने वाला इस फ़ोन के दिखाए शब्द देखकर इसे शामिल करता है।"
+            "value": "तभी जुड़ें जब आपने यह निमंत्रण माँगा हो। इसे बनाने वाला इस फ़ोन का फ़िंगरप्रिंट मिलाने के बाद इसे शामिल करता है।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Вступайте, только если вы сами просили это приглашение. Тот, кто его сделал, впустит телефон, когда увидит показанные им слова."
+            "value": "Вступайте, только если вы сами просили это приглашение. Тот, кто его сделал, впустит телефон, когда сверит его отпечаток."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jiunge tu ikiwa uliomba mwaliko huu. Aliyeuunda ataikubali simu hii akiona maneno inayoonyesha."
+            "value": "Jiunge tu ikiwa uliomba mwaliko huu. Aliyeuunda ataikubali simu hii akishalinganisha alama yake."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仅在你自己请求了此邀请时才加入。创建邀请的人看到这部手机显示的词后会接纳它。"
+            "value": "仅在你自己请求了此邀请时才加入。创建邀请的人核对这部手机的指纹后会接纳它。"
           }
         }
       }
@@ -9158,52 +9158,6 @@
         }
       }
     },
-    "Make %@ a hub?": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "جعل %@ محورًا؟"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "¿Convertir %@ en hub?"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "להפוך את %@ לרכזת?"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ को हब बनाएँ?"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Сделать %@ хабом?"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ufanye %@ kuwa kitovu?"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "让 %@ 成为中心节点？"
-          }
-        }
-      }
-    },
     "Make %@ an admin?": {
       "localizations": {
         "ar": {
@@ -9246,52 +9200,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "让 %@ 成为管理员？"
-          }
-        }
-      }
-    },
-    "Make a computer a hub": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "جعل حاسوب محورًا"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Convertir un ordenador en hub"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הפיכת מחשב לרכזת"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "किसी कंप्यूटर को हब बनाएँ"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Сделать компьютер хабом"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fanya kompyuta kuwa kitovu"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "将电脑设为中心节点"
           }
         }
       }
@@ -9388,52 +9296,6 @@
         }
       }
     },
-    "Make it a hub": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "جعله محورًا"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Convertirlo en hub"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הפיכה לרכזת"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "इसे हब बनाएँ"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Сделать хабом"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kifanye kitovu"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "设为中心节点"
-          }
-        }
-      }
-    },
     "Make it an admin": {
       "localizations": {
         "ar": {
@@ -9476,52 +9338,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "设为管理员"
-          }
-        }
-      }
-    },
-    "Make one of your computers the hub, on its page in the app.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "اجعل أحد حواسيبك محورًا من صفحته في التطبيق."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Haz que uno de tus ordenadores sea el hub, en su página de la app."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הפכו אחד מהמחשבים שלכם לרכזת, בדף שלו באפליקציה."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ऐप में अपने किसी कंप्यूटर के पेज पर उसे हब बनाएँ।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Сделайте один из своих компьютеров хабом на его странице в приложении."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fanya mojawapo ya kompyuta zako kuwa kitovu, kwenye ukurasa wake katika programu."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在应用中打开你某台电脑的页面，将它设为中心节点。"
           }
         }
       }
@@ -10952,6 +10768,98 @@
         }
       }
     },
+    "Not sent: images and files do not go through the free server. They go inside one network or through a server of your own.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يُرسل: لا تمر الصور والملفات عبر الخادم المجاني. يمكن إرسالها داخل شبكة واحدة أو عبر خادمك الخاص."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se envió: las imágenes y los archivos no pasan por el servidor gratuito. Van dentro de una misma red o a través de un servidor propio."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא נשלח: תמונות וקבצים לא עוברים דרך השרת החינמי. הם עוברים בתוך רשת אחת או דרך שרת משלכם."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "नहीं भेजा गया: तस्वीरें और फ़ाइलें मुफ़्त सर्वर से नहीं जातीं। वे एक ही नेटवर्क के अंदर या आपके अपने सर्वर से जाती हैं।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не отправлено: картинки и файлы через бесплатный сервер не идут. Они идут внутри одной сети или через свой сервер."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haikutumwa: picha na faili hazipiti kwenye seva ya bure. Hupitia ndani ya mtandao mmoja au seva yako mwenyewe."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未发送：图片和文件不通过免费服务器传输。它们可在同一网络内或通过您自己的服务器传输。"
+          }
+        }
+      }
+    },
+    "Not sent: this text is too large for the free server. More goes through a server of your own.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يُرسل: هذا النص أكبر مما يمرّره الخادم المجاني. يمكن إرسال نصوص أكبر عبر خادمك الخاص."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se envió: este texto es demasiado grande para el servidor gratuito. A través de un servidor propio caben textos mayores."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא נשלח: הטקסט הזה גדול מדי לשרת החינמי. טקסט גדול יותר עובר דרך שרת משלכם."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "नहीं भेजा गया: यह टेक्स्ट मुफ़्त सर्वर के लिए बहुत बड़ा है। इससे बड़ा आपके अपने सर्वर से जाता है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не отправлено: этот текст слишком велик для бесплатного сервера. Больше можно через свой сервер."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haikutumwa: maandishi haya ni makubwa mno kwa seva ya bure. Makubwa zaidi hupitia seva yako mwenyewe."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未发送：此文本对免费服务器来说过大。更大的文本可通过您自己的服务器传输。"
+          }
+        }
+      }
+    },
     "Not this one": {
       "localizations": {
         "ar": {
@@ -11412,48 +11320,48 @@
         }
       }
     },
-    "On a new phone, open CBB, tap Join with an invitation and scan the code. On a computer, run cbb pair -invite with the file. It works once, for an hour, while this app is open; the group needs a hub.": {
+    "On a new phone, open CBB, tap Join with an invitation and scan the code. On a computer, run cbb pair -invite with the file. It works once, for an hour, while this app is open.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "على هاتف جديد، افتح CBB واضغط «الانضمام بدعوة» وامسح الرمز. على حاسوب، شغّل cbb pair -invite مع الملف. تعمل مرة واحدة، لمدة ساعة، ما دام هذا التطبيق مفتوحًا؛ وتحتاج المجموعة إلى محور."
+            "value": "على هاتف جديد، افتح CBB واضغط «الانضمام بدعوة» وامسح الرمز. على حاسوب، شغّل cbb pair -invite مع الملف. تعمل مرة واحدة، لمدة ساعة، ما دام هذا التطبيق مفتوحًا."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En un teléfono nuevo, abre CBB, toca Unirse con una invitación y escanea el código. En un ordenador, ejecuta cbb pair -invite con el archivo. Sirve una vez, durante una hora, mientras esta app está abierta; el grupo necesita un hub."
+            "value": "En un teléfono nuevo, abre CBB, toca Unirse con una invitación y escanea el código. En un ordenador, ejecuta cbb pair -invite con el archivo. Sirve una vez, durante una hora, mientras esta app está abierta."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בטלפון חדש, פתחו את CBB, הקישו על הצטרפות בהזמנה וסרקו את הקוד. במחשב, הריצו cbb pair -invite עם הקובץ. היא פועלת פעם אחת, למשך שעה, כל עוד האפליקציה פתוחה; הקבוצה צריכה רכזת."
+            "value": "בטלפון חדש, פתחו את CBB, הקישו על הצטרפות בהזמנה וסרקו את הקוד. במחשב, הריצו cbb pair -invite עם הקובץ. היא פועלת פעם אחת, למשך שעה, כל עוד האפליקציה פתוחה."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "नए फ़ोन पर CBB खोलें, निमंत्रण से जुड़ें पर टैप करें और कोड स्कैन करें। कंप्यूटर पर फ़ाइल के साथ cbb pair -invite चलाएँ। यह एक बार, एक घंटे के लिए, ऐप खुला रहने तक काम करता है; समूह को एक हब चाहिए।"
+            "value": "नए फ़ोन पर CBB खोलें, निमंत्रण से जुड़ें पर टैप करें और कोड स्कैन करें। कंप्यूटर पर फ़ाइल के साथ cbb pair -invite चलाएँ। यह एक बार, एक घंटे के लिए, ऐप खुला रहने तक काम करता है।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "На новом телефоне откройте CBB, нажмите «Вступить по приглашению» и отсканируйте код. На компьютере выполните cbb pair -invite с файлом. Приглашение работает один раз, в течение часа, пока приложение открыто; группе нужен хаб."
+            "value": "На новом телефоне откройте CBB, нажмите «Вступить по приглашению» и отсканируйте код. На компьютере выполните cbb pair -invite с файлом. Приглашение работает один раз, в течение часа, пока приложение открыто."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kwenye simu mpya, fungua CBB, gusa Jiunge kwa mwaliko na uchanganue msimbo. Kwenye kompyuta, endesha cbb pair -invite ukitumia faili. Unafanya kazi mara moja, kwa saa moja, programu hii ikiwa wazi; kikundi kinahitaji kitovu."
+            "value": "Kwenye simu mpya, fungua CBB, gusa Jiunge kwa mwaliko na uchanganue msimbo. Kwenye kompyuta, endesha cbb pair -invite ukitumia faili. Unafanya kazi mara moja, kwa saa moja, programu hii ikiwa wazi."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在新手机上打开 CBB，点按“通过邀请加入”并扫描二维码。在电脑上用该文件运行 cbb pair -invite。只能使用一次，有效期一小时，且需此应用保持打开；群组需要一个中心节点。"
+            "value": "在新手机上打开 CBB，点按“通过邀请加入”并扫描二维码。在电脑上用该文件运行 cbb pair -invite。只能使用一次，有效期一小时，且需此应用保持打开。"
           }
         }
       }
@@ -11734,98 +11642,6 @@
         }
       }
     },
-    "Only an admin phone can do this.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "هاتف المشرف وحده يمكنه فعل هذا."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Solo un teléfono administrador puede hacer esto."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "רק טלפון מנהל יכול לעשות זאת."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "केवल एडमिन फ़ोन ही यह कर सकता है।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Это может только телефон-администратор."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Simu ya msimamizi pekee inaweza kufanya hivi."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "只有管理员手机可以执行此操作。"
-          }
-        }
-      }
-    },
-    "Only an admin removes the watch. Remove it on an admin's device.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "لا يزيل الساعة إلا مشرف. أزلها من جهاز مشرف."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Solo un administrador quita el reloj. Quítalo en el dispositivo de un administrador."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "רק מנהל מסיר את השעון. הסירו אותו במכשיר של מנהל."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "घड़ी को केवल एडमिन हटाता है। इसे किसी एडमिन के डिवाइस पर हटाएँ।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Убрать часы может только администратор. Удалите их на устройстве администратора."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Msimamizi pekee ndiye huondoa saa. Iondoe kwenye kifaa cha msimamizi."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "只有管理员可以移除手表。请在管理员的设备上移除。"
-          }
-        }
-      }
-    },
     "Only the group's main device can do this.": {
       "localizations": {
         "ar": {
@@ -11914,6 +11730,98 @@
           "stringUnit": {
             "state": "translated",
             "value": "只有与此手表配对的 iPhone 才能添加它。"
+          }
+        }
+      }
+    },
+    "Only the main device or an admin can do this.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يستطيع ذلك إلا الجهاز الرئيسي أو مشرف."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo el dispositivo principal o un administrador puede hacerlo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רק המכשיר הראשי או מנהל יכולים לעשות זאת."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह केवल मुख्य डिवाइस या कोई एडमिन कर सकता है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это могут только главное устройство и администратор."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ni kifaa kikuu au msimamizi pekee anayeweza kufanya hivi."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有主设备或管理员才能执行此操作。"
+          }
+        }
+      }
+    },
+    "Only the main device removes the watch. Remove it there.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يزيل الساعة إلا الجهاز الرئيسي. أزلها من هناك."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo el dispositivo principal quita el reloj. Quítalo allí."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רק המכשיר הראשי מסיר את השעון. הסירו אותו שם."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "घड़ी को केवल मुख्य डिवाइस हटाता है। इसे वहीं हटाएँ।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Убрать часы может только главное устройство. Удалите их там."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kifaa kikuu pekee huondoa saa. Iondoe hapo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有主设备可以移除手表。请在那里移除。"
           }
         }
       }
@@ -12332,52 +12240,6 @@
         }
       }
     },
-    "Over the internet, through your hub": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "عبر الإنترنت، من خلال محورك"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Por internet, a través de tu hub"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "דרך האינטרנט, דרך הרכזת שלכם"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "इंटरनेट से, आपके हब से होकर"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Через интернет, через ваш хаб"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kupitia intaneti, kupitia kitovu chako"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "通过互联网，经由你的中心节点"
-          }
-        }
-      }
-    },
     "Paper": {
       "localizations": {
         "ar": {
@@ -12420,52 +12282,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "纸张"
-          }
-        }
-      }
-    },
-    "Passes them on, reads none": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يمرّرها، ولا يقرأ أيًّا منها"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Las reenvía, no lee ninguna"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מעבירה הלאה, לא קוראת"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "आगे बढ़ाता है, कोई नहीं पढ़ता"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Пересылает, не читает"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Huzipitisha, hakisomi hata moja"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "只转发，不读取"
           }
         }
       }
@@ -14214,52 +14030,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "已重命名。其他设备一得知就会显示新名称。"
-          }
-        }
-      }
-    },
-    "Replace it": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "استبدله"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reemplazarlo"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "להחליף אותו"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "इसे बदलें"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Заменить его"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ibadilishe"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "替换它"
           }
         }
       }
@@ -16472,236 +16242,6 @@
         }
       }
     },
-    "Stays, and stays an admin": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يبقى، ويبقى مشرفًا"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Se queda, y sigue siendo administrador"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "נשאר, ונשאר מנהל"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "रहेगा, और एडमिन बना रहेगा"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Остаётся и остаётся администратором"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kinabaki, na kinabaki msimamizi"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "留下，仍是管理员"
-          }
-        }
-      }
-    },
-    "Stays, no longer an admin: make it an admin again later": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يبقى، لكنه لم يعد مشرفًا: اجعله مشرفًا مرة أخرى لاحقًا"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Se queda, ya sin ser administrador: hazlo administrador de nuevo más tarde"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "נשאר, אבל כבר לא מנהל: הפכו אותו למנהל שוב מאוחר יותר"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "रहेगा, पर एडमिन नहीं रहेगा: बाद में फिर से एडमिन बनाएँ"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Остаётся, но уже не администратор: сделайте его администратором позже"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kinabaki, si msimamizi tena: kifanye msimamizi tena baadaye"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "留下，但不再是管理员：之后可再设为管理员"
-          }
-        }
-      }
-    },
-    "Stop %@ being a hub?": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "إيقاف %@ عن كونه محورًا؟"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "¿Hacer que %@ deje de ser un hub?"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ש-%@ יפסיק להיות רכזת?"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ का हब होना बंद करें?"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ перестанет быть хабом?"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ kiache kuwa kitovu?"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "让 %@ 不再作为中心节点？"
-          }
-        }
-      }
-    },
-    "Stop a computer being a hub": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "إيقاف حاسوب عن كونه محورًا"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hacer que un ordenador deje de ser un hub"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מחשב יפסיק להיות רכזת"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "किसी कंप्यूटर का हब होना बंद करें"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Компьютер перестанет быть хабом"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kompyuta iache kuwa kitovu"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "让一台电脑不再作为中心节点"
-          }
-        }
-      }
-    },
-    "Stop being a hub": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "التوقف عن كونه محورًا"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dejar de ser un hub"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הפסקת התפקיד כרכזת"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "हब होना बंद करें"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Перестать быть хабом"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Acha kuwa kitovu"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "不再作为中心节点"
-          }
-        }
-      }
-    },
     "Stopped. The app says why.": {
       "localizations": {
         "ar": {
@@ -16928,6 +16468,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "同步剪贴板"
+          }
+        }
+      }
+    },
+    "Sync is off on %@. Turn it on there and try again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المزامنة متوقفة على %@. شغّلها هناك وحاول مرة أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sincronización está desactivada en %@. Actívala allí e inténtalo de nuevo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הסנכרון כבוי ב־%@. הפעילו אותו שם ונסו שוב."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ पर सिंक बंद है। उसे वहाँ चालू करें और फिर कोशिश करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На %@ выключена синхронизация. Включите её там и повторите попытку."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usawazishaji umezimwa kwenye %@. Uwashe huko kisha ujaribu tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 上的同步已关闭。请在那里打开后重试。"
           }
         }
       }
@@ -17300,6 +16886,52 @@
         }
       }
     },
+    "Sync over the internet is off on this device. Turn it on to invite from another network.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المزامنة عبر الإنترنت متوقفة على هذا الجهاز. شغّلها لدعوة أجهزة من شبكة أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sincronización por internet está desactivada en este dispositivo. Actívala para invitar desde otra red."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הסנכרון דרך האינטרנט כבוי במכשיר הזה. הפעילו אותו כדי להזמין מרשת אחרת."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस डिवाइस पर इंटरनेट से सिंक बंद है। दूसरे नेटवर्क से आमंत्रित करने के लिए इसे चालू करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Синхронизация через интернет на этом устройстве выключена. Включите её, чтобы приглашать из другой сети."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usawazishaji kupitia intaneti umezimwa kwenye kifaa hiki. Uwashe ili kualika kutoka mtandao mwingine."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此设备上的互联网同步已关闭。请开启它，以便邀请其他网络中的设备。"
+          }
+        }
+      }
+    },
     "Syncing…": {
       "localizations": {
         "ar": {
@@ -17668,6 +17300,52 @@
         }
       }
     },
+    "That is more than %@ takes at once. Send less.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذا أكثر مما يستقبله %@ دفعة واحدة. أرسل أقل."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es más de lo que %@ acepta de una vez. Envía menos."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "זה יותר ממה ש־%@ מקבל בבת אחת. שלחו פחות."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह उससे ज़्यादा है जितना %@ एक बार में लेता है। कम भेजें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это больше, чем %@ принимает за один раз. Отправьте меньше."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hii ni zaidi ya kile %@ hupokea kwa mara moja. Tuma kidogo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这超过了 %@ 一次可接收的大小。请减少发送量。"
+          }
+        }
+      }
+    },
     "The YubiKey did not answer as expected. Hold it still to the phone and try again.": {
       "localizations": {
         "ar": {
@@ -17990,48 +17668,48 @@
         }
       }
     },
-    "The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text or an image, or share files with CBB.": {
+    "The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text, or open a device in CBB to send it images and files.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "تحتوي الحافظة على شيء لا يرسله CBB من الحافظة، فتُركت كما هي. انسخ نصًا أو صورة، أو شارك الملفات مع CBB."
+            "value": "تحتوي الحافظة على شيء لا يرسله CBB من الحافظة، فتُركت كما هي. انسخ نصًا، أو افتح جهازًا في CBB لترسل إليه الصور والملفات."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El portapapeles contiene algo que CBB no envía desde el portapapeles, así que se dejó como estaba. Copia un texto o una imagen, o comparte los archivos con CBB."
+            "value": "El portapapeles contiene algo que CBB no envía desde el portapapeles, así que se dejó como estaba. Copia un texto, o abre un dispositivo en CBB para enviarle imágenes y archivos."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בלוח ההעתקה יש משהו ש-CBB לא שולחת מלוח ההעתקה, ולכן הוא נשאר כמו שהוא. העתיקו טקסט או תמונה, או שתפו קבצים עם CBB."
+            "value": "בלוח ההעתקה יש משהו ש-CBB לא שולחת מלוח ההעתקה, ולכן הוא נשאר כמו שהוא. העתיקו טקסט, או פתחו מכשיר ב-CBB כדי לשלוח אליו תמונות וקבצים."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "क्लिपबोर्ड में कुछ ऐसा है जिसे CBB क्लिपबोर्ड से नहीं भेजता, इसलिए उसे वैसे ही छोड़ दिया गया। कोई टेक्स्ट या इमेज कॉपी करें, या फ़ाइलें CBB से साझा करें।"
+            "value": "क्लिपबोर्ड में कुछ ऐसा है जिसे CBB क्लिपबोर्ड से नहीं भेजता, इसलिए उसे वैसे ही छोड़ दिया गया। कोई टेक्स्ट कॉपी करें, या इमेज और फ़ाइलें भेजने के लिए CBB में कोई डिवाइस खोलें।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "В буфере обмена то, что CBB из буфера не отправляет, поэтому он оставлен как есть. Скопируйте текст или картинку, а файлы отправьте в CBB через «Поделиться»."
+            "value": "В буфере обмена то, что CBB из буфера не отправляет, поэтому он оставлен как есть. Скопируйте текст, а картинки и файлы отправьте со страницы устройства в CBB."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ubao wa kunakili una kitu ambacho CBB haitumi kutoka ubao wa kunakili, kwa hiyo umeachwa kama ulivyo. Nakili maandishi au picha, au shiriki faili na CBB."
+            "value": "Ubao wa kunakili una kitu ambacho CBB haitumi kutoka ubao wa kunakili, kwa hiyo umeachwa kama ulivyo. Nakili maandishi, au fungua kifaa katika CBB ili ukitumie picha na faili."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "剪贴板里的内容 CBB 不会从剪贴板发送，因此保持原样。请复制文字或图片，文件请通过“分享”发给 CBB。"
+            "value": "剪贴板里的内容 CBB 不会从剪贴板发送，因此保持原样。请复制文字；要发送图片和文件，请在 CBB 中打开目标设备。"
           }
         }
       }
@@ -18634,6 +18312,52 @@
         }
       }
     },
+    "The device was not let in, and the invitation is no longer valid. Make a new one.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يُقبل الجهاز، ولم تعد الدعوة صالحة. أنشئ دعوة جديدة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El dispositivo no se admitió y la invitación ya no es válida. Crea una nueva."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המכשיר לא התקבל, וההזמנה כבר לא בתוקף. צרו הזמנה חדשה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "डिवाइस को शामिल नहीं किया गया, और निमंत्रण अब मान्य नहीं है। नया बनाएँ।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Устройство не принято, и приглашение больше не действует. Сделайте новое."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kifaa hakikukubaliwa, na mwaliko si halali tena. Unda mpya."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该设备未被接纳，邀请也不再有效。请创建新的邀请。"
+          }
+        }
+      }
+    },
     "The digits or the code of the new device": {
       "localizations": {
         "ar": {
@@ -18814,52 +18538,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "群组已有 16 名管理员，不能再多了。"
-          }
-        }
-      }
-    },
-    "The group has no other hub: your devices that connect over the internet stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ليس للمجموعة محور آخر: تتوقف أجهزتك التي تتصل عبر الإنترنت عن المزامنة حتى يصبح جهاز ما محورًا مرة أخرى. لإبقائها متزامنة، اجعل حاسوبًا آخر محورًا أولًا."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El grupo no tiene otro hub: tus dispositivos que se conectan por internet dejan de sincronizar hasta que un dispositivo vuelva a ser hub. Para que sigan sincronizando, convierte antes otro ordenador en hub."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "לקבוצה אין רכזת אחרת: המכשירים שלכם שמתחברים דרך האינטרנט מפסיקים לסנכרן עד שמכשיר יהפוך שוב לרכזת. כדי שימשיכו לסנכרן, הפכו קודם מחשב אחר לרכזת."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "समूह में कोई दूसरा हब नहीं है: इंटरनेट से जुड़ने वाले आपके डिवाइस तब तक सिंक करना बंद कर देते हैं जब तक कोई डिवाइस फिर से हब न बने। उन्हें सिंक करते रहने के लिए, पहले किसी दूसरे कंप्यूटर को हब बनाएँ।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Другого хаба в группе нет: устройства, которые подключаются через интернет, перестанут синхронизироваться, пока какое-нибудь устройство снова не станет хабом. Чтобы они не теряли связь, сначала сделайте хабом другой компьютер."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kikundi hakina kitovu kingine: vifaa vyako vinavyounganishwa kupitia intaneti vinaacha kusawazisha hadi kifaa kiwe kitovu tena. Ili viendelee kusawazisha, fanya kompyuta nyingine kuwa kitovu kwanza."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "群组没有其他中心节点：你通过互联网连接的设备会停止同步，直到某台设备再次成为中心节点。要让它们继续同步，请先让另一台电脑成为中心节点。"
           }
         }
       }
@@ -19186,52 +18864,6 @@
         }
       }
     },
-    "The group is stopped: its devices exchange only their records, no clipboard, until the group's main device decides.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "المجموعة متوقفة: تتبادل أجهزتها سجلاتها فقط، دون حافظة، حتى يقرر الجهاز الرئيسي للمجموعة."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El grupo está detenido: sus dispositivos solo intercambian sus registros, sin portapapeles, hasta que el dispositivo principal del grupo decida."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הקבוצה עצורה: המכשירים שלה מחליפים רק את הרשומות שלהם, בלי לוח, עד שהמכשיר הראשי של הקבוצה יחליט."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "समूह रुका हुआ है: जब तक समूह का मुख्य डिवाइस निर्णय न ले, उसके डिवाइस केवल अपने रिकॉर्ड का आदान-प्रदान करते हैं, क्लिपबोर्ड का नहीं।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Группа остановлена: устройства обмениваются только записями, без буфера обмена, пока главное устройство группы не решит."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kikundi kimesimamishwa: vifaa vyake vinabadilishana rekodi zao tu, bila ubao wa kunakili, hadi kifaa kikuu cha kikundi kiamue."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "群组已停止：在群组主设备做出决定之前，其设备只交换记录，不交换剪贴板。"
-          }
-        }
-      }
-    },
     "The group moved to another device": {
       "localizations": {
         "ar": {
@@ -19416,144 +19048,6 @@
         }
       }
     },
-    "The group's hub": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "محور المجموعة"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El hub del grupo"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הרכזת של הקבוצה"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "समूह का हब"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Хаб группы"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kitovu cha kikundi"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "群组的中心节点"
-          }
-        }
-      }
-    },
-    "The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "لم يستجب محور المجموعة. تحقّق من أن الدعوة ما زالت صالحة وأن المحور يعمل، ثم حاول مجددًا."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El hub del grupo no respondió. Comprueba que la invitación sigue siendo válida y que el hub está encendido, y vuelve a intentarlo."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הרכזת של הקבוצה לא ענתה. ודאו שההזמנה עדיין בתוקף ושהרכזת פועלת, ונסו שוב."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "समूह के हब ने जवाब नहीं दिया। जाँचें कि निमंत्रण अभी मान्य है और हब चालू है, फिर दोबारा कोशिश करें।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Хаб группы не ответил. Проверьте, что приглашение ещё действует и хаб включён, и попробуйте снова."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kitovu cha kikundi hakikujibu. Hakikisha mwaliko bado ni halali na kitovu kimewashwa, kisha jaribu tena."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "群组的中心节点没有响应。请确认邀请仍然有效且中心节点已开启，然后重试。"
-          }
-        }
-      }
-    },
-    "The group's hub, in use now": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "محور المجموعة، قيد الاستخدام الآن"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El hub del grupo, en uso ahora"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הרכזת של הקבוצה, בשימוש כעת"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "समूह का हब, अभी उपयोग में"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Хаб группы, используется сейчас"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kitovu cha kikundi, kinatumika sasa"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "群组的中心节点，正在使用"
-          }
-        }
-      }
-    },
     "The group's main device %@ does not answer.": {
       "localizations": {
         "ar": {
@@ -19646,6 +19140,52 @@
         }
       }
     },
+    "The group's main device does not answer.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يستجيب الجهاز الرئيسي للمجموعة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El dispositivo principal del grupo no responde."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המכשיר הראשי של הקבוצה אינו מגיב."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "समूह का मुख्य डिवाइस जवाब नहीं दे रहा है."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Главное устройство группы не отвечает."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kifaa kikuu cha kikundi hakijibu."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "群组的主设备没有响应。"
+          }
+        }
+      }
+    },
     "The group's other computers cannot find this one on this network.": {
       "localizations": {
         "ar": {
@@ -19688,98 +19228,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "在此网络中，群组的其他电脑找不到这台电脑。"
-          }
-        }
-      }
-    },
-    "The group's owner decides on its alerts.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يقرر مالك المجموعة ذلك في تنبيهاته."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El propietario del grupo decide en sus avisos."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הבעלים של הקבוצה מחליטים דרך ההתראות שלהם."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "समूह का मालिक अपनी सूचनाओं में निर्णय लेता है।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Владелец группы решает это в своих оповещениях."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mmiliki wa kikundi huamua kwenye arifa zake."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "由群组的所有者决定其提醒。"
-          }
-        }
-      }
-    },
-    "The group's records stop the exchange.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "سجلات المجموعة أوقفت التبادل."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Los registros del grupo detienen el intercambio."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הרשומות של הקבוצה עוצרות את ההחלפה."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "समूह के रिकॉर्ड ने आदान-प्रदान रोक दिया है।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Записи группы остановили обмен."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rekodi za kikundi zimesimamisha ubadilishanaji."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "交换因群组的记录而停止。"
           }
         }
       }
@@ -19830,94 +19278,140 @@
         }
       }
     },
-    "The hub does not answer over the internet": {
+    "The group's server did not answer. Check that this device is online, then try again.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "لا يُجيب المحور عبر الإنترنت"
+            "value": "لم يستجب خادم المجموعة. تحقّق من أن هذا الجهاز متصل بالإنترنت، ثم حاول مجددًا."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El hub no responde por internet"
+            "value": "El servidor del grupo no respondió. Comprueba que este dispositivo tiene internet y vuelve a intentarlo."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הרכזת לא עונה דרך האינטרנט"
+            "value": "השרת של הקבוצה לא ענה. ודאו שהמכשיר הזה מחובר לאינטרנט, ונסו שוב."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "इंटरनेट से हब जवाब नहीं देता"
+            "value": "समूह के सर्वर ने जवाब नहीं दिया। जाँचें कि इस डिवाइस पर इंटरनेट है, फिर दोबारा कोशिश करें।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Хаб не отвечает через интернет"
+            "value": "Сервер группы не ответил. Проверьте, что у этого устройства есть интернет, и попробуйте снова."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kitovu hakijibu kupitia intaneti"
+            "value": "Seva ya kikundi haikujibu. Hakikisha kifaa hiki kina intaneti, kisha jaribu tena."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "中心节点在互联网上没有响应"
+            "value": "群组的服务器没有响应。请确认此设备已连接互联网，然后重试。"
           }
         }
       }
     },
-    "The hub does not answer.": {
+    "The group's server does not answer": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "المحور لا يستجيب."
+            "value": "خادم المجموعة لا يستجيب"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El hub no responde."
+            "value": "El servidor del grupo no responde"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הרכזת לא עונה."
+            "value": "השרת של הקבוצה לא עונה"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "हब जवाब नहीं दे रहा।"
+            "value": "समूह का सर्वर जवाब नहीं दे रहा"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Хаб не отвечает."
+            "value": "Сервер группы не отвечает"
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kitovu hakijibu."
+            "value": "Seva ya kikundi haijibu"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "中心节点没有响应。"
+            "value": "群组的服务器没有响应"
+          }
+        }
+      }
+    },
+    "The group's server has no room now. Try again later.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يوجد متسع الآن على خادم المجموعة. حاول لاحقًا."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor del grupo no tiene sitio ahora. Inténtalo más tarde."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין כרגע מקום בשרת של הקבוצה. נסו שוב מאוחר יותר."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "समूह के सर्वर पर अभी जगह नहीं है। बाद में फिर कोशिश करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На сервере группы сейчас нет места. Попробуйте позже."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seva ya kikundi haina nafasi sasa. Jaribu tena baadaye."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "群组的服务器现在没有空间。请稍后重试。"
           }
         }
       }
@@ -20010,6 +19504,98 @@
           "stringUnit": {
             "state": "translated",
             "value": "图片或文件没有送达 %@。请重试。"
+          }
+        }
+      }
+    },
+    "The invitation holds the secret path of your group's own server too: whoever has it can use that server.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تحمل الدعوة أيضًا المسار السري لخادم مجموعتك الخاص: كل من يملكه يستطيع استخدام ذلك الخادم."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La invitación también contiene la ruta secreta del servidor propio de tu grupo: quien la tenga puede usar ese servidor."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ההזמנה מכילה גם את הנתיב הסודי של השרת הפרטי של הקבוצה: כל מי שמחזיק בו יכול להשתמש בשרת הזה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "निमंत्रण में आपके समूह के अपने सर्वर का गुप्त पथ भी है: जिसके पास वह है, वह उस सर्वर का उपयोग कर सकता है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В приглашении есть и секретный путь собственного сервера вашей группы: любой, у кого он есть, может пользоваться этим сервером."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mwaliko una pia njia ya siri ya seva ya kikundi chako: yeyote aliye nayo anaweza kutumia seva hiyo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "邀请中还包含你们群组自有服务器的秘密路径：任何拿到它的人都可以使用该服务器。"
+          }
+        }
+      }
+    },
+    "The invitation is no longer valid: this device uses another server now, or none. Make a new one.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم تعد الدعوة صالحة: يستخدم هذا الجهاز الآن خادمًا آخر أو لا يستخدم أي خادم. أنشئ دعوة جديدة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La invitación ya no es válida: este dispositivo usa ahora otro servidor, o ninguno. Crea una nueva."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ההזמנה כבר לא בתוקף: המכשיר הזה משתמש עכשיו בשרת אחר, או באף שרת. צרו הזמנה חדשה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "निमंत्रण अब मान्य नहीं है: यह डिवाइस अब दूसरा सर्वर इस्तेमाल करता है, या कोई नहीं। नया बनाएँ।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приглашение больше не действует: это устройство теперь пользуется другим сервером или никаким. Сделайте новое."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mwaliko si halali tena: kifaa hiki sasa kinatumia seva nyingine, au hakitumii yoyote. Unda mpya."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "邀请不再有效：此设备现在使用另一个服务器，或不使用服务器。请创建新的邀请。"
           }
         }
       }
@@ -20240,6 +19826,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "无法连接主设备。请重新添加此设备。"
+          }
+        }
+      }
+    },
+    "The owner key is in the security chip of this device, so you confirm each device yourself.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مفتاح المالك موجود في شريحة الأمان في هذا الجهاز، لذا تؤكد كل جهاز بنفسك."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La clave del propietario está en el chip de seguridad de este dispositivo, así que tú mismo confirmas cada dispositivo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מפתח הבעלים נמצא בשבב האבטחה של המכשיר הזה, ולכן אתם מאשרים כל מכשיר בעצמכם."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "मालिक की कुंजी इस डिवाइस की सुरक्षा चिप में है, इसलिए हर डिवाइस की पुष्टि आप खुद करते हैं।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ключ владельца в чипе безопасности этого устройства, поэтому каждое устройство подтверждаете вы сами."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ufunguo wa mmiliki uko kwenye chipu ya usalama ya kifaa hiki, kwa hiyo unathibitisha kila kifaa wewe mwenyewe."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所有者密钥在此设备的安全芯片中，因此每台设备都由你亲自确认。"
           }
         }
       }
@@ -20520,6 +20152,190 @@
         }
       }
     },
+    "The saved group of this device is damaged.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المجموعة المحفوظة على هذا الجهاز تالفة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El grupo guardado en este dispositivo está dañado."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקבוצה השמורה במכשיר הזה פגומה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस डिवाइस पर सहेजा गया समूह खराब हो गया है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранённая группа этого устройства повреждена."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kikundi kilichohifadhiwa kwenye kifaa hiki kimeharibika."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此设备保存的群组已损坏。"
+          }
+        }
+      }
+    },
+    "The saved group of this device is damaged. Leave the group here, then join again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المجموعة المحفوظة على هذا الجهاز تالفة. غادر المجموعة هنا ثم انضم مجددًا."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El grupo guardado en este dispositivo está dañado. Sal del grupo aquí y vuelve a unirte."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקבוצה השמורה במכשיר הזה פגומה. צאו מהקבוצה כאן והצטרפו שוב."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस डिवाइस पर सहेजा गया समूह खराब हो गया है। यहाँ समूह छोड़ें, फिर दोबारा शामिल हों।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранённая группа этого устройства повреждена. Выйдите здесь из группы и вступите снова."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kikundi kilichohifadhiwa kwenye kifaa hiki kimeharibika. Ondoka kwenye kikundi hapa, kisha ujiunge tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此设备保存的群组已损坏。请在此处退出群组，然后重新加入。"
+          }
+        }
+      }
+    },
+    "The server does not answer.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الخادم لا يستجيب."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor no responde."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השרת לא עונה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सर्वर जवाब नहीं दे रहा।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сервер не отвечает."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seva haijibu."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "服务器没有响应。"
+          }
+        }
+      }
+    },
+    "The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يدعم الخادم HTTP/2. إذا كان خادمك الخاص، ففعّل HTTP/2 في خادم الويب الذي أمامه."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor no admite HTTP/2. Si es tuyo, activa HTTP/2 en el servidor web que tiene delante."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השרת אינו תומך ב־HTTP/2. אם זה השרת שלכם, הפעילו HTTP/2 בשרת האינטרנט שלפניו."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सर्वर HTTP/2 का समर्थन नहीं करता। अगर यह आपका अपना सर्वर है, तो इसके आगे वाले वेब सर्वर पर HTTP/2 चालू करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сервер не поддерживает HTTP/2. Если он ваш, включите HTTP/2 на веб-сервере перед ним."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seva haitumii HTTP/2. Ikiwa ni yako mwenyewe, washa HTTP/2 kwenye seva ya wavuti iliyo mbele yake."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该服务器不支持 HTTP/2。如果这是你自己的服务器，请在它前面的 Web 服务器上启用 HTTP/2。"
+          }
+        }
+      }
+    },
     "The tiles stay as they were: that change does not fit.": {
       "localizations": {
         "ar": {
@@ -20562,6 +20378,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "磁贴保持原样：该更改不适用。"
+          }
+        }
+      }
+    },
+    "The time of this invitation is over. Ask for a new one.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "انتهت مدة هذه الدعوة. اطلب دعوة جديدة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta invitación ha caducado. Pide una nueva."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תוקף ההזמנה הזו פג. בקשו הזמנה חדשה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस निमंत्रण का समय खत्म हो गया। नया माँगें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Срок этого приглашения истёк. Попросите новое."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muda wa mwaliko huu umeisha. Omba mpya."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此邀请已过期。请索取新的邀请。"
           }
         }
       }
@@ -21394,6 +21256,52 @@
         }
       }
     },
+    "This device has not reached the group's server yet. Try again in a moment.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يصل هذا الجهاز إلى خادم المجموعة بعد. حاول مجددًا بعد قليل."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este dispositivo aún no ha llegado al servidor del grupo. Vuelve a intentarlo en un momento."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המכשיר הזה עוד לא הגיע לשרת של הקבוצה. נסו שוב בעוד רגע."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह डिवाइस अभी समूह के सर्वर तक नहीं पहुँचा है। थोड़ी देर में फिर कोशिश करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это устройство ещё не связалось с сервером группы. Попробуйте снова чуть позже."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kifaa hiki bado hakijafikia seva ya kikundi. Jaribu tena baada ya muda mfupi."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此设备尚未连接到群组的服务器。请稍后重试。"
+          }
+        }
+      }
+    },
     "This device is already in a group.": {
       "localizations": {
         "ar": {
@@ -21578,48 +21486,48 @@
         }
       }
     },
-    "This device is no admin of the group: the main device or an admin adds and removes devices.": {
+    "This device is no admin of the group: only the main device and admins add devices.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "هذا الجهاز ليس مشرفًا في المجموعة: يضيف الجهاز الرئيسي أو مشرف الأجهزة ويزيلها."
+            "value": "هذا الجهاز ليس مشرفًا في المجموعة: لا يضيف الأجهزة إلا الجهاز الرئيسي والمشرفون."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este dispositivo no es administrador del grupo: el dispositivo principal o un administrador añade y quita dispositivos."
+            "value": "Este dispositivo no es administrador del grupo: solo el dispositivo principal y los administradores añaden dispositivos."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "המכשיר הזה אינו מנהל בקבוצה: המכשיר הראשי או מנהל מוסיפים ומסירים מכשירים."
+            "value": "המכשיר הזה אינו מנהל בקבוצה: רק המכשיר הראשי והמנהלים מוסיפים מכשירים."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "यह डिवाइस समूह का एडमिन नहीं है: मुख्य डिवाइस या कोई एडमिन डिवाइस जोड़ता और हटाता है।"
+            "value": "यह डिवाइस समूह का एडमिन नहीं है: डिवाइस केवल मुख्य डिवाइस और एडमिन जोड़ते हैं।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Это устройство не администратор группы: устройства добавляет и удаляет главное устройство или администратор."
+            "value": "Это устройство не администратор группы: устройства добавляют только главное устройство и администраторы."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kifaa hiki si msimamizi wa kikundi: kifaa kikuu au msimamizi huongeza na kuondoa vifaa."
+            "value": "Kifaa hiki si msimamizi wa kikundi: kifaa kikuu na wasimamizi pekee huongeza vifaa."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "此设备不是群组的管理员：由主设备或管理员添加和移除设备。"
+            "value": "此设备不是群组的管理员：只有主设备和管理员可以添加设备。"
           }
         }
       }
@@ -21854,6 +21762,52 @@
         }
       }
     },
+    "This device's key was copied: another device uses it too.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نُسخ مفتاح هذا الجهاز: يستخدمه جهاز آخر أيضًا."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se copió la clave de este dispositivo: otro dispositivo también la usa."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המפתח של המכשיר הזה הועתק: גם מכשיר אחר משתמש בו."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस डिवाइस की कुंजी कॉपी हो गई है: कोई दूसरा डिवाइस भी उसका उपयोग कर रहा है."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ключ этого устройства скопировали: им пользуется ещё одно устройство."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ufunguo wa kifaa hiki umenakiliwa: kifaa kingine pia kinautumia."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此设备的密钥已被复制：另一台设备也在使用它。"
+          }
+        }
+      }
+    },
     "This device's security chip does not have the key to its group.": {
       "localizations": {
         "ar": {
@@ -21896,6 +21850,98 @@
           "stringUnit": {
             "state": "translated",
             "value": "此设备的安全芯片中没有其群组的密钥。"
+          }
+        }
+      }
+    },
+    "This device's storage is full.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مساحة التخزين على هذا الجهاز ممتلئة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El almacenamiento de este dispositivo está lleno."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "האחסון במכשיר הזה מלא."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस डिवाइस का स्टोरेज भर गया है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Хранилище этого устройства заполнено."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hifadhi ya kifaa hiki imejaa."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此设备的存储空间已满。"
+          }
+        }
+      }
+    },
+    "This device's storage is full. Free up some space, then try again. If that does not help, restart this device.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مساحة التخزين على هذا الجهاز ممتلئة. وفّر بعض المساحة ثم حاول مرة أخرى. إذا لم ينجح ذلك، فأعد تشغيل هذا الجهاز."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El almacenamiento de este dispositivo está lleno. Libera espacio e inténtalo de nuevo. Si no funciona, reinicia este dispositivo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "האחסון במכשיר הזה מלא. פנו מקום ונסו שוב. אם זה לא עוזר, הפעילו מחדש את המכשיר הזה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस डिवाइस का स्टोरेज भर गया है। कुछ जगह खाली करें, फिर दोबारा कोशिश करें। अगर इससे काम न बने, तो यह डिवाइस रीस्टार्ट करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Хранилище этого устройства заполнено. Освободите место и попробуйте снова. Если не поможет, перезагрузите это устройство."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hifadhi ya kifaa hiki imejaa. Ondoa baadhi ya vitu ili kupata nafasi, kisha ujaribu tena. Isiposaidia, washa upya kifaa hiki."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此设备的存储空间已满。请释放一些空间，然后重试。如果仍无效，请重启此设备。"
           }
         }
       }
@@ -22034,6 +22080,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "此图片大于 100 MB，因此留在电脑上。"
+          }
+        }
+      }
+    },
+    "This invitation is no longer valid. Ask for a new one.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم تعد هذه الدعوة صالحة. اطلب دعوة جديدة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta invitación ya no es válida. Pide una nueva."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ההזמנה הזו כבר לא בתוקף. בקשו הזמנה חדשה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह निमंत्रण अब मान्य नहीं है। नया माँगें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это приглашение больше не действует. Попросите новое."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mwaliko huu si halali tena. Omba mpya."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此邀请不再有效。请索取新的邀请。"
           }
         }
       }
@@ -22544,48 +22636,48 @@
         }
       }
     },
-    "This phone is in the group. Over the internet it syncs through the group's hub.": {
+    "This phone is in the group. Over the internet it syncs through the group's server.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "هذا الهاتف في المجموعة. عبر الإنترنت يتزامن من خلال محور المجموعة."
+            "value": "هذا الهاتف في المجموعة. عبر الإنترنت يتزامن من خلال خادم المجموعة."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este teléfono está en el grupo. Por internet se sincroniza a través del hub del grupo."
+            "value": "Este teléfono está en el grupo. Por internet se sincroniza a través del servidor del grupo."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הטלפון בקבוצה. דרך האינטרנט הוא מסתנכרן דרך הרכזת של הקבוצה."
+            "value": "הטלפון בקבוצה. דרך האינטרנט הוא מסתנכרן דרך השרת של הקבוצה."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "यह फ़ोन समूह में है। इंटरनेट से यह समूह के हब के ज़रिए सिंक करता है।"
+            "value": "यह फ़ोन समूह में है। इंटरनेट से यह समूह के सर्वर के ज़रिए सिंक करता है।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Телефон в группе. Через интернет он синхронизируется через хаб группы."
+            "value": "Телефон в группе. Через интернет он синхронизируется через сервер группы."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Simu hii iko kwenye kikundi. Kupitia intaneti, inasawazisha kupitia kitovu cha kikundi."
+            "value": "Simu hii iko kwenye kikundi. Kupitia intaneti, inasawazisha kupitia seva ya kikundi."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这部手机已加入群组。通过互联网时，它经由群组的中心节点同步。"
+            "value": "这部手机已加入群组。通过互联网时，它经由群组的服务器同步。"
           }
         }
       }
@@ -24890,48 +24982,48 @@
         }
       }
     },
-    "When this device is not on the local network, it syncs through your group's own hub, encrypted end to end.": {
+    "When this device is not on the local network, it syncs through the group's server, encrypted end to end.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "عندما لا يكون هذا الجهاز على الشبكة المحلية، يتزامن عبر المحور الخاص بمجموعتك، مشفّرًا من طرف إلى طرف."
+            "value": "عندما لا يكون هذا الجهاز على الشبكة المحلية، يتزامن عبر خادم المجموعة، مشفّرًا من طرف إلى طرف."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuando este dispositivo no está en la red local, sincroniza a través del hub propio de tu grupo, cifrado de extremo a extremo."
+            "value": "Cuando este dispositivo no está en la red local, sincroniza a través del servidor del grupo, cifrado de extremo a extremo."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "כשהמכשיר הזה לא ברשת המקומית, הוא מסנכרן דרך הרכזת של הקבוצה שלכם, מוצפן מקצה לקצה."
+            "value": "כשהמכשיר הזה לא ברשת המקומית, הוא מסנכרן דרך השרת של הקבוצה, מוצפן מקצה לקצה."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "जब यह डिवाइस लोकल नेटवर्क पर नहीं होता, तो यह आपके समूह के अपने हब के ज़रिए एंड-टू-एंड एन्क्रिप्टेड सिंक करता है।"
+            "value": "जब यह डिवाइस लोकल नेटवर्क पर नहीं होता, तो यह समूह के सर्वर के ज़रिए एंड-टू-एंड एन्क्रिप्टेड सिंक करता है।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Когда это устройство не в локальной сети, оно синхронизируется через собственный хаб вашей группы, со сквозным шифрованием."
+            "value": "Когда это устройство не в локальной сети, оно синхронизируется через сервер группы, со сквозным шифрованием."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kifaa hiki kisipokuwa kwenye mtandao wa karibu, husawazisha kupitia kitovu cha kikundi chako mwenyewe, kwa usimbaji wa mwisho hadi mwisho."
+            "value": "Kifaa hiki kisipokuwa kwenye mtandao wa karibu, husawazisha kupitia seva ya kikundi, kwa usimbaji wa mwisho hadi mwisho."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "当此设备不在本地网络中时，会通过你群组自己的中心节点同步，端到端加密。"
+            "value": "当此设备不在本地网络中时，会通过群组的服务器同步，端到端加密。"
           }
         }
       }
@@ -24982,48 +25074,48 @@
         }
       }
     },
-    "Whoever invited you sees these words on their device and admits this phone if they match. Keep this screen open.": {
+    "Whoever invited you sees the same fingerprint on their device. Read it to them, so that they admit this phone. Keep this screen open.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "يرى من دعاك هذه الكلمات على جهازه ويقبل هذا الهاتف إن تطابقت. أبقِ هذه الشاشة مفتوحة."
+            "value": "يرى من دعاك البصمة نفسها على جهازه. اقرأها له ليقبل هذا الهاتف. أبقِ هذه الشاشة مفتوحة."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quien te invitó ve estas palabras en su dispositivo y admite este teléfono si coinciden. Mantén esta pantalla abierta."
+            "value": "Quien te invitó ve la misma huella en su dispositivo. Léesela para que admita este teléfono. Mantén abierta esta pantalla."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מי שהזמין אתכם רואה את המילים האלה במכשיר שלו ומקבל את הטלפון אם הן תואמות. השאירו את המסך הזה פתוח."
+            "value": "מי שהזמין אתכם רואה את אותה טביעת אצבע במכשיר שלו. הקריאו לו אותה כדי שיקבל את הטלפון הזה. השאירו את המסך הזה פתוח."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "जिसने आपको आमंत्रित किया वह अपने डिवाइस पर ये शब्द देखता है और मेल खाने पर इस फ़ोन को शामिल करता है। यह स्क्रीन खुली रखें।"
+            "value": "जिसने आपको आमंत्रित किया, उन्हें अपने डिवाइस पर यही फ़िंगरप्रिंट दिखता है। इसे उन्हें पढ़कर सुनाएँ ताकि वे इस फ़ोन को शामिल करें। यह स्क्रीन खुली रखें।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Тот, кто вас пригласил, видит эти слова на своём устройстве и впустит телефон, если они совпадают. Не закрывайте этот экран."
+            "value": "Тот, кто вас пригласил, видит на своём устройстве такой же отпечаток. Прочитайте его этому человеку, чтобы он впустил телефон. Не закрывайте этот экран."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aliyekualika anaona maneno haya kwenye kifaa chake na ataikubali simu hii yakilingana. Acha skrini hii wazi."
+            "value": "Aliyekualika anaona alama ileile kwenye kifaa chake. Msomee ili aikubali simu hii. Acha skrini hii wazi."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "邀请你的人会在其设备上看到这些词，若一致便会接纳这部手机。请保持此界面打开。"
+            "value": "邀请你的人会在其设备上看到相同的指纹。把它读给对方听，以便对方接纳这部手机。请保持此屏幕打开。"
           }
         }
       }
@@ -25580,52 +25672,6 @@
         }
       }
     },
-    "Your devices that connect over the internet then reach the group through it. Sync over the internet must be on there already; only its own user turns it on.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "عندها تصل أجهزتك التي تتصل عبر الإنترنت إلى المجموعة من خلاله. يجب أن تكون المزامنة عبر الإنترنت مفعّلة هناك مسبقًا؛ ولا يشغّلها إلا مستخدمه."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Entonces tus dispositivos que se conectan por internet llegan al grupo a través de él. La sincronización por internet ya debe estar activada allí; solo su propio usuario la activa."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "אז המכשירים שלכם שמתחברים דרך האינטרנט מגיעים דרכו לקבוצה. הסנכרון דרך האינטרנט חייב להיות מופעל שם כבר; רק המשתמש שלו מפעיל אותו."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "तब इंटरनेट से जुड़ने वाले आपके डिवाइस इसके माध्यम से समूह तक पहुँचते हैं। वहाँ इंटरनेट से सिंक पहले से चालू होना चाहिए; केवल उसका अपना उपयोगकर्ता इसे चालू करता है।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Устройства, которые подключаются через интернет, будут связываться с группой через него. Синхронизация через интернет должна быть уже включена на нём: включает её только его пользователь."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kisha vifaa vyako vinavyounganishwa kupitia intaneti hufikia kikundi kupitia hicho. Kusawazisha kupitia intaneti lazima kuwe kumewashwa huko tayari; mtumiaji wake pekee ndiye hukuwasha."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "之后你通过互联网连接的设备会经由它连接群组。那里必须已开启通过互联网同步；只有它自己的用户才能开启。"
-          }
-        }
-      }
-    },
     "YubiKey PIN": {
       "localizations": {
         "ar": {
@@ -25810,52 +25856,6 @@
         }
       }
     },
-    "hub": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "محور"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "hub"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "רכזת"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "हब"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "хаб"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "kitovu"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "中心节点"
-          }
-        }
-      }
-    },
     "muted": {
       "localizations": {
         "ar": {
@@ -25990,52 +25990,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "在线"
-          }
-        }
-      }
-    },
-    "online through the hub": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "متصل عبر المحور"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "en línea a través del hub"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מחובר דרך הרכזת"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "हब के ज़रिए ऑनलाइन"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "в сети через хаб"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "mtandaoni kupitia kitovu"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "通过中心节点在线"
           }
         }
       }

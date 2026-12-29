@@ -921,32 +921,28 @@ func TestCheckEntries(t *testing.T) {
 	}
 }
 
-// entriesVector is one case of testdata/interop/go-entries.json.
-type entriesVector struct {
-	Name    string `json:"name"`
-	Keys    File   `json:"keys"`
-	Entries File   `json:"entries"`
-	Seen    Seen   `json:"seen"`
-	OK      bool   `json:"ok"`
-	Seq     uint64 `json:"seq,omitempty"`
+// entriesCase is one entries.json with its keys.json: the seq it is taken
+// with, 0 for one that is refused.
+type entriesCase struct {
+	Name    string
+	Keys    File
+	Entries File
+	Seen    Seen
+	Seq     uint64
 }
 
-type entriesVectors struct {
-	Roots   []Key           `json:"roots"`
-	NowMS   int64           `json:"now_ms"`
-	Vectors []entriesVector `json:"vectors"`
-}
-
-func makeEntriesVectors(t *testing.T) entriesVectors {
+// TestEntriesCases checks entries.json with its keys.json in valid and
+// invalid combinations, as release 0.6 takes them.
+func TestEntriesCases(t *testing.T) {
 	root, other := newSigner(t), newSigner(t)
 	rel, ch, sk := newSigner(t), newSigner(t), newSigner(t)
 	day := 24 * time.Hour
 	kb := keysBody(3, nowMS-1000, 90*day, rel)
 	kb.Keys = append(append(kb.Keys, ch.keys("channel key", UseChannel)...), sk.keys("status key", UseStatus)...)
 	keys := sign(t, kb, root)
-	v := entriesVectors{Roots: roots(root), NowMS: nowMS}
+	var cases []entriesCase
 	add := func(name string, k, e File, seen Seen, seq uint64) {
-		v.Vectors = append(v.Vectors, entriesVector{Name: name, Keys: k, Entries: e, Seen: seen, OK: seq != 0, Seq: seq})
+		cases = append(cases, entriesCase{Name: name, Keys: k, Entries: e, Seen: seen, Seq: seq})
 	}
 	good := sign(t, entriesBody(5, nowMS-1000, 30*day), ch)
 	add("valid", keys, good, Seen{}, 5)
@@ -965,39 +961,10 @@ func makeEntriesVectors(t *testing.T) entriesVectors {
 	bad := entriesBody(5, nowMS-1000, 30*day)
 	bad.Forwarders[0].VLESS[0].Path = "/short"
 	add("a path too short", keys, sign(t, bad, ch), Seen{}, 0)
-	return v
-}
-
-// TestEntriesVectors writes (with -update) and checks
-// testdata/interop/go-entries.json: entries.json with its keys.json in
-// valid and invalid combinations (docs/protocol.md, section 16, "Entry
-// points"), for the phone kits to agree with.
-func TestEntriesVectors(t *testing.T) {
-	path := filepath.Join("..", "..", "testdata", "interop", "go-entries.json")
-	if *update {
-		data, err := json.MarshalIndent(makeEntriesVectors(t), "", "\t")
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(path, append(data, '\n'), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	data, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var v entriesVectors
-	if err := json.Unmarshal(compacted(t, data), &v); err != nil {
-		t.Fatal(err)
-	}
-	if len(v.Vectors) != 14 {
-		t.Fatalf("the file has %d vectors", len(v.Vectors))
-	}
-	for _, c := range v.Vectors {
-		e, seen, err := CheckEntries(c.Keys, c.Entries, v.Roots, time.UnixMilli(v.NowMS), c.Seen)
-		if (err == nil) != c.OK {
-			t.Errorf("%s: CheckEntries = %v, the file says ok %v", c.Name, err, c.OK)
+	for _, c := range cases {
+		e, seen, err := CheckEntries(c.Keys, c.Entries, roots(root), time.UnixMilli(nowMS), c.Seen)
+		if (err == nil) != (c.Seq != 0) {
+			t.Errorf("%s: CheckEntries = %v, want seq %d", c.Name, err, c.Seq)
 			continue
 		}
 		if err == nil && (e.Seq != c.Seq || seen.EntriesSeq != c.Seq || seen.EntriesKeys != 3 || seen.KeysSeq != 3) {

@@ -316,7 +316,7 @@ func (w *window) themes(t *testing.T) {
 	w.wait(`$all("#devices .list .row").length === 14`)
 	w.eval(`$click('[data-layout="orbit"]')`, nil)
 	// The 13 devices around this computer.
-	w.wait(`$q("#devices").classList.contains("fixed") && $all("#devices .node[data-id]").length === 13 && $q('#devices .hub[data-id="self"]')`)
+	w.wait(`$q("#devices").classList.contains("fixed") && $all("#devices .node[data-id]").length === 13 && $q('#devices .center[data-id="self"]')`)
 	w.eval(`$click('[data-layout="tiles"]')`, nil)
 	w.wait(`$all("#devices .tiles .tile").length === 14`)
 	w.waitSettings(d, func(s Settings) bool { return s.Layout == "tiles" })
@@ -608,35 +608,13 @@ func (w *window) admin(t *testing.T) {
 	w.eval(`$click('.tile[data-id="srv"]')`, nil)
 	w.wait(`$q('[data-action="admin"]')`)
 
-	// An admin computer may be made a hub; one that may not offers no such
-	// action.
-	var offers bool
-	w.eval(`!!$q('[data-action="hub"]')`, &offers)
-	if offers {
-		t.Error("a computer that may not be a hub offers it")
-	}
-	// A hub of the group says so on its page.
-	var page string
-	w.eval(`document.body.innerText`, &page)
-	if !strings.Contains(page, "This is the group's hub") {
-		t.Errorf("the hub's page does not say it is the hub:\n%s", page)
-	}
-	// Making a device the hub is in the advanced settings, off by default.
-	w.eval(`$click('.tile[data-id="mac"]')`, nil)
+	// The advanced settings are off by default.
 	w.eval(`(() => { const a = $q("#advanced"); a.checked = true; a.dispatchEvent(new Event("change")); })()`, nil)
-	w.wait(`$q('[data-action="hub"]')`)
-	w.eval(`$click('[data-action="hub"]')`, nil)
-	w.wait(`$q("#confirm").open && $q("#confirm-text").textContent.includes("must be on there already")`)
-	w.eval(`$click("#confirm-ok")`, nil)
-	w.wait(`$q("#message").textContent === "It is a hub now."`)
-	if r := ran(); !reflect.DeepEqual(r, [][]string{{"global", "hub", "-on", "mac"}}) {
-		t.Errorf("make it a hub ran %q", r)
-	}
 
 	// A network where this computer has not met its group: the user names
 	// it home from the window, as cbb network does, without a terminal.
 	w.svc.mu.Lock()
-	w.svc.status.Away = &control.Away{Hub: true}
+	w.svc.status.Away = &control.Away{On: true, Address: "server.example.org:8765", Problem: &control.Problem{Message: "No answer."}}
 	w.svc.status.Why = []control.WhyReason{{Code: "new_network", Level: "stop", Devices: []string{"mac"}}}
 	w.svc.mu.Unlock()
 	defer func() {
@@ -646,7 +624,7 @@ func (w *window) admin(t *testing.T) {
 	}()
 	// The window refreshes only with no dialog open: the badge shows it has
 	// read the new status.
-	w.wait(`!$q("#away-badge").hidden`)
+	w.wait(`$q("#away-badge").textContent === "server unreachable" && $q("#away-badge").title.startsWith("server.example.org:8765\nNo answer.")`)
 	w.eval(`$click("#advanced-why")`, nil)
 	w.wait(`$q("[data-local-network]") && !$q("[data-local-network]").disabled && !$q("#why-list").textContent.includes("sudo")`)
 	w.eval(`$click("[data-local-network]")`, nil)
@@ -758,6 +736,7 @@ func (w *window) admin(t *testing.T) {
 	}()
 	w.open("en")
 	w.wait(`$q("#alerts .alert")?.textContent.includes("The group was closed.") && $q("#settings-leave").textContent !== "Close the group"`)
+	w.wait(`$q("#sync").getAttribute("aria-pressed") === "false" && $q("#sync").disabled && $q("#sync").title === "The group was closed."`)
 	w.eval(`$clickText("#alerts .buttons button", "Leave the group")`, nil)
 	w.wait(`$q("#confirm").open && $q("#confirm-text").textContent.startsWith("The group is closed.")`)
 	w.eval(`$clickText("#confirm menu button", "Leave")`, nil)
@@ -1008,31 +987,15 @@ func (w *window) joinGroup(t *testing.T) {
 		t.Errorf("the person's part was %q, not %q", got, want)
 	}
 
-	// With an invitation: its text and yes to sync over the internet go on
-	// standard input, cbb writes the fingerprint into the window's file,
-	// and the window shows it until the join ends.
-	release := make(chan bool)
+	// With an invitation: its text goes on standard input, cbb writes the
+	// code of the process into the window's file, and the window shows the
+	// fingerprint until the join ends.
 	adminRun = func(args []string, in string, _ bool) error {
 		ran <- run{args, in}
-		if len(args) != 5 || args[3] != "-app" {
+		if len(args) != 6 || args[4] != "-app" {
 			return nil
 		}
-		if err := os.WriteFile(args[4], []byte(`{"fingerprint":"AAAA BBBB CCCC"}`+"\n"), 0o600); err != nil {
-			return err
-		}
-		for {
-			select {
-			case ok := <-release:
-				if ok {
-					return nil
-				}
-				return errors.New("cbb: cancelled")
-			case <-time.After(50 * time.Millisecond):
-				if _, err := os.Stat(args[4]); err != nil {
-					return errors.New("cbb: cancelled")
-				}
-			}
-		}
+		return os.WriteFile(args[5], []byte(w.svc.begins(pairingState{State: "fingerprint", Fingerprint: testFingerprint})), 0o600)
 	}
 	w.wait(`!$q("#join-invite").disabled`)
 	w.eval(`$click("#join-invite")`, nil)
@@ -1042,14 +1005,14 @@ func (w *window) joinGroup(t *testing.T) {
 	w.eval(`$type("#join-invite-text", " cbb://join#abc\n")`, nil)
 	w.wait(`!$q("#join-invite-ok").disabled`)
 	w.eval(`$click("#join-invite-ok")`, nil)
-	if r := <-ran; !reflect.DeepEqual(r.args[:4], []string{"pair", "-invite", "-", "-app"}) || r.in != "cbb://join#abc\nyes\n" {
+	if r := <-ran; !slices.Equal(r.args[:5], []string{"pair", "-invite", "-", "-yes", "-app"}) || r.in != "cbb://join#abc\n" {
 		t.Errorf("the join by invitation ran %q with %q", r.args, r.in)
 	}
-	w.wait(`$q("#join-invite-dialog").open && !$q("#join-invite-shown").hidden && $q("#join-invite-fingerprint").textContent === "AAAA BBBB CCCC"`)
-	release <- true
+	w.wait(`$q("#join-invite-dialog").open && !$q("#join-invite-shown").hidden && $q("#join-invite-fingerprint").textContent === "` + testFingerprint + `"`)
+	w.svc.stands(pairingState{State: "done"})
 	w.wait(`!$q("#join-invite-dialog").open && $q("#message").textContent === "Joined the group."`)
 
-	// Given up: Cancel removes the file, cbb hangs up, and nothing is said.
+	// Given up: Cancel closes the process, and nothing is said.
 	w.wait(`!$q("#join-invite").disabled`)
 	w.eval(`$click("#join-invite")`, nil)
 	w.wait(`$q("#join-invite-dialog").open`)
@@ -1393,6 +1356,8 @@ func (s *fakeService) joins(m *control.Message, a *control.Message) {
 		s.pairs++
 	case m.Name == "yes":
 		*p = pairingState{Version: p.Version + 1, State: "connecting", Name: p.Name}
+	case m.Name == "no" && p.Fingerprint != "":
+		*p = pairingState{Version: p.Version + 1, State: "failed", Reason: "join/invite_refused", Error: "The device was not let in."}
 	case m.Name == "no":
 		*p = pairingState{Version: p.Version + 1, State: "closed"}
 	case m.Name == "digits":
@@ -1488,20 +1453,20 @@ func newFakeService(t *testing.T) *fakeService {
 	s := &fakeService{t: t, path: filepath.Join(dir, "c.sock"),
 		status: control.Status{Device: "self", Group: "cbb-7f3a", Role: "member", OS: "linux", Mode: "shared"},
 		devices: []control.Device{
-			{ID: "self", Name: "This PC", Role: "member", Store: "hardware", Caps: []string{"admin", "dials", "hub"}, OS: "linux", Admin: true, Root: true, Self: true, Online: true, Listed: true},
-			{ID: "mac", Name: "MacBook", Role: "member", Store: "hardware", Caps: []string{"admin", "dials", "hub"}, OS: "macos", OSVersion: "26.1", Online: true, Listed: true, MayHub: true},
-			{ID: "win", Name: "Windows PC", Role: "member", Store: "hardware", Caps: []string{"admin", "dials", "hub"}, OS: "windows", Admin: true, Listed: true},
+			{ID: "self", Name: "This PC", Role: "member", Store: "hardware", Caps: []string{"admin", "dials"}, OS: "linux", Admin: true, Root: true, Self: true, Online: true, Listed: true},
+			{ID: "mac", Name: "MacBook", Role: "member", Store: "hardware", Caps: []string{"admin", "dials"}, OS: "macos", OSVersion: "26.1", Online: true, Listed: true},
+			{ID: "win", Name: "Windows PC", Role: "member", Store: "hardware", Caps: []string{"admin", "dials"}, OS: "windows", Admin: true, Listed: true},
 			{ID: "iphone", Name: "iPhone", Role: "phone", Store: "hardware", OS: "ios", Admin: true, Online: true, Listed: true},
 			{ID: "pixel", Name: "Pixel", Role: "phone", Store: "hardware", OS: "android", Online: true, Listed: true},
 			{ID: "ipad", Name: "iPad", Role: "phone", Store: "hardware", OS: "ios", Form: "tablet", Listed: true},
-			{ID: "tv", Name: "Living room TV", Role: "member", Store: "file", Caps: []string{"admin", "dials", "hub"}, OS: "linux", Form: "tv", Online: true, Listed: true},
+			{ID: "tv", Name: "Living room TV", Role: "member", Store: "file", Caps: []string{"admin", "dials"}, OS: "linux", Form: "tv", Online: true, Listed: true},
 			{ID: "nano", Name: "Nano", Role: "member", Store: "file", OS: "none", Listed: true},
-			{ID: "srv", Name: "Home server", Role: "member", Store: "hardware", Caps: []string{"admin", "dials", "hub"}, OS: "linux", Form: "server", Online: true, Listed: true, Hub: true},
-			{ID: "gate", Name: "Router", Role: "member", Store: "hardware", Caps: []string{"admin", "dials", "hub"}, OS: "linux", Form: "router", Listed: true},
-			{ID: "deck", Name: "Steam Deck", Role: "member", Store: "hardware", Caps: []string{"admin", "dials", "hub"}, OS: "linux", Form: "console", Online: true, Listed: true},
+			{ID: "srv", Name: "Home server", Role: "member", Store: "hardware", Caps: []string{"admin", "dials"}, OS: "linux", Form: "server", Online: true, Listed: true},
+			{ID: "gate", Name: "Router", Role: "member", Store: "hardware", Caps: []string{"admin", "dials"}, OS: "linux", Form: "router", Listed: true},
+			{ID: "deck", Name: "Steam Deck", Role: "member", Store: "hardware", Caps: []string{"admin", "dials"}, OS: "linux", Form: "console", Online: true, Listed: true},
 			{ID: "watch", Name: "Watch", Role: "watch", OS: "watchos", Listed: true},
 			{ID: "next", Name: "ZX Next", Role: "member", Form: "retro", Listed: true},
-			{ID: "box", Name: "Box", Role: "member", Store: "file", Caps: []string{"admin", "dials", "hub"}, OS: "linux", Form: "other", Listed: true},
+			{ID: "box", Name: "Box", Role: "member", Store: "file", Caps: []string{"admin", "dials"}, OS: "linux", Form: "other", Listed: true},
 		}}
 	for i := range s.devices {
 		s.devices[i].Actions = rootActions(s.devices[i])

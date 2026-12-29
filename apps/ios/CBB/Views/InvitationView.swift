@@ -89,7 +89,7 @@ struct InvitationAnswerView: View {
                 Text("You are invited to a group")
                     .font(.system(.title2, design: .monospaced).weight(.bold))
                     .multilineTextAlignment(.center)
-                Text("Join only if you asked for this invitation. Whoever made it admits this phone once they see the words it shows.")
+                Text("Join only if you asked for this invitation. Whoever made it admits this phone once they have compared its fingerprint.")
                     .multilineTextAlignment(.center)
                     .foregroundStyle(palette.textDim)
                 Spacer()

@@ -7,7 +7,6 @@ Firewall: closed the hub's port %s.	फ़ायरवॉल: हब का प�
     Pass, protocol UDP, the same sources, destination This Firewall, port 5353	    Pass, प्रोटोकॉल UDP, वही स्रोत, गंतव्य This Firewall, पोर्ट 5353
   Add to /etc/pf.conf, before the rules that block, and run pfctl -f /etc/pf.conf:	  /etc/pf.conf में, रोकने वाले नियमों से पहले, जोड़ें और pfctl -f /etc/pf.conf चलाएँ:
   and the same lines in the script that firewall_script in rc.conf names, to keep them.	  और वही पंक्तियाँ उस स्क्रिप्ट में जिसका नाम rc.conf का firewall_script देता है, ताकि वे बनी रहें।
-  In Firewall > Rules on WAN: Pass, protocol TCP, source any, destination WAN address, port %s	  WAN पर Firewall > Rules में: Pass, प्रोटोकॉल TCP, स्रोत any, गंतव्य WAN address, पोर्ट %s
 %s [y/N]	%s [y/N]
 No terminal to answer on; taken as No.	जवाब देने के लिए कोई टर्मिनल नहीं; "नहीं" माना गया।
  (express installation)	 (त्वरित इंस्टॉलेशन)
@@ -38,7 +37,7 @@ CBB is removed. Its keys stay in /var/db/cbb for a reinstall; --purge removes th
 --port needs a port number	--port को पोर्ट संख्या चाहिए
 --home-cgnat needs on or off	--home-cgnat को on या off चाहिए
 --auto-update needs on or off	--auto-update को on या off चाहिए
-unknown option %s (known: --no-helper, --no-pair, --rootless, --console, --uinput, --port N, --home-cgnat on|off, --auto-update on|off, --express, --no-firewall)	अज्ञात विकल्प %s (ज्ञात: --no-helper, --no-pair, --rootless, --console, --uinput, --port N, --home-cgnat on|off, --auto-update on|off, --express, --no-firewall)
+unknown option %s (known: --no-helper, --no-pair, --rootless, --console, --uinput, --port N, --home-cgnat on|off, --auto-update on|off, --express, --no-firewall, --server)	अज्ञात विकल्प %s (ज्ञात: --no-helper, --no-pair, --rootless, --console, --uinput, --port N, --home-cgnat on|off, --auto-update on|off, --express, --no-firewall, --server)
 --rootless installs for your own user: run it without sudo: %s	--rootless आपके अपने उपयोगकर्ता के लिए इंस्टॉल करता है: इसे sudo के बिना चलाएँ: %s
 --rootless is for Linux computers	--rootless Linux कंप्यूटरों के लिए है
 run it with sudo: %s	इसे sudo के साथ चलाएँ: %s
@@ -98,13 +97,12 @@ a rootless install runs as a systemd user unit, and this session has no systemd 
 CBB is installed for the whole system here (%s), and one device runs one service; remove it first or keep it	CBB यहाँ पूरे सिस्टम के लिए इंस्टॉल है (%s), और एक डिवाइस एक सेवा चलाता है; पहले उसे हटाएँ या उसे रहने दें
 the desktop agent did not start; it starts at your next login	डेस्कटॉप एजेंट शुरू नहीं हुआ; यह आपके अगले लॉग इन पर शुरू होगा
 CBB runs while you are logged in. To keep it running after you log out, an administrator runs: sudo loginctl enable-linger %s	CBB तब तक चलता है जब तक आप लॉग इन हैं। लॉग आउट के बाद भी इसे चलाए रखने के लिए, एक व्यवस्थापक चलाता है: sudo loginctl enable-linger %s
-CBB is running for %s on TCP port %s, installed without root: it can never be the group's root, an admin or the hub. If a firewall limits incoming connections here, an administrator allows TCP %s and UDP 5353 from the local network. To remove it: %s	CBB %s के लिए TCP पोर्ट %s पर चल रहा है, root के बिना इंस्टॉल किया हुआ: यह कभी समूह का रूट, व्यवस्थापक या हब नहीं बन सकता। अगर यहाँ कोई फ़ायरवॉल आने वाले कनेक्शन सीमित करता है, तो एक व्यवस्थापक लोकल नेटवर्क से TCP %s और UDP 5353 की अनुमति देता है। इसे हटाने के लिए: %s
+CBB is running for %s on TCP port %s, installed without root: it can never be the group's main device or an admin. If a firewall limits incoming connections here, an administrator allows TCP %s and UDP 5353 from the local network. To remove it: %s	CBB %s के लिए TCP पोर्ट %s पर चल रहा है, root के बिना इंस्टॉल किया हुआ: यह कभी समूह का मुख्य डिवाइस या व्यवस्थापक नहीं बन सकता। अगर यहाँ कोई फ़ायरवॉल आने वाले कनेक्शन सीमित करता है, तो एक व्यवस्थापक लोकल नेटवर्क से TCP %s और UDP 5353 की अनुमति देता है। इसे हटाने के लिए: %s
 For copy and paste in tmux, add this line to ~/.tmux.conf: source-file -q %s/tmux.conf	tmux में कॉपी और पेस्ट के लिए, यह पंक्ति ~/.tmux.conf में जोड़ें: source-file -q %s/tmux.conf
 Next: run %s pair here, then choose Add a device on the group's main device and scan the code or type the digits shown here.	आगे: यहाँ %s pair चलाएँ, फिर समूह के मुख्य डिवाइस पर ‘डिवाइस जोड़ें’ चुनें और यहाँ दिखाया गया कोड स्कैन करें या अंक टाइप करें।
 this archive has no install-rootless.sh, so it cannot install without root	इस आर्काइव में install-rootless.sh नहीं है, इसलिए यह root के बिना इंस्टॉल नहीं कर सकता
 systemd is required	systemd ज़रूरी है
 an account named cbb exists here and is not this service's (its comment is not "cbb service"); it would get the group's keys. Rename or remove it, then run install.sh again.	यहाँ cbb नाम का एक खाता है जो इस सेवा का नहीं है (उसकी टिप्पणी "cbb service" नहीं है); उसे समूह की कुंजियाँ मिल जातीं। उसका नाम बदलें या उसे हटाएँ, फिर install.sh फिर से चलाएँ।
-an account named %s exists here and is not that of CBB's hub server; it would read what the group keeps on its hub. Rename or remove it, then run install.sh again.	यहाँ %s नाम का एक खाता मौजूद है और वह CBB के हब सर्वर का नहीं है; समूह अपने हब पर जो रखता है, वह उसे पढ़ लेता। उसका नाम बदलें या उसे हटाएँ, फिर install.sh दोबारा चलाएँ।
 a group named cbb exists here with members (%s), and no service account; they would reach the service. Rename or remove the group, then run install.sh again.	यहाँ cbb नाम का एक समूह है जिसमें सदस्य हैं (%s), और कोई सेवा खाता नहीं; वे सेवा तक पहुँच जाते। समूह का नाम बदलें या उसे हटाएँ, फिर install.sh फिर से चलाएँ।
 Not installed: the tray app, which needs GTK 4 and WebKitGTK 6.0 (Debian and Ubuntu: %s; Fedora: %s). Install them and run this again to add it.	इंस्टॉल नहीं हुआ: ट्रे ऐप, जिसे GTK 4 और WebKitGTK 6.0 चाहिए (Debian और Ubuntu: %s; Fedora: %s)। उन्हें इंस्टॉल करें और इसे जोड़ने के लिए यह फिर से चलाएँ।
 could not load the uinput module now; it loads at the next boot	uinput मॉड्यूल अभी लोड नहीं हो सका; यह अगले बूट पर लोड होगा
@@ -179,7 +177,6 @@ making the %s group	%s समूह बनाया जा रहा है
 adding %s to the %s group	%s को %s समूह में जोड़ा जा रहा है
 net localgroup %s %s /add exited with %s: %s	net localgroup %s %s /add %s के साथ समाप्त हुआ: %s
 creating the service	सेवा बनाई जा रही है
-creating the service of the hub's server	हब के सर्वर की सेवा बनाई जा रही है
 setting the service's path failed with %s	सेवा का पथ सेट करना %s के साथ विफल रहा
 setting the port	पोर्ट सेट किया जा रहा है
 100.64.0.0/10 counts as the local network on this PC (-HomeCgnat on).	इस PC पर 100.64.0.0/10 लोकल नेटवर्क माना जाता है (-HomeCgnat on)।
@@ -252,3 +249,16 @@ Windows Firewall is on: CBB allowed the group's devices through it%s and keeps t
 Windows Firewall is on and blocks CBB, so the group's devices cannot reach this computer. To allow them, run in an administrator PowerShell:	Windows Firewall चालू है और CBB को रोकता है, इसलिए समूह के डिवाइस इस कंप्यूटर तक नहीं पहुँच सकते। अनुमति देने के लिए, व्यवस्थापक PowerShell में चलाएँ:
 Or run the installer again with -Express ($env:CBB_FIREWALL = "express" for get.ps1), and CBB does it for you.	या इंस्टॉलर -Express के साथ फिर से चलाएँ (get.ps1 के लिए $env:CBB_FIREWALL = "express"), और CBB यह आपके लिए कर देगा।
 Another cbb is at %s: the cbb command may run it instead of %s. Remove it (a Homebrew copy: brew uninstall cbb).	%s पर एक और cbb है: cbb कमांड %s की जगह उसे चला सकता है। उसे हटाएँ (Homebrew की कॉपी: brew uninstall cbb)।
+the server runs on Linux, macOS, FreeBSD and OpenWrt	सर्वर Linux, macOS, FreeBSD और OpenWrt पर चलता है
+an account named %s exists here and is not this server's; it would get the server's key. Rename or remove it, then run install.sh again.	यहाँ %s नाम का एक खाता मौजूद है जो इस सर्वर का नहीं है; उसे सर्वर की कुंजी मिल जाएगी। उसका नाम बदलें या उसे हटाएँ, फिर install.sh दोबारा चलाएँ।
+The server is installed; procd is not running here, so it starts at the next boot.	सर्वर इंस्टॉल हो गया है; यहाँ procd नहीं चल रहा, इसलिए यह अगले बूट पर शुरू होगा।
+the server does not run; its log says why: %s	सर्वर नहीं चल रहा; कारण उसके लॉग में है: %s
+The server runs on TCP port %s.	सर्वर TCP पोर्ट %s पर चल रहा है।
+While it runs, this router lets connections from the internet to that port.	जब तक यह चलता है, यह राउटर इंटरनेट से उस पोर्ट तक कनेक्शन आने देता है।
+Open that port to the internet in this machine's firewall, and forward it in the router if the machine is behind one.	इस मशीन के फ़ायरवॉल में वह पोर्ट इंटरनेट के लिए खोलें, और अगर मशीन राउटर के पीछे है तो राउटर में उसे फ़ॉरवर्ड करें।
+Next, print the link for the group's main device, with the name or address of this machine on the internet: %s	इसके बाद, इंटरनेट पर इस मशीन के नाम या पते के साथ, समूह के मुख्य डिवाइस के लिए लिंक प्रिंट करें: %s
+To remove the server: %s	सर्वर हटाने के लिए: %s
+The server is removed, with its key: its link does not work any more.	सर्वर अपनी कुंजी सहित हटा दिया गया: उसका लिंक अब काम नहीं करता।
+The server is removed. Its key and the path of its link stay in %s for a reinstall; --purge removes them.	सर्वर हटा दिया गया। उसकी कुंजी और उसके लिंक का पथ दोबारा इंस्टॉल करने के लिए %s में रहते हैं; --purge उन्हें हटा देता है।
+--server goes with no other option	--server के साथ कोई और विकल्प नहीं दिया जा सकता
+there is no server for MIPS	MIPS के लिए कोई सर्वर नहीं है

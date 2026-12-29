@@ -146,6 +146,15 @@ pub fn put_certificate(c: &mut dyn Card, slot: u8, cert: &[u8]) -> Result<()> {
     }
 }
 
+/// Empties the certificate object of slot.
+fn drop_certificate(c: &mut dyn Card, slot: u8) -> Result<()> {
+    let data = [tlv(0x5c, &cert_object(slot)), tlv(0x53, &[])].concat();
+    match command(c, 0xdb, 0x3f, 0xff, &data)?.1 {
+        0x9000 => Ok(()),
+        sw => Err(refused(sw)),
+    }
+}
+
 /// Encodes tag, length (BER) and value.
 fn tlv(tag: u8, v: &[u8]) -> Vec<u8> {
     let mut out = vec![tag];

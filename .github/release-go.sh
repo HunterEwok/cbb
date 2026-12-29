@@ -24,9 +24,8 @@ for p in $(sh .github/release-programs.sh go "$os" "$arch"); do
 	grep -aqF -- "$tag" "$dir/$p" || { echo "release-go.sh: $p does not carry $tag" >&2; exit 1; }
 done
 for p in $(sh .github/release-programs.sh go "$os" "$arch"); do
-	# Never a build for tests: the bench's time-scaled one (internal/benchtime)
-	# or one that reads the tests' hooks (internal/testhook).
-	if go version -m "$dir/$p" | grep -qE -- '-tags=.*(benchtime|testhooks)'; then
+	# Never a build for tests, which reads their hooks (internal/testhook).
+	if go version -m "$dir/$p" | grep -qE -- '-tags=.*testhooks'; then
 		echo "release-go.sh: $p is a build for tests only" >&2
 		exit 1
 	fi

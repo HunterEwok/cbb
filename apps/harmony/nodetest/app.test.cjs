@@ -188,7 +188,7 @@ describe('the app on the fake engine', () => {
     assert.strictEqual(a.join.state, 'dialing');
     await steps(a.member, a.join.process);
     await until(() => a.join.state === 'joined');
-    assert.strictEqual(a.join.fingerprint, '31415 92653 58979 32384');
+    assert.strictEqual(a.join.fingerprint, '31415 92653 58979 32384 62643 38327');
     await until(() => a.membership !== undefined);
     assert.strictEqual(a.membership.member.group, GROUP);
   });
@@ -239,8 +239,6 @@ describe('the app on the fake engine', () => {
     assert.strictEqual(await a.manage('mute', OFFICE), false);
     assert.match(a.error, /^error_device_not_connected/);
     assert.match(a.error, /the device is offline/);
-    // The fake takes the hub order; the Mac is a hub already.
-    assert.strictEqual(await a.manage('hub', MAC), true);
     assert.strictEqual(await a.manage('nope', MAC), false);
     assert.match(a.error, /^error_broken/);
     assert.strictEqual(await a.manage('remove', OFFICE), true);
@@ -297,20 +295,22 @@ describe('the app on the fake engine', () => {
     assert.strictEqual(a.error, '');
   });
 
-  it('a member becomes the root with the recovery key', async () => {
+  it('a member sees who stays, and is not the root before the new recovery key', async () => {
     const a = await started('member', Membership.of(ME, GROUP, false));
     const preview = await a.changePreview({ text: 'ABCD EFGH' }, []);
     assert.ok(preview !== undefined, a.error);
     assert.deepStrictEqual(preview.rows.map((r) => [r.name, r.outcome]), [['Mate', 'stays'], ['Mac', 'stays'], ['Office PC', 'stays']]);
-    assert.strictEqual(preview.waiting, false);
     // Leaving the Office PC out marks it so.
     const again = await a.changePreview({ text: 'ABCD EFGH' }, [OFFICE]);
     assert.strictEqual(again.rows[2].outcome, 'out');
-    assert.strictEqual(await a.changeRoot({ text: 'ABCD EFGH' }, [OFFICE], false), true, a.error);
-    await until(() => a.isRoot());
-    assert.strictEqual(a.member.role, 'root');
-    // Already the root: no second change.
-    assert.strictEqual(await a.changeRoot({}, [], false), false);
+    // The engine shows the group's new recovery key next, which the app has
+    // no page for yet: it says so and never that the group moved.
+    assert.strictEqual(await a.changeRoot({ text: 'ABCD EFGH' }, [OFFICE]), false);
+    assert.match(a.error, /^error_not_yet/);
+    assert.strictEqual(a.changing, '');
+    assert.strictEqual(a.isRoot(), false);
+    // The change is over: nothing is left to confirm.
+    assert.strictEqual(await a.changeRoot({}, []), false);
   });
 
   it('a change of root the person left ends', async () => {
@@ -328,7 +328,7 @@ describe('the app on the fake engine', () => {
   it('the root may not change the root', async () => {
     const a = await started('root', Membership.of(ME, GROUP, true));
     assert.strictEqual(await a.changePreview({ text: 'x' }, []), undefined);
-    assert.match(a.error, /This device is already the main device/);
+    assert.match(a.error, /This device is the group's main device already/);
   });
 
   it('invites a phone from afar, which joins once the person says yes', async () => {
@@ -341,7 +341,7 @@ describe('the app on the fake engine', () => {
     await a.member.req({ processNext: { process: a.invite.process, version: 2 } }, 'next');
     await until(() => a.invite.state === 'joining');
     assert.strictEqual(a.invite.joiningName, 'Pixel');
-    assert.strictEqual(a.invite.joiningOs, 'android');
+    assert.strictEqual(a.invite.joiningKind, 2, 'a phone');
     a.invite.answer(true);
     await until(() => a.invite.state === 'done');
     assert.strictEqual(a.invite.joined, 'Pixel');
@@ -356,7 +356,7 @@ describe('the app on the fake engine', () => {
     await until(() => a.invite.state === 'joining');
     a.invite.answer(false);
     await until(() => a.invite.state === 'failed');
-    assert.match(a.invite.error, /^error_invite_failed/);
+    assert.match(a.invite.error, /^join_invite_refused/);
   });
 
   it('adds a device after the person said yes', async () => {
@@ -490,8 +490,9 @@ describe('the app on the fake engine', () => {
     const f = new Shared();
     f.files = [file];
     f.types = ['text/plain'];
-    assert.strictEqual(queueShared(dir, f), undefined);
-    assert.strictEqual(queuedShares(dir).length, 2);
+    // Files go to one device, from its page: Share keeps none.
+    assert.match(queueShared(dir, f).message, /^error_media_one_device/);
+    assert.strictEqual(queuedShares(dir).length, 1);
     a.init(dir, prefs());
     await a.startMember();
     assert.strictEqual(queuedShares(dir).length, 0);
@@ -563,13 +564,13 @@ describe('the app on the fake engine', () => {
 describe('the app on a scripted engine', () => {
   it('a command a device refused says why, by its word', async () => {
     let answer = refused('command/paste_off', 'off');
-    const { a } = onScript({ commandSend: () => answer, awayServe: () => answer, engineStatus: () => ({ engineStatus: {} }), devicesList: () => ({ devicesList: { devices: [{ id: Buffer.from(MAC, 'hex'), name: 'Mac' }] } }) });
+    const { a } = onScript({ commandSend: () => answer, engineStatus: () => ({ engineStatus: {} }), devicesList: () => ({ devicesList: { devices: [{ id: Buffer.from(MAC, 'hex'), name: 'Mac' }] } }) });
     await a.member.pollDevices();
     assert.strictEqual(await a.pasteOn(MAC, 'x', 'paste', false, true), false);
     assert.match(a.error, /^refused_paste_off\n\npaste: on 0202.*command\/paste_off: off/);
-    answer = refused('command/hub_off', 'the hub is off');
-    assert.strictEqual(await a.manage('hub', MAC), false);
-    assert.match(a.error, /^refused_hub_off/);
+    answer = refused('command/locked', 'nobody is at it');
+    assert.strictEqual(await a.manage('mute', MAC), false);
+    assert.match(a.error, /^refused_locked/);
     answer = refused('command/refused');
     assert.strictEqual(await a.manage('mute', MAC), false);
     assert.match(a.error, /^refused_other/);
@@ -750,21 +751,20 @@ describe('the app on a scripted engine', () => {
     const { a } = onScript({
       processOpen: () => ({ processOpen: { process: 'c1', state: { process: 'c1', needKey: {} } } }),
       processAnswer: (r) => (r.confirm ? confirm() : done()),
-      processNext: () => ({ processState: { process: 'c1', preview: { rows: [{ device: { id: Buffer.from(MAC, 'hex') }, outcome: 'admin_lost' }], waiting: true } } }),
+      processNext: () => ({ processState: { process: 'c1', preview: { rows: [{ device: { id: Buffer.from(MAC, 'hex') }, outcome: 'stays' }] } } }),
       processClose: () => done(),
     }, Membership.of(ME, GROUP, false));
     a.member.devices = [{ id: MAC, name: 'Mac' }];
     const p = await a.changePreview({ text: 'x' }, []);
-    assert.deepStrictEqual(p.rows, [{ device: MAC, name: 'Mac', os: '', outcome: 'admin_lost' }]);
-    assert.strictEqual(p.waiting, true);
-    assert.strictEqual(await a.changeRoot({ text: 'x' }, [], true), false);
+    assert.deepStrictEqual(p.rows, [{ device: MAC, name: 'Mac', os: '', outcome: 'stays' }]);
+    assert.strictEqual(await a.changeRoot({ text: 'x' }, []), false);
     assert.match(a.error, /^refused change\/x/);
     // A failed state of the process fails it too.
     confirm = () => done();
     a.member.engine.call = ((orig) => async (r, w) => (r.processNext ? Result.of(V1.Response.create({ processState: { failed: { error: { code: 'root/x', message: 'Root failed.' } } } })) : orig(r, w)))(a.member.engine.call);
     a.membership = Membership.of(ME, GROUP, false);
     a.membership.member.admin = true;
-    assert.strictEqual(await a.changeRoot({ text: 'x' }, [], false), false);
+    assert.strictEqual(await a.changeRoot({ text: 'x' }, []), false);
     assert.match(a.error, /^error_generic\n/);
     assert.match(a.error, /\nRoot failed\.$/);
   });
@@ -848,18 +848,18 @@ describe('the pieces beside the app', () => {
     const dir = folder();
     Membership.of(ME, GROUP, false).save(dir);
     assert.match(queueShared(dir, new Shared()).message, /^error_share_nothing/);
-    const big = path.join(folder(), 'big');
-    fs.writeFileSync(big, '');
-    fs.truncateSync(big, 50 * 1024 * 1024 + 1);
+    // Files, with a text beside them or without: they go to one device.
     const b = new Shared();
-    b.files = [big, path.join(dir, 'gone')];
-    b.types = ['x', 'y'];
-    assert.match(queueShared(dir, b).message, /^error_share_too_large/);
-    // A file that cannot be moved: nothing kept.
+    b.files = [path.join(dir, 'a')];
+    b.types = ['x'];
+    b.text = 'beside';
+    assert.match(queueShared(dir, b).message, /^error_media_one_device/);
+    // A text that cannot be written: nothing kept.
     const g = new Shared();
-    g.files = [path.join(dir, 'gone')];
-    g.types = ['x'];
+    g.text = 'x';
+    fs.writeFileSync(path.join(dir, 'share-queue'), '');
     assert.match(queueShared(dir, g).message, /^share_failed/);
+    fs.rmSync(path.join(dir, 'share-queue'));
     assert.strictEqual(queuedShares(dir).length, 0);
     // One cut short, one that does not read: both go.
     fs.mkdirSync(path.join(dir, 'share-queue', '1-cut'), { recursive: true });

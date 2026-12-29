@@ -25,7 +25,6 @@ struct ChangeRoot {
   @Local recovery: Record<string, Object> | undefined = undefined;
   @Local preview: ChangePreview | undefined = undefined;
   @Local leaveOut: string[] = [];
-  @Local overWaiting: boolean = false;
   @Local typed: string = '';
   @Local askingPin: boolean = false;
   @Local pin: string = '';
@@ -110,7 +109,7 @@ struct ChangeRoot {
     if (r === undefined) {
       return;
     }
-    if (await app.changeRoot(r, this.leaveOut, this.overWaiting)) {
+    if (await app.changeRoot(r, this.leaveOut)) {
       this.recovery = undefined;
       router.back();
     }
@@ -120,10 +119,6 @@ struct ChangeRoot {
     switch (row.outcome) {
       case 'out':
         return t('change_root_out');
-      case 'admin_kept':
-        return t('change_root_admin_kept');
-      case 'admin_lost':
-        return t('change_root_admin_lost');
       default:
         return t('change_root_stays');
     }
@@ -196,18 +191,9 @@ struct ChangeRoot {
                 })
             }.width('100%')
           }, (row: ChangeRow) => `${row.device}:${row.outcome}:${this.leaveOut.includes(row.device)}`)
-          if (this.preview.waiting) {
-            Text(t('change_root_waiting_body')).fontSize(14).fontColor($r('app.color.error'))
-            Row({ space: 8 }) {
-              Text(t('change_root_over_waiting')).fontColor($r('app.color.text')).layoutWeight(1)
-              Toggle({ type: ToggleType.Switch, isOn: this.overWaiting }).onChange((on: boolean) => {
-                this.overWaiting = on;
-              })
-            }.width('100%')
-          }
           Button(t('change_root_confirm'), { type: ButtonType.Capsule, buttonStyle: ButtonStyleMode.EMPHASIZED }).attributeModifier(EMPHASIZED_BUTTON)
             .width('100%')
-            .enabled(!app.busy && (!this.preview.waiting || this.overWaiting))
+            .enabled(!app.busy)
             .onClick(() => {
               this.confirm();
             })

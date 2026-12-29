@@ -6,20 +6,20 @@ use super::*;
 
 /// An app on one connection to the service's socket, the admin socket when
 /// admin.
-struct App {
+pub(in crate::service) struct App {
     conn: UnixStream,
     id: u64,
 }
 
 impl App {
-    fn new(svc: &Arc<Service>, admin: bool) -> App {
+    pub(in crate::service) fn new(svc: &Arc<Service>, admin: bool) -> App {
         let (cli, srv) = UnixStream::pair().unwrap();
         let svc = svc.clone();
         std::thread::spawn(move || svc.serve(srv, admin));
         App { conn: cli, id: 0 }
     }
 
-    fn send(&mut self, op: Op) -> api::Response {
+    pub(in crate::service) fn send(&mut self, op: Op) -> api::Response {
         self.id += 1;
         let r = api::Request { api: cbb_api::API, id: self.id, op: Some(op), ..Default::default() };
         write_frame(&mut self.conn, &r.encode_to_vec()).unwrap();
@@ -29,21 +29,21 @@ impl App {
         a
     }
 
-    fn ok(&mut self, op: Op) -> R {
+    pub(in crate::service) fn ok(&mut self, op: Op) -> R {
         match self.send(op).result.unwrap() {
             R::Error(e) => panic!("{} {}: {}", e.code, e.message, e.details),
             r => r,
         }
     }
 
-    fn error(&mut self, op: Op) -> api::Error {
+    pub(in crate::service) fn error(&mut self, op: Op) -> api::Error {
         match self.send(op).result.unwrap() {
             R::Error(e) => e,
             r => panic!("not an error: {r:?}"),
         }
     }
 
-    fn event(&mut self) -> api::Event {
+    pub(in crate::service) fn event(&mut self) -> api::Event {
         self.conn.set_read_timeout(Some(PATIENCE)).unwrap();
         let b = read_frame(&mut self.conn, None).unwrap().unwrap();
         api::Event::decode(b.as_slice()).unwrap()
@@ -116,9 +116,8 @@ fn an_app_runs_on_the_service_socket() {
     };
     assert_eq!((arrived.text.as_str(), arrived.origin.unwrap().id), ("over", w.id(TWO)));
     w.group.now += 1_000;
-    let R::ClipSend(sent) = app.ok(Op::ClipSend(api::ClipSend { text: "mine".into(), secret: false })) else {
-        panic!()
-    };
+    let mine = Op::ClipSend(api::ClipSend { text: "mine".into(), secret: false });
+    let R::ClipSend(sent) = app.ok(mine) else { panic!() };
     assert_eq!(sent.copy.unwrap().text, "mine");
     w.until("the others have it", |w| {
         [HOST, TWO].into_iter().all(|d| w.group.shown(d).as_deref() == Some("mine")).then_some(())
@@ -134,9 +133,9 @@ fn an_app_runs_on_the_service_socket() {
             assert_eq!(app.error(op).code, "engine/unavailable");
         }
     }
-    // What CBB has not written on the bus says so.
-    let away = Op::AwayRelays(api::AwayRelays { relays: vec!["relay.example:443".into()], consent: true });
-    assert_eq!(admin.error(away).code, "engine/not_written");
+    // This computer is not the host, which alone names the server.
+    let away = Op::AwayServer(api::AwayServer { link: "server.example:443".into(), consent: true });
+    assert_eq!(admin.error(away).code, "rights/not_root");
     // A command to another device goes over the admin socket only.
     let off = api::command_send::Command::PasteOff(Default::default());
     let off = Op::CommandSend(api::CommandSend { device: w.id(TWO), command: Some(off) });
@@ -160,12 +159,14 @@ fn an_app_runs_on_the_service_socket() {
 /// and an ID that no process has opens none. The admin socket needs nobody.
 #[test]
 fn a_process_begins_past_the_gate() {
-    use api::process_open::{AddDevice, CreateGroup, Join, Kind, join};
+    use api::process_open::{AddDevice, AdmitRequest, CreateGroup, Join, Kind, join};
     let (host, alone) = (World::with("api-open", HOST, &[ONE]), World::alone("api-open-alone"));
     let add = AddDevice { digits: "55667788".into(), ..Default::default() };
     let own = Join { code: Some(join::Code::OwnCode(join::OwnCode {})), ..Default::default() };
+    let request = AdmitRequest { request: "r1".into() };
     let kinds = [
         (&host, Kind::AddDevice(add)),
+        (&host, Kind::AdmitRequest(request)),
         (&alone, Kind::Join(own)),
         (&alone, Kind::CreateGroup(CreateGroup { keys_in_file: true, ..Default::default() })),
     ];
@@ -180,6 +181,8 @@ fn a_process_begins_past_the_gate() {
         match admin.send(open("")).result.unwrap() {
             R::ProcessOpen(p) => drop(admin.ok(Op::ProcessClose(api::ProcessClose { process: p.process }))),
             R::Error(e) if matches!(kind, Kind::Join(_)) => assert_eq!(e.code, "join/no_network"),
+            // No admin brought a code here.
+            R::Error(e) if matches!(kind, Kind::AdmitRequest(_)) => assert_eq!(e.code, "join/request_over"),
             r => panic!("{r:?}"),
         }
     }
@@ -214,7 +217,7 @@ fn another_process_takes_the_place_of_one_that_goes_on() {
 fn a_change_of_the_group_passes_the_gate_first() {
     let w = World::with("api-gate", HOST, &[ONE]);
     let (mut app, mut admin) = (App::new(&w.svc, false), App::new(&w.svc, true));
-    let remove = Op::MembersRemove(api::MembersRemove { device: w.id(ONE) });
+    let remove = Op::MembersRemove(api::MembersRemove { device: w.id(ONE), ..Default::default() });
     let e = app.error(remove.clone());
     assert_eq!(e.kind, api::error::Kind::Refused as i32, "{e:?}");
     let has = |w: &World| w.svc.devices().unwrap().iter().any(|d| d.id == hex(&w.id(ONE)));
@@ -234,11 +237,11 @@ fn a_change_of_the_group_passes_the_gate_first() {
     if cfg!(target_os = "linux") {
         assert_eq!(c.answer, "process");
     }
-    let relay = Op::CommandSend(api::CommandSend {
+    let proves = Op::CommandSend(api::CommandSend {
         device: vec![1; 32],
-        command: Some(api::command_send::Command::Relay(Default::default())),
+        command: Some(api::command_send::Command::Attest(Default::default())),
     });
-    for own in [Op::ClipSync(api::ClipSync { on: true, for_ms: 0 }), relay] {
+    for own in [Op::ClipSync(api::ClipSync { on: true, for_ms: 0 }), proves] {
         let R::HostAdminConfirm(c) = confirm(&mut app, Some(own.clone())) else { panic!() };
         assert_eq!(c.answer, "none", "{own:?}");
     }
@@ -290,8 +293,8 @@ fn refusal(op: Op) -> api::Error {
 
 /// Each operation of the app API that the JSON table carries is its
 /// request there, which the gate asks about and this computer's own run as (docs/core-api.md): the TV remote (`remote`, a Roku with
-/// `value: "roku"`), the Bluetooth keyboard, the remote commands, being a
-/// hub, the processes. An operation that must say what it does and does
+/// `value: "roku"`), the Bluetooth keyboard, the remote commands, the
+/// server of the group, the processes. An operation that must say what it does and does
 /// not, or reaches a server on the internet without the person's consent
 /// (the protos' `consent`), is refused before anything runs; one the
 /// table has no request for is none.
@@ -389,32 +392,15 @@ fn operations_run_as_the_json_tables_requests() {
     assert_eq!(refusal(Op::AwaySet(api::AwaySet { on: true, consent: false })).code, "away/consent");
     let (h, _) = request(Op::AwaySet(api::AwaySet { on: false, consent: false }));
     assert_eq!((h["op"].as_str(), h["name"].as_str()), (Some("away"), Some("off")));
-    assert_eq!(
-        refusal(Op::AwayRelays(api::AwayRelays { relays: vec!["relay.example:443".into()], consent: false })).code,
-        "away/consent"
-    );
-    let (h, _) = request(Op::AwayRelays(api::AwayRelays { relays: Vec::new(), consent: false }));
-    assert_eq!(h["name"].as_str(), Some("relay"));
-    let (h, _) = request(Op::AwayServe(api::AwayServe {
-        device: dev.clone(),
-        on: true,
-        port: 8443,
-        consent: true,
-        ..Default::default()
-    }));
-    assert_eq!(
-        (h["op"].as_str(), h["name"].as_str(), h["device"].as_str()),
-        (Some("away"), Some("hub"), Some(hexdev.as_str()))
-    );
-    assert_eq!(h["consent"].as_bool(), Some(true));
-    let (h, _) = request(Op::AwayServe(api::AwayServe {
-        on: true,
-        addrs: vec!["203.0.113.9:8764".into()],
-        ..Default::default()
-    }));
-    assert_eq!(h["addrs"], json!(["203.0.113.9:8764"]));
-    let (h, _) = request(Op::AwayServe(api::AwayServe::default()));
-    assert_eq!((h["name"].as_str(), h["device"].as_str().unwrap_or_default()), (Some("hub-off"), ""));
+    let link = "cbb://server?addr=server.example:443";
+    let server = |link: &str, consent| Op::AwayServer(api::AwayServer { link: link.into(), consent });
+    for link in [link, ""] {
+        assert_eq!(refusal(server(link, false)).code, "away/consent");
+        let (h, _) = request(server(link, true));
+        assert_eq!((h["op"].as_str(), h["name"].as_str()), (Some("away"), Some("server")));
+        assert_eq!(h["link"].as_str().unwrap_or_default(), link);
+        assert_eq!(h["consent"].as_bool(), Some(true));
+    }
 
     use api::process_open::{self as po, Kind as Pk, join::Code};
     let open = |k: Pk| Op::ProcessOpen(api::ProcessOpen { kind: Some(k), ..Default::default() });
@@ -427,15 +413,14 @@ fn operations_run_as_the_json_tables_requests() {
     }
     assert_eq!(refusal(join(Code::Invite("cbb:invite".into()), false)).code, "away/consent");
     assert_eq!(request(join(Code::Invite("cbb:invite".into()), true)).0["op"], "join");
-    let (h, _) = request(open(Pk::Invite(po::Invite { expires_s: 600, hub: dev.clone() })));
-    assert_eq!(
-        (h["op"].as_str(), h["expires"].as_u64(), h["device"].as_str()),
-        (Some("invite"), Some(600), Some(hexdev.as_str()))
-    );
+    let (h, _) = request(open(Pk::Invite(po::Invite { expires_s: 600 })));
+    assert_eq!((h["op"].as_str(), h["expires"].as_u64()), (Some("invite"), Some(600)));
     // An invitation names no kind of device.
     let (h, _) = request(open(Pk::Invite(po::Invite::default())));
     assert!(h.get("kind").is_none(), "{h}");
-    assert!(request_of(&open(Pk::AdmitRequest(Default::default()))).unwrap().is_none());
+    // The answer to an admin's request lets a device in as well.
+    let (h, _) = request(open(Pk::AdmitRequest(po::AdmitRequest { request: "r1".into() })));
+    assert_eq!((h["op"].as_str(), h["code"].as_str()), (Some("pair"), Some("r1")));
     assert_eq!(refusal(Op::ProcessOpen(api::ProcessOpen { kind: None, ..Default::default() })).code, "api/args");
     // A new group: `new`, with no fields.
     let (h, _) = request(open(Pk::CreateGroup(Default::default())));
@@ -461,19 +446,17 @@ fn operations_run_as_the_json_tables_requests() {
     assert_eq!((h["op"].as_str(), h["name"].as_str()), (Some("rename"), Some("Den")));
     assert_eq!(refusal(Op::HostReleaseOffer(api::HostReleaseOffer { what: None })).code, "api/args");
     let (h, payload) = request(Op::HostReleaseOffer(api::HostReleaseOffer {
-        what: Some(api::host_release_offer::What::Entries(b"{}".to_vec())),
+        what: Some(api::host_release_offer::What::Release(b"{}".to_vec())),
     }));
-    assert_eq!((h["op"].as_str(), payload.as_slice()), (Some("entries"), &b"{}"[..]));
+    assert_eq!((h["op"].as_str(), payload.as_slice()), (Some("release"), &b"{}"[..]));
     assert_eq!(refusal(Op::ActionsSet(api::ActionsSet { action: None })).code, "api/args");
-    let (h, _) = request(Op::ComputerHubAllow(api::ComputerHubAllow { on: Some(false) }));
-    assert_eq!((h["op"].as_str(), h["name"].as_str()), (Some("hub_allow"), Some("off")));
 }
 
 /// The group's and this computer's operations of the app API as the
 /// computer's requests of docs/core-api.md: `sync`, `dismiss`, `leave`
 /// with `force`, `ttl` with `-` for a lifetime kept, `key_level`,
-/// `make_admin` and `take_admin`, `action_set` with one action, `hubs`,
-/// `network`, `paste_receive`, `release` and `entries`, and the admin
+/// `make_admin` and `take_admin`, `action_set` with one action,
+/// `network`, `paste_receive` and `release`, and the admin
 /// key's registration; one that does not say enough is refused.
 #[test]
 fn group_and_computer_operations_run_as_their_requests() {
@@ -491,6 +474,10 @@ fn group_and_computer_operations_run_as_their_requests() {
 
     let (op, h, _) = op_of(Op::GroupDismiss(api::GroupDismiss { id: "AAEC".into() }));
     assert_eq!((op.as_str(), h["value"].as_str()), ("dismiss", Some("AAEC")));
+    let card = Some(api::process_answer::Card { pin: "123456".into(), ..Default::default() });
+    let (op, h, payload) = op_of(Op::RecoveryErase(api::RecoveryErase { id: "AAEC".into(), card }));
+    assert_eq!((op.as_str(), h["value"].as_str(), &payload[..]), ("recovery_erase", Some("AAEC"), &b"123456"[..]));
+    assert!(!h.to_string().contains("123456"), "the PIN is in no header, which the log may show");
     let (op, h, _) = op_of(Op::GroupLeave(api::GroupLeave { close: true, without_closing: false }));
     assert_eq!((op.as_str(), h["close"].as_bool(), h["without_closing"].as_bool()), ("leave", Some(true), None));
     let (_, h, _) = op_of(Op::GroupLeave(api::GroupLeave { close: false, without_closing: true }));
@@ -511,6 +498,12 @@ fn group_and_computer_operations_run_as_their_requests() {
     assert_eq!((op.as_str(), h["device"].as_str()), ("make_admin", Some(hexdev.as_str())));
     let (op, h, _) = op_of(Op::AdminsTake(api::AdminsTake { device: dev.clone() }));
     assert_eq!((op.as_str(), h["device"].as_str()), ("take_admin", Some(hexdev.as_str())));
+    for on in [true, false] {
+        let (op, h, _) = op_of(Op::AdminsAlone(api::AdminsAlone { on }));
+        assert_eq!((op.as_str(), h["on"].as_bool()), ("admins_alone", Some(on)));
+    }
+    let (op, h, _) = op_of(Op::AdminsAskAgain(api::AdminsAskAgain { device: dev.clone() }));
+    assert_eq!((op.as_str(), h["device"].as_str()), ("ask_again", Some(hexdev.as_str())));
 
     // action_set takes one action: the preset by its ID, the person's own
     // by its name, with its command.
@@ -534,8 +527,6 @@ fn group_and_computer_operations_run_as_their_requests() {
     );
     assert_eq!(refusal(Op::ActionsSet(api::ActionsSet { action: None })).code, "api/args");
 
-    let (op, h, _) = op_of(Op::AwayHubs(api::AwayHubs { hubs: vec![dev.clone(), vec![0x01; 16]] }));
-    assert_eq!((op.as_str(), h["hubs"].clone()), ("hubs", json!([hexdev, "01".repeat(16)])));
     assert_eq!(op_of(Op::NetworkHome(Default::default())).0, "network");
 
     let (op, h, _) = op_of(Op::ComputerPasteReceive(api::ComputerPasteReceive {
@@ -555,8 +546,6 @@ fn group_and_computer_operations_run_as_their_requests() {
     let offer = |w| Op::HostReleaseOffer(api::HostReleaseOffer { what: w });
     let (op, _, payload) = op_of(offer(Some(What::Release(b"rel".to_vec()))));
     assert_eq!((op.as_str(), payload.as_slice()), ("release", &b"rel"[..]));
-    let (op, _, payload) = op_of(offer(Some(What::Entries(b"ent".to_vec()))));
-    assert_eq!((op.as_str(), payload.as_slice()), ("entries", &b"ent"[..]));
     assert_eq!(refusal(offer(None)).code, "api/args");
 
     let (op, h, _) =
@@ -582,10 +571,6 @@ fn the_requests_answers_become_the_apis_results() {
         R::ComputerPasteReceive(api::ComputerPasteReceiveResult {
             state: Some(api::ComputerPasteReceive { on: true, enter: false, console: true, no_lock_check: false })
         })
-    );
-    assert_eq!(
-        answer(Op::ComputerHubAllow(Default::default()), json!({ "status": { "hub_allow": true } })),
-        R::ComputerHubAllow(api::ComputerHubAllowResult { on: true })
     );
     let kb = json!({ "status": { "keyboard": { "on": true, "paired": true, "layout": "us", "rate": 25 } } });
     assert_eq!(
@@ -656,26 +641,23 @@ fn an_app_reads_and_sets_a_computers_settings() {
     let R::Standing(st) = app.ok(Op::ClipStanding(Default::default())) else { panic!("no standing") };
     assert!(!st.sync_off && !st.muted && st.by.is_none(), "{st:?}");
     let R::Away(away) = app.ok(Op::AwayStatus(Default::default())) else { panic!("no away") };
-    assert!(!away.on && !away.serving && away.hub.is_none() && away.relay.is_none(), "{away:?}");
+    let server = away.server.unwrap();
+    assert!(!away.on && server.project && !server.connected && !server.secret_path, "{server:?}");
+    assert_eq!(server.endpoint, "cbb.tools:443");
     let R::ActionsList(acts) = app.ok(Op::ActionsList(Default::default())) else { panic!("no actions") };
     assert!(acts.actions.iter().all(|a| a.by.is_empty()), "{acts:?}");
     let receive = api::ComputerPasteReceive { on: true, console: true, ..Default::default() };
     let R::ComputerPasteReceive(p) = app.ok(Op::ComputerPasteReceive(receive)) else { panic!("no paste") };
     assert_eq!(p.state, Some(receive));
-    for (set, on) in [(None, true), (Some(false), false), (None, false)] {
-        let R::ComputerHubAllow(h) = app.ok(Op::ComputerHubAllow(api::ComputerHubAllow { on: set })) else { panic!() };
-        assert_eq!(h.on, on, "{set:?}");
-    }
     assert!(matches!(app.ok(Op::DevicesWhy(Default::default())), R::DevicesWhy(_)));
     assert!(matches!(app.ok(Op::GroupNotices(Default::default())), R::GroupNotices(_)));
     let reset = api::DevicesArrange { op: Some(api::devices_arrange::Op::Reset(Default::default())) };
     let R::DevicesView(v) = app.ok(Op::DevicesArrange(reset)) else { panic!("no view") };
     assert_eq!(v.tiles.len(), 2);
 
-    // The release files (docs/core-api.md): none held yet, release nor
-    // entry points; a channel file that does not read names no release.
-    app.error(Op::HostReleaseHeld(api::HostReleaseHeld { entries: false }));
-    assert_eq!(app.error(Op::HostReleaseHeld(api::HostReleaseHeld { entries: true })).code, "engine/not_written");
+    // The release files (docs/core-api.md): none held yet;
+    // a channel file that does not read names no release.
+    app.error(Op::HostReleaseHeld(api::HostReleaseHeld {}));
     let R::HostReleaseWanted(names) = app.ok(Op::HostReleaseWanted(Default::default())) else { panic!("no wanted") };
     assert!(names.names.is_empty(), "{names:?}");
     app.error(Op::HostReleaseNamed(api::HostReleaseNamed { channel: b"not a channel".to_vec() }));
@@ -796,11 +778,11 @@ fn a_copy_of_the_group_goes_to_the_watcher_and_does_not_come_back() {
     });
     assert_eq!(w.group.arrived(HOST).len(), 1, "the echo is not sent");
 
-    // A secret stays in the clipboard no longer than its minute, and its
+    // A hidden text stays in the clipboard no longer than its minute, and its
     // echo stays one.
     w.group.now += 1_000;
-    w.group.secret_copy(HOST, "hunter2");
-    let m = w.until("the secret is in the clipboard", |w| {
+    w.group.hidden_copy(HOST, "hunter2");
+    let m = w.until("the hidden text is in the clipboard", |w| {
         w.svc.clipboard.text().filter(|t| t.1 == Kind::Secret).map(|_| r.read().unwrap().unwrap())
     });
     assert_eq!((m.header.kind.as_str(), m.payload.as_slice()), ("secret", &b"hunter2"[..]));
@@ -808,10 +790,10 @@ fn a_copy_of_the_group_goes_to_the_watcher_and_does_not_come_back() {
     let copied = Header { op: "copied".into(), kind: "secret".into(), ..Default::default() };
     control::write(&mut cli, &Message::new(copied.clone(), b"hunter2".to_vec())).unwrap();
     control::write(&mut cli, &Message::new(copied, b"a code of the user".to_vec())).unwrap();
-    w.until("the user's secret is the group's", |w| {
+    w.until("the user's hidden text is the group's", |w| {
         let now = w.group.now;
         let shown = w.group.member(HOST).shown(now)?;
-        (shown.secret && shown.text.as_ref().is_some_and(|t| t.as_str() == "a code of the user")).then_some(())
+        (shown.hidden && shown.text.as_ref().is_some_and(|t| t.as_str() == "a code of the user")).then_some(())
     });
     assert_eq!(w.group.arrived(HOST).len(), 1, "the echo is not sent");
     drop((cli, r));

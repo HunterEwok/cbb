@@ -1,21 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! The command line's commands that invite a device to the group, or leave
-//! it: cbb invite and cbb leave. Each sends the service one request and says
-//! what it answered.
+//! cbb leave, and what the commands about the group share.
 
 use std::io::{BufRead, Write};
 
 use crate::cli::usage;
 use crate::control::{Header, Message, Status};
 use crate::error::{Context, Error, Result};
-use crate::hubport::Mode;
 use crate::{Global, flag, request};
-
-/// How long an invitation is valid by default, and at most.
-const INVITE_LIFETIME_MS: i64 = 3_600_000;
-const INVITE_MAX_MS: i64 = 24 * 3_600_000;
 
 pub(crate) fn header(op: &str) -> Header {
     Header { op: op.into(), ..Default::default() }
@@ -44,31 +37,6 @@ pub(crate) fn confirm(question: &str) -> Result<()> {
     }
     println!("{}", tr!("Nothing changed."));
     std::process::exit(1)
-}
-
-/// cbb invite: an invitation for a device far from here.
-pub(crate) fn invite(g: &Global, args: &[String]) -> Result<()> {
-    fn use_text() -> &'static str {
-        tr!("cbb invite [-for DURATION] [-o FILE | -app FILE -answers FILE] [-hub DEVICE]   (valid for up to 24h)")
-    }
-    let (mut valid, mut hub, mut app, mut answers) = (INVITE_LIFETIME_MS, String::new(), false, false);
-    let mut it = args.iter();
-    while let Some(a) = it.next() {
-        let mut value = || it.next().ok_or_else(|| usage(use_text()));
-        match flag(a) {
-            Some("for") => valid = crate::go_duration_ms(value()?).ok_or_else(|| usage(use_text()))?,
-            Some("o") => drop(value()?),
-            Some("hub") => hub = value()?.clone(),
-            Some("app") => app = value().map(|_| true)?,
-            Some("answers") => answers = value().map(|_| true)?,
-            _ => return Err(usage(use_text())),
-        }
-    }
-    if !(1..=INVITE_MAX_MS).contains(&valid) || app != answers {
-        return Err(usage(use_text()));
-    }
-    ask(g, Header { expires: valid / 1000, device: hub, ..header("invite") })?;
-    Ok(())
 }
 
 /// cbb leave: this device leaves its group; with -close the main device
@@ -144,7 +112,7 @@ Leave the group? [y/N] "))?;
         return Ok(());
     }
     println!("{}", tr!("Left the group: cbb pair joins one."));
-    crate::global_cli::follow(g, &crate::awaynet::Net::system(), None, Mode::No)
+    crate::global_cli::follow(g, &crate::awaynet::Net::system(), None)
 }
 
 const LEAVE_USE: &str = "cbb leave [-close | -without-closing] [-yes]";
@@ -182,7 +150,6 @@ pub(crate) mod tests {
     use super::*;
     use crate::cli::is_usage;
     use crate::control;
-    use crate::pair_cli::pair;
     use crate::tests::fake_service;
     use std::sync::{Arc, Mutex};
 
@@ -199,8 +166,7 @@ pub(crate) mod tests {
                 return vec![control::reply(Header { status: Some(s), ..Default::default() }, Vec::new())];
             }
             seen.lock().unwrap().push(m.header.clone());
-            let s = Status { hub_allow: m.header.name == "on", ..Default::default() };
-            vec![control::reply(Header { status: Some(s), ..Default::default() }, Vec::new())]
+            vec![control::reply(Header { status: Some(Status::default()), ..Default::default() }, Vec::new())]
         });
         (g, asked)
     }
@@ -211,33 +177,6 @@ pub(crate) mod tests {
 
     pub(crate) fn take(asked: &Asked) -> Vec<Header> {
         std::mem::take(&mut *asked.lock().unwrap())
-    }
-
-    /// cbb invite asks for the invitation with its time and hub, and cbb pair
-    /// takes one only in no group (what else it does is in pair_cli).
-    #[test]
-    fn pair_and_invite_ask_the_service_what_their_usage_says() {
-        let (g, asked) = service("group-cli-in", "home");
-        let e = pair(&g, &args(&["-invite", "-"])).unwrap_err();
-        assert!(e.message().contains("in a group already"), "{}", e.message());
-        invite(&g, &args(&["-for", "2h", "-hub", "nas"])).unwrap();
-        invite(&g, &args(&["-app", "a.json", "-answers", "b.json"])).unwrap();
-        let sent: Vec<_> = take(&asked).into_iter().map(|h| (h.op, h.expires, h.device)).collect();
-        assert_eq!(sent, [("invite".into(), 7200, "nas".into()), ("invite".into(), 3600, String::new())]);
-        for bad in [&["-for", "25h"][..], &["-for", "0s"], &["-for"], &["-app", "a"], &["-answers", "a"], &["x"]] {
-            assert!(invite(&g, &args(bad)).is_err_and(|e| is_usage(&e)), "{bad:?}");
-        }
-        std::fs::remove_dir_all(&g.state).unwrap();
-
-        let (g, asked) = service("group-cli-out", "");
-        pair(&g, &args(&["-invite", "cbb.cbbinvite", "-app", "join.json"])).unwrap();
-        let sent: Vec<_> = take(&asked).into_iter().map(|h| (h.op, h.kind)).collect();
-        assert_eq!(sent, [("join".to_string(), "invite".to_string())]);
-        for bad in [&["-invite"][..], &["-app"], &["-code", "-app", "x"], &["-code", "-invite", "-"], &["x"]] {
-            assert!(pair(&g, &args(bad)).is_err_and(|e| is_usage(&e)), "{bad:?}");
-        }
-        assert!(take(&asked).is_empty(), "a wrong use asks the service nothing");
-        std::fs::remove_dir_all(&g.state).unwrap();
     }
 
     /// cbb leave asks the service to leave, with -close for the main

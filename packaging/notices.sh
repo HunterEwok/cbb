@@ -28,8 +28,8 @@ meta=$(mktemp)
 trap 'rm -f "$meta"' EXIT
 cargo metadata --locked --format-version 1 >"$meta"
 
-if [ "$package" = cbb-member ]; then
-	echo "cbb, the program, is free software under the GNU Affero General"
+if [ "$package" = cbb-member ] || [ "$package" = cbb-mailbox ]; then
+	echo "${package%-member}, the program, is free software under the GNU Affero General"
 	echo "Public License v3.0 only (LICENSE). It is built with the crates below, under"
 	echo "their own licenses."
 else

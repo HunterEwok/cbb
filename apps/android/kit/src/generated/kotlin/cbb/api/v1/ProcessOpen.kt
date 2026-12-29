@@ -87,7 +87,7 @@ public class ProcessOpen(
   /**
    * The process of the same kind whose place this one takes: the person
    * typed or scanned the code of the other device while this one showed its
-   * own, or tries again. Who has its ID may do that, so nobody confirms it
+   * own, or tries again. Who began it may do that, so nobody confirms it
    * again on a computer. What is no code is a state here (failed, retry), not
    * an error of the call. Only for an add_device or join that goes on (process/unknown).
    */
@@ -305,16 +305,24 @@ public class ProcessOpen(
   }
 
   /**
-   * Add a device on the local network (the main device alone). The device
-   * joins as a plain member; the main device makes it an admin later. With
-   * the code or the digits of the new device this one looks for it
-   * (connecting); with neither it shows a code of its own (show_code).
-   * confirm asks about the device that came. done: it is in the group and
-   * has all it needs.
+   * Add a device on the local network. The device joins as a plain member;
+   * the main device makes it an admin later.
+   *
+   * On the main device: with the code or the digits of the new device this
+   * one looks for it (connecting); with neither it shows a code of its own
+   * (show_code). confirm asks about the device that came. done: it is in
+   * the group and has all it needs.
+   *
+   * On an admin: with neither it waits for the code of the new device
+   * (need_code), or goes on with one that the main device still has. The
+   * code or the digits go to the main device (carried), once, and the
+   * person there decides. The app opens it with a code only after the
+   * person at the admin confirmed that. A failure takes another code.
    */
   public class AddDevice(
     /**
-     * 0 for the default (5 minutes); at most an hour.
+     * How long the code of this device is good; 0 for the longest, 5 minutes.
+     * A new device looks for this one no longer than that.
      */
     @field:WireField(
       tag = 1,
@@ -807,7 +815,7 @@ public class ProcessOpen(
   }
 
   /**
-   * Invite a device from afar through a hub.
+   * Invite a device from afar through the server of the group.
    */
   public class Invite(
     /**
@@ -821,16 +829,6 @@ public class ProcessOpen(
       schemaIndex = 0,
     )
     public val expires_s: Int = 0,
-    /**
-     * Empty for any connected hub.
-     */
-    @field:WireField(
-      tag = 2,
-      adapter = "com.squareup.wire.ProtoAdapter#BYTES",
-      label = WireField.Label.OMIT_IDENTITY,
-      schemaIndex = 1,
-    )
-    public val hub: ByteString = ByteString.EMPTY,
     unknownFields: ByteString = ByteString.EMPTY,
   ) : Message<Invite, Nothing>(ADAPTER, unknownFields) {
     @Deprecated(
@@ -844,7 +842,6 @@ public class ProcessOpen(
       if (other !is Invite) return false
       if (unknownFields != other.unknownFields) return false
       if (expires_s != other.expires_s) return false
-      if (hub != other.hub) return false
       return true
     }
 
@@ -853,7 +850,6 @@ public class ProcessOpen(
       if (result == 0) {
         result = unknownFields.hashCode()
         result = result * 37 + expires_s.hashCode()
-        result = result * 37 + hub.hashCode()
         super.hashCode = result
       }
       return result
@@ -862,15 +858,10 @@ public class ProcessOpen(
     override fun toString(): String {
       val result = mutableListOf<String>()
       result += """expires_s=$expires_s"""
-      result += """hub=$hub"""
       return result.joinToString(prefix = "Invite{", separator = ", ", postfix = "}")
     }
 
-    public fun copy(
-      expires_s: Int = this.expires_s,
-      hub: ByteString = this.hub,
-      unknownFields: ByteString = this.unknownFields,
-    ): Invite = Invite(expires_s, hub, unknownFields)
+    public fun copy(expires_s: Int = this.expires_s, unknownFields: ByteString = this.unknownFields): Invite = Invite(expires_s, unknownFields)
 
     public companion object {
       @JvmField
@@ -887,9 +878,6 @@ public class ProcessOpen(
           if (value.expires_s != 0) {
             size += ProtoAdapter.UINT32.encodedSizeWithTag(1, value.expires_s)
           }
-          if (value.hub != okio.ByteString.EMPTY) {
-            size += ProtoAdapter.BYTES.encodedSizeWithTag(2, value.hub)
-          }
           return size
         }
 
@@ -897,17 +885,11 @@ public class ProcessOpen(
           if (value.expires_s != 0) {
             ProtoAdapter.UINT32.encodeWithTag(writer, 1, value.expires_s)
           }
-          if (value.hub != okio.ByteString.EMPTY) {
-            ProtoAdapter.BYTES.encodeWithTag(writer, 2, value.hub)
-          }
           writer.writeBytes(value.unknownFields)
         }
 
         override fun encode(writer: ReverseProtoWriter, `value`: Invite) {
           writer.writeBytes(value.unknownFields)
-          if (value.hub != okio.ByteString.EMPTY) {
-            ProtoAdapter.BYTES.encodeWithTag(writer, 2, value.hub)
-          }
           if (value.expires_s != 0) {
             ProtoAdapter.UINT32.encodeWithTag(writer, 1, value.expires_s)
           }
@@ -915,7 +897,6 @@ public class ProcessOpen(
 
         override fun decode(reader: ProtoReader): Invite {
           var expires_s: Int = 0
-          var hub: ByteString = ByteString.EMPTY
           val unknownFields = reader.forEachTag { tag ->
             if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
               when (tag) {
@@ -927,13 +908,11 @@ public class ProcessOpen(
             }
             when (tag) {
               1 -> expires_s = ProtoAdapter.UINT32.decode(reader)
-              2 -> hub = ProtoAdapter.BYTES.decode(reader)
               else -> reader.readUnknownField(tag)
             }
           }
           return Invite(
             expires_s = expires_s,
-            hub = hub,
             unknownFields = unknownFields
           )
         }
@@ -948,9 +927,14 @@ public class ProcessOpen(
   }
 
   /**
-   * Answer a join request on the main device (core cpb).
+   * On the main device: the question (confirm) about a new device whose
+   * code an admin brought. A closed process leaves the request open, and
+   * its notice stays until the person answers or its time is up.
    */
   public class AdmitRequest(
+    /**
+     * As the notice asks_to_join names it.
+     */
     @field:WireField(
       tag = 1,
       adapter = "com.squareup.wire.ProtoAdapter#STRING",
@@ -1074,6 +1058,19 @@ public class ProcessOpen(
       schemaIndex = 1,
     )
     public val keys_in_file: Boolean = false,
+    /**
+     * Keep the owner key sealed on the disk, not born in the security chip,
+     * which asks the person before each change: for a computer where nobody is
+     * signed in.
+     */
+    @field:WireField(
+      tag = 3,
+      adapter = "com.squareup.wire.ProtoAdapter#BOOL",
+      label = WireField.Label.OMIT_IDENTITY,
+      jsonName = "ownerKeySealed",
+      schemaIndex = 2,
+    )
+    public val owner_key_sealed: Boolean = false,
     unknownFields: ByteString = ByteString.EMPTY,
   ) : Message<CreateGroup, Nothing>(ADAPTER, unknownFields) {
     @Deprecated(
@@ -1088,6 +1085,7 @@ public class ProcessOpen(
       if (unknownFields != other.unknownFields) return false
       if (name != other.name) return false
       if (keys_in_file != other.keys_in_file) return false
+      if (owner_key_sealed != other.owner_key_sealed) return false
       return true
     }
 
@@ -1097,6 +1095,7 @@ public class ProcessOpen(
         result = unknownFields.hashCode()
         result = result * 37 + name.hashCode()
         result = result * 37 + keys_in_file.hashCode()
+        result = result * 37 + owner_key_sealed.hashCode()
         super.hashCode = result
       }
       return result
@@ -1106,14 +1105,16 @@ public class ProcessOpen(
       val result = mutableListOf<String>()
       result += """name=${sanitize(name)}"""
       result += """keys_in_file=$keys_in_file"""
+      result += """owner_key_sealed=$owner_key_sealed"""
       return result.joinToString(prefix = "CreateGroup{", separator = ", ", postfix = "}")
     }
 
     public fun copy(
       name: String = this.name,
       keys_in_file: Boolean = this.keys_in_file,
+      owner_key_sealed: Boolean = this.owner_key_sealed,
       unknownFields: ByteString = this.unknownFields,
-    ): CreateGroup = CreateGroup(name, keys_in_file, unknownFields)
+    ): CreateGroup = CreateGroup(name, keys_in_file, owner_key_sealed, unknownFields)
 
     public companion object {
       @JvmField
@@ -1133,6 +1134,9 @@ public class ProcessOpen(
           if (value.keys_in_file != false) {
             size += ProtoAdapter.BOOL.encodedSizeWithTag(2, value.keys_in_file)
           }
+          if (value.owner_key_sealed != false) {
+            size += ProtoAdapter.BOOL.encodedSizeWithTag(3, value.owner_key_sealed)
+          }
           return size
         }
 
@@ -1143,11 +1147,17 @@ public class ProcessOpen(
           if (value.keys_in_file != false) {
             ProtoAdapter.BOOL.encodeWithTag(writer, 2, value.keys_in_file)
           }
+          if (value.owner_key_sealed != false) {
+            ProtoAdapter.BOOL.encodeWithTag(writer, 3, value.owner_key_sealed)
+          }
           writer.writeBytes(value.unknownFields)
         }
 
         override fun encode(writer: ReverseProtoWriter, `value`: CreateGroup) {
           writer.writeBytes(value.unknownFields)
+          if (value.owner_key_sealed != false) {
+            ProtoAdapter.BOOL.encodeWithTag(writer, 3, value.owner_key_sealed)
+          }
           if (value.keys_in_file != false) {
             ProtoAdapter.BOOL.encodeWithTag(writer, 2, value.keys_in_file)
           }
@@ -1159,10 +1169,11 @@ public class ProcessOpen(
         override fun decode(reader: ProtoReader): CreateGroup {
           var name: String = ""
           var keys_in_file: Boolean = false
+          var owner_key_sealed: Boolean = false
           val unknownFields = reader.forEachTag { tag ->
             if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
               when (tag) {
-                2 -> {
+                2, 3 -> {
                   reader.readUnknownField(tag)
                   return@forEachTag Unit
                 }
@@ -1171,12 +1182,14 @@ public class ProcessOpen(
             when (tag) {
               1 -> name = ProtoAdapter.STRING.decode(reader)
               2 -> keys_in_file = ProtoAdapter.BOOL.decode(reader)
+              3 -> owner_key_sealed = ProtoAdapter.BOOL.decode(reader)
               else -> reader.readUnknownField(tag)
             }
           }
           return CreateGroup(
             name = name,
             keys_in_file = keys_in_file,
+            owner_key_sealed = owner_key_sealed,
             unknownFields = unknownFields
           )
         }
@@ -1191,12 +1204,35 @@ public class ProcessOpen(
   }
 
   /**
-   * Make this device the main device with the recovery key. On a device
-   * in no group it restores the group: the app answers need_key with the
-   * sheet, and the engine takes the group from a device of it on the local network (connecting,
-   * with browse); done when this device is the group's main device.
+   * Make this device the main device with the recovery key, whether it is
+   * in the group or in none. The app answers need_key with the key, preview
+   * with the devices that leave and a yes, and show_recovery, which has the
+   * new recovery key; done when this device is the group's main device.
    */
   public class ChangeRoot(
+    /**
+     * The person agreed that the keys of the group lie in a file, as with
+     * create_group.
+     */
+    @field:WireField(
+      tag = 1,
+      adapter = "com.squareup.wire.ProtoAdapter#BOOL",
+      label = WireField.Label.OMIT_IDENTITY,
+      jsonName = "keysInFile",
+      schemaIndex = 0,
+    )
+    public val keys_in_file: Boolean = false,
+    /**
+     * As with create_group.
+     */
+    @field:WireField(
+      tag = 2,
+      adapter = "com.squareup.wire.ProtoAdapter#BOOL",
+      label = WireField.Label.OMIT_IDENTITY,
+      jsonName = "ownerKeySealed",
+      schemaIndex = 1,
+    )
+    public val owner_key_sealed: Boolean = false,
     unknownFields: ByteString = ByteString.EMPTY,
   ) : Message<ChangeRoot, Nothing>(ADAPTER, unknownFields) {
     @Deprecated(
@@ -1209,14 +1245,34 @@ public class ProcessOpen(
       if (other === this) return true
       if (other !is ChangeRoot) return false
       if (unknownFields != other.unknownFields) return false
+      if (keys_in_file != other.keys_in_file) return false
+      if (owner_key_sealed != other.owner_key_sealed) return false
       return true
     }
 
-    override fun hashCode(): Int = unknownFields.hashCode()
+    override fun hashCode(): Int {
+      var result = super.hashCode
+      if (result == 0) {
+        result = unknownFields.hashCode()
+        result = result * 37 + keys_in_file.hashCode()
+        result = result * 37 + owner_key_sealed.hashCode()
+        super.hashCode = result
+      }
+      return result
+    }
 
-    override fun toString(): String = "ChangeRoot{}"
+    override fun toString(): String {
+      val result = mutableListOf<String>()
+      result += """keys_in_file=$keys_in_file"""
+      result += """owner_key_sealed=$owner_key_sealed"""
+      return result.joinToString(prefix = "ChangeRoot{", separator = ", ", postfix = "}")
+    }
 
-    public fun copy(unknownFields: ByteString = this.unknownFields): ChangeRoot = ChangeRoot(unknownFields)
+    public fun copy(
+      keys_in_file: Boolean = this.keys_in_file,
+      owner_key_sealed: Boolean = this.owner_key_sealed,
+      unknownFields: ByteString = this.unknownFields,
+    ): ChangeRoot = ChangeRoot(keys_in_file, owner_key_sealed, unknownFields)
 
     public companion object {
       @JvmField
@@ -1228,19 +1284,58 @@ public class ProcessOpen(
         null,
         "cbb/api/v1/process.proto"
       ) {
-        override fun encodedSize(`value`: ChangeRoot): Int = value.unknownFields.size
+        override fun encodedSize(`value`: ChangeRoot): Int {
+          var size = value.unknownFields.size
+          if (value.keys_in_file != false) {
+            size += ProtoAdapter.BOOL.encodedSizeWithTag(1, value.keys_in_file)
+          }
+          if (value.owner_key_sealed != false) {
+            size += ProtoAdapter.BOOL.encodedSizeWithTag(2, value.owner_key_sealed)
+          }
+          return size
+        }
 
         override fun encode(writer: ProtoWriter, `value`: ChangeRoot) {
+          if (value.keys_in_file != false) {
+            ProtoAdapter.BOOL.encodeWithTag(writer, 1, value.keys_in_file)
+          }
+          if (value.owner_key_sealed != false) {
+            ProtoAdapter.BOOL.encodeWithTag(writer, 2, value.owner_key_sealed)
+          }
           writer.writeBytes(value.unknownFields)
         }
 
         override fun encode(writer: ReverseProtoWriter, `value`: ChangeRoot) {
           writer.writeBytes(value.unknownFields)
+          if (value.owner_key_sealed != false) {
+            ProtoAdapter.BOOL.encodeWithTag(writer, 2, value.owner_key_sealed)
+          }
+          if (value.keys_in_file != false) {
+            ProtoAdapter.BOOL.encodeWithTag(writer, 1, value.keys_in_file)
+          }
         }
 
         override fun decode(reader: ProtoReader): ChangeRoot {
-          val unknownFields = reader.forEachTag(reader::readUnknownField)
+          var keys_in_file: Boolean = false
+          var owner_key_sealed: Boolean = false
+          val unknownFields = reader.forEachTag { tag ->
+            if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
+              when (tag) {
+                1, 2 -> {
+                  reader.readUnknownField(tag)
+                  return@forEachTag Unit
+                }
+              }
+            }
+            when (tag) {
+              1 -> keys_in_file = ProtoAdapter.BOOL.decode(reader)
+              2 -> owner_key_sealed = ProtoAdapter.BOOL.decode(reader)
+              else -> reader.readUnknownField(tag)
+            }
+          }
           return ChangeRoot(
+            keys_in_file = keys_in_file,
+            owner_key_sealed = owner_key_sealed,
             unknownFields = unknownFields
           )
         }

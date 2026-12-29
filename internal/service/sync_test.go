@@ -4,6 +4,7 @@
 package service
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -12,7 +13,7 @@ import (
 
 // TestSyncOnOff: with sync off a computer stays connected, takes no copies
 // and gives none, and the others show it; it lasts over a restart, and with
-// sync on again the group's copy comes.
+// sync on again the next copy comes, and none that was made meanwhile.
 func TestSyncOnOff(t *testing.T) {
 	host, one := startTwo(t)
 	id := one.status(t).Device
@@ -42,9 +43,14 @@ func TestSyncOnOff(t *testing.T) {
 	if p := one.paste(t); p == "from the host" {
 		t.Error("a copy came with sync off")
 	}
+	hears := one.watches(t, control.Header{Op: control.OpWatch})
 	one.must(t, control.Header{Op: control.OpSync, On: new(true)}, "")
-	waitFor(t, "the group's copy comes with sync on", func() bool { return one.paste(t) == "from the host" })
+	waitFor(t, "the host lists sync as on again", mode("shared"))
 	exchange(t, host, one)
+	// A copy goes once: what the host copied meanwhile does not come later.
+	if m, err := hears.Receive(); err != nil || !strings.HasPrefix(string(m.Payload), "from "+host.name+" at ") {
+		t.Errorf("the first copy with sync on is %+v, %v", m, err)
+	}
 }
 
 // TestSyncOffForAWhileTurnsOn: sync off for a while ends by itself, also
@@ -100,7 +106,7 @@ func TestCopyLifetimes(t *testing.T) {
 		t.Fatalf("the lifetimes before any setting: %+v", one.status(t))
 	}
 	host.refused(t, control.Header{Op: control.OpTTL, Value: "30s"}, "", "from 1m to 1h")
-	host.refused(t, control.Header{Op: control.OpTTL, Value: "- 2m"}, "", "from 5s to 1m")
+	host.refused(t, control.Header{Op: control.OpTTL, Value: "- 3m"}, "", "from 5s to 2m")
 	one.refused(t, control.Header{Op: control.OpTTL, Value: "2m"}, "", "")
 	host.must(t, control.Header{Op: control.OpTTL, Value: "2m 20s"}, "")
 	waitFor(t, "the other device takes the lifetimes", func() bool { return lives(one, 120_000, 20_000) })

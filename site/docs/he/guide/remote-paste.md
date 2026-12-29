@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 4113ab070ad8 -->
+<!-- source: 45865bc5bb6d -->
 # הדבקה מרחוק
 
 למי שרוצה להדביק טקסט, תמונות או קבצים מטלפון או ממחשב אחר ישירות אל תוך האפליקציה שבמיקוד במחשב — לדוגמה, סיסמה לשדה כניסה, פקודה למסוף או צילום מסך לצ׳אט.
@@ -49,10 +49,10 @@
 echo 'the text' | cbb paste -on DEVICE              # paste text from standard input
 cbb paste -on DEVICE                                # paste this computer's clipboard text
 cbb paste -on DEVICE -type < note.txt               # type text key by key (up to 4 KiB)
-cbb paste -on DEVICE -enter -secret < pass.txt      # paste as a secret and press Enter
+cbb paste -on DEVICE -enter -hidden < pass.txt      # paste a hidden text and press Enter
 cbb paste -on DEVICE photo.jpg notes/               # paste files into the focused app
 cbb paste -on DEVICE -image screenshot.png          # paste a PNG or JPEG as an image
-cbb paste -on DEVICE -copy                          # paste the group's current image or files
+cbb paste -on DEVICE -copy                          # paste this computer's image or files
 ```
 
 **תוצאה:** הפקודה מדפיסה `Pasted on DEVICE.` כשהיעד מקבל ומבצע את ההדבקה, או מדווחת על הסיבה המדויקת לכך שהיעד דחה אותה.
@@ -76,7 +76,7 @@ cbb paste -on DEVICE -copy                          # paste the group's current 
 - קודם הוא **מדביק**. הדבקה עובדת ברוב אפליקציות שולחן העבודה ותומכת בטקסט (עד 1 MiB), בתמונות ובקבצים.
 - אם השדה לא קיבל את ההדבקה, הוא **מקליד** את הטקסט מקש אחר מקש במקום זאת (עד 4 KiB). הוא יכול לזהות זאת ב-macOS ובתיבות טקסט רגילות של Windows; טקסט עם מעברי שורה מוקלד רק אם אישרתם Enter.
 - בחלון של שולחן עבודה מרוחק או של מכונה וירטואלית (שולחן עבודה מרוחק, VNC, שיתוף מסך, VirtualBox ודומיהם), הוא מקליד מיד, כי הדבקה הייתה נשארת במחשב הזה.
-- סוד מודבק, ומוקלד רק אם ההדבקה נכשלת.
+- טקסט מוסתר מודבק, ומוקלד רק אם ההדבקה נכשלת.
 
 הקלדה עובדת בין פריסות מקלדת ב-X11, במנהלי Wayland עם פרוטוקול מקלדת וירטואלית, ב-Windows וב-macOS. ב-GNOME וב-KDE דרך תיבת השליטה מרחוק של המערכת, המחשב רק מדביק. ממחשב, `cbb paste -type` מבקש הקלדה במכוון.
 

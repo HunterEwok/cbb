@@ -37,8 +37,10 @@ use alloc::vec::Vec;
 use core::cmp::Reverse;
 use core::net::{IpAddr, SocketAddr};
 
+use cpb::codec::{MESSAGE_HEADER_LENGTH, MessageKind};
+
 use crate::bus::DeviceId;
-use crate::bus::recognition::{DIAL, Exported, First, Marks, PROOF, Place, STEP_S, Shared, step};
+use crate::bus::recognition::{DIAL, Exported, First, Marks, PROOF, Place, STEP_S, Shared, Waited, step};
 use crate::bus::transport::{Address, Door, Guest, Path, SendError, To, announces};
 
 /// A connection, by a number of its own. No two have the same one, so an
@@ -52,15 +54,20 @@ pub type Tag = [u8; 32];
 /// The length before each message.
 const HEAD: usize = 4;
 /// The longest message: the way of a host to a device that slept through 16
-/// owner keys has less than 180 KiB.
+/// owner keys has less than 180 KiB. A former host gets it from a device that it
+/// does not know yet.
 pub const MAX_MESSAGE: usize = 256 << 10;
-/// The same from an end nobody knows yet. An announcement with the group
-/// state of its device has less than 23 KiB.
+/// The same from a guest at the door. An announcement with the group state of its
+/// device has less than 23 KiB.
 pub const MAX_STRANGE_MESSAGE: usize = 32 << 10;
-/// The messages an end may send before the bus knows its device.
-const MAX_STRANGE_MESSAGES: usize = 8;
-/// The same of a guest at the door.
-const MAX_GUEST_MESSAGES: usize = 16;
+/// The messages an end may send before the bus knows its device, or as a guest at the
+/// door.
+pub(crate) const MAX_STRANGE_MESSAGES: usize = 16;
+/// The packets that the bus gets of an end that knows a secret of the group and that
+/// it has not named: they tell it nothing. What comes after them is thrown away and
+/// ends no connection, for a device that was removed sends first what it had for this
+/// one, and only then hears that it was.
+const MAX_STRANGE_PACKETS: usize = 64;
 /// The connections of ends nobody knows yet that others made to this device,
 /// and those of them from one address.
 pub const MAX_STRANGERS: usize = 16;
@@ -104,16 +111,36 @@ const PING_MS: u64 = 5_000;
 /// has made another one.
 const SILENT_MS: u64 = 15_000;
 const SILENT_BESIDE_MS: u64 = 7_000;
-/// A second connection nobody proves ends after this long beside a proven one
-/// that is alive.
-const DOUBLE_MS: u64 = 10_000;
+/// The same after the network of this device changed: an end that lives says
+/// something every [`PING_MS`]. Changes within the second time are one.
+const SILENT_CHANGED_MS: u64 = 7_000;
+const CHANGES_MS: u64 = 1_000;
+/// An end that lives says something every [`PING_MS`]. One silent for this long is no
+/// way to its device any more: nobody sees it as connected, and it is dialed anew
+/// beside the silent connection, which may still come back.
+const QUIET_MS: u64 = 7_000;
+/// A device that was busy or asleep and looks this much later than it should has
+/// first to read what came meanwhile.
+const LATE_MS: u64 = 1_000;
+const READ_MS: u64 = 2_000;
+/// Beside another connection of its device one has this often a sign of life,
+/// so that both ends soon know which of them is alive.
+const PING_BESIDE_MS: u64 = 1_000;
 /// What is on its way over the worse of two connections has this long to
-/// come.
+/// come. So long lives the worse one that nobody proves as well, beside a proven
+/// one that is alive: that one said something in the last half of it.
 const LEAVE_MS: u64 = 2_000;
+/// The better of the two that nobody proves lives this long beside a proven one:
+/// its proof may be on its way over a slow network, and the other end has begun
+/// to end the proven one by then.
+const DOUBLE_MS: u64 = 10_000;
 /// A place that did not answer is dialed again after this long, then after
 /// twice the time, up to the second. A connection that held for the third
 /// begins anew.
 const AGAIN_MS: u64 = 1_000;
+/// How long a host waits for the other new devices when one has just come: mDNS
+/// answers a question within half a second.
+const GATHER_MS: u64 = 1_000;
 const MAX_AGAIN_MS: u64 = 60_000;
 const HELD_MS: u64 = 30_000;
 /// The same for a place this device goes to for a joining: a person waits.
@@ -131,8 +158,8 @@ pub enum Way {
 /// What the caller has to do.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Act {
-    /// Connects to the first of the addresses that answers, then calls
-    /// [`Links::opened`] or [`Links::closed`].
+    /// Connects to the first of the addresses that answers, says which one that is
+    /// ([`Links::answered`]), then calls [`Links::opened`] or [`Links::closed`].
     Dial(Conn, Vec<SocketAddr>, Way),
     /// Writes the bytes, then calls [`Links::written`].
     Write(Conn, Vec<u8>),
@@ -182,8 +209,8 @@ impl Why {
 enum Fit {
     /// The marks of the local secret, or a person named the place.
     Group,
-    /// The third mark: of this device, by this one of its return keys.
-    Return(DeviceId, usize),
+    /// The third mark: of this device, by its return key.
+    Return(Waited),
 }
 
 /// The marks of a place, and when they were looked at.
@@ -195,9 +222,45 @@ struct Marked {
     clock_off: Option<i64>,
 }
 
+/// The addresses of one place, and where it is dialed next. Not every address leads
+/// to its device: the same one may be on several computers, as those of virtual
+/// networks are, or an old one, or somebody announced it.
+struct Addrs {
+    /// All of them, in the order of the caller.
+    all: Vec<SocketAddr>,
+    /// Those that answered in this round, and nobody there proved to be a device of
+    /// the group: the others come first.
+    failed: Vec<SocketAddr>,
+}
+
+impl Addrs {
+    fn new(all: Vec<SocketAddr>) -> Addrs {
+        Addrs { all, failed: Vec::new() }
+    }
+
+    /// In the order they are tried now.
+    fn in_turn(&self) -> impl Iterator<Item = SocketAddr> {
+        self.all.iter().filter(|a| !self.failed.contains(a)).chain(&self.failed).copied()
+    }
+
+    /// `at` answered and led to nobody. True when there is another one to try in this
+    /// round; otherwise the next round begins.
+    fn fails(&mut self, at: SocketAddr) -> bool {
+        let first = self.all.contains(&at) && !self.failed.contains(&at);
+        if first {
+            self.failed.push(at);
+        }
+        let goes_on = first && self.failed.len() < self.all.len();
+        if !goes_on {
+            self.failed.clear();
+        }
+        goes_on
+    }
+}
+
 /// A place on the network where a device may be.
 struct Found {
-    addrs: Vec<SocketAddr>,
+    addrs: Addrs,
     /// None for a place a person or the app named.
     marked: Option<Marked>,
     /// None for a place of somebody else: it is not dialed.
@@ -213,7 +276,9 @@ struct Found {
 
 /// A place this device goes to for a joining.
 struct Visit {
-    addrs: Vec<SocketAddr>,
+    /// When it was found, wherever the door stood.
+    since: u64,
+    addrs: Addrs,
     /// It was the wrong one.
     over: bool,
     /// The device that the bus named there.
@@ -225,7 +290,7 @@ struct Visit {
 
 impl Visit {
     fn new(now: u64, addrs: Vec<SocketAddr>) -> Visit {
-        Visit { addrs, over: false, device: None, conn: None, next: now, wait: AGAIN_MS }
+        Visit { since: now, addrs: Addrs::new(addrs), over: false, device: None, conn: None, next: now, wait: AGAIN_MS }
     }
 }
 
@@ -234,7 +299,7 @@ enum Stage {
     /// The TLS is not up.
     Closed,
     /// This end dialed and waits for the answer.
-    Dialed(Exported, Option<(DeviceId, usize)>),
+    Dialed(Exported, Option<Waited>),
     /// The other end dialed, and its proof has to come.
     Called(Exported),
     /// It proved nothing, and hears nothing until its time is over.
@@ -250,6 +315,11 @@ struct Link {
     way: Way,
     /// The place this device dialed; None when the other end did.
     dialed: Option<String>,
+    /// The addresses of that place, the one it is dialed at, and whether somebody
+    /// answered there.
+    place: Vec<SocketAddr>,
+    at: Option<SocketAddr>,
+    answered: bool,
     /// Where the other end dialed from.
     from: Option<IpAddr>,
     tag: Option<Tag>,
@@ -261,11 +331,21 @@ struct Link {
     opened: u64,
     heard: u64,
     wrote: u64,
+    /// When its last bytes came, also those of a record that is not whole yet: over
+    /// a slow line one takes seconds.
+    fed: u64,
+    /// Nothing came for [`QUIET_MS`].
+    quiet: bool,
+    /// When the network changed last: nothing says yet that the line is still
+    /// there.
+    changed: Option<u64>,
     /// The start of the next frame.
     part: Vec<u8>,
     /// What came before the proof.
     messages: usize,
     bytes: usize,
+    /// The packets among it, while nobody knows whose they are.
+    packets: usize,
     unread: usize,
     /// The messages the bus is not done with.
     undone: usize,
@@ -280,6 +360,9 @@ impl Link {
             stage: Stage::Closed,
             way: Way::Group,
             dialed,
+            place: Vec::new(),
+            at: None,
+            answered: false,
             from,
             tag: None,
             device: None,
@@ -288,9 +371,13 @@ impl Link {
             opened: 0,
             heard: 0,
             wrote: 0,
+            fed: 0,
+            quiet: false,
+            changed: None,
             part: Vec::new(),
             messages: 0,
             bytes: 0,
+            packets: 0,
             unread: 0,
             undone: 0,
             held: false,
@@ -315,11 +402,21 @@ impl Link {
             return length > MAX_MESSAGE;
         }
         let (long, messages, bytes) = match self.device {
-            None if self.is_at_door() => (MAX_STRANGE_MESSAGE, MAX_GUEST_MESSAGES, MAX_UNPROVEN_BYTES),
-            None => (MAX_STRANGE_MESSAGE, MAX_STRANGE_MESSAGES, MAX_UNPROVEN_BYTES),
+            None if self.is_at_door() => (MAX_STRANGE_MESSAGE, MAX_STRANGE_MESSAGES, MAX_UNPROVEN_BYTES),
+            None => (MAX_MESSAGE, MAX_STRANGE_MESSAGES, MAX_UNPROVEN_BYTES),
             Some(_) => (MAX_MESSAGE, MAX_UNPROVEN_MESSAGES, MAX_UNPROVEN_BYTES),
         };
         length > long || self.messages >= messages || self.bytes.saturating_add(length) > bytes
+    }
+
+    /// Whether the next message, of `length` bytes, is a packet of an end that the bus
+    /// has not named. None while its header is on its way.
+    fn is_strange_packet(&self, length: usize) -> Option<bool> {
+        if !matches!(self.stage, Stage::Proved(_)) || self.device.is_some() || length > MAX_MESSAGE {
+            return Some(false);
+        }
+        let header = self.part.get(HEAD..HEAD.saturating_add(length.min(MESSAGE_HEADER_LENGTH)))?;
+        Some(MessageKind::of_message(header) == Some(MessageKind::Packet))
     }
 
     fn is_at_door(&self) -> bool {
@@ -341,6 +438,11 @@ impl Link {
         matches!(self.stage, Stage::Proved(First::This))
     }
 
+    /// Whether it is dialed or open in the group's name, and not silent.
+    fn is_busy(&self) -> bool {
+        self.way == Way::Group && self.dialed.is_some() && !self.quiet
+    }
+
     /// Whether it carries what is sent to `device`.
     fn serves(&self, device: &DeviceId) -> bool {
         self.is_open() && self.leaves.is_none() && self.device.is_some_and(|(d, _)| d == *device)
@@ -352,6 +454,8 @@ pub struct Links {
     links: BTreeMap<Conn, Link>,
     found: BTreeMap<String, Found>,
     door: Door,
+    /// Since when.
+    door_at: u64,
     /// The new devices that announce themselves, by their names on the network,
     /// and where [`Door::To`] leads.
     new: BTreeMap<String, Visit>,
@@ -364,6 +468,12 @@ pub struct Links {
     acts: VecDeque<Act>,
     last: Conn,
     on: bool,
+    /// When [`Links::tick`] is due, and when it last came late.
+    due: Option<u64>,
+    woke: Option<u64>,
+    /// [`Links::reached`] gives something else than before since a connection fell
+    /// silent or was heard again.
+    turned: bool,
     /// What the group is recognized by.
     by: Shared,
     /// The time of day in seconds since 1970, and when it was said.
@@ -374,9 +484,9 @@ pub struct Links {
     /// The search for the devices that are not up to date: the last one
     /// tried, and how many are left in this round; and the last one tried on
     /// an end that dialed.
-    searched: Option<DeviceId>,
+    searched: Option<Waited>,
     left: usize,
-    tried: Option<DeviceId>,
+    tried: Option<Waited>,
 }
 
 impl Default for Links {
@@ -385,6 +495,7 @@ impl Default for Links {
             links: BTreeMap::new(),
             found: BTreeMap::new(),
             door: Door::Closed,
+            door_at: 0,
             new: BTreeMap::new(),
             named: None,
             announced: None,
@@ -393,6 +504,9 @@ impl Default for Links {
             acts: VecDeque::new(),
             last: 0,
             on: true,
+            due: None,
+            woke: None,
+            turned: false,
             by: Shared::default(),
             wall: None,
             looked: None,
@@ -466,8 +580,8 @@ impl Links {
         let fit = if marked.is_none() { Some(Fit::Group) } else { None };
         match self.found.get_mut(name) {
             Some(f) => {
-                if f.addrs != addrs {
-                    f.addrs = addrs;
+                if f.addrs.all != addrs {
+                    f.addrs = Addrs::new(addrs);
                     (f.next, f.wait) = (now, AGAIN_MS);
                 }
                 let same = |a: &Marked, b: &Marked| a.place == b.place && a.marks == b.marks;
@@ -482,8 +596,16 @@ impl Links {
             }
             None if full => return false,
             None => {
-                let f =
-                    Found { addrs, marked, fit, unproven: false, device: None, conn: None, next: now, wait: AGAIN_MS };
+                let f = Found {
+                    addrs: Addrs::new(addrs),
+                    marked,
+                    fit,
+                    unproven: false,
+                    device: None,
+                    conn: None,
+                    next: now,
+                    wait: AGAIN_MS,
+                };
                 self.found.insert(name.to_owned(), f);
             }
         }
@@ -499,7 +621,7 @@ impl Links {
         let Some(m) = &mut f.marked else { return };
         let by = self.by.lock();
         let calls = |fit: &Fit| match (*fit, step) {
-            (Fit::Return(d, at), Some(s)) => by.key(d, at).is_some_and(|k| k.calls(&m.place, &m.marks, s)),
+            (Fit::Return(d), Some(s)) => by.key(d).is_some_and(|k| k.calls(&m.place, &m.marks, s)),
             _ => false,
         };
         let fits = step.is_some_and(|s| by.fits(&m.place, &m.marks, s));
@@ -548,12 +670,12 @@ impl Links {
             (self.searched, self.left) = (Some(device), self.left.saturating_sub(1));
             unknown.retain_mut(|f| {
                 let Some(m) = &f.marked else { return false };
-                let at = keys.iter().position(|k| k.calls(&m.place, &m.marks, step));
-                if let Some(at) = at {
-                    f.fit = Some(Fit::Return(device, at));
+                let calls = keys.calls(&m.place, &m.marks, step);
+                if calls {
+                    f.fit = Some(Fit::Return(device));
                     (f.next, f.wait) = (now, AGAIN_MS);
                 }
-                at.is_none()
+                !calls
             });
             if !goes_on() {
                 return self.left > 0 && !unknown.is_empty();
@@ -582,14 +704,33 @@ impl Links {
         failed.map(|(name, _)| name.clone()).collect()
     }
 
+    /// The places this device knows of whatever group they are of, by the addresses each
+    /// may be at, and where its connections go. One that came in is not from the port
+    /// that the other end has open: it most often has the same one as this device, `port`.
+    pub fn places(&self, port: Option<u16>) -> Vec<Vec<SocketAddr>> {
+        let place = |l: &Link| match l.dialed {
+            Some(_) if l.at.is_some() => l.at.into_iter().collect(),
+            Some(_) => l.place.clone(),
+            None => l.from.zip(port).map(|at| at.into()).into_iter().collect(),
+        };
+        let all = self.links.values().map(place).chain(self.found.values().map(|f| f.addrs.all.clone()));
+        all.filter(|p| !p.is_empty()).collect()
+    }
+
     /// A new device announces itself on the network as `name`, at `addrs`. This
     /// device goes there only when a person typed digits. False when there are
     /// too many of them.
     pub fn found_new(&mut self, now: u64, name: &str, addrs: Vec<SocketAddr>) -> bool {
         let full = self.new.len() >= MAX_FOUND;
         match self.new.get_mut(name) {
-            Some(v) if v.addrs == addrs => {}
-            Some(v) => *v = Visit { conn: v.conn, ..Visit::new(now, addrs) },
+            Some(v) if v.addrs.all == addrs => {}
+            // Another address makes no other device of it: the bus of one whose
+            // digits did not fit takes no second try.
+            // Nor does it lose its place in the order.
+            Some(v) => {
+                let (since, next) = (v.since, v.next.min(now));
+                *v = Visit { since, conn: v.conn, over: v.over, next, ..Visit::new(now, addrs) };
+            }
             None if full => return false,
             None => drop(self.new.insert(name.to_owned(), Visit::new(now, addrs))),
         }
@@ -613,16 +754,27 @@ impl Links {
             self.close(now, c, Why::Door);
         }
         for v in self.new.values_mut() {
-            *v = Visit::new(now, core::mem::take(&mut v.addrs));
+            *v = Visit { since: v.since, ..Visit::new(now, core::mem::take(&mut v.addrs.all)) };
         }
-        self.named = if let Door::To(addrs) = &door { Some(Visit::new(now, addrs.clone())) } else { None };
-        self.door = door;
+        self.named = match &door {
+            Door::To(addrs) | Door::Named(addrs) => Some(Visit::new(now, addrs.clone())),
+            Door::Closed | Door::Open | Door::Search => None,
+        };
+        (self.door, self.door_at) = (door, now);
     }
 
     /// Who is at the door ([`crate::bus::transport::Transport::guests`]).
     pub fn guests(&self) -> Vec<Guest> {
         let guests = self.links.iter().filter(|(_, l)| l.is_guest());
         guests.filter_map(|(c, l)| Some(Guest { address: address(*c)?, visited: l.dialed.is_some() })).collect()
+    }
+
+    /// Whether a new device did not have its turn yet
+    /// ([`crate::bus::transport::Transport::searches`]). One that does not answer
+    /// had it.
+    pub fn searches(&self) -> bool {
+        let waits = |v: &Visit| !v.over && (v.conn.is_some() || v.wait == AGAIN_MS);
+        self.door == Door::Search && self.new.values().any(waits)
     }
 
     /// Ends the connection of a guest
@@ -661,6 +813,13 @@ impl Links {
         self.last
     }
 
+    /// Somebody takes the connection `conn` that this device makes at the address `at`.
+    pub fn answered(&mut self, conn: Conn, at: SocketAddr) {
+        if let Some(l) = self.links.get_mut(&conn) {
+            (l.at, l.answered) = (Some(at), true);
+        }
+    }
+
     /// The TLS of `conn` is up for the `way`, and gave `exported`. The proof
     /// begins, or a guest is at the door. False when the connection is over
     /// here: also when nobody may come to the door, and the caller closes it.
@@ -672,7 +831,7 @@ impl Links {
             return false;
         }
         l.tag = Some(tag);
-        (l.opened, l.heard, l.wrote) = (now, now, now);
+        (l.opened, l.heard, l.wrote, l.fed) = (now, now, now, now);
         if way == Way::Door {
             (l.way, l.stage) = (way, Stage::Door);
             return true;
@@ -682,7 +841,7 @@ impl Links {
             return true;
         };
         let returns = match self.found.get(name).and_then(|f| f.fit) {
-            Some(Fit::Return(d, at)) => Some((d, at)),
+            Some(Fit::Return(d)) => Some(d),
             _ => None,
         };
         let dial = self.by.lock().dial(&exported, returns);
@@ -740,23 +899,37 @@ impl Links {
         let Some(l) = self.links.remove(&conn) else { return };
         let unproven = l.is_open() && !matches!(l.stage, Stage::Proved(_));
         let held = l.is_open() && l.device.is_some() && l.opened.saturating_add(HELD_MS) <= now;
+        // One that ends beside a proven one was only too many.
+        let too_many = l.device.is_some_and(|(d, _)| self.links.values().any(|o| o.proven && o.serves(&d)));
+        let failed = l.at.filter(|_| l.answered && !l.proven && !too_many);
         if let Some(v) = self.visit_of(conn) {
             v.conn = None;
             if held {
                 v.wait = AGAIN_MS;
             }
-            v.next = now.saturating_add(v.wait);
-            v.wait = v.wait.saturating_mul(2).min(MAX_VISIT_MS);
+            let goes_on = failed.is_some_and(|at| v.addrs.fails(at));
+            v.next = now.saturating_add(if goes_on { AGAIN_MS } else { v.wait });
+            if !goes_on {
+                v.wait = v.wait.saturating_mul(2).min(MAX_VISIT_MS);
+            }
         }
         for (name, f) in &mut self.found {
-            if l.way == Way::Group && l.dialed.as_ref() == Some(name) {
+            let same = l.way == Way::Group && l.dialed.is_some() && f.addrs.all == l.place;
+            // A silent one has another beside it already.
+            if l.way == Way::Group && l.dialed.as_ref() == Some(name) && f.conn.is_none_or(|c| c == conn) {
                 f.conn = None;
                 f.unproven |= unproven;
                 if held {
                     f.wait = AGAIN_MS;
                 }
-                f.next = now.saturating_add(f.wait);
-                f.wait = f.wait.saturating_mul(2).min(MAX_AGAIN_MS);
+                let goes_on = same && failed.is_some_and(|at| f.addrs.fails(at));
+                f.next = now.saturating_add(if goes_on { AGAIN_MS } else { f.wait });
+                if !goes_on {
+                    f.wait = f.wait.saturating_mul(2).min(MAX_AGAIN_MS);
+                }
+            } else if let Some(at) = failed.filter(|_| same) {
+                // Another name of the same place goes on where this one stopped.
+                f.addrs.fails(at);
             } else if l.device.is_some_and(|(d, _)| f.device == Some(d)) {
                 // Its other connection ended: this place is worth a try.
                 f.wait = AGAIN_MS;
@@ -775,13 +948,26 @@ impl Links {
         }
     }
 
+    /// Bytes came over `conn`, whole or not: its other end lives.
+    pub fn feeds(&mut self, now: u64, conn: Conn) {
+        if let Some(l) = self.links.get_mut(&conn).filter(|l| l.is_open()) {
+            l.fed = now;
+            self.turned |= core::mem::take(&mut l.quiet);
+        }
+    }
+
     /// Bytes came over `conn`.
     pub fn came(&mut self, now: u64, conn: Conn, bytes: &[u8]) {
+        self.feeds(now, conn);
         let Some(l) = self.links.get_mut(&conn).filter(|l| l.is_open()) else { return };
         l.heard = now;
         l.part.extend_from_slice(bytes);
-        if !l.held {
+        let (held, device) = (l.held, l.device.filter(|_| l.proven));
+        if !held {
             self.split(now, conn);
+        }
+        if let Some((device, _)) = device {
+            self.leave_worse(now, &device);
         }
     }
 
@@ -792,7 +978,8 @@ impl Links {
         {
             let length = usize::try_from(u32::from_be_bytes(*head)).unwrap_or(usize::MAX);
             // Before the message is there, so that nobody has it kept.
-            if length > 0 && l.is_too_much(length) {
+            let Some(packet) = l.is_strange_packet(length) else { return };
+            if length > 0 && !packet && l.is_too_much(length) {
                 // A device that sends much at once may have proven itself
                 // with what the bus has still to look at.
                 if l.undone > 0 {
@@ -813,8 +1000,15 @@ impl Links {
                 }
                 continue;
             }
-            l.messages = l.messages.saturating_add(1);
-            l.bytes = l.bytes.saturating_add(length);
+            if packet {
+                l.packets = l.packets.saturating_add(1);
+                if l.packets > MAX_STRANGE_PACKETS {
+                    continue;
+                }
+            } else {
+                l.messages = l.messages.saturating_add(1);
+                l.bytes = l.bytes.saturating_add(length);
+            }
             l.unread = l.unread.saturating_add(length);
             l.undone = l.undone.saturating_add(1);
             self.inbox.push_back((conn, message));
@@ -849,9 +1043,47 @@ impl Links {
 
     /// The best connection to `device`: a proven one, and of two the one
     /// with the lesser tag, which both ends see alike.
-    fn way(&self, device: &DeviceId) -> Option<Conn> {
+    pub fn way(&self, device: &DeviceId) -> Option<Conn> {
         let serve = self.links.iter().filter(|(_, l)| l.serves(device));
         serve.min_by_key(|(_, l)| (!l.proven, l.tag)).map(|(c, _)| *c)
+    }
+
+    /// Whether the proven connection `best` to `device` said something since the
+    /// last of the others was there. Until then it may be dead: the device has a new
+    /// address, or its network came back.
+    fn lives(&self, best: &Link, device: &DeviceId) -> bool {
+        let named = self.links.values().filter(|l| l.serves(device)).filter_map(|l| l.device);
+        named.map(|(_, since)| since).max().is_none_or(|last| best.heard >= last)
+    }
+
+    /// Whether what goes to `device` goes over its best connection alone: it is
+    /// proven and lives, and no new one takes its place once that is proven too.
+    fn is_chosen(&self, now: u64, best: &Link, device: &DeviceId) -> bool {
+        let new = |l: &Link| l.device.is_some_and(|(_, since)| now < since.saturating_add(LEAVE_MS));
+        let better = |l: &Link| l.serves(device) && l.tag < best.tag && new(l);
+        best.proven && self.lives(best, device) && !self.links.values().any(better)
+    }
+
+    /// Whether what goes to `device` goes over one connection
+    /// ([`crate::bus::transport::Transport::is_settled`]).
+    pub fn is_settled(&self, now: u64, device: &DeviceId) -> bool {
+        let several = self.links.values().filter(|l| l.serves(device)).count() > 1;
+        let best = self.way(device).and_then(|c| self.links.get(&c));
+        !several || best.is_some_and(|l| self.is_chosen(now, l, device))
+    }
+
+    /// Of the proven connections to `device` the best one stays, once it is known
+    /// to be alive.
+    fn leave_worse(&mut self, now: u64, device: &DeviceId) {
+        let Some(best) = self.way(device) else { return };
+        if !self.links.get(&best).is_some_and(|b| b.proven && self.lives(b, device)) {
+            return;
+        }
+        for (other, l) in &mut self.links {
+            if l.proven && l.serves(device) && *other != best {
+                l.leaves = Some(now.saturating_add(LEAVE_MS));
+            }
+        }
     }
 
     /// Sends a message of the bus ([`crate::bus::transport::Transport::send`]).
@@ -876,10 +1108,16 @@ impl Links {
             }
             To::Device(d, _) => match self.way(&d) {
                 // Any of them may be somebody else's, who repeats what the
-                // device once said, so the message goes over all.
-                Some(c) if self.links.get(&c).is_some_and(|l| !l.proven) => {
-                    let all: Vec<Conn> = self.links.iter().filter(|(_, l)| l.serves(&d)).map(|(c, _)| *c).collect();
-                    let sent: Vec<_> = all.into_iter().map(|c| self.write(now, c, message)).collect();
+                // device once said, or the best one is dead, so the message goes
+                // over all. The bus takes it once. One that is to take the place
+                // of the proven one gets it first, and so its proof at the other
+                // end, which then answers over it. Later than that it gets nothing more:
+                // it may be nobody's.
+                Some(c) if self.links.get(&c).is_some_and(|l| !self.is_chosen(now, l, &d)) => {
+                    let mut all: Vec<(Option<Tag>, Conn)> =
+                        self.links.iter().filter(|(_, l)| l.serves(&d)).map(|(c, l)| (l.tag, *c)).collect();
+                    all.sort_unstable();
+                    let sent: Vec<_> = all.into_iter().map(|(_, c)| self.write(now, c, message)).collect();
                     return sent.into_iter().min_by_key(Result::is_err).unwrap_or(Ok(()));
                 }
                 way => way,
@@ -909,10 +1147,16 @@ impl Links {
         Some((address(conn)?, message))
     }
 
-    /// The devices there is a connection to.
+    /// Whether [`Links::reached`] is to be asked again, though no connection came or
+    /// ended.
+    pub fn turned(&mut self) -> bool {
+        core::mem::take(&mut self.turned)
+    }
+
+    /// The devices there is a connection to that is not silent.
     pub fn reached(&self) -> Vec<Path> {
         let mut paths: BTreeMap<DeviceId, bool> = BTreeMap::new();
-        for l in self.links.values().filter(|l| l.leaves.is_none()) {
+        for l in self.links.values().filter(|l| l.leaves.is_none() && !l.quiet) {
             if let Some((d, _)) = l.device {
                 *paths.entry(d).or_default() |= l.proven;
             }
@@ -946,23 +1190,22 @@ impl Links {
         }
         l.proven |= proven;
         let place = l.dialed.clone().filter(|_| l.way == Way::Group);
+        let addrs = l.place.clone();
         // Who proves itself at the door has a session with this device.
         let knows = l.goes_first() || l.is_at_door() && proven;
         if let Some(v) = self.visit_of(c) {
             v.device = Some(device);
         }
-        if let Some(f) = place.as_ref().and_then(|name| self.found.get_mut(name)) {
-            f.device = Some(device);
+        if place.is_some() {
+            // The names a device had before lead there too, until the network forgets
+            // them.
+            let is = |(name, f): &(&String, &mut Found)| place.as_ref() == Some(*name) || f.addrs.all == addrs;
+            self.found.iter_mut().filter(is).for_each(|(_, f)| f.device = Some(device));
         }
         if new && !proven {
             self.make_room(now, c);
         }
-        let best = self.way(&device);
-        for (other, l) in &mut self.links {
-            if l.proven && l.serves(&device) && Some(*other) != best {
-                l.leaves = Some(now.saturating_add(LEAVE_MS));
-            }
-        }
+        self.leave_worse(now, &device);
         if new
             && !knows
             && let Some(m) = self.announced.clone()
@@ -1042,34 +1285,84 @@ impl Links {
         }
     }
 
+    /// The network of this device is another one, or the device slept: every
+    /// place is dialed at once, and what is connected has to show that it lives. The
+    /// other end learns by the frame that goes there now whether its own end does.
+    pub fn network_changed(&mut self, now: u64) {
+        self.try_again(now);
+        let news = |l: &Link| l.changed.is_none_or(|c| now >= c.saturating_add(CHANGES_MS));
+        let known = |l: &Link| l.is_open() && l.device.is_some();
+        let open: Vec<Conn> = self.links.iter().filter(|(_, l)| known(l) && news(l)).map(|(c, _)| *c).collect();
+        for c in open {
+            self.speaks(now, c);
+            if let Some(l) = self.links.get_mut(&c) {
+                l.changed = Some(now);
+            }
+        }
+    }
+
+    /// Says nothing over a connection but that this end lives.
+    fn speaks(&mut self, now: u64, c: Conn) {
+        // What did not go out keeps the connection alive as well.
+        let _ = self.write(now, c, &[]);
+        if let Some(l) = self.links.get_mut(&c) {
+            l.wrote = now;
+        }
+    }
+
     /// Does what is due and says when to call again at the latest.
     pub fn tick(&mut self, now: u64) -> Option<u64> {
+        if self.due.is_some_and(|due| now > due.saturating_add(LATE_MS)) {
+            self.woke = Some(now);
+        }
         self.look(now);
+        self.listen(now);
         let due: Vec<(Conn, Why)> =
             self.links.iter().filter_map(|(c, l)| self.ends(l).filter(|e| e.0 <= now).map(|e| (*c, e.1))).collect();
         for (c, why) in due {
             self.close(now, c, why);
         }
         let quiet: Vec<Conn> =
-            self.links.iter().filter(|(_, l)| pings(l).is_some_and(|at| at <= now)).map(|(c, _)| *c).collect();
+            self.links.iter().filter(|(_, l)| self.pings(l).is_some_and(|at| at <= now)).map(|(c, _)| *c).collect();
         for c in quiet {
-            // What did not go out keeps the connection alive as well.
-            let _ = self.write(now, c, &[]);
-            if let Some(l) = self.links.get_mut(&c) {
-                l.wrote = now;
-            }
+            self.speaks(now, c);
         }
         if self.on {
             self.dial(now);
         }
         let ends = self.links.values().filter_map(|l| self.ends(l).map(|e| e.0));
-        let pings = self.links.values().filter_map(pings);
-        let dials = self.waiting().filter(|_| self.may_dial()).map(|(_, f)| f.next);
+        let pings = self.links.values().filter_map(|l| self.pings(l));
+        let may_dial = self.may_dial();
+        let dials = self.free(may_dial).into_iter().map(|(_, f, _)| f.next);
         let visit = self.next_visit().map(|(_, next)| next);
         let marks = self.found.values().any(|f| f.marked.is_some());
         let over = self.step(now).filter(|_| marks).map(|(_, over)| STEP_S.saturating_sub(over));
         let step = over.map(|left| now.saturating_add(left.saturating_mul(1000)));
-        ends.chain(pings).chain(dials).chain(visit).chain(step).min()
+        let silent = self.links.values().filter_map(|l| self.falls_silent(l));
+        self.due = ends.chain(pings).chain(silent).chain(dials).chain(visit).chain(step).min();
+        self.due
+    }
+
+    /// When a connection counts as silent if nothing comes.
+    fn falls_silent(&self, l: &Link) -> Option<u64> {
+        l.device.filter(|_| l.is_open() && !l.quiet)?;
+        let at = l.fed.saturating_add(QUIET_MS);
+        Some(self.woke.map_or(at, |w| at.max(w.saturating_add(READ_MS))))
+    }
+
+    /// Notes the connections that fell silent, and dials their devices anew.
+    fn listen(&mut self, now: u64) {
+        let silent = |(c, l): (&Conn, &Link)| self.falls_silent(l).filter(|at| *at <= now).map(|_| *c);
+        let silent: Vec<Conn> = self.links.iter().filter_map(silent).collect();
+        for c in silent {
+            let Some(l) = self.links.get_mut(&c) else { continue };
+            l.quiet = true;
+            self.turned = true;
+            let device = l.device.map(|(d, _)| d);
+            for f in self.found.values_mut().filter(|f| f.device.is_some() && f.device == device) {
+                (f.next, f.wait) = (now, AGAIN_MS);
+            }
+        }
     }
 
     /// When an open connection ends if nothing comes, and why.
@@ -1083,25 +1376,56 @@ impl Links {
         }
         let mut beside = self.links.values().filter(|o| o.tag != l.tag && o.serves(&device)).peekable();
         let silent = if beside.peek().is_some() { SILENT_BESIDE_MS } else { SILENT_MS };
-        let mut silent = (l.heard.saturating_add(silent), Why::Silent);
+        let unheard = l.changed.filter(|c| *c >= l.heard).map(|c| c.saturating_add(SILENT_CHANGED_MS));
+        let end = l.heard.saturating_add(silent);
+        let mut silent = (unheard.map_or(end, |u| u.min(end)), Why::Silent);
         if !l.proven {
             let proof = (since.saturating_add(PROOF_MS), Why::Stranger);
             silent = [silent, proof].into_iter().min_by_key(|e| e.0).unwrap_or(silent);
         }
-        // A proven one that said something since is alive, and is the one.
-        let given_up = since.saturating_add(DOUBLE_MS);
-        let alive = |o: &Link| o.proven && o.heard.saturating_add(SILENT_BESIDE_MS) > given_up;
-        if !l.proven && beside.any(alive) {
-            return [silent, (given_up, Why::Double)].into_iter().min_by_key(|e| e.0);
+        // What came right behind the new one may have been on its way when the
+        // proven one broke off, so only what came later says that it is alive.
+        let given_up = |o: &Link| {
+            let lives = if o.tag < l.tag { LEAVE_MS } else { DOUBLE_MS };
+            (o.proven && o.heard > since.saturating_add(lives / 2)).then(|| since.saturating_add(lives))
+        };
+        if !l.proven
+            && let Some(at) = beside.filter_map(given_up).min()
+        {
+            return [silent, (at, Why::Double)].into_iter().min_by_key(|e| e.0);
         }
         Some(silent)
     }
 
+    /// When a connection is due for a sign of life; a stranger gets none.
+    fn pings(&self, l: &Link) -> Option<u64> {
+        let (device, _) = l.device.filter(|_| l.is_open())?;
+        let beside = self.links.values().any(|o| o.tag != l.tag && o.serves(&device));
+        Some(l.wrote.saturating_add(if beside { PING_BESIDE_MS } else { PING_MS }))
+    }
+
     /// The places of the group without a connection whose device has proven
-    /// none either.
+    /// none either. A silent one does not count.
     fn waiting(&self) -> impl Iterator<Item = (&String, &Found)> {
-        let has = |d: DeviceId| self.links.values().any(|l| l.proven && l.serves(&d));
-        self.found.iter().filter(move |(_, f)| f.fit.is_some() && f.conn.is_none() && !f.device.is_some_and(has))
+        let has = |d: DeviceId| self.links.values().any(|l| l.proven && !l.quiet && l.serves(&d));
+        let silent = |c: Conn| self.links.get(&c).is_some_and(|l| l.quiet);
+        let free = move |f: &Found| f.conn.is_none_or(silent) && !f.device.is_some_and(has);
+        self.found.iter().filter(move |(_, f)| f.fit.is_some() && free(f))
+    }
+
+    /// Those of them to dial, when this device `may`, and at which addresses. A device
+    /// that started again has another name there, and the network keeps those it had
+    /// for more than an hour: they all lead to one place, which gets one connection.
+    fn free(&self, may: bool) -> Vec<(&String, &Found, Vec<SocketAddr>)> {
+        if !may {
+            return Vec::new();
+        }
+        let busy: Vec<&Link> = self.links.values().filter(|l| l.is_busy()).collect();
+        let free = self.waiting().filter(|(_, f)| !busy.iter().any(|l| l.place == f.addrs.all));
+        let at = |f: &Found| -> Vec<SocketAddr> {
+            f.addrs.in_turn().filter(|a| !busy.iter().any(|l| l.at == Some(*a))).collect()
+        };
+        free.map(|(name, f)| (name, f, at(f))).filter(|(.., addrs)| !addrs.is_empty()).collect()
     }
 
     fn may_dial(&self) -> bool {
@@ -1124,9 +1448,21 @@ impl Links {
         let named = self.named.iter().map(|v| (None, v));
         let new = self.new.iter().filter(|_| self.door == Door::Search).map(|(name, v)| (Some(name), v));
         let all = named.chain(new).filter(|(_, v)| !v.over);
-        // Where the device was is where it is looked for.
-        let next = all.min_by_key(|(_, v)| (v.device.is_none(), v.next));
-        next.map(|(name, v)| (name, v.next))
+        // Where the device was is where it is looked for. Two that are due at one
+        // time go by their names, which every host sees the same.
+        let begins = self.search_begins();
+        let due = |name: Option<&String>, v: &Visit| if name.is_some() { v.next.max(begins) } else { v.next };
+        let next = all.min_by_key(|(name, v)| (v.device.is_none(), due(*name, v)));
+        next.map(|(name, v)| (name, due(name, v)))
+    }
+
+    /// When the host goes to the first new device. The network may tell two hosts
+    /// of the same devices in another order: when one of them has just come, it
+    /// waits for the others, so that both begin at the same place. Otherwise each
+    /// could use up the digits of the other.
+    fn search_begins(&self) -> u64 {
+        let latest = self.new.values().map(|v| v.since).max().unwrap_or_default();
+        latest.min(self.door_at).saturating_add(GATHER_MS)
     }
 
     fn visit(&mut self, now: u64) {
@@ -1139,7 +1475,7 @@ impl Links {
         };
         if let Some(v) = visit {
             v.conn = Some(c);
-            self.acts.push_back(Act::Dial(c, v.addrs.clone(), Way::Door));
+            self.acts.push_back(Act::Dial(c, v.addrs.in_turn().collect(), Way::Door));
         }
     }
 
@@ -1148,20 +1484,17 @@ impl Links {
         while self.may_dial() {
             // Who waits longest goes first, so that places nobody answers at
             // hold up no other.
-            let next = self.waiting().filter(|(_, f)| f.next <= now).min_by_key(|(_, f)| f.next);
-            let Some((name, addrs)) = next.map(|(name, f)| (name.clone(), f.addrs.clone())) else { return };
-            let c = self.add(Link::new(Some(name.clone()), None));
+            let next = self.free(true).into_iter().filter(|(_, f, _)| f.next <= now).min_by_key(|(_, f, _)| f.next);
+            let Some((name, place, addrs)) = next.map(|(name, f, to)| (name.clone(), f.addrs.all.clone(), to)) else {
+                return;
+            };
+            let c = self.add(Link { place, at: addrs.first().copied(), ..Link::new(Some(name.clone()), None) });
             if let Some(f) = self.found.get_mut(&name) {
                 f.conn = Some(c);
             }
             self.acts.push_back(Act::Dial(c, addrs, Way::Group));
         }
     }
-}
-
-/// When a connection is due for a sign of life; a stranger gets none.
-fn pings(l: &Link) -> Option<u64> {
-    (l.is_open() && l.device.is_some()).then(|| l.wrote.saturating_add(PING_MS))
 }
 
 #[cfg(test)]

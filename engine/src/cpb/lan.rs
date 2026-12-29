@@ -31,6 +31,9 @@ use cbb_core::tls::{self, Session, rustls};
 
 use super::{Clock, Waker, lock, show};
 use crate::Log;
+use crate::mailbox::this_device;
+
+pub mod copies;
 
 /// What the two ends of a connection speak, as ALPN names it: the messages
 /// of the bus in frames ([`cbb_core::bus::link`]). Another version of them
@@ -195,6 +198,9 @@ struct Shared {
     said: Mutex<Said>,
     /// Held while the port opens.
     opening: Mutex<()>,
+    /// The copy of the group for whoever has its recovery key, and who had it.
+    gives: Mutex<Option<copies::Gives>>,
+    given: Mutex<copies::Given>,
 }
 
 /// The way over the local network; every copy is the same one.
@@ -281,6 +287,8 @@ impl Lan {
             log,
             said: Mutex::default(),
             opening: Mutex::default(),
+            gives: Mutex::default(),
+            given: Mutex::default(),
         });
         let lan = Lan(shared);
         let me = lan.clone();
@@ -350,6 +358,14 @@ impl Lan {
     /// How many places on the network are of nobody this device knows.
     pub fn strange(&self) -> usize {
         self.state().links.strange()
+    }
+
+    /// The places on the network that this device knows and may connect to now, each by
+    /// its addresses.
+    pub fn places(&self) -> Vec<Vec<SocketAddr>> {
+        let port = self.port();
+        let places = self.state().links.places(port);
+        places.iter().map(|p| self.allowed(p)).filter(|p| !p.is_empty()).collect()
     }
 
     /// The device `name` is at `addrs`, as a person or the app says. The
@@ -429,7 +445,7 @@ impl Lan {
         }
         let config = throw_away().and_then(|(cert, key)| tls::server(&cert, &key, PROTOCOL, &tls_clock()));
         let mut config = config.map_err(|e| io::Error::other(e.for_log()))?;
-        config.alpn_protocols.push(JOINING.to_vec());
+        config.alpn_protocols.extend([JOINING.to_vec(), copies::COPIES.to_vec()]);
         let mut s = self.state();
         if s.over {
             return Err(io::Error::other("the group stopped"));
@@ -493,6 +509,15 @@ impl Lan {
         }
     }
 
+    /// This device is on another network, or it slept: tries every place at once,
+    /// and what is connected has to show that it lives. Nothing while it is paused.
+    pub fn moved(&self) {
+        let mut s = self.state();
+        s.links.network_changed(self.now());
+        self.act(&mut s);
+        self.0.due.notify_all();
+    }
+
     /// Whether it is closed for good.
     pub fn is_over(&self) -> bool {
         self.state().over
@@ -546,7 +571,7 @@ impl Lan {
                 }
             }
         }
-        if gone {
+        if s.links.turned() || gone {
             self.0.room.notify_all();
             (self.0.waker)();
         }
@@ -650,12 +675,14 @@ impl Lan {
         }
     }
 
-    /// Connects to the first address that answers.
+    /// Connects to the first address that answers. When nobody of the group is there,
+    /// the rules begin with another one the next time.
     fn dial(&self, c: Conn, addrs: &[SocketAddr], way: Way) {
         let mut why = String::new();
         for a in addrs {
             match TcpStream::connect_timeout(a, CONNECT) {
                 Ok(sock) => {
+                    self.state().links.answered(c, *a);
                     let made = throw_away().and_then(|(cert, key)| {
                         let config = tls::client(&cert, &key, protocol(way), &tls_clock())?;
                         Ok((Session::exporting_client(config, tls::server_name())?, sha256(&cert)))
@@ -686,6 +713,9 @@ impl Lan {
             Ok(s)
         });
         let ended = up.and_then(|mut session| {
+            if session.alpn_protocol() == Some(copies::COPIES) {
+                return self.give(session, &sock, at);
+            }
             let theirs = session.peer_certificates().and_then(|p| p.first()).map(|p| sha256(p));
             let tag = tag.or(theirs).unwrap_or_default();
             let exported = session.exported(EXPORTER);
@@ -767,6 +797,10 @@ impl Lan {
                 while s.links.is_full(c) {
                     s = self.0.room.wait(s).unwrap_or_else(PoisonError::into_inner);
                 }
+            } else if n > 0 {
+                let mut s = self.state();
+                s.links.feeds(self.now(), c);
+                self.act(&mut s);
             }
             if over {
                 return Ok(());
@@ -837,6 +871,14 @@ impl Transport for Lan {
         self.state().links.reached()
     }
 
+    fn is_settled(&self, device: &DeviceId) -> bool {
+        self.state().links.is_settled(self.now(), device)
+    }
+
+    fn connection(&self, device: &DeviceId) -> Option<u64> {
+        self.state().links.way(device)
+    }
+
     fn asks(&self, from: &Address) -> bool {
         self.state().links.asks(from)
     }
@@ -857,6 +899,7 @@ impl Transport for Lan {
     fn door(&mut self, door: Door) {
         let door = match door {
             Door::To(addrs) => Door::To(self.allowed(&addrs)),
+            Door::Named(addrs) => Door::To(self.allowed(&addrs).into_iter().filter(|a| !this_device(*a)).collect()),
             other => other,
         };
         let mut s = self.state();
@@ -867,6 +910,10 @@ impl Transport for Lan {
 
     fn guests(&self) -> Vec<Guest> {
         self.state().links.guests()
+    }
+
+    fn searches(&self) -> bool {
+        self.state().links.searches()
     }
 
     fn dismiss(&mut self, guest: &Address) {

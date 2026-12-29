@@ -3,7 +3,7 @@
 
 // A remote invitation (docs/protocol.md, section 12), both sides of it on
 // this phone. As an admin: the engine's invite process opens the
-// invitation at a hub of the group it reaches, and runs the pairing
+// invitation at the group's server, and runs the pairing
 // window; the page shows the invitation's QR code, and asks the user about
 // each device that uses it by the fingerprint the device shows.
 // As a phone without a group: reads an invitation the user scanned or
@@ -26,7 +26,7 @@ class Invite : public QObject
     Q_PROPERTY(QStringList modules READ modules NOTIFY changed)
     Q_PROPERTY(double expiresMs READ expiresMs NOTIFY changed)
     Q_PROPERTY(QString joiningName READ joiningName NOTIFY changed)
-    Q_PROPERTY(QString joiningOs READ joiningOs NOTIFY changed)
+    Q_PROPERTY(QString joiningKind READ joiningKind NOTIFY changed)
     Q_PROPERTY(QString fingerprint READ fingerprint NOTIFY changed)
     Q_PROPERTY(QString joined READ joined NOTIFY changed)
     Q_PROPERTY(QString error READ error NOTIFY changed)
@@ -36,7 +36,7 @@ public:
     ~Invite() override;
 
     // idle, preparing, opening (waiting for the
-    // hub), open, joining (the user is asked), done or failed.
+    // server), open, joining (the user is asked), admitting, done or failed.
     QString state() const { return m_state; }
     // The invitation's text, cbb://join#..., and its QR code's rows.
     QString text() const { return m_text; }
@@ -45,13 +45,13 @@ public:
     double expiresMs() const { return m_expiresMs; }
     // The device that used it, while the user is asked.
     QString joiningName() const { return m_joiningName; }
-    QString joiningOs() const { return m_joiningOs; }
+    QString joiningKind() const { return m_joiningKind; }
     QString fingerprint() const { return m_fingerprint; }
     // The name of the device that joined by it.
     QString joined() const { return m_joined; }
     QString error() const { return m_error; }
 
-    // Opens it for seconds; the hub's answer is waited for off the GUI
+    // Opens it for seconds; the server's answer is waited for off the GUI
     // thread.
     void open(int seconds);
     // The user's answer about the device that used it.
@@ -87,7 +87,7 @@ private:
     QStringList m_modules;
     double m_expiresMs = 0;
     QString m_joiningName;
-    QString m_joiningOs;
+    QString m_joiningKind;
     QString m_fingerprint;
     // The version of the state that asked about the device.
     uint64_t m_askedVersion = 0;

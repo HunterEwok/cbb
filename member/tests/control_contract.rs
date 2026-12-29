@@ -38,10 +38,6 @@ const OPS: &[&str] = &[
     "copy_media",
     "devices",
     "dismiss",
-    "entries",
-    "entries_get",
-    "hub_allow",
-    "hubs",
     "invite",
     "join",
     "key_level",
@@ -73,7 +69,6 @@ const OPS: &[&str] = &[
     "take_admin",
     "ttl",
     "unmute",
-    "update_way",
     "version",
     "view",
     "watch",
@@ -81,7 +76,7 @@ const OPS: &[&str] = &[
 
 /// The operations the control socket takes from any local user: reading
 /// and writing the clipboard, the status, the watchers, the signed release
-/// and entry points cbb update brings, and the uinput helper's keys
+/// cbb update brings, and the uinput helper's keys
 /// (control.rs, is_admin). Every other operation needs the admin socket.
 const UNPRIVILEGED: &[&str] = &[
     "arrange",
@@ -94,8 +89,6 @@ const UNPRIVILEGED: &[&str] = &[
     "copy_media",
     "devices",
     "dismiss",
-    "entries",
-    "entries_get",
     "keys",
     "muted",
     "paste",
@@ -152,9 +145,9 @@ fn the_admin_socket_guards_the_group() {
     let svc = Svc::start("desk", &[], &[]);
     for op in OPS.iter().filter(|op| !SWEPT_APART.contains(op)) {
         let m = answer(&svc, false, json!({"op": op}));
-        // This device's own sync, without -on, any user turns, and its Hub
-        // setting and its way over the internet any user reads.
-        let free = UNPRIVILEGED.contains(op) || matches!(*op, "sync" | "hub_allow" | "away");
+        // This device's own sync, without -on, any user turns, and its way
+        // over the internet any user reads.
+        let free = UNPRIVILEGED.contains(op) || matches!(*op, "sync" | "away");
         assert_eq!(refused(m.error()), !free, "{op} on the control socket: {:?}", m.h);
         let m = answer(&svc, true, json!({"op": op}));
         assert!(
@@ -163,8 +156,8 @@ fn the_admin_socket_guards_the_group() {
             m.h
         );
     }
-    for (op, name) in [("hub_allow", "on"), ("away", "on"), ("away", "off"), ("away", "hub")] {
-        has_refusal(&svc.err(false, json!({"op": op, "name": name})));
+    for name in ["on", "off", "server"] {
+        has_refusal(&svc.err(false, json!({"op": "away", "name": name})));
     }
     has_refusal(&svc.err(false, json!({"op": "sync", "on": true, "device": "x"})));
 }

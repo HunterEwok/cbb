@@ -26,11 +26,11 @@ tier: **proven** (`proven hardware`), **hardware** (`hardware`), **file** (`in a
 | **Aurora OS 5 phone** | OP-TEE secure element (hardware) | App's own admin PIN, main device only (at least 6 digits when created; 7 wrong tries lock the main key permanently) | `hardware` | Nothing to copy; member key syncs without PIN, main key requires PIN |
 | **Aurora OS 4 and Sailfish OS phone** | App file on the phone | None from hardware | `in a file` | A copy of the key file, usable anywhere until removed |
 | **HarmonyOS 5+ phone or tablet** | HUKS (TEE, hardware) | Face, fingerprint, or PIN (User Authentication Kit) | `hardware` | Nothing to copy; keys sign only on that device after authentication |
-| **Mac with Apple silicon or T2 chip** | Secure Enclave (hardware); local and tunnel secrets sealed by Secure Enclave | macOS Touch ID or administrator password via system prompt | `hardware` | Nothing to copy; keys sign only on that Mac |
+| **Mac with Apple silicon or T2 chip** | Secure Enclave (hardware): it seals the key to the group's records, which hold the computer's keys | macOS Touch ID or administrator password via system prompt | `hardware` | Nothing to copy; keys sign only on that Mac |
 | **Intel Mac without T2 chip** | Service state files (`/Library/Application Support/cbb/state`) | macOS administrator password | `in a file` | A copy of the key files if disk is readable; encrypt with FileVault |
-| **Linux or Windows PC with TPM 2.0** | TPM 2.0 (hardware); local and tunnel secrets sealed by TPM | Linux polkit or Windows Hello / administrator prompt | `proven hardware` (with on-chip EK certificate) or `hardware` | Nothing to copy; keys sign only on that PC |
+| **Linux or Windows PC with TPM 2.0** | TPM 2.0 (hardware): it seals the key to the group's records, which hold the computer's keys | Linux polkit or Windows Hello / administrator prompt | `proven hardware` (with on-chip EK certificate) or `hardware` | Nothing to copy; keys sign only on that PC |
 | **Linux or Windows PC without TPM, FreeBSD, OpenWrt, OPNsense, small devices, Docker** | Service state files (readable only by the service account) | Administrator privileges (`sudo` or administrator terminal) | `in a file` | A copy of the key files if disk or volume is readable; encrypt the disk (LUKS, BitLocker) |
-| **Linux rootless install (`--rootless`)** | User files in `~/.local/state/cbb` | None (any program of your user can read them) | `in a file, rootless` | Any program running under your account can copy the key files; never main device or hub |
+| **Linux rootless install (`--rootless`)** | User files in `~/.local/state/cbb` | None (any program of your user can read them) | `in a file, rootless` | Any program running under your account can copy the key files; never main device or admin |
 
 An iPhone that joined its group with a version before 0.6.4 keeps its member key in the
 keychain, not in the Secure Enclave, until it leaves the group; the app makes the key again in
@@ -45,11 +45,11 @@ the TPM (as in most rootless installs). If the hardware is there and fails,
 
 ### The recovery key
 
-When you create a group, Connect Beyond Borders derives the group's **recovery key** (an ECDSA
-P-256 key paired with a post-quantum SLH-DSA-SHA2-128s key) from one random 32-byte secret. The
-secret is shown once and is never stored on any device in the group. You keep it on paper (the
-recovery sheet), sealed in an unused retired PIV slot (slots 95 down to 82) on a YubiKey
-(firmware 5.3 or later), or both.
+When you create a group, Connect Beyond Borders derives the group's **recovery key** (a
+post-quantum ML-DSA-87 key) from one random 32-byte secret. The secret is shown once and
+is never stored on any device in the group. You keep it on paper (the recovery sheet),
+sealed in an unused retired PIV slot (slots 95 down to 82) on a YubiKey (firmware 5.3 or
+later), or both.
 
 ## How a key is proven
 
@@ -80,10 +80,8 @@ generated inside the chip and cannot leave it.
 ## Admins and attestation
 
 Every device keeps its keys in the best store it has, and they stay there: a key made in hardware
-never moves to a file, and a key in a file never moves into hardware. Only a device whose keys
-live in hardware (`hardware` or `proven`) can be a **hub that reads copies**. A
-device whose keys live in a file can be a member or a **hub that only passes copies on**. A
-**rootless member** can never be the main device or a hub.
+never moves to a file, and a key in a file never moves into hardware. A **rootless member** can never be the
+main device or an admin.
 
 A new device says where its key is, and the main device shows that with the question whether to add it,
 then on the device's page and in `cbb devices`. It is the device's own word: a changed program could say
@@ -92,9 +90,8 @@ then on the device's page and in `cbb devices`. It is the device's own word: a c
 You can make a device with its keys in a file an admin. The app tells you first what that means: whoever
 copies that file can act as this admin.
 
-A hub that only passes copies on needs no key in hardware because every copy is sealed end to end
-past it: an attacker who copies its keys can delay traffic and observe metadata (see
-[Privacy: what the devices in between see](privacy.md#what-the-devices-in-between-see)), but
+The [server](over-the-internet.md) where your devices meet over the internet holds no key of the group. Whoever breaks
+into it can delay or drop what passes and see [what a server sees](privacy.md#what-the-server-in-between-sees), but
 cannot read or forge copies.
 
 A computer without a TPM or Secure Enclave keeps the keys of a group made on it in a file, and only if

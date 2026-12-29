@@ -4,10 +4,12 @@
 //! The service on the group its state folder keeps.
 
 use super::*;
+use crate::service::world::{HOST, TWO, World};
 use crate::vault::Hardware;
+use cbb_api::v1::response::Result as R;
 use testgroup::group::ONE;
 
-struct Dir(PathBuf);
+pub(in crate::service) struct Dir(pub PathBuf);
 
 impl Dir {
     /// The state folder of a computer that is the device ONE of the group.
@@ -23,14 +25,14 @@ impl Dir {
     }
 
     /// The state folder of a computer in no group.
-    fn empty(name: &str) -> Dir {
+    pub fn empty(name: &str) -> Dir {
         let dir = std::env::temp_dir().join(format!("cbb-saved-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         Dir(dir)
     }
 
-    fn start(&self) -> (Arc<Service>, Arc<Mutex<Vec<String>>>) {
+    pub fn start(&self) -> (Arc<Service>, Arc<Mutex<Vec<String>>>) {
         let socket = self.0.join("cbb.sock");
         let state_dir = self.0.clone();
         let cfg = Config {
@@ -41,7 +43,6 @@ impl Dir {
             port: None,
             peers: Vec::new(),
             mdns: false,
-            hub_socket: None,
         };
         let lines = Arc::new(Mutex::new(Vec::<String>::new()));
         let l = lines.clone();
@@ -70,6 +71,82 @@ fn the_service_goes_on_in_its_group_after_a_restart() {
     }
 }
 
+/// A hidden text is copied again without the mark, by `cbb copy` or in a program:
+/// this computer hides it still. In a group of one nobody else gets it.
+#[test]
+fn a_hidden_text_stays_hidden_when_it_is_copied_again() {
+    let dir = Dir::empty("hidden");
+    let (svc, _) = dir.start();
+    let made = begin(&svc).unwrap();
+    ask(&svc, "saved", &made.header.code).unwrap();
+    let copies = |text: &str, kind| {
+        let e = svc.send(text.into(), kind, Via::Copy);
+        assert!(e.as_ref().map_or_else(|e| e.code.starts_with("clip/"), |_| true), "{e:?}");
+    };
+    let holds = || svc.clipboard.text().map(|(t, kind)| (t.to_string(), kind));
+    let pin = Some(("pin".to_owned(), Kind::Secret));
+    copies("pin", Kind::Secret);
+    assert_eq!(holds(), pin);
+    copies("another", Kind::Text);
+    copies("pin", Kind::Text);
+    assert_eq!(holds(), pin, "cbb copy");
+    for (text, kind) in [("code", Kind::Secret), ("one more", Kind::Text)] {
+        svc.copied(text, kind, Via::Copy, u64::MAX).unwrap();
+        assert_eq!(holds(), Some((text.into(), kind)));
+    }
+    svc.copied("code", Kind::Text, Via::Copy, u64::MAX).unwrap();
+    assert_eq!(holds(), Some(("code".into(), Kind::Secret)), "a program");
+    cbb_engine::Engine::close(svc.engine());
+}
+
+/// What this computer's clipboard was told to hold last, and what the group's
+/// current copy is.
+fn last(w: &World) -> (String, String) {
+    let write = w.svc.pending.lock().unwrap().as_ref().map(|w| w.text.clone()).unwrap_or_default();
+    let holds = w.svc.clipboard.text().map(|(t, _)| t.to_string()).unwrap_or_default();
+    assert_eq!(write, holds);
+    let R::ClipCurrent(now) = w.svc.engine().call(Op::ClipCurrent(api::ClipCurrent {})).unwrap() else { panic!() };
+    (write, now.copy.unwrap_or_default().text)
+}
+
+/// The user copies here while a copy of another device comes, and the service
+/// hears of the older of the two last: the newer one stays in the clipboard.
+#[test]
+fn an_older_copy_that_is_heard_of_last_stays_out_of_the_clipboard() {
+    let mut w = World::with("at-once", ONE, &[HOST, TWO]);
+    let own = w.svc.engine().copy_text("own".into(), false).unwrap().copy.unwrap();
+    w.group.now += 1_000;
+    w.group.copy(TWO, "from another");
+    w.until("the other's copy is there", |w| (last(w).0 == "from another").then_some(()));
+    assert!(!w.svc.put(&own, None, Via::Copy, None));
+    assert_eq!(last(&w), ("from another".into(), "from another".into()));
+
+    let R::ClipCurrent(came) = w.svc.engine().call(Op::ClipCurrent(api::ClipCurrent {})).unwrap() else { panic!() };
+    w.svc.send("own again".into(), Kind::Text, Via::Copy).unwrap();
+    w.svc.arrived(&came.copy.unwrap());
+    assert_eq!(last(&w), ("own again".into(), "own again".into()));
+}
+
+/// A copy that a watcher reports late, after a write that was still on its way
+/// to the clipboard, comes back there.
+#[test]
+fn a_write_on_its_way_does_not_cover_a_newer_copy() {
+    let mut w = World::with("covered", ONE, &[HOST, TWO]);
+    let latest = |w: &World| *w.svc.latest.lock().unwrap();
+    w.group.copy(TWO, "from another");
+    w.until("the write", |w| (last(w).0 == "from another").then_some(()));
+    let seen = latest(&w);
+    // The clipboard had that write before the user copied: nothing goes over it.
+    w.svc.copied("own", Kind::Text, Via::Copy, seen).unwrap();
+    assert_eq!(latest(&w), seen);
+    w.group.now += 1_000;
+    w.group.copy(TWO, "the next");
+    w.until("the next write", |w| (latest(w) > seen).then_some(()));
+    // The user copied before it was there.
+    w.svc.copied("own again", Kind::Text, Via::Copy, seen).unwrap();
+    assert_eq!((latest(&w), last(&w).0.as_str()), (seen + 2, "own again"));
+}
+
 /// LV4: files of the group that do not read stop neither the service nor
 /// what else it does; it says why, and leaves the files as they are.
 #[test]
@@ -81,11 +158,14 @@ fn a_damaged_group_is_said_and_the_service_runs() {
         let (svc, lines) = dir.start();
         assert!(svc.in_group(), "it does not take itself for a new device");
         let st = svc.status().unwrap();
-        assert_eq!(st.why[0].code, "broken");
+        assert_eq!(st.why[0].code, "damaged");
+        let line = crate::status_text::why_line(&st.why[0]);
+        assert!(line.contains("is damaged.") && line.contains("cbb leave") && line.contains("cbb recovery"), "{line}");
         assert!(st.why[0].detail.contains("records/damaged"), "{:?}", st.why);
         assert!(lines.lock().unwrap().iter().any(|l| l.contains("records/damaged") && l.contains("index")));
         let e = svc.send("lost".into(), Kind::Text, Via::Copy).unwrap_err();
         assert_eq!(e.code, "records/damaged");
+        assert!(e.message.contains("Leave the group here"), "{}", e.message);
         cbb_engine::Engine::close(svc.engine());
     }
     assert_eq!(std::fs::read(&file).unwrap(), b"no index");
@@ -162,9 +242,16 @@ fn a_computer_makes_a_group() {
 struct Given(Vec<cbb_core::bus::records::Stored>);
 
 impl cbb_engine::cpb::moving::Copies for Given {
-    fn find(&self, _: &[u8; 32]) -> Result<Vec<cbb_engine::cpb::moving::Found>, api::Error> {
-        let copy = cbb_core::bus::moving::Copy::of(&self.0).unwrap();
-        Ok(vec![cbb_engine::cpb::moving::Found { copy, made_ms: 5, from: "desk".into() }])
+    fn find(
+        &self,
+        key: &[u8; 32],
+        _: Option<cbb_engine::cpb::moving::Found>,
+        _: Option<&cbb_engine::cpb::lan::Lan>,
+    ) -> Result<Vec<cbb_engine::cpb::moving::Found>, api::Error> {
+        use cbb_core::bus::group_copy::{Held, Recoveries};
+        let state = (0, 1);
+        let copy = Held::of_host(&self.0, state.into(), 5, &Recoveries::new(Some(key))).unwrap();
+        Ok(vec![cbb_engine::cpb::moving::Found { own: false, from: "desk".into(), state, local: None, copy }])
     }
 }
 
@@ -195,8 +282,7 @@ fn a_computer_takes_a_group_over() {
             code.unwrap_or_else(|| e.message().to_owned())
         })
     };
-    let begins = || Header { op: control::op::RECOVER.into(), ..Default::default() };
-    assert_eq!(call(begins(), "").err().unwrap(), "bus/not_built", "nothing brings a copy here");
+    let begins = || Header { op: control::op::RECOVER.into(), consent: true, ..Default::default() };
     *svc.copies.lock().unwrap() = Some(Box::new(Given(copy)));
     let begun = call(begins(), "").unwrap().header;
     assert_eq!(begun.name, "key");
@@ -219,6 +305,7 @@ fn a_computer_takes_a_group_over() {
     assert_eq!((shown.made_ms, shown.from.as_str(), shown.older), (5, "desk", false));
     let rows = |l: &control::Moving| l.devices.iter().map(|d| (d.id.clone(), d.out)).collect::<Vec<_>>();
     assert_eq!(rows(&shown), [(device.clone(), false), (String::new(), false)]);
+    assert_eq!(shown.devices.iter().map(|d| d.main).collect::<Vec<_>>(), [true, false]);
 
     // Both are "desk", so the lost one goes by its ID.
     let leaves = |who: &str| Header { leave: vec![who.into()], ..says("leave") };

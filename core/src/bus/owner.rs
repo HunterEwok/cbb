@@ -2,32 +2,40 @@
 // Copyright (C) 2026 HunterEwok
 
 //! The keys of the group owner: the owner key signs every change of the
-//! group, and the recovery key, which the bus calls the next owner key,
-//! moves the group to another host. The bus holds neither; it asks for each
-//! signature ([`crate::bus::node::Signer`]).
+//! group while it has its host, and the recovery key moves the group to
+//! another host, where a new owner key takes over. The bus holds neither; it
+//! asks for each signature ([`crate::bus::node::Signer`]).
 
 use alloc::collections::VecDeque;
+use alloc::format;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use cpb::crypto::{Signer as Whose, suite_crypto};
-use cpb::owner_key::{PRIVATE_KEY_FORM, make_owner_key_pair, owner_key_pair_lengths, sign_with_owner_key};
-use cpb::status::Status;
+use cpb::owner_key::{make_owner_key_pair_from_seed, owner_key_pair_lengths, sign_with_owner_key};
 use zeroize::Zeroizing;
 
 use crate::bus::error::Error;
 use crate::bus::memory::SUITE;
 use crate::bus::node::{Signer, entropy};
+pub use crate::sheet::Secret as Seed;
+use crate::sheet::secret;
 
 /// The seed of a key: all of its private part (FIPS 204).
 pub const SEED: usize = 32;
+
+/// A new seed.
+pub fn new_seed() -> Result<Seed, Error> {
+    let mut seed = Zeroizing::new([0; SEED]);
+    crate::random::fill(seed.as_mut_slice()).map_err(|e| Error::Random(format!("{e}")))?;
+    Ok(secret(&seed))
+}
 
 fn suite() -> u32 {
     SUITE.value().into()
 }
 
-/// An owner key kept as bytes, which signs at once. Whoever loads it has the
-/// person's confirmation for one change.
+/// A key of the group owner kept as bytes, which signs at once. Whoever loads it
+/// has the person's confirmation for one change.
 pub struct OwnerKey {
     private: Zeroizing<Vec<u8>>,
     public: Vec<u8>,
@@ -37,29 +45,16 @@ pub struct OwnerKey {
 impl OwnerKey {
     /// A new key.
     pub fn random() -> Result<OwnerKey, Error> {
-        let make = |s| Error::bus("make an owner key", s, None);
+        OwnerKey::of_seed(&*new_seed()?)
+    }
+
+    /// The key that `seed` makes, always the same one.
+    pub fn of_seed(seed: &[u8; SEED]) -> Result<OwnerKey, Error> {
+        let make = |s| Error::bus("make a key of the group owner", s, None);
         let lengths = owner_key_pair_lengths(suite()).map_err(make)?;
         let mut private = Zeroizing::new(vec![0; lengths.private_key]);
         let mut public = vec![0; lengths.public_key];
-        make_owner_key_pair(suite(), entropy()?.as_slice(), &mut private, &mut public).map_err(make)?;
-        Ok(OwnerKey { private, public, signed: VecDeque::new() })
-    }
-
-    /// The key that `seed` makes ([`OwnerKey::seed`]).
-    pub fn of_seed(seed: &[u8; SEED]) -> Result<OwnerKey, Error> {
-        let make = |s| Error::bus("make an owner key of its seed", s, None);
-        let lengths = owner_key_pair_lengths(suite()).map_err(make)?;
-        let crypto = suite_crypto(SUITE).ok_or_else(|| make(Status::UnsupportedCipherSuite))?;
-        // As the bus writes it: the form, the cipher suite and the key itself.
-        let mut private = Zeroizing::new(Vec::with_capacity(lengths.private_key));
-        private.extend_from_slice(&PRIVATE_KEY_FORM.to_be_bytes());
-        private.extend_from_slice(&SUITE.value().to_be_bytes());
-        let head = private.len();
-        private.resize(lengths.private_key, 0);
-        let mut public = vec![0; lengths.public_key];
-        let key = private.get_mut(head..).ok_or_else(|| make(Status::Internal))?;
-        let made = crypto.signature_key_pair(Whose::Owner, seed, key, &mut public);
-        made.map_err(|_| make(Status::Internal))?;
+        make_owner_key_pair_from_seed(suite(), seed, &mut private, &mut public).map_err(make)?;
         Ok(OwnerKey { private, public, signed: VecDeque::new() })
     }
 
@@ -79,11 +74,6 @@ impl OwnerKey {
     pub fn private(&self) -> &[u8] {
         &self.private
     }
-
-    /// The seed, which the bus writes last.
-    pub fn seed(&self) -> Option<Zeroizing<[u8; SEED]>> {
-        self.private.last_chunk().copied().map(Zeroizing::new)
-    }
 }
 
 impl Signer for OwnerKey {
@@ -101,5 +91,33 @@ impl Signer for OwnerKey {
 
     fn ready(&mut self) -> Option<(u32, Option<Vec<u8>>)> {
         self.signed.pop_front()
+    }
+}
+
+/// The owner key of a chip that asks a person: only its public part is here, and
+/// the signature comes by [`Member::owner_signs`](crate::bus::member::Member::owner_signs).
+pub struct InChip {
+    public: Vec<u8>,
+}
+
+impl InChip {
+    pub fn new(public: &[u8]) -> InChip {
+        InChip { public: public.to_vec() }
+    }
+}
+
+impl Signer for InChip {
+    fn public_key(&self) -> &[u8] {
+        &self.public
+    }
+
+    fn begin(&mut self, _: u32, _: &'static str, _: &[u8]) {}
+
+    fn ready(&mut self) -> Option<(u32, Option<Vec<u8>>)> {
+        None
+    }
+
+    fn is_away(&self) -> bool {
+        true
     }
 }

@@ -99,7 +99,7 @@ func tvRemote(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		return tvSaw(ctx, atv, text, timeout)
 	})
 	// A member takes at most one paste a second from a sender.
-	fails(ctx, r, "fleet/T17-paste-line-break", root, errorCase{cmd: "sleep 1.5; cbb paste -on " + m.Name, stdin: "two\nlines", want: []string{"line break", "Lounge"}})
+	fails(ctx, r, "fleet/T17-paste-line-break", root, errorCase{cmd: "sleep 1.5; cbb paste -on " + m.Name, stdin: "two\nlines", want: []string{"line breaks"}})
 
 	fails(ctx, r, "fleet/T19-roku-consent", m, errorCase{cmd: "cbb remote add -roku " + rokuIP, want: []string{"plain HTTP", "-consent"}})
 	r.Case("fleet/T19-roku", func() error {

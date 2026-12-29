@@ -15,26 +15,27 @@ use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::format;
 use alloc::vec;
 use alloc::vec::Vec;
+use core::fmt;
 
 use zeroize::Zeroizing;
 
 use crate::bus::DeviceId;
 use crate::bus::error::Error;
 use crate::bus::message::LocalSecret;
-use crate::bus::recognition::{Secret, Shared, return_key};
+use crate::bus::recognition::{Secret, Shared, return_key, return_secret};
 use crate::bus::records::{RecordName, Records};
 use crate::cbor::{self, Value};
+use crate::secret::Redacted;
 
 const HOUR_MS: u64 = 3_600_000;
 /// A day.
 pub const DAY_MS: u64 = 24 * HOUR_MS;
 /// How long the secret before is taken: no session is older.
 pub const BEFORE_MS: u64 = DAY_MS;
+/// No record says that it is taken for longer.
+const LONGEST_MS: u64 = 366 * DAY_MS;
 /// A clock set back by more than this ends that at once.
 const BACK_MS: u64 = 600_000;
-/// The return secrets of earlier hosts a host keeps: the bus brings a device
-/// along over as many owner keys.
-const MAX_RETURNS: usize = 16;
 
 /// Which local secret it is; the greater one is newer.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
@@ -62,6 +63,9 @@ struct Before {
     at: Option<u64>,
     /// The time of day then; None where the device did not know.
     wall: Option<u64>,
+    /// On a new host: the secret from before it became the host. A removal
+    /// leaves it here, since who slept through the move knows no other one.
+    moved: bool,
 }
 
 impl Before {
@@ -119,13 +123,15 @@ pub struct Local {
     /// The return key of this device, from the host. The host has one of its
     /// own return secret: the host after it finds it by that.
     own: Option<Secret>,
-    /// The return secret of this host, and those of the hosts before it that
-    /// a device may still know.
-    returns: Vec<Secret>,
-    /// The time of day when this device met another one of its group last, to
+    /// The return secrets of this host.
+    returns: Returns,
+    /// The time of day when this device met the host of its group last, to
     /// the day; before the first time, when it began to look.
     met: Option<u64>,
     host: Option<Host>,
+    /// How long a new host takes the secret from before it became the host, at
+    /// most ([`crate::bus::clip::Times::moved`]).
+    pub moved_ms: u64,
 }
 
 fn random() -> Result<Secret, Error> {
@@ -145,20 +151,57 @@ fn secret(v: &Value<'_>) -> Result<Secret, Error> {
 
 /// The record of a device that got its first secret by `m`.
 pub fn first(m: &LocalSecret) -> Zeroizing<Vec<u8>> {
-    encode(Some((m.number, &m.secret)), None, Some(&m.return_key), &[], None)
+    encode(Some((m.number, &m.secret)), None, Some(&m.return_key), &Returns::default(), None)
 }
 
-/// The return secrets in the record of a host, the newest first.
-pub fn returns(kept: Option<&[u8]>) -> Result<Vec<Secret>, Error> {
-    Ok(Local::restore(kept, None)?.returns)
+/// The return secrets that a host has.
+#[derive(Clone, Default)]
+pub struct Returns {
+    /// Its own.
+    own: Option<Secret>,
+    /// Those of the hosts before it, from the recovery keys that it took the
+    /// group with, until every device has a key of its own one: no longer than
+    /// the secret from before the move is taken.
+    former: Vec<Secret>,
+}
+
+impl Returns {
+    /// Those of the host that is made with the recovery key `next`, after it took
+    /// the group with the ones `given`: with none when it makes the group.
+    pub fn of<'a>(next: &[u8; 32], given: impl Iterator<Item = &'a [u8; 32]>) -> Returns {
+        Returns { own: Some(return_secret(next)), former: given.map(return_secret).collect() }
+    }
+
+    /// The record of the device that made a group.
+    pub fn first(&self) -> Zeroizing<Vec<u8>> {
+        encode(None, None, None, self, None)
+    }
+}
+
+/// The local secret that a device has now.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Present {
+    /// Its number.
+    pub number: Number,
+    /// The secret of the group.
+    pub secret: Secret,
+}
+
+impl fmt::Debug for Present {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Present").field("number", &self.number).field("secret", &Redacted(32)).finish()
+    }
 }
 
 /// The record of a device that becomes the host after another one: what it
-/// `kept` as a member, if it was one, and the return secrets of the host
-/// before it, the newest first.
-pub fn inherited(kept: Option<&[u8]>, returns: &[Secret]) -> Result<Zeroizing<Vec<u8>>, Error> {
+/// `kept` as a member, if it was one, and what a device of the group `gave` it
+/// with the copy of the group, if that is newer, and the return secrets that
+/// come of the recovery keys.
+pub fn inherited(kept: Option<&[u8]>, gave: Option<&Present>, returns: &Returns) -> Result<Zeroizing<Vec<u8>>, Error> {
     let local = Local::restore(kept, None)?;
-    let current = local.current.as_ref().map(|(n, s)| (*n, s));
+    let own = local.current.as_ref().map(|(n, s)| (*n, s));
+    let gave = gave.map(|p| (p.number, &p.secret));
+    let current = own.into_iter().chain(gave).max_by_key(|(n, _)| *n);
     Ok(encode(current, local.before.as_ref(), local.own.as_ref(), returns, local.met))
 }
 
@@ -168,7 +211,7 @@ fn encode(
     current: Option<(Number, &Secret)>,
     before: Option<&Before>,
     own: Option<&Secret>,
-    returns: &[Secret],
+    returns: &Returns,
     met: Option<u64>,
 ) -> Zeroizing<Vec<u8>> {
     let mut m = vec![(0, Value::Uint(VERSION))];
@@ -178,10 +221,13 @@ fn encode(
     if let Some(b) = before {
         m.extend([(4, Value::Bytes(b.secret.as_slice())), (5, Value::Uint(b.left))]);
         m.extend(b.wall.map(|w| (6, Value::Uint(w))));
+        m.extend(b.moved.then_some((10, Value::Uint(1))));
     }
     m.extend(own.map(|k| (7, Value::Bytes(k.as_slice()))));
-    m.push((8, Value::Array(returns.iter().map(|r| Value::Bytes(r.as_slice())).collect())));
+    m.extend(returns.own.as_ref().map(|r| (8, Value::Bytes(r.as_slice()))));
     m.extend(met.map(|w| (9, Value::Uint(w))));
+    let former: Vec<Value<'_>> = returns.former.iter().map(|r| Value::Bytes(r.as_slice())).collect();
+    m.extend((!former.is_empty()).then_some((11, Value::Array(former))));
     Zeroizing::new(Value::Map(m).encode())
 }
 
@@ -193,9 +239,10 @@ impl Local {
             current: None,
             before: None,
             own: None,
-            returns: Vec::new(),
+            returns: Returns::default(),
             met: None,
             host: devices.map(read_devices).transpose()?,
+            moved_ms: BEFORE_MS,
         };
         if let Some(kept) = kept {
             let v = cbor::decode(kept).map_err(|_| Error::Broken("local/cbor"))?;
@@ -209,15 +256,21 @@ impl Local {
                 local.current = Some((Number { epoch, count }, secret(s)?));
             }
             if let Some(s) = v.get(4) {
-                let left = at(5).filter(|l| *l <= BEFORE_MS).ok_or(Error::Broken("local/left"))?;
-                local.before = Some(Before { secret: secret(s)?, left, at: None, wall: at(6) });
+                let left = at(5).filter(|l| *l <= LONGEST_MS).ok_or(Error::Broken("local/left"))?;
+                local.before =
+                    Some(Before { secret: secret(s)?, left, at: None, wall: at(6), moved: at(10) == Some(1) });
             }
             local.own = v.get(7).map(secret).transpose()?;
-            let returns = v.get(8).and_then(Value::as_array).ok_or(Error::Broken("local/returns"))?;
-            local.returns = returns.iter().map(secret).collect::<Result<_, _>>()?;
+            local.returns.own = v.get(8).map(secret).transpose()?;
             local.met = at(9);
+            if let Some(former) = v.get(11) {
+                let former = former.as_array().ok_or(Error::Broken("local/former"))?;
+                local.returns.former = former.iter().map(secret).collect::<Result<_, _>>()?;
+            }
         }
+        // The one that becomes the host now has the secret before only then.
         if let Some(h) = local.host.as_mut().filter(|_| local.before.is_none()) {
+            local.returns.former.clear();
             h.gone.clear();
         }
         local.publish();
@@ -228,6 +281,11 @@ impl Local {
     /// What this device recognizes its group by now, and from now on.
     pub fn shared(&self) -> Shared {
         self.shared.clone()
+    }
+
+    /// The present secret, for one who takes the group over.
+    pub fn present(&self) -> Option<Present> {
+        self.current.as_ref().map(|(number, secret)| Present { number: *number, secret: secret.clone() })
     }
 
     /// The number of the present secret.
@@ -247,10 +305,12 @@ impl Local {
 
     fn publish_away(&self) {
         let devices = self.host.iter().flat_map(|h| &h.devices).filter(|(_, has)| !**has).map(|(d, _)| d);
-        let gone =
-            self.host.iter().filter(|_| self.before.as_ref().is_some_and(|b| b.at.is_some())).flat_map(|h| &h.gone);
-        let keys = |d: DeviceId| self.returns.iter().map(|r| return_key(r, d)).collect();
-        self.shared.lock().wait_for(devices.chain(gone).map(|d| (*d, keys(*d))));
+        let taken = self.before.as_ref().is_some_and(|b| b.at.is_some());
+        let gone = self.host.iter().filter(|_| taken).flat_map(|h| &h.gone);
+        let former = self.returns.former.iter().filter(|_| taken);
+        let returns = self.returns.own.iter().chain(former);
+        let keys = returns.flat_map(|r| devices.clone().chain(gone.clone()).map(|d| (*d, return_key(r, *d))));
+        self.shared.lock().wait_for(keys);
     }
 
     fn keep(&self, records: &mut dyn Records) -> Result<(), Error> {
@@ -259,8 +319,8 @@ impl Local {
         write(records, RecordName::Local, &bytes)
     }
 
-    /// Notes, once a day, that this device meets another one of its group;
-    /// `meets` is false while none is there.
+    /// Notes, once a day, that this device meets the host of its group;
+    /// `meets` is false while it is not there.
     pub fn meets(&mut self, t: Time, meets: bool, records: &mut dyn Records) -> Result<(), Error> {
         let Some(wall) = t.wall else { return Ok(()) };
         // One in the future was noted by a clock that was wrong.
@@ -272,7 +332,7 @@ impl Local {
         self.keep(records).inspect_err(|_| self.met = before)
     }
 
-    /// The time of day of the last meeting with another device of the group.
+    /// The time of day of the last meeting with the host of the group.
     pub fn met(&self) -> Option<u64> {
         self.met
     }
@@ -288,11 +348,14 @@ impl Local {
                 return Ok(false);
             }
             self.before = None;
+            let had = !core::mem::take(&mut self.returns.former).is_empty();
             self.publish();
             self.keep(records)?;
             if let Some(h) = self.host.as_mut().filter(|h| !h.gone.is_empty()) {
                 h.gone.clear();
                 write(records, RecordName::Devices, &encode_devices(h))?;
+                self.publish_away();
+            } else if had {
                 self.publish_away();
             }
             return Ok(true);
@@ -314,12 +377,27 @@ impl Local {
         Some(b.at?.saturating_add(b.left.min(HOUR_MS)))
     }
 
-    /// The present secret becomes the one before, and `new` the present one.
-    fn turn(&mut self, t: Time, number: Number, new: Secret) -> impl FnOnce(&mut Local) + use<> {
-        let old = (self.current.take(), self.before.take(), self.own.clone(), self.returns.clone());
-        self.before =
-            old.0.as_ref().map(|(_, s)| Before { secret: s.clone(), left: BEFORE_MS, at: Some(t.now), wall: t.wall });
-        self.current = Some((number, new));
+    /// The present secret as the one before, for `left` more.
+    fn passes(&self, t: Time, left: u64, moved: bool) -> Option<Before> {
+        let (_, s) = self.current.as_ref()?;
+        Some(Before { secret: s.clone(), left, at: Some(t.now), wall: t.wall, moved })
+    }
+
+    /// The secret from before the move, which a removal leaves in its place while
+    /// it is taken. The devices that knew the one that goes now have a return
+    /// key of this host. It stays for a day at least, as long as who was removed
+    /// is told.
+    fn stays(&self, t: Time) -> Option<Before> {
+        let b = self.before.as_ref().filter(|b| b.moved)?;
+        let left = b.left.checked_sub(b.at.map_or(0, |at| t.now.saturating_sub(at))).filter(|l| *l > 0)?;
+        let (at, wall) = if b.at.is_some() { (Some(t.now), t.wall) } else { (None, b.wall) };
+        Some(Before { secret: b.secret.clone(), left: left.max(BEFORE_MS), at, wall, moved: true })
+    }
+
+    /// `new` becomes the present secret, and `before` the one before.
+    fn turn(&mut self, number: Number, new: Secret, before: Option<Before>) -> impl FnOnce(&mut Local) + use<> {
+        let own = (self.own.clone(), self.returns.clone());
+        let old = (self.current.replace((number, new)), core::mem::replace(&mut self.before, before), own.0, own.1);
         // What puts everything back when it does not get to the disk.
         move |local| (local.current, local.before, local.own, local.returns) = old
     }
@@ -334,7 +412,7 @@ impl Local {
         }
         let is_new = self.number() != Some(m.number);
         let (number, new) = (m.number, m.secret.clone());
-        let back = if is_new { Some(self.turn(t, number, new)) } else { None };
+        let back = if is_new { Some(self.turn(number, new, self.passes(t, BEFORE_MS, false))) } else { None };
         let own = self.own.replace(m.return_key.clone());
         if let Err(e) = self.keep(records) {
             self.own = own;
@@ -349,13 +427,13 @@ impl Local {
 
     /// This device is no host, or no longer.
     pub fn serves(&mut self, records: &mut dyn Records) -> Result<(), Error> {
-        if self.host.is_none() && self.returns.is_empty() {
+        if self.host.is_none() && self.returns.own.is_none() {
             return Ok(());
         }
         let name = RecordName::Devices;
         records.delete(name).map_err(|error| Error::Record { name, error })?;
         self.host = None;
-        self.returns.clear();
+        self.returns = Returns::default();
         self.publish_away();
         self.keep(records)
     }
@@ -390,12 +468,13 @@ impl Local {
         if number.is_none() || !known.is_some_and(stays) {
             let next = number.map_or(0, |n| n.count.saturating_add(1));
             let (secret, first) = (random()?, random()?);
-            let back = self.turn(t, Number { epoch: state.0, count: next }, secret);
-            if is_new {
-                self.returns.insert(0, first);
-                self.returns.truncate(MAX_RETURNS);
+            let left = if is_new { self.moved_ms.clamp(BEFORE_MS, LONGEST_MS) } else { BEFORE_MS };
+            let before = if is_new { None } else { self.stays(t) }.or_else(|| self.passes(t, left, is_new));
+            let back = self.turn(Number { epoch: state.0, count: next }, secret, before);
+            if self.returns.own.is_none() {
+                self.returns.own = Some(first);
             }
-            self.own = self.returns.first().map(|r| return_key(r, me));
+            self.own = self.returns.own.as_ref().map(|r| return_key(r, me));
             if let Err(e) = self.keep(records) {
                 back(self);
                 return Err(e);
@@ -418,7 +497,7 @@ impl Local {
     pub fn for_device(&self, device: DeviceId) -> Option<LocalSecret> {
         let host = self.host.as_ref()?;
         let (number, secret) = self.current.as_ref()?;
-        let returns = self.returns.first()?;
+        let returns = self.returns.own.as_ref()?;
         (host.devices.get(&device) == Some(&false)).then(|| LocalSecret {
             number: *number,
             secret: secret.clone(),
@@ -440,14 +519,21 @@ impl Local {
     }
 
     /// Writes who answered. What a power cut takes of it is asked again. Once
-    /// everybody did, nobody knows an earlier host any longer.
+    /// everybody did, the secret from before this host goes as any other does.
     pub fn note(&mut self, records: &mut dyn Records) -> Result<(), Error> {
         let Some(host) = self.host.as_mut().filter(|h| h.changed) else { return Ok(()) };
         write(records, RecordName::Devices, &encode_devices(host))?;
         host.changed = false;
-        if host.devices.values().all(|up| *up) && self.returns.len() > 1 {
-            self.returns.truncate(1);
+        if !host.devices.values().all(|up| *up) {
+            return Ok(());
+        }
+        let had = !core::mem::take(&mut self.returns.former).is_empty();
+        let late = self.before.as_mut().filter(|b| b.left > BEFORE_MS).map(|b| b.left = BEFORE_MS);
+        if had || late.is_some() {
             self.keep(records)?;
+        }
+        if had {
+            self.publish_away();
         }
         Ok(())
     }

@@ -31,10 +31,10 @@ type notifier interface {
 }
 
 // liftable tells the words whose switch Allow turns on here: remote paste,
-// Enter, the console and the hub. A quick action is turned on with sudo cbb
+// Enter and the console. A quick action is turned on with sudo cbb
 // action enable, and an app that is closed cannot be opened from itself.
 func liftable(why string) bool {
-	return slices.Contains([]string{"paste_off", "enter_off", "console_off", "hub_off"}, why)
+	return slices.Contains([]string{"paste_off", "enter_off", "console_off"}, why)
 }
 
 // refusalText is a refusal in a sentence, with the sender by name.
@@ -50,8 +50,6 @@ func (d *Desk) refusalText(n control.Notice) string {
 		return fmt.Sprintf(d.T("%s tried to paste into a text console, and pasting into consoles is off on this computer."), by)
 	case "app_closed":
 		return fmt.Sprintf(d.T("%s tried to paste here while the CBB app was closed. Keep it open to take pastes."), by)
-	case "hub_off":
-		return fmt.Sprintf(d.T("%s tried to make this computer a hub, and other devices may not do that here yet."), by)
 	case "action_off":
 		return fmt.Sprintf(d.T("%s asked for a quick action that is off here. Turn it on with sudo cbb action enable."), by)
 	case "action_key_in_file":
@@ -122,8 +120,6 @@ func (d *Desk) Lift(why, id string) {
 		d.SetPaste(true, true, p.Console)
 	case "console_off":
 		d.SetPaste(true, p.Enter, true)
-	case "hub_off":
-		d.SetHubAllow(true)
 	default:
 		d.Open()
 	}
@@ -150,11 +146,4 @@ func (d *Desk) SetPaste(on, enter, console bool) {
 		args = append(args, "-no-lock-check")
 	}
 	d.admin(args, false, "")
-}
-
-// SetHubAllow turns the Hub setting on or off, as cbb global hub allow
-// does: on, this computer is one of the group's hubs while sync over the
-// internet is on here.
-func (d *Desk) SetHubAllow(on bool) {
-	d.admin([]string{"global", "hub", "allow", map[bool]string{true: "on", false: "off"}[on]}, false, "")
 }

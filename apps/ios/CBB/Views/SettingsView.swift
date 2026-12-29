@@ -504,7 +504,7 @@ private struct NotifyToggle: View {
         case .devices: Text("A device joined or was removed")
         case .admins: Text("A device became an admin")
         case .takeover: Text("The group moved to another device")
-        case .hub: Text("The hub does not answer over the internet")
+        case .server: Text("The group's server does not answer")
         }
     }
 }
@@ -565,7 +565,7 @@ struct WhyScreen: View {
             } label: { Text("Turn on") }
             Button(role: .cancel) {} label: { Text("Cancel") }
         } message: {
-            Text("When this device is not on the local network, it syncs through your group's own hub, encrypted end to end.")
+            Text("When this device is not on the local network, it syncs through the group's server, encrypted end to end.")
         }
     }
 

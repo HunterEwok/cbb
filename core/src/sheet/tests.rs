@@ -28,11 +28,11 @@ fn a_sheet_reads_back() {
         assert!(t.lines().all(|l| l.len() == 19 && l.split(' ').all(|g| g.len() == 4)), "{t}");
         assert!(t.starts_with('1'));
         let r = read(&t).unwrap();
-        assert_eq!(*r.secret, s);
+        assert_eq!(**r.secret, s);
         assert!(r.group.is_none());
         // One line, hyphens, lower case.
         let typed = t.replace(['\n', ' '], "-").to_lowercase();
-        assert_eq!(*read(&typed).unwrap().secret, s);
+        assert_eq!(**read(&typed).unwrap().secret, s);
     }
 }
 
@@ -132,8 +132,8 @@ fn the_qr_code_reads_back_and_names_its_group() {
     assert_eq!(q.len(), 4 + 1 + 77);
     assert!(q.bytes().all(|b| b.is_ascii_digit() || b.is_ascii_uppercase()), "QR alphanumeric mode");
     let r = read(&q).unwrap();
-    assert_eq!((*r.secret, r.group), (s, Some(g)));
-    assert_eq!(*read(&q.to_lowercase()).unwrap().secret, s);
+    assert_eq!((**r.secret, r.group), (s, Some(g)));
+    assert_eq!(**read(&q.to_lowercase()).unwrap().secret, s);
     let mut later = q.clone();
     later.replace_range(4..5, "2");
     assert_eq!(read(&later).err(), Some(Reason::Newer));
@@ -173,7 +173,7 @@ fn the_sheet_vectors() {
         let group: GroupId = unhex(&s(t, "group")).try_into().unwrap();
         assert_eq!(text(&secret), s(t, "text"), "{}", s(t, "name"));
         assert_eq!(qr(&secret, &group), s(t, "qr"), "{}", s(t, "name"));
-        assert_eq!(*read(&s(t, "text")).unwrap().secret, secret);
+        assert_eq!(**read(&s(t, "text")).unwrap().secret, secret);
     }
     for t in v["read"].as_array().unwrap() {
         let r = read(&s(t, "input")).unwrap_or_else(|e| panic!("{}: {e:?}", s(t, "name")));

@@ -86,8 +86,7 @@ if [ -z "$phone" ]; then
 	exit 1
 fi
 
-# The Rust core the app links, with the tunnel, and the watch's, when not
-# built yet.
+# The Rust core the app links, and the watch's, when not built yet.
 [ -d CbbCore/iphoneos ] || sh "$root/ffi/bind.sh" ios "$PWD/CbbCore"
 [ -d CbbCore/watchos ] || sh "$root/ffi/bind.sh" watch "$PWD/CbbCore"
 

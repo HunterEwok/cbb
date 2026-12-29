@@ -9,6 +9,8 @@
 
 #[path = "common/bin.rs"]
 mod bin;
+#[path = "common/port.rs"]
+mod port;
 
 use std::io::{BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -71,11 +73,11 @@ fn bytes_through_the_esp_and_back() {
             std::io::copy(&mut &s, &mut w).ok();
         }
     });
-    // A free port for the link's own.
-    let port = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+    // The link's own port, which the member dials.
+    let port = port::Port::held();
     let mut child = Command::new(bin::cbb())
         .env("CBB_LANG", "en")
-        .args(["next", "link", "-to", &format!("127.0.0.1:{echo_port}"), "-port", &port.to_string()])
+        .args(["next", "link", "-to", &format!("127.0.0.1:{echo_port}"), "-port", &port.at.port().to_string()])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
@@ -112,7 +114,7 @@ fn bytes_through_the_esp_and_back() {
     let mut mux = false;
     let mut got = Vec::new();
     let dial = |member: &mut Option<TcpStream>| {
-        let mut m = TcpStream::connect(("127.0.0.1", port)).unwrap();
+        let mut m = TcpStream::connect(port.at).unwrap();
         m.write_all(b"ping").unwrap();
         m.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
         *member = Some(m);
@@ -210,12 +212,11 @@ fn cbbs_commands_through_the_driver() {
     let dir = std::env::temp_dir().join(format!("cbb-next-link-cmd-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let port = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
     let mut child = Command::new(bin::cbb())
         .env("CBB_LANG", "en")
         .env("CBB_STATE", dir.join("state"))
         .env("CBB_SOCKET", dir.join("none.sock"))
-        .args(["next", "link", "-to", "127.0.0.1:9", "-port", &port.to_string()])
+        .args(["next", "link", "-to", "127.0.0.1:9", "-port", "0"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
@@ -315,7 +316,7 @@ fn answer_link(conn: std::os::unix::net::UnixStream, got: mpsc::Sender<serde_jso
 }
 
 /// The link's own flags: -log keeps what it does, -trace the ESP's bytes,
-/// -udp a UDP port for the tunnel, -paste the Next's remote paste, which it
+/// -paste the Next's remote paste, which it
 /// sets once the service answers; the Next's target types what the group
 /// pastes, and an image's arrival makes the image for the Next. An empty
 /// CBB_OUT frame stops the command that runs.
@@ -328,17 +329,13 @@ fn the_links_flags_and_the_next_as_a_paste_target() {
     let sock = dir.join("control.sock");
     let (got_tx, got) = mpsc::channel();
     fake_service(&sock, got_tx);
-    let port = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
-    let udp = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
-    let udp_port = udp.local_addr().unwrap().port();
-    drop(udp);
     let log = dir.join("link.log");
     let mut child = Command::new(bin::cbb())
         .env("CBB_LANG", "en")
         .env("CBB_STATE", dir.join("state"))
         .env("CBB_SOCKET", &sock)
-        .args(["next", "link", "-to", "127.0.0.1:9", "-port", &port.to_string(), "-trace", "-zone", "+01:00"])
-        .args(["-log", log.to_str().unwrap(), "-udp", &format!("{udp_port}:127.0.0.1:9"), "-paste", "on-enter"])
+        .args(["next", "link", "-to", "127.0.0.1:9", "-port", "0", "-trace", "-zone", "+01:00"])
+        .args(["-log", log.to_str().unwrap(), "-paste", "on-enter"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
@@ -361,9 +358,6 @@ fn the_links_flags_and_the_next_as_a_paste_target() {
             }
         }
     });
-    // A datagram for the tunnel comes to the link's UDP port.
-    let sender = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
-    sender.send_to(b"tunnel", ("127.0.0.1", udp_port)).unwrap();
     // The Next's target watches, types the pasted text with Enter, and
     // asks for the image that arrived.
     let mut ops = Vec::new();

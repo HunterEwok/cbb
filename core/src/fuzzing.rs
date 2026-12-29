@@ -49,70 +49,22 @@ pub fn api(data: &[u8]) {
     assert_eq!(crate::api::call(data), answer, "the same request got another answer");
 }
 
-/// VLESS and XHTTP's answers from the forwarder (src/vless.rs), in pieces
-/// whose sizes the first byte picks: an HTTP head, a chunked body, the
-/// framed download and a stream's. Whatever the pieces, the framed packets
-/// read back are those that the framing of the same packets gives in one go.
-pub fn vless(data: &[u8]) {
-    use crate::http::{Chunked, parse_head};
-    use crate::vless::{Down, frame};
-    let Some((&step, data)) = data.split_first() else { return };
-    let step = usize::from(step).max(1);
-    let _ = parse_head(data);
-    let mut chunked = Chunked::default();
-    let mut body = Vec::new();
-    let (mut down, mut whole, mut stream) = (Down::default(), Down::default(), Down::stream());
-    let mut got = Vec::new();
-    let mut broke = false;
-    for piece in data.chunks(step) {
-        let _ = chunked.push(piece, &mut body);
-        let _ = stream.push(piece);
-        match down.push(piece) {
-            Ok(p) => got.extend(p),
-            Err(_) => {
-                broke = true;
-                break;
-            }
-        }
-    }
-    // The same bytes at once give the same packets, unless the pieces
-    // broke the reader first (a packet held past its limit).
-    if !broke && let Ok(all) = whole.push(data) {
-        assert_eq!(got, all, "the packets depend on how the bytes came");
-    }
-    // Packets framed and read back are themselves.
-    let packets: Vec<&[u8]> = data.chunks(step.saturating_mul(3)).collect();
-    let mut wire = alloc::vec![0u8, 0u8];
-    for p in &packets {
-        wire.extend(frame(p).expect("a piece under 64 KiB"));
-    }
-    let mut back = Down::default();
-    let read: Vec<Vec<u8>> = wire.chunks(step).flat_map(|c| back.push(c).expect("framed packets read")).collect();
-    assert_eq!(read, packets, "framed packets did not read back");
-}
-
 /// What a server with mailboxes answers (docs/mailbox.md), and what a person
 /// types or scans of its address: the first byte picks the sizes of the
 /// pieces. The frames of a live connection are the same however they come,
-/// and an address or an entry that is taken is written again as itself.
+/// and an address that is taken is written again as itself.
 pub fn mailbox(data: &[u8]) {
     use crate::mailbox::address::Address;
     use crate::mailbox::answer::{self, Failure, Head};
     use crate::mailbox::frames::{Heard, Reader};
-    use crate::mailbox::place::Entry;
     let Some((&step, data)) = data.split_first() else { return };
-    if let Ok(Some(h)) = Head::read(data) {
-        let _ = h.failure(data.get(h.http.len..).unwrap_or_default());
-    }
+    let _ = Head::of(500, |_| Some(data)).failure(data);
     let _ = Failure::of(500, None, data);
-    let _ = (answer::about(data), answer::opened(data), answer::kept(data));
-    let _ = (answer::list(data), answer::group(data));
+    let _ = (answer::about(data), answer::opened(data), answer::put(data));
     let heard = |step: usize| -> (Vec<Heard>, bool) {
-        let (mut r, mut all) = (Reader::new(1000), Vec::new());
+        let (mut r, mut all) = (Reader::default(), Vec::new());
         for piece in data.chunks(step) {
-            if r.push(piece).is_err() {
-                return (all, true);
-            }
+            r.push(piece);
             loop {
                 match r.take() {
                     Ok(Some(h)) => all.push(h),
@@ -123,20 +75,14 @@ pub fn mailbox(data: &[u8]) {
         }
         (all, false)
     };
-    let ((pieces, broke), (whole, broke_whole)) = (heard(usize::from(step).max(1)), heard(data.len().max(1)));
-    // The bytes at once break before the frames that came first are read.
-    if !broke_whole {
-        assert!(!broke && pieces == whole, "the frames depend on how the bytes came");
-    }
+    let (pieces, whole) = (heard(usize::from(step).max(1)), heard(data.len().max(1)));
+    assert_eq!(pieces, whole, "the frames depend on how the bytes came");
     let Ok(text) = core::str::from_utf8(data) else { return };
     if let Ok(a) = Address::from_link(text) {
         assert_eq!(Address::from_link(&a.link()), Ok(a), "a link written again gives another address");
     }
     if let Ok(a) = Address::typed(text) {
         assert_eq!(Address::from_link(&a.link()), Ok(a), "the link of a typed address gives another");
-    }
-    if let Some(e) = Entry::of(text) {
-        assert_eq!(*e.text(), text, "an entry written again is another");
     }
 }
 
@@ -150,7 +96,7 @@ pub fn sheet(data: &[u8]) {
     assert_eq!(*again.secret, *read.secret, "the sheet's text gives another secret");
     if let Some(group) = read.group {
         let qr = crate::sheet::read(&crate::sheet::qr(&read.secret, &group)).expect("a QR written again does not read");
-        assert_eq!((*qr.secret, qr.group), (*read.secret, Some(group)), "the QR gives another secret or group");
+        assert_eq!((&qr.secret, qr.group), (&read.secret, Some(group)), "the QR gives another secret or group");
     }
 }
 
@@ -170,17 +116,31 @@ pub fn yubikey_object(data: &[u8]) {
     }
 }
 
-/// A message of another device of the group (docs/bus.md, "Messages"): one
-/// that reads says the same after it is written again.
+/// A request of another device of the group (docs/bus-exchange.md, "Protocols"), after a
+/// byte that names its protocol: one that reads says the same after it is
+/// written again. The same for the answers and the list of an offer.
 pub fn message(data: &[u8]) {
-    use crate::bus::message::{Body, Message};
-    let Ok(m) = Message::decode(data) else { return };
-    // What is not known is not kept, so it is not written.
-    if m.body == Body::Unknown {
-        return;
+    use crate::bus::content::{read_list, write_list};
+    use crate::bus::group_time::Reading;
+    use crate::bus::message::{PROTOCOLS, Request, State};
+    let Some((on, body)) = data.split_first() else { return };
+    let on = PROTOCOLS.get(usize::from(*on)).map_or(u16::from(*on), |p| p.number);
+    if let Ok(r) = Request::decode(on, body) {
+        assert_eq!(r.protocol(), on, "a request of another protocol");
+        let again = Request::decode(on, &r.encode()).expect("a request written again does not read");
+        assert_eq!(again, r, "a request written again says something else");
     }
-    let again = Message::decode(&m.encode()).expect("a message written again does not read");
-    assert_eq!(again, m, "a message written again says something else");
+    if let Ok(s) = State::decode(body) {
+        assert_eq!(State::decode(&s.encode()), Ok(s), "a state written again says something else");
+    }
+    if let Ok(r) = Reading::decode(body) {
+        assert_eq!(Reading::decode(&r.encode()), Ok(r), "a reading written again says something else");
+    }
+    if let Some(files) = read_list(body)
+        && let Some(list) = write_list(&files)
+    {
+        assert_eq!(read_list(&list), Some(files), "a list written again names other files");
+    }
 }
 
 /// What a neighbour announces (docs/bus.md, "Finding each other"): a line
@@ -241,4 +201,91 @@ pub fn connection(data: &[u8]) {
         assert!(got.is_empty() && answers == 0, "an end that proved nothing was heard");
     }
     assert_eq!(run(data.len().max(1)), (got, answers), "the messages depend on how the bytes came");
+}
+
+/// The heads of one direction of an HTTP/2 connection: blocks of HPACK, each
+/// behind its length in one byte. What is read is written and read again.
+#[cfg(feature = "web")]
+pub fn hpack(data: &[u8]) {
+    use crate::http2::{Decoder, Encoder, Kind};
+    const MOST: usize = 16 << 10;
+    let (mut decoder, mut encoder, mut again) = (Decoder::new(4096), Encoder::default(), Decoder::new(0));
+    let mut rest = data;
+    while let Some((len, more)) = rest.split_first() {
+        let (block, more) = more.split_at(usize::from(*len).min(more.len()));
+        rest = more;
+        let Ok(got) = decoder.block(block, MOST) else { return };
+        let fields = got.fields.iter().map(|(n, v)| (&**n, &**v, if v.len() > 9 { Kind::Secret } else { Kind::Plain }));
+        let block = encoder.block(fields);
+        assert_eq!(again.block(&block, MOST).map(|b| b.fields), Ok(got.fields));
+    }
+}
+
+/// Both sides of an HTTP/2 connection against a peer that sends anything. The
+/// first byte says which side, whether the peer begins as it must, and whether
+/// the caller answers; the second one the size of the pieces.
+#[cfg(feature = "web")]
+pub fn http2(data: &[u8]) {
+    use crate::http2::{Connection, Event, Limits};
+    let Some(([how, size], data)) = data.split_first_chunk() else { return };
+    let limits = Limits { stream_window: 65_535, connection_window: 100_000, queue: 1000, ..Limits::SERVER };
+    let begin = || {
+        let mut c = if how & 1 == 0 { Connection::server(limits) } else { Connection::client(limits) };
+        if how & 1 == 1 {
+            for end in [false, true] {
+                c.request("POST", "h", "/", &[], end).expect("a new connection takes a request");
+            }
+        }
+        if how & 2 == 0 {
+            if how & 1 == 0 {
+                c.feed(0, b"PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n").expect("the preface");
+            }
+            c.feed(0, &[0, 0, 0, 4, 0, 0, 0, 0, 0]).expect("empty settings");
+        }
+        c
+    };
+    let events = |c: &mut Connection| core::iter::from_fn(|| c.event()).collect::<Vec<_>>();
+    let mut whole = begin();
+    let mut pieces = begin();
+    if how & 4 == 0 {
+        // Pieces of any size say the same. What waits to be sent is limited after
+        // each piece, so an end for that is not compared.
+        let one = whole.feed(0, data);
+        let many = data.chunks(usize::from(*size).max(1)).try_for_each(|part| pieces.feed(0, part));
+        if whole.take_outgoing(usize::MAX).len() < 200 << 10 {
+            assert_eq!(one, many);
+            assert_eq!(events(&mut whole), events(&mut pieces));
+        }
+        return;
+    }
+    // A caller that answers, resets and reads.
+    for (i, part) in (0u64..).zip(data.chunks(usize::from(*size).max(1))) {
+        let fed = pieces.feed(i.saturating_mul(10), part);
+        for event in events(&mut pieces) {
+            match event {
+                Event::Request { stream, head } => {
+                    let end = head.path.len() & 1 == 0;
+                    let _ = pieces.respond(stream, 200, &[("a", "b")], end);
+                    let _ = pieces.send(stream, &head.path, end);
+                }
+                Event::Data { stream, data } => {
+                    pieces.consumed(stream, data.len());
+                    let _ = pieces.send(stream, &data, data.len() & 1 == 0);
+                    if data.len() == 7 {
+                        pieces.reset(stream, crate::http2::Code::CANCEL);
+                    }
+                }
+                Event::End { stream } => drop(pieces.send(stream, b"end", true)),
+                Event::Response { .. } => drop(pieces.request("GET", "h", "/", &[], true)),
+                _ => {}
+            }
+        }
+        assert!(pieces.open_streams() <= limits.streams as usize);
+        let out = pieces.take_outgoing(4096);
+        assert!(out.len() <= 4096);
+        if fed.is_err() {
+            break;
+        }
+    }
+    assert!(pieces.waiting(1).unwrap_or(0) <= limits.queue);
 }

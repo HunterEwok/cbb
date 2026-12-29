@@ -46,6 +46,14 @@ impl std::fmt::Display for Who {
     }
 }
 
+/// Whether a and b are the same user, also in two sessions.
+pub fn same_user(a: Who, b: Who) -> bool {
+    #[cfg(unix)]
+    return a == b;
+    #[cfg(windows)]
+    return a.user == b.user;
+}
+
 /// The user of the process at the other end of s, from the kernel.
 #[cfg(any(target_os = "linux", target_os = "android"))]
 pub fn uid(s: &UnixStream) -> Option<Who> {
@@ -102,50 +110,6 @@ pub fn sid_at_screen(s: &UnixStream) -> Option<(String, bool)> {
 #[cfg(all(windows, feature = "web"))]
 pub fn session(s: &UnixStream) -> Option<u32> {
     win::session_of(s.peer_pid()?)
-}
-
-/// An account of the system, to be compared with the one at the other end of
-/// a connection.
-#[cfg(unix)]
-#[derive(Debug)]
-pub struct Account(u32);
-
-#[cfg(unix)]
-impl Account {
-    pub fn named(name: &str) -> crate::error::Result<Account> {
-        crate::sys::user_id(name).map(Account)
-    }
-
-    #[cfg(test)]
-    pub fn of(uid: u32) -> Account {
-        Account(uid)
-    }
-
-    /// Whether the process at the other end of s runs as this account.
-    pub fn is_at(&self, s: &UnixStream) -> bool {
-        uid(s) == Some(self.0)
-    }
-}
-
-/// An account of the system, by its SID.
-#[cfg(windows)]
-#[derive(Debug)]
-pub struct Account(String);
-
-#[cfg(windows)]
-impl Account {
-    pub fn named(name: &str) -> crate::error::Result<Account> {
-        let none = || crate::error::Error::msg(cbb_core::en!("no user {}", format!("{:?}", name)));
-        crate::sys::account_sid(name).map(Account).ok_or_else(none)
-    }
-
-    /// Whether the process at the other end of s runs as this account.
-    /// Windows does not let one service look at the process of another; then
-    /// the access list of the socket's folder has decided already, which the
-    /// system asks at each connection.
-    pub fn is_at(&self, s: &UnixStream) -> bool {
-        s.peer_pid().is_some_and(|pid| win::sid_of(Some(pid)).is_none_or(|sid| sid == self.0))
-    }
 }
 
 /// Root and the service's own user, which take every target.
@@ -237,6 +201,13 @@ pub fn at_screen_surely(w: Who, target: &str) -> Verdict {
 fn console_owner() -> Option<u32> {
     use std::os::unix::fs::MetadataExt;
     std::fs::metadata("/dev/console").ok().map(|m| m.uid())
+}
+
+/// The person whose session is in front at a Mac's screen; none at the login
+/// window.
+#[cfg(unix)]
+pub fn person_at_screen() -> Option<Who> {
+    console_owner().filter(|uid| *uid != 0)
 }
 
 /// Allowed only when the console's owner is known, not root (the login

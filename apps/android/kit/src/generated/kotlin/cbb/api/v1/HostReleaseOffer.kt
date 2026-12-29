@@ -16,7 +16,6 @@ import com.squareup.wire.ReverseProtoWriter
 import com.squareup.wire.Syntax.PROTO_3
 import com.squareup.wire.WireField
 import com.squareup.wire.`internal`.JvmField
-import com.squareup.wire.`internal`.countNonNull
 import kotlin.Any
 import kotlin.AssertionError
 import kotlin.Boolean
@@ -30,8 +29,8 @@ import kotlin.Suppress
 import okio.ByteString
 
 /**
- * host.release.offer: a signed release or entry points file to keep if
- * newer and pass to the group (the service engine).
+ * host.release.offer: a signed release to keep if newer and pass to the
+ * group (the service engine).
  */
 public class HostReleaseOffer(
   /**
@@ -44,22 +43,9 @@ public class HostReleaseOffer(
     schemaIndex = 0,
   )
   public val release: ByteString? = null,
-  /**
-   * JSON {keys, entries}.
-   */
-  @field:WireField(
-    tag = 2,
-    adapter = "com.squareup.wire.ProtoAdapter#BYTES",
-    oneofName = "what",
-    schemaIndex = 1,
-  )
-  public val entries: ByteString? = null,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<HostReleaseOffer, Nothing>(ADAPTER, unknownFields) {
   init {
-    require(countNonNull(release, entries) <= 1) {
-      "At most one of release, entries may be non-null"
-    }
   }
 
   @Deprecated(
@@ -73,7 +59,6 @@ public class HostReleaseOffer(
     if (other !is HostReleaseOffer) return false
     if (unknownFields != other.unknownFields) return false
     if (release != other.release) return false
-    if (entries != other.entries) return false
     return true
   }
 
@@ -82,7 +67,6 @@ public class HostReleaseOffer(
     if (result == 0) {
       result = unknownFields.hashCode()
       result = result * 37 + (release?.hashCode() ?: 0)
-      result = result * 37 + (entries?.hashCode() ?: 0)
       super.hashCode = result
     }
     return result
@@ -91,15 +75,10 @@ public class HostReleaseOffer(
   override fun toString(): String {
     val result = mutableListOf<String>()
     if (release != null) result += """release=$release"""
-    if (entries != null) result += """entries=$entries"""
     return result.joinToString(prefix = "HostReleaseOffer{", separator = ", ", postfix = "}")
   }
 
-  public fun copy(
-    release: ByteString? = this.release,
-    entries: ByteString? = this.entries,
-    unknownFields: ByteString = this.unknownFields,
-  ): HostReleaseOffer = HostReleaseOffer(release, entries, unknownFields)
+  public fun copy(release: ByteString? = this.release, unknownFields: ByteString = this.unknownFields): HostReleaseOffer = HostReleaseOffer(release, unknownFields)
 
   public companion object {
     @JvmField
@@ -114,44 +93,32 @@ public class HostReleaseOffer(
       override fun encodedSize(`value`: HostReleaseOffer): Int {
         var size = value.unknownFields.size
         size += ProtoAdapter.BYTES.encodedSizeWithTag(1, value.release)
-        size += ProtoAdapter.BYTES.encodedSizeWithTag(2, value.entries)
         return size
       }
 
       override fun encode(writer: ProtoWriter, `value`: HostReleaseOffer) {
         ProtoAdapter.BYTES.encodeWithTag(writer, 1, value.release)
-        ProtoAdapter.BYTES.encodeWithTag(writer, 2, value.entries)
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: HostReleaseOffer) {
         writer.writeBytes(value.unknownFields)
-        ProtoAdapter.BYTES.encodeWithTag(writer, 2, value.entries)
         ProtoAdapter.BYTES.encodeWithTag(writer, 1, value.release)
       }
 
       override fun decode(reader: ProtoReader): HostReleaseOffer {
         var release: ByteString? = null
-        var entries: ByteString? = null
-        var what_tag: Int = 0
         val unknownFields = reader.forEachTag { tag ->
           when (tag) {
             1 -> run {
               release = ProtoAdapter.BYTES.decode(reader)
-              what_tag = 1
-            }
-
-            2 -> run {
-              entries = ProtoAdapter.BYTES.decode(reader)
-              what_tag = 2
             }
 
             else -> reader.readUnknownField(tag)
           }
         }
         return HostReleaseOffer(
-          release = if (what_tag == 1) release else null,
-          entries = if (what_tag == 2) entries else null,
+          release = release,
           unknownFields = unknownFields
         )
       }

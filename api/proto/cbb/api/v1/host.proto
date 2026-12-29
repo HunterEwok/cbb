@@ -38,6 +38,11 @@ message HostPause {}
 
 message HostResume {}
 
+// host.network: the system said that the phone is on another network, or that
+// its addresses or its way out are others (docs/mailbox-client.md, "Another
+// network"). The engine looks itself, also in no group and off the screen.
+message HostNetwork {}
+
 // host.near: the devices this app reaches now over a link of its own that
 // wakes their app, beside the group's connections (on Apple's devices
 // WatchConnectivity between an iPhone and its watch); each call replaces
@@ -144,15 +149,6 @@ message HostAttestVerify {}
 message HostAttestVerifyResult {
   uint32 recorded = 1;
   uint32 pending = 2;
-}
-
-// host.period (core 0.6, the main device): sign the server credential
-// periods that are due.
-message HostPeriod {}
-
-message HostPeriodResult {
-  bool due = 1;
-  bool overdue = 2;
 }
 
 // host.push.face: the group's tag for the push service.
@@ -333,13 +329,14 @@ message HostBugSent {
   string fixed_in = 3;
 }
 
-// host.release.check: verify a fetched release, channel, revocation list
-// or entry points file against the pinned keys.
+// host.release.check: verify a fetched release, channel or revocation list
+// file against the pinned keys.
 message HostReleaseCheck {
+  reserved 3;
+  reserved "entries";
   oneof what {
     bytes release = 1;
     bytes status = 2;
-    bytes entries = 3;
   }
   bytes keys = 4;
   bytes channel = 5;
@@ -409,20 +406,21 @@ message HostAdminRegisterKey {
   bytes key = 2;
 }
 
-// host.release.offer: a signed release or entry points file to keep if
-// newer and pass to the group (the service engine).
+// host.release.offer: a signed release to keep if newer and pass to the
+// group (the service engine).
 message HostReleaseOffer {
+  reserved 2;
+  reserved "entries";
   oneof what {
     // JSON {keys, channel, release}.
     bytes release = 1;
-    // JSON {keys, entries}.
-    bytes entries = 2;
   }
 }
 
-// host.release.held: the newest held release or entry points file.
+// host.release.held: the newest held release.
 message HostReleaseHeld {
-  bool entries = 1;
+  reserved 1;
+  reserved "entries";
 }
 
 message HostReleaseHeldResult {
@@ -444,16 +442,9 @@ message HostReleaseGet {
   string into = 2;
 }
 
-// host.release.wanted: archives the group asked this hub for.
+// host.release.wanted: archives the group asked this computer for.
 message HostReleaseWanted {}
 
 message HostReleaseWantedResult {
   repeated string names = 1;
-}
-
-// host.release.update_way: how cbb update reaches the server.
-message HostReleaseUpdateWay {}
-
-message HostReleaseUpdateWayResult {
-  bytes settings = 1 [(cbb.api.v1.secret) = true];
 }

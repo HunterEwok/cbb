@@ -47,7 +47,6 @@ func TestControlReads(t *testing.T) {
 	pi.refused(t, control.Header{Op: control.OpArrange}, "", "which change")
 	pi.refused(t, control.Header{Op: control.OpArrange, Arrange: json.RawMessage(`{"op":"fly"}`)}, "", "does not read")
 	pi.refused(t, control.Header{Op: control.OpReleaseHeld}, "", "no signed release")
-	pi.refused(t, control.Header{Op: control.OpUpdateWay}, "", "cannot do this yet")
 	if m := pi.must(t, control.Header{Op: control.OpBug}, ""); len(m.Payload) != 0 {
 		t.Errorf("bug with none waiting: %+v", m)
 	}

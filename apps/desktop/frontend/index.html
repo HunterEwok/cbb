@@ -54,7 +54,7 @@
   <dialog id="join-notice">
     <form method="dialog">
       <h2 data-t>Before you join</h2>
-      <p class="dim" data-t>All devices in your group are yours, so this one allows everything from the start: your other devices can paste here and press Enter, run quick actions such as restart and shut down, and make it a hub. Sync over the internet is on too. You can turn any of this off in Settings.</p>
+      <p class="dim" data-t>All devices in your group are yours, so this one allows everything from the start: your other devices can paste here and press Enter, and run quick actions such as restart and shut down. Sync over the internet is on too. You can turn any of this off in Settings.</p>
       <label><input type="checkbox" id="join-notice-hide"> <span data-t>Don't show again</span></label>
       <menu>
         <button value="cancel" class="glass" data-t>Cancel</button>
@@ -163,7 +163,7 @@
   <dialog id="invite-dialog">
     <form method="dialog">
       <h2 data-t>Send an invitation</h2>
-      <p id="invite-wait" class="dim" data-t>Allow cbb to run as the administrator; the invitation opens on the group's hub next.</p>
+      <p id="invite-wait" class="dim" data-t>Allow cbb to run as the administrator; the invitation opens on the group's server next.</p>
       <div id="invite-code" hidden>
         <img id="invite-qr" alt="" data-t-title="The invitation's QR code">
         <p data-t>On a new phone, open CBB, tap Join with an invitation and scan the code. On a computer, run cbb pair -invite - and paste its text. Show or send it only to the person who joins.</p>
@@ -171,6 +171,7 @@
           <summary class="dim small" data-t>The invitation's text</summary>
           <code id="invite-text" class="mono"></code>
         </details>
+        <p class="dim small" id="invite-own-server" data-t hidden>The invitation holds the secret path of your group's own server too: whoever has it can use that server.</p>
         <p class="dim small" id="invite-ends"></p>
       </div>
       <div id="invite-ask" hidden>
@@ -234,7 +235,7 @@
     <form method="dialog">
       <h2 data-t>Join with an invitation</h2>
       <div id="join-invite-paste">
-        <p class="dim" data-t>Paste the invitation you got. A device that joins with one syncs over the internet through the group's hub, so sync over the internet is turned on here.</p>
+        <p class="dim" data-t>Paste the invitation you got. A device that joins with one syncs over the internet through the group's server, so sync over the internet is turned on here.</p>
         <textarea id="join-invite-text" class="field mono" rows="3" autocomplete="off" spellcheck="false" data-t-title="Invitation text"></textarea>
       </div>
       <div id="join-invite-wait" hidden>
@@ -243,7 +244,7 @@
       <div id="join-invite-shown" hidden>
         <h3 data-t>Key fingerprint</h3>
         <p class="code mono" id="join-invite-fingerprint"></p>
-        <p class="dim" data-t>Whoever invited you sees these words on their device and admits this computer if they match. Keep this window open.</p>
+        <p class="dim" data-t>Whoever invited you sees the same fingerprint on their device. Read it to them, so that they admit this computer. Keep this window open.</p>
       </div>
       <menu>
         <button value="cancel" class="glass" data-t>Cancel</button>
@@ -272,8 +273,6 @@
           <label class="switch"><input type="checkbox" id="paste-on"> <span data-t>Paste from other devices</span></label>
           <p class="dim small" data-t>A paste from another device goes where this computer's keyboard focus is, while this app is open.</p>
           <label class="switch" id="paste-enter-row"><input type="checkbox" id="paste-enter"> <span data-t>Enter and line breaks</span></label>
-          <label class="switch"><input type="checkbox" id="hub-allow"> <span data-t>Hub</span></label>
-          <p class="dim small" data-t>While Internet is on, the group's devices that connect over the internet reach each other through this computer. Stop being a hub turns this off.</p>
         </div>
         <div class="menu-items">
           <button type="button" class="glass" id="advanced-why" data-t>Why it does not sync</button>

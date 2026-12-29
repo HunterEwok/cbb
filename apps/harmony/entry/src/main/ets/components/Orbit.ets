@@ -15,7 +15,7 @@ import { Device } from '../model/Member';
 const INNER: number = 6;
 const NODE_W: number = 104;
 const NODE_H: number = 84;
-const HUB: number = 96;
+const MIDDLE: number = 96;
 
 class Spot {
   x: number = 0;
@@ -93,13 +93,13 @@ export struct Orbit {
           Column() {
             Text(glyph(this.me() as Device)).fontSize(44)
           }
-          .width(HUB)
-          .height(HUB)
-          .borderRadius(HUB / 2)
+          .width(MIDDLE)
+          .height(MIDDLE)
+          .borderRadius(MIDDLE / 2)
           .backgroundColor($r('app.color.accent'))
           .border(this.selected === (this.me() as Device).id ? { width: 3, color: $r('app.color.text') } : { width: 0 })
           .justifyContent(FlexAlign.Center)
-          .position({ x: this.w / 2 - HUB / 2, y: this.h / 2 - HUB / 2 })
+          .position({ x: this.w / 2 - MIDDLE / 2, y: this.h / 2 - MIDDLE / 2 })
           .accessibilityText(t('device_status_self'))
           .onClick(() => {
             this.select((this.me() as Device).id);

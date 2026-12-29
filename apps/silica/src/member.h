@@ -10,6 +10,7 @@
 // background).
 #pragma once
 
+#include "boardorder.h"
 #include "engine.h"
 
 #include <QByteArray>
@@ -71,14 +72,13 @@ class Member : public QObject
     Q_PROPERTY(QDateTime mutedUntil READ mutedUntil NOTIFY changed)
     // Images or files of the group's copy are coming to the phone.
     Q_PROPERTY(bool fetching READ fetching NOTIFY changed)
-    // Sync over the internet (docs/protocol.md, section 11): on or off; where it
-    // stands: "off", "waiting" (no hub's offer yet), "home", "connecting" or
-    // "connected"; the hub's name, and what went wrong last, shown as
-    // Errors::shown shows it.
+    // Sync over the internet (docs/protocol.md, section 11): on or off; how the
+    // phone stands with the group's server: "off", "connecting" or
+    // "connected"; and what went wrong last, shown as Errors::shown shows it.
     Q_PROPERTY(bool awayOn READ awayOn NOTIFY awayChanged)
     Q_PROPERTY(QString awayStatus READ awayStatus NOTIFY awayChanged)
-    Q_PROPERTY(QString awayHub READ awayHub NOTIFY awayChanged)
     Q_PROPERTY(QString awayError READ awayError NOTIFY awayChanged)
+    Q_PROPERTY(bool ownServer READ ownServer NOTIFY awayChanged)
 
 public:
     explicit Member(QObject *parent = nullptr);
@@ -119,8 +119,10 @@ public:
     bool fetching() const { return m_fetching; }
     bool awayOn() const { return m_awayOn; }
     QString awayStatus() const { return m_awayStatus; }
-    QString awayHub() const { return m_awayHub; }
     QString awayError() const { return m_awayError; }
+    // The link of the group's server has a secret path, which an invitation
+    // holds.
+    bool ownServer() const { return m_ownServer; }
 
     // Opens the engine on cfg; false with failure set when it refuses. The
     // group, if the engine runs one, starts with it.
@@ -159,11 +161,12 @@ public:
     // Sends a text shared to the app, as a copy of this phone; as a secret
     // when the user chose Send as a secret in the share menu.
     Q_INVOKABLE void sendText(const QString &text, bool secret = false);
-    // Sends images or files shared to the app (absolute paths), up to
-    // maxSendBytes together.
-    Q_INVOKABLE void sendFiles(const QStringList &paths);
-    // Makes a copy of images or files for a remote paste, as sendFiles
-    // would send them, and returns its ID in hex, or none with failure set.
+    // Images or files that were shared with the app, without a device to go
+    // to: it says that they go to one device, from its page.
+    Q_INVOKABLE void shareFiles(int count) { refuseMedia(QStringLiteral("%1 files shared").arg(count)); }
+    // Makes a copy of images or files (absolute paths) for a remote paste, up
+    // to maxSendBytes together, which stays on this phone until the command
+    // names it. Returns its ID in hex, or none with failure set.
     QString copyFiles(const QStringList &paths, Failure *failure);
 
     // Keeps the group's copies out of the clipboard for minutes (0 for
@@ -229,9 +232,12 @@ private:
     // the engine it took it.
     void take(const cbb_api_v1_Copy &copy);
     void took(const QByteArray &id);
-    void sendImage(const QByteArray &png);
+    // Images and files are not for the whole group.
+    void refuseMedia(const QString &what);
     // Sends a text the clipboard held, as the opening decided.
-    void sendBoardText(const QString &text, bool secret = false);
+    // before is m_order.writes() before the text was read from the clipboard, or
+    // now for a text from elsewhere.
+    void sendBoardText(const QString &text, bool secret, quint64 before);
     // Sends images or files as one copy, up to maxSendBytes together, and
     // returns its ID in hex, or none with failure set.
     QString copyMedia(const QStringList &paths, Failure *failure);
@@ -261,6 +267,8 @@ private:
     // as the clipboard gives it back, encoded anew, and the key the core
     // compares the copy by, its file's hash.
     QString m_ownRead;
+    // Which copy of the group the clipboard has.
+    BoardOrder m_order;
     QString m_ownKey;
     // The clipboard as the app last saw it: Aurora has no change count, so
     // opening compares the clipboard with it to tell a copy made since. It
@@ -275,8 +283,8 @@ private:
     bool m_muted = false;
     QDateTime m_mutedUntil;
     bool m_awayOn = false;
+    bool m_ownServer = false;
     QString m_awayStatus = QStringLiteral("off");
-    QString m_awayHub;
     QString m_awayError;
     // The engine's last error message, so that each is shown and logged once.
     QString m_awayFailure;

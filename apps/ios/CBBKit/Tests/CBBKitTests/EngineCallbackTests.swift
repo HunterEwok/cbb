@@ -102,6 +102,69 @@ final class EngineCallbackTests: XCTestCase {
         XCTAssertEqual(engineOwner(nil, 1, nil, 0, nil, nil), -1)
     }
 
+    private final class Chipped: Engine.ChipHost, @unchecked Sendable {
+        var made: Result<ChipKey, Error> = .success(ChipKey(reference: Data([5, 6]), publicKey: Data(count: 2592)))
+        var signed: [(bytes: Data, reference: Data, purpose: Engine.ChipPurpose)] = []
+        var kept: [[Data]] = []
+        var cancelled = 0
+        func chipMake() throws -> ChipKey { try made.get() }
+        func chipSign(_ bytes: Data, with reference: Data, for purpose: Engine.ChipPurpose, answer: @escaping @Sendable (Result<Data, ChipFailure>) -> Void) {
+            signed.append((bytes, reference, purpose))
+            answer(.success(Data([1])))
+        }
+
+        func chipCancel() { cancelled += 1 }
+        func chipKeepOnly(_ references: [Data]) { kept.append(references) }
+        func ownerKey(open _: Bool, _ bytes: Data) throws -> Data { bytes }
+        func event(_: ApiEvent) {}
+        func log(_: String) {}
+        func transmit(_: Data, cap _: Int) -> Data? { nil }
+    }
+
+    /// The chip's keys and signatures, and why there is none, reach the core.
+    func testTheChipOfTheOwnerKey() {
+        let phone = Chipped()
+        let ctx = Unmanaged.passRetained(Box(phone)).toOpaque()
+        defer { Unmanaged<Box>.fromOpaque(ctx).release() }
+        var out = [UInt8](repeating: 0, count: 16384), publicKey = [UInt8](repeating: 1, count: 2592)
+        var len = 0
+        XCTAssertEqual(engineChipMake(ctx, &out, &len, &publicKey), 0)
+        XCTAssertEqual(Data(out.prefix(len)), Data([5, 6]))
+        XCTAssertEqual(publicKey, [UInt8](repeating: 0, count: 2592))
+        let cause = ChipCause(type: "T", code: -7, message: "why")
+        let failures: [(Error, Int32, String)] = [
+            (ChipFailure.declined, 1, ""), (ChipFailure.lost(cause), 2, "T -7: why"), (ChipFailure.unsupported(cause), 3, "T -7: why"),
+            (ChipFailure.failed(cause), -1, "T -7: why"),
+        ]
+        for (error, outcome, why) in failures {
+            phone.made = .failure(error)
+            XCTAssertEqual(engineChipMake(ctx, &out, &len, &publicKey), outcome)
+            XCTAssertEqual(String(decoding: out.prefix(len), as: UTF8.self), why)
+        }
+        phone.made = .success(ChipKey(reference: Data([5]), publicKey: Data(count: 32)))
+        XCTAssertEqual(engineChipMake(ctx, &out, &len, &publicKey), 3, "a key of another kind")
+        XCTAssertEqual(engineChipMake(self.ctx, &out, &len, &publicKey), -1, "a host without a chip")
+
+        // Nobody waits for request 0, so its answers go nowhere.
+        engineChipSign(ctx, 0, 1, [5, 6], 2, [7, 8, 9], 3)
+        XCTAssertEqual(phone.signed.map(\.bytes), [Data([7, 8, 9])])
+        XCTAssertEqual(phone.signed.map(\.reference), [Data([5, 6])])
+        XCTAssertEqual(phone.signed.map(\.purpose), [.move])
+        engineChipSign(ctx, 0, 9, [5], 1, [7], 1)
+        engineChipSign(nil, 0, 1, nil, 0, nil, 0)
+        XCTAssertEqual(phone.signed.count, 1)
+        engineChipCancel(ctx)
+        XCTAssertEqual(phone.cancelled, 1)
+        let first: [UInt8] = [1, 2], second: [UInt8] = [3]
+        first.withUnsafeBufferPointer { a in
+            second.withUnsafeBufferPointer { b in
+                engineChipKeepOnly(ctx, [a.baseAddress, b.baseAddress], [2, 1], 2)
+            }
+        }
+        engineChipKeepOnly(ctx, nil, nil, 0)
+        XCTAssertEqual(phone.kept, [[Data([1, 2]), Data([3])], []])
+    }
+
     /// The core that gives no answer at all has a bug, and the app says so.
     func testNoAnswerIsAFailure() {
         XCTAssertEqual(Engine.take(nil, 0).error.code, "engine/bug")

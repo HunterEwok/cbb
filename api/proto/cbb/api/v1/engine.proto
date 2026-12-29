@@ -51,6 +51,8 @@ message EngineHelloResult {
 message EngineStatus {}
 
 message EngineStatusResult {
+  reserved 11;
+  reserved "hub_allow";
   DeviceRef device = 1;
   EngineHelloResult.Role role = 2;
   // Group fingerprint as shown to the person; empty in no group.
@@ -70,11 +72,9 @@ message EngineStatusResult {
   // manager installed (brew upgrade cbb ...), shown to the person instead
   // of a button; empty when cbb update installs it, and in the phones.
   string update_command = 9;
-  // A computer's remote paste (computer.paste_receive) and whether the
-  // group's devices may make it a hub (computer.hub_allow), which its
-  // Advanced settings show; unset and false in the phones.
+  // A computer's remote paste (computer.paste_receive), which its Advanced
+  // settings show; unset in the phones.
   ComputerPasteReceive paste = 10;
-  bool hub_allow = 11;
 }
 
 // Bug reports (docs/core-api.md, "Bug reports"), the same in every engine:
@@ -189,7 +189,7 @@ message EngineConfig {
   reserved 7, 8;
   reserved "device_key", "group_key";
   // What the host itself provides: "push", "attest", "recovery.card",
-  // "presence". The engine adds them to its capabilities.
+  // "presence", "media.receive". The engine adds them to its capabilities.
   repeated string host = 9;
   // Addresses host:port to dial besides the ones found on the network.
   repeated string peers = 10;

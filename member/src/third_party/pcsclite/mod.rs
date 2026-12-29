@@ -280,7 +280,8 @@ mod tests {
         assert_eq!(cards.len(), 1, "the reader without a card");
         let (secret, tag) = ([7; 32], "0123456789abcdef");
         recovery::seal(cards[0].as_mut(), "123456", &secret, tag, &mut |_| None).unwrap();
-        assert_eq!(*recovery::open(cards[0].as_mut(), "123456", Some(tag)).unwrap(), secret);
+        let which = cbb_core::sheet::yubikey::Which { tag: Some(tag), ..Default::default() };
+        assert_eq!(*recovery::open(cards[0].as_mut(), "123456", which).unwrap().secret, secret);
         drop(cards);
         t.join().unwrap();
         std::fs::remove_dir_all(&dir).unwrap();

@@ -77,8 +77,8 @@
         <translation>تشغيل</translation>
     </message>
     <message>
-        <source>When this device is not on the local network, it syncs through your group's own hub, encrypted end to end.</source>
-        <translation>عندما لا يكون هذا الجهاز على الشبكة المحلية، يتزامن عبر المحور الخاص بمجموعتك، مشفّرًا من طرف إلى طرف.</translation>
+        <source>When this device is not on the local network, it syncs through the group's server, encrypted end to end.</source>
+        <translation>عندما لا يكون هذا الجهاز على الشبكة المحلية، يتزامن عبر خادم المجموعة، مشفّرًا من طرف إلى طرف.</translation>
     </message>
 </context>
 <context>
@@ -189,10 +189,6 @@
 <context>
     <name>ChangeRootPage</name>
     <message>
-        <source>A change of the main device is already on its way, and its records have not all arrived. Connect to your devices first; write over it only if that change will never arrive, for example because the phone that made it is lost.</source>
-        <translation>تغيير للجهاز الرئيسي في الطريق بالفعل، ولم تصل كل سجلاته بعد. اتصل بأجهزتك أولًا؛ ولا تكتب فوقه إلا إذا كان ذلك التغيير لن يصل أبدًا، مثلًا لأن الهاتف الذي أجراه قد فُقد.</translation>
-    </message>
-    <message>
         <source>Continue</source>
         <translation>متابعة</translation>
     </message>
@@ -225,14 +221,6 @@
         <translation>يبقى</translation>
     </message>
     <message>
-        <source>Stays, and stays an admin</source>
-        <translation>يبقى، ويبقى مشرفًا</translation>
-    </message>
-    <message>
-        <source>Stays, no longer an admin: make it an admin again later</source>
-        <translation>يبقى، لكنه لم يعد مشرفًا: اجعله مشرفًا مرة أخرى لاحقًا</translation>
-    </message>
-    <message>
         <source>The YubiKey opened the recovery key.</source>
         <translation>فتح YubiKey مفتاح الاسترداد.</translation>
     </message>
@@ -259,10 +247,6 @@
     <message>
         <source>With the group's recovery key, this phone becomes the main device, for example when the old one is lost.</source>
         <translation>بمفتاح استرداد المجموعة، يصبح هذا الهاتف الجهاز الرئيسي، مثلًا عند فقدان الجهاز السابق.</translation>
-    </message>
-    <message>
-        <source>Write a new change over it</source>
-        <translation>اكتب تغييرًا جديدًا فوقه</translation>
     </message>
 </context>
 <context>
@@ -372,14 +356,6 @@
         <translation>اجعله مشرفًا</translation>
     </message>
     <message>
-        <source>Make it a hub</source>
-        <translation>جعله محورًا</translation>
-    </message>
-    <message>
-        <source>Making %1 a hub</source>
-        <translation>جارٍ جعل %1 محورًا</translation>
-    </message>
-    <message>
         <source>Making %1 an admin</source>
         <translation>جارٍ جعل %1 مشرفًا</translation>
     </message>
@@ -416,14 +392,6 @@
         <translation>إعادة تسمية</translation>
     </message>
     <message>
-        <source>Stop being a hub</source>
-        <translation>التوقف عن كونه محورًا</translation>
-    </message>
-    <message>
-        <source>Stopping %1 being a hub</source>
-        <translation>يتوقف %1 عن كونه محورًا</translation>
-    </message>
-    <message>
         <source>Sync</source>
         <translation>المزامنة</translation>
     </message>
@@ -440,8 +408,8 @@
         <translation>إصدار النظام</translation>
     </message>
     <message>
-        <source>The group then has no hub</source>
-        <translation>لن يبقى للمجموعة محور</translation>
+        <source>The group was closed.</source>
+        <translation>أُغلقت المجموعة.</translation>
     </message>
     <message>
         <source>Type</source>
@@ -513,14 +481,6 @@
 <context>
     <name>Errors</name>
     <message>
-        <source>%1 becomes a hub once Internet is turned on there.</source>
-        <translation>سيصبح %1 محورًا عند تشغيل «الإنترنت» عليه.</translation>
-    </message>
-    <message>
-        <source>%1 cannot be a hub.</source>
-        <translation>لا يمكن أن يكون %1 محورًا.</translation>
-    </message>
-    <message>
         <source>%1 did not answer in time. Try again.</source>
         <translation>لم يُجب %1 في الوقت المناسب. حاول مرة أخرى.</translation>
     </message>
@@ -531,6 +491,14 @@
     <message>
         <source>%1 does not take Enter or line breaks. Send one line, or allow Enter there: Settings, Advanced, Paste from other devices.</source>
         <translation>لا يقبل %1 زر Enter ولا فواصل الأسطر. أرسل سطرًا واحدًا، أو اسمح بـEnter هناك: الإعدادات، متقدم، لصق من أجهزة أخرى.</translation>
+    </message>
+    <message>
+        <source>%1 does not take files.</source>
+        <translation>لا يستقبل %1 الملفات.</translation>
+    </message>
+    <message>
+        <source>%1 has no room for more files: those that came before are not taken yet.</source>
+        <translation>لا توجد مساحة لملفات أخرى على %1: الملفات السابقة لم تؤخذ بعد.</translation>
     </message>
     <message>
         <source>%1 has no such quick action.</source>
@@ -569,6 +537,14 @@
         <translation>أنشأ إصدار أقدم من CBB هذه المجموعة.</translation>
     </message>
     <message>
+        <source>Another device used this invitation first. Tell the person who invited you, and ask for a new one.</source>
+        <translation>استخدم جهاز آخر هذه الدعوة أولًا. أخبر من دعاك واطلب دعوة جديدة.</translation>
+    </message>
+    <message>
+        <source>Another server answered in place of the group's. Try again from another network.</source>
+        <translation>استجاب خادم آخر بدل خادم المجموعة. حاول مجددًا من شبكة أخرى.</translation>
+    </message>
+    <message>
         <source>CBB cannot do this yet.</source>
         <translation>لا يستطيع CBB فعل ذلك بعد.</translation>
     </message>
@@ -593,6 +569,14 @@
         <translation>لم ينضم أي جهاز في الوقت المحدد. أضف الجهاز مرة أخرى.</translation>
     </message>
     <message>
+        <source>Not sent: images and files do not go through the free server. They go inside one network or through a server of your own.</source>
+        <translation>لم يُرسل: لا تمر الصور والملفات عبر الخادم المجاني. يمكن إرسالها داخل شبكة واحدة أو عبر خادمك الخاص.</translation>
+    </message>
+    <message>
+        <source>Not sent: this text is too large for the free server. More goes through a server of your own.</source>
+        <translation>لم يُرسل: هذا النص أكبر مما يمرّره الخادم المجاني. يمكن إرسال نصوص أكبر عبر خادمك الخاص.</translation>
+    </message>
+    <message>
         <source>Nothing on %1 can paste now: no one is signed in, or CBB does not run there.</source>
         <translation>لا شيء على %1 يستطيع اللصق الآن: لم يسجّل أحد الدخول، أو أن CBB لا يعمل هناك.</translation>
     </message>
@@ -601,16 +585,12 @@
         <translation>على %1 وحدة تحكم نصية مفتوحة فقط، واللصق في وحدات التحكم متوقف هناك.</translation>
     </message>
     <message>
-        <source>Only an admin can do this.</source>
-        <translation>لا يستطيع ذلك إلا مشرف.</translation>
-    </message>
-    <message>
-        <source>Only an admin of the group changes its devices.</source>
-        <translation>لا يغيّر أجهزة المجموعة إلا مشرفها.</translation>
-    </message>
-    <message>
         <source>Only the group's main device can do this.</source>
         <translation>لا يمكن القيام بذلك إلا من الجهاز الرئيسي للمجموعة.</translation>
+    </message>
+    <message>
+        <source>Only the main device or an admin can do this.</source>
+        <translation>لا يستطيع ذلك إلا الجهاز الرئيسي أو مشرف.</translation>
     </message>
     <message>
         <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>
@@ -639,6 +619,18 @@
     <message>
         <source>Something went wrong. Try again.</source>
         <translation>حدث خطأ ما. حاول مرة أخرى.</translation>
+    </message>
+    <message>
+        <source>Sync is off on %1. Turn it on there and try again.</source>
+        <translation>المزامنة متوقفة على %1. شغّلها هناك وحاول مرة أخرى.</translation>
+    </message>
+    <message>
+        <source>Sync over the internet is off on this device. Turn it on to invite from another network.</source>
+        <translation>المزامنة عبر الإنترنت متوقفة على هذا الجهاز. شغّلها لدعوة أجهزة من شبكة أخرى.</translation>
+    </message>
+    <message>
+        <source>That is more than %1 takes at once. Send less.</source>
+        <translation>هذا أكثر مما يستقبله %1 دفعة واحدة. أرسل أقل.</translation>
     </message>
     <message>
         <source>The YubiKey did not answer as expected. Plug it in again and try again.</source>
@@ -677,6 +669,10 @@
         <translation>الجهاز غير متصل. حاول مرة أخرى عندما يظهر متصلًا.</translation>
     </message>
     <message>
+        <source>The device was not let in, and the invitation is no longer valid. Make a new one.</source>
+        <translation>لم يُقبل الجهاز، ولم تعد الدعوة صالحة. أنشئ دعوة جديدة.</translation>
+    </message>
+    <message>
         <source>The group does not allow this now.</source>
         <translation>لا تسمح المجموعة بهذا الآن.</translation>
     </message>
@@ -693,12 +689,20 @@
         <translation>المجموعة مغلقة.</translation>
     </message>
     <message>
-        <source>The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</source>
-        <translation>لم يستجب محور المجموعة. تحقّق من أن الدعوة ما زالت صالحة وأن المحور يعمل، ثم حاول مجددًا.</translation>
+        <source>The group's server did not answer. Check that this device is online, then try again.</source>
+        <translation>لم يستجب خادم المجموعة. تحقّق من أن هذا الجهاز متصل بالإنترنت، ثم حاول مجددًا.</translation>
+    </message>
+    <message>
+        <source>The group's server has no room now. Try again later.</source>
+        <translation>لا يوجد متسع الآن على خادم المجموعة. حاول لاحقًا.</translation>
     </message>
     <message>
         <source>The images or files did not reach %1. Try again.</source>
         <translation>لم تصل الصور أو الملفات إلى %1. حاول مرة أخرى.</translation>
+    </message>
+    <message>
+        <source>The invitation is no longer valid: this device uses another server now, or none. Make a new one.</source>
+        <translation>لم تعد الدعوة صالحة: يستخدم هذا الجهاز الآن خادمًا آخر أو لا يستخدم أي خادم. أنشئ دعوة جديدة.</translation>
     </message>
     <message>
         <source>The main device did not answer. Show a new code on it, then try again.</source>
@@ -765,6 +769,18 @@
         <translation>يحتوي العنصر الآمن في الهاتف على مفتاح تالف.</translation>
     </message>
     <message>
+        <source>The saved group of this device is damaged. Leave the group here, then join again.</source>
+        <translation>المجموعة المحفوظة على هذا الجهاز تالفة. غادر المجموعة هنا ثم انضم مجددًا.</translation>
+    </message>
+    <message>
+        <source>The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.</source>
+        <translation>لا يدعم الخادم HTTP/2. إذا كان خادمك الخاص، ففعّل HTTP/2 في خادم الويب الذي أمامه.</translation>
+    </message>
+    <message>
+        <source>The time of this invitation is over. Ask for a new one.</source>
+        <translation>انتهت مدة هذه الدعوة. اطلب دعوة جديدة.</translation>
+    </message>
+    <message>
         <source>These are not the digits of a new device. Type all that it shows.</source>
         <translation>هذه ليست أرقام جهاز جديد. اكتب كل الأرقام التي يعرضها.</translation>
     </message>
@@ -809,6 +825,10 @@
         <translation>تعذّر على هذا الجهاز حفظ طلب الجهاز الجديد. تحقّق من قرصه، ثم أضف الجهاز مرة أخرى.</translation>
     </message>
     <message>
+        <source>This device has not reached the group's server yet. Try again in a moment.</source>
+        <translation>لم يصل هذا الجهاز إلى خادم المجموعة بعد. حاول مجددًا بعد قليل.</translation>
+    </message>
+    <message>
         <source>This device is already in a group.</source>
         <translation>هذا الجهاز موجود في مجموعة بالفعل.</translation>
     </message>
@@ -827,6 +847,14 @@
     <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>شريحة الأمان في هذا الجهاز لا تحتوي على مفتاح مجموعته.</translation>
+    </message>
+    <message>
+        <source>This device's storage is full. Free up some space, then try again. If that does not help, restart this device.</source>
+        <translation>مساحة التخزين على هذا الجهاز ممتلئة. وفّر بعض المساحة ثم حاول مرة أخرى. إذا لم ينجح ذلك، فأعد تشغيل هذا الجهاز.</translation>
+    </message>
+    <message>
+        <source>This invitation is no longer valid. Ask for a new one.</source>
+        <translation>لم تعد هذه الدعوة صالحة. اطلب دعوة جديدة.</translation>
     </message>
     <message>
         <source>This is not a CBB invitation.</source>
@@ -970,8 +998,8 @@
         <translation>انضمام</translation>
     </message>
     <message>
-        <source>Join only if you asked for this invitation. Whoever made it admits this phone once they see the words it shows.</source>
-        <translation>انضم فقط إن كنت طلبت هذه الدعوة. من أنشأها يقبل هذا الهاتف حين يرى الكلمات التي يعرضها.</translation>
+        <source>Join only if you asked for this invitation. Whoever made it admits this phone once they have compared its fingerprint.</source>
+        <translation>انضم فقط إن كنت طلبت هذه الدعوة. من أنشأها يقبل هذا الهاتف بعد أن يقارن بصمته.</translation>
     </message>
     <message>
         <source>Join with an invitation</source>
@@ -997,16 +1025,16 @@
 <context>
     <name>InvitePage</name>
     <message>
+        <source>%1 (%2) used the invitation. Admit it only if the device shows the same fingerprint:</source>
+        <translation>استخدم %1 (%2) الدعوة. اقبله فقط إن عرض الجهاز البصمة نفسها:</translation>
+    </message>
+    <message>
         <source>%1 joined the group; it appears in the list once it connects.</source>
         <translation>انضم %1 إلى المجموعة؛ يظهر في القائمة حين يتصل.</translation>
     </message>
     <message>
         <source>Admit</source>
         <translation>قبول</translation>
-    </message>
-    <message>
-        <source>Admit %1 (%2)? Admit it only if the device shows the same words:</source>
-        <translation>قبول %1 (%2)؟ اقبله فقط إن عرض الجهاز الكلمات نفسها:</translation>
     </message>
     <message>
         <source>Copy the invitation's text</source>
@@ -1025,8 +1053,8 @@
         <translation>على هاتف جديد، افتح CBB واضغط «الانضمام بدعوة» وامسح الرمز. على حاسوب، شغّل cbb pair -invite - والصق نصها. تعمل مرة واحدة، حتى %1.</translation>
     </message>
     <message>
-        <source>Opening the invitation on the group's hub…</source>
-        <translation>جارٍ فتح الدعوة على محور المجموعة…</translation>
+        <source>Opening the invitation on the group's server…</source>
+        <translation>جارٍ فتح الدعوة على خادم المجموعة…</translation>
     </message>
     <message>
         <source>Send an invitation</source>
@@ -1037,8 +1065,16 @@
         <translation>اعرض الرمز أو أرسله فقط لمن سينضم: يستطيع أي شخص يملكه أن يطلب الانضمام.</translation>
     </message>
     <message>
+        <source>The invitation holds the secret path of your group's own server too: whoever has it can use that server.</source>
+        <translation>تحمل الدعوة أيضًا المسار السري لخادم مجموعتك الخاص: كل من يملكه يستطيع استخدام ذلك الخادم.</translation>
+    </message>
+    <message>
         <source>Try again</source>
         <translation>حاول مجددًا</translation>
+    </message>
+    <message>
+        <source>Waiting for %1…</source>
+        <translation>في انتظار %1…</translation>
     </message>
 </context>
 <context>
@@ -1063,8 +1099,8 @@
 <context>
     <name>JoinPage</name>
     <message>
-        <source>Connecting to the group's hub…</source>
-        <translation>جارٍ الاتصال بمحور المجموعة…</translation>
+        <source>Connecting to the group's server…</source>
+        <translation>جارٍ الاتصال بخادم المجموعة…</translation>
     </message>
     <message>
         <source>Join with an invitation</source>
@@ -1079,8 +1115,8 @@
         <translation>أعد المحاولة</translation>
     </message>
     <message>
-        <source>Whoever invited you sees these words on their device and admits this phone if they match. Keep this screen open.</source>
-        <translation>يرى من دعاك هذه الكلمات على جهازه ويقبل هذا الهاتف إن تطابقت. أبقِ هذه الشاشة مفتوحة.</translation>
+        <source>Whoever invited you sees the same fingerprint on their device. Read it to them, so that they admit this phone. Keep this screen open.</source>
+        <translation>يرى من دعاك البصمة نفسها على جهازه. اقرأها له ليقبل هذا الهاتف. أبقِ هذه الشاشة مفتوحة.</translation>
     </message>
 </context>
 <context>
@@ -1314,8 +1350,12 @@
         <translation>افحص المفتاح مجددًا</translation>
     </message>
     <message>
-        <source>Connecting to the hub…</source>
-        <translation>جارٍ الاتصال بالمحور…</translation>
+        <source>Connected to the server.</source>
+        <translation>متصل بالخادم.</translation>
+    </message>
+    <message>
+        <source>Connecting to the server…</source>
+        <translation>جارٍ الاتصال بالخادم…</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -1352,10 +1392,6 @@
     <message>
         <source>Last received from %1</source>
         <translation>آخر ما وصل، من %1</translation>
-    </message>
-    <message>
-        <source>Local network: syncing directly.</source>
-        <translation>الشبكة المحلية: مزامنة مباشرة.</translation>
     </message>
     <message>
         <source>Lost phone?</source>
@@ -1410,6 +1446,10 @@
         <translation>المزامنة تعمل</translation>
     </message>
     <message>
+        <source>The group was closed.</source>
+        <translation>أُغلقت المجموعة.</translation>
+    </message>
+    <message>
         <source>The group was closed. This device can join a group again.</source>
         <translation>أُغلقت المجموعة. يمكن لهذا الجهاز الانضمام إلى مجموعة مرة أخرى.</translation>
     </message>
@@ -1430,14 +1470,6 @@
         <translation>أُزيل هذا الجهاز من المجموعة. يمكنه الانضمام إلى مجموعة مرة أخرى.</translation>
     </message>
     <message>
-        <source>Through the hub %1.</source>
-        <translation>عبر المحور %1.</translation>
-    </message>
-    <message>
-        <source>Through your hub.</source>
-        <translation>عبر محورك.</translation>
-    </message>
-    <message>
         <source>Turn Internet off</source>
         <translation>إيقاف «الإنترنت»</translation>
     </message>
@@ -1456,10 +1488,6 @@
     <message>
         <source>Type the clipboard on %1</source>
         <translation>اكتب محتوى الحافظة على %1</translation>
-    </message>
-    <message>
-        <source>Waiting for the hub.</source>
-        <translation>في انتظار المحور.</translation>
     </message>
     <message>
         <source>the keyboard's device</source>
@@ -1489,8 +1517,12 @@
         <translation>صورة</translation>
     </message>
     <message>
-        <source>The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text or an image, or share files with CBB.</source>
-        <translation>تحتوي الحافظة على شيء لا يرسله CBB من الحافظة، فتُركت كما هي. انسخ نصًا أو صورة، أو شارك الملفات مع CBB.</translation>
+        <source>Images and files go to one device: open the device in CBB and send them there.</source>
+        <translation>تُرسل الصور والملفات إلى جهاز واحد: افتح الجهاز في CBB وأرسلها من هناك.</translation>
+    </message>
+    <message>
+        <source>The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text, or open a device in CBB to send it images and files.</source>
+        <translation>تحتوي الحافظة على شيء لا يرسله CBB من الحافظة، فتُركت كما هي. انسخ نصًا، أو افتح جهازًا في CBB لترسل إليه الصور والملفات.</translation>
     </message>
     <message>
         <source>The files are too large: up to 50 MB go together.</source>
@@ -2023,12 +2055,12 @@
         <translation>كل شيء تتم مزامنته.</translation>
     </message>
     <message>
-        <source>If you trust this network, mark it as trusted.</source>
-        <translation>إن كنت تثق بهذه الشبكة، فحدّدها كشبكة موثوقة.</translation>
+        <source>Free up some space, then restart this device.</source>
+        <translation>وفّر بعض المساحة ثم أعد تشغيل هذا الجهاز.</translation>
     </message>
     <message>
-        <source>Internet is on, but the group has no hub.</source>
-        <translation>«الإنترنت» مفعّل، لكن ليس للمجموعة محور.</translation>
+        <source>If you trust this network, mark it as trusted.</source>
+        <translation>إن كنت تثق بهذه الشبكة، فحدّدها كشبكة موثوقة.</translation>
     </message>
     <message>
         <source>Leave the group here, and add this device again.</source>
@@ -2041,10 +2073,6 @@
     <message>
         <source>Leave the group on this device, then join again.</source>
         <translation>غادر المجموعة على هذا الجهاز ثم انضم مجددًا.</translation>
-    </message>
-    <message>
-        <source>Make one of your computers the hub, on its page in the app.</source>
-        <translation>اجعل أحد حواسيبك محورًا من صفحته في التطبيق.</translation>
     </message>
     <message>
         <source>Muted: %1.</source>
@@ -2103,16 +2131,16 @@
         <translation>الجهاز الرئيسي للمجموعة %1 لا يستجيب.</translation>
     </message>
     <message>
+        <source>The group's main device does not answer.</source>
+        <translation>لا يستجيب الجهاز الرئيسي للمجموعة.</translation>
+    </message>
+    <message>
         <source>The group's other computers cannot find this one on this network.</source>
         <translation>لا تستطيع حواسيب المجموعة الأخرى العثور على هذا الحاسوب على هذه الشبكة.</translation>
     </message>
     <message>
-        <source>The group's owner decides on its alerts.</source>
-        <translation>يقرر مالك المجموعة ذلك في تنبيهاته.</translation>
-    </message>
-    <message>
-        <source>The group's records stop the exchange.</source>
-        <translation>سجلات المجموعة أوقفت التبادل.</translation>
+        <source>The saved group of this device is damaged.</source>
+        <translation>المجموعة المحفوظة على هذا الجهاز تالفة.</translation>
     </message>
     <message>
         <source>This device is in no group.</source>
@@ -2135,8 +2163,16 @@
         <translation>أُزيل هذا الجهاز من المجموعة.</translation>
     </message>
     <message>
+        <source>This device's key was copied: another device uses it too.</source>
+        <translation>نُسخ مفتاح هذا الجهاز: يستخدمه جهاز آخر أيضًا.</translation>
+    </message>
+    <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>شريحة الأمان في هذا الجهاز لا تحتوي على مفتاح مجموعته.</translation>
+    </message>
+    <message>
+        <source>This device's storage is full.</source>
+        <translation>مساحة التخزين على هذا الجهاز ممتلئة.</translation>
     </message>
     <message>
         <source>Turn it on and bring it to this network.</source>

@@ -4,6 +4,7 @@
 //! A group of four devices on the real bus, on a network and a clock of the
 //! test (testdata/bus/README.md).
 
+pub mod lost;
 mod owner;
 
 use std::sync::atomic::AtomicBool;
@@ -11,85 +12,96 @@ use std::sync::atomic::Ordering::Relaxed;
 use std::sync::{Arc, Mutex};
 
 use cbb_core::bus::DeviceId;
-use cbb_core::bus::clip::Times;
+use cbb_core::bus::away::Away;
+use cbb_core::bus::card::Card;
+use cbb_core::bus::clip::{Content, Times};
 use cbb_core::bus::error::Error;
+use cbb_core::bus::group_copy::{Held, Recoveries};
 use cbb_core::bus::local::{self, Number, Time};
+use cbb_core::bus::mail::{self, Came, Mail, Office};
 use cbb_core::bus::mark::KeyPlace;
 use cbb_core::bus::member::{About, Event, Member};
-use cbb_core::bus::memory::{Memory, Room, SUITE};
+use cbb_core::bus::memory::{Memory, Room};
 use cbb_core::bus::message::Id;
 use cbb_core::bus::message::LocalSecret;
 use cbb_core::bus::node::{DeviceKey, Diagnostics, Parts, Signer};
 use cbb_core::bus::recognition::{Secret, return_key};
 use cbb_core::bus::records::{MemoryRecords, RecordName, Records};
 use cbb_core::bus::transport::{Network, To, Transport};
-use cpb::codec::{
-    Element as Encoded, GroupClosure, OWN_MINOR_VERSION, OwnerKeyUpdate, RefHashInput, RefHashValue, label,
-};
-use cpb::crypto::schedule::ref_hash;
-use cpb::crypto::{Signer as Whose, suite_crypto};
-use cpb::device::names::RecordKind;
-use cpb::device::records::{LOCATION_EXTERNAL, RECORD_HEADER_LENGTH};
-use owner::Written;
+use cbb_core::mailbox::address::Address;
+use cbb_core::mailbox::names::Name;
+use cpb::codec::MessageKind;
+use cpb::device::names::{KeyLocation, RecordKind};
+use ml_dsa::{MlDsa65, SigningKey};
 pub use owner::{Change, Desk, Hand, Owner};
 use zeroize::Zeroizing;
 
-const FILE: &[u8] = include_bytes!("../../../testdata/bus/group-of-four.bin");
+pub const FILE: &[u8] = include_bytes!("../../../testdata/bus/group-of-four.bin");
 
 pub const HOST: usize = 0;
 pub const ONE: usize = 1;
 pub const TWO: usize = 2;
 pub const OUTSIDE: usize = 3;
 
-const RECORD: u8 = 1;
-/// The kinds of records that are secret (cpb_record_kind).
-const SECRET_KINDS: [u32; 2] = [1, 2];
 /// The byte the key of the device held outside is made from.
 const OUTSIDE_KEY: u8 = 0x44;
 /// What the bus says of a signature of an answer to another device.
 const ANSWER: &str = "answer the session of another device";
 
-/// The record of the device key, and its byte that says where the key is.
-const KEY_RECORD: RecordName = RecordName::Bus { kind: RecordKind::DeviceKey.value(), index: 0 };
-const LOCATION: usize = RECORD_HEADER_LENGTH + 2;
+/// The records of the bus that a session leaves behind. The devices of the test
+/// group begin their first one.
+const OF_SESSIONS: [RecordKind; 4] = [
+    RecordKind::BootCountAndSeed,
+    RecordKind::CertificateNumber,
+    RecordKind::ShownGroupState,
+    RecordKind::GroupStateCertificate,
+];
 
-/// Bytes a device key is made from.
-fn candidate_length() -> usize {
-    suite_crypto(SUITE).unwrap().private_lengths().signature(Whose::Device).candidate
+/// The test group as its file has it (testdata/bus/README.md).
+pub struct Made {
+    pub ids: [DeviceId; 4],
+    pub records: [MemoryRecords; 4],
 }
 
-struct Entry {
-    device: usize,
-    what: u8,
-    kind: u32,
-    index: u32,
-    bytes: &'static [u8],
-}
-
-fn entries() -> Vec<Entry> {
-    let mut all = Vec::new();
-    let mut rest = FILE;
-    while !rest.is_empty() {
-        let (head, after) = rest.split_at(12);
-        let number = |at: usize| u32::from_be_bytes(head[at..at + 4].try_into().unwrap());
-        let (bytes, after) = after.split_at(number(8) as usize);
-        let kind = u32::from(u16::from_be_bytes([head[2], head[3]]));
-        all.push(Entry { device: head[0].into(), what: head[1], kind, index: number(4), bytes });
-        rest = after;
+impl Made {
+    fn read(file: &[u8]) -> Made {
+        let (ids, mut rest) = file.split_at(4 * 32);
+        let ids = std::array::from_fn(|d| DeviceId(ids[d * 32..][..32].try_into().unwrap()));
+        let records: [MemoryRecords; 4] = Default::default();
+        while let Some((head, after)) = rest.split_first_chunk::<10>() {
+            let [device, kind, i @ .., a, b, c, d] = *head;
+            let (bytes, after) = after.split_at(u32::from_be_bytes([a, b, c, d]) as usize);
+            let name = RecordName::Bus { kind: kind.into(), index: u32::from_be_bytes(i) };
+            // The device key held outside is none of the library's secrets.
+            let secret = u32::from(kind) == RecordKind::DeviceKey.value() && usize::from(device) != OUTSIDE;
+            records[usize::from(device)].clone().write(name, secret, bytes).unwrap();
+            rest = after;
+        }
+        Made { ids, records }
     }
-    all
+
+    /// The file; what a session left behind stays out of it.
+    pub fn written(&self) -> Vec<u8> {
+        let mut file = self.ids.map(|id| id.0).concat();
+        for (device, records) in (0..).zip(&self.records) {
+            for (name, bytes) in records.clone().load().unwrap() {
+                let RecordName::Bus { kind, index } = name else { continue };
+                if OF_SESSIONS.iter().any(|k| k.value() == kind) {
+                    continue;
+                }
+                file.extend([device, u8::try_from(kind).unwrap()]);
+                file.extend(index.to_be_bytes());
+                file.extend(u32::try_from(bytes.len()).unwrap().to_be_bytes());
+                file.extend_from_slice(&bytes);
+            }
+        }
+        file
+    }
 }
 
-/// The public key of a device, which ends the record of its key.
-fn public_key(all: &[Entry], device: usize) -> &'static [u8] {
-    let of = all.iter().find(|e| e.device == device).unwrap().bytes;
-    &of[of.len() - SUITE.lengths().device_key..]
-}
-
-/// A device key held outside: signs as a secure element would, from the
-/// seed the test group was made with.
-struct Element {
-    private: Vec<u8>,
+/// A device key held outside: signs as a secure element would.
+pub struct Element {
+    key: SigningKey<MlDsa65>,
     public: Vec<u8>,
     ready: Vec<Asked>,
     says: Arc<Mutex<Says>>,
@@ -120,14 +132,17 @@ pub enum Says {
     Nothing,
 }
 
+impl Default for Element {
+    fn default() -> Element {
+        Element::new(Arc::default(), Arc::default())
+    }
+}
+
 impl Element {
-    fn new(candidate: &[u8], public: &[u8], says: Arc<Mutex<Says>>, owes: Arc<AtomicBool>) -> Element {
-        let crypto = suite_crypto(SUITE).unwrap();
-        let lengths = crypto.private_lengths().signature(Whose::Device);
-        let (mut private, mut made) = (vec![0; lengths.private_key], vec![0; public.len()]);
-        crypto.signature_key_pair(Whose::Device, candidate, &mut private, &mut made).unwrap();
-        assert_eq!(made, public, "the key of the test group");
-        Element { private, public: made, ready: Vec::new(), says, owes }
+    pub fn new(says: Arc<Mutex<Says>>, owes: Arc<AtomicBool>) -> Element {
+        let key = SigningKey::<MlDsa65>::from_seed(&[OUTSIDE_KEY; 32].into());
+        let public = key.expanded_key().verifying_key().encode().to_vec();
+        Element { key, public, ready: Vec::new(), says, owes }
     }
 }
 
@@ -138,10 +153,7 @@ impl Signer for Element {
 
     fn begin(&mut self, request: u32, purpose: &'static str, content: &[u8]) {
         assert!(!purpose.is_empty());
-        let crypto = suite_crypto(SUITE).unwrap();
-        let randomness = vec![7; crypto.private_lengths().signature(Whose::Device).randomness];
-        let mut signature = vec![0; SUITE.lengths().device_signature];
-        crypto.sign(Whose::Device, &self.private, &[content], &randomness, &mut signature).unwrap();
+        let signature = self.key.expanded_key().sign_deterministic(content, &[]).unwrap().encode().to_vec();
         let answer = purpose == ANSWER;
         // A new session needs no answer of the one before.
         self.owes.fetch_and(answer, Relaxed);
@@ -171,12 +183,26 @@ impl Signer for Element {
     }
 }
 
+/// A text that the person copies.
+pub fn plain(text: &str) -> Content {
+    Content { text: Zeroizing::new(text.into()), ..Content::default() }
+}
+
+/// The link of a server of the person's own.
+pub const OWN_SERVER: &str = "cbb://server?addr=server.example.org%3A8765&path=a_Path-9";
+
 /// The epoch of the group.
 pub const EPOCH: u16 = 2;
 
 /// The group: its network, its clock, and what each device keeps.
 pub struct Group<'m> {
     pub net: Network,
+    /// The server that the devices which use the internet have their mailbox at.
+    pub office: Office,
+    /// A server of the person's own, at [`OWN_SERVER`].
+    pub own: Office,
+    /// Each device's way to it, over its starts.
+    posts: [Post; 4],
     pub now: u64,
     /// How far the clock of each device is ahead of `now`.
     pub ahead: [u64; 4],
@@ -188,8 +214,6 @@ pub struct Group<'m> {
     pub members: [Option<Member<'m>>; 4],
     pub events: [Vec<Event>; 4],
     pub times: Times,
-    /// What the keys of the devices that hold theirs outside are made from.
-    outside: [Option<Vec<u8>>; 4],
     /// What the device key held outside says.
     pub element: Arc<Mutex<Says>>,
     /// Whether it refused an answer to another device in this session and
@@ -201,28 +225,46 @@ pub struct Group<'m> {
     pub desk: Desk,
     /// Memory for the next starts of each device; without any, a start takes
     /// its own.
-    pub spare: [Vec<&'m mut Memory>; 4],
+    pub spare: [Vec<&'m mut Memory<'m>>; 4],
+}
+
+/// The way of a device to the server: none until its mailbox is there.
+#[derive(Clone, Default)]
+struct Post(Arc<Mutex<Option<mail::Desk>>>);
+
+impl Mail for Post {
+    fn post(&mut self, token: u64, to: &Card, life: u64, units: Vec<u8>) {
+        self.0.lock().unwrap().as_mut().unwrap().post(token, to, life, units);
+    }
+
+    fn came(&mut self) -> Option<Came> {
+        self.0.lock().unwrap().as_mut()?.came()
+    }
+
+    fn took(&mut self, number: u64) {
+        self.0.lock().unwrap().as_mut().unwrap().took(number);
+    }
 }
 
 impl<'m> Group<'m> {
     /// The group with every device off.
     pub fn new() -> Group<'m> {
-        let keys = entries();
-        let crypto = suite_crypto(SUITE).unwrap();
-        let ids = std::array::from_fn(|device| {
-            let mut id = [0; 32];
-            let input =
-                RefHashInput { label: label::KEY_REFERENCE, value: RefHashValue::Bytes(public_key(&keys, device)) };
-            ref_hash(crypto, &input, &mut id).unwrap();
-            DeviceId(id)
-        });
-        let records: [MemoryRecords; 4] = Default::default();
-        for e in keys.iter().filter(|e| e.what == RECORD) {
-            let name = RecordName::Bus { kind: e.kind, index: e.index };
-            records[e.device].clone().write(name, SECRET_KINDS.contains(&e.kind), e.bytes).unwrap();
+        Group::of(Made::read(FILE))
+    }
+
+    /// The group with these records, every device off.
+    pub fn of(Made { ids, mut records }: Made) -> Group<'m> {
+        // Its host gave the group no settings, which would name the server.
+        let mut away = Away::default();
+        away.at(&Address::project(), 0).unwrap();
+        for r in &mut records {
+            r.write(RecordName::Away, true, &away.keep()).unwrap();
         }
         Group {
             net: Network::default(),
+            office: Office::default(),
+            own: Office::at(Address::from_link(OWN_SERVER).unwrap()),
+            posts: Default::default(),
             now: 1_000,
             ahead: [0; 4],
             ids,
@@ -232,7 +274,6 @@ impl<'m> Group<'m> {
             members: Default::default(),
             events: Default::default(),
             times: Times::default(),
-            outside: [None, None, None, Some(vec![OUTSIDE_KEY; candidate_length()])],
             element: Arc::default(),
             owes: Arc::default(),
             about: About {
@@ -258,46 +299,45 @@ impl<'m> Group<'m> {
         g
     }
 
+    /// The same after an owner key update, which the devices have still to hear
+    /// of.
+    pub fn managed(devices: &[usize]) -> Group<'m> {
+        let mut g = Group::new();
+        g.change_owner_key(1);
+        for d in devices {
+            g.start(*d).unwrap();
+        }
+        g.settle();
+        g
+    }
+
     /// What a device runs with.
     pub fn parts(&self, device: usize) -> Parts {
-        let key = match &self.outside[device] {
-            Some(candidate) => DeviceKey::Outside(Box::new(self.held(device, candidate))),
-            None => DeviceKey::InRecords,
-        };
+        let key = if device == OUTSIDE { DeviceKey::Outside(Box::new(self.element())) } else { DeviceKey::InRecords };
         let log = self.logs[device].clone();
         Parts {
             records: Box::new(self.records[device].clone()),
             transport: Box::new(self.net.join(self.ids[device])),
+            mail: Box::new(self.posts[device].clone()),
             key,
             log: Box::new(move |line| log.lock().unwrap().push(line.to_owned())),
             diagnostics: Diagnostics::Release,
         }
     }
 
-    /// A key held outside.
-    pub fn element(&self) -> impl Signer + use<> {
-        self.held(OUTSIDE, self.outside[OUTSIDE].as_ref().unwrap())
+    /// The key held outside.
+    pub fn element(&self) -> Element {
+        Element::new(self.element.clone(), self.owes.clone())
     }
 
-    /// The key of a device, held outside and made from `candidate`.
-    fn held(&self, device: usize, candidate: &[u8]) -> Element {
-        Element::new(candidate, public_key(&entries(), device), self.element.clone(), self.owes.clone())
+    /// Where the device key of the host is.
+    pub fn key(&self) -> KeyLocation {
+        if self.host == OUTSIDE { KeyLocation::External } else { KeyLocation::InLibrary }
     }
 
-    /// A device that is on keeps its key outside from its next start: what the
-    /// key is made from leaves its record.
-    pub fn hold_outside(&mut self, device: usize) {
-        self.stop(device);
-        let all = self.records[device].load().unwrap();
-        let (_, mut record) = all.into_iter().find(|(name, _)| *name == KEY_RECORD).unwrap();
-        let candidate = LOCATION + 1..LOCATION + 1 + candidate_length();
-        self.outside[device] = Some(record[candidate.clone()].to_vec());
-        record[LOCATION] = LOCATION_EXTERNAL;
-        record.drain(candidate);
-        // It is no secret one any longer, which is another place.
-        self.records[device].delete(KEY_RECORD).unwrap();
-        self.records[device].write(KEY_RECORD, false, &record).unwrap();
-        self.start(device).unwrap();
+    /// The copy of the group as the host has it, whose recovery keys are `known`.
+    pub fn copy_of_host(&self, made_ms: u64, known: &Recoveries) -> Option<Held> {
+        Desk::copy_of(&self.records[self.host], self.key(), made_ms, known)
     }
 
     /// Turns a device on; one that is on starts again.
@@ -334,6 +374,55 @@ impl<'m> Group<'m> {
         Time { now, wall: Some(1_893_456_000_000 + self.now) }
     }
 
+    /// The person turns the way over the internet on at a device: its mailbox is
+    /// open.
+    pub fn internet(&mut self, device: usize) {
+        let now = self.now + self.ahead[device];
+        self.member(device).internet(now, true).unwrap();
+        self.opens(device);
+    }
+
+    /// The mailbox of a device is open at the server that its group names, as
+    /// the engine opens it; the one that it had is over.
+    pub fn opens(&mut self, device: usize) {
+        let (server, secret) = self.member(device).away().mailbox().map(|(a, s)| (a.clone(), s)).unwrap();
+        let there = if server == self.own.place() { &self.own } else { &self.office };
+        assert_eq!(there.place(), server);
+        let mut desk = there.desk(secret);
+        [&self.own, &self.office].into_iter().for_each(|o| desk.reaches(o));
+        let old = self.posts[device].0.lock().unwrap().replace(desk);
+        if let Some(old) = old {
+            // Another one has the engine close the one before.
+            if old.name() == self.mailbox(device) { old.connect(false) } else { old.close() }
+        }
+        self.connected(device, true);
+    }
+
+    /// The name of the mailbox of a device.
+    pub fn mailbox(&self, device: usize) -> Name {
+        self.posts[device].0.lock().unwrap().as_ref().expect("it uses the internet").name()
+    }
+
+    /// A device is connected to its mailbox, or not. It stays on.
+    pub fn connected(&self, device: usize, on: bool) {
+        self.posts[device].0.lock().unwrap().as_ref().expect("it uses the internet").connect(on);
+    }
+
+    /// A device leaves the network of the others: only its server leads to it,
+    /// and `on` says whether it is connected there or sleeps.
+    pub fn away(&mut self, device: usize, on: bool) {
+        self.path(device, false);
+        self.connected(device, on);
+    }
+
+    /// A new device takes the place of one: it was in no group, and the way
+    /// over the internet is on there.
+    pub fn new_device(&mut self, device: usize) {
+        self.stop(device);
+        self.records[device] = MemoryRecords::default();
+        self.posts[device] = Post::default();
+    }
+
     /// Turns a device off.
     pub fn stop(&mut self, device: usize) {
         self.members[device] = None;
@@ -353,55 +442,17 @@ impl<'m> Group<'m> {
 
     /// The same in a later epoch.
     pub fn closure_in(&self, epoch: u16) -> Vec<u8> {
-        let (now, next) = (Owner::of(epoch), Owner::of(epoch + 1));
-        let named = next.named();
-        let group = now.group(epoch, &named);
-        let unsigned = vec![0; SUITE.lengths().owner_signature];
-        let mut m = GroupClosure {
-            minor_version: OWN_MINOR_VERSION,
-            cipher_suite: SUITE,
-            group,
-            closing_key: next.revealed(),
-            tail: &[],
-            owner_signature: &unsigned,
-        };
-        let mut content = Written(Vec::new());
-        m.write_to_be_signed(&mut content).unwrap();
-        let signature = next.sign(&group, &content.0);
-        m.owner_signature = &signature;
-        let mut whole = Written(Vec::new());
-        Encoded::write(&m, SUITE, &mut whole).unwrap();
-        whole.0
+        Desk::message(MessageKind::GroupClosure, epoch)
     }
 
-    /// The group owner's next key takes over: the message that begins the
-    /// next epoch.
+    /// The group moves on: the message that begins the next epoch.
     pub fn next_epoch(&self) -> Vec<u8> {
-        let [now, next, after] = [0, 1, 2].map(|n| Owner::of(EPOCH + n));
-        let (first, named) = (next.named(), after.named());
-        let group = now.group(EPOCH, &first);
-        let unsigned = vec![0; SUITE.lengths().owner_signature];
-        let mut m = OwnerKeyUpdate {
-            minor_version: OWN_MINOR_VERSION,
-            cipher_suite: SUITE,
-            group,
-            new_owner_key: next.revealed(),
-            next_owner_key_hash: &named,
-            tail: &[],
-            owner_signature: &unsigned,
-        };
-        let mut content = Written(Vec::new());
-        m.write_to_be_signed(&mut content).unwrap();
-        let signature = next.sign(&group, &content.0);
-        m.owner_signature = &signature;
-        let mut whole = Written(Vec::new());
-        Encoded::write(&m, SUITE, &mut whole).unwrap();
-        whole.0
+        Desk::message(MessageKind::OwnerKeyUpdate, EPOCH + 1)
     }
 
-    /// The group owner changes the owner key on the host `times` times, while
-    /// the host is off for the others, and approves the same group again in
-    /// each epoch.
+    /// The group moves on by `times` epochs on its host, which is off for the
+    /// others: in each one the group owner approves the same group again with a
+    /// new owner key.
     pub fn change_owner_key(&mut self, times: u16) {
         self.stop(self.host);
         self.settle();
@@ -430,7 +481,31 @@ impl<'m> Group<'m> {
     /// The same as [`Group::remove`] with this key.
     pub fn remove_by(&mut self, owner: Hand, device: usize) -> Result<(), Error> {
         let (now, device) = (self.now + self.ahead[self.host], self.ids[device]);
-        self.member(self.host).remove(now, Box::new(owner), device)
+        self.member(self.host).remove(now, Box::new(owner), &[device])
+    }
+
+    /// The person sets how long a copy and a secret live, on the host.
+    pub fn set_lifetimes(&mut self, copy: Option<u64>, secret: Option<u64>) -> Result<(), Error> {
+        let (owner, now) = (self.hand(false), self.now + self.ahead[self.host]);
+        self.member(self.host).set_lifetimes(now, Box::new(owner), copy, secret)
+    }
+
+    /// The person makes a device an admin on the host, or takes that back.
+    pub fn set_admin(&mut self, device: usize, on: bool) -> Result<(), Error> {
+        let (owner, now, device) = (self.hand(false), self.now + self.ahead[self.host], self.ids[device]);
+        self.member(self.host).set_admin(now, Box::new(owner), device, on)
+    }
+
+    /// The person lets a device keep a copy of the group, or takes that back.
+    pub fn set_copy(&mut self, device: usize, on: bool) -> Result<(), Error> {
+        let (owner, now, device) = (self.hand(false), self.now + self.ahead[self.host], self.ids[device]);
+        self.member(self.host).set_copy(now, Box::new(owner), device, on)
+    }
+
+    /// The person names the server of the group on the host, by its link.
+    pub fn set_server(&mut self, link: &str) -> Result<(), Error> {
+        let (owner, now) = (self.hand(false), self.now + self.ahead[self.host]);
+        self.member(self.host).set_server(now, Box::new(owner), Address::from_link(link).unwrap())
     }
 
     /// The person closes the group on the host, which is on.
@@ -458,14 +533,14 @@ impl<'m> Group<'m> {
     /// that one of them closed is there again before that.
     pub fn settle(&mut self) {
         for _ in 0..100 {
-            let before = self.net.sent();
+            let before = (self.net.sent(), self.office.put(), self.own.put());
             for ((m, events), ahead) in self.members.iter_mut().zip(&mut self.events).zip(self.ahead) {
                 if let Some(m) = m {
                     m.drive(self.now + ahead).unwrap();
                     events.extend(std::iter::from_fn(|| m.event()));
                 }
             }
-            if self.net.sent() == before && !self.net.connect_again() {
+            if (self.net.sent(), self.office.put(), self.own.put()) == before && !self.net.connect_again() {
                 return;
             }
         }
@@ -476,6 +551,8 @@ impl<'m> Group<'m> {
     pub fn pass(&mut self, ms: u64) {
         let end = self.now + ms;
         loop {
+            self.office.time(self.now / 1000);
+            self.own.time(self.now / 1000);
             self.settle();
             let now = self.now;
             let due = self.members.iter_mut().zip(self.ahead).filter_map(|(m, ahead)| {
@@ -492,6 +569,7 @@ impl<'m> Group<'m> {
             }
         }
         self.now = end;
+        self.office.time(self.now / 1000);
         self.settle();
     }
 
@@ -502,13 +580,13 @@ impl<'m> Group<'m> {
     /// The person copies `text` on a device; nothing is delivered yet.
     pub fn copy(&mut self, device: usize, text: &str) -> Id {
         let now = self.now + self.ahead[device];
-        self.member(device).copy(now, Zeroizing::new(text.into())).unwrap()
+        self.member(device).copy(now, plain(text)).unwrap()
     }
 
-    /// The person copies the secret `text` on a device.
-    pub fn secret_copy(&mut self, device: usize, text: &str) -> Id {
+    /// The person copies `text` on a device and hides it.
+    pub fn hidden_copy(&mut self, device: usize, text: &str) -> Id {
         let now = self.now + self.ahead[device];
-        self.member(device).secret(now, Zeroizing::new(text.into())).unwrap()
+        self.member(device).copy(now, Content { hidden: true, ..plain(text) }).unwrap()
     }
 
     /// The text on the clipboard of a device.
@@ -520,6 +598,17 @@ impl<'m> Group<'m> {
     pub fn arrived(&mut self, device: usize) -> Vec<Id> {
         let events = std::mem::take(&mut self.events[device]);
         events.into_iter().filter_map(|e| if let Event::Arrived(id) = e { Some(id) } else { None }).collect()
+    }
+
+    /// The same, and the other events stay.
+    pub fn arrived_now(&mut self, device: usize) -> Vec<Id> {
+        let mut ids = Vec::new();
+        self.events[device].retain(|e| {
+            let Event::Arrived(id) = e else { return true };
+            ids.push(*id);
+            false
+        });
+        ids
     }
 
     pub fn log(&self, device: usize) -> String {

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 4113ab070ad8 -->
+<!-- source: 45865bc5bb6d -->
 # रिमोट पेस्ट
 
 उन लोगों के लिए जो फ़ोन या किसी और कंप्यूटर से टेक्स्ट, तस्वीरें या फ़ाइलें सीधे कंप्यूटर के फ़ोकस वाले ऐप में पेस्ट करना चाहते हैं—उदाहरण के लिए, लॉगिन फ़ील्ड में पासवर्ड, टर्मिनल में कमांड, या चैट में स्क्रीनशॉट।
@@ -49,10 +49,10 @@
 echo 'the text' | cbb paste -on DEVICE              # paste text from standard input
 cbb paste -on DEVICE                                # paste this computer's clipboard text
 cbb paste -on DEVICE -type < note.txt               # type text key by key (up to 4 KiB)
-cbb paste -on DEVICE -enter -secret < pass.txt      # paste as a secret and press Enter
+cbb paste -on DEVICE -enter -hidden < pass.txt      # paste a hidden text and press Enter
 cbb paste -on DEVICE photo.jpg notes/               # paste files into the focused app
 cbb paste -on DEVICE -image screenshot.png          # paste a PNG or JPEG as an image
-cbb paste -on DEVICE -copy                          # paste the group's current image or files
+cbb paste -on DEVICE -copy                          # paste this computer's image or files
 ```
 
 **परिणाम:** जब लक्ष्य पेस्ट स्वीकार करके पहुँचा देता है तो कमांड `Pasted on DEVICE.` छापता है, या ठीक वह कारण बताता है जिसकी वजह से लक्ष्य ने उसे अस्वीकार किया।
@@ -76,7 +76,7 @@ iPhone पर, **सेटिंग्स > ऐप्स > CBB > दूसरे
 - वह पहले **पेस्ट** करता है। पेस्ट ज़्यादातर डेस्कटॉप ऐप्स में काम करता है और टेक्स्ट (1 MiB तक), तस्वीरों और फ़ाइलों का समर्थन करता है।
 - अगर फ़ील्ड ने पेस्ट नहीं लिया, तो वह टेक्स्ट को एक-एक कुंजी से **टाइप** करता है (4 KiB तक)। वह यह macOS पर और Windows के सामान्य टेक्स्ट बॉक्स में पहचान सकता है; लाइन ब्रेक वाला टेक्स्ट तभी टाइप होता है जब आपने Enter की अनुमति दी हो।
 - रिमोट डेस्कटॉप या वर्चुअल मशीन की विंडो में (रिमोट डेस्कटॉप, VNC, स्क्रीन शेयरिंग, VirtualBox और ऐसे ही ऐप्स), वह सीधे टाइप करता है, क्योंकि पेस्ट इसी कंप्यूटर पर रह जाता।
-- सीक्रेट पेस्ट किया जाता है, और टाइप तभी किया जाता है जब पेस्ट विफल हो।
+- छिपा हुआ टेक्स्ट पेस्ट किया जाता है, और टाइप तभी किया जाता है जब पेस्ट विफल हो।
 
 टाइप करना X11, वर्चुअल कीबोर्ड प्रोटोकॉल वाले Wayland कंपोज़िटर, Windows और macOS पर सभी कीबोर्ड लेआउट में काम करता है। सिस्टम रिमोट-कंट्रोल संवाद के ज़रिए GNOME और KDE पर कंप्यूटर केवल पेस्ट करता है। किसी कंप्यूटर से, `cbb paste -type` जान-बूझकर टाइप करने के लिए कहता है।
 

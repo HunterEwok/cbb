@@ -102,7 +102,7 @@ type HTMLBoard interface {
 
 // sendMedia reports a copied image, files or formatted text to the
 // service, until ctx is done.
-func sendMedia(ctx context.Context, socket string, it Item, logf func(string, ...any)) error {
+func sendMedia(ctx context.Context, socket string, it Item, seen uint64, logf func(string, ...any)) error {
 	var parts []mediafile.Part
 	var text string
 	var data []byte
@@ -136,10 +136,11 @@ func sendMedia(ctx context.Context, socket string, it Item, logf func(string, ..
 	defer func() { _ = c.Close() }()
 	stop := context.AfterFunc(ctx, func() { _ = c.Close() })
 	defer stop()
+	first := control.Header{Op: control.OpCopiedMedia, Seq: seen}
 	if data != nil {
-		err = sendData(c, data, text, parts[0])
+		err = sendData(c, first, data, text, parts[0])
 	} else {
-		err = mediafile.Send(c, control.OpCopiedMedia, parts, "")
+		err = mediafile.Send(c, first, parts, "")
 	}
 	if ctx.Err() != nil {
 		return ctx.Err()
@@ -153,8 +154,8 @@ func sendMedia(ctx context.Context, socket string, it Item, logf func(string, ..
 
 // sendData sends clipboard data from memory, an image or formatted text,
 // as mediafile.Send sends files.
-func sendData(c *control.Client, data []byte, text string, p mediafile.Part) error {
-	err := c.Send(&control.Message{Header: control.Header{Op: control.OpCopiedMedia}, Payload: []byte(text)})
+func sendData(c *control.Client, first control.Header, data []byte, text string, p mediafile.Part) error {
+	err := c.Send(&control.Message{Header: first, Payload: []byte(text)})
 	if err == nil {
 		err = c.Send(&control.Message{Header: control.Header{Op: control.OpPart, Part: &p.Part}})
 	}

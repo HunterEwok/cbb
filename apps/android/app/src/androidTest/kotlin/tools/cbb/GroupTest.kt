@@ -11,10 +11,8 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ContentValues
 import android.content.Context
-import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
-import cbb.api.v1.CopyKind
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -388,7 +386,10 @@ class GroupTest {
         }
     }
 
-    /** O11: Share sends a file, which the computer saves; a file the computer copies lands in Downloads. */
+    /**
+     * O11: a file the user picks on a computer's card goes to that computer, which keeps it until it is taken.
+     * A file goes to one device: Share says so, and a phone, which takes none yet, refuses the computer's.
+     */
     @Test
     fun b1_files() {
         val stamp = System.currentTimeMillis()
@@ -404,12 +405,15 @@ class GroupTest {
         context.contentResolver.openOutputStream(sent)!!.use { it.write("cbb-bench phone O11 from the phone $stamp\n".toByteArray()) }
         // The phone's node as the test began: one made while it runs starts without the copies before it.
         val nodeAtStart = model.group.nodeNumber
-        val note = try {
-            runBlocking { model.sendShared(listOf(sent)) }
+        val pc = model.group.devices.first { it.name == Bench.PC }.id
+        try {
+            // No window has the focus on the bench's computer, so the answer may
+            // be a reason; the file is there all the same.
+            runBlocking { model.pasteShared(pc, listOf(sent), enter = false) }
         } finally {
             context.contentResolver.delete(sent, null, null)
         }
-        assertEquals("Share says ${model.message}; ${phoneSide(nodeAtStart)}", R.string.files_sent, note.text)
+        assertEquals("Share takes files for one device alone", context.getString(R.string.error_media_one_device), context.getString(model.sharedMedia().text))
         var saved = ""
         try {
             until(60, "${Bench.PC} saves the phone's file") {
@@ -420,31 +424,9 @@ class GroupTest {
         } catch (e: AssertionError) {
             throw AssertionError("${e.message}; cbb paste -o and the files give:\n$saved\n${phoneSide(nodeAtStart)}\n${pcSide()}")
         }
-        val back = "o11-back-$stamp.txt"
-        val copied = Bench.run(Bench.PC, "mkdir -p /tmp/o11src && printf 'cbb-bench phone O11 from the computer $stamp' >/tmp/o11src/$back && cbb copy /tmp/o11src/$back 2>&1")
-        try {
-            // The button waits until the computer's copy is here: pressed
-            // before it, it would swap in the phone's own files instead.
-            until(30, "${Bench.PC}'s files reach the phone") { model.group.latestCopy?.kind == CopyKind.FILES }
-            until(60, "the phone saves ${Bench.PC}'s file") {
-                runBlocking { model.sync() }
-                model.message?.text == R.string.files_saved
-            }
-        } catch (e: AssertionError) {
-            // Read now, after the last sync, not when the wait began.
-            throw AssertionError(
-                "${e.message}; the button says ${model.message?.let { context.getString(it.text) + (it.detail?.let { d -> ": $d" } ?: "") }}; " +
-                    "${model.group.copyState}; cbb copy said: $copied\n${phoneSide(nodeAtStart)}\n${pcSide()}",
-            )
-        }
-        val cr = context.contentResolver
-        val uri = cr.query(
-            MediaStore.Downloads.EXTERNAL_CONTENT_URI, arrayOf(MediaStore.Downloads._ID),
-            "${MediaStore.Downloads.DISPLAY_NAME} = ?", arrayOf(back), null,
-        )?.use { c -> if (c.moveToFirst()) Uri.withAppendedPath(MediaStore.Downloads.EXTERNAL_CONTENT_URI, c.getLong(0).toString()) else null }
-            ?: throw AssertionError("no $back in Downloads")
-        val got = cr.openInputStream(uri)!!.use { it.readBytes().toString(Charsets.UTF_8) }
-        assertEquals("cbb-bench phone O11 from the computer $stamp", got)
+        val phone = model.group.devices.first { it.isSelf }.name
+        val refused = Bench.run(Bench.PC, "printf 'cbb-bench phone O11 from the computer $stamp' >/tmp/o11-back.txt && cbb send -on '$phone' /tmp/o11-back.txt 2>&1; echo exit=$?")
+        assertTrue("cbb send to a phone that takes no files said:\n$refused", refused.contains("exit=1"))
     }
 
     /**
@@ -464,14 +446,14 @@ class GroupTest {
     private fun pcSide(): String =
         "${Bench.PC}'s status:\n${runCatching { Bench.run(Bench.PC, "cbb status 2>&1") }.getOrElse { it.toString() }}\n${Bench.PC}'s log:\n${Bench.logs(Bench.PC)}"
 
-    /** Y35: a computer's secret comes onto the phone marked sensitive; cbb paste -terminal refuses it without -secret. */
+    /** Y35: a computer's secret comes onto the phone marked sensitive; cbb paste -terminal refuses it without -hidden. */
     @Test
     fun b2_secrets() {
         val text = "cbbbenchY35secret${System.currentTimeMillis()}"
-        Bench.run(Bench.PC, "cbb copy -secret", stdin = text)
+        Bench.run(Bench.PC, "cbb copy -hidden", stdin = text)
         val refused = Bench.run(Bench.PC, "cbb paste -terminal 2>&1; echo exit=$?")
-        assertTrue("cbb paste -terminal gave a secret without -secret:\n$refused", refused.contains("add -secret") && !refused.contains("exit=0"))
-        assertEquals(text, Bench.run(Bench.PC, "cbb paste -terminal -secret").trim())
+        assertTrue("cbb paste -terminal gave a secret without -hidden:\n$refused", refused.contains("add -hidden") && !refused.contains("exit=0"))
+        assertEquals(text, Bench.run(Bench.PC, "cbb paste -terminal -hidden").trim())
         until(30, "the secret on the phone's clipboard; it has ${clip()}") {
             runBlocking { model.sync() }
             clip() == text

@@ -60,7 +60,7 @@ class SyncTileService : TileService() {
     private fun show() {
         val tile = qsTile ?: return
         val group = model.group
-        val on = group.hasGroup && group.syncMode != "own"
+        val on = group.hasGroup && group.syncMode != "own" && !model.groupClosed
         tile.state = if (on) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         tile.icon = Icon.createWithResource(this, if (on) R.drawable.ic_notification else R.drawable.ic_tile_sync_off)
         tile.contentDescription = getString(if (on) R.string.tile_sync_on else R.string.tile_sync_off)

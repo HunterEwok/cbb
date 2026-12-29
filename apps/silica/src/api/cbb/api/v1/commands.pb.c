@@ -21,9 +21,6 @@ PB_BIND(cbb_api_v1_CommandSend_Paste, cbb_api_v1_CommandSend_Paste, AUTO)
 PB_BIND(cbb_api_v1_CommandSend_Action, cbb_api_v1_CommandSend_Action, AUTO)
 
 
-PB_BIND(cbb_api_v1_CommandSend_Relay, cbb_api_v1_CommandSend_Relay, AUTO)
-
-
 PB_BIND(cbb_api_v1_ActionInfo, cbb_api_v1_ActionInfo, AUTO)
 
 

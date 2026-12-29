@@ -217,7 +217,7 @@ Page {
                 onClicked: pageStack.push(Qt.resolvedUrl("InvitePage.qml"))
             }
             MenuItem {
-                visible: app.admin && app.member.running
+                visible: app.root && app.member.running
                 text: qsTr("Add a device")
                 onClicked: pageStack.push(Qt.resolvedUrl("JoiningPage.qml"))
             }
@@ -337,7 +337,8 @@ Page {
                     Label {
                         textFormat: Text.PlainText
                         width: parent.width
-                        text: !app.member.paused ? qsTr("Sync is on")
+                        text: app.member.closed ? qsTr("The group was closed.")
+                            : !app.member.paused ? qsTr("Sync is on")
                             : app.member.pausedUntil.getTime() > 0
                               ? qsTr("Sync is off until %1").arg(Qt.formatTime(app.member.pausedUntil, "hh:mm"))
                               : qsTr("Sync is off")
@@ -350,12 +351,8 @@ Page {
                         width: parent.width
                         text: !app.member.awayOn ? qsTr("Internet is off")
                             : app.member.paused ? qsTr("Internet waits while sync is off")
-                            : app.member.awayStatus === "home" ? qsTr("Local network: syncing directly.")
-                            : app.member.awayStatus === "connecting" ? qsTr("Connecting to the hub…")
-                            : app.member.awayStatus === "connected"
-                              ? (app.member.awayHub !== "" ? qsTr("Through the hub %1.").arg(app.member.awayHub)
-                                                           : qsTr("Through your hub."))
-                            : qsTr("Waiting for the hub.")
+                            : app.member.awayStatus === "connected" ? qsTr("Connected to the server.")
+                            : qsTr("Connecting to the server…")
                         font.pixelSize: Theme.fontSizeExtraSmall
                         color: Theme.secondaryColor
                         wrapMode: Text.Wrap
@@ -375,7 +372,8 @@ Page {
                     anchors.right: globe.left
                     anchors.verticalCenter: parent.verticalCenter
                     glyph: "house"
-                    on: !app.member.paused
+                    on: !app.member.paused && !app.member.closed
+                    enabled: !app.member.closed
                     action: on ? qsTr("Turn sync off") : qsTr("Turn sync on")
                     onClicked: app.member.paused ? app.member.resume() : app.member.pause(0)
                     onPressAndHold: if (!app.member.paused) syncMenu.open(summary)

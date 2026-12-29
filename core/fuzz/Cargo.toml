@@ -16,7 +16,7 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4"
-cbb-core = { path = "..", features = ["std", "fuzzing"] }
+cbb-core = { path = "..", features = ["std", "fuzzing", "web"] }
 
 # Not a member of the top workspace.
 [workspace]
@@ -39,13 +39,6 @@ bench = false
 [[bin]]
 name = "api"
 path = "fuzz_targets/api.rs"
-test = false
-doc = false
-bench = false
-
-[[bin]]
-name = "vless"
-path = "fuzz_targets/vless.rs"
 test = false
 doc = false
 bench = false
@@ -95,6 +88,20 @@ bench = false
 [[bin]]
 name = "mailbox"
 path = "fuzz_targets/mailbox.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "hpack"
+path = "fuzz_targets/hpack.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "http2"
+path = "fuzz_targets/http2.rs"
 test = false
 doc = false
 bench = false

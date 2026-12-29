@@ -258,10 +258,11 @@ struct Main {
     }
   }
 
-  // Dropped beside the tiles: to the group, as Share sends it.
+  // Dropped beside the tiles: a text goes to the group, as Share sends it;
+  // images and files want a tile.
   dropBeside(event: DragEvent): void {
     const s = dropped(event, `${getContext(this).cacheDir}/drop-${Date.now()}`);
-    app.member.sendDropped(s.text, s.files, s.types);
+    app.member.sendDropped(s.text, s.files.length);
   }
 
   // The arrows choose the device before or after the chosen one, as they stand.
@@ -294,7 +295,7 @@ struct Main {
       this.choose('s:general');
       return true;
     }
-    if (ctrl && e.keyCode === KeyCode.KEYCODE_N && app.isAdmin()) {
+    if (ctrl && e.keyCode === KeyCode.KEYCODE_N && app.isRoot()) {
       this.addDevice();
       return true;
     }
@@ -325,6 +326,9 @@ struct Main {
   }
 
   syncLine(): string {
+    if (app.member.groupClosed()) {
+      return t('why_group_closed_t');
+    }
     if (!app.member.paused) {
       return t('main_sync_on');
     }
@@ -342,16 +346,7 @@ struct Main {
     if (m.paused) {
       return t('away_paused');
     }
-    if (m.awayStatus === 'home') {
-      return t('away_home');
-    }
-    if (m.awayStatus === 'connecting') {
-      return t('away_connecting');
-    }
-    if (m.awayStatus === 'connected') {
-      return m.awayHub.length > 0 ? t('away_connected_hub', m.awayHub) : t('away_connected');
-    }
-    return t('away_waiting');
+    return t(m.awayStatus === 'connected' ? 'away_connected' : 'away_connecting');
   }
 
   mutedLine(): string {
@@ -440,10 +435,8 @@ struct Main {
 
   menu(): MenuElement[] {
     const items: MenuElement[] = [];
-    if (app.isAdmin()) {
-      items.push({ value: t('admit_title'), action: () => { this.addDevice(); } });
-    }
     if (app.isRoot()) {
+      items.push({ value: t('admit_title'), action: () => { this.addDevice(); } });
       items.push({ value: t('main_invite'), action: () => { router.pushUrl({ url: 'pages/Invite' }); } });
     }
     items.push({ value: t('collection_new'), action: () => { router.pushUrl({ url: 'pages/CollectionName' }); } });
@@ -604,7 +597,7 @@ struct Main {
       }
       .alignItems(HorizontalAlign.Start)
       .layoutWeight(1)
-      this.switchFace(t('main_switch_sync'), !app.member.paused, app.member.running, () => {
+      this.switchFace(t('main_switch_sync'), !app.member.paused && !app.member.groupClosed(), app.member.running && !app.member.groupClosed(), () => {
         if (app.member.paused) {
           app.member.resume();
         } else {

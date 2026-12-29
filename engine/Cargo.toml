@@ -19,7 +19,7 @@ name = "cbb_engine"
 
 [dependencies]
 cbb-api = { path = "../api" }
-cbb-core = { path = "../core", features = ["std"], optional = true }
+cbb-core = { path = "../core", features = ["std"] }
 # whole: the random name of a file being written.
 getrandom = { version = "0.4", optional = true }
 # mailbox: TLS with the trust of the system (src/mailbox/trust.rs).
@@ -29,6 +29,8 @@ serde = { version = "1", features = ["derive"], optional = true }
 serde_json = { version = "1", optional = true }
 # cpb: the SHA-256 of the images and files a device copies.
 sha2 = { version = "0.11", optional = true }
+# mailbox: how much the system keeps for a slow line (src/mailbox/wire.rs).
+socket2 = { version = "0.6.7", features = ["all"], optional = true }
 zeroize = { version = "1.9", features = ["alloc"], optional = true }
 
 # mailbox: a server's certificate is checked with the system's own trust on
@@ -39,20 +41,25 @@ rustls-platform-verifier = { version = "0.7.1", optional = true }
 
 [features]
 # cpb: the engine on the Ciphered Private Bus (src/cpb.rs).
-cpb = ["json", "cbb-core/web", "dep:getrandom", "dep:rustls", "dep:rustls-platform-verifier", "dep:serde", "dep:sha2", "dep:zeroize"]
+cpb = ["json", "cbb-core/web", "dep:getrandom", "dep:rustls", "dep:rustls-platform-verifier", "dep:serde", "dep:sha2", "dep:socket2", "dep:zeroize"]
 # faults: the tests of a power cut stop the writing of a file at any step
 # (src/whole.rs); never in a release.
 faults = []
 # json: reading the answers of the core's JSON entry point (src/json.rs).
-json = ["dep:cbb-core", "dep:serde_json"]
+json = ["dep:serde_json"]
 
 [dev-dependencies]
 # The test group of four devices (core/tests/group), which the tests of the
 # engine on the bus run.
 cpb = { workspace = true }
-# The server that the tests of the mailboxes talk to, and a CA for it.
+ml-dsa = { workspace = true }
+# A CA for the server that the tests of the mailboxes talk to.
 cbb-core = { path = "../core", features = ["std", "testkit"] }
+
+# Windows runs no server.
+[target.'cfg(not(windows))'.dev-dependencies]
 cbb-mailbox = { path = "../mailbox" }
+hkdf = { version = "0.13", default-features = false }
 
 [[test]]
 name = "cpb"
@@ -75,9 +82,21 @@ name = "joining"
 required-features = ["cpb"]
 
 [[test]]
+name = "memory"
+required-features = ["cpb"]
+
+[[test]]
 name = "moving"
 required-features = ["cpb", "faults"]
 
 [[test]]
 name = "disk"
 required-features = ["cpb", "faults"]
+
+[[test]]
+name = "invite"
+required-features = ["cpb"]
+
+[[test]]
+name = "others_off"
+required-features = ["cpb"]

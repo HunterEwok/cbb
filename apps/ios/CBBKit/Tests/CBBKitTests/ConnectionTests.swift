@@ -6,7 +6,7 @@ import XCTest
 
 /// Which of the four symbols shows (docs/apps.md, "The reference apps").
 final class ConnectionTests: XCTestCase {
-    private let stop = WhyReason(code: "stopped", level: "stop")
+    private let stop = WhyReason(code: "key_copied", level: "stop")
     private let warn = WhyReason(code: "not_met", level: "warn")
     private let info = WhyReason(code: "devices_offline", level: "info")
     private let off = WhyReason(code: "sync_off", level: "stop")

@@ -10,31 +10,20 @@ use std::sync::Arc;
 
 use cbb_core::error::{Error, Result};
 use cbb_core::mailbox::address::{Address, Host};
-use cbb_core::tls::rustls::client::Resumption;
+use cbb_core::tls::rustls::ClientConfig;
 use cbb_core::tls::rustls::client::danger::ServerCertVerifier;
 use cbb_core::tls::rustls::pki_types::ServerName;
-use cbb_core::tls::rustls::{self, ClientConfig};
-use cbb_core::tls::{TlsError, client_of_key, web};
+use cbb_core::tls::{verifier_of_key, web};
 
 use crate::cpb::lan::tls_clock;
 
 /// What both ends speak, as ALPN names it.
-pub const PROTOCOL: &[u8] = b"http/1.1";
+pub const PROTOCOL: &[u8] = b"h2";
 
 /// The TLS of a connection to the server at an address.
 pub fn config(to: &Address) -> Result<ClientConfig> {
-    if let Some(key) = to.key {
-        return client_of_key(key, PROTOCOL, &tls_clock());
-    }
-    let mut cfg = ClientConfig::builder_with_details(Arc::new(web::provider()), tls_clock())
-        .with_protocol_versions(&[&rustls::version::TLS13])
-        .map_err(|e| Error::with(cbb_core::en!("cannot set up TLS"), TlsError(e)))?
-        .dangerous()
-        .with_custom_certificate_verifier(of_system()?)
-        .with_no_client_auth();
-    cfg.alpn_protocols = vec![PROTOCOL.to_vec()];
-    cfg.resumption = Resumption::disabled();
-    Ok(cfg)
+    let verifier = to.key.map_or_else(of_system, |key| Ok(verifier_of_key(key)))?;
+    web::client(verifier, PROTOCOL, &tls_clock())
 }
 
 /// The name that the server's certificate must have.

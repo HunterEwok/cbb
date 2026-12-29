@@ -29,9 +29,9 @@ void Join::startInvite(const EngineRef &engine, const QString &invite, const QSt
     j.which_code = cbb_api_v1_ProcessOpen_Join_invite_tag;
     j.code.invite = a.str(m_invite);
     j.name = a.str(name);
-    // The person accepted the invitation, and with it its hub's servers.
+    // The person accepted the invitation, and with it the group's server.
     j.consent = true;
-    Errors::log(QStringLiteral("join: dialing the hub of the invitation"));
+    Errors::log(QStringLiteral("join: dialing the server of the invitation"));
     setState(QStringLiteral("dialing"));
     m_process.open(engine, r);
 }
@@ -45,7 +45,7 @@ void Join::onState(const cbb_api_v1_ProcessState &st)
     case cbb_api_v1_ProcessState_connecting_tag:
     case cbb_api_v1_ProcessState_confirm_tag:
     case cbb_api_v1_ProcessState_sent_to_root_tag:
-        // The hub answered.
+        // The server answered.
         m_answered = true;
         return setState(QStringLiteral("joining"));
     case cbb_api_v1_ProcessState_done_tag: {
@@ -59,16 +59,12 @@ void Join::onState(const cbb_api_v1_ProcessState &st)
     case cbb_api_v1_ProcessState_failed_tag: {
         if (st.state.failed.retry)
             return;
-        const Failure f = st.state.failed.has_error
-            ? Api::failure(st.state.failed.error)
-            : Failure{QCoreApplication::translate("Errors", "This build of CBB is broken."), QStringLiteral("join: failed with no error")};
-        if (!m_answered)
-            return fail({QCoreApplication::translate("Errors", "The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again."),
-                         f.details});
-        return fail(f);
+        return fail(st.state.failed.has_error
+                        ? Api::failure(st.state.failed.error)
+                        : Failure{QCoreApplication::translate("Errors", "This build of CBB is broken."), QStringLiteral("join: failed with no error")});
     }
     case cbb_api_v1_ProcessState_closed_tag:
-        return fail({QCoreApplication::translate("Errors", "The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again."),
+        return fail({QCoreApplication::translate("Errors", "This was not finished. Start it again."),
                      QStringLiteral("join: closed: %1").arg(Api::text(st.state.closed.reason))});
     default:
         return;

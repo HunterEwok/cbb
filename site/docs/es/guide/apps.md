@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 0823629d76d3 -->
+<!-- source: 88966cdc4a75 -->
 # Las apps
 
 Para cualquiera que use las apps de Connect Beyond Borders en un teléfono, una tableta, un reloj, un televisor o un ordenador. Para instalar el servicio en segundo plano en ordenadores, routers y servidores, consulta [Instalación](install.md). Para los detalles técnicos, consulta [Especificación de las apps](../apps.md).
@@ -31,9 +31,9 @@ Cuando abres la app sin ningún grupo configurado, tienes tres opciones:
 
 - **Crear un grupo:** La app crea la clave principal del grupo dentro del hardware de seguridad de tu teléfono (Secure Enclave en iPhone, Keystore en Android, OP-TEE en Aurora OS 5 o HUKS en HarmonyOS) y te pide confirmar con tu cara, huella, código o (en Aurora OS) el PIN propio de la app. Después muestra una sola vez la **clave de recuperación** del grupo y ofrece **Escribir en una hoja**, **Escribir en la YubiKey** (por NFC o USB-C donde sea compatible), o ambas. Cuando la guardes, la app abre **Inicio**, donde **+** añade un dispositivo.
 - **Unirse a un grupo:** Abre la cámara para escanear el código que **Añadir un dispositivo** muestra en el dispositivo principal del grupo. **Mostrar código QR** muestra en su lugar el código QR y los ocho dígitos de este teléfono, para que el dispositivo principal los escanee o los escriba. Un teléfono siempre se une como miembro; el dispositivo principal puede hacerlo administrador después.
-- **Unirse con una invitación:** Escanea el código QR de una invitación, pega su texto o abre un archivo de invitación para unirte a un grupo por internet a través del hub del grupo.
+- **Unirse con una invitación:** Se une a un grupo por internet, a través del servidor del grupo. Escanea el código QR de la invitación o toma su texto; en iPhone y Android también abre el archivo de la invitación.
 
-Para añadir un dispositivo desde **Inicio** en el dispositivo principal, toca **+** y elige **Añadir un dispositivo** o **Enviar una invitación** (para un dispositivo por internet). **Añadir un dispositivo** abre la cámara para escanear el código del dispositivo nuevo. También puedes escribir los ocho dígitos que muestra el dispositivo nuevo, o dejar que un dispositivo nuevo con cámara escanee el código de este teléfono (**Mostrar código QR**). Después, la app pregunta por el dispositivo nuevo por su nombre.
+Para añadir un dispositivo desde **Inicio** en el dispositivo principal, toca **+** y elige **Añadir un dispositivo** o **Enviar una invitación** (para un dispositivo que [no está en la red local](over-the-internet.md#a-computer-that-is-not-on-the-local-network-an-invitation)). **Añadir un dispositivo** abre la cámara para escanear el código del dispositivo nuevo. También puedes escribir los ocho dígitos que muestra el dispositivo nuevo, o dejar que un dispositivo nuevo con cámara escanee el código de este teléfono (**Mostrar código QR**). Después, la app pregunta por el dispositivo nuevo por su nombre.
 
 ### Sincronización diaria
 
@@ -61,7 +61,7 @@ La forma de copiar y pegar depende del sistema operativo de tu teléfono:
   2. Elige **Atajos** y después **Añadir atajo**.
   3. En los **Ajustes** de iOS, abre **Accesibilidad** → **Tocar** → **Tocar atrás** → **Doble toque** y elige **CBB**.
 
-  A partir de entonces, dos toques en la parte trasera del teléfono envían lo que copiaste, o traen lo que copió un ordenador, sin abrir la app. También puedes asignar el atajo **CBB** al botón de Acción o ejecutarlo diciendo su nombre a Siri. Usa el control **Sincronizar** en el Centro de control (iOS 18 o posterior) para activar o desactivar la sincronización. **Compartir → Connect Beyond Borders** pone en cola texto, enlaces, imágenes o archivos (hasta 50 MB juntos) y los envía la próxima vez que abras **CBB**. En iOS 17 o posterior, la Dynamic Island y la pantalla de bloqueo muestran un emparejamiento activo, el tiempo de conexión a través del hub y la confirmación de sincronización (nunca el texto del portapapeles).
+  A partir de entonces, dos toques en la parte trasera del teléfono envían lo que copiaste, o traen lo que copió un ordenador, sin abrir la app. También puedes asignar el atajo **CBB** al botón de Acción o ejecutarlo diciendo su nombre a Siri. Usa el control **Sincronizar** en el Centro de control (iOS 18 o posterior) para activar o desactivar la sincronización. **Compartir → Connect Beyond Borders** pone en cola texto, enlaces, imágenes o archivos (hasta 50 MB juntos) y los envía la próxima vez que abras **CBB**. En iOS 17 o posterior, la Dynamic Island y la pantalla de bloqueo muestran un emparejamiento activo, el tiempo de conexión al servidor y la confirmación de sincronización (nunca el texto del portapapeles).
 - **Android:** Las copias de tus ordenadores llegan automáticamente al portapapeles de tu teléfono en segundo plano. Para enviar también automáticamente las copias de tu teléfono, activa **Sincronización del portapapeles** en **Ajustes** (un servicio de accesibilidad; en Android 13 o posterior, las instalaciones por APK requieren primero **Permitir ajustes restringidos** en Información de la app). Sin **Sincronización del portapapeles**, envía con un toque usando:
   - **Enviar** en la notificación permanente de CBB
   - El widget de la pantalla de inicio **Enviar portapapeles**
@@ -84,23 +84,20 @@ Puedes ordenar tus dispositivos en un orden personalizado y agruparlos en **cole
 
 Toca cualquier dispositivo en **Inicio** para ver su estado, función, sistema operativo y versión de Connect Beyond Borders, con detalles técnicos adicionales (tipo de dispositivo, dirección MAC, ID del dispositivo) en **Más**.
 
-Si tu teléfono es el dispositivo principal o un administrador, la página de un dispositivo te permite:
+La página de un dispositivo tiene los botones que tu teléfono puede usar en él:
 
 - **Sincronizar** o **Silenciar / Quitar silencio:** Activar o desactivar la sincronización en un ordenador conectado, o silenciar cualquier dispositivo durante 15 minutos, 1 hora, 8 horas o hasta que se le quite el silencio (también puedes silenciar directamente desde el botón de la esquina de un mosaico de dispositivo).
 - **Pegar:** Enviar texto, imágenes o archivos directamente a la app activa de un ordenador que tenga activado el pegado remoto ([Pegado remoto](remote-paste.md)).
 - **Acciones rápidas:** Ejecutar acciones permitidas como bloquear o suspender un ordenador ([Acciones rápidas](quick-actions.md)).
-- **Renombrar:** Cambiar el nombre del dispositivo en todo el grupo.
-- **Hacerlo administrador** (solo dispositivo principal): Permitir que otro teléfono u ordenador añada y quite dispositivos. Los Mac con chip de Apple o chip T2 guardan sus claves en el Secure Enclave, y los PC con Linux y Windows con TPM las guardan en el TPM. Un ordenador que guarda sus claves en un archivo nunca es administrador; aun así puede ser hub ([Claves y atestación](keys.md#admins-and-attestation)).
-- **Convertirlo en hub:** Convertir un ordenador administrador en un hub para sincronizar por internet (un teléfono nunca es un hub).
-- **Congelar / Descongelar:** Congelar un ordenador administrador robado para que nada de lo que firme cuente hasta que el dispositivo principal lo descongele o lo quite.
-- **Quitar:** Quitar un dispositivo del grupo de inmediato.
+- **Hacerlo administrador** (solo dispositivo principal): Un ordenador administrador [empieza a añadir dispositivos con `cbb pair`](without-app.md#3-add-a-second-admin-and-keep-your-recovery-sheet-safe) y tú confirmas cada uno en el dispositivo principal. Las apps añaden dispositivos solo en el dispositivo principal. Los Mac con chip de Apple o chip T2 guardan sus claves en el Secure Enclave, y los PC con Linux y Windows con TPM las guardan en el TPM. Quien copie las claves de un dispositivo que las guarda en un archivo puede actuar como este administrador, y la app avisa de ello primero ([Claves y atestación](keys.md#admins-and-attestation)).
+- **Renombrar** y **Quitar** (solo dispositivo principal): Dar otro nombre a un dispositivo o quitarlo del grupo.
 
-Cada acción que cambia el grupo pide tu cara, huella, código o (en un dispositivo principal con Aurora OS 5) tu PIN de administrador. En Aurora OS 5, solo el dispositivo principal pide el PIN de administrador; un teléfono administrador que no es el dispositivo principal no lo pide. El elemento seguro del teléfono verifica el PIN, y siete PIN incorrectos bloquean de forma permanente el almacén de claves que protege. El teléfono ya no puede cambiar el grupo. Como el bloqueo se mantiene aunque el teléfono abandone el grupo, este solo puede volver a ser dispositivo principal después de reinstalar **CBB**. En el dispositivo principal, la app también pide renovar cada 30 días las credenciales de servidor del grupo para la sincronización por internet.
+Cada acción que cambia el grupo pide tu cara, huella, código o (en Aurora OS 5) tu PIN de administrador. El elemento seguro del teléfono verifica el PIN, y siete PIN incorrectos bloquean de forma permanente el almacén de claves que protege. El teléfono ya no puede cambiar el grupo. Como el bloqueo se mantiene aunque el teléfono abandone el grupo, este solo puede volver a ser dispositivo principal después de reinstalar **CBB**.
 
 ### Un segundo teléfono y un teléfono perdido
 
-- **Añadir un segundo teléfono:** En el segundo teléfono, toca **Unirse a un grupo** y luego **Mostrar código QR**. En tu teléfono principal, toca **+**, elige **Añadir un dispositivo** y escanea ese código. El segundo teléfono se une como miembro. Ábrelo en **Inicio** en tu teléfono principal y toca **Hacerlo administrador** para tener un segundo teléfono administrador.
-- **Si se pierde un teléfono:** Quítalo desde **Inicio** en otro teléfono administrador. Tus demás dispositivos siguen en el grupo. Si el teléfono perdido era el **dispositivo principal**, abre **Ajustes > Mover el grupo a este teléfono** en otro dispositivo del grupo, aporta tu clave de recuperación (hoja o YubiKey) y deja sin marcar el teléfono perdido para que el grupo lo rechace. Consulta [Si se pierde un dispositivo](lost-device.md).
+- **Añadir un segundo teléfono:** En el segundo teléfono, toca **Unirse a un grupo** y luego **Mostrar código QR**. En tu teléfono principal, toca **+**, elige **Añadir un dispositivo** y escanea ese código. El segundo teléfono se une como miembro.
+- **Si se pierde un teléfono:** Quítalo desde **Inicio** en el dispositivo principal. Tus demás dispositivos siguen en el grupo. Si el teléfono perdido era el **dispositivo principal**, abre **Ajustes > Mover el grupo a este teléfono** en otro dispositivo del grupo, aporta tu clave de recuperación (hoja o YubiKey) y deja sin marcar el teléfono perdido para que el grupo lo rechace. Consulta [Si se pierde un dispositivo](lost-device.md).
 
 ### Ajustes
 
@@ -108,7 +105,7 @@ Los ajustes básicos aparecen primero en la pantalla **Ajustes**:
 
 - **Apariencia y tema:** Elige apariencia **Sistema**, **Oscuro** o **Claro** y uno de **doce temas** (Pizarra, Plano, Preciso, Cristal, Suave, Suizo, Hardware, Art déco, Cristal líquido, Terminal, Retro y Papel). Android 12 y posteriores también ofrecen **Material You** (colores del fondo de pantalla); Aurora OS sigue el ambiente del sistema.
 - **Idioma:** Seguir el idioma del sistema o elegir entre ocho idiomas: inglés, chino (simplificado), español, ruso, árabe, suajili, hebreo e hindi. El árabe y el hebreo muestran la interfaz de derecha a izquierda.
-- **Notificaciones:** Activa o desactiva interruptores individuales para dispositivos que se unen o salen, cambios de administrador, congelaciones, cambios del dispositivo principal y problemas de conexión del hub (en iPhone, en **Ajustes avanzados**, **Avisarme cuando**). En Android, **Avisarme cuando la app esté cerrada** activa avisos push sellados que despiertan el teléfono sin revelar tus copias; el interruptor indica qué llegan a saber Google y el servicio push del proyecto. En iPhone, **Activar notificaciones** aparece mientras las notificaciones están desactivadas e indica qué llegan a saber Apple y el servicio push del proyecto; cuando las permites, los avisos push sellados llegan solos, y se desactivan en los ajustes de iOS.
+- **Notificaciones:** Activa o desactiva interruptores individuales para dispositivos que se unen o salen, cambios de administrador, cambios del dispositivo principal y problemas con la conexión al servidor (en iPhone, en **Ajustes avanzados**, **Avisarme cuando**). En Android, **Avisarme cuando la app esté cerrada** activa avisos push sellados que despiertan el teléfono sin revelar tus copias; el interruptor indica qué llegan a saber Google y el servicio push del proyecto. En iPhone, **Activar notificaciones** aparece mientras las notificaciones están desactivadas e indica qué llegan a saber Apple y el servicio push del proyecto; cuando las permites, los avisos push sellados llegan solos, y se desactivan en los ajustes de iOS.
 - **Clave de recuperación** (en el dispositivo principal), o en otros teléfonos **Mover el grupo a este teléfono** en **Ajustes avanzados**.
 - **Abandonar el grupo:** Borra las claves de este teléfono y los datos del grupo manteniendo tus preferencias. Los dispositivos del grupo que están encendidos quitan este teléfono de sus listas al instante. Si este teléfono es el dispositivo principal y quedan otros dispositivos, el botón es **Cerrar el grupo**: los nombra, y el grupo termina para todos ellos. Los dispositivos encendidos lo borran al instante; los apagados, cuando vuelvan a conectar con este teléfono. Por eso este teléfono sigue en el grupo cerrado; abandónalo en él cuando todos los demás hayan estado encendidos.
 - **Acerca de y detalles de errores:** Toca la fila **Versión** siete veces para mostrar **Mostrar detalles de los errores**, que muestra la causa subyacente debajo de los mensajes de error cortos cuando informas de un problema. En Android (APK completo de la versión), **Acerca de** también incluye comprobación de actualizaciones y ajustes de actualización automática.
@@ -116,12 +113,12 @@ Los ajustes básicos aparecen primero en la pantalla **Ajustes**:
 Activa **Ajustes avanzados** para acceder a:
 
 - **Por qué no se sincroniza:** Explica en palabras sencillas por qué este dispositivo no se sincroniza y qué hacer a continuación (en iPhone y iPad está en **Inicio**, mientras algo va mal).
-- **Grupo** (solo administradores): Configura **Duración de una copia** (de 1 minuto a 1 hora; 5 minutos por defecto), **Duración de un secreto** (de 5 segundos a 1 minuto; 60 segundos por defecto) y **Exigir atestación** (en el dispositivo principal; [Claves y atestación](keys.md#require-attestation)).
+- **Grupo** (solo en el dispositivo principal): Configura **Duración de una copia** (de 1 minuto a 1 hora; 5 minutos por defecto), **Duración de un secreto** (de 5 segundos a 2 minutos; 60 segundos por defecto) y **Exigir atestación** ([Claves y atestación](keys.md#require-attestation)).
 - **Laboratorio** (Android, Aurora OS y HarmonyOS): Funciones experimentales como el teclado Bluetooth ([El laboratorio](lab.md)).
 
 ### Tabletas y plegables
 
-En pantallas anchas —iPads, tabletas Android, tabletas Aurora, tabletas HarmonyOS y plegables desplegados—, la app cambia automáticamente a una vista dividida con una barra lateral (secciones para **Todos los dispositivos**, **Requiere atención**, colecciones y ajustes), una opción de vista **Órbita**, un panel de detalles de dispositivo en paralelo, atajos de teclado y arrastrar y soltar (suelta texto o archivos sobre un mosaico de dispositivo para pegado remoto, o junto a los mosaicos para copiar al grupo). En una ventana estrecha, como el modo de pantalla dividida, vuelve a la disposición de teléfono.
+En pantallas anchas —iPads, tabletas Android, tabletas Aurora, tabletas HarmonyOS y plegables desplegados—, la app cambia automáticamente a una vista dividida con una barra lateral (secciones para **Todos los dispositivos**, colecciones y ajustes), una opción de vista **Órbita**, un panel de detalles de dispositivo en paralelo, atajos de teclado y arrastrar y soltar (suelta texto o archivos sobre un mosaico de dispositivo para pegado remoto, o junto a los mosaicos para copiar al grupo). En una ventana estrecha, como el modo de pantalla dividida, vuelve a la disposición de teléfono.
 
 ### Android TV
 
@@ -137,7 +134,7 @@ Las apps para **Apple Watch**, **Wear OS** y **reloj HarmonyOS** funcionan a tra
 
 Apple Watch usa los colores de tu iPhone y tiene dos páginas. La primera muestra el mismo símbolo de conexión que el iPhone, cuántos dispositivos están en línea y dos botones: un símbolo de encendido para CBB en tu iPhone y un globo para **Internet**. Si algo va mal, dice qué es; toca el símbolo para ver más. Gira la corona Digital Crown para ver los dispositivos.
 
-En Apple Watch cada dispositivo abre su tarjeta, donde las acciones de administrador y de hub del iPhone (convertirlo en administrador o en hub, o deshacerlo) piden a tu iPhone que las haga; abre CBB en el iPhone si lo indica.
+En Apple Watch cada dispositivo abre su tarjeta, donde las acciones de administrador del iPhone (convertirlo en administrador o deshacerlo) piden a tu iPhone que las haga; abre CBB en el iPhone si lo indica.
 
 Para añadir un Apple Watch, abre CBB en el reloj y toca **Unirse a un grupo**: muestra un código que escaneas en su propio iPhone con **Añadir un dispositivo**.
 
@@ -149,8 +146,8 @@ Ambas apps de escritorio ofrecen:
 
 - **Icono en la bandeja del sistema o en la barra de menús:** Muestra el número de dispositivos en línea, **Sincronizar** (con duraciones de pausa), **Internet**, **Abrir CBB**, **Ajustes**, avisos de actualización y **Salir**.
 - **Ventana principal:** Muestra los dispositivos como **Mosaicos**, **Lista** u **Órbita**, admite orden personalizado y **colecciones**, muestra avisos y alertas del grupo y abre el panel de detalles de un dispositivo junto a la lista.
-- **Inicio y emparejamiento:** Cuando no estás en un grupo, ofrece **Crear un grupo**, **Unirse a un grupo**, **Unirse con una invitación** y **Mover el grupo a este ordenador** (usando una clave de recuperación). En el dispositivo principal del grupo, **+** añade un dispositivo por los ocho dígitos que muestra, muestra un código QR para que lo escanee un teléfono, o envía una invitación.
-- **Controles de administrador y hub:** Te permite renombrar, silenciar, congelar, quitar, hacer administradores, configurar el ordenador como hub y ajustar las duraciones y la atestación del grupo. Las acciones que cambian el grupo piden tu contraseña de administrador o la confirmación del sistema (Touch ID, Windows Hello o polkit).
+- **Inicio y emparejamiento:** Cuando no estás en un grupo, ofrece **Crear un grupo**, **Unirse a un grupo**, **Unirse con una invitación** (pega su texto) y **Mover el grupo a este ordenador** (usando una clave de recuperación). En el dispositivo principal del grupo, **+** añade un dispositivo por los ocho dígitos que muestra, muestra un código QR para que lo escanee un teléfono, o envía una invitación.
+- **Controles de administrador:** Te permite silenciar dispositivos. En el dispositivo principal también quita y renombra dispositivos, hace administradores y ajusta las duraciones y la atestación del grupo. Las acciones que cambian el grupo piden tu contraseña de administrador o la confirmación del sistema (Touch ID, Windows Hello o polkit).
 - **Pegado remoto en macOS:** La app para Mac actúa como receptor de pegado remoto mientras está abierta, una vez que le concedes permiso de Accesibilidad en **Ajustes del Sistema > Privacidad y seguridad > Accesibilidad**.
 - **Ajustes:** Apariencia, los doce temas, ocho idiomas, **Abrir al iniciar sesión**, **Ajustes avanzados** (en la app de la bandeja, incluido **Por qué no se sincroniza**) y **Mostrar detalles de los errores** (siete clics en la versión). La app para Mac tiene los mismos dos botones redondos y el mismo símbolo de conexión en la parte inferior de su ventana que el iPhone (apunta al símbolo para leer por qué y haz clic para ver más).
 

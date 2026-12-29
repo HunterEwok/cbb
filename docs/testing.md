@@ -53,11 +53,11 @@ protection; skipped jobs count as passed because `main` already tested those unc
 `testdata/interop` holds JSON test vectors that keep Go, the Rust core (`cbb_core`), the Swift kit,
 and the Kotlin kit aligned on shared encodings and rules:
 
-- **Go-generated vectors** (`go-attest.json`, `go-entries.json`, `go-release.json`,
-  `go-release-envelopes.json`, `go-zxnext.json`, `media-names.json`): Written by
-  Go tests with `-update` and verified by `cbb_core` (`core/src/vectors.rs`, `core/src/attest.rs`,
-  `core/src/api/signed.rs`), the Swift kit, and the Kotlin kit. A Go test fails if a committed vector
-  is out of date and prints the command to regenerate it.
+- **Go-generated vectors** (`go-attest.json`, `go-release.json`, `go-release-envelopes.json`,
+  `go-zxnext.json`, `media-names.json`): Written by Go tests with `-update` and verified by
+  `cbb_core` (`core/src/vectors.rs`, `core/src/attest.rs`, `core/src/api/signed.rs`), the Swift kit,
+  and the Kotlin kit. A Go test fails if a committed vector is out of date and prints the command to
+  regenerate it.
 - **A fixed vector**: `go-sekey-seal.json` holds a secret that a program in Go sealed in the format of
   the Secure Enclave ([Protocol](protocol.md), section 17). `member/src/sekey.rs` opens it.
 - **Rust-generated and cross-checked vectors**: `seal-go.json` holds messages sealed by Go's
@@ -71,7 +71,7 @@ and the Kotlin kit aligned on shared encodings and rules:
 
 Beside them, `testdata/cbor` covers each rule of the [CBOR profile](protocol.md#conventions),
 `testdata/sheet` the recovery sheet and the object on a YubiKey, `testdata/arrangement` the order of
-the tiles, and `testdata/api` the [app API](api.md).
+the tiles, `testdata/tls` a hash and a keyed hash for TLS, and `testdata/api` the [app API](api.md).
 
 Any change to a form must update [Protocol](protocol.md), the vectors, and every implementation in the
 same pull request.
@@ -103,8 +103,14 @@ permanent vector.
   - `helper_faults.rs`: Runs a fake `cbb-helper` that crashes, hangs, or writes garbage.
   - `cli_commands.rs`: Exercises CLI commands against a fake service.
   - `next_link.rs`: Exercises `cbb next link` UART framing against a real echo server.
+- **Ports**: A test never looks for a free port and gives it to a program, since a connection of
+  another test may take the port first. The program takes port 0 and says which one it got. For a
+  program that cannot say it the test holds the port (`internal/porttest`,
+  `member/tests/common/port.rs`).
 - **Docker image (`tools/e2e/docker.sh`)**: Starts two containers of the image, checks that a
   container makes no group without `CBB_KEYS_IN_FILE`, and that each stops cleanly and starts again.
+- **A server of one's own (`tools/e2e/server.sh`)**: `get.sh --server` on Linux, macOS, FreeBSD and OpenWrt in the
+  installer jobs: an update keeps the link, wrong settings are told, and `uninstall.sh` leaves nothing.
 - **Installer jobs**: `packaging`, `windows installer`, `OpenWrt`, `test (freebsd)`,
   `cbb (Rust), the optimized builds and the installers`, and the
   macOS installer steps in `test and build (macOS), homebrew, Mac app` install, start, verify,
@@ -129,7 +135,7 @@ In a run:
 - **The group owner** changes the owner key, removes devices, also on the running host, and closes the
   group. The power goes during
   that too, and the owner refuses a signature and goes on later.
-- **People** copy texts and secrets, change the settings and turn the exchange off.
+- **People** copy texts and hidden texts, change the settings and turn the exchange off.
 - **Sessions** last an hour in most runs, and a day, as in a group of CBB, in the others.
 
 All the time the simulation checks that a phone locked again keeps its session, and that no copy of
@@ -144,10 +150,6 @@ another device appears where the exchange is off. Then the network is quiet, and
   the owner, the recovery key among them, was in a message or in a record.
 - No device asked for the time that is, over and over.
 
-Two faults of the bus are allowed, each in its one form, and the runs count both: two members that the
-group's change kept apart ([Joining the exchange](bus.md#joining-the-exchange)), and a device without a
-session that stops until its next start when the host says it is not in the group.
-
 A second kind of run makes a group from nothing, with the power, the disk, the owner or the device key
 failing. Such a group is whole and has a recovery key, or there is none and the device makes another one.
 Its host then lives alone for days, among messages of another group, until the closure ends the group in
@@ -155,17 +157,34 @@ some runs. No key of the owner and no closure is in a record of the bus or on th
 
 A third kind lets devices [join](bus-joining.md) that group: up to 11 of them, by each of the three ways. The person
 types wrong digits, says no, closes the screen or removes a device; a stranger is at the door;
-the power, the network and the disks fail. The group never has a device that nobody let in, the
+the power, the network and the disks fail. In every second run the group owner also lets what admins bring come in by
+[their locks](bus-owner.md#the-locks-of-the-admins), and takes that back. The group never has a device that neither the person nor a lock let in, the
 person is asked about one device at a time, and no secret of a code, no digits and no owner key is in
 a message. When it is quiet, every device that is in gets the next copy, and three new ones join,
 each by another way.
 
 A fourth kind is the first one with a group that [moves](bus-owner.md#moving-the-group), up to six times,
 to a member or to a device that was removed and comes in anew, while the former host runs or is off. The person
-takes out devices, gives the move up, uses a recovery key from before or does not sign; the power or
+takes out devices, gives the move up, uses a recovery key from before or does not sign; the new host is lost before
+another device has its copy, and the person makes the move again with every recovery key; the power or
 the disk fails at the write, which leaves all the old records or has all the new ones. When it is quiet, there is
 one host. A device it cannot bring over the changes of the owner key it missed is counted as left behind; every other
-one follows the host, and a former host that follows has no owner key and no copy of the group any more.
+one follows the host, and a former host that follows has no owner key any more.
+
+A fifth kind has devices far from each other, which meet only over a server with mailboxes, one of the person's own or one with the
+limit of the project's. A device sleeps, starts again, or leaves the network at home; a connection to a server breaks in
+the middle, the servers answer nobody for a while, and a stranger puts junk into a mailbox. In half of
+the runs the host is lost for good, and a device that was never in the group takes its place. No command is done
+twice, and what a device says of one is true. When all are awake, everybody gets the next copy.
+
+A sixth kind invites devices from other networks, each over a server with mailboxes. The person makes invitations, cancels
+them, says yes or no, or does not answer; two devices come with the same one, or one comes too late; the devices sleep,
+lose their connection, restart, and lose messages. At the end every device is in the group and exchanges with the host, it
+says why not with the right reason, or the host says that it was lost on its way in. No mailbox of an invitation is left
+at the server. Then, with nothing lost, a second device hears that another one was first, and the first one hears the no.
+
+In every eighth run of the first four kinds the owner key is in a [chip](bus-owner.md#an-owner-key-born-in-the-chip): a change waits
+until the person confirms it or not, up to two days, while the group goes on and the power may go.
 
 `cargo test` makes 40 runs of each kind and those that found a bug before. A longer series:
 
@@ -180,6 +199,8 @@ CBB_SIM_RUN=1359 cargo test -p cbb-core --test simulation -- --nocapture
 CBB_SIM_MADE=26 cargo test -p cbb-core --test simulation -- --nocapture   # of a new group
 CBB_SIM_JOINED=30 cargo test -p cbb-core --test simulation -- --nocapture # of devices that join
 CBB_SIM_MOVED=30 cargo test -p cbb-core --test simulation -- --nocapture  # of a group that moves
+CBB_SIM_DISTANT=30 cargo test -p cbb-core --test simulation -- --nocapture # of devices far from each other
+CBB_SIM_INVITED=30 cargo test -p cbb-core --test simulation -- --nocapture # of devices with an invitation
 ```
 
 `engine/tests/moving/many.rs` moves a group six times in a run through the engine's processes, with its
@@ -194,8 +215,8 @@ CBB_MOVES_FIRST=100 CBB_MOVES_RUNS=200 cargo test -p cbb-engine --features cpb,f
 ```
 
 A run of the core repeated by its number shows each message and the log lines between them as well. A bug it finds
-gets two tests: its shortest form in `core/tests/troubles.rs` or `moving.rs`, and its number in `FOUND`
-or `FOUND_MOVED` in `core/tests/simulation.rs`. When the simulation learns something new, the numbers
+gets two tests: its shortest form in `core/tests/troubles.rs` or `moving.rs`, and its number in `FOUND`,
+`FOUND_MOVED` or `FOUND_DISTANT` in `core/tests/simulation.rs`. When the simulation learns something new, the numbers
 mean other runs. Then undo each fix for a moment, find the first number that fails without it, and write
 that one down.
 
@@ -264,6 +285,9 @@ wall-clock waits:
   `uptime::wall_ms()` and running time through `uptime::now()`. `tools/repocheck` rejects direct
   `SystemTime::now()` calls elsewhere in `member/src` outside allowed non-rule files. A test build moves both
   clocks by the file `CBB_TEST_AHEAD_FILE` names. `cbb-helper` reads no clock.
+- **Test bench (`go run ./tools/bench -cbb FILE time`)**: An ordinary build runs in containers whose
+  date and time the bench sets with libfaketime, each its own: ahead, behind, in 1970, and changed
+  under the running service.
 
 ## Power loss
 
@@ -282,10 +306,12 @@ member must never act on state it has not finished saving:
 
 ## Soak
 
-`tools/soak/soak.sh` runs a local loopback (`127.0.0.1`) group of `cbb` and `cbb-helper` processes
-for days, verifies that copies arrive on every member, kills random members with `SIGKILL` (leaving
-member 1 alive for the full run so slow leaks surface), and checks that restarted members recover
-intact. Multiple stands can run concurrently by setting `SOAK_NAME`, `SOAK_DIR`, and `SOAK_PORT`.
+`tools/soak/soak.sh` runs a small group for days on one Linux machine with Docker. Each member is a
+container with an address of its own, joins as people let devices in, and finds the others by mDNS.
+The stand checks that copies arrive on every member, kills the service of random members with
+`SIGKILL` (never that of member 1, so that slow leaks surface), and checks that a restarted member
+recovers intact. At the end of every hour two members copy at the same moment, and the whole group
+must settle on one of the two. Several stands run at once, each with its own `SOAK_NAME`.
 
 Two profiles are supported (`SOAK_PROFILE`):
 
@@ -293,11 +319,20 @@ Two profiles are supported (`SOAK_PROFILE`):
   10 to 60 minutes.
 - **load**: 8 members; the calm schedule plus a 60-second burst of one copy per second every 10
   minutes (one in ten near the 1 MiB text limit, last copy verified on all members) and a random
-  file up to 64 MiB every 30 minutes (verified by SHA-256 on all members), with kills timed inside
+  file up to 64 MiB every 30 minutes to one of them (verified there by SHA-256), with kills timed inside
   bursts. Runs under `nice 10` and pinned to one CPU core (`taskset`) so a calm stand beside it is
   not perturbed.
 
-Commands: `sh tools/soak/soak.sh start BINDIR`, `status`, `verdict`, and `stop`.
+```sh
+SOAK_FOR=3600 sh tools/soak/soak.sh run BINDIR   # one hour, with the log on the screen
+SOAK_FOR=604800 sh tools/soak/soak.sh start BINDIR   # a week, in the background
+sh tools/soak/soak.sh follow    # the log as it grows; status and verdict show what there is so far
+sh tools/soak/soak.sh stop      # stops the stand and prints the log and the verdict
+```
+
+`BINDIR` holds `cbb` and `cbb-helper` as a release has them (musl: with glibc the memory seems to
+grow). Every 10 minutes the log gets a line with the time run, copies, losses, restarts, and memory.
+`stop` keeps the log beside the stand's folder, and after a `FAIL` the folder with the members' logs.
 
 Every 24 hours, a summary line is written to `soak.log` with copies sent, checked, arrived, and
 missed; kills and whole vs. broken restarts; checked-copy delivery percentiles (`p50`, `p95`, `max`
@@ -309,10 +344,11 @@ after a 1-hour warm-up following start or restart), while single-sample metrics 
 
 `verdict` (and `stop`) reports `PASS` only when all fixed bounds hold:
 
-- Zero missed copies (a checked text copy must reach all members within 60 s; a file within 240 s),
-  including copies sent immediately after a kill. These bounds cover the time a
-  member takes to connect again.
+- Zero missed copies: a checked text copy must reach all members within 60 s. A copy goes once, to the
+  devices that are online, so after a kill the stand first waits until the member is connected to all.
+  A file counts as missed unless `cbb send` says that it was delivered and the member saves it whole.
 - Zero broken restarts.
+- One copy in the whole group at the end of every hour.
 - Delivery `p95` at most 10 s (`10000 ms`).
 - No member's RSS floor grows by more than 1 MiB (`calm`) or 4 MiB (`load`) over its first window's
   floor, and no member's RSS floor rises for three consecutive windows (a rise being at least 64 KiB
@@ -333,6 +369,19 @@ Wi-Fi. The test bench (`tools/bench`) verifies physical devices across every pla
 [catalogue of cases](../tools/bench/testbench-catalogue.md) and a
 [list of the product's functions](../tools/bench/testbench-functions.md) that the cases cover. Security cases block a release; cases
 that cannot run remain on the list with a recorded skip reason.
+
+`tools/bench/long.sh` starts the runs that take long on a Linux computer with Docker, each with one
+command: it builds `cbb`, `cbb-helper` and the server `cbb-mailbox` as a release has them, goes on
+without the terminal, and shows the log. The last line is the result. When a case in containers fails, the
+report has the logs of the scenario's devices and what `cbb status` said on each, in `report/devices`: at most 5 MiB
+of a log, from its end. One that shows an invitation, a key or a copied text is not kept, and fails a case of its own.
+
+```sh
+sh tools/bench/long.sh fleet                       # every scenario in containers
+sh tools/bench/long.sh repeat G7-two-at-once 22    # one scenario 22 times
+sh tools/bench/long.sh soak 24                     # the soak for a day; load and group beside it
+sh tools/bench/long.sh follow fleet                # the log again; stop ends a run with its report
+```
 
 ## App languages, accessibility, and screenshots
 
@@ -421,7 +470,7 @@ each one whose words or parts changed.
 `TestWindow/dangerous screens` (`apps/desktop/dangerous_test.go`) renders every security-critical
 tray screen in all eight languages into a single HTML review sheet with captions: what joining
 allows, this computer's code, invitation fingerprint comparison, removing a device, promoting an
-admin computer, the stopped group's alert, moving the group
+admin computer, the closed group's alert, moving the group
 with the recovery key, lost-group warnings, closing the group and leaving the closed one. `DangerousScreensTest` on Android Robolectric
 contributes the Android invitation fingerprint, removing a device, closing and leaving the group, and
 the recovery sheet's screens.
@@ -504,7 +553,7 @@ To measure `rust-service` coverage locally on Linux:
 ```sh
 eval "$(cargo llvm-cov show-env --sh)"
 cargo llvm-cov clean --workspace
-cargo test --release -p cbb-member && cargo build --release -p cbb-member --features testhooks
+cargo test --release -p cbb-member && cargo build --release -p cbb-member -p cbb-mailbox --features cbb-member/testhooks
 CGO_ENABLED=0 go build -tags testhooks -o target/release/cbb-helper ./cmd/cbb-helper
 CBB_TEST_RUST_SERVICE=$PWD/target/release/cbb go test ./internal/service
 cargo llvm-cov report --release --json --summary-only --output-path service.json
@@ -632,7 +681,7 @@ replacement works on the oldest system an app supports. CI fails on a warning:
 
 | Part | How a warning fails the build |
 |---|---|
-| Rust | `cargo clippy -- -D warnings` for the workspace and the builds CI makes besides (the MIPS builds without the tunnel, musl, Windows, macOS, FreeBSD, the firmware); cargo's own warnings, such as a dependency no build uses (`cargo::unused_dependencies`), fail the step from its output, since the oldest Rust the crates declare has no `[lints.cargo]` |
+| Rust | `cargo clippy -- -D warnings` for the workspace and the builds CI makes besides (MIPS, musl, Windows, macOS, FreeBSD, the firmware); cargo's own warnings, such as a dependency no build uses (`cargo::unused_dependencies`), fail the step from its output, since the oldest Rust the crates declare has no `[lints.cargo]` |
 | Kotlin | `allWarningsAsErrors` in every Gradle module; `-Pcbb.warnings=report` keeps them warnings for a local look. Wire's generated messages write a needless `!!` for a packed repeated field, so in the kit that one diagnostic (`UNNECESSARY_NOT_NULL_ASSERTION`) stays a warning |
 | Gradle | CI's builds run with `--warning-mode fail`, so a deprecation Gradle will remove fails them |
 | Swift, C | `SWIFT_TREAT_WARNINGS_AS_ERRORS` and `GCC_TREAT_WARNINGS_AS_ERRORS` for the debug builds in the iPhone and Mac apps' `project.yml` (a release is never held up by one); the kit's `swift test` with `-Xswiftc -warnings-as-errors` |

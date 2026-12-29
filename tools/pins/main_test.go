@@ -74,9 +74,6 @@ func TestPinsFound(t *testing.T) {
 			t.Errorf("%s: pins found %v (%v), want one", m.name, f, err)
 		}
 	}
-	if f, err := scan(espRe, paths); err != nil || len(f) != 1 {
-		t.Errorf("esp-hal: pins found %v (%v), want one", f, err)
-	}
 }
 
 // TestModuleLag checks the rule for a module pinned at a commit: behind

@@ -26,12 +26,8 @@ message Device {
   bool root = 10;
   // Core 0.6 only.
   bool admin = 11;
-  reserved 12;
-  reserved "frozen";
-  // Serves as a hub or relay.
-  bool relay = 13;
-  // 1-based priority among hubs; 0 when not a hub.
-  uint32 hub_rank = 14;
+  reserved 12 to 14, 22, 24, 25, 32;
+  reserved "frozen", "relay", "hub_rank", "through_hub", "may_hub", "forward_only", "hub_stage";
   Rights rights = 15;
   Standing standing = 16;
   // Where it said its key is when it was admitted; unspecified when it said
@@ -45,25 +41,16 @@ message Device {
   bool leaving = 20;
   reserved 21;
   reserved "offers_admin";
-  // Online only through another connected device that reaches it, a hub as
-  // a rule; online is set with it.
-  bool through_hub = 22;
   // Core 0.6 only: installed without the system's rights, so never an
-  // admin or a hub.
+  // admin.
   bool rootless = 23;
-  // Core 0.6 only: the records let it be a hub (the main device, an admin
-  // with the hub right, or a hub that only passes copies on).
-  bool may_hub = 24;
-  // Core 0.6 only: a hub that only passes the copies on; none is sealed
-  // to it.
-  bool forward_only = 25;
   // Its sync mode as its hello says ("own", "shared", "receive" or
   // "send"); empty when it says none or is not connected.
   string mode = 26;
   // Its network card's hardware address, as its hello says, for waking it;
   // empty when it says none.
   string mac = 27;
-  // Core 0.6 only: what its record lets it be, "admin", "hub" and "dials",
+  // Core 0.6 only: what its record lets it be, "admin" and "dials",
   // or what its hello says while no record lists it.
   repeated string caps = 28;
   // What its hello says the device is ("laptop", "desktop", "phone",
@@ -72,8 +59,8 @@ message Device {
   string form = 29;
   // What this device may do to it now, as the records and its state allow,
   // so that a screen shows exactly these actions and no others: "rename",
-  // "remove", "mute", "unmute", "make_hub", "stop_hub", "make_admin",
-  // "take_admin", and "paste" and "actions" while its user lets others
+  // "remove", "mute", "unmute", "make_admin",
+  // "take_admin", "keep_copy", "drop_copy", "ask_again", and "paste" and "actions" while its user lets others
   // paste there and run a quick action; a name this version does not know
   // is left out by a screen.
   repeated string actions = 30;
@@ -82,21 +69,14 @@ message Device {
   // watch's own iPhone; online is set with it. A device found only by a
   // push is not online.
   bool near = 31;
-  // Where the device stands as a hub, as the app's state shows it
-  // (docs/api.md, "The app's state"); the engine's own lists leave it
-  // unspecified.
-  HubStage hub_stage = 32;
-}
-
-// A hub's steps shown as one each, without a return to "no hub" between.
-enum HubStage {
-  HUB_STAGE_UNSPECIFIED = 0;
-  NO_HUB = 1;
-  // Asked to be a hub; it has not answered yet.
-  STARTING = 2;
-  SERVING = 3;
-  // Asked to stop; its clients go to the next hub.
-  MOVING = 4;
+  // On the main device, for a phone or a computer: whether it keeps the
+  // present copy of the group, as it said last (docs/bus-owner.md, "The copy
+  // of the group"). Absent for one that keeps none, for a group without a
+  // recovery key, and on any other device.
+  optional bool group_copy = 33;
+  // On the main device, for an admin: the devices it brings come in without a
+  // question to the person here (admins.alone).
+  bool adds_alone = 34;
 }
 
 enum DeviceKind {
@@ -110,11 +90,11 @@ enum DeviceKind {
 
 // What a device may do in the group.
 message Rights {
+  reserved 3;
+  reserved "relay";
   bool read = 1;
   // Send copies.
   bool publish = 2;
-  // Serve as a hub or relay.
-  bool relay = 3;
   // Read secrets.
   bool secrets = 4;
 }

@@ -77,8 +77,8 @@
         <translation>Включить</translation>
     </message>
     <message>
-        <source>When this device is not on the local network, it syncs through your group's own hub, encrypted end to end.</source>
-        <translation>Когда это устройство не в локальной сети, оно синхронизируется через собственный хаб вашей группы, со сквозным шифрованием.</translation>
+        <source>When this device is not on the local network, it syncs through the group's server, encrypted end to end.</source>
+        <translation>Когда это устройство не в локальной сети, оно синхронизируется через сервер группы, со сквозным шифрованием.</translation>
     </message>
 </context>
 <context>
@@ -189,10 +189,6 @@
 <context>
     <name>ChangeRootPage</name>
     <message>
-        <source>A change of the main device is already on its way, and its records have not all arrived. Connect to your devices first; write over it only if that change will never arrive, for example because the phone that made it is lost.</source>
-        <translation>Смена главного устройства уже в пути, и её записи пришли не все. Сначала подключитесь к своим устройствам; записывайте поверх, только если та смена никогда не придёт, например, потому что телефон, который её сделал, потерян.</translation>
-    </message>
-    <message>
         <source>Continue</source>
         <translation>Продолжить</translation>
     </message>
@@ -225,14 +221,6 @@
         <translation>Остаётся</translation>
     </message>
     <message>
-        <source>Stays, and stays an admin</source>
-        <translation>Остаётся и остаётся администратором</translation>
-    </message>
-    <message>
-        <source>Stays, no longer an admin: make it an admin again later</source>
-        <translation>Остаётся, но уже не администратор: сделайте его администратором позже</translation>
-    </message>
-    <message>
         <source>The YubiKey opened the recovery key.</source>
         <translation>YubiKey открыл ключ восстановления.</translation>
     </message>
@@ -259,10 +247,6 @@
     <message>
         <source>With the group's recovery key, this phone becomes the main device, for example when the old one is lost.</source>
         <translation>С ключом восстановления группы этот телефон становится главным устройством, например когда прежнее потеряно.</translation>
-    </message>
-    <message>
-        <source>Write a new change over it</source>
-        <translation>Записать поверх новую смену</translation>
     </message>
 </context>
 <context>
@@ -372,14 +356,6 @@
         <translation>Сделать администратором</translation>
     </message>
     <message>
-        <source>Make it a hub</source>
-        <translation>Сделать хабом</translation>
-    </message>
-    <message>
-        <source>Making %1 a hub</source>
-        <translation>%1 становится хабом</translation>
-    </message>
-    <message>
         <source>Making %1 an admin</source>
         <translation>%1 становится администратором</translation>
     </message>
@@ -416,14 +392,6 @@
         <translation>Переименовать</translation>
     </message>
     <message>
-        <source>Stop being a hub</source>
-        <translation>Перестать быть хабом</translation>
-    </message>
-    <message>
-        <source>Stopping %1 being a hub</source>
-        <translation>%1 перестаёт быть хабом</translation>
-    </message>
-    <message>
         <source>Sync</source>
         <translation>Синхронизация</translation>
     </message>
@@ -440,8 +408,8 @@
         <translation>Версия системы</translation>
     </message>
     <message>
-        <source>The group then has no hub</source>
-        <translation>В группе не останется хаба</translation>
+        <source>The group was closed.</source>
+        <translation>Группа закрыта.</translation>
     </message>
     <message>
         <source>Type</source>
@@ -513,14 +481,6 @@
 <context>
     <name>Errors</name>
     <message>
-        <source>%1 becomes a hub once Internet is turned on there.</source>
-        <translation>%1 станет хабом, когда на нём включат «Интернет».</translation>
-    </message>
-    <message>
-        <source>%1 cannot be a hub.</source>
-        <translation>%1 не может быть хабом.</translation>
-    </message>
-    <message>
         <source>%1 did not answer in time. Try again.</source>
         <translation>%1 не ответил вовремя. Попробуйте снова.</translation>
     </message>
@@ -531,6 +491,14 @@
     <message>
         <source>%1 does not take Enter or line breaks. Send one line, or allow Enter there: Settings, Advanced, Paste from other devices.</source>
         <translation>%1 не принимает Enter и переводы строк. Отправьте одну строку или разрешите Enter там: Настройки, Расширенные, Вставка с других устройств.</translation>
+    </message>
+    <message>
+        <source>%1 does not take files.</source>
+        <translation>%1 не принимает файлы.</translation>
+    </message>
+    <message>
+        <source>%1 has no room for more files: those that came before are not taken yet.</source>
+        <translation>На %1 нет места для новых файлов: прежние ещё не забрали.</translation>
     </message>
     <message>
         <source>%1 has no such quick action.</source>
@@ -569,6 +537,14 @@
         <translation>Эту группу создала более ранняя версия CBB.</translation>
     </message>
     <message>
+        <source>Another device used this invitation first. Tell the person who invited you, and ask for a new one.</source>
+        <translation>Этим приглашением раньше воспользовалось другое устройство. Скажите об этом тому, кто вас пригласил, и попросите новое.</translation>
+    </message>
+    <message>
+        <source>Another server answered in place of the group's. Try again from another network.</source>
+        <translation>Вместо сервера группы ответил другой сервер. Попробуйте снова из другой сети.</translation>
+    </message>
+    <message>
         <source>CBB cannot do this yet.</source>
         <translation>CBB пока этого не умеет.</translation>
     </message>
@@ -593,6 +569,14 @@
         <translation>Ни одно устройство не вступило вовремя. Добавьте устройство ещё раз.</translation>
     </message>
     <message>
+        <source>Not sent: images and files do not go through the free server. They go inside one network or through a server of your own.</source>
+        <translation>Не отправлено: картинки и файлы через бесплатный сервер не идут. Они идут внутри одной сети или через свой сервер.</translation>
+    </message>
+    <message>
+        <source>Not sent: this text is too large for the free server. More goes through a server of your own.</source>
+        <translation>Не отправлено: этот текст слишком велик для бесплатного сервера. Больше можно через свой сервер.</translation>
+    </message>
+    <message>
         <source>Nothing on %1 can paste now: no one is signed in, or CBB does not run there.</source>
         <translation>На %1 сейчас нечему вставить: никто не вошёл в систему или CBB там не запущен.</translation>
     </message>
@@ -601,16 +585,12 @@
         <translation>На %1 открыта только текстовая консоль, а вставка в консоли там выключена.</translation>
     </message>
     <message>
-        <source>Only an admin can do this.</source>
-        <translation>Это может сделать только администратор.</translation>
-    </message>
-    <message>
-        <source>Only an admin of the group changes its devices.</source>
-        <translation>Менять устройства группы может только её администратор.</translation>
-    </message>
-    <message>
         <source>Only the group's main device can do this.</source>
         <translation>Это может только главное устройство группы.</translation>
+    </message>
+    <message>
+        <source>Only the main device or an admin can do this.</source>
+        <translation>Это могут только главное устройство и администратор.</translation>
     </message>
     <message>
         <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>
@@ -639,6 +619,18 @@
     <message>
         <source>Something went wrong. Try again.</source>
         <translation>Что-то пошло не так. Попробуйте ещё раз.</translation>
+    </message>
+    <message>
+        <source>Sync is off on %1. Turn it on there and try again.</source>
+        <translation>На %1 выключена синхронизация. Включите её там и повторите попытку.</translation>
+    </message>
+    <message>
+        <source>Sync over the internet is off on this device. Turn it on to invite from another network.</source>
+        <translation>Синхронизация через интернет на этом устройстве выключена. Включите её, чтобы приглашать из другой сети.</translation>
+    </message>
+    <message>
+        <source>That is more than %1 takes at once. Send less.</source>
+        <translation>Это больше, чем %1 принимает за один раз. Отправьте меньше.</translation>
     </message>
     <message>
         <source>The YubiKey did not answer as expected. Plug it in again and try again.</source>
@@ -677,6 +669,10 @@
         <translation>Устройство не подключено. Попробуйте ещё раз, когда оно будет на связи.</translation>
     </message>
     <message>
+        <source>The device was not let in, and the invitation is no longer valid. Make a new one.</source>
+        <translation>Устройство не принято, и приглашение больше не действует. Сделайте новое.</translation>
+    </message>
+    <message>
         <source>The group does not allow this now.</source>
         <translation>Группа сейчас этого не разрешает.</translation>
     </message>
@@ -693,12 +689,20 @@
         <translation>Группа закрыта.</translation>
     </message>
     <message>
-        <source>The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</source>
-        <translation>Хаб группы не ответил. Проверьте, что приглашение ещё действует и хаб включён, и попробуйте снова.</translation>
+        <source>The group's server did not answer. Check that this device is online, then try again.</source>
+        <translation>Сервер группы не ответил. Проверьте, что у этого устройства есть интернет, и попробуйте снова.</translation>
+    </message>
+    <message>
+        <source>The group's server has no room now. Try again later.</source>
+        <translation>На сервере группы сейчас нет места. Попробуйте позже.</translation>
     </message>
     <message>
         <source>The images or files did not reach %1. Try again.</source>
         <translation>Изображения или файлы не дошли до %1. Попробуйте снова.</translation>
+    </message>
+    <message>
+        <source>The invitation is no longer valid: this device uses another server now, or none. Make a new one.</source>
+        <translation>Приглашение больше не действует: это устройство теперь пользуется другим сервером или никаким. Сделайте новое.</translation>
     </message>
     <message>
         <source>The main device did not answer. Show a new code on it, then try again.</source>
@@ -765,6 +769,18 @@
         <translation>В защищённом элементе телефона повреждённый ключ.</translation>
     </message>
     <message>
+        <source>The saved group of this device is damaged. Leave the group here, then join again.</source>
+        <translation>Сохранённая группа этого устройства повреждена. Выйдите здесь из группы и вступите снова.</translation>
+    </message>
+    <message>
+        <source>The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.</source>
+        <translation>Сервер не поддерживает HTTP/2. Если он ваш, включите HTTP/2 на веб-сервере перед ним.</translation>
+    </message>
+    <message>
+        <source>The time of this invitation is over. Ask for a new one.</source>
+        <translation>Срок этого приглашения истёк. Попросите новое.</translation>
+    </message>
+    <message>
         <source>These are not the digits of a new device. Type all that it shows.</source>
         <translation>Это не цифры нового устройства. Введите все, которые оно показывает.</translation>
     </message>
@@ -809,6 +825,10 @@
         <translation>Это устройство не смогло сохранить запрос нового. Проверьте его диск и добавьте устройство ещё раз.</translation>
     </message>
     <message>
+        <source>This device has not reached the group's server yet. Try again in a moment.</source>
+        <translation>Это устройство ещё не связалось с сервером группы. Попробуйте снова чуть позже.</translation>
+    </message>
+    <message>
         <source>This device is already in a group.</source>
         <translation>Это устройство уже в группе.</translation>
     </message>
@@ -827,6 +847,14 @@
     <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>В чипе безопасности этого устройства нет ключа к его группе.</translation>
+    </message>
+    <message>
+        <source>This device's storage is full. Free up some space, then try again. If that does not help, restart this device.</source>
+        <translation>Хранилище этого устройства заполнено. Освободите место и попробуйте снова. Если не поможет, перезагрузите это устройство.</translation>
+    </message>
+    <message>
+        <source>This invitation is no longer valid. Ask for a new one.</source>
+        <translation>Это приглашение больше не действует. Попросите новое.</translation>
     </message>
     <message>
         <source>This is not a CBB invitation.</source>
@@ -970,8 +998,8 @@
         <translation>Вступить</translation>
     </message>
     <message>
-        <source>Join only if you asked for this invitation. Whoever made it admits this phone once they see the words it shows.</source>
-        <translation>Вступайте, только если вы сами просили это приглашение. Тот, кто его сделал, впустит телефон, когда увидит показанные им слова.</translation>
+        <source>Join only if you asked for this invitation. Whoever made it admits this phone once they have compared its fingerprint.</source>
+        <translation>Вступайте, только если вы сами просили это приглашение. Тот, кто его сделал, впустит телефон, когда сверит его отпечаток.</translation>
     </message>
     <message>
         <source>Join with an invitation</source>
@@ -997,16 +1025,16 @@
 <context>
     <name>InvitePage</name>
     <message>
+        <source>%1 (%2) used the invitation. Admit it only if the device shows the same fingerprint:</source>
+        <translation>%1 (%2) воспользовался приглашением. Принимайте его, только если устройство показывает такой же отпечаток:</translation>
+    </message>
+    <message>
         <source>%1 joined the group; it appears in the list once it connects.</source>
         <translation>%1 вступил в группу; он появится в списке, когда подключится.</translation>
     </message>
     <message>
         <source>Admit</source>
         <translation>Впустить</translation>
-    </message>
-    <message>
-        <source>Admit %1 (%2)? Admit it only if the device shows the same words:</source>
-        <translation>Впустить %1 (%2)? Впускайте, только если устройство показывает те же слова:</translation>
     </message>
     <message>
         <source>Copy the invitation's text</source>
@@ -1025,8 +1053,8 @@
         <translation>На новом телефоне откройте CBB, нажмите «Вступить по приглашению» и отсканируйте код. На компьютере выполните cbb pair -invite - и вставьте его текст. Приглашение работает один раз, до %1.</translation>
     </message>
     <message>
-        <source>Opening the invitation on the group's hub…</source>
-        <translation>Приглашение открывается на хабе группы…</translation>
+        <source>Opening the invitation on the group's server…</source>
+        <translation>Приглашение открывается на сервере группы…</translation>
     </message>
     <message>
         <source>Send an invitation</source>
@@ -1037,8 +1065,16 @@
         <translation>Показывайте или отправляйте код только тому, кто вступает: любой, у кого он есть, может попросить о вступлении.</translation>
     </message>
     <message>
+        <source>The invitation holds the secret path of your group's own server too: whoever has it can use that server.</source>
+        <translation>В приглашении есть и секретный путь собственного сервера вашей группы: любой, у кого он есть, может пользоваться этим сервером.</translation>
+    </message>
+    <message>
         <source>Try again</source>
         <translation>Попробовать снова</translation>
+    </message>
+    <message>
+        <source>Waiting for %1…</source>
+        <translation>Ждём %1…</translation>
     </message>
 </context>
 <context>
@@ -1063,8 +1099,8 @@
 <context>
     <name>JoinPage</name>
     <message>
-        <source>Connecting to the group's hub…</source>
-        <translation>Подключение к хабу группы…</translation>
+        <source>Connecting to the group's server…</source>
+        <translation>Подключение к серверу группы…</translation>
     </message>
     <message>
         <source>Join with an invitation</source>
@@ -1079,8 +1115,8 @@
         <translation>Попробовать снова</translation>
     </message>
     <message>
-        <source>Whoever invited you sees these words on their device and admits this phone if they match. Keep this screen open.</source>
-        <translation>Тот, кто вас пригласил, видит эти слова на своём устройстве и впустит телефон, если они совпадают. Не закрывайте этот экран.</translation>
+        <source>Whoever invited you sees the same fingerprint on their device. Read it to them, so that they admit this phone. Keep this screen open.</source>
+        <translation>Тот, кто вас пригласил, видит на своём устройстве такой же отпечаток. Прочитайте его этому человеку, чтобы он впустил телефон. Не закрывайте этот экран.</translation>
     </message>
 </context>
 <context>
@@ -1314,8 +1350,12 @@
         <translation>Проверить ключ снова</translation>
     </message>
     <message>
-        <source>Connecting to the hub…</source>
-        <translation>Подключение к хабу…</translation>
+        <source>Connected to the server.</source>
+        <translation>Подключено к серверу.</translation>
+    </message>
+    <message>
+        <source>Connecting to the server…</source>
+        <translation>Подключение к серверу…</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -1352,10 +1392,6 @@
     <message>
         <source>Last received from %1</source>
         <translation>Последнее пришедшее, с устройства %1</translation>
-    </message>
-    <message>
-        <source>Local network: syncing directly.</source>
-        <translation>Локальная сеть: синхронизация напрямую.</translation>
     </message>
     <message>
         <source>Lost phone?</source>
@@ -1410,6 +1446,10 @@
         <translation>Синхронизация включена</translation>
     </message>
     <message>
+        <source>The group was closed.</source>
+        <translation>Группа закрыта.</translation>
+    </message>
+    <message>
         <source>The group was closed. This device can join a group again.</source>
         <translation>Группа закрыта. Это устройство может снова вступить в группу.</translation>
     </message>
@@ -1430,14 +1470,6 @@
         <translation>Это устройство удалено из группы. Оно может снова вступить в группу.</translation>
     </message>
     <message>
-        <source>Through the hub %1.</source>
-        <translation>Через хаб %1.</translation>
-    </message>
-    <message>
-        <source>Through your hub.</source>
-        <translation>Через ваш хаб.</translation>
-    </message>
-    <message>
         <source>Turn Internet off</source>
         <translation>Выключить «Интернет»</translation>
     </message>
@@ -1456,10 +1488,6 @@
     <message>
         <source>Type the clipboard on %1</source>
         <translation>Набрать буфер обмена на %1</translation>
-    </message>
-    <message>
-        <source>Waiting for the hub.</source>
-        <translation>Ждём хаб.</translation>
     </message>
     <message>
         <source>the keyboard's device</source>
@@ -1489,8 +1517,12 @@
         <translation>Изображение</translation>
     </message>
     <message>
-        <source>The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text or an image, or share files with CBB.</source>
-        <translation>В буфере обмена то, что CBB из буфера не отправляет, поэтому он оставлен как есть. Скопируйте текст или картинку, а файлы отправьте в CBB через «Поделиться».</translation>
+        <source>Images and files go to one device: open the device in CBB and send them there.</source>
+        <translation>Картинки и файлы отправляются на одно устройство: откройте его в CBB и отправьте оттуда.</translation>
+    </message>
+    <message>
+        <source>The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text, or open a device in CBB to send it images and files.</source>
+        <translation>В буфере обмена то, что CBB из буфера не отправляет, поэтому он оставлен как есть. Скопируйте текст, а картинки и файлы отправьте со страницы устройства в CBB.</translation>
     </message>
     <message>
         <source>The files are too large: up to 50 MB go together.</source>
@@ -2023,12 +2055,12 @@
         <translation>Всё синхронизируется.</translation>
     </message>
     <message>
-        <source>If you trust this network, mark it as trusted.</source>
-        <translation>Если вы доверяете этой сети, отметьте её как доверенную.</translation>
+        <source>Free up some space, then restart this device.</source>
+        <translation>Освободите место и перезагрузите это устройство.</translation>
     </message>
     <message>
-        <source>Internet is on, but the group has no hub.</source>
-        <translation>«Интернет» включён, но в группе нет хаба.</translation>
+        <source>If you trust this network, mark it as trusted.</source>
+        <translation>Если вы доверяете этой сети, отметьте её как доверенную.</translation>
     </message>
     <message>
         <source>Leave the group here, and add this device again.</source>
@@ -2041,10 +2073,6 @@
     <message>
         <source>Leave the group on this device, then join again.</source>
         <translation>Выйдите из группы на этом устройстве и вступите снова.</translation>
-    </message>
-    <message>
-        <source>Make one of your computers the hub, on its page in the app.</source>
-        <translation>Сделайте один из своих компьютеров хабом на его странице в приложении.</translation>
     </message>
     <message>
         <source>Muted: %1.</source>
@@ -2103,16 +2131,16 @@
         <translation>Главное устройство группы, %1, не отвечает.</translation>
     </message>
     <message>
+        <source>The group's main device does not answer.</source>
+        <translation>Главное устройство группы не отвечает.</translation>
+    </message>
+    <message>
         <source>The group's other computers cannot find this one on this network.</source>
         <translation>В этой сети другие компьютеры группы не могут найти этот.</translation>
     </message>
     <message>
-        <source>The group's owner decides on its alerts.</source>
-        <translation>Владелец группы решает это в своих оповещениях.</translation>
-    </message>
-    <message>
-        <source>The group's records stop the exchange.</source>
-        <translation>Записи группы остановили обмен.</translation>
+        <source>The saved group of this device is damaged.</source>
+        <translation>Сохранённая группа этого устройства повреждена.</translation>
     </message>
     <message>
         <source>This device is in no group.</source>
@@ -2135,8 +2163,16 @@
         <translation>Это устройство удалено из группы.</translation>
     </message>
     <message>
+        <source>This device's key was copied: another device uses it too.</source>
+        <translation>Ключ этого устройства скопировали: им пользуется ещё одно устройство.</translation>
+    </message>
+    <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>В чипе безопасности этого устройства нет ключа к его группе.</translation>
+    </message>
+    <message>
+        <source>This device's storage is full.</source>
+        <translation>Хранилище этого устройства заполнено.</translation>
     </message>
     <message>
         <source>Turn it on and bring it to this network.</source>

@@ -3,7 +3,7 @@
 
 // Joining a group of 0.6 from afar by a remote invitation (docs/protocol.md,
 // section 12) as the engine's process join with the invitation's text: the
-// phone dials the group's hub and shows its fingerprint, which the inviting
+// phone dials the group's server and shows its fingerprint, which the inviting
 // admin compares; once admitted, the engine runs the group. On the local
 // network a phone joins by a code (Joining.ets).
 
@@ -15,11 +15,11 @@ import { Member } from './Member';
 
 @ObservedV2
 export class Join {
-  // idle, dialing (until the hub answered),
+  // idle, dialing (until the server answered),
   // joining (waiting for the inviting admin), joined or failed.
   @Trace state: string = 'idle';
   @Trace error: string = '';
-  // The words the phone shows while it joins by an invitation, which the
+  // The fingerprint the phone shows while it joins by an invitation, which the
   // inviting admin compares.
   @Trace fingerprint: string = '';
 
@@ -51,7 +51,7 @@ export class Join {
       return;
     }
     this.process = opened.ok;
-    Errors.log('join: dialing the hub of the invitation');
+    Errors.log('join: dialing the server of the invitation');
   }
 
   async stop(): Promise<void> {
@@ -86,13 +86,12 @@ export class Join {
       }
       this.process = '';
       const e = f.error;
-      const failure = e !== null && e !== undefined ? failureOf(e, 'join') : new Failure(t('error_broken'), 'join: failed');
-      this.fail(this.answered ? failure : new Failure(t('error_invite_no_hub'), failure.details));
+      this.fail(e !== null && e !== undefined ? failureOf(e, 'join') : new Failure(t('error_broken'), 'join: failed'));
       return;
     }
     if (s.closed !== null && s.closed !== undefined) {
       this.process = '';
-      this.fail(new Failure(t('error_broken'), `join: closed: ${s.closed.reason ?? ''}`));
+      this.fail(new Failure(t('error_not_finished'), `join: closed: ${s.closed.reason ?? ''}`));
       return;
     }
     this.state = this.answered ? 'joining' : 'dialing';

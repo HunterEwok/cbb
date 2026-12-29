@@ -357,16 +357,23 @@ private slots:
         e.code = a.str(QStringLiteral("rights/not_root"));
         QCOMPARE(Api::failure(e).message, QStringLiteral("Only the group's main device can do this."));
         e.code = a.str(QStringLiteral("rights/not_admin"));
-        QCOMPARE(Api::failure(e).message, QStringLiteral("Only an admin can do this."));
+        QCOMPARE(Api::failure(e).message, QStringLiteral("Only the main device or an admin can do this."));
         for (const char *code : {"bus/not_built", "engine/not_written"}) {
             e.code = a.str(QLatin1String(code));
             QCOMPARE(Api::failure(e).message, QStringLiteral("CBB cannot do this yet."));
         }
         const QList<QPair<QString, QString>> own = {
             {QStringLiteral("clip/too_long"), QStringLiteral("This text is too long.")},
+            {QStringLiteral("clip/over_limit"),
+             QStringLiteral("Not sent: this text is too large for the free server. More goes through a server of your own.")},
+            {QStringLiteral("clip/no_files"),
+             QStringLiteral("Not sent: images and files do not go through the free server. They go inside one network or through a server of your own.")},
             {QStringLiteral("records/newer"), QStringLiteral("A newer version of CBB saved this group. Update CBB on this device.")},
             {QStringLiteral("commands/not_done"), QStringLiteral("The device is not connected. Try again when it shows as connected.")},
             {QStringLiteral("records/key_lost"), QStringLiteral("This device's security chip does not have the key to its group.")},
+            {QStringLiteral("records/damaged"), QStringLiteral("The saved group of this device is damaged. Leave the group here, then join again.")},
+            {QStringLiteral("bus/broken_record"), QStringLiteral("The saved group of this device is damaged. Leave the group here, then join again.")},
+            {QStringLiteral("records/full"), QStringLiteral("This device's storage is full. Free up some space, then try again. If that does not help, restart this device.")},
             {QStringLiteral("records/older"), QStringLiteral("An earlier version of CBB made this group.")},
             {QStringLiteral("group/settings_full"), QStringLiteral("The group has no room for another device.")},
             {QStringLiteral("rights/admins"), QStringLiteral("The group has 16 admins, and it can have no more.")},

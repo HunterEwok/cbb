@@ -48,12 +48,6 @@ PB_BIND(cbb_api_v1_GroupKeyLevel, cbb_api_v1_GroupKeyLevel, AUTO)
 PB_BIND(cbb_api_v1_GroupKeyLevelResult, cbb_api_v1_GroupKeyLevelResult, AUTO)
 
 
-PB_BIND(cbb_api_v1_GroupHardwareForHelpers, cbb_api_v1_GroupHardwareForHelpers, AUTO)
-
-
-PB_BIND(cbb_api_v1_GroupHardwareForHelpersResult, cbb_api_v1_GroupHardwareForHelpersResult, AUTO)
-
-
 PB_BIND(cbb_api_v1_MembersRemove, cbb_api_v1_MembersRemove, AUTO)
 
 
@@ -78,6 +72,12 @@ PB_BIND(cbb_api_v1_MembersCommands, cbb_api_v1_MembersCommands, AUTO)
 PB_BIND(cbb_api_v1_MembersCommandsResult, cbb_api_v1_MembersCommandsResult, AUTO)
 
 
+PB_BIND(cbb_api_v1_MembersKeepCopy, cbb_api_v1_MembersKeepCopy, AUTO)
+
+
+PB_BIND(cbb_api_v1_MembersKeepCopyResult, cbb_api_v1_MembersKeepCopyResult, AUTO)
+
+
 PB_BIND(cbb_api_v1_AdminsMake, cbb_api_v1_AdminsMake, AUTO)
 
 
@@ -90,9 +90,19 @@ PB_BIND(cbb_api_v1_AdminsTake, cbb_api_v1_AdminsTake, AUTO)
 PB_BIND(cbb_api_v1_AdminsTakeResult, cbb_api_v1_AdminsTakeResult, AUTO)
 
 
+PB_BIND(cbb_api_v1_AdminsAlone, cbb_api_v1_AdminsAlone, AUTO)
+
+
+PB_BIND(cbb_api_v1_AdminsAloneResult, cbb_api_v1_AdminsAloneResult, AUTO)
+
+
+PB_BIND(cbb_api_v1_AdminsAskAgain, cbb_api_v1_AdminsAskAgain, AUTO)
+
+
+PB_BIND(cbb_api_v1_AdminsAskAgainResult, cbb_api_v1_AdminsAskAgainResult, AUTO)
+
+
 PB_BIND(cbb_api_v1_Command, cbb_api_v1_Command, AUTO)
-
-
 
 
 

@@ -17,8 +17,8 @@ use cbb_core::clip;
 use crate::error::{Context, Error, Result};
 use crate::{Global, control, request};
 
-const USAGE: &str = cbb_core::en!(
-    "usage: cbb next paste [-max bytes] | image [-mode auto|lo|hi] [-tape] | speed <baud> <bytes> | speed-in <baud> <bytes> | copy [-secret] <len> <crc32> | check-list <file> | link -to host:port [-port port] [-serve esp-port:local-port] [-zone +hh:mm] [-join code] [-log file] [-trace]"
+pub(crate) const USAGE: &str = cbb_core::en!(
+    "usage: cbb next paste [-max bytes] | image [-mode auto|lo|hi] [-tape] | speed <baud> <bytes> | speed-in <baud> <bytes> | copy [-hidden] <len> <crc32> | check-list <file> | link -to host:port [-port port] [-serve esp-port:local-port] [-zone +hh:mm] [-join code] [-log file] [-trace]"
 );
 
 /// How long copy waits for the next byte from the Next.
@@ -254,8 +254,14 @@ impl TapeSound {
 /// `.cbb show -tape`: the image as a tape in eleven blocks, each of the
 /// Next's 8K banks with its index as the flag and the palette last,
 /// played through the Pi's sound, which the Next hands to EAR (NextReg
-/// 0xA2 bit 0); a byte 3 from the Next stops it. About 8 minutes.
+/// 0xA2 bit 0); a byte 3 from the Next stops it, also when the sound takes
+/// nothing more. About 8 minutes.
 fn play_tape(bytes: &[u8]) -> Result<()> {
+    use std::sync::{Arc, atomic::AtomicBool, atomic::Ordering, mpsc};
+    enum Said {
+        Stop,
+        Written(Result<()>),
+    }
     let mut player = std::process::Command::new("aplay")
         .args(["-q", "-t", "raw", "-f", "S16_LE", "-c", "2", "-r", "44100", "-"])
         .stdin(std::process::Stdio::piped())
@@ -263,27 +269,42 @@ fn play_tape(bytes: &[u8]) -> Result<()> {
         .stderr(std::process::Stdio::null())
         .spawn()
         .context(cbb_core::en!("the Pi cannot play sound (aplay)"))?;
-    let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
-    {
-        let stop = stop.clone();
-        std::thread::spawn(move || {
-            let mut b = [0u8];
-            while let Ok(1) = std::io::stdin().read(&mut b) {
-                if b[0] == 3 {
-                    stop.store(true, std::sync::atomic::Ordering::SeqCst);
-                    return;
-                }
-            }
-        });
-    }
     let mut pipe = player.stdin.take().ok_or_else(|| Error::msg(cbb_core::en!("the Pi cannot play sound")))?;
-    let res = write_tape(bytes, &mut pipe, &stop);
-    drop(pipe);
-    if stop.load(std::sync::atomic::Ordering::SeqCst) {
-        let _ = player.kill();
+    let (tell, said) = mpsc::channel();
+    let next = tell.clone();
+    std::thread::spawn(move || {
+        let mut b = [0u8];
+        while let Ok(1) = std::io::stdin().read(&mut b) {
+            if b[0] == 3 {
+                let _ = next.send(Said::Stop);
+                return;
+            }
+        }
+    });
+    let stop = Arc::new(AtomicBool::new(false));
+    let (sound, stopped, writer) = (bytes.to_vec(), stop.clone(), tell.clone());
+    std::thread::spawn(move || {
+        let res = write_tape(&sound, &mut pipe, &stopped);
+        drop(pipe);
+        let _ = writer.send(Said::Written(res));
+    });
+    let mut written = None;
+    loop {
+        match said.recv_timeout(std::time::Duration::from_millis(50)) {
+            Ok(Said::Stop) => {
+                stop.store(true, Ordering::SeqCst);
+                let _ = player.kill();
+                let _ = player.wait();
+                return Ok(());
+            }
+            Ok(Said::Written(res)) => written = Some(res),
+            Err(_) => {}
+        }
+        // What was written still plays for a moment.
+        if written.is_some() && !matches!(player.try_wait(), Ok(None)) {
+            return written.unwrap_or(Ok(()));
+        }
     }
-    let _ = player.wait();
-    res
 }
 
 /// Writes the sound of the tape of bytes into out, as play_tape plays it,
@@ -509,10 +530,10 @@ fn frame(text: &[u8]) -> Vec<u8> {
 }
 
 /// Reads len bytes in the Spectrum character set from standard input, checks
-/// their CRC-32 and sends the text to the group, as a secret with -secret.
+/// their CRC-32 and sends the text to the group, as a hidden one with -hidden.
 fn copy(g: &Global, args: &[String]) -> Result<()> {
-    let (secret, args) = match args {
-        [f, rest @ ..] if crate::flag(f) == Some("secret") => (true, rest),
+    let (hidden, args) = match args {
+        [f, rest @ ..] if crate::flag(f) == Some("hidden") => (true, rest),
         _ => (false, args),
     };
     let [len, crc] = args else { return Err(Error::msg(USAGE)) };
@@ -545,7 +566,7 @@ fn copy(g: &Global, args: &[String]) -> Result<()> {
     }
     let h = control::Header {
         op: "copy".into(),
-        kind: if secret { "secret".into() } else { String::new() },
+        kind: if hidden { "secret".into() } else { String::new() },
         ..Default::default()
     };
     request(g, &control::Message::new(h, from_spectrum(&data).into_bytes()))?;

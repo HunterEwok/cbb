@@ -6,7 +6,7 @@
 //! which are read again when they change.
 
 use std::fs;
-use std::io::{self, Write};
+
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
@@ -20,7 +20,7 @@ use rustls::pki_types::pem::PemObject;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer, UnixTime};
 use rustls::time_provider::TimeProvider;
 
-use crate::disk::private_file;
+use crate::disk::read_or_make;
 use crate::{Log, lock};
 
 /// Where the certificate and its key come from.
@@ -75,31 +75,11 @@ fn config(chain: Vec<CertificateDer<'static>>, key: PrivateKeyDer<'static>) -> R
         .with_no_client_auth()
         .with_single_cert(chain, key)
         .map_err(bad)?;
-    cfg.alpn_protocols = vec![b"http/1.1".to_vec()];
+    cfg.alpn_protocols = vec![b"h2".to_vec()];
     // Neither tickets nor early data: each connection stands for itself.
     cfg.send_tls13_tickets = 0;
     cfg.max_early_data_size = 0;
     Ok((Arc::new(cfg), spki))
-}
-
-/// Reads a file of the server's own, or makes it whole.
-fn read_or_make(path: &Path, make: impl FnOnce() -> Result<Vec<u8>>) -> Result<Vec<u8>> {
-    let at = |what: &str| cbb_core::en!("cannot {} {}", what, path.display());
-    match fs::read(path) {
-        Err(e) if e.kind() == io::ErrorKind::NotFound => {}
-        r => return r.map_err(|e| Error::with(at("read"), e)),
-    }
-    let b = make()?;
-    let tmp = path.with_extension("new");
-    let write = || {
-        let _ = fs::remove_file(&tmp);
-        let mut f = private_file(&tmp)?;
-        f.write_all(&b)?;
-        f.sync_all()?;
-        fs::rename(&tmp, path)
-    };
-    write().map_err(|e| Error::with(at("write"), e))?;
-    Ok(b)
 }
 
 fn load(keys: &Keys, dir: &Path) -> Result<(Arc<ServerConfig>, [u8; 32])> {
@@ -107,7 +87,7 @@ fn load(keys: &Keys, dir: &Path) -> Result<(Arc<ServerConfig>, [u8; 32])> {
         Keys::Own => {
             let key = Zeroizing::new(read_or_make(&dir.join("key.p8"), new_key)?);
             let signer = signing_key(&key)?;
-            let cert = read_or_make(&dir.join("cert.der"), || self_signed("cbb-mailbox", &signer))?;
+            let cert = read_or_make(&dir.join("cert.der"), || self_signed("localhost", &signer))?;
             config(vec![cert.into()], PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(key.to_vec())))
         }
         Keys::Files(cert, key) => {

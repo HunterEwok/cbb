@@ -4,6 +4,8 @@
 //! One run of the simulation (docs/testing.md, "The simulation"): the group of
 //! `tests/group` in troubles that all come from one number.
 
+mod distant;
+mod invited;
 mod joined;
 mod made;
 mod moved;
@@ -14,22 +16,25 @@ use std::fmt::Write as _;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::Ordering::Relaxed;
 
-use cbb_core::bus::clip::Times;
+use cbb_core::bus::clip::{Content, Times};
 use cbb_core::bus::error::{Error, Kind};
-use cbb_core::bus::member::{Event, Waiting};
+use cbb_core::bus::member::{Event, Member, Waiting};
 use cbb_core::bus::memory::{Memory, Plan, Room};
+use cbb_core::bus::node::Signer;
+use cbb_core::bus::owner::InChip;
 use cbb_core::bus::records::{MemoryRecords, RecordName, Records};
 use cbb_core::bus::switch::Off;
 use cbb_core::bus::transport::Flying;
 use cbb_core::random::testing::Repeats;
 use cpb::device::names::{KeyLocation, RecordKind, Role, StopReason};
-use cpb::status::Status;
 
-use crate::group::{Change, EPOCH, Group, HOST, ONE, OUTSIDE, Says, TWO};
+use crate::group::{Change, Desk, EPOCH, Group, HOST, Hand, ONE, OUTSIDE, Says, TWO, plain};
+pub use distant::{Distant, distant};
+pub use invited::{Invited, invited};
 pub use joined::{Joined, joined};
 pub use made::{Life, made};
 use moved::Road;
-use watch::Watch;
+use watch::{Knows, Watch};
 
 const ALL: [usize; 4] = [HOST, ONE, TWO, OUTSIDE];
 const NAMES: [&str; 4] = ["the host", "one", "two", "three"];
@@ -47,6 +52,12 @@ const TOLD_EPOCHS: u16 = 64;
 /// How often the devices may act at one moment before they are taken to
 /// never come to rest.
 const RESTLESS: usize = 20_000;
+
+/// Whether the owner key of this run is in a chip that asks a person, who takes a
+/// while: every eighth, and none that [`crate::FOUND`] and its like name.
+fn in_chip(number: u64) -> bool {
+    number % 8 == 7
+}
 
 /// The numbers of a run, xorshift64.
 struct Random(u64);
@@ -113,13 +124,17 @@ pub struct Done {
     pub closed: usize,
     pub behind: usize,
     pub lost_signatures: usize,
-    pub met_late: usize,
-    /// How many times the bus stopped a device by its own defect: see
-    /// [`World::excuse`].
-    pub defects: usize,
+    /// The changes that waited for the person, and what they said to it.
+    pub waited: usize,
     pub moves: usize,
     /// The moves that the person gave up, or that a rule or the disk refused.
     pub stays: usize,
+    /// The moves with the copy that some device kept.
+    pub kept: usize,
+    /// The moves that repeated the one of a lost device.
+    pub repeated: usize,
+    /// Those that repeated more than one.
+    pub twice: usize,
     /// The sum of everything that went over the network.
     pub sum: u64,
 }
@@ -193,6 +208,9 @@ struct World<'m> {
     /// How long a session lasts at most.
     session: u64,
     copies: usize,
+    /// The owner key is in a chip.
+    chip: bool,
+    waited: usize,
     /// What the device key held outside says when it signs: whether the
     /// platform says that it does so again.
     signs: Says,
@@ -202,17 +220,15 @@ struct World<'m> {
     filled: bool,
     watch: Watch,
     cuts: usize,
-    /// The runs whose devices heard each other only in the next session.
-    met_late: usize,
-    defects: usize,
     history: Vec<String>,
     /// Whether the history is a close one, and what of each log is in it.
     close: bool,
     logged: [usize; 4],
+    knows: [Knows; 4],
 }
 
 impl<'m> World<'m> {
-    fn new(number: u64, close: bool, moves: bool, spare: [Vec<&'m mut Memory>; 4]) -> World<'m> {
+    fn new(number: u64, close: bool, moves: bool, spare: [Vec<&'m mut Memory<'m>>; 4]) -> World<'m> {
         let mut g = Group::new();
         g.spare = spare;
         g.times = Times::default();
@@ -238,16 +254,17 @@ impl<'m> World<'m> {
             epoch: EPOCH,
             session: HOUR,
             copies: 0,
+            chip: in_chip(number),
+            waited: 0,
             signs: if number.is_multiple_of(2) { Says::Again } else { Says::Yes },
             refused: false,
             filled: false,
             watch: Watch::new(),
             cuts: 0,
-            met_late: 0,
-            defects: 0,
             history: Vec::new(),
             close,
             logged: [0; 4],
+            knows: Default::default(),
         }
     }
 
@@ -260,10 +277,12 @@ impl<'m> World<'m> {
             closed: self.closure.is_some().into(),
             behind: ALL.iter().filter(|d| self.waiting(**d) == Some(Waiting::Behind)).count(),
             lost_signatures: self.g.desk.lost,
-            met_late: self.met_late,
-            defects: self.defects,
+            waited: self.waited,
             moves: self.road.as_ref().map_or(0, |r| r.moves),
             stays: self.road.as_ref().map_or(0, |r| r.stays),
+            kept: self.road.as_ref().map_or(0, |r| r.kept),
+            repeated: self.road.as_ref().map_or(0, |r| r.repeated),
+            twice: self.road.as_ref().map_or(0, |r| r.twice),
             sum: self.watch.sum,
         }
     }
@@ -395,7 +414,8 @@ impl<'m> World<'m> {
     /// The device whose key is held outside is a phone. Another device starts
     /// while it is locked, so that it owes it an answer, and then the person
     /// unlocks it for some seconds. While it is locked it keeps its session,
-    /// unless a change of the owner key ends it (format 7.1 of the bus).
+    /// unless a change of the owner key ends it (format 7.1 of the bus). When the
+    /// disk did not take the record of a session, there is none to keep.
     fn unlocked(&mut self) -> Result<(), String> {
         if self.signs != Says::Again || self.full[OUTSIDE] {
             return Ok(());
@@ -411,6 +431,7 @@ impl<'m> World<'m> {
         self.refused = true;
         *self.g.element.lock().unwrap() = Says::Locked;
         self.start(other)?;
+        let fails = self.g.records[OUTSIDE].slips();
         for (says, ms) in [(Says::Locked, 10_000), (Says::Again, seconds * 1_000), (Says::Locked, 3 * MINUTE)] {
             *self.g.element.lock().unwrap() = says;
             let session = |w: &Self| w.g.members[OUTSIDE].as_ref().map(|m| (m.standing().boots, m.standing().group.0));
@@ -418,7 +439,8 @@ impl<'m> World<'m> {
             self.drive(OUTSIDE)?;
             self.pass(ms)?;
             let same_epoch = |(_, epoch)| before.is_none_or(|(_, e)| e == epoch);
-            if says == Says::Locked && session(self).is_some_and(|s| Some(s) != before && same_epoch(s)) {
+            let failed = fails && !self.g.records[OUTSIDE].slips();
+            if says == Says::Locked && !failed && session(self).is_some_and(|s| Some(s) != before && same_epoch(s)) {
                 return Err("three is locked and ends its session".into());
             }
         }
@@ -431,7 +453,7 @@ impl<'m> World<'m> {
         self.tell(format!("{} gets messages of earlier once more", NAMES[d]));
         for _ in 0..self.past.len().min(20) {
             let at = self.random.below(self.past.len() as u64) as usize;
-            let mut m = Flying { to: self.g.ids[d], ..self.past[at].clone() };
+            let mut m = Flying { to: self.g.ids[d], line: Flying::ANY, ..self.past[at].clone() };
             if self.random.of(30) {
                 m.from = self.random.one(&self.g.ids);
             }
@@ -446,9 +468,6 @@ impl<'m> World<'m> {
     fn arrive(&mut self, m: &Flying) -> Result<(), String> {
         // It may have come back as another device meanwhile.
         let Some(d) = self.g.ids.iter().position(|id| *id == m.to) else { return Ok(()) };
-        if let Some(to) = &self.g.members[d] {
-            self.watch.arrives(m, to.standing().group);
-        }
         self.g.net.deliver(m);
         self.drive(d)
     }
@@ -484,6 +503,9 @@ impl<'m> World<'m> {
             self.g.stop(d);
             return self.excuse(d, "start", &e);
         }
+        let id = self.g.ids[d];
+        self.knows[d].starts();
+        self.knows[d].look(self.g.members[d].as_ref().unwrap(), id);
         self.after(d)?;
         self.drive(d)
     }
@@ -493,16 +515,9 @@ impl<'m> World<'m> {
         self.full[d] || self.g.records[d].dark() || self.slipped[d]
     }
 
-    /// An error is excused by a disk that did not write, and by one defect of
-    /// the bus, at this one place in it: `KeyNotInGroup` stops a device that
-    /// has no session, because the record of a new one was not written. The
-    /// runs count it. This exception goes once the bus discards that message
-    /// (format 7.6 of the bus).
+    /// An error is excused by a disk that did not write.
     fn excuse(&mut self, d: usize, doing: &str, e: &Error) -> Result<(), String> {
-        const PLACE: &str = "at cpb/src/device/removal.rs:185";
-        let defect = matches!(e, Error::Bus { status: Status::Internal, cause, .. } if cause.ends_with(PLACE));
-        self.defects += usize::from(defect);
-        if self.wrong(d) || defect {
+        if self.wrong(d) {
             self.tell(format!("{} does not {doing}: {e}", NAMES[d]));
             return Ok(());
         }
@@ -515,9 +530,12 @@ impl<'m> World<'m> {
         d: usize,
         what: impl FnOnce(&mut cbb_core::bus::member::Member<'m>, u64) -> Result<(), Error>,
     ) -> Result<(), String> {
-        let now = self.g.now + self.g.ahead[d];
+        let (now, id) = (self.g.now + self.g.ahead[d], self.g.ids[d]);
         let Some(m) = self.g.members[d].as_mut() else { return Ok(()) };
-        match what(m, now) {
+        self.knows[d].look(m, id);
+        let done = what(m, now);
+        self.knows[d].look(m, id);
+        match done {
             // A rule of CBB refused it, and said so.
             Err(e) if e.kind() != Kind::Refused => self.excuse(d, "do it", &e)?,
             _ => {}
@@ -527,28 +545,128 @@ impl<'m> World<'m> {
     }
 
     fn copy(&mut self, d: usize) -> Result<(), String> {
-        let secret = self.random.of(25);
+        let hidden = self.random.of(25);
         self.copies += 1;
         let text = self.watch.text(self.copies);
         if self.on(d) {
-            self.tell(format!("{} copies number {}, secret: {secret}", NAMES[d], self.copies));
+            self.tell(format!("{} copies number {}, hidden: {hidden}", NAMES[d], self.copies));
         }
-        self.act(d, |m, now| {
-            let text = zeroize::Zeroizing::new(text);
-            if secret { m.secret(now, text) } else { m.copy(now, text) }.map(drop)
-        })
+        self.act(d, |m, now| m.copy(now, Content { hidden, ..plain(&text) }).map(drop))
     }
 
+    /// The owner changes the settings of the group on the host that is on, in
+    /// the troubles of [`World::signs`].
     fn settings(&mut self) -> Result<(), String> {
-        let (minutes, admin) = (1 + self.random.below(60), self.random.one(&self.others()));
-        let (admin, on) = (self.g.ids[admin], self.random.of(50));
-        if self.random.of(50) {
-            self.tell(format!("the host sets that a copy lives {minutes} minutes"));
-            self.act(self.g.host, |m, now| m.set_lifetimes(now, Some(minutes * MINUTE), None))
-        } else {
-            self.tell("the host makes an admin, or no longer".into());
-            self.act(self.g.host, |m, now| m.set_admin(now, admin, on))
+        // The bus approves nothing in the first epoch of the test group.
+        if !self.on(self.g.host) || self.closure.is_some() || self.epoch == EPOCH {
+            return Ok(());
         }
+        let (minutes, other, on) = (1 + self.random.below(60), self.random.one(&self.others()), self.random.of(50));
+        let what = self.random.below(3);
+        let id = self.g.ids[other];
+        self.tell(match what {
+            0 => format!("the owner sets that a copy lives {minutes} minutes"),
+            1 => format!("the owner makes {} an admin: {on}", NAMES[other]),
+            _ => format!("the owner lets {} keep a copy of the group: {on}", NAMES[other]),
+        });
+        let (answer, _) = self.signs(|m, now, owner| match what {
+            0 => m.set_lifetimes(now, owner, Some(minutes * MINUTE), None),
+            1 => m.set_admin(now, owner, id, on),
+            _ => m.set_copy(now, owner, id, on),
+        })?;
+        match answer {
+            Err(e) if e.kind() != Kind::Refused => self.excuse(self.g.host, "change the settings", &e)?,
+            _ => {}
+        }
+        self.after(self.g.host)?;
+        self.drive(self.g.host)
+    }
+
+    /// The owner signs a change of the group on the host that is on. The power
+    /// may go while they do, one write may fail, and they may refuse to sign,
+    /// which is an answer like any other then: whether they did comes with it. A
+    /// key in a chip takes its time.
+    fn signs(
+        &mut self,
+        change: impl FnOnce(&mut Member<'m>, u64, Box<dyn Signer>) -> Result<(), Error>,
+    ) -> Result<(Result<(), Error>, bool), String> {
+        let refuses = !self.calm && self.random.of(10);
+        let (trouble, after, kept) = (self.random.below(3), self.random.below(8) as usize, self.random.of(50));
+        if !self.calm && trouble == 0 {
+            self.tell(format!("the power of the host goes after {after} records, that one kept: {kept}"));
+            self.cut(self.g.host, after, kept);
+        } else if !self.calm && trouble == 1 {
+            self.tell(format!("a write of the host fails after {after} records"));
+            (self.slipped[self.g.host], self.filled) = (true, true);
+            self.g.records[self.g.host].slip(after, 28);
+        }
+        let hand = self.g.hand(refuses);
+        let signed = hand.signed.clone();
+        let (now, before) = (self.g.now + self.g.ahead[self.g.host], self.g.member(self.g.host).standing().group);
+        let (host, id) = (self.g.host, self.g.ids[self.g.host]);
+        let key = if host == OUTSIDE { KeyLocation::External } else { KeyLocation::InLibrary };
+        let was = Desk::state_of(&self.g.records[host], key, now)?;
+        self.knows[host].look(self.g.members[host].as_ref().unwrap(), id);
+        let (owner, waits): (Box<dyn Signer>, _) =
+            if self.chip { (Box::new(InChip::new(hand.public_key())), Some(hand)) } else { (Box::new(hand), None) };
+        let mut answer = change(self.g.member(host), now, owner);
+        self.knows[host].look(self.g.members[host].as_ref().unwrap(), id);
+        if let (Err(Error::Awaits), Some(hand)) = (&answer, waits) {
+            let Some(late) = self.confirms(hand)? else { return Ok((Ok(()), true)) };
+            answer = late;
+        }
+        let now = self.g.now + self.g.ahead[host];
+        let approved = RecordName::Bus { kind: RecordKind::ApprovedChange.value(), index: 0 };
+        let group = self.g.member(self.g.host).standing().group;
+        let (done, stored) = (group != before, self.g.records[self.g.host].load().unwrap());
+        let waits = stored.iter().any(|(name, _)| *name == approved);
+        // What came into force may be the change of before, which the host made
+        // first: a signature is there once its records lead to its own state.
+        let signed = std::mem::take(&mut *signed.lock().unwrap());
+        let mut there = signed.is_empty() && (done || waits);
+        let is = Desk::state_of(&self.g.records[self.g.host], key, now)?;
+        for (number, content) in (was.1 + 1..).zip(signed) {
+            let has = (was.0, number) <= is;
+            there |= has;
+            self.g.desk.signed_there((was.0, number), content, has)?;
+        }
+        self.tell(format!("the host answers {answer:?}, refused: {refuses}, it is in force: {done}"));
+        match &answer {
+            Err(e @ Error::Unfinished(_)) if !there => {
+                Err(format!("the host says that it goes on with a change that it did not save: {e}"))
+            }
+            Err(Error::Unsigned) if refuses => Ok((Ok(()), true)),
+            _ => Ok((answer, false)),
+        }
+    }
+
+    /// The person looks at the question of the chip, and the group goes on
+    /// meanwhile. What the change came to; None when the host went off before.
+    fn confirms(&mut self, mut hand: Hand) -> Result<Option<Result<(), Error>>, String> {
+        let host = self.g.host;
+        self.tell("the chip asks the person".into());
+        self.waited += 1;
+        self.after(host)?;
+        self.drive(host)?;
+        for _ in 0..self.random.below(4) {
+            if self.random.of(50) {
+                let d = self.random.one(&ALL);
+                self.copy(d)?;
+            }
+            let ms = self.random.one(&[0, SECOND, 20 * SECOND, 5 * MINUTE, 2 * self.session]);
+            self.pass(ms)?;
+        }
+        let (now, id) = (self.g.now + self.g.ahead[host], self.g.ids[host]);
+        let Some(m) = self.g.members[host].as_mut() else {
+            self.tell("the host went off before the person said anything".into());
+            return Ok(None);
+        };
+        let content = m.to_sign().ok_or("the host does not know any more what the person is asked about")?;
+        hand.begin(0, "", content);
+        let signature = hand.ready().and_then(|(_, s)| s);
+        let answer = m.owner_signs(now, signature.as_deref());
+        self.knows[host].look(m, id);
+        Ok(Some(answer))
     }
 
     /// The owner changes the group, mostly on the host while it is off for the
@@ -618,36 +736,22 @@ impl<'m> World<'m> {
     /// remove it once more later.
     fn remove(&mut self) -> Result<(), String> {
         let Some(d) = self.removing.filter(|_| self.on(self.g.host)) else { return Ok(()) };
-        let refuses = !self.calm && self.random.of(10);
-        let (trouble, after, kept) = (self.random.below(3), self.random.below(8) as usize, self.random.of(50));
-        self.tell(format!("the owner removes {} on the host that is on, refuses: {refuses}", NAMES[d]));
-        if !self.calm && trouble == 0 {
-            self.tell(format!("the power of the host goes after {after} records, that one kept: {kept}"));
-            self.cut(self.g.host, after, kept);
-        } else if !self.calm && trouble == 1 {
-            self.tell(format!("a write of the host fails after {after} records"));
-            (self.slipped[self.g.host], self.filled) = (true, true);
-            self.g.records[self.g.host].slip(after, 28);
+        self.tell(format!("the owner removes {} on the host that is on", NAMES[d]));
+        let id = self.g.ids[d];
+        let (answer, refused) = self.signs(|m, now, owner| m.remove(now, owner, &[id]))?;
+        // They remove it once more when it is on again.
+        if !self.on(self.g.host) {
+            return Ok(());
         }
-        let owner = self.g.hand(refuses);
-        let signed = owner.signed.clone();
-        let answer = self.g.remove_by(owner, d);
         let listed = self.g.listed(d);
-        let approved = RecordName::Bus { kind: RecordKind::ApprovedChange.value(), index: 0 };
-        let there = !listed || self.g.records[self.g.host].load().unwrap().iter().any(|(name, _)| *name == approved);
-        let signed = std::mem::take(&mut *signed.lock().unwrap());
-        self.g.desk.signed_there(signed, there)?;
-        self.tell(format!("the host answers {answer:?}, it is in the group: {listed}"));
         match answer {
-            Ok(()) if listed => return Err("the host says that it removed a device, which is in the group".into()),
+            Ok(()) if listed && !refused => {
+                return Err("the host says that it removed a device, which is in the group".into());
+            }
             // It was done when the host said that it was not yet, or the
             // owner did it before.
             Err(Error::Rule { code: "devices/unknown", .. }) if !listed => {}
             Err(_) if !listed => return Err("the host removed a device and says that it did not".into()),
-            Err(Error::Unsigned) if refuses => {}
-            Err(e @ Error::Unfinished(_)) if !there => {
-                return Err(format!("the host says that it goes on with a change that it did not save: {e}"));
-            }
             Ok(()) => {}
             Err(e) => self.excuse(self.g.host, "remove a device", &e)?,
         }
@@ -691,8 +795,12 @@ impl<'m> World<'m> {
     fn drive(&mut self, d: usize) -> Result<(), String> {
         let ahead = self.g.ahead[d];
         let now = self.g.now + ahead;
+        let id = self.g.ids[d];
         let Some(m) = self.g.members[d].as_mut() else { return Ok(()) };
-        match m.drive(now) {
+        self.knows[d].look(m, id);
+        let driven = m.drive(now);
+        self.knows[d].look(m, id);
+        match driven {
             Ok(due) => self.due[d] = due.map(|t| t.saturating_sub(ahead)),
             Err(e) => {
                 self.excuse(d, "go on", &e)?;
@@ -712,10 +820,11 @@ impl<'m> World<'m> {
         }
         for m in self.g.net.take_held() {
             self.watch.message(&m)?;
+            self.watch.sends(&m, &self.knows[d])?;
             if self.close {
                 // A device that comes anew has another key.
                 let of = |id| self.g.ids.iter().position(|i| *i == id).map_or("one that is gone", |d| NAMES[d]);
-                self.tell(format!("  {} to {}: {}", of(m.from), of(m.to), watch::look(&m.bytes)));
+                self.tell(format!("  {} to {}: {}", of(m.from), of(m.to), watch::look(&m)));
             }
             // As many of late as of early.
             if self.past.len() < 200 {
@@ -865,6 +974,8 @@ impl<'m> World<'m> {
             }
             for other in ALL {
                 self.g.net.part(self.g.ids[d], self.g.ids[other], false);
+                // A real connection that lost something is over, and there is another one.
+                self.g.net.breaks(self.g.ids[d], self.g.ids[other]);
             }
         }
         if self.change.is_some() {
@@ -882,73 +993,51 @@ impl<'m> World<'m> {
         }
         self.close()?;
         // A device that could not begin a session tries again within ten.
-        self.pass(if self.filled || self.refused { 11 } else { 5 } * MINUTE)?;
+        for _ in 0..if self.filled || self.refused { 11 } else { 5 } {
+            // Two devices that do not know each other connect again each minute.
+            for d in ALL.into_iter().filter(|d| self.removed[*d]) {
+                self.g.net.greets(self.g.ids[d], self.g.ids[self.g.host]);
+            }
+            self.pass(MINUTE)?;
+        }
         if owes {
             self.pass(self.session + MINUTE)?;
         }
         // One that the bus stopped (see `excuse`) is started by its person.
         self.start_all()?;
-        // The host and a device it no longer knows talk of that once in a
-        // session of each (format 7.6 of the bus). When a message of it was
-        // lost, the device hears of it in the next session.
-        if ALL.iter().any(|d| self.removed[*d] && matches!(self.waiting(*d), None | Some(Waiting::Host))) {
-            for _ in 0..2 {
-                self.pass(self.session)?;
-                self.drift()?;
-            }
+        // The host tells a removed device so within these minutes. One that it cannot
+        // tell goes on in its session until that ends.
+        if ALL.into_iter().any(|d| self.untold(d)) {
+            self.pass(self.session + MINUTE)?;
         }
         self.start_all()
     }
 
-    /// The clocks of the devices move apart, as real ones do within a day.
-    /// Devices turned on in one millisecond would otherwise begin every
-    /// session in one, and what the host says of the session of a removed
-    /// device would always come just after its end.
-    fn drift(&mut self) -> Result<(), String> {
-        for d in ALL {
-            self.g.ahead[d] += d as u64 * SECOND;
-            self.drive(d)?;
-        }
-        Ok(())
-    }
-
-    /// Whether two devices do not hear each other because the group changed
-    /// while they began to. The bus brings them together in the next session
-    /// of either. The host answers once more instead (format 7.4 of the bus).
-    /// This exception goes once the bus answers again (docs/bus.md,
-    /// "Joining the exchange").
-    fn apart(&mut self, a: usize, b: usize) -> bool {
-        if a == b || a == self.g.host || b == self.g.host || !self.on(a) || !self.on(b) {
+    /// Whether `d` was removed and the host says nothing to it (see `check`).
+    fn untold(&mut self, d: usize) -> bool {
+        if !self.on(d) || !self.removed[d] {
             return false;
         }
-        let mut of = |d: usize| {
-            let s = self.g.member(d).standing();
-            ((self.g.ids[d].0.to_vec(), s.boots), s.group)
-        };
-        let ((a, in_a), (b, in_b)) = (of(a), of(b));
-        self.watch.missed(&a, &b, in_b) || self.watch.missed(&b, &a, in_a)
+        self.closure.is_some() || self.epoch - self.g.member(d).standing().group.0 > KEPT_EPOCHS
     }
 
-    /// Copies the last thing on `from`: all devices of `there` have it, but
-    /// for those that are `apart` from it, and nobody else. False when one of
-    /// those did not get it.
-    fn last(&mut self, from: usize, there: &[usize], apart: [bool; 4]) -> Result<bool, String> {
+    /// Copies the last thing on `from`: all devices of `there` have it, and
+    /// nobody else.
+    fn last(&mut self, from: usize, there: &[usize]) -> Result<(), String> {
         self.copies += 1;
         let last = self.watch.text(self.copies);
         self.tell(format!("{} copies number {}, the last", NAMES[from], self.copies));
         let text = last.clone();
-        self.act(from, |m, now| m.copy(now, zeroize::Zeroizing::new(text)).map(drop))?;
+        self.act(from, |m, now| m.copy(now, plain(&text)).map(drop))?;
         // A copy lives a minute at least.
         self.pass(MINUTE / 2)?;
-        let mut all = true;
         for d in ALL {
             let has = self.on(d) && self.g.shown(d).is_some_and(|t| t == last);
-            if has != there.contains(&d) && (has || !apart[d]) {
+            if has != there.contains(&d) {
                 return Err(format!("{} has the last copy: {has}", NAMES[d]));
             }
-            all &= has == there.contains(&d);
         }
-        Ok(all)
+        Ok(())
     }
 
     /// Whether `epoch` is of a host before the one of now, which may not serve
@@ -1038,19 +1127,14 @@ impl<'m> World<'m> {
                 return Err(format!("{} is in {:?}, the host in {:?}", NAMES[d], standing.group, host.group));
             }
             if *self.g.member(d).settings() != settings {
-                return Err(format!("{} has other settings than the host", NAMES[d]));
+                let has = self.g.member(d).settings();
+                return Err(format!("{} has other settings than the host: {has:?}, and not {settings:?}", NAMES[d]));
             }
         }
         self.check_moves(&there)?;
         if !there.is_empty() {
             let from = self.random.one(&there);
-            let apart = ALL.map(|d| self.apart(from, d));
-            if !self.last(from, &there, apart)? {
-                // Until one of the two begins its next session.
-                self.pass(self.session + MINUTE)?;
-                self.last(from, &there, [false; 4])?;
-                self.met_late += 1;
-            }
+            self.last(from, &there)?;
         }
         for d in ALL {
             self.watch.records(NAMES[d], &mut self.g.records[d])?;

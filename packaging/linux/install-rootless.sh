@@ -14,7 +14,7 @@
 # ~/.local/share/cbb, the settings in ~/.config/cbb
 # and the state in ~/.local/state/cbb, and starts the service.
 # Every program of the user can read the device's keys, so the device is
-# never the group's root, an admin or a hub. It has no firewall rules, no
+# never the group's root or an admin. It has no firewall rules, no
 # TPM, no uinput or console helper and no polkit rule, and it runs while
 # the user is logged in unless the user may linger. --no-helper leaves
 # cbb-helper out, and a device installed without it stays so on later runs
@@ -204,6 +204,7 @@ systemctl --user restart cbb.service
 if [ "$helper" = yes ]; then
 	systemctl --user enable cbb-agent.service >/dev/null 2>&1 || true
 	if systemctl --user is-active -q graphical-session.target 2>/dev/null; then
+		systemctl --user reset-failed cbb-agent.service >/dev/null 2>&1 || true
 		systemctl --user restart cbb-agent.service >/dev/null 2>&1 ||
 			note install.sh "the desktop agent did not start; it starts at your next login"
 	fi
@@ -232,7 +233,7 @@ answers "$cbb" || true
 . "$here/../update.sh"
 update_setup "$cbb" "$bin" "$auto"
 
-say "CBB is running for %s on TCP port %s, installed without root: it can never be the group's root, an admin or the hub. If a firewall limits incoming connections here, an administrator allows TCP %s and UDP 5353 from the local network. To remove it: %s" "$(id -un)" "$port" "$port" "sh $share/uninstall.sh"
+say "CBB is running for %s on TCP port %s, installed without root: it can never be the group's main device or an admin. If a firewall limits incoming connections here, an administrator allows TCP %s and UDP 5353 from the local network. To remove it: %s" "$(id -un)" "$port" "$port" "sh $share/uninstall.sh"
 run=cbb
 case ":$PATH:" in
 *":${cbb%/*}:"*) ;;

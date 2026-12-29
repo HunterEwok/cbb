@@ -6,12 +6,11 @@
 //! turning both off. Each goes through the switches of this computer's own
 //! user first, and is kept in this computer's log of pastes or actions.
 
-use cbb_api::v1::{self as api, command_send::paste::What, event::Event as E, request::Op, response::Result as R};
+use cbb_api::v1::{self as api, command_send::paste::What, event::Event as E};
 use cbb_core::bytes::hex;
 use cbb_core::refusal;
-use cbb_engine::Engine as _;
 use cbb_engine::cpb::{Command, Commander};
-use cbb_engine::error::{self, Details};
+use cbb_engine::error;
 
 use super::*;
 
@@ -19,17 +18,15 @@ use super::*;
 /// request, so that the answer reaches that device first.
 const RESTART_AFTER: Duration = Duration::from_millis(500);
 
-/// How long the group's copy of a remote paste has to come, when the command
-/// was faster.
-const COPY_WAIT: Duration = Duration::from_secs(5);
 /// How long the user's session has to put images or files in.
 const COPY_PASTE_WAIT: Duration = Duration::from_secs(8);
 
 /// A remote paste.
 struct RemotePaste {
-    /// Its text, or the ID of the group's copy, in hex.
+    /// Its text, or the ID of the images or files that the sender offers for
+    /// it, in hex.
     text: String,
-    /// It is a copy of images or files, whose ID `text` is.
+    /// It is images or files, whose ID `text` is.
     media: bool,
     secret: bool,
     /// Typed out rather than pasted.
@@ -60,13 +57,14 @@ fn key_of(from: &Commander) -> String {
 fn outcome(e: Ended) -> Result<(), api::Error> {
     match e.status.as_str() {
         "done" => Ok(()),
+        // A failure says what failed, as a refusal without a word says why.
         "refused" => Err(error::command_refused(&e.why, &e.reason)),
-        _ => Err(error::failed("command/failed", "The device could not do it.").details(e.reason)),
+        _ => Err(error::command_refused("", &e.reason)),
     }
 }
 
 fn not_saved(e: &Error) -> api::Error {
-    error::failed("computer/save", "This computer could not keep the setting.").details(e.for_log())
+    crate::files::not_kept("computer/save", "This computer could not keep the setting.", e)
 }
 
 impl Service {
@@ -87,16 +85,14 @@ impl Service {
             Command::Paste(p) => {
                 let (text, media, secret) = match p.what {
                     Some(What::Text(text)) => (text, false, p.secret),
-                    Some(What::Copy(id)) => match self.copy_to_paste(&id) {
-                        Some(c) if matches!(c.kind(), api::CopyKind::Media | api::CopyKind::Files) => {
-                            (hex(&id), true, false)
-                        }
-                        Some(c) => (c.text.clone(), false, c.kind() == api::CopyKind::Secret),
-                        None => {
-                            (self.log)(&cbb_core::said!("cbb: {who} asked to paste a copy that is not here"));
-                            return Err(error::command_refused(refusal::COPY_MISSING, "the group's copy is not here"));
-                        }
-                    },
+                    Some(What::Copy(id)) if self.engine().offered(&id) => (hex(&id), true, false),
+                    Some(What::Copy(_)) => {
+                        (self.log)(&cbb_core::said!("cbb: {who} asked to paste images or files that it did not offer"));
+                        return Err(error::command_refused(
+                            refusal::COPY_MISSING,
+                            "the images or files were not offered",
+                        ));
+                    }
                     None => return Err(error::refused("api/args", "Say what to paste.")),
                 };
                 let paste = RemotePaste { text, media, secret, typed: p.r#type, enter: p.enter };
@@ -113,7 +109,6 @@ impl Service {
                 (self.log)(&cbb_core::said!("cbb: {who} turned the quick actions off here"));
                 Ok(())
             }
-            Command::Relay(r) => self.ended(who, "", self.hub_from(who, r.on)),
             // The group itself mutes this device, and turns its exchange and
             // its way over the internet off.
             Command::Mute(_) | Command::Unmute(_) | Command::SyncOff(_) | Command::SyncOn(_) | Command::AwayOff(_) => {
@@ -129,42 +124,6 @@ impl Service {
         let mut set = actions::load(&self.state_dir)?;
         set.all_off();
         self.save_actions(&set)
-    }
-
-    /// The device `who` makes this computer a hub, or ends that.
-    fn hub_from(&self, who: &str, on: bool) -> Ended {
-        let refused = |why: &str, reason: String| Ended { status: "refused".into(), why: why.into(), reason };
-        if let Err(e) = self.hub.allow(on) {
-            return Ended { status: "failed".into(), reason: e.for_log(), ..Default::default() };
-        }
-        let turned = if on { "made this computer a hub" } else { "ended this computer's being a hub" };
-        (self.log)(&cbb_core::said!("cbb: {who} {turned}"));
-        self.engine().hub_changed();
-        if on && !self.hub.serves() {
-            return refused(refusal::NOT_A_HUB, "no address leads to this computer from the internet".into());
-        }
-        if on && !self.internet() {
-            return refused(refusal::HUB_OFF, "the way over the internet is off here".into());
-        }
-        Ended { status: "done".into(), ..Default::default() }
-    }
-
-    /// Whether the way over the internet is on here.
-    fn internet(&self) -> bool {
-        matches!(self.engine().call(Op::AwayStatus(api::AwayStatus {})), Ok(R::Away(a)) if a.on)
-    }
-
-    /// The group's copy with this ID, for which it waits a little.
-    fn copy_to_paste(&self, id: &[u8]) -> Option<api::Copy> {
-        let until = Instant::now() + COPY_WAIT;
-        loop {
-            let now = self.engine.get()?.call(Op::ClipCurrent(api::ClipCurrent {}));
-            match now {
-                Ok(R::ClipCurrent(c)) if c.copy.as_ref().is_some_and(|c| c.id == id) => return c.copy,
-                Ok(_) if Instant::now() < until => std::thread::sleep(Duration::from_millis(100)),
-                _ => return None,
-            }
-        }
     }
 
     /// Runs the quick action `name` for `from`, where this computer's user
@@ -249,6 +208,9 @@ impl Service {
         match ran {
             Ok(()) => {}
             Err(actions::Failure::Refused(why)) => (res.status, res.reason) = ("refused".into(), why),
+            Err(actions::Failure::NoUser(why)) => {
+                res = Ended { status: "refused".into(), why: refusal::NO_USER.into(), reason: why }
+            }
             Err(actions::Failure::Failed(e)) => (res.status, res.reason) = ("failed".into(), e.for_log()),
         }
         res
@@ -261,13 +223,13 @@ impl Service {
         let ws: Vec<(Option<peer::Who>, SyncSender<ToWatcher>)> =
             self.watchers.lock().unwrap().iter().filter(|w| w.act).map(|w| (w.uid, w.tx.clone())).collect();
         if ws.is_empty() {
-            return Err(actions::Failure::Refused(
+            return Err(actions::Failure::NoUser(
                 "nobody is signed in here with CBB's agent running, and the actions run in the user's session".into(),
             ));
         }
         let ws = act_takers(ws, peer::at_screen);
         if ws.is_empty() {
-            return Err(actions::Failure::Refused(
+            return Err(actions::Failure::NoUser(
                 "CBB's agent runs here only as users who are not signed in at the screen, and the actions run in that user's session".into(),
             ));
         }
@@ -326,6 +288,10 @@ impl Service {
                 let text = remotepaste::clean(&body.text);
                 match (!text.is_empty()).then(|| self.peripherals.paste(&text, set.enter, body.enter)).flatten() {
                     Some((status, reason)) => {
+                        // A TV and a Bluetooth keyboard take a line break as Enter.
+                        if status == "refused" && text.contains('\n') && !set.enter {
+                            res.why = refusal::ENTER_OFF.into();
+                        }
                         (res.status, res.reason) = (status, reason);
                     }
                     None => res = self.inject(body, &text, set, &from.device.name),
@@ -333,9 +299,14 @@ impl Service {
             }
         }
         if res.status == "done" && body.media {
-            (self.log)(&cbb_core::said!("cbb: {} pasted the group's copy {} here", from.device.name, body.text));
+            (self.log)(&cbb_core::said!("cbb: {} pasted images or files here{}", from.device.name, way(from)));
         } else if res.status == "done" {
-            (self.log)(&cbb_core::said!("cbb: {} pasted {} bytes here", from.device.name, body.text.len()));
+            (self.log)(&cbb_core::said!(
+                "cbb: {} pasted {} bytes here{}",
+                from.device.name,
+                body.text.len(),
+                way(from)
+            ));
         } else {
             (self.log)(&cbb_core::said!("cbb: a paste from {}: {}: {}", from.device.name, res.status, res.reason));
         }
@@ -414,8 +385,8 @@ impl Service {
         self.hand(body, text, set, name, targets, wait)
     }
 
-    /// Hands a copy of images or files to the desktop sessions whose
-    /// clipboard takes it, once all of it is here.
+    /// Hands images or files to the desktop sessions whose clipboard takes them,
+    /// once all of them are here.
     fn inject_copy(&self, body: &RemotePaste, set: remotepaste::Settings, name: &str) -> Ended {
         let mut res = Ended { status: "refused".into(), ..Default::default() };
         let id = crate::releases::unhex(&body.text).unwrap_or_default();
@@ -577,6 +548,11 @@ pub(super) fn take_keys(grants: &mut HashMap<String, Grant>, grant: &str, req: &
     }
 }
 
+/// How a command came, for the log.
+fn way(from: &Commander) -> &'static str {
+    if from.relay { ", over a server" } else { "" }
+}
+
 /// A paste target: its kind, its user, and what reaches it.
 type Target<T> = (String, Option<peer::Who>, T);
 
@@ -596,7 +572,7 @@ pub(super) fn paste_takers<T>(
             peer::Verdict::Allowed => true,
             peer::Verdict::Unchecked if !secret => true,
             peer::Verdict::Unchecked => {
-                why = "this device cannot tell which user is at its screen, so it takes no secret pastes; send it as a paste or a typed text";
+                why = "this device cannot tell which user is at its screen, so it takes no hidden pastes; send it as a paste or a typed text";
                 false
             }
             peer::Verdict::Refused => {

@@ -18,14 +18,22 @@ use cpb::codec::MessageKind;
 use zeroize::Zeroizing;
 
 use crate::bus::DeviceId;
+use crate::bus::card::Card;
 use crate::bus::error::Error;
 use crate::bus::mark::{DeviceKind, KeyPlace, Says};
 use crate::bytes::sha256;
+use crate::mailbox::address::Address;
+use crate::mailbox::names::{Name, Token};
+use crate::mailbox::tiers::UNIT_LIFE;
 use crate::names::{device_ok, is_hidden};
 
 /// How long a code is good, unless the caller says otherwise, in seconds; and
 /// how long the digits of a new device are.
 pub const CODE_S: u32 = 300;
+/// How long an invitation is good, unless the person says otherwise, and at most,
+/// in seconds.
+pub const INVITE_S: u32 = 3600;
+pub const INVITE_MAX_S: u32 = 24 * 3600;
 /// The rounds of PBKDF2 for the digits, the most the bus takes (format 8.6 of
 /// the bus).
 pub(crate) const ROUNDS: u32 = 100_000;
@@ -34,10 +42,19 @@ pub(crate) const MAX_DIGITS: usize = 16;
 /// How long a new device that the host knows looks for the host after their
 /// connection ended, and how long the host waits for one it admitted.
 pub(crate) const LOST_MS: u64 = 120_000;
+/// The same where the two meet over a server: a phone leaves it whenever its app
+/// leaves the screen, and finds there what the host said, for so long.
+pub(crate) const LOST_FAR_MS: u64 = UNIT_LIFE * 1000;
 
 /// The start of the links.
 const JOINER: &str = "cbb://joiner?";
 const PAIR: &str = "cbb://pair?";
+const INVITE: &str = "cbb://join#";
+/// So far the clocks of two devices may be apart.
+const CLOCKS_MS: u64 = 5 * 60_000;
+/// What a person hears whose invitation is over.
+const ENDED: Error =
+    Error::Rule { code: "join/invite_late", message: "The time of this invitation is over. Ask for a new one." };
 /// The version of what follows, in a link of either kind.
 const VERSION: u8 = 1;
 /// The secret of a code the host made.
@@ -48,7 +65,7 @@ pub(crate) const SECRET_AT: Range<usize> = 7..39;
 /// The most addresses a link names.
 const MAX_ADDRS: usize = 6;
 /// The longest link anybody makes.
-const MAX_LINK: usize = 1024;
+pub(crate) const MAX_LINK: usize = 1024;
 
 /// What a QR code says, or the same line typed.
 #[derive(Clone, PartialEq, Eq)]
@@ -70,6 +87,108 @@ pub enum Link {
         /// The addresses of the host, the best one first.
         addrs: Vec<SocketAddr>,
     },
+    /// Of a host, for a device that meets it over the server of the group.
+    Invite(Invite),
+}
+
+/// An invitation (docs/bus-joining.md, "From another network"). All of it is
+/// secret: whoever has it may ask to join, and may use the server.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Invite {
+    /// The secret of the host's code, and the SHA-256 of the whole code.
+    pub(crate) secret: Zeroizing<[u8; SECRET]>,
+    pub(crate) hash: [u8; 32],
+    /// The door: a mailbox that the host opened for this invitation alone.
+    pub(crate) name: Name,
+    pub(crate) token: Token,
+    /// The key of the wrapper of what goes there.
+    pub(crate) key: Token,
+    /// How many packets the server keeps of one thing.
+    pub(crate) packets: u8,
+    /// Until when it is good, in seconds since 1970 by the clock of the host.
+    pub(crate) until: u32,
+    /// The server of the group, and how often the group changed it.
+    pub server: Address,
+    pub(crate) changes: u32,
+}
+
+impl Invite {
+    /// Reads the invitation that a person has: the errors say what to ask for.
+    pub fn read(text: &str, wall: u64) -> Result<Invite, Error> {
+        let other = Error::Rule { code: "join/not_invite", message: "This is not an invitation of CBB." };
+        match Link::read(text) {
+            Ok(Link::Invite(i)) => i.left(wall).map(|_| i),
+            Ok(Link::Joiner { .. } | Link::Host { .. }) => Err(other),
+            Err(e) => Err(if e == unread() { other } else { e }),
+        }
+    }
+
+    /// The door as a sender knows a mailbox.
+    pub(crate) fn card(&self) -> Card {
+        Card {
+            number: 0,
+            address: self.server.clone(),
+            changes: self.changes.into(),
+            name: self.name,
+            token: self.token.clone(),
+            next: (self.name, self.token.clone()),
+            packets: self.packets.into(),
+            key: self.key.clone(),
+            push: Zeroizing::default(),
+        }
+    }
+
+    /// How long it is still good by the clock of this device, `wall` milliseconds
+    /// after 1970. A clock may go a little wrong; one that is far off reaches no
+    /// server either.
+    pub(crate) fn left(&self, wall: u64) -> Result<u64, Error> {
+        let left = (u64::from(self.until) * 1000).saturating_add(CLOCKS_MS).saturating_sub(wall);
+        let most = u64::from(INVITE_MAX_S) * 1000;
+        if left > 0 { Ok(left.min(most)) } else { Err(ENDED) }
+    }
+
+    fn encode(&self) -> Zeroizing<Vec<u8>> {
+        let mut b = Zeroizing::new(Vec::with_capacity(MAX_LINK));
+        b.push(VERSION);
+        for part in [self.secret.as_slice(), &self.hash, &self.name.0, self.token.as_slice(), self.key.as_slice()] {
+            b.extend_from_slice(part);
+        }
+        b.push(self.packets);
+        b.extend_from_slice(&self.until.to_be_bytes());
+        b.extend_from_slice(&self.changes.to_be_bytes());
+        // The project's server goes without saying.
+        if self.server != Address::project() {
+            b.extend_from_slice(Zeroizing::new(self.server.link()).as_bytes());
+        }
+        b
+    }
+
+    /// What follows the version.
+    fn decode(b: &[u8]) -> Option<Invite> {
+        let (secret, b) = b.split_first_chunk::<SECRET>()?;
+        let (hash, b) = b.split_first_chunk::<32>()?;
+        let (name, b) = b.split_first_chunk::<32>()?;
+        let (token, b) = b.split_first_chunk::<32>()?;
+        let (key, b) = b.split_first_chunk::<32>()?;
+        let ([packets], b) = b.split_first_chunk::<1>()?;
+        let (until, b) = b.split_first_chunk::<4>()?;
+        let (changes, server) = b.split_first_chunk::<4>()?;
+        let server = match server {
+            [] => Address::project(),
+            link => Address::from_link(core::str::from_utf8(link).ok()?).ok()?,
+        };
+        Some(Invite {
+            secret: Zeroizing::new(*secret),
+            hash: *hash,
+            name: Name(*name),
+            token: Zeroizing::new(*token),
+            key: Zeroizing::new(*key),
+            packets: Some(*packets).filter(|p| *p > 0)?,
+            until: u32::from_be_bytes(*until),
+            server,
+            changes: u32::from_be_bytes(*changes),
+        })
+    }
 }
 
 /// The person showed or typed something else than a code of CBB.
@@ -80,15 +199,15 @@ fn unread() -> Error {
 impl Link {
     /// The link of the code `code` that a host made.
     pub(crate) fn host(code: &[u8], addrs: Vec<SocketAddr>) -> Result<Link, Error> {
-        let secret = code.get(SECRET_AT).and_then(|s| <[u8; SECRET]>::try_from(s).ok());
-        let secret = Zeroizing::new(secret.ok_or(Error::Broken("join/code"))?);
-        Ok(Link::Host { secret, hash: sha256(code), addrs })
+        let (secret, hash) = split(code)?;
+        Ok(Link::Host { secret, hash, addrs })
     }
 
     /// The line of the QR code.
     pub fn text(&self) -> Zeroizing<String> {
         let mut bytes = Zeroizing::new(Vec::from([VERSION]));
         let (start, addrs) = match self {
+            Link::Invite(i) => return line(INVITE, &i.encode()),
             Link::Joiner { code, addrs } => {
                 // A code of the bus from a new device has less than 256 bytes.
                 bytes.push(u8::try_from(code.len()).unwrap_or(u8::MAX));
@@ -114,20 +233,21 @@ impl Link {
             }
             bytes.extend_from_slice(&a.port().to_be_bytes());
         }
-        let mut text = Zeroizing::new(String::with_capacity(MAX_LINK));
-        text.push_str(start);
-        URL_SAFE_NO_PAD.encode_string(bytes.as_slice(), &mut text);
-        text
+        line(start, &bytes)
+    }
+
+    /// Whether a new device made it: the host takes no other one.
+    pub(crate) fn is_joiner(&self) -> Result<(), Error> {
+        let message = "This is the code of a group. Scan it with the new device.";
+        let joiner = matches!(self, Link::Joiner { .. });
+        if joiner { Ok(()) } else { Err(Error::Rule { code: "join/group_code", message }) }
     }
 
     /// Reads the line of a QR code.
     pub fn read(text: &str) -> Result<Link, Error> {
         let text = text.trim();
-        let (joiner, rest) = match (text.strip_prefix(JOINER), text.strip_prefix(PAIR)) {
-            (Some(rest), _) => (true, rest),
-            (_, Some(rest)) => (false, rest),
-            _ => return Err(unread()),
-        };
+        let starts = [JOINER, PAIR, INVITE];
+        let (start, rest) = starts.iter().find_map(|s| Some((*s, text.strip_prefix(s)?))).ok_or_else(unread)?;
         if text.len() > MAX_LINK {
             return Err(unread());
         }
@@ -137,7 +257,10 @@ impl Link {
             let message = "This code is of a newer version of CBB. Update CBB on this device.";
             return Err(Error::Rule { code: "join/newer", message });
         }
-        if joiner {
+        if start == INVITE {
+            return Invite::decode(rest).map(Link::Invite).ok_or_else(unread);
+        }
+        if start == JOINER {
             let (length, rest) = rest.split_first().ok_or_else(unread)?;
             let (code, rest) = rest.split_at_checked(usize::from(*length)).ok_or_else(unread)?;
             return Ok(Link::Joiner { code: Zeroizing::new(code.to_vec()), addrs: addrs(rest)? });
@@ -146,6 +269,19 @@ impl Link {
         let (hash, rest) = rest.split_first_chunk().ok_or_else(unread)?;
         Ok(Link::Host { secret: Zeroizing::new(*secret), hash: *hash, addrs: addrs(rest)? })
     }
+}
+
+/// What a link has of the whole `code` of a host: its secret and its hash.
+pub(crate) fn split(code: &[u8]) -> Result<(Zeroizing<[u8; SECRET]>, [u8; 32]), Error> {
+    let secret = code.get(SECRET_AT).and_then(|s| <[u8; SECRET]>::try_from(s).ok());
+    Ok((Zeroizing::new(secret.ok_or(Error::Broken("join/code"))?), sha256(code)))
+}
+
+fn line(start: &str, bytes: &[u8]) -> Zeroizing<String> {
+    let mut text = Zeroizing::new(String::with_capacity(MAX_LINK));
+    text.push_str(start);
+    URL_SAFE_NO_PAD.encode_string(bytes, &mut text);
+    text
 }
 
 fn addrs(mut rest: &[u8]) -> Result<Vec<SocketAddr>, Error> {
@@ -220,6 +356,11 @@ pub(crate) enum Word {
     Refused,
     /// What the new device is, right before its answer to the host.
     Says(Says),
+    /// The digits of this new device are of no more use: another host tried
+    /// them, or their time is over.
+    Spent,
+    /// Another device used the invitation.
+    Used,
 }
 
 impl Word {
@@ -236,6 +377,8 @@ impl Word {
                 says = [s.key.number(), s.kind.number()];
                 (7, &says)
             }
+            Word::Spent => (8, &[]),
+            Word::Used => (9, &[]),
         };
         [&[0, kind], rest].concat()
     }
@@ -250,6 +393,8 @@ impl Word {
             ([0, 4], code) => Some(Word::Rest(code.to_vec())),
             ([0, 5], []) => Some(Word::Wrong),
             ([0, 6], []) => Some(Word::Refused),
+            ([0, 8], []) => Some(Word::Spent),
+            ([0, 9], []) => Some(Word::Used),
             // What a later version names is nothing this one knows.
             ([0, 7], [key, kind]) => Some(Word::Says(Says {
                 key: KeyPlace::from_number(*key).unwrap_or_default(),
@@ -267,37 +412,7 @@ pub(crate) fn is_word(message: &[u8]) -> bool {
 }
 
 fn is_one_of(message: &[u8], kinds: &[MessageKind]) -> bool {
-    message.get(2).is_some_and(|k| kinds.iter().any(|a| a.value() == *k))
-}
-
-/// Whether `message` is one that a new device says to the host while it joins.
-/// Nothing else of a guest reaches the bus of the host. The content of a packet
-/// is sealed, and only one with the keys of a joining opens.
-pub(crate) fn is_of_new(message: &[u8]) -> bool {
-    is_one_of(
-        message,
-        &[
-            MessageKind::NewDeviceAnnouncement,
-            MessageKind::BootstrapDeviceAnnouncement,
-            MessageKind::ShortCodeAnnouncement,
-            MessageKind::ShortCodeDeviceAnnouncement,
-            MessageKind::ShortCodeDeviceConfirmation,
-            MessageKind::Packet,
-        ],
-    )
-}
-
-/// Whether `message` is one that the host says to a new device while it joins.
-pub(crate) fn is_of_host(message: &[u8]) -> bool {
-    is_one_of(
-        message,
-        &[
-            MessageKind::BootstrapHostAnnouncement,
-            MessageKind::ShortCodeHostAnnouncement,
-            MessageKind::ShortCodeConfirmation,
-            MessageKind::Packet,
-        ],
-    )
+    MessageKind::of_message(message).is_some_and(|k| kinds.contains(&k))
 }
 
 /// Whether `message` begins the joining of a new device: everybody at its door
@@ -324,6 +439,9 @@ pub enum Step {
         name: String,
         /// What else it says of itself. Nothing proves it.
         says: Says,
+        /// The admin that brought its code; None when the person at the host has
+        /// it from the device itself.
+        by: Option<DeviceId>,
     },
     /// On the new device: the host knows it, and the person there decides.
     Waits,
@@ -356,6 +474,10 @@ pub enum Over {
     Lost,
     /// The host could not save the request of the new device.
     Unsaved,
+    /// On a new device with an invitation: another one came with it before.
+    Used,
+    /// The same: the server has no such door any more, so the host closed it.
+    Closed,
 }
 
 #[cfg(test)]

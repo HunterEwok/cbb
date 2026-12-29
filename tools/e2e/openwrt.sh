@@ -12,8 +12,8 @@
 # get.sh's CBB_RELEASE_DIR takes them. rootfs installs and removes it in
 # OpenWrt's root file system, without procd. vm boots OpenWrt's x86-64 image
 # with lan on a user-mode network that forwards SSH, installs it, and checks
-# the procd instance, the interface list, the hub's firewall rule (procd
-# service data that fw4 loads), the wait for NTP, and the removal. feed
+# the procd instance, the interface list, that /etc/config/firewall stays as
+# it is, the wait for NTP, and the removal. feed
 # builds the signed apk feed with packaging/openwrt/feed.sh and a key made
 # for the test in Alpine, whose apk has mkpkg and mkndx (OpenWrt's leaves
 # them out), and installs and removes the package from it in openwrt/rootfs.
@@ -44,12 +44,15 @@ test -f /lib/upgrade/keep.d/cbb
 test -f /etc/capabilities/cbb.json
 grep -q "^cbb:" /etc/passwd
 grep -q "^cbb:" /etc/group
-grep -q "^cbb-hub:" /etc/passwd
-test "$(id -Gn cbb-hub)" = cbb-hub
 test "$(ls -ld /etc/cbb/state | awk "{print \$3}")" = cbb
 ls /etc/rc.d | grep -q cbb
 ash -n /etc/init.d/cbb
-ash -n /usr/share/cbb/firewall.sh
+'
+# Each language is found with the tools of a router.
+languages='
+for l in zh es ru ar sw he hi; do
+	test "$(CBB_LANG=$l ash -c ". /usr/share/cbb/l10n.sh; cbb_lang")" = $l
+done
 '
 # set -x names the check that failed in CI's log.
 installed="
@@ -74,6 +77,7 @@ rootfs)
 		mkdir -p /var/lock /var/run /tmp
 		CBB_VERIFY=skip CBB_RELEASE_DIR=/rel sh /rel/get.sh --port 9000
 		$installed
+		$languages
 		sh /usr/share/cbb/uninstall.sh --purge
 		$removed
 		echo 'rootfs: installed and removed'
@@ -83,6 +87,13 @@ rootfs)
 		sh /usr/share/cbb/uninstall.sh --purge
 		$removed
 		echo 'rootfs: get.sh --no-helper installed it, and it was removed'
+		# The server stays put until the next boot, as procd does not run here.
+		CBB_VERIFY=skip CBB_RELEASE_DIR=/rel sh /rel/get.sh --server
+		test \"\$(ls -ld /etc/cbb-mailbox | awk '{print \$3}')\" = cbb-mailbox
+		ash -n /etc/init.d/cbb-mailbox
+		sh /usr/share/cbb-mailbox/uninstall.sh --purge
+		test ! -e /usr/bin/cbb-mailbox && test ! -e /etc/cbb-mailbox && test ! -e /etc/cbb-mailbox.conf
+		echo 'rootfs: get.sh --server installed the server, and it was removed'
 	"
 	;;
 feed)
@@ -107,7 +118,7 @@ feed)
 		apk info -e cbb
 		$installed_files
 		apk del cbb
-		for f in /usr/bin/cbb /etc/init.d/cbb /usr/share/cbb/firewall.sh; do
+		for f in /usr/bin/cbb /etc/init.d/cbb; do
 			if [ -e \"\$f\" ]; then echo \"apk del left \$f\" >&2; exit 1; fi
 		done
 		if ls /etc/rc.d | grep -q cbb; then echo 'left enabled' >&2; exit 1; fi
@@ -164,30 +175,11 @@ vm)
 		if netstat -ltn | grep -q ":9000 "; then echo "port 9000 listens in no group" >&2; exit 1; fi
 		echo "vm: the service runs and is told of br-lan"
 
-		# The port of the hub: service data, which fw4 loads. fw4 names such
-		# a rule by its source (ubus:cbb[instance1] rule N) in
-		# its comment, not by the name in the data.
-		sh /usr/share/cbb/firewall.sh hub-open 8765
-		test "$(sh /usr/share/cbb/firewall.sh hub-port)" = 8765
-		hubrule() { nft list ruleset | grep "ubus:cbb" | grep -q "tcp dport 8765"; }
-		for i in $(seq 20); do hubrule && break; sleep 1; done
-		if ! hubrule; then
-			echo "no hub rule in nftables; the service data and what fw4 makes of it:" >&2
-			ubus call service get_data "{\"type\":\"firewall\"}" >&2 || true
-			fw4 print 2>&1 | grep -i -B2 -A2 cbb >&2 || true
-			exit 1
-		fi
-		sh /usr/share/cbb/firewall.sh hub-close
-		for i in $(seq 20); do hubrule || break; sleep 1; done
-		if hubrule; then echo "the hub rule stayed" >&2; exit 1; fi
 		if grep -q cbb /etc/config/firewall; then echo "/etc/config/firewall was changed" >&2; exit 1; fi
-		echo "vm: the hub rule came and went with the service data"
 
 		# After a boot the service waits for NTP; ntpd itself stays out of it.
-		# The old process may take a moment to exit, and the reloads of the
-		# hub port above may still be restarting it (procd stops the old
-		# process, then starts the new one), so the service counts as stopped
-		# only after no process was seen for three seconds in a row. NTP
+		# The old process may take a moment to exit, so the service counts
+		# as stopped only after no process was seen for three seconds in a row. NTP
 		# events that ntpd sent before it stopped may still bring the flag
 		# back, more than once; then the start proves nothing and is tried
 		# again. Only a service that runs without the flag fails, and the
@@ -247,19 +239,8 @@ vm)
 		tar -tzf /tmp/backup.tgz | grep -qx "etc/cbb/state/keep-probe"
 		echo "vm: a sysupgrade keeps the state, the settings and the program"
 
-		# The hub'"'"'s server is another user'"'"'s, with a folder of its own, and
-		# only the group of the service gets to its socket.
-		owner() { ls -ld "$1" | awk "{print \$1, \$3, \$4}"; }
-		for i in $(seq 20); do [ -S /var/run/cbb-hub/hub.sock ] && break; sleep 1; done
-		test "$(owner /var/run/cbb-hub/hub.sock)" = "srw-rw---- cbb-hub cbb"
-		test "$(owner /var/run/cbb-hub)" = "drwxr-s--- cbb-hub cbb"
-		test "$(owner /etc/cbb/hub)" = "drwx------ cbb-hub cbb-hub"
-		hub=$(pgrep -x -f "/usr/bin/cbb hub-server.*")
-		test "$(awk "/^Uid/{print \$2}" /proc/$hub/status)" = "$(id -u cbb-hub)"
-		echo "vm: the server of the hub runs as a user of its own"
-
 		sh /usr/share/cbb/uninstall.sh --purge
-		if pgrep -f "cbb (service|hub-server)" >/dev/null; then echo "still running" >&2; exit 1; fi
+		if pgrep -f "cbb service" >/dev/null; then echo "still running" >&2; exit 1; fi
 	'
 	run "$removed"
 	echo "vm: installed, checked and removed"
@@ -295,6 +276,14 @@ vm)
 	'
 	run "$removed"
 	echo "vm: get.sh --no-helper installed it, checked and removed"
+
+	# A server of one's own, on a router without cbb.
+	run 'cat >/tmp/server.sh' <"$(dirname "$0")/server.sh"
+	run 'sh /tmp/server.sh /tmp/rel' || {
+		run 'logread -e cbb-mailbox | tail -n 40; nft list ruleset | grep cbb' >&2 || true
+		exit 1
+	}
+	echo "vm: get.sh --server installed the server, checked and removed"
 	;;
 *)
 	echo "usage: sh tools/e2e/openwrt.sh rootfs|vm|feed RELEASE_DIR" >&2

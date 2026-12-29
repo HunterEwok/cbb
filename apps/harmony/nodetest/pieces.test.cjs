@@ -190,15 +190,11 @@ describe('the words for a device', () => {
     assert.strictEqual(D.system(dev({ os: 'plan9' })), 'device_system_other');
   });
 
-  it('its kind, form, glyph, capabilities and keys', () => {
+  it('its kind, form, glyph and keys', () => {
     assert.deepStrictEqual(
       [dev({ role: 'phone' }), dev({ role: 'watch' }), dev({ os: 'none' }), dev({ os: 'linux' })].map((d) => [D.kind(d), D.form(d), D.glyph(d)]),
       [['device_kind_phone', 'phone', '\u{1F4F1}'], ['device_kind_watch', 'watch', '⌚'],
         ['device_kind_board', 'board', '\u{1F50C}'], ['device_kind_computer', 'computer', '\u{1F4BB}']]);
-    assert.strictEqual(D.can(dev({ caps: ['hub', 'dials'] }), 'hub'), true);
-    assert.strictEqual(D.can(dev({ caps: ['hub'] }), 'admin'), false);
-    assert.strictEqual(D.can(dev({}), 'hub'), false);
-    assert.strictEqual(D.can(dev({ role: 'phone', caps: ['hub'] }), 'hub'), false, 'only a member');
     assert.deepStrictEqual(['file', 'hardware', 'proven', undefined].map((k) => D.keys(dev({ keys: k }))),
       ['device_keys_file', 'device_keys_hardware', 'device_keys_proven', 'device_keys_unknown']);
   });
@@ -244,11 +240,15 @@ describe('why it does not sync', () => {
     assert.strictEqual(whyTitle({ code: 'later_code' }), 'later_code', 'a code the app does not know shows as it is');
     assert.strictEqual(whyAction({ code: 'later_code' }), '');
     assert.strictEqual(whyTitle({ code: 'host_silent', device: 'Mac' }), 'why_host_silent_t|Mac');
-    assert.strictEqual(whyTitle({ code: 'host_silent' }), 'why_host_silent_t|');
+    assert.strictEqual(whyTitle({ code: 'host_silent' }), 'why_host_silent_unknown_t');
     assert.strictEqual(whyTitle({ code: 'behind' }), 'why_behind_t');
     assert.strictEqual(whyAction({ code: 'behind' }), 'why_behind_d');
     assert.strictEqual(whyTitle({ code: 'group_older' }), 'why_group_older_t');
     assert.strictEqual(whyAction({ code: 'group_older' }), 'why_group_older_d');
+    assert.strictEqual(whyTitle({ code: 'damaged' }), 'why_damaged_t');
+    assert.strictEqual(whyAction({ code: 'damaged' }), 'why_key_lost_d');
+    assert.strictEqual(whyTitle({ code: 'disk_full' }), 'why_disk_full_t');
+    assert.strictEqual(whyAction({ code: 'disk_full' }), 'why_disk_full_d');
     assert.strictEqual(whyTitle({ code: 'sync_off' }), 'why_sync_off_t');
     const until = 1800000000000;
     assert.strictEqual(whyTitle({ code: 'muted', until_ms: until }), `why_muted_until_t|${new Date(until).toLocaleString()}`);
@@ -263,8 +263,8 @@ describe('why it does not sync', () => {
     for (const code of ['devices_offline', 'devices_sync_off', 'devices_muted', 'update']) {
       assert.strictEqual(whyAction({ code }), '', `${code} has nothing to do`);
     }
-    assert.strictEqual(whyDetail({ code: 'no_hub', detail: 'no hub record' }), 'no_hub: no hub record');
-    assert.strictEqual(whyDetail({ code: 'no_hub' }), 'no_hub');
+    assert.strictEqual(whyDetail({ code: 'alone', detail: 'nobody answers' }), 'alone: nobody answers');
+    assert.strictEqual(whyDetail({ code: 'alone' }), 'alone');
   });
 });
 
@@ -371,18 +371,11 @@ describe('the Live Views', () => {
     assert.ok(end.sequence > v.sequence, 'each change comes after the one before');
     // Ended already: nothing more.
     live.added(false, 'why');
-    // Away through the hub, with the hub's name and its timer alone.
-    live.away(true, '', since);
-    await until(() => views('start').length === 2);
-    assert.deepStrictEqual(views('start')[1].liveViewData.primary.content, [{ text: '${placeholder.timer}' }]);
-    live.away(false, '', 0);
-    await until(() => views('stop').length === 2);
-    assert.strictEqual(views('stop')[1].id, 2);
     // A quick sync's result: shown and ended, staying 5 seconds.
     await live.synced('live_sent');
-    assert.deepStrictEqual(views('start')[2].liveViewData.primary, { title: 'widget_name', content: [{ text: 'live_sent' }], keepTime: 5, clickAction: views('start')[2].liveViewData.primary.clickAction });
-    assert.strictEqual(views('stop')[2].id, 3);
-    assert.strictEqual(views('start')[2].timer, undefined, 'no timer');
+    assert.deepStrictEqual(views('start')[1].liveViewData.primary, { title: 'widget_name', content: [{ text: 'live_sent' }], keepTime: 5, clickAction: views('start')[1].liveViewData.primary.clickAction });
+    assert.strictEqual(views('stop')[1].id, 2);
+    assert.strictEqual(views('start')[1].timer, undefined, 'no timer');
   });
 
   it('log what the system refused, and show nothing until Live View is granted', async () => {
@@ -390,7 +383,7 @@ describe('the Live Views', () => {
     await live.init(context);
     lives.startFails = new Error('no permission');
     await live.synced('x');
-    assert.match(logs(), /live: 3 not shown: Error: no permission/);
+    assert.match(logs(), /live: 2 not shown: Error: no permission/);
     lives.startFails = null;
     live.adding(1);
     await until(() => views('start').length === 1);
@@ -405,8 +398,8 @@ describe('the Live Views', () => {
     assert.match(logs(), /live: Live View off/);
     lives.calls = [];
     await off.synced('x');
-    off.away(true, 'Mac', 1);
-    off.away(false, '', 0);
+    off.adding(1);
+    off.added(true, '');
     assert.deepStrictEqual(lives.calls, []);
   });
 });
@@ -465,15 +458,6 @@ describe('what the app shows outside its window', () => {
     await until(() => lives.calls.some((c) => c[0] === 'stop' && c[1].id === 1));
     assert.strictEqual(lives.calls.find((c) => c[0] === 'stop')[1].liveViewData.primary.content[0].text, 'The code did not match.',
       'the error\'s first line');
-    // Over the internet through the hub, then not.
-    app.member.awayOn = true;
-    app.member.awayStatus = 'connected';
-    app.member.awayHub = 'Mac';
-    glance.look();
-    await until(() => lives.calls.some((c) => c[0] === 'start' && c[1].id === 2));
-    app.member.awayStatus = 'home';
-    glance.look();
-    await until(() => lives.calls.some((c) => c[0] === 'stop' && c[1].id === 2));
   });
 
   it('the quick actions: sync, as a secret, and sync on or off', async () => {
@@ -496,8 +480,8 @@ describe('what the app shows outside its window', () => {
     board.data = pasteData('text/plain', 'a password');
     await glance.quick('secret');
     assert.deepStrictEqual(calls.find((c) => c[0] === 'clipSend')[1], { text: 'a password', secret: true });
-    await until(() => lives.calls.some((c) => c[0] === 'stop' && c[1].id === 3));
-    assert.strictEqual(lives.calls.find((c) => c[0] === 'start' && c[1].id === 3)[1].liveViewData.primary.content[0].text, 'live_sent');
+    await until(() => lives.calls.some((c) => c[0] === 'stop' && c[1].id === 2));
+    assert.strictEqual(lives.calls.find((c) => c[0] === 'start' && c[1].id === 2)[1].liveViewData.primary.content[0].text, 'live_sent');
     // Not running: nothing.
     app.member.running = false;
     app.member.engine = { call: async () => Result.failed(new Failure('x', 'x')), keys: () => {}, close: async () => {} };

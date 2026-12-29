@@ -185,6 +185,52 @@
         }
       }
     },
+    "Images and files go to one device: open the device in CBB and send them there.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تُرسل الصور والملفات إلى جهاز واحد: افتح الجهاز في CBB وأرسلها من هناك."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las imágenes y los archivos van a un solo dispositivo: abre el dispositivo en CBB y envíalos desde ahí."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תמונות וקבצים נשלחים למכשיר אחד: פתחו את המכשיר ב-CBB ושלחו אותם משם."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इमेज और फ़ाइलें एक ही डिवाइस पर जाती हैं: CBB में वह डिवाइस खोलें और उन्हें वहीं से भेजें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Картинки и файлы отправляются на одно устройство: откройте его в CBB и отправьте оттуда."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Picha na faili hutumwa kwenye kifaa kimoja: fungua kifaa hicho katika CBB na uzitume kutoka hapo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "图片和文件只发送到一台设备：请在 CBB 中打开该设备并从那里发送。"
+          }
+        }
+      }
+    },
     "Send": {
       "localizations": {
         "ar": {
@@ -411,52 +457,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "这部手机还不在任何群组中：打开 CBB 创建或加入群组。"
-          }
-        }
-      }
-    },
-    "What you shared is larger than 50 MB, more than Share can carry. Send less at a time.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ما شاركته أكبر من 50 ميغابايت، أكثر مما تستطيع المشاركة حمله. أرسل أقل في كل مرة."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lo que compartiste ocupa más de 50 MB, más de lo que Compartir puede llevar. Envía menos cada vez."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מה ששיתפתם גדול מ-50 MB, יותר ממה ששיתוף יכול לשאת. שלחו פחות בכל פעם."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "आपने जो शेयर किया वह 50 MB से बड़ा है, जितना शेयर ले जा सकता है उससे ज़्यादा। एक बार में कम भेजें।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Отправленное больше 50 МБ — столько через «Поделиться» не передать. Отправляйте меньше за раз."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ulichoshiriki ni kikubwa kuliko MB 50, zaidi ya kile Shiriki inachoweza kubeba. Tuma kidogo kwa wakati mmoja."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "你分享的内容超过 50 MB，超出了“分享”能携带的大小。请每次少发送一些。"
           }
         }
       }

@@ -38,7 +38,7 @@ func runDesktop(ctx context.Context, socket string, logf func(string, ...any)) e
 		} else {
 			failures, backoff = 0, firstWait
 			logf("cbb: linked the clipboard through %s", how)
-			err = connector.Run(ctx, connector.Config{Socket: socket, Board: b, Commands: true, Files: ReceivedFiles(), Logf: logf})
+			err = connector.Run(ctx, connector.Config{Socket: socket, Board: b, Commands: true, Files: ReceivedFiles(), Downloads: Downloads(), Logf: logf})
 			_ = b.Close()
 			if err == nil || !errors.Is(err, connector.ErrBoardGone) {
 				return nil

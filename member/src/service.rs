@@ -25,13 +25,19 @@ use crate::uptime;
 use cbb_core::refusal;
 
 mod api;
+#[cfg(unix)]
+mod chip;
 mod clipboard;
 mod engine;
 pub(crate) mod group;
 mod media;
 mod network;
+#[cfg(all(test, unix))]
+mod newcomer;
 mod orders;
 mod pairing;
+mod processes;
+mod releases;
 #[cfg(any(all(test, unix), feature = "testhooks"))]
 mod testgroup;
 #[cfg(all(test, unix))]
@@ -93,6 +99,8 @@ enum ToWatcher {
     Write(WriteReq),
     Inject(Inject),
     Act(Act),
+    /// Files of another device wait here for the user's downloads.
+    Files,
 }
 
 /// A quick action for an agent to run in the user's session: a preset by
@@ -169,9 +177,6 @@ pub struct Config {
     pub peers: Vec<std::net::SocketAddr>,
     /// Whether to find the others, and be found, by mDNS.
     pub mdns: bool,
-    /// Where the hub's server of a user of its own waits for this service;
-    /// None where it runs as a second process of this one.
-    pub hub_socket: Option<PathBuf>,
 }
 
 struct Service {
@@ -179,6 +184,8 @@ struct Service {
     engine: OnceLock<cbb_engine::cpb::Cpb>,
     /// The process that joins a device, which somebody follows (pairing.rs).
     followed: pairing::Followed,
+    /// The processes that the programs here began (processes.rs).
+    processes: processes::Processes,
     /// What the engine finds when it looks for a copy of a group.
     #[cfg(test)]
     copies: Mutex<Option<Box<dyn cbb_engine::cpb::moving::Copies>>>,
@@ -189,6 +196,9 @@ struct Service {
     watchers: Mutex<Vec<Watcher>>,
     /// The pace of each user's confirmation prompts (confirm.rs).
     prompts: crate::confirm::Pace,
+    /// What reaches the owner key in a Mac's chip (chip.rs).
+    #[cfg(unix)]
+    agents: chip::Agents,
     /// The grants of the remote pastes handed to desktop sessions, for the
     /// uinput helper's keys, by their tokens.
     grants: Mutex<HashMap<String, Grant>>,
@@ -200,8 +210,8 @@ struct Service {
     /// The limits of quick actions per sender, as remote paste's.
     acts: Mutex<remotepaste::Limiter>,
     pending: Mutex<Option<WriteReq>>, // a write decided while no watcher was connected
-    /// The seq of the latest write. A mutex, as 32-bit MIPS has no 64-bit
-    /// atomics.
+    /// The seq of the latest write. Who holds it decides what is written next
+    /// (`put`), so one copy at a time.
     latest: Mutex<u64>,
     /// Why the images or files a program asked for last did not come.
     fetch_failed: Mutex<String>,
@@ -222,13 +232,14 @@ struct Service {
     lan: Mutex<Option<cbb_engine::cpb::lan::Lan>>,
     /// The thread that has this computer on the networks of its group.
     network: Mutex<Option<std::thread::JoinHandle<()>>>,
+    /// The system said that this computer is elsewhere; that thread did not
+    /// look yet.
+    moved: AtomicBool,
     /// The port for the others, whether to search for them, and addresses to
     /// connect to besides (Config).
     reach: network::Reach,
     /// The networks where this computer met its group.
     networks: Arc<crate::networks::Networks>,
-    /// This computer as a hub of its group.
-    hub: crate::hub::Hub,
     /// This start erased a group of 0.6 (`cbb_engine::erase`), which status
     /// says while the device is in no group.
     left_old: bool,
@@ -237,6 +248,8 @@ struct Service {
     refusals: crate::refusals::Refusals,
     /// The signed release this device holds.
     releases: crate::releases::Releases,
+    /// Held while an archive of it comes from another device.
+    archives: Mutex<()>,
     /// The bug report of a panic before the last restart (src/bugs.rs).
     bugs: crate::bugs::Bugs,
 }
@@ -316,6 +329,14 @@ pub fn run(cfg: Config) -> Result<()> {
         svc.forget_networks();
         log("cbb: this device is in no group yet; run cbb new or cbb pair");
     }
+    {
+        let elsewhere = svc.clone();
+        let told = move || {
+            elsewhere.is_elsewhere();
+            true
+        };
+        crate::changes::follow(&*log, told);
+    }
     let admin_socket = control::admin_socket(&cfg.socket);
     crate::confirm::install(&|l: &str| log(l), &cfg.state_dir);
     let mut sockets = Vec::new();
@@ -328,6 +349,10 @@ pub fn run(cfg: Config) -> Result<()> {
         std::thread::spawn(move || accept_control(ln, move |conn| svc.serve(conn, admin)));
     }
 
+    {
+        let svc = svc.clone();
+        std::thread::spawn(move || svc.keep_offering());
+    }
     {
         // A panic before this start: sent by itself when the user allowed
         // always, else asked about by the apps (status `bug`).
@@ -507,33 +532,25 @@ impl Service {
         let releases =
             crate::releases::Releases::open(&cfg.state_dir, crate::update::release_roots(), uptime::wall_ms(), &*log);
         let networks_log = log.clone();
-        let hub_log = log.clone();
         let svc = Arc::new_cyclic(|me: &std::sync::Weak<Service>| Service {
-            hub: {
-                let me = me.clone();
-                let says = move |n| me.upgrade().iter().for_each(|s| s.hub_says(&n));
-                crate::hub::Hub::new(
-                    &cfg.state_dir,
-                    crate::hub::server(cfg.hub_socket.clone()),
-                    hub_log,
-                    Box::new(says),
-                )
-            },
             engine: OnceLock::new(),
             followed: pairing::Followed::new(me.clone()),
+            processes: processes::Processes::default(),
             #[cfg(test)]
             copies: Mutex::default(),
             clipboard: clipboard::Clipboard::default(),
             watchers: Mutex::new(Vec::new()),
             api: api::Api::default(),
             prompts: crate::confirm::Pace::new(),
+            #[cfg(unix)]
+            agents: chip::Agents::new(log.clone()),
             grants: Mutex::new(HashMap::new()),
             peripherals: Arc::new(crate::peripheral::Peripherals::new(&cfg.state_dir, &cfg.name)),
             next_watcher: AtomicUsize::new(0),
             pastes: Mutex::new(remotepaste::Limiter::default()),
             acts: Mutex::new(remotepaste::Limiter::default()),
             pending: Mutex::new(None),
-            latest: Mutex::new(0),
+            latest: Mutex::new(1),
             fetch_failed: Mutex::default(),
             limits: Mutex::new(copies::Limits::load(&cfg.state_dir).unwrap_or_else(|e| {
                 log(&cbb_core::said!("cbb: {}; the largest copy is the default", e.for_log()));
@@ -546,6 +563,7 @@ impl Service {
             port: AtomicU32::new(0),
             lan: Mutex::default(),
             network: Mutex::default(),
+            moved: AtomicBool::new(false),
             reach: network::Reach { port: cfg.port, mdns: cfg.mdns, peers: cfg.peers.clone() },
             networks: Arc::new(crate::networks::Networks::open(
                 &cfg.state_dir,
@@ -556,6 +574,7 @@ impl Service {
             left_old,
             refusals: crate::refusals::Refusals::default(),
             releases,
+            archives: Mutex::default(),
             bugs: crate::bugs::Bugs::new(&cfg.state_dir),
         });
         let start = start.map(Ok).or_else(|| {
@@ -708,13 +727,6 @@ impl Service {
         }
     }
 
-    /// The number of the next write.
-    fn next_write(&self) -> u64 {
-        let mut latest = self.latest.lock().unwrap();
-        *latest += 1;
-        *latest
-    }
-
     /// Sends the write to each watcher that holds a clipboard; reports
     /// whether there is such a watcher.
     fn send_write(ws: &mut Vec<Watcher>, w: &WriteReq) -> bool {
@@ -747,6 +759,10 @@ impl Service {
         }
         if !control::needs_admin(h) || admin {
             return Ok(());
+        }
+        #[cfg(unix)]
+        if self.chip_confirms(h) {
+            return crate::confirm::action_fits(h);
         }
         let user = peer::uid(out).map(|u| u.to_string()).unwrap_or_default();
         let res = if crate::confirm::supported() {
@@ -788,7 +804,7 @@ impl Service {
             return;
         }
         let mut r = control::Reader::after(first[0], conn);
-        let m = match r.read() {
+        let mut m = match r.read() {
             Ok(Some(m)) => m,
             _ => return,
         };
@@ -819,10 +835,18 @@ impl Service {
             self.watch(m, r, out);
             return;
         }
-        if m.header.op == "copy_media" || m.header.op == "copied_media" {
+        #[cfg(unix)]
+        if m.header.op == control::op::OWNER_KEY {
+            let answer = out.try_clone();
+            if let (Err(e), Ok(mut answer)) = (self.agents.serve(r.rest(), out), answer) {
+                let _ = control::write(&mut answer, &control::failure(&e));
+            }
+            return;
+        }
+        if matches!(m.header.op.as_str(), "copy_media" | "copied_media" | "send_media") {
             let mut sends = true;
-            let answer = match self.copy_media(&m, &mut r, &mut sends) {
-                Ok(()) => control::reply(Header::default(), Vec::new()),
+            let answer = match self.take_media(&m, &mut r, &mut sends) {
+                Ok(answer) => answer,
                 Err(e) => {
                     (self.log)(&cbb_core::said!("cbb: {}: {}", m.header.op, e.for_log()));
                     // What the client still sends is read before the answer,
@@ -873,7 +897,17 @@ impl Service {
             }
             return;
         }
-        let answer = match self.request(&m) {
+        let answer = self.with_process(
+            &mut m,
+            || peer::uid(&out),
+            |m| {
+                #[cfg(unix)]
+                return chip::during(&m.header, || self.request(m));
+                #[cfg(not(unix))]
+                self.request(m)
+            },
+        );
+        let answer = match answer {
             Ok(a) => a,
             Err(e) => {
                 (self.log)(&cbb_core::said!("cbb: {}: {}", m.header.op, e.for_log()));
@@ -913,15 +947,18 @@ impl Service {
             releases.keep_file(&sha, &tmp, now)
         })();
         let _ = std::fs::remove_file(&tmp);
-        res
+        res?;
+        self.engine().release_changed();
+        Ok(())
     }
 
     /// Answers release-get (Go's sendReleaseFile): the archive of the
     /// release held whose SHA-256 is sha, as a part and its bytes, then done.
-    /// The group's other devices do not pass it on yet.
+    /// One that is not here comes from another device of the group first.
     fn send_release_file(&self, sha: &str, out: &mut UnixStream) -> Result<()> {
         use std::io::Read;
         let sha = sha.to_ascii_lowercase();
+        self.archive_from_group(&sha)?;
         let releases = &self.releases;
         let path = releases.path_of(&sha);
         let mut f = std::fs::File::open(&path).context(cbb_core::en!("this device does not hold the file"))?;
@@ -962,6 +999,7 @@ impl Service {
                 if !h.name.is_empty() {
                     let l = copies::Limits::set(&self.state_dir, &h.name, &h.value)?;
                     *self.limits.lock().unwrap() = l;
+                    self.carries_changed();
                     (self.log)(&cbb_core::said!(
                         "cbb: the largest copy is {} on the local network and {} over the internet now",
                         copies::size_text(l.home),
@@ -987,7 +1025,6 @@ impl Service {
             )),
             "status" => Ok(control::reply(Header { status: Some(self.status()?), ..Default::default() }, Vec::new())),
             "paste_receive" => self.set_receive(h),
-            "hub_allow" => self.hub_allow(h),
             "keyboard" | "remote" => {
                 let p = self.peripherals.serve(&h.op, h, &m.payload)?;
                 // With the paste targets, which a TV that pastes joins, as
@@ -1026,14 +1063,19 @@ impl Service {
             "release" => serde_json::from_slice::<Box<serde_json::value::RawValue>>(&m.payload)
                 .map_err(|e| Error::with(cbb_core::en!("the request carries no release"), e))
                 .and_then(|set| self.releases.take(&set, uptime::wall_ms()))
+                .inspect(|new| {
+                    if *new {
+                        self.engine().release_changed();
+                    }
+                })
                 .map(|_| control::reply(Header::default(), Vec::new())),
             "release_held" => self
                 .releases
                 .current(uptime::wall_ms())
                 .ok_or_else(|| Error::msg(cbb_core::en!("this device holds no signed release")))
                 .map(|set| control::reply(Header::default(), set.get().as_bytes().to_vec())),
-            // The files the group's other devices want of this one: none, as
-            // releases do not pass in the group yet.
+            // The files the group's other devices want of this one: none. Each
+            // takes an archive from a device that has it, or from a server.
             "release_want" => Ok(control::reply(Header::default(), b"null".to_vec())),
             op => Err(Error::msg(cbb_core::en!("unknown operation {}", format!("{:?}", op)))),
         }
@@ -1058,7 +1100,8 @@ impl Service {
         // the system does not name, or a console helper that is not root,
         // never takes one.
         let mut act = m.header.act;
-        let uid = if target.is_empty() && !act { None } else { peer::uid(&out) };
+        let takes = media::Forms { images: m.header.images, files: m.header.files, html: m.header.html };
+        let uid = if target.is_empty() && !act && !takes.files { None } else { peer::uid(&out) };
         let keyboard = target == CONSOLE || target == NEXT;
         if !target.is_empty() && (uid.is_none() || keyboard && !uid.is_some_and(peer::privileged)) {
             (self.log)(&cbb_core::said!(
@@ -1083,7 +1126,6 @@ impl Service {
             );
             act = false;
         }
-        let takes = media::Forms { images: m.header.images, files: m.header.files, html: m.header.html };
         let board = !m.header.paste_only && target != TMUX && !keyboard;
         // A write decided while no watcher was connected, if the member's
         // own text is still that, goes to this watcher in place of the
@@ -1091,7 +1133,10 @@ impl Service {
         // list before its request is answered: from then on it misses none.
         let (tx, rx) = mpsc::sync_channel::<ToWatcher>(WATCH_QUEUE);
         let id = self.next_watcher.fetch_add(1, Ordering::SeqCst);
+        let latest = self.latest.lock().unwrap();
         let mut ws = self.watchers.lock().unwrap();
+        // What was written before it came is no write that it has not seen.
+        let seq = *latest;
         let missed = if board {
             self.pending.lock().unwrap().take().filter(|w| self.clipboard.still(&w.text, w.kind))
         } else {
@@ -1108,7 +1153,8 @@ impl Service {
         }
         ws.push(Watcher { id, target: target.clone(), board, uid, act, takes, tx });
         drop(ws);
-        if control::write(&mut out, &Message::new(Header { op: "reply".into(), ..Default::default() }, Vec::new()))
+        drop(latest);
+        if control::write(&mut out, &Message::new(Header { op: "reply".into(), seq, ..Default::default() }, Vec::new()))
             .is_err()
         {
             self.watchers.lock().unwrap().retain(|w| w.id != id);
@@ -1164,6 +1210,9 @@ impl Service {
                                 Vec::new(),
                             )
                         }
+                        ToWatcher::Files => {
+                            Message::new(Header { op: "files".into(), ..Default::default() }, Vec::new())
+                        }
                     };
                     if control::write(&mut out, &m).is_err() {
                         // The paste waiting, if any, hears that the
@@ -1173,6 +1222,9 @@ impl Service {
                     }
                 }
             });
+        }
+        if board && takes.files && !self.engine().files().is_empty() {
+            self.offer_files();
         }
         while let Ok(Some(m)) = r.read() {
             if m.header.op == "injected" || m.header.op == "acted" {
@@ -1189,7 +1241,7 @@ impl Service {
                 continue;
             }
             let text = String::from_utf8(m.payload).unwrap_or_default();
-            let (Ok(kind), Ok(_)) = (kind_of(&m.header.kind), via_of(&m.header.via)) else {
+            let (Ok(kind), Ok(via)) = (kind_of(&m.header.kind), via_of(&m.header.via)) else {
                 (self.log)(&cbb_core::said!(
                     "cbb: a watcher reported an unknown kind {:?} or via {:?}",
                     m.header.kind,
@@ -1199,7 +1251,7 @@ impl Service {
             };
             match m.header.op.as_str() {
                 "copied" => {
-                    if let Err(e) = self.copied(&text, kind) {
+                    if let Err(e) = self.copied(&text, kind, via, seen(&m.header)) {
                         (self.log)(&cbb_core::said!("cbb: a copy from a watcher: {}", e.for_log()));
                     }
                 }
@@ -1212,6 +1264,12 @@ impl Service {
         self.watchers.lock().unwrap().retain(|w| w.id != id);
         waiting.lock().unwrap().clear();
     }
+}
+
+/// The last write that the clipboard of a watcher had when it sent `h`. One that
+/// does not say had them all.
+fn seen(h: &Header) -> u64 {
+    if h.seq == 0 { u64::MAX } else { h.seq }
 }
 
 /// The status and reason of an injected answer, as a full member reads it.
@@ -1367,7 +1425,7 @@ mod tests {
             paste_takers(unknown.clone(), false, fake_screen).unwrap().into_iter().map(|x| x.2).collect();
         assert_eq!(got, [4]);
         let why = paste_takers(unknown.clone(), true, fake_screen).unwrap_err();
-        assert!(why.contains("takes no secret pastes"), "{why}");
+        assert!(why.contains("takes no hidden pastes"), "{why}");
 
         let mut screen = unknown;
         screen.push(t(DESKTOP, Some(AT_SCREEN), 5));

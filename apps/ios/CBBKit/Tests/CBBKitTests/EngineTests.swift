@@ -222,11 +222,16 @@ final class EngineTests: XCTestCase {
         let e = try Engine.open(c, host: Quiet())
         defer { e.close() }
         var open = Cbb_Api_V1_ProcessOpen()
-        open.changeRoot = Cbb_Api_V1_ProcessOpen.ChangeRoot()
+        open.join.invite = "x"
         XCTAssertThrowsError(try e.call(.processOpen(open))) { err in
             let f = err as? Engine.Failure
-            XCTAssertEqual(f?.code, "bus/not_built")
-            XCTAssertFalse(f?.error.details.isEmpty ?? true, "the details name what it waits for")
+            XCTAssertEqual(f?.code, "join/not_invite")
+            XCTAssertEqual(f?.error.message, "This is not an invitation of CBB.")
+        }
+        // This app has no place for the keys of a group.
+        open.changeRoot = Cbb_Api_V1_ProcessOpen.ChangeRoot()
+        XCTAssertThrowsError(try e.call(.processOpen(open))) { err in
+            XCTAssertEqual((err as? Engine.Failure)?.code, "records/key")
         }
         // The digits are the new device's own: it shows them, and the main
         // device enters them.
@@ -270,5 +275,78 @@ final class EngineTests: XCTestCase {
         // of this group still opens.
         XCTAssertThrowsError(try e.call(.processOpen(open))) { XCTAssertEqual(($0 as? Engine.Failure)?.code, "group/already") }
         XCTAssertEqual(try keeper.ownerKey(open: true, keeper.sealed).count, 32)
+    }
+
+    #if compiler(>=6.2)
+    /// A phone whose chip signs, here with a key in memory: the core takes its
+    /// signatures, asks for one for the group and one for each change, and
+    /// keeps the chip's reference alone.
+    @available(iOS 26.0, macOS 26.0, watchOS 26.0, *)
+    private final class Chipped: Engine.ChipHost, @unchecked Sendable {
+        private let lock = NSLock()
+        private var key: MLDSA87.PrivateKey?
+        private var asked: [Engine.ChipPurpose] = []
+        private let keeper = Keeper()
+
+        init() { keeper.gone = false }
+
+        var purposes: [Engine.ChipPurpose] { lock.withLock { asked } }
+
+        func chipMake() throws -> ChipKey {
+            let made = try MLDSA87.PrivateKey()
+            lock.withLock { key = made }
+            return ChipKey(reference: Data("reference".utf8), publicKey: made.publicKey.rawRepresentation)
+        }
+
+        func chipSign(_ bytes: Data, with reference: Data, for purpose: Engine.ChipPurpose,
+                      answer: @escaping @Sendable (Result<Data, ChipFailure>) -> Void) {
+            let key = lock.withLock { () -> MLDSA87.PrivateKey? in
+                asked.append(purpose)
+                return reference == Data("reference".utf8) ? self.key : nil
+            }
+            DispatchQueue.global().async {
+                answer(Result { try key.unwrapped().signature(for: bytes) }.mapError { $0 as? ChipFailure ?? .failed(ChipCause($0)) })
+            }
+        }
+
+        func chipCancel() {}
+        func chipKeepOnly(_ references: [Data]) { if references.isEmpty { lock.withLock { key = nil } } }
+        func ownerKey(open: Bool, _ bytes: Data) throws -> Data { try keeper.ownerKey(open: open, bytes) }
+        func event(_: ApiEvent) {}
+        func log(_: String) {}
+        func transmit(_: Data, cap _: Int) -> Data? { nil }
+    }
+
+    @available(iOS 26.0, macOS 26.0, watchOS 26.0, *)
+    func testAPhoneMakesAGroupWithAKeyInItsChip() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("cbb-kit-chip-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        var c = Cbb_Api_V1_EngineConfig()
+        (c.dir, c.name, c.os, c.version) = (dir.path, "iPhone", "ios", "0.7.0")
+        (c.folderKey, c.noMdns) = (Data(repeating: 7, count: 32), true)
+        let phone = Chipped()
+        let e = try Engine.open(c, host: phone)
+        defer { e.close() }
+        var open = Cbb_Api_V1_ProcessOpen()
+        open.createGroup = .init()
+        let opened = try e.ask(.processOpen(open), "process.open") { if case let .processOpen(o) = $0 { o } else { nil } }
+        var a = Cbb_Api_V1_ProcessAnswer()
+        (a.process, a.saved) = (opened.process, true)
+        try e.call(.processAnswer(a))
+        let group = try e.ask(.groupSnapshot(.init()), "group.snapshot") { if case let .groupSnapshot(s) = $0 { s } else { nil } }
+        XCTAssertEqual(group.ownerKey, "chip")
+        var times = Cbb_Api_V1_GroupLifetimes()
+        times.copyMs = 60_000
+        try e.call(.groupLifetimes(times))
+        XCTAssertEqual(phone.purposes, [.create, .change])
+    }
+    #endif
+}
+
+private extension Optional {
+    func unwrapped() throws -> Wrapped {
+        guard let self else { throw ChipFailure.lost(ChipCause(type: "test", code: 0, message: "no value")) }
+        return self
     }
 }

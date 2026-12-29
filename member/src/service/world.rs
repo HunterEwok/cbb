@@ -5,18 +5,18 @@
 //! one device of the test group on the bus (testdata/bus), whose others the
 //! test drives. A test waits for what it expects, never for a fixed time.
 
+use cbb_core::bus::DeviceId;
 use cbb_core::bus::clip::Times;
-use cbb_core::bus::command::{Order, Outcome};
+use cbb_core::bus::command::{End, Order, Outcome};
 use cbb_core::bus::mark::KeyPlace;
-use cbb_core::bus::member::Event;
+use cbb_core::bus::member::{Event, Member};
 use cbb_core::bus::memory::Room;
-use cbb_core::bus::node::Signer as _;
+use cbb_engine::cpb::content::Shelf;
 use cbb_engine::cpb::disk::KeyStore;
-use cbb_engine::cpb::owner::Safe;
 use cbb_engine::cpb::{Door, Start};
 
 use super::*;
-use testgroup::group::{Change, EPOCH, Owner};
+use testgroup::group::{Change, EPOCH};
 pub(super) use testgroup::group::{Group, HOST, ONE, OUTSIDE, TWO};
 
 /// How long a test waits for what it expects at most.
@@ -29,8 +29,12 @@ pub(super) struct World {
     /// What this computer told the others to do.
     pub orders: Vec<Order>,
     me: usize,
-    lines: Arc<Mutex<Vec<String>>>,
+    lines: Lines,
+    /// The computers of the same group that run beside this one.
+    beside: Vec<(Arc<Service>, PathBuf)>,
 }
+
+type Lines = Arc<Mutex<Vec<String>>>;
 
 /// What the service runs with as the device `me` of `group`, whose network is
 /// in the memory.
@@ -47,16 +51,32 @@ fn start(group: &Group, me: usize, content: PathBuf) -> Start {
         door,
         lan: None,
         content,
-        owner: (me == HOST).then(|| keys(group)),
+        owner: (me == HOST).then(|| testgroup::keys(group, &KeyStore::new(&[], true).unwrap()).unwrap()),
         key: KeyPlace::File,
     }
 }
 
-/// The keys of the group owner in the epoch of [`World::with`] on the host.
-fn keys(group: &Group) -> Safe {
-    let key = Owner::of(EPOCH + 1).signer();
-    let vault = KeyStore::new(&[], true).unwrap();
-    Safe::new(&vault, key.private(), key.public_key(), &group.closure_in(EPOCH + 1)).unwrap()
+/// The service of the device `me` of `group`, or in no group unless `member`: with
+/// its folder and what it logs.
+fn service(name: &str, group: &Group, me: usize, member: bool) -> (Arc<Service>, PathBuf, Lines) {
+    let dir = std::env::temp_dir().join(format!("cbb-svc-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let socket = dir.join("cbb.sock");
+    let cfg = Config {
+        state_dir: dir.clone(),
+        socket_name: socket.display().to_string(),
+        socket,
+        name: "desk".into(),
+        port: None,
+        peers: Vec::new(),
+        mdns: false,
+    };
+    let start = member.then(|| start(group, me, dir.clone()));
+    let lines = Arc::new(Mutex::new(Vec::<String>::new()));
+    let l = lines.clone();
+    let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(move |s| l.lock().unwrap().push(s.to_string()));
+    (Service::new(&cfg, log, false, start).unwrap(), dir, lines)
 }
 
 impl World {
@@ -83,26 +103,18 @@ impl World {
         w
     }
 
+    /// Another computer in the group beside this one: its device `me`, with a
+    /// service of its own.
+    pub fn beside(&mut self, name: &str, me: usize) -> Arc<Service> {
+        self.group.net.set(self.group.ids[me], true);
+        let (svc, dir, _) = service(name, &self.group, me, true);
+        self.beside.push((svc.clone(), dir));
+        svc
+    }
+
     fn open(name: &str, group: Group<'static>, me: usize, member: bool) -> World {
-        let dir = std::env::temp_dir().join(format!("cbb-svc-{name}-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        let socket = dir.join("cbb.sock");
-        let cfg = Config {
-            state_dir: dir.clone(),
-            socket_name: socket.display().to_string(),
-            socket,
-            name: "desk".into(),
-            port: None,
-            peers: Vec::new(),
-            mdns: false,
-            hub_socket: None,
-        };
-        let start = member.then(|| start(&group, me, dir.clone()));
-        let lines = Arc::new(Mutex::new(Vec::<String>::new()));
-        let l = lines.clone();
-        let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(move |s| l.lock().unwrap().push(s.to_string()));
-        World { svc: Service::new(&cfg, log, false, start).unwrap(), dir, group, orders: Vec::new(), me, lines }
+        let (svc, dir, lines) = service(name, &group, me, member);
+        World { svc, dir, group, orders: Vec::new(), me, lines, beside: Vec::new() }
     }
 
     /// Lets the others work until `f` gives something.
@@ -134,8 +146,19 @@ impl World {
         self.lines.lock().unwrap().iter().any(|l| l.contains(what))
     }
 
+    /// How many lines of the log have `what`.
+    pub fn count(&self, what: &str) -> usize {
+        self.lines.lock().unwrap().iter().filter(|l| l.contains(what)).count()
+    }
+
     pub fn id(&self, device: usize) -> Vec<u8> {
         self.group.ids[device].0.to_vec()
+    }
+
+    /// The person copies `text` with `h`. Nobody else works meanwhile, so a copy
+    /// that waited for one of them would never end.
+    pub fn copy(&self, h: Header, text: &[u8]) -> Result<Message> {
+        self.svc.request(&Message::new(h, text.to_vec()))
     }
 
     /// Runs a request of the JSON table.
@@ -149,10 +172,11 @@ impl World {
         let (svc, m) = (self.svc.clone(), Message::new(h, payload.to_vec()));
         let asked = std::thread::spawn(move || svc.request(&m));
         self.until("the answer", |w| {
+            let now = w.group.now;
             for d in [HOST, ONE, TWO] {
                 for e in std::mem::take(&mut w.group.events[d]) {
-                    if let Event::Order { from, id, order } = e {
-                        w.group.member(d).ordered(from, id, outcome.clone()).unwrap();
+                    if let Event::Order { request, order, .. } = e {
+                        w.group.member(d).ordered(now, request, outcome).unwrap();
                         w.orders.push(order);
                     }
                 }
@@ -164,12 +188,25 @@ impl World {
 
     /// Tells this computer to do `order`, as the device `from`.
     pub fn told(&mut self, from: usize, order: Order) -> Outcome {
+        self.given(from, |m, now, me, end| m.command(now, me, order, end).unwrap())
+    }
+
+    /// How what the device `from` gives this computer ended.
+    pub fn given<T>(&mut self, from: usize, f: impl FnOnce(&mut Member<'static>, u64, DeviceId, End) -> T) -> Outcome {
         let (now, me) = (self.group.now, self.group.ids[self.me]);
         let ended = Arc::new(Mutex::new(None));
         let end = ended.clone();
-        let end = Box::new(move |o| *end.lock().unwrap() = Some(o));
-        self.group.member(from).command(now, me, order, end).unwrap();
-        self.until("the command ended", |_| ended.lock().unwrap().clone())
+        f(self.group.member(from), now, me, Box::new(move |o| *end.lock().unwrap() = Some(o)));
+        self.until("it ended", |_| ended.lock().unwrap().clone())
+    }
+
+    /// Where another device keeps the images and files that it sends.
+    pub fn shelf(&mut self, device: usize) -> Shelf {
+        let folder = self.dir.join(format!("device {device}"));
+        std::fs::create_dir_all(&folder).unwrap();
+        let shelf = Shelf::new(folder);
+        self.group.member(device).gives(Box::new(shelf.clone()));
+        shelf
     }
 
     /// The code of the engine's error a request ends with.
@@ -222,6 +259,10 @@ impl Drop for World {
     fn drop(&mut self) {
         cbb_engine::Engine::close(self.svc.engine());
         let _ = std::fs::remove_dir_all(&self.dir);
+        for (svc, dir) in &self.beside {
+            cbb_engine::Engine::close(svc.engine());
+            let _ = std::fs::remove_dir_all(dir);
+        }
     }
 }
 

@@ -476,9 +476,11 @@ jobs:
         if: env.CORE == 'true'
         run: |
           for a in arm64 amd64; do
-            for f in cbb cbb-helper; do
+            for f in cbb cbb-helper cbb-owner-key; do
               sh packaging/macos/sign.sh - "$RUNNER_TEMP/darwin-$a/$f"
             done
+            tar -xzf "$RUNNER_TEMP/dist/cbb-mailbox-darwin-$a.tar.gz" -C "$RUNNER_TEMP/darwin-$a"
+            sh packaging/macos/sign.sh - "$RUNNER_TEMP/darwin-$a/cbb-mailbox/cbb-mailbox"
           done
           "$RUNNER_TEMP/darwin-arm64/cbb" version
       # The job "a release build ignores the test hooks" on macOS, on the
@@ -552,18 +554,6 @@ jobs:
           plutil -lint "/Library/LaunchDaemons/$daemon.plist" "/Library/LaunchAgents/$daemon.agent.plist"
           for _ in $(seq 20); do sudo "$opt/bin/cbb" status && break; sleep 0.5; done
           sudo "$opt/bin/cbb" status | grep -q 'Not in a group'
-          # The hub's server has a user of its own and answers the service's only.
-          hub="/Library/Application Support/cbb-hub"
-          grep -qF "<string>$service</string>" "/Library/LaunchDaemons/$daemon.hub.plist"
-          plutil -lint "/Library/LaunchDaemons/$daemon.hub.plist"
-          for _ in $(seq 20); do sudo test -S "$hub/hub.sock" && break; sleep 0.5; done
-          test "$(sudo stat -f '%Su %Sg %Lp' "$hub/hub.sock")" = '_cbb-hub _cbb 660'
-          test "$(sudo stat -f '%Su %Sg %Lp' "$hub")" = '_cbb-hub _cbb 750'
-          test "$(sudo stat -f '%Su %Lp' "$hub/data")" = '_cbb-hub 700'
-          cp .github/hubserver.py /tmp/hubserver.py
-          sudo -u _cbb /usr/bin/python3 /tmp/hubserver.py "$hub/hub.sock" || { sudo cat /Library/Logs/cbb-hub/server.log; exit 1; }
-          /usr/bin/python3 /tmp/hubserver.py "$hub/hub.sock" refused
-          sudo /usr/bin/python3 /tmp/hubserver.py "$hub/hub.sock" refused
           sudo "$fw" --listapps | grep -qF "$service"
           # Again, as after an upgrade: it restarts the service and keeps the answer.
           sudo sh "$share/install.sh" --in-place "$opt/bin/cbb" | tee "$RUNNER_TEMP/install.out"
@@ -573,14 +563,13 @@ jobs:
           for _ in $(seq 20); do sudo "$opt/bin/cbb" status && break; sleep 0.5; done
           sudo sh "$share/uninstall.sh" --purge
           for f in "/Library/LaunchDaemons/$daemon.plist" "/Library/LaunchAgents/$daemon.agent.plist" \
-            "/Library/LaunchDaemons/$daemon.hub.plist" "/Library/Application Support/cbb" "/Library/Application Support/cbb-hub" \
-            /Library/Logs/cbb /Library/Logs/cbb-hub; do
+            "/Library/Application Support/cbb" /Library/Logs/cbb; do
             if [ -e "$f" ]; then
               echo "uninstall.sh left $f" >&2
               exit 1
             fi
           done
-          if sudo launchctl print "system/$daemon" >/dev/null 2>&1 || sudo launchctl print "system/$daemon.hub" >/dev/null 2>&1; then
+          if sudo launchctl print "system/$daemon" >/dev/null 2>&1; then
             echo "uninstall.sh left the service running" >&2
             exit 1
           fi
@@ -589,6 +578,15 @@ jobs:
             exit 1
           fi
           brew uninstall cbb
+      - name: get.sh --server installs a server of one's own on a Mac, updates it and removes it
+        if: env.CORE == 'true'
+        run: |
+          rel="$RUNNER_TEMP/server"
+          mkdir -p "$rel"
+          cp "$RUNNER_TEMP/dist/cbb-mailbox-darwin-arm64.tar.gz" "$rel/"
+          (cd "$rel" && shasum -a 256 -- *.tar.gz >SHA256SUMS)
+          sh packaging/l10n-embed.sh packaging/get.sh >"$rel/get.sh"
+          sudo sh tools/e2e/server.sh "$rel" || { sudo cat /Library/Logs/cbb-mailbox/server.log; exit 1; }
       - name: get.sh installs a release archive on a Mac and refuses a changed one
         if: env.CORE == 'true'
         run: |
@@ -667,11 +665,14 @@ jobs:
           for a in arm64 amd64; do
             cp "$RUNNER_TEMP/darwin-$a/cbb" "$RUNNER_TEMP/cbb-$a"
             cp "$RUNNER_TEMP/darwin-$a/cbb-helper" "$RUNNER_TEMP/cbb-helper-$a"
+            cp "$RUNNER_TEMP/darwin-$a/cbb-owner-key" "$RUNNER_TEMP/cbb-owner-key-$a"
             sh packaging/macos/sign.sh - "$RUNNER_TEMP/cbb-$a"
             sh packaging/macos/sign.sh - "$RUNNER_TEMP/cbb-helper-$a"
+            sh packaging/macos/sign.sh - "$RUNNER_TEMP/cbb-owner-key-$a"
           done
           lipo -create "$RUNNER_TEMP/cbb-arm64" "$RUNNER_TEMP/cbb-amd64" -output "$RUNNER_TEMP/cbb"
           lipo -create "$RUNNER_TEMP/cbb-helper-arm64" "$RUNNER_TEMP/cbb-helper-amd64" -output "$RUNNER_TEMP/cbb-helper"
+          lipo -create "$RUNNER_TEMP/cbb-owner-key-arm64" "$RUNNER_TEMP/cbb-owner-key-amd64" -output "$RUNNER_TEMP/cbb-owner-key"
           sh packaging/macos/pkg.sh 0.0.1 "$RUNNER_TEMP/cbb" "$app" "$RUNNER_TEMP/cbb-0.0.1.pkg"
           sudo installer -pkg "$RUNNER_TEMP/cbb-0.0.1.pkg" -target / -verboseR
           [ -x /Applications/CBB.app/Contents/MacOS/CBB ]
@@ -681,6 +682,7 @@ jobs:
           [ ! -e "/Library/Application Support/cbb-package" ]
           # The service's folder is the _cbb account's alone.
           [ -x /usr/local/bin/cbb-helper ] && sudo test -x "/Library/Application Support/cbb-bin/cbb-helper"
+          /usr/local/bin/cbb-owner-key version
           # cbb update takes the app alone from the package (install_app in
           # member/src/update_os.rs): the app comes back, the running
           # service stays, and the mark counts once.
@@ -696,7 +698,7 @@ jobs:
           [ ! -e "/Library/Application Support/cbb-package" ]
           sudo test ! -e "$only"
           sudo sh /usr/local/share/cbb/uninstall.sh --purge
-          for f in /Applications/CBB.app /usr/local/bin/cbb /usr/local/bin/cbb-helper "/Library/Application Support/cbb" /Library/LaunchDaemons/tools.cbb.plist /Library/LaunchDaemons/tools.cbb.hub.plist; do
+          for f in /Applications/CBB.app /usr/local/bin/cbb /usr/local/bin/cbb-helper /usr/local/bin/cbb-owner-key "/Library/Application Support/cbb" /Library/LaunchDaemons/tools.cbb.plist /Library/LaunchDaemons/tools.cbb.hub.plist; do
             if [ -e "$f" ]; then
               echo "uninstall.sh left $f" >&2
               exit 1
@@ -795,6 +797,10 @@ jobs:
           mkdir -p freebsd-bin
           cp "$dir/cbb" freebsd-bin/cbb
           CGO_ENABLED=0 GOOS=freebsd GOARCH=amd64 go build -trimpath -o freebsd-bin/cbb-helper ./cmd/cbb-helper
+          # A server of one's own, as a release has it.
+          sh .github/server-archive.sh freebsd/amd64 freebsd-bin/rel
+          (cd freebsd-bin/rel && sha256sum -- *.tar.gz >SHA256SUMS)
+          sh packaging/l10n-embed.sh packaging/get.sh >freebsd-bin/rel/get.sh
       - name: go test in a FreeBSD 15.1 virtual machine
         uses: vmactions/freebsd-vm@ce0e1b31d546d0c27ad43c9ec18f10bca2487915 # v1.6.1
         with:
@@ -855,27 +861,18 @@ jobs:
             ps -ax -o user= -o comm= | grep -Eq '^cbb +cbb$' || failed "cbb service does not run as cbb"
             if ps -ax -o user= -o comm= | grep -Eq '^root +cbb$'; then failed "cbb service runs as root"; fi
             cbb status 2>&1 | grep -Eq 'in a group|no group' || failed "cbb status got no answer"
-            # The hub's server has a user, a folder and a socket of its own.
-            service cbb_hub status || failed "cbb_hub does not run"
-            ps -ax -o user= -o comm= | grep -Eq '^cbb-hub +cbb$' || failed "the hub's server does not run as cbb-hub"
-            test "$(id -Gn cbb-hub)" = cbb-hub
-            test "$(stat -f '%Su %Sg %Lp' /var/run/cbb-hub)" = 'cbb-hub cbb 750'
-            test "$(stat -f '%Su %Sg %Lp' /var/run/cbb-hub/hub.sock)" = 'cbb-hub cbb 660'
-            test "$(stat -f '%Su %Lp' /var/db/cbb-hub)" = 'cbb-hub 700'
             kldload -n pf
             touch /etc/pf.conf
             pfctl -e
             sh /usr/local/share/cbb/firewall.sh open 8764
             pfctl -a cbb -s rules | grep -q 'port = 8764'
-            sh /usr/local/share/cbb/firewall.sh hub-open 8765
-            pfctl -a cbb -s rules | grep -q 'tcp .*port = 8765'
-            sh /usr/local/share/cbb/firewall.sh hub-close
             sh /usr/local/share/cbb/uninstall.sh --purge
             if grep -q cbb /etc/pf.conf; then exit 1; fi
             if pfctl -a cbb -s rules 2>/dev/null | grep -q pass; then exit 1; fi
-            if [ -e /usr/local/bin/cbb ] || [ -e /var/db/cbb ] || [ -e /var/db/cbb-hub ]; then exit 1; fi
-            if [ -e /usr/local/etc/rc.d/cbb_hub ] || grep -q cbb /etc/rc.conf; then exit 1; fi
+            if [ -e /usr/local/bin/cbb ] || [ -e /var/db/cbb ]; then exit 1; fi
+            if grep -q cbb /etc/rc.conf; then exit 1; fi
             if [ -e /usr/local/etc/xdg/autostart/cbb-desktop.desktop ]; then exit 1; fi
+            sh tools/e2e/server.sh "$PWD/freebsd-bin/rel" || { grep cbb-mailbox /var/log/messages | tail -n 40; exit 1; }
             # OPNsense, played by its version file and a configctl that loads a
             # ruleset naming the anchor, as the plugin hook makes OPNsense's.
             mkdir -p /usr/local/opnsense/version
@@ -899,7 +896,6 @@ jobs:
             echo pfSense >/etc/platform
             test "$(sh packaging/freebsd/firewall.sh kind)" = pfsense
             sh packaging/freebsd/firewall.sh commands 8764 | grep -q 'Firewall > Rules'
-            sh packaging/freebsd/firewall.sh hub-commands 8765 | grep -q 'TCP.*port 8765'
             sh packaging/freebsd/firewall.sh open 8764 2>&1 | grep -q 'nothing was added' || { echo "open changed pfSense's rules" >&2; exit 1; }
             rm -f /etc/platform
             # ipfw, with pf off; it lets everything else in, as this VM's
@@ -911,14 +907,11 @@ jobs:
             k=$(sh packaging/freebsd/firewall.sh kind)
             test "$k" = ipfw || { echo "firewall.sh found $k, not ipfw" >&2; kldstat; exit 1; }
             sh packaging/freebsd/firewall.sh open 8764
-            sh packaging/freebsd/firewall.sh hub-open 8765
             ipfw list
             # ipfw shows "allow tcp ... in ip4" as "allow ip4 ... proto tcp in".
             ipfw list | grep -qE 'allow (tcp|ip4) from 192\.168\.0\.0/16 to me 8764( proto tcp)? in' || { echo "ipfw has no rule for the member port" >&2; exit 1; }
-            ipfw list | grep -qE 'allow (tcp|ip) from any to me 8765( proto tcp)? in' || { echo "ipfw has no rule for the hub's port" >&2; exit 1; }
-            sh packaging/freebsd/firewall.sh hub-close
             sh packaging/freebsd/firewall.sh close
-            if ipfw list | grep -qE 'to me (8764|8765)'; then echo "ipfw kept the rules" >&2; ipfw list; exit 1; fi
+            if ipfw list | grep -q 'to me 8764'; then echo "ipfw kept the rules" >&2; ipfw list; exit 1; fi
       - name: how QEMU ran the machine (-enable-kvm or accel=kvm under KVM)
         if: always()
         run: ps -ww -o args= -C qemu-system-x86_64 || true
@@ -947,6 +940,7 @@ jobs:
           cp target/x86_64-unknown-linux-musl/release/cbb "$RUNNER_TEMP/full/cbb"
           CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/full/cbb-helper" ./cmd/cbb-helper
           sh packaging/archive.sh "$RUNNER_TEMP/full/cbb" linux amd64 "$rel"
+          sh .github/server-archive.sh linux/amd64 "$rel"
           (cd "$rel" && sha256sum -- *.tar.gz >SHA256SUMS)
           # get.sh as the release publishes it, with its translations.
           sh packaging/l10n-embed.sh packaging/get.sh >"$rel/get.sh"
@@ -959,7 +953,7 @@ jobs:
         with:
           packages: qemu-system-x86 sshpass
           cache: openwrt-vm
-      - name: on OpenWrt booted in QEMU, the service, the hub's rule in fw4, the wait for NTP and get.sh --no-helper
+      - name: on OpenWrt booted in QEMU, the service, the rules in fw4, the wait for NTP and get.sh --no-helper
         run: |
           sudo chmod 666 /dev/kvm
           sh tools/e2e/openwrt.sh vm "$RUNNER_TEMP/release"
@@ -1081,8 +1075,6 @@ jobs:
           sudo systemd-sysusers "$PWD/packaging/linux/cbb.sysusers"
           systemd-analyze verify packaging/linux/cbb.service
           systemd-analyze security --offline=true packaging/linux/cbb.service --threshold=30 # 3.0 on the scale it prints
-          systemd-analyze verify packaging/linux/cbb-hub.socket packaging/linux/cbb-hub@.service
-          systemd-analyze security --offline=true packaging/linux/cbb-hub@.service --threshold=30
           # The unit with the drop-in that install.sh writes for cbb
           # without its helper (small.conf).
           sudo install -m 0644 packaging/linux/cbb.service /etc/systemd/system/cbb.service
@@ -1161,6 +1153,27 @@ jobs:
             echo "get.sh installed an archive that does not match SHA256SUMS" >&2
             exit 1
           fi
+      - name: get.sh --server installs a server of one's own, updates it and removes it
+        run: |
+          rel="$RUNNER_TEMP/server"
+          sh .github/server-archive.sh linux/amd64 "$rel"
+          (cd "$rel" && sha256sum -- *.tar.gz >SHA256SUMS)
+          sh packaging/l10n-embed.sh packaging/get.sh >"$rel/get.sh"
+          sudo sh tools/e2e/server.sh "$rel" || { journalctl -u cbb-mailbox --no-pager; exit 1; }
+          # A user of that name that is somebody else's gets no key.
+          sudo useradd -M -c "someone else" cbb-mailbox
+          if sudo CBB_VERIFY=skip CBB_RELEASE_DIR="$rel" sh packaging/get.sh --server 2>"$RUNNER_TEMP/err"; then
+            echo "install.sh took over another account named cbb-mailbox" >&2
+            exit 1
+          fi
+          grep -q "is not this server's" "$RUNNER_TEMP/err"
+          sudo userdel cbb-mailbox
+          sudo systemd-sysusers "$PWD/packaging/mailbox/cbb-mailbox.sysusers"
+          tar -xzOf "$rel/cbb-mailbox-linux-amd64.tar.gz" cbb-mailbox/cbb-mailbox | sudo install -m 0755 /dev/stdin /usr/local/bin/cbb-mailbox
+          systemd-analyze verify packaging/mailbox/cbb-mailbox.service
+          systemd-analyze security --offline=true packaging/mailbox/cbb-mailbox.service --threshold=20
+          sudo rm /usr/local/bin/cbb-mailbox
+          sudo userdel cbb-mailbox
       - name: get.sh checks the release's signature
         run: |
           # A release signed with throwaway keys (tools/release-sign drill).
@@ -1296,6 +1309,17 @@ jobs:
           sudo sh /usr/local/share/cbb/uninstall.sh --purge
           test ! -e /etc/systemd/system/cbb-update.timer
           test ! -e /var/lib/cbb-update
+      - name: install.sh six times in a row starts everything each time
+        run: |
+          sudo find /etc -type d | sort >"$RUNNER_TEMP/etc-before"
+          for i in 1 2 3 4 5 6; do
+            sudo CBB_FIREWALL=no sh packaging/linux/install.sh "$RUNNER_TEMP/cbb" >/dev/null || { echo "run $i failed" >&2; exit 1; }
+          done
+          systemctl is-active cbb.service
+          sudo sh /usr/local/share/cbb/uninstall.sh --purge
+          # No folder of ours stays under /etc, an empty one neither.
+          sudo find /etc -type d | sort >"$RUNNER_TEMP/etc-after"
+          diff "$RUNNER_TEMP/etc-before" "$RUNNER_TEMP/etc-after"
       - name: install.sh keeps a port, and uninstall.sh removes it all
         run: |
           sudo CBB_FIREWALL=no sh packaging/linux/install.sh --port 9000 "$RUNNER_TEMP/cbb" | grep 'TCP port 9000' >/dev/null
@@ -1310,13 +1334,6 @@ jobs:
           for _ in $(seq 1 50); do [ -S /run/cbb-keys/keys ] && break; sleep 0.2; done
           test -S /run/cbb-keys/keys || { journalctl -u cbb-uinput --no-pager; exit 1; }
           test ! -e /etc/cbb/cbb.env
-          # The hub's server has a user of its own and answers the service's only.
-          systemctl is-active -q cbb-hub.socket
-          test "$(id -Gn cbb-hub)" = cbb-hub
-          cp .github/hubserver.py /tmp/hubserver.py
-          sudo -u cbb python3 /tmp/hubserver.py /run/cbb-hub.sock closed || { journalctl -u 'cbb-hub@*' --no-pager; exit 1; }
-          sudo -u nobody python3 /tmp/hubserver.py /run/cbb-hub.sock refused
-          test "$(sudo stat -c '%U %a' /var/lib/cbb-hub)" = "cbb-hub 700"
           # A CBB_INTERFACES line set by hand survives the next install.
           dev=$(ip route show default | awk '{print $5; exit}')
           echo "CBB_INTERFACES=$dev" | sudo tee /etc/cbb/cbb.env >/dev/null
@@ -1327,7 +1344,6 @@ jobs:
           sudo sh /usr/local/share/cbb/uninstall.sh --purge
           for f in /usr/local/bin/cbb /usr/local/bin/cbb-helper /etc/systemd/system/cbb.service /etc/systemd/system/cbb-console.service /usr/local/share/cbb /etc/cbb /var/lib/cbb /var/lib/cbb-update \
             /etc/systemd/system/cbb-uinput.service /etc/modules-load.d/cbb-uinput.conf /run/cbb-keys \
-            /etc/systemd/system/cbb-hub.socket /etc/systemd/system/cbb-hub@.service /run/cbb-hub.sock /var/lib/cbb-hub \
             /etc/systemd/user/cbb-agent.service /etc/systemd/user/graphical-session.target.wants/cbb-agent.service; do
             if [ -e "$f" ]; then
               echo "uninstall.sh left $f" >&2
@@ -1338,12 +1354,10 @@ jobs:
             echo "uninstall.sh left the tmux line" >&2
             exit 1
           fi
-          for a in cbb cbb-hub; do
-            if getent passwd "$a" || getent group "$a"; then
-              echo "uninstall.sh --purge left the account $a" >&2
-              exit 1
-            fi
-          done
+          if getent passwd cbb || getent group cbb; then
+            echo "uninstall.sh --purge left the account cbb" >&2
+            exit 1
+          fi
           # An account cbb that is not the service's is never taken over.
           sudo useradd -M -c "someone else" cbb
           if sudo CBB_FIREWALL=no sh packaging/linux/install.sh "$RUNNER_TEMP/cbb" 2>"$RUNNER_TEMP/err"; then
@@ -1353,13 +1367,6 @@ jobs:
           grep -q 'not this service' "$RUNNER_TEMP/err"
           test ! -e /usr/local/bin/cbb
           sudo userdel cbb
-          sudo useradd -M -c "someone else" cbb-hub
-          if sudo CBB_FIREWALL=no sh packaging/linux/install.sh "$RUNNER_TEMP/cbb" 2>"$RUNNER_TEMP/err"; then
-            echo "install.sh took over another account named cbb-hub" >&2
-            exit 1
-          fi
-          grep -q "not that of CBB's hub server" "$RUNNER_TEMP/err"
-          sudo userdel cbb-hub
       - name: install.sh on SteamOS puts it in /opt with a keep list, and uninstall.sh removes it all
         run: |
           printf 'NAME="SteamOS"\nID=steamos\n' >"$RUNNER_TEMP/os-release"
@@ -1370,12 +1377,11 @@ jobs:
           test ! -e /usr/lib/sysusers.d/cbb.conf
           grep -qx "m $USER cbb" /etc/sysusers.d/cbb.conf
           systemctl is-active -q cbb.service
-          systemctl cat cbb.service | grep -qx 'ExecStart=/opt/cbb/bin/cbb service -hub-socket /run/cbb-hub.sock'
+          systemctl cat cbb.service | grep -qx 'ExecStart=/opt/cbb/bin/cbb service'
           grep -qx 'ExecStart=/opt/cbb/bin/cbb agent' /etc/systemd/user/cbb-agent.service
           grep -qx 'Exec=/opt/cbb/bin/cbb agent' /etc/xdg/autostart/cbb-desktop.desktop
           grep -qxF 'source-file -q /opt/cbb/share/tmux.conf' /etc/tmux.conf
           grep -qx '/etc/sysusers.d/cbb.conf' /etc/atomic-update.conf.d/cbb.conf
-          systemctl cat cbb-hub@.service | grep -qx 'ExecStart=/opt/cbb/bin/cbb hub-server -for cbb'
           sudo /opt/cbb/bin/cbb status | grep -q 'Not in a group'
           # cbb update's folder and timer follow the program to /opt.
           sudo /opt/cbb/bin/cbb update -auto on
@@ -1495,22 +1501,6 @@ jobs:
             if ($dir -eq $data -and -not $acl.AreAccessRulesProtected) { throw "$dir inherits its access list" }
             if (@($sids | Where-Object { $_ -notin @('S-1-5-18', 'S-1-5-32-544', $service) }).Count -ne 0) { throw "$dir lets in $($sids -join ', ')" }
           }
-          # The hub's server is a service of its own: its data lets in its account and
-          # not the service cbb, which reaches the socket in run\ alone.
-          if ((Get-Service cbb-hub).Status -ne 'Running') { throw 'the server of the hub does not run' }
-          $hub = Join-Path $env:ProgramData 'cbb-hub'
-          function letsIn($dir) {
-            $acl = New-Object Security.AccessControl.DirectorySecurity -ArgumentList $dir, ([Security.AccessControl.AccessControlSections]::Access)
-            @($acl.GetAccessRules($true, $true, [Security.Principal.NTAccount]) | ForEach-Object { $_.IdentityReference.Value } | Sort-Object -Unique) -join ', '
-          }
-          $own = 'BUILTIN\Administrators, NT AUTHORITY\SYSTEM, NT SERVICE\cbb-hub'
-          if ((letsIn $hub) -ne $own) { throw "$hub lets in $(letsIn $hub)" }
-          if ((letsIn "$hub\data") -ne $own) { throw "$hub\data lets in $(letsIn "$hub\data")" }
-          if ((letsIn "$hub\run") -ne 'BUILTIN\Administrators, NT AUTHORITY\SYSTEM, NT SERVICE\cbb, NT SERVICE\cbb-hub') { throw "$hub\run lets in $(letsIn "$hub\run")" }
-          for ($i = 0; $i -lt 20 -and -not (Test-Path "$hub\run\hub.sock"); $i++) { Start-Sleep -Milliseconds 500 }
-          if (-not (Test-Path "$hub\run\hub.sock")) { Get-Content "$hub\logs\server.log"; throw 'the server of the hub does not listen' }
-          & .github/hubsocket.ps1 "$hub\run\hub.sock"
-          if ((Get-NetFirewallRule -Name cbb-hub-closed).Action -ne 'Block') { throw 'the server of the hub may connect to others' }
           $cbb = "$env:ProgramFiles\cbb\cbb.exe"
           # The tray app, with its sign-in entry and Start menu shortcut.
           if (-not (Test-Path "$env:ProgramFiles\cbb\cbb-desktop.exe")) { throw 'no tray app' }
@@ -1638,18 +1628,17 @@ jobs:
           $filter = Get-NetFirewallRule -Name cbb-home-only | Get-NetFirewallAddressFilter
           if ($filter.RemoteAddress -contains '192.168.0.0/16' -or $filter.RemoteAddress.Count -ne 9) { throw "the outbound rule's addresses: $($filter.RemoteAddress -join ', ')" }
           function blocked { @((Get-NetFirewallRule -Name cbb-home-only | Get-NetFirewallAddressFilter).RemoteAddress) }
-          # The next install closes the port of a hub of 0.6 and keeps the one of a hub of
-          # now; the addresses allowed on the internet go, as the service asks for none.
-          New-NetFirewallRule -Name cbb-hub -Group cbb -DisplayName 'CBB hub' -Direction Inbound -Action Allow -Protocol UDP -LocalPort 8764 | Out-Null
+          # The next install takes away the port of a hub of 0.6; the addresses allowed on the
+          # internet go too, as the service asks for none.
+          New-NetFirewallRule -Name cbb-hub -Group cbb -DisplayName 'CBB hub' -Direction Inbound -Action Allow -Protocol UDP -LocalPort 443 | Out-Null
           Set-ItemProperty $svcKey -Name AwayAllow -Value 'on 198.51.100.9'
           Get-NetFirewallRule -Name cbb-home-only | Remove-NetFirewallRule
           # -HomeCgnat on makes 100.64.0.0/10 home: in the service's environment, the inbound
           # rules and the outbound rule.
           powershell -NoProfile -ExecutionPolicy Bypass -File $install -HomeCgnat on
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          if (Get-NetFirewallRule -Name cbb-hub -ErrorAction SilentlyContinue) { throw 'the hub''s port stayed open' }
+          if (Get-NetFirewallRule -Name 'cbb-hub*' -ErrorAction SilentlyContinue) { throw 'the firewall rule of the hub stayed' }
           if (Get-ItemProperty $svcKey -Name AwayAllow -ErrorAction SilentlyContinue) { throw 'the addresses on the internet stayed' }
-          New-NetFirewallRule -Name cbb-hub -Group cbb -DisplayName 'CBB hub' -Direction Inbound -Action Allow -Protocol TCP -LocalPort 8765 | Out-Null
           homeOnly 'Outbound Block True'
           $svcEnv = @((Get-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Services\cbb).Environment)
           if ($svcEnv -notcontains 'CBB_HOME_CGNAT=1' -or $svcEnv -notcontains 'CBB_PORT=9000') { throw "the service environment: $svcEnv" }
@@ -1659,8 +1648,6 @@ jobs:
           if (-not ($in -match '^100\.64\.0\.0')) { throw "the inbound rules' addresses: $($in -join ', ')" }
           powershell -NoProfile -ExecutionPolicy Bypass -File $install -HomeCgnat off
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          if (-not (Get-NetFirewallRule -Name cbb-hub -ErrorAction SilentlyContinue)) { throw 'the hub''s port was closed' }
-          Get-NetFirewallRule -Name cbb-hub | Remove-NetFirewallRule
           if ((blocked).Count -ne 9) { throw "after -HomeCgnat off: $(blocked)" }
           powershell -NoProfile -ExecutionPolicy Bypass -File $install -Port 8764 -NoFirewall
           if ($LASTEXITCODE -ne 0) { exit 1 }
@@ -1682,9 +1669,9 @@ jobs:
 
           powershell -NoProfile -ExecutionPolicy Bypass -File "$env:ProgramFiles\cbb\uninstall.ps1" -Purge
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          if (Get-Service cbb, cbb-hub -ErrorAction SilentlyContinue) { throw 'uninstall.ps1 left the service' }
+          if (Get-Service cbb -ErrorAction SilentlyContinue) { throw 'uninstall.ps1 left the service' }
           if (Get-NetFirewallRule -Group cbb -ErrorAction SilentlyContinue) { throw 'uninstall.ps1 left firewall rules' }
-          foreach ($p in @("$env:ProgramFiles\cbb", "$env:ProgramData\cbb", "$env:ProgramData\cbb-hub",
+          foreach ($p in @("$env:ProgramFiles\cbb", "$env:ProgramData\cbb",
               'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\cbb')) {
             if (Test-Path $p) { throw "uninstall.ps1 left $p" }
           }
@@ -2690,8 +2677,9 @@ jobs:
         # A router has no cbb-helper: the tests of what it does (the
         # keyboard, the TVs, the whole command line) stay with the computers.
         # The kernel starts a MIPS program with this qemu (binfmt_misc knows it
-        # by its ELF header), since cbb starts itself again, as a hub's server.
+        # by its ELF header). The server that one test starts is another machine.
         run: |
+          cargo build --locked --release -p cbb-mailbox
           for a in mips mipsel; do
             case $a in
             mips) order='\x02' machine='\x00\x02\x00\x08' ;;
@@ -2702,7 +2690,7 @@ jobs:
               sudo tee /proc/sys/fs/binfmt_misc/register >/dev/null
             cbb="$PWD/target/$a-unknown-linux-musl/release/cbb"
             "$cbb" version | grep 'linux/mips'
-            CBB_TEST_RUST_SERVICE="$cbb" go test ./internal/service -skip 'TestAloneHelper|TestKeyboard|TestRemote|TestRustCommandLine' -v
+            CBB_TEST_RUST_SERVICE="$cbb" CBB_TEST_MAILBOX="$PWD/target/release/cbb-mailbox" go test ./internal/service -skip 'TestAloneHelper|TestKeyboard|TestRemote|TestRustCommandLine' -v
           done
 
   # The test hooks: cbb and cbb-helper built as a release builds them
@@ -2793,6 +2781,9 @@ jobs:
         run: |
           cargo clean --locked --release -p cbb-member
           rm -rf target/own-programs target/release/own-tests
+      - name: the server with mailboxes that the Go tests start
+        # Outside target/ and not instrumented: its lines count in its own tests.
+        run: cargo build --locked --release -p cbb-mailbox --target-dir "$RUNNER_TEMP/mailbox"
       - name: cargo-llvm-cov, and the instrumented build's environment for the steps after
         run: |
           cargo install --locked cargo-llvm-cov@0.9.1
@@ -2857,6 +2848,7 @@ jobs:
           pgrep -x avahi-daemon || sudo avahi-daemon --daemonize
           cd internal/service
           DISPLAY=:5 CBB_TEST_X11=1 CBB_TEST_AVAHI=1 CBB_TEST_RUST_SERVICE="$GITHUB_WORKSPACE/target/release/cbb" \
+            CBB_TEST_MAILBOX="$RUNNER_TEMP/mailbox/release/cbb-mailbox" \
             "$GITHUB_WORKSPACE/target/go-tests/service.test" -test.timeout 10m -test.v
       - name: the desktop connector with the Rust cbb
         run: |
@@ -2932,7 +2924,6 @@ jobs:
           log="$RUNNER_TEMP/clippy.log"
           clippy() { cargo clippy --locked "$@" -- -D warnings 2>&1 | tee -a "$log"; }
           clippy --workspace --all-targets
-          clippy -p cbb-member --features benchtime --all-targets # the bench's time-scaled build
           clippy -p cbb-member --features testhooks --all-targets # the hooks of Go's service tests
           clippy -p cbb-member --no-default-features --all-targets # the MIPS builds
           clippy -p cbb-member --target x86_64-unknown-linux-musl --all-targets # the static Linux builds
@@ -2943,7 +2934,9 @@ jobs:
         run: |
           set -o pipefail
           log="$RUNNER_TEMP/clippy-targets.log"
-          for t in x86_64-pc-windows-gnu aarch64-apple-darwin x86_64-unknown-freebsd; do
+          cargo clippy --locked -p cbb-member --target x86_64-pc-windows-gnu --all-targets -- -D warnings 2>&1 | tee -a "$log"
+          for t in aarch64-apple-darwin x86_64-unknown-freebsd; do
+            # The program of a server too: Windows runs none.
             cargo clippy --locked -p cbb-member -p cbb-mailbox --target "$t" --all-targets -- -D warnings 2>&1 | tee -a "$log"
           done
           if grep '^warning' "$log"; then exit 1; fi
@@ -3296,9 +3289,9 @@ jobs:
     env:
       # The Rust toolchain for Xtensa (the ESP32-S3) from esp-rs/rust-build,
       # what espup installs, fetched directly and checked against these hashes.
-      ESP_RUST: 1.99.0.0
-      ESP_RUST_SHA256: b11376cf28b43ad31bd264de6987f6f50b8008824dcb12e6a7212331da5a8ed7
-      ESP_RUST_SRC_SHA256: 31cee3ac662c026437c895846cb093b5d8438c13aa6c5f8d561e22bf7f8be543
+      ESP_RUST: 1.100.0.0
+      ESP_RUST_SHA256: 5a9fad3e2f842dd72719e47e38d58d76dfb8e26074c641083e02d7f66a340a0c
+      ESP_RUST_SRC_SHA256: bec4a2e7d914c237391f9dda1f530975d92fda6fb15b3c7ccc3053cb116f9d4e
       # Espressif's QEMU (the ESP32-S3 machine) and espflash, which writes the
       # flash image, for the firmware's self-test.
       ESP_QEMU: esp-develop-9.2.2-20260417
@@ -3465,6 +3458,10 @@ jobs:
         run: |
           c++ -std=c++17 -Wall -Wextra -Werror apps/silica/tests/pinrule_test.cpp -o "$RUNNER_TEMP/pinrule_test"
           "$RUNNER_TEMP/pinrule_test"
+      - name: the order of copies in the clipboard (apps/silica/tests/boardorder_test.cpp)
+        run: |
+          c++ -std=c++17 -Wall -Wextra -Werror apps/silica/tests/boardorder_test.cpp -o "$RUNNER_TEMP/boardorder_test"
+          "$RUNNER_TEMP/boardorder_test"
       - name: room for the Platform SDK
         # The SDK takes about 10 GB; the runner's preinstalled toolchains
         # that this job does not use make room for it.
@@ -3646,7 +3643,7 @@ jobs:
           save: "true"
 
   advisories:
-    name: advisories (Rust, Android, tray app)
+    name: advisories (Rust, Android, tray app, npm)
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -3710,18 +3707,20 @@ jobs:
           fi
       - name: OSV-Scanner
         # govulncheck checks the service's Go module in the check job; this checks the
-        # cbb's crates with their fuzz targets', the Android apps' libraries and the
-        # tray app's module.
+        # cbb's crates with their fuzz targets', the Android apps' libraries, the
+        # tray app's module and the npm packages of the website's checks, the check
+        # job's tools and the HarmonyOS app's generator and tests.
         run: |
           go run github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.6.0 scan source \
             -L Cargo.lock -L esp32/Cargo.lock -L core/fuzz/Cargo.lock -L member/fuzz/Cargo.lock \
             -L apps/desktop/go.mod \
             -L apps/android/app/gradle.lockfile -L apps/android/shared/gradle.lockfile \
-            -L apps/android/wear/gradle.lockfile -L apps/android/kit/gradle.lockfile
+            -L apps/android/wear/gradle.lockfile -L apps/android/kit/gradle.lockfile \
+            -L site/package-lock.json -L .github/tools/package-lock.json \
+            -L apps/harmony/api/package-lock.json -L apps/harmony/nodetest/package-lock.json
       - name: cargo-deny, the crates' licenses and sources
         # Every crate of cbb and of the ESP32 firmware under a license
-        # deny.toml allows (all fit the AGPL-3.0), from crates.io or the pinned
-        # esp-hal commit only.
+        # deny.toml allows (all fit the AGPL-3.0), from crates.io only.
         run: |
           cargo install --locked cargo-deny@0.20.2
           cargo deny --locked check licenses bans sources

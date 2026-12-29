@@ -30,6 +30,9 @@ import kotlin.Suppress
 import okio.ByteString
 
 public class ClipSendMediaResult(
+  /**
+   * Absent when they went to a device.
+   */
   @field:WireField(
     tag = 1,
     adapter = "cbb.api.v1.Copy#ADAPTER",

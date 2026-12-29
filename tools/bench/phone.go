@@ -39,13 +39,15 @@ var phoneTask = ":app:connectedFullDebugAndroidTest"
 
 // Phone runs the phone suite with the static Linux cbb under test and the
 // Android project in android (apps/android).
-func Phone(ctx context.Context, r *Report, cbb, android string, timeout time.Duration) {
+func Phone(ctx context.Context, r *Report, cbb, android, reportDir string, timeout time.Duration) {
 	f, err := NewFleet(ctx, cbb)
 	if err != nil {
 		r.Case("phone/fleet", func() error { return err })
 		return
 	}
 	defer f.Close(ctx)
+	f.scenario("phone")
+	f.journal(ctx, r, reportDir)
 	h := &phoneHelper{f: f, timeout: timeout, jobs: map[string]*phoneJob{}}
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {

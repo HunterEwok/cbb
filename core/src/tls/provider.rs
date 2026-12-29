@@ -12,9 +12,11 @@ use alloc::vec::Vec;
 use core::marker::PhantomData;
 
 use aes_gcm::Aes128Gcm;
+#[cfg(feature = "web")]
+use aes_gcm::Aes256Gcm;
 use aes_gcm::aead::{AeadCore, AeadInOut, KeyInit};
 use chacha20poly1305::ChaCha20Poly1305;
-use hmac::Mac;
+use hmac::{EagerHash, Mac};
 use p256::ecdsa::signature::{Signer as _, Verifier as _};
 use p256::ecdsa::{Signature, SigningKey as EcdsaKey, VerifyingKey};
 use p256::pkcs8::DecodePrivateKey;
@@ -34,6 +36,8 @@ use rustls::{
     CipherSuite, ConnectionTrafficSecrets, ContentType, Error, NamedGroup, ProtocolVersion, SignatureAlgorithm,
     SignatureScheme, SupportedCipherSuite, Tls13CipherSuite,
 };
+#[cfg(feature = "web")]
+use sha2::Sha384;
 use sha2::{Digest, Sha256};
 
 /// The provider: the cipher suites in order of preference (ChaCha20 first,
@@ -63,37 +67,51 @@ pub const SCHEME: SignatureScheme = SignatureScheme::ECDSA_NISTP256_SHA256;
 static ALGORITHMS: WebPkiSupportedAlgorithms =
     WebPkiSupportedAlgorithms { all: &[&EcdsaP256Sha256], mapping: &[(SCHEME, &[&EcdsaP256Sha256])] };
 
-// SHA-256
+// SHA-256 and SHA-384
 
-struct Sha256Hash;
+/// A hash of RustCrypto, as rustls takes it.
+trait Hashes: Digest + EagerHash + Clone + Send + Sync + 'static {
+    const NAME: hash::HashAlgorithm;
+}
 
-impl hash::Hash for Sha256Hash {
+impl Hashes for Sha256 {
+    const NAME: hash::HashAlgorithm = hash::HashAlgorithm::SHA256;
+}
+
+#[cfg(feature = "web")]
+impl Hashes for Sha384 {
+    const NAME: hash::HashAlgorithm = hash::HashAlgorithm::SHA384;
+}
+
+struct HashOf<D>(PhantomData<D>);
+
+impl<D: Hashes> hash::Hash for HashOf<D> {
     fn start(&self) -> Box<dyn hash::Context> {
-        Box::new(Sha256Context(Sha256::new()))
+        Box::new(HashContext(D::new()))
     }
 
     fn hash(&self, data: &[u8]) -> hash::Output {
-        hash::Output::new(&Sha256::digest(data))
+        hash::Output::new(&D::digest(data))
     }
 
     fn output_len(&self) -> usize {
-        32
+        <D as Digest>::output_size()
     }
 
     fn algorithm(&self) -> hash::HashAlgorithm {
-        hash::HashAlgorithm::SHA256
+        D::NAME
     }
 }
 
-struct Sha256Context(Sha256);
+struct HashContext<D>(D);
 
-impl hash::Context for Sha256Context {
+impl<D: Hashes> hash::Context for HashContext<D> {
     fn fork_finish(&self) -> hash::Output {
         hash::Output::new(&self.0.clone().finalize())
     }
 
     fn fork(&self) -> Box<dyn hash::Context> {
-        Box::new(Sha256Context(self.0.clone()))
+        Box::new(HashContext(self.0.clone()))
     }
 
     fn finish(self: Box<Self>) -> hash::Output {
@@ -105,22 +123,25 @@ impl hash::Context for Sha256Context {
     }
 }
 
-struct HmacSha256;
+struct HmacOf<D>(PhantomData<D>);
 
-impl rhmac::Hmac for HmacSha256 {
+impl<D: Hashes> rhmac::Hmac for HmacOf<D>
+where
+    hmac::Hmac<D>: Mac + KeyInit + Clone + Send + Sync,
+{
     #[allow(clippy::expect_used, reason = "HMAC takes a key of any length, so this never fails")]
     fn with_key(&self, key: &[u8]) -> Box<dyn rhmac::Key> {
-        Box::new(HmacKey(hmac::Hmac::<Sha256>::new_from_slice(key).expect("HMAC takes any key")))
+        Box::new(HmacKey(<hmac::Hmac<D> as KeyInit>::new_from_slice(key).expect("HMAC takes any key")))
     }
 
     fn hash_output_len(&self) -> usize {
-        32
+        <D as Digest>::output_size()
     }
 }
 
-struct HmacKey(hmac::Hmac<Sha256>);
+struct HmacKey<M>(M);
 
-impl rhmac::Key for HmacKey {
+impl<M: Mac + Clone + Send + Sync> rhmac::Key for HmacKey<M> {
     fn sign_concat(&self, first: &[u8], middle: &[&[u8]], last: &[u8]) -> rhmac::Tag {
         let mut mac = self.0.clone();
         mac.update(first);
@@ -132,19 +153,20 @@ impl rhmac::Key for HmacKey {
     }
 
     fn tag_len(&self) -> usize {
-        32
+        M::output_size()
     }
 }
 
 // The cipher suites
 
-static SHA256: Sha256Hash = Sha256Hash;
-static HKDF_SHA256: HkdfUsingHmac<'static> = HkdfUsingHmac(&HmacSha256);
+static HKDF_SHA256: HkdfUsingHmac<'static> = HkdfUsingHmac(&HmacOf::<Sha256>(PhantomData));
+#[cfg(feature = "web")]
+static HKDF_SHA384: HkdfUsingHmac<'static> = HkdfUsingHmac(&HmacOf::<Sha384>(PhantomData));
 
 pub static TLS13_CHACHA20_POLY1305_SHA256: SupportedCipherSuite = SupportedCipherSuite::Tls13(&Tls13CipherSuite {
     common: CipherSuiteCommon {
         suite: CipherSuite::TLS13_CHACHA20_POLY1305_SHA256,
-        hash_provider: &SHA256,
+        hash_provider: &HashOf::<Sha256>(PhantomData),
         confidentiality_limit: u64::MAX,
     },
     hkdf_provider: &HKDF_SHA256,
@@ -155,12 +177,26 @@ pub static TLS13_CHACHA20_POLY1305_SHA256: SupportedCipherSuite = SupportedCiphe
 pub static TLS13_AES_128_GCM_SHA256: SupportedCipherSuite = SupportedCipherSuite::Tls13(&Tls13CipherSuite {
     common: CipherSuiteCommon {
         suite: CipherSuite::TLS13_AES_128_GCM_SHA256,
-        hash_provider: &SHA256,
+        hash_provider: &HashOf::<Sha256>(PhantomData),
         // RFC 8446, section 5.5.
         confidentiality_limit: 1 << 24,
     },
     hkdf_provider: &HKDF_SHA256,
     aead_alg: &Aead::<Aes128Gcm>(PhantomData),
+    quic: None,
+});
+
+/// For the web servers that prefer it (web.rs).
+#[cfg(feature = "web")]
+pub static TLS13_AES_256_GCM_SHA384: SupportedCipherSuite = SupportedCipherSuite::Tls13(&Tls13CipherSuite {
+    common: CipherSuiteCommon {
+        suite: CipherSuite::TLS13_AES_256_GCM_SHA384,
+        hash_provider: &HashOf::<Sha384>(PhantomData),
+        // RFC 8446, section 5.5.
+        confidentiality_limit: 1 << 24,
+    },
+    hkdf_provider: &HKDF_SHA384,
+    aead_alg: &Aead::<Aes256Gcm>(PhantomData),
     quic: None,
 });
 
@@ -184,6 +220,14 @@ impl Algorithm for Aes128Gcm {
     const KEY_LEN: usize = 16;
     fn secrets(key: AeadKey, iv: Iv) -> ConnectionTrafficSecrets {
         ConnectionTrafficSecrets::Aes128Gcm { key, iv }
+    }
+}
+
+#[cfg(feature = "web")]
+impl Algorithm for Aes256Gcm {
+    const KEY_LEN: usize = 32;
+    fn secrets(key: AeadKey, iv: Iv) -> ConnectionTrafficSecrets {
+        ConnectionTrafficSecrets::Aes256Gcm { key, iv }
     }
 }
 
@@ -267,7 +311,7 @@ static X25519: X25519Group = X25519Group;
 impl SupportedKxGroup for X25519Group {
     fn start(&self) -> Result<Box<dyn ActiveKeyExchange>, Error> {
         let mut b = [0u8; 32];
-        getrandom::fill(&mut b).map_err(|_| Error::FailedToGetRandomBytes)?;
+        crate::random::fill(&mut b).map_err(|_| Error::FailedToGetRandomBytes)?;
         let secret = x25519_dalek::StaticSecret::from(b);
         let public = x25519_dalek::PublicKey::from(&secret);
         Ok(Box::new(X25519Exchange { secret, public }))
@@ -329,7 +373,7 @@ struct Random;
 
 impl SecureRandom for Random {
     fn fill(&self, buf: &mut [u8]) -> Result<(), GetRandomFailed> {
-        getrandom::fill(buf).map_err(|_| GetRandomFailed)
+        crate::random::fill(buf).map_err(|_| GetRandomFailed)
     }
 }
 
@@ -375,5 +419,58 @@ impl Signer for EcdsaSigningKey {
 
     fn scheme(&self) -> SignatureScheme {
         SCHEME
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use rustls::crypto::hash::Hash;
+    use rustls::crypto::hmac::Hmac;
+
+    use super::*;
+
+    /// "abc" hashed, and a key with a message, by which a server of others knows
+    /// both: testdata/tls/hmac.json.
+    fn known<D: Hashes>(name: &str)
+    where
+        hmac::Hmac<D>: Mac + KeyInit + Clone + Send + Sync,
+    {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../testdata/tls/hmac.json");
+        let known: serde_json::Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+        let unhex = |v: &serde_json::Value| {
+            let s = v.as_str().unwrap();
+            let bytes = (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).unwrap());
+            bytes.collect::<Vec<u8>>()
+        };
+        let abc = unhex(&known[name]["abc"]);
+        let hash = HashOf::<D>(PhantomData);
+        assert_eq!(hash.hash(b"abc").as_ref(), abc);
+        let mut parts = hash.start();
+        parts.update(b"ab");
+        let fork = parts.fork();
+        parts.update(b"c");
+        assert_eq!(parts.fork_finish().as_ref(), abc);
+        assert_eq!(parts.finish().as_ref(), abc);
+        assert_ne!(fork.finish().as_ref(), abc);
+        assert_eq!(hash.output_len(), abc.len());
+        assert_eq!(hash.algorithm(), D::NAME);
+
+        let hmac = HmacOf::<D>(PhantomData);
+        let key = hmac.with_key(&unhex(&known["key"]));
+        let data = unhex(&known["data"]);
+        let tag = key.sign_concat(&data[..8], &[&data[8..16], &data[16..20]], &data[20..]);
+        assert_eq!(tag.as_ref(), unhex(&known[name]["hmac"]));
+        assert_eq!((key.tag_len(), hmac.hash_output_len()), (hash.output_len(), hash.output_len()));
+    }
+
+    #[test]
+    fn sha256_as_rustls_takes_it() {
+        known::<Sha256>("sha256");
+    }
+
+    #[cfg(feature = "web")]
+    #[test]
+    fn sha384_as_rustls_takes_it() {
+        known::<Sha384>("sha384");
     }
 }

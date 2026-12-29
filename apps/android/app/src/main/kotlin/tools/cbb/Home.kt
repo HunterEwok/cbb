@@ -287,7 +287,7 @@ private fun TopBar(model: AppModel, layout: DeviceLayout, layouts: List<DeviceLa
             fontWeight = FontWeight.Bold,
             modifier = Modifier.weight(1f),
         )
-        if (model.isAdmin) {
+        if (model.isRoot) {
             var adding by remember { mutableStateOf(false) }
             Box {
                 IconText("+", stringResource(R.string.add_device)) { adding = true }
@@ -296,12 +296,10 @@ private fun TopBar(model: AppModel, layout: DeviceLayout, layouts: List<DeviceLa
                         adding = false
                         open(HomePage.ADD)
                     })
-                    if (model.isRoot) {
-                        DropdownMenuItem(text = { Text(stringResource(R.string.invite_send)) }, onClick = {
-                            adding = false
-                            open(HomePage.INVITE)
-                        })
-                    }
+                    DropdownMenuItem(text = { Text(stringResource(R.string.invite_send)) }, onClick = {
+                        adding = false
+                        open(HomePage.INVITE)
+                    })
                 }
             }
             Spacer(Modifier.width(Tokens.spacingSmall))
@@ -362,15 +360,9 @@ internal fun Summary(model: AppModel) {
     }
     // Internet while it connects, or once it fails.
     model.away?.takeIf { it.on }?.let { away ->
-        val inUse = model.devices.firstOrNull { it.hub == LiveGroup.HubMark.IN_USE }
-        val line = when {
-            away.status == AwayFromHome.Status.CONNECTED && inUse != null -> stringResource(R.string.away_connected_to, inUse.name)
-            away.status == AwayFromHome.Status.CONNECTED -> stringResource(R.string.away_connected)
-            away.status == AwayFromHome.Status.CONNECTING -> stringResource(R.string.away_connecting)
-            away.status == AwayFromHome.Status.AT_HOME -> null
-            else -> stringResource(R.string.away_waiting)
+        if (away.status == ServerLink.Status.CONNECTING) {
+            Text(stringResource(R.string.away_connecting), style = MaterialTheme.typography.bodySmall, color = LocalPalette.current.textDim)
         }
-        line?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = LocalPalette.current.textDim) }
         away.error?.let { NoteText(it) }
     }
     model.awayNote?.let { NoteText(it) }
@@ -413,8 +405,10 @@ private fun SyncSwitches(model: AppModel) {
         Box {
             SwitchFace(
                 "house",
-                on = off == null,
-                label = if (off == null) stringResource(R.string.sync_on) else off.until?.let { stringResource(R.string.sync_off_until, shortTime(it)) } ?: stringResource(R.string.sync_off),
+                // A closed group syncs nothing, whatever the switch was.
+                on = off == null && !model.groupClosed,
+                enabled = !model.groupClosed,
+                label = if (model.groupClosed) stringResource(R.string.why_group_closed_t) else if (off == null) stringResource(R.string.sync_on) else off.until?.let { stringResource(R.string.sync_off_until, shortTime(it)) } ?: stringResource(R.string.sync_off),
                 clickLabel = stringResource(if (off == null) R.string.sync_turn_off else R.string.sync_turn_on),
                 longClickLabel = stringResource(R.string.pause_for_a_time),
                 onLongClick = { times = true },
@@ -630,6 +624,7 @@ private fun MuteCorner(model: AppModel, d: LiveGroup.Device, muted: Boolean, mod
     val haptics = LocalHapticFeedback.current
     var times by remember { mutableStateOf(false) }
     val label = when {
+        d.isSelf && model.groupClosed -> stringResource(R.string.why_group_closed_t)
         d.isSelf && muted -> d.syncOff?.until?.let { stringResource(R.string.sync_off_until, shortTime(it)) } ?: stringResource(R.string.sync_off)
         d.isSelf -> stringResource(R.string.sync_on)
         muted -> stringResource(R.string.unmute)
@@ -700,12 +695,7 @@ internal fun DeviceRow(d: LiveGroup.Device, modifier: Modifier = Modifier, open:
 @Composable
 internal fun DeviceSubtitle(d: LiveGroup.Device) {
     val first = d.system ?: stringResource(d.kind.title)
-    val standing = d.standing?.let { "$first · ${stringResource(it)}" } ?: first
-    val text = when (d.hub) {
-        LiveGroup.HubMark.IN_USE -> "$standing · ${stringResource(R.string.hub_in_use)}"
-        LiveGroup.HubMark.HUB -> "$standing · ${stringResource(R.string.hub_mark)}"
-        null -> standing
-    }
+    val text = d.standing?.let { "$first · ${stringResource(it)}" } ?: first
     val palette = LocalPalette.current
     val off = d.syncOff?.takeIf { d.isSelf }
     val mark = when {

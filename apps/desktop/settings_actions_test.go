@@ -133,7 +133,6 @@ func TestRefusalText(t *testing.T) {
 		"enter_off":          "Enter or line breaks",
 		"console_off":        "pasting into consoles is off",
 		"app_closed":         "the CBB app was closed",
-		"hub_off":            "make this computer a hub",
 		"action_off":         "sudo cbb action enable",
 		"action_key_in_file": "keys are in hardware",
 		"something new":      "refused a command from",

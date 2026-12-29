@@ -11,6 +11,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -60,21 +61,10 @@ type Desk struct {
 	pairing     string
 	pairingAdds bool
 
-	// invitePath and answersPath are the files of the invitation open now
-	// (invite.go), "" when none; inviteCancelled whether the window
-	// cancelled it.
-	invitePath      string
-	answersPath     string
-	inviteCancelled bool
-	// inviteSeen is the invitation whose end inviteEndsMs is, counted
-	// from when the window first read it.
-	inviteSeen   string
-	inviteEndsMs int64
+	// inviting is the invitation open now (invite.go), joining the join by
+	// one (join.go).
+	inviting, joining follower
 
-	// joinPath is the file of a join by invitation under way (join.go),
-	// "" when none; joinCancelled whether the window gave it up.
-	joinPath      string
-	joinCancelled bool
 	// newGroup is the code of the group being made (newgroup.go), "" when
 	// none.
 	newGroup string
@@ -119,8 +109,8 @@ type Settings struct {
 	Details *bool `json:"details,omitempty"`
 	// Lang is the language the user picked, "" for the system's.
 	Lang string `json:"lang,omitempty"`
-	// Advanced shows the advanced settings: why the computer does not
-	// sync, and making a device the hub.
+	// Advanced shows the advanced settings, such as why the computer does
+	// not sync.
 	Advanced bool `json:"advanced,omitempty"`
 	// JoinNoticeHidden skips the notice of what this computer allows once
 	// it joins, which Don't show again ticked hides.
@@ -270,7 +260,7 @@ func (d *Desk) requestHeader(h control.Header, payload []byte) (*control.Message
 	return m, m.Payload, nil
 }
 
-// Rename, Remove, MakeAdmin, TakeAdmin, MakeHub, StopHub, SetAway and SetSync change the group:
+// Rename, Remove, MakeAdmin, TakeAdmin, SetAway and SetSync change the group:
 // cbb does them as the administrator (admin_*.go), after the system asks.
 func (d *Desk) Rename(id, name string) { d.admin([]string{"rename", id, name}, false, "Renamed.") }
 func (d *Desk) Remove(id string)       { d.admin([]string{"remove", id}, false, "Removed from the group.") }
@@ -329,38 +319,6 @@ func (d *Desk) SetTTL(copyMS, secretMS int64) {
 // (proven) or not (hardware), on the root (cbb keys).
 func (d *Desk) SetKeyLevel(level string) {
 	d.admin([]string{"keys", level}, false, "Saved. Every device of the group follows it.")
-}
-
-// MakeHub makes a device a hub of the group for sync over the internet:
-// this computer, when id is empty, at the addresses cbb global hub finds as
-// it does, turning sync over the internet on with it when awayOn is set (the
-// user said yes to the app's question), or with id another computer, to
-// which cbb sends a signed hub command; there sync over the internet must be
-// on already. A hub that reads the copies is an admin; with forwardOnly a
-// computer that is no admin becomes a hub that only passes them on and
-// reads none.
-func (d *Desk) MakeHub(id string, awayOn, forwardOnly bool) {
-	switch {
-	case id != "" && forwardOnly:
-		d.admin([]string{"global", "hub", "-on", id, "-forward-only"}, false, "It is a hub now that only passes the copies on, and reads none of them.")
-	case id != "":
-		d.admin([]string{"global", "hub", "-on", id}, false, "It is a hub now.")
-	case awayOn:
-		d.adminAll("", "It is a hub now.", []string{"global", "on", "-yes"}, []string{"global", "hub"})
-	default:
-		d.admin([]string{"global", "hub"}, false, "It is a hub now.")
-	}
-}
-
-// StopHub makes a hub stop being one: this computer, or with id another
-// device, to which cbb sends a signed hub command. Its clients go to the
-// next hub; the app warned first when there is none.
-func (d *Desk) StopHub(id string) {
-	args := []string{"global", "hub", "off", "-yes"}
-	if id != "" {
-		args = []string{"global", "hub", "off", "-on", id, "-yes"}
-	}
-	d.admin(args, false, "It is no hub any more.")
 }
 
 // HomeNetwork takes the networks this computer is on now as ones where
@@ -483,17 +441,11 @@ func (d *Desk) admin(args []string, yes bool, done string) {
 }
 
 // adminWith runs cbb as the administrator with input as its standard input.
-func (d *Desk) adminWith(args []string, input, done string) { d.adminAll(input, done, args) }
-
-// adminAll is adminWith for several commands, one after the other: one that
-// fails ends them.
-func (d *Desk) adminAll(input, done string, runs ...[]string) {
+func (d *Desk) adminWith(args []string, input, done string) {
 	details := d.showDetails()
 	d.act(func() (string, error) {
-		for _, args := range runs {
-			if err := adminRun(args, input, details); err != nil {
-				return "", err
-			}
+		if err := adminRun(args, input, details); err != nil {
+			return "", err
 		}
 		return d.T(done), nil
 	})
@@ -636,6 +588,10 @@ func (d *Desk) engineText(details string) string {
 		return d.T("The device is not connected. Try again when it shows as connected.")
 	case "clip/too_long":
 		return d.T("This text is too long.")
+	case "clip/over_limit":
+		return d.T("Not sent: this text is too large for the free server. More goes through a server of your own.")
+	case "clip/no_files":
+		return d.T("Not sent: images and files do not go through the free server. They go inside one network or through a server of your own.")
 	case "process/unknown":
 		return d.T("This was not finished. Start it again.")
 	case "records/newer":
@@ -644,6 +600,10 @@ func (d *Desk) engineText(details string) string {
 		return d.T("An earlier version of CBB made this group.")
 	case "records/key_lost":
 		return d.T("This device's security chip does not have the key to its group.")
+	case "records/damaged", "bus/broken_record":
+		return d.T("The saved group of this device is damaged. Leave the group here, then join again.")
+	case "records/full":
+		return d.T("This device's storage is full. Free up some space, then try again. If that does not help, restart this device.")
 	case "group/already":
 		return d.T("This device is already in a group.")
 	case "group/root_leaves":
@@ -678,6 +638,22 @@ func (d *Desk) engineText(details string) string {
 		return d.T("These are not the digits of the new device. Show new digits on it, and type them here.")
 	case "join/refused":
 		return d.T("The person at the main device did not let this device in.")
+	case "join/not_invite":
+		return d.T("This is not a CBB invitation.")
+	case "join/invite_over":
+		return d.T("This invitation is no longer valid. Ask for a new one.")
+	case "join/invite_late":
+		return d.T("The time of this invitation is over. Ask for a new one.")
+	case "join/invite_used":
+		return d.T("Another device used this invitation first. Tell the person who invited you, and ask for a new one.")
+	case "join/invite_refused":
+		return d.T("The device was not let in, and the invitation is no longer valid. Make a new one.")
+	case "join/invite_ended":
+		return d.T("The invitation is no longer valid: this device uses another server now, or none. Make a new one.")
+	case "away/off":
+		return d.T("Sync over the internet is off on this device. Turn it on to invite from another network.")
+	case "away/not_yet":
+		return d.T("This device has not reached the group's server yet. Try again in a moment.")
 	case "join/lost":
 		return d.T("The main device is out of reach. Add this device once more.")
 	case "join/no_answer":
@@ -696,6 +672,16 @@ func (d *Desk) engineText(details string) string {
 		return d.T("This device is on no local network where others reach it. Connect it to the network of the other device.")
 	case "away/consent":
 		return d.T("Allow sync over the internet first.")
+	case "server/another":
+		return d.T("Another server answered in place of the group's. Try again from another network.")
+	case "server/old_http":
+		return d.T("The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.")
+	case "server/full", "share/full", "mailbox/full", "mailbox/busy":
+		return d.T("The group's server has no room now. Try again later.")
+	}
+	// The rest of the server's codes: it did not answer, or not as a server.
+	if strings.HasPrefix(code, "server/") {
+		return d.T("The group's server did not answer. Check that this device is online, then try again.")
 	}
 	return ""
 }
@@ -793,12 +779,16 @@ func (d *Desk) trayMenu(s State) *application.Menu {
 	inGroup := s.Problem == "" && s.Status != nil && s.Status.Group != ""
 	if inGroup {
 		menu.AddSeparator()
-		on := s.Status.Mode != "own"
+		// A closed group syncs nothing, whatever the switch was.
+		over := slices.ContainsFunc(s.Status.Why, func(w control.WhyReason) bool { return w.Code == "group_closed" })
+		on := s.Status.Mode != "own" && !over
 		label := d.T("Sync")
-		if !on && s.Status.SyncUntilMS > 0 {
+		if over {
+			label = d.T("The group was closed.")
+		} else if !on && s.Status.SyncUntilMS > 0 {
 			label = fmt.Sprintf(d.T("Sync off until %s"), time.UnixMilli(s.Status.SyncUntilMS).Format("15:04"))
 		}
-		menu.AddCheckbox(label, on).SetEnabled(!s.Busy).OnClick(func(*application.Context) { go d.SetSync("", !on, 0) })
+		menu.AddCheckbox(label, on).SetEnabled(!s.Busy && !over).OnClick(func(*application.Context) { go d.SetSync("", !on, 0) })
 		if on {
 			off := menu.AddSubmenu(d.T("Turn sync off"))
 			for _, t := range syncTimes {
@@ -806,7 +796,7 @@ func (d *Desk) trayMenu(s State) *application.Menu {
 				off.Add(d.T(t.label)).SetEnabled(!s.Busy).OnClick(func(*application.Context) { go d.SetSync("", false, ms) })
 			}
 		}
-		away := s.Status.Away != nil
+		away := s.Status.Away != nil && s.Status.Away.On
 		menu.AddCheckbox(d.T("Internet"), away).SetEnabled(!s.Busy && (on || away)).OnClick(func(*application.Context) {
 			if away {
 				go d.SetAway(false)

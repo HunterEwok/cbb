@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! The images and files of the copies on this device (docs/bus.md, "Images
-//! and files"): those the person copied here, and those that came from
-//! another device. A copy may have a gigabyte, so its content is in a file:
+//! The images and files on this device (docs/bus-exchange.md, "Files and long
+//! texts"): those the person copied or sends here, and those that come from
+//! another device. They may have a gigabyte, so its content is in a file:
 //! sealed, under a key that is only in memory. The file goes with the copy,
 //! and one that a power cut leaves nobody can open; the next start removes
-//! it.
+//! it. Of what waits for the person ([`super::received`]) the key is kept, sealed.
 
 use std::collections::BTreeMap;
 use std::fs::{self, File, OpenOptions};
@@ -23,11 +23,14 @@ use cbb_core::bus::error::Error;
 use cbb_core::bus::message::Id;
 use cbb_core::bus::records::RecordError;
 use cbb_core::bus::sealed::{OVERHEAD, StoreKey};
+use cbb_core::bytes::b64;
 use cbb_core::media::{MAX_MEDIA, MAX_PARTS, Manifest, Part, save_path};
 use cbb_core::names::sent_path;
+use serde::{Deserialize, Serialize};
 use sha2::{Digest as _, Sha256};
 use zeroize::Zeroizing;
 
+use super::disk::unwrapped;
 use super::{bus_error, lock};
 use crate::error::{self, Details as _};
 
@@ -41,7 +44,10 @@ const STAYS: Duration = Duration::from_secs(60);
 
 type Hash = [u8; 32];
 
-fn system(doing: &'static str) -> impl Fn(io::Error) -> RecordError {
+/// The type of a text's formatting.
+pub(super) const HTML: &str = "text/html";
+
+pub(super) fn system(doing: &'static str) -> impl Fn(io::Error) -> RecordError {
     move |e| RecordError { code: e.raw_os_error().unwrap_or(0), doing }
 }
 
@@ -52,6 +58,15 @@ fn keep(e: RecordError) -> api::Error {
 
 fn segment(n: u64) -> String {
     format!("content-{n}")
+}
+
+/// A new file for sealed content, which no other user reads.
+fn new_file(at: &Path) -> io::Result<File> {
+    let mut open = OpenOptions::new();
+    open.read(true).write(true).create_new(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut open, 0o600);
+    open.open(at)
 }
 
 /// A file that goes with this.
@@ -71,10 +86,57 @@ pub(super) struct Blob {
     length: u64,
     /// Where each image or file begins.
     items: BTreeMap<Hash, (u64, u64)>,
-    _path: Temporary,
+    /// The file goes with this, unless it waits for the person.
+    goes: Mutex<Option<Temporary>>,
+}
+
+/// What opens a [`Blob`] that waits for the person. It is secret.
+#[derive(Serialize, Deserialize)]
+pub(super) struct Opens {
+    #[serde(serialize_with = "b64::serialize", deserialize_with = "unwrapped")]
+    key: Zeroizing<Vec<u8>>,
+    length: u64,
+    /// Each image or file: its SHA-256 in base64, where it begins and its size.
+    items: Vec<(String, u64, u64)>,
 }
 
 impl Blob {
+    /// Has the file at `at`, where a power cut takes nothing of it. What opens
+    /// it there. The file moves there, so that it needs its room on the disk only
+    /// once; one that waits for the person already, and one on another disk, is
+    /// copied.
+    fn keep(&self, at: &Path) -> io::Result<Opens> {
+        let mut file = lock(&self.file);
+        let moved = lock(&self.goes).take_if(|t| fs::rename(&t.0, at).is_ok());
+        if moved.is_some() {
+            file.sync_all()?;
+        } else {
+            let mut copy = new_file(at)?;
+            file.seek(SeekFrom::Start(0))?;
+            io::copy(&mut *file, &mut copy)?;
+            copy.sync_all()?;
+        }
+        drop(file);
+        let items = self.items.iter().map(|(sha256, (begins, size))| (b64::encode(sha256), *begins, *size));
+        Ok(Opens { key: Zeroizing::new(self.key.as_bytes().to_vec()), length: self.length, items: items.collect() })
+    }
+
+    /// The file at `at`, as it was [kept](Blob::keep).
+    fn kept(at: &Path, opens: &Opens) -> io::Result<Blob> {
+        let other = || io::Error::new(io::ErrorKind::InvalidData, "what opens it is of another form");
+        let item = |(sha256, begins, size): &(String, u64, u64)| {
+            let begins = (*begins, begins.checked_add(*size).filter(|end| *end <= opens.length).map(|_| *size)?);
+            Some((b64::decode_str(sha256)?.try_into().ok()?, begins))
+        };
+        Ok(Blob {
+            file: Mutex::new(File::open(at)?),
+            key: StoreKey::from_bytes(&opens.key).ok_or_else(other)?,
+            length: opens.length,
+            items: opens.items.iter().map(item).collect::<Option<_>>().ok_or_else(other)?,
+            goes: Mutex::default(),
+        })
+    }
+
     /// `length` bytes from `offset` of an image or a file, fewer at its end;
     /// None when it is not here.
     fn read(&self, sha256: &Hash, offset: u64, length: usize) -> Result<Option<Zeroizing<Vec<u8>>>, RecordError> {
@@ -125,11 +187,7 @@ impl Writer {
         let mut random = [0; 8];
         getrandom::fill(&mut random).map_err(|e| Error::Random(e.to_string()))?;
         let path = folder.join(format!("{:016x}.content", u64::from_be_bytes(random)));
-        let mut open = OpenOptions::new();
-        open.read(true).write(true).create_new(true);
-        #[cfg(unix)]
-        std::os::unix::fs::OpenOptionsExt::mode(&mut open, 0o600);
-        let file = open.open(&path).map_err(|e| Error::Keep(system("create")(e)))?;
+        let file = new_file(&path).map_err(|e| Error::Keep(system("create")(e)))?;
         Ok(Writer {
             file,
             key: StoreKey::random()?,
@@ -176,7 +234,7 @@ impl Writer {
             self.seal()?;
         }
         let Writer { file, key, length, items, path, .. } = self;
-        Ok(Blob { file: Mutex::new(file), key, length, items, _path: path })
+        Ok(Blob { file: Mutex::new(file), key, length, items, goes: Mutex::new(Some(path)) })
     }
 }
 
@@ -194,6 +252,14 @@ pub struct Outgoing {
 fn too_large(max: u64) -> api::Error {
     error::refused("clip/too_large", "The images or files are too large for this device.")
         .details(format!("more than {max} bytes"))
+}
+
+/// Refuses what is longer than `max` bytes.
+pub(super) fn fits(m: &Manifest, max: u64) -> Result<(), api::Error> {
+    if u64::try_from(m.size).is_ok_and(|size| size > max) {
+        return Err(too_large(max).details(format!("{} bytes, at most {max}", m.size)));
+    }
+    Ok(())
 }
 
 impl Outgoing {
@@ -233,9 +299,7 @@ impl Outgoing {
 
     /// The bytes of the part from the file `at`.
     pub fn file(&mut self, at: &Path) -> Result<(), api::Error> {
-        let unread = |e: io::Error| {
-            error::failed("clip/files", "The images or files cannot be read.").details(format!("{}: {e}", at.display()))
-        };
+        let unread = |e: io::Error| unread(at, &e);
         let mut file = File::open(at).map_err(unread)?;
         let mut bytes = Zeroizing::new(vec![0; SEGMENT]);
         loop {
@@ -331,6 +395,16 @@ impl Shelf {
         Ok(manifest)
     }
 
+    /// The formatting in the content `m`, which is here; None without one, and
+    /// when files are in it.
+    pub(super) fn html(&self, m: &Manifest) -> Option<Zeroizing<String>> {
+        let part = m.parts.iter().find(|p| p.kind == HTML).filter(|_| !m.files())?;
+        let sha256 = hash(part)?;
+        let blob = self.whole(&[Item { sha256, size: u64::try_from(part.size).ok()? }])?;
+        let bytes = blob.read(&sha256, 0, usize::try_from(part.size).ok()?).ok()??;
+        std::str::from_utf8(&bytes).ok().map(|t| Zeroizing::new(t.to_owned()))
+    }
+
     fn shelve(&self, blob: Arc<Blob>) {
         let mut inside = lock(&self.inside);
         inside.blobs.push(Shelved { blob, until: Some(Instant::now() + STAYS) });
@@ -352,9 +426,7 @@ impl Shelf {
         max: u64,
         ask: impl FnOnce(Vec<Item>, Box<dyn Sink>) -> Result<(), api::Error>,
     ) -> Result<Option<Arc<Blob>>, api::Error> {
-        if u64::try_from(m.size).is_ok_and(|size| size > max) {
-            return Err(too_large(max).details(format!("{} bytes, at most {max}", m.size)));
-        }
+        fits(m, max)?;
         let items = items(m);
         let Some(first) = items.first().copied() else { return Ok(None) };
         // Two programs that want the same content wait for one transfer.
@@ -455,23 +527,72 @@ impl Sink for Basket {
     }
 }
 
-/// The images or files of a copy, on this device.
+/// Where the bytes are.
+#[derive(Clone)]
+enum Lies {
+    /// Sealed in a file; None when there is nothing in them.
+    Sealed(Option<Arc<Blob>>),
+    /// In memory: the formatting of a text, the only part.
+    Here(Zeroizing<Vec<u8>>),
+}
+
+/// The images or files of a copy, or the formatting of a text, on this device.
+#[derive(Clone)]
 pub struct Fetched {
     /// What programs that take no images paste.
     pub text: Zeroizing<String>,
     pub manifest: Arc<Manifest>,
-    /// None when there is nothing in them.
-    pub(super) blob: Option<Arc<Blob>>,
+    lies: Lies,
+}
+
+/// The formatting of a text as a part of a copy.
+pub(super) fn html(bytes: usize) -> Part {
+    Part { kind: HTML.into(), size: i64::try_from(bytes).unwrap_or(i64::MAX), ..Part::default() }
 }
 
 impl Fetched {
+    pub(super) fn sealed(manifest: Arc<Manifest>, blob: Option<Arc<Blob>>) -> Fetched {
+        Fetched { text: Zeroizing::default(), manifest, lies: Lies::Sealed(blob) }
+    }
+
+    pub(super) fn formatted(text: Zeroizing<String>, bytes: &str) -> Fetched {
+        let part = html(bytes.len());
+        let manifest = Arc::new(Manifest { size: part.size, parts: vec![part] });
+        Fetched { text, manifest, lies: Lies::Here(Zeroizing::new(bytes.as_bytes().to_vec())) }
+    }
+
+    /// Keeps the content for the person in the file `at`. What opens it there; None
+    /// when there is nothing in it, and no file.
+    pub(super) fn keep(&self, at: &Path) -> io::Result<Option<Opens>> {
+        match &self.lies {
+            Lies::Sealed(blob) => blob.as_ref().map(|b| b.keep(at)).transpose(),
+            Lies::Here(_) => Err(io::Error::other("the formatting of a text is no file")),
+        }
+    }
+
+    /// The content in the file `at`, as it was [kept](Fetched::keep).
+    pub(super) fn kept(manifest: Manifest, at: &Path, opens: Option<Opens>) -> io::Result<Fetched> {
+        let blob = opens.map(|o| Blob::kept(at, &o).map(Arc::new)).transpose()?;
+        Ok(Fetched::sealed(Arc::new(manifest), blob))
+    }
+
     /// `length` bytes from `offset` of a part, fewer at its end.
     pub fn read(&self, part: &Part, offset: u64, length: usize) -> Result<Zeroizing<Vec<u8>>, api::Error> {
-        let (Some(blob), Some(sha256), 1..) = (&self.blob, hash(part), part.size) else {
+        if part.size <= 0 {
             return Ok(Zeroizing::default());
-        };
-        let read = blob.read(&sha256, offset, length).map_err(keep)?;
-        read.ok_or_else(|| error::bug("clip/part", "a part that did not come"))
+        }
+        let gone = || error::bug("clip/part", "a part that did not come");
+        match &self.lies {
+            Lies::Sealed(blob) => {
+                let (blob, sha256) = blob.as_ref().zip(hash(part)).ok_or_else(gone)?;
+                blob.read(&sha256, offset, length).map_err(keep)?.ok_or_else(gone)
+            }
+            Lies::Here(bytes) => {
+                let from = usize::try_from(offset).unwrap_or(usize::MAX).min(bytes.len());
+                let to = from.saturating_add(length).min(bytes.len());
+                Ok(Zeroizing::new(bytes[from..to].to_vec()))
+            }
+        }
     }
 
     /// Writes the parts into the new folder `into`: images as `part-<n>`,
@@ -491,7 +612,7 @@ impl Fetched {
     }
 
     fn save_part(&self, n: usize, p: &Part, into: &Path) -> Result<api::MediaPart, api::Error> {
-        let at = into.join(if p.path.is_empty() { format!("part-{n}") } else { save_path(&p.path) });
+        let at = at(n, p, into);
         let part = api::MediaPart { file: at.to_string_lossy().into_owned(), ..shown(p) };
         if p.dir {
             fs::create_dir_all(&at).map_err(unsaved(&at))?;
@@ -510,9 +631,22 @@ impl Fetched {
     }
 }
 
+/// Where the part `n` is in the folder they are saved in.
+fn at(n: usize, p: &Part, into: &Path) -> PathBuf {
+    into.join(if p.path.is_empty() { format!("part-{n}") } else { save_path(&p.path) })
+}
+
+fn unread(at: &Path, e: &io::Error) -> api::Error {
+    error::failed("clip/files", "The images or files cannot be read.").details(format!("{}: {e}", at.display()))
+}
+
 fn unsaved(at: &Path) -> impl Fn(io::Error) -> api::Error {
     move |e| {
-        error::failed("clip/files", "The images or files cannot be saved.").details(format!("{}: {e}", at.display()))
+        let details = format!("{}: {e}", at.display());
+        if error::no_room(&e) {
+            return error::full(details);
+        }
+        error::failed("clip/files", "The images or files cannot be saved.").details(details)
     }
 }
 

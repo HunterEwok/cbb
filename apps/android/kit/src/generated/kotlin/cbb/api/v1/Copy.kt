@@ -108,10 +108,23 @@ public class Copy(
     schemaIndex = 7,
   )
   public val ttl_ms: Long = 0L,
+  /**
+   * Its place among the copies this device had while the engine's process
+   * runs, from 1: a copy never goes into the clipboard over one with a
+   * greater place. The answer to a copy made here and the event of one that
+   * came may reach the app in the other order.
+   */
+  @field:WireField(
+    tag = 9,
+    adapter = "com.squareup.wire.ProtoAdapter#UINT64",
+    label = WireField.Label.OMIT_IDENTITY,
+    schemaIndex = 8,
+  )
+  public val place: Long = 0L,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<Copy, Nothing>(ADAPTER, unknownFields) {
   /**
-   * Images and files; absent for text.
+   * Images and files; for text its formatting, one part of type text/html.
    */
   @field:WireField(
     tag = 6,
@@ -139,6 +152,7 @@ public class Copy(
     if (media != other.media) return false
     if (unread != other.unread) return false
     if (ttl_ms != other.ttl_ms) return false
+    if (place != other.place) return false
     return true
   }
 
@@ -154,6 +168,7 @@ public class Copy(
       result = result * 37 + media.hashCode()
       result = result * 37 + unread.hashCode()
       result = result * 37 + ttl_ms.hashCode()
+      result = result * 37 + place.hashCode()
       super.hashCode = result
     }
     return result
@@ -169,6 +184,7 @@ public class Copy(
     if (media.isNotEmpty()) result += """media=$media"""
     result += """unread=$unread"""
     result += """ttl_ms=$ttl_ms"""
+    result += """place=$place"""
     return result.joinToString(prefix = "Copy{", separator = ", ", postfix = "}")
   }
 
@@ -181,8 +197,9 @@ public class Copy(
     media: List<MediaPart> = this.media,
     unread: Boolean = this.unread,
     ttl_ms: Long = this.ttl_ms,
+    place: Long = this.place,
     unknownFields: ByteString = this.unknownFields,
-  ): Copy = Copy(id, origin, age_ms, kind, text, media, unread, ttl_ms, unknownFields)
+  ): Copy = Copy(id, origin, age_ms, kind, text, media, unread, ttl_ms, place, unknownFields)
 
   public companion object {
     @JvmField
@@ -218,6 +235,9 @@ public class Copy(
         if (value.ttl_ms != 0L) {
           size += ProtoAdapter.UINT64.encodedSizeWithTag(8, value.ttl_ms)
         }
+        if (value.place != 0L) {
+          size += ProtoAdapter.UINT64.encodedSizeWithTag(9, value.place)
+        }
         return size
       }
 
@@ -244,11 +264,17 @@ public class Copy(
         if (value.ttl_ms != 0L) {
           ProtoAdapter.UINT64.encodeWithTag(writer, 8, value.ttl_ms)
         }
+        if (value.place != 0L) {
+          ProtoAdapter.UINT64.encodeWithTag(writer, 9, value.place)
+        }
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: Copy) {
         writer.writeBytes(value.unknownFields)
+        if (value.place != 0L) {
+          ProtoAdapter.UINT64.encodeWithTag(writer, 9, value.place)
+        }
         if (value.ttl_ms != 0L) {
           ProtoAdapter.UINT64.encodeWithTag(writer, 8, value.ttl_ms)
         }
@@ -282,10 +308,11 @@ public class Copy(
         val media = mutableListOf<MediaPart>()
         var unread: Boolean = false
         var ttl_ms: Long = 0L
+        var place: Long = 0L
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
             when (tag) {
-              3, 4, 7, 8 -> {
+              3, 4, 7, 8, 9 -> {
                 reader.readUnknownField(tag)
                 return@forEachTag Unit
               }
@@ -304,6 +331,7 @@ public class Copy(
             6 -> media.add(MediaPart.ADAPTER.decode(reader))
             7 -> unread = ProtoAdapter.BOOL.decode(reader)
             8 -> ttl_ms = ProtoAdapter.UINT64.decode(reader)
+            9 -> place = ProtoAdapter.UINT64.decode(reader)
             else -> reader.readUnknownField(tag)
           }
         }
@@ -316,6 +344,7 @@ public class Copy(
           media = media,
           unread = unread,
           ttl_ms = ttl_ms,
+          place = place,
           unknownFields = unknownFields
         )
       }

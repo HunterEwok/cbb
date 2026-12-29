@@ -211,14 +211,21 @@ elif gr=$(getent group cbb) && [ -n "$(printf '%s\n' "$gr" | cut -d: -f4)" ]; th
 	note install.sh "a group named cbb exists here with members (%s), and no service account; they would reach the service. Rename or remove the group, then run install.sh again." "$(printf '%s\n' "$gr" | cut -d: -f4)"
 	exit 1
 fi
-# The account of the hub's server reads what the group keeps on its hub.
-if pw=$(getent passwd cbb-hub) && [ "$(printf '%s\n' "$pw" | cut -d: -f5)" != "cbb hub server" ]; then
-	note install.sh "an account named %s exists here and is not that of CBB's hub server; it would read what the group keeps on its hub. Rename or remove it, then run install.sh again." cbb-hub
-	exit 1
-fi
-
 install -d -m 0755 "${cbb%/*}"
 install -m 0755 "$bin" "$cbb"
+# made records a path install.sh is about to create, which was not there,
+# in $share/created, kept across runs: uninstall.sh removes it again once
+# nothing else is in it.
+install -d -m 0755 "$share"
+made() {
+	[ -e "$1" ] || grep -qsxF "$1" "$share/created" || echo "$1" >>"$share/created"
+}
+# The folders of the quick actions' rule, the inner one first: a system
+# without polkit's daemon has none of them.
+made /etc/polkit-1/rules.d
+made /etc/polkit-1/localauthority/50-local.d
+made /etc/polkit-1/localauthority
+made /etc/polkit-1
 # The polkit actions that confirm an admin action of a user at the screen
 # (docs/design.md, "Confirming admin actions"): the service, as cbb, cannot
 # write them, and they let it ask polkit about the user's process. The
@@ -261,10 +268,6 @@ chmod 0644 "$sysusers.new"
 mv "$sysusers.new" "$sysusers"
 systemd-sysusers "$sysusers"
 place 0644 "$here/cbb.service" /etc/systemd/system/cbb.service
-# The server of a hub, as a user of its own; it runs only while this device
-# is a hub.
-place 0644 "$here/cbb-hub.socket" /etc/systemd/system/cbb-hub.socket
-place 0644 "$here/cbb-hub@.service" /etc/systemd/system/cbb-hub@.service
 # Without its helper, cbb runs on small devices, where the BPF maps of the
 # unit's address limit can fail (the Pi Zero): a drop-in lifts the limit,
 # and the member port itself takes only local network addresses.
@@ -286,13 +289,6 @@ fi
 # session.
 # Desktops with graphical-session.target start it as a user unit, which the
 # installer restarts after an update (below); others from the autostart entry.
-# made records a path install.sh is about to create, which was not there,
-# in $share/created, kept across runs: uninstall.sh removes it again once
-# nothing else is in it.
-install -d -m 0755 "$share"
-made() {
-	[ -e "$1" ] || grep -qsxF "$1" "$share/created" || echo "$1" >>"$share/created"
-}
 if [ "$helper" = yes ]; then
 	made /etc/xdg/autostart
 	made /etc/systemd/user
@@ -473,30 +469,29 @@ yes) firewall=ask ;; # what get.sh passed before --express
 	exit 2
 	;;
 esac
-# A port that a hub of 0.6 took its clients on, over UDP, is closed.
-if ! grep -q ' tcp$' /etc/cbb/firewall.hub 2>/dev/null; then
-	sh "$share/firewall.sh" hub-close
-fi
 sh "$share/firewall.sh" setup "$firewall" "$port"
 if [ "$port" != 8764 ]; then
 	say "CBB uses TCP port %s instead of 8764. If a firewall on the network limits incoming connections, allow TCP %s from the local network." "$port" "$port"
 fi
 
 systemctl daemon-reload
-systemctl enable cbb-hub.socket
-systemctl restart cbb-hub.socket
+# systemd starts a unit five times in ten seconds and then refuses, and a
+# restart does not lift that: a binary that kept failing (an update that cbb
+# update takes back) may have used the starts up, and so may an installer
+# that ran a few times in a row. So every unit begins with a count of its own.
+restart() { # unit
+	systemctl reset-failed "$1" >/dev/null 2>&1 || true
+	systemctl restart "$1"
+}
 systemctl enable cbb.service
-# A binary that kept failing (an update that cbb update takes back) may have
-# hit systemd's start limit, which a restart does not lift.
-systemctl reset-failed cbb.service >/dev/null 2>&1 || true
-systemctl restart cbb.service # also takes a new binary on a reinstall
+restart cbb.service # also takes a new binary on a reinstall
 if [ -f /etc/systemd/system/cbb-console.service ]; then
 	systemctl enable cbb-console.service
-	systemctl restart cbb-console.service
+	restart cbb-console.service
 fi
 if [ -f /etc/systemd/system/cbb-uinput.service ]; then
 	systemctl enable cbb-uinput.service
-	systemctl restart cbb-uinput.service || note install.sh "the uinput helper did not start; see journalctl -u cbb-uinput"
+	restart cbb-uinput.service || note install.sh "the uinput helper did not start; see journalctl -u cbb-uinput"
 fi
 # answers waits up to 10 s until the service answers on its socket: in no
 # group cbb status says so, which is an answer too. A command right after
@@ -527,6 +522,7 @@ if [ "$helper" = yes ]; then
 		user=$(stat -c %U "$dir") || continue
 		if systemctl --user -M "$user@" is-active -q graphical-session.target 2>/dev/null; then
 			systemctl --user -M "$user@" daemon-reload >/dev/null 2>&1 || true
+			systemctl --user -M "$user@" reset-failed cbb-agent.service >/dev/null 2>&1 || true
 			systemctl --user -M "$user@" restart cbb-agent.service >/dev/null 2>&1 ||
 				note install.sh "the desktop agent of %s did not start again; it starts at their next login" "$user"
 		fi

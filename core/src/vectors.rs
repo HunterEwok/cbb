@@ -91,29 +91,6 @@ fn go_release() {
     }
 }
 
-/// The signed entry points (docs/protocol.md, section 16, "Entry points"),
-/// as Go's TestEntriesVectors writes them: which lists a device takes.
-#[test]
-fn go_entries() {
-    use crate::release::{self, File, Seen};
-    let v = vectors("go-entries.json");
-    let roots: Vec<release::Key> = serde_json::from_value(v["roots"].clone()).unwrap();
-    let now = v["now_ms"].as_i64().unwrap();
-    let cases = v["vectors"].as_array().unwrap();
-    assert_eq!(cases.len(), 14);
-    for c in cases {
-        let file = |k: &str| -> File { serde_json::from_value(c[k].clone()).unwrap() };
-        let seen: Seen = serde_json::from_value(c["seen"].clone()).unwrap();
-        let got = release::check_entries(&file("keys"), &file("entries"), &roots, now, &seen);
-        let label = c["name"].as_str().unwrap();
-        assert_eq!(got.is_ok(), c["ok"].as_bool().unwrap(), "{label}: {:?}", got.as_ref().err().map(|e| e.message()));
-        if let Ok((e, next)) = got {
-            let want = c["seq"].as_u64().unwrap();
-            assert_eq!((e.seq, next.entries_seq, next.entries_keys_seq, next.keys_seq), (want, want, 3, 3), "{label}");
-        }
-    }
-}
-
 /// The ZX Spectrum Next's files (docs/protocol.md, section 16, "Where the
 /// files are"), as Go's TestZXNextVectors writes them: which
 /// lists the Pi's cbb takes.

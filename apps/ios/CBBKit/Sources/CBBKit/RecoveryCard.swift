@@ -67,7 +67,7 @@ public enum RecoveryCard {
                 f = Failure(kind: .holdsOne, message: m, details: details)
             } else if m.contains("retired PIV slot") {
                 f = Failure(kind: .noFreeSlot, message: m, details: details)
-            } else if m.contains("two recovery keys") || m.contains("more than one group") {
+            } else if m.contains("two recovery keys") || m.contains("several recovery keys") {
                 f = Failure(kind: .twoSlots, message: m, details: details)
             } else if m.contains("management key") {
                 f = Failure(kind: .managementKey, message: m, details: details)

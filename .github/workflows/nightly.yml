@@ -141,7 +141,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [announcement, api, cbor, connection, mailbox, message, release, sheet, vless, wire, yubikey_object]
+        target: [announcement, api, cbor, connection, hpack, http2, mailbox, message, release, sheet, wire, yubikey_object]
     defaults:
       run:
         working-directory: core/
@@ -163,8 +163,8 @@ jobs:
       - name: fuzz for ten minutes
         env:
           TARGET: ${{ matrix.target }}
-        # A target with no seed among the vectors, such as vless, starts
-        # from an empty corpus.
+        # A target with no seed among the vectors starts from an empty
+        # corpus.
         run: |
           mkdir -p "fuzz/corpus/$TARGET"
           cargo +nightly fuzz run "$TARGET" "fuzz/corpus/$TARGET" -- -max_total_time=600 -rss_limit_mb=2048
@@ -436,7 +436,7 @@ jobs:
           cargo +nightly test --locked -Zbuild-std --target x86_64-unknown-linux-gnu -p cbb-ffi
       - name: Go's tests of the service against the cbb built with it
         run: |
-          cargo +nightly build --locked -Zbuild-std --target x86_64-unknown-linux-gnu --release -p cbb-member --features testhooks
+          cargo +nightly build --locked -Zbuild-std --target x86_64-unknown-linux-gnu --release -p cbb-member -p cbb-mailbox --features cbb-member/testhooks
           bin="$PWD/target/x86_64-unknown-linux-gnu/release"
           CGO_ENABLED=0 go build -tags testhooks -trimpath -o "$bin/cbb-helper" ./cmd/cbb-helper
           CBB_TEST_RUST_SERVICE="$bin/cbb" go test -timeout 20m ./internal/service
@@ -493,7 +493,7 @@ jobs:
         run: |
           rustup toolchain install
           # testhooks: the tests steer it through their hooks (never a release's build).
-          cargo build --locked --release -p cbb-member --features testhooks
+          cargo build --locked --release -p cbb-member -p cbb-mailbox --features cbb-member/testhooks
           CGO_ENABLED=0 go build -tags testhooks -trimpath -o target/release/cbb-helper ./cmd/cbb-helper
       - name: each test ten times
         run: |

@@ -24,6 +24,18 @@ PB_BIND(cbb_api_v1_ClipSendMedia, cbb_api_v1_ClipSendMedia, AUTO)
 PB_BIND(cbb_api_v1_ClipSendMediaResult, cbb_api_v1_ClipSendMediaResult, AUTO)
 
 
+PB_BIND(cbb_api_v1_Files, cbb_api_v1_Files, AUTO)
+
+
+PB_BIND(cbb_api_v1_ClipFiles, cbb_api_v1_ClipFiles, AUTO)
+
+
+PB_BIND(cbb_api_v1_ClipFilesResult, cbb_api_v1_ClipFilesResult, AUTO)
+
+
+PB_BIND(cbb_api_v1_ClipFilesTook, cbb_api_v1_ClipFilesTook, AUTO)
+
+
 PB_BIND(cbb_api_v1_ClipCurrent, cbb_api_v1_ClipCurrent, AUTO)
 
 

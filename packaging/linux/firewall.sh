@@ -9,8 +9,6 @@
 #   sudo sh firewall.sh close
 #   sh firewall.sh kind                              # the firewall it finds
 #   sh firewall.sh commands PORT...                  # what to run by hand
-#   sudo sh firewall.sh hub-open PORT | hub-close     # cbb global hub runs them
-#   sh firewall.sh hub-port | hub-commands PORT
 #
 # setup finds the firewall, lists each rule cbb needs and asks
 # whether to add them, unless the answer is given (express: yes, no: no)
@@ -40,7 +38,7 @@ hubstate=/etc/cbb/firewall.hub
 answer=/etc/cbb/firewall.answer
 
 usage() {
-	echo "usage: sudo sh firewall.sh setup ask|express|no PORT | open PORT... | close | kind | commands PORT... | hub-open PORT | hub-close | hub-port | hub-commands PORT" >&2
+	echo "usage: sudo sh firewall.sh setup ask|express|no PORT | open PORT... | close | kind | commands PORT..." >&2
 	exit 2
 }
 
@@ -256,15 +254,12 @@ open() {
 	esac
 }
 
-# The hub's TCP port, which its clients reach from the internet: cbb global
-# hub opens it with the user's consent and closes it when this device stops
-# being a hub reached at its own address. /etc/cbb/firewall.hub
-# holds the firewall, the port and tcp; without the last word an install of
-# 0.6 opened it, for UDP. ufw's rule carries the comment "cbb hub", which
-# close leaves alone.
+# The UDP port that a hub of release 0.6 took its clients on from the internet,
+# which nothing listens on any more. /etc/cbb/firewall.hub holds the
+# firewall and the port; ufw's rule carries the comment "cbb hub".
 hub_close() {
 	[ -f "$hubstate" ] || return 0
-	read -r added p proto <"$hubstate" || true
+	read -r added p <"$hubstate" || true
 	case $added in
 	ufw)
 		ours=$(ufw status numbered 2>/dev/null |
@@ -274,53 +269,12 @@ hub_close() {
 		done
 		;;
 	firewalld)
-		firewall-cmd --permanent --remove-port="$p/${proto:-udp}" >/dev/null 2>&1 || true
+		firewall-cmd --permanent --remove-port="$p/udp" >/dev/null 2>&1 || true
 		firewall-cmd --reload >/dev/null 2>&1 || true
 		;;
 	esac
 	rm -f "$hubstate"
 	say "Firewall: closed the hub's port %s." "$p"
-}
-
-hub_open() {
-	hub_close >/dev/null
-	install -d -m 0755 /etc/cbb
-	case $(kind) in
-	ufw)
-		ufw allow proto tcp to any port "$1" comment 'cbb hub' >/dev/null
-		echo "ufw $1 tcp" >"$hubstate"
-		;;
-	firewalld)
-		# A port that was open before is not ours to close.
-		if ! firewall-cmd --permanent --query-port="$1/tcp" >/dev/null 2>&1; then
-			firewall-cmd --permanent --add-port="$1/tcp" >/dev/null
-			firewall-cmd --reload >/dev/null
-			echo "firewalld $1 tcp" >"$hubstate"
-		fi
-		;;
-	*) return 1 ;;
-	esac
-}
-
-hub_commands() {
-	case $(kind) in
-	ufw) echo "  sudo ufw allow proto tcp to any port $1 comment 'cbb hub'" ;;
-	firewalld)
-		echo "  sudo firewall-cmd --permanent --add-port=$1/tcp"
-		echo "  sudo firewall-cmd --reload"
-		;;
-	nftables)
-		where=$(nft list ruleset 2>/dev/null | awk '
-			$1 == "table" { family = $2; table = $3 }
-			$1 == "chain" { chain = $2 }
-			/hook input/ && /policy drop/ { print family, table, chain; exit }')
-		echo "  sudo nft insert rule $where tcp dport $1 accept"
-		;;
-	iptables)
-		echo "  sudo iptables -I INPUT -p tcp --dport $1 -j ACCEPT"
-		echo "  sudo ip6tables -I INPUT -p tcp --dport $1 -j ACCEPT"
-		;;
-	esac
 }
 
 # ask reads yes or no from the terminal, no by default and without one.
@@ -439,19 +393,6 @@ commands)
 	commands "$(kind)" "$@"
 	exit
 	;;
-hub-port)
-	[ $# -eq 0 ] || usage
-	if [ -f "$hubstate" ]; then
-		read -r _ p <"$hubstate" || true
-		echo "$p"
-	fi
-	exit
-	;;
-hub-commands)
-	[ $# -eq 1 ] || usage
-	hub_commands "$1"
-	exit
-	;;
 esac
 if [ "$(id -u)" -ne 0 ]; then
 	note firewall.sh "run it with sudo"
@@ -461,6 +402,7 @@ case $cmd in
 setup)
 	[ $# -eq 2 ] || usage
 	case $1 in ask | express | no) ;; *) usage ;; esac
+	hub_close
 	setup "$@"
 	;;
 open)
@@ -469,15 +411,8 @@ open)
 	;;
 close)
 	[ $# -eq 0 ] || usage
-	close
-	;;
-hub-open)
-	[ $# -eq 1 ] || usage
-	hub_open "$1"
-	;;
-hub-close)
-	[ $# -eq 0 ] || usage
 	hub_close
+	close
 	;;
 *) usage ;;
 esac

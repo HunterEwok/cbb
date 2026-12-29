@@ -15,7 +15,7 @@
 
 use std::io::{Read, Write};
 
-use cbb_api::v1::{self as api, event::Event as E};
+use cbb_api::v1::{self as api, event::Event as E, process_answer::Answer as Answers};
 use cbb_api::v1::{request::Op, response::Result as R};
 use cbb_core::bytes::{b64, hex};
 use cbb_engine::error::{self, Details};
@@ -24,6 +24,7 @@ use cbb_engine::{Answer, Dispatcher, Engine};
 use prost::Message as _;
 use serde_json::{Value, json};
 
+use super::processes::{self, Found};
 use super::*;
 use crate::control::EngineError;
 
@@ -39,19 +40,29 @@ const EVENTS_QUEUE: usize = 256;
 
 type Ans<T> = std::result::Result<T, api::Error>;
 
+/// A program that hears the events.
+struct Subscriber {
+    /// Its user.
+    who: Option<peer::Who>,
+    tx: mpsc::SyncSender<api::Event>,
+}
+
 /// The API's side of the service: the app's state and who gets its events.
 #[derive(Default)]
 pub(super) struct Api {
-    subscribers: Mutex<Vec<mpsc::SyncSender<api::Event>>>,
+    subscribers: Mutex<Vec<Subscriber>>,
     /// The app's state (docs/api.md, "The app's state"), one for every
     /// client, from the first that asks for it.
     keeper: std::sync::OnceLock<Arc<cbb_engine::state::Keeper>>,
 }
 
 impl Api {
-    fn subscribe(&self) -> mpsc::Receiver<api::Event> {
+    /// Subscribes a program of `who`, which hears `first` before all else.
+    pub(super) fn subscribe(&self, who: Option<peer::Who>, first: Option<E>) -> mpsc::Receiver<api::Event> {
         let (tx, rx) = mpsc::sync_channel(EVENTS_QUEUE);
-        self.subscribers.lock().unwrap().push(tx);
+        // The queue is empty, so it takes the first one.
+        first.into_iter().for_each(|e| drop(tx.try_send(api::Event { event: Some(e) })));
+        self.subscribers.lock().unwrap().push(Subscriber { who, tx });
         rx
     }
 
@@ -63,11 +74,19 @@ impl Api {
         {
             k.poke();
         }
+        self.send(e, |_| true);
+    }
+
+    /// Sends e to the subscribers of the user `owner` alone.
+    pub(super) fn emit_to(&self, owner: Option<peer::Who>, e: E) {
+        self.send(e, |who| matches!((owner, who), (Some(a), Some(b)) if peer::same_user(a, b)));
+    }
+
+    fn send(&self, e: E, hears: impl Fn(Option<peer::Who>) -> bool) {
         let ev = api::Event { event: Some(e) };
-        self.subscribers
-            .lock()
-            .unwrap()
-            .retain(|tx| !matches!(tx.try_send(ev.clone()), Err(mpsc::TrySendError::Disconnected(_))));
+        self.subscribers.lock().unwrap().retain(|s| {
+            !hears(s.who) || !matches!(s.tx.try_send(ev.clone()), Err(mpsc::TrySendError::Disconnected(_)))
+        });
     }
 }
 
@@ -177,7 +196,7 @@ fn serve_checked(
         let d = Dispatcher::new(engine, mode, log.clone());
         let subscribe = matches!(&request, Ok(api::Request { op: Some(Op::EventsSubscribe(_)), .. }));
         // Subscribed before the answer goes, so that no event falls between.
-        let events = subscribe.then(|| svc.api.subscribe());
+        let events = subscribe.then(|| svc.subscribe(peer::uid(&out)));
         let answer = match request {
             Ok(r) => d.call(r),
             Err(_) => match api::Response::decode(d.call_bytes(&frame).as_slice()) {
@@ -260,8 +279,7 @@ fn done() -> Answer {
 }
 
 /// Whether the engine answers `op`, about the group or its clipboard, to
-/// anybody of the socket's group: it changes nothing for the group, or goes
-/// on with a process whose ID only who began it knows.
+/// anybody of the socket's group: it changes nothing for the group.
 fn is_open(op: &Op) -> bool {
     matches!(
         op,
@@ -271,6 +289,8 @@ fn is_open(op: &Op) -> bool {
             | Op::ClipOpened(_)
             | Op::ClipTook(_)
             | Op::ClipStanding(_)
+            | Op::ClipFiles(_)
+            | Op::ClipFilesTook(_)
             | Op::DevicesList(_)
             | Op::DevicesView(_)
             | Op::DevicesWhy(_)
@@ -279,10 +299,7 @@ fn is_open(op: &Op) -> bool {
             | Op::GroupRootChangeSeen(_)
             | Op::AwayStatus(_)
             | Op::ProcessReadInvite(_)
-            | Op::ProcessAnswer(_)
-            | Op::ProcessNext(_)
-            | Op::ProcessClose(_)
-    ) || matches!(op, Op::ProcessOpen(o) if !o.replaces.is_empty())
+    )
 }
 
 /// Whether the engine answers `op` once it passed the gate; the others run
@@ -297,16 +314,17 @@ fn is_engines(op: &Op) -> bool {
             | Op::GroupLeave(_)
             | Op::GroupLifetimes(_)
             | Op::GroupKeyLevel(_)
+            | Op::RecoveryErase(_)
             | Op::MembersRemove(_)
             | Op::AdminsMake(_)
             | Op::AdminsTake(_)
+            | Op::MembersKeepCopy(_)
+            | Op::AdminsAlone(_)
+            | Op::AdminsAskAgain(_)
             | Op::CommandSend(_)
             | Op::AwaySet(_)
-            | Op::AwayRelays(_)
-            | Op::AwayHubs(_)
-            | Op::AwayServe(_)
+            | Op::AwayServer(_)
             | Op::NetworkHome(_)
-            | Op::ProcessOpen(_)
     )
 }
 
@@ -331,6 +349,10 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
         }
         Op::DevicesArrange(_) => (header("arrange", json!({}))?, none()),
         Op::GroupDismiss(d) => (header("dismiss", json!({ "value": d.id }))?, none()),
+        Op::RecoveryErase(e) => {
+            let card = e.card.clone().unwrap_or_default();
+            (header(control::op::RECOVERY_ERASE, json!({ "value": e.id }))?, card.pin.into_bytes())
+        }
         Op::GroupLeave(l) => {
             (header(control::op::LEAVE, json!({ "close": l.close, "without_closing": l.without_closing }))?, none())
         }
@@ -346,10 +368,18 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
             };
             (header(control::op::KEY_LEVEL, json!({ "value": level }))?, none())
         }
-        Op::MembersRemove(m) => (header("remove", json!({ "device": dev(&m.device) }))?, none()),
+        Op::MembersRemove(m) => {
+            let others: Vec<_> = m.others.iter().map(|d| dev(d)).collect();
+            (header("remove", json!({ "device": dev(&m.device), "leave": others }))?, none())
+        }
         Op::DevicesDisplayName(d) => (header("rename", json!({ "device": dev(&d.device), "name": d.name }))?, none()),
         Op::AdminsMake(a) => (header(control::op::MAKE_ADMIN, json!({ "device": dev(&a.device) }))?, none()),
         Op::AdminsTake(a) => (header(control::op::TAKE_ADMIN, json!({ "device": dev(&a.device) }))?, none()),
+        Op::AdminsAlone(a) => (header(control::op::ADMINS_ALONE, json!({ "on": a.on }))?, none()),
+        Op::AdminsAskAgain(a) => (header(control::op::ASK_AGAIN, json!({ "device": dev(&a.device) }))?, none()),
+        Op::MembersKeepCopy(k) => {
+            (header(control::op::GROUP_COPY, json!({ "device": dev(&k.device), "on": k.on }))?, none())
+        }
         Op::CommandSend(c) => {
             let d = dev(&c.device);
             match c.command.as_ref().ok_or_else(|| need("Say which command to send."))? {
@@ -371,7 +401,7 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
                     let args = json!({ "device": d, "method": method, "enter": p.enter, "kind": kind, "value": copy });
                     (header("paste_on", args)?, text.into_bytes())
                 }
-                C::Attest(_) | C::Relay(_) => return Ok(None),
+                C::Attest(_) => return Ok(None),
             }
         }
         Op::ActionsSet(s) => {
@@ -388,25 +418,11 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
             }
             (header("away", json!({ "name": if a.on { "on" } else { "off" }, "consent": a.consent }))?, none())
         }
-        Op::AwayRelays(r) => {
-            if !r.relays.is_empty() && !r.consent {
+        Op::AwayServer(s) => {
+            if !s.consent {
                 return Err(error::refused("away/consent", "Agree to reach a server on the internet first."));
             }
-            (header("away", json!({ "name": "relay", "relays": r.relays, "consent": r.consent }))?, none())
-        }
-        Op::AwayHubs(h) => {
-            let hubs: Vec<String> = h.hubs.iter().map(|d| hex(d)).collect();
-            (header("hubs", json!({ "hubs": hubs }))?, none())
-        }
-        Op::AwayServe(a) => {
-            let mut args = json!({
-                "name": if a.on { "hub" } else { "hub-off" }, "addrs": a.addrs, "consent": a.consent,
-                "force": a.force, "forward_only": a.forward_only,
-            });
-            if !a.device.is_empty() {
-                put(&mut args, "device", json!(dev(&a.device)));
-            }
-            (header("away", args)?, none())
+            (header("away", json!({ "name": "server", "link": s.link, "consent": s.consent }))?, none())
         }
         Op::NetworkHome(_) => (header("network", json!({}))?, none()),
         Op::ComputerPasteReceive(p) => (
@@ -417,9 +433,6 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
             )?,
             none(),
         ),
-        Op::ComputerHubAllow(a) => {
-            (header("hub_allow", json!({ "name": a.on.map_or("", |on| if on { "on" } else { "off" }) }))?, none())
-        }
         Op::ComputerKeyboard(k) => {
             use api::computer_keyboard::Op as Kb;
             match k.op.as_ref().ok_or_else(|| need("Say what the keyboard does."))? {
@@ -459,7 +472,6 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
         }
         Op::HostReleaseOffer(o) => match &o.what {
             Some(api::host_release_offer::What::Release(b)) => (header("release", json!({}))?, b.clone()),
-            Some(api::host_release_offer::What::Entries(b)) => (header("entries", json!({}))?, b.clone()),
             None => return Err(need("Say which file.")),
         },
         Op::HostAdminRegisterKey(k) => {
@@ -475,16 +487,16 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
                     }
                     (header("join", json!({}))?, none())
                 }
-                Pk::Invite(i) => {
-                    let mut args = json!({ "expires": i.expires_s });
-                    if !i.hub.is_empty() {
-                        put(&mut args, "device", json!(dev(&i.hub)));
-                    }
-                    (header("invite", args)?, none())
-                }
-                Pk::CreateGroup(_) => (header(control::op::NEW, json!({}))?, none()),
-                Pk::ChangeRoot(_) => (header(control::op::RECOVER, json!({}))?, none()),
-                Pk::AdmitRequest(_) => return Ok(None),
+                Pk::Invite(i) => (header("invite", json!({ "expires": i.expires_s }))?, none()),
+                Pk::CreateGroup(c) => (
+                    header(control::op::NEW, json!({ "consent": c.keys_in_file, "sealed": c.owner_key_sealed }))?,
+                    none(),
+                ),
+                Pk::ChangeRoot(c) => (
+                    header(control::op::RECOVER, json!({ "consent": c.keys_in_file, "sealed": c.owner_key_sealed }))?,
+                    none(),
+                ),
+                Pk::AdmitRequest(a) => (header("pair", json!({ "code": a.request }))?, none()),
             }
         }
         _ => return Ok(None),
@@ -522,6 +534,10 @@ impl Conn {
                 let kind = if c.secret { Kind::Secret } else { Kind::Text };
                 Ok(R::ClipSend(api::ClipSendResult { copy: self.svc.send(c.text, kind, Via::Copy)? }))
             }
+            Op::ProcessOpen(o) => self.open_process(o),
+            Op::ProcessAnswer(a) => self.answer_process(a),
+            Op::ProcessNext(n) => self.next_of_process(n),
+            Op::ProcessClose(c) => self.close_process(&c.process),
             op if is_open(&op) => self.svc.engine().call(op),
             Op::ActionsList(_) => self.actions(&self.status_json()?),
             Op::HostAdminConfirm(c) => self.confirm(&c.request),
@@ -551,12 +567,8 @@ impl Conn {
                 }
                 done()
             }
-            Op::HostReleaseHeld(h) => {
-                let m = self.message(
-                    header(if h.entries { "entries_get" } else { "release_held" }, json!({}))?,
-                    Vec::new(),
-                    K::Failed,
-                )?;
+            Op::HostReleaseHeld(_) => {
+                let m = self.message(header("release_held", json!({}))?, Vec::new(), K::Failed)?;
                 ok_of(&m)?;
                 Ok(R::HostReleaseHeld(api::HostReleaseHeldResult { file: m.payload }))
             }
@@ -565,11 +577,6 @@ impl Conn {
                 ok_of(&m)?;
                 let names: Option<Vec<String>> = serde_json::from_slice(&m.payload).unwrap_or_default();
                 Ok(R::HostReleaseWanted(api::HostReleaseWantedResult { names: names.unwrap_or_default() }))
-            }
-            Op::HostReleaseUpdateWay(_) => {
-                let m = self.message(header("update_way", json!({}))?, Vec::new(), K::Failed)?;
-                ok_of(&m)?;
-                Ok(R::HostReleaseUpdateWay(api::HostReleaseUpdateWayResult { settings: m.payload }))
             }
             Op::HostReleaseNamed(n) => {
                 let req = json!({ "abi": 1, "op": "release_named", "args": { "channel": b64::encode(&n.channel) } });
@@ -582,7 +589,7 @@ impl Conn {
                 };
                 if is_engines(&op) {
                     self.gate(&mut h, &payload)?;
-                    return self.svc.engine().call(op);
+                    return self.during(&h, || self.svc.engine().call(op));
                 }
                 let a = self.run(h, payload)?;
                 self.answer_of(op, &a)
@@ -591,7 +598,106 @@ impl Conn {
     }
 }
 
+/// The processes, which the engine calls otherwise than the programs here do
+/// (processes.rs).
 impl Conn {
+    fn who(&self) -> Option<peer::Who> {
+        self.caller.out.as_ref().and_then(peer::uid)
+    }
+
+    fn find_process(&self, named: &str) -> Ans<Found> {
+        self.svc.find_process(named, self.who())
+    }
+
+    /// What the person confirms before this program may do `op` with a process:
+    /// a new one, and what lets a device in or gives a code when another program
+    /// began the process. Who began it was confirmed as it did.
+    fn confirms(&self, op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
+        match op {
+            Op::ProcessOpen(o) if !o.replaces.is_empty() && self.find_process(&o.replaces)?.own => Ok(None),
+            Op::ProcessAnswer(a) => {
+                let found = self.find_process(&a.process)?;
+                if found.own || matches!(a.answer, None | Some(Answers::Confirm(false) | Answers::Digits(_))) {
+                    return Ok(None);
+                }
+                // The person confirms the device that the program saw.
+                let (_, asks) = found.asks.filter(|(version, _)| *version == a.version).ok_or_else(|| {
+                    let m = "The question this answers has changed: answer the one shown now.";
+                    error::refused("process/stale", m)
+                })?;
+                Ok(Some((header("pair", json!({ "name": asks.name }))?, Vec::new())))
+            }
+            op => request_of(op),
+        }
+    }
+
+    fn open_process(&self, mut o: api::ProcessOpen) -> Answer {
+        let replaces = (!o.replaces.is_empty()).then(|| self.find_process(&o.replaces)).transpose()?;
+        let op = Op::ProcessOpen(o.clone());
+        if let Some((mut h, payload)) = self.confirms(&op)? {
+            self.gate(&mut h, &payload)?;
+        }
+        let Some((h, _)) = request_of(&op)? else { return Err(error::bug("engine/request", "process.open")) };
+        o.replaces = replaces.map(|r| r.id).unwrap_or_default();
+        let followed = processes::is_followed(o.kind.as_ref());
+        let R::ProcessOpen(mut p) = self.during(&h, || self.svc.engine().call(Op::ProcessOpen(o)))? else {
+            return Err(error::bug("engine/answer", "process.open"));
+        };
+        let named = self.svc.began(&p.process, self.who(), followed)?;
+        p.state.iter_mut().for_each(|s| s.process.clone_from(&named));
+        p.process = named;
+        Ok(R::ProcessOpen(p))
+    }
+
+    fn answer_process(&self, mut a: api::ProcessAnswer) -> Answer {
+        let found = self.find_process(&a.process)?;
+        let confirmed = self.confirms(&Op::ProcessAnswer(a.clone()))?;
+        // The answer that lets a new device in is a change of the group.
+        let h = match confirmed {
+            Some((mut h, payload)) => {
+                self.gate(&mut h, &payload)?;
+                h
+            }
+            None => header(control::op::PROCESS, json!({}))?,
+        };
+        self.svc.followed.asked(&found.id);
+        a.process = found.id;
+        self.during(&h, || self.svc.engine().call(Op::ProcessAnswer(a)))
+    }
+
+    fn next_of_process(&self, mut n: api::ProcessNext) -> Answer {
+        let named = std::mem::take(&mut n.process);
+        n.process = self.find_process(&named)?.id;
+        self.svc.followed.asked(&n.process);
+        let R::ProcessState(mut s) = self.svc.engine().call(Op::ProcessNext(n))? else {
+            return Err(error::bug("engine/answer", "process.next"));
+        };
+        self.svc.tell_process(&s);
+        s.process = named;
+        Ok(R::ProcessState(s))
+    }
+
+    /// Closes the process. One that ended stays for the program that began it,
+    /// which may not have heard how.
+    fn close_process(&self, named: &str) -> Answer {
+        let found = self.find_process(named)?;
+        if !found.own && processes::ended(&self.svc.stands_at(&found.id)?) {
+            return done();
+        }
+        self.svc.engine().call(Op::ProcessClose(api::ProcessClose { process: found.id }))
+    }
+
+    /// Runs `f`, which carries out `h`: a chip that signs it says so to the person.
+    fn during<T>(&self, h: &Header, f: impl FnOnce() -> T) -> T {
+        #[cfg(unix)]
+        return super::chip::during(h, f);
+        #[cfg(not(unix))]
+        {
+            let _ = h;
+            f()
+        }
+    }
+
     /// The gate (Service::gate) for h, with the request's auth.
     fn gate(&self, h: &mut Header, payload: &[u8]) -> Ans<()> {
         let c = &self.caller;
@@ -610,7 +716,7 @@ impl Conn {
     fn message(&self, mut h: Header, payload: Vec<u8>, kind: K) -> Ans<Message> {
         self.gate(&mut h, &payload)?;
         let op = h.op.clone();
-        self.svc.request(&Message::new(h, payload)).map_err(|e| {
+        self.during(&h.clone(), || self.svc.request(&Message::new(h, payload))).map_err(|e| {
             (self.svc.log)(&cbb_core::said!("cbb: api: {op}: {}", e.for_log()));
             service_error(&e, kind)
         })
@@ -688,9 +794,6 @@ impl Conn {
                     }),
                 })
             }
-            Op::ComputerHubAllow(_) => R::ComputerHubAllow(api::ComputerHubAllowResult {
-                on: a.at("status").at("hub_allow").as_bool().unwrap_or(false),
-            }),
             Op::ComputerKeyboard(_) => {
                 let k = a.at("status").at("keyboard");
                 let on = |key: &str| k.at(key).as_bool().unwrap_or(false);
@@ -737,7 +840,7 @@ impl Conn {
         {
             op = reverse;
         }
-        let (mut h, payload) = match request_of(&op)? {
+        let (mut h, payload) = match self.confirms(&op)? {
             Some(r) => r,
             None => {
                 return Ok(R::HostAdminConfirm(api::HostAdminConfirmResult {
@@ -746,7 +849,12 @@ impl Conn {
                 }));
             }
         };
-        if self.caller.admin || !control::needs_admin(&h) {
+        // A chip asks for its signature itself.
+        #[cfg(unix)]
+        let chip = self.svc.chip_confirms(&h);
+        #[cfg(not(unix))]
+        let chip = false;
+        if self.caller.admin || !control::needs_admin(&h) || chip {
             return Ok(R::HostAdminConfirm(api::HostAdminConfirmResult {
                 answer: "none".into(),
                 ..Default::default()
@@ -846,4 +954,4 @@ impl Service {
 }
 
 #[cfg(all(test, unix))]
-mod tests;
+pub(super) mod tests;

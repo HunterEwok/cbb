@@ -58,65 +58,28 @@
       }
     },
     {
-      "concept": "relay",
-      "note": "The blind relay where devices without a hub meet (docs/protocol.md, section 14).",
+      "concept": "server",
+      "note": "Where the devices of a group meet over the internet: the project's cbb.tools, or one that a person sets up. It keeps sealed copies for a device that is away, and reads none (docs/bus-group.md, The server of the group). No device of the group is one.",
       "langs": {
         "en": {
-          "use": "relay",
-          "find": "relays?",
+          "use": "server",
+          "find": "servers?",
           "avoid": [
-            "\\bbackup servers?\\b"
+            "\\bhubs?\\b",
+            "\\brelays?\\b",
+            "\\bforwarders?\\b",
+            "\\b(?:backup|connection) servers?\\b"
           ]
         },
         "ru": {
-          "use": "ретранслятор",
-          "find": "ретранслятор\\pL*",
+          "use": "сервер",
+          "find": "сервер\\pL*",
           "avoid": [
-            "\\bреле(?:й|я|ю|ем|е|и|ев|ям|ями|ях)\\b",
-            "\\b(?:запасн|резервн)\\pL* сервер\\pL*"
-          ]
-        }
-      }
-    },
-    {
-      "concept": "forwarder",
-      "note": "The server that passes a hub's traffic on (docs/protocol.md, section 13).",
-      "langs": {
-        "en": {
-          "use": "forwarder",
-          "find": "forwarders?",
-          "avoid": [
-            "\\bconnection servers?\\b"
-          ]
-        },
-        "ru": {
-          "use": "сервер пересылки",
-          "find": "сервер\\pL* пересылки",
-          "avoid": [
+            "\\bхаб\\pL*",
+            "\\bретранслятор\\pL*",
             "\\bфорвардер\\pL*",
             "\\bпересыл(?:ьщик|атель)\\pL*",
-            "\\bсервер\\pL* (?:связи|соединения)\\b"
-          ]
-        }
-      }
-    },
-    {
-      "concept": "hub",
-      "note": "A computer, router or small board on the local network that the devices reach over the internet through the tunnel; never a phone (docs/protocol.md, section 11). Apple says home hub, Google Nest Hub.",
-      "langs": {
-        "en": {
-          "use": "hub",
-          "find": "hubs?",
-          "avoid": [
-            "\\bbases?\\b"
-          ]
-        },
-        "ru": {
-          "use": "хаб",
-          "find": "хаб\\pL*",
-          "avoid": [
-            "\\bбаз(?:а|ы|е|у|ой|ою|ам|ами|ах)?\\b",
-            "\\bконцентратор\\pL*"
+            "\\b(?:запасн|резервн)\\pL* сервер\\pL*"
           ]
         }
       }
@@ -266,7 +229,7 @@
     },
     {
       "concept": "over the internet",
-      "note": "How devices sync when they are not on one local network: through the hub, a forwarder or a relay. The avoid patterns hold the retired words.",
+      "note": "How devices sync when they are not on one local network: through the group's server. The avoid patterns hold the retired words.",
       "langs": {
         "en": {
           "use": "over the internet",

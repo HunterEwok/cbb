@@ -6,6 +6,8 @@
 //! network; only in one of its group does it open the port and announce this
 //! device.
 
+use cbb_api::v1::{HostNetwork, request::Op};
+use cbb_engine::Engine as _;
 use cbb_engine::cpb::lan::Lan;
 
 use super::*;
@@ -68,9 +70,9 @@ impl Service {
                 self.port.store(0, Ordering::SeqCst);
                 return;
             }
-            if looked.is_none_or(|t| t.elapsed() >= LOOK) {
+            let moved = self.moved.swap(false, Ordering::SeqCst);
+            if moved || looked.is_none_or(|t| t.elapsed() >= LOOK) {
                 self.networks.look();
-                self.look_for_address();
                 looked = Some(Instant::now());
             }
             let serves = self.networks.here();
@@ -80,6 +82,20 @@ impl Service {
                 self.say_where();
             }
             nearby.step(STEP);
+        }
+    }
+
+    /// The system said that this computer is on another network, or that it
+    /// slept: the thread looks where it is, and the engine whether its
+    /// connections live.
+    pub(super) fn is_elsewhere(&self) {
+        self.moved.store(true, Ordering::SeqCst);
+        if let Err(e) = self.engine().call(Op::HostNetwork(HostNetwork {})) {
+            (self.log)(&cbb_core::said!(
+                "cbb: the engine did not hear of the other network: {} ({})",
+                e.code,
+                e.details
+            ));
         }
     }
 

@@ -45,6 +45,13 @@ typedef struct _cbb_api_v1_HostResume {
     char dummy_field;
 } cbb_api_v1_HostResume;
 
+/* host.network: the system said that the phone is on another network, or that
+ its addresses or its way out are others (docs/mailbox-client.md, "Another
+ network"). The engine looks itself, also in no group and off the screen. */
+typedef struct _cbb_api_v1_HostNetwork {
+    char dummy_field;
+} cbb_api_v1_HostNetwork;
+
 /* host.near: the devices this app reaches now over a link of its own that
  wakes their app, beside the group's connections (on Apple's devices
  WatchConnectivity between an iPhone and its watch); each call replaces
@@ -161,17 +168,6 @@ typedef struct _cbb_api_v1_HostAttestVerifyResult {
     uint32_t recorded;
     uint32_t pending;
 } cbb_api_v1_HostAttestVerifyResult;
-
-/* host.period (core 0.6, the main device): sign the server credential
- periods that are due. */
-typedef struct _cbb_api_v1_HostPeriod {
-    char dummy_field;
-} cbb_api_v1_HostPeriod;
-
-typedef struct _cbb_api_v1_HostPeriodResult {
-    bool due;
-    bool overdue;
-} cbb_api_v1_HostPeriodResult;
 
 /* host.push.face: the group's tag for the push service. */
 typedef struct _cbb_api_v1_HostPushFace {
@@ -372,14 +368,13 @@ typedef struct _cbb_api_v1_HostBugSent {
     char *fixed_in;
 } cbb_api_v1_HostBugSent;
 
-/* host.release.check: verify a fetched release, channel, revocation list
- or entry points file against the pinned keys. */
+/* host.release.check: verify a fetched release, channel or revocation list
+ file against the pinned keys. */
 typedef struct _cbb_api_v1_HostReleaseCheck {
     pb_size_t which_what;
     union {
         pb_bytes_array_t *release;
         pb_bytes_array_t *status;
-        pb_bytes_array_t *entries;
     } what;
     pb_bytes_array_t *keys;
     pb_bytes_array_t *channel;
@@ -450,21 +445,19 @@ typedef struct _cbb_api_v1_HostAdminRegisterKey {
     pb_bytes_array_t *key;
 } cbb_api_v1_HostAdminRegisterKey;
 
-/* host.release.offer: a signed release or entry points file to keep if
- newer and pass to the group (the service engine). */
+/* host.release.offer: a signed release to keep if newer and pass to the
+ group (the service engine). */
 typedef struct _cbb_api_v1_HostReleaseOffer {
     pb_size_t which_what;
     union {
         /* JSON {keys, channel, release}. */
         pb_bytes_array_t *release;
-        /* JSON {keys, entries}. */
-        pb_bytes_array_t *entries;
     } what;
 } cbb_api_v1_HostReleaseOffer;
 
-/* host.release.held: the newest held release or entry points file. */
+/* host.release.held: the newest held release. */
 typedef struct _cbb_api_v1_HostReleaseHeld {
-    bool entries;
+    char dummy_field;
 } cbb_api_v1_HostReleaseHeld;
 
 typedef struct _cbb_api_v1_HostReleaseHeldResult {
@@ -486,7 +479,7 @@ typedef struct _cbb_api_v1_HostReleaseGet {
     char *into;
 } cbb_api_v1_HostReleaseGet;
 
-/* host.release.wanted: archives the group asked this hub for. */
+/* host.release.wanted: archives the group asked this computer for. */
 typedef struct _cbb_api_v1_HostReleaseWanted {
     char dummy_field;
 } cbb_api_v1_HostReleaseWanted;
@@ -495,15 +488,6 @@ typedef struct _cbb_api_v1_HostReleaseWantedResult {
     pb_size_t names_count;
     char **names;
 } cbb_api_v1_HostReleaseWantedResult;
-
-/* host.release.update_way: how cbb update reaches the server. */
-typedef struct _cbb_api_v1_HostReleaseUpdateWay {
-    char dummy_field;
-} cbb_api_v1_HostReleaseUpdateWay;
-
-typedef struct _cbb_api_v1_HostReleaseUpdateWayResult {
-    pb_bytes_array_t *settings;
-} cbb_api_v1_HostReleaseUpdateWayResult;
 
 
 #ifdef __cplusplus
@@ -517,6 +501,7 @@ extern "C" {
 #define cbb_api_v1_HostListenResult_init_default {0}
 #define cbb_api_v1_HostPause_init_default        {0}
 #define cbb_api_v1_HostResume_init_default       {0}
+#define cbb_api_v1_HostNetwork_init_default      {0}
 #define cbb_api_v1_HostNear_init_default         {0, NULL}
 #define cbb_api_v1_HostWait_init_default         {0}
 #define cbb_api_v1_HostWaitResult_init_default   {0}
@@ -535,8 +520,6 @@ extern "C" {
 #define cbb_api_v1_HostAttestStatusResult_init_default {0, 0}
 #define cbb_api_v1_HostAttestVerify_init_default {0}
 #define cbb_api_v1_HostAttestVerifyResult_init_default {0, 0}
-#define cbb_api_v1_HostPeriod_init_default       {0}
-#define cbb_api_v1_HostPeriodResult_init_default {0, 0}
 #define cbb_api_v1_HostPushFace_init_default     {0}
 #define cbb_api_v1_HostPushFaceResult_init_default {NULL}
 #define cbb_api_v1_HostPushKey_init_default      {0}
@@ -579,14 +562,13 @@ extern "C" {
 #define cbb_api_v1_HostReleaseGet_init_default   {NULL, NULL}
 #define cbb_api_v1_HostReleaseWanted_init_default {0}
 #define cbb_api_v1_HostReleaseWantedResult_init_default {0, NULL}
-#define cbb_api_v1_HostReleaseUpdateWay_init_default {0}
-#define cbb_api_v1_HostReleaseUpdateWayResult_init_default {NULL}
 #define cbb_api_v1_HostFound_init_zero           {NULL, 0, NULL, NULL}
 #define cbb_api_v1_HostLost_init_zero            {NULL}
 #define cbb_api_v1_HostListen_init_zero          {0}
 #define cbb_api_v1_HostListenResult_init_zero    {0}
 #define cbb_api_v1_HostPause_init_zero           {0}
 #define cbb_api_v1_HostResume_init_zero          {0}
+#define cbb_api_v1_HostNetwork_init_zero         {0}
 #define cbb_api_v1_HostNear_init_zero            {0, NULL}
 #define cbb_api_v1_HostWait_init_zero            {0}
 #define cbb_api_v1_HostWaitResult_init_zero      {0}
@@ -605,8 +587,6 @@ extern "C" {
 #define cbb_api_v1_HostAttestStatusResult_init_zero {0, 0}
 #define cbb_api_v1_HostAttestVerify_init_zero    {0}
 #define cbb_api_v1_HostAttestVerifyResult_init_zero {0, 0}
-#define cbb_api_v1_HostPeriod_init_zero          {0}
-#define cbb_api_v1_HostPeriodResult_init_zero    {0, 0}
 #define cbb_api_v1_HostPushFace_init_zero        {0}
 #define cbb_api_v1_HostPushFaceResult_init_zero  {NULL}
 #define cbb_api_v1_HostPushKey_init_zero         {0}
@@ -649,8 +629,6 @@ extern "C" {
 #define cbb_api_v1_HostReleaseGet_init_zero      {NULL, NULL}
 #define cbb_api_v1_HostReleaseWanted_init_zero   {0}
 #define cbb_api_v1_HostReleaseWantedResult_init_zero {0, NULL}
-#define cbb_api_v1_HostReleaseUpdateWay_init_zero {0}
-#define cbb_api_v1_HostReleaseUpdateWayResult_init_zero {NULL}
 
 /* Field tags (for use in manual encoding/decoding) */
 #define cbb_api_v1_HostFound_key_tag             1
@@ -690,8 +668,6 @@ extern "C" {
 #define cbb_api_v1_HostAttestStatusResult_pending_tag 2
 #define cbb_api_v1_HostAttestVerifyResult_recorded_tag 1
 #define cbb_api_v1_HostAttestVerifyResult_pending_tag 2
-#define cbb_api_v1_HostPeriodResult_due_tag      1
-#define cbb_api_v1_HostPeriodResult_overdue_tag  2
 #define cbb_api_v1_HostPushFaceResult_face_tag   1
 #define cbb_api_v1_HostPushKeyResult_key_tag     1
 #define cbb_api_v1_HostPushKeyResult_send_key_tag 2
@@ -772,7 +748,6 @@ extern "C" {
 #define cbb_api_v1_HostBugSent_fixed_in_tag      3
 #define cbb_api_v1_HostReleaseCheck_release_tag  1
 #define cbb_api_v1_HostReleaseCheck_status_tag   2
-#define cbb_api_v1_HostReleaseCheck_entries_tag  3
 #define cbb_api_v1_HostReleaseCheck_keys_tag     4
 #define cbb_api_v1_HostReleaseCheck_channel_tag  5
 #define cbb_api_v1_HostReleaseCheck_name_tag     6
@@ -797,15 +772,12 @@ extern "C" {
 #define cbb_api_v1_HostAdminRegisterKey_user_tag 1
 #define cbb_api_v1_HostAdminRegisterKey_key_tag  2
 #define cbb_api_v1_HostReleaseOffer_release_tag  1
-#define cbb_api_v1_HostReleaseOffer_entries_tag  2
-#define cbb_api_v1_HostReleaseHeld_entries_tag   1
 #define cbb_api_v1_HostReleaseHeldResult_file_tag 1
 #define cbb_api_v1_HostReleaseStore_sha256_tag   1
 #define cbb_api_v1_HostReleaseStore_file_tag     2
 #define cbb_api_v1_HostReleaseGet_sha256_tag     1
 #define cbb_api_v1_HostReleaseGet_into_tag       2
 #define cbb_api_v1_HostReleaseWantedResult_names_tag 1
-#define cbb_api_v1_HostReleaseUpdateWayResult_settings_tag 1
 
 /* Struct field encoding specification for nanopb */
 #define cbb_api_v1_HostFound_FIELDLIST(X, a) \
@@ -839,6 +811,11 @@ X(a, STATIC,   SINGULAR, UINT32,   port,              1)
 
 #define cbb_api_v1_HostResume_CALLBACK NULL
 #define cbb_api_v1_HostResume_DEFAULT NULL
+
+#define cbb_api_v1_HostNetwork_FIELDLIST(X, a) \
+
+#define cbb_api_v1_HostNetwork_CALLBACK NULL
+#define cbb_api_v1_HostNetwork_DEFAULT NULL
 
 #define cbb_api_v1_HostNear_FIELDLIST(X, a) \
 X(a, POINTER,  REPEATED, BYTES,    devices,           1)
@@ -946,17 +923,6 @@ X(a, STATIC,   SINGULAR, UINT32,   recorded,          1) \
 X(a, STATIC,   SINGULAR, UINT32,   pending,           2)
 #define cbb_api_v1_HostAttestVerifyResult_CALLBACK NULL
 #define cbb_api_v1_HostAttestVerifyResult_DEFAULT NULL
-
-#define cbb_api_v1_HostPeriod_FIELDLIST(X, a) \
-
-#define cbb_api_v1_HostPeriod_CALLBACK NULL
-#define cbb_api_v1_HostPeriod_DEFAULT NULL
-
-#define cbb_api_v1_HostPeriodResult_FIELDLIST(X, a) \
-X(a, STATIC,   SINGULAR, BOOL,     due,               1) \
-X(a, STATIC,   SINGULAR, BOOL,     overdue,           2)
-#define cbb_api_v1_HostPeriodResult_CALLBACK NULL
-#define cbb_api_v1_HostPeriodResult_DEFAULT NULL
 
 #define cbb_api_v1_HostPushFace_FIELDLIST(X, a) \
 
@@ -1163,7 +1129,6 @@ X(a, POINTER,  SINGULAR, STRING,   fixed_in,          3)
 #define cbb_api_v1_HostReleaseCheck_FIELDLIST(X, a) \
 X(a, POINTER,  ONEOF,    BYTES,    (what,release,what.release),   1) \
 X(a, POINTER,  ONEOF,    BYTES,    (what,status,what.status),   2) \
-X(a, POINTER,  ONEOF,    BYTES,    (what,entries,what.entries),   3) \
 X(a, POINTER,  SINGULAR, BYTES,    keys,              4) \
 X(a, POINTER,  SINGULAR, BYTES,    channel,           5) \
 X(a, POINTER,  SINGULAR, STRING,   name,              6) \
@@ -1220,13 +1185,12 @@ X(a, POINTER,  SINGULAR, BYTES,    key,               2)
 #define cbb_api_v1_HostAdminRegisterKey_DEFAULT NULL
 
 #define cbb_api_v1_HostReleaseOffer_FIELDLIST(X, a) \
-X(a, POINTER,  ONEOF,    BYTES,    (what,release,what.release),   1) \
-X(a, POINTER,  ONEOF,    BYTES,    (what,entries,what.entries),   2)
+X(a, POINTER,  ONEOF,    BYTES,    (what,release,what.release),   1)
 #define cbb_api_v1_HostReleaseOffer_CALLBACK NULL
 #define cbb_api_v1_HostReleaseOffer_DEFAULT NULL
 
 #define cbb_api_v1_HostReleaseHeld_FIELDLIST(X, a) \
-X(a, STATIC,   SINGULAR, BOOL,     entries,           1)
+
 #define cbb_api_v1_HostReleaseHeld_CALLBACK NULL
 #define cbb_api_v1_HostReleaseHeld_DEFAULT NULL
 
@@ -1257,22 +1221,13 @@ X(a, POINTER,  REPEATED, STRING,   names,             1)
 #define cbb_api_v1_HostReleaseWantedResult_CALLBACK NULL
 #define cbb_api_v1_HostReleaseWantedResult_DEFAULT NULL
 
-#define cbb_api_v1_HostReleaseUpdateWay_FIELDLIST(X, a) \
-
-#define cbb_api_v1_HostReleaseUpdateWay_CALLBACK NULL
-#define cbb_api_v1_HostReleaseUpdateWay_DEFAULT NULL
-
-#define cbb_api_v1_HostReleaseUpdateWayResult_FIELDLIST(X, a) \
-X(a, POINTER,  SINGULAR, BYTES,    settings,          1)
-#define cbb_api_v1_HostReleaseUpdateWayResult_CALLBACK NULL
-#define cbb_api_v1_HostReleaseUpdateWayResult_DEFAULT NULL
-
 extern const pb_msgdesc_t cbb_api_v1_HostFound_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostLost_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostListen_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostListenResult_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostPause_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostResume_msg;
+extern const pb_msgdesc_t cbb_api_v1_HostNetwork_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostNear_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostWait_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostWaitResult_msg;
@@ -1291,8 +1246,6 @@ extern const pb_msgdesc_t cbb_api_v1_HostAttestStatus_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostAttestStatusResult_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostAttestVerify_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostAttestVerifyResult_msg;
-extern const pb_msgdesc_t cbb_api_v1_HostPeriod_msg;
-extern const pb_msgdesc_t cbb_api_v1_HostPeriodResult_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostPushFace_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostPushFaceResult_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostPushKey_msg;
@@ -1335,8 +1288,6 @@ extern const pb_msgdesc_t cbb_api_v1_HostReleaseStore_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostReleaseGet_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostReleaseWanted_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostReleaseWantedResult_msg;
-extern const pb_msgdesc_t cbb_api_v1_HostReleaseUpdateWay_msg;
-extern const pb_msgdesc_t cbb_api_v1_HostReleaseUpdateWayResult_msg;
 
 /* Defines for backwards compatibility with code written before nanopb-0.4.0 */
 #define cbb_api_v1_HostFound_fields &cbb_api_v1_HostFound_msg
@@ -1345,6 +1296,7 @@ extern const pb_msgdesc_t cbb_api_v1_HostReleaseUpdateWayResult_msg;
 #define cbb_api_v1_HostListenResult_fields &cbb_api_v1_HostListenResult_msg
 #define cbb_api_v1_HostPause_fields &cbb_api_v1_HostPause_msg
 #define cbb_api_v1_HostResume_fields &cbb_api_v1_HostResume_msg
+#define cbb_api_v1_HostNetwork_fields &cbb_api_v1_HostNetwork_msg
 #define cbb_api_v1_HostNear_fields &cbb_api_v1_HostNear_msg
 #define cbb_api_v1_HostWait_fields &cbb_api_v1_HostWait_msg
 #define cbb_api_v1_HostWaitResult_fields &cbb_api_v1_HostWaitResult_msg
@@ -1363,8 +1315,6 @@ extern const pb_msgdesc_t cbb_api_v1_HostReleaseUpdateWayResult_msg;
 #define cbb_api_v1_HostAttestStatusResult_fields &cbb_api_v1_HostAttestStatusResult_msg
 #define cbb_api_v1_HostAttestVerify_fields &cbb_api_v1_HostAttestVerify_msg
 #define cbb_api_v1_HostAttestVerifyResult_fields &cbb_api_v1_HostAttestVerifyResult_msg
-#define cbb_api_v1_HostPeriod_fields &cbb_api_v1_HostPeriod_msg
-#define cbb_api_v1_HostPeriodResult_fields &cbb_api_v1_HostPeriodResult_msg
 #define cbb_api_v1_HostPushFace_fields &cbb_api_v1_HostPushFace_msg
 #define cbb_api_v1_HostPushFaceResult_fields &cbb_api_v1_HostPushFaceResult_msg
 #define cbb_api_v1_HostPushKey_fields &cbb_api_v1_HostPushKey_msg
@@ -1407,8 +1357,6 @@ extern const pb_msgdesc_t cbb_api_v1_HostReleaseUpdateWayResult_msg;
 #define cbb_api_v1_HostReleaseGet_fields &cbb_api_v1_HostReleaseGet_msg
 #define cbb_api_v1_HostReleaseWanted_fields &cbb_api_v1_HostReleaseWanted_msg
 #define cbb_api_v1_HostReleaseWantedResult_fields &cbb_api_v1_HostReleaseWantedResult_msg
-#define cbb_api_v1_HostReleaseUpdateWay_fields &cbb_api_v1_HostReleaseUpdateWay_msg
-#define cbb_api_v1_HostReleaseUpdateWayResult_fields &cbb_api_v1_HostReleaseUpdateWayResult_msg
 
 /* Maximum encoded size of messages (where known) */
 /* cbb_api_v1_HostFound_size depends on runtime parameters */
@@ -1458,7 +1406,6 @@ extern const pb_msgdesc_t cbb_api_v1_HostReleaseUpdateWayResult_msg;
 /* cbb_api_v1_HostReleaseStore_size depends on runtime parameters */
 /* cbb_api_v1_HostReleaseGet_size depends on runtime parameters */
 /* cbb_api_v1_HostReleaseWantedResult_size depends on runtime parameters */
-/* cbb_api_v1_HostReleaseUpdateWayResult_size depends on runtime parameters */
 #define CBB_API_V1_CBB_API_V1_HOST_PB_H_MAX_SIZE cbb_api_v1_HostPushLimitsResult_size
 #define cbb_api_v1_HostAttestStatusResult_size   12
 #define cbb_api_v1_HostAttestVerifyResult_size   12
@@ -1466,18 +1413,16 @@ extern const pb_msgdesc_t cbb_api_v1_HostReleaseUpdateWayResult_msg;
 #define cbb_api_v1_HostBugOutbox_size            0
 #define cbb_api_v1_HostListenResult_size         6
 #define cbb_api_v1_HostListen_size               6
+#define cbb_api_v1_HostNetwork_size              0
 #define cbb_api_v1_HostNewDeviceKey_size         0
 #define cbb_api_v1_HostPause_size                0
-#define cbb_api_v1_HostPeriodResult_size         4
-#define cbb_api_v1_HostPeriod_size               0
 #define cbb_api_v1_HostPushFace_size             0
 #define cbb_api_v1_HostPushKey_size              0
 #define cbb_api_v1_HostPushLimitsResult_size     20
 #define cbb_api_v1_HostPushLimits_size           6
 #define cbb_api_v1_HostPushOpening_size          0
 #define cbb_api_v1_HostPushRenewals_size         0
-#define cbb_api_v1_HostReleaseHeld_size          2
-#define cbb_api_v1_HostReleaseUpdateWay_size     0
+#define cbb_api_v1_HostReleaseHeld_size          0
 #define cbb_api_v1_HostReleaseWanted_size        0
 #define cbb_api_v1_HostResume_size               0
 #define cbb_api_v1_HostWaitResult_size           2

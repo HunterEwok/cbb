@@ -15,6 +15,7 @@ use cpb::device::failure::Failure;
 use cpb::device::log::LogRecord;
 use cpb::device::names::StopReason;
 use cpb::status::{ErrorClass, Status};
+use cpb_application_protocols::Refusal;
 
 use crate::bus::moving::Refused;
 use crate::bus::records::{RecordError, RecordName};
@@ -43,6 +44,13 @@ pub enum Error {
         /// and the place in the bus's source; empty when it gave none.
         cause: String,
     },
+    /// The application protocols of the bus refused a call.
+    Protocols {
+        /// What the core asked for.
+        doing: &'static str,
+        /// Why.
+        refusal: Refusal,
+    },
     /// The device takes no further step in its group.
     Stopped(StopReason),
     /// A record could not be written or read.
@@ -66,6 +74,17 @@ pub enum Error {
         /// The most it may have.
         limit: usize,
     },
+    /// The only way to the other devices is over a server that takes no text of
+    /// this length. The copy is on this device, and nowhere else.
+    OverLimit {
+        /// Its length in bytes.
+        length: usize,
+        /// The most that server takes.
+        limit: usize,
+    },
+    /// The only way to the device is over a server with a limit, and no images or
+    /// files go there.
+    NoFiles,
     /// No device that is here has the images or files of a copy.
     Away,
     /// What came is not what the copy lists.
@@ -76,6 +95,9 @@ pub enum Error {
     Unsaved,
     /// The owner key did not sign a change of the group, which stays undone.
     Unsigned,
+    /// The owner key is in a chip that asks the person first, and the change waits
+    /// for that ([`Member::to_sign`](crate::bus::member::Member::to_sign)).
+    Awaits,
     /// The owner key signed a change of the group, this one or an earlier one,
     /// and this device could not save all of it: for this reason. It goes on
     /// with that change by itself.
@@ -96,6 +118,21 @@ pub enum Error {
         message: &'static str,
     },
 }
+
+/// In a group of CBB every device may send to every other one. The bus has no
+/// such permission between a new group state and the line of the other device in
+/// it, and on a new device until the host lets it in.
+fn passes(refusal: Refusal) -> bool {
+    refusal.may_pass() || matches!(refusal, Refusal::NotPermitted | Refusal::ResponseNotPermitted)
+}
+
+/// The code of a write that found no room on the disk.
+pub const FULL: &str = "records/full";
+/// What the person hears then.
+pub const FULL_SAYS: &str =
+    "This device's storage is full. Free up some space, then try again. If that does not help, restart this device.";
+/// What the person hears of records that are there and do not read.
+pub const DAMAGED_SAYS: &str = "The saved group of this device is damaged. Leave the group here, then join again.";
 
 impl Error {
     /// The error of a call that made no core yet.
@@ -126,20 +163,25 @@ impl Error {
                 let name = status.name();
                 format!("bus/{}", name.strip_prefix("CPB_STATUS_").unwrap_or(name).to_ascii_lowercase())
             }
+            Error::Protocols { .. } => "bus/protocols".into(),
             Error::Stopped(reason) => {
                 let name = reason.name();
                 format!("bus/stopped_{}", name.strip_prefix("CPB_STOP_").unwrap_or(name).to_ascii_lowercase())
             }
+            Error::Record { error, .. } | Error::Keep(error) if error.full() => FULL.into(),
             Error::Record { .. } => "bus/record".into(),
             Error::Random(_) => "bus/random".into(),
             Error::Broken(_) => "bus/broken_record".into(),
             Error::Older => "records/older".into(),
             Error::TooLong { .. } => "clip/too_long".into(),
+            Error::OverLimit { .. } => "clip/over_limit".into(),
+            Error::NoFiles => "clip/no_files".into(),
             Error::Away => "clip/away".into(),
             Error::Damaged => "clip/damaged".into(),
             Error::Keep(_) => "clip/keep".into(),
             Error::Unsaved => "clip/names".into(),
             Error::Unsigned => "group/unsigned".into(),
+            Error::Awaits => "group/awaits".into(),
             Error::Unfinished(_) => "group/unfinished".into(),
             Error::NotMoved { why, .. } => why.code().into(),
             Error::Rule { code, .. } => (*code).into(),
@@ -155,11 +197,21 @@ impl Error {
                 ErrorClass::NeedsPerson => Kind::Refused,
                 ErrorClass::Unrecoverable => Kind::Bug,
             },
+            Error::Protocols { refusal, .. } => {
+                if passes(*refusal) {
+                    Kind::Failed
+                } else {
+                    Kind::Bug
+                }
+            }
             Error::Stopped(_)
             | Error::Older
             | Error::TooLong { .. }
+            | Error::OverLimit { .. }
+            | Error::NoFiles
             | Error::Unsaved
             | Error::Unsigned
+            | Error::Awaits
             | Error::NotMoved { .. }
             | Error::Rule { .. } => Kind::Refused,
             Error::Record { .. }
@@ -172,22 +224,40 @@ impl Error {
         }
     }
 
+    /// Whether the bus did not take a request only for this moment: there is no
+    /// session, no room, or this device just took a group state.
+    pub fn may_pass(&self) -> bool {
+        matches!(self, Error::Protocols { refusal, .. } if passes(*refusal))
+    }
+
     /// The short message for a person.
     pub fn message(&self) -> String {
         match self {
             Error::Bus { status: Status::NotBuilt, .. } => "CBB cannot do this yet.".into(),
             Error::Bus { status, .. } => status.text().to_string_lossy().into_owned(),
+            Error::Protocols { .. } => "This device could not ask the other one.".into(),
             Error::Stopped(_) => "This device no longer takes part in its group.".into(),
+            Error::Record { error, .. } | Error::Keep(error) if error.full() => FULL_SAYS.into(),
             Error::Record { .. } => "This device could not save its state.".into(),
             Error::Random(_) => "This device has no random numbers now.".into(),
-            Error::Broken(_) => "This device cannot read its saved state.".into(),
+            Error::Broken(_) => DAMAGED_SAYS.into(),
             Error::Older => "An earlier version of CBB made this group. Leave it here, then make a new one.".into(),
             Error::TooLong { .. } => "This text is too long to send.".into(),
+            Error::OverLimit { length, limit } => crate::en!(
+                "Not sent: the text is {} KB, and the free server passes up to {} KB. More goes through your own server.",
+                length.div_ceil(1024),
+                limit.div_ceil(1024)
+            ),
+            Error::NoFiles => crate::en!(
+                "Not sent: images and files do not go through the free server. They go inside one network or through your own server."
+            )
+            .into(),
             Error::Away => "The device that has these files is not here now.".into(),
             Error::Damaged => "The files did not come whole.".into(),
             Error::Keep(_) => "This device could not save the files.".into(),
             Error::Unsaved => "Files with these names cannot be sent.".into(),
             Error::Unsigned => "The change of the group was not confirmed.".into(),
+            Error::Awaits => "The change of the group waits for your confirmation.".into(),
             Error::Unfinished(_) => "The change is not saved yet. CBB will finish it by itself.".into(),
             Error::NotMoved { why, .. } => why.message().into(),
             Error::Rule { message, .. } => (*message).into(),
@@ -201,17 +271,22 @@ impl Error {
                 format!("{doing}: {} ({})", status.name(), status.value())
             }
             Error::Bus { doing, status, cause } => format!("{doing}: {} ({}), {cause}", status.name(), status.value()),
+            Error::Protocols { doing, refusal } => format!("{doing}: {refusal:?}"),
             Error::Stopped(reason) => format!("the bus stopped: {} ({})", reason.name(), reason.value()),
             Error::Record { name, error } => format!("{name}: {error}"),
             Error::Random(e) => e.clone(),
             Error::Broken(rule) => format!("breaks {rule}"),
             Error::Older => "the settings of the group are of an earlier version of the record".into(),
-            Error::TooLong { length, limit } => format!("{length} bytes, at most {limit}"),
+            Error::TooLong { length, limit } | Error::OverLimit { length, limit } => {
+                format!("{length} bytes, at most {limit}")
+            }
+            Error::NoFiles => "the only way to the device is a server with a limit".into(),
             Error::Away => "no device near has the content of the copy".into(),
             Error::Damaged => "the SHA-256 of what came is another one".into(),
             Error::Keep(e) => format!("the content: {e}"),
             Error::Unsaved => "the list breaks the rules of a manifest (docs/bus.md, \"Images and files\")".into(),
             Error::Unsigned => "the owner key gave no signature that holds".into(),
+            Error::Awaits => "the owner key signs once the person confirmed it".into(),
             Error::Unfinished(e) => format!("the change waits for its record; {}: {}", e.code(), e.details()),
             Error::NotMoved { cause, .. } => format!("move the group: {cause}"),
             Error::Rule { .. } => "a rule of the group's settings (docs/bus-group.md)".into(),
@@ -254,7 +329,7 @@ pub(crate) fn cause(l: &LogRecord) -> String {
 /// built it.
 fn place(location: &CStr) -> &str {
     let at = location.to_str().unwrap_or("");
-    at.find("cpb/src/").and_then(|i| at.get(i..)).unwrap_or(at)
+    at.find("ciphered-private-bus").and_then(|i| at.get(i..)).unwrap_or(at)
 }
 
 #[cfg(test)]
@@ -268,7 +343,8 @@ mod tests {
     fn every_error_has_a_code_words_for_a_person_and_its_cause() {
         let stopped = StopReason::Removed;
         let full = RecordError { code: 28, doing: "write" };
-        let record = Error::Record { name: RecordName::Copies, error: full };
+        let failed = RecordError { code: 5, doing: "write" };
+        let record = |error| Error::Record { name: RecordName::Copies, error };
         let cases = [
             (
                 Error::bus("send a message", Status::UnknownTransfer, None),
@@ -282,15 +358,18 @@ mod tests {
                 Some(Kind::Refused),
                 "the bus stopped: CPB_STOP_REMOVED (",
             ),
-            (record, "bus/record", Some(Kind::Failed), "record of the copies: write, code 28"),
+            (record(failed), "bus/record", Some(Kind::Failed), "record of the copies: write, code 5"),
+            (record(full), "records/full", Some(Kind::Failed), "record of the copies: write, code 28"),
             (Error::Random("no entropy".into()), "bus/random", Some(Kind::Failed), "no entropy"),
             (Error::Broken("copies/seen"), "bus/broken_record", Some(Kind::Bug), "breaks copies/seen"),
             (Error::TooLong { length: 9, limit: 8 }, "clip/too_long", Some(Kind::Refused), "9 bytes, at most 8"),
             (Error::Away, "clip/away", Some(Kind::Failed), "no device near"),
             (Error::Damaged, "clip/damaged", Some(Kind::Failed), "the SHA-256"),
-            (Error::Keep(full), "clip/keep", Some(Kind::Failed), "the content: write, code 28"),
+            (Error::Keep(failed), "clip/keep", Some(Kind::Failed), "the content: write, code 5"),
+            (Error::Keep(full), "records/full", Some(Kind::Failed), "the content: write, code 28"),
             (Error::Unsaved, "clip/names", Some(Kind::Refused), "the list"),
             (Error::Unsigned, "group/unsigned", Some(Kind::Refused), "the owner key"),
+            (Error::Awaits, "group/awaits", Some(Kind::Refused), "the owner key"),
             (
                 Error::Unfinished(Box::new(Error::Away)),
                 "group/unfinished",
@@ -306,6 +385,16 @@ mod tests {
             assert!(e.message().ends_with('.') && !e.message().contains("CPB_"), "{code}: {}", e.message());
             assert_eq!(e.to_string(), format!("{code}: {} ({})", e.message(), e.details()));
         }
+    }
+
+    /// What a person can put right says how.
+    #[test]
+    fn a_full_disk_and_damaged_records_say_what_to_do() {
+        let error = RecordError { code: 28, doing: "write" };
+        for e in [Error::Record { name: RecordName::Switch, error }, Error::Keep(error)] {
+            assert!(e.message().contains("Free up some space"), "{e}");
+        }
+        assert!(Error::Broken("copies/seen").message().contains("Leave the group here"));
     }
 
     #[test]
@@ -327,12 +416,13 @@ mod tests {
         let e = Error::failure("configure the bus", &f);
         assert_eq!(e.code(), "bus/invalid_argument");
         assert!(e.details().starts_with("configure the bus: CPB_STATUS_INVALID_ARGUMENT ("), "{}", e.details());
-        assert!(e.details().contains(", at cpb/src/device/config.rs:"), "{}", e.details());
+        assert!(e.details().contains(", at ciphered-private-bus-"), "{}", e.details());
     }
 
     #[test]
     fn a_place_says_nothing_of_the_computer_that_built_it() {
-        assert_eq!(place(c"/home/somebody/.cargo/x/crates/cpb/src/device/core.rs:7"), "cpb/src/device/core.rs:7");
+        let at = c"/home/somebody/.cargo/registry/src/x/ciphered-private-bus-1.0.0/src/device/core.rs:7";
+        assert_eq!(place(at), "ciphered-private-bus-1.0.0/src/device/core.rs:7");
         assert_eq!(place(c"elsewhere.rs:1"), "elsewhere.rs:1");
     }
 }

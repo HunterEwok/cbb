@@ -4,7 +4,7 @@
 //! The Next's ESP8266 driven with its stock AT firmware (AT 1.2), without
 //! I/O: bytes from the ESP go in, and out come the bytes for the ESP and
 //! the events of its connections. Several connections at once (CIPMUX=1),
-//! TCP and UDP, the data in `+IPD` blocks, so the end of a connection never
+//! all TCP, the data in `+IPD` blocks, so the end of a connection never
 //! hides in its data. The ESP carries only what the member protocol has
 //! already encrypted.
 
@@ -17,11 +17,8 @@ pub const LINKS: u8 = 5;
 /// quarter of a second, so one connection's burst never holds back
 /// another's few bytes for long: the members' pings come through in time.
 const SEND_MAX: usize = 512;
-/// The most bytes one AT+CIPSEND takes (a datagram goes whole).
-const DATAGRAM_MAX: usize = 2048;
 /// The most bytes one `+IPD` block carries: the ESP passes a TCP segment
-/// or a datagram at a time, and neither is longer. A header that says more
-/// came from bytes taken as AT output after the framing was lost.
+/// at a time, and none is longer. A header that says more came from bytes taken as AT output after the framing was lost.
 const IPD_MAX: usize = 4096;
 
 /// What happened on the ESP.
@@ -168,12 +165,6 @@ impl Esp {
         self.dial(id, format!("AT+CIPSTART={id},\"TCP\",\"{}\",{port}", quote(host)));
     }
 
-    /// Opens a UDP connection to one peer, from local_port.
-    #[allow(dead_code)] // for sync over the internet, the tunnel's next step
-    pub fn dial_udp(&mut self, id: u8, host: &str, port: u16, local_port: u16) {
-        self.dial(id, format!("AT+CIPSTART={id},\"UDP\",\"{}\",{port},{local_port},0", quote(host)));
-    }
-
     fn dial(&mut self, id: u8, line: String) {
         assert!(id < LINKS);
         self.queue.push_back(Cmd::Dial { id, line });
@@ -192,17 +183,6 @@ impl Esp {
             data = &data[n..];
         }
         q.extend(data.chunks(SEND_MAX).map(<[u8]>::to_vec));
-        self.next();
-    }
-
-    /// Sends a datagram on a connection, whole, in one block (one that is
-    /// too long for the ESP is dropped, as UDP may); one Sent follows.
-    pub fn send_datagram(&mut self, id: u8, data: &[u8]) {
-        assert!(id < LINKS);
-        if data.is_empty() || data.len() > DATAGRAM_MAX {
-            return;
-        }
-        self.sends[id as usize].push_back(data.to_vec());
         self.next();
     }
 
@@ -358,20 +338,16 @@ impl Esp {
     }
 
     /// A dial that found its slot still open (a restart of the link or of
-    /// the setup): UDP goes on in it, while a TCP stream from before cannot
-    /// carry a new one, so it closes and the dial fails, to be tried again.
+    /// the setup): a stream from before cannot carry a new one, so it closes
+    /// and the dial fails, to be tried again.
     fn already_open(&mut self) -> bool {
         if !std::mem::take(&mut self.already) {
             return false;
         }
-        let Some(Cmd::Dial { id, line }) = self.current.take() else { return false };
+        let Some(Cmd::Dial { id, .. }) = self.current.take() else { return false };
         self.answers += 1;
-        if line.contains("\"UDP\"") {
-            self.events.push(Event::Connected(id));
-        } else {
-            self.events.push(Event::Failed(id, "the ESP's connection was still open".into()));
-            self.queue.push_front(Cmd::Close(id));
-        }
+        self.events.push(Event::Failed(id, "the ESP's connection was still open".into()));
+        self.queue.push_front(Cmd::Close(id));
         self.wait = Wait::None;
         self.next();
         true
@@ -556,9 +532,9 @@ mod tests {
     fn failed_dial_and_queue() {
         let mut e = ready();
         e.dial_tcp(0, "10.0.0.1", 1);
-        e.dial_udp(1, "hub.example", 51820, 4000);
+        e.dial_tcp(1, "pc.example", 8764);
         talk(&mut e, "AT+CIPSTART=0,\"TCP\",\"10.0.0.1\",1\r\n", b"0,CONNECT FAIL\r\n\r\nERROR\r\n");
-        talk(&mut e, "AT+CIPSTART=1,\"UDP\",\"hub.example\",51820,4000,0\r\n", b"1,CONNECT\r\n\r\nOK\r\n");
+        talk(&mut e, "AT+CIPSTART=1,\"TCP\",\"pc.example\",8764\r\n", b"1,CONNECT\r\n\r\nOK\r\n");
         assert_eq!(e.take_events(), vec![Event::Failed(0, "ERROR".into()), Event::Connected(1)]);
     }
 
@@ -662,17 +638,6 @@ mod tests {
     }
 
     #[test]
-    fn datagrams_stay_whole() {
-        let mut e = ready();
-        e.send_datagram(4, &[9u8; 1400]);
-        e.send_datagram(4, &[8u8; 3]);
-        e.send_datagram(4, &vec![7u8; DATAGRAM_MAX + 1]);
-        assert_eq!(sent(&mut e), ("AT+CIPSEND=4,1400\r\n".to_string(), 1400));
-        assert_eq!(sent(&mut e), ("AT+CIPSEND=4,3\r\n".to_string(), 3));
-        assert!(e.take_output().is_empty());
-    }
-
-    #[test]
     fn close_waits_for_the_data() {
         let mut e = ready();
         e.send(0, &vec![1u8; SEND_MAX + 1]);
@@ -713,10 +678,6 @@ mod tests {
     #[test]
     fn a_slot_still_open() {
         let mut e = ready();
-        e.dial_udp(4, "hub.example", 51820, 8770);
-        talk(&mut e, "AT+CIPSTART=4,\"UDP\",\"hub.example\",51820,8770,0\r\n", b"ALREADY CONNECTED\r\n\r\nERROR\r\n");
-        assert_eq!(e.take_events(), vec![Event::Connected(4)]);
-        assert!(!e.busy());
         e.dial_tcp(3, "10.0.0.1", 8764);
         talk(&mut e, "AT+CIPSTART=3,\"TCP\",\"10.0.0.1\",8764\r\n", b"ALREADY CONNECTED\r\n\r\nERROR\r\n");
         assert_eq!(e.take_events(), vec![Event::Failed(3, "the ESP's connection was still open".into())]);
@@ -727,7 +688,7 @@ mod tests {
     fn a_restart_fails_what_waited() {
         let mut e = ready();
         e.dial_tcp(3, "10.0.0.1", 8764);
-        e.dial_udp(4, "hub.example", 51820, 8770);
+        e.dial_tcp(4, "10.0.0.2", 8764);
         e.send(0, b"lost");
         e.timeout();
         assert_eq!(

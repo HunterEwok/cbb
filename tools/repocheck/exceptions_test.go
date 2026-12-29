@@ -4,9 +4,12 @@
 package main
 
 import (
+	"os"
+	"os/exec"
 	"strings"
 	"testing"
 	"time"
+	_ "time/tzdata" // The zones of TestCheckExceptionsElsewhere, on Windows too.
 )
 
 // withToday moves the date the review dates are checked against.
@@ -81,6 +84,19 @@ func TestScanExceptions(t *testing.T) {
 	for k, n := range got {
 		if _, ok := want[k]; !ok {
 			t.Errorf("unexpected %s: %d", k, n)
+		}
+	}
+}
+
+// TestCheckExceptionsElsewhere runs TestCheckExceptions where the day begins
+// before UTC's and after it: the day of a review is the same everywhere. The
+// decoder of the file takes the time zone at the start of the program.
+func TestCheckExceptionsElsewhere(t *testing.T) {
+	for _, zone := range []string{"Etc/GMT-14", "Etc/GMT+12"} {
+		cmd := exec.Command(os.Args[0], "-test.run=^TestCheckExceptions$")
+		cmd.Env = append(os.Environ(), "TZ="+zone)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Errorf("%s: %v\n%s", zone, err, out)
 		}
 	}
 }

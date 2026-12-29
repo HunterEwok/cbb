@@ -110,6 +110,19 @@ public nonisolated struct Cbb_Api_V1_HostResume: Sendable {
   public init() {}
 }
 
+/// host.network: the system said that the phone is on another network, or that
+/// its addresses or its way out are others (docs/mailbox-client.md, "Another
+/// network"). The engine looks itself, also in no group and off the screen.
+public nonisolated struct Cbb_Api_V1_HostNetwork: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 /// host.near: the devices this app reaches now over a link of its own that
 /// wakes their app, beside the group's connections (on Apple's devices
 /// WatchConnectivity between an iPhone and its watch); each call replaces
@@ -390,32 +403,6 @@ public nonisolated struct Cbb_Api_V1_HostAttestVerifyResult: Sendable {
   public var recorded: UInt32 = 0
 
   public var pending: UInt32 = 0
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
-/// host.period (core 0.6, the main device): sign the server credential
-/// periods that are due.
-public nonisolated struct Cbb_Api_V1_HostPeriod: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
-public nonisolated struct Cbb_Api_V1_HostPeriodResult: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var due: Bool = false
-
-  public var overdue: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -924,8 +911,8 @@ public nonisolated struct Cbb_Api_V1_HostBugSent: Sendable {
   public init() {}
 }
 
-/// host.release.check: verify a fetched release, channel, revocation list
-/// or entry points file against the pinned keys.
+/// host.release.check: verify a fetched release, channel or revocation list
+/// file against the pinned keys.
 public nonisolated struct Cbb_Api_V1_HostReleaseCheck: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -949,14 +936,6 @@ public nonisolated struct Cbb_Api_V1_HostReleaseCheck: Sendable {
     set {what = .status(newValue)}
   }
 
-  public var entries: Data {
-    get {
-      if case .entries(let v)? = what {return v}
-      return Data()
-    }
-    set {what = .entries(newValue)}
-  }
-
   public var keys: Data = Data()
 
   public var channel: Data = Data()
@@ -976,7 +955,6 @@ public nonisolated struct Cbb_Api_V1_HostReleaseCheck: Sendable {
   public nonisolated enum OneOf_What: Equatable, Sendable {
     case release(Data)
     case status(Data)
-    case entries(Data)
 
   }
 
@@ -1107,8 +1085,8 @@ public nonisolated struct Cbb_Api_V1_HostAdminRegisterKey: Sendable {
   public init() {}
 }
 
-/// host.release.offer: a signed release or entry points file to keep if
-/// newer and pass to the group (the service engine).
+/// host.release.offer: a signed release to keep if newer and pass to the
+/// group (the service engine).
 public nonisolated struct Cbb_Api_V1_HostReleaseOffer: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -1125,35 +1103,22 @@ public nonisolated struct Cbb_Api_V1_HostReleaseOffer: Sendable {
     set {what = .release(newValue)}
   }
 
-  /// JSON {keys, entries}.
-  public var entries: Data {
-    get {
-      if case .entries(let v)? = what {return v}
-      return Data()
-    }
-    set {what = .entries(newValue)}
-  }
-
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_What: Equatable, Sendable {
     /// JSON {keys, channel, release}.
     case release(Data)
-    /// JSON {keys, entries}.
-    case entries(Data)
 
   }
 
   public init() {}
 }
 
-/// host.release.held: the newest held release or entry points file.
+/// host.release.held: the newest held release.
 public nonisolated struct Cbb_Api_V1_HostReleaseHeld: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
-
-  public var entries: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -1205,7 +1170,7 @@ public nonisolated struct Cbb_Api_V1_HostReleaseGet: Sendable {
   public init() {}
 }
 
-/// host.release.wanted: archives the group asked this hub for.
+/// host.release.wanted: archives the group asked this computer for.
 public nonisolated struct Cbb_Api_V1_HostReleaseWanted: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -1222,29 +1187,6 @@ public nonisolated struct Cbb_Api_V1_HostReleaseWantedResult: Sendable {
   // methods supported on all messages.
 
   public var names: [String] = []
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
-/// host.release.update_way: how cbb update reaches the server.
-public nonisolated struct Cbb_Api_V1_HostReleaseUpdateWay: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
-public nonisolated struct Cbb_Api_V1_HostReleaseUpdateWayResult: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var settings: Data = Data()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -1418,6 +1360,25 @@ nonisolated extension Cbb_Api_V1_HostResume: SwiftProtobuf.Message, SwiftProtobu
   }
 
   public static func ==(lhs: Cbb_Api_V1_HostResume, rhs: Cbb_Api_V1_HostResume) -> Bool {
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_HostNetwork: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".HostNetwork"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap()
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    // Load everything into unknown fields
+    while try decoder.nextFieldNumber() != nil {}
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_HostNetwork, rhs: Cbb_Api_V1_HostNetwork) -> Bool {
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -2043,60 +2004,6 @@ nonisolated extension Cbb_Api_V1_HostAttestVerifyResult: SwiftProtobuf.Message, 
   public static func ==(lhs: Cbb_Api_V1_HostAttestVerifyResult, rhs: Cbb_Api_V1_HostAttestVerifyResult) -> Bool {
     if lhs.recorded != rhs.recorded {return false}
     if lhs.pending != rhs.pending {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-nonisolated extension Cbb_Api_V1_HostPeriod: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".HostPeriod"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap()
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    // Load everything into unknown fields
-    while try decoder.nextFieldNumber() != nil {}
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: Cbb_Api_V1_HostPeriod, rhs: Cbb_Api_V1_HostPeriod) -> Bool {
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-nonisolated extension Cbb_Api_V1_HostPeriodResult: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".HostPeriodResult"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}due\0\u{1}overdue\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularBoolField(value: &self.due) }()
-      case 2: try { try decoder.decodeSingularBoolField(value: &self.overdue) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if self.due != false {
-      try visitor.visitSingularBoolField(value: self.due, fieldNumber: 1)
-    }
-    if self.overdue != false {
-      try visitor.visitSingularBoolField(value: self.overdue, fieldNumber: 2)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: Cbb_Api_V1_HostPeriodResult, rhs: Cbb_Api_V1_HostPeriodResult) -> Bool {
-    if lhs.due != rhs.due {return false}
-    if lhs.overdue != rhs.overdue {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -3217,7 +3124,7 @@ nonisolated extension Cbb_Api_V1_HostBugSent: SwiftProtobuf.Message, SwiftProtob
 
 nonisolated extension Cbb_Api_V1_HostReleaseCheck: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".HostReleaseCheck"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}release\0\u{1}status\0\u{1}entries\0\u{1}keys\0\u{1}channel\0\u{1}name\0\u{3}now_ms\0\u{1}seen\0\u{1}roots\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}release\0\u{1}status\0\u{2}\u{2}keys\0\u{1}channel\0\u{1}name\0\u{3}now_ms\0\u{1}seen\0\u{1}roots\0\u{b}entries\0\u{c}\u{3}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -3239,14 +3146,6 @@ nonisolated extension Cbb_Api_V1_HostReleaseCheck: SwiftProtobuf.Message, SwiftP
         if let v = v {
           if self.what != nil {try decoder.handleConflictingOneOf()}
           self.what = .status(v)
-        }
-      }()
-      case 3: try {
-        var v: Data?
-        try decoder.decodeSingularBytesField(value: &v)
-        if let v = v {
-          if self.what != nil {try decoder.handleConflictingOneOf()}
-          self.what = .entries(v)
         }
       }()
       case 4: try { try decoder.decodeSingularBytesField(value: &self.keys) }()
@@ -3273,10 +3172,6 @@ nonisolated extension Cbb_Api_V1_HostReleaseCheck: SwiftProtobuf.Message, SwiftP
     case .status?: try {
       guard case .status(let v)? = self.what else { preconditionFailure() }
       try visitor.visitSingularBytesField(value: v, fieldNumber: 2)
-    }()
-    case .entries?: try {
-      guard case .entries(let v)? = self.what else { preconditionFailure() }
-      try visitor.visitSingularBytesField(value: v, fieldNumber: 3)
     }()
     case nil: break
     }
@@ -3576,7 +3471,7 @@ nonisolated extension Cbb_Api_V1_HostAdminRegisterKey: SwiftProtobuf.Message, Sw
 
 nonisolated extension Cbb_Api_V1_HostReleaseOffer: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".HostReleaseOffer"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}release\0\u{1}entries\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}release\0\u{b}entries\0\u{c}\u{2}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -3592,14 +3487,6 @@ nonisolated extension Cbb_Api_V1_HostReleaseOffer: SwiftProtobuf.Message, SwiftP
           self.what = .release(v)
         }
       }()
-      case 2: try {
-        var v: Data?
-        try decoder.decodeSingularBytesField(value: &v)
-        if let v = v {
-          if self.what != nil {try decoder.handleConflictingOneOf()}
-          self.what = .entries(v)
-        }
-      }()
       default: break
       }
     }
@@ -3610,17 +3497,9 @@ nonisolated extension Cbb_Api_V1_HostReleaseOffer: SwiftProtobuf.Message, SwiftP
     // allocates stack space for every if/case branch local when no optimizations
     // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
     // https://github.com/apple/swift-protobuf/issues/1182
-    switch self.what {
-    case .release?: try {
-      guard case .release(let v)? = self.what else { preconditionFailure() }
+    try { if case .release(let v)? = self.what {
       try visitor.visitSingularBytesField(value: v, fieldNumber: 1)
-    }()
-    case .entries?: try {
-      guard case .entries(let v)? = self.what else { preconditionFailure() }
-      try visitor.visitSingularBytesField(value: v, fieldNumber: 2)
-    }()
-    case nil: break
-    }
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -3633,29 +3512,18 @@ nonisolated extension Cbb_Api_V1_HostReleaseOffer: SwiftProtobuf.Message, SwiftP
 
 nonisolated extension Cbb_Api_V1_HostReleaseHeld: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".HostReleaseHeld"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}entries\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{b}entries\0\u{c}\u{1}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularBoolField(value: &self.entries) }()
-      default: break
-      }
-    }
+    // Load everything into unknown fields
+    while try decoder.nextFieldNumber() != nil {}
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if self.entries != false {
-      try visitor.visitSingularBoolField(value: self.entries, fieldNumber: 1)
-    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Cbb_Api_V1_HostReleaseHeld, rhs: Cbb_Api_V1_HostReleaseHeld) -> Bool {
-    if lhs.entries != rhs.entries {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -3805,55 +3673,6 @@ nonisolated extension Cbb_Api_V1_HostReleaseWantedResult: SwiftProtobuf.Message,
 
   public static func ==(lhs: Cbb_Api_V1_HostReleaseWantedResult, rhs: Cbb_Api_V1_HostReleaseWantedResult) -> Bool {
     if lhs.names != rhs.names {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-nonisolated extension Cbb_Api_V1_HostReleaseUpdateWay: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".HostReleaseUpdateWay"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap()
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    // Load everything into unknown fields
-    while try decoder.nextFieldNumber() != nil {}
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: Cbb_Api_V1_HostReleaseUpdateWay, rhs: Cbb_Api_V1_HostReleaseUpdateWay) -> Bool {
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-nonisolated extension Cbb_Api_V1_HostReleaseUpdateWayResult: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".HostReleaseUpdateWayResult"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}settings\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularBytesField(value: &self.settings) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.settings.isEmpty {
-      try visitor.visitSingularBytesField(value: self.settings, fieldNumber: 1)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: Cbb_Api_V1_HostReleaseUpdateWayResult, rhs: Cbb_Api_V1_HostReleaseUpdateWayResult) -> Bool {
-    if lhs.settings != rhs.settings {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

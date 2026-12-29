@@ -2,7 +2,7 @@
 # Upgrades and backups
 
 For administrators managing a group's devices: upgrading to a new release, deciding what to back
-up, recovering a lost device or main device, and moving a hub. For per-platform update commands,
+up, recovering a lost device or main device, and moving a server of your own. For per-platform update commands,
 see [Installing: updating](../guide/install.md#updating). For immediate steps when a device is lost
 or stolen, see [If a device is lost or stolen](../guide/lost-device.md).
 
@@ -49,7 +49,8 @@ directories.
 | **Main phone** | No | Its main key lives in security hardware (Secure Enclave, Android Keystore, OP-TEE, or HUKS) and cannot be exported; keep the recovery key and another device in the group instead |
 | **Main computer** (`cbb new`) | No | Its group does not take it back from an older copy; keep the recovery key and another device in the group instead |
 | **Admin or ordinary member** | No | Pairing a replacement device is faster and avoids copying keys or creating conflicting signed histories |
-| **Forwarder or blind relay** | **Yes** (key file and `.env`) | A new server key requires updating every hub or group that pins it; see [Running your own servers: updating](self-hosting.md#updating) |
+| **A server of your own** | **Yes** (its folder and `cbb-mailbox.conf`) | With its key and path the same link goes on working; without them the group needs the new link once ([A server of your own](server.md#move-it-to-another-machine)) |
+| **Forwarder or blind relay** | **Yes** (key file and `.env`) | A new server key requires updating every group that pins it; see [Running your own servers: updating](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/admin/self-hosting.md#updating) of release 0.6 |
 
 Leave the folder `bus` of the state directory out of every backup: it holds the group's records, and a
 device that goes on from older ones looks to its group like a copied key and is stopped. On a Mac,
@@ -60,22 +61,19 @@ State directory paths for each operating system are listed in
 a device's state directory, follow these rules:
 
 - **Stop the service first and encrypt the backup.** Anyone who reads file-backed keys from a
-  backup can impersonate that device until an admin removes it from the group.
+  backup can impersonate that device until the main device removes it from the group.
 - **Do not copy hardware-bound keys to another machine.** Keys stored in a TPM 2.0 (Linux or
   Windows) or a Mac Secure Enclave are bound to that hardware and cannot load on another computer:
   the service there runs, says that it cannot open its saved group, and exchanges nothing.
 
-### Keep a second device and a second admin
+### Keep a second device
 
 - **To survive a lost main device:** Store your **recovery key** (printed recovery sheet or
   YubiKey) offline in a safe place, and keep at least one other device in the group. Any remaining
   phone or computer in the group can become the new main device using the recovery key
   ([If a device is lost or stolen: move the group](../guide/lost-device.md#2-if-it-was-the-main-device-move-the-group)).
-- **For day-to-day resilience:** Make a second phone an admin (on the main phone, open the phone's
-  device page and tap **Make it an admin**; on a main computer, run `sudo cbb admin NAME`). An
-  admin phone can admit and remove members, and remove a
-  compromised admin computer while the main device is offline—though only the recovery key can
-  replace a lost main device.
+- **An admin is no second main device.** It starts adding devices, which you confirm on the main device.
+  It adds and removes nothing by itself, and only the recovery key replaces a lost main device.
 
 ## Recover a device or main device
 
@@ -90,26 +88,3 @@ a device's state directory, follow these rules:
 
 A removed device can never rejoin with its old keys: leave the group on that device
 (`sudo cbb leave` or **Leave the group** in the app) and pair it again as a new device.
-
-## Move the hub
-
-To hand the hub role from the current hub to another computer, run on the current hub (omit `sudo`
-in an administrator terminal on Windows):
-
-```sh
-sudo cbb global move DEVICE
-```
-
-Requirements and behavior:
-
-- `DEVICE` must be a hub-capable computer in the group (with syncing over the internet
-  turned on): the main computer, an admin computer, or a computer listed in the group's hubs record
-  (`sudo cbb global hubs`).
-- The new hub inherits the current hub's forwarder unless you pass `-forwarder` (with
-  `-forwarder-key` for your own forwarder) or a direct `ADDRESS:PORT`.
-- The retiring hub keeps serving clients over the internet until the new hub starts serving, and then for up to
-  5 minutes before switching to a client. Devices that connect over the internet that have already met the new hub (on the local network
-  or through a blind relay) switch automatically; devices that connect over the internet that have never met the new hub
-  connect to it once they connect once to its local network or at the group's relay ([Command reference](../reference/cli.md),
-  [Protocol](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 11, "Moving the hub").
-- Never copy a hub's state directory onto another computer.

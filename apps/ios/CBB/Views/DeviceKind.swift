@@ -93,14 +93,13 @@ extension AppModel.Computer {
 }
 
 /// A device's marks, the same on its tile and its card, and the same as
-/// the Mac app's: This device for the one the app runs on, its role when it
-/// is above a plain member, a hub. The card shows them with their words;
+/// the Mac app's: This device for the one the app runs on, and its role when it
+/// is above a plain member. The card shows them with their words;
 /// a tile shows only their symbols, at the end of its last line, and
 /// the legend under the tiles names them (DeviceLegend). VoiceOver reads the
 /// words.
 struct DeviceChips: View {
     let device: AppModel.Computer
-    var hub = false
     /// With their words, as on the card; a tile shows the symbols alone.
     var words = true
     @Environment(\.palette) private var palette
@@ -117,22 +116,20 @@ struct DeviceChips: View {
         Mark(id: "self", symbol: "location.fill", title: "This device"),
         Mark(id: "root", symbol: "star.fill", title: "Main device"),
         Mark(id: "admin", symbol: "star", title: "Admin"),
-        Mark(id: "hub", symbol: "antenna.radiowaves.left.and.right", title: "Hub"),
     ]
 
-    static func marks(_ device: AppModel.Computer, hub: Bool) -> [Mark] {
+    static func marks(_ device: AppModel.Computer) -> [Mark] {
         all.filter { m in
             switch m.id {
             case "self": device.isSelf
             case "root": device.isRoot
-            case "admin": !device.isRoot && device.admin
-            default: hub || device.hub
+            default: !device.isRoot && device.admin
             }
         }
     }
 
     var body: some View {
-        let marks = Self.marks(device, hub: hub)
+        let marks = Self.marks(device)
         if marks.isEmpty {
             EmptyView()
         } else if !words {
@@ -175,11 +172,10 @@ struct DeviceChips: View {
 /// device of the group carries.
 struct DeviceLegend: View {
     let devices: [AppModel.Computer]
-    @EnvironmentObject private var model: AppModel
     @Environment(\.palette) private var palette
 
     var body: some View {
-        let shown = Set(devices.flatMap { DeviceChips.marks($0, hub: model.hubMark($0) != nil).map(\.id) })
+        let shown = Set(devices.flatMap { DeviceChips.marks($0).map(\.id) })
         ChipFlow(spacing: Tokens.spacingSmall) {
             ForEach(DeviceChips.all.filter { shown.contains($0.id) }) { m in
                 Label { Text(m.title) } icon: { Image(systemName: m.symbol) }

@@ -185,7 +185,12 @@ impl Device {
     }
 
     fn found(&self, key: &str, at: SocketAddr) {
-        let found = api::HostFound { key: key.into(), addrs: vec![at.to_string()], ..Default::default() };
+        self.found_at(key, &[at]);
+    }
+
+    fn found_at(&self, key: &str, at: &[SocketAddr]) {
+        let addrs = at.iter().map(SocketAddr::to_string).collect();
+        let found = api::HostFound { key: key.into(), addrs, ..Default::default() };
         self.call(Op::HostFound(found));
     }
 
@@ -274,6 +279,23 @@ fn a_restart_with_another_port() {
     }
 }
 
+/// The system says that the network is another one, and what lives goes on.
+#[test]
+fn another_network() {
+    let (host, one) = (Device::new("network", HOST), Device::new("network", ONE));
+    one.found("host", host.listen());
+    meet(&[&host, &one]);
+    for turn in 0..3 {
+        one.call(Op::HostNetwork(api::HostNetwork {}));
+        let text = format!("copy {turn}");
+        host.copy(&text);
+        until("the copy arrives", &[&host, &one], || one.has(&text));
+        one.copy(&format!("back {turn}"));
+        until("the copy arrives", &[&host, &one], || host.has(&format!("back {turn}")));
+        assert!(host.sees(&one) && one.sees(&host), "the connection stays");
+    }
+}
+
 /// The app sleeps and wakes.
 #[test]
 fn a_pause() {
@@ -284,13 +306,16 @@ fn a_pause() {
     until("both know", &[&host, &one], || !host.sees(&one) && !one.sees(&host));
     host.copy("meanwhile");
     one.call(Op::HostResume(api::HostResume {}));
-    until("what it missed arrives", &[&host, &one], || one.has("meanwhile"));
+    meet(&[&host, &one]);
+    host.copy("the next one");
+    until("the next one arrives", &[&host, &one], || one.has("the next one"));
+    assert!(!one.has("meanwhile"), "a copy goes once");
     one.call(Op::HostLost(api::HostLost { key: "host".into() }));
     assert!(one.sees(&host), "a place that goes takes no connection with it");
     let e = one.engine.as_ref().unwrap().call(Op::HostListen(api::HostListen { port: 70_000 })).unwrap_err();
     assert_eq!(e.code, "api/args");
-    let taken = TcpListener::bind((Ipv4Addr::UNSPECIFIED, 0)).unwrap().local_addr().unwrap().port();
-    let held = TcpListener::bind((Ipv4Addr::UNSPECIFIED, taken)).unwrap();
+    let held = TcpListener::bind((Ipv4Addr::UNSPECIFIED, 0)).unwrap();
+    let taken = held.local_addr().unwrap().port();
     let e = one.engine.as_ref().unwrap().call(Op::HostListen(api::HostListen { port: taken.into() })).unwrap_err();
     assert!(e.code == "host/port" && !e.details.is_empty(), "{e:?}");
     drop(held);
@@ -327,10 +352,13 @@ fn the_exchange_is_off() {
     assert_eq!(why(&one), [("sync_off".to_owned(), 0, 0)]);
     let too_long = api::ClipSync { on: false, for_ms: 30 * 24 * 3_600_000 + 1 };
     assert_eq!(one.engine.as_ref().unwrap().call(Op::ClipSync(too_long)).unwrap_err().code, "api/args");
-    let (off, end) = turn(&one, false, 300);
-    assert!(off && end > 1_700_000_000_000, "{end}");
+    let (is_off, end) = turn(&one, false, 300);
+    assert!(is_off && end > 1_700_000_000_000, "{end}");
     until("it is on again by itself", &[&host, &one], || why(&one).is_empty());
-    until("the group's copy comes", &[&host, &one], || one.has("not for one"));
+    until("the host knows", &[&host, &one], || !why(&host).contains(&off));
+    host.copy("for one");
+    until("the next copy comes", &[&host, &one], || one.has("for one"));
+    assert!(!one.has("not for one"));
     assert_eq!(turn(&one, true, 0), (false, 0));
     assert_eq!(*one.exchanges.lock().unwrap(), [true, false, false, false, true, true]);
 }
@@ -360,7 +388,16 @@ fn a_phone_with_its_exchange_off_is_away() {
     away(&one);
     host.copy("meanwhile");
     switch(&one, true);
-    until("what it missed arrives", &[&host, &one], || one.has("meanwhile"));
+    meet(&[&host, &one]);
+    // The host still has the phone's word that it takes no copies.
+    let off = |d: &api::Device| d.id == one.id && d.standing.as_ref().is_some_and(|s| s.sync_off);
+    until("the host knows", &[&host, &one], || {
+        let R::DevicesList(l) = host.call(Op::DevicesList(api::DevicesList::default())) else { panic!("no list") };
+        !l.devices.iter().any(off)
+    });
+    host.copy("the next one");
+    until("the next one arrives", &[&host, &one], || one.has("the next one"));
+    assert!(!one.has("meanwhile"), "a copy goes once");
 }
 
 /// The background of a phone waits for a device to connect.
@@ -577,6 +614,33 @@ fn a_recorded_announcement_makes_nobody_online() {
     assert!(host.said("connected to ") >= 1);
 }
 
+/// A place has many addresses, and somebody else answers at the first of
+/// them: one that says nothing, one that closes, one without the secret. Each
+/// has its turn, and the device gets to the one behind them.
+#[test]
+fn every_address_of_a_place_has_its_turn() {
+    let (host, one) = (Device::new("turns", HOST), Device::new("turns", ONE));
+    // The device goes by the ports, and the real place has the last one.
+    let last = host.listen();
+    let mut below = (1024..last.port()).rev().filter_map(|p| TcpListener::bind((Ipv4Addr::LOCALHOST, p)).ok());
+    let [without, closes, silent] = [(); 3].map(|()| below.next().unwrap());
+    let [silent_at, closes_at, without_at] = [&silent, &closes, &without].map(|l| l.local_addr().unwrap());
+    let at = [silent_at, closes_at, without_at, last];
+    std::thread::spawn(move || closes.incoming().for_each(drop));
+    std::thread::spawn(move || {
+        for sock in without.incoming() {
+            let mut sock = sock.unwrap();
+            let mut s = stranger(&mut sock, false);
+            say(&mut s, &mut sock, &[7; PROOF]);
+        }
+    });
+    one.found_at("host", &at);
+    meet(&[&host, &one]);
+    one.copy("behind them");
+    until("the copy arrives", &[&host, &one], || host.has("behind them"));
+    drop(silent);
+}
+
 fn why(d: &Device) -> Vec<api::Why> {
     let R::DevicesWhy(w) = d.call(Op::DevicesWhy(api::DevicesWhy {})) else { panic!("no reasons") };
     w.why
@@ -620,11 +684,33 @@ fn a_device_that_met_nobody_for_weeks_says_so() {
         assert_eq!(waits(&one), [("not_met".to_owned(), "20".to_owned())]);
     }
     assert!(why(&one)[0].detail.contains(&then.wall.unwrap().to_string()));
-    assert_eq!(one.said("has not met its group for 20 days"), 1);
+    assert_eq!(one.said("has not met the host of its group for 20 days"), 1);
     let host = Device::new("weeks", HOST);
     one.found("host", host.listen());
     meet(&[&host, &one]);
     assert!(waits(&one).is_empty());
+}
+
+/// Two devices that a move left behind meet each other every day. After three
+/// days without the host each says so, not that the host is silent.
+#[test]
+fn two_devices_without_their_host_say_so_after_three_days() {
+    for (days, want) in [(2, ("host_silent", "")), (3, ("not_met", "3"))] {
+        let (mut one, two) = (Device::new("left-behind", ONE), Device::new("left-behind", TWO));
+        one.off();
+        let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64;
+        let mut disk = Disk::open(&one.dir, &File).unwrap().unwrap();
+        let mut local = Local::restore(Some(&Group::new().recognizes(ONE)), None).unwrap();
+        local.meets(Time { now: 0, wall: Some(now - days * DAY_MS - 1) }, true, &mut disk).unwrap();
+        drop(disk);
+        one.on();
+        one.found("two", two.listen());
+        until("they are connected", &[&one, &two], || one.said("connected to") > 0 && two.said("connected to") > 0);
+        for _ in 0..3 {
+            let why = why(&one);
+            assert_eq!(why.iter().map(|w| (&*w.code, &*w.value)).collect::<Vec<_>>(), [want], "{days} days");
+        }
+    }
 }
 
 /// The host removes two devices that are connected to it, one right after the
@@ -646,7 +732,7 @@ fn devices_removed_while_they_are_connected_erase_the_group_at_once() {
     }
     let began = Instant::now();
     for d in [&one, &two] {
-        host.call(Op::MembersRemove(api::MembersRemove { device: d.id.clone() }));
+        host.call(Op::MembersRemove(api::MembersRemove { device: d.id.clone(), ..Default::default() }));
     }
     for d in [&one, &two] {
         until("the device erases the group", &all, || !d.engine.as_ref().unwrap().hello(&Default::default()).in_group);
@@ -668,8 +754,6 @@ fn a_device_whose_group_is_over_erases_it() {
         // The group owner did it at the host, with every other device off.
         let mut g = Group::new();
         if over == Over::Removed {
-            // The bus approves nothing before the first change of the key.
-            g.owner(Change::Keys(EPOCH + 1)).unwrap();
             let id = g.ids[ONE];
             g.owner(Change::Remove(id)).unwrap();
         } else {

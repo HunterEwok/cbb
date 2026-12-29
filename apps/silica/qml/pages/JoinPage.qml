@@ -5,7 +5,7 @@ import QtQuick 2.6
 import Sailfish.Silica 1.0
 
 // Joining by an invitation the user accepted (docs/protocol.md, section
-// 12): the phone dials the invitation's hub and shows the words the
+// 12): the phone dials the invitation's server and shows the fingerprint the
 // inviting admin compares. Joining on the local network is JoiningPage's.
 Page {
     id: page
@@ -45,7 +45,7 @@ Page {
                 color: Theme.highlightColor
                 text: app.join.state === "joined" ? qsTr("The phone is in the group now.")
                     : app.join.state === "failed" ? ""
-                    : qsTr("Whoever invited you sees these words on their device and admits this phone if they match. Keep this screen open.")
+                    : qsTr("Whoever invited you sees the same fingerprint on their device. Read it to them, so that they admit this phone. Keep this screen open.")
             }
 
             Label {
@@ -64,7 +64,7 @@ Page {
                 textFormat: Text.PlainText
                 visible: app.join.state === "dialing"
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: qsTr("Connecting to the group's hub…")
+                text: qsTr("Connecting to the group's server…")
                 color: Theme.secondaryHighlightColor
             }
 

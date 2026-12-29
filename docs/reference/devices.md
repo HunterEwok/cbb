@@ -5,31 +5,27 @@ For users and administrators checking platform capabilities, network ports, and 
 locations. For the engineering capability matrix and platform gaps, see
 [Platform parity](../parity.md).
 
-**This page describes release 0.6.3.** The version after it does not create or join a group or sync
-over the internet yet; see [On the bus](../bus.md#not-built).
+**What the code on `main` cannot do yet** is in [On the bus](../bus.md#not-built).
 
 ## What each device can do
 
 In the table below, **Computers** covers Linux, Windows, FreeBSD, OpenWrt, and OPNsense. Small
 devices such as Raspberry Pi boards and routers typically install `cbb` without `cbb-helper`
 (`get.sh --no-helper`; see [Small devices](../../member/README.md)): they store keys in files
-(so they are never admins, though one can be a forwarding-only hub), omit `cbb keyboard` and `cbb remote`, and on MIPS routers do not include the tunnel for sync
-over the internet. Rootless Linux installs (`install.sh --rootless`) sync like any member but cannot be the
-main device, an admin, or a hub.
+(so they are never admins), and omit `cbb keyboard` and `cbb remote`. Rootless Linux installs (`install.sh --rootless`) sync like any member but cannot be the
+main device or an admin.
 
 | Capability | Computers | macOS | Android | iPhone | Aurora OS / Sailfish OS | HarmonyOS |
 |---|---|---|---|---|---|---|
 | Sync clipboard on the local network | Yes | Yes | Yes | Yes (one gesture or while open) | Yes | Yes |
 | Receive copies automatically | Yes | Yes | Yes (foreground service) | While app is open (iOS limit) | Yes | While app is open |
 | Send copies automatically | Yes | Yes | With accessibility service | While app is open; one gesture in background (iOS limit) | While app is open (OS limit) | While app is open (OS limit) |
-| Images and files | Yes (desktop) | Yes | Yes | Yes (while app runs) | Yes | Yes |
+| Images and files | Yes (desktop) | Yes | Sends only, for now | Sends only, for now | Sends only, for now | Sends only, for now |
 | Main device (*root*) | Yes ([Without the app](../guide/without-app.md)) | Yes | Yes | Yes | Yes | Yes |
 | Admin | Yes | Yes | Yes | Yes | Yes | Yes |
-| Hub | Yes (except rootless Linux and MIPS routers) | Yes | No | No | No | No |
-| Sync over the internet (**Internet**) | Yes (except MIPS routers) | Yes | Yes (including background) | While app is open | While app runs | While app runs (or continuous task) |
-| AmneziaWG and VLESS | Yes (except MIPS routers) | Yes | Yes | Yes | Yes | Yes |
-| Join from afar by invitation | Yes | Yes | Yes | Yes | Yes | Yes |
-| Use a blind relay | Yes | Yes | Yes | Yes | Yes | Yes |
+| Sync over the internet (**Internet**) | Yes | Yes | Yes (including background) | While app is open | While app runs | While app runs (or continuous task) |
+| Join from another network by an invitation | Yes | Yes | Yes | Yes | Yes | Yes |
+| Use a blind relay | Release 0.6.3 only | Release 0.6.3 only | Release 0.6.3 only | Release 0.6.3 only | Release 0.6.3 only | Release 0.6.3 only |
 | Receive remote paste | Yes (X11, Wayland, GNOME/KDE, Windows, tmux, Linux text console) | Yes (through Mac app) | No | No (iOS limit) | No | No |
 | Run quick actions | Yes (presets and custom) | Yes | No | No | No | No |
 | Act as a Bluetooth keyboard | Linux with `cbb-helper` and BlueZ 5.50+ | No (OS limit) | Yes (where supported) | No (OS limit) | Yes (BlueZ) | Yes (HID over GATT) |
@@ -46,8 +42,8 @@ quick actions remain disabled on every device until that device's own user enabl
 |---|---|---|---|
 | TCP `8764` | Every computer and small device | Local network | TLS connections between the group's devices (`cbb/5`). Configurable via `--port` / `CBB_PORT`. |
 | UDP `5353` | Every device | Local network | Local network discovery (mDNS). |
-| TCP `8765` | Hub | Internet | The [server with mailboxes](https://github.com/HunterEwok/cbb/blob/main/docs/mailbox.md) of its group (HTTPS). Behind a router the port is forwarded. Another port stands in the hub's address. |
-| UDP and TCP `8765` | Project open blind relay (`cbb.tools:8765`) | Internet | Default open blind relay for groups without a hub. |
+| TCP `8765` | [A server of your own](../admin/server.md) (`cbb-mailbox`) | Internet | The [server with mailboxes](https://github.com/HunterEwok/cbb/blob/main/docs/mailbox.md) (HTTPS). Behind a router the port is forwarded. The settings name another port. |
+| UDP and TCP `8765` | Project open blind relay of release 0.6 (`cbb.tools:8765`) | Internet | For groups of that release. |
 | TCP `8767` | Push service of release 0.6 | Internet | Sealed wake-up push relay for closed phone apps. |
 | TCP `8791` | Bug report receiver (`cbb-bug`) | Loopback only | Sealed bug report intake behind nginx (`packaging/linux/cbb-bug.service`). |
 | TCP `8792` | Bug report receiver's feed (`cbb-bug -feed`) | Loopback only | The sealed reports, for the collector. |
@@ -71,17 +67,16 @@ adding inbound firewall rules ([The firewall](../guide/install.md#the-firewall))
 | macOS | `/Library/Application Support/cbb/state` | `/etc/cbb` | `/Library/Logs/cbb/service.log` (service); `~/Library/Logs/cbb/agent.log` (agent) |
 | Windows | `ProgramData\cbb\state` | Service registry key ([Settings files](config.md#settings-files)) | `ProgramData\cbb\logs\service.log` (service); `LocalAppData\cbb\agent.log` (agent) |
 
-The [server of a hub](https://github.com/HunterEwok/cbb/blob/main/docs/mailbox-hub.md) has a user, a
-folder and a log of its own:
+[A server of your own](../admin/server.md) has a user, a folder and a log of its own, on a computer with or without
+`cbb`:
 
-| System | What it keeps | Log |
-|---|---|---|
-| Linux (system install) | `/var/lib/cbb-hub` | `journalctl -u 'cbb-hub@*'` |
-| FreeBSD, OPNsense | `/var/db/cbb-hub` | syslog (`/var/log/messages`) |
-| OpenWrt | `/etc/cbb/hub` (preserved across sysupgrade) | `logread -e cbb` |
-| macOS | `/Library/Application Support/cbb-hub` | `/Library/Logs/cbb-hub/server.log` |
-| Windows | `ProgramData\cbb-hub` | `ProgramData\cbb-hub\logs\server.log` |
+| System | What it keeps | Settings | Log |
+|---|---|---|---|
+| Linux | `/var/lib/cbb-mailbox` | `/etc/cbb-mailbox.conf` | `journalctl -u cbb-mailbox` |
+| FreeBSD, OPNsense | `/var/db/cbb-mailbox` | `/usr/local/etc/cbb-mailbox.conf` | syslog (`/var/log/messages`) |
+| OpenWrt | `/etc/cbb-mailbox` (preserved across sysupgrade) | `/etc/cbb-mailbox.conf` | `logread -e cbb-mailbox` |
+| macOS | `/Library/Application Support/cbb-mailbox` | `/etc/cbb-mailbox.conf` | `/Library/Logs/cbb-mailbox/server.log` |
 
 Exclude state directories from unencrypted backups and enable full-disk encryption (LUKS,
 FileVault, or BitLocker): anyone who copies a device's file-backed keys can impersonate that
-device until an admin removes it from the group.
+device until the main device removes it from the group.

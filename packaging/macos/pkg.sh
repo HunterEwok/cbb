@@ -9,7 +9,7 @@
 # VERSION is the release's (0.6.0, 0.6.0-rc.1). cbb and CBB.app come signed
 # (sign.sh); cbb is the universal program, for Apple silicon and Intel, and
 # cbb-helper, the Go helper cbb starts as its child, is beside it, universal
-# and signed as well.
+# and signed as well; so is cbb-owner-key (owner-key.sh), when it was built.
 # IDENTITY, a Developer ID Installer identity in a keychain (its SHA-1 hash
 # or name), signs the package with a secure timestamp; without it the package
 # is unsigned, for CI's test of it. The package puts the app in /Applications
@@ -38,7 +38,10 @@ case $version in
 	;;
 esac
 helper=$(dirname "$bin")/cbb-helper
-for f in "$bin" "$helper"; do
+ownerkey=$(dirname "$bin")/cbb-owner-key
+set -- "$bin" "$helper"
+[ ! -f "$ownerkey" ] || set -- "$@" "$ownerkey"
+for f in "$@"; do
 	for arch in arm64 x86_64; do
 		if ! lipo "$f" -verify_arch "$arch" 2>/dev/null; then
 			echo "pkg.sh: $f is missing or has no $arch; make it with lipo -create from both builds" >&2
@@ -55,7 +58,8 @@ mkdir -p "$root/Applications" "$share/macos" "$work/scripts"
 ditto "$app" "$root/Applications/CBB.app"
 ditto "$bin" "$share/cbb"
 ditto "$helper" "$share/cbb-helper"
-for f in install.sh uninstall.sh tools.cbb.plist tools.cbb.hub.plist tools.cbb.agent.plist; do
+[ ! -f "$ownerkey" ] || ditto "$ownerkey" "$share/cbb-owner-key"
+for f in install.sh uninstall.sh account.sh tools.cbb.plist tools.cbb.agent.plist; do
 	cp "$here/$f" "$share/macos/"
 done
 # install.sh reads them beside its folder, as in a release archive.
@@ -95,8 +99,11 @@ alone() {
 		esac
 	done
 }
-# Only root may have changed what runs as root here.
-if ! why=$(alone "$pkg/cbb" "$pkg/cbb-helper" "$pkg/update.sh" "$pkg/l10n.sh" "$pkg/l10n" "$pkg/l10n/"* "$pkg/macos" "$pkg/macos/"* "$pkg"); then
+# Only root may have changed what runs as root here. A build without the SDK
+# of macOS 26 has no cbb-owner-key.
+set --
+if [ -e "$pkg/cbb-owner-key" ] || [ -L "$pkg/cbb-owner-key" ]; then set -- "$pkg/cbb-owner-key"; fi
+if ! why=$(alone "$@" "$pkg/cbb" "$pkg/cbb-helper" "$pkg/update.sh" "$pkg/l10n.sh" "$pkg/l10n" "$pkg/l10n/"* "$pkg/macos" "$pkg/macos/"* "$pkg"); then
 	echo "cbb: $why; not installing" >&2
 	exit 1
 fi

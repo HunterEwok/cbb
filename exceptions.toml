@@ -18,13 +18,6 @@
 [[exception]]
 kind = "osv"
 file = "esp32/osv-scanner.toml"
-what = "GHSA-qwgh-2vcv-g2f7"
-reason = "block-buffer 0.10 through esp-hal; the firmware does not unwind, nothing catches a panic"
-review = 2027-01-27
-
-[[exception]]
-kind = "osv"
-file = "esp32/osv-scanner.toml"
 what = "RUSTSEC-2024-0436"
 reason = "paste is unmaintained; a proc macro of esp-hal, build time only"
 review = 2027-04-25
@@ -43,77 +36,7 @@ what = "RUSTSEC-2026-0387"
 reason = "crypto-bigint 0.5 through trouble-host's p256 0.13, the Nano's Bluetooth pairing only"
 review = 2027-01-27
 
-[[exception]]
-kind = "osv"
-file = "esp32/osv-scanner.toml"
-what = "RUSTSEC-2026-0574"
-reason = "heapless 0.8 through esp-hal's embassy-sync and bt-hci; only Deque::clear is reached, and the firmware does not unwind"
-review = 2027-01-27
-
-[[exception]]
-kind = "osv"
-file = "esp32/osv-scanner.toml"
-what = "RUSTSEC-2026-0575"
-reason = "heapless 0.8 through esp-hal's embassy-sync and bt-hci; only Deque::clear is reached, and the firmware does not unwind"
-review = 2027-01-27
-
-[[exception]]
-kind = "osv"
-file = "esp32/osv-scanner.toml"
-what = "RUSTSEC-2026-0576"
-reason = "heapless 0.8 through esp-hal's embassy-sync and bt-hci; only Deque::clear is reached, and the firmware does not unwind"
-review = 2027-01-27
-
-[[exception]]
-kind = "osv"
-file = "esp32/osv-scanner.toml"
-what = "RUSTSEC-2026-0577"
-reason = "heapless 0.8 through esp-hal's embassy-sync and bt-hci; only Deque::clear is reached, and the firmware does not unwind"
-review = 2027-01-27
-
-[[exception]]
-kind = "osv"
-file = "esp32/osv-scanner.toml"
-what = "RUSTSEC-2026-0578"
-reason = "heapless 0.8 through esp-hal's embassy-sync and bt-hci; only Deque::clear is reached, and the firmware does not unwind"
-review = 2027-01-27
-
-[[exception]]
-kind = "osv"
-file = "esp32/osv-scanner.toml"
-what = "RUSTSEC-2026-0579"
-reason = "heapless 0.8 through esp-hal's embassy-sync and bt-hci; only Deque::clear is reached, and the firmware does not unwind"
-review = 2027-01-27
-
-[[exception]]
-kind = "osv"
-file = "esp32/osv-scanner.toml"
-what = "RUSTSEC-2026-0580"
-reason = "heapless 0.8 through esp-hal's embassy-sync and bt-hci; only Deque::clear is reached, and the firmware does not unwind"
-review = 2027-01-27
-
-[[exception]]
-kind = "osv"
-file = "esp32/osv-scanner.toml"
-what = "RUSTSEC-2026-0581"
-reason = "heapless 0.8 through esp-hal's embassy-sync and bt-hci; only Deque::clear is reached, and the firmware does not unwind"
-review = 2027-01-27
-
-[[exception]]
-kind = "osv"
-file = "esp32/osv-scanner.toml"
-what = "RUSTSEC-2026-0582"
-reason = "heapless 0.8 through esp-hal's embassy-sync and bt-hci; only Deque::clear is reached, and the firmware does not unwind"
-review = 2027-01-27
-
 # Dependencies held back
-
-[[exception]]
-kind = "dependabot"
-file = ".github/dependabot.yml"
-what = "esp-*"
-reason = "the firmware's esp-hal family is pinned to one git commit (esp32/Cargo.toml) and moved by hand together"
-review = 2027-06-01
 
 [[exception]]
 kind = "dependabot"
@@ -160,53 +83,15 @@ review = 2027-03-01
 [[exception]]
 kind = "dependabot"
 file = ".github/dependabot.yml"
-what = "embassy-usb"
-reason = "embassy-usb 0.7 needs embassy-usb-driver 0.3, while the pinned esp-hal implements 0.2; only 0.7 is held"
-review = 2027-06-01
-
-[[exception]]
-kind = "dependabot"
-file = ".github/dependabot.yml"
 what = "trouble-host"
-reason = "trouble-host 0.8 needs bt-hci 0.10, while esp-radio implements 0.9; only 0.8 is held"
+reason = "trouble-host 0.8 needs bt-hci 0.10, while esp-radio 1.0.0-rc.0 implements 0.9; only 0.8 is held"
 review = 2027-06-01
 
 [[exception]]
 kind = "dependabot"
 file = ".github/dependabot.yml"
-what = "xtensa-lx*"
-reason = "moves with esp-hal, by hand"
-review = 2027-06-01
-
-
-# Git sources
-
-[[exception]]
-kind = "deny-git"
-file = "deny.toml"
-what = "https://github.com/HunterEwok/ciphered-private-bus"
-reason = "the bus the core stands on, the project's own, pinned to a commit (Cargo.toml) until it has releases"
-review = 2027-06-01
-
-[[exception]]
-kind = "deny-git"
-file = "deny.toml"
-what = "https://github.com/esp-rs/esp-hal"
-reason = "the firmware's esp-hal and its pieces are pinned to a git commit (esp32/Cargo.toml) until a release carries what it needs"
-review = 2027-06-01
-
-[[exception]]
-kind = "deny-git"
-file = "deny.toml"
-what = "https://github.com/esp-rs/esp-pacs.git"
-reason = "the firmware's esp-hal and its pieces are pinned to a git commit (esp32/Cargo.toml) until a release carries what it needs"
-review = 2027-06-01
-
-[[exception]]
-kind = "deny-git"
-file = "deny.toml"
-what = "https://github.com/esp-rs/esp-wifi-sys.git"
-reason = "the firmware's esp-hal and its pieces are pinned to a git commit (esp32/Cargo.toml) until a release carries what it needs"
+what = "ciphered-private-bus*"
+reason = "the bus the core stands on, the project's own: moved by hand once the simulations pass with it"
 review = 2027-06-01
 
 
@@ -717,6 +602,55 @@ review = 2027-06-01
 
 [[exception]]
 kind = "rust-allow"
+file = "core/src/bus/group.rs"
+what = "clippy::too_many_arguments"
+reason = "each argument of Member::sign is of another kind, and it has one caller for each change"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/bus/group_copy.rs"
+what = "clippy::large_enum_variant"
+reason = "one answer is there at a time, and a box would only hide its size"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/tests/copies.rs"
+what = "dead_code"
+reason = "the ready-made group of core/tests/group is shared; each test file uses a part of it"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "engine/tests/memory.rs"
+what = "dead_code"
+reason = "the devices of engine/tests/devices are shared; each test file uses a part of them"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/tests/invite.rs"
+what = "dead_code"
+reason = "the devices of core/tests/home are shared; each test file uses a part of them"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "engine/tests/invite.rs"
+what = "dead_code"
+reason = "the devices of engine/tests/devices are shared; each test file uses a part of them"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "engine/tests/others_off.rs"
+what = "dead_code"
+reason = "the devices of engine/tests/devices are shared; each test file uses a part of them"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
 file = "core/src/bus/moving.rs"
 what = "clippy::too_many_arguments"
 reason = "each argument of Offer::take is of another kind, and it has one caller"
@@ -736,6 +670,20 @@ file = "core/src/bytes.rs"
 what = "clippy::expect_used"
 reason = "no randomness means no keys; there is nothing to go on with"
 review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/http2/huffman.rs"
+what = "clippy::arithmetic_side_effects"
+reason = "the table is made while the core is built, where a mistake is an error of the build"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/http2/huffman.rs"
+what = "clippy::indexing_slicing"
+reason = "the table is made while the core is built, where a mistake is an error of the build"
+review = 2027-06-01
 
 [[exception]]
 kind = "rust-allow"
@@ -824,6 +772,28 @@ review = 2027-06-01
 
 [[exception]]
 kind = "rust-allow"
+file = "core/tests/create.rs"
+what = "dead_code"
+reason = "the ready-made group of core/tests/group is shared; each test file uses a part of it"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/tests/group_of_four.rs"
+what = "dead_code"
+count = 2
+reason = "the groups of core/tests/group and core/tests/home are shared; each test file uses a part of them"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/tests/owner_chip.rs"
+what = "dead_code"
+reason = "the group of core/tests/home is shared; each test file uses a part of it"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
 file = "core/tests/moving.rs"
 what = "dead_code"
 reason = "the ready-made group of core/tests/group is shared; each test file uses a part of it"
@@ -833,12 +803,20 @@ review = 2027-06-01
 kind = "rust-allow"
 file = "core/tests/simulation.rs"
 what = "dead_code"
-reason = "the ready-made group of core/tests/group is shared; each test file uses a part of it"
+count = 2
+reason = "the ready-made groups of core/tests/group and core/tests/far are shared; each test file uses a part of them"
 review = 2027-06-01
 
 [[exception]]
 kind = "rust-allow"
 file = "core/tests/bus.rs"
+what = "dead_code"
+reason = "the ready-made group of core/tests/group is shared; each test file uses a part of it"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/tests/away.rs"
 what = "dead_code"
 reason = "the ready-made group of core/tests/group is shared; each test file uses a part of it"
 review = 2027-06-01
@@ -968,13 +946,6 @@ file = "member/src/lib.rs"
 what = "clippy::panic"
 reason = "a fuzz target reports a broken promise by panicking"
 review = 2027-12-01
-
-[[exception]]
-kind = "rust-allow"
-file = "member/src/nextlink/esp.rs"
-what = "dead_code"
-reason = "the ESP link's UDP dial waits for sync over the internet on the Next"
-review = 2027-06-01
 
 [[exception]]
 kind = "rust-allow"
@@ -1263,13 +1234,6 @@ review = 2027-06-01
 
 [[exception]]
 kind = "lint"
-file = "packaging/freebsd/cbb_hub"
-what = "shellcheck SC1091,SC2034"
-reason = "rc.subr is FreeBSD's, and rc reads the variables it sets"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
 file = "packaging/get.sh"
 what = "shellcheck SC2059"
 reason = "the format is the text"
@@ -1324,6 +1288,41 @@ kind = "lint"
 file = "packaging/openwrt/apk-post-install"
 what = "shellcheck SC1091"
 reason = "the sourced file exists only on the target system (OpenWrt, FreeBSD)"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "packaging/mailbox/archive.sh"
+what = "shellcheck SC2086"
+reason = "$owner is several words"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "packaging/mailbox/cbb-mailbox.init"
+what = "shellcheck SC2034"
+reason = "rc.common reads these"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "packaging/mailbox/cbb-mailbox.init"
+what = "shellcheck SC3043"
+reason = "busybox ash has local"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "packaging/mailbox/cbb_mailbox"
+what = "shellcheck SC1091,SC2034"
+reason = "rc.subr is FreeBSD's, and rc reads the variables it sets"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "packaging/mailbox/install.sh"
+what = "shellcheck SC1091"
+reason = "the sourced file exists only on the target system (OpenWrt)"
 review = 2027-06-01
 
 [[exception]]
@@ -1394,20 +1393,6 @@ kind = "lint"
 file = "tools/soak/soak.sh"
 what = "shellcheck SC1090"
 reason = "the counts are key=value lines this script wrote"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
-file = "tools/soak/soak.sh"
-what = "shellcheck SC2086"
-reason = "the peers are words"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
-file = "tools/soak/soak.sh"
-what = "shellcheck SC3045"
-reason = "dash and bash have -n; where a shell has not, it is left as it is"
 review = 2027-06-01
 
 

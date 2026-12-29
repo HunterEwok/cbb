@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! One client's connection, with TLS or without, and how long it may take:
-//! every wait has an end that no trickle of bytes moves (docs/mailbox.md,
-//! "Limits").
+//! The connections that a thread serves, and how long they may take: the
+//! handshake of a device, and the requests of a web server in front. Every wait
+//! has an end that no trickle of bytes moves (docs/mailbox.md, "Limits").
 
 use std::io::{self, Read, Write};
 use std::net::{Shutdown, TcpStream};
@@ -34,10 +34,10 @@ impl From<io::Error> for Cut {
     }
 }
 
+/// The connection of a web server in front, which ends TLS.
 pub struct Wire {
     tcp: TcpStream,
-    tls: Option<Session>,
-    /// What came and is not taken yet, without TLS.
+    /// What came and is not taken yet.
     buf: Vec<u8>,
     stop: Arc<AtomicBool>,
 }
@@ -52,25 +52,51 @@ fn step(until: Instant) -> Result<Duration, Cut> {
     if left.is_zero() { Err(Cut::Time) } else { Ok(left.min(LOOK).max(Duration::from_millis(1))) }
 }
 
-impl Wire {
-    /// Does the handshake, if there is one, all of it until then.
-    pub fn accept(
-        tcp: TcpStream,
-        tls: Option<Arc<rustls::ServerConfig>>,
-        until: Instant,
-        stop: Arc<AtomicBool>,
-    ) -> Result<Wire, Cut> {
-        tcp.set_nodelay(true)?;
-        let Some(cfg) = tls else { return Ok(Wire { tcp, tls: None, buf: Vec::new(), stop }) };
-        let failed = |e: cbb_core::error::Error| Cut::Gone(io::Error::other(e.details()));
-        let mut w = Wire { tcp, tls: Some(Session::server(cfg).map_err(failed)?), buf: Vec::new(), stop };
-        while w.tls.as_ref().is_some_and(Session::is_handshaking) {
-            if !w.more(until, true)? && w.tls.as_ref().is_some_and(Session::is_handshaking) {
-                return Err(io::Error::from(io::ErrorKind::UnexpectedEof).into());
+/// Reads what comes until then; none at the end of what the client sends. With
+/// `stop` the wait ends when the server stops.
+fn read(mut tcp: &TcpStream, buf: &mut [u8], until: Instant, stop: Option<&AtomicBool>) -> Result<usize, Cut> {
+    loop {
+        tcp.set_read_timeout(Some(step(until)?))?;
+        match tcp.read(buf) {
+            Ok(n) => return Ok(n),
+            Err(e) if timed_out(&e) || e.kind() == io::ErrorKind::Interrupted => {
+                if stop.is_some_and(|s| s.load(Ordering::Relaxed)) {
+                    return Err(Cut::Stopped);
+                }
             }
-            w.flush(until)?;
+            Err(e) => return Err(e.into()),
         }
-        Ok(w)
+    }
+}
+
+/// Does the handshake of TLS, all of it until then.
+pub fn greet(
+    tcp: &TcpStream,
+    cfg: Arc<rustls::ServerConfig>,
+    until: Instant,
+    stop: &AtomicBool,
+) -> Result<Session, Cut> {
+    tcp.set_nodelay(true)?;
+    let failed = |e: cbb_core::error::Error| Cut::Gone(io::Error::other(e.details()));
+    let mut tls = Session::server(cfg).map_err(failed)?;
+    let mut buf = [0u8; PIECE];
+    while tls.is_handshaking() {
+        let n = read(tcp, &mut buf, until, Some(stop))?;
+        if n == 0 {
+            return Err(io::Error::from(io::ErrorKind::UnexpectedEof).into());
+        }
+        let fed = tls.feed(buf.get(..n).unwrap_or_default());
+        // With an error it is the alert that tells the client why.
+        put(tcp, &tls.take_outgoing(), until)?;
+        fed.map_err(failed)?;
+    }
+    Ok(tls)
+}
+
+impl Wire {
+    pub fn new(tcp: TcpStream, stop: Arc<AtomicBool>) -> io::Result<Wire> {
+        tcp.set_nodelay(true)?;
+        Ok(Wire { tcp, buf: Vec::new(), stop })
     }
 
     /// What came and is not taken yet.
@@ -82,104 +108,34 @@ impl Wire {
         self.buf.drain(..n.min(self.buf.len()));
     }
 
-    /// Waits for more bytes to come; false at the end of what the client
-    /// sends. During a handshake it returns after each read. With stoppable
-    /// the wait ends when the server stops.
+    /// Waits for more bytes to come; false at the end of what the client sends.
+    /// With stoppable the wait ends when the server stops.
     pub fn more(&mut self, until: Instant, stoppable: bool) -> Result<bool, Cut> {
         let mut buf = [0u8; PIECE];
-        loop {
-            self.tcp.set_read_timeout(Some(step(until)?))?;
-            let n = match self.tcp.read(&mut buf) {
-                Ok(0) => return Ok(false),
-                Ok(n) => n,
-                Err(e) if timed_out(&e) || e.kind() == io::ErrorKind::Interrupted => {
-                    if stoppable && self.stop.load(Ordering::Relaxed) {
-                        return Err(Cut::Stopped);
-                    }
-                    continue;
-                }
-                Err(e) => return Err(e.into()),
-            };
-            let got = buf.get(..n).unwrap_or_default();
-            let Some(s) = &mut self.tls else {
-                self.buf.extend_from_slice(got);
-                return Ok(true);
-            };
-            let first = s.is_handshaking();
-            let fed = s.feed(got);
-            let mut any = false;
-            loop {
-                let n = s.read(&mut buf);
-                if n == 0 {
-                    break;
-                }
-                any = true;
-                self.buf.extend_from_slice(buf.get(..n).unwrap_or_default());
-            }
-            let closed = s.peer_closed();
-            if let Err(e) = fed {
-                // The alert that tells the client why.
-                let _ = self.flush(until);
-                return Err(Cut::Gone(io::Error::other(e.details())));
-            }
-            if any || first {
-                return Ok(true);
-            }
-            if closed {
-                return Ok(false);
-            }
-            self.flush(until)?;
-        }
+        let n = read(&self.tcp, &mut buf, until, stoppable.then_some(&*self.stop))?;
+        self.buf.extend_from_slice(buf.get(..n).unwrap_or_default());
+        Ok(n > 0)
     }
 
     /// Sends the bytes; until is the end of all of it.
     pub fn send(&mut self, b: &[u8], until: Instant) -> Result<(), Cut> {
-        match &mut self.tls {
-            None => put(&self.tcp, b, until),
-            Some(s) => {
-                s.write(b).map_err(|e| Cut::Gone(io::Error::other(e.details())))?;
-                self.flush(until)
-            }
-        }
-    }
-
-    /// Sends what TLS has to say.
-    fn flush(&mut self, until: Instant) -> Result<(), Cut> {
-        match &mut self.tls {
-            Some(s) if s.wants_write() => put(&self.tcp, &s.take_outgoing(), until),
-            _ => Ok(()),
-        }
+        put(&self.tcp, b, until)
     }
 
     /// Ends the connection; a client that still sends is heard for that
     /// long, or it would lose the answer to a reset.
-    pub fn end(mut self, hear: Option<Duration>) {
-        let until = Instant::now() + hear.unwrap_or(Duration::from_secs(1));
-        if let Some(s) = &mut self.tls
-            && s.close().is_ok()
-        {
-            let _ = self.flush(until);
-        }
+    pub fn end(self, hear: Option<Duration>) {
         let _ = self.tcp.shutdown(Shutdown::Write);
-        if hear.is_some() {
-            // Its TLS need not be read any more.
-            let mut buf = [0u8; PIECE];
-            while let Ok(wait) = step(until) {
-                let _ = self.tcp.set_read_timeout(Some(wait));
-                match self.tcp.read(&mut buf) {
-                    Ok(0) => return,
-                    Err(e) if !timed_out(&e) && e.kind() != io::ErrorKind::Interrupted => return,
-                    _ => {}
-                }
-            }
+        if let Some(hear) = hear {
+            let until = Instant::now() + hear;
+            while matches!(read(&self.tcp, &mut [0u8; PIECE], until, None), Ok(1..)) {}
         }
     }
 
-    /// The parts, for a connection that is watched from now on, and whether
+    /// The socket, for a connection that is watched from now on, and whether
     /// the client sent something already.
-    pub fn split(self) -> (TcpStream, Option<Session>, bool) {
-        let early = !self.buf.is_empty() || self.tls.as_ref().is_some_and(Session::readable);
-        (self.tcp, self.tls, early)
+    pub fn split(self) -> (TcpStream, bool) {
+        (self.tcp, !self.buf.is_empty())
     }
 }
 
@@ -230,12 +186,11 @@ impl Pace {
         }
     }
 
-    /// Waits for the mailbox's speed.
-    pub fn wait(&mut self, d: Duration) {
+    /// Counts a wait for the mailbox's speed, which is no fault of the client,
+    /// and says how long it is.
+    pub fn hold(&mut self, d: Duration) -> Duration {
         let d = d.min(self.end.saturating_duration_since(Instant::now()));
-        if !d.is_zero() {
-            std::thread::sleep(d);
-            self.from += d;
-        }
+        self.from += d;
+        d
     }
 }

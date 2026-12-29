@@ -29,6 +29,10 @@ extend-exclude = [
 # a heading spells the heading as the anchor does (#7-the-leafs-grant).
 extend-ignore-re = ['(?m)^[A-Za-z]+\[[A-Za-z_@]+\]=.*$', '[A-Za-z0-9_-]{60,}', '\]\(#[a-z0-9-]+\)']
 
+# Apple's name of the Secure Enclave's own error in an NSError.
+[default.extend-identifiers]
+AKSError = "AKSError"
+
 # Words that are right where they stand: names in the code, registers of the
 # Z80, Qt's and other libraries' names, and test inputs.
 [default.extend-words]

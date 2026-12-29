@@ -1,0 +1,36 @@
+#!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 HunterEwok
+#
+# PROVIDE: cbb_mailbox
+# REQUIRE: NETWORKING
+# KEYWORD: shutdown
+#
+# A server of one's own on FreeBSD (docs/admin/server.md); install.sh puts it
+# in /usr/local/etc/rc.d and sets cbb_mailbox_enable=YES in rc.conf.
+# daemon(8) runs it as the user cbb-mailbox, who reads nothing of the service
+# cbb, starts it again 5 s after it stops, and sends its output to syslog.
+#
+# rc.subr reads the variables set here.
+# shellcheck disable=SC1091,SC2034
+
+. /etc/rc.subr
+
+name=cbb_mailbox
+rcvar=cbb_mailbox_enable
+load_rc_config $name
+
+: "${cbb_mailbox_enable:=NO}"
+
+# Root's, in a folder that only root may change.
+pidfile=/var/run/${name}.pid
+procname=/usr/sbin/daemon
+command=/usr/sbin/daemon
+command_args="-f -r -R 5 -S -T cbb-mailbox -u cbb-mailbox -P ${pidfile} /usr/local/bin/cbb-mailbox"
+start_precmd=cbb_mailbox_prestart
+
+cbb_mailbox_prestart() {
+	install -d -o cbb-mailbox -g cbb-mailbox -m 0700 /var/db/cbb-mailbox
+}
+
+run_rc_command "$1"

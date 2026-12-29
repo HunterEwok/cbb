@@ -1,11 +1,11 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 {{define "title"}}{{t "Security and privacy"}}: Connect Beyond Borders{{end}}
-{{define "description"}}{{t "What protects your clipboard in Connect Beyond Borders, and what each server can and cannot see."}}{{end}}
+{{define "description"}}{{t "What protects your clipboard in Connect Beyond Borders, and what the server on the way can and cannot see."}}{{end}}
 
 {{define "content"}}
 <section class="wrap page">
   <h1>{{t "Security and privacy"}}</h1>
-  <p class="lead">{{t "What you copy goes only to your own devices. Here is what protects it, and what each server along the way can and cannot see."}}</p>
+  <p class="lead">{{t "What you copy goes only to your own devices. Here is what protects it, and what the server on the way can and cannot see."}}</p>
 
   <h2>{{t "Your clipboard"}}</h2>
   <ul>
@@ -16,26 +16,23 @@
     <li>{{t "What password managers mark as secret is not synced automatically."}}</li>
   </ul>
 
-  <h2>{{t "What each server can see"}}</h2>
-  <p>{{t "On the local network a group with a computer needs no server at all: the devices talk directly. Over the internet, or in a group of phones only, one of these joins them."}}</p>
+  <h2>{{t "What the server can see"}}</h2>
+  <p>{{t "On the local network your devices need no server: they talk directly. Over the internet they meet at one. It passes on what they send, and keeps it up to an hour for a device that sleeps."}}</p>
   <div class="frame board-table">{{template "rails"}}<div class="surface">
   <table class="chalk-table servers centred">
     <thead><tr><td></td><th scope="col">{{t "Reads the clipboard"}}</th><th scope="col">{{t "Knows which of your devices talk, and when"}}</th><th scope="col">{{t "Whose it is"}}</th></tr></thead>
     <tbody>
-    <tr><th scope="row">{{t "Hub that reads the copies"}}</th><td data-label="{{t "Reads the clipboard"}}">{{t "yes: it is a trusted device of your group"}}</td><td data-label="{{t "Knows which of your devices talk, and when"}}">{{t "yes"}}</td><td data-label="{{t "Whose it is"}}">{{t "yours: the main device or an admin, a computer or router on the local network"}}</td></tr>
-    <tr><th scope="row">{{t "Hub that only passes copies on"}}</th><td data-label="{{t "Reads the clipboard"}}">{{t "no: the copies are sealed past it"}}</td><td data-label="{{t "Knows which of your devices talk, and when"}}">{{t "yes"}}</td><td data-label="{{t "Whose it is"}}">{{t "yours: any computer of the group, a Raspberry Pi say"}}</td></tr>
-    <tr><th scope="row">{{t "Forwarder"}}</th><td data-label="{{t "Reads the clipboard"}}">{{t "no"}}</td><td data-label="{{t "Knows which of your devices talk, and when"}}">{{t "no: it sees only the addresses, timing and sizes of the encrypted packets it passes to your hub"}}</td><td data-label="{{t "Whose it is"}}">{{t "yours, or the project's at cbb.tools"}}</td></tr>
-    <tr><th scope="row">{{t "Relay"}}</th><td data-label="{{t "Reads the clipboard"}}">{{t "no"}}</td><td data-label="{{t "Knows which of your devices talk, and when"}}">{{t "yes"}}</td><td data-label="{{t "Whose it is"}}">{{t "yours, or the project's at cbb.tools"}}</td></tr>
+    <tr><th scope="row">{{t "The server of your group"}}</th><td data-label="{{t "Reads the clipboard"}}">{{t "no: it has none of your keys"}}</td><td data-label="{{t "Knows which of your devices talk, and when"}}">{{t "partly: it sees addresses, when a device is connected and when something comes for it, and no names"}}</td><td data-label="{{t "Whose it is"}}">{{t "the project's at cbb.tools, or yours"}}</td></tr>
     </tbody>
   </table>
   </div></div>
-  <p>{{t "The servers at cbb.tools keep no logs. The details are in %s." (link (printf "/%s/docs/guide/how-it-works.html" .Lang.Code) (t "how it works"))}}</p>
+  <p>{{t "The server keeps no log of who connects. The details are in %s." (link (printf "/%s/docs/guide/how-it-works.html" .Lang.Code) (t "how it works"))}}</p>
 
   <h2 id="permissions">{{t "What the phone apps may use"}}</h2>
   <p>{{t "Each permission serves one feature, and the phone asks you before the app uses most of them."}}</p>
   <ul>
     <li>{{t "The clipboard: to send what you copy to your group and to put your group's copies into it. On Android, sending without a tap uses an accessibility service that only notices copying, after you agree to it on a screen that explains it."}}</li>
-    <li>{{t "The local network and the internet: to find your devices on the local network, and over the internet to reach your hub, forwarder or relay. On HarmonyOS the app also reads which Wi-Fi network the phone is on, to tell home from elsewhere; that stays on the phone."}}</li>
+    <li>{{t "The local network and the internet: to find your devices on the local network, and over the internet to reach the server of your group. On HarmonyOS the app also reads which Wi-Fi network the phone is on, to tell your own network from others; that stays on the phone."}}</li>
     <li>{{t "The camera: to scan a pairing QR code, only while the scanner is open. No picture is kept."}}</li>
     <li>{{t "NFC: to talk to a YubiKey held to the phone, for the recovery key."}}</li>
     <li>{{t "Face, fingerprint or PIN: to unlock the phone's security chip before it signs a change to your group. The phone checks it; the app never sees it."}}</li>
@@ -68,7 +65,7 @@
   <ul>
     <li>{{t "What you copy and your group's keys are only on your own devices. Leave the group in the app, or with %s on a computer, and they are deleted from that device; deleting the app deletes them too." (code "cbb leave")}}</li>
     <li>{{t "The push service keeps only a keyed hash of each phone's push token, with the key that may wake it, and never the token itself. It forgets them once Apple or Google report that the token is no longer valid, for example after the app is deleted."}}</li>
-    <li>{{t "The forwarder and the relay write nothing about you to disk; the relay keeps which devices are online in memory only."}}</li>
+    <li>{{t "The server keeps what waits for a sleeping device sealed and for an hour at most, and erases it once the device has it. Which devices are connected is in its memory only."}}</li>
     <li>{{t "The project holds nothing that names you, so there is nothing of yours for us to delete. To withdraw a consent, turn its setting off or leave the group."}}</li>
   </ul>
 

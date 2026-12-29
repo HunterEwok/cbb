@@ -517,12 +517,12 @@ mod tests {
 
     /// The English texts the sources give tr! (what cbb says) and en! (what
     /// the core and the service say, which cbb translates when it shows
-    /// it), as Rust reads their string literals: every file of member/src
-    /// and core/src but this one and the tests.
+    /// it), as Rust reads their string literals: every file of member/src,
+    /// core/src and engine/src but this one and the tests.
     fn english() -> BTreeSet<String> {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
         let mut files = Vec::new();
-        let mut dirs = vec![root.join("src"), root.join("../core/src")];
+        let mut dirs = vec![root.join("src"), root.join("../core/src"), root.join("../engine/src")];
         while let Some(d) = dirs.pop() {
             for e in std::fs::read_dir(&d).unwrap().flatten() {
                 let p = e.path();

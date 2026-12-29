@@ -1,94 +1,134 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! The device's mailbox at a hub of its group (docs/bus-group.md, "The
-//! hub"): it stays open at one hub while this device uses the way over the
-//! internet, and moves on to the next one when that hub does not answer.
+//! The device's mailbox at the server of its group (docs/bus-group.md, "The
+//! server of the group"): it stays open there while this device uses the way over
+//! the internet. The core gets from here what comes out of it, and gives what
+//! goes into those of the others.
 
+use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex, Weak};
 use std::time::{Duration, Instant};
 
-use cbb_api::v1::{self as api, command_send, response::Result as R};
-use cbb_core::bus::DeviceId;
-use cbb_core::bus::away::{Away, Hub};
+use cbb_api::v1::{self as api, response::Result as R};
+use cbb_core::bus::away::Away;
+use cbb_core::bus::card::Card;
+use cbb_core::bus::limits;
+use cbb_core::bus::mail::{self, Came};
 use cbb_core::mailbox::address::Address;
+use cbb_core::mailbox::answer::Failure;
 use cbb_core::mailbox::ask::Owner;
-use cbb_core::mailbox::names::Token;
-use cbb_core::mailbox::place::Entry;
+use cbb_core::mailbox::names::{Name, Token};
+use cbb_core::mailbox::tiers::Tier;
 
-use super::{Command, Cpb, args, bus_error, lock};
-use crate::error::{self, not_written};
-use crate::mailbox::{Keeper, News, Start, api_error};
+use super::posts::Posts;
+use super::running::Waker;
+use super::{Cpb, bus_error, lock};
+use crate::error;
+use crate::mailbox::{Clients, Keeper, News, Start, api_error};
 use crate::{Answer, Log};
 
-/// How long a hub may be out of reach before the next one gets its turn.
-const PATIENCE: Duration = Duration::from_secs(60);
-/// The largest message that this device takes over a mailbox, in bytes.
-const MESSAGE: usize = 256 << 10;
-
-/// What the group says of the way over the internet.
+/// What the group wants of its server.
 #[derive(Clone, Default)]
 pub struct Want {
-    /// The secret of the mailbox; None while the way is off.
-    secret: Option<Token>,
-    /// The hubs, this device itself first.
-    hubs: Vec<(DeviceId, Hub)>,
+    /// The mailbox that is open: None while the way is off, or before this device
+    /// heard of the server.
+    mailbox: Option<(Address, Owner)>,
+    /// The door of an invitation.
+    door: Option<(Address, Owner)>,
+    /// The doors to close, with the secrets by which the core knows them.
+    left: Vec<(Address, Token)>,
 }
 
 impl Want {
-    pub fn of(away: &Away, me: Option<DeviceId>) -> Want {
-        let own = me.zip(away.says().cloned());
-        let others = away.hubs().map(|(d, h)| (d, h.clone()));
-        Want { secret: away.secret().cloned(), hubs: own.into_iter().chain(others).collect() }
+    pub fn of(away: &Away) -> Want {
+        let own = |(server, secret): (&Address, Token)| (server.clone(), Owner::new(secret));
+        Want {
+            mailbox: away.mailbox().map(own),
+            door: away.door().map(|(server, secret)| own((server, secret.clone()))),
+            left: away.left().to_vec(),
+        }
     }
 }
 
-/// The mailbox at one hub.
+/// The mailbox at the server.
 struct At {
-    hub: DeviceId,
     address: Address,
-    /// The entry that the next opening shows.
-    entry: Arc<Mutex<Token>>,
+    owner: Owner,
+    /// What the server takes, as it said at the last opening.
+    tier: Option<Tier>,
     /// None when the system gave no thread for it.
-    keeper: Option<Keeper>,
+    _keeper: Option<Keeper>,
     /// Which opening this is: news of an older one say nothing.
     number: u64,
     connected: bool,
     error: Option<api::Error>,
-    /// Since when it has been out of reach.
-    since: Option<Instant>,
 }
 
 #[derive(Default)]
 struct State {
     want: Want,
-    /// Where the server of this device itself is, when it is a hub: its
-    /// public address may not lead back to it.
-    own: Option<Address>,
+    /// The mailbox that was wanted last, also while none is.
+    last: Option<(Address, Owner)>,
+    /// Whether that one was ever open, and since when it is wanted.
+    met: bool,
+    since: Option<Instant>,
+    /// Those before it: this device looks into them no more, and closes them.
+    former: Vec<(Address, Owner)>,
     at: Option<At>,
+    /// The door of an invitation, beside the mailbox.
+    door: Option<At>,
+    /// Who waits for the first word of the server about the door of this name.
+    asks: Option<(Name, Sender<Result<Tier, api::Error>>)>,
+    /// The names of the doors that are being closed.
+    closing: Vec<Name>,
     opened: u64,
     /// This device is not on the network now: a phone whose app is not on
     /// the screen.
     quiet: bool,
 }
 
+impl State {
+    fn wants(&mut self, want: Want) {
+        if let Some(new) = &want.mailbox {
+            let other = |m: &(Address, Owner)| m.0 != new.0 || m.1.name() != new.1.name();
+            if self.last.as_ref().is_none_or(other) {
+                (self.met, self.since) = (false, Some(Instant::now()));
+            }
+            self.former.extend(self.last.replace(new.clone()));
+            self.former.retain(other);
+        }
+        self.want = want;
+    }
+}
+
 /// What the app shows of the mailbox.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Link {
-    pub hub: Option<DeviceId>,
-    /// `host:port` of the hub.
-    pub address: String,
     pub connected: bool,
+    /// The longest text that goes over the server; 0 without a limit.
+    pub most_text: u64,
     /// Why the last connection ended, or none came about.
     pub error: Option<api::Error>,
+    /// No connection to this server ever came about, for long enough to say so.
+    pub never: bool,
 }
+
+/// So long a new device tries the server of its invitation before its person hears
+/// that nobody answers there.
+const PATIENCE: Duration = Duration::from_secs(15);
+
+/// The server says about a new door sooner than that, or that it does not answer.
+const ANSWERS: Duration = Duration::from_secs(60);
 
 struct Shared {
     state: Mutex<State>,
+    /// The mailbox, the posts and every other request share the connections.
+    clients: Clients,
+    posts: Posts,
     /// The app has something new to show.
     changed: Box<dyn Fn() + Send + Sync>,
     log: Log,
-    patience: Duration,
 }
 
 /// The mailbox of this device.
@@ -98,54 +138,110 @@ impl Mail {
     /// None is open before [`Mail::want`]. `changed` runs when
     /// [`Mail::link`] answers something else, on a thread of the mailbox too.
     pub fn new(changed: Box<dyn Fn() + Send + Sync>, log: Log) -> Mail {
-        Mail::with(changed, log, PATIENCE)
+        let clients = Clients::default();
+        let posts = Posts::new(clients.clone(), log.clone());
+        Mail(Arc::new(Shared { state: Mutex::default(), clients, posts, changed, log }))
     }
 
-    fn with(changed: Box<dyn Fn() + Send + Sync>, log: Log, patience: Duration) -> Mail {
-        Mail(Arc::new(Shared { state: Mutex::default(), changed, log, patience }))
-    }
-
-    /// The switch, the hubs or the entry changed.
+    /// The switch or the server changed.
     pub fn want(&self, want: Want) {
-        self.settle(|s| s.want = want);
+        self.settle(|s| s.wants(want));
+        self.0.close_doors();
     }
 
-    /// Where this device reaches its own server, which has just started or
-    /// taken another entry.
-    pub fn own(&self, own: Option<Address>) {
-        self.settle(|s| {
-            // Its mailbox need not wait for its next try.
-            if let Some(at) = s.at.as_ref().filter(|at| !at.connected && s.own == own) {
-                at.keeper.iter().for_each(Keeper::again);
+    /// What the door of `secret` takes, once the server opened it: without the server
+    /// nobody could come.
+    pub fn opens(&self, secret: Token) -> Result<Tier, api::Error> {
+        let name = Owner::new(secret).name();
+        let (tell, told) = channel();
+        {
+            let mut s = lock(&self.0.state);
+            match s.door.as_ref().filter(|at| at.owner.name() == name) {
+                Some(At { tier: Some(tier), .. }) => return Ok(*tier),
+                Some(At { error: Some(e), .. }) => return Err(e.clone()),
+                _ => s.asks = Some((name, tell)),
             }
-            s.own = own;
-        });
+        }
+        told.recv_timeout(ANSWERS).unwrap_or_else(|_| Err(api_error(&Failure::stopped())))
     }
 
     /// This device leaves the network, or is back on it.
     pub fn quiet(&self, quiet: bool) {
         self.settle(|s| s.quiet = quiet);
+        if quiet {
+            self.0.posts.cut();
+        } else {
+            self.0.close_doors();
+        }
     }
 
-    /// The end, with the connection.
+    /// This device is on another network, or it slept. Off the network nothing goes
+    /// out, whatever is still open.
+    pub fn moved(&self) {
+        let s = lock(&self.0.state);
+        if s.at.is_some() || s.door.is_some() {
+            drop(s);
+            self.0.clients.changed();
+        }
+    }
+
+    /// The way over the servers for the core of a group that begins to run;
+    /// `waker` has it look what came.
+    pub fn carrier(&self, waker: Waker) -> Box<dyn mail::Mail> {
+        self.0.posts.begin(waker);
+        // What is open already is news to this core.
+        let s = lock(&self.0.state);
+        if let Some((at, tier)) = s.at.as_ref().filter(|at| at.connected).and_then(|at| Some((&at.address, at.tier?))) {
+            self.0.posts.tell(Came::Open(at.clone(), tier));
+        }
+        Box::new(Carrier(self.0.clone()))
+    }
+
+    /// This device is in the group no more: nobody gets a word that something
+    /// lies in its mailbox, where nobody looks for it.
+    pub fn over(&self) {
+        let mut doors = {
+            let s = lock(&self.0.state);
+            let left = s.want.left.iter().map(|(at, secret)| (at.clone(), Owner::new(secret.clone())));
+            left.chain(s.want.door.clone()).collect()
+        };
+        self.ends();
+        let mut s = lock(&self.0.state);
+        let mut mailboxes = core::mem::take(&mut s.former);
+        mailboxes.extend(s.last.take());
+        mailboxes.append(&mut doors);
+        drop(s);
+        self.0.shut(mailboxes);
+    }
+
+    /// The end, with the connections.
     pub fn close(&self) {
+        self.ends();
+        self.0.posts.cut();
+    }
+
+    /// Nobody listens to the mailbox any more.
+    fn ends(&self) {
         let at = {
             let mut s = lock(&self.0.state);
             s.want = Want::default();
-            s.at.take()
+            (s.at.take(), s.door.take())
         };
+        // Outside of the lock: its news may be on their way here.
         drop(at);
     }
 
     pub fn link(&self) -> Link {
         let s = lock(&self.0.state);
         let Some(at) = &s.at else { return Link::default() };
-        let hub = s.want.hubs.iter().find(|(d, _)| *d == at.hub);
         Link {
-            hub: Some(at.hub),
-            address: hub.map_or_else(String::new, |(_, h)| h.address.to_string()),
             connected: at.connected,
+            most_text: at
+                .tier
+                .filter(|t| t.packets < u64::from(limits::MESSAGE))
+                .map_or(0, |t| limits::room(t.packets) as u64),
             error: at.error.clone(),
+            never: at.error.is_some() && !s.met && s.since.is_some_and(|t| t.elapsed() >= PATIENCE),
         }
     }
 
@@ -155,65 +251,104 @@ impl Mail {
             change(&mut s);
             self.0.settle(&mut s)
         };
-        end(old);
+        old.into_iter().for_each(end);
         (self.0.changed)();
+    }
+}
+
+/// What the core of the group speaks to.
+struct Carrier(Arc<Shared>);
+
+impl mail::Mail for Carrier {
+    fn post(&mut self, token: u64, to: &Card, life: u64, units: Vec<u8>) {
+        self.0.posts.post(&to.address, token, to.putter(), life, units);
+    }
+
+    fn came(&mut self) -> Option<Came> {
+        self.0.posts.next()
+    }
+
+    fn took(&mut self, number: u64) {
+        self.0.erase(false, number);
+    }
+
+    fn took_door(&mut self, number: u64) {
+        self.0.erase(true, number);
     }
 }
 
 /// Ends a mailbox's connection on a thread of its own: its news may be on
 /// their way here, and the group's thread does not wait for them.
-fn end(at: Option<At>) {
-    if let Some(at) = at {
-        // Without a thread the keeper is dropped here all the same.
-        let _ = std::thread::Builder::new().name("mailbox-end".into()).spawn(move || drop(at));
-    }
+fn end(at: At) {
+    // Without a thread the keeper is dropped here all the same.
+    let _ = std::thread::Builder::new().name("mailbox-end".into()).spawn(move || drop(at));
 }
 
-impl State {
-    /// Where the server of the hub is for this device.
-    fn address(&self, hub: DeviceId, says: &Hub) -> Address {
-        let own = self.want.hubs.first().is_some_and(|(d, _)| *d == hub).then_some(self.own.as_ref()).flatten();
-        own.unwrap_or(&says.address).clone()
-    }
+fn is(at: &At, (server, owner): &(Address, Owner)) -> bool {
+    at.address == *server && at.owner.name() == owner.name()
 }
 
 impl Shared {
-    /// Opens the mailbox where the group wants it, unless it is there.
-    /// Returns the one that is over.
-    fn settle(self: &Arc<Self>, s: &mut State) -> Option<At> {
-        if s.quiet || s.want.secret.is_none() {
-            return s.at.take();
-        }
-        let now = s.at.as_ref().and_then(|at| s.want.hubs.iter().find(|(d, _)| *d == at.hub));
-        let now = now.map(|(d, h)| (s.address(*d, h), h.entry.clone()));
-        if let Some((at, (address, entry))) = s.at.as_ref().zip(now)
-            && at.address == address
-        {
-            let new = core::mem::replace(&mut *lock(&at.entry), entry.clone()) != entry;
-            // A mailbox that is open stays so with the old entry.
-            if new && !at.connected {
-                at.keeper.iter().for_each(Keeper::again);
+    /// Opens the mailbox that the group wants, and the door of its invitation,
+    /// unless they are open. Returns those that are over.
+    fn settle(self: &Arc<Self>, s: &mut State) -> Vec<At> {
+        let open = |at: &Option<At>, want: &Option<(Address, Owner)>| match (at, want) {
+            (Some(at), Some(want)) => is(at, want),
+            (None, None) => true,
+            _ => false,
+        };
+        let mut over = Vec::new();
+        let want = s.want.mailbox.clone().filter(|_| !s.quiet);
+        if !open(&s.at, &want) {
+            let old = s.at.take();
+            if old.as_ref().is_some_and(|at| at.connected) {
+                self.posts.tell(Came::Closed);
             }
-            return None;
+            if let Some((server, _)) = &want {
+                (self.log)(&cbb_core::said!("the mailbox of this device is at the server {server}"));
+            }
+            s.at = want.map(|(server, owner)| self.open(s, server, owner));
+            over.extend(old);
         }
-        let old = s.at.take();
-        s.at = s.want.hubs.first().cloned().and_then(|(d, h)| self.open(s, d, &h));
-        old
+        let want = s.want.door.clone().filter(|_| !s.quiet);
+        if !open(&s.door, &want) {
+            over.extend(s.door.take());
+            s.door = want.map(|(server, owner)| self.open(s, server, owner));
+        }
+        over
     }
 
-    fn open(self: &Arc<Self>, s: &mut State, hub: DeviceId, says: &Hub) -> Option<At> {
-        let secret = s.want.secret.clone()?;
+    /// Closes the doors that nobody may come to any more, and tells the core which
+    /// ones are. What fails is tried again once the mailbox is open anew.
+    fn close_doors(self: &Arc<Self>) {
+        let left: Vec<(Address, Token, Name)> = {
+            let mut s = lock(&self.state);
+            if s.quiet || s.want.mailbox.is_none() {
+                return;
+            }
+            let named = s.want.left.iter().map(|(at, t)| (at.clone(), t.clone(), Owner::new(t.clone()).name()));
+            let left: Vec<_> = named.filter(|(.., name)| !s.closing.contains(name)).collect();
+            s.closing.extend(left.iter().map(|(.., name)| *name));
+            left
+        };
+        for (at, secret, name) in left {
+            let me = self.clone();
+            self.posts.close(&at, &Owner::new(secret.clone()), move |closed| {
+                lock(&me.state).closing.retain(|n| *n != name);
+                if closed {
+                    me.posts.tell(Came::Shut(secret));
+                }
+            });
+        }
+    }
+
+    fn open(self: &Arc<Self>, s: &mut State, address: Address, owner: Owner) -> At {
         s.opened = s.opened.wrapping_add(1);
         let number = s.opened;
-        let address = s.address(hub, says);
-        let entry = Arc::new(Mutex::new(says.entry.clone()));
-        let shows = entry.clone();
         let me: Weak<Shared> = Arc::downgrade(self);
         let start = Start {
-            server: address.clone(),
-            owner: Owner::new(secret),
-            entry: Box::new(move || Some(Entry::Group(lock(&shows).clone()))),
-            message: MESSAGE,
+            client: self.clients.to(&address),
+            owner: owner.clone(),
             hear: Box::new(move |n| {
                 if let Some(me) = me.upgrade() {
                     me.hear(number, n);
@@ -225,42 +360,85 @@ impl Shared {
             Ok(k) => (Some(k), None),
             Err(e) => (None, Some(error::bug("engine/thread", e.to_string()))),
         };
-        (self.log)(&cbb_core::said!("the mailbox of this device is at the hub {hub:?}"));
-        Some(At { hub, address, entry, keeper, number, connected: false, error, since: Some(Instant::now()) })
+        At { address, owner, tier: None, _keeper: keeper, number, connected: false, error }
     }
 
     /// News of the opening `number`, on its keeper's thread.
     fn hear(self: &Arc<Self>, number: u64, news: News) {
-        let old = {
-            let mut s = lock(&self.state);
+        let here = matches!(news, News::Here);
+        {
+            let mut state = lock(&self.state);
+            let s = &mut *state;
+            if let Some(door) = s.door.as_mut().filter(|at| at.number == number) {
+                let first = match &news {
+                    News::Open(tier) => Some(Ok(*tier)),
+                    News::Gone(f) => Some(Err(api_error(f))),
+                    _ => None,
+                };
+                let name = door.owner.name();
+                if let Some((first, (_, asks))) = first.zip(s.asks.take_if(|(n, _)| *n == name)) {
+                    // Who asked may wait no more.
+                    let _ = asks.send(first);
+                }
+                match news {
+                    News::Open(tier) => (door.tier, door.error) = (Some(tier), None),
+                    News::Unit(number, unit) => self.posts.tell(Came::Door(number, unit)),
+                    News::Here => door.connected = true,
+                    News::All => {}
+                    News::Gone(f) => {
+                        (door.connected, door.error) = (false, Some(api_error(&f)));
+                        (self.log)(&cbb_core::said!("the door of the invitation: {f}"));
+                    }
+                }
+                return;
+            }
             let Some(at) = s.at.as_mut().filter(|at| at.number == number) else { return };
             match news {
+                News::Open(tier) => {
+                    at.tier = Some(tier);
+                    let former = core::mem::take(&mut s.former);
+                    return self.shut(former);
+                }
                 News::Here => {
-                    (at.connected, at.error, at.since) = (true, None, None);
-                    None
+                    (at.connected, at.error) = (true, None);
+                    s.met = true;
+                    // The mailbox was opened just before.
+                    if let Some(tier) = at.tier {
+                        self.posts.tell(Came::Open(at.address.clone(), tier));
+                    }
                 }
+                News::Unit(number, unit) => return self.posts.tell(Came::Unit(number, unit)),
+                News::All => return self.posts.tell(Came::All),
                 News::Gone(f) => {
-                    (at.connected, at.error) = (false, Some(api_error(&f)));
-                    let since = *at.since.get_or_insert_with(Instant::now);
-                    let hub = at.hub;
-                    if since.elapsed() < self.patience { None } else { self.next(&mut s, hub) }
+                    if core::mem::take(&mut at.connected) {
+                        self.posts.tell(Came::Closed);
+                    }
+                    at.error = Some(api_error(&f));
                 }
-                // Nothing comes over a mailbox yet.
-                News::Open(_) | News::Message(_) | News::Kept => return,
             }
-        };
-        end(old);
+        }
+        if here {
+            self.close_doors();
+        }
         (self.changed)();
     }
 
-    /// The turn of the hub after `hub`, when there is another one.
-    fn next(self: &Arc<Self>, s: &mut State, hub: DeviceId) -> Option<At> {
-        let at = s.want.hubs.iter().position(|(d, _)| *d == hub)?;
-        let next = s.want.hubs.iter().cycle().nth(at.wrapping_add(1)).filter(|(d, _)| *d != hub).cloned();
-        let (d, h) = next?;
-        let old = s.at.take();
-        s.at = self.open(s, d, &h);
-        old
+    /// Closes mailboxes that this device had, once: who does not know yet that it
+    /// moved hears that nothing is taken there.
+    fn shut(&self, mailboxes: Vec<(Address, Owner)>) {
+        mailboxes.into_iter().for_each(|(at, owner)| self.posts.close(&at, &owner, drop));
+    }
+
+    /// The server erases what this device has, up to this number, in its mailbox or
+    /// behind the door.
+    fn erase(&self, door: bool, number: u64) {
+        let s = lock(&self.state);
+        let at = if door { &s.door } else { &s.at }.as_ref().map(|at| (at.address.clone(), at.owner.clone()));
+        drop(s);
+        // Without one it comes once more, and is erased then.
+        if let Some((at, owner)) = at {
+            self.posts.erase(&at, owner, number);
+        }
     }
 }
 
@@ -269,153 +447,86 @@ impl Cpb {
     pub(super) fn away(&self) -> Answer {
         let s = &self.inner;
         let link = s.mail.link();
-        let hub = link.hub;
-        let (on, serving, hub) =
-            s.ask(move |m, _, names| (m.away().on(), m.away().says().is_some(), hub.map(|d| names.device(d))))?;
-        let said =
-            |e: Option<api::Error>| e.map(|e| (e.message, format!("{}: {}", e.code, e.details))).unwrap_or_default();
-        let (error, detail) = said(s.place.hub_error());
-        let relay = hub.is_some().then(|| {
-            let (error, detail) = said(link.error);
-            api::Endpoint { endpoint: link.address, connected: link.connected, error, detail, ..Default::default() }
-        });
-        Ok(R::Away(api::Away { on, hub, relay, serving, error, detail, ..Default::default() }))
+        let (on, server) = s.ask(|m, _, _| (m.away().on(), m.settings().server()))?;
+        let (error, detail) = link.error.map(|e| (e.message, format!("{}: {}", e.code, e.details))).unwrap_or_default();
+        let server = api::Endpoint {
+            endpoint: server.to_string(),
+            connected: link.connected,
+            error,
+            detail,
+            project: server == Address::project(),
+            most_text: link.most_text,
+            secret_path: server.path.is_some(),
+        };
+        Ok(R::Away(api::Away { on, server: Some(server) }))
     }
 
     pub(super) fn internet(&self, a: &api::AwaySet) -> Answer {
         let s = &self.inner;
         s.group()?;
-        if a.on && !a.consent {
-            return Err(error::refused("away/consent", "Agree to reach a server on the internet first."));
+        if a.on {
+            agreed(a.consent)?;
         }
         let on = a.on;
         s.ask(move |m, now, _| m.internet(now, on))?.map_err(|e| bus_error(&e))?;
-        s.hub();
         self.away()
     }
 
-    /// Refused when `device`, or this one where it is empty, is the only hub
-    /// that this device knows of: a person has to say that it ends all the
-    /// same.
-    pub fn not_the_last_hub(&self, device: &[u8]) -> Result<(), api::Error> {
-        let named = DeviceId::from_reference(device);
-        let last = self.inner.ask(move |m, _, _| {
-            let me = m.standing().me;
-            let own = me.filter(|_| m.away().entry().is_some());
-            let mut hubs = own.into_iter().chain(m.away().hubs().map(|(d, _)| d));
-            let first = hubs.next();
-            first.is_some() && first == named.or(me) && hubs.next().is_none()
-        })?;
-        if !last {
-            return Ok(());
+    /// The person names the server of the group. One of their own has to answer
+    /// first: the whole group goes there.
+    pub(super) fn server(&self, a: &api::AwayServer) -> Answer {
+        self.host()?;
+        let link = a.link.trim();
+        let server = if link.is_empty() { Address::project() } else { error::server_link(link)? };
+        if self.inner.ask(|m, _, _| m.settings().server())? != server {
+            if server != Address::project() {
+                agreed(a.consent)?;
+                self.inner.mail.0.clients.to(&server).about().map_err(|f| api_error(&f))?;
+            }
+            self.sign(move |m, now, key| m.set_server(now, key, server), |_, _| ())?;
         }
-        let why = "The group has no other hub: devices that connect over the internet stop syncing until there is one.";
-        Err(error::refused("hub/last", why))
-    }
-
-    /// Makes a computer a hub, or ends that: this one, or another one by a
-    /// command.
-    pub(super) fn serve(&self, a: &api::AwayServe) -> Answer {
-        let s = &self.inner;
-        s.group()?;
-        let hides = a.obfuscate_on || a.obfuscate_off || a.vless_on || a.vless_off || a.keep;
-        if hides || a.forward_only || !a.forwarder.is_empty() || !a.forwarder_key.is_empty() {
-            return Err(not_written("a hub that hides what it is"));
-        }
-        if !a.on && !a.force {
-            self.not_the_last_hub(&a.device)?;
-        }
-        let me = s.ask(|m, _, _| m.standing().me)?;
-        if a.device.is_empty() || DeviceId::from_reference(&a.device).is_some_and(|d| me == Some(d)) {
-            s.place.serve(a)?;
-            s.hub();
-            return self.away();
-        }
-        if !a.addrs.is_empty() || a.port != 0 {
-            return Err(args("Another computer knows its address itself: set it there."));
-        }
-        let command = Command::Relay(command_send::Relay { on: a.on });
-        self.command(api::CommandSend { device: a.device.clone(), command: Some(command) })
+        self.away()
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use std::path::PathBuf;
-    use std::sync::Condvar;
+pub(super) fn agreed(consent: bool) -> Result<(), api::Error> {
+    if consent { Ok(()) } else { Err(error::refused("away/consent", "Agree to reach a server on the internet first.")) }
+}
 
-    use cbb_core::mailbox::names::hash;
-    use cbb_mailbox::boxes::Openers;
-    use cbb_mailbox::limits::{Tier, Times, Totals};
-    use cbb_mailbox::server::{Config, Front, Server};
-    use cbb_mailbox::tls::Keys;
+// Windows runs no server.
+#[cfg(all(test, not(windows)))]
+mod tests {
+    use std::sync::Condvar;
+    use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
+
+    use cbb_core::mailbox::ask::Putter;
+    use cbb_core::mailbox::unit::UNIT;
 
     use super::*;
+    use crate::mailbox::tests::{Serves, live};
 
     const LONG: Duration = Duration::from_secs(60);
 
-    fn token(n: u8) -> Token {
-        Token::new([n; 32])
-    }
-
-    /// The server of a hub, with the entry of `n` bytes.
-    struct Serves(Server, PathBuf);
-
-    impl Serves {
-        fn new(n: u8) -> Serves {
-            let dir = std::env::temp_dir().join(format!("cbb-away-{}-{n}", std::process::id()));
-            let dir = dir.join(cbb_core::bytes::hex(&cbb_core::bytes::random_bytes::<8>()));
-            let server = Server::start(Config {
-                listen: ([127, 0, 0, 1], 0).into(),
-                dir: dir.clone(),
-                front: Front::Tls(Keys::Own),
-                openers: Openers::Group(hash(&token(n))),
-                tiers: vec![Tier::HUB],
-                totals: Totals::HUB,
-                times: Times::PAGE,
-                debug: true,
-                clock: Arc::new(cbb_mailbox::clock::System),
-                log: Arc::new(|_| ()),
-            });
-            Serves(server.unwrap(), dir)
-        }
-
-        fn hub(&self, n: u8) -> Hub {
-            Hub { address: Address { key: self.0.key(), ..nowhere(self.0.port()).address }, entry: token(n) }
-        }
-    }
-
-    impl Drop for Serves {
-        fn drop(&mut self) {
-            self.0.stop();
-            let _ = std::fs::remove_dir_all(&self.1);
-        }
-    }
-
-    fn nowhere(port: u16) -> Hub {
-        Hub { address: Address::typed(&format!("127.0.0.1:{port}")).unwrap(), entry: token(9) }
-    }
-
-    const fn device(n: u8) -> DeviceId {
-        DeviceId([n; 32])
+    fn own(secret: u8) -> Owner {
+        Owner::new(Token::new([secret; 32]))
     }
 
     /// A mailbox, whose news wake the test.
     struct Watched(Mail, Arc<(Mutex<u64>, Condvar)>);
 
     impl Watched {
-        fn new(patience: Duration) -> Watched {
+        fn new() -> Watched {
             let news = Arc::new((Mutex::new(0), Condvar::new()));
             let tell = news.clone();
             let changed = move || {
                 *lock(&tell.0) += 1;
                 tell.1.notify_all();
             };
-            Watched(Mail::with(Box::new(changed), Arc::new(|_| ()), patience), news)
+            Watched(Mail::new(Box::new(changed), Arc::new(|_| ())), news)
         }
 
-        fn want(&self, hubs: &[(DeviceId, Hub)]) {
-            self.0.want(Want { secret: Some(token(1)), hubs: hubs.to_vec() });
+        fn want(&self, server: Address, secret: u8) {
+            self.0.want(Want { mailbox: Some((server, own(secret))), ..Want::default() });
         }
 
         #[track_caller]
@@ -435,59 +546,141 @@ mod tests {
     }
 
     #[test]
-    fn a_hub_out_of_reach_gives_the_turn_to_the_next_one() {
-        let good = Serves::new(2);
-        let hubs = [(device(1), nowhere(1)), (device(2), good.hub(2))];
-        let mail = Watched::new(Duration::ZERO);
-        mail.want(&hubs);
-        let link = mail.until(|l| l.connected);
-        assert_eq!((link.hub, link.address), (Some(device(2)), good.hub(2).address.to_string()));
-        // It stays there although the first one of the list is another.
-        mail.want(&hubs);
-        assert!(mail.0.link().connected);
-        // That one goes from the list: the first one gets its turn, and with
-        // nobody after it this device goes on trying there.
-        mail.want(&hubs[..1]);
-        let link = mail.until(|l| l.error.is_some());
-        assert_eq!((link.hub, link.connected), (Some(device(1)), false));
-        mail.want(&[]);
+    fn a_mailbox_goes_with_the_group_to_its_server() {
+        let (one, two) = (Serves::new(), Serves::new());
+        let mail = Watched::new();
         assert_eq!(mail.0.link(), Link::default());
-    }
-
-    #[test]
-    fn a_hub_is_given_time_before_the_next_one() {
-        let good = Serves::new(2);
-        let mail = Watched::new(LONG);
-        mail.want(&[(device(1), nowhere(1)), (device(2), good.hub(2))]);
-        assert_eq!(mail.until(|l| l.error.is_some()).hub, Some(device(1)));
-    }
-
-    #[test]
-    fn a_new_entry_opens_where_the_old_one_does_not() {
-        let good = Serves::new(3);
-        let mail = Watched::new(LONG);
-        let old = Hub { entry: token(2), ..good.hub(3) };
-        mail.want(&[(device(1), old.clone())]);
-        assert_eq!(mail.until(|l| l.error.is_some()).error.unwrap().code, "access/entry");
-        mail.want(&[(device(1), good.hub(3))]);
-        mail.until(|l| l.connected);
-        // An open one stays open, whatever the entry of a next opening is.
-        mail.want(&[(device(1), old)]);
+        mail.want(one.address(), 1);
+        assert_eq!(mail.until(|l| l.connected), Link { connected: true, ..Link::default() });
+        // The same once more is nothing new.
+        mail.want(one.address(), 1);
         assert!(mail.0.link().connected);
+        // One that does not answer: the person sees why, and no other server is
+        // tried in its place.
+        mail.want(Address::typed("127.0.0.1:1").unwrap(), 2);
+        let link = mail.until(|l| l.error.is_some());
+        assert_eq!((link.connected, link.error.unwrap().code.as_str()), (false, "server/unreachable"));
+        mail.want(two.address(), 3);
+        mail.until(|l| l.connected);
+        // A phone off the screen keeps no connection.
         mail.0.quiet(true);
         assert_eq!(mail.0.link(), Link::default());
-        mail.0.close();
         mail.0.quiet(false);
+        mail.until(|l| l.connected);
+        mail.0.close();
         assert_eq!(mail.0.link(), Link::default(), "nothing is wanted any more");
     }
 
+    /// Waits until the mailbox of `secret` at `server` is closed, and has a
+    /// neighbour that knows nothing of it put something there.
+    #[track_caller]
+    fn closed(server: &Serves, secret: u8, to: &Putter) {
+        // It is closed already, or the end of the answer says when.
+        match live(&server.client(), &own(secret)) {
+            Err(f) => assert_eq!(f.code, "mailbox/closed"),
+            Ok(live) => {
+                let end = Instant::now() + LONG;
+                while live.take().end.is_none() {
+                    assert!(Instant::now() < end, "it stays open");
+                    std::thread::sleep(Duration::from_millis(5));
+                }
+            }
+        }
+        let refused = server.client().put(to, 3600, &[7; UNIT]).unwrap_err();
+        // The server tells nobody but the owner that the mailbox was there.
+        assert_eq!(refused.code, "access/refused");
+    }
+
+    /// A neighbour that did not hear yet that the group has another server is
+    /// refused at the one before, and does not hear that its text lies there. So
+    /// it is when this device leaves the group. One that only stops keeps its
+    /// mailbox.
     #[test]
-    fn a_hub_reaches_its_own_server_here() {
-        let good = Serves::new(2);
-        let public = Hub { address: nowhere(1).address, ..good.hub(2) };
-        let mail = Watched::new(LONG);
-        mail.0.own(Some(good.hub(2).address));
-        mail.want(&[(device(1), public.clone())]);
-        assert_eq!(mail.until(|l| l.connected).address, public.address.to_string());
+    fn a_mailbox_that_nobody_looks_into_takes_nothing() {
+        let (one, two) = (Serves::new(), Serves::new());
+        let mail = Watched::new();
+        let neighbour = |s: &Serves, secret| own(secret).putter(&s.client().open(&own(secret)).unwrap());
+        mail.want(one.address(), 1);
+        mail.until(|l| l.connected);
+        let to = neighbour(&one, 1);
+        assert!(one.client().put(&to, 3600, &[7; UNIT]).unwrap());
+        // It stays while the next server does not answer.
+        mail.want(Address::typed("127.0.0.1:1").unwrap(), 2);
+        mail.until(|l| l.error.is_some());
+        assert!(one.client().put(&to, 3600, &[7; UNIT]).is_ok());
+        mail.want(two.address(), 3);
+        mail.until(|l| l.connected);
+        closed(&one, 1, &to);
+
+        let to = neighbour(&two, 3);
+        mail.0.close();
+        assert!(two.client().put(&to, 3600, &[7; UNIT]).is_ok());
+        mail.0.over();
+        closed(&two, 3, &to);
+    }
+
+    /// A server that hangs up at once, and how often one connected to it.
+    fn hangs_up() -> (Address, Arc<AtomicUsize>) {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = Address::typed(&l.local_addr().unwrap().to_string()).unwrap();
+        let calls = Arc::new(AtomicUsize::new(0));
+        let n = calls.clone();
+        std::thread::spawn(move || {
+            while l.accept().is_ok() {
+                n.fetch_add(1, SeqCst);
+            }
+        });
+        (address, calls)
+    }
+
+    fn comes_to(calls: &AtomicUsize, n: usize) {
+        let end = Instant::now() + LONG;
+        while calls.load(SeqCst) < n {
+            assert!(Instant::now() < end, "it never connects");
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+
+    /// A device that is off the network, or has no mailbox, stays silent when its
+    /// network changes.
+    #[test]
+    fn another_network_wakes_nobody_who_is_off() {
+        let (address, calls) = hangs_up();
+        let mail = Mail::new(Box::new(|| ()), Arc::new(|_: &str| ()));
+        let silent = || {
+            let before = calls.load(SeqCst);
+            for _ in 0..3 {
+                mail.moved();
+                std::thread::sleep(Duration::from_millis(500));
+            }
+            assert_eq!(calls.load(SeqCst), before);
+        };
+        silent();
+        mail.want(Want { mailbox: Some((address, own(7))), ..Want::default() });
+        comes_to(&calls, 1);
+        mail.quiet(true);
+        silent();
+        mail.quiet(false);
+        mail.want(Want::default());
+        std::thread::sleep(Duration::from_millis(1500));
+        silent();
+        mail.close();
+    }
+
+    /// The door of an invitation is open also where no mailbox is, and whoever comes
+    /// must find it on the other network too.
+    #[test]
+    fn another_network_wakes_the_door_alone() {
+        let (address, calls) = hangs_up();
+        let mail = Mail::new(Box::new(|| ()), Arc::new(|_: &str| ()));
+        mail.want(Want { door: Some((address, own(8))), ..Want::default() });
+        // The next wait is 4 seconds long.
+        comes_to(&calls, 3);
+        std::thread::sleep(Duration::from_millis(200));
+        let from = Instant::now();
+        mail.moved();
+        comes_to(&calls, 4);
+        assert!(from.elapsed() < Duration::from_millis(2500), "{:?}", from.elapsed());
+        mail.close();
     }
 }

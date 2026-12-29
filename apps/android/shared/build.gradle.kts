@@ -42,6 +42,18 @@ android {
     buildFeatures {
         compose = true
     }
+
+    testOptions {
+        // The glyphs are drawn by Robolectric (GlyphTest), which needs the
+        // merged manifest and whose classes JaCoCo sees without a location.
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            it.extensions.configure<JacocoTaskExtension> {
+                isIncludeNoLocationClasses = true
+                excludes = listOf("jdk.internal.*")
+            }
+        }
+    }
 }
 
 dependencies {
@@ -52,4 +64,15 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     // Android's org.json is a stub in unit tests; this is the real one.
     testImplementation("org.json:json:20261213")
+    // The glyphs drawn as an app draws them, on the JVM (GlyphTest).
+    testImplementation(platform("androidx.compose:compose-bom:2026.12.00"))
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    testImplementation("androidx.compose.ui:ui-test-manifest")
+    testImplementation("org.robolectric:robolectric:4.18.1")
+    // The versions of the phone app's tests, in place of the older ones that the lines above ask for.
+    testImplementation("androidx.activity:activity-compose:1.13.0")
+    testImplementation("androidx.core:core-ktx:1.20.0")
+    testImplementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.0")
+    testImplementation("androidx.test:core:1.7.0")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
 }

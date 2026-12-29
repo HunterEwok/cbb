@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 119129a23d43 -->
+<!-- source: 5f138cf46d4a -->
 # Kusakinisha
 
 Kwa yeyote anayesakinisha, kusasisha, kukagua, au kuondoa Connect Beyond Borders kwenye kompyuta, kipanga njia, au seva ya nyumbani. Kwa programu za simu, kompyuta kibao, saa, na TV, tazama [Programu](apps.md).
@@ -57,7 +57,7 @@ curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | s
 
 Hii husakinisha `cbb` katika `~/.local/bin` na huiendesha kama huduma ya mtumiaji ya `systemd` wakati umeingia. Haiwezi kusakinishwa pamoja na usakinishaji wa mfumo mzima.
 
-Tumia usakinishaji bila root pale tu usakinishaji wa kawaida hauwezekani. Kwa sababu programu yoyote inayoendeshwa chini ya akaunti yako ya mtumiaji inaweza kusoma faili zake za funguo, kifaa kisicho na root hakiwezi kamwe kuwa **kifaa kikuu**, **msimamizi**, wala **kitovu** ([wanachama bila root](how-it-works.md#rootless-members)). Usakinishaji bila root pia hauna kanuni za ngome, hauna msaada wa TPM, na hauna wasaidizi wa `--console` au `--uinput`.
+Tumia usakinishaji bila root pale tu usakinishaji wa kawaida hauwezekani. Kwa sababu programu yoyote inayoendeshwa chini ya akaunti yako ya mtumiaji inaweza kusoma faili zake za funguo, kifaa kisicho na root hakiwezi kamwe kuwa **kifaa kikuu** wala **msimamizi** ([wanachama bila root](how-it-works.md#rootless-members)). Usakinishaji bila root pia hauna kanuni za ngome, hauna msaada wa TPM, na hauna wasaidizi wa `--console` au `--uinput`.
 
 - **Endelea kufanya kazi baada ya kutoka:** Ikiwa kisakinishi hakiwezi kuwasha lingering kiotomatiki, mwombe msimamizi wa mfumo aendeshe `sudo loginctl enable-linger YOUR-USER` mara moja.
 - **Bila msaidizi:** Pitisha `--no-helper --rootless` ili kuacha `cbb-helper` pia (tazama [bila sudo kwenye vifaa vidogo](../../member/README.md#without-sudo-rootless)).
@@ -156,7 +156,7 @@ Unaweza pia kusakinisha kutoka kwenye hazina ya vifurushi ya `apk` ya mradi ili 
    apk update && apk add cbb
    ```
 
-`apk del cbb` huondoa kifurushi na kuhifadhi funguo katika `/etc/cbb`. Kumbuka kwamba matoleo ya vipanga njia vya `mips` na `mipsle` husawazisha kwenye mtandao wa karibu pekee (hakuna usawazishaji kupitia intaneti).
+`apk del cbb` huondoa kifurushi na kuhifadhi funguo katika `/etc/cbb`.
 
 ## FreeBSD
 
@@ -219,7 +219,7 @@ Weka kila kifaa katika kikundi kwenye toleo moja. Tazama [Matoleo na uoanifu](..
   - Kagua kama kuna toleo jipya zaidi: `cbb update -check`
   - Sakinisha toleo jipya zaidi lililotiwa sahihi: `sudo cbb update` (kwenye Windows, endesha `cbb update` kwenye terminal ya msimamizi wa mfumo; kwenye Linux bila root, endesha `cbb update` bila `sudo`; kwenye SteamOS, endesha `sudo /opt/cbb/bin/cbb update`).
 
-  `cbb update` huhifadhi mipangilio na funguo zako, husakinisha matoleo yaliyotiwa sahihi na mradi pekee, hukataa matoleo ya zamani zaidi, na hurejesha toleo la awali kiotomatiki ikiwa huduma iliyosasishwa itashindwa kuanza ndani ya dakika moja. Kuendesha tena amri ya awali ya `get.sh` au `get.ps1` pia husasisha. Kwenye Mac iliyosakinishwa kwa `.pkg`, programu pia husasishwa, kisha hujifungua upya yenyewe.
+  `cbb update` huhifadhi mipangilio na funguo zako, husakinisha matoleo yaliyotiwa sahihi na mradi pekee, hukataa matoleo ya zamani zaidi, na hurejesha toleo la awali kiotomatiki ikiwa huduma iliyosasishwa itashindwa kuanza ndani ya dakika moja. Kuendesha tena amri ya awali ya `get.sh` au `get.ps1` pia husasisha. Kompyuta isiyo na njia ya intaneti pia husasishwa, kutoka kifaa cha kikundi chake chenye toleo jipya. Kwenye Mac iliyosakinishwa kwa `.pkg`, programu pia husasishwa, kisha hujifungua upya yenyewe.
 - **Homebrew:** Endesha `brew upgrade cbb`, kisha uendeshe tena amri ya `install.sh` kutoka sehemu ya [Mac](#mac) au [Linux](#linux).
 - **winget:** Endesha `winget upgrade HunterEwok.cbb`, kisha uendeshe `cbb install` kwenye terminal ya msimamizi wa mfumo.
 - **Docker:** Endesha `docker compose -f compose.home.yaml pull` na uunde upya kontena.
@@ -285,6 +285,6 @@ Kisakinishi kinaonya kunapokuwa na `cbb` nyingine kwenye `PATH` yako, kama nakal
 
 Kuondoa hufuta programu, huduma ya chinichini, wakala wa ubao wa kunakili, kipima muda cha sasisho, kanuni za ngome zilizoongezwa na kisakinishi, na (kwenye macOS) `/Applications/CBB.app` ikiwa ilisakinishwa kutoka `.pkg`. Funguo za kifaa chako na hali ya kikundi hubaki kwenye diski ili kusakinisha upya kujiunge tena na kikundi kilekile.
 
-- **Futa funguo na hali ya kikundi pia:** Ongeza `--purge` kwenye mifumo ya Unix, au endesha `uninstall.ps1 -Purge` kwenye PowerShell ya msimamizi wa mfumo kwenye Windows. Baada ya hapo, ondoa kifaa kutoka kwenye kikundi ukitumia kifaa cha msimamizi (`sudo cbb remove NAME` au katika programu ya simu).
+- **Futa funguo na hali ya kikundi pia:** Ongeza `--purge` kwenye mifumo ya Unix, au endesha `uninstall.ps1 -Purge` kwenye PowerShell ya msimamizi wa mfumo kwenye Windows. Baada ya hapo, ondoa kifaa kutoka kwenye kikundi ukitumia kifaa kikuu (`sudo cbb remove NAME` au katika programu ya simu).
 - **Ondoka kwenye kikundi bila kuondoa usakinishaji:** Endesha `sudo cbb leave` (bila `sudo` kwenye Linux bila root, au `cbb leave` kwenye terminal ya msimamizi wa mfumo kwenye Windows). Hii hufuta funguo za kifaa na faili za kikundi huku ikibakiza Connect Beyond Borders ikiwa imesakinishwa ili kifaa kiweze kujiunga na kikundi tena. Kwenye kifaa kikuu, wakati bado kuna vifaa vingine, ongeza `-close`: kikundi kinaisha kwa vyote. Endesha tena `cbb leave` hapo vyote vikishawashwa: vilivyokuwa vimezimwa vinajulishwa nacho.
   Vifaa vya kikundi vilivyowashwa vinakiondoa kwenye orodha zao mara moja.

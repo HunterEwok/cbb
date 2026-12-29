@@ -20,7 +20,6 @@ export class Glance {
   private timer: number = -1;
   private shown: string = '';
   private admitSince: number = 0;
-  private awaySince: number = 0;
 
   start(context: common.UIAbilityContext): void {
     this.context = context;
@@ -74,7 +73,7 @@ export class Glance {
         online++;
       }
     }
-    const state: WidgetState = { group: app.membership !== undefined, syncOn: !app.member.paused, online: online };
+    const state: WidgetState = { group: app.membership !== undefined, syncOn: !app.member.paused && !app.member.groupClosed(), online: online };
     const text = `${state.group} ${state.syncOn} ${state.online}`;
     if (text !== this.shown) {
       this.shown = text;
@@ -88,15 +87,6 @@ export class Glance {
     } else if (!adding && this.admitSince > 0) {
       this.admitSince = 0;
       this.live.added(app.joining.step === Step.DONE, app.joining.error.split('\n')[0]);
-    }
-    // Over the internet through the hub.
-    const through = app.member.awayOn && app.member.awayStatus === 'connected';
-    if (through && this.awaySince === 0) {
-      this.awaySince = Date.now();
-      this.live.away(true, app.member.awayHub, this.awaySince);
-    } else if (!through && this.awaySince > 0) {
-      this.awaySince = 0;
-      this.live.away(false, '', 0);
     }
   }
 }

@@ -22,9 +22,13 @@ std = ["getrandom/std"]
 # provider and a sans-I/O session, for the microcontroller and Linux alike.
 # The key exchange is X25519MLKEM768 with X25519 beside it (ml-kem).
 tls = ["dep:rustls", "dep:aes-gcm", "dep:ml-kem"]
-# web adds to the TLS what a public web server's certificate needs (RSA,
-# P-384), for the VLESS client behind a TLS web server (src/tls/web.rs).
-web = ["tls", "dep:crypto-bigint", "dep:p384"]
+# web adds to the TLS what a public web server needs (RSA, P-384, AES-256-GCM,
+# the key exchanges P-256 and P-384), for a server with mailboxes behind a website
+# (src/tls/web.rs).
+web = ["tls", "http2", "dep:crypto-bigint", "dep:p384", "p256/ecdh", "p384/ecdh"]
+# http2 is HTTP/2 without I/O, for both sides of the connection to a server with
+# mailboxes (src/http2.rs).
+http2 = []
 # fuzzing opens the readers of network input to the cargo fuzz targets in
 # fuzz/; nothing else turns it on.
 fuzzing = []
@@ -32,9 +36,6 @@ fuzzing = []
 # certificates of a test's CA (certs::testing) and, with std, randomness from a
 # number (random::testing) to tests; never in a release.
 testkit = []
-# benchtime is the bench's time-scaled build (src/benchtime.rs), never a
-# release's.
-benchtime = []
 
 [dependencies]
 aes-gcm = { version = "0.11", default-features = false, features = ["aes", "zeroize"], optional = true }
@@ -45,6 +46,7 @@ crypto-bigint = { version = "0.7.6", default-features = false, features = ["allo
 chacha20poly1305 = { version = "0.11", default-features = false, features = ["alloc", "zeroize"] }
 # The bus the core stands on (src/bus.rs), which alone calls it.
 cpb = { workspace = true }
+cpb-application-protocols = { workspace = true }
 der = { version = "0.8", default-features = false, features = ["alloc", "oid"] }
 getrandom = { version = "0.4", default-features = false }
 hkdf = { version = "0.13", default-features = false }
@@ -76,6 +78,8 @@ zeroize = { version = "1.9", default-features = false, features = ["alloc", "ser
 # The tests of the bus use the records and the network in memory; their
 # simulation repeats its random bytes.
 cbb-core = { path = ".", features = ["std", "testkit"] }
+# The key that a device of the test group holds outside the bus.
+ml-dsa = { workspace = true }
 # Property tests (src/cbor/tests.rs): random inputs against the reader.
 proptest = { version = "1", default-features = false, features = ["std"] }
 # The TLS tests use rustls with the standard library.

@@ -25,6 +25,8 @@ namespace {
 
 // The most bytes the phone fetches of a copy, or sends of shared files.
 const qint64 maxFetchBytes = 200ll << 20;
+// An app that comes to the front waits this long for its connections.
+const uint32_t connectWaitMs = 5000;
 const qint64 maxSendBytes = 50ll << 20;
 
 // How often the main page's devices are brought up to date.
@@ -303,6 +305,7 @@ void Member::opened()
 {
     if (!running() || m_paused)
         return;
+    const quint64 before = m_order.writes();
     const QMimeData *data = QGuiApplication::clipboard()->mimeData();
     QByteArray png;
     QString key;
@@ -334,7 +337,7 @@ void Member::opened()
     // Something the app does not send (files, or another type) stays as
     // it is, rather than the group's copy going over it.
     if (key.isEmpty() && data && !data->formats().isEmpty())
-        return showError({tr("The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text or an image, or share files with CBB."),
+        return showError({tr("The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text, or open a device in CBB to send it images and files."),
                           QStringLiteral("member: the clipboard holds ") + data->formats().join(QStringLiteral(", "))});
     const bool moved = !key.isEmpty() && key != m_seen;
     seen(key);
@@ -352,9 +355,9 @@ void Member::opened()
         if (m_muted || own)
             return;
         if (!png.isEmpty())
-            sendImage(png);
+            refuseMedia(QStringLiteral("the clipboard holds an image"));
         else
-            sendBoardText(key, secret);
+            sendBoardText(key, secret, before);
         return;
     }
     if (b.has_copy)
@@ -379,25 +382,36 @@ void Member::copyReceived()
         take(a->result.clip_current.copy);
 }
 
-void Member::sendBoardText(const QString &text, bool secret)
+void Member::sendBoardText(const QString &text, bool secret, quint64 before)
 {
-    Api::Arena arena;
-    cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_clip_send_tag);
-    r.op.clip_send.text = arena.str(text);
-    r.op.clip_send.secret = secret;
-    Api::Response a(cbb_api_v1_Response_fields);
-    Failure failure;
-    if (!ask(r, a, &failure))
-        return showError(failure);
-    m_error.clear();
-    setLast(text, secret);
+    // A text goes out once, and an app that comes to the front has no
+    // connection yet. Off the GUI thread: both answers wait for the network.
+    cbb_api_v1_Request w = Api::request(cbb_api_v1_Request_host_wait_tag);
+    w.op.host_wait.timeout_ms = connectWaitMs;
+    EngineThread::launch(m_engine, w, this, [this, text, secret, before](EngineThread &) {
+        Api::Arena arena;
+        cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_clip_send_tag);
+        r.op.clip_send.text = arena.str(text);
+        r.op.clip_send.secret = secret;
+        EngineThread::launch(m_engine, r, this, [this, text, secret, before](EngineThread &t) {
+            if (!t.failure.isNull())
+                return showError(t.failure);
+            m_error.clear();
+            setLast(text, secret);
+            // A copy of another device that is older went over it meanwhile.
+            const cbb_api_v1_Copy &copy = t.response->result.clip_send.copy;
+            const bool hidden = isSecret(copy.kind);
+            if (m_order.sent(copy.place, before))
+                write(text, hidden, hidden ? (copy.ttl_ms ? qint64(copy.ttl_ms) : secretTtlMs) : 0);
+        });
+    });
 }
 
 void Member::sendText(const QString &text, bool secret)
 {
     if (!running() || m_muted || text.isEmpty())
         return;
-    sendBoardText(text, secret);
+    sendBoardText(text, secret, m_order.writes());
 }
 
 QString Member::imageKey(const QByteArray &png)
@@ -405,37 +419,9 @@ QString Member::imageKey(const QByteArray &png)
     return QChar(0) + QStringLiteral("image:") + QString::fromLatin1(QCryptographicHash::hash(png, QCryptographicHash::Sha256).toHex());
 }
 
-void Member::sendImage(const QByteArray &png)
+void Member::refuseMedia(const QString &what)
 {
-    if (png.size() > maxSendBytes)
-        return;
-    Api::Arena arena;
-    cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_clip_send_media_tag);
-    auto *part = static_cast<cbb_api_v1_MediaPart *>(arena.array(1, sizeof(cbb_api_v1_MediaPart)));
-    part->type = arena.str(QStringLiteral("image/png"));
-    part->data = arena.bytes(png);
-    r.op.clip_send_media.parts_count = 1;
-    r.op.clip_send_media.parts = part;
-    Api::Response a(cbb_api_v1_Response_fields);
-    Failure failure;
-    if (!ask(r, a, &failure))
-        return showError(failure);
-    m_error.clear();
-    m_last = tr("An image");
-    emit changed();
-}
-
-void Member::sendFiles(const QStringList &paths)
-{
-    if (!running() || m_muted || paths.isEmpty())
-        return;
-    Failure failure;
-    const int count = copyMedia(paths, &failure).isEmpty() ? 0 : paths.size();
-    if (!failure.isNull())
-        return showError(failure);
-    m_error.clear();
-    m_last = count == 1 ? QFileInfo(paths.first()).fileName() : tr("%1 files").arg(count);
-    emit changed();
+    showError({tr("Images and files go to one device: open the device in CBB and send them there."), QStringLiteral("member: ") + what});
 }
 
 QString Member::copyFiles(const QStringList &paths, Failure *failure)
@@ -512,7 +498,8 @@ void Member::take(const cbb_api_v1_Copy &copy)
         // A secret the phone took leaves the clipboard when its lifetime runs
         // out, a minute unless its sender set another.
         const bool secret = isSecret(copy.kind);
-        write(Api::text(copy.text), secret, secret ? (copy.ttl_ms ? qint64(copy.ttl_ms) : secretTtlMs) : 0);
+        if (m_order.put(copy.place))
+            write(Api::text(copy.text), secret, secret ? (copy.ttl_ms ? qint64(copy.ttl_ms) : secretTtlMs) : 0);
         took(id);
         return;
     }
@@ -529,7 +516,8 @@ void Member::take(const cbb_api_v1_Copy &copy)
     m_fetching = true;
     emit changed();
     // The engine fetches off the GUI thread: it waits for the network.
-    EngineThread::launch(m_engine, r, this, [this, id, folder](EngineThread &t) {
+    const quint64 place = copy.place;
+    EngineThread::launch(m_engine, r, this, [this, id, folder, place](EngineThread &t) {
         m_fetching = false;
         if (!t.failure.isNull())
             return showError(t.failure);
@@ -571,7 +559,7 @@ void Member::take(const cbb_api_v1_Copy &copy)
             Errors::log(QStringLiteral("member: the image stays a file: too many pixels to decode"));
         } else if (files == 1 && !image.isEmpty()) {
             const QImage img(image);
-            if (!img.isNull()) {
+            if (!img.isNull() && m_order.put(place)) {
                 QGuiApplication::clipboard()->setImage(img);
                 QByteArray png;
                 QBuffer buf(&png);
@@ -812,39 +800,20 @@ void Member::pollAway()
 void Member::readAway(const cbb_api_v1_Away *away)
 {
     const bool on = away && away->on;
-    const QString hub = away && away->has_hub ? Api::hex(away->hub.id) : QString();
-    QString status = QStringLiteral("off");
-    QString hubName;
-    if (on) {
-        bool online = false;
-        for (const QVariant &d : m_devices) {
-            const QVariantMap m = d.toMap();
-            if (m.value(QStringLiteral("id")).toString() == hub) {
-                hubName = m.value(QStringLiteral("name")).toString();
-                // On the local network: connected here, not through another computer.
-                online = m.value(QStringLiteral("online")).toBool() && !m.value(QStringLiteral("through_hub")).toBool();
-            }
-        }
-        if (hub.isEmpty())
-            status = QStringLiteral("waiting");
-        else if (away->has_through)
-            status = QStringLiteral("connected");
-        else if (online)
-            status = QStringLiteral("home");
-        else
-            status = QStringLiteral("connecting");
-    }
-    // The error of a state that could not be read shows even while off.
-    const Failure failure = away ? Failure{Api::text(away->error), Api::text(away->detail)} : Failure();
-    bool changed = on != m_awayOn || status != m_awayStatus || hubName != m_awayHub;
+    const bool connected = on && away->has_server && away->server.connected;
+    const QString status = !on ? QStringLiteral("off") : connected ? QStringLiteral("connected") : QStringLiteral("connecting");
+    // Why the last connection ended says nothing of one that stands.
+    const Failure failure = on && !connected && away->has_server ? Failure{Api::text(away->server.error), Api::text(away->server.detail)} : Failure();
+    const bool ownServer = away && away->has_server && away->server.secret_path;
+    bool changed = on != m_awayOn || status != m_awayStatus || ownServer != m_ownServer;
     if (failure.message != m_awayFailure) {
         m_awayFailure = failure.message;
         m_awayError = failure.isNull() ? QString() : Errors::shown(failure);
         changed = true;
     }
     m_awayOn = on;
+    m_ownServer = ownServer;
     m_awayStatus = status;
-    m_awayHub = hubName;
     if (changed)
         emit awayChanged();
 }

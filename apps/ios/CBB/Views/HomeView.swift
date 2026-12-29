@@ -148,15 +148,13 @@ struct AddMenu: View {
     @Environment(\.palette) private var palette
 
     var body: some View {
-        if model.isAdmin {
+        if model.isRoot {
             Menu {
                 Button { adding = true } label: {
                     Label { Text("Add a device") } icon: { Image(systemName: "qrcode.viewfinder") }
                 }
-                if model.isRoot {
-                    Button { inviting = true } label: {
-                        Label { Text("Send an invitation") } icon: { Image(systemName: "envelope") }
-                    }
+                Button { inviting = true } label: {
+                    Label { Text("Send an invitation") } icon: { Image(systemName: "envelope") }
                 }
             } label: {
                 Image(systemName: "plus").fontWeight(.semibold).accessibilityLabel(Text("Add a device"))
@@ -312,7 +310,8 @@ struct SyncSwitches: View {
     @AppStorage("InternetConsented") private var consented = false
 
     var body: some View {
-        let off = model.syncOff != nil
+        // A closed group syncs nothing, whatever the switch was.
+        let off = model.syncOff != nil || model.groupClosed
         HStack(spacing: 10) {
             if let away = model.away {
                 RoundSwitch(kind: .internet, on: away.on, ink: palette.accent, ground: palette.soft) { on in
@@ -325,6 +324,7 @@ struct SyncSwitches: View {
                 .disabled(off || model.busy)
             }
             RoundSwitch(kind: .power, on: !off, ink: palette.accent, ground: palette.soft) { model.turnSync($0) }
+                .disabled(model.groupClosed)
         }
         .alert(Text("Turn sync over the internet on?"), isPresented: $askingAway) {
             Button {
@@ -333,7 +333,7 @@ struct SyncSwitches: View {
             } label: { Text("Turn on") }
             Button(role: .cancel) {} label: { Text("Cancel") }
         } message: {
-            Text("When this device is not on the local network, it syncs through your group's own hub, encrypted end to end.")
+            Text("When this device is not on the local network, it syncs through the group's server, encrypted end to end.")
         }
     }
 
@@ -462,7 +462,7 @@ extension EnvironmentValues {
 
 /// A device as a tile: its icon, bright while the device is online, its
 /// name, its system or its mute, and at the end of that line its marks as
-/// symbols (This device, its role, a hub), which the legend names. Every
+/// symbols (This device, its role), which the legend names. Every
 /// tile is as high as the others, its content at the top; at the
 /// accessibility sizes a tile grows with its text instead of cutting it.
 struct DeviceTile: View {
@@ -483,7 +483,7 @@ struct DeviceTile: View {
             HStack(alignment: .bottom, spacing: Tokens.spacingSmall) {
                 DeviceSubtitle(device: device)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                DeviceChips(device: device, hub: model.hubMark(device) != nil, words: false)
+                DeviceChips(device: device, words: false)
             }
         }
         .padding(Tokens.spacingMedium)
@@ -585,8 +585,8 @@ struct DeviceRow: View {
 /// when it fits, else one under the other, so a narrow tile cuts nothing.
 /// At the accessibility text sizes always one under the other, each part
 /// free to wrap: a part held to one line has no room to grow, which the
-/// accessibility audit reports as clipped text. The device's role and a
-/// hub are its marks (DeviceChips), not words here.
+/// accessibility audit reports as clipped text. The device's role is
+/// its mark (DeviceChips), not a word here.
 struct DeviceSubtitle: View {
     let device: AppModel.Computer
     @EnvironmentObject private var model: AppModel

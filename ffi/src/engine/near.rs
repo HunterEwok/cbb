@@ -68,6 +68,8 @@ enum Does {
 struct State {
     screen: bool,
     exchange: bool,
+    /// The system said that the phone is on another network.
+    moved: bool,
     /// What the thread does by now.
     does: Does,
     over: bool,
@@ -131,6 +133,11 @@ impl Near {
         self.0.changed.notify_all();
         s.connects(self.0.goes_on)
     }
+
+    /// The phone is on another network: the thread looks where at its next step.
+    pub fn moved(&self) {
+        lock(&self.0.state).moved = true;
+    }
 }
 
 impl Drop for Near {
@@ -151,10 +158,11 @@ impl Shared {
                 _ if screen => (LOOK, STEP),
                 _ => (LOOK_UNSEEN, STEP_UNSEEN),
             };
+            let moved = std::mem::take(&mut lock(&self.state).moved);
             if does == Does::Nothing {
                 at.clear();
                 looked = None;
-            } else if does != before || looked.is_none_or(|t| t.elapsed() >= look) {
+            } else if moved || does != before || looked.is_none_or(|t| t.elapsed() >= look) {
                 at = of_phone();
                 looked = Some(Instant::now());
             }

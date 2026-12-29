@@ -171,7 +171,7 @@ python3 -m venv /tmp/lint && /tmp/lint/bin/pip install -q --require-hashes --onl
 mkdir -p /tmp/npm && cp .github/tools/package*.json /tmp/npm/ && npm ci --prefix /tmp/npm --ignore-scripts
 /tmp/lint/bin/zizmor --offline --min-severity low .github/workflows   # their security
 go run ./tools/prcheck -base origin/main   # the branch's authors and co-authors (PR_TITLE, PR_BODY: the texts)
-go run ./tools/repocheck       # English only, license headers, copied code, no programs or files over 1 MiB, documentation links and names
+go run ./tools/repocheck       # English only, license headers, copied code, no build output or files over 1 MiB, documentation links and names
 go run ./tools/tokens -check   # apps/design/tokens.json -> Swift and Kotlin, WCAG contrast
 go run ./tools/strings -check  # apps/l10n -> the apps' String Catalogs, strings.xml, .ts, string.json and tray l10n
 go run ./tools/strings -lint   # the apps' words: the termbase apps/l10n/terms.json and Vale (docs/apps.md, "Words in the apps")
@@ -209,7 +209,7 @@ cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings
 CBB_FULL_SIZE=1 cargo test -p cbb-core --features std,tls,web records   # the records' tests at real size too (minutes; CI's rust job)
 cargo build -p cbb-core --target riscv32imac-unknown-none-elf   # the core without an OS
 cargo deny --locked check licenses bans sources   # the crates' licenses and sources (deny.toml, CI's advisories job)
-cargo build --release -p cbb-member --features testhooks && go build -tags testhooks -o target/release/cbb-helper ./cmd/cbb-helper && \
+cargo build --release -p cbb-member -p cbb-mailbox --features cbb-member/testhooks && go build -tags testhooks -o target/release/cbb-helper ./cmd/cbb-helper && \
   CBB_TEST_RUST_SERVICE=$PWD/target/release/cbb go test ./internal/service   # the service as the host of the ready-made test group
 ```
 

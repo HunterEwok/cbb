@@ -69,14 +69,65 @@ API a refusal is the error `command/<word>` ([the app API](../api.md)).
 | `action_missing` | The device has no such quick action. | Pick another. |
 | `action_not_for_you` | The device runs the action only for other devices. | Send it from another device. |
 | `action_key_in_file` | The device runs the action only for devices whose keys are in hardware. | Send it from such a device. |
-| `hub_off` | Sync over the internet is off on the computer; its Hub setting is on now. | It becomes a hub once its user turns **Internet** on there. |
-| `not_a_hub` | The device cannot be a hub: a phone, a watch, or a light device. | Pick a computer. |
+| `sync_off` | The exchange is off on the device, so it takes no files. | Turn sync on there. |
+| `no_files` | The device saves no files that others send, such as a phone. | Pick a computer. |
+| `too_large` | The files are over the limit of the device. | Send less, or raise its `cbb config max-copy`. |
+| `no_room` | The disk of the device has no room for the files. | Free some space there. |
+| `no_user` | Nobody is signed in on the device, and what was asked runs for its user. | Sign in there. |
+| `late` | The command came more than 10 seconds after it was sent, so the device did nothing. | Send it again. |
 | `no_command` | The device does not have this command (an older version, or a phone). | Update it, or send the command to a computer. |
 | `no_answer` | No answer came. The sender's own word: the device may have done it. | Look at the device before you try again. |
 
-A refusal its user can lift (`paste_off`, `enter_off`, `console_off`, `app_closed`, `hub_off`,
+A refusal its user can lift (`paste_off`, `enter_off`, `console_off`, `app_closed`,
 `action_off`, `action_key_in_file`) stays on the refusing computer for an hour as a notice
 ([apps](../apps.md#refused-commands)); every other one tells only the sender.
+
+### What does not go
+
+| Code | Meaning | What to do |
+|---|---|---|
+| `clip/over_limit` | A device sleeps, and its mailbox takes no text of this length: 64 KB on the project's server. The devices that are connected have it. | Open CBB on that device, or use [a server of your own](../admin/server.md). |
+| `clip/no_files` | Files for a device that is reached only over a server with a limit. | Put both on one network, or use [a server of your own](../admin/server.md). |
+
+### Adding a device on an admin
+
+An admin [sends the code of a new device to the main device](../bus-joining.md#an-admin-carries-the-code). These codes
+say how that ended.
+
+| Code | Meaning | What to do |
+|---|---|---|
+| `rights/asks` | The main device asks about each device that this admin adds already. | Nothing to do. |
+| `rights/not_admin` | The main device does not have this one as an admin. | Make it an admin on the main device, or add the device there. |
+| `join/carrying` | This admin already sends a code. | Finish that one, or close it. |
+| `join/main_busy` | The main device is adding another device. | Finish that one there, then try again. |
+| `join/main_refused` | The person at the main device said no. | Nothing; ask that person. |
+| `join/main_late` | The device did not join in the 5 minutes that a code is good for. No reason is given for the network. | Put the new device and the main one on one local network, and begin again. |
+| `join/main_away` | The main device was not reached in that time. | Turn it on, or open CBB on it, and begin again. |
+| `join/main_not_saved` | The main device could not save the request. | Check its disk, then begin again. |
+| `join/main_ended` | It was closed on the main device without an answer. | Begin again. |
+| `join/main_old` | The main device's CBB does not know such a code. | Update it. |
+| `join/main_restarted` | The main device started again and does not remember the code. | Look on the main device whether the new one is there. |
+| `join/main_failed` | The main device failed; the details name its reason. | Look at its log. |
+| `join/request_over` | On the main device: the question is over. | Begin again on the admin. |
+
+### Joining from another network
+
+An [invitation](../bus-joining.md#from-another-network) ends with one of these codes. A server that does not answer is no
+end of an invitation: the codes `server/...` say what is wrong with it.
+
+| Code | Meaning | What to do |
+|---|---|---|
+| `away/off` | Sync over the internet is off on the main device. | Turn it on there, then invite. |
+| `away/not_yet` | The main device has not reached the group's server yet. | Try again in a moment; `cbb global` says how it stands. |
+| `away/consent` | Nobody agreed that this device goes over the internet. | Agree, or use `-yes`. |
+| `join/not_invite` | The text is no invitation, or a part of it is missing. | Copy all of it, or send the file. |
+| `join/invite_late` | Its time is over by the clock of this device. | Ask for a new one; check the clock. |
+| `join/invite_over` | The server has no door for it any more: it was cancelled, or the main device started again. | Ask for a new one. |
+| `join/invite_used` | Another device came with it first. | Tell the person who invited you: somebody else may have read it. |
+| `join/invite_refused` | On the main device: you said no. | Make a new one for the device that you meant. |
+| `join/invite_ended` | On the main device: the group has another server now, or none. | Make a new one. |
+| `server/old_http` | The web server at the server's address speaks no HTTP/2. | On a server of your own, [turn it on](../admin/server.md#behind-a-web-server) in the web server in front of it. |
+| `server/full`, `share/full`, `mailbox/full`, `mailbox/busy` | The server has no room, or your network has used its share. | Try again later, or use [a server of your own](../admin/server.md). |
 
 ### Exit codes
 
@@ -86,10 +137,13 @@ A refusal its user can lift (`paste_off`, `enter_off`, `console_off`, `app_close
 |---|---|
 | `0` | Command succeeded. |
 | `1` | Command failed or user declined a confirmation prompt. |
-| `2` | Invalid command, missing or invalid flag, or usage error (prints usage to standard error). |
-| `75` | Interactive admin confirmation prompt (polkit, Touch ID, or Windows Hello) was cancelled. |
+| `2` | Invalid command, missing or invalid flag, or usage error (prints usage to standard error). `-h` is no error: it prints the usage to standard output and ends with `0`. |
+| `75` | Interactive admin confirmation prompt (polkit, Touch ID, the Mac's security chip, or Windows Hello) was cancelled. |
 | `77` | Interactive admin confirmation is unavailable for this user; rerun with `sudo` or as administrator. |
-| `130` | `cbb invite` was cancelled by `SIGINT` or `SIGTERM` (and its invitation file was deleted). |
+| `78` | `cbb leave -close -yes` on a main device that does not have the key for closing the group any more. |
+| `79` | `cbb new -yes` or `-app` on a computer that keeps no keys in hardware, without `-keys-in-file`. |
+| `130` | `cbb invite` was cancelled by `Ctrl+C`, `SIGTERM` or `SIGHUP`: the invitation is over and its file is deleted. |
+| `141` | The program that read the output has closed it, as `cbb … \| head` does. |
 
 ## Reporting a problem
 

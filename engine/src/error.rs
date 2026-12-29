@@ -5,7 +5,12 @@
 //! kind, a short English message the app replaces with its translation, and
 //! the details under it in debug mode.
 
+use std::io::ErrorKind;
+
 use cbb_api::v1::{self as api, error::Kind};
+#[cfg(feature = "cpb")]
+use cbb_core::bus::error::{FULL, FULL_SAYS};
+use cbb_core::mailbox::address::Address;
 
 /// Adds details to an error.
 pub trait Details {
@@ -31,6 +36,17 @@ pub fn refused(code: &str, message: &str) -> api::Error {
 /// The network, a card or a timeout: it may work when tried again.
 pub fn failed(code: &str, message: &str) -> api::Error {
     new(code, Kind::Failed, message)
+}
+
+/// The disk has no room for what this device keeps.
+#[cfg(feature = "cpb")]
+pub fn full(details: impl Into<String>) -> api::Error {
+    failed(FULL, FULL_SAYS).details(details)
+}
+
+/// Whether an error of a file is that the disk has no room ([`full`]).
+pub fn no_room(e: &std::io::Error) -> bool {
+    matches!(e.kind(), ErrorKind::StorageFull | ErrorKind::QuotaExceeded)
 }
 
 /// This engine cannot do it on this device; `what` names it in the details.
@@ -88,11 +104,14 @@ pub fn no_group() -> api::Error {
 /// message catalogue (`cbb_core::refusal`): the code `command/<word>`,
 /// the catalogue's English, and the target's own reason as the details.
 /// A word the catalogue does not know is `command/refused`.
-#[cfg(feature = "json")]
+///
+/// A refusal without a word of the catalogue says its reason in the message
+/// itself: nobody else has one for the person.
 pub fn command_refused(word: &str, reason: &str) -> api::Error {
     match cbb_core::refusal::advice(word) {
         Some(text) => refused(&format!("command/{word}"), text).details(reason.to_string()),
-        None => refused("command/refused", "The device refused it.").details(reason.to_string()),
+        None if reason.is_empty() => refused("command/refused", "The device did not do it and gave no reason."),
+        None => refused("command/refused", &format!("The device did not do it: {reason}")).details(reason.to_string()),
     }
 }
 
@@ -108,6 +127,22 @@ pub fn command_not_done(why: &str) -> api::Error {
 pub fn root_leaves(others: &[String]) -> api::Error {
     refused("group/root_leaves", "The main device cannot leave while other devices are in the group.")
         .details(others.join("\n"))
+}
+
+/// Reads the link to a server that a person gave. The error says which part of
+/// the link is wrong and shows nothing of it: the link has the secret path.
+pub fn server_link(link: &str) -> Result<Address, api::Error> {
+    Address::from_link(link).map_err(|e| {
+        let message = match e.0 {
+            "server_link/start" => cbb_core::en!("This is no link to a server. One begins with cbb://server?"),
+            "server_link/addr" => cbb_core::en!("The link has no address of a server, or a wrong one."),
+            "server_link/path" => cbb_core::en!("The path in the link is wrong. Copy the whole link once more."),
+            "server_link/fp" => cbb_core::en!("The fingerprint in the link is wrong. Copy the whole link once more."),
+            "server_link/twice" => cbb_core::en!("The link says the same thing twice."),
+            _ => cbb_core::en!("The link is too long."),
+        };
+        refused(e.0, message)
+    })
 }
 
 /// A change of a group that is closed.

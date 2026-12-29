@@ -31,14 +31,13 @@ final class CBBMacTests: XCTestCase {
     }
 
     /// A device reads from the group's list: its display name over its
-    /// name, its ID in hex, and what it may be.
+    /// name, and its ID in hex.
     func testDevice() {
         var d = Cbb_Api_V1_Device()
         d.id = Data([0xab, 0x12])
         d.name = "deck"
         d.displayName = "Deck"
         d.kind = .computer
-        d.caps = ["admin", "dials", "hub"]
         d.os = "linux"
         d.osVersion = "Ubuntu 24.04"
         d.online = true
@@ -52,7 +51,6 @@ final class CBBMacTests: XCTestCase {
         XCTAssertEqual(dev.name, "Deck")
         XCTAssertTrue(dev.online && dev.isSelf)
         XCTAssertEqual(dev.lastSeenMS, 5)
-        XCTAssertTrue(dev.can("hub"))
         XCTAssertEqual(dev.mode, "own")
         XCTAssertTrue(dev.muted)
         XCTAssertEqual(dev.mutedUntilMS, 1_700_000_000_000)
@@ -64,10 +62,6 @@ final class CBBMacTests: XCTestCase {
         XCTAssertNil(other.mode)
         XCTAssertFalse(other.admin || other.online || other.muted)
         XCTAssertEqual(other.kind, .desktop)
-        var phone = bare
-        phone.kind = .phone
-        phone.caps = ["hub"]
-        XCTAssertFalse(Device(phone).can("hub"), "only a member has capabilities")
     }
 
     /// The engine's answers make one status: this Mac's ID in hex, the
@@ -105,6 +99,12 @@ final class CBBMacTests: XCTestCase {
         XCTAssertTrue(st.bug)
         XCTAssertNil(st.over)
         XCTAssertNil(st.away)
+        var way = Cbb_Api_V1_Away()
+        way.on = true
+        (way.server.error, way.server.detail) = ("no answer", "timed out")
+        let away = Status(hello: hello, status: s, group: g, away: way, notices: []).away
+        XCTAssertEqual(away?.connected, false)
+        XCTAssertEqual([away?.error, away?.detail], ["no answer", "timed out"])
         XCTAssertEqual(st.why.map(\.code), ["host_silent", "muted", "newer"])
         XCTAssertEqual(st.why[0].level, "stop")
         XCTAssertEqual(st.why[0].device, "pi")
@@ -124,9 +124,9 @@ final class CBBMacTests: XCTestCase {
     /// sync") has words of its own.
     func testWhyWords() {
         let codes = [
-            "alone", "away_off", "behind", "broken", "clock_off", "devices_muted", "devices_offline", "devices_sync_off", "group_closed", "group_older", "host_silent",
-            "key_lost", "muted", "new_network", "newer", "no_hub", "no_proof", "not_in_group", "not_met", "nothing_here", "removed",
-            "stopped", "sync_off", "update",
+            "alone", "away_off", "behind", "broken", "clock_off", "damaged", "devices_muted", "devices_offline", "devices_sync_off", "disk_full", "group_closed", "group_older", "host_silent",
+            "key_lost", "muted", "new_network", "newer", "no_proof", "not_in_group", "not_met", "nothing_here", "removed",
+            "sync_off", "update",
         ]
         for code in codes {
             XCTAssertNotEqual(WhyList.title(WhyReason(code: code, level: "stop")), Text(verbatim: code), code)
@@ -192,13 +192,13 @@ final class CBBMacTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(GroupNotices.text(notice("action_refused", ["device": "ab12"]), names: names)).contains("Studio"))
         XCTAssertTrue(try XCTUnwrap(GroupNotices.text(notice("action_no_answer", ["device": "cd34"]), names: names)).contains("cd34"))
         XCTAssertNil(GroupNotices.text(notice("later"), names: names))
-        for kind in ["change_arriving", "recovery_not_saved"] {
+        for kind in ["change_arriving", "recovery_not_saved", "admins_chip_key"] {
             XCTAssertNotNil(GroupNotices.text(notice(kind), names: [:]), kind)
         }
         // A refusal names its sender; Allow only where the app turns the
         // switch on.
         XCTAssertTrue(try XCTUnwrap(GroupNotices.text(notice("refused", ["why": "paste_off", "by": "iPhone"]), names: names)).contains("iPhone"))
-        XCTAssertEqual(Refusals.lift("hub_off"), .hub)
+        XCTAssertEqual(Refusals.lift("paste_off"), .paste)
         XCTAssertNil(Refusals.lift("action_off"))
     }
 
@@ -217,10 +217,10 @@ final class CBBMacTests: XCTestCase {
     /// English only in the details.
     func testEngineErrorsInOwnWords() {
         let root = ApiFailure(code: "rights/not_root", kind: .refused, message: "only the main device does this")
-        XCTAssertEqual(MacModel.ownText(root), "Only the group's main device can do this.")
+        XCTAssertEqual(MacModel.ownText(root), String(localized: "Only the group's main device can do this."))
         let rights = ApiFailure(code: "rights/admin", kind: .refused, message: "only an admin does this")
         let (text, detail) = MacModel.summary(rights)
-        XCTAssertEqual(text, String(localized: "Only an admin can do this."))
+        XCTAssertEqual(text, String(localized: "Only the main device or an admin can do this."))
         XCTAssertTrue(detail.contains("only an admin does this"), detail)
         for code in ["bus/not_built", "engine/not_written"] {
             let (text, detail) = MacModel.summary(ApiFailure(code: code, kind: .refused, message: "CBB cannot do this yet."))
@@ -230,11 +230,21 @@ final class CBBMacTests: XCTestCase {
         let own = [
             "commands/not_done": String(localized: "The device is not connected. Try again when it shows as connected."),
             "clip/too_long": String(localized: "This text is too long."),
+            "clip/over_limit": String(localized: "Not sent: this text is too large for the free server. More goes through a server of your own."),
+            "clip/no_files": String(localized: "Not sent: images and files do not go through the free server. They go inside one network or through a server of your own."),
             "records/newer": String(localized: "A newer version of CBB saved this group. Update CBB on this device."),
+            "admins/chip_key": String(localized: "The owner key is in the security chip of this device, so you confirm each device yourself."),
+            "owner/asking": String(localized: "Another change of the group waits for your confirmation."),
+            "owner/chip": String(localized: "This device's security chip did not answer. Try again."),
+            "owner/nobody": String(localized: "CBB could not ask you to confirm it. Try again in a minute."),
+            "owner/other_person": String(localized: "Another user of this device made the group, so only they can confirm this here."),
             "records/older": String(localized: "An earlier version of CBB made this group."),
             "group/settings_full": String(localized: "The group has no room for another device."),
             "rights/admins": String(localized: "The group has 16 admins, and it can have no more."),
             "records/key_lost": String(localized: "This device's security chip does not have the key to its group."),
+            "records/damaged": String(localized: "The saved group of this device is damaged. Leave the group here, then join again."),
+            "bus/broken_record": String(localized: "The saved group of this device is damaged. Leave the group here, then join again."),
+            "records/full": String(localized: "This device's storage is full. Free up some space, then try again. If that does not help, restart this device."),
             "group/already": String(localized: "This device is already in a group."),
             "group/closed": String(localized: "The group is closed."),
             "group/unfinished": String(localized: "The change is not saved yet. CBB will finish it by itself."),

@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 
 use cbb_core::bus::recognition::Place;
 use cbb_core::bytes::{hex, random_bytes};
-use mdns_sd::{IfKind, Receiver, ScopedIp, ServiceDaemon, ServiceEvent, ServiceInfo};
+use mdns_sd::{IfKind, Metrics, Receiver, ScopedIp, ServiceDaemon, ServiceEvent, ServiceInfo};
 
 use super::{At, Change, MAX_NAMES, MAX_PLACES, Marker, Says, VERSION};
 use crate::networks::{Interface, within};
@@ -19,12 +19,21 @@ const SERVICE: &str = "_cbb._tcp.local.";
 
 /// The most records the mDNS of this device may keep. mdns-sd bounds them by
 /// nothing but the times their senders give, so any device on the network
-/// could have it grow without end; past this many it starts again empty.
-const MAX_RECORDS: i64 = 1024;
-/// How long it may take to answer, and how often in a row it may not: too
-/// busy for that long is flooded as well.
-const ANSWERS: Duration = Duration::from_millis(100);
-const MAX_MISSES: u32 = 10;
+/// could have it grow without end; past this many it starts again empty. A
+/// group of 256 devices has seven for each, and twice as many while all of them
+/// start again under other names.
+const MAX_RECORDS: i64 = 4096;
+/// The same for its timers, 8 bytes each. It keeps two for every record that it
+/// hears, also of one that it has, until that time has passed: up to 75 minutes.
+/// A device that starts has all the others say theirs, and everybody hears it, so
+/// they grow with the square of the group: 1,400 when 16 devices join one after
+/// another, 7,600 with 48.
+const MAX_TIMERS: i64 = 512 * 1024;
+/// How often it is asked for the two.
+const ASKS: Duration = Duration::from_secs(1);
+/// How long it may take to answer: one that is so long behind with what comes is
+/// flooded as well. A computer that is only busy answers sooner.
+const ANSWERS: Duration = Duration::from_secs(3);
 /// How long this device waits after a flood: not at all after the first one,
 /// then twice as long after each that comes within `CALM` of the last.
 const FIRST_PAUSE: Duration = Duration::from_secs(5);
@@ -50,7 +59,20 @@ pub fn open_first() -> Result<(), mdns_sd::Error> {
 struct Mdns {
     daemon: ServiceDaemon,
     events: Receiver<ServiceEvent>,
+    asked: Asked,
 }
+
+/// The question for what it keeps.
+struct Asked {
+    /// When it was asked last.
+    at: Instant,
+    /// The answer has to come.
+    waits: bool,
+    answer: Option<Answer>,
+}
+
+/// What it says, once it does.
+type Answer = Box<dyn Fn() -> Option<Metrics> + Send>;
 
 /// The announcement of this device.
 struct Own {
@@ -68,7 +90,13 @@ pub struct Finder {
     marker: Marker,
     at: At,
     mdns: Option<Mdns>,
+    /// Its sockets were opened before the service gave up root, and the next
+    /// one needs them.
+    opened: bool,
     own: Option<Own>,
+    /// The name it goes on with after a flood, so that nobody has to connect to it
+    /// again.
+    stays: Option<Place>,
     /// The names this device had, which its own mDNS may still find.
     names: VecDeque<String>,
     places: BTreeSet<String>,
@@ -76,7 +104,8 @@ pub struct Finder {
     flood: Flood,
     /// When to start again after a flood or a failure.
     again: Option<Instant>,
-    said: bool,
+    /// Which kinds of it are in the log.
+    said: Vec<Trouble>,
 }
 
 impl Finder {
@@ -86,13 +115,15 @@ impl Finder {
             marker,
             at: At::default(),
             mdns: None,
+            opened: false,
             own: None,
+            stays: None,
             names: VecDeque::new(),
             places: BTreeSet::new(),
             changes: VecDeque::new(),
             flood: Flood::default(),
             again: None,
-            said: false,
+            said: Vec::new(),
         }
     }
 
@@ -101,7 +132,7 @@ impl Finder {
     pub fn go(&mut self, at: At) {
         let stay: Vec<Interface> = self.at.looks.iter().filter(|f| at.looks.contains(f)).cloned().collect();
         self.leave(&stay);
-        self.at = at;
+        (self.at, self.stays) = (at, None);
         self.start();
     }
 
@@ -140,19 +171,24 @@ impl Finder {
         let daemon = match self.mdns.take() {
             Some(m) => m.daemon,
             None => match OPENED.lock().unwrap_or_else(PoisonError::into_inner).take() {
-                Some(d) => d,
+                Some(d) => {
+                    self.opened = true;
+                    d
+                }
                 None => ServiceDaemon::new()?,
             },
         };
         use_only(&daemon, &self.at.looks);
         let events = daemon.browse(SERVICE)?;
-        self.mdns = Some(Mdns { daemon, events });
+        self.mdns = Some(Mdns { daemon, events, asked: Asked::new(Instant::now()) });
         let addrs = announced(&self.at);
         if let Some((port, _)) = self.at.announces().filter(|_| !addrs.is_empty()) {
-            let place = Place { name: random_bytes(), port };
+            let place = self.stays.take().unwrap_or_else(|| Place { name: random_bytes(), port });
             let full = format!("{}.{SERVICE}", hex(&place.name));
-            self.names.push_front(full.clone());
-            self.names.truncate(MAX_NAMES);
+            if !self.names.contains(&full) {
+                self.names.push_front(full.clone());
+                self.names.truncate(MAX_NAMES);
+            }
             self.own = Some(Own { place, full, addrs, of: None });
         }
         Ok(())
@@ -191,7 +227,7 @@ impl Finder {
         if let Err(e) = self.announce() {
             self.failed(&e);
         }
-        let Some(m) = &self.mdns else {
+        let Some(m) = &mut self.mdns else {
             std::thread::sleep(wait);
             return None;
         };
@@ -201,16 +237,13 @@ impl Finder {
             self.end(AGAIN);
             return self.changes.pop_front();
         }
-        if self.flood.is_one(records(&m.daemon)) {
-            if !std::mem::replace(&mut self.said, true) {
-                (self.log)(&cbb_core::said!(
-                    "a device on the network floods mDNS (more than {} records): the search starts again, with pauses \
-                     while that lasts (said once)",
-                    MAX_RECORDS
-                ));
+        if let Some(trouble) = m.asked.trouble(Instant::now(), || ask(&m.daemon)) {
+            if !self.said.contains(&trouble) {
+                (self.log)(&trouble.says());
+                self.said.push(trouble);
             }
             let pause = self.flood.pause(Instant::now());
-            self.end(pause);
+            self.flooded(pause);
             return self.changes.pop_front();
         }
         match event {
@@ -237,9 +270,17 @@ impl Finder {
         let at = self.at.looks.clone();
         self.leave(&at);
         if let Some(m) = self.mdns.take() {
+            self.opened = false;
             drop(m.daemon.shutdown());
         }
         self.again = Some(Instant::now() + pause);
+    }
+
+    /// The same after a flood. The others hear no goodbye, and find this device
+    /// under the name it had: it is still there.
+    fn flooded(&mut self, pause: Duration) {
+        self.stays = self.own.take().map(|own| own.place);
+        self.end(pause);
     }
 }
 
@@ -247,10 +288,12 @@ impl Drop for Finder {
     fn drop(&mut self) {
         let at = self.at.looks.clone();
         self.leave(&at);
-        if let Some(m) = self.mdns.take()
-            && let Ok(done) = m.daemon.shutdown()
-        {
-            // The goodbye is on its way by then.
+        let Some(m) = self.mdns.take() else { return };
+        // The goodbye is on its way once either of them answers.
+        if self.opened {
+            drop(m.daemon.get_metrics().map(|done| done.recv_timeout(GOODBYE)));
+            *OPENED.lock().unwrap_or_else(PoisonError::into_inner) = Some(m.daemon);
+        } else if let Ok(done) = m.daemon.shutdown() {
             drop(done.recv_timeout(GOODBYE));
         }
     }
@@ -290,31 +333,86 @@ fn dialed(a: &ScopedIp, port: u16) -> SocketAddr {
     }
 }
 
-/// The records mDNS keeps and its timers for them; None when it does not
-/// answer in time.
-fn records(daemon: &ServiceDaemon) -> Option<i64> {
-    let m = daemon.get_metrics().ok()?.recv_timeout(ANSWERS).ok()?;
-    Some(m.iter().filter(|(k, _)| k.starts_with("cached-") || k.as_str() == "timer").map(|(_, n)| *n).sum())
+/// Why mDNS starts again.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Trouble {
+    Records,
+    Timers,
+    Silent,
+}
+
+impl Trouble {
+    /// What the `metrics` of mdns-sd say.
+    fn of(metrics: &Metrics) -> Option<Trouble> {
+        let records: i64 = metrics.iter().filter(|(k, _)| k.starts_with("cached-")).map(|(_, n)| *n).sum();
+        let timers = metrics.get("timer").copied().unwrap_or_default();
+        (records > MAX_RECORDS).then_some(Trouble::Records).or_else(|| (timers > MAX_TIMERS).then_some(Trouble::Timers))
+    }
+
+    fn says(self) -> String {
+        match self {
+            Trouble::Records => cbb_core::said!(
+                "a device on the network floods mDNS (more than {} records): the search starts again, with pauses \
+                 while that lasts (said once)",
+                MAX_RECORDS
+            ),
+            Trouble::Timers => cbb_core::said!(
+                "mDNS hears too many answers (more than {} timers for them): the search starts again, with pauses \
+                 while that lasts (said once)",
+                MAX_TIMERS
+            ),
+            Trouble::Silent => cbb_core::said!(
+                "mDNS is {} s behind with what comes from the network: the search starts again, with pauses while \
+                 that lasts (said once)",
+                ANSWERS.as_secs()
+            ),
+        }
+    }
+}
+
+/// None: its queue is full.
+fn ask(daemon: &ServiceDaemon) -> Option<Answer> {
+    let answer = daemon.get_metrics().ok()?;
+    Some(Box::new(move || answer.try_recv().ok()))
+}
+
+impl Asked {
+    fn new(now: Instant) -> Asked {
+        Asked { at: now, waits: false, answer: None }
+    }
+
+    /// Asks from time to time, and holds nothing up for the answer.
+    fn trouble(&mut self, now: Instant, ask: impl FnOnce() -> Option<Answer>) -> Option<Trouble> {
+        if self.answer.is_none() {
+            if !self.waits && now.duration_since(self.at) < ASKS {
+                return None;
+            }
+            if !std::mem::replace(&mut self.waits, true) {
+                self.at = now;
+            }
+            // None: it did not even come to the questions before.
+            self.answer = ask();
+        }
+        match self.answer.as_ref().and_then(|answer| answer()) {
+            Some(metrics) => {
+                (self.answer, self.waits) = (None, false);
+                Trouble::of(&metrics)
+            }
+            None => (now.duration_since(self.at) >= ANSWERS).then_some(Trouble::Silent),
+        }
+    }
 }
 
 /// The floods so far.
 #[derive(Default)]
 struct Flood {
-    misses: u32,
     pause: Duration,
     last: Option<Instant>,
 }
 
 impl Flood {
-    /// Whether this many records, or no answer, mean a flood.
-    fn is_one(&mut self, records: Option<i64>) -> bool {
-        self.misses = if records.is_some() { 0 } else { self.misses + 1 };
-        records.is_some_and(|n| n > MAX_RECORDS) || self.misses >= MAX_MISSES
-    }
-
     /// How long to wait after a flood that ended mDNS at `now`.
     fn pause(&mut self, now: Instant) -> Duration {
-        self.misses = 0;
         let again = self.last.is_some_and(|t| now.duration_since(t) < CALM + self.pause);
         self.pause = match (again, self.pause.is_zero()) {
             (false, _) => Duration::ZERO,
@@ -337,21 +435,65 @@ mod tests {
     #[test]
     fn floods() {
         let mut f = Flood::default();
-        assert!(!f.is_one(Some(MAX_RECORDS)));
-        assert!(f.is_one(Some(MAX_RECORDS + 1)));
-        for _ in 1..MAX_MISSES {
-            assert!(!f.is_one(None));
-        }
-        assert!(f.is_one(None), "it is too busy to answer");
         let t = Instant::now();
         assert_eq!(f.pause(t), Duration::ZERO);
-        assert!(!f.is_one(None), "the count starts again");
         let mut pauses = Vec::new();
         for s in 1..=6 {
             pauses.push(f.pause(t + Duration::from_secs(s)).as_secs());
         }
         assert_eq!(pauses, [5, 10, 20, 40, 60, 60]);
         assert_eq!(f.pause(t + Duration::from_secs(6) + CALM + MAX_PAUSE), Duration::ZERO);
+    }
+
+    /// What each of `devices` has mDNS keep: PTR, SRV, TXT, NSEC and three
+    /// addresses, for each of `names`; and the timers for all that `heard` said it.
+    fn kept(devices: i64, names: i64, heard: i64) -> Metrics {
+        let each = devices * names;
+        let records = [("ptr", 1), ("srv", 1), ("txt", 1), ("nsec", 1), ("addr", 3)];
+        let mut all: Metrics = records.iter().map(|(k, n)| (format!("cached-{k}"), n * each)).collect();
+        all.insert("timer".into(), devices * heard * 2 * 7);
+        all
+    }
+
+    /// The largest group whose devices all start at one time is no flood: each has
+    /// its name of before and a new one, and those that are there answer each that
+    /// comes. More than that is one, and the log says which.
+    #[test]
+    fn a_large_group_is_no_flood() {
+        assert_eq!(Trouble::of(&kept(256, 2, 256 / 2)), None);
+        assert_eq!(Trouble::of(&kept(600, 1, 1)), Some(Trouble::Records));
+        assert_eq!(Trouble::of(&kept(256, 1, 256)), Some(Trouble::Timers));
+        assert!(Trouble::Records.says().contains("more than 4096 records"));
+        assert!(Trouble::Timers.says().contains("more than 524288 timers"));
+        assert!(Trouble::Silent.says().contains("3 s behind"));
+    }
+
+    /// It is asked each second. A late answer is no flood, for the computer may be
+    /// busy; none in three seconds is.
+    #[test]
+    fn a_busy_computer_is_not_flooded() {
+        let start = Instant::now();
+        let at = |ms: u64| start + Duration::from_millis(ms);
+        let quiet = || Some(Box::new(|| None) as Answer);
+        let good = || Some(Box::new(|| Some(Metrics::new())) as Answer);
+        let flooded = || Some(Box::new(|| Some(kept(600, 1, 1))) as Answer);
+
+        let mut a = Asked::new(start);
+        assert_eq!(a.trouble(at(999), flooded), None, "it is not asked yet");
+        assert_eq!(a.trouble(at(1000), flooded), Some(Trouble::Records));
+
+        let mut a = Asked::new(start);
+        assert_eq!(a.trouble(at(1000), quiet), None);
+        assert_eq!(a.trouble(at(3999), quiet), None, "late is not never");
+        assert_eq!(a.trouble(at(4000), good), Some(Trouble::Silent), "the first question counts");
+
+        // Its queue is full, then it answers.
+        let mut a = Asked::new(start);
+        assert_eq!(a.trouble(at(1000), || None), None);
+        assert_eq!(a.trouble(at(3900), good), None);
+        assert_eq!(a.trouble(at(4100), quiet), None, "the next question comes a second after that");
+        assert_eq!(a.trouble(at(4900), quiet), None);
+        assert_eq!(a.trouble(at(7900), quiet), Some(Trouble::Silent));
     }
 
     #[test]
@@ -405,7 +547,8 @@ mod tests {
     }
 
     /// Two devices on this computer: the one that only looks finds the other,
-    /// hears of each new mark under the same name, and is found by nobody.
+    /// hears of each new mark under the same name, also after a flood at that one,
+    /// and is found by nobody.
     #[test]
     fn marks_change_under_one_name() {
         use std::sync::Arc;
@@ -429,7 +572,10 @@ mod tests {
         a.go(At { looks: all.clone(), serves: all.clone(), port: Some(18_770) });
         b.go(At { looks: all, serves: Vec::new(), port: Some(18_771) });
         let mut name = None;
-        for n in 1..=3 {
+        for n in 1..=4 {
+            if n == 4 {
+                a.flooded(Duration::ZERO);
+            }
             step.store(n, Ordering::SeqCst);
             let until = Instant::now() + Duration::from_secs(30);
             loop {
@@ -437,7 +583,11 @@ mod tests {
                 assert!(
                     !matches!(a.next(Duration::from_millis(20)), Some(Change::Found(_, a, ..)) if a[0].port() == 18_771)
                 );
-                let Some(Change::Found(full, _, place, m)) = b.next(Duration::from_millis(20)) else { continue };
+                let (full, place, m) = match b.next(Duration::from_millis(20)) {
+                    Some(Change::Found(full, _, place, m)) => (full, place, m),
+                    Some(Change::Lost(full)) => panic!("{full} said goodbye at mark {n}"),
+                    None => continue,
+                };
                 if place.port == 18_770 && m == Says::Marks(marks(n)) {
                     assert_eq!(Place::of(&full, 18_770), Some(place));
                     assert_eq!(*name.get_or_insert(full.clone()), full);

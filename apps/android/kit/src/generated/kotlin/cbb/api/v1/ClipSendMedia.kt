@@ -33,7 +33,11 @@ import kotlin.collections.List
 import okio.ByteString
 
 /**
- * clip.send_media: send images and files.
+ * clip.send_media: images and files. Without a device they are the copy of
+ * this device alone, which goes to one device with command.send; a text with
+ * its formatting goes to the group. With one they go to that device, which
+ * saves them, and the answer comes once it has them all or says why not, as
+ * for command.send.
  */
 public class ClipSendMedia(
   @SecretOption(true)
@@ -45,6 +49,13 @@ public class ClipSendMedia(
   )
   public val text: String = "",
   parts: List<MediaPart> = emptyList(),
+  @field:WireField(
+    tag = 3,
+    adapter = "com.squareup.wire.ProtoAdapter#BYTES",
+    label = WireField.Label.OMIT_IDENTITY,
+    schemaIndex = 2,
+  )
+  public val device: ByteString = ByteString.EMPTY,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<ClipSendMedia, Nothing>(ADAPTER, unknownFields) {
   @field:WireField(
@@ -67,6 +78,7 @@ public class ClipSendMedia(
     if (unknownFields != other.unknownFields) return false
     if (text != other.text) return false
     if (parts != other.parts) return false
+    if (device != other.device) return false
     return true
   }
 
@@ -76,6 +88,7 @@ public class ClipSendMedia(
       result = unknownFields.hashCode()
       result = result * 37 + text.hashCode()
       result = result * 37 + parts.hashCode()
+      result = result * 37 + device.hashCode()
       super.hashCode = result
     }
     return result
@@ -85,14 +98,16 @@ public class ClipSendMedia(
     val result = mutableListOf<String>()
     result += """text=${sanitize(text)}"""
     if (parts.isNotEmpty()) result += """parts=$parts"""
+    result += """device=$device"""
     return result.joinToString(prefix = "ClipSendMedia{", separator = ", ", postfix = "}")
   }
 
   public fun copy(
     text: String = this.text,
     parts: List<MediaPart> = this.parts,
+    device: ByteString = this.device,
     unknownFields: ByteString = this.unknownFields,
-  ): ClipSendMedia = ClipSendMedia(text, parts, unknownFields)
+  ): ClipSendMedia = ClipSendMedia(text, parts, device, unknownFields)
 
   public companion object {
     @JvmField
@@ -110,6 +125,9 @@ public class ClipSendMedia(
           size += ProtoAdapter.STRING.encodedSizeWithTag(1, value.text)
         }
         size += MediaPart.ADAPTER.asRepeated().encodedSizeWithTag(2, value.parts)
+        if (value.device != okio.ByteString.EMPTY) {
+          size += ProtoAdapter.BYTES.encodedSizeWithTag(3, value.device)
+        }
         return size
       }
 
@@ -118,11 +136,17 @@ public class ClipSendMedia(
           ProtoAdapter.STRING.encodeWithTag(writer, 1, value.text)
         }
         MediaPart.ADAPTER.asRepeated().encodeWithTag(writer, 2, value.parts)
+        if (value.device != okio.ByteString.EMPTY) {
+          ProtoAdapter.BYTES.encodeWithTag(writer, 3, value.device)
+        }
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: ClipSendMedia) {
         writer.writeBytes(value.unknownFields)
+        if (value.device != okio.ByteString.EMPTY) {
+          ProtoAdapter.BYTES.encodeWithTag(writer, 3, value.device)
+        }
         MediaPart.ADAPTER.asRepeated().encodeWithTag(writer, 2, value.parts)
         if (value.text != "") {
           ProtoAdapter.STRING.encodeWithTag(writer, 1, value.text)
@@ -132,16 +156,19 @@ public class ClipSendMedia(
       override fun decode(reader: ProtoReader): ClipSendMedia {
         var text: String = ""
         val parts = mutableListOf<MediaPart>()
+        var device: ByteString = ByteString.EMPTY
         val unknownFields = reader.forEachTag { tag ->
           when (tag) {
             1 -> text = ProtoAdapter.STRING.decode(reader)
             2 -> parts.add(MediaPart.ADAPTER.decode(reader))
+            3 -> device = ProtoAdapter.BYTES.decode(reader)
             else -> reader.readUnknownField(tag)
           }
         }
         return ClipSendMedia(
           text = text,
           parts = parts,
+          device = device,
           unknownFields = unknownFields
         )
       }

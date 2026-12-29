@@ -9,6 +9,12 @@ use std::fmt::Write;
 
 use crate::control::{Device, Media, Status};
 
+/// What the recovery key that moved the group is needed for until another
+/// device has the new copy.
+pub(crate) fn used_key_again() -> &'static str {
+    tr!("If this device is lost before then, both recovery keys are needed to take the group over.")
+}
+
 /// The whole status, as Go's writeStatus; now_ms is the wall clock.
 pub fn write_status(st: &Status, devs: &[Device], now_ms: i64, limit: &str) -> String {
     let mut w = String::new();
@@ -40,10 +46,70 @@ pub fn write_status(st: &Status, devs: &[Device], now_ms: i64, limit: &str) -> S
     if st.key_level == "proven" {
         let _ = writeln!(w, "{}", crate::cli::key_level_line(&st.key_level));
     }
-    if st.stop == "full" {
-        w.push_str(tr!("The group is stopped until its root decides.\n"));
+    // Only the main device has it.
+    let owner_key = match st.owner_key.as_str() {
+        "chip" => {
+            tr!("The owner key is in this device's security chip, which asks you before each change of the group.")
+        }
+        "sealed" => tr!("The owner key is sealed on this device's disk."),
+        "file" => tr!("The owner key is in a file, which the administrator of this device can read."),
+        _ => "",
+    };
+    if !owner_key.is_empty() {
+        let _ = writeln!(w, "{owner_key}");
     }
-    if !st.mode.is_empty() {
+    // The group moved here, and its admins added devices alone before.
+    if st.notices.iter().any(|n| n["kind"] == "admins_chip_key") {
+        let _ = writeln!(
+            w,
+            "{}",
+            tr!("The owner key is in the security chip of this device, so you confirm each device yourself.")
+        );
+    }
+    if st.notices.iter().any(|n| n["kind"] == "last_recovery_key") {
+        let _ = writeln!(
+            w,
+            "{} {}",
+            tr!(
+                "Keep the recovery key that moved the group here: no other phone or computer of the group has the new copy of the group yet."
+            ),
+            used_key_again()
+        );
+    }
+    if st.notices.iter().any(|n| n["kind"] == "group_conflict") {
+        let _ = writeln!(
+            w,
+            "{}",
+            tr!(
+                "The owner key signed two different states of the group under one number: somebody stole it, or the main device runs from an old copy of its files. This device keeps the state it had. Move the group to another phone or computer with the recovery key (sudo cbb recovery there): that makes a new owner key."
+            )
+        );
+    }
+    let of = |n: &'_ serde_json::Value, key: &str| n["args"][key].as_str().filter(|s| !s.is_empty()).map(str::to_owned);
+    for n in st.notices.iter().filter(|n| n["kind"] == crate::cli::FORMER_KEY) {
+        let mut line = of(n, "name").map(|d| format!("{} ", tr!("{} has the new copy of the group.", d)));
+        let line = line.get_or_insert_default();
+        line.push_str(tr!(
+            "A recovery key that moved the group here acts for it until you destroy it: sudo cbb recovery -destroy"
+        ));
+        if let Some((card, slot)) = of(n, "yubikey").zip(of(n, "slot")) {
+            let _ = write!(line, "\n{}", tr!("It is on the YubiKey {}, in slot {}.", card, slot));
+        }
+        let _ = writeln!(w, "{line}");
+    }
+    for n in st.notices.iter().filter(|n| n["kind"] == "device_key_copied") {
+        let of = |key: &str| of(n, key);
+        let name = of("name").or_else(|| of("device")).unwrap_or_default();
+        let _ = writeln!(
+            w,
+            "{}",
+            tr!(
+                "The key of {} was copied: another device uses it too. CBB sends it nothing until it is removed from the group on the main device (cbb remove) and added again.",
+                name
+            )
+        );
+    }
+    if !st.mode.is_empty() && closed(st).is_none() {
         let _ = writeln!(w, "{}", sync_line(st));
     }
     // The first reason the screen in the apps shows, unless a line above
@@ -70,6 +136,9 @@ pub fn write_status(st: &Status, devs: &[Device], now_ms: i64, limit: &str) -> S
         w.push_str(tr!("No members connected.\n"));
     }
     write_devices(&mut w, devs, &st.release, now_ms);
+    if devs.iter().any(|d| d.this && d.root) && devs.iter().any(|d| !d.this) && closed(st).is_none() {
+        w.push_str(&group_copies(devs));
+    }
     w
 }
 
@@ -90,15 +159,12 @@ pub fn why_line(r: &cbb_core::why::Reason) -> String {
         "nothing_here" => format!(
             "{} {}",
             tr!("The group's records give this device nothing."),
-            tr!("Ask the group's root about this device.")
+            tr!("Ask the group's main device about this device.")
         ),
-        "change_arriving" => {
-            tr!("A change of the group's root is arriving: CBB asks the other devices for it.").to_string()
-        }
-        "stopped" => format!(
+        "key_copied" => format!(
             "{} {}",
-            tr!("The group's records stop the exchange."),
-            tr!("The group's root decides on its alerts.")
+            tr!("This device's key was copied: another device uses it too."),
+            tr!("Leave the group here, and add this device again.")
         ),
         "behind" => format!(
             "{} {}",
@@ -124,6 +190,24 @@ pub fn why_line(r: &cbb_core::why::Reason) -> String {
                 )
             )
         }
+        "damaged" => {
+            let cause = if crate::error::show_details() { format!(" ({})", r.detail) } else { String::new() };
+            format!(
+                "{}{cause} {}",
+                tr!("The saved group of this device is damaged."),
+                tr!(
+                    "Leave the group here (cbb leave), then join it again; on the main device take the group back with its recovery key (cbb recovery)."
+                )
+            )
+        }
+        "disk_full" => {
+            let cause = if crate::error::show_details() { format!(" ({})", r.detail) } else { String::new() };
+            format!(
+                "{}{cause} {}",
+                tr!("This device's storage is full."),
+                tr!("Free up some space, then restart this device.")
+            )
+        }
         "group_older" => {
             let cause = if crate::error::show_details() { format!(" ({})", r.detail) } else { String::new() };
             format!(
@@ -138,7 +222,6 @@ pub fn why_line(r: &cbb_core::why::Reason) -> String {
             tr!("Turn sync on.")
         ),
         "sync_off" => format!("{} {}", tr!("Sync is off on this device."), tr!("Turn sync on.")),
-        "only_device" => format!("{} {}", tr!("This is the group's only device."), tr!("Add a phone or a computer.")),
         "away_off" => format!("{} {}", tr!("No device of the group is on this network."), tr!("Turn on Internet.")),
         "new_network" => format!(
             "{} {}",
@@ -155,50 +238,24 @@ pub fn why_line(r: &cbb_core::why::Reason) -> String {
         }
         "not_met" => format!(
             "{} {}",
-            tr!("Days since this device last met its group: {}.", r.value),
-            tr!("Turn on another device of the group. If this device was removed, leave the group on it.")
-        ),
-        "no_hub" => format!(
-            "{} {}",
-            tr!("Internet is on, but the group has no hub."),
-            tr!("Make a computer on the local network the hub, in its advanced settings.")
-        ),
-        "hub_not_met" => format!(
-            "{} {}",
-            tr!("Internet is on, but this device has not been on the hub's local network yet."),
+            tr!("Days since this device last met the main device of its group: {}.", r.value),
             tr!(
-                "Connect it once to the hub's local network while the hub is on: then it reaches the hub from anywhere."
+                "Turn the main device on. If the group moved to another device without this one, or this device was removed, leave the group on it and add it again."
             )
         ),
-        "tunnel_blocked" => format!(
-            "{} {}",
-            tr!("The tunnel to the hub {} does not get through.", r.device),
-            tr!("This network may block tunnels: turn on the tunnel's disguise on the hub.")
-        ),
-        "hub_unreachable" => {
-            format!("{} {}", tr!("The hub {} does not answer.", r.device), tr!("Check that the hub is on and online."))
-        }
         "host_silent" => format!(
             "{} {}",
-            tr!("The group's main device {} does not answer.", r.device),
+            if r.device.is_empty() {
+                tr!("The group's main device does not answer.").to_string()
+            } else {
+                tr!("The group's main device {} does not answer.", r.device)
+            },
             tr!("Turn it on and bring it to this network.")
         ),
         "alone" => format!(
             "{} {}",
             tr!("Connected, but no other device of the group is online."),
             tr!("Turn on another device of the group.")
-        ),
-        "relay_down" => format!(
-            "{} {}",
-            tr!("The relay does not answer."),
-            tr!("Check the internet connection; CBB tries again by itself.")
-        ),
-        "hub_waiting" => format!(
-            "{} {}",
-            tr!("This device is the hub, and no device has connected yet."),
-            tr!(
-                "Devices that connect over the internet reach it after they connect once to its local network with Internet on."
-            )
         ),
         "muted" if r.until_ms > 0 => format!(
             "{} {}",
@@ -213,24 +270,9 @@ pub fn why_line(r: &cbb_core::why::Reason) -> String {
             tr!("This device is muted: its copies do not reach the group."),
             tr!("cbb unmute -on with this device's name ends it.")
         ),
-        "forwarder_down" => format!(
-            "{} {}",
-            tr!("The forwarder does not take this hub."),
-            tr!("Devices that connect over the internet may not reach it; CBB tries again by itself.")
-        ),
-        "entries_stale" => format!(
-            "{} {}",
-            tr!("The list of the forwarders' entry points is out of date."),
-            tr!("Update CBB on a computer of the group.")
-        ),
         "newer" => {
             format!("{} {}", tr!("The group has records of a newer version."), tr!("Update CBB on this device."))
         }
-        "unreached" => format!(
-            "{} {}",
-            tr!("Devices on the local network cannot connect to this one: {}.", r.devices.join(", ")),
-            tr!("Let CBB through this computer's firewall.")
-        ),
         "devices_offline" => tr!("Offline: {}.", r.devices.join(", ")).to_string(),
         "devices_sync_off" => tr!("Sync is off on: {}.", r.devices.join(", ")).to_string(),
         "devices_muted" => tr!("Muted: {}.", r.devices.join(", ")).to_string(),
@@ -262,49 +304,128 @@ pub fn os_name(os: &str) -> &'static str {
     }
 }
 
+/// On the main device, which other phones and computers have the newest copy of
+/// the group, and which do not have it yet.
+pub fn group_copies(devices: &[Device]) -> String {
+    let of = |has| {
+        let names: Vec<&str> = devices.iter().filter(|d| d.group_copy == Some(has)).map(|d| d.name.as_str()).collect();
+        names.join(", ")
+    };
+    let (has, not) = (of(true), of(false));
+    let mut w = String::new();
+    if !has.is_empty() {
+        let _ = writeln!(w, "{}", tr!("The newest copy of the group is also on: {}.", has));
+    }
+    if !not.is_empty() {
+        let _ = writeln!(w, "{}", tr!("Not yet on: {}. They get it when they connect.", not));
+    }
+    if w.is_empty() {
+        let _ = writeln!(
+            w,
+            "{}",
+            tr!("No other device keeps a copy of the group: if this one is lost, the group is lost with it.")
+        );
+    }
+    w
+}
+
+/// On the main device, the admins, and about whose devices it asks its person.
+pub fn admins(devices: &[Device], alone: bool) -> String {
+    let of = |fits: &dyn Fn(&Device) -> bool| {
+        let names: Vec<&str> = devices.iter().filter(|d| d.admin && fits(d)).map(|d| d.name.as_str()).collect();
+        names.join(", ")
+    };
+    let all = of(&|_| true);
+    let mut w = String::new();
+    if all.is_empty() {
+        let _ = writeln!(w, "{}", tr!("The group has no admins: cbb admin <name or device ID> makes one."));
+    } else {
+        let _ = writeln!(w, "{}", tr!("Admins: {}.", all));
+    }
+    if !alone {
+        let _ = writeln!(
+            w,
+            "{}",
+            tr!("This device asks you about each device that an admin adds (cbb admin -alone on changes that).")
+        );
+        return w;
+    }
+    let file = |d: &Device| d.store == "file";
+    let (alone, once) = (of(&|d| d.adds_alone), of(&|d| !d.adds_alone && !file(d)));
+    if !alone.is_empty() {
+        let _ = writeln!(w, "{}", tr!("Their devices come in without a question here: {}.", alone));
+    }
+    if !once.is_empty() {
+        let _ = writeln!(w, "{}", tr!("This device asks you once more about: {}.", once));
+    }
+    let files = of(&file);
+    if !files.is_empty() {
+        let _ = writeln!(w, "{}", tr!("It always asks you about these, whose keys are in a file: {}.", files));
+    }
+    w
+}
+
+/// Why nothing syncs any more, in a group that was closed.
+fn closed(st: &Status) -> Option<&cbb_core::why::Reason> {
+    st.why.first().filter(|r| r.code == "group_closed")
+}
+
 /// Whether sync is on, and until when it is off, as Go's syncLine.
 pub fn sync_line(st: &Status) -> String {
+    if let Some(r) = closed(st) {
+        return why_line(r);
+    }
     if st.mode == "shared" {
         return tr!("Sync is on: copies here go to the group, and the group's copies come here.").to_string();
     }
     let until =
         if st.sync_until_ms != 0 { crate::cli::local_minute(st.sync_until_ms) } else { "cbb sync on".to_string() };
-    tr!(
-        "Sync is off until {}: this clipboard is this device's own; cbb paste prints the group's text, and cbb copy sends to the group.",
-        until
-    )
+    tr!("Sync is off until {}: copies here stay on this device, and the group's copies do not come here.", until)
 }
 
-/// The way over the internet: whether it is on, through which hub, and what
+/// The server of the group, for the person: the project's own, or another.
+pub fn server_text(a: &crate::control::Away) -> String {
+    match (a.project, a.secret_path) {
+        (true, _) => tr!("{}, the server of the CBB project", a.address),
+        (_, true) => tr!("{}, the group's own server, with a secret path", a.address),
+        _ => tr!("{}, the group's own server", a.address),
+    }
+}
+
+/// The way over the internet: whether it is on, through which server, and what
 /// is wrong with it. Empty where nobody knows, as in no group.
 pub fn away_text(st: &Status) -> String {
     let Some(a) = &st.away else { return String::new() };
     if !a.on {
         return tr!("Sync over the internet: off (cbb global on turns it on).\n").into();
     }
-    let mut w = match (a.serving, a.hub.is_empty()) {
-        (true, _) => tr!("Sync over the internet: on; this computer is a hub of the group.").to_string(),
-        (_, true) => tr!("Sync over the internet: on, but no device of the group is a hub.").into(),
-        _ if a.connected => tr!("Sync over the internet: on, through the hub {} ({}).", a.hub, a.address),
-        _ => tr!("Sync over the internet: on, but the hub {} ({}) is not connected.", a.hub, a.address),
+    let mut w = if a.connected {
+        tr!("Sync over the internet: on, through {}.", server_text(a))
+    } else {
+        tr!("Sync over the internet: on, but not connected to {}.", server_text(a))
     };
     w.push('\n');
-    let shares = match (a.shares_user, a.closed) {
-        (false, _) => None,
-        (true, true) => Some(tr!(
-            "Its server runs as the user of the CBB service, and the system keeps it from the service's files."
-        )),
-        (true, false) => Some(tr!(
-            "Its server runs as the user of the CBB service: whoever broke into it could read this device's keys. An installation with administrator rights gives it a user of its own."
-        )),
-    };
-    if let Some(line) = shares {
-        let _ = writeln!(w, "  {line}");
+    if a.connected {
+        let _ = match a.most_text {
+            0 => writeln!(
+                w,
+                "  {}",
+                tr!("A text for a device that is offline waits for it there until its time is over.")
+            ),
+            most => writeln!(
+                w,
+                "  {}",
+                tr!(
+                    "A text for a device that is offline waits for it there until its time is over; it may have up to {} KB.",
+                    most.div_ceil(1024)
+                )
+            ),
+        };
     }
-    for p in [&a.problem, &a.hub_problem].into_iter().filter(|p| !p.is_none()) {
-        let _ = writeln!(w, "  {}", crate::l10n::translate(&p.message));
-        if crate::error::show_details() && !p.details.is_empty() {
-            let _ = writeln!(w, "  {}", p.details);
+    if !a.problem.is_none() {
+        let _ = writeln!(w, "  {}", crate::l10n::translate(&a.problem.message));
+        if crate::error::show_details() && !a.problem.details.is_empty() {
+            let _ = writeln!(w, "  {}", a.problem.details);
         }
     }
     w
@@ -353,12 +474,6 @@ fn write_devices(w: &mut String, devs: &[Device], newest: &str, now_ms: i64) {
             ver += " (old)";
             old = true;
         }
-        let mut role = d.role.clone();
-        if d.forward_only {
-            role += tr!(", hub that only passes copies on");
-        } else if d.hub {
-            role += ", hub";
-        }
         let mut mode = match d.mode.as_str() {
             "shared" => "on",
             "own" => "off",
@@ -372,7 +487,7 @@ fn write_devices(w: &mut String, devs: &[Device], newest: &str, now_ms: i64) {
             name,
             os_name(&d.os).to_string(),
             ver,
-            role,
+            d.role.clone(),
             admin.to_string(),
             keys(d).to_string(),
             mode,
@@ -382,7 +497,7 @@ fn write_devices(w: &mut String, devs: &[Device], newest: &str, now_ms: i64) {
     }
     table(w, &rows);
     if unlisted {
-        w.push_str(tr!("* not in the devices list yet; the group's root adds it when they meet.\n"));
+        w.push_str(tr!("* not in the devices list yet; the group's main device adds it when they meet.\n"));
     }
     if old {
         let _ = writeln!(
@@ -466,6 +581,74 @@ mod tests {
         assert!(!of("sync_off").contains("Why it does not sync"));
     }
 
+    /// Status says that the recovery key of before is still needed.
+    #[test]
+    fn the_key_that_moved_the_group() {
+        let of = |kind: &str| {
+            let notices = vec![serde_json::json!({ "kind": kind })];
+            write_status(&Status { group: "g".into(), notices, ..Default::default() }, &[], 1, "")
+        };
+        let last = of("last_recovery_key");
+        assert!(last.contains("Keep the recovery key that moved the group here"), "{last}");
+        assert!(last.contains("both recovery keys are needed"), "{last}");
+        assert!(!of("another").contains("recovery key"));
+        let of = |args: serde_json::Value| {
+            let notices = vec![serde_json::json!({ "kind": "former_recovery_key", "args": args })];
+            write_status(&Status { group: "g".into(), notices, ..Default::default() }, &[], 1, "")
+        };
+        let paper = of(serde_json::json!({ "name": "Phone" }));
+        assert!(paper.contains("Phone has the new copy of the group. A recovery key"), "{paper}");
+        assert!(paper.contains("cbb recovery -destroy") && !paper.contains("YubiKey"), "{paper}");
+        let card = of(serde_json::json!({ "yubikey": "11223344", "slot": "95" }));
+        assert!(card.contains("It is on the YubiKey 11223344, in slot 95.") && !card.contains("has the new"), "{card}");
+    }
+
+    /// cbb admin says about whose devices the main device asks.
+    #[test]
+    fn the_admins_and_about_whom_it_asks() {
+        let admin = |name: &str, adds_alone, store: &str| Device {
+            name: name.into(),
+            admin: true,
+            adds_alone,
+            store: store.into(),
+            ..Default::default()
+        };
+        assert!(admins(&[], true).starts_with("The group has no admins"));
+        let all = [admin("Mac", true, ""), admin("Pixel", false, ""), admin("Office PC", false, "file")];
+        let w = admins(&all, false);
+        assert!(w.contains("Admins: Mac, Pixel, Office PC.") && w.contains("about each device"), "{w}");
+        assert!(!w.contains("without a question"), "{w}");
+        let w = admins(&all, true);
+        assert!(w.contains("come in without a question here: Mac."), "{w}");
+        assert!(w.contains("once more about: Pixel."), "{w}");
+        assert!(w.contains("whose keys are in a file: Office PC."), "{w}");
+        assert!(!admins(&all[..1], true).contains("once more"));
+    }
+
+    /// Status names each device whose key another one uses too.
+    #[test]
+    fn a_device_whose_key_is_copied() {
+        let of = |args: serde_json::Value| {
+            let notices = vec![serde_json::json!({ "kind": "device_key_copied", "args": args })];
+            write_status(&Status { group: "g".into(), notices, ..Default::default() }, &[], 1, "")
+        };
+        let w = of(serde_json::json!({ "device": "ab12", "name": "laptop" }));
+        assert!(w.contains("The key of laptop was copied") && w.contains("(cbb remove) and added again"), "{w}");
+        let w = of(serde_json::json!({ "device": "ab12", "name": "" }));
+        assert!(w.contains("The key of ab12 was copied"), "a device without a name is there by its ID: {w}");
+    }
+
+    /// Status says that the owner key signed two states of the group, and what
+    /// the person does then.
+    #[test]
+    fn an_owner_key_that_signed_twice() {
+        let notices = vec![serde_json::json!({ "kind": "group_conflict", "args": {} })];
+        let w = write_status(&Status { group: "g".into(), notices, ..Default::default() }, &[], 1, "");
+        assert!(w.contains("signed two different states") && w.contains("(sudo cbb recovery there)"), "{w}");
+        let none = write_status(&Status { group: "g".into(), ..Default::default() }, &[], 1, "");
+        assert!(!none.contains("owner key"), "{none}");
+    }
+
     /// Every reason docs/apps.md lists has its own words here, with what
     /// to do; a code it does not know is shown as it is.
     #[test]
@@ -478,7 +661,7 @@ mod tests {
             .flat_map(|l| l.split(" |").next().unwrap().split(", "))
             .map(|c| c.trim_matches('`'))
             .collect();
-        assert_eq!(codes.len(), 24, "{codes:?}");
+        assert_eq!(codes.len(), 25, "{codes:?}");
         let mut once = codes.clone();
         once.sort_unstable();
         once.dedup();
@@ -492,6 +675,12 @@ mod tests {
             value: "0.7.0".into(),
             detail: String::new(),
         };
+        // And no other: a reason that nobody gives any more has no words here.
+        let said = include_str!("status_text.rs").split("pub fn why_line").nth(1).unwrap();
+        let said = said.split("\n}\n").next().unwrap().lines().filter_map(|l| l.strip_prefix("        \""));
+        for code in said.filter_map(|l| l.split('"').next()) {
+            assert!(codes.contains(&code), "{code} is not in docs/apps.md");
+        }
         for code in codes {
             for until in [0, 1_800_000_000_000] {
                 let line = why_line(&reason(code, until));
@@ -499,16 +688,14 @@ mod tests {
             }
         }
         assert!(why_line(&reason("devices_offline", 0)).contains("deck, pi"));
-        for of_a_device in ["tunnel_blocked", "host_silent"] {
-            assert!(why_line(&reason(of_a_device, 0)).contains("mac"));
-        }
+        assert!(why_line(&reason("host_silent", 0)).contains("mac"));
         assert!(why_line(&reason("update", 0)).contains("0.7.0"));
         assert_ne!(why_line(&reason("muted", 0)), why_line(&reason("muted", 1_800_000_000_000)));
         assert_eq!(why_line(&reason("from_later", 0)), "from_later");
     }
 
     use super::*;
-    use crate::control::Away;
+    use crate::control::{Away, Problem};
 
     #[test]
     fn devices_table() {
@@ -547,47 +734,38 @@ mod tests {
             "NAME              SYSTEM  VERSION      ROLE    ADMIN  KEYS       SYNC       SEEN     ID\n\
              pi (this device)  Linux   0.6.0        member  root   hardware   on         online   aa\n\
              phone *           iOS     0.5.0 (old)  phone          in a file  off muted  3 h ago  bb\n\
-             * not in the devices list yet; the group's root adds it when they meet.\n\
+             * not in the devices list yet; the group's main device adds it when they meet.\n\
              (old): below CBB 0.6.0, the newest release the group passed around; update it.\n"
         );
     }
 
+    /// The way over the internet names the server of the group: that it is the
+    /// project's or the group's own, never its secret path, and what is wrong.
     #[test]
-    fn hubs_in_the_table() {
-        let d = |id: &str, hub, forward_only| Device {
-            id: id.into(),
-            name: id.into(),
-            os: "linux".into(),
-            role: "member".into(),
-            listed: true,
-            hub,
-            forward_only,
+    fn the_server_of_the_group() {
+        let text = |a: &Away| away_text(&Status { away: Some(a.clone()), ..Default::default() });
+        assert_eq!(text(&Away::default()), "Sync over the internet: off (cbb global on turns it on).\n");
+        let project = Away {
+            on: true,
+            connected: true,
+            project: true,
+            address: "cbb.tools:443".into(),
+            most_text: 16_000,
             ..Default::default()
         };
-        let mut w = String::new();
-        write_devices(&mut w, &[d("deck", true, false), d("nas", true, true), d("pi", false, false)], "0.6.0", 0);
-        let line = |id: &str| w.lines().find(|l| l.starts_with(id)).unwrap_or_default().to_string();
-        assert!(line("deck").contains("member, hub "), "{w}");
-        assert!(line("nas").contains("member, hub that only passes copies on"), "{w}");
-        assert!(!line("pi").contains("hub"), "{w}");
-    }
-
-    /// A hub whose server has no user of its own says so, and whether the
-    /// system keeps the server from the service's files.
-    #[test]
-    fn the_user_of_a_hubs_server() {
-        let text = |shares_user, closed| {
-            let away = Away { on: true, serving: true, shares_user, closed, ..Default::default() };
-            away_text(&Status { away: Some(away), ..Default::default() })
-        };
-        let hub = "Sync over the internet: on; this computer is a hub of the group.\n";
-        assert_eq!(text(false, false), hub);
-        assert_eq!(text(false, true), hub);
-        let shares = format!("{hub}  Its server runs as the user of the CBB service");
-        let closed = text(true, true);
-        assert!(closed.starts_with(&shares) && closed.contains("keeps it from the service's files"), "{closed}");
-        let open = text(true, false);
-        assert!(open.starts_with(&shares) && open.contains("could read this device's keys"), "{open}");
+        assert_eq!(
+            text(&project),
+            "Sync over the internet: on, through cbb.tools:443, the server of the CBB project.\n  \
+             A text for a device that is offline waits for it there until its time is over; it may have up to 16 KB.\n"
+        );
+        let problem = Problem { message: "The server does not answer.".into(), details: String::new() };
+        let own =
+            Away { on: true, address: "203.0.113.7:443".into(), secret_path: true, problem, ..Default::default() };
+        assert_eq!(
+            text(&own),
+            "Sync over the internet: on, but not connected to 203.0.113.7:443, the group's own server, with a secret \
+             path.\n  The server does not answer.\n"
+        );
     }
 
     #[test]
@@ -638,7 +816,6 @@ mod tests {
             ..Default::default()
         };
         let w = |st: &Status| write_status(st, &[], now, "");
-        assert!(w(&Status { stop: "full".into(), ..base.clone() }).contains("The group is stopped"));
         assert!(w(&Status { muted: true, ..base.clone() }).contains("until it is unmuted"));
         assert!(
             w(&Status { muted: true, muted_until_ms: now + day, ..base.clone() })
@@ -697,7 +874,22 @@ mod tests {
         assert!(line("never").contains("not seen here") && line("never").contains(" unknown "), "{w}");
     }
 
-    /// The key level the group's root set is said under the device's line.
+    /// The main device says where its owner key is, and after a move into a chip
+    /// that its admins add nothing alone.
+    #[test]
+    fn where_the_owner_key_is() {
+        let of = |at: &str, notices: Vec<serde_json::Value>| {
+            write_status(&Status { group: "g".into(), owner_key: at.into(), notices, ..Default::default() }, &[], 0, "")
+        };
+        assert!(!of("", Vec::new()).contains("owner key"));
+        for (at, says) in [("chip", "security chip, which asks you"), ("sealed", "sealed on"), ("file", "in a file")] {
+            assert!(of(at, Vec::new()).contains(says), "{at}");
+        }
+        let moved = vec![serde_json::json!({ "kind": "admins_chip_key" })];
+        assert!(of("chip", moved).contains("you confirm each device yourself"));
+    }
+
+    /// The key level that the main device set is said under the device's line.
     #[test]
     fn the_key_level_is_said() {
         let of = |level: &str| {

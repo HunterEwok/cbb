@@ -41,7 +41,7 @@ func fuzzing(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	if g == nil || len(g.members) < 3 {
 		return
 	}
-	target, other, insider := g.hub, g.members[1], g.members[2]
+	target, other, insider := g.main, g.members[1], g.members[2]
 	var h *Device
 	var pid0 string
 	var rss0, fds0 int
@@ -75,12 +75,12 @@ func fuzzing(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		return run(h, fmt.Sprintf("cbbbench-forge -addr %s:8764 fuzz-raw:%d:%d", ip, secs, time.Now().UnixNano()))
 	})
 	r.Case(p+"pairing-window", func() error {
-		code, stop, err := openWindow(ctx, target)
+		// Beside the members' connections it takes those of new devices then.
+		stop, err := keepDoorOpen(ctx, target)
 		if err != nil {
 			return err
 		}
 		defer stop()
-		_ = code
 		return run(h, fmt.Sprintf("cbbbench-forge -addr %s:8764 fuzz-raw:%d:%d", ip, secs, time.Now().UnixNano()))
 	})
 	r.Case(p+"control-socket", func() error {

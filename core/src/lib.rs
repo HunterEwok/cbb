@@ -91,7 +91,6 @@ pub mod api;
 pub mod arrange;
 #[cfg(feature = "web")]
 pub mod attest;
-pub mod benchtime;
 pub mod bug;
 pub mod bus;
 pub mod bytes;
@@ -102,7 +101,9 @@ pub mod error;
 #[cfg(feature = "fuzzing")]
 #[allow(clippy::expect_used, clippy::panic, reason = "a fuzz target reports a broken promise by panicking")]
 pub mod fuzzing;
-pub mod http;
+mod gather;
+#[cfg(feature = "http2")]
+pub mod http2;
 pub mod keyboard;
 pub mod mailbox;
 pub mod media;
@@ -127,5 +128,4 @@ pub mod tls;
 mod vectors;
 #[cfg(test)]
 mod verdicts;
-pub mod vless;
 pub mod why;

@@ -25,5 +25,8 @@ class KeepWindowTest {
         w.opened(400_000)
         assertTrue(w.isOpen(420_000))
         assertFalse(w.isOpen(430_000))
+        w.opened(500_000)
+        w.close()
+        assertFalse("closed before its time", w.isOpen(500_000))
     }
 }

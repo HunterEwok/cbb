@@ -7,7 +7,13 @@
 
 use std::sync::Weak;
 
-use cbb_api::v1::{self as api, process_answer::Answer, process_open, process_state::State, request::Op};
+use cbb_api::v1::{
+    self as api,
+    process_answer::Answer,
+    process_open,
+    process_state::{State, carried::Stage},
+    request::Op,
+};
 use cbb_api::v1::{ProcessOpen, response::Result as R};
 use cbb_engine::error::refused;
 
@@ -19,14 +25,17 @@ use crate::control::{EngineError, Process};
 /// gone, and this device would let others in, or wait to be let in, unseen.
 const LEFT_AFTER: Duration = Duration::from_secs(30);
 
+/// In so many steps the service waits that long.
+const STEPS: u32 = 30;
+
 /// How long `process` waits for news at most.
 const NEWS: Duration = Duration::from_millis(500);
 
 /// The process that somebody follows on the socket.
 pub(super) struct Followed {
     me: Weak<Service>,
-    /// Its ID, and when somebody last asked about it.
-    process: Mutex<Option<(String, Instant)>>,
+    /// Its ID, and how often somebody asked about it.
+    process: Mutex<Option<(String, u64)>>,
 }
 
 impl Followed {
@@ -35,16 +44,16 @@ impl Followed {
     }
 
     /// Somebody asked about `process`, which may not be the one followed.
-    fn asked(&self, process: &str) {
-        if let Some((id, at)) = &mut *self.process.lock().unwrap()
+    pub fn asked(&self, process: &str) {
+        if let Some((id, times)) = &mut *self.process.lock().unwrap()
             && id == process
         {
-            *at = Instant::now();
+            *times += 1;
         }
     }
 
     fn begin(&self, process: &str) -> Result<()> {
-        *self.process.lock().unwrap() = Some((process.into(), Instant::now()));
+        *self.process.lock().unwrap() = Some((process.into(), 0));
         let (me, id) = (self.me.clone(), process.to_owned());
         let looks = std::thread::Builder::new().name("cbb-followed".into());
         looks.spawn(move || leave_unasked(&me, &id, LEFT_AFTER)).context(cbb_core::en!("cannot start a thread"))?;
@@ -52,30 +61,42 @@ impl Followed {
     }
 }
 
-/// Leaves `process` once nobody asked about it for `patience`.
+/// Leaves `process` once nobody asked about it for `patience`. It is counted in
+/// steps, not by a clock: some go on while the computer sleeps, and after that whoever
+/// follows an invitation needs a moment to ask again.
 pub(super) fn leave_unasked(me: &Weak<Service>, process: &str, patience: Duration) {
+    let (step, mut quiet, mut seen) = (patience / STEPS, 0, None);
     loop {
         let Some(svc) = me.upgrade() else { return };
-        let left = match &*svc.followed.process.lock().unwrap() {
-            Some((id, at)) if id == process => patience.saturating_sub(at.elapsed()),
+        let asked = match &*svc.followed.process.lock().unwrap() {
+            Some((id, times)) if id == process => Some(*times),
             _ => return,
         };
-        if left.is_zero() {
+        if seen != asked {
+            (seen, quiet) = (asked, 0);
+        }
+        if quiet >= STEPS || patience.is_zero() {
             if svc.close_process(process).is_ok() {
                 (svc.log)("cbb: nobody waits for the device that joins any more");
             }
             return;
         }
         drop(svc);
-        std::thread::sleep(left);
+        std::thread::sleep(step);
+        quiet += 1;
     }
 }
 
 impl Service {
-    /// cbb pair on the main device: with the digits or the code of the new
-    /// device it looks for that one, with neither it shows a code of its own.
-    pub(super) fn pair(&self, typed: &[u8]) -> Result<Message> {
-        self.add(typed, String::new())
+    /// cbb pair on a device of the group. On the main one, with the digits or
+    /// the code of the new device it looks for that one, with neither it shows a
+    /// code of its own, and with the `code` of a request it asks about the device
+    /// whose code an admin brought. An admin takes what was typed to the main one.
+    pub(super) fn pair(&self, h: &Header, typed: &[u8]) -> Result<Message> {
+        if h.code.is_empty() {
+            return self.add(typed, String::new());
+        }
+        self.begin(process_open::Kind::AdmitRequest(process_open::AdmitRequest { request: h.code.clone() }))
     }
 
     fn add(&self, typed: &[u8], replaces: String) -> Result<Message> {
@@ -90,19 +111,31 @@ impl Service {
     }
 
     /// cbb pair on a device in no group: it joins by the code of the main
-    /// device, or shows its own code and digits.
+    /// device, or shows its own code and digits. With an invitation the person
+    /// agreed to reach a server on the internet.
     pub(super) fn join(&self, h: &Header, code: &[u8]) -> Result<Message> {
-        self.join_by(&h.kind, code, String::new())
+        use process_open::join::Code;
+        if h.kind != "invite" {
+            return self.join_by(code, String::new());
+        }
+        let join =
+            process_open::Join { code: Some(Code::Invite(text(code)?)), consent: h.consent, ..Default::default() };
+        self.begin(process_open::Kind::Join(join))
     }
 
-    fn join_by(&self, kind: &str, code: &[u8], replaces: String) -> Result<Message> {
+    fn join_by(&self, code: &[u8], replaces: String) -> Result<Message> {
         use process_open::join::{Code, OwnCode};
-        let code = match (kind, text(code)?) {
-            ("invite", invite) => Code::Invite(invite),
-            (_, code) if code.is_empty() => Code::OwnCode(OwnCode {}),
-            (_, code) => Code::Qr(code),
+        let code = match text(code)? {
+            code if code.is_empty() => Code::OwnCode(OwnCode {}),
+            code => Code::Qr(code),
         };
         self.begins(process_open::Kind::Join(process_open::Join { code: Some(code), ..Default::default() }), replaces)
+    }
+
+    /// cbb invite: an invitation for a device on another network.
+    pub(super) fn invite(&self, h: &Header) -> Result<Message> {
+        let expires_s = u32::try_from(h.expires).unwrap_or_default();
+        self.begin(process_open::Kind::Invite(process_open::Invite { expires_s }))
     }
 
     /// Begins a process, which goes on while somebody asks about it.
@@ -140,7 +173,7 @@ impl Service {
                 return Err(error(refused("process/unknown", "There is no such process.")));
             }
             "typed" if self.in_group() => return self.add(typed, process),
-            "typed" => return self.join_by("", typed, process),
+            "typed" => return self.join_by(typed, process),
             "close" => {
                 self.close_process(&process)?;
                 return Ok(control::reply(Header::default(), Vec::new()));
@@ -183,6 +216,7 @@ fn stands(process: String, state: Option<api::ProcessState>) -> Result<Message> 
         }
         Some(State::ShowCode(c)) => {
             (p.qr, p.digits, p.expires_ms, p.strange) = (c.qr, c.digits, c.expires_ms, c.strange);
+            p.invite = c.invite;
             if let Some(e) = c.digits_error {
                 why(&mut p, &error(e));
             }
@@ -198,10 +232,25 @@ fn stands(process: String, state: Option<api::ProcessState>) -> Result<Message> 
             }
             .into();
             p.store = super::group::store(c.key).into();
-            p.name = c.name;
+            (p.name, p.then_alone, p.fingerprint) = (c.name, c.then_alone, c.fingerprint);
+            p.by = c.accepted_by.map(|d| d.name).unwrap_or_default();
             "confirm"
         }
+        Some(State::NeedCode(_)) => "code",
+        Some(State::Carried(c)) => {
+            let stage = match c.stage() {
+                Stage::Waits => "waits",
+                Stage::Asks => "asks",
+                Stage::Looks | Stage::Unspecified => "looks",
+            };
+            (p.name, p.main) = (c.name, c.main.map(|d| d.name).unwrap_or_default());
+            stage
+        }
         Some(State::SentToRoot(_)) => "asked",
+        Some(State::ShowFingerprint(f)) => {
+            p.fingerprint = f.fingerprint;
+            "fingerprint"
+        }
         Some(State::Failed(f)) => {
             let e = error(f.error.unwrap_or_default());
             if !f.retry {

@@ -9,26 +9,30 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Arc, Mutex};
 
 use cbb_core::bus::DeviceId;
-use cbb_core::bus::clip::Times;
+use cbb_core::bus::clip::{Content, Times};
 use cbb_core::bus::error::{Error, Kind};
 use cbb_core::bus::group::{Made, create};
 use cbb_core::bus::local::Time;
+use cbb_core::bus::mail::NoMail;
+use cbb_core::bus::mark;
 use cbb_core::bus::member::{About, Event, Member, Waiting};
 use cbb_core::bus::memory::Room;
 use cbb_core::bus::node::{DeviceKey, Diagnostics, Parts, Signer};
-use cbb_core::bus::owner::OwnerKey;
+use cbb_core::bus::owner::{InChip, OwnerKey, new_seed};
 use cbb_core::bus::records::{MemoryRecords, Records as _};
 use cbb_core::bus::transport::{Flying, Network, Nowhere, To, Transport};
 use cbb_core::random::testing::Repeats;
 use cpb::device::names::{Role, StopReason};
 
-use super::{DAY, Failure, MINUTE, RESTLESS, Random, watch::Watch};
-use crate::group::{Group, HOST, ONE, Says};
+use super::{DAY, Failure, MINUTE, RESTLESS, Random, in_chip, watch::Watch};
+use crate::group::{Group, HOST, ONE, Says, plain};
 
 /// The host on the network of a run, and somebody who hears and says
 /// everything there.
 const ME: DeviceId = DeviceId([1; 32]);
 const SOMEBODY: DeviceId = DeviceId([2; 32]);
+/// What the host says of itself.
+const MAC: mark::Says = mark::Says { key: mark::KeyPlace::Hardware, kind: mark::DeviceKind::Computer };
 
 /// What a run did, for a look at whether the runs reach everything.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -43,6 +47,8 @@ pub struct Life {
     /// The power went after that.
     pub cuts: usize,
     pub closed: usize,
+    /// The changes that waited for the person at the chip.
+    pub waited: usize,
     pub messages: usize,
     /// The sum of everything that went over the network.
     pub sum: u64,
@@ -103,12 +109,16 @@ struct Alone {
     others: Group<'static>,
     /// Whether the device key is held outside.
     outside: bool,
+    /// The owner key is in a chip.
+    chip: bool,
     net: Network,
     /// Messages of another group.
     foreign: Vec<Vec<u8>>,
     full: bool,
     boots: u32,
     copies: usize,
+    /// The private and the public key of the group owner.
+    owner: Option<(zeroize::Zeroizing<Vec<u8>>, Vec<u8>)>,
     /// How long a copy lives, when the host said that it is so.
     lifetime: Option<u64>,
     /// The closure went to the host.
@@ -136,6 +146,7 @@ impl Alone {
         net.hold();
         Alone {
             outside: random.of(30),
+            chip: in_chip(number),
             now: 1 + random.below(100 * MINUTE),
             random,
             records: MemoryRecords::default(),
@@ -145,6 +156,7 @@ impl Alone {
             full: false,
             boots: 0,
             copies: 0,
+            owner: None,
             lifetime: None,
             closing: false,
             watch: Watch::of(Vec::new()),
@@ -164,6 +176,7 @@ impl Alone {
         Parts {
             records: Box::new(self.records.clone()),
             transport,
+            mail: Box::new(NoMail),
             key,
             log: Box::new(move |line| log.lock().unwrap().push(line.to_owned())),
             diagnostics: Diagnostics::Release,
@@ -202,8 +215,10 @@ impl Alone {
     /// Makes a group; None when something went wrong with it, or when nobody
     /// kept its recovery key.
     fn make(&mut self) -> Result<Option<Made>, String> {
-        let key = OwnerKey::random().map_err(|e| e.to_string())?;
-        self.watch = Watch::of(vec![key.private().to_vec(), key.seed().unwrap().to_vec()]);
+        let seed = new_seed().map_err(|e| e.to_string())?;
+        let key = OwnerKey::of_seed(&seed).map_err(|e| e.to_string())?;
+        self.owner = Some((key.private().to_vec().into(), key.public_key().to_vec()));
+        self.watch = Watch::of(vec![key.private().to_vec(), seed.to_vec()]);
         let mut signs = None;
         let mut trouble = "nothing";
         match self.random.below(8) {
@@ -227,7 +242,7 @@ impl Alone {
         self.tell(format!("a group is made, its device key outside: {}, with {trouble}", self.outside));
         let parts = self.parts(Box::new(Nowhere));
         let owner = Person { key, signs };
-        let made = match create(self.now, parts, Box::new(owner), "Mac") {
+        let made = match create(self.now, parts, Box::new(owner), "Mac", MAC) {
             Ok(made) => made,
             Err(e) => {
                 self.tell(format!("it is not made: {e}"));
@@ -310,7 +325,9 @@ impl Alone {
                 35..50 => {
                     let ms = (1 + self.random.below(60)) * MINUTE;
                     self.tell(format!("a copy lives {ms} ms"));
-                    let set = host.set_lifetimes(self.now, Some(ms), None);
+                    let (private, public) = self.owner.as_ref().ok_or("nobody owns the group")?;
+                    let owner = OwnerKey::of(private, public).ok_or("no owner key")?;
+                    let set = self.sets(&mut host, owner, ms)?;
                     self.lifetime = set.is_ok().then_some(ms);
                     self.did(set)?;
                 }
@@ -324,7 +341,7 @@ impl Alone {
                     let of = self.random.below(self.foreign.len() as u64) as usize;
                     self.tell(format!("message {of} of another group comes"));
                     let bytes = self.foreign[of].clone();
-                    self.net.deliver(&Flying { from: SOMEBODY, to: ME, bytes });
+                    self.net.deliver(&Flying { from: SOMEBODY, to: ME, all: false, bytes, line: Flying::ANY });
                 }
                 85..95 => {
                     let says = self.random.one(&[Says::Yes, Says::No, Says::Nothing, Says::Locked]);
@@ -334,7 +351,13 @@ impl Alone {
                 _ => {
                     self.tell("the closure comes".into());
                     self.closing = true;
-                    self.net.deliver(&Flying { from: SOMEBODY, to: ME, bytes: made.closure.to_vec() });
+                    self.net.deliver(&Flying {
+                        from: SOMEBODY,
+                        to: ME,
+                        all: false,
+                        bytes: made.closure.to_vec(),
+                        line: Flying::ANY,
+                    });
                 }
             }
             self.pass(&mut host, ms)?;
@@ -346,6 +369,27 @@ impl Alone {
         drop(host);
         self.net.set(ME, false);
         Ok(())
+    }
+
+    /// The person sets how long a copy lives. A key in a chip asks them, while the
+    /// host goes on.
+    fn sets(&mut self, host: &mut Member<'_>, mut key: OwnerKey, ms: u64) -> Result<Result<(), Error>, String> {
+        if !self.chip {
+            return Ok(host.set_lifetimes(self.now, Box::new(key), Some(ms), None));
+        }
+        let chip = Box::new(InChip::new(key.public_key()));
+        let set = host.set_lifetimes(self.now, chip, Some(ms), None);
+        if set != Err(Error::Awaits) {
+            return Ok(set);
+        }
+        let (yes, thinks) = (self.random.of(80), self.random.one(&[0, MINUTE, 2 * DAY]));
+        self.tell(format!("the chip asks the person, who confirms after {thinks} ms: {yes}"));
+        self.life.waited += 1;
+        self.pass(host, thinks)?;
+        let content = host.to_sign().ok_or("the host does not know any more what the person is asked about")?.to_vec();
+        key.begin(0, "", &content);
+        let signature = key.ready().and_then(|(_, s)| s).filter(|_| yes);
+        Ok(host.owner_signs(self.now, signature.as_deref()))
     }
 
     fn cut(&mut self) {
@@ -365,9 +409,9 @@ impl Alone {
 
     fn copy(&mut self, host: &mut Member<'_>) -> Result<(), String> {
         self.copies += 1;
-        let (text, secret) = (zeroize::Zeroizing::new(self.watch.text(self.copies)), self.random.of(25));
-        self.tell(format!("the host copies number {}, secret: {secret}", self.copies));
-        let done = if secret { host.secret(self.now, text) } else { host.copy(self.now, text) };
+        let (text, hidden) = (self.watch.text(self.copies), self.random.of(25));
+        self.tell(format!("the host copies number {}, hidden: {hidden}", self.copies));
+        let done = host.copy(self.now, Content { hidden, ..plain(&text) });
         self.did(done.map(drop))
     }
 
@@ -425,7 +469,7 @@ impl Alone {
             true => (Role::HostAfterClosure, Some(Waiting::Stopped(StopReason::GroupClosed))),
             false => (Role::Host, None),
         };
-        if (is.role, waiting) != right || is.group != (0, 1) || !host.devices().is_empty() {
+        if (is.role, waiting) != right || is.group.0 != 0 || !host.devices().is_empty() {
             return Err(format!("the host is {waiting:?} as {is:?}; the group is closed: {}", self.closing));
         }
         if self.closing {
@@ -436,7 +480,7 @@ impl Alone {
         }
         self.copies += 1;
         let text = self.watch.text(self.copies);
-        host.copy(self.now, text.clone().into()).map_err(|e| format!("no last copy: {e:?}"))?;
+        host.copy(self.now, plain(&text)).map_err(|e| format!("no last copy: {e:?}"))?;
         self.pass(host, 1_000)?;
         match host.shown(self.now) {
             Some(_) => Ok(()),

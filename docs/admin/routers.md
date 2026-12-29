@@ -4,8 +4,8 @@
 For administrators running Connect Beyond Borders on an OpenWrt router, an OPNsense firewall, a
 FreeBSD server, or any computer connected to multiple networks.
 
-Because a router stays on and connects to every local network, it works well as an always-on member
-or hub. This page covers restricting the service to the right interfaces, what each installer sets
+Because a router stays on and connects to every local network, it works well as an always-on member.
+This page covers restricting the service to the right interfaces, what each installer sets
 up, how firewall rules work, and how to check the service. For installation commands, see
 [Installing: OpenWrt](../guide/install.md#openwrt) and
 [Installing: FreeBSD](../guide/install.md#freebsd).
@@ -33,8 +33,7 @@ interface boundary regardless of network addressing.
 ## OpenWrt
 
 Supported on OpenWrt 25.12 or later (using `apk`). An OpenWrt router runs `cbb` without
-`cbb-helper`. MIPS (`mips` and `mipsle`) builds sync on the local network only and do not include
-syncing over the internet ([Devices, ports and files](../reference/devices.md)).
+`cbb-helper` ([Devices, ports and files](../reference/devices.md)).
 
 ### What the installer sets up
 
@@ -73,12 +72,10 @@ uci commit cbb
 /etc/init.d/firewall reload     # loads the service's new rules
 ```
 
-### Use the router as a hub
+### A server on the router
 
-On non-MIPS routers, run `cbb global on` and `cbb global hub` as `root` (without `sudo`). When you
-give a public address, `cbb global hub` prompts before adding the hub's UDP rule from `wan` to the
-service's `procd` rules (`/etc/cbb/firewall.hub`). No port forwarding is needed unless another
-router sits in front ([Over the internet: turn it on, on the hub](../guide/over-the-internet.md#2-turn-it-on-on-the-hub)).
+A router with a public address is a good place for [a server of your own](server.md): it needs no port forwarding.
+The server is a program and a service apart, and `cbb` on the router does not know of it.
 
 ### Update and remove on OpenWrt
 
@@ -123,9 +120,6 @@ prompting or `--no-firewall` to print manual commands only.
   anchor persists across filter reloads, and the service appears under **System > Diagnostics >
   Services**. Turn off **Services > mDNS Repeater**, because both use UDP port 5353 and `cbb`
   answers mDNS directly on each LAN interface.
-
-When `cbb global hub` opens the hub's UDP port, it adds the rule to the same `pf` anchor or `ipfw`
-set 17.
 
 **pfSense is not supported:** The installer adds `/usr/local/etc/rc.d/cbb.sh` and prints rules to
 add manually under **Firewall > Rules**, and a pfSense update may remove Connect Beyond Borders.

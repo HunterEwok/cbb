@@ -221,7 +221,7 @@ def draw():
     d.note(360, 288, 'Every device syncs with every other one directly, on the local network.')
     d.save('group')
 
-    # 2. On the local network: no hub.
+    # 2. On the local network: no server.
     items = [('phone', 'Phone', 'with the app', 'key'), ('laptop', 'Laptop', None, ''), ('desktop', 'Desktop', None, ''), ('board', 'Raspberry Pi', 'small device', '')]
     # The cards sit side by side; a translation may widen them, and the picture with them.
     ws = [D.cardw(t, s_, 150) for _, t, s_, _ in items]
@@ -242,65 +242,32 @@ def draw():
     d.note(W / 2, 236, 'No server in the middle: any device can be off, and the others go on syncing.')
     d.save('at-home')
 
-    # 3. Over the internet: the hub.
-    d = D(800, 300, "Over the internet, devices reach the hub through the group's WireGuard tunnel")
-    d.zone(10, 10, 210, 250, 'Internet')
-    d.zone(370, 10, 420, 250, 'Local network')
-    lp = d.card(115, 90, 'laptop', 'Laptop', w=170)
-    ph = d.card(115, 190, 'phone', 'Phone', w=170)
-    hub = d.card(480, 140, 'desktop', 'Hub', 'always on, on the local network', w=180, cls='key', badge='HUB')
-    dk = d.card(705, 90, 'desktop', 'Desktop', w=150)
-    pi = d.card(705, 190, 'board', 'Raspberry Pi', w=150)
-    d.edge([right(lp), (290, 90), (290, 130), left(hub)[:1] + (130,)], 'tunnel')
-    d.edge([right(ph), (290, 190), (290, 150), (left(hub)[0], 150)], 'tunnel')
-    d.labels.append(((300, 140), "WireGuard tunnel", 'tunnel'))
-    tx = (right(hub)[0] + left(dk)[0]) / 2  # one trunk from the hub to its neighbours
-    d.edge([right(hub), (tx, 140)], 'home', end=False, start=True)
-    d.edge([(tx, 90), (tx, 190)], 'home', end=False)
-    d.edge([(tx, 90), left(dk)], 'home')
-    d.edge([(tx, 190), left(pi)], 'home')
-    d.note(400, 288, 'The router forwards UDP port 8764 to the hub, a computer or router of yours on the local network.')
-    d.save('hub')
+    # 3. Over the internet: the server.
+    sw = D.cardw('Server', 'reads nothing', 170)
+    lw = max(D.cardw('Laptop', None, 170), D.cardw('Phone', None, 170))
+    rw = max(D.cardw('Desktop', None, 170), D.cardw('Raspberry Pi', None, 170))
+    gap = 100  # between a zone and the server, for the lines and their label
+    W = max(800, round(lw + rw + sw + 2 * gap + 100))
+    d = D(W, 300, "Over the internet, every device connects to the server over TLS 1.3")
+    d.zone(10, 10, lw + 40, 250, 'Internet')
+    d.zone(W - 10 - rw - 40, 10, rw + 40, 250, 'Local network')
+    lx, rx = 30 + lw / 2, W - 30 - rw / 2
+    lp = d.card(lx, 90, 'laptop', 'Laptop', w=lw)
+    ph = d.card(lx, 190, 'phone', 'Phone', w=lw)
+    sv = d.card(W / 2, 140, 'server', 'Server', 'reads nothing', w=sw, cls='srv')
+    dk = d.card(rx, 90, 'desktop', 'Desktop', w=rw)
+    pi = d.card(rx, 190, 'board', 'Raspberry Pi', w=rw)
+    for side, a, b in ((left, right(lp), right(ph)), (right, left(dk), left(pi))):
+        sx = side(sv)[0]
+        mx = (a[0] + sx) / 2
+        d.edge([a, (mx, 90), (mx, 130), (sx, 130)], 'tunnel', start=True)
+        d.edge([b, (mx, 190), (mx, 150), (sx, 150)], 'tunnel', start=True)
+        d.labels.append(((mx, 140), "TLS 1.3", 'tunnel'))
+    d.edge([bottom(dk), top(pi)], 'home', start=True)
+    d.note(W / 2, 288, 'The server is cbb.tools or one of your own. It keeps a copy for a device that sleeps.')
+    d.save('server')
 
-    # 4. A forwarder.
-    fw_w = D.cardw('Forwarder', 'reads nothing', 170)
-    fwr = 380 + fw_w / 2
-    cw = max(D.cardw('Hub', 'always on, on the local network', 180), D.cardw('Desktop', None, 180))
-    vx = fwr + tw(tr('hub dials out')) + 16 + 24  # the elbow of the hub's line, past its label
-    zlabel = "Your network, behind the provider's NAT"
-    zw = max(cw + 60, tw(tr(zlabel)) * 1.2 + 32)
-    zx = max(560, vx + 25)
-    W = max(900, round(zx + zw + 10))
-    d = D(W, 300, "When the internet cannot reach the hub, it registers with a forwarder")
-    d.zone(10, 10, 210, 250, 'Internet')
-    d.zone(zx, 10, W - 10 - zx, 250, zlabel)
-    hx = zx + (W - 10 - zx) / 2
-    lp = d.card(115, 90, 'laptop', 'Laptop', w=170)
-    ph = d.card(115, 190, 'phone', 'Phone', w=170)
-    fw = d.card(380, 140, 'cloud', 'Forwarder', 'reads nothing', w=170, cls='srv')
-    hub = d.card(hx, 100, 'desktop', 'Hub', 'always on, on the local network', w=cw, cls='key', badge='HUB')
-    dk = d.card(hx, 210, 'desktop', 'Desktop', w=cw)
-    d.edge([right(lp), (250, 90), (250, 130), (left(fw)[0], 130)], 'tunnel')
-    d.edge([right(ph), (250, 190), (250, 150), (left(fw)[0], 150)], 'tunnel')
-    d.labels.append(((250, 140), 'tunnel', 'tunnel'))
-    d.edge([right(fw), (vx, 140), (vx, 100), left(hub)], 'tunnel', start=True)
-    d.labels.append((((fwr + vx) / 2, 140), 'hub dials out', 'tunnel'))
-    d.edge([bottom(hub), top(dk)], 'home', start=True, label='home', at=(hx, 155))
-    d.note(W / 2, 288, 'The forwarder holds no keys: yours on any server, or the project\'s at cbb.tools.')
-    d.save('forwarder')
-
-    # 5. A blind relay.
-    d = D(760, 230, "A blind relay joins two devices and reads nothing")
-    lp = d.card(110, 70, 'laptop', 'Laptop', 'on the internet', w=170)
-    rl = d.card(380, 70, 'cloud', 'Blind relay', 'joins two devices', w=190, cls='srv')
-    mc = d.card(650, 70, 'laptop', 'Mac', 'on the local network', w=170)
-    d.edge([right(lp), left(rl)], 'tunnel', label='tunnel')
-    d.edge([left(mc), right(rl)], 'tunnel', label='tunnel')
-    d.edge([(110, 102), (110, 160), (650, 160), (650, 102)], 'e2e', start=True, label='end-to-end encryption: the relay cannot read it', at=(380, 160))
-    d.note(380, 212, 'It sees which of your devices talk, and when: your own server, or cbb.tools.')
-    d.save('relay')
-
-    # 6. Without the app.
+    # 4. Without the app.
     d = D(720, 230, "Without the app, a computer holds the group")
     rt = d.card(130, 95, 'desktop', 'Linux computer', 'holds the group\'s key', w=210, cls='key', badge='MAIN DEVICE')
     mc = d.card(570, 50, 'laptop', 'Mac', w=170)
@@ -318,7 +285,7 @@ def draw():
 def draw_design():
     """The two diagrams of docs/design.md (English only: the document is)."""
     # The system context (C4 level 1).
-    d = D(1060, 420, "The system context: a group of devices, the user, the systems' clipboards, an optional forwarder or relay, and the release mirror")
+    d = D(1060, 420, "The system context: a group of devices, the user, the systems' clipboards, and the release mirror")
     us = d.card(385, 50, 'user', 'The user', 'copies, pastes, pairs, admits, removes', w=310)
     d.zone(10, 110, 750, 140, 'A CBB group: no central server')
     d.card(135, 175, 'desktop', 'Computers', 'Linux, Mac, Windows, FreeBSD', w=240, cls='key')
@@ -328,19 +295,18 @@ def draw_design():
     cb = d.card(925, 175, 'board', "The systems' clipboards", 'keyboards and screens', w=250)
     d.edge([(760, 175), left(cb)], 'home', label='copy, paste', at=(780, 150))
     d.edge([bottom(us), (385, 110)], 'home', start=True)
-    fw = d.card(210, 355, 'cloud', 'Forwarder or blind relay', "the project's or yours; sees ciphertext only", w=350, cls='srv')
-    d.edge([(210, 250), top(fw)], 'tunnel', start=True, label="over the internet,\nif you choose one", at=(210, 292))
+    d.note(210, 302, 'Over the internet the devices meet at a server, which reads nothing.')
     gh = d.card(760, 355, 'server', 'GitHub or the dl.cbb.tools mirror', 'signed releases', w=340)
     d.edge([top(gh), (760, 250)], 'home', label='cbb update', at=(760, 302))
     d.save('context')
 
     # The containers (C4 level 2).
-    d = D(900, 470, "The containers: the programs of a computer, a phone, a small device and the hub, and how they talk")
+    d = D(900, 470, "The containers: the programs of a computer, a phone, a small device and the server, and how they talk")
     d.zone(10, 10, 500, 290, 'Computer: Linux, macOS, Windows, FreeBSD')
-    sv = d.card(260, 90, 'desktop', 'cbb service (Rust)', 'member protocol, sync, records, keys, tunnel', w=340, cls='key')
+    sv = d.card(260, 90, 'desktop', 'cbb service (Rust)', 'member protocol, sync, records, keys', w=340, cls='key')
     bus = 160
     bx = [96, 260, 424]
-    kids = [d.box(bx[0], 235, 'cbb-helper (Go)', ['TPM keys, attestation', 'checks, TVs, the', 'Bluetooth keyboard'], w=156),
+    kids = [d.box(bx[0], 235, 'cbb-helper (Go)', ['checks of attestations,', 'TVs, the Bluetooth', 'keyboard'], w=156),
             d.box(bx[1], 235, 'Control clients', ['cbb CLI,', 'tray app,', 'Mac app'], w=156),
             d.box(bx[2], 235, 'Session agent', ['in cbb-helper: the', "desktop's clipboard,", 'remote paste'], w=156)]
     d.edge([bottom(sv), (260, bus)], 'home', end=False)
@@ -349,15 +315,15 @@ def draw_design():
         d.edge([(x, bus), top(k)], 'home')
     d.labels.append(((400, 136), 'control socket; pipes to the helper', 'home'))
     d.zone(580, 10, 310, 170, 'Phone: iPhone, Android, Aurora, HarmonyOS')
-    app = d.box(735, 100, 'The app', ['SwiftUI, Compose, Qt or ArkTS', 'on the Rust core: member', 'protocol, records, tunnel'], w=270)
+    app = d.box(735, 100, 'The app', ['SwiftUI, Compose, Qt or ArkTS', 'on the Rust core: member', 'protocol, records'], w=270)
     d.edge([right(sv), (595, 90)], 'pair', start=True)
     d.labels.append(((512, 58), 'member protocol,\nTLS 1.3, TCP 8764', 'pair'))
     wa = d.box(735, 280, 'The watch app', ['Apple Watch, Wear OS,', 'HarmonyOS watch'], w=230)
     d.edge([top(wa), bottom(app)], 'home', start=True, label='the watch link\nof each phone system', at=(735, 205))
     lm = d.card(150, 410, 'board', 'Small device', 'cbb alone: OpenWrt, a Pi', w=250)
     d.edge([(150, 300), top(lm)], 'pair', start=True, label='member protocol', at=(150, 336))
-    hb = d.box(640, 412, 'The hub (a member) and, on the way,', ['a forwarder (cbb forward) or a relay', '(cbb relay): blind, they pass', 'packets only'], w=300, cls='srv')
-    d.edge([(400, 300), (400, 340), (640, 340), top(hb)], 'tunnel', start=True, label='WireGuard (UDP 8764),\nmaybe over VLESS (TCP 443)', at=(520, 340))
+    hb = d.box(640, 412, 'The server with mailboxes', ['cbb-mailbox, at cbb.tools or on', 'a machine of the person:', 'it holds no key and reads nothing'], w=300, cls='srv')
+    d.edge([(400, 300), (400, 340), (640, 340), top(hb)], 'tunnel', start=True, label='the bus in TLS 1.3,\nTCP 443 or 8765', at=(520, 340))
     d.save('containers')
 
 def main():

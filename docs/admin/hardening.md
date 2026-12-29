@@ -30,11 +30,7 @@ leaves your local network until you turn syncing over the internet on.
    Endorsement Key certificate, reach `proven hardware`. If your main device and admins all reach
    `proven hardware`, require attestation with `sudo cbb keys proven` on the main computer
    (or **Settings > Advanced settings > Group > Require attestation** in the app).
-4. **Use a forwarding-only hub on always-on devices without hardware keys.** If your always-on hub
-   is a NAS, router, Raspberry Pi, or Docker container that keeps keys in files, configure it as a
-   **hub that only passes copies on** (`sudo cbb global hub -on DEVICE -forward-only` on the main
-   device). Copies stay sealed end to end past it, so it reads no clipboard content.
-5. **Encrypt every disk.** Enable LUKS (Linux), FileVault (macOS), BitLocker (Windows), or an
+4. **Encrypt every disk.** Enable LUKS (Linux), FileVault (macOS), BitLocker (Windows), or an
    encrypted volume on a NAS. A key stored in a file is safe only as long as the disk stays
    encrypted.
 
@@ -54,13 +50,13 @@ leaves your local network until you turn syncing over the internet on.
   (`install.sh --rootless`) runs under your user account, so any program you run can copy its key
   files. Use the standard system install whenever you have `sudo`.
 - **Pause syncing or mute untrusted clipboards.** Turn **Sync** off (`cbb sync off`) on a computer
-  whose desktop clipboard should stay local while remaining connected (manual `cbb copy` and
-  `cbb paste` still work). To prevent a device from sending copies to the group at all, mute it
+  whose desktop clipboard should stay local while remaining connected. Nothing copied there leaves,
+  also not with `cbb copy`. To prevent a device from sending copies to the group at all, mute it
   from any computer of the group (`sudo cbb mute -on DEVICE`).
-- **Mark secrets and shorten secret lifetimes.** Password manager secrets are skipped
-  automatically, and items sent with `cbb copy -secret` stay in memory only and clear when they
-  expire (60 seconds by default). To shorten the group's secret lifetime down to 5 seconds, run
-  `sudo cbb ttl - 15s` on the main device or an admin ([Command reference](../reference/cli.md)).
+- **Hide passwords and shorten their lifetime.** What a password manager marks is skipped
+  automatically, and a text sent with `cbb copy -hidden` is shown on no screen and clears when it
+  expires (60 seconds by default). To shorten that, down to 5 seconds, run for example
+  `sudo cbb ttl - 15s` on the main device ([Command reference](../reference/cli.md)).
 
 ## Restrict remote paste and quick actions
 
@@ -87,16 +83,12 @@ Both features remain off on every device until that device's own user turns them
   interfaces are excluded ([Routers and FreeBSD](routers.md),
   [Settings and environment variables](../reference/config.md)).
 - **Turn syncing over the internet off where it is not needed.** Run `sudo cbb global off` on devices
-  that never leave the local network so they keep no tunnel keys and stay confined to the local network. On an
+  that never leave the local network, so they stay confined to it. On an
   admin, run `sudo cbb global off -on NAME` to disable it remotely on a lost device.
-- **Prefer a direct hub or your own servers.** Port forwarding or IPv6 to your own hub avoids
-  internet servers altogether. When you need a server on the internet, running your own forwarder
-  or blind relay keeps connection times and IP addresses off `cbb.tools`
-  ([Running your own servers](self-hosting.md)). A hub with a forwarder reveals less metadata than
-  a blind relay.
-- **Disguise tunnels on monitored networks.** Keep AmneziaWG enabled (the default on hubs) and use
-  VLESS over XHTTP behind your own forwarder's website when operating on networks that inspect or
-  block VPN traffic ([Networks that block VPNs](../guide/blocked-networks.md)).
+- **Keep a server of your own apart.** `cbb-mailbox` is a program with a user of its own and none of the group's keys.
+  Its port faces the internet, so a machine that keeps nothing else is the best place for it
+  ([A server of your own](server.md)). After a device was lost, give the server another path, so that
+  the device cannot use its room.
 
 ## Keep software verified and current
 

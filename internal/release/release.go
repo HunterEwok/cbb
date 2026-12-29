@@ -204,7 +204,7 @@ type EntryForwarder struct {
 	// Name is its address as keys.json names its key, host:port, such as
 	// cbb.tools:8764.
 	Name string `json:"name"`
-	// VLESS are the ways in over VLESS for a hub's first registration, the
+	// VLESS are the ways in over VLESS, which only release 0.6 takes, the
 	// one to try first first.
 	VLESS []EntryVLESS `json:"vless,omitempty"`
 }

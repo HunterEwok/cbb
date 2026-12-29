@@ -8,14 +8,16 @@
 # (.github/build-targets.sh, the rustmips job) build and check by, so that
 # what a release names and what its build makes cannot part.
 #
-#   release-programs.sh rust|go|all GOOS GOARCH
+#   release-programs.sh rust|go|all|server GOOS GOARCH
 #
-# rust: the Rust programs of packaging/build.sh's folder (cbb;
+# rust: the programs of packaging/build.sh's folder (cbb;
 # cbbw.exe on Windows; the bug report receiver cbb-bug and the collector
-# cbb-digest on Linux). go: the Go program beside cbb
-# (cbb-helper), none on MIPS, where cbb runs alone.
+# cbb-digest on Linux; cbb-owner-key, in Swift, on a Mac). go: the Go program beside cbb
+# (cbb-helper), none on MIPS, where cbb runs alone. server: cbb-mailbox, which
+# has an archive of its own (packaging/mailbox/archive.sh); none on Windows and
+# MIPS.
 set -eu
-[ $# -eq 3 ] || { echo "usage: release-programs.sh rust|go|all GOOS GOARCH" >&2; exit 2; }
+[ $# -eq 3 ] || { echo "usage: release-programs.sh rust|go|all|server GOOS GOARCH" >&2; exit 2; }
 kind=$1 os=$2 arch=$3
 exe=
 [ "$os" != windows ] || exe=.exe
@@ -27,13 +29,19 @@ mips | mipsle) rust=cbb go= ;;
 	# cbb-bug, the project's receiver of bug reports, and cbb-digest, its
 	# collector, run on a Linux server.
 	[ "$os" != linux ] || rust="cbb cbb-bug cbb-digest"
+	# A Mac's owner key in the Secure Enclave (packaging/macos/owner-key.sh).
+	[ "$os" != darwin ] || rust="cbb cbb-owner-key"
 	;;
 esac
 case $kind in
+server)
+	case $os/$arch in windows/* | */mips*) list= ;; *) list=cbb-mailbox ;; esac
+	exe=
+	;;
 rust) list=$rust ;;
 go) list=$go ;;
 all) list="$rust $go" ;;
-*) echo "usage: release-programs.sh rust|go|all GOOS GOARCH" >&2; exit 2 ;;
+*) echo "usage: release-programs.sh rust|go|all|server GOOS GOARCH" >&2; exit 2 ;;
 esac
 for p in $list; do
 	echo "$p$exe"

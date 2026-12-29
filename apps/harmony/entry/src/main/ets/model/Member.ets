@@ -21,9 +21,11 @@ import { Result } from '../core/Core';
 import { fromBase64, shortLine } from '../core/Bytes';
 import { Engine, failureOf, hex, unhex } from '../core/Engine';
 import { Errors, Failure } from '../core/Errors';
+import { NetworkChanges } from '../core/Network';
 import { OS, osVersion } from '../core/Phone';
 import { t } from '../core/Text';
 import { dropAdmin, ensure, folderKey } from '../core/Keys';
+import { BoardOrder } from './BoardOrder';
 
 // The most bytes the phone fetches of a copy, or sends of shared files.
 const MAX_FETCH_BYTES: number = 200 * 1024 * 1024;
@@ -54,11 +56,8 @@ export interface Device {
   admin?: boolean;
   root?: boolean;
   online?: boolean;
-  // Online through a connected computer that reaches it, not connected here.
-  through?: boolean;
   self?: boolean;
   listed?: boolean;
-  caps?: string[];
   // "shared" or "own" for a device whose sync an admin turns, else "".
   mode?: string;
   version?: string;
@@ -69,10 +68,8 @@ export interface Device {
   // Where its keys are, as it said when it joined: "file", "hardware" or
   // "proven"; "" when unknown.
   keys?: string;
-  // A hub of the group, as this phone knows.
-  hub?: boolean;
   // What this phone may do to it now, as the engine says (Device.actions):
-  // "make_hub", "stop_hub" and the rest.
+  // "rename", "remove" and the rest.
   may?: string[];
 }
 
@@ -145,9 +142,9 @@ export function deviceOf(d: cbb.api.v1.IDevice): Device {
     id: hex(d.id), name: display.length > 0 ? display : d.name ?? '',
     role: kind === cbb.api.v1.DeviceKind.PHONE ? 'phone' : kind === cbb.api.v1.DeviceKind.WATCH ? 'watch' : 'member',
     os: d.os ?? '', admin: d.admin === true, root: d.root === true,
-    online: d.online === true, through: d.throughHub === true, self: d.self === true, listed: d.unlisted !== true, caps: d.caps ?? [],
+    online: d.online === true, self: d.self === true, listed: d.unlisted !== true,
     mode: d.mode ?? '', version: d.version ?? '', os_version: d.osVersion ?? '', mac: d.mac ?? '',
-    muted: d.standing?.muted === true, keys: keysOf(d.key), hub: (d.hubRank ?? 0) > 0, may: d.actions ?? []
+    muted: d.standing?.muted === true, keys: keysOf(d.key), may: d.actions ?? []
   };
 }
 
@@ -247,12 +244,14 @@ export class Member {
   @Trace fetching: boolean = false;
   // The folder the last received files are in, for the main page's Save.
   @Trace received: string = '';
-  // Sync over the internet: on, where it stands ("off", "waiting", "home",
-  // "connecting", "connected"), the hub's name and what went wrong last.
+  // Sync over the internet: on, how the phone stands with the group's server
+  // ("off", "connecting", "connected") and what went wrong last.
   @Trace awayOn: boolean = false;
   @Trace awayStatus: string = 'off';
-  @Trace awayHub: string = '';
   @Trace awayError: string = '';
+  // The link of the group's server has a secret path, which an invitation
+  // holds.
+  @Trace ownServer: boolean = false;
   // This phone's device ID in hex, the group's ID and its role (root,
   // admin or member), once the engine runs a group.
   @Trace me: string = '';
@@ -283,6 +282,8 @@ export class Member {
   // Bumped by every change of the pasteboard, so that a secret leaves it
   // only when nothing replaced it.
   private boardChanges: number = 0;
+  // Which copy of the group the pasteboard has.
+  private order: BoardOrder = new BoardOrder();
   private watching: boolean = false;
   // Whether the app is on the screen: only then does the phone write the
   // group's copies.
@@ -290,6 +291,7 @@ export class Member {
   // The engine did not open the last time: it tries again when the app comes
   // to the screen, with the name it was given then.
   private openFailed: boolean = false;
+  private network: NetworkChanges | null = null;
   private name: string = '';
   // boardChanges as the app last saw the pasteboard, -1 when it does not
   // know; and the key of what it held then.
@@ -318,6 +320,10 @@ export class Member {
     } finally {
       this.opening = false;
       this.openFailed = this.engine === null;
+    }
+    if (this.network === null) {
+      this.network = new NetworkChanges(() => this.tellNetwork());
+      this.network.follow();
     }
   }
 
@@ -606,6 +612,7 @@ export class Member {
     }
     let png: ArrayBuffer | undefined = undefined;
     let key = '';
+    const before = this.order.writes;
     // The copying app kept the copy on this device (a share option other
     // than cross-device, as password managers set): it goes as a secret.
     let concealed = false;
@@ -665,26 +672,49 @@ export class Member {
       return false;
     }
     const s = swap.ok.clipButton;
+    let over = s?.copy?.place ?? 0;
     let sent = false;
     if (s?.sends === true && !own) {
-      sent = png !== undefined ? await this.sendImage(png) : await this.sendText(key, secret === true || concealed);
+      // An image goes to one device, from its page: it stays in the pasteboard.
+      if (png !== undefined) {
+        const f = new Failure(t('error_media_one_device'), 'clip: the pasteboard holds an image');
+        if (quiet === true) {
+          Errors.log(f.details);
+        } else {
+          this.error = Errors.shown(f);
+        }
+        return false;
+      }
+      const own = await this.sendText(key, secret === true || concealed, before);
+      sent = own !== undefined;
+      // The group's copy goes in after the phone's own went, though that is the newer one.
+      over = Math.max(over, own ?? 0);
     }
     if (s !== null && s !== undefined && has(s.copy)) {
-      await this.takeCopy(s.copy as cbb.api.v1.ICopy);
+      await this.takeCopy(s.copy as cbb.api.v1.ICopy, over);
     }
     return sent;
   }
 
-  // Sends a text the pasteboard held to the group, as a secret or not.
-  private async sendText(text: string, secret: boolean): Promise<boolean> {
+  // Sends a text to the group, as a secret or not. The pasteboard held it when
+  // order.writes was before, and holds it again when an older copy went over
+  // it meanwhile; never without before. Answers the place of its copy,
+  // undefined when it did not go.
+  private async sendText(text: string, secret: boolean, before?: number): Promise<number | undefined> {
     const sent = await this.req({ clipSend: { text: text, secret: secret } }, 'clip: send');
     if (sent.ok === undefined) {
       this.error = Errors.shown(sent.failure as Failure);
-      return false;
+      return undefined;
     }
     this.error = '';
     this.setLast(text, secret);
-    return true;
+    const copy = sent.ok.clipSend?.copy ?? {};
+    const place = copy.place ?? 0;
+    if (this.order.sent(place, before ?? this.order.writes)) {
+      const hidden = copy.kind === cbb.api.v1.CopyKind.SECRET;
+      this.write(text, hidden, hidden ? ttlOf(copy, this.secretTtlMs) : 0);
+    }
+    return place;
   }
 
   // The app came to the screen (on) or left it. Coming to it is an
@@ -715,6 +745,14 @@ export class Member {
     }
   }
 
+  // Tells the engine that the phone is on another network, in a group or while
+  // it joins one.
+  private tellNetwork(): void {
+    if (this.engine !== null) {
+      this.req({ hostNetwork: {} }, 'engine: another network');
+    }
+  }
+
   private async opened(): Promise<void> {
     if (!this.running || this.paused || !this.watching || this.seenChanges !== this.boardChanges) {
       return;
@@ -732,11 +770,12 @@ export class Member {
 
   // Puts a copy of the group into the pasteboard, as the button or the
   // opening took it: a text, or images and files fetched; then the engine
-  // knows the phone took it.
-  private async takeCopy(copy: cbb.api.v1.ICopy): Promise<void> {
+  // knows the phone took it. It goes in over the copy at the place over, its
+  // own without one, and not over a newer.
+  private async takeCopy(copy: cbb.api.v1.ICopy, over: number = copy.place ?? 0): Promise<void> {
     const kind = copy.kind ?? cbb.api.v1.CopyKind.COPY_KIND_UNSPECIFIED;
     if (kind === cbb.api.v1.CopyKind.MEDIA || kind === cbb.api.v1.CopyKind.FILES) {
-      await this.take(copy);
+      await this.take(copy, over);
       return;
     }
     const text = copy.text ?? '';
@@ -744,7 +783,9 @@ export class Member {
       return;
     }
     const secret = kind === cbb.api.v1.CopyKind.SECRET;
-    this.write(text, secret, secret ? ttlOf(copy, this.secretTtlMs) : 0);
+    if (this.order.put(over)) {
+      this.write(text, secret, secret ? ttlOf(copy, this.secretTtlMs) : 0);
+    }
     await this.took(copy);
     this.dismissReceived();
   }
@@ -806,10 +847,14 @@ export class Member {
     this.lastText = '';
   }
 
-  // Makes the group's copy of files (paths in the app's sandbox), up to
-  // MAX_SEND_BYTES together; a lone image goes as clipboard data. It
-  // answers the copy's ID in hex, or the failure to show.
-  private async copyFiles(files: string[], types: string[]): Promise<Result<string>> {
+  // The copy of the files the user picked to paste on another device (paths in
+  // the app's sandbox), up to MAX_SEND_BYTES together, a lone image as
+  // clipboard data. It stays on this phone until the paste command names it:
+  // answers its ID in hex, or the failure to show.
+  async copyForPaste(files: string[], types: string[]): Promise<Result<string>> {
+    if (!this.running) {
+      return Result.failed<string>(new Failure(t('error_not_running'), 'paste: no group'));
+    }
     const parts = partsOf(files, types);
     if (parts instanceof Failure) {
       return Result.failed<string>(parts);
@@ -821,41 +866,26 @@ export class Member {
     return Result.of<string>(hex(sent.ok.clipSendMedia?.copy?.id));
   }
 
-  // Sends to the group what was dropped beside a big screen's tiles, or
-  // what Share left for the app (Share.ets), as the Share menu would: files
-  // from the app's cache, or a text, as a secret when the user chose Send as
-  // a secret. Answers whether it sent.
-  async sendDropped(text: string, files: string[], types: string[], secret?: boolean): Promise<boolean> {
+  // Sends to the group the text that was dropped beside a big screen's tiles,
+  // or that Share left for the app (ShareQueue.ets), as a secret when the user
+  // chose Send as a secret. Files dropped there say that they go to one
+  // device. Answers whether it sent.
+  async sendDropped(text: string, files: number, secret?: boolean): Promise<boolean> {
     if (!this.running || this.muted) {
       return false;
     }
-    if (files.length > 0) {
-      const made = await this.copyFiles(files, types);
-      if (made.ok === undefined) {
-        this.error = Errors.shown(made.failure as Failure);
-        return false;
-      }
-      Errors.log(`clip: sent ${files.length} files`);
-      this.error = '';
-      return true;
+    if (files > 0) {
+      this.error = Errors.shown(new Failure(t('error_media_one_device'), `clip: ${files} files dropped`));
+      return false;
     }
     if (text.length === 0) {
       return false;
     }
-    if (!(await this.sendText(text, secret === true))) {
+    if ((await this.sendText(text, secret === true)) === undefined) {
       return false;
     }
     Errors.log(secret === true ? 'clip: sent a text as a secret' : 'clip: sent a text');
     return true;
-  }
-
-  // The group's copy of the files the user picked to paste on another
-  // device, which the paste command names: its ID in hex.
-  async copyForPaste(files: string[], types: string[]): Promise<Result<string>> {
-    if (!this.running) {
-      return Result.failed<string>(new Failure(t('error_not_running'), 'paste: no group'));
-    }
-    return this.copyFiles(files, types);
   }
 
   // Keeps the group's copies out of the pasteboard for minutes (0 for
@@ -1171,45 +1201,23 @@ export class Member {
 
   private readAway(away: cbb.api.v1.IAway | null | undefined): void {
     const on = away !== null && away !== undefined && away.on === true;
-    const hub = hex(away?.hub?.id);
-    let status = 'off';
-    let hubName = '';
-    if (on) {
-      let online = false;
-      for (const d of this.devices) {
-        if (d.id === hub) {
-          hubName = d.name;
-          // On the local network: connected here, not through another computer.
-          online = d.online === true && d.through !== true;
-        }
-      }
-      if (hubName.length === 0) {
-        hubName = away?.hub?.name ?? '';
-      }
-      if (hub.length === 0) {
-        status = 'waiting';
-      } else if (has(away?.through)) {
-        status = 'connected';
-      } else if (online) {
-        status = 'home';
-      } else {
-        status = 'connecting';
-      }
-    }
-    // The error of a state that could not be read shows even while off.
-    const message = away?.error ?? '';
+    const connected = on && away?.server?.connected === true;
+    const status = !on ? 'off' : connected ? 'connected' : 'connecting';
+    // Why the last connection ended says nothing of one that stands.
+    const message = on && !connected ? away?.server?.error ?? '' : '';
     if (message !== this.awayFailure) {
       this.awayFailure = message;
-      this.awayError = message.length > 0 ? Errors.shown(new Failure(message, away?.detail ?? '')) : '';
+      this.awayError = message.length > 0 ? Errors.shown(new Failure(message, away?.server?.detail ?? '')) : '';
+    }
+    const own = away?.server?.secretPath === true;
+    if (own !== this.ownServer) {
+      this.ownServer = own;
     }
     if (on !== this.awayOn) {
       this.awayOn = on;
     }
     if (status !== this.awayStatus) {
       this.awayStatus = status;
-    }
-    if (hubName !== this.awayHub) {
-      this.awayHub = hubName;
     }
   }
 
@@ -1290,7 +1298,7 @@ export class Member {
     }
     const kind = c.kind ?? cbb.api.v1.CopyKind.COPY_KIND_UNSPECIFIED;
     if (kind === cbb.api.v1.CopyKind.MEDIA || kind === cbb.api.v1.CopyKind.FILES) {
-      this.take(c);
+      this.take(c, c.place ?? 0);
       return;
     }
     const text = c.text ?? '';
@@ -1298,7 +1306,9 @@ export class Member {
       return;
     }
     const secret = kind === cbb.api.v1.CopyKind.SECRET;
-    this.write(text, secret, secret ? ttlOf(c, this.secretTtlMs) : 0);
+    if (this.order.put(c.place ?? 0)) {
+      this.write(text, secret, secret ? ttlOf(c, this.secretTtlMs) : 0);
+    }
     this.took(c);
   }
 
@@ -1376,26 +1386,11 @@ export class Member {
     }
   }
 
-  // Sends an image the pasteboard held to the group, unless it is too large.
-  private async sendImage(png: ArrayBuffer): Promise<boolean> {
-    if (png.byteLength > MAX_SEND_BYTES) {
-      return false;
-    }
-    const sent = await this.req({ clipSendMedia: { parts: [{ type: 'image/png', data: new Uint8Array(png) }] } },
-      'clip: send image');
-    if (sent.ok === undefined) {
-      this.error = Errors.shown(sent.failure as Failure);
-      return false;
-    }
-    this.error = '';
-    this.last = t('last_image');
-    return true;
-  }
-
   // Takes the group's images or files: fetched into the app's folder of
   // received copies (the main page saves them where the user picks), one
-  // image into the pasteboard too; then tells the engine it took them.
-  private async take(copy: cbb.api.v1.ICopy): Promise<void> {
+  // image into the pasteboard too, unless a copy newer than the one at the
+  // place over is there; then tells the engine it took them.
+  private async take(copy: cbb.api.v1.ICopy, over: number): Promise<void> {
     if (this.fetching) {
       return;
     }
@@ -1426,7 +1421,7 @@ export class Member {
       }
     }
     if (files === 1 && picture.length > 0) {
-      await this.putImage(picture);
+      await this.putImage(picture, over);
     }
     this.error = '';
     this.received = folder;
@@ -1438,7 +1433,7 @@ export class Member {
   // One image of the group into the pasteboard. The app's own write is no
   // copy: it notes the change and the image's key as the core compares it,
   // the hash of the file the group sent, so the button does not read it back.
-  private async putImage(path: string): Promise<void> {
+  private async putImage(path: string, over: number): Promise<void> {
     try {
       const source = image.createImageSource(path);
       const info = await source.getImageInfo();
@@ -1450,6 +1445,9 @@ export class Member {
       const pixels = await source.createPixelMap();
       source.release();
       const key = Member.imageKey(Member.fileBytes(path));
+      if (!this.order.put(over)) {
+        return;
+      }
       // The count before the write: its change event may come before or
       // after the write answers.
       const mark = this.boardChanges;

@@ -48,11 +48,9 @@ required-features = ["testhooks"]
 default = ["web"]
 # Builds cbbw as well; for Windows.
 windowless = []
-# The bench's time-scaled build (src/benchtime.rs), never a release's.
-benchtime = ["cbb-core/benchtime"]
 # testhooks lets Go's service tests steer the service through their hooks
-# (CBB_TEST_*, src/testbuild.rs); never a release's, as benchtime.
-testhooks = ["dep:cpb"]
+# (CBB_TEST_*, src/testbuild.rs); never a release's.
+testhooks = ["dep:cpb", "dep:ml-dsa"]
 # testkit opens the YubiKey of the tests (piv::recovery::fake) to the tests of
 # ffi/; never in a release.
 testkit = []
@@ -68,8 +66,6 @@ web = ["cbb-core/web", "dep:rustls", "dep:rsa"]
 cbb-api = { path = "../api" }
 cbb-core = { path = "../core", features = ["std", "tls"] }
 cbb-engine = { path = "../engine", features = ["cpb"] }
-# The server that a hub runs beside its service.
-cbb-mailbox = { path = "../mailbox" }
 if-addrs = "0.16.0"
 libc = "0.2.189"
 prost = { version = "0.14", default-features = false, features = ["derive", "std"] }
@@ -101,6 +97,7 @@ getrandom = { version = "0.4", features = ["std"] }
 zeroize = { version = "1.9", default-features = false, features = ["alloc"] }
 # The ready-made test group of a build for tests (src/service/testgroup.rs).
 cpb = { workspace = true, optional = true }
+ml-dsa = { workspace = true, optional = true }
 base64 = "0.23.1"
 # The servers' HTTPS (src/tls.rs), with the core's provider.
 rustls = { version = "0.23.46", default-features = false, features = ["std"], optional = true }
@@ -113,7 +110,7 @@ rustls = { version = "0.23.46", default-features = false, features = ["std"], op
 mdns-sd = "0.23.0"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_Globalization", "Win32_NetworkManagement_NetManagement", "Win32_Networking_WinSock", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Cryptography", "Win32_Security_Cryptography_Catalog", "Win32_Security_Cryptography_Sip", "Win32_Security_WinTrust", "Win32_Storage_FileSystem", "Win32_System_RemoteDesktop", "Win32_System_Services", "Win32_System_SystemInformation", "Win32_System_Com", "Win32_System_Console", "Win32_System_IO", "Win32_System_Registry", "Win32_System_Threading", "Win32_System_Time", "Win32_System_TpmBaseServices", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_Globalization", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_NetworkManagement_NetManagement", "Win32_Networking_WinSock", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Cryptography", "Win32_Security_Cryptography_Catalog", "Win32_Security_Cryptography_Sip", "Win32_Security_WinTrust", "Win32_Storage_FileSystem", "Win32_System_RemoteDesktop", "Win32_System_Services", "Win32_System_SystemInformation", "Win32_System_Com", "Win32_System_Console", "Win32_System_IO", "Win32_System_Power", "Win32_System_Registry", "Win32_System_Threading", "Win32_System_Time", "Win32_System_TpmBaseServices", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 # Windows Hello, which confirms an admin action (src/confirm.rs).
 windows = { version = "0.101", features = ["Foundation", "Security_Credentials", "Security_Cryptography", "Security_Cryptography_Core", "Storage_Streams"] }
 
@@ -126,5 +123,12 @@ cbb-engine = { path = "../engine", features = ["cpb", "faults"] }
 p256 = { version = "0.14", default-features = false, features = ["alloc", "arithmetic", "ecdsa", "pkcs8"] }
 # The random numbers of the tests' RSA key (src/pushd/fcm.rs).
 getrandom = { version = "0.4", features = ["std", "sys_rng"] }
+# Holds a port for a server under test (tests/common/port.rs).
+socket2 = "0.6.7"
+
+# A server of the group's own; Windows runs none.
+[target.'cfg(not(windows))'.dev-dependencies]
+cbb-mailbox = { path = "../mailbox" }
 # The tests' group of four devices (core/tests/group).
 cpb = { workspace = true }
+ml-dsa = { workspace = true }

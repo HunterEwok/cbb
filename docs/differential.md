@@ -65,14 +65,15 @@ Each verdict line has one of four values:
     the same bytes.
   - `connection`: What a neighbour sends over a connection it made: nothing before its proof, and
     chunk-size independence.
+  - `hpack`: The heads of an HTTP/2 connection: what is read says the same when it is written again.
+  - `http2`: What the peer of an [HTTP/2 connection](http2.md) sends to either side, and chunk-size
+    independence.
   - `mailbox`: What a [server with mailboxes](mailbox.md) answers, its link, and chunk-size
     independence of its live connection.
   - `message`: A message of another device of the group: what is read says the same when it is
     written again.
   - `release`: Signed release file parsing.
   - `sheet`: Recovery sheet text and QR parsing and round-trip stability.
-  - `vless`: VLESS and XHTTP responses split at arbitrary chunk boundaries, checking chunk-size
-    independence.
   - `wire`: The forms of the core that only programs of one device read.
   - `yubikey_object`: YubiKey PIV recovery object parsing (must reject unsealed inputs).
 - **Nightly Rust service fuzz targets** (`cargo-fuzz-service` job, `member/fuzz`, 10 minutes each):

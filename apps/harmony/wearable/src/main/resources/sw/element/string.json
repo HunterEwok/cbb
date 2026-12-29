@@ -1,11 +1,9 @@
 {
   "string": [
     {"name": "away", "value": "Intaneti"},
-    {"name": "away_at_home", "value": "Mtandao wa karibu: inasawazisha moja kwa moja."},
-    {"name": "away_connected", "value": "Kupitia kitovu chako."},
-    {"name": "away_connecting", "value": "Inaunganisha na kitovu…"},
+    {"name": "away_connected", "value": "Imeunganishwa na seva."},
+    {"name": "away_connecting", "value": "Inaunganisha na seva…"},
     {"name": "away_off", "value": "Kimezimwa"},
-    {"name": "away_waiting", "value": "Inasubiri kitovu."},
     {"name": "devices", "value": "Vifaa"},
     {"name": "latest", "value": "Karibuni zaidi"},
     {"name": "module_desc", "value": "Nakili kwenye kifaa kimoja, bandika kwenye kingine."},

@@ -29,7 +29,7 @@ them. A section whose subject is the bus's now, or is not written yet, says so i
 - [8. Local control socket](#8-local-control-socket)
 - [9. The recovery key](#9-the-recovery-key)
 - [10. Records](#10-records)
-- [11. VLESS](#11-vless)
+- [11. The tunnel](#11-the-tunnel)
 - [12. Remote invitations](#12-remote-invitations)
 - [13. The forwarder](#13-the-forwarder)
 - [14. The blind relay](#14-the-blind-relay)
@@ -92,7 +92,7 @@ these words depends on it.
 
 #### JSON and text
 
-The signed release files and entry points (section 16), the local control socket (section 8)
+The signed release files (section 16), the local control socket (section 8)
 and the manifest of images or files a watcher hands the service are JSON, read by these rules;
 so are the texts a person or a server reads (a link, a pin).
 
@@ -151,7 +151,7 @@ so are the texts a person or a server reads (a link, a pin).
 | Item | Value | Source |
 |------|-------|--------|
 | Device ID | the bus's, in text as 32 lowercase hex characters | [On the bus](bus.md) |
-| Copy ID | 16 random bytes per copy | [On the bus](bus.md#messages) |
+| Copy ID | 16 random bytes per copy | [On the bus](bus-exchange.md#protocols) |
 
 ### Names of devices and files
 
@@ -187,24 +187,23 @@ Release 0.6: [its protocol, section 3](https://github.com/HunterEwok/cbb/blob/v0
 ## 4. Member protocol
 
 The [bus](bus.md) carries what passes between two devices and proves who they are; CBB's messages
-on it are in [On the bus](bus.md#messages).
+on it are in [On the bus](bus-exchange.md#protocols).
 Release 0.6: [its protocol, section 4](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md#4-member-protocol).
 
 ## 5. Sync semantics
 
 Which copy is the newest, how it passes on and how long it lives: [On the
-bus](bus.md#the-current-copy).
+bus](bus-exchange.md#which-copy-is-current).
 Release 0.6: [its protocol, section 5](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md#5-sync-semantics).
 
 ## 6. Pairing a computer
 
-A device joins through the bus, which cannot do it yet ([On the bus](bus.md#not-built)).
+A device joins through the bus ([Joining a group](bus-joining.md)).
 Release 0.6: [its protocol, section 6](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md#6-pairing-a-computer).
 
 ## 7. The join QR code
 
-The codes for joining are the bus's, which cannot make them yet ([On the
-bus](bus.md#not-built)).
+The codes for joining are the bus's ([Joining a group](bus-joining.md)).
 Release 0.6: [its protocol, section 7](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md#7-the-join-qr-code).
 
 ## 8. Local control socket
@@ -233,7 +232,7 @@ socket's and makes again at each start unless the system, the administrators or 
 it), with mode 0600: only root and the
 service's user (on Windows the system, administrators and the service's account) can
 connect. The control socket takes only
-`copy`, `paste`, `copy_media`, `copied_media`, `paste_media` (with their `part` and `data`), `config`, `status`, `version`, `devices`, `view`, `arrange`, `muted`, `dismiss`, `sync` without `device`, `release`, `release_get`, `release_held`, `entries`, `entries_get`, `keys` (from root only), `confirm`, `bug`, `bug_allow` and `bug_cancel` (the last two from the user at the screen only), and `watch` (with
+`copy`, `paste`, `copy_media`, `copied_media`, `paste_media` (with their `part` and `data`), `config`, `status`, `version`, `devices`, `view`, `arrange`, `muted`, `dismiss`, `sync` without `device`, `release`, `release_get`, `release_held`, `keys` (from root only), `confirm`, `owner_key` (on a Mac), `bug`, `bug_allow` and `bug_cancel` (the last two from the user at the screen only), and `watch` (with
 the watcher's `copied`, `clipboard`, `answer`, `reply`, `write`, `inject`, `injected`, `act` and `acted`), and every other operation only once the user at the screen
 confirmed it with the system's prompt, which the service checks itself (below); the admin socket takes them
 all without one, and MUST be the only other way to them. So a program of a user in the group can use the clipboard but cannot admit, remove,
@@ -246,10 +245,10 @@ which must hold the right `tools.cbb.admin` for 30 seconds, or for an operation 
 each time `tools.cbb.admin.each.` and the operation (`tools.cbb.admin.each` for one not
 listed). One
 confirmation covers the group's everyday changes for 30 seconds (`sync` of another device,
-`mute`, `unmute`, `rename`, `remove`, `ttl`, `network`,
-`paste_on`, the quick actions' operations, `release_file`, `release_want` and `update_way`);
+`mute`, `unmute`, `rename`, `remove`, `ttl`, `ask_again`, `network`,
+`paste_on`, the quick actions' operations, `release_file` and `release_want`);
 every other operation, such as `new`, `leave`, `take_over`, `recover`, `hand_over`,
-`key_level`, `takeover_delay`, `make_admin`, `take_admin`, `pair`, `join`, `invite`, `away`, `hubs`,
+`key_level`, `takeover_delay`, `make_admin`, `take_admin`, `group_copy`, `admins_alone`, `recovery_erase`, `pair`, `join`, `invite`, `away`,
 `paste_receive`, `keyboard` and `remote`, is confirmed each time, and `confirm_key` only on
 the admin socket. On Linux polkit
 must authorize the calling process for the action of the same name each time, and the service
@@ -266,7 +265,9 @@ the header carries as ` field=value` (a text in quotes, anything else as JSON), 
 them, and a control character or one with no width shows as `\u{HEX}`. Nothing is cut: a
 request whose `device`, `name`, `new_name` or `value` is longer than 64 bytes is refused.
 `mute` and `unmute` of the device itself, by the user at the screen, need no `auth` unless
-another admin muted it. A refusal says
+another admin muted it. While the [owner key is in the chip](bus-owner.md#an-owner-key-born-in-the-chip) of a Mac, the
+operations that it signs (`make_admin`, `take_admin`, `group_copy`, `admins_alone`, `remove`, `ttl` and `pair`) need no `auth`: the chip
+asks the person. A refusal says
 `the confirmation was cancelled` when the user cancelled the prompt, and `this computer cannot
 confirm the admin action for this user, so only the administrator may run it` when nothing
 confirms it.
@@ -302,14 +303,17 @@ A desktop connector or the Mac's pasteboard agent keeps a `watch` connection ope
   an event. If a write was pending (decided while no watcher was connected) and is still the
   member's own text, the watcher gets that write instead.
 - Watcher to service, any number, no answers:
-  - `copied` (payload, `kind`, `via`): the clipboard changed; the service decides whether it is
-    a copy. A watcher reports `via` `universal-clipboard` for items that came
+  - `copied` (payload, `kind`, `via`, `seq`): the clipboard changed; the service decides whether
+    it is a copy. `seq` is that of the last write the clipboard had, at first the `seq` of the
+    answer to the watch request, and goes with `copied_media` too: the service writes the copy
+    once more when a later write, of an older copy, is still on its way to the watcher. A
+    watcher reports `via` `universal-clipboard` for items that came
     through Universal Clipboard.
   - `clipboard` (payload, `kind`): what the clipboard holds, without a change; used for items
     that a password manager marked (`kind` `secret`), which the service remembers as secrets.
     The Go connector sends marked items only this way, never as `copied`.
 - Service to watcher: `write` (payload, `kind`, `via`, `seq`, and for a secret `ttl_ms`).
-  `seq` grows with every write the service decides on (starting at 1 per service run); the
+  `seq` grows with every write the service decides on (starting above 0 per service run); the
   service sends each write to every connected watcher, dropping the oldest queued write for
   one that falls 16 behind. A watcher MUST ignore a write whose `seq` is not greater than the
   last one it applied. `ttl_ms` is the secret's remaining lifetime (its own `ttl`, 60 s by default, minus its
@@ -428,8 +432,9 @@ character, then the base32 of the secret and the mark (77 characters with one ze
 bit), 82 characters in all, read in canonical form. Another version character
 means it needs a newer cbb.
 
-**The mark** is the first 16 bytes of the hash by which the group names its recovery key (`next_owner_key_hash`
-in the format of the bus). The secret is the seed of that key, ML-DSA-87. A QR code with another mark
+**The mark** is the first 16 bytes of the SHA-256 of the text `cbb recovery key mark 1` and the public recovery
+key after it. The [settings of the group](bus-group.md#the-settings-of-the-group) have it too, under the
+signature of its owner. The secret is the seed of that key, ML-DSA-87. A QR code with another mark
 is the sheet of another group, or an earlier one of this group.
 
 The vectors are in `testdata/sheet/vectors.json`: sheets with their secret, mark (`group`), text and
@@ -469,11 +474,11 @@ point) ‖ the ciphertext (49 bytes), 119 bytes in all.
   way). A slot that holds either is never touched, whoever put it there; a slot with a key but
   no cbb certificate (another tool's, or a seal that stopped before its last write) stays
   taken for good. When every slot is taken the card is refused ("every retired PIV slot of
-  this YubiKey is in use"); a card that holds this group's recovery key already is opened,
-  never sealed again. Before anything is written the firmware must be 5.3 or later (GET
+  this YubiKey is in use"); a card that holds this very recovery key already is opened,
+  never sealed again. The new recovery key of a move goes into another slot than the used one. Before anything is written the firmware must be 5.3 or later (GET
   VERSION). The writes go in this order: GENERATE in the slot (PIN policy always, touch
-  policy always, checked by GET METADATA), then the container, read back. Nothing is
-  overwritten, reset or deleted.
+  policy always, checked by GET METADATA), then the container, read back. Sealing
+  overwrites, resets and deletes nothing.
 - **Opening.** The device reads the 14 certificate objects without the PIN and keeps the
   ones whose CN carries the group's tag: none is "this YubiKey holds no recovery key of
   cbb", two are refused ("two recovery keys for this group"). The slot's key must be one cbb
@@ -481,7 +486,7 @@ point) ‖ the ciphertext (49 bytes), 119 bytes in all.
   names; then the PIN, and the card gives Z for E after a touch, and the device does the rest.
   The secret is checked against the group's recovery keys and serves one signing. A computer
   that opens a card without naming the group (`cbb recovery -yubikey`) takes the one cbb
-  container on the one such card and refuses a card with several.
+  container on the one such card. On a card with several the person names the slot (`-slot`).
 - **Reading.** A value that does not start with `CBBR` is not cbb's, whatever follows. A later
   version is "this YubiKey needs a newer cbb", and nothing else of it is read. cbb's prefix and
   version with bytes that do not read, or a point off the curve, is damaged. A value that does
@@ -496,6 +501,22 @@ point) ‖ the ciphertext (49 bytes), 119 bytes in all.
   Nothing resets PIV. The YubiKey and the sheet hold the same secret: one lost or spoiled does
   no harm while the other is whole.
 
+#### Erasing a used recovery key
+
+cbb notes where it put a recovery key: the YubiKey's serial number, the slot, and the SHA-256 of the
+slot's public key. The note lies in the [copy of the group](bus-owner.md#the-copy-of-the-group). Once the key moved
+the group and is no longer needed, cbb erases that one slot and no other, after the person's yes, the PIN and
+a touch:
+
+1. The serial number, the slot and its public key must be the noted ones, and the slot must open to the
+   secret that moved the group. Otherwise nothing is written.
+2. An empty value takes the place of the container.
+3. DELETE KEY removes the key (firmware 5.7 and later). An older YubiKey cannot do that: GENERATE puts a new
+   key in its place, to which nothing was ever sealed, and the slot stays taken.
+
+An erasure that was cut short goes on when it is called again. A recovery key that cbb read from a YubiKey without a note
+of it, one that another device put there, is noted when it is read.
+
 The vectors are in `testdata/sheet/vectors.json`, `yubikey`.
 
 ## 10. Records
@@ -505,45 +526,26 @@ The bus keeps the group: one state that the group owner signs, with every device
 [records of the core](bus-group.md#the-settings-of-the-group).
 Release 0.6: [its protocol, section 10](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md#10-records).
 
-## 11. VLESS
+## 11. The tunnel
 
-Source: `core/src/vless.rs`. Where a network passes nothing but HTTPS to websites, a device reaches
-a server inside VLESS over XHTTP. The way over the internet that uses it is not written yet ([On the
-bus](bus.md#not-built)). Release 0.6 carries its tunnel in it: [its protocol, section
-11](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md#11-tunnel-keys).
-
-A link has these settings:
-
-| Field | Name | Meaning |
-|-------|------|---------|
-| 1 | `user` | the VLESS user ID, 16 random bytes (a UUID of version 4) |
-| 2 | `port` | the web server's TCP port at the server's address; absent, the endpoint's |
-| 3 | `host` | the site whose name the TLS handshake carries and its certificate must carry |
-| 4 | `path` | the path the web server passes, a slash and 8 to 64 of `A-Z a-z 0-9 - _`, then the user's own part |
-
-- The user's own part of the path is the first 16 bytes of SHA-256 over `cbb group path`, a zero
-  byte and the user ID, in unpadded base64url (`vless::group_path`).
-- A client runs VLESS without encryption in XHTTP's `packet-up` mode (plain HTTP requests, which any
-  web server and proxy passes) on `path`, with `host` as the host, over TLS with the site's
-  certificate checked against the public CAs for `host`. Each request carries padding of random
-  length. Each upload carries at most 32 KiB ([relay-budget.md](relay-budget.md#xhttp)).
-- A receiver MUST refuse settings that do not have this form.
+There is none. The bus seals each message between two devices, and a device reaches a server over TLS 1.3
+([The server with mailboxes](mailbox.md#a-servers-address)).
+Release 0.6: [its protocol, section 11](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md#11-tunnel-keys).
 
 ## 12. Remote invitations
 
-Not written yet ([On the bus](bus.md#not-built)).
+A new device in another network meets the main device at a mailbox made for its invitation
+([Joining a group](bus-joining.md#from-another-network)).
 Release 0.6: [its protocol, section 12](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md#12-remote-invitations).
 
 ## 13. The forwarder
 
-The [server with mailboxes](mailbox.md) takes its place. The devices do not use it yet ([On the
-bus](bus.md#not-built)).
+The [server with mailboxes](mailbox.md) takes its place ([Over a server](bus-exchange.md#over-a-server)).
 Release 0.6: [its protocol, section 13](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md#13-the-forwarder).
 
 ## 14. The blind relay
 
-The [server with mailboxes](mailbox.md) takes its place. The devices do not use it yet ([On the
-bus](bus.md#not-built)).
+The [server with mailboxes](mailbox.md) takes its place ([Over a server](bus-exchange.md#over-a-server)).
 Release 0.6: [its protocol, section 14](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md#14-the-blind-relay).
 
 ## 15. Commands
@@ -624,7 +626,6 @@ vectors in `testdata/interop/strict-files.json` (section `releases`) test each r
 | `keys` (`keys.json`) | a root key | `seq` (from 1, raised with each new file), `time_ms`, `expires_ms`, `keys`: 1 to 64 of `{alg` (from 1: `1` a P-256 half, `4` an SLH-DSA-SHA2-128s half), `key` (SubjectPublicKeyInfo, DER, base64), `name` (1-64 bytes), `use` (`release` when absent, `status`, `channel`, `forwarder`, `relay`, `push` or `vapid`)`}`, the two halves of one key under the same `name` and `use` |
 | `release` (`release.json`) | a release key | `version`, `channel`, `time_ms`, `min_from` (a version, optional), `files`: 1 to 256 of `{name, size, sha256, binaries?}`, `docker` (optional `{image, digest}`) |
 | `channel` (`stable.json`, ...) | a release key or a channel key | `channel`, `seq` (from 1), `time_ms`, `expires_ms`, `release` (the version), `release_sha256` (SHA-256 of that `release.json`'s body, hex) |
-| `entries` (`entries.json`) | a release key or a channel key | `seq` (from 1), `time_ms`, `expires_ms`, `forwarders`: at most 16 of `{name` (the forwarder, `host:port`, each once), `vless`: at most 8 of `{transport` (`xhttp`), `server_name` (a site's name), `port` (1 to 65535), `path` (`/` and 8 to 64 of `A-Z a-z 0-9 - _`)`}}`, `relays` (optional): at most 16 of `{name` (the relay, `host:port`, each once), `endpoints` (optional): at most 8 `host:port` where it is reached now`}` |
 | `zxnext` (`zxnext.json`) | a release key | `version`, `time_ms`, `files`: the ZX Spectrum Next's four, `CBB`, `CBB.OVL`, `CBB.DRV` and `cbb`, each once as `{name, size` (1 to 64 MiB)`, crc32` (8 lowercase hex digits)`, sha256}` |
 | `attest-status` (`attest-status.json`) | a status key | `seq` (from 1), `time_ms`, `expires_ms`, `source_ms` (when Google last changed its list, optional), `android_revoked`: the serial numbers |
 
@@ -766,25 +767,18 @@ taken it no longer accepts anything that key signs.
 operation `release`), which checks them again, keeps them if they are newer (`release.json` in its
 state directory) and says in `cbb status` and the tray app when the release is above this computer's
 version. The service keeps an archive it is handed (`release_file`) when the held `release.json`
-lists it with that size and hash, and deletes it once it holds a newer release. The devices of a
-group do not pass releases to each other yet ([On the bus](bus.md#not-built)).
+lists it with that size and hash, and deletes it once it holds a newer release.
+
+The service has both for the other devices of its group, and takes a newer release from them
+([Releases](bus-exchange.md#releases)). A device MUST check a release of another device as one of a
+server. `cbb update` asks the group for the archive first, and downloads it when nobody there gives it. When no
+server answers, it installs the release that the service holds.
 
 ### Entry points
 
-The project's servers can be reached in more ways than the addresses built into the programs, and
-those ways change when a network starts to block one. So the project signs their list,
-`entries.json`, with a release key or the channel key, beside `keys.json` in the branch `channel`
-and at the top of every mirror (`https://cbb.tools/channel/entries.json`, renewed with the channel
-file); a device trusts the signature, wherever the list came from. It lists, for each server of the
-project, where it is reached and its ways in over VLESS (section 11).
-
-- A device MUST take a list only when its `keys.json` passes step 1 of the check above, and
-  `entries.json` verifies under a release or channel key of that `keys.json`, decodes as an
-  `entries` body, has not expired, is not signed more than a day ahead of the device's clock,
-  and its `seq` is not below the highest it took under the same or an older `keys.json`, nor
-  more than 65 536 above it; the floors are kept apart from the release's.
-- The service keeps no list yet: `entries` and `entries_get` answer `engine/not_written`
-  ([The core's entry point](core-api.md#the-control-sockets-operations)).
+Only release 0.6 takes `entries.json`, the signed list of the ways to the project's servers, which
+stays beside `keys.json` for it:
+[its protocol, "Entry points"](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md#entry-points).
 
 ## 17. Key stores
 
@@ -796,7 +790,7 @@ service, `member/src/tpm.rs` and `member/src/sekey.rs`, with which `cbb` uses th
 Secure Enclave itself, and `cbb_core::attest`. The service and the phones do not use them for the bus's keys, and no
 device sends another its proof yet ([On the bus](bus.md#not-built)).
 
-- **Keys in a TPM.** `cbb-helper` makes a key in the TPM 2.0 at `/dev/tpmrm0` when it may open it (the
+- **Keys in a TPM.** `internal/tpmkey` makes a key in the TPM 2.0 at `/dev/tpmrm0` when it may open it (the
   installer lets the service do so): an ECC P-256 signing key under the TPM's ECC storage root key
   (the TCG template, made again each time), fixed to that TPM and its parent, used without a
   password. The program keeps the key's TPM blob, its public and private parts, which loads only in
@@ -884,7 +878,7 @@ Release 0.6: [its protocol, section 18](https://github.com/HunterEwok/cbb/blob/v
 Every name this document uses, in one place. A new name gets a row here in the same change that
 brings it in; an old name never gets a new meaning, and a receiver ignores a name it does not know
 unless its section says it refuses it. The names between devices are on
-[On the bus](bus.md#messages).
+[On the bus](bus-exchange.md#protocols).
 
 ### Labels and domain separation
 
@@ -892,7 +886,6 @@ unless its section says it refuses it. The names between devices are on
 |---|---|---|
 | `cbb recovery sheet v1`, `cbb recovery sheet v1 whole` | the checks of the recovery sheet's lines and of the whole | 9 |
 | `cbb recovery yubikey v1` | HKDF info and associated data of the secret on a YubiKey | 9 |
-| `cbb group path` | the user's own part of a VLESS path | 11 |
 | `cbb release v1` | a release file's signatures | 16 |
 | `cbb attest v1` | the attestation challenge's prefix | 17 |
 | `cbb sekey seal v1` | a secret sealed by a Secure Enclave | 17 |
@@ -917,7 +910,7 @@ unless its section says it refuses it. The names between devices are on
 The threats, the defences and their code are in the [threat model](threat-model.md); this
 section lists what an implementation must not get wrong, by section.
 
-- **Who sent it** is what the bus says, never an address or a name ([On the bus](bus.md#messages)).
+- **Who sent it** is what the bus says, never an address or a name ([On the bus](bus-exchange.md#protocols)).
 - **Secrets** never go to disk, a log or a notification, and expire 60 s after the copy.
 - **Remote paste and quick actions** (section 8) type into and act on a device. Their switches are
   set only on the device itself; control characters are removed; nothing is typed on a lock or login

@@ -112,6 +112,20 @@ static const struct {
     {"join/not_saved", QT_TRANSLATE_NOOP("Errors", "This device could not save the request of the new one. Check its disk, then add the device again.")},
     {"join/unfinished", QT_TRANSLATE_NOOP("Errors", "The device is in the group, but it did not get all it needs. Remove it, and add it again.")},
     {"join/no_network", QT_TRANSLATE_NOOP("Errors", "This device is on no local network where others reach it. Connect it to the network of the other device.")},
+    {"join/not_invite", QT_TRANSLATE_NOOP("Errors", "This is not a CBB invitation.")},
+    {"join/invite_over", QT_TRANSLATE_NOOP("Errors", "This invitation is no longer valid. Ask for a new one.")},
+    {"join/invite_late", QT_TRANSLATE_NOOP("Errors", "The time of this invitation is over. Ask for a new one.")},
+    {"join/invite_used", QT_TRANSLATE_NOOP("Errors", "Another device used this invitation first. Tell the person who invited you, and ask for a new one.")},
+    {"join/invite_refused", QT_TRANSLATE_NOOP("Errors", "The device was not let in, and the invitation is no longer valid. Make a new one.")},
+    {"join/invite_ended", QT_TRANSLATE_NOOP("Errors", "The invitation is no longer valid: this device uses another server now, or none. Make a new one.")},
+    {"away/off", QT_TRANSLATE_NOOP("Errors", "Sync over the internet is off on this device. Turn it on to invite from another network.")},
+    {"away/not_yet", QT_TRANSLATE_NOOP("Errors", "This device has not reached the group's server yet. Try again in a moment.")},
+    {"server/another", QT_TRANSLATE_NOOP("Errors", "Another server answered in place of the group's. Try again from another network.")},
+    {"server/old_http", QT_TRANSLATE_NOOP("Errors", "The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.")},
+    {"server/full", QT_TRANSLATE_NOOP("Errors", "The group's server has no room now. Try again later.")},
+    {"share/full", QT_TRANSLATE_NOOP("Errors", "The group's server has no room now. Try again later.")},
+    {"mailbox/full", QT_TRANSLATE_NOOP("Errors", "The group's server has no room now. Try again later.")},
+    {"mailbox/busy", QT_TRANSLATE_NOOP("Errors", "The group's server has no room now. Try again later.")},
 };
 
 // The app's text for an engine's error, by its code and kind; the core
@@ -126,14 +140,15 @@ static QString ownText(const QString &code, int kind, const QString &words)
         if (code == QLatin1String(j.code))
             return QCoreApplication::translate("Errors", j.text);
     }
-    if (code == QLatin1String("join/not_invite"))
-        return QCoreApplication::translate("Errors", "This is not a CBB invitation.");
+    // The rest of the server's codes: it did not answer, or not as a server.
+    if (code.startsWith(QLatin1String("server/")))
+        return QCoreApplication::translate("Errors", "The group's server did not answer. Check that this device is online, then try again.");
     if (code == QLatin1String("rights/not_root"))
         return QCoreApplication::translate("Errors", "Only the group's main device can do this.");
     if (code == QLatin1String("rights/admins"))
         return QCoreApplication::translate("Errors", "The group has 16 admins, and it can have no more.");
     if (code.startsWith(QLatin1String("rights/")))
-        return QCoreApplication::translate("Errors", "Only an admin can do this.");
+        return QCoreApplication::translate("Errors", "Only the main device or an admin can do this.");
     if (code == QLatin1String("group/refused"))
         return QCoreApplication::translate("Errors", "The group does not allow this now.");
     // Not built on the bus, or not written in CBB (docs/bus.md, "Not built").
@@ -141,6 +156,10 @@ static QString ownText(const QString &code, int kind, const QString &words)
         return QCoreApplication::translate("Errors", "CBB cannot do this yet.");
     if (code == QLatin1String("clip/too_long"))
         return QCoreApplication::translate("Errors", "This text is too long.");
+    if (code == QLatin1String("clip/over_limit"))
+        return QCoreApplication::translate("Errors", "Not sent: this text is too large for the free server. More goes through a server of your own.");
+    if (code == QLatin1String("clip/no_files"))
+        return QCoreApplication::translate("Errors", "Not sent: images and files do not go through the free server. They go inside one network or through a server of your own.");
     if (code == QLatin1String("records/newer"))
         return QCoreApplication::translate("Errors", "A newer version of CBB saved this group. Update CBB on this device.");
     if (code == QLatin1String("records/older"))
@@ -149,6 +168,10 @@ static QString ownText(const QString &code, int kind, const QString &words)
         return QCoreApplication::translate("Errors", "The group has no room for another device.");
     if (code == QLatin1String("records/key_lost"))
         return QCoreApplication::translate("Errors", "This device's security chip does not have the key to its group.");
+    if (code == QLatin1String("records/damaged") || code == QLatin1String("bus/broken_record"))
+        return QCoreApplication::translate("Errors", "The saved group of this device is damaged. Leave the group here, then join again.");
+    if (code == QLatin1String("records/full"))
+        return QCoreApplication::translate("Errors", "This device's storage is full. Free up some space, then try again. If that does not help, restart this device.");
     if (code == QLatin1String("records/key"))
         return QCoreApplication::translate("Errors", "This phone's security chip did not answer. Try again.");
     if (code == QLatin1String("owner/declined"))
@@ -201,6 +224,17 @@ QString keyPlace(cbb_api_v1_KeyLevel key)
     }
 }
 
+QString saidKind(cbb_api_v1_DeviceKind kind)
+{
+    switch (kind) {
+    case cbb_api_v1_DeviceKind_COMPUTER: return QStringLiteral("computer");
+    case cbb_api_v1_DeviceKind_PHONE: return QStringLiteral("phone");
+    case cbb_api_v1_DeviceKind_WATCH: return QStringLiteral("watch");
+    case cbb_api_v1_DeviceKind_SMALL: return QStringLiteral("board");
+    default: return QString();
+    }
+}
+
 QVariantMap device(const cbb_api_v1_Device &d)
 {
     QString role = QStringLiteral("member");
@@ -224,16 +258,13 @@ QVariantMap device(const cbb_api_v1_Device &d)
         {QStringLiteral("os_version"), text(d.os_version)},
         {QStringLiteral("version"), text(d.version)},
         {QStringLiteral("online"), d.online},
-        {QStringLiteral("through_hub"), d.through_hub},
         {QStringLiteral("root"), d.root},
         {QStringLiteral("admin"), d.admin},
-        {QStringLiteral("hub"), d.relay},
         {QStringLiteral("self"), d.self},
         {QStringLiteral("listed"), !d.unlisted},
         {QStringLiteral("muted"), d.has_standing && d.standing.muted},
         {QStringLiteral("mode"), d.has_standing && d.standing.sync_off ? QStringLiteral("own") : QStringLiteral("shared")},
         {QStringLiteral("store"), store},
-        {QStringLiteral("hub_rank"), int(d.hub_rank)},
         {QStringLiteral("may"), may},
     };
 }

@@ -31,9 +31,13 @@ import kotlin.Unit
 import okio.ByteString
 
 /**
- * clip.media: fetch the parts of a media copy into a new directory.
+ * clip.media: the parts of a media copy, or files that wait here, into a new
+ * directory.
  */
 public class ClipMedia(
+  /**
+   * The copy, or Files.id.
+   */
   @field:WireField(
     tag = 1,
     adapter = "com.squareup.wire.ProtoAdapter#BYTES",

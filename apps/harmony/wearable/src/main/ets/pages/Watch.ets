@@ -22,14 +22,8 @@ function glyph(form: string): string {
 }
 
 function awayLine(away: string): string {
-  if (away === 'home') {
-    return t('away_at_home');
-  }
   if (away === 'connected') {
     return t('away_connected');
-  }
-  if (away === 'waiting') {
-    return t('away_waiting');
   }
   return away === 'connecting' ? t('away_connecting') : t('away_off');
 }

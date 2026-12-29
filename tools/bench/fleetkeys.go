@@ -5,51 +5,79 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
 )
 
-// fileKeys (K11): a group whose root and admins keep their keys in files
-// says so: cbb new warns on the root, cbb status marks each device's keys,
-// and a computer with a file key is never made an admin, though it may be
-// a hub. The offer to move to a proven root is the phone's (ui).
+// What cbb new and cbb recovery say of keys in a file: how to agree, and what it
+// means (member/src/cli.rs).
+const (
+	agrees = "-keys-in-file agrees to that"
+	guard  = "The group's keys are in a file here: guard this computer"
+)
+
+// fileKeys (K11): keys in files, where a computer has no hardware for them: the
+// person of a new group agrees to that first, asked or by -keys-in-file; cbb new
+// then warns, and every list marks each device's key. Such a device may be an
+// admin, whose mark gives it no right.
 func fileKeys(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	const p = "fleet/K11-file-keys/"
-	ds := make([]*Device, 2)
+	var ds []*Device
 	if r.Do(p+"start", func() error {
-		for i := range ds {
-			var err error
-			if ds[i], err = f.Add(ctx); err != nil {
-				return err
-			}
-		}
-		return nil
+		var err error
+		ds, err = f.AddN(ctx, 2)
+		return err
 	}) != nil {
 		return
 	}
 	root, m := ds[0], ds[1]
-	r.Case(p+"new-warns", func() error {
-		return succeeds(ctx, root, "cbb new -yes", "", "Its root key is a file here: guard this computer")
+	r.Case(p+"nobody-agreed", func() error {
+		// With nobody asked it says how to agree, and ends with a code of its own.
+		if err := errorShown(ctx, root, errorCase{cmd: "cbb new -yes", want: []string{agrees}}); err != nil {
+			return err
+		}
+		out, err := Run(ctx, root, "cbb new -yes >/dev/null 2>&1; echo $?", "")
+		if err == nil && strings.TrimSpace(out) != needsFile {
+			err = fmt.Errorf("cbb new -yes without consent to keys in a file ended with %s, not %s", strings.TrimSpace(out), needsFile)
+		}
+		return errors.Join(err, inNoGroup(ctx, root), keepsNothing(ctx, root))
 	})
-	r.Case(p+"join", func() error {
+	r.Case(p+"person-says-no", func() error {
+		t, err := startTalk(ctx, root, "cbb new")
+		if err != nil {
+			return err
+		}
+		defer t.stop()
+		if _, err := t.see(inFileRE, joinTime); err != nil {
+			return err
+		}
+		if err := t.say("n"); err != nil {
+			return err
+		}
+		if err := t.refuses("No group was made.", joinTime); err != nil {
+			return err
+		}
+		if sheetOf(t.shown()) != "" {
+			return t.failed(errors.New("it showed a recovery key of a group that nobody agreed to"))
+		}
+		return errors.Join(inNoGroup(ctx, root), keepsNothing(ctx, root))
+	})
+	if r.Do(p+"new-warns", func() error {
+		return succeeds(ctx, root, "cbb new -yes -keys-in-file", "", guard)
+	}) != nil {
+		return
+	}
+	if r.Do(p+"join", func() error {
 		_, err := pairOne(ctx, root, m)
 		return err
-	})
+	}) != nil {
+		return
+	}
 	r.Case(p+"status-marks", func() error {
-		return eventually(ctx, 20*time.Second, func() error {
-			for _, d := range ds {
-				row, err := statusRow(ctx, root, d.Name)
-				if err != nil {
-					return err
-				}
-				if !strings.Contains(row, "in a file") {
-					return fmt.Errorf("cbb status does not mark %s's keys as in a file: %q", d.Name, row)
-				}
-			}
-			return nil
-		})
+		return errors.Join(listsAs(ctx, ds, root.Name, "in a file", false, timeout), listsAs(ctx, ds, m.Name, "in a file", false, timeout))
 	})
-	fails(ctx, r, p+"admin-refused", root, errorCase{cmd: "cbb admin " + m.Name, want: []string{"keeps its keys in a file", "hub"}})
-	fails(ctx, r, p+"no-flag-allows-it", root, errorCase{cmd: "cbb admin -allow-file-key " + m.Name, want: []string{"usage: cbb admin"}})
+	r.Case(p+"an-admin-too", func() error { return makeAdmin(ctx, root, m, ds, timeout) })
+	fails(ctx, r, p+"no-other-flag", root, errorCase{cmd: "cbb admin -allow-file-key " + m.Name, want: []string{"usage: cbb admin"}})
 }

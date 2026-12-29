@@ -12,17 +12,6 @@
 #endif
 
 /* Enum definitions */
-/* A hub's steps shown as one each, without a return to "no hub" between. */
-typedef enum _cbb_api_v1_HubStage {
-    cbb_api_v1_HubStage_HUB_STAGE_UNSPECIFIED = 0,
-    cbb_api_v1_HubStage_NO_HUB = 1,
-    /* Asked to be a hub; it has not answered yet. */
-    cbb_api_v1_HubStage_STARTING = 2,
-    cbb_api_v1_HubStage_SERVING = 3,
-    /* Asked to stop; its clients go to the next hub. */
-    cbb_api_v1_HubStage_MOVING = 4
-} cbb_api_v1_HubStage;
-
 typedef enum _cbb_api_v1_DeviceKind {
     cbb_api_v1_DeviceKind_DEVICE_KIND_UNSPECIFIED = 0,
     cbb_api_v1_DeviceKind_COMPUTER = 1,
@@ -49,8 +38,6 @@ typedef struct _cbb_api_v1_Rights {
     bool read;
     /* Send copies. */
     bool publish;
-    /* Serve as a hub or relay. */
-    bool relay;
     /* Read secrets. */
     bool secrets;
 } cbb_api_v1_Rights;
@@ -72,10 +59,6 @@ typedef struct _cbb_api_v1_Device {
     bool root;
     /* Core 0.6 only. */
     bool admin;
-    /* Serves as a hub or relay. */
-    bool relay;
-    /* 1-based priority among hubs; 0 when not a hub. */
-    uint32_t hub_rank;
     bool has_rights;
     cbb_api_v1_Rights rights;
     bool has_standing;
@@ -89,25 +72,16 @@ typedef struct _cbb_api_v1_Device {
     bool unlisted;
     /* Leaving the group (it said so before it forgot the group). */
     bool leaving;
-    /* Online only through another connected device that reaches it, a hub as
- a rule; online is set with it. */
-    bool through_hub;
     /* Core 0.6 only: installed without the system's rights, so never an
- admin or a hub. */
+ admin. */
     bool rootless;
-    /* Core 0.6 only: the records let it be a hub (the main device, an admin
- with the hub right, or a hub that only passes copies on). */
-    bool may_hub;
-    /* Core 0.6 only: a hub that only passes the copies on; none is sealed
- to it. */
-    bool forward_only;
     /* Its sync mode as its hello says ("own", "shared", "receive" or
  "send"); empty when it says none or is not connected. */
     char *mode;
     /* Its network card's hardware address, as its hello says, for waking it;
  empty when it says none. */
     char *mac;
-    /* Core 0.6 only: what its record lets it be, "admin", "hub" and "dials",
+    /* Core 0.6 only: what its record lets it be, "admin" and "dials",
  or what its hello says while no record lists it. */
     pb_size_t caps_count;
     char **caps;
@@ -117,8 +91,8 @@ typedef struct _cbb_api_v1_Device {
     char *form;
     /* What this device may do to it now, as the records and its state allow,
  so that a screen shows exactly these actions and no others: "rename",
- "remove", "mute", "unmute", "make_hub", "stop_hub", "make_admin",
- "take_admin", and "paste" and "actions" while its user lets others
+ "remove", "mute", "unmute", "make_admin",
+ "take_admin", "keep_copy", "drop_copy", "ask_again", and "paste" and "actions" while its user lets others
  paste there and run a quick action; a name this version does not know
  is left out by a screen. */
     pb_size_t actions_count;
@@ -128,10 +102,15 @@ typedef struct _cbb_api_v1_Device {
  watch's own iPhone; online is set with it. A device found only by a
  push is not online. */
     bool near;
-    /* Where the device stands as a hub, as the app's state shows it
- (docs/api.md, "The app's state"); the engine's own lists leave it
- unspecified. */
-    cbb_api_v1_HubStage hub_stage;
+    /* On the main device, for a phone or a computer: whether it keeps the
+ present copy of the group, as it said last (docs/bus-owner.md, "The copy
+ of the group"). Absent for one that keeps none, for a group without a
+ recovery key, and on any other device. */
+    bool has_group_copy;
+    bool group_copy;
+    /* On the main device, for an admin: the devices it brings come in without a
+ question to the person here (admins.alone). */
+    bool adds_alone;
 } cbb_api_v1_Device;
 
 /* devices.list */
@@ -274,10 +253,6 @@ extern "C" {
 #endif
 
 /* Helper constants for enums */
-#define _cbb_api_v1_HubStage_MIN cbb_api_v1_HubStage_HUB_STAGE_UNSPECIFIED
-#define _cbb_api_v1_HubStage_MAX cbb_api_v1_HubStage_MOVING
-#define _cbb_api_v1_HubStage_ARRAYSIZE ((cbb_api_v1_HubStage)(cbb_api_v1_HubStage_MOVING+1))
-
 #define _cbb_api_v1_DeviceKind_MIN cbb_api_v1_DeviceKind_DEVICE_KIND_UNSPECIFIED
 #define _cbb_api_v1_DeviceKind_MAX cbb_api_v1_DeviceKind_SMALL
 #define _cbb_api_v1_DeviceKind_ARRAYSIZE ((cbb_api_v1_DeviceKind)(cbb_api_v1_DeviceKind_SMALL+1))
@@ -288,7 +263,6 @@ extern "C" {
 
 #define cbb_api_v1_Device_kind_ENUMTYPE cbb_api_v1_DeviceKind
 #define cbb_api_v1_Device_key_ENUMTYPE cbb_api_v1_KeyLevel
-#define cbb_api_v1_Device_hub_stage_ENUMTYPE cbb_api_v1_HubStage
 
 
 
@@ -313,8 +287,8 @@ extern "C" {
 
 
 /* Initializer values for message structs */
-#define cbb_api_v1_Device_init_default           {NULL, NULL, NULL, _cbb_api_v1_DeviceKind_MIN, NULL, NULL, NULL, 0, 0, 0, 0, 0, 0, false, cbb_api_v1_Rights_init_default, false, cbb_api_v1_Standing_init_default, _cbb_api_v1_KeyLevel_MIN, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, 0, NULL, NULL, 0, NULL, 0, _cbb_api_v1_HubStage_MIN}
-#define cbb_api_v1_Rights_init_default           {0, 0, 0, 0}
+#define cbb_api_v1_Device_init_default           {NULL, NULL, NULL, _cbb_api_v1_DeviceKind_MIN, NULL, NULL, NULL, 0, 0, 0, 0, false, cbb_api_v1_Rights_init_default, false, cbb_api_v1_Standing_init_default, _cbb_api_v1_KeyLevel_MIN, 0, 0, 0, 0, NULL, NULL, 0, NULL, NULL, 0, NULL, 0, false, 0, 0}
+#define cbb_api_v1_Rights_init_default           {0, 0, 0}
 #define cbb_api_v1_DevicesList_init_default      {0}
 #define cbb_api_v1_DevicesListResult_init_default {0, NULL}
 #define cbb_api_v1_DevicesView_init_default      {0}
@@ -335,8 +309,8 @@ extern "C" {
 #define cbb_api_v1_DevicesWhyResult_init_default {0, NULL}
 #define cbb_api_v1_DevicesAddWatch_init_default  {NULL, NULL, NULL, NULL}
 #define cbb_api_v1_DevicesAddWatchResult_init_default {false, cbb_api_v1_DeviceRef_init_default}
-#define cbb_api_v1_Device_init_zero              {NULL, NULL, NULL, _cbb_api_v1_DeviceKind_MIN, NULL, NULL, NULL, 0, 0, 0, 0, 0, 0, false, cbb_api_v1_Rights_init_zero, false, cbb_api_v1_Standing_init_zero, _cbb_api_v1_KeyLevel_MIN, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, 0, NULL, NULL, 0, NULL, 0, _cbb_api_v1_HubStage_MIN}
-#define cbb_api_v1_Rights_init_zero              {0, 0, 0, 0}
+#define cbb_api_v1_Device_init_zero              {NULL, NULL, NULL, _cbb_api_v1_DeviceKind_MIN, NULL, NULL, NULL, 0, 0, 0, 0, false, cbb_api_v1_Rights_init_zero, false, cbb_api_v1_Standing_init_zero, _cbb_api_v1_KeyLevel_MIN, 0, 0, 0, 0, NULL, NULL, 0, NULL, NULL, 0, NULL, 0, false, 0, 0}
+#define cbb_api_v1_Rights_init_zero              {0, 0, 0}
 #define cbb_api_v1_DevicesList_init_zero         {0}
 #define cbb_api_v1_DevicesListResult_init_zero   {0, NULL}
 #define cbb_api_v1_DevicesView_init_zero         {0}
@@ -361,7 +335,6 @@ extern "C" {
 /* Field tags (for use in manual encoding/decoding) */
 #define cbb_api_v1_Rights_read_tag               1
 #define cbb_api_v1_Rights_publish_tag            2
-#define cbb_api_v1_Rights_relay_tag              3
 #define cbb_api_v1_Rights_secrets_tag            4
 #define cbb_api_v1_Device_id_tag                 1
 #define cbb_api_v1_Device_name_tag               2
@@ -374,25 +347,21 @@ extern "C" {
 #define cbb_api_v1_Device_last_seen_ms_tag       9
 #define cbb_api_v1_Device_root_tag               10
 #define cbb_api_v1_Device_admin_tag              11
-#define cbb_api_v1_Device_relay_tag              13
-#define cbb_api_v1_Device_hub_rank_tag           14
 #define cbb_api_v1_Device_rights_tag             15
 #define cbb_api_v1_Device_standing_tag           16
 #define cbb_api_v1_Device_key_tag                17
 #define cbb_api_v1_Device_self_tag               18
 #define cbb_api_v1_Device_unlisted_tag           19
 #define cbb_api_v1_Device_leaving_tag            20
-#define cbb_api_v1_Device_through_hub_tag        22
 #define cbb_api_v1_Device_rootless_tag           23
-#define cbb_api_v1_Device_may_hub_tag            24
-#define cbb_api_v1_Device_forward_only_tag       25
 #define cbb_api_v1_Device_mode_tag               26
 #define cbb_api_v1_Device_mac_tag                27
 #define cbb_api_v1_Device_caps_tag               28
 #define cbb_api_v1_Device_form_tag               29
 #define cbb_api_v1_Device_actions_tag            30
 #define cbb_api_v1_Device_near_tag               31
-#define cbb_api_v1_Device_hub_stage_tag          32
+#define cbb_api_v1_Device_group_copy_tag         33
+#define cbb_api_v1_Device_adds_alone_tag         34
 #define cbb_api_v1_DevicesList_offline_tag       1
 #define cbb_api_v1_DevicesListResult_devices_tag 1
 #define cbb_api_v1_DevicesViewResult_tiles_tag   1
@@ -445,25 +414,21 @@ X(a, STATIC,   SINGULAR, BOOL,     online,            8) \
 X(a, STATIC,   SINGULAR, UINT64,   last_seen_ms,      9) \
 X(a, STATIC,   SINGULAR, BOOL,     root,             10) \
 X(a, STATIC,   SINGULAR, BOOL,     admin,            11) \
-X(a, STATIC,   SINGULAR, BOOL,     relay,            13) \
-X(a, STATIC,   SINGULAR, UINT32,   hub_rank,         14) \
 X(a, STATIC,   OPTIONAL, MESSAGE,  rights,           15) \
 X(a, STATIC,   OPTIONAL, MESSAGE,  standing,         16) \
 X(a, STATIC,   SINGULAR, UENUM,    key,              17) \
 X(a, STATIC,   SINGULAR, BOOL,     self,             18) \
 X(a, STATIC,   SINGULAR, BOOL,     unlisted,         19) \
 X(a, STATIC,   SINGULAR, BOOL,     leaving,          20) \
-X(a, STATIC,   SINGULAR, BOOL,     through_hub,      22) \
 X(a, STATIC,   SINGULAR, BOOL,     rootless,         23) \
-X(a, STATIC,   SINGULAR, BOOL,     may_hub,          24) \
-X(a, STATIC,   SINGULAR, BOOL,     forward_only,     25) \
 X(a, POINTER,  SINGULAR, STRING,   mode,             26) \
 X(a, POINTER,  SINGULAR, STRING,   mac,              27) \
 X(a, POINTER,  REPEATED, STRING,   caps,             28) \
 X(a, POINTER,  SINGULAR, STRING,   form,             29) \
 X(a, POINTER,  REPEATED, STRING,   actions,          30) \
 X(a, STATIC,   SINGULAR, BOOL,     near,             31) \
-X(a, STATIC,   SINGULAR, UENUM,    hub_stage,        32)
+X(a, STATIC,   OPTIONAL, BOOL,     group_copy,       33) \
+X(a, STATIC,   SINGULAR, BOOL,     adds_alone,       34)
 #define cbb_api_v1_Device_CALLBACK NULL
 #define cbb_api_v1_Device_DEFAULT NULL
 #define cbb_api_v1_Device_rights_MSGTYPE cbb_api_v1_Rights
@@ -472,7 +437,6 @@ X(a, STATIC,   SINGULAR, UENUM,    hub_stage,        32)
 #define cbb_api_v1_Rights_FIELDLIST(X, a) \
 X(a, STATIC,   SINGULAR, BOOL,     read,              1) \
 X(a, STATIC,   SINGULAR, BOOL,     publish,           2) \
-X(a, STATIC,   SINGULAR, BOOL,     relay,             3) \
 X(a, STATIC,   SINGULAR, BOOL,     secrets,           4)
 #define cbb_api_v1_Rights_CALLBACK NULL
 #define cbb_api_v1_Rights_DEFAULT NULL
@@ -682,7 +646,7 @@ extern const pb_msgdesc_t cbb_api_v1_DevicesAddWatchResult_msg;
 #define cbb_api_v1_DevicesList_size              2
 #define cbb_api_v1_DevicesView_size              0
 #define cbb_api_v1_DevicesWhy_size               0
-#define cbb_api_v1_Rights_size                   8
+#define cbb_api_v1_Rights_size                   6
 #if defined(cbb_api_v1_DeviceRef_size)
 #define cbb_api_v1_DevicesAddWatchResult_size    (6 + cbb_api_v1_DeviceRef_size)
 #endif

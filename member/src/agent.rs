@@ -7,6 +7,8 @@
 //! so the agent starts cbb-helper as its child, with the session's whole
 //! environment, and hands it the service's socket; it lasts as long as
 //! that request, and the helper ends when the agent does, with the channel.
+//! On a Mac it also reaches the owner key in the security chip for the service
+//! (ownerkey.rs).
 
 use std::path::Path;
 use std::sync::Arc;
@@ -27,6 +29,12 @@ pub fn run(socket: &Path) -> Result<()> {
         if let Err(e) = crate::logfile::set(&log) {
             eprintln!("cbb: the log: {}", e.for_user());
         }
+    }
+    #[cfg(unix)]
+    if cfg!(target_os = "macos") {
+        let socket = socket.to_path_buf();
+        let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(crate::service::log_line);
+        std::thread::spawn(move || crate::ownerkey::serve(&socket, &log));
     }
     let path = helper::locate().ok_or_else(|| {
         Error::msg(cbb_core::en!("cbb agent needs {} beside cbb; install cbb again", helper::PROGRAM))

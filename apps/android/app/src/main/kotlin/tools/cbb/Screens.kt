@@ -402,7 +402,7 @@ private fun readUpTo(input: java.io.InputStream, max: Int): ByteArray {
     return buf.copyOf(n)
 }
 
-/** An invitation that waits for the user: the group it joins, its hub and when it expires, with Join and Decline. Declining sends nothing. */
+/** An invitation that waits for the user: the group it joins and when it expires, with Join and Decline. Declining sends nothing. */
 @Composable
 private fun InvitationAnswerScreen(model: AppModel, invite: AppModel.PendingInvite) {
     val palette = LocalPalette.current
@@ -738,8 +738,8 @@ private fun AutoSend() {
 }
 
 /**
- * Home's + "Send an invitation": the main phone makes one through a hub of
- * the group it reaches; another phone says where to make one.
+ * Home's + "Send an invitation": the main phone makes one through the
+ * group's server; another phone says where to make one.
  */
 @Composable
 internal fun InviteSection(model: AppModel) {
@@ -747,7 +747,7 @@ internal fun InviteSection(model: AppModel) {
         if (model.isRoot) {
             InviteFromAfar(model)
         } else {
-            Text(stringResource(R.string.invite_on_hub), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.invite_on_main), style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
@@ -780,9 +780,10 @@ internal fun InviteFromAfar(model: AppModel) {
                 .semantics { contentDescription = label },
         )
         Text(stringResource(R.string.invite_open_until, until), style = MaterialTheme.typography.bodyMedium, color = palette.textDim)
+        if (invite.ownServer) Text(stringResource(R.string.invite_own_server), style = MaterialTheme.typography.bodyMedium, color = palette.textDim)
         QuietButton(stringResource(R.string.invite_share), onClick = { context.startActivity(Invitations.share(context, invite.file)) })
         QuietButton(stringResource(R.string.invite_cancel), onClick = model::cancelInvite)
-        invite.request?.let { req -> InviteAsk(req.name, req.os, req.fingerprint, model::answer) }
+        invite.request?.let { req -> InviteAsk(req, model::answer) }
     }
     model.inviteNote?.let { NoteText(it) }
 }
@@ -793,15 +794,15 @@ internal fun InviteFromAfar(model: AppModel) {
  * screens (DangerousScreensTest) draws it without a group.
  */
 @Composable
-internal fun InviteAsk(name: String, os: String, fingerprint: String, answer: (Boolean) -> Unit) {
+internal fun InviteAsk(asks: LiveGroup.Asking, answer: (Boolean) -> Unit) {
     val palette = LocalPalette.current
     AlertDialog(
         onDismissRequest = {},
-        title = { Text(stringResource(R.string.invite_ask_title, name)) },
+        title = { Text(stringResource(R.string.invite_ask_title, asks.name)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(Tokens.spacingSmall)) {
-                Text(stringResource(R.string.invite_ask_body, os))
-                Text(fingerprint, fontFamily = FontFamily.Monospace, color = palette.text)
+                Text(stringResource(R.string.invite_ask_body, stringResource(saidKind(asks.kind))))
+                Text(asks.fingerprint, fontFamily = FontFamily.Monospace, color = palette.text)
             }
         },
         confirmButton = { TextButton(onClick = { answer(true) }) { Text(stringResource(R.string.invite_admit), color = palette.accent) } },

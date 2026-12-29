@@ -6,12 +6,10 @@ a desktop's clipboard, keys in a TPM, the Bluetooth keyboard and the TVs' remote
 commands, paths and service are the same ([commands](../docs/reference/cli.md#without-cbb-helper)).
 It runs on the [bus](../docs/bus.md) like any computer and
 
-- keeps its keys in files, so it is never an admin, though it can be a hub
-  ([keys](../docs/guide/keys.md#admins-and-attestation));
+- keeps its keys in files ([keys](../docs/guide/keys.md#admins-and-attestation));
 - has no desktop clipboard of its own: other programs use `copy`, `paste` and `watch`.
 
-Making and joining a group, the way over the local network and the way over the internet are not
-built on the bus yet ([Not built](../docs/bus.md#not-built)); their commands say so.
+What it cannot do yet is in [Not built](../docs/bus.md#not-built); those commands say so.
 
 The protocol core is its own crate, [`core`](../core) (`cbb_core`): certificates, records,
 the hybrid clock, the copies sealed end to end and the rule of incoming copies, the frames
@@ -240,7 +238,7 @@ do. These commands answer in frames a Z80 reads without a parser:
 | Command | Answer |
 | --- | --- |
 | `cbb next paste [-max bytes]` | `CBB1 <len> <crc32>`, then len bytes of the latest text (cut to bytes), then CR, then the status line. |
-| `cbb next copy [-secret] <len> <crc32>` | `CBBGO` once the service answers; the Next then sends exactly len bytes, which `cbb` reads with the terminal in raw mode (no echo, no CR to LF; it gives up after 10 s without a byte), checks the CRC-32 and sends to the group, as a secret with `-secret` (as `cbb copy -secret`); then the status line. |
+| `cbb next copy [-hidden] <len> <crc32>` | `CBBGO` once the service answers; the Next then sends exactly len bytes, which `cbb` reads with the terminal in raw mode (no echo, no CR to LF; it gives up after 10 s without a byte), checks the CRC-32 and sends to the group, as a secret with `-secret` (as `cbb copy -secret`); then the status line. |
 | `cbb next check-list <file>` | For `.cbb update`: the file holds `keys.json` and the release's `zxnext.json`, a line each (at most 16 KiB). It checks them against the pinned roots, refuses a release older than this `cbb`, and writes `CBBL <name> <size> <crc32> <sha256>` for each of the Next's four files; then the status line. |
 | `cbb next image [-mode auto\|lo\|hi] [-tape]` | For `.cbb show`: the latest image `cbb` received (PNG or JPEG), fitted to Layer 2's 320×256 in 256 colours (`L`) or 640×256 in 16 (`H`), whichever shows it closer (`auto`), with colours from the Next's 512 and Floyd–Steinberg dithering. `CBBI <L\|H> <len> <crc32>`; the Next answers one byte once it has room, and then come len bytes: the 81920 bytes of pixels in Layer 2's order (a column of 256 after another; in `H` two pixels a byte, the left one in the high nibble), then the palette, two bytes an entry as Next register 0x44 takes them (256 entries for `L`, 16 for `H`), then CR and the status line. With `-tape` the bytes go as sound instead (`aplay`, through the Pi's I2S, which the Next hands to EAR): half a second of silence, then eleven blocks as the Spectrum's ROM saves them (3223 pilot halves of 2168 T-states at 3.5 MHz, a sync of 667 and 735, the flag, the data and their XOR, each bit two halves of 855 or 1710), the flag the index of the block: the ten 8K pieces of the pixels, then the palette, half a second apart; then CR and the status line. A byte 3 from the Next stops it, and the status line is `CBBOK`. |
 | `cbb next speed <baud> <bytes>` | For `.cbb speed`: `CBBS <baud> <bytes> <crc32>` at the line's own speed; half a second later the line goes to baud (115200 to 2000000) and the bytes follow, the low byte of each step of xorshift32 from 1; half a second after the last one the line's own speed again, and the status line. The Next checks the CRC-32 to see what that speed keeps whole. |
@@ -263,8 +261,6 @@ cbb next link -to 192.168.0.10:8764 -serve 8764:8764 -zone +01:00 -log /ram/link
   see only ciphertext.
 - `-serve esp-port:local-port`: the ESP takes connections on its own port and leads each
   to the local one, where `cbb` listens: phones that sync with it.
-- `-udp local-port:host:port`: a local UDP port that leads, through one UDP connection
-  of the ESP, to host:port.
 - `-join code`: join the group with the code of `cbb pair` on the computer at `-to`,
   through a connection to the link's own port, once the Pi's clock is set; the service
   starts after it has joined. `.cbb pair CODE` on the Next runs the link with it.

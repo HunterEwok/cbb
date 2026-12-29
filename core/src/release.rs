@@ -24,6 +24,9 @@ pub const MAX_BODY: usize = 256 << 10;
 /// The largest a release file may be whole, its body and signatures in
 /// base64: room for several post-quantum signatures beside the largest body.
 pub const MAX_FILE: usize = 1 << 20;
+/// The largest a set of a release may be: its keys, its channel file and its
+/// `release.json`, and the JSON around them.
+pub const MAX_SET: usize = 3 * MAX_FILE + 64;
 /// The longest a keys or channel file may stay valid after it was signed.
 pub const MAX_LIFETIME_MS: i64 = 100 * 24 * 3600 * 1000;
 /// The longest attest-status.json stays valid after it was signed: it
@@ -174,18 +177,6 @@ pub struct Keys {
     pub keys: Vec<Key>,
 }
 
-impl Keys {
-    /// The keys certified as the relay at name: its ES256 pins, as Go's
-    /// Keys.Relays, a pin of another algorithm passed over.
-    pub fn relays(&self, name: &str) -> Vec<Vec<u8>> {
-        self.keys
-            .iter()
-            .filter(|k| k.usage == "relay" && k.name == name && k.alg == ALG_ES256)
-            .map(|k| k.key.clone())
-            .collect()
-    }
-}
-
 #[derive(Clone, Serialize, Deserialize, Debug)]
 pub struct Binary {
     pub name: String,
@@ -244,48 +235,6 @@ pub struct Status {
     pub android_revoked: Vec<String>,
 }
 
-/// The body of entries.json, signed by a release or channel key: where the
-/// project's forwarders and relays are entered (docs/protocol.md, section
-/// 16, "Entry points"); their keys stay in keys.json.
-#[derive(Clone, Serialize, Deserialize, Debug)]
-pub struct Entries {
-    pub seq: u64,
-    pub time_ms: i64,
-    pub expires_ms: i64,
-    pub forwarders: Vec<EntryForwarder>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub relays: Vec<EntryRelay>,
-}
-
-/// One of the project's blind relays in entries.json.
-#[derive(Clone, Serialize, Deserialize, Debug)]
-pub struct EntryRelay {
-    /// Its address as keys.json names its key, host:port.
-    pub name: String,
-    /// Where it is reached now, host:port; none for its name.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub endpoints: Vec<String>,
-}
-
-/// One of the project's forwarders in entries.json.
-#[derive(Clone, Serialize, Deserialize, Debug)]
-pub struct EntryForwarder {
-    /// Its address as keys.json names its key, host:port.
-    pub name: String,
-    /// The ways in over VLESS for a hub's first registration.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub vless: Vec<EntryVless>,
-}
-
-/// A way in over VLESS: XHTTP behind the web server of a site.
-#[derive(Clone, Serialize, Deserialize, Debug)]
-pub struct EntryVless {
-    pub transport: String,
-    pub server_name: String,
-    pub port: u16,
-    pub path: String,
-}
-
 fn is_zero_i64(n: &i64) -> bool {
     *n == 0
 }
@@ -310,12 +259,6 @@ pub struct Seen {
     pub channel_keys_seq: u64,
     #[serde(default, skip_serializing_if = "is_zero")]
     pub status_keys_seq: u64,
-    /// The highest entries.json seq taken and the keys.json seq it was
-    /// taken under, which check_entries alone sets, as Go's Seen.
-    #[serde(default, skip_serializing_if = "is_zero")]
-    pub entries_seq: u64,
-    #[serde(default, skip_serializing_if = "is_zero")]
-    pub entries_keys_seq: u64,
 }
 
 /// The most a channel seq may rise past the one held under the same
@@ -466,95 +409,6 @@ fn is_channel(s: &str) -> bool {
         && b.len() <= 32
         && b.first().is_some_and(u8::is_ascii_lowercase)
         && b.iter().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'-')
-}
-
-/// Whether s is a site's name: labels of lowercase letters, digits and
-/// inner hyphens, at most 63 bytes each, and a last one of 2 to 63 letters.
-fn is_site(s: &str) -> bool {
-    let labels: Vec<&str> = s.split('.').collect();
-    labels.len() >= 2
-        && labels.iter().enumerate().all(|(i, l)| {
-            let b = l.as_bytes();
-            if i.checked_add(1) == Some(labels.len()) {
-                (2..=63).contains(&b.len()) && b.iter().all(u8::is_ascii_lowercase)
-            } else {
-                (1..=63).contains(&b.len())
-                    && b.iter().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'-')
-                    && b.first() != Some(&b'-')
-                    && b.last() != Some(&b'-')
-            }
-        })
-}
-
-/// Whether s is a forwarder's name, host:port.
-fn is_entry_name(s: &str) -> bool {
-    match s.rsplit_once(':') {
-        Some((host, port)) => {
-            is_site(host)
-                && !port.is_empty()
-                && port.len() <= 5
-                && !port.starts_with('0')
-                && port.bytes().all(|c| c.is_ascii_digit())
-                && port.parse::<u32>().is_ok_and(|p| p <= 65535)
-        }
-        None => false,
-    }
-}
-
-/// Whether s is the path of a way in: a slash and 8 to 64 letters, digits,
-/// '-' or '_'.
-fn is_entry_path(s: &str) -> bool {
-    let b = s.as_bytes();
-    b.first() == Some(&b'/')
-        && (9..=65).contains(&b.len())
-        && b.get(1..).is_some_and(|r| r.iter().all(|c| c.is_ascii_alphanumeric() || *c == b'-' || *c == b'_'))
-}
-
-/// The bounds of entries.json.
-const MAX_ENTRY_FORWARDERS: usize = 16;
-const MAX_ENTRY_VLESS: usize = 8;
-const MAX_ENTRY_RELAYS: usize = 16;
-const MAX_ENTRY_ENDPOINTS: usize = 8;
-
-pub(crate) fn decode_entries(body: &[u8]) -> Result<Entries> {
-    let e: Entries = decode(body, "entries")?;
-    if e.seq == 0 {
-        return Err(Error::msg(crate::en!("entries.json has no sequence number")));
-    }
-    lifetime(e.time_ms, e.expires_ms)?;
-    if e.forwarders.len() > MAX_ENTRY_FORWARDERS {
-        return Err(Error::msg(crate::en!("entries.json has too long a list of forwarders")));
-    }
-    let mut names = BTreeSet::new();
-    for f in &e.forwarders {
-        if !is_entry_name(&f.name) || !names.insert(f.name.as_str()) {
-            return Err(Error::msg(crate::en!("{} is not a forwarder's name, or twice", format!("{:?}", f.name))));
-        }
-        if f.vless.len() > MAX_ENTRY_VLESS {
-            return Err(Error::msg(crate::en!("{} has too many ways in", f.name)));
-        }
-        for v in &f.vless {
-            if v.transport != "xhttp" || !is_site(&v.server_name) || v.port == 0 || !is_entry_path(&v.path) {
-                return Err(Error::msg(crate::en!("a way in to {} is not usable", f.name)));
-            }
-        }
-    }
-    if e.relays.len() > MAX_ENTRY_RELAYS {
-        return Err(Error::msg(crate::en!("entries.json has too long a list of relays")));
-    }
-    let mut names = BTreeSet::new();
-    for r in &e.relays {
-        if !is_entry_name(&r.name) || !names.insert(r.name.as_str()) {
-            return Err(Error::msg(crate::en!("{} is not a relay's name, or twice", format!("{:?}", r.name))));
-        }
-        if r.endpoints.len() > MAX_ENTRY_ENDPOINTS {
-            return Err(Error::msg(crate::en!("{} has too many addresses", r.name)));
-        }
-        if let Some(ep) = r.endpoints.iter().find(|ep| !is_entry_name(ep)) {
-            return Err(Error::msg(crate::en!("{} is not an address of {}", format!("{:?}", ep), r.name)));
-        }
-    }
-    Ok(e)
 }
 
 fn name_ok(s: &str, max: usize, slash: bool) -> bool {
@@ -797,37 +651,8 @@ pub fn check(
             status_seq: seen.status_seq,
             channel_keys_seq: k.seq,
             status_keys_seq,
-            entries_seq: seen.entries_seq,
-            entries_keys_seq: seen.entries_keys_seq,
         },
     ))
-}
-
-/// Checks entries.json as Go's release.CheckEntries does: keys.json under
-/// the pinned roots, the list under a release or channel key of it, its
-/// expiry, and that neither is older than seen. Returns the list and the
-/// Seen to keep.
-pub fn check_entries(keys: &File, entries: &File, roots: &[Key], now_ms: i64, seen: &Seen) -> Result<(Entries, Seen)> {
-    let k = verify_keys(keys, roots, now_ms, seen).map_err(|e| e.context(crate::en!("keys.json is not valid")))?;
-    let spkis = of(&k, &["release", "channel"]);
-    let bad = |e: Error| e.context(crate::en!("entries.json is not valid"));
-    entries.verify(&spkis).map_err(bad)?;
-    let e = decode_entries(&entries.body).map_err(bad)?;
-    if now_ms >= e.expires_ms {
-        return Err(Error::msg(crate::en!("entries.json has expired")));
-    }
-    if signed_ahead(e.time_ms, now_ms) {
-        return Err(Error::msg(crate::en!("entries.json was signed ahead of this device's clock")));
-    }
-    let at = floor(seen.entries_seq, seen.entries_keys_seq, seen.keys_seq, k.seq);
-    if e.seq < at {
-        return Err(Error::msg(crate::en!("entries.json is older than one already seen")).answer());
-    }
-    if e.seq.saturating_sub(at) > MAX_SEQ_STEP {
-        return Err(Error::msg(crate::en!("entries.json is too far ahead of the one already seen")));
-    }
-    let next = Seen { keys_seq: k.seq, entries_seq: e.seq, entries_keys_seq: k.seq, ..seen.clone() };
-    Ok((e, next))
 }
 
 /// Checks attest-status.json as Go's release.CheckStatus does: keys.json
@@ -1089,31 +914,19 @@ pub mod testing {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    fn relays_are_es256_pins() {
-        use super::{ALG_ES256, ALG_SLH_DSA, Key, Keys};
-        let key = |alg, key: u8, name: &str, usage: &str| Key {
-            alg,
-            key: alloc::vec![key],
-            name: name.into(),
-            usage: usage.into(),
-        };
-        let k = Keys {
-            seq: 1,
-            time_ms: 0,
-            expires_ms: 1,
-            keys: alloc::vec![
-                key(ALG_ES256, 1, "r:1", "relay"),
-                key(ALG_SLH_DSA, 2, "r:1", "relay"),
-                key(9, 3, "r:1", "relay"),
-                key(ALG_ES256, 4, "r:2", "relay"),
-                key(ALG_ES256, 5, "r:1", "forwarder"),
-            ],
-        };
-        assert_eq!(k.relays("r:1"), alloc::vec![alloc::vec![1u8]]);
-    }
-
     use super::*;
+
+    /// What a device kept between checks reads with fields that are not
+    /// read here, `entries_seq` and `entries_keys_seq`, and still holds the
+    /// keys.json it has seen.
+    #[test]
+    fn what_was_seen_reads_with_fields_not_read_here() {
+        let kept = r#"{"keys_seq":7,"channel_seq":9,"version":"0.6.3","channel_keys_seq":7,"entries_seq":5,"entries_keys_seq":7}"#;
+        let seen: Seen = serde_json::from_str(kept).unwrap();
+        let want =
+            Seen { keys_seq: 7, channel_seq: 9, version: "0.6.3".into(), channel_keys_seq: 7, ..Seen::default() };
+        assert_eq!(seen, want);
+    }
 
     /// The push service's pins, as a relay's: two under one name while its
     /// key changes; two halves of one algorithm under a signer's name and

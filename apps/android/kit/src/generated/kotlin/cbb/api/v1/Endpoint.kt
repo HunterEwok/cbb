@@ -31,6 +31,9 @@ import kotlin.Unit
 import okio.ByteString
 
 public class Endpoint(
+  /**
+   * `host:port`.
+   */
   @field:WireField(
     tag = 1,
     adapter = "com.squareup.wire.ProtoAdapter#STRING",
@@ -46,53 +49,20 @@ public class Endpoint(
   )
   public val connected: Boolean = false,
   /**
-   * How many other devices of the group are at the relay now.
+   * Why the last connection ended, or none came about.
    */
-  @field:WireField(
-    tag = 3,
-    adapter = "com.squareup.wire.ProtoAdapter#UINT32",
-    label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 2,
-  )
-  public val online: Int = 0,
-  @field:WireField(
-    tag = 4,
-    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
-    label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 3,
-  )
-  public val registered: Boolean = false,
-  /**
-   * Unix milliseconds.
-   */
-  @field:WireField(
-    tag = 5,
-    adapter = "com.squareup.wire.ProtoAdapter#UINT64",
-    label = WireField.Label.OMIT_IDENTITY,
-    jsonName = "seenMs",
-    schemaIndex = 4,
-  )
-  public val seen_ms: Long = 0L,
-  @field:WireField(
-    tag = 6,
-    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
-    label = WireField.Label.OMIT_IDENTITY,
-    jsonName = "entriesStale",
-    schemaIndex = 5,
-  )
-  public val entries_stale: Boolean = false,
   @field:WireField(
     tag = 7,
     adapter = "com.squareup.wire.ProtoAdapter#STRING",
     label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 6,
+    schemaIndex = 2,
   )
   public val error: String = "",
   @field:WireField(
     tag = 8,
     adapter = "com.squareup.wire.ProtoAdapter#STRING",
     label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 7,
+    schemaIndex = 3,
   )
   public val detail: String = "",
   /**
@@ -103,9 +73,32 @@ public class Endpoint(
     tag = 9,
     adapter = "com.squareup.wire.ProtoAdapter#BOOL",
     label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 8,
+    schemaIndex = 4,
   )
   public val project: Boolean = false,
+  /**
+   * The longest text that goes over it, in bytes; 0 where there is no such
+   * limit, or nobody knows yet.
+   */
+  @field:WireField(
+    tag = 10,
+    adapter = "com.squareup.wire.ProtoAdapter#UINT64",
+    label = WireField.Label.OMIT_IDENTITY,
+    jsonName = "mostText",
+    schemaIndex = 5,
+  )
+  public val most_text: Long = 0L,
+  /**
+   * Its link has a secret path, which is said nowhere.
+   */
+  @field:WireField(
+    tag = 11,
+    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
+    label = WireField.Label.OMIT_IDENTITY,
+    jsonName = "secretPath",
+    schemaIndex = 6,
+  )
+  public val secret_path: Boolean = false,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<Endpoint, Nothing>(ADAPTER, unknownFields) {
   @Deprecated(
@@ -120,13 +113,11 @@ public class Endpoint(
     if (unknownFields != other.unknownFields) return false
     if (endpoint != other.endpoint) return false
     if (connected != other.connected) return false
-    if (online != other.online) return false
-    if (registered != other.registered) return false
-    if (seen_ms != other.seen_ms) return false
-    if (entries_stale != other.entries_stale) return false
     if (error != other.error) return false
     if (detail != other.detail) return false
     if (project != other.project) return false
+    if (most_text != other.most_text) return false
+    if (secret_path != other.secret_path) return false
     return true
   }
 
@@ -136,13 +127,11 @@ public class Endpoint(
       result = unknownFields.hashCode()
       result = result * 37 + endpoint.hashCode()
       result = result * 37 + connected.hashCode()
-      result = result * 37 + online.hashCode()
-      result = result * 37 + registered.hashCode()
-      result = result * 37 + seen_ms.hashCode()
-      result = result * 37 + entries_stale.hashCode()
       result = result * 37 + error.hashCode()
       result = result * 37 + detail.hashCode()
       result = result * 37 + project.hashCode()
+      result = result * 37 + most_text.hashCode()
+      result = result * 37 + secret_path.hashCode()
       super.hashCode = result
     }
     return result
@@ -152,28 +141,24 @@ public class Endpoint(
     val result = mutableListOf<String>()
     result += """endpoint=${sanitize(endpoint)}"""
     result += """connected=$connected"""
-    result += """online=$online"""
-    result += """registered=$registered"""
-    result += """seen_ms=$seen_ms"""
-    result += """entries_stale=$entries_stale"""
     result += """error=${sanitize(error)}"""
     result += """detail=${sanitize(detail)}"""
     result += """project=$project"""
+    result += """most_text=$most_text"""
+    result += """secret_path=$secret_path"""
     return result.joinToString(prefix = "Endpoint{", separator = ", ", postfix = "}")
   }
 
   public fun copy(
     endpoint: String = this.endpoint,
     connected: Boolean = this.connected,
-    online: Int = this.online,
-    registered: Boolean = this.registered,
-    seen_ms: Long = this.seen_ms,
-    entries_stale: Boolean = this.entries_stale,
     error: String = this.error,
     detail: String = this.detail,
     project: Boolean = this.project,
+    most_text: Long = this.most_text,
+    secret_path: Boolean = this.secret_path,
     unknownFields: ByteString = this.unknownFields,
-  ): Endpoint = Endpoint(endpoint, connected, online, registered, seen_ms, entries_stale, error, detail, project, unknownFields)
+  ): Endpoint = Endpoint(endpoint, connected, error, detail, project, most_text, secret_path, unknownFields)
 
   public companion object {
     @JvmField
@@ -193,18 +178,6 @@ public class Endpoint(
         if (value.connected != false) {
           size += ProtoAdapter.BOOL.encodedSizeWithTag(2, value.connected)
         }
-        if (value.online != 0) {
-          size += ProtoAdapter.UINT32.encodedSizeWithTag(3, value.online)
-        }
-        if (value.registered != false) {
-          size += ProtoAdapter.BOOL.encodedSizeWithTag(4, value.registered)
-        }
-        if (value.seen_ms != 0L) {
-          size += ProtoAdapter.UINT64.encodedSizeWithTag(5, value.seen_ms)
-        }
-        if (value.entries_stale != false) {
-          size += ProtoAdapter.BOOL.encodedSizeWithTag(6, value.entries_stale)
-        }
         if (value.error != "") {
           size += ProtoAdapter.STRING.encodedSizeWithTag(7, value.error)
         }
@@ -213,6 +186,12 @@ public class Endpoint(
         }
         if (value.project != false) {
           size += ProtoAdapter.BOOL.encodedSizeWithTag(9, value.project)
+        }
+        if (value.most_text != 0L) {
+          size += ProtoAdapter.UINT64.encodedSizeWithTag(10, value.most_text)
+        }
+        if (value.secret_path != false) {
+          size += ProtoAdapter.BOOL.encodedSizeWithTag(11, value.secret_path)
         }
         return size
       }
@@ -224,18 +203,6 @@ public class Endpoint(
         if (value.connected != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 2, value.connected)
         }
-        if (value.online != 0) {
-          ProtoAdapter.UINT32.encodeWithTag(writer, 3, value.online)
-        }
-        if (value.registered != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 4, value.registered)
-        }
-        if (value.seen_ms != 0L) {
-          ProtoAdapter.UINT64.encodeWithTag(writer, 5, value.seen_ms)
-        }
-        if (value.entries_stale != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 6, value.entries_stale)
-        }
         if (value.error != "") {
           ProtoAdapter.STRING.encodeWithTag(writer, 7, value.error)
         }
@@ -244,12 +211,24 @@ public class Endpoint(
         }
         if (value.project != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 9, value.project)
+        }
+        if (value.most_text != 0L) {
+          ProtoAdapter.UINT64.encodeWithTag(writer, 10, value.most_text)
+        }
+        if (value.secret_path != false) {
+          ProtoAdapter.BOOL.encodeWithTag(writer, 11, value.secret_path)
         }
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: Endpoint) {
         writer.writeBytes(value.unknownFields)
+        if (value.secret_path != false) {
+          ProtoAdapter.BOOL.encodeWithTag(writer, 11, value.secret_path)
+        }
+        if (value.most_text != 0L) {
+          ProtoAdapter.UINT64.encodeWithTag(writer, 10, value.most_text)
+        }
         if (value.project != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 9, value.project)
         }
@@ -258,18 +237,6 @@ public class Endpoint(
         }
         if (value.error != "") {
           ProtoAdapter.STRING.encodeWithTag(writer, 7, value.error)
-        }
-        if (value.entries_stale != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 6, value.entries_stale)
-        }
-        if (value.seen_ms != 0L) {
-          ProtoAdapter.UINT64.encodeWithTag(writer, 5, value.seen_ms)
-        }
-        if (value.registered != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 4, value.registered)
-        }
-        if (value.online != 0) {
-          ProtoAdapter.UINT32.encodeWithTag(writer, 3, value.online)
         }
         if (value.connected != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 2, value.connected)
@@ -282,17 +249,15 @@ public class Endpoint(
       override fun decode(reader: ProtoReader): Endpoint {
         var endpoint: String = ""
         var connected: Boolean = false
-        var online: Int = 0
-        var registered: Boolean = false
-        var seen_ms: Long = 0L
-        var entries_stale: Boolean = false
         var error: String = ""
         var detail: String = ""
         var project: Boolean = false
+        var most_text: Long = 0L
+        var secret_path: Boolean = false
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
             when (tag) {
-              2, 3, 4, 5, 6, 9 -> {
+              2, 9, 10, 11 -> {
                 reader.readUnknownField(tag)
                 return@forEachTag Unit
               }
@@ -301,26 +266,22 @@ public class Endpoint(
           when (tag) {
             1 -> endpoint = ProtoAdapter.STRING.decode(reader)
             2 -> connected = ProtoAdapter.BOOL.decode(reader)
-            3 -> online = ProtoAdapter.UINT32.decode(reader)
-            4 -> registered = ProtoAdapter.BOOL.decode(reader)
-            5 -> seen_ms = ProtoAdapter.UINT64.decode(reader)
-            6 -> entries_stale = ProtoAdapter.BOOL.decode(reader)
             7 -> error = ProtoAdapter.STRING.decode(reader)
             8 -> detail = ProtoAdapter.STRING.decode(reader)
             9 -> project = ProtoAdapter.BOOL.decode(reader)
+            10 -> most_text = ProtoAdapter.UINT64.decode(reader)
+            11 -> secret_path = ProtoAdapter.BOOL.decode(reader)
             else -> reader.readUnknownField(tag)
           }
         }
         return Endpoint(
           endpoint = endpoint,
           connected = connected,
-          online = online,
-          registered = registered,
-          seen_ms = seen_ms,
-          entries_stale = entries_stale,
           error = error,
           detail = detail,
           project = project,
+          most_text = most_text,
+          secret_path = secret_path,
           unknownFields = unknownFields
         )
       }

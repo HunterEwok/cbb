@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 98ebb423f0aa -->
+<!-- source: 9321cf9dfe65 -->
 # Funguo na uthibitisho
 
 Kwa yeyote anayetaka kuelewa kila kifaa kinahifadhi wapi funguo zake za kriptografia, jinsi vifaa vinavyothibitisha kuwa funguo zao ziko kwenye maunzi ya usalama, na lini **kuhitaji uthibitisho** katika kikundi chake. Kwa vipimo kamili vya mtandao, tazama [Itifaki](../protocol.md), sehemu ya 17, na [Kriptografia](../cryptography.md).
@@ -18,21 +18,21 @@ Orodha ya vifaa kwenye programu na safu ya `KEYS` ya `cbb status` huonyesha ngaz
 | **Simu ya Aurora OS 5** | Kipengele salama cha OP-TEE (maunzi) | PIN ya msimamizi ya programu yenyewe, kwenye kifaa kikuu pekee (angalau tarakimu 6 inapoundwa; majaribio 7 yasiyo sahihi hufunga ufunguo mkuu kabisa) | `hardware` | Hakuna cha kunakili; ufunguo wa mwanachama husawazisha bila PIN, ufunguo mkuu unahitaji PIN |
 | **Simu ya Aurora OS 4 na Sailfish OS** | Faili la programu kwenye simu | Hakuna kutoka maunzi | `in a file` | Nakala ya faili la ufunguo, inayoweza kutumika popote hadi iondolewe |
 | **Simu au kompyuta kibao ya HarmonyOS 5+** | HUKS (TEE, maunzi) | Uso, alama ya kidole, au PIN (User Authentication Kit) | `hardware` | Hakuna cha kunakili; funguo hutia sahihi kwenye kifaa hicho pekee baada ya uthibitishaji |
-| **Mac yenye Apple silicon au chipu ya T2** | Secure Enclave (maunzi); siri za ndani na za handaki zimefungwa na Secure Enclave | Touch ID ya macOS au nywila ya msimamizi wa mfumo kupitia ombi la mfumo | `hardware` | Hakuna cha kunakili; funguo hutia sahihi kwenye Mac hiyo pekee |
+| **Mac yenye Apple silicon au chipu ya T2** | Secure Enclave (maunzi): hufunga ufunguo wa rekodi za kikundi, ambazo zina funguo za kompyuta | Touch ID ya macOS au nywila ya msimamizi wa mfumo kupitia ombi la mfumo | `hardware` | Hakuna cha kunakili; funguo hutia sahihi kwenye Mac hiyo pekee |
 | **Mac ya Intel bila chipu ya T2** | Faili za hali ya huduma (`/Library/Application Support/cbb/state`) | Nywila ya msimamizi wa mfumo wa macOS | `in a file` | Nakala ya faili za funguo ikiwa diski inasomeka; simba kwa FileVault |
-| **Kompyuta ya Linux au Windows yenye TPM 2.0** | TPM 2.0 (maunzi); siri za ndani na za handaki zimefungwa na TPM | polkit ya Linux au Windows Hello / ombi la msimamizi wa mfumo | `proven hardware` (yenye cheti cha EK ndani ya chipu) au `hardware` | Hakuna cha kunakili; funguo hutia sahihi kwenye kompyuta hiyo pekee |
+| **Kompyuta ya Linux au Windows yenye TPM 2.0** | TPM 2.0 (maunzi): hufunga ufunguo wa rekodi za kikundi, ambazo zina funguo za kompyuta | polkit ya Linux au Windows Hello / ombi la msimamizi wa mfumo | `proven hardware` (yenye cheti cha EK ndani ya chipu) au `hardware` | Hakuna cha kunakili; funguo hutia sahihi kwenye kompyuta hiyo pekee |
 | **Kompyuta ya Linux au Windows bila TPM, FreeBSD, OpenWrt, OPNsense, vifaa vidogo, Docker** | Faili za hali ya huduma (zinasomeka na akaunti ya huduma pekee) | Haki za msimamizi wa mfumo (`sudo` au terminal ya msimamizi) | `in a file` | Nakala ya faili za funguo ikiwa diski au juzuu inasomeka; simba diski (LUKS, BitLocker) |
-| **Usakinishaji wa Linux bila root (`--rootless`)** | Faili za mtumiaji katika `~/.local/state/cbb` | Hakuna (programu yoyote ya mtumiaji wako inaweza kuzisoma) | `in a file, rootless` | Programu yoyote inayoendeshwa chini ya akaunti yako inaweza kunakili faili za funguo; kamwe si kifaa kikuu, msimamizi, wala kitovu |
+| **Usakinishaji wa Linux bila root (`--rootless`)** | Faili za mtumiaji katika `~/.local/state/cbb` | Hakuna (programu yoyote ya mtumiaji wako inaweza kuzisoma) | `in a file, rootless` | Programu yoyote inayoendeshwa chini ya akaunti yako inaweza kunakili faili za funguo; kamwe si kifaa kikuu wala msimamizi |
 
 iPhone iliyojiunga na kikundi chake kwa toleo la kabla ya 0.6.4 huhifadhi ufunguo wake wa mwanachama kwenye keychain, si kwenye Secure Enclave, hadi itakapoondoka kwenye kikundi; programu huunda ufunguo huo tena kwenye Secure Enclave kabla haijajiunga tena. Rekodi yake bado inasema `hardware`.
 
-Kuweka `CBB_TPM=off` kwenye kompyuta huweka funguo mpya zinazotengenezwa kwenye faili badala ya maunzi. Kontena la Docker hukataa kushikilia ufunguo mkuu isipokuwa uweke `CBB_KEYS_IN_FILE=yes` katika mazingira yake.
+Kontena la Docker hukataa kushikilia ufunguo mkuu isipokuwa uweke `CBB_KEYS_IN_FILE=yes` katika mazingira yake.
 
-Kompyuta huweka ufunguo kwenye faili pale tu inapokuwa haina TPM wala Secure Enclave, `cbb` inapokuwa haina ruhusa ya kufungua TPM (kama katika usakinishaji mwingi bila root), au ukiweka `CBB_TPM=off`. Ikiwa maunzi yapo lakini yameshindwa kufanya kazi, `cbb` huripoti hitilafu na haiandiki ufunguo wowote kwenye faili.
+Kompyuta huweka ufunguo kwenye faili pale tu inapokuwa haina TPM wala Secure Enclave, au `cbb` inapokuwa haina ruhusa ya kufungua TPM (kama katika usakinishaji mwingi bila root). Ikiwa maunzi yapo lakini yameshindwa kufanya kazi, `cbb` huripoti hitilafu na haiandiki ufunguo wowote kwenye faili.
 
 ### Ufunguo wa urejeshaji
 
-Unapounda kikundi, Connect Beyond Borders hutoa **ufunguo wa urejeshaji** wa kikundi (ufunguo wa ECDSA P-256 uliounganishwa na ufunguo wa SLH-DSA-SHA2-128s ulio sugu kwa kompyuta za kwantamu) kutoka kwa siri moja ya nasibu ya baiti 32. Siri hiyo huonyeshwa mara moja na haihifadhiwi kamwe kwenye kifaa chochote katika kikundi. Unaihifadhi kwenye karatasi (karatasi ya urejeshaji), ikiwa imefungwa kwenye nafasi ya PIV iliyostaafu isiyotumika (nafasi 95 kushuka hadi 82) kwenye YubiKey (programu dhibiti 5.3 au mpya zaidi), au vyote viwili.
+Unapounda kikundi, Connect Beyond Borders hutoa **ufunguo wa urejeshaji** wa kikundi (ufunguo wa ML-DSA-87 ulio sugu kwa kompyuta za kwantamu) kutoka kwa siri moja ya nasibu ya baiti 32. Siri hiyo huonyeshwa mara moja na haihifadhiwi kamwe kwenye kifaa chochote katika kikundi. Unaihifadhi kwenye karatasi (karatasi ya urejeshaji), ikiwa imefungwa kwenye nafasi ya PIV iliyostaafu isiyotumika (nafasi 95 kushuka hadi 82) kwenye YubiKey (programu dhibiti 5.3 au mpya zaidi), au vyote viwili.
 
 ## Ufunguo unathibitishwaje
 
@@ -45,11 +45,15 @@ Kifaa chochote kinaweza kuripoti kuwa ufunguo wake uko kwenye maunzi, na program
 
 ## Wasimamizi na uthibitisho
 
-Kila kifaa huhifadhi funguo zake kwenye hifadhi bora kilicho nayo, na hukaa hapo: ufunguo ulioundwa kwenye maunzi hauhamii kamwe kwenye faili, na ufunguo ulio kwenye faili hauhamii kamwe kwenye maunzi. Ni kifaa ambacho funguo zake ziko kwenye maunzi tu (`hardware` au `proven`) kinachoweza kuwa **msimamizi** au **kitovu kinachosoma nakala**. Kifaa ambacho funguo zake ziko kwenye faili kinaweza kuwa mwanachama au **kitovu kinachopitisha nakala tu**, lakini kamwe si msimamizi. **Mwanachama wa bila root** hawezi kamwe kuwa kifaa kikuu, msimamizi, wala kitovu.
+Kila kifaa huhifadhi funguo zake kwenye hifadhi bora kilicho nayo, na hukaa hapo: ufunguo ulioundwa kwenye maunzi hauhamii kamwe kwenye faili, na ufunguo ulio kwenye faili hauhamii kamwe kwenye maunzi. **Mwanachama bila root** hawezi kamwe kuwa kifaa kikuu wala msimamizi.
 
-Kitovu kinachopitisha nakala tu hakihitaji ufunguo kwenye maunzi kwa sababu kila nakala imefungwa mwisho hadi mwisho ikikipita: mshambuliaji anayenakili funguo zake anaweza kuchelewesha trafiki na kuona metadata (tazama [Faragha: vifaa vilivyo katikati vinaona nini](privacy.md#what-the-devices-in-between-see)), lakini hawezi kusoma wala kughushi nakala.
+Kifaa kipya husema ufunguo wake uko wapi, na kifaa kikuu huonyesha hilo pamoja na swali la kama kukiongeza, kisha kwenye ukurasa wa kifaa na katika `cbb devices`. Ni kauli ya kifaa chenyewe: programu iliyobadilishwa inaweza kusema "maunzi" kwa ufunguo ulio kwenye faili. Kifaa ambacho hakikusema huonyesha **Mahali pa funguo hapajulikani**.
 
-Kikundi kilichoundwa kwenye kompyuta isiyo na TPM au Secure Enclave huhifadhi ufunguo wa kifaa chake kikuu kwenye faili: `cbb new` huonya kuhusu hilo, na kompyuta hiyo inahitaji uangalifu ule ule kama faili lenyewe.
+Unaweza kufanya kifaa ambacho funguo zake ziko kwenye faili kuwa msimamizi. Programu hukuambia kwanza maana ya hilo: yeyote anayenakili faili hiyo anaweza kufanya kazi kama msimamizi huyu.
+
+[Seva](over-the-internet.md) ambako vifaa vyako hukutana kupitia intaneti haishikilii ufunguo wowote wa kikundi. Yeyote anayeiingilia anaweza kuchelewesha au kudondosha kinachopita na kuona [kile seva inaona](privacy.md#what-the-server-in-between-sees), lakini hawezi kusoma wala kughushi nakala.
+
+Kompyuta isiyo na TPM au Secure Enclave huhifadhi funguo za kikundi kilichoundwa juu yake kwenye faili, na tu ikiwa unakubali: programu na `cbb new` huuliza kabla ya kuunda kikundi. Yeyote anayenakili faili hiyo anaweza kufanya kazi kama kifaa kikuu cha kikundi, kwa hiyo kompyuta inahitaji uangalifu uleule kama faili lenyewe. Kikundi kilichoundwa kwenye simu huhifadhi funguo zake kwenye maunzi ya simu.
 
 ### Hitaji uthibitisho
 

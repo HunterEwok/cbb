@@ -222,9 +222,8 @@ async fn read_console(
     jtag: &mut Option<esp_hal::usb::usb_serial_jtag::UsbSerialJtagRx<'static, esp_hal::Async>>,
     buf: &mut [u8],
 ) -> usize {
-    use embedded_io_async::Read;
     match jtag {
-        Some(rx) => rx.read(buf).await.unwrap_or(0),
+        Some(rx) => rx.read_async(buf).await.unwrap_or(0),
         None => usb::IN.read(buf).await,
     }
 }
@@ -252,18 +251,23 @@ async fn main(spawner: embassy_executor::Spawner) -> ! {
 
     // The console reads the USB serial and esp-println writes to it, unless
     // the USB port is the keyboard: then both use the serial port beside it.
-    if store.as_ref().is_ok_and(Store::usb_keyboard)
-        && let Err(e) = usb::start(spawner, peripherals.USB_FS, peripherals.GPIO20, peripherals.GPIO19)
-    {
-        println!("cbb-esp32: {}", e.for_user());
-    }
+    let (dp, dm) = (peripherals.GPIO20, peripherals.GPIO19);
+    let mut jtag = if store.as_ref().is_ok_and(Store::usb_keyboard) {
+        if let Err(e) = usb::start(spawner, peripherals.USB_FS, dp, dm) {
+            println!("cbb-esp32: {}", e.for_user());
+        }
+        None
+    } else {
+        let jtag = UsbSerialJtag::new(peripherals.USB_DEVICE, dp, dm, Default::default());
+        let jtag = jtag.map_err(|e| error::Error::with("cannot read from the USB serial", e));
+        jtag.inspect_err(|e| println!("cbb-esp32: {}", e.for_user())).ok().map(|j| j.into_async().split().0)
+    };
     if let Ok(s) = &store
         && s.ble_keyboard()
         && let Err(e) = ble::start(spawner, peripherals.BT, s.bonds())
     {
         println!("cbb-esp32: {}", e.for_user());
     }
-    let mut jtag = (!usb::console_on_otg()).then(|| UsbSerialJtag::new(peripherals.USB_DEVICE).into_async().split().0);
     let mut board = Nano;
     let mut console = Console::new();
     console.start();

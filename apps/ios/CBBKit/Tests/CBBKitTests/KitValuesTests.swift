@@ -5,6 +5,9 @@
 import Crypto
 import Foundation
 import XCTest
+#if canImport(LocalAuthentication)
+import LocalAuthentication
+#endif
 #if canImport(Security)
 import Security
 #endif
@@ -146,6 +149,74 @@ final class KitValuesTests: XCTestCase {
         XCTAssertEqual(KeychainIdentity.accessFlags(userPresence: true, password: false), [.privateKeyUsage, .userPresence])
         XCTAssertEqual(KeychainIdentity.accessFlags(userPresence: true, password: true), [.privateKeyUsage, .applicationPassword])
         XCTAssertEqual(KeychainIdentity.accessFlags(userPresence: false, password: true), [.privateKeyUsage, .applicationPassword])
+    }
+
+    /// A key asked of the Secure Enclave is there or nowhere: the system
+    /// refuses one to a program without the app's keychain, as these tests
+    /// are, and no key in software takes its place.
+    func testAKeyIsInTheEnclaveOrNowhere() throws {
+        for (person, password) in [(false, nil), (true, nil), (false, Data("password".utf8))] as [(Bool, Data?)] {
+            let label = "cbb-test-enclave-\(UUID().uuidString)"
+            if let made = try? KeychainIdentity.makeKey(label: label, secureEnclave: true, userPresence: person, password: password) {
+                let attributes = SecKeyCopyAttributes(made) as? [CFString: Any] ?? [:]
+                SecItemDelete([kSecValueRef: made] as CFDictionary)
+                XCTAssertTrue(KeychainIdentity.inSecureEnclave(attributes: attributes).yes)
+            }
+            XCTAssertNil(try KeychainIdentity.loadKey(label: label))
+        }
+    }
+
+    /// The context that opens a key by its password asks no one.
+    func testThePasswordsContextAsksNoOne() throws {
+        let context = try KeychainIdentity.context(password: Data("password".utf8)) as? LAContext
+        XCTAssertEqual(context?.interactionNotAllowed, true)
+        XCTAssertEqual(context?.isCredentialSet(.applicationPassword), true)
+    }
+
+    /// The member folder's key: the one that is kept, or a new one that is
+    /// kept from then on, and none while the keychain does not answer.
+    func testTheFoldersKey() {
+        final class Keychain {
+            var status = errSecItemNotFound
+            var key: Data?
+            var takes = errSecSuccess
+            /// What another start of the app keeps meanwhile.
+            var other: Data?
+            var added = 0
+            var keeper: AppFolder.Keeper {
+                AppFolder.Keeper(read: { (self.status, self.status == errSecSuccess ? self.key : nil) }, add: { key in
+                    self.added += 1
+                    if self.other == nil, self.takes != errSecSuccess { return self.takes }
+                    (self.status, self.key) = (errSecSuccess, self.other ?? key)
+                    return self.other == nil ? errSecSuccess : errSecDuplicateItem
+                })
+            }
+        }
+        let new = Keychain()
+        let key = AppFolder.key(new.keeper)
+        XCTAssertEqual(key.count, 32)
+        XCTAssertNotEqual(key, Data(count: 32))
+        XCTAssertEqual(AppFolder.key(new.keeper), key, "the next start has the same one")
+        XCTAssertEqual(new.added, 1)
+        XCTAssertNotEqual(AppFolder.key(Keychain().keeper), key)
+
+        let locked = Keychain()
+        locked.status = errSecInteractionNotAllowed
+        XCTAssertEqual(AppFolder.key(locked.keeper), Data())
+        XCTAssertEqual(locked.added, 0, "no key is made over one the keychain could not read")
+
+        let second = Keychain()
+        second.other = Data(repeating: 7, count: 32)
+        XCTAssertEqual(AppFolder.key(second.keeper), second.other, "the key that was kept first")
+
+        let full = Keychain()
+        full.takes = errSecParam
+        XCTAssertEqual(AppFolder.key(full.keeper), Data(), "a key that nobody keeps opens nothing later")
+
+        let short = Keychain()
+        (short.status, short.key) = (errSecSuccess, Data(count: 31))
+        XCTAssertEqual(AppFolder.key(short.keeper), Data())
+        XCTAssertEqual(short.added, 0)
     }
     #endif
 }

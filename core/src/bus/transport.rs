@@ -45,8 +45,10 @@ pub struct Path {
 
 /// Whether a message to everybody begins a session of this device.
 pub fn announces(message: &[u8]) -> bool {
-    let kinds = [MessageKind::SessionAnnouncement, MessageKind::AnnouncementWithLine];
-    message.get(2).is_some_and(|k| kinds.iter().any(|a| a.value() == *k))
+    matches!(
+        MessageKind::of_message(message),
+        Some(MessageKind::SessionAnnouncement | MessageKind::AnnouncementWithLine)
+    )
 }
 
 /// Whom a device lets near that is in no group with it: a new device, or the
@@ -62,6 +64,9 @@ pub enum Door {
     /// The one at these addresses, which this device goes to, again when the
     /// connection ends.
     To(Vec<SocketAddr>),
+    /// The same with addresses that another device of the group named: none of
+    /// them leads to this device itself.
+    Named(Vec<SocketAddr>),
     /// The new devices that announce themselves on the network. This device
     /// goes to one after another, until the bus names one.
     Search,
@@ -89,6 +94,19 @@ pub trait Transport: Send {
     /// session of a device outlives its connection.
     fn reached(&self) -> Vec<Path>;
 
+    /// Whether it is known which way to `device` stays. Until then a message for it
+    /// may go over several connections.
+    fn is_settled(&self, _device: &DeviceId) -> bool {
+        true
+    }
+
+    /// The number of the connection that carries what goes to `device`: all of it
+    /// comes, in its order, as long as that one is there. None where a message may
+    /// get lost.
+    fn connection(&self, _device: &DeviceId) -> Option<u64> {
+        None
+    }
+
     /// Whether the transport wants to know whose the messages from `from`
     /// are ([`Transport::whose`]).
     fn asks(&self, _from: &Address) -> bool {
@@ -114,6 +132,12 @@ pub trait Transport: Send {
     /// Who is at the door now.
     fn guests(&self) -> Vec<Guest> {
         Vec::new()
+    }
+
+    /// Whether there is a new device to go to that did not have its turn yet:
+    /// [`Door::Search`].
+    fn searches(&self) -> bool {
+        false
     }
 
     /// Ends the connection with a guest, once what was sent to it is there.
@@ -154,14 +178,17 @@ pub use in_memory::{Endpoint, Flying, Network};
 
 #[cfg(feature = "std")]
 mod in_memory {
-    use std::collections::VecDeque;
+    use std::collections::{BTreeMap, BTreeSet, VecDeque};
     use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
     use std::vec::Vec;
 
     use core::net::{Ipv4Addr, SocketAddr};
 
-    use super::{Address, Door, Guest, Path, SendError, To, Transport};
+    use cpb::codec::MessageKind;
+
+    use super::{Address, Door, Guest, Path, SendError, To, Transport, announces};
     use crate::bus::DeviceId;
+    use crate::bus::link::MAX_STRANGE_MESSAGES;
 
     struct Port {
         device: DeviceId,
@@ -171,11 +198,21 @@ mod in_memory {
         /// It is in no group: whoever has a path to it met it at a door.
         new: bool,
         door: Door,
+        /// What it said last to everybody of its session.
+        announced: Vec<u8>,
     }
 
     impl Port {
         fn new(device: DeviceId, new: bool) -> Port {
-            Port { device, up: true, inbox: VecDeque::new(), waker: None, new, door: Door::Closed }
+            Port {
+                device,
+                up: true,
+                inbox: VecDeque::new(),
+                waker: None,
+                new,
+                door: Door::Closed,
+                announced: Vec::new(),
+            }
         }
 
         fn take(&mut self, from: Address, message: Vec<u8>) {
@@ -197,7 +234,15 @@ mod in_memory {
         lose: usize,
         /// Whether messages are held back, and those that are.
         hold: bool,
-        held: Vec<(usize, Address, Vec<u8>)>,
+        held: Vec<(usize, Address, bool, Vec<u8>)>,
+        /// How often a device closed the connection of two of them.
+        ended: BTreeMap<(usize, usize), u64>,
+        /// Who the second no longer knows since then, and how many messages that one
+        /// sent it over the connection there is, but for packets.
+        strange: BTreeMap<(usize, usize), usize>,
+        /// What each port said to every device since the messages are held
+        /// back, also when nobody was there.
+        said: BTreeSet<(usize, Vec<u8>)>,
         /// The pairs of ports with no path between them.
         parted: Vec<(usize, usize)>,
         /// Those whose connection one of them closed.
@@ -205,6 +250,8 @@ mod in_memory {
         /// Who, of a new device and another one, knows by the bus who the other
         /// is.
         named: Vec<(usize, usize)>,
+        /// Who does not know yet whose the connection of another device of the group is.
+        unnamed: Vec<(usize, usize)>,
         /// Who goes to whom no longer: it was the wrong one.
         dismissed: Vec<(usize, usize)>,
         sent: usize,
@@ -218,8 +265,20 @@ mod in_memory {
         pub from: DeviceId,
         /// Who gets it.
         pub to: DeviceId,
+        /// Whether it is one that its sender says to every device: it went to all
+        /// at once, or did before.
+        pub all: bool,
         /// The message.
         pub bytes: Vec<u8>,
+        /// The connection it goes over, among those of the two: what is on its way is
+        /// lost when a device closes it. [`Flying::ANY`] is of none, as when somebody
+        /// repeats what they heard.
+        pub line: u64,
+    }
+
+    impl Flying {
+        /// See [`Flying::line`].
+        pub const ANY: u64 = u64::MAX;
     }
 
     impl State {
@@ -238,6 +297,37 @@ mod in_memory {
         fn meet(&self, a: usize, b: usize) -> bool {
             let up = |p: usize| self.ports.get(p).is_some_and(|p| p.up);
             a != b && up(a) && up(b) && self.joined(a, b)
+        }
+
+        /// The connection of two ports, by its number.
+        fn line(&self, a: usize, b: usize) -> u64 {
+            self.ended.get(&(a.min(b), a.max(b))).copied().unwrap_or_default()
+        }
+
+        /// One of the two closed the connection: what was on its way is lost, and what
+        /// came of it and nobody took.
+        fn end(&mut self, a: usize, b: usize) {
+            let pair = (a.min(b), a.max(b));
+            self.closed.push(pair);
+            let line = self.line(a, b).saturating_add(1);
+            self.ended.insert(pair, line);
+            self.strange.iter_mut().filter(|((x, y), _)| (*x.min(y), *x.max(y)) == pair).for_each(|(_, n)| *n = 0);
+            for (to, from) in [(a, address(b)), (b, address(a))] {
+                self.held.retain(|(t, f, ..)| *t != to || Some(*f) != from);
+                if let Some(p) = self.ports.get_mut(to) {
+                    p.inbox.retain(|(f, _)| Some(*f) != from);
+                }
+            }
+            self.ports.iter().for_each(Port::wake);
+        }
+
+        /// Whether `from` sends so much to `to`, which does not know it, that the
+        /// connection ends ([`crate::bus::link`]).
+        fn is_too_much(&mut self, from: usize, to: usize, message: &[u8]) -> bool {
+            let packet = MessageKind::of_message(message) == Some(MessageKind::Packet);
+            let Some(sent) = self.strange.get_mut(&(from, to)).filter(|_| !packet) else { return false };
+            *sent = sent.saturating_add(1);
+            *sent > MAX_STRANGE_MESSAGES
         }
 
         fn is_new(&self, a: usize, b: usize) -> bool {
@@ -259,7 +349,7 @@ mod in_memory {
             };
             match door {
                 Door::Closed | Door::Open => None,
-                Door::To(addrs) => addrs.iter().map(|a| usize::from(a.port())).find(open),
+                Door::To(addrs) | Door::Named(addrs) => addrs.iter().map(|a| usize::from(a.port())).find(open),
                 Door::Search => {
                     let new = (0..self.ports.len()).filter(|b| self.ports.get(*b).is_some_and(|p| p.new));
                     let mut new = new.filter(open);
@@ -274,6 +364,15 @@ mod in_memory {
             self.visits(a) == Some(b) || self.visits(b) == Some(a)
         }
 
+        /// Whether `b` is a guest of `a`. It stays one until `a` knows whose the
+        /// connection is, also when `b` knows it already and let nobody else in
+        /// from then on: what it said before may be on its way still.
+        fn is_guest(&self, a: usize, b: usize) -> bool {
+            let waits = self.ports.get(a).is_some_and(|p| p.door != Door::Closed);
+            let stays = waits && self.meet(a, b) && self.named.contains(&(b, a));
+            (self.at_door(a, b) || stays) && !self.named.contains(&(a, b))
+        }
+
         /// The path between a new device and another one is gone, so they have
         /// to meet again.
         fn forget(&mut self, port: usize, other: Option<usize>) {
@@ -281,7 +380,7 @@ mod in_memory {
             self.named.retain(|(a, b)| !of(*a, *b) && !of(*b, *a));
         }
 
-        fn put(&mut self, to: usize, from: Address, message: &[u8]) {
+        fn put(&mut self, to: usize, from: Address, all: bool, message: &[u8]) {
             self.sent = self.sent.saturating_add(1);
             if self.lose > 0 {
                 self.lose = self.lose.saturating_sub(1);
@@ -291,8 +390,11 @@ mod in_memory {
             if sender.is_some_and(|s| !self.joined(s, to)) {
                 return;
             }
+            if let Some(s) = sender.filter(|s| self.is_too_much(*s, to, message)) {
+                return self.end(s, to);
+            }
             if self.hold {
-                self.held.push((to, from, message.to_vec()));
+                self.held.push((to, from, all, message.to_vec()));
             } else if let Some(p) = self.ports.get_mut(to).filter(|p| p.up) {
                 p.take(from, message.to_vec());
             }
@@ -343,7 +445,11 @@ mod in_memory {
         /// The new device `device` has what the devices of the group recognize
         /// each other by.
         pub fn admitted(&self, device: DeviceId) {
-            let ports = &mut self.state().ports;
+            let mut s = self.state();
+            if let Some(port) = s.port(device) {
+                s.strange.retain(|(from, to), _| *from != port && *to != port);
+            }
+            let ports = &mut s.ports;
             if let Some(p) = ports.iter_mut().find(|p| p.device == device) {
                 p.new = false;
             }
@@ -377,6 +483,12 @@ mod in_memory {
             port.map(|p| p.waker = Some(waker)).is_some()
         }
 
+        /// Whom the device lets in now.
+        pub fn door(&self, device: DeviceId) -> Option<Door> {
+            let s = self.state();
+            s.ports.iter().find(|p| p.device == device).map(|p| p.door.clone())
+        }
+
         /// Loses the next `n` messages.
         pub fn lose(&self, n: usize) {
             self.state().lose = n;
@@ -402,7 +514,7 @@ mod in_memory {
             if reversed {
                 held.reverse();
             }
-            for (to, from, m) in held {
+            for (to, from, _, m) in held {
                 if let Some(p) = s.ports.get_mut(to).filter(|p| p.up) {
                     p.take(from, m);
                 }
@@ -414,9 +526,10 @@ mod in_memory {
             let mut s = self.state();
             let held = std::mem::take(&mut s.held);
             let port = |p: usize| s.ports.get(p).map(|p| p.device);
-            let flying = held.into_iter().filter_map(|(to, from, bytes)| {
+            let flying = held.into_iter().filter_map(|(to, from, all, bytes)| {
                 let from = from.as_bytes().first().map(|p| usize::from(*p))?;
-                Some(Flying { from: port(from)?, to: port(to)?, bytes })
+                let line = s.line(from, to);
+                Some(Flying { from: port(from)?, to: port(to)?, all, bytes, line })
             });
             flying.collect()
         }
@@ -425,11 +538,49 @@ mod in_memory {
         pub fn deliver(&self, m: &Flying) {
             let mut s = self.state();
             let (Some(from), Some(to)) = (s.port(m.from), s.port(m.to)) else { return };
-            let there = s.joined(from, to);
+            let there = s.joined(from, to) && m.line >= s.line(from, to);
             let Some(p) = s.ports.get_mut(to).filter(|p| p.up && there) else { return };
             if let Some(from) = address(from) {
                 p.take(from, m.bytes.clone());
             }
+        }
+
+        /// The connection of two devices breaks off, with all that is on its way. They
+        /// connect again as after one of them closed it.
+        pub fn breaks(&self, a: DeviceId, b: DeviceId) {
+            let mut s = self.state();
+            if let (Some(a), Some(b)) = (s.port(a), s.port(b))
+                && s.joined(a, b)
+            {
+                s.end(a, b);
+            }
+        }
+
+        /// `device` says to `to` who it is, as it does first on each connection
+        /// ([`crate::bus::link`]). A device of the group that `to` has not named yet has
+        /// no other way to it: nobody there says anything to such a one.
+        pub fn greets(&self, device: DeviceId, to: DeviceId) {
+            let mut s = self.state();
+            let (Some(from), Some(to)) = (s.port(device), s.port(to)) else { return };
+            let Some(said) = s.ports.get(from).map(|p| p.announced.clone()).filter(|m| !m.is_empty()) else { return };
+            if let Some(a) = address(from).filter(|_| s.meet(from, to) && !s.is_new(from, to)) {
+                s.put(to, a, false, &said);
+            }
+        }
+
+        /// `device` has a connection with `other` and does not know whose it is until the
+        /// bus names it, as a real one does with each ([`crate::bus::link`]).
+        pub fn unnamed(&self, device: DeviceId, other: DeviceId) {
+            let mut s = self.state();
+            if let (Some(at), Some(from)) = (s.port(device), s.port(other)) {
+                s.unnamed.push((at, from));
+            }
+        }
+
+        /// Whether `device` knows whose every connection is.
+        pub fn all_named(&self, device: DeviceId) -> bool {
+            let s = self.state();
+            s.port(device).is_some_and(|at| s.unnamed.iter().all(|(a, _)| *a != at))
         }
 
         /// The path between two devices is gone, or there again.
@@ -506,8 +657,19 @@ mod in_memory {
                     }
                 })
                 .collect();
+            let said = (self.port, message.to_vec());
+            let all = to == To::All || s.said.contains(&said);
+            if to == To::All
+                && announces(message)
+                && let Some(p) = s.ports.get_mut(self.port)
+            {
+                p.announced = message.to_vec();
+            }
+            if all && s.hold {
+                s.said.insert(said);
+            }
             for p in ports {
-                s.put(p, from, message);
+                s.put(p, from, all, message);
             }
             Ok(())
         }
@@ -527,11 +689,16 @@ mod in_memory {
 
         fn asks(&self, from: &Address) -> bool {
             let s = self.net.state();
-            place(from).is_some_and(|p| s.is_new(self.port, p) && !s.named.contains(&(self.port, p)))
+            let new = |p: usize| s.is_new(self.port, p) && !s.named.contains(&(self.port, p));
+            place(from).is_some_and(|p| new(p) || s.unnamed.contains(&(self.port, p)))
         }
 
         fn whose(&mut self, from: &Address, device: DeviceId, _: bool) -> bool {
             let mut s = self.net.state();
+            if let Some(p) = place(from).filter(|p| s.unnamed.contains(&(self.port, *p))) {
+                s.unnamed.retain(|u| *u != (self.port, p));
+                return true;
+            }
             let Some(p) = place(from).filter(|p| s.is_new(self.port, *p)) else { return false };
             if let Some(port) = s.ports.get_mut(p).filter(|p| p.new) {
                 port.device = device;
@@ -554,10 +721,14 @@ mod in_memory {
 
         fn guests(&self) -> Vec<Guest> {
             let s = self.net.state();
-            let there = |p: &usize| s.at_door(self.port, *p) && !s.named.contains(&(self.port, *p));
-            let guests = (0..s.ports.len()).filter(there);
+            let guests = (0..s.ports.len()).filter(|p| s.is_guest(self.port, *p));
             let visited = s.visits(self.port);
             guests.filter_map(|p| Some(Guest { address: address(p)?, visited: visited == Some(p) })).collect()
+        }
+
+        fn searches(&self) -> bool {
+            let s = self.net.state();
+            s.ports.get(self.port).is_some_and(|p| p.door == Door::Search) && s.visits(self.port).is_some()
         }
 
         fn dismiss(&mut self, guest: &Address) {
@@ -573,14 +744,50 @@ mod in_memory {
             let Some(other) = s.port(device) else { return };
             s.forget(self.port, Some(other));
             let pair = (other.min(self.port), other.max(self.port));
-            if s.joined(pair.0, pair.1) {
-                s.closed.push(pair);
-                let from = address(other);
-                if let Some(p) = s.ports.get_mut(self.port) {
-                    p.inbox.retain(|(a, _)| Some(*a) != from);
-                }
-                s.ports.iter().for_each(Port::wake);
+            // A guest at the door has another connection, which only `dismiss` ends.
+            if s.joined(pair.0, pair.1) && !s.is_new(other, self.port) {
+                s.strange.insert((other, self.port), 0);
+                s.end(other, self.port);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// As on a real network ([`crate::bus::link::Links::guests`]): a device
+    /// that knows whose door it is at lets nobody else in, and is a guest there
+    /// until the other end knows it too.
+    #[test]
+    fn a_guest_stays_until_both_know_each_other() {
+        let net = Network::default();
+        let (host_id, new_id) = (DeviceId([1; 32]), DeviceId([2; 32]));
+        let (mut host, mut new) = (net.join(host_id), net.join_new());
+        new.door(Door::Open);
+        host.door(Door::To(vec![([127, 0, 0, 1], 1).into()]));
+        let guest = host.guests()[0].address;
+        let there = new.guests()[0].address;
+        assert!(new.whose(&there, host_id, true));
+        new.door(Door::Closed);
+        assert_eq!(new.guests(), []);
+        assert_eq!(host.guests().iter().map(|g| g.address).collect::<Vec<_>>(), [guest]);
+        assert!(host.whose(&guest, new_id, true));
+        assert_eq!(host.guests(), []);
+    }
+
+    /// The door of the host closes on a guest that knows it already.
+    #[test]
+    fn nobody_is_a_guest_at_a_closed_door() {
+        let net = Network::default();
+        let host_id = DeviceId([1; 32]);
+        let (mut host, mut new) = (net.join(host_id), net.join_new());
+        new.door(Door::Open);
+        host.door(Door::To(vec![([127, 0, 0, 1], 1).into()]));
+        let there = new.guests()[0].address;
+        assert!(new.whose(&there, host_id, true));
+        host.door(Door::Closed);
+        assert_eq!(host.guests(), []);
     }
 }

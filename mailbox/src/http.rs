@@ -1,20 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! The HTTP/1.1 of the format (docs/mailbox.md, "Requests"), read strictly:
-//! a request that two readers could understand in two ways is refused, so a
-//! web server in front of this one and this one never disagree about where a
-//! request ends.
+//! The heads of requests and answers (docs/mailbox.md, "Requests"). Behind a web
+//! server they are those of HTTP/1.1, read strictly: a request that two readers
+//! could understand in two ways is refused, so the web server and this one never
+//! disagree about where a request ends. From a device they come over HTTP/2
+//! ([`crate::line`]).
 
 use std::time::Instant;
 
+use cbb_core::http2::Request;
 use cbb_core::secret::Zeroizing;
 
 use crate::fail::{Code, Fail, Result};
-use crate::limits::Slot;
 use crate::net::{Cut, Wire};
-use cbb_core::mailbox::names::{Id, Name, Place, Tag, Token, unhex};
-use cbb_core::mailbox::place::{Entry, Note};
+use cbb_core::mailbox::names::{Name, Token, unhex};
 
 /// The request line and the headers together.
 pub const HEAD_MAX: usize = 8 << 10;
@@ -26,6 +26,18 @@ pub enum Method {
     Post,
     Delete,
     Other,
+}
+
+impl Method {
+    fn of(name: &str) -> Method {
+        match name {
+            "GET" => Method::Get,
+            "PUT" => Method::Put,
+            "POST" => Method::Post,
+            "DELETE" => Method::Delete,
+            _ => Method::Other,
+        }
+    }
 }
 
 /// The first part of a request.
@@ -51,6 +63,16 @@ fn is_token(s: &str) -> bool {
 }
 
 impl Head {
+    /// The head of a request of HTTP/2, which is checked already.
+    pub fn of(r: &Request) -> Result<Head> {
+        let text = |b: &[u8]| String::from_utf8(b.to_vec()).map_err(|_| bad("a byte that is no text"));
+        let headers: Vec<_> = r.fields.iter().map(|(n, v)| Ok((text(n)?, text(v)?))).collect::<Result<_>>()?;
+        let method = Method::of(&text(&r.method)?);
+        let mut h = Head { method, path: text(&r.path)?, headers, length: None, expects: false, keep: true };
+        h.length = h.one("content-length")?.and_then(|n| n.parse().ok());
+        Ok(h)
+    }
+
     /// Reads the text of a head, without the empty line at its end.
     pub fn parse(b: &[u8]) -> Result<Head> {
         let text = std::str::from_utf8(b)
@@ -67,13 +89,7 @@ impl Head {
         if version != "HTTP/1.1" || !path.starts_with('/') || !is_token(method) {
             return Err(bad("the request line"));
         }
-        let method = match method {
-            "GET" => Method::Get,
-            "PUT" => Method::Put,
-            "POST" => Method::Post,
-            "DELETE" => Method::Delete,
-            _ => Method::Other,
-        };
+        let method = Method::of(method);
         let mut headers = Vec::new();
         for line in lines {
             let (name, value) = line.split_once(':').ok_or_else(|| bad("a header without a colon"))?;
@@ -125,61 +141,11 @@ impl Head {
         t.map(Zeroizing::new).ok_or_else(|| Fail::new(Code::Refused))
     }
 
-    /// The entry of a hub's group, or a place that stands in for it. One of
-    /// another form is not right, like any other.
-    pub fn entry(&self) -> Result<Option<Entry>> {
-        Ok(self.one("cbb-entry")?.and_then(Entry::of))
-    }
-
-    /// The SHA-256 of the token of a new place that this request does not
-    /// carry.
-    pub fn other(&self) -> Result<Option<[u8; 32]>> {
-        let v = self.one("cbb-other")?;
-        v.map(|v| unhex(v).ok_or_else(|| bad("CBB-Other"))).transpose()
-    }
-
-    /// What a put of a copy or of a note replaces.
-    pub fn replaces(&self) -> Result<Replaces> {
-        match (self.id("if-match")?, self.one("if-none-match")?) {
-            (None, None) => Ok(Replaces::Any),
-            (Some(id), None) => Ok(Replaces::One(id)),
-            (None, Some("*")) => Ok(Replaces::None),
-            _ => Err(bad("If-None-Match")),
-        }
-    }
-
-    /// The ID in a header, in its double quotes.
-    pub fn id(&self, name: &str) -> Result<Option<Id>> {
-        let Some(v) = self.one(name)? else { return Ok(None) };
-        let id = v.strip_prefix('"').and_then(|v| v.strip_suffix('"')).and_then(unhex);
-        id.map(|i| Some(Id(i))).ok_or_else(|| bad("an ID's form"))
-    }
-
-    /// How long an item is kept, in seconds.
+    /// How long units are kept, in seconds; 0 for those that are only passed on.
     pub fn life(&self) -> Result<u64> {
         let v = self.one("cbb-life")?.filter(|v| v.bytes().all(|b| b.is_ascii_digit()));
-        v.and_then(|v| v.parse().ok()).filter(|n| *n > 0).ok_or_else(|| bad("CBB-Life"))
+        v.and_then(|v| v.parse().ok()).ok_or_else(|| bad("CBB-Life"))
     }
-
-    /// The byte from which on an item is asked for, and the ID that it must
-    /// still have. Any other form of range is ignored, as HTTP allows: the
-    /// whole item is always a right answer.
-    pub fn range(&self) -> Option<(u64, Id)> {
-        let from = self.one("range").ok()??.strip_prefix("bytes=")?.strip_suffix('-')?;
-        let from = from.parse().ok().filter(|_| from.bytes().all(|b| b.is_ascii_digit()))?;
-        Some((from, self.id("if-range").ok()??))
-    }
-}
-
-/// What a put of a copy or of a note replaces.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Replaces {
-    /// Whatever is there.
-    Any,
-    /// Nothing: there must be none.
-    None,
-    /// The one with this ID.
-    One(Id),
 }
 
 /// What a path names.
@@ -188,10 +154,9 @@ pub enum Target {
     Server,
     Box(Name),
     Live(Name),
-    Items(Name),
-    Item(Name, Slot, Tag),
-    Group(Place),
-    Note(Place, Note),
+    Units(Name),
+    /// The units up to this number.
+    Upto(Name, u64),
 }
 
 impl Target {
@@ -204,26 +169,15 @@ impl Target {
         if parts == ["server"] {
             return Ok(Target::Server);
         }
-        if let ["group", place, rest @ ..] = parts.as_slice() {
-            let place = unhex(place).map(Place).ok_or_else(|| bad("a place's form"))?;
-            return match rest {
-                [] => Ok(Target::Group(place)),
-                [note] => {
-                    let note = Note::ALL.into_iter().find(|n| n.text() == *note);
-                    note.map(|n| Target::Note(place, n)).ok_or_else(unknown)
-                }
-                _ => Err(unknown()),
-            };
-        }
         let ["box", name, rest @ ..] = parts.as_slice() else { return Err(unknown()) };
         let name = unhex(name).map(Name).ok_or_else(|| bad("a name's form"))?;
         match rest {
             [] => Ok(Target::Box(name)),
             ["live"] => Ok(Target::Live(name)),
-            ["items"] => Ok(Target::Items(name)),
-            ["items", slot, tag] => {
-                let slot = Slot::of(slot).ok_or_else(unknown)?;
-                Ok(Target::Item(name, slot, Tag(unhex(tag).ok_or_else(|| bad("a tag's form"))?)))
+            ["units"] => Ok(Target::Units(name)),
+            ["units", n] => {
+                let n = unhex(n).map(u64::from_be_bytes).ok_or_else(|| bad("a number's form"))?;
+                Ok(Target::Upto(name, n))
             }
             _ => Err(unknown()),
         }
@@ -274,25 +228,29 @@ pub fn next(wire: &mut Wire, idle: Instant, all: std::time::Duration, arrived: i
     }
 }
 
-/// An answer: its status, its headers, and its body, if it has one.
+/// What an answer carries.
+pub enum Body {
+    /// Nothing, as its status says.
+    None,
+    /// These bytes, of this type; none of no type.
+    Whole(Option<&'static str>, Vec<u8>),
+    /// Bytes of this type that come without a known end.
+    Goes(&'static str),
+}
+
+/// An answer: its status, its headers, and its body.
 pub struct Answer {
     pub status: u16,
     pub headers: Vec<(&'static str, String)>,
-    pub kind: Option<&'static str>,
-    /// The length of the body; none for one in chunks.
-    pub length: Option<u64>,
+    pub body: Body,
 }
 
 pub const CBOR: &str = "application/cbor";
 pub const BYTES: &str = "application/octet-stream";
 
 impl Answer {
-    pub fn new(status: u16) -> Answer {
-        Answer { status, headers: Vec::new(), kind: None, length: None }
-    }
-
-    pub fn with(status: u16, kind: &'static str, length: u64) -> Answer {
-        Answer { kind: Some(kind), length: Some(length), ..Answer::new(status) }
+    pub fn new(status: u16, body: Body) -> Answer {
+        Answer { status, headers: Vec::new(), body }
     }
 
     pub fn header(mut self, name: &'static str, value: String) -> Answer {
@@ -300,28 +258,42 @@ impl Answer {
         self
     }
 
-    /// The text before the body.
-    pub fn head(&self, date_ms: u64, keep: bool) -> String {
-        let mut s = format!(
-            "HTTP/1.1 {} {}\r\nDate: {}\r\nCache-Control: no-store\r\n",
-            self.status,
-            reason(self.status),
-            date(date_ms / 1000)
-        );
-        if let Some(k) = self.kind {
-            s += &format!("Content-Type: {k}\r\n");
-            s += &match self.length {
-                Some(n) => format!("Content-Length: {n}\r\n"),
-                None => "Transfer-Encoding: chunked\r\n".to_string(),
-            };
-        }
-        for (n, v) in &self.headers {
+    /// All headers but those that only HTTP/1.1 has.
+    fn all(&self, date_ms: u64) -> Vec<(&'static str, String)> {
+        let mut all = vec![("Date", date(date_ms / 1000)), ("Cache-Control", "no-store".into())];
+        let (kind, length) = match &self.body {
+            Body::None => (None, None),
+            Body::Whole(kind, b) => (*kind, Some(b.len())),
+            Body::Goes(kind) => (Some(*kind), None),
+        };
+        all.extend(kind.map(|k| ("Content-Type", k.into())));
+        all.extend(length.map(|n| ("Content-Length", n.to_string())));
+        all.extend(self.headers.iter().cloned());
+        all
+    }
+
+    /// The fields of HTTP/2.
+    pub fn fields(&self, date_ms: u64) -> Vec<(String, String)> {
+        self.all(date_ms).into_iter().map(|(n, v)| (n.to_ascii_lowercase(), v)).collect()
+    }
+
+    /// The bytes of HTTP/1.1, with the body if it is known.
+    pub fn text(&self, date_ms: u64, keep: bool) -> Vec<u8> {
+        let mut s = format!("HTTP/1.1 {} {}\r\n", self.status, reason(self.status));
+        for (n, v) in self.all(date_ms) {
             s += &format!("{n}: {v}\r\n");
+        }
+        if matches!(self.body, Body::Goes(_)) {
+            s += "Transfer-Encoding: chunked\r\n";
         }
         if !keep {
             s += "Connection: close\r\n";
         }
-        s + "\r\n"
+        let mut b = (s + "\r\n").into_bytes();
+        if let Body::Whole(_, body) = &self.body {
+            b.extend_from_slice(body);
+        }
+        b
     }
 }
 
@@ -329,7 +301,6 @@ fn reason(status: u16) -> &'static str {
     match status {
         200 => "OK",
         204 => "No Content",
-        206 => "Partial Content",
         400 => "Bad Request",
         403 => "Forbidden",
         404 => "Not Found",
@@ -428,51 +399,31 @@ mod tests {
         for no in ["", "\r\nAuthorization: Basic abab", "\r\nAuthorization: Bearer ab"] {
             assert_eq!(with(no).unwrap().token().err().unwrap().code, Code::Refused);
         }
-        let id = format!("\"{}\"", "0c".repeat(16));
-        assert_eq!(with(&format!("\r\nIf-Match: {id}")).unwrap().id("if-match").unwrap(), Some(Id([12; 16])));
-        assert_eq!(with("").unwrap().id("if-match").unwrap(), None);
-        assert!(with("\r\nIf-Match: *").unwrap().id("if-match").is_err());
-        assert_eq!(with("\r\nCBB-Life: 60").unwrap().life().unwrap(), 60);
-        for no in ["", "\r\nCBB-Life: 0", "\r\nCBB-Life: -1", "\r\nCBB-Life: +1", "\r\nCBB-Life:"] {
+        assert_eq!([0, 60].map(|n| with(&format!("\r\nCBB-Life: {n}")).unwrap().life().unwrap()), [0, 60]);
+        for no in ["", "\r\nCBB-Life: -1", "\r\nCBB-Life: +1", "\r\nCBB-Life:"] {
             assert_eq!(with(no).unwrap().life().err().unwrap().code, Code::Malformed);
-        }
-        let range = |r: &str| with(&format!("\r\nRange: {r}\r\nIf-Range: {id}")).unwrap().range();
-        assert_eq!(range("bytes=7-"), Some((7, Id([12; 16]))));
-        for whole in ["bytes=7-9", "bytes=-7", "bytes=1-,3-", "items=1-", "bytes=+1-"] {
-            assert_eq!(range(whole), None, "{whole}");
-        }
-        assert_eq!(with("\r\nRange: bytes=7-").unwrap().range(), None);
-        let entry = |v: &str| with(&format!("\r\nCBB-Entry: {v}")).unwrap().entry().unwrap();
-        assert!(matches!(entry(&hex64), Some(Entry::Group(t)) if *t == [0xab; 32]) && entry("x.y").is_none());
-        assert_eq!(with(&format!("\r\nCBB-Other: {hex64}")).unwrap().other().unwrap(), Some([0xab; 32]));
-        assert!(with("").unwrap().other().unwrap().is_none() && with("\r\nCBB-Other: ab").unwrap().other().is_err());
-        let replaces = |h: &str| with(h).unwrap().replaces().ok();
-        assert_eq!(replaces(""), Some(Replaces::Any));
-        assert_eq!(replaces(&format!("\r\nIf-Match: {id}")), Some(Replaces::One(Id([12; 16]))));
-        assert_eq!(replaces("\r\nIf-None-Match: *"), Some(Replaces::None));
-        for bad in [format!("\r\nIf-None-Match: {id}"), format!("\r\nIf-None-Match: *\r\nIf-Match: {id}")] {
-            assert_eq!(replaces(&bad), None, "{bad}");
         }
     }
 
     #[test]
     fn paths_have_one_spelling() {
-        let (n, t) = ("0a".repeat(32), "0b".repeat(16));
-        let (name, tag) = (Name([10; 32]), Tag([11; 16]));
+        let (n, t) = ("0a".repeat(32), "0b".repeat(8));
+        let name = Name([10; 32]);
         let at = |p: &str| Target::of(&format!("/cbb/1/{p}")).map_err(|f| f.code);
         assert_eq!(at("server"), Ok(Target::Server));
         assert_eq!(at(&format!("box/{n}")), Ok(Target::Box(name)));
         assert_eq!(at(&format!("box/{n}/live")), Ok(Target::Live(name)));
-        assert_eq!(at(&format!("box/{n}/items")), Ok(Target::Items(name)));
-        assert_eq!(at(&format!("box/{n}/items/card/{t}")), Ok(Target::Item(name, Slot::Card, tag)));
-        assert_eq!(at(&format!("group/{n}")), Ok(Target::Group(Place([10; 32]))));
-        assert_eq!(at(&format!("group/{n}/began")), Ok(Target::Note(Place([10; 32]), Note::Began)));
-        assert_eq!(at(&format!("group/{n}/used")), Ok(Target::Note(Place([10; 32]), Note::Used)));
+        assert_eq!(at(&format!("box/{n}/units")), Ok(Target::Units(name)));
+        assert_eq!(at(&format!("box/{n}/units/{t}")), Ok(Target::Upto(name, 0x0b0b_0b0b_0b0b_0b0b)));
         for p in [
-            "group/00".into(),
             format!("box/{}", n.to_uppercase()),
             format!("box/{n}0"),
-            format!("box/{n}/items/card/{t}0"),
+            format!("box/{n}/units/{t}0"),
+            format!("box/{n}/units/{}", &t[1..]),
+            format!("box/{n}/units/{}", t.to_uppercase()),
+            format!("box/{n}/units/+{}", &t[1..]),
+            format!("box/{n}/units/copy"),
+            format!("box/{n}/units/"),
         ] {
             assert_eq!(at(&p), Err(Code::Malformed), "{p}");
         }
@@ -481,9 +432,11 @@ mod tests {
             "server/",
             "server?x",
             "group",
-            &format!("group/{n}/copy"),
+            &format!("group/{n}"),
             &format!("box/{n}/"),
-            &format!("box/{n}/items/cards/{t}"),
+            &format!("box/{n}/items"),
+            &format!("box/{n}/units/copy/{t}"),
+            &format!("box/{n}/units/{t}/{t}"),
         ] {
             assert_eq!(at(p), Err(Code::Unknown), "{p}");
         }
@@ -507,7 +460,7 @@ mod tests {
         #[test]
         fn any_bytes_are_read_or_refused(b in proptest::collection::vec(any::<u8>(), 0..200), s in "[ -~\r\n:]{0,99}") {
             let _ = Head::parse(&b);
-            let _ = with(&format!("\r\n{s}")).map(|h| (h.token().is_ok(), h.life().is_ok(), h.range(), h.entry().is_ok()));
+            let _ = with(&format!("\r\n{s}")).map(|h| (h.token().is_ok(), h.life().is_ok()));
             let _ = Target::of(&s);
         }
     }

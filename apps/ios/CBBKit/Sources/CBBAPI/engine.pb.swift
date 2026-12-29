@@ -210,9 +210,8 @@ public nonisolated struct Cbb_Api_V1_EngineStatusResult: @unchecked Sendable {
     set {_uniqueStorage()._updateCommand = newValue}
   }
 
-  /// A computer's remote paste (computer.paste_receive) and whether the
-  /// group's devices may make it a hub (computer.hub_allow), which its
-  /// Advanced settings show; unset and false in the phones.
+  /// A computer's remote paste (computer.paste_receive), which its Advanced
+  /// settings show; unset in the phones.
   public var paste: Cbb_Api_V1_ComputerPasteReceive {
     get {_storage._paste ?? Cbb_Api_V1_ComputerPasteReceive()}
     set {_uniqueStorage()._paste = newValue}
@@ -221,11 +220,6 @@ public nonisolated struct Cbb_Api_V1_EngineStatusResult: @unchecked Sendable {
   public var hasPaste: Bool {_storage._paste != nil}
   /// Clears the value of `paste`. Subsequent reads from it will return its default value.
   public mutating func clearPaste() {_uniqueStorage()._paste = nil}
-
-  public var hubAllow: Bool {
-    get {_storage._hubAllow}
-    set {_uniqueStorage()._hubAllow = newValue}
-  }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -510,7 +504,7 @@ public nonisolated struct Cbb_Api_V1_EngineConfig: Sendable {
   public var errors: Cbb_Api_V1_ErrorMode = .unspecified
 
   /// What the host itself provides: "push", "attest", "recovery.card",
-  /// "presence". The engine adds them to its capabilities.
+  /// "presence", "media.receive". The engine adds them to its capabilities.
   public var host: [String] = []
 
   /// Addresses host:port to dial besides the ones found on the network.
@@ -708,7 +702,7 @@ nonisolated extension Cbb_Api_V1_EngineStatus: SwiftProtobuf.Message, SwiftProto
 
 nonisolated extension Cbb_Api_V1_EngineStatusResult: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".EngineStatusResult"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}device\0\u{1}role\0\u{1}group\0\u{1}standing\0\u{3}away_on\0\u{1}why\0\u{1}update\0\u{1}bug\0\u{3}update_command\0\u{1}paste\0\u{3}hub_allow\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}device\0\u{1}role\0\u{1}group\0\u{1}standing\0\u{3}away_on\0\u{1}why\0\u{1}update\0\u{1}bug\0\u{3}update_command\0\u{1}paste\0\u{b}hub_allow\0\u{c}\u{b}\u{1}")
 
   fileprivate class _StorageClass {
     var _device: Cbb_Api_V1_DeviceRef? = nil
@@ -721,7 +715,6 @@ nonisolated extension Cbb_Api_V1_EngineStatusResult: SwiftProtobuf.Message, Swif
     var _bug: Bool = false
     var _updateCommand: String = String()
     var _paste: Cbb_Api_V1_ComputerPasteReceive? = nil
-    var _hubAllow: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -742,7 +735,6 @@ nonisolated extension Cbb_Api_V1_EngineStatusResult: SwiftProtobuf.Message, Swif
       _bug = source._bug
       _updateCommand = source._updateCommand
       _paste = source._paste
-      _hubAllow = source._hubAllow
     }
   }
 
@@ -771,7 +763,6 @@ nonisolated extension Cbb_Api_V1_EngineStatusResult: SwiftProtobuf.Message, Swif
         case 8: try { try decoder.decodeSingularBoolField(value: &_storage._bug) }()
         case 9: try { try decoder.decodeSingularStringField(value: &_storage._updateCommand) }()
         case 10: try { try decoder.decodeSingularMessageField(value: &_storage._paste) }()
-        case 11: try { try decoder.decodeSingularBoolField(value: &_storage._hubAllow) }()
         default: break
         }
       }
@@ -814,9 +805,6 @@ nonisolated extension Cbb_Api_V1_EngineStatusResult: SwiftProtobuf.Message, Swif
       try { if let v = _storage._paste {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
       } }()
-      if _storage._hubAllow != false {
-        try visitor.visitSingularBoolField(value: _storage._hubAllow, fieldNumber: 11)
-      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -836,7 +824,6 @@ nonisolated extension Cbb_Api_V1_EngineStatusResult: SwiftProtobuf.Message, Swif
         if _storage._bug != rhs_storage._bug {return false}
         if _storage._updateCommand != rhs_storage._updateCommand {return false}
         if _storage._paste != rhs_storage._paste {return false}
-        if _storage._hubAllow != rhs_storage._hubAllow {return false}
         return true
       }
       if !storagesAreEqual {return false}

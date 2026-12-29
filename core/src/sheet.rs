@@ -20,6 +20,7 @@
 //! "needs a newer cbb", and nothing else of it is read.
 
 use alloc::string::String;
+use alloc::sync::Arc;
 use alloc::vec::Vec;
 
 use zeroize::{Zeroize, Zeroizing};
@@ -105,9 +106,23 @@ impl Reason {
     }
 }
 
+/// The secret of a sheet. It has one place in memory, which is wiped when the
+/// last who holds it lets go: a value that is handed on leaves a copy of itself
+/// where it was.
+pub type Secret = Arc<Zeroizing<[u8; 32]>>;
+
+/// The secret with these bytes.
+pub fn secret(bytes: &[u8; 32]) -> Secret {
+    let mut secret = Secret::default();
+    if let Some(place) = Arc::get_mut(&mut secret) {
+        place.copy_from_slice(bytes);
+    }
+    secret
+}
+
 /// What a sheet gave: the secret, and from a QR code the Group ID.
 pub struct Read {
-    pub secret: Zeroizing<[u8; 32]>,
+    pub secret: Secret,
     pub group: Option<GroupId>,
 }
 
@@ -255,8 +270,7 @@ fn read_qr(rest: &[u8]) -> Result<Read, Reason> {
         return Err(Reason::Length);
     }
     let b = decode32(data, 48)?;
-    let mut secret = Zeroizing::new([0u8; 32]);
-    secret.copy_from_slice(b.get(..32).ok_or(Reason::Length)?);
+    let secret = secret(b.first_chunk().ok_or(Reason::Length)?);
     let group = b.get(32..48).and_then(|g| g.try_into().ok()).ok_or(Reason::Length)?;
     Ok(Read { secret, group: Some(group) })
 }
@@ -293,8 +307,7 @@ fn read_text(c: &[u8]) -> Result<Read, Reason> {
         return Err(Reason::Lines(wrong));
     }
     let s = decode32(data.get(1..1 + SECRET_CHARS).ok_or(Reason::Length)?, 32)?;
-    let mut secret = Zeroizing::new([0u8; 32]);
-    secret.copy_from_slice(&s);
+    let secret = secret(s.first_chunk().ok_or(Reason::Length)?);
     if data.get(1 + SECRET_CHARS..) != Some(whole_check(version, &secret).as_slice()) {
         return Err(Reason::Whole);
     }

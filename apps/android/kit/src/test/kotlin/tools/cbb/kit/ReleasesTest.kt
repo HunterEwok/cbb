@@ -71,28 +71,12 @@ class ReleasesTest {
         }
     }
 
-    /** testdata/interop/go-entries.json, from Go's TestEntriesVectors: which entries.json a phone takes. */
+    /** What a device kept between checks reads with fields that are not read here, and still holds the keys.json it has seen. */
     @Test
-    fun goEntries() {
-        val v = Interop.read("go-entries.json").jsonObject
-        val roots = v.getValue("roots").jsonArray.map { Releases.Key.fromJson(it.jsonObject) }
-        val now = v.getValue("now_ms").jsonPrimitive.long
-        val cases = v.getValue("vectors").jsonArray.map { it.jsonObject }
-        assertEquals(14, cases.size)
-        for (c in cases) {
-            val name = c.str("name")
-            val s = c.getValue("seen").jsonObject
-            val seen = Releases.Seen.fromJson(s)
-            val set = entriesSet(c)
-            val got = runCatching { Releases.checkEntries(Tools.engine, set, roots, now, seen) }
-            assertEquals(c.getValue("ok").jsonPrimitive.boolean, got.isSuccess, "$name: ${got.exceptionOrNull()?.message}")
-            got.getOrNull()?.let { (e, next) ->
-                assertEquals(c.optLong("seq"), e.seq, name)
-                assertEquals(e.seq, next.entriesSeq, name)
-                assertEquals(3L, next.entriesKeysSeq, name)
-                assertEquals(3L, next.keysSeq, name)
-            }
-        }
+    fun seenWithFieldsNotReadHere() {
+        val kept = """{"keys_seq":7,"channel_seq":9,"version":"0.6.3","channel_keys_seq":7,"entries_seq":5,"entries_keys_seq":7}"""
+        val seen = Releases.Seen.fromJson(Wire.parse(kept.toByteArray())!!)
+        assertEquals(Releases.Seen(keysSeq = 7, channelSeq = 9, version = "0.6.3", channelKeysSeq = 7), seen)
     }
 
     /**
@@ -164,7 +148,3 @@ class ReleasesTest {
 
 /** A release file of a vectors file, which holds it as an object: its JSON text, the bytes a device fetches. */
 fun rawFile(e: JsonElement): Releases.File = Releases.File(e.toString().toByteArray())
-
-/** The signed entry points as members pass them, from a case's two files. */
-fun entriesSet(c: JsonObject): Releases.EntriesSet =
-    Releases.EntriesSet("""{"keys":${c.getValue("keys")},"entries":${c.getValue("entries")}}""".toByteArray())

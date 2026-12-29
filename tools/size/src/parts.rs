@@ -92,8 +92,9 @@ fn tls() {
 #[cfg(feature = "bus")]
 fn bus() {
     use alloc::boxed::Box;
-    use cbb_core::bus::clip::Times;
+    use cbb_core::bus::clip::{Content, Times};
     use cbb_core::bus::local::Time;
+    use cbb_core::bus::mail::NoMail;
     use cbb_core::bus::member::{About, Member};
     use cbb_core::bus::memory::Room;
     use cbb_core::bus::node::{DeviceKey, Diagnostics, Parts};
@@ -136,6 +137,7 @@ fn bus() {
     let parts = Parts {
         records: Box::new(Flash),
         transport: Box::new(Wire),
+        mail: Box::new(NoMail),
         key: DeviceKey::InRecords,
         log: Box::new(|line| {
             black_box(line);
@@ -150,7 +152,8 @@ fn bus() {
     if let Ok(mut m) =
         Member::start(black_box(Time { now: 0, wall: None }), &mut memory, parts, about, Times::default())
     {
-        black_box(m.copy(black_box(1), Zeroizing::new("text".into())).is_ok());
+        let text = Content { text: Zeroizing::new("text".into()), ..Content::default() };
+        black_box(m.copy(black_box(1), text).is_ok());
         black_box(m.drive(black_box(2)).is_ok());
     }
 }

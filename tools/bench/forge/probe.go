@@ -4,97 +4,74 @@
 package main
 
 import (
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
 	"crypto/tls"
+	"crypto/x509"
+	"crypto/x509/pkix"
+	"errors"
 	"fmt"
+	"io"
+	"math/big"
 	"net"
+	"os"
 	"strings"
 	"time"
-
-	"golang.org/x/net/dns/dnsmessage"
 )
 
-// What a stranger on the network learns (D4, D5, S21): forge
-// mdns-resolve:NAME asks once over multicast DNS, from a port of its own as
-// a plain resolver does, for NAME's IPv4 address and prints each answer as
-// "A NAME ADDRESS"; forge tls-peek:HOST:PORT opens TLS to a member without
-// a certificate of its own and prints the certificate the member shows, as
-// "subject ...", "dns ..." and "ip ..." lines, or the handshake's error.
-func probeCase(arg string) bool {
-	return strings.HasPrefix(arg, "mdns-resolve:") || strings.HasPrefix(arg, "tls-peek:")
-}
+// What a stranger on the network learns (D10, S21): forge tls-peek:HOST:PORT
+// connects to a device as those of its group do, sends 96 random bytes where
+// they prove that they belong to it, and prints what it hears until the device
+// ends the connection: the protocol ("speaks ..."), the certificate ("subject
+// ...", "issuer ...", "dns ..." and "ip ..." lines), when it ended ("closed after
+// ...") and what it said ("said N bytes ..."); or the handshake's error.
+func probeCase(arg string) bool { return strings.HasPrefix(arg, "tls-peek:") }
 
-func runProbe(arg string) error {
-	if host, ok := strings.CutPrefix(arg, "tls-peek:"); ok {
-		return tlsPeek(host)
-	}
-	return mdnsResolve(strings.TrimPrefix(arg, "mdns-resolve:"))
-}
+func runProbe(arg string) error { return tlsPeek(strings.TrimPrefix(arg, "tls-peek:")) }
 
-func mdnsResolve(name string) error {
-	if !strings.HasSuffix(name, ".") {
-		name += "."
-	}
-	n, err := dnsmessage.NewName(name)
-	if err != nil {
-		return err
-	}
-	msg := dnsmessage.Message{Questions: []dnsmessage.Question{{Name: n, Type: dnsmessage.TypeA, Class: dnsmessage.ClassINET}}}
-	q, err := msg.Pack()
-	if err != nil {
-		return err
-	}
-	c, err := net.ListenUDP("udp4", nil)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = c.Close() }()
-	if _, err := c.WriteToUDP(q, &net.UDPAddr{IP: net.IPv4(224, 0, 0, 251), Port: 5353}); err != nil {
-		return err
-	}
-	_ = c.SetReadDeadline(time.Now().Add(3 * time.Second))
-	seen := map[string]bool{}
-	buf := make([]byte, 9000)
-	for {
-		n, _, err := c.ReadFromUDP(buf)
-		if err != nil {
-			return nil // the deadline: every answer is in
-		}
-		var m dnsmessage.Message
-		if m.Unpack(buf[:n]) != nil {
-			continue
-		}
-		for _, rr := range append(m.Answers, m.Additionals...) {
-			a, ok := rr.Body.(*dnsmessage.AResource)
-			if !ok || !strings.EqualFold(rr.Header.Name.String(), name) {
-				continue
-			}
-			ip := net.IP(a.A[:]).String()
-			if !seen[ip] {
-				seen[ip] = true
-				fmt.Println("A", strings.TrimSuffix(name, "."), ip)
-			}
-		}
+// insecurePeekConfig is the TLS of a stranger on the LAN, which speaks as the
+// group's devices do and has no way to check who answers: it takes any
+// certificate, since what a device hands a stranger is what S21 looks at. (The
+// name tells CodeQL that skipping the check is the point here.)
+func insecurePeekConfig(own tls.Certificate) *tls.Config {
+	return &tls.Config{
+		Certificates:       []tls.Certificate{own},
+		InsecureSkipVerify: true,
+		MinVersion:         tls.VersionTLS13,
+		CurvePreferences:   []tls.CurveID{tls.X25519MLKEM768},
+		NextProtos:         []string{"cbb/5"},
 	}
 }
 
-// insecurePeekConfig is the TLS of a stranger on the LAN, which has no CA to
-// check the member's certificate against: it takes any certificate, since
-// what the member hands a stranger is what S21 looks at. (The name tells
-// CodeQL that skipping the check is the point here.)
-func insecurePeekConfig() *tls.Config {
-	return &tls.Config{InsecureSkipVerify: true, MinVersion: tls.VersionTLS13}
+// strangersCert is a certificate as a device makes one, for a new key.
+func strangersCert() (tls.Certificate, error) {
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		return tls.Certificate{}, err
+	}
+	now := time.Now()
+	t := &x509.Certificate{SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "cbb"}, NotBefore: now.Add(-time.Hour), NotAfter: now.Add(time.Hour)}
+	der, err := x509.CreateCertificate(rand.Reader, t, t, key.Public(), key)
+	return tls.Certificate{Certificate: [][]byte{der}, PrivateKey: key}, err
 }
 
 func tlsPeek(host string) error {
+	own, err := strangersCert()
+	if err != nil {
+		return err
+	}
 	d := &net.Dialer{Timeout: 5 * time.Second}
-	c, err := tls.DialWithDialer(d, "tcp", host, insecurePeekConfig())
+	c, err := tls.DialWithDialer(d, "tcp", host, insecurePeekConfig(own))
 	if err != nil {
 		fmt.Println("handshake:", err)
 		return nil
 	}
 	defer func() { _ = c.Close() }()
+	fmt.Println("speaks", c.ConnectionState().NegotiatedProtocol)
 	for _, cert := range c.ConnectionState().PeerCertificates {
 		fmt.Println("subject", cert.Subject.String())
+		fmt.Println("issuer", cert.Issuer.String())
 		for _, n := range cert.DNSNames {
 			fmt.Println("dns", n)
 		}
@@ -102,5 +79,22 @@ func tlsPeek(host string) error {
 			fmt.Println("ip", ip)
 		}
 	}
+	// The first message: its length and three proofs.
+	proofs := make([]byte, 4+96)
+	_, _ = rand.Read(proofs[4:])
+	proofs[3] = 96
+	if _, err := c.Write(proofs); err != nil {
+		return err
+	}
+	start := time.Now()
+	_ = c.SetReadDeadline(start.Add(30 * time.Second))
+	said, err := io.ReadAll(io.LimitReader(c, 1<<20))
+	after := time.Since(start).Round(time.Second)
+	if errors.Is(err, os.ErrDeadlineExceeded) {
+		fmt.Println("open after", after)
+	} else {
+		fmt.Println("closed after", after, err)
+	}
+	fmt.Printf("said %d bytes %q\n", len(said), said)
 	return nil
 }

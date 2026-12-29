@@ -54,7 +54,7 @@ export function cardFailure(f: Failure): Failure {
     shown = t('error_yubikey_holds_one');
   } else if (d.includes('retired PIV slot')) {
     shown = t('error_yubikey_no_free_slot');
-  } else if (d.includes('two recovery keys') || d.includes('more than one group')) {
+  } else if (d.includes('two recovery keys') || d.includes('several recovery keys')) {
     shown = t('error_yubikey_two_slots');
   } else if (d.includes('management key')) {
     shown = t('error_yubikey_management_key');

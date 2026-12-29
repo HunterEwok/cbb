@@ -100,6 +100,32 @@ fn cases() -> Vec<(&'static str, Case)> {
                         file: "/tmp/shot.png".into(),
                         data: vec![],
                     }],
+                    device: vec![],
+                }),
+            ),
+        ),
+        (
+            "clip.send_media to a device",
+            req(
+                4,
+                request::Op::ClipSendMedia(api::ClipSendMedia {
+                    text: String::new(),
+                    parts: vec![api::MediaPart { path: "Trip".into(), dir: true, ..Default::default() }],
+                    device: vec![2; 32],
+                }),
+            ),
+        ),
+        (
+            "clip.files answer",
+            resp(
+                5,
+                response::Result::ClipFiles(api::ClipFilesResult {
+                    files: vec![api::Files {
+                        id: vec![9; 16],
+                        origin: Some(dev(1, "Mac")),
+                        parts: vec![api::MediaPart { path: "a.txt".into(), size: 3, ..Default::default() }],
+                        time_ms: 1_800_000_000_000,
+                    }],
                 }),
             ),
         ),
@@ -117,6 +143,7 @@ fn cases() -> Vec<(&'static str, Case)> {
                         media: vec![],
                         unread: true,
                         ttl_ms: 300_000,
+                        place: 0,
                     }),
                 }),
             ),
@@ -147,7 +174,7 @@ fn cases() -> Vec<(&'static str, Case)> {
                         os: "macos".into(),
                         online: true,
                         root: true,
-                        rights: Some(api::Rights { read: true, publish: true, relay: false, secrets: true }),
+                        rights: Some(api::Rights { read: true, publish: true, secrets: true }),
                         key: api::KeyLevel::KeyHardware as i32,
                         self_: true,
                         ..Default::default()
@@ -155,14 +182,27 @@ fn cases() -> Vec<(&'static str, Case)> {
                 }),
             ),
         ),
-        ("members.remove", req(10, request::Op::MembersRemove(api::MembersRemove { device: vec![4; 16] }))),
+        (
+            "members.remove",
+            req(10, request::Op::MembersRemove(api::MembersRemove { device: vec![4; 16], ..Default::default() })),
+        ),
+        (
+            "members.remove several",
+            req(
+                10,
+                request::Op::MembersRemove(api::MembersRemove {
+                    device: vec![4; 16],
+                    others: vec![vec![5; 16], vec![6; 16]],
+                }),
+            ),
+        ),
         (
             "members.rights",
             req(
                 11,
                 request::Op::MembersRights(api::MembersRights {
                     device: vec![4; 16],
-                    rights: Some(api::Rights { read: true, publish: false, relay: false, secrets: false }),
+                    rights: Some(api::Rights { read: true, publish: false, secrets: false }),
                 }),
             ),
         ),
@@ -170,6 +210,22 @@ fn cases() -> Vec<(&'static str, Case)> {
             "group.lifetimes",
             req(12, request::Op::GroupLifetimes(api::GroupLifetimes { copy_ms: Some(600_000), secret_ms: None })),
         ),
+        (
+            "members.keep_copy",
+            req(13, request::Op::MembersKeepCopy(api::MembersKeepCopy { device: vec![5; 16], on: true })),
+        ),
+        (
+            "recovery.erase",
+            req(
+                13,
+                request::Op::RecoveryErase(api::RecoveryErase {
+                    id: "former_recovery_key/05".into(),
+                    card: Some(api::process_answer::Card { pin: "123456".into(), slot: 0x94, ..Default::default() }),
+                }),
+            ),
+        ),
+        ("admins.alone", req(13, request::Op::AdminsAlone(api::AdminsAlone { on: true }))),
+        ("admins.ask_again", req(13, request::Op::AdminsAskAgain(api::AdminsAskAgain { device: vec![5; 16] }))),
         ("admins.make", req(13, request::Op::AdminsMake(api::AdminsMake { device: vec![5; 16] }))),
         (
             "command.send paste",
@@ -220,11 +276,11 @@ fn cases() -> Vec<(&'static str, Case)> {
                 version: 3,
                 state: Some(State::Confirm(api::process_state::Confirm {
                     name: "Pixel".into(),
-                    os: "android".into(),
-                    fingerprint: String::new(),
+                    fingerprint: "95033 69295 39689 82151 53342 19187".into(),
                     accepted_by: Some(dev(1, "Mac")),
                     key: api::KeyLevel::KeyFiles as i32,
                     kind: api::DeviceKind::Phone as i32,
+                    then_alone: true,
                 })),
             })),
         ),
@@ -259,7 +315,7 @@ fn cases() -> Vec<(&'static str, Case)> {
                     code: "engine/unavailable".into(),
                     kind: api::error::Kind::Unavailable as i32,
                     message: "This device cannot do this.".into(),
-                    details: "group.hardware_for_helpers needs the cpb core".into(),
+                    details: "group.key_level needs the cpb core".into(),
                 }),
             ),
         ),
@@ -272,6 +328,7 @@ fn cases() -> Vec<(&'static str, Case)> {
                 kind: api::CopyKind::Secret as i32,
                 text: "pa55word".into(),
                 ttl_ms: 60_000,
+                place: 7,
                 ..Default::default()
             })),
         ),
@@ -286,6 +343,7 @@ fn cases() -> Vec<(&'static str, Case)> {
             })),
         ),
         ("host.pause", req(21, request::Op::HostPause(api::HostPause {}))),
+        ("host.network", req(26, request::Op::HostNetwork(api::HostNetwork {}))),
         ("host.near", req(23, request::Op::HostNear(api::HostNear { devices: vec![vec![0x0a; 32]] }))),
         ("host.listen answer", resp(22, response::Result::HostListen(api::HostListenResult { port: 7400 }))),
         ("state.watch", req(24, request::Op::StateWatch(api::StateWatch { have_epoch: 7, have_revision: 3 }))),
@@ -299,12 +357,12 @@ fn cases() -> Vec<(&'static str, Case)> {
                     id: vec![2; 16],
                     name: "Mac".into(),
                     online: true,
-                    actions: vec!["stop_hub".into()],
+                    actions: vec!["take_admin".into()],
                     ..Default::default()
                 }],
                 pending: vec![api::Pending {
                     id: "i1".into(),
-                    action: "make_hub".into(),
+                    action: "make_admin".into(),
                     device: vec![2; 16],
                     since_ms: 1_700_000_000_000,
                     until_ms: 1_700_000_030_000,
@@ -315,14 +373,13 @@ fn cases() -> Vec<(&'static str, Case)> {
                     devices: vec![api::DeviceCan {
                         device: vec![2; 16],
                         actions: vec![api::Allowed {
-                            action: "stop_hub".into(),
+                            action: "take_admin".into(),
                             allowed: false,
                             why: "waiting".into(),
                         }],
                     }],
                     group: vec![api::Allowed { action: "add_device".into(), allowed: true, why: String::new() }],
                 }),
-                duties: vec!["renew_server_keys".into()],
                 ..Default::default()
             })),
         ),

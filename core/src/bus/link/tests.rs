@@ -104,6 +104,12 @@ fn by_hand(l: &mut Links, now: u64, name: &str, last: u8) -> bool {
     l.found(now, name, place(last), None)
 }
 
+/// The place `n` of many, each at a port of its own.
+fn one_of_many(l: &mut Links, now: u64, n: usize) -> bool {
+    let at = SocketAddr::new(ip(2), u16::try_from(1_000 + n).unwrap());
+    l.found(now, &alloc::format!("{n}"), vec![at], None)
+}
+
 fn whose(l: &mut Links, now: u64, c: Conn, d: DeviceId, proven: bool) -> bool {
     l.whose(now, &address(c).unwrap(), d, proven)
 }
@@ -161,13 +167,25 @@ fn frames() {
     assert_eq!(acts(&mut l), []);
 }
 
-/// A stranger has few messages, short ones, and little time.
+/// A stranger has few messages, no more bytes than anybody unproven, and little
+/// time.
 #[test]
 fn what_a_stranger_may_do() {
-    let long = u32::try_from(MAX_STRANGE_MESSAGE + 1).unwrap().to_be_bytes();
+    let long = u32::try_from(MAX_MESSAGE + 1).unwrap().to_be_bytes();
     let mut l = device();
     let c = taken(&mut l, 0, 1);
     l.came(1, c, &long);
+    assert_eq!(acts(&mut l), [Act::Close(c, Why::Broken)]);
+
+    // The way of a new host to a former one, which does not know it.
+    let c = taken(&mut l, 0, 1);
+    let way = vec![1; 180 << 10];
+    for _ in 0..2 {
+        l.came(1, c, &frame(&way));
+        assert_eq!(received(&mut l), std::slice::from_ref(&way));
+    }
+    assert_eq!(acts(&mut l), []);
+    l.came(1, c, &frame(&way));
     assert_eq!(acts(&mut l), [Act::Close(c, Why::Broken)]);
 
     let c = taken(&mut l, 0, 1);
@@ -237,12 +255,172 @@ fn dials_grow_rare() {
 
     let mut l = device();
     for i in 0..MAX_FOUND {
-        assert!(by_hand(&mut l, 0, &alloc::format!("{i}"), 2));
+        assert!(one_of_many(&mut l, 0, i));
     }
     assert!(!by_hand(&mut l, 0, "more", 2));
-    assert!(by_hand(&mut l, 0, "1", 2));
+    assert!(one_of_many(&mut l, 0, 1));
     l.tick(0);
     assert_eq!(acts(&mut l).len(), MAX_DIALS);
+}
+
+/// The addresses `last` of the network, of one place.
+fn addrs(last: &[u8]) -> Vec<SocketAddr> {
+    last.iter().map(|n| SocketAddr::new(ip(*n), 8764)).collect()
+}
+
+/// What is dialed now.
+fn dialed(l: &mut Links, now: u64) -> Vec<(Conn, Vec<SocketAddr>)> {
+    l.tick(now);
+    let dial = |a| if let Act::Dial(c, to, _) = a { Some((c, to)) } else { None };
+    acts(l).into_iter().filter_map(dial).collect()
+}
+
+/// Somebody else answers at the first address of a place, or nothing comes after
+/// the connection: the next time the device goes to the next one, without waiting
+/// longer than for the first. Once all had their turn it waits longer, as for a
+/// place that does not answer.
+#[test]
+fn every_address_of_a_place_has_its_turn() {
+    let mut l = device();
+    let all = addrs(&[2, 3, 4]);
+    l.found(0, "b", all.clone(), None);
+    let (mut now, mut turns) = (0, Vec::new());
+    for _ in 0..7 {
+        let [(c, to)] = &dialed(&mut l, now)[..] else { panic!("no dial at {now}") };
+        assert_eq!(to.len(), 3, "the others are tried when it does not answer at all");
+        l.answered(*c, to[0]);
+        l.closed(now, *c);
+        let next = l.tick(now).unwrap();
+        turns.push((to[0], (next - now) / 1_000));
+        now = next;
+    }
+    let first: Vec<SocketAddr> = turns.iter().map(|t| t.0).collect();
+    assert_eq!(first, [&all[..], &all[..], &all[..1]].concat());
+    assert_eq!(turns.iter().map(|t| t.1).collect::<Vec<_>>(), [1, 1, 1, 1, 1, 2, 1]);
+
+    // Where nobody answered, none of them had its turn.
+    let mut l = device();
+    l.found(0, "b", all.clone(), None);
+    let (c, _) = dialed(&mut l, 0).remove(0);
+    l.closed(0, c);
+    let (c, to) = dialed(&mut l, 1_000).remove(0);
+    assert_eq!(to, all);
+
+    // The one that proves nothing by its answer is another one too; and the address
+    // where the device was stays the first one.
+    l.answered(c, to[0]);
+    l.opened(1_000, c, [1; 32], exported([1; 32]), Way::Group);
+    acts(&mut l);
+    l.came(1_000, c, &frame(&[1; PROOF]));
+    assert_eq!(acts(&mut l), [Act::Close(c, Why::NoProof)]);
+    let (c, to) = dialed(&mut l, 2_000).remove(0);
+    assert_eq!(to, [all[1], all[2], all[0]]);
+    l.answered(c, to[0]);
+    l.opened(2_000, c, [2; 32], exported([2; 32]), Way::Group);
+    answer([2; 32], &mut l, 2_000, c);
+    whose(&mut l, 2_000, c, B, true);
+    l.closed(3_000, c);
+    let next = l.tick(3_000).unwrap();
+    let (c, to) = dialed(&mut l, next).remove(0);
+    assert_eq!(to[0], all[1]);
+
+    // One that is only too many beside a better connection does not lose its place.
+    l.answered(c, to[0]);
+    l.opened(next, c, [3; 32], exported([3; 32]), Way::Group);
+    answer([3; 32], &mut l, next, c);
+    whose(&mut l, next, c, B, false);
+    let other = taken(&mut l, next, 1);
+    whose(&mut l, next, other, B, true);
+    l.closed(next, c);
+    l.closed(next, other);
+    let next = l.tick(next).unwrap();
+    assert_eq!(dialed(&mut l, next).remove(0).1[0], all[1]);
+}
+
+/// Whoever looks for the copies of the group asks every place that is known: those
+/// that were found, of whatever group, and those that this device has a connection with,
+/// also one that nobody announced.
+#[test]
+fn the_places_known_are_told() {
+    let mut l = device();
+    assert!(l.places(Some(8_764)).is_empty());
+    by_hand(&mut l, 0, "b", 2);
+    assert_eq!(l.places(None), [place(2)]);
+    l.accepted(ip(9)).unwrap();
+    assert_eq!(l.places(None), [place(2)], "nobody knows its port");
+    let port = Some(8_764);
+    assert_eq!(l.places(port), [vec![SocketAddr::new(ip(9), 8_764)], place(2)]);
+    // The network has the name no more, and the connection is there.
+    l.tick(0);
+    l.lost("b");
+    assert_eq!(l.places(port), [vec![SocketAddr::new(ip(9), 8_764)], place(2)]);
+}
+
+/// A device that started again some times is on the network under all the names it
+/// had: this one makes one connection to it, and one after another when the first
+/// comes to nothing. An address that only some of them share keeps no other device
+/// waiting.
+#[test]
+fn the_names_of_one_place_get_one_connection() {
+    let mut l = device();
+    let all = addrs(&[2, 3]);
+    for name in ["a", "b", "c", "d"] {
+        l.found(0, name, all.clone(), None);
+    }
+    let [(c, to)] = &dialed(&mut l, 0)[..] else { panic!("more than one") };
+    assert_eq!(*to, all);
+    l.answered(*c, to[0]);
+    assert_eq!(dialed(&mut l, 500), []);
+    // What this one learned holds for the others.
+    l.closed(600, *c);
+    let [(c, to)] = &dialed(&mut l, 600)[..] else { panic!("no other name at once") };
+    assert_eq!(to[0], all[1]);
+    l.answered(*c, to[0]);
+    l.opened(700, *c, [1; 32], exported([1; 32]), Way::Group);
+    answer([1; 32], &mut l, 700, *c);
+    whose(&mut l, 700, *c, B, true);
+    l.came(20_000, *c, &frame(b""));
+    assert_eq!(dialed(&mut l, 20_000), []);
+
+    // The network of a virtual machine has the same address on another computer.
+    l.found(20_000, "other", addrs(&[3, 9]), None);
+    assert_eq!(dialed(&mut l, 20_000).into_iter().map(|d| d.1).collect::<Vec<_>>(), [addrs(&[9])]);
+    l.found(20_000, "nothing else", addrs(&[3]), None);
+    assert_eq!(dialed(&mut l, 20_000), []);
+
+    // The device started again under one more name: one connection, not five.
+    l.closed(21_000, *c);
+    l.found(21_000, "e", all.clone(), None);
+    let again = dialed(&mut l, 21_000);
+    assert_eq!(again.iter().filter(|d| d.1 == [all[1], all[0]] || d.1 == all).count(), 1, "{again:?}");
+    whose(&mut l, 21_000, again[0].0, B, true);
+}
+
+/// A device that was removed sends first all it had for this one. The packets of it
+/// end nothing, and what it answers to the news of its removal still comes.
+#[test]
+fn the_queue_of_a_removed_device_ends_no_connection() {
+    let mut l = device();
+    let first = taken(&mut l, 0, 9);
+    whose(&mut l, 0, first, B, true);
+    let opens = taken(&mut l, 0, 3);
+    l.end(1, B);
+    acts(&mut l);
+    let packet = |n: usize| [message(MessageKind::Packet, &[0; 40]), n.to_be_bytes().to_vec()].concat();
+    l.came(1, opens, &frame(&announcement(B)));
+    for n in 0..1_000 {
+        let whole = frame(&packet(n));
+        // Its header may come in two parts.
+        l.came(1, opens, &whole[..6]);
+        l.came(1, opens, &whole[6..]);
+    }
+    l.send(1, To::Reply(address(opens).unwrap()), b"removed").unwrap();
+    assert_eq!(acts(&mut l), [Act::Write(opens, frame(b"removed"))]);
+    let shown = message(MessageKind::AnnouncementWithState, &[]);
+    l.came(1, opens, &frame(&shown));
+    let got = received(&mut l);
+    assert_eq!(got.len(), 1 + MAX_STRANGE_PACKETS + 1);
+    assert_eq!((&got[0], got.last()), (&announcement(B), Some(&shown)));
 }
 
 /// Two connections to one device: messages go over the one that proved to be
@@ -255,12 +433,14 @@ fn one_connection_stays() {
     l.send(1, To::Device(B, None), b"1").unwrap();
     whose(&mut l, 2, low, B, false);
     l.send(2, To::Device(B, None), b"2").unwrap();
+    l.came(3, high, &frame(b""));
     whose(&mut l, 3, high, B, true);
     l.send(3, To::Device(B, None), b"3").unwrap();
+    l.came(4, low, &frame(b""));
     whose(&mut l, 4, low, B, true);
     l.send(4, To::Device(B, None), b"4").unwrap();
     let went: Vec<Conn> = acts(&mut l).iter().map(|a| if let Act::Write(c, _) = a { *c } else { 0 }).collect();
-    assert_eq!(went, [high, high, low, high, low], "over both while neither is proven");
+    assert_eq!(went, [high, low, high, low, high, low], "over both until the one that stays is proven");
     assert_eq!(l.reached(), path(B, true));
     l.came(5, high, &frame(b"late"));
     l.tick(4 + LEAVE_MS);
@@ -294,23 +474,35 @@ fn a_removed_device_loses_its_connections() {
 }
 
 /// Somebody who only repeats the announcement of a device takes nothing from
-/// its connection, and ends.
+/// its connection, and ends: soon when its own is the worse one, and later when
+/// it is the better one, which a device keeps in the end. The better one gets what goes to
+/// the device for 2 seconds, sealed for it alone; then it had its time to prove itself.
 #[test]
 fn a_repeated_announcement_takes_no_place() {
     let mut l = device();
-    let real = taken(&mut l, 0, 9);
-    whose(&mut l, 0, real, B, true);
-    let liar = taken(&mut l, 0, 1);
-    whose(&mut l, 1, liar, B, false);
-    l.send(1, To::Device(B, None), b"for b").unwrap();
-    assert_eq!(acts(&mut l), [Act::Write(real, frame(b"for b"))]);
-    for at in (1_000..=DOUBLE_MS + 1_000).step_by(1_000) {
-        l.came(at, real, &frame(b""));
-        l.came(at, liar, &frame(b""));
-        l.tick(at);
+    for (real, liar, lives) in [(1, 9, LEAVE_MS), (9, 1, DOUBLE_MS)] {
+        l = device();
+        let real = taken(&mut l, 0, real);
+        whose(&mut l, 0, real, B, true);
+        let liar = taken(&mut l, 0, liar);
+        whose(&mut l, 0, liar, B, false);
+        l.send(1, To::Device(B, None), b"for b").unwrap();
+        let both = [liar, real].map(|c| Act::Write(c, frame(b"for b")));
+        assert_eq!(acts(&mut l), both[usize::from(lives == LEAVE_MS)..]);
+        l.send(LEAVE_MS, To::Device(B, None), b"for b").unwrap();
+        assert_eq!(acts(&mut l), both[1..]);
+        // The real one says something once a second, and the other as often.
+        for at in (1_000..lives).step_by(1_000).chain([lives - 1]) {
+            l.came(at, real, &frame(b""));
+            l.came(at, liar, &frame(b""));
+            l.tick(at);
+            assert!(!acts(&mut l).iter().any(|a| matches!(a, Act::Close(..))), "at {at}");
+        }
+        l.tick(lives);
+        assert!(acts(&mut l).contains(&Act::Close(liar, Why::Double)));
+        assert_eq!(l.reached(), path(B, true));
     }
-    assert!(acts(&mut l).contains(&Act::Close(liar, Why::Double)));
-    assert_eq!(l.reached(), path(B, true));
+    let real = 1;
 
     // Nor does it get another device's name for its connection.
     assert!(!whose(&mut l, 0, real, A, false));
@@ -333,6 +525,96 @@ fn a_dead_connection_makes_room() {
     assert_eq!(l.reached(), path(B, true));
 }
 
+/// The same when the bus proves the new one before the old one ends: what goes to
+/// the device meanwhile goes over both, and the new one stays, whichever both ends
+/// would choose of two that are alive.
+#[test]
+fn a_dead_connection_takes_nothing_with_it() {
+    for (dead, alive) in [(1, 9), (9, 1)] {
+        let mut l = device();
+        let old = taken(&mut l, 0, dead);
+        whose(&mut l, 0, old, B, true);
+        let new = taken(&mut l, 1_000, alive);
+        whose(&mut l, 1_000, new, B, false);
+        l.send(1_050, To::Device(B, None), b"for b").unwrap();
+        assert!(acts(&mut l).contains(&Act::Write(new, frame(b"for b"))));
+        l.came(1_100, new, &frame(b"proof"));
+        whose(&mut l, 1_100, new, B, true);
+        l.send(1_200, To::Device(B, None), b"once more").unwrap();
+        assert!(acts(&mut l).contains(&Act::Write(new, frame(b"once more"))));
+        for at in (2_000..20_000).step_by(1_000) {
+            l.came(at, new, &frame(b""));
+            l.tick(at);
+        }
+        let closed: Vec<Act> = acts(&mut l).into_iter().filter(|a| matches!(a, Act::Close(..))).collect();
+        assert!(matches!(closed[..], [Act::Close(c, _)] if c == old), "{closed:?}");
+        assert_eq!(l.reached(), path(B, true));
+    }
+}
+
+/// Two devices connect to each other at one moment, and the bus proves the worse
+/// connection first. What goes to the device goes over the better one before it, so
+/// the other end has its proof over the better one, answers there, and the worse one
+/// ends after 2 seconds. Without a proof the better one would end, after 10.
+#[test]
+fn the_better_of_two_gets_its_proof() {
+    let mut l = device();
+    assert!(l.is_settled(0, &B), "there is none");
+    let worse = taken(&mut l, 0, 9);
+    whose(&mut l, 0, worse, B, true);
+    assert!(l.is_settled(0, &B), "there is one");
+    let better = taken(&mut l, 10, 1);
+    whose(&mut l, 10, better, B, false);
+    assert!(!l.is_settled(20, &B), "nobody knows which one stays");
+    l.came(20, worse, &frame(b""));
+    acts(&mut l);
+    l.send(30, To::Device(B, None), b"for b").unwrap();
+    assert_eq!(acts(&mut l), [Act::Write(better, frame(b"for b")), Act::Write(worse, frame(b"for b"))]);
+    l.came(40, better, &frame(b"the answer"));
+    whose(&mut l, 40, better, B, true);
+    assert!(l.is_settled(40, &B) && l.way(&B) == Some(better));
+    l.send(50, To::Device(B, None), b"next").unwrap();
+    assert_eq!(acts(&mut l), [Act::Write(better, frame(b"next"))]);
+    let due = l.tick(1_000).unwrap();
+    assert!(due <= 2_040);
+    l.tick(2_040);
+    assert!(acts(&mut l).contains(&Act::Close(worse, Why::Double)));
+}
+
+/// Two connections of one device: each has a sign of life every second, so
+/// both ends soon know which one is alive. One alone is left in peace.
+#[test]
+fn two_connections_speak_often() {
+    let mut l = device();
+    let old = taken(&mut l, 0, 1);
+    whose(&mut l, 0, old, B, true);
+    assert_eq!(l.tick(0), Some(PING_MS));
+    let new = taken(&mut l, 0, 2);
+    whose(&mut l, 0, new, B, false);
+    acts(&mut l);
+    assert_eq!(l.tick(0), Some(PING_BESIDE_MS));
+    l.tick(PING_BESIDE_MS);
+    let mut told = acts(&mut l);
+    told.sort_by_key(|a| format!("{a:?}"));
+    assert_eq!(told, [Act::Write(old, frame(b"")), Act::Write(new, frame(b""))]);
+}
+
+/// A proven connection that said nothing since the other one came may be dead:
+/// the other one stays until that shows.
+#[test]
+fn a_silent_connection_ends_no_other_one() {
+    let mut l = device();
+    let old = taken(&mut l, 0, 1);
+    whose(&mut l, 0, old, B, true);
+    let new = taken(&mut l, 5_000, 2);
+    whose(&mut l, 5_000, new, B, false);
+    // What was on its way when the old one broke off says nothing.
+    l.came(5_000 + LEAVE_MS / 2, old, &frame(b""));
+    acts(&mut l);
+    l.tick(5_000 + LEAVE_MS);
+    assert!(!acts(&mut l).iter().any(|a| matches!(a, Act::Close(..))));
+}
+
 /// A silent connection is found out, one with nothing to say speaks.
 #[test]
 fn silence() {
@@ -342,13 +624,126 @@ fn silence() {
     let mut now = 0;
     let mut told = Vec::new();
     while let Some(next) = l.tick(now) {
-        now = next;
         told.extend(acts(&mut l).into_iter().map(|a| (now, a)));
+        now = next;
     }
     let ping = |at| (at, Act::Write(c, frame(b"")));
-    assert_eq!(told[..2], [ping(10_000), ping(SILENT_MS)][..], "{told:?}");
+    assert_eq!(told[..], [ping(PING_MS), ping(2 * PING_MS)][..]);
+    assert_eq!(now, SILENT_MS);
     assert_eq!(acts(&mut l), [Act::Close(c, Why::Silent)]);
     assert_eq!(l.reached(), []);
+}
+
+/// An end that lives speaks every five seconds. One silent for longer is no way to its
+/// device: nobody sees it as connected and nothing is sent to it, long before its
+/// connection ends. Its first bytes bring it back.
+#[test]
+fn a_silent_end_is_not_reached() {
+    let mut l = device();
+    let c = taken(&mut l, 0, 1);
+    whose(&mut l, 0, c, B, true);
+    assert_eq!(l.tick(0), Some(PING_MS));
+    assert_eq!(l.tick(PING_MS), Some(QUIET_MS), "it looks when the end counts as silent");
+    assert!(!l.turned());
+    assert_eq!(l.reached(), path(B, true));
+    l.tick(QUIET_MS);
+    assert!(l.turned() && !l.turned(), "told once");
+    assert_eq!(l.reached(), []);
+    assert!(!acts(&mut l).iter().any(|a| matches!(a, Act::Close(..))), "it may come back");
+    l.came(QUIET_MS + 1, c, &frame(b""));
+    assert!(l.turned());
+    assert_eq!(l.reached(), path(B, true));
+}
+
+/// The device of a silent end is dialed anew at once, beside the silent connection. The
+/// new one carries what is sent, and the silent one ends as soon as the new one is there.
+#[test]
+fn a_silent_end_is_dialed_beside() {
+    let mut l = device();
+    by_hand(&mut l, 0, "b", 2);
+    l.tick(0);
+    let Some(Act::Dial(old, ..)) = acts(&mut l).pop() else { panic!("no dial") };
+    assert!(l.opened(0, old, [1; 32], exported([1; 32]), Way::Group));
+    answer([1; 32], &mut l, 0, old);
+    whose(&mut l, 0, old, B, true);
+    l.tick(PING_MS);
+    acts(&mut l);
+    l.tick(QUIET_MS);
+    let dialed: Vec<Act> = acts(&mut l).into_iter().filter(|a| matches!(a, Act::Dial(..))).collect();
+    let [Act::Dial(new, to, _)] = &dialed[..] else { panic!("no dial beside it: {dialed:?}") };
+    assert_eq!(*to, place(2));
+    let at = QUIET_MS + 100;
+    l.tick(at);
+    assert!(!acts(&mut l).iter().any(|a| matches!(a, Act::Dial(..))), "one is enough");
+    assert!(l.opened(at, *new, [2; 32], exported([2; 32]), Way::Group));
+    answer([2; 32], &mut l, at, *new);
+    whose(&mut l, at, *new, B, true);
+    assert_eq!(l.reached(), path(B, true));
+    l.tick(at);
+    let after = acts(&mut l);
+    assert!(after.contains(&Act::Close(old, Why::Silent)), "{after:?}");
+    l.closed(at, old);
+    l.tick(at + 1);
+    assert!(!acts(&mut l).iter().any(|a| matches!(a, Act::Dial(..))), "the new one serves its place");
+}
+
+/// Over a slow line one record takes longer than an end may be silent. Its bytes come
+/// all the time, so the end lives.
+#[test]
+fn a_slow_line_is_not_silent() {
+    let mut l = device();
+    let c = taken(&mut l, 0, 1);
+    whose(&mut l, 0, c, B, true);
+    for at in (0..SILENT_MS).step_by(1_000) {
+        l.feeds(at, c);
+        l.tick(at);
+        assert_eq!(l.reached(), path(B, true), "at {at}");
+    }
+}
+
+/// A busy device looks late, and what came meanwhile lies unread. It reads first, and
+/// calls nobody silent before that.
+#[test]
+fn a_late_look_calls_nobody_silent() {
+    let mut l = device();
+    let c = taken(&mut l, 0, 1);
+    whose(&mut l, 0, c, B, true);
+    l.tick(0);
+    let late = QUIET_MS + 1_000;
+    assert_eq!(l.tick(late), Some(late + READ_MS));
+    assert_eq!(l.reached(), path(B, true));
+    l.tick(late + READ_MS);
+    assert_eq!(l.reached(), [], "nothing was there to read");
+}
+
+/// The network of this device changed. A connection on which nothing comes is over
+/// soon, one that lives stays, and the places are dialed at once.
+#[test]
+fn another_network() {
+    let mut l = device();
+    let (dead, lives) = (taken(&mut l, 0, 1), taken(&mut l, 0, 2));
+    whose(&mut l, 0, dead, A, true);
+    whose(&mut l, 0, lives, B, true);
+    assert!(by_hand(&mut l, 0, "c", 3));
+    l.tick(0);
+    let Some(Act::Dial(c, ..)) = acts(&mut l).pop() else { panic!("no dial") };
+    l.closed(0, c);
+    for ms in 100..120 {
+        l.network_changed(ms);
+        l.tick(ms);
+    }
+    let ping = |c| Act::Write(c, frame(b""));
+    let mut said = acts(&mut l);
+    let dial = said.iter().position(|a| matches!(a, Act::Dial(..))).expect("no dial");
+    said.remove(dial);
+    said.sort_by_key(|a| format!("{a:?}"));
+    assert_eq!(said, [ping(dead), ping(lives)], "once each");
+    l.came(5_000, lives, &frame(b""));
+    l.tick(100 + SILENT_CHANGED_MS - 1);
+    assert!(!acts(&mut l).iter().any(|a| matches!(a, Act::Close(..))));
+    l.tick(100 + SILENT_CHANGED_MS);
+    let ends: Vec<_> = acts(&mut l).into_iter().filter(|a| matches!(a, Act::Close(..))).collect();
+    assert_eq!(ends, [Act::Close(dead, Why::Silent)]);
 }
 
 /// A caller that does not write or read as fast as it should.
@@ -530,7 +925,7 @@ fn unproven_places_leave_room() {
 
     let mut l = device();
     for n in 0..200 {
-        by_hand(&mut l, 0, &alloc::format!("{n}"), 3);
+        one_of_many(&mut l, 0, n);
     }
     let (mut now, mut dialed) = (0, 0);
     while now < 10 * PROOF_MS {
@@ -595,10 +990,12 @@ type OnTheWay = (usize, Conn, Option<Vec<u8>>);
 
 /// Two devices dial each other at once, over a network with any delays. In
 /// the end they have one connection, the same one, proven at both ends, and
-/// it stays.
+/// it stays. A message takes up to 3 seconds here, and with bad luck each new
+/// connection is the better one, so a few in a thousand need over 30 seconds.
 #[test]
 fn every_order_leaves_one() {
-    for seed in 1..400u64 {
+    let mut late = 0;
+    for seed in 1..2_000u64 {
         let mut random = seed;
         let mut delay = move || {
             // xorshift: the runs are the same each time.
@@ -670,8 +1067,10 @@ fn every_order_leaves_one() {
         }
         let tags = ends.map(|e| e.links.links.values().next().unwrap().tag);
         assert_eq!(tags[0], tags[1], "seed {seed}");
-        assert!(changed < 30_000, "seed {seed}: the last change at {changed}");
+        assert!(changed < 45_000, "seed {seed}: the last change at {changed}");
+        late += u32::from(changed >= 30_000);
     }
+    assert!(late < 10, "{late} of 2,000 took over 30 seconds");
 }
 
 /// Nine in the morning, 100 seconds after a step began.
@@ -804,7 +1203,7 @@ fn slept(n: u16) -> DeviceId {
 /// A host that waits for the devices `0..count`.
 fn host(count: u16) -> Links {
     let by = knows(Some(1), None, None);
-    let keys = |n| (slept(n), vec![return_key(&secret(9), slept(n))]);
+    let keys = |n| (slept(n), return_key(&secret(9), slept(n)));
     by.lock().wait_for((0..count).map(keys));
     let mut l = Links::default();
     l.recognize(&by);
@@ -875,7 +1274,7 @@ fn a_device_that_slept_calls_the_host() {
         l.closed(0, c);
     }
     assert_eq!(answered, 1);
-    assert_eq!(l.tried, Some(slept(2_500)));
+    assert_eq!(l.tried, Some((slept(2_500), 0)));
 }
 
 /// The end that was dialed goes first when its secret is the older one, and

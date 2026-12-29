@@ -49,7 +49,7 @@ var textCases = []textCase{
 
 // Full makes a group as smoke does and runs the bench's sync matrix (C1 to
 // C5, C7, C8), kills each member's service (F1), checks a member in a
-// container (P35), the sync modes (P34), a secret copy (C6, S10), local
+// container (P35), the sync modes (P34), a hidden copy (C6, S10), local
 // access (S11), the files at rest (S16) and the logs of the run (S15).
 func Full(ctx context.Context, r *Report, devices []*Device, timeout time.Duration) {
 	start := time.Now()
@@ -80,7 +80,7 @@ func Full(ctx context.Context, r *Report, devices []*Device, timeout time.Durati
 		}
 	}
 	syncModes(ctx, r, g, timeout)
-	secretCopy(ctx, r, g, timeout)
+	hiddenCopy(ctx, r, g, timeout)
 	localAccess(ctx, r, g)
 	filesAtRest(ctx, r, g)
 	logsClean(ctx, r, g, start)
@@ -90,12 +90,12 @@ func Full(ctx context.Context, r *Report, devices []*Device, timeout time.Durati
 // clipboard.
 func emptyText(ctx context.Context, r *Report, g *benchGroup, timeout time.Duration) {
 	before := fmt.Sprintf("cbb-bench %s before the empty text", g.run)
-	if r.Do("full/C4-empty/setup", func() error { return Copy(ctx, g.hub, before) }) != nil {
+	if r.Do("full/C4-empty/setup", func() error { return Copy(ctx, g.main, before) }) != nil {
 		return
 	}
-	spread(ctx, r, "full/C4-empty/setup/", g.members, g.hub, before, timeout)
+	spread(ctx, r, "full/C4-empty/setup/", g.members, g.main, before, timeout)
 	r.Case("full/C4-empty/refused", func() error {
-		_, err := Run(ctx, g.hub, cbbCmd(g.hub)+" copy", "")
+		_, err := Run(ctx, g.main, cbbCmd(g.main)+" copy", "")
 		if err == nil {
 			return errors.New("cbb copy took an empty text")
 		}
@@ -114,13 +114,13 @@ func sizeLimit(ctx context.Context, r *Report, g *benchGroup, timeout time.Durat
 	head := fmt.Sprintf("cbb-bench %s size limit\n", g.run)
 	limit := head + strings.Repeat("0123456789abcdef", maxText/16)[:maxText-len(head)]
 	if r.Do("full/C5-size/limit/copy", func() error {
-		_, err := Run(ctx, g.hub, cbbCmd(g.hub)+" copy", limit)
+		_, err := Run(ctx, g.main, cbbCmd(g.main)+" copy", limit)
 		return err
 	}) == nil {
-		spread(ctx, r, "full/C5-size/limit/", g.members, g.hub, limit, 2*timeout)
+		spread(ctx, r, "full/C5-size/limit/", g.members, g.main, limit, 2*timeout)
 	}
 	r.Case("full/C5-size/over/refused", func() error {
-		_, err := Run(ctx, g.hub, cbbCmd(g.hub)+" copy", limit+"x")
+		_, err := Run(ctx, g.main, cbbCmd(g.main)+" copy", limit+"x")
 		var re *RunError
 		switch {
 		case err == nil:
@@ -140,11 +140,11 @@ func burst(ctx context.Context, r *Report, g *benchGroup, timeout time.Duration)
 	text := func(i int) string { return fmt.Sprintf("cbb-bench %s burst %d", g.run, i) }
 	var script strings.Builder
 	for i := 1; i <= 10; i++ {
-		fmt.Fprintf(&script, "printf '%%s' %s | %s copy || exit 1; ", shellQuote(text(i)), cbbCmd(g.hub))
+		fmt.Fprintf(&script, "printf '%%s' %s | %s copy || exit 1; ", shellQuote(text(i)), cbbCmd(g.main))
 	}
 	if r.Do("full/C7-burst/copy", func() error {
 		start := time.Now()
-		if _, err := Run(ctx, g.hub, script.String(), ""); err != nil {
+		if _, err := Run(ctx, g.main, script.String(), ""); err != nil {
 			return err
 		}
 		if took := time.Since(start); took > 3*time.Second {
@@ -230,12 +230,17 @@ func killService(ctx context.Context, r *Report, g *benchGroup, timeout time.Dur
 		}) != nil {
 			continue
 		}
-		from := g.hub
-		if d == g.hub {
+		from := g.main
+		if d == g.main {
 			from = g.members[len(g.members)-1]
 		}
 		text := fmt.Sprintf("cbb-bench %s after killing %s", g.run, d.Name)
-		if r.Do("full/F1-kill/"+d.Name+"/copy", func() error { return Copy(ctx, from, text) }) != nil {
+		if r.Do("full/F1-kill/"+d.Name+"/copy", func() error {
+			if err := online(ctx, from, d, true, time.Minute); err != nil {
+				return err
+			}
+			return Copy(ctx, from, text)
+		}) != nil {
 			continue
 		}
 		r.Case("full/F1-kill/"+d.Name+"/sync", func() error { return arrives(ctx, d, text, 2*timeout) })
@@ -338,7 +343,12 @@ func containerCases(ctx context.Context, r *Report, g *benchGroup, d *Device, ti
 			from = g.members[0]
 		}
 		text := fmt.Sprintf("cbb-bench %s after the %s of %s", g.run, step.name, d.Name)
-		if r.Do(prefix+step.name+"/copy", func() error { return Copy(ctx, from, text) }) != nil {
+		if r.Do(prefix+step.name+"/copy", func() error {
+			if err := online(ctx, from, d, true, time.Minute); err != nil {
+				return err
+			}
+			return Copy(ctx, from, text)
+		}) != nil {
 			continue
 		}
 		spread(ctx, r, prefix+step.name+"/sync/", g.members, from, text, 2*timeout)

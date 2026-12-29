@@ -26,7 +26,7 @@ Dialog {
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
                 color: Theme.highlightColor
-                text: qsTr("When this device is not on the local network, it syncs through your group's own hub, encrypted end to end.")
+                text: qsTr("When this device is not on the local network, it syncs through the group's server, encrypted end to end.")
             }
         }
         VerticalScrollDecorator {}

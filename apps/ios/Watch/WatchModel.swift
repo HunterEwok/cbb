@@ -79,7 +79,11 @@ final class WatchModel: NSObject, ObservableObject {
             var own = Self.own(app)
             (own.details, own.theme, own.dark) = (state.details, state.theme, state.dark)
             state = own
-            ownAway = !app.internet.on ? .off : app.internet.hub.id.isEmpty ? .waiting : .connected
+            ownAway = switch ServerLink.status(app.internet) {
+            case .off: .off
+            case .connecting: .connecting
+            case .connected: .connected
+            }
         } else if was {
             ownAway = nil
             take(WCSession.default.receivedApplicationContext)
@@ -101,7 +105,6 @@ final class WatchModel: NSObject, ObservableObject {
             var x = WatchState.Device(id: id, name: d.displayName.isEmpty ? d.name : d.displayName,
                                       symbol: symbol(d), online: d.self_p || d.online)
             x.role = d.root ? "root" : d.admin ? "admin" : nil
-            x.hub = d.relay ? true : nil
             let waiting = s.pending.filter { $0.device == d.id }
             x.waits = waiting.isEmpty ? nil : true
             x.cancel = waiting.first { $0.canCancel && $0.stage != .cancelling }?.id
@@ -197,7 +200,7 @@ final class WatchModel: NSObject, ObservableObject {
         return Self.order.filter { near.contains($0) }
     }
 
-    private static let order = ["make_admin", "take_admin", "make_hub", "stop_hub", "mute", "unmute", "remove"]
+    private static let order = ["make_admin", "take_admin", "mute", "unmute", "remove"]
 
     /// Runs an action from a device's card: through the phone near it with
     /// the phone's key when the phone offers it.
@@ -564,7 +567,7 @@ final class WatchModel: NSObject, ObservableObject {
         for t in session.outstandingUserInfoTransfers where t.userInfo[key] != nil { t.cancel() }
         session.transferUserInfo([key: on])
         if key == WatchState.syncKey { state.sync = on }
-        if key == WatchState.awayKey { state.away = on ? .waiting : .off }
+        if key == WatchState.awayKey { state.away = on ? .connecting : .off }
         note = String(localized: "No network: it goes as soon as there is one.")
     }
 
@@ -711,8 +714,8 @@ extension WatchModel {
         s.group = "showcase"
         s.devices = [
             .init(id: "ewok-iphone", name: "ewok-iphone", symbol: "iphone", online: true, phone: true, role: "root"),
-            .init(id: "mac", name: "studio-mac", symbol: "laptopcomputer", online: true, can: ["mute", "take_admin"], role: "admin", hub: true),
-            .init(id: "thinkpad", name: "thinkpad", symbol: "laptopcomputer", online: true, can: ["remove", "mute", "make_hub"]),
+            .init(id: "mac", name: "studio-mac", symbol: "laptopcomputer", online: true, can: ["mute", "take_admin"], role: "admin"),
+            .init(id: "thinkpad", name: "thinkpad", symbol: "laptopcomputer", online: true, can: ["remove", "mute"]),
             .init(id: "win", name: "win-desk", symbol: "desktopcomputer", online: false),
             .init(id: "family", name: "iphone", symbol: "iphone", online: true, can: ["mute", "take_admin"], role: "admin"),
             .init(id: "wrist", name: "apple-watch", symbol: "applewatch", online: true, role: "admin"),

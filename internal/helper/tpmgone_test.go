@@ -29,12 +29,9 @@ func TestEvidenceWithoutItsTPM(t *testing.T) {
 		group.ReopenTPM()
 		t.Cleanup(group.ReopenTPM)
 		s := New("test")
-		s.HandleKeys()
-		var k Key
-		if err := json.Unmarshal(one(t, s, OpKeyNew, nil).Payload, &k); err != nil || k.TPM == nil {
-			t.Fatalf("no key in the TPM: %v", err)
-		}
-		own := OwnEvidence{Held: k.HeldKey, Tag: "0123456789abcdef0123456789abcdef"}
+		s.HandleAttestation()
+		held, _ := tpmKey(t)
+		own := OwnEvidence{Held: held, Tag: "0123456789abcdef0123456789abcdef"}
 		got := one(t, s, OpTPMEvidence, own)
 		var ev Evidence
 		if err := json.Unmarshal(got.Payload, &ev); err != nil || got.Error != "" || (ev.Format != "") != certified {

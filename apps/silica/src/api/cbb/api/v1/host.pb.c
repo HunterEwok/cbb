@@ -24,6 +24,9 @@ PB_BIND(cbb_api_v1_HostPause, cbb_api_v1_HostPause, AUTO)
 PB_BIND(cbb_api_v1_HostResume, cbb_api_v1_HostResume, AUTO)
 
 
+PB_BIND(cbb_api_v1_HostNetwork, cbb_api_v1_HostNetwork, AUTO)
+
+
 PB_BIND(cbb_api_v1_HostNear, cbb_api_v1_HostNear, AUTO)
 
 
@@ -76,12 +79,6 @@ PB_BIND(cbb_api_v1_HostAttestVerify, cbb_api_v1_HostAttestVerify, AUTO)
 
 
 PB_BIND(cbb_api_v1_HostAttestVerifyResult, cbb_api_v1_HostAttestVerifyResult, AUTO)
-
-
-PB_BIND(cbb_api_v1_HostPeriod, cbb_api_v1_HostPeriod, AUTO)
-
-
-PB_BIND(cbb_api_v1_HostPeriodResult, cbb_api_v1_HostPeriodResult, AUTO)
 
 
 PB_BIND(cbb_api_v1_HostPushFace, cbb_api_v1_HostPushFace, AUTO)
@@ -208,12 +205,6 @@ PB_BIND(cbb_api_v1_HostReleaseWanted, cbb_api_v1_HostReleaseWanted, AUTO)
 
 
 PB_BIND(cbb_api_v1_HostReleaseWantedResult, cbb_api_v1_HostReleaseWantedResult, AUTO)
-
-
-PB_BIND(cbb_api_v1_HostReleaseUpdateWay, cbb_api_v1_HostReleaseUpdateWay, AUTO)
-
-
-PB_BIND(cbb_api_v1_HostReleaseUpdateWayResult, cbb_api_v1_HostReleaseUpdateWayResult, AUTO)
 
 
 

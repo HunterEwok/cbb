@@ -61,6 +61,7 @@ func RunFor(ctx context.Context, d *Device, cmd, stdin string, timeout time.Dura
 	c := command(ctx, d, cmd)
 	if stdin != "" {
 		c.Stdin = strings.NewReader(stdin)
+		said.note("a text that went to "+firstLine(cmd), stdin)
 	}
 	var out, errOut bytes.Buffer
 	c.Stdout, c.Stderr = &out, &errOut

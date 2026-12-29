@@ -122,27 +122,24 @@ For all app features and gestures across platforms, see [The apps](apps.md).
 
 ## Recommended next steps
 
-Once your first phone and computer are syncing, consider these two additions:
+Once your first phone and computer are syncing, consider these additions:
 
-- **Promote an always-on computer to admin and hub:** If you have a computer that stays on (such
+- **Make an always-on computer an admin:** If you have a computer that stays on (such
   as a desktop, home server, or Raspberry Pi), open it on **Home** on your main phone and tap
-  **Make it an admin**. An admin computer can add and remove devices (`sudo cbb pair` and
-  `sudo cbb remove NAME`) when your phone is not at hand. A computer without a hardware security
+  **Make it an admin**. An admin computer can start adding devices (`sudo cbb pair`), and you
+  [confirm each one on the main device](without-app.md#3-add-a-second-admin-and-keep-your-recovery-sheet-safe). A computer without a hardware security
   chip (TPM or Secure Enclave) keeps its keys in a file: whoever copies it can act as this admin
-  ([Keys and attestation](keys.md#admins-and-attestation)). You can also make an always-on
-  computer your group's **hub** so your devices keep syncing over the internet; see
-  [Over the internet](over-the-internet.md).
+  ([Keys and attestation](keys.md#admins-and-attestation)).
+- **Turn Internet on:** Turn **Internet** on, on each device, while they are all on the local network. Your devices then
+  keep syncing when they are apart ([Over the internet](over-the-internet.md)).
 - **Add a second phone:** On the second phone tap **Join a group**, then **Show QR Code**. On your
   main phone tap **+**, choose **Add a device** and scan that code. The second phone joins as a
-  member. To let it manage devices as
-  well, open it on **Home** on your main phone and tap **Make it an admin**. Keep your recovery
-  key safe in case you ever need to move the group to another main device
+  member. Keep your recovery key safe in case you ever need to move the group to another main device
   ([If a device is lost](lost-device.md)).
 
 ## What next
 
 - [How it works](how-it-works.md): Understand group roles, encryption, and how devices connect on the local network and over the internet.
 - [The apps](apps.md): Explore what the phone, watch, TV, and desktop apps show and do.
-- [Over the internet](over-the-internet.md): Sync your clipboard outside your local network through a
-  hub or blind relay.
+- [Over the internet](over-the-internet.md): Sync your clipboard outside your local network.
 - [Troubleshooting](troubleshooting.md): Diagnose connection, firewall, and pairing issues.

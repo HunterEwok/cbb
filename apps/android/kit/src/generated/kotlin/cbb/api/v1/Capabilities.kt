@@ -63,31 +63,20 @@ public class Capabilities(
   )
   public val hardware_key: Boolean = false,
   /**
-   * It may serve as a hub: a computer the records let be one.
-   */
-  @field:WireField(
-    tag = 4,
-    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
-    label = WireField.Label.OMIT_IDENTITY,
-    jsonName = "mayHub",
-    schemaIndex = 3,
-  )
-  public val may_hub: Boolean = false,
-  /**
    * What the host said with host.abilities.
    */
   @field:WireField(
     tag = 5,
     adapter = "com.squareup.wire.ProtoAdapter#BOOL",
     label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 4,
+    schemaIndex = 3,
   )
   public val camera: Boolean = false,
   @field:WireField(
     tag = 6,
     adapter = "com.squareup.wire.ProtoAdapter#BOOL",
     label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 5,
+    schemaIndex = 4,
   )
   public val push: Boolean = false,
   @field:WireField(
@@ -95,7 +84,7 @@ public class Capabilities(
     adapter = "com.squareup.wire.ProtoAdapter#BOOL",
     label = WireField.Label.OMIT_IDENTITY,
     jsonName = "pushAllowed",
-    schemaIndex = 6,
+    schemaIndex = 5,
   )
   public val push_allowed: Boolean = false,
   @field:WireField(
@@ -103,7 +92,7 @@ public class Capabilities(
     adapter = "com.squareup.wire.ProtoAdapter#BOOL",
     label = WireField.Label.OMIT_IDENTITY,
     jsonName = "pairedWatch",
-    schemaIndex = 7,
+    schemaIndex = 6,
   )
   public val paired_watch: Boolean = false,
   unknownFields: ByteString = ByteString.EMPTY,
@@ -121,7 +110,6 @@ public class Capabilities(
     if (kind != other.kind) return false
     if (form != other.form) return false
     if (hardware_key != other.hardware_key) return false
-    if (may_hub != other.may_hub) return false
     if (camera != other.camera) return false
     if (push != other.push) return false
     if (push_allowed != other.push_allowed) return false
@@ -136,7 +124,6 @@ public class Capabilities(
       result = result * 37 + kind.hashCode()
       result = result * 37 + form.hashCode()
       result = result * 37 + hardware_key.hashCode()
-      result = result * 37 + may_hub.hashCode()
       result = result * 37 + camera.hashCode()
       result = result * 37 + push.hashCode()
       result = result * 37 + push_allowed.hashCode()
@@ -151,7 +138,6 @@ public class Capabilities(
     result += """kind=$kind"""
     result += """form=${sanitize(form)}"""
     result += """hardware_key=$hardware_key"""
-    result += """may_hub=$may_hub"""
     result += """camera=$camera"""
     result += """push=$push"""
     result += """push_allowed=$push_allowed"""
@@ -163,13 +149,12 @@ public class Capabilities(
     kind: DeviceKind = this.kind,
     form: String = this.form,
     hardware_key: Boolean = this.hardware_key,
-    may_hub: Boolean = this.may_hub,
     camera: Boolean = this.camera,
     push: Boolean = this.push,
     push_allowed: Boolean = this.push_allowed,
     paired_watch: Boolean = this.paired_watch,
     unknownFields: ByteString = this.unknownFields,
-  ): Capabilities = Capabilities(kind, form, hardware_key, may_hub, camera, push, push_allowed, paired_watch, unknownFields)
+  ): Capabilities = Capabilities(kind, form, hardware_key, camera, push, push_allowed, paired_watch, unknownFields)
 
   public companion object {
     @JvmField
@@ -191,9 +176,6 @@ public class Capabilities(
         }
         if (value.hardware_key != false) {
           size += ProtoAdapter.BOOL.encodedSizeWithTag(3, value.hardware_key)
-        }
-        if (value.may_hub != false) {
-          size += ProtoAdapter.BOOL.encodedSizeWithTag(4, value.may_hub)
         }
         if (value.camera != false) {
           size += ProtoAdapter.BOOL.encodedSizeWithTag(5, value.camera)
@@ -219,9 +201,6 @@ public class Capabilities(
         }
         if (value.hardware_key != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 3, value.hardware_key)
-        }
-        if (value.may_hub != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 4, value.may_hub)
         }
         if (value.camera != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 5, value.camera)
@@ -252,9 +231,6 @@ public class Capabilities(
         if (value.camera != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 5, value.camera)
         }
-        if (value.may_hub != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 4, value.may_hub)
-        }
         if (value.hardware_key != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 3, value.hardware_key)
         }
@@ -270,7 +246,6 @@ public class Capabilities(
         var kind: DeviceKind = DeviceKind.DEVICE_KIND_UNSPECIFIED
         var form: String = ""
         var hardware_key: Boolean = false
-        var may_hub: Boolean = false
         var camera: Boolean = false
         var push: Boolean = false
         var push_allowed: Boolean = false
@@ -278,7 +253,7 @@ public class Capabilities(
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
             when (tag) {
-              1, 3, 4, 5, 6, 7, 8 -> {
+              1, 3, 5, 6, 7, 8 -> {
                 reader.readUnknownField(tag)
                 return@forEachTag Unit
               }
@@ -292,7 +267,6 @@ public class Capabilities(
             }
             2 -> form = ProtoAdapter.STRING.decode(reader)
             3 -> hardware_key = ProtoAdapter.BOOL.decode(reader)
-            4 -> may_hub = ProtoAdapter.BOOL.decode(reader)
             5 -> camera = ProtoAdapter.BOOL.decode(reader)
             6 -> push = ProtoAdapter.BOOL.decode(reader)
             7 -> push_allowed = ProtoAdapter.BOOL.decode(reader)
@@ -304,7 +278,6 @@ public class Capabilities(
           kind = kind,
           form = form,
           hardware_key = hardware_key,
-          may_hub = may_hub,
           camera = camera,
           push = push,
           push_allowed = push_allowed,

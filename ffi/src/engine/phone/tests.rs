@@ -12,15 +12,14 @@ use std::sync::atomic::{AtomicI32, AtomicU8, AtomicUsize, Ordering};
 
 use cbb_api::v1::{self as api, request::Op, response::Result as R};
 use cbb_core::bus::group::Recovery;
+use cbb_core::sheet::yubikey::Which;
 use cbb_engine::cpb::disk::{Disk, KeyStore};
 use cbb_member::piv::recovery::{self, fake::Yubi};
 use prost::Message;
 
 use crate::engine::{Engine, Host};
 
-fn host() -> Host {
-    Host { ctx: core::ptr::null_mut(), event: None, log: None, transmit: None, owner: None }
-}
+mod chip;
 
 fn response(b: &[u8]) -> R {
     api::Response::decode(b).unwrap().result.unwrap()
@@ -52,7 +51,7 @@ struct Calls {
 
 impl Calls {
     fn open(cfg: api::EngineConfig) -> Calls {
-        let (e, a) = Engine::open(&cfg.encode_to_vec(), host());
+        let (e, a) = Engine::open(&cfg.encode_to_vec(), Host::default());
         assert!(matches!(response(&a), R::Done(_)));
         Calls { e: e.unwrap(), id: 0 }
     }
@@ -100,19 +99,19 @@ fn an_app_in_no_group_hears_what_cbb_cannot_do_yet() {
     let h = c.hello();
     assert_eq!((h.core.as_str(), h.place.as_str(), h.version.as_str(), h.in_group), ("cpb", "inapp", "0.7.0", false));
     // What the app provides and nothing here takes is not listed.
-    assert_eq!(h.capabilities, ["qr.read", "recovery.card", "presence"]);
+    assert_eq!(h.capabilities, ["qr.read", "media.send", "recovery.card", "presence"]);
     assert_eq!(c.code(Op::ClipSend(api::ClipSend { text: "x".into(), secret: false })), "group/none");
     assert_eq!(c.code(Op::HostPushFace(Default::default())), "group/none");
     // This app keeps no key of a group owner.
     assert_eq!(c.code(process(K::CreateGroup(Default::default()))), "records/key");
     let invite = api::process_open::join::Code::Invite("x".into());
     let join = K::Join(api::process_open::Join { code: Some(invite), ..Default::default() });
-    for (kind, code) in [(join, "engine/not_written"), (K::ChangeRoot(Default::default()), "bus/not_built")] {
-        let e = c.call(process(kind)).unwrap_err();
-        assert_eq!((e.code.as_str(), e.message.as_str()), (code, "CBB cannot do this yet."));
-    }
-    let settings = c.call(Op::SettingsGet(Default::default())).unwrap_err();
-    assert_eq!((settings.code.as_str(), settings.kind), ("engine/unavailable", api::error::Kind::Unavailable as i32));
+    let e = c.call(process(join)).unwrap_err();
+    assert_eq!((e.code.as_str(), e.message.as_str()), ("join/not_invite", "This is not an invitation of CBB."));
+    // To take a group over it asks for the recovery key first.
+    let R::ProcessOpen(o) = c.ok(process(K::ChangeRoot(Default::default()))) else { panic!("no process") };
+    let asks = o.state.and_then(|s| s.state);
+    assert!(matches!(asks, Some(api::process_state::State::NeedKey(_))), "{asks:?}");
     c.e.close();
     assert_eq!(c.code(Op::EngineStatus(Default::default())), "engine/closed");
     let _ = std::fs::remove_dir_all(&d);
@@ -132,6 +131,7 @@ struct Phone {
     sealed: Mutex<Vec<u8>>,
     /// The YubiKey at the phone; None when it left.
     card: Mutex<Option<Yubi>>,
+    chip: chip::Fake,
 }
 
 /// The app opens other bytes than it sealed.
@@ -145,7 +145,7 @@ impl Phone {
             ctx: core::ptr::from_ref(self).cast_mut().cast(),
             owner: Some(owner),
             transmit: Some(transmit),
-            ..host()
+            ..Default::default()
         }
     }
 
@@ -317,9 +317,11 @@ fn a_computer_opens_the_yubikey_a_phone_sealed_and_a_phone_a_computers() {
     let sheet = cbb_core::sheet::read(&shown.qr).unwrap();
     c.ok(answer(&process, A::Card(Card { pin: PIN.into(), ..Default::default() })));
     assert!(c.hello().in_group);
-    let recovery = Recovery { seed: sheet.secret, mark: sheet.group.unwrap() };
-    let opened = recovery::open(&mut Reader(&phone.card), PIN, Some(&recovery.tag())).unwrap();
-    assert_eq!(*opened, *recovery.seed);
+    let recovery = Recovery { seed: sheet.secret, mark: sheet.group.unwrap(), place: None };
+    let tag = recovery.tag();
+    let of = |tag| Which { tag, ..Default::default() };
+    let opened = recovery::open(&mut Reader(&phone.card), PIN, of(Some(&tag))).unwrap();
+    assert_eq!(*opened.secret, **recovery.seed);
 
     *phone.card.lock().unwrap() = Some(Yubi::new([5, 7, 2]));
     let mut never = |_: u8| panic!("the factory management key needs nobody to type it");
@@ -329,16 +331,29 @@ fn a_computer_opens_the_yubikey_a_phone_sealed_and_a_phone_a_computers() {
     let R::HostCard(o) = c.ok(Op::HostCard(api::HostCard { group, op: Some(open), ..Default::default() })) else {
         panic!()
     };
-    assert_eq!(o.secret, *recovery.seed);
+    assert_eq!(o.secret, **recovery.seed);
     c.done();
 
     // For a move: a device of the group names it, one in no group cannot.
-    let app = super::App::new(&config(&d), phone.host(), d.clone().into(), Default::default(), None).unwrap();
+    let app = super::App::new(&config(&d), phone.host(), None, d.clone().into(), Default::default(), None).unwrap();
     let card = Card { pin: PIN.into(), ..Default::default() };
-    for tag in [Some(recovery.tag()), None] {
-        assert_eq!(*app.unseal(&card, tag.as_deref()).unwrap(), *recovery.seed);
+    for tag in [Some(tag.as_str()), None] {
+        let key = app.unseal(&card, of(tag)).unwrap();
+        assert_eq!(key.seed, recovery.seed);
+        assert_eq!(key.place.map(|p| p.slot), Some(0x95), "the phone says where it lies");
     }
-    let other = app.unseal(&card, Some("0123456789abcdef")).unwrap_err();
+    let place = app.unseal(&card, of(Some(&tag))).unwrap().place.unwrap();
+    let is = |secret: &[u8; 32]| *secret == **recovery.seed;
+    let elsewhere = cbb_core::sheet::yubikey::Place { serial: place.serial + 1, ..place };
+    for refused in [app.erase(&card, &elsewhere, &is), app.erase(&card, &place, &|_| false)] {
+        assert_eq!(refused.err().unwrap().code, "recovery/card");
+        app.unseal(&card, of(Some(&tag))).unwrap();
+    }
+    phone.card.lock().unwrap().as_mut().unwrap().lets_erase(place.slot);
+    app.erase(&card, &place, &is).unwrap();
+    let Err(gone) = app.unseal(&card, of(Some(&tag))) else { panic!("the recovery key is erased") };
+    assert_eq!(gone.code, "recovery/card");
+    let Err(other) = app.unseal(&card, of(Some("0123456789abcdef"))) else { panic!() };
     assert_eq!(other.code, "recovery/card");
     drop(app);
     let _ = std::fs::remove_dir_all(&d);
@@ -359,7 +374,7 @@ impl cbb_member::piv::Card for Reader {
 fn a_new_group_is_on_the_local_network_at_once() {
     use super::Place as _;
     let d = dir("near");
-    let app = super::App::new(&config(&d), host(), d.clone().into(), Default::default(), None).unwrap();
+    let app = super::App::new(&config(&d), Host::default(), None, d.clone().into(), Default::default(), None).unwrap();
     assert_eq!(app.exchanges(true), None, "on the network in no group");
     let started = app.start(saved(&d));
     assert_eq!(app.exchanges(true), Some(true), "not on the network, or not on the screen");
@@ -417,7 +432,7 @@ fn an_app_with_a_key_for_a_group_may_make_one() {
 
 #[test]
 fn an_engine_needs_the_apps_folder() {
-    let (e, a) = Engine::open(&config("").encode_to_vec(), host());
+    let (e, a) = Engine::open(&config("").encode_to_vec(), Host::default());
     assert!(e.is_none());
     assert!(matches!(response(&a), R::Error(err) if err.code == "api/args"));
 }
@@ -451,6 +466,7 @@ fn an_extension_opens_an_engine_without_keys() {
 fn the_library_signs_and_reads_codes() {
     let d = dir("lib");
     let mut c = Calls::open(config(&d));
+    c.ok(Op::HostNetwork(Default::default()));
     let R::HostNewDeviceKey(k) = c.ok(Op::HostNewDeviceKey(Default::default())) else { panic!() };
     assert_eq!(k.public.len(), 65);
     let R::HostSignDigest(s) =
@@ -518,7 +534,7 @@ fn a_yubikey_is_reached_through_the_app() {
     // This app gave no way to a card.
     assert_eq!(c.code(open()), "engine/unavailable");
     c.done();
-    let (e, _) = Engine::open(&config(&d).encode_to_vec(), Host { transmit: Some(gone), ..host() });
+    let (e, _) = Engine::open(&config(&d).encode_to_vec(), Host { transmit: Some(gone), ..Default::default() });
     let mut c = Calls { e: e.unwrap(), id: 0 };
     let left = c.call(open()).unwrap_err();
     assert_eq!(left.code, "core/failed");
@@ -650,7 +666,7 @@ fn an_app_goes_on_in_the_group_its_folder_keeps() {
     c.done();
     // The key store does not answer: the app opens the engine again later.
     let locked = api::EngineConfig { folder_key: Vec::new(), ..config(&d) };
-    let (e, a) = Engine::open(&locked.encode_to_vec(), host());
+    let (e, a) = Engine::open(&locked.encode_to_vec(), Host::default());
     let R::Error(e) = (match e {
         None => response(&a),
         Some(_) => panic!("the engine opened without its key"),
@@ -673,6 +689,119 @@ fn an_app_goes_on_in_the_group_its_folder_keeps() {
     assert!(!c.hello().in_group);
     c.done();
     let _ = std::fs::remove_dir_all(&d);
+}
+
+/// The largest copy is the person's to say, also in no group, and stays.
+#[test]
+fn a_phone_keeps_its_largest_copy() {
+    let d = dir("limits");
+    let mut c = Calls::open(config(&d));
+    let get = Op::SettingsGet(Default::default());
+    let is = |home, away| R::Settings(api::Settings { max_copy: home, max_copy_away: away });
+    let set = |home, away| Op::SettingsSet(api::SettingsSet { max_copy: home, max_copy_away: away });
+    assert_eq!(c.ok(get.clone()), is(100 << 20, 25 << 20));
+    assert_eq!(c.ok(set(Some(50 << 20), None)), is(50 << 20, 25 << 20));
+    assert_eq!(c.ok(set(None, Some(2 << 20))), is(50 << 20, 2 << 20));
+    let e = c.call(set(Some(1), None)).unwrap_err();
+    assert_eq!((e.code.as_str(), e.kind()), ("core/refused", api::error::Kind::Refused), "{e:?}");
+    c.done();
+    let mut c = Calls::open(config(&d));
+    assert_eq!(c.ok(get), is(50 << 20, 2 << 20));
+    c.done();
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+/// Three phones of the group, which reach each other over this computer's network:
+/// one that shows received files takes them and keeps them over a new start until the
+/// person has them; one that does not is asked for nothing.
+#[test]
+fn a_phone_takes_files_and_keeps_them_for_the_person() {
+    use cbb_core::bus::records::{RecordName, Records as _};
+    let g = group::Group::new();
+    let dirs = [group::HOST, group::ONE, group::TWO].map(|me| {
+        let d = dir(&format!("files-{me}"));
+        let mut disk = Disk::create(Path::new(&d), &KeyStore::new(&[0x5f; 32], false).unwrap()).unwrap();
+        for (name, bytes) in g.records[me].clone().load().unwrap() {
+            disk.write(name, true, &bytes).unwrap();
+        }
+        disk.write(RecordName::Local, true, &g.recognizes(me)).unwrap();
+        disk.stand().unwrap();
+        d
+    });
+    let shows = |d: &str| {
+        let base = config(d);
+        let host = [base.host.clone(), vec!["media.receive".into()]].concat();
+        api::EngineConfig { host, no_mdns: true, ..base }
+    };
+    let configs = [api::EngineConfig { no_mdns: true, ..config(&dirs[0]) }, shows(&dirs[1]), shows(&dirs[2])];
+    // One that the system ended while files came: what is not whole goes at the start.
+    let received = Path::new(&dirs[1]).join("received");
+    let part = received.join(format!("{}.part", "ab".repeat(16)));
+    std::fs::create_dir_all(&part).unwrap();
+    std::fs::write(part.join("content"), b"half").unwrap();
+    let mut all = configs.clone().map(Calls::open);
+    assert!(!part.exists());
+    assert!(!all[0].hello().capabilities.contains(&"media.receive".into()));
+    assert!(all[1].hello().capabilities.contains(&"media.receive".into()));
+
+    let ports = all.each_mut().map(|c| {
+        c.ok(Op::HostResume(Default::default()));
+        let R::HostListen(l) = c.ok(Op::HostListen(api::HostListen { port: 0 })) else { panic!() };
+        l.port
+    });
+    for (i, c) in all.iter_mut().enumerate() {
+        for (j, port) in ports.iter().enumerate().filter(|(j, _)| *j != i) {
+            let addrs = vec![format!("127.0.0.1:{port}")];
+            c.ok(Op::HostFound(api::HostFound { key: format!("phone {j}"), addrs, ..Default::default() }));
+        }
+    }
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(60);
+    let picture: Vec<u8> = (0..700_000_u32).map(|n| (n % 251) as u8).collect();
+    let photo = Path::new(&dirs[2]).join("photo");
+    std::fs::write(&photo, &picture).unwrap();
+    let part = api::MediaPart { file: photo.display().to_string(), path: "Trip/cat.jpg".into(), ..Default::default() };
+    let [host, one, two] = &mut all;
+    let mut send = |to: usize, not_yet: &[&str]| loop {
+        let device = g.ids[to].0.to_vec();
+        let send = api::ClipSendMedia { parts: vec![part.clone()], device, ..Default::default() };
+        match two.call(Op::ClipSendMedia(send)) {
+            // They do not know each other yet.
+            Err(e) if not_yet.contains(&e.code.as_str()) && std::time::Instant::now() < until => {
+                std::thread::sleep(std::time::Duration::from_millis(20));
+            }
+            answer => break answer.map(drop).map_err(|e| e.code),
+        }
+    };
+    let away = ["devices/offline", "command/offline", "commands/not_done", "group/waits"];
+    assert_eq!(send(group::ONE, &away), Ok(()));
+    // What the system says of the network ends no connection that lives.
+    one.ok(Op::HostNetwork(Default::default()));
+    host.ok(Op::HostNetwork(Default::default()));
+    assert_eq!(send(group::HOST, &away), Err("command/no_files".into()));
+
+    let list = |c: &mut Calls| match c.ok(Op::ClipFiles(Default::default())) {
+        R::ClipFiles(f) => f.files,
+        r => panic!("{r:?}"),
+    };
+    let there = list(one);
+    assert_eq!((there.len(), there[0].parts[0].path.as_str()), (1, "Trip/cat.jpg"));
+    assert_eq!(list(host), []);
+    let sealed = received.join(cbb_core::bytes::hex(&there[0].id)).join("content");
+    let sealed = std::fs::read(sealed).unwrap();
+    assert!(!sealed.windows(64).any(|w| w == &picture[..64]), "it lies open");
+
+    one.e.close();
+    let mut one = Calls::open(configs[1].clone());
+    assert_eq!(list(&mut one), there);
+    let into = Path::new(&dirs[1]).join("taken").display().to_string();
+    let save = Op::ClipMedia(api::ClipMedia { copy: there[0].id.clone(), into, max: 0 });
+    let R::ClipMedia(m) = one.ok(save) else { panic!() };
+    assert!(std::fs::read(&m.parts[0].file).unwrap() == picture);
+    one.ok(Op::ClipFilesTook(api::ClipFilesTook { id: there[0].id.clone() }));
+    assert_eq!(list(&mut one), []);
+    one.done();
+    all.into_iter().for_each(Calls::done);
+    dirs.iter().for_each(|d| drop(std::fs::remove_dir_all(d)));
 }
 
 /// A phone that was off when its bus wrote that the group is closed, or that

@@ -10,7 +10,6 @@ use cbb_core::bytes::hex;
 use cbb_core::why::{Level, Reason};
 use cbb_engine::Engine;
 use cbb_engine::cpb::Command;
-use cbb_engine::error::not_written;
 use serde_json::{Value, json};
 
 use super::*;
@@ -21,17 +20,15 @@ const MIN_PREFIX: usize = 4;
 
 /// An error of the engine as a request's: its message, and its code with
 /// the details under it.
-pub(super) fn error(e: api::Error) -> Error {
+pub(crate) fn error(e: api::Error) -> Error {
     let message = match e.code.as_str() {
         "group/none" => {
             cbb_core::en!("this device is in no group; run cbb new here to start one, or cbb pair to join one").into()
         }
         "bus/not_built" | "engine/not_written" => cbb_core::en!("CBB cannot do this yet").into(),
         "rights/not_root" => cbb_core::en!("only the group's main device does this").into(),
-        "hub/last" => cbb_core::en!(
-            "the group has no other hub, so its devices that connect over the internet stop syncing until a device is a hub again; move the hub to another computer instead (cbb global move DEVICE), or stop it anyway with -yes"
-        )
-        .into(),
+        // As when the person cancels the system's prompt.
+        "owner/declined" => crate::confirm::CANCELLED.into(),
         "group/already" => cbb_core::en!("this device is in a group already: leave it first (cbb leave)").into(),
         "group/root_leaves" => cbb_core::en!(
             "this device is the group's main device: when it leaves, the group ends for every device; close the group with cbb leave -close"
@@ -73,10 +70,87 @@ pub(super) fn error(e: api::Error) -> Error {
             "the device is in the group, but it did not get all it needs: remove it (cbb remove), and add it again"
         )
         .into(),
+        "join/carrying" => cbb_core::en!("the main device still has the code you sent before").into(),
+        "join/main_busy" => cbb_core::en!(
+            "another device is being added on the main device; finish that there, then try again"
+        )
+        .into(),
+        "join/main_refused" => {
+            cbb_core::en!("the person at the main device did not let the new device in").into()
+        }
+        "join/main_late" => cbb_core::en!(
+            "the new device was not added in time; check that it is on the same network as the main device, then add it again"
+        )
+        .into(),
+        "join/main_away" => {
+            cbb_core::en!("the main device was out of reach; open CBB on it, then add the device again").into()
+        }
+        "join/main_not_saved" => cbb_core::en!(
+            "the main device could not save the request; check its disk, then add the device again"
+        )
+        .into(),
+        "join/main_ended" => {
+            cbb_core::en!("the request was closed on the main device; add the device again").into()
+        }
+        "join/main_old" => {
+            cbb_core::en!("update CBB on the main device to add devices from this one").into()
+        }
+        "join/main_failed" => cbb_core::en!("the main device did not take the code; add the device again").into(),
+        "join/main_restarted" => cbb_core::en!(
+            "CBB on the main device started again; look there whether the device was added"
+        )
+        .into(),
+        "join/request_over" => cbb_core::en!("this request is over; add the device again").into(),
         "join/gone" => cbb_core::en!("the device no longer asks to join").into(),
         "join/refused" => cbb_core::en!("the person at the main device did not let this device in").into(),
         "join/lost" => cbb_core::en!("the main device is out of reach; add this device once more").into(),
+        "join/not_invite" => cbb_core::en!("this is not an invitation of CBB").into(),
+        "join/invite_over" => cbb_core::en!("this invitation is no longer valid; ask for a new one").into(),
+        "join/invite_late" => cbb_core::en!("the time of this invitation is over; ask for a new one").into(),
+        "join/invite_used" => cbb_core::en!(
+            "another device used this invitation first; tell the person who invited you, and ask for a new one"
+        )
+        .into(),
+        "join/invite_refused" => cbb_core::en!(
+            "the device was not let in, and the invitation is no longer valid; make a new one"
+        )
+        .into(),
+        "join/invite_ended" => cbb_core::en!(
+            "the invitation is no longer valid: this device uses another server now, or none; make a new one"
+        )
+        .into(),
+        "away/off" => cbb_core::en!(
+            "sync over the internet is off on this device; turn it on (cbb global on) to invite from another network"
+        )
+        .into(),
+        "away/not_yet" => {
+            cbb_core::en!("this device has not reached the group's server yet; try again in a moment").into()
+        }
+        "server/full" | "share/full" | "mailbox/full" | "mailbox/busy" => {
+            cbb_core::en!("the group's server has no room now; try again later").into()
+        }
         "group/closed" => cbb_core::en!("the group is closed").into(),
+        "move/host" => cbb_core::en!("this is the group's main device already").into(),
+        "move/key" => cbb_core::en!("this recovery key does not open this group").into(),
+        "move/removed" => cbb_core::en!(
+            "this device was removed from the group: leave the group here, then use the recovery key again"
+        )
+        .into(),
+        "move/other" => cbb_core::en!("the copy of the group is too old, or of another group").into(),
+        "move/damaged" => cbb_core::en!("the copy of the group is damaged").into(),
+        "move/changed" => cbb_core::en!("the group has changed; look at its devices again").into(),
+        "move/no_copy" => cbb_core::en!(
+            "no copy of the group was found for this recovery key; turn on a phone or a computer of the group in this local network, then try again"
+        )
+        .into(),
+        "move/used" => {
+            cbb_core::en!("this recovery key was used already, and opens nothing now; use the newer one").into()
+        }
+        "records/full" => crate::files::FULL.into(),
+        "records/damaged" | "bus/broken_record" => cbb_core::en!(
+            "the saved group of this device is damaged: leave the group here (cbb leave), then join it again; on the main device take the group back with its recovery key (cbb recovery)"
+        )
+        .into(),
         "group/unfinished" => cbb_core::en!("the change is not saved yet; cbb will finish it by itself").into(),
         _ => e.message.clone(),
     };
@@ -87,6 +161,9 @@ pub(super) fn error(e: api::Error) -> Error {
 pub(super) fn other_answer(op: &str) -> Error {
     error(cbb_engine::error::bug("engine/answer", op))
 }
+
+/// Why no paste goes to this device itself.
+pub(super) const PASTE_HERE: &str = cbb_core::en!("remote paste is for another device; this one is where you type");
 
 fn done() -> Result<Message> {
     Ok(control::reply(Header::default(), Vec::new()))
@@ -134,7 +211,8 @@ fn device(d: &api::Device) -> Device {
         last_seen_ms: i64::try_from(d.last_seen_ms).unwrap_or(0),
         this: d.self_,
         listed: !d.unlisted,
-        ..Default::default()
+        group_copy: d.group_copy,
+        adds_alone: d.adds_alone,
     }
 }
 
@@ -211,12 +289,12 @@ fn arrangement(v: &Value) -> Result<api::DevicesArrange> {
     Ok(api::DevicesArrange { op: Some(op) })
 }
 
-/// The two lifetimes cbb ttl sets: "COPY [SECRET]", each a duration within
+/// The two lifetimes cbb ttl sets: "COPY [HIDDEN]", each a duration within
 /// its bounds or "-" to keep the group's.
 pub(crate) fn ttl_values(value: &str) -> Result<(Option<u64>, Option<u64>)> {
-    use cbb_core::clip::{MAX_COPY_TTL_MS, MAX_SECRET_TTL_MS, MIN_COPY_TTL_MS, MIN_SECRET_TTL_MS};
+    use cbb_core::clip::{MAX_COPY_TTL_MS, MAX_HIDDEN_TTL_MS, MIN_COPY_TTL_MS, MIN_HIDDEN_TTL_MS};
     const COPY: &str = cbb_core::en!("a copy lives from 1m to 1h, as 5m");
-    const SECRET: &str = cbb_core::en!("a secret lives from 5s to 1m, as 30s");
+    const HIDDEN: &str = cbb_core::en!("a hidden text lives from 5s to 2m, as 30s");
     let one = |v: &str, lo: u64, hi: u64, why: &str| -> Result<Option<u64>> {
         if v == "-" {
             return Ok(None);
@@ -229,10 +307,10 @@ pub(crate) fn ttl_values(value: &str) -> Result<(Option<u64>, Option<u64>)> {
     };
     match value.split_whitespace().collect::<Vec<_>>()[..] {
         [c] => Ok((one(c, MIN_COPY_TTL_MS, MAX_COPY_TTL_MS, COPY)?, None)),
-        [c, s] => {
-            Ok((one(c, MIN_COPY_TTL_MS, MAX_COPY_TTL_MS, COPY)?, one(s, MIN_SECRET_TTL_MS, MAX_SECRET_TTL_MS, SECRET)?))
+        [c, h] => {
+            Ok((one(c, MIN_COPY_TTL_MS, MAX_COPY_TTL_MS, COPY)?, one(h, MIN_HIDDEN_TTL_MS, MAX_HIDDEN_TTL_MS, HIDDEN)?))
         }
-        _ => Err(Error::msg(cbb_core::en!("cbb ttl takes the lifetime of a copy and, after it, of a secret"))),
+        _ => Err(Error::msg(cbb_core::en!("cbb ttl takes the lifetime of a copy and, after it, of a hidden text"))),
     }
 }
 
@@ -261,19 +339,44 @@ fn fitting<'a, T>(all: &'a [T], target: &str, of: impl Fn(&T) -> (&str, &str)) -
     Ok(fits.pop())
 }
 
+/// The slot of a YubiKey that the person named, as its tools write it; 0
+/// without one.
+fn slot(name: &str) -> Result<u32> {
+    if name.is_empty() {
+        return Ok(0);
+    }
+    let slot = u8::from_str_radix(name, 16).ok().filter(|s| cbb_core::sheet::yubikey::SLOTS.contains(s));
+    slot.map(Into::into).ok_or_else(|| Error::msg(cbb_core::en!("a recovery key is in a slot from 82 to 95")))
+}
+
 /// The list of devices with which this computer can take the group.
 fn moving(version: u64, p: api::process_state::Preview) -> control::Moving {
     let device = |r: api::process_state::preview::Row| {
         let d = r.device.unwrap_or_default();
-        control::MovingDevice { id: hex(&d.id), name: d.name, out: r.outcome == "out" }
+        control::MovingDevice { id: hex(&d.id), name: d.name, out: r.outcome == "out", main: r.main }
     };
     let devices = p.rows.into_iter().map(device).collect();
-    control::Moving { version, devices, made_ms: p.made_ms, from: p.from, older: p.older }
+    control::Moving {
+        version,
+        devices,
+        made_ms: p.made_ms,
+        from: p.from,
+        older: p.older,
+        alone: p.alone,
+        again: p.again,
+    }
 }
 
 impl Service {
     pub(super) fn ask(&self, op: Op) -> Result<R> {
         self.engine().call(op).map_err(error)
+    }
+
+    /// The other device that `target` names, or `here` as the error for this
+    /// one.
+    pub(super) fn other(&self, target: &str, here: &str) -> Result<Device> {
+        let d = self.find(target)?;
+        if d.this { Err(Error::msg(here)) } else { Ok(d) }
     }
 
     /// The group's devices this one knows, itself first; none in no group.
@@ -305,12 +408,19 @@ impl Service {
     /// The device a person names: by its name (as written first, then in
     /// any case), or by the start of its ID; an error when none or several
     /// fit.
-    fn find(&self, target: &str) -> Result<Device> {
+    pub(super) fn find(&self, target: &str) -> Result<Device> {
         let t = target.trim();
         let all = self.devices()?;
         let fits = fitting(&all, t, |d| (&d.name, &d.id))?;
+        if fits.is_none() && self.why()?.iter().any(|r| r.code == "group_closed") {
+            // It has no other devices any more, so no name fits.
+            return Err(error(cbb_engine::error::group_closed()));
+        }
         fits.cloned().ok_or_else(|| {
-            Error::msg(cbb_core::en!("no device {} in the group; cbb status lists them", format!("{:?}", t)))
+            Error::msg(cbb_core::en!(
+                "this computer knows no device {}; cbb status lists those it knows",
+                format!("{:?}", t)
+            ))
         })
     }
 
@@ -334,10 +444,7 @@ impl Service {
     /// Tells the other device that h names to do `command`, or refuses with
     /// `here` when h names this one.
     fn tell_other(&self, h: &Header, here: &str, command: Command) -> Result<Message> {
-        let d = self.find(&h.device)?;
-        if d.this {
-            return Err(Error::msg(here));
-        }
+        let d = self.other(&h.device, here)?;
         named(self.tell(&d, command)?)
     }
 
@@ -375,17 +482,23 @@ impl Service {
     }
 
     /// cbb new: the group is made, and stays once `recovery_key` says that its
-    /// recovery key is kept. The answer has the recovery key. `keys_in_file`:
-    /// the person agreed to that.
-    fn new_group(&self, keys_in_file: bool) -> Result<Message> {
-        self.keys(process_open::Kind::CreateGroup(process_open::CreateGroup { keys_in_file, ..Default::default() }))
+    /// recovery key is kept. The answer has the recovery key. The person agreed to
+    /// keys in a file (`consent`), and wants no owner key in the chip (`sealed`).
+    fn new_group(&self, h: &Header) -> Result<Message> {
+        let (keys_in_file, owner_key_sealed) = (h.consent, h.sealed);
+        self.keys(process_open::Kind::CreateGroup(process_open::CreateGroup {
+            keys_in_file,
+            owner_key_sealed,
+            ..Default::default()
+        }))
     }
 
     /// cbb recovery: this computer takes the group over once the person gave
     /// the recovery key, looked at the devices and kept the new recovery key.
-    /// They say each of it with `recovery_key`.
-    fn recover(&self) -> Result<Message> {
-        self.keys(process_open::Kind::ChangeRoot(process_open::ChangeRoot::default()))
+    /// They say each of it with `recovery_key`. `h` is as in [`Service::new_group`].
+    fn recover(&self, h: &Header) -> Result<Message> {
+        let (keys_in_file, owner_key_sealed) = (h.consent, h.sealed);
+        self.keys(process_open::Kind::ChangeRoot(process_open::ChangeRoot { keys_in_file, owner_key_sealed }))
     }
 
     /// Opens a process about the recovery key. Nobody has to follow it: the
@@ -452,7 +565,7 @@ impl Service {
             }
             "saved" => Answer::Saved(true),
             "skip" => Answer::Skip(true),
-            "yubikey" => Answer::Card(Card { pin: typed(), ..Default::default() }),
+            "yubikey" => Answer::Card(Card { pin: typed(), slot: slot(&h.value)?, ..Default::default() }),
             "key" => Answer::Sheet(Sheet { sheet: Some(sheet::Sheet::Text(typed())) }),
             "leave" => {
                 let list = match now()?.state {
@@ -482,12 +595,16 @@ impl Service {
 
     /// cbb paste -on.
     fn paste_on(&self, h: &Header, payload: &[u8]) -> Result<Message> {
-        const HERE: &str = cbb_core::en!("remote paste is for another device; this one is where you type");
         let (secret, media) = match h.kind.as_str() {
             "" | "text" => (false, false),
             "secret" => (true, false),
             "media" => (false, true),
-            k => return Err(Error::msg(cbb_core::en!("a paste is a text or a secret, not {}", format!("{:?}", k)))),
+            k => {
+                return Err(Error::msg(cbb_core::en!(
+                    "a paste is a text or a hidden text, not {}",
+                    format!("{:?}", k)
+                )));
+            }
         };
         let typed = match h.method.as_str() {
             "" | "paste" => false,
@@ -495,7 +612,7 @@ impl Service {
             m => return Err(Error::msg(cbb_core::en!("a paste is pasted or typed, not {}", format!("{:?}", m)))),
         };
         if h.device.is_empty() {
-            return Err(Error::msg(HERE));
+            return Err(Error::msg(PASTE_HERE));
         }
         let what = if !media {
             command_send::paste::What::Text(remotepaste::to_paste(&String::from_utf8_lossy(payload))?)
@@ -505,7 +622,7 @@ impl Service {
             command_send::paste::What::Copy(crate::releases::unhex(&h.value).unwrap_or_default())
         };
         let paste = command_send::Paste { what: Some(what), secret, r#type: typed, enter: h.enter };
-        self.tell_other(h, HERE, Command::Paste(paste))
+        self.tell_other(h, PASTE_HERE, Command::Paste(paste))
     }
 
     /// Where this device's sync stands.
@@ -557,30 +674,7 @@ impl Service {
                 return self.tell_other(h, HERE, Command::AwayOff(command_send::Empty {}));
             }
             "on" | "off" => Op::AwaySet(api::AwaySet { on: h.name == "on", consent: h.consent }),
-            "relay" => Op::AwayRelays(api::AwayRelays { relays: h.relays.clone(), consent: h.consent }),
-            "hub" | "hub-off" => {
-                let on = h.name == "hub";
-                if !h.device.is_empty() && h.addrs.is_empty() && !h.forward_only {
-                    let d = self.find(&h.device)?;
-                    if !d.this {
-                        if !on && !h.force {
-                            self.engine().not_the_last_hub(&self.id_of(&h.device)?).map_err(error)?;
-                        }
-                        return named(self.tell(&d, Command::Relay(command_send::Relay { on }))?);
-                    }
-                }
-                let device = if h.device.is_empty() { Vec::new() } else { self.id_of(&h.device)? };
-                let (addrs, forward_only, force) = (h.addrs.clone(), h.forward_only, h.force);
-                Op::AwayServe(api::AwayServe { device, on, addrs, forward_only, force, ..Default::default() })
-            }
-            "move" => {
-                const HERE: &str = cbb_core::en!("this device is the hub: name the one that takes its place");
-                let taken = self.tell_other(h, HERE, Command::Relay(command_send::Relay { on: true }))?;
-                self.ask(Op::AwayServe(api::AwayServe { on: false, force: true, ..Default::default() }))?;
-                let mut now = self.away_said()?;
-                now.header.name = taken.header.name;
-                return Ok(now);
-            }
+            "server" => Op::AwayServer(api::AwayServer { link: h.link.clone(), consent: h.consent }),
             n => return Err(Error::msg(cbb_core::en!("unknown operation {}", format!("{:?}", n)))),
         })?;
         self.away_said()
@@ -596,20 +690,16 @@ impl Service {
         let R::Away(a) = self.ask(Op::AwayStatus(api::AwayStatus {}))? else {
             return Err(other_answer("away.status"));
         };
-        let problem = |message, details| control::Problem { message, details };
-        let at = a.relay.unwrap_or_default();
+        let at = a.server.unwrap_or_default();
         Ok(control::Away {
             on: a.on,
-            serving: a.serving,
-            hub: a.hub.map(|d| if d.name.is_empty() { hex(&d.id) } else { d.name }).unwrap_or_default(),
             address: at.endpoint,
+            project: at.project,
+            secret_path: at.secret_path,
             connected: at.connected,
-            servers: self.engine().hub_hosts().map_err(error)?,
-            port: if a.on { self.hub.port().unwrap_or_default() } else { 0 },
-            shares_user: a.serving && !self.hub.apart(),
-            closed: a.serving && !self.hub.apart() && self.hub.closed(),
-            problem: problem(at.error, at.detail),
-            hub_problem: problem(a.error, a.detail),
+            most_text: at.most_text,
+            servers: self.engine().server_hosts().map_err(error)?,
+            problem: control::Problem { message: at.error, details: at.detail },
         })
     }
 
@@ -621,12 +711,15 @@ impl Service {
             "copy" => String::from_utf8(m.payload.clone())
                 .context(cbb_core::en!("the text is not UTF-8"))
                 .and_then(|text| self.send(text, kind_of(&h.kind)?, via_of(&h.via)?).map_err(error))
-                .and_then(|_| done()),
+                // Whether it left this device.
+                .and_then(|_| self.standing(Op::ClipStanding(api::ClipStanding {}))),
             "paste" => self.needs_group().and_then(|()| self.paste()),
             "devices" => {
                 self.devices().map(|devices| control::reply(Header { devices, ..Default::default() }, Vec::new()))
             }
             "view" | "arrange" => self.tiles(h),
+            "files" => self.files_next(),
+            "files_took" => self.files_took(h),
             "muted" => self.standing(Op::ClipStanding(api::ClipStanding {})),
             "sync" => self.sync(h),
             "mute" | "unmute" => self.mute(h),
@@ -643,31 +736,30 @@ impl Service {
                 })
                 .and_then(|()| Ok(self.action_reply(&actions::load(&self.state_dir)?))),
             "away" => self.away(h),
-            "hubs" => h
-                .hubs
-                .iter()
-                .map(|d| self.id_of(d))
-                .collect::<Result<Vec<_>>>()
-                .and_then(|hubs| self.ask(Op::AwayHubs(api::AwayHubs { hubs })))
-                .and_then(|_| done()),
             "network" => self.network_is_home(),
-            "entries" | "entries_get" | "update_way" => {
-                self.needs_group().and_then(|()| Err(error(not_written("the way over the internet"))))
-            }
-            "remove" | "rename" | "dismiss" | "ttl" | op::KEY_LEVEL | op::MAKE_ADMIN | op::TAKE_ADMIN | op::LEAVE => {
-                self.change(h)
-            }
+            "remove"
+            | "rename"
+            | "dismiss"
+            | "ttl"
+            | op::KEY_LEVEL
+            | op::MAKE_ADMIN
+            | op::TAKE_ADMIN
+            | op::GROUP_COPY
+            | op::ADMINS_ALONE
+            | op::ASK_AGAIN
+            | op::LEAVE => self.change(h),
+            op::RECOVERY_ERASE => self.erase_key(h, &m.payload),
             op::NEW => {
                 // A device that may hold no key of a group's hears why first.
                 let may = if self.in_group() { Ok(()) } else { crate::admin::keys_allowed() };
-                may.and_then(|()| self.new_group(h.consent))
+                may.and_then(|()| self.new_group(h))
             }
             op::RECOVERY_KEY => self.recovery_key(h, &m.payload),
-            op::RECOVER => self.recover(),
-            "pair" => self.pair(&m.payload),
+            op::RECOVER => self.recover(h),
+            "pair" => self.pair(&m.header, &m.payload),
             "join" => self.join(h, &m.payload),
             op::PROCESS => self.process(h, &m.payload),
-            "invite" => self.begin(process_open::Kind::Invite(process_open::Invite::default())),
+            "invite" => self.invite(h),
             _ => return None,
         })
     }
@@ -712,11 +804,22 @@ impl Service {
         self.tell_other(h, HERE, Command::Action(command_send::Action { id: h.name.clone() }))
     }
 
+    /// The recovery key that moved the group here goes from its YubiKey.
+    fn erase_key(&self, h: &Header, pin: &[u8]) -> Result<Message> {
+        let pin = String::from_utf8_lossy(pin).into_owned();
+        let card = Some(api::process_answer::Card { pin, ..Default::default() });
+        self.ask(Op::RecoveryErase(api::RecoveryErase { id: h.value.clone(), card }))?;
+        done()
+    }
+
     /// The changes of the group and of its settings.
     fn change(&self, h: &Header) -> Result<Message> {
         let device = || self.id_of(&h.device);
         let answer = self.ask(match h.op.as_str() {
-            "remove" => Op::MembersRemove(api::MembersRemove { device: device()? }),
+            "remove" => {
+                let others = h.leave.iter().map(|d| self.id_of(d)).collect::<Result<Vec<_>>>()?;
+                Op::MembersRemove(api::MembersRemove { device: device()?, others })
+            }
             "rename" => Op::DevicesDisplayName(api::DevicesDisplayName { device: device()?, name: h.name.clone() }),
             "dismiss" => Op::GroupDismiss(api::GroupDismiss { id: h.value.clone() }),
             "ttl" => {
@@ -733,6 +836,12 @@ impl Service {
             }
             op::MAKE_ADMIN => Op::AdminsMake(api::AdminsMake { device: device()? }),
             op::TAKE_ADMIN => Op::AdminsTake(api::AdminsTake { device: device()? }),
+            op::GROUP_COPY => Op::MembersKeepCopy(api::MembersKeepCopy { device: device()?, on: h.on.unwrap_or(true) }),
+            op::ADMINS_ALONE => {
+                let on = h.on.ok_or_else(|| Error::msg(cbb_core::en!("admins_alone needs on, true or false")))?;
+                Op::AdminsAlone(api::AdminsAlone { on })
+            }
+            op::ASK_AGAIN => Op::AdminsAskAgain(api::AdminsAskAgain { device: device()? }),
             op::LEAVE => Op::GroupLeave(api::GroupLeave { close: h.close, without_closing: h.without_closing }),
             n => return Err(Error::msg(cbb_core::en!("unknown operation {}", format!("{:?}", n)))),
         })?;
@@ -741,9 +850,11 @@ impl Service {
             R::GroupLeave(r) => {
                 return Ok(control::reply(Header { close: r.closed, ..Default::default() }, Vec::new()));
             }
-            R::MembersRemove(r) => name(r.device),
+            R::MembersRemove(r) => r.device.into_iter().chain(r.others).map(|d| d.name).collect::<Vec<_>>().join(", "),
             R::AdminsMake(r) => name(r.device),
             R::AdminsTake(r) => name(r.device),
+            R::MembersKeepCopy(r) => name(r.device),
+            R::AdminsAskAgain(r) => name(r.device),
             _ => String::new(),
         })
     }
@@ -781,7 +892,10 @@ impl Service {
             return Err(other_answer("engine.status"));
         };
         // Why a group stopped by an error says the error (`here`).
-        let broken = here.why.iter().any(|w| ["broken", "key_lost", "group_older"].contains(&w.code.as_str()));
+        let broken = here
+            .why
+            .iter()
+            .any(|w| ["broken", "damaged", "disk_full", "key_lost", "group_older"].contains(&w.code.as_str()));
         let g = match self.ask(Op::GroupSnapshot(api::GroupSnapshot {})) {
             Ok(R::GroupSnapshot(g)) => g,
             Ok(_) => return Err(other_answer("group.snapshot")),
@@ -801,7 +915,6 @@ impl Service {
             Err(e) if !broken => return Err(e),
             a => a.ok(),
         };
-        let full = g.stop == api::group_snapshot_result::Stop::Full as i32;
         // A group that stopped by an error answers its error and no devices.
         let peers = self.devices().unwrap_or_default().into_iter().filter(|d| d.online && !d.this).collect();
         Ok(Status {
@@ -813,13 +926,13 @@ impl Service {
             muted: standing.muted,
             muted_until_ms: ms(standing.muted_until_ms),
             paste: self.paste_status(),
-            hub_allow: self.hub.allowed(),
             away,
-            stop: if full { "full" } else { "" }.into(),
             key_level: "hardware".into(),
             keys_in: self.keys_in.lock().unwrap().clone(),
+            owner_key: g.owner_key,
             ttl_ms: ms(g.copy_ttl_ms),
             secret_ttl_ms: ms(g.secret_ttl_ms),
+            admins_alone: g.admins_alone,
             update_command: if update.is_empty() { String::new() } else { crate::update::install_command() },
             release,
             update,

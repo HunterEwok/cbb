@@ -127,15 +127,6 @@ public nonisolated struct Cbb_Api_V1_CommandSend: Sendable {
     set {command = .attest(newValue)}
   }
 
-  /// Core cpb: serve as a relay.
-  public var relay: Cbb_Api_V1_CommandSend.Relay {
-    get {
-      if case .relay(let v)? = command {return v}
-      return Cbb_Api_V1_CommandSend.Relay()
-    }
-    set {command = .relay(newValue)}
-  }
-
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_Command: Equatable, Sendable {
@@ -150,8 +141,6 @@ public nonisolated struct Cbb_Api_V1_CommandSend: Sendable {
     case action(Cbb_Api_V1_CommandSend.Action)
     /// Core cpb, the main device: check the target's key.
     case attest(Cbb_Api_V1_CommandSend.Empty)
-    /// Core cpb: serve as a relay.
-    case relay(Cbb_Api_V1_CommandSend.Relay)
 
   }
 
@@ -195,7 +184,7 @@ public nonisolated struct Cbb_Api_V1_CommandSend: Sendable {
       set {what = .text(newValue)}
     }
 
-    /// Paste the group's current copy (text, secret or media).
+    /// Paste the current copy of the sender (text, hidden text or media).
     public var copy: Data {
       get {
         if case .copy(let v)? = what {return v}
@@ -217,7 +206,7 @@ public nonisolated struct Cbb_Api_V1_CommandSend: Sendable {
     public nonisolated enum OneOf_What: Equatable, Sendable {
       /// At most 4096 bytes.
       case text(String)
-      /// Paste the group's current copy (text, secret or media).
+      /// Paste the current copy of the sender (text, hidden text or media).
       case copy(Data)
 
     }
@@ -232,18 +221,6 @@ public nonisolated struct Cbb_Api_V1_CommandSend: Sendable {
 
     /// ActionInfo.id from the target's list.
     public var id: String = String()
-
-    public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-    public init() {}
-  }
-
-  public nonisolated struct Relay: Sendable {
-    // SwiftProtobuf.Message conformance is added in an extension below. See the
-    // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-    // methods supported on all messages.
-
-    public var on: Bool = false
 
     public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -347,7 +324,7 @@ fileprivate nonisolated let _protobuf_package = "cbb.api.v1"
 
 nonisolated extension Cbb_Api_V1_CommandSend: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CommandSend"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}device\0\u{1}mute\0\u{1}unmute\0\u{3}sync_off\0\u{3}sync_on\0\u{1}paste\0\u{3}paste_off\0\u{3}actions_off\0\u{3}away_off\0\u{1}action\0\u{1}attest\0\u{1}relay\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}device\0\u{1}mute\0\u{1}unmute\0\u{3}sync_off\0\u{3}sync_on\0\u{1}paste\0\u{3}paste_off\0\u{3}actions_off\0\u{3}away_off\0\u{1}action\0\u{1}attest\0\u{b}relay\0\u{c}\u{c}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -486,19 +463,6 @@ nonisolated extension Cbb_Api_V1_CommandSend: SwiftProtobuf.Message, SwiftProtob
           self.command = .attest(v)
         }
       }()
-      case 12: try {
-        var v: Cbb_Api_V1_CommandSend.Relay?
-        var hadOneofValue = false
-        if let current = self.command {
-          hadOneofValue = true
-          if case .relay(let m) = current {v = m; self.command = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.command = .relay(v)
-        }
-      }()
       default: break
       }
     }
@@ -552,10 +516,6 @@ nonisolated extension Cbb_Api_V1_CommandSend: SwiftProtobuf.Message, SwiftProtob
     case .attest?: try {
       guard case .attest(let v)? = self.command else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
-    }()
-    case .relay?: try {
-      guard case .relay(let v)? = self.command else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 12)
     }()
     case nil: break
     }
@@ -716,36 +676,6 @@ nonisolated extension Cbb_Api_V1_CommandSend.Action: SwiftProtobuf.Message, Swif
 
   public static func ==(lhs: Cbb_Api_V1_CommandSend.Action, rhs: Cbb_Api_V1_CommandSend.Action) -> Bool {
     if lhs.id != rhs.id {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-nonisolated extension Cbb_Api_V1_CommandSend.Relay: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = Cbb_Api_V1_CommandSend.protoMessageName + ".Relay"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}on\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularBoolField(value: &self.on) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if self.on != false {
-      try visitor.visitSingularBoolField(value: self.on, fieldNumber: 1)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: Cbb_Api_V1_CommandSend.Relay, rhs: Cbb_Api_V1_CommandSend.Relay) -> Bool {
-    if lhs.on != rhs.on {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

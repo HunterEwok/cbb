@@ -5,7 +5,7 @@
    {
     "lang": "rust",
     "file": "core/tests/commands.rs",
-    "name": "a_command_whose_messages_get_lost_happens_once_at_most"
+    "name": "a_command_whose_messages_get_lost_goes_once"
    },
    {
     "lang": "rust",
@@ -60,7 +60,7 @@
    {
     "lang": "rust",
     "file": "core/tests/commands.rs",
-    "name": "a_command_whose_messages_get_lost_happens_once_at_most"
+    "name": "a_command_whose_messages_get_lost_goes_once"
    },
    {
     "lang": "rust",
@@ -115,7 +115,7 @@
    {
     "lang": "rust",
     "file": "core/tests/commands.rs",
-    "name": "a_command_whose_messages_get_lost_happens_once_at_most"
+    "name": "a_command_whose_messages_get_lost_goes_once"
    },
    {
     "lang": "rust",
@@ -170,7 +170,7 @@
    {
     "lang": "rust",
     "file": "core/tests/commands.rs",
-    "name": "a_command_whose_messages_get_lost_happens_once_at_most"
+    "name": "a_command_whose_messages_get_lost_goes_once"
    },
    {
     "lang": "rust",
@@ -269,12 +269,12 @@
    },
    {
     "lang": "rust",
-    "file": "core/src/bus/clip.rs",
+    "file": "core/src/bus/clip/tests.rs",
     "name": "a_copy_ends_by_its_age_and_leaves_its_id"
    },
    {
     "lang": "rust",
-    "file": "core/src/bus/clip.rs",
+    "file": "core/src/bus/clip/tests.rs",
     "name": "an_older_copy_that_comes_late_does_not_replace_a_younger_one"
    }
   ]
@@ -289,12 +289,12 @@
    },
    {
     "lang": "rust",
-    "file": "core/src/bus/clip.rs",
+    "file": "core/src/bus/clip/tests.rs",
     "name": "a_copy_ends_by_its_age_and_leaves_its_id"
    },
    {
     "lang": "rust",
-    "file": "core/src/bus/clip.rs",
+    "file": "core/src/bus/clip/tests.rs",
     "name": "an_older_copy_that_comes_late_does_not_replace_a_younger_one"
    }
   ]
@@ -309,12 +309,12 @@
    },
    {
     "lang": "rust",
-    "file": "core/src/bus/clip.rs",
+    "file": "core/src/bus/clip/tests.rs",
     "name": "a_copy_ends_by_its_age_and_leaves_its_id"
    },
    {
     "lang": "rust",
-    "file": "core/src/bus/clip.rs",
+    "file": "core/src/bus/clip/tests.rs",
     "name": "an_older_copy_that_comes_late_does_not_replace_a_younger_one"
    }
   ]
@@ -329,12 +329,12 @@
    },
    {
     "lang": "rust",
-    "file": "core/src/bus/clip.rs",
+    "file": "core/src/bus/clip/tests.rs",
     "name": "a_copy_ends_by_its_age_and_leaves_its_id"
    },
    {
     "lang": "rust",
-    "file": "core/src/bus/clip.rs",
+    "file": "core/src/bus/clip/tests.rs",
     "name": "an_older_copy_that_comes_late_does_not_replace_a_younger_one"
    }
   ]
@@ -349,12 +349,12 @@
    },
    {
     "lang": "rust",
-    "file": "core/src/bus/clip.rs",
+    "file": "core/src/bus/clip/tests.rs",
     "name": "a_copy_ends_by_its_age_and_leaves_its_id"
    },
    {
     "lang": "rust",
-    "file": "core/src/bus/clip.rs",
+    "file": "core/src/bus/clip/tests.rs",
     "name": "an_older_copy_that_comes_late_does_not_replace_a_younger_one"
    }
   ]
@@ -365,7 +365,7 @@
    {
     "lang": "rust",
     "file": "core/tests/commands.rs",
-    "name": "a_command_whose_messages_get_lost_happens_once_at_most"
+    "name": "a_command_whose_messages_get_lost_goes_once"
    },
    {
     "lang": "rust",
@@ -420,7 +420,7 @@
    {
     "lang": "rust",
     "file": "core/tests/commands.rs",
-    "name": "a_command_whose_messages_get_lost_happens_once_at_most"
+    "name": "a_command_whose_messages_get_lost_goes_once"
    },
    {
     "lang": "rust",
@@ -475,7 +475,7 @@
    {
     "lang": "rust",
     "file": "core/tests/commands.rs",
-    "name": "a_command_whose_messages_get_lost_happens_once_at_most"
+    "name": "a_command_whose_messages_get_lost_goes_once"
    },
    {
     "lang": "rust",
@@ -530,7 +530,7 @@
    {
     "lang": "rust",
     "file": "core/tests/commands.rs",
-    "name": "a_command_whose_messages_get_lost_happens_once_at_most"
+    "name": "a_command_whose_messages_get_lost_goes_once"
    },
    {
     "lang": "rust",
@@ -585,7 +585,7 @@
    {
     "lang": "rust",
     "file": "core/tests/commands.rs",
-    "name": "a_command_whose_messages_get_lost_happens_once_at_most"
+    "name": "a_command_whose_messages_get_lost_goes_once"
    },
    {
     "lang": "rust",
@@ -640,7 +640,7 @@
    {
     "lang": "rust",
     "file": "core/tests/commands.rs",
-    "name": "a_command_whose_messages_get_lost_happens_once_at_most"
+    "name": "a_command_whose_messages_get_lost_goes_once"
    },
    {
     "lang": "rust",
@@ -1194,23 +1194,23 @@
   "tests": [
    {
     "lang": "rust",
-    "file": "core/src/bus/message.rs",
+    "file": "core/src/bus/message/tests.rs",
     "name": "a_message_in_another_encoding_is_refused"
    },
    {
     "lang": "rust",
-    "file": "core/src/bus/message.rs",
+    "file": "core/src/bus/message/tests.rs",
     "name": "the_bytes_of_a_message_stay_the_same"
    },
    {
     "lang": "rust",
-    "file": "core/src/bus/message.rs",
+    "file": "core/src/bus/message/tests.rs",
     "name": "broken_messages_are_refused"
    },
    {
     "lang": "rust",
-    "file": "core/src/bus/message.rs",
-    "name": "unknown_fields_are_passed_over_and_unknown_kinds_named"
+    "file": "core/src/bus/message/tests.rs",
+    "name": "unknown_fields_are_passed_over_and_unknown_requests_named"
    }
   ]
  },
@@ -1219,23 +1219,23 @@
   "tests": [
    {
     "lang": "rust",
-    "file": "core/src/bus/message.rs",
+    "file": "core/src/bus/message/tests.rs",
     "name": "a_message_in_another_encoding_is_refused"
    },
    {
     "lang": "rust",
-    "file": "core/src/bus/message.rs",
+    "file": "core/src/bus/message/tests.rs",
     "name": "the_bytes_of_a_message_stay_the_same"
    },
    {
     "lang": "rust",
-    "file": "core/src/bus/message.rs",
+    "file": "core/src/bus/message/tests.rs",
     "name": "broken_messages_are_refused"
    },
    {
     "lang": "rust",
-    "file": "core/src/bus/message.rs",
-    "name": "unknown_fields_are_passed_over_and_unknown_kinds_named"
+    "file": "core/src/bus/message/tests.rs",
+    "name": "unknown_fields_are_passed_over_and_unknown_requests_named"
    }
   ]
  },
@@ -1244,23 +1244,23 @@
   "tests": [
    {
     "lang": "rust",
-    "file": "core/src/bus/message.rs",
+    "file": "core/src/bus/message/tests.rs",
     "name": "a_message_in_another_encoding_is_refused"
    },
    {
     "lang": "rust",
-    "file": "core/src/bus/message.rs",
+    "file": "core/src/bus/message/tests.rs",
     "name": "the_bytes_of_a_message_stay_the_same"
    },
    {
     "lang": "rust",
-    "file": "core/src/bus/message.rs",
+    "file": "core/src/bus/message/tests.rs",
     "name": "broken_messages_are_refused"
    },
    {
     "lang": "rust",
-    "file": "core/src/bus/message.rs",
-    "name": "unknown_fields_are_passed_over_and_unknown_kinds_named"
+    "file": "core/src/bus/message/tests.rs",
+    "name": "unknown_fields_are_passed_over_and_unknown_requests_named"
    }
   ]
  },
@@ -1299,8 +1299,8 @@
   "tests": [
    {
     "lang": "rust",
-    "file": "core/src/bus/command.rs",
-    "name": "a_ticket_is_good_once_for_one_device_and_a_short_while"
+    "file": "core/tests/commands.rs",
+    "name": "a_command_that_comes_late_is_refused"
    },
    {
     "lang": "rust",
@@ -1495,7 +1495,7 @@
    {
     "lang": "rust",
     "file": "core/tests/content.rs",
-    "name": "files_are_listed_and_come_when_a_device_asks"
+    "name": "files_are_offered_and_come_when_the_device_asks"
    },
    {
     "lang": "go",
@@ -1525,7 +1525,7 @@
    {
     "lang": "rust",
     "file": "core/src/bus/command.rs",
-    "name": "an_answer_nobody_waits_for_ends_nothing"
+    "name": "an_answer_says_how_a_command_ended"
    },
    {
     "lang": "rust",
@@ -1950,12 +1950,17 @@
    {
     "lang": "rust",
     "file": "mailbox/src/tests/requests.rs",
-    "name": "the_hub_remembers_one_entry"
+    "name": "a_full_server_refuses_the_new"
    },
    {
     "lang": "rust",
     "file": "mailbox/src/tests/requests.rs",
     "name": "a_refused_request_charges_nothing"
+   },
+   {
+    "lang": "rust",
+    "file": "mailbox/src/budget.rs",
+    "name": "a_provider_leaves_room"
    }
   ]
  },
@@ -1965,12 +1970,17 @@
    {
     "lang": "rust",
     "file": "mailbox/src/tests/requests.rs",
-    "name": "the_hub_remembers_one_entry"
+    "name": "a_full_server_refuses_the_new"
    },
    {
     "lang": "rust",
     "file": "mailbox/src/tests/requests.rs",
     "name": "a_refused_request_charges_nothing"
+   },
+   {
+    "lang": "rust",
+    "file": "mailbox/src/budget.rs",
+    "name": "a_provider_leaves_room"
    }
   ]
  },
@@ -1980,12 +1990,17 @@
    {
     "lang": "rust",
     "file": "mailbox/src/tests/requests.rs",
-    "name": "the_hub_remembers_one_entry"
+    "name": "a_full_server_refuses_the_new"
    },
    {
     "lang": "rust",
     "file": "mailbox/src/tests/requests.rs",
     "name": "a_refused_request_charges_nothing"
+   },
+   {
+    "lang": "rust",
+    "file": "mailbox/src/budget.rs",
+    "name": "a_provider_leaves_room"
    }
   ]
  },
@@ -2025,12 +2040,17 @@
    {
     "lang": "rust",
     "file": "mailbox/src/tests/requests.rs",
-    "name": "the_hub_remembers_one_entry"
+    "name": "a_full_server_refuses_the_new"
    },
    {
     "lang": "rust",
     "file": "mailbox/src/tests/requests.rs",
     "name": "a_refused_request_charges_nothing"
+   },
+   {
+    "lang": "rust",
+    "file": "mailbox/src/budget.rs",
+    "name": "a_provider_leaves_room"
    }
   ]
  },
@@ -2069,8 +2089,13 @@
   "tests": [
    {
     "lang": "rust",
+    "file": "core/tests/away.rs",
+    "name": "a_removed_device_gets_only_the_announcement"
+   },
+   {
+    "lang": "rust",
     "file": "mailbox/src/tests/requests.rs",
-    "name": "an_old_entry_opens_nothing"
+    "name": "a_name_belongs_to_its_secret"
    }
   ]
  },
@@ -2120,7 +2145,17 @@
    {
     "lang": "rust",
     "file": "mailbox/src/tests/requests.rs",
-    "name": "only_the_service_changes_the_entry"
+    "name": "a_name_belongs_to_its_secret"
+   },
+   {
+    "lang": "rust",
+    "file": "engine/tests/cpb.rs",
+    "name": "an_admin_knows_it_and_changes_no_settings"
+   },
+   {
+    "lang": "rust",
+    "file": "engine/tests/cpb.rs",
+    "name": "the_person_names_the_server_of_the_group_on_the_host"
    }
   ]
  },
@@ -2170,7 +2205,12 @@
    {
     "lang": "rust",
     "file": "mailbox/src/tests/boxes.rs",
-    "name": "an_opening_under_way_is_checked_again"
+    "name": "a_put_ends_with_its_mailbox"
+   },
+   {
+    "lang": "rust",
+    "file": "mailbox/src/tests/boxes.rs",
+    "name": "openings_at_once_make_one_mailbox"
    }
   ]
  },

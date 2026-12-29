@@ -44,6 +44,29 @@ Before changing settings, check what Connect Beyond Borders reports:
 - **Fix:** Log out and log back in (on Windows, open a new terminal window). Until you sign in
   again, run commands with `sudo cbb ...`.
 
+### "This device's storage is full"
+
+- **Cause:** The disk has no room left, or your quota on it is used up, so CBB saves no change
+  and sends no copy.
+- **Fix:** Free up some space and do it again. If that does not help, restart the device, or on a
+  computer the service: a group that did not start for lack of room starts only then.
+
+### "The saved group of this device is damaged"
+
+- **Cause:** A file of the group on this device is missing or does not open. The other devices are not
+  affected.
+- **Fix:** Run `sudo cbb leave` on the computer (or tap **Leave the group** in the app), then pair the
+  device again. On the main device take the group back with its recovery key instead:
+  `sudo cbb recovery` ([If a device is lost or stolen](lost-device.md)).
+
+### `cbb status` says that the owner key signed two different states of the group
+
+- **Cause:** Somebody has a copy of the group's owner key, or the main device was put back from an old backup and
+  changed the group again.
+- **Fix:** Move the group to another phone or computer with the recovery key: that makes a new owner key
+  ([Move the group](lost-device.md#2-if-it-was-the-main-device-move-the-group)). If somebody else could have got into the
+  old main device, leave it out of the group in the same step.
+
 ## Devices do not see each other on the local network
 
 ### `cbb status` warns that devices on the local network cannot connect to this computer
@@ -64,7 +87,7 @@ Before changing settings, check what Connect Beyond Borders reports:
 
 - **Cause:** Local network discovery (mDNS) does not cross routers between separate subnets (for
   example, `192.168.0.x` and `192.168.20.x`).
-- **Fix:** Connect both networks through a hub ([Over the internet](over-the-internet.md)), run `cbb` on
+- **Fix:** Turn **Internet** on, on the devices of both networks ([Over the internet](over-the-internet.md)), run `cbb` on
   a router connected to both subnets, or pass `-peer HOST:PORT` to the service on a small device
   ([Small devices](../../member/README.md#install)).
 
@@ -86,7 +109,7 @@ Before changing settings, check what Connect Beyond Borders reports:
 
 ### `cbb status` or the app says this device was removed from the group
 
-- **Cause:** An admin removed this device, so all other group members refuse its connections.
+- **Cause:** The group's main device removed this one, so all other group members refuse its connections.
 - **Fix:** Run `sudo cbb leave` on the computer (or tap **Leave the group** in the phone or
   desktop app), then pair the device again as a new device.
 
@@ -110,28 +133,27 @@ Before changing settings, check what Connect Beyond Borders reports:
 
 ## Sync over the internet
 
-### A device that connects over the internet cannot connect to the hub
+### A device does not reach the server
 
-- **Cause:** One of four common issues:
-  - Your router does not forward UDP port 8764 to the hub, the hub's firewall drops it, or the
-    public address given to `cbb global hub` is behind carrier-grade NAT.
-  - The device that connects over the internet has not met the hub on the local network since syncing over the internet was
-    turned on or since the hub changed its tunnel settings (`-obfuscate`, `-vless` and their `-no-` forms).
-  - Your public IP address changed and the computer's system outbound rule still allows only the old
-    address.
-  - The network you are visiting blocks WireGuard or UDP traffic.
+- **Cause:** One of these:
+  - **Internet** or **Sync** is off on the device, or the device has no internet.
+  - The network you are visiting blocks the connection, or wants you to sign in on a web page first.
+  - The system's outbound network rule of a computer does not have the server yet.
+  - The clock of the device is wrong, so it does not take the certificate of the server.
+  - A server of your own is off, its port is closed, or your public address changed.
 - **Fix:**
-  1. Run `cbb global` on both the device that connects over the internet and the hub to read the exact failure.
-  2. If your network is behind carrier-grade NAT or port forwarding fails, switch the hub to a
-     forwarder (`sudo cbb global hub` for the project's forwarder; see
-     [Over the internet](over-the-internet.md#5-when-the-internet-cannot-reach-your-network-a-forwarder)).
-  3. If `cbb global` says the system's outbound network rule lags behind, run `sudo cbb global
+  1. Run `cbb global` on a computer to read which server the group has and the exact failure. On a phone, open
+     **Why it does not sync**.
+  2. If `cbb global` says that the system's outbound network rule lags behind, run `sudo cbb global
      allow` on that computer.
-  4. If the device has not been on the hub's local network since a settings change, connect it to the local network once (and open the phone app briefly).
-  5. If the visited network filters VPNs, verify AmneziaWG and VLESS are enabled on the hub
-     ([Networks that block VPNs](blocked-networks.md)). If the project's forwarder entry points
-     are stale, import fresh signed entry points with `sudo cbb global entries import STRING`.
-  6. To log WireGuard handshakes on Linux, set `CBB_DEBUG=1` on the service and restart it:
+  3. If it works on mobile data and not on this network, see
+     [Networks that block connections](blocked-networks.md).
+  4. Check a server of your own: that it runs, that the machine's firewall and your router let its TCP port through
+     (8765, or the one you gave), and that the address in its link is the public address your router shows now. A domain
+     name that your router keeps up to date spares you a new link. See [A server of your own](../admin/server.md).
+  5. If the device was off for long while the group got another server, connect it to the local network once, next to
+     another device of the group.
+  6. To log the details on Linux, set `CBB_DEBUG=1` on the service and restart it:
 
      ```sh
      sudo systemctl edit cbb
@@ -149,6 +171,18 @@ Before changing settings, check what Connect Beyond Borders reports:
      ```
 
      Then inspect `journalctl -u cbb`.
+
+### The server is connected, but a copy does not arrive
+
+- **Cause:** One of these:
+  - The other device has **Internet** off.
+  - The two devices never met on the local network, and both turned **Internet** on after the last change of the group.
+  - One of them was off or asleep when the other one joined, and the main device was not on since.
+  - The device slept longer than the copy lives, 5 minutes by default.
+  - It is an image or a file, and your group uses `cbb.tools`, which carries none.
+- **Fix:** Turn **Internet** on there. Turn the main device on. Bring both devices to one local network once, with
+  **Internet** on, or change something in the group on the main device, such as the rights of a device. Send images and files
+  on the local network or over [a server of your own](over-the-internet.md#a-server-of-your-own).
 
 ## Phones
 

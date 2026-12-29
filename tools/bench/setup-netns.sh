@@ -15,8 +15,8 @@
 #
 # NAME is the device's name in the inventory (1 to 10 small letters and
 # digits). SOCKS is the proxy's host:port as the host reaches it, such as
-# 127.0.0.1:1080. Without UDP (SOCKS5 UDP ASSOCIATE) the member goes away
-# from home with VLESS, which runs over TCP; WireGuard needs the UDP.
+# 127.0.0.1:1080. The member reaches its servers over TCP, so a proxy without
+# UDP is enough.
 # TUN2SOCKS is a tun2socks binary (github.com/xjasonlyu/tun2socks) for this
 # host's CPU.
 #

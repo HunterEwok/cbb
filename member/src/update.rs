@@ -378,7 +378,7 @@ fn fetch_with(tool: &str, url: &str, mut child: std::process::Child, path: &Path
     let status = child.wait();
     let stderr = errs.join().unwrap_or_default();
     let res = match (copied, status) {
-        (Err(e), _) => Err(Error::with(cbb_core::en!("cannot write the download of {}", url), e)),
+        (Err(e), _) => Err(crate::files::unwritten(cbb_core::en!("cannot write the download of {}", url), e)),
         (Ok(n), _) if n > max => Err(Error::msg(cbb_core::en!("{} is larger than {} bytes", url, max))),
         (Ok(_), Ok(s)) if s.success() => Ok(()),
         (Ok(_), Ok(_)) => Err(Error::msg(cbb_core::en!(
@@ -409,8 +409,8 @@ pub trait Group {
     fn get(&self, sha: &str, size: i64, path: &Path) -> Result<()>;
     /// Hands the service the archive at path, now installed, to serve.
     fn keep(&self, sha: &str, size: i64, path: &Path);
-    /// On a hub, the archives the group's members update from that the
-    /// service does not hold.
+    /// The archives the group's members update from that the service wants and
+    /// does not hold.
     fn want(&self) -> Vec<String>;
 }
 
@@ -548,8 +548,8 @@ impl Updater<'_> {
         }
     }
 
-    /// On a hub, downloads the archives of r that the group's members
-    /// update from and the service lacks, from the source the release came
+    /// Downloads the archives of r that the service wants for the group's
+    /// members and lacks, from the source the release came
     /// from, and hands them to the service, so that devices on networks
     /// that block the update servers get them through the group (Go's
     /// archivesForGroup).
@@ -574,16 +574,29 @@ impl Updater<'_> {
         }
     }
 
-    /// Downloads the release's file asset from the source the release came
-    /// from to path, and checks it against release.json.
+    /// Gets the release's file asset, to path, and checks it against
+    /// release.json: from a device of the group that has it, so that the group
+    /// downloads it once, and else from the source the release came from.
     fn download(&self, source: usize, r: &Release, asset: &release::Asset, path: &Path) -> Result<()> {
         let max = MAX_ARCHIVE.min(asset.size.max(0) as u64);
-        match (source, self.group) {
-            (FROM_GROUP, Some(g)) => g.get(&asset.sha256, asset.size, path)?,
+        let given = self.group.map(|g| g.get(&asset.sha256, asset.size, path));
+        match (source, given) {
+            (_, Some(Ok(()))) => {
+                (self.log)(&cbb_core::said!("{} came from the group.", asset.name));
+            }
+            (FROM_GROUP, Some(Err(e))) => return Err(e),
             (FROM_GROUP, None) => {
                 return Err(Error::msg(cbb_core::en!("the release came from the group, which no longer answers")));
             }
-            _ => self.sources[source].fetch_to(&asset.name, &r.version, path, max)?,
+            (_, given) => {
+                self.sources[source].fetch_to(&asset.name, &r.version, path, max).map_err(|e| match given {
+                    Some(Err(g)) => {
+                        let m = cbb_core::en!("{}; the group: {}", e.message(), g.message());
+                        e.context(m)
+                    }
+                    _ => e,
+                })?;
+            }
         }
         let data = fs::read(path).context(cbb_core::en!("cannot read the downloaded archive"))?;
         r.check_file(&asset.name, &data)
@@ -802,12 +815,22 @@ pub fn wait_healthy(status: &dyn Fn() -> Result<String>, version: &str, within: 
 /// is refused rather than checked against the pinned roots as if the test
 /// had not named any.
 pub fn release_roots() -> Vec<release::Key> {
+    #[cfg(test)]
+    if let Some(roots) = TRUSTED.take() {
+        return roots;
+    }
     let (roots, said) = roots_of(crate::testbuild::env_os("CBB_RELEASE_ROOTS"));
     static SAID: std::sync::Once = std::sync::Once::new();
     if let Some(line) = said {
         SAID.call_once(|| eprintln!("cbb: {line}"));
     }
     roots
+}
+
+#[cfg(test)]
+thread_local! {
+    /// The roots that the next service of a test on this thread has.
+    pub(crate) static TRUSTED: std::cell::Cell<Option<Vec<release::Key>>> = const { std::cell::Cell::new(None) };
 }
 
 /// The roots for the hook's value, and what a build for tests says of
@@ -1225,6 +1248,8 @@ mod tests {
         shared: RefCell<Vec<Box<serde_json::value::RawValue>>>,
         kept: RefCell<Vec<(String, i64)>>,
         want: Vec<String>,
+        /// Whether a device of the group has the archive.
+        has: bool,
     }
 
     impl Group for FakeGroup {
@@ -1240,6 +1265,9 @@ mod tests {
             ])
         }
         fn get(&self, _: &str, _: i64, path: &Path) -> Result<()> {
+            if !self.has {
+                return Err(Error::msg("no device has it"));
+            }
             fs::copy(self.dir.join(ARCHIVE), path).map(|_| ()).context("no archive")
         }
         fn keep(&self, sha: &str, size: i64, path: &Path) {
@@ -1252,12 +1280,15 @@ mod tests {
     }
 
     /// cbb update hands the service the release a server gave and the
-    /// archive it installed, downloads for a hub the archives the group
-    /// wants, and installs from the group when no server answers.
+    /// archive it installed, downloads the archives the group
+    /// wants, takes the archive from the group when a device there has it, and
+    /// installs from the group alone when no server answers.
     #[test]
     fn the_group_passes_it() {
-        for servers in [true, false] {
-            let dir = tmp(if servers { "group-servers" } else { "group-only" });
+        for (case, servers, has) in
+            [("group-servers", true, true), ("group-has-none", true, false), ("group-only", false, true)]
+        {
+            let dir = tmp(case);
             publish(&dir, "0.6.1", 1, None);
             let empty = dir.join("empty");
             fs::create_dir_all(&empty).unwrap();
@@ -1269,8 +1300,10 @@ mod tests {
                 shared: RefCell::new(Vec::new()),
                 kept: RefCell::new(Vec::new()),
                 want: vec![ARCHIVE.into(), "cbb-plan9-amd64.tar.gz".into()],
+                has,
             };
-            let installed = RefCell::new(String::new());
+            let (installed, said) = (RefCell::new(String::new()), RefCell::new(Vec::new()));
+            let log = |line: &str| said.borrow_mut().push(line.to_string());
             let install = |_: &Path, bin: &Path| -> Result<()> {
                 *installed.borrow_mut() = fs::read_to_string(bin).unwrap();
                 Ok(())
@@ -1285,7 +1318,7 @@ mod tests {
                 now_ms: NOW,
                 install: &install,
                 healthy: &|_, _| Ok(()),
-                log: &|_| {},
+                log: &log,
                 group: Some(&g),
             };
             let mut st = State::default();
@@ -1298,6 +1331,7 @@ mod tests {
             }
             u.apply(f.source, &mut st, &f.release).unwrap();
             assert_eq!(installed.borrow().as_str(), "cbb 0.6.1");
+            assert_eq!(said.borrow().contains(&format!("{ARCHIVE} came from the group.")), has, "{:?}", said.borrow());
             let sha = &f.release.files.iter().find(|a| a.name == ARCHIVE).unwrap().sha256;
             assert_eq!(g.kept.borrow().last().map(|k| &k.0), Some(sha), "the archive installed");
             assert!(!dir.join("work").join(ARCHIVE).exists(), "the archive stays after the install");
@@ -1717,6 +1751,21 @@ mod tests {
         assert_eq!(e.message(), "it runs 0.6.0");
         let e = wait_healthy(&|| Err(Error::msg("refused")), "0.6.1", Duration::ZERO).unwrap_err();
         assert!(e.message().starts_with("it does not answer;"), "{}", e.message());
+    }
+
+    /// The updater's file reads with fields that are not read here, and the
+    /// device still knows the keys.json and the release it has seen.
+    #[test]
+    fn a_state_with_fields_not_read_here() {
+        let dir = tmp("other-fields");
+        let kept = r#"{"method":"get","seen":{"keys_seq":7,"channel_seq":9,"version":"0.6.3","channel_keys_seq":7,"entries_seq":5,"entries_keys_seq":7}}"#;
+        fs::write(dir.join(STATE_FILE), kept).unwrap();
+        let st = load_state(&dir).unwrap();
+        let seen =
+            Seen { keys_seq: 7, channel_seq: 9, version: "0.6.3".into(), channel_keys_seq: 7, ..Seen::default() };
+        assert_eq!(st, State { method: "get".into(), seen, ..State::default() });
+        save_state(&dir, &st).unwrap();
+        assert_eq!(load_state(&dir).unwrap(), st);
     }
 
     #[test]

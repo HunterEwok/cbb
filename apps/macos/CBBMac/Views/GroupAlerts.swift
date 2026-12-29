@@ -45,9 +45,6 @@ struct GroupAlerts: View {
     static func lines(_ st: Status?) -> [Line] {
         guard let st else { return [] }
         var out: [Line] = []
-        if st.stop == .full {
-            out.append(Line(text: String(localized: "The group is stopped: its devices exchange only their records, no clipboard, until the group's main device decides.")))
-        }
         if st.muted {
             if let until = MacModel.date(ms: st.mutedUntilMS) {
                 out.append(Line(text: String(localized: "This device is muted until \(until.formatted(date: .abbreviated, time: .shortened)): its copies do not reach the group."), unmute: true))
@@ -134,6 +131,9 @@ struct GroupNotices: View {
         switch n.kind {
         case "change_arriving":
             return String(localized: "A change of the group's main device is on its way.")
+        case "admins_chip_key":
+            // The group moved here, and its admins added devices alone before.
+            return String(localized: "The owner key is in the security chip of this device, so you confirm each device yourself.")
         case "recovery_not_saved":
             return String(localized: "The group's recovery key is not saved yet: without it, losing this device means making the group again.")
         case "refused":

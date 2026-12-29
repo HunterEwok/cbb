@@ -76,7 +76,7 @@ logged in. It cannot be installed alongside a system-wide installation.
 
 Use a rootless install only when a normal install is not possible. Because any program running
 under your user account can read its key files, a rootless device can never be the **main
-device**, an **admin**, or a **hub** ([rootless members](how-it-works.md#rootless-members)). A
+device** or an **admin** ([rootless members](how-it-works.md#rootless-members)). A
 rootless install also has no firewall rules, no TPM support, and no `--console` or `--uinput`
 helpers.
 
@@ -201,8 +201,7 @@ You can also install from the project's `apk` package feed so `apk upgrade` keep
    apk update && apk add cbb
    ```
 
-`apk del cbb` removes the package and keeps the keys in `/etc/cbb`. Note that `mips` and `mipsle`
-router builds sync on the local network only (no sync over the internet).
+`apk del cbb` removes the package and keeps the keys in `/etc/cbb`.
 
 ## FreeBSD
 
@@ -298,6 +297,8 @@ Keep every device in a group on the same release. See
   `cbb update` keeps your settings and keys, installs only releases signed by the project, refuses
   older versions, and automatically restores the previous version if the updated service fails to
   start within one minute. Re-running the original `get.sh` or `get.ps1` command also updates.
+  A computer without a way to the internet updates too, from a device of its group that has the new
+  release.
   On a Mac set up with the `.pkg`, it updates the app too, and the app reopens by itself.
 - **Homebrew:** Run `brew upgrade cbb`, then re-run the `install.sh` command from the
   [Mac](#mac) or [Linux](#linux) section.
@@ -398,7 +399,7 @@ rules added by the installer, and (on macOS) `/Applications/CBB.app` if installe
 
 - **Delete keys and group state too:** Add `--purge` on Unix systems, or run `uninstall.ps1
   -Purge` in an administrator PowerShell on Windows. Afterward, remove the device from the group
-  on an admin device (`sudo cbb remove NAME` or in the phone app).
+  on its main device (`sudo cbb remove NAME` or in the phone app).
 - **Leave the group without uninstalling:** Run `sudo cbb leave` (without `sudo` on rootless
   Linux, or `cbb leave` in an administrator terminal on Windows). This deletes the device's keys
   and group files while keeping Connect Beyond Borders installed so the device can join a group

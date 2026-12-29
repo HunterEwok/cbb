@@ -41,7 +41,21 @@ const JOINING: Map<string, string> = new Map<string, string>([
   ['join/tried', 'join_tried'],
   ['join/not_saved', 'join_not_saved'],
   ['join/unfinished', 'join_unfinished'],
-  ['join/no_network', 'join_no_network']
+  ['join/no_network', 'join_no_network'],
+  ['join/not_invite', 'error_invite_not'],
+  ['join/invite_over', 'join_invite_over'],
+  ['join/invite_late', 'join_invite_late'],
+  ['join/invite_used', 'join_invite_used'],
+  ['join/invite_refused', 'join_invite_refused'],
+  ['join/invite_ended', 'join_invite_ended'],
+  ['away/off', 'error_away_off'],
+  ['away/not_yet', 'error_away_not_yet'],
+  ['server/another', 'error_server_another'],
+  ['server/old_http', 'error_server_old_http'],
+  ['server/full', 'error_server_full'],
+  ['share/full', 'error_server_full'],
+  ['mailbox/full', 'error_server_full'],
+  ['mailbox/busy', 'error_server_full']
 ]);
 
 // The app's own text for an engine's error, by its code and kind
@@ -55,8 +69,9 @@ function ownText(code: string, kind: number, words: string): string {
   if (joining !== undefined) {
     return t(joining);
   }
-  if (code === 'join/not_invite') {
-    return t('error_invite_not');
+  // The rest of the server's codes: it did not answer, or not as a server.
+  if (code.startsWith('server/')) {
+    return t('error_invite_no_server');
   }
   if (code === 'rights/not_root') {
     return t('error_not_root');
@@ -76,6 +91,12 @@ function ownText(code: string, kind: number, words: string): string {
   }
   if (code === 'clip/too_long') {
     return t('error_too_long');
+  }
+  if (code === 'clip/over_limit') {
+    return t('error_over_limit');
+  }
+  if (code === 'clip/no_files') {
+    return t('error_no_files');
   }
   if (code === 'records/newer') {
     return t('error_saved_newer');
@@ -97,6 +118,12 @@ function ownText(code: string, kind: number, words: string): string {
   }
   if (code === 'records/key_lost') {
     return t('why_key_lost_t');
+  }
+  if (code === 'records/damaged' || code === 'bus/broken_record') {
+    return t('error_saved_damaged');
+  }
+  if (code === 'records/full') {
+    return t('error_storage_full');
   }
   if (code === 'group/already') {
     return t('error_in_group');

@@ -77,8 +77,8 @@
         <translation>开启</translation>
     </message>
     <message>
-        <source>When this device is not on the local network, it syncs through your group's own hub, encrypted end to end.</source>
-        <translation>当此设备不在本地网络中时，会通过你群组自己的中心节点同步，端到端加密。</translation>
+        <source>When this device is not on the local network, it syncs through the group's server, encrypted end to end.</source>
+        <translation>当此设备不在本地网络中时，会通过群组的服务器同步，端到端加密。</translation>
     </message>
 </context>
 <context>
@@ -189,10 +189,6 @@
 <context>
     <name>ChangeRootPage</name>
     <message>
-        <source>A change of the main device is already on its way, and its records have not all arrived. Connect to your devices first; write over it only if that change will never arrive, for example because the phone that made it is lost.</source>
-        <translation>一次主设备更换已在途中，其记录尚未全部到达。请先连接你的设备；只有在那次更换永远不会到达时才覆盖它，例如发起它的手机已丢失。</translation>
-    </message>
-    <message>
         <source>Continue</source>
         <translation>继续</translation>
     </message>
@@ -225,14 +221,6 @@
         <translation>留下</translation>
     </message>
     <message>
-        <source>Stays, and stays an admin</source>
-        <translation>留下，仍是管理员</translation>
-    </message>
-    <message>
-        <source>Stays, no longer an admin: make it an admin again later</source>
-        <translation>留下，但不再是管理员：之后可再设为管理员</translation>
-    </message>
-    <message>
         <source>The YubiKey opened the recovery key.</source>
         <translation>YubiKey 已打开恢复密钥。</translation>
     </message>
@@ -259,10 +247,6 @@
     <message>
         <source>With the group's recovery key, this phone becomes the main device, for example when the old one is lost.</source>
         <translation>用群组的恢复密钥，这部手机可以成为主设备，例如旧的主设备丢失时。</translation>
-    </message>
-    <message>
-        <source>Write a new change over it</source>
-        <translation>用新的更换覆盖它</translation>
     </message>
 </context>
 <context>
@@ -372,14 +356,6 @@
         <translation>设为管理员</translation>
     </message>
     <message>
-        <source>Make it a hub</source>
-        <translation>设为中心节点</translation>
-    </message>
-    <message>
-        <source>Making %1 a hub</source>
-        <translation>正在将 %1 设为中心节点</translation>
-    </message>
-    <message>
         <source>Making %1 an admin</source>
         <translation>正在将 %1 设为管理员</translation>
     </message>
@@ -416,14 +392,6 @@
         <translation>重命名</translation>
     </message>
     <message>
-        <source>Stop being a hub</source>
-        <translation>不再作为中心节点</translation>
-    </message>
-    <message>
-        <source>Stopping %1 being a hub</source>
-        <translation>%1 正在停止作为中心节点</translation>
-    </message>
-    <message>
         <source>Sync</source>
         <translation>同步</translation>
     </message>
@@ -440,8 +408,8 @@
         <translation>系统版本</translation>
     </message>
     <message>
-        <source>The group then has no hub</source>
-        <translation>群组将没有中心节点</translation>
+        <source>The group was closed.</source>
+        <translation>群组已关闭。</translation>
     </message>
     <message>
         <source>Type</source>
@@ -513,14 +481,6 @@
 <context>
     <name>Errors</name>
     <message>
-        <source>%1 becomes a hub once Internet is turned on there.</source>
-        <translation>在 %1 上打开“互联网”后，它就会成为中心节点。</translation>
-    </message>
-    <message>
-        <source>%1 cannot be a hub.</source>
-        <translation>%1 不能成为中心节点。</translation>
-    </message>
-    <message>
         <source>%1 did not answer in time. Try again.</source>
         <translation>%1 没有及时回应。请重试。</translation>
     </message>
@@ -531,6 +491,14 @@
     <message>
         <source>%1 does not take Enter or line breaks. Send one line, or allow Enter there: Settings, Advanced, Paste from other devices.</source>
         <translation>%1 不接受回车或换行。请只发送一行，或在那台设备上允许回车：设置 &gt; 高级 &gt; 从其他设备粘贴。</translation>
+    </message>
+    <message>
+        <source>%1 does not take files.</source>
+        <translation>%1 不接收文件。</translation>
+    </message>
+    <message>
+        <source>%1 has no room for more files: those that came before are not taken yet.</source>
+        <translation>%1 没有空间存放更多文件：之前收到的文件尚未取走。</translation>
     </message>
     <message>
         <source>%1 has no such quick action.</source>
@@ -569,6 +537,14 @@
         <translation>此群组由较早版本的 CBB 创建。</translation>
     </message>
     <message>
+        <source>Another device used this invitation first. Tell the person who invited you, and ask for a new one.</source>
+        <translation>已有另一台设备先使用了此邀请。请告诉邀请你的人，并索取新的邀请。</translation>
+    </message>
+    <message>
+        <source>Another server answered in place of the group's. Try again from another network.</source>
+        <translation>响应的不是群组的服务器，而是另一个服务器。请换一个网络重试。</translation>
+    </message>
+    <message>
         <source>CBB cannot do this yet.</source>
         <translation>CBB 目前还无法执行此操作。</translation>
     </message>
@@ -593,6 +569,14 @@
         <translation>没有设备及时加入。请重新添加设备。</translation>
     </message>
     <message>
+        <source>Not sent: images and files do not go through the free server. They go inside one network or through a server of your own.</source>
+        <translation>未发送：图片和文件不通过免费服务器传输。它们可在同一网络内或通过您自己的服务器传输。</translation>
+    </message>
+    <message>
+        <source>Not sent: this text is too large for the free server. More goes through a server of your own.</source>
+        <translation>未发送：此文本对免费服务器来说过大。更大的文本可通过您自己的服务器传输。</translation>
+    </message>
+    <message>
         <source>Nothing on %1 can paste now: no one is signed in, or CBB does not run there.</source>
         <translation>%1 现在无法粘贴：没有人登录，或那里没有运行 CBB。</translation>
     </message>
@@ -601,16 +585,12 @@
         <translation>%1 上只打开了文本控制台，而那里关闭了向控制台粘贴。</translation>
     </message>
     <message>
-        <source>Only an admin can do this.</source>
-        <translation>只有管理员才能执行此操作。</translation>
-    </message>
-    <message>
-        <source>Only an admin of the group changes its devices.</source>
-        <translation>只有群组管理员可以更改其设备。</translation>
-    </message>
-    <message>
         <source>Only the group's main device can do this.</source>
         <translation>只有群组的主设备可以执行此操作。</translation>
+    </message>
+    <message>
+        <source>Only the main device or an admin can do this.</source>
+        <translation>只有主设备或管理员才能执行此操作。</translation>
     </message>
     <message>
         <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>
@@ -639,6 +619,18 @@
     <message>
         <source>Something went wrong. Try again.</source>
         <translation>出了点问题。请重试。</translation>
+    </message>
+    <message>
+        <source>Sync is off on %1. Turn it on there and try again.</source>
+        <translation>%1 上的同步已关闭。请在那里打开后重试。</translation>
+    </message>
+    <message>
+        <source>Sync over the internet is off on this device. Turn it on to invite from another network.</source>
+        <translation>此设备上的互联网同步已关闭。请开启它，以便邀请其他网络中的设备。</translation>
+    </message>
+    <message>
+        <source>That is more than %1 takes at once. Send less.</source>
+        <translation>这超过了 %1 一次可接收的大小。请减少发送量。</translation>
     </message>
     <message>
         <source>The YubiKey did not answer as expected. Plug it in again and try again.</source>
@@ -677,6 +669,10 @@
         <translation>该设备未连接。请在它显示为已连接时重试。</translation>
     </message>
     <message>
+        <source>The device was not let in, and the invitation is no longer valid. Make a new one.</source>
+        <translation>该设备未被接纳，邀请也不再有效。请创建新的邀请。</translation>
+    </message>
+    <message>
         <source>The group does not allow this now.</source>
         <translation>群组目前不允许此操作。</translation>
     </message>
@@ -693,12 +689,20 @@
         <translation>群组已关闭。</translation>
     </message>
     <message>
-        <source>The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</source>
-        <translation>群组的中心节点没有响应。请确认邀请仍然有效且中心节点已开启，然后重试。</translation>
+        <source>The group's server did not answer. Check that this device is online, then try again.</source>
+        <translation>群组的服务器没有响应。请确认此设备已连接互联网，然后重试。</translation>
+    </message>
+    <message>
+        <source>The group's server has no room now. Try again later.</source>
+        <translation>群组的服务器现在没有空间。请稍后重试。</translation>
     </message>
     <message>
         <source>The images or files did not reach %1. Try again.</source>
         <translation>图片或文件没有送达 %1。请重试。</translation>
+    </message>
+    <message>
+        <source>The invitation is no longer valid: this device uses another server now, or none. Make a new one.</source>
+        <translation>邀请不再有效：此设备现在使用另一个服务器，或不使用服务器。请创建新的邀请。</translation>
     </message>
     <message>
         <source>The main device did not answer. Show a new code on it, then try again.</source>
@@ -765,6 +769,18 @@
         <translation>手机的安全元件中有一个损坏的密钥。</translation>
     </message>
     <message>
+        <source>The saved group of this device is damaged. Leave the group here, then join again.</source>
+        <translation>此设备保存的群组已损坏。请在此处退出群组，然后重新加入。</translation>
+    </message>
+    <message>
+        <source>The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.</source>
+        <translation>该服务器不支持 HTTP/2。如果这是你自己的服务器，请在它前面的 Web 服务器上启用 HTTP/2。</translation>
+    </message>
+    <message>
+        <source>The time of this invitation is over. Ask for a new one.</source>
+        <translation>此邀请已过期。请索取新的邀请。</translation>
+    </message>
+    <message>
         <source>These are not the digits of a new device. Type all that it shows.</source>
         <translation>这不是新设备的数字。请输入它显示的全部数字。</translation>
     </message>
@@ -809,6 +825,10 @@
         <translation>此设备无法保存新设备的请求。请检查其磁盘，然后重新添加设备。</translation>
     </message>
     <message>
+        <source>This device has not reached the group's server yet. Try again in a moment.</source>
+        <translation>此设备尚未连接到群组的服务器。请稍后重试。</translation>
+    </message>
+    <message>
         <source>This device is already in a group.</source>
         <translation>此设备已在群组中。</translation>
     </message>
@@ -827,6 +847,14 @@
     <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>此设备的安全芯片中没有其群组的密钥。</translation>
+    </message>
+    <message>
+        <source>This device's storage is full. Free up some space, then try again. If that does not help, restart this device.</source>
+        <translation>此设备的存储空间已满。请释放一些空间，然后重试。如果仍无效，请重启此设备。</translation>
+    </message>
+    <message>
+        <source>This invitation is no longer valid. Ask for a new one.</source>
+        <translation>此邀请不再有效。请索取新的邀请。</translation>
     </message>
     <message>
         <source>This is not a CBB invitation.</source>
@@ -970,8 +998,8 @@
         <translation>加入</translation>
     </message>
     <message>
-        <source>Join only if you asked for this invitation. Whoever made it admits this phone once they see the words it shows.</source>
-        <translation>仅在你自己请求了此邀请时才加入。创建邀请的人看到这部手机显示的词后会接纳它。</translation>
+        <source>Join only if you asked for this invitation. Whoever made it admits this phone once they have compared its fingerprint.</source>
+        <translation>仅在你自己请求了此邀请时才加入。创建邀请的人核对这部手机的指纹后会接纳它。</translation>
     </message>
     <message>
         <source>Join with an invitation</source>
@@ -997,16 +1025,16 @@
 <context>
     <name>InvitePage</name>
     <message>
+        <source>%1 (%2) used the invitation. Admit it only if the device shows the same fingerprint:</source>
+        <translation>%1（%2）使用了邀请。仅当该设备显示相同的指纹时才接纳：</translation>
+    </message>
+    <message>
         <source>%1 joined the group; it appears in the list once it connects.</source>
         <translation>%1 已加入群组；连接后会出现在列表中。</translation>
     </message>
     <message>
         <source>Admit</source>
         <translation>接纳</translation>
-    </message>
-    <message>
-        <source>Admit %1 (%2)? Admit it only if the device shows the same words:</source>
-        <translation>接纳 %1（%2）？仅当该设备显示相同的词时才接纳：</translation>
     </message>
     <message>
         <source>Copy the invitation's text</source>
@@ -1025,8 +1053,8 @@
         <translation>在新手机上打开 CBB，点按“通过邀请加入”并扫描二维码。在电脑上运行 cbb pair -invite - 并粘贴其文本。只能使用一次，有效期至 %1。</translation>
     </message>
     <message>
-        <source>Opening the invitation on the group's hub…</source>
-        <translation>正在群组的中心节点上打开邀请…</translation>
+        <source>Opening the invitation on the group's server…</source>
+        <translation>正在群组的服务器上打开邀请…</translation>
     </message>
     <message>
         <source>Send an invitation</source>
@@ -1037,8 +1065,16 @@
         <translation>只向要加入的人出示或发送此二维码：任何持有它的人都可以申请加入。</translation>
     </message>
     <message>
+        <source>The invitation holds the secret path of your group's own server too: whoever has it can use that server.</source>
+        <translation>邀请中还包含你们群组自有服务器的秘密路径：任何拿到它的人都可以使用该服务器。</translation>
+    </message>
+    <message>
         <source>Try again</source>
         <translation>重试</translation>
+    </message>
+    <message>
+        <source>Waiting for %1…</source>
+        <translation>正在等待 %1…</translation>
     </message>
 </context>
 <context>
@@ -1063,8 +1099,8 @@
 <context>
     <name>JoinPage</name>
     <message>
-        <source>Connecting to the group's hub…</source>
-        <translation>正在连接群组的中心节点…</translation>
+        <source>Connecting to the group's server…</source>
+        <translation>正在连接群组的服务器…</translation>
     </message>
     <message>
         <source>Join with an invitation</source>
@@ -1079,8 +1115,8 @@
         <translation>重试</translation>
     </message>
     <message>
-        <source>Whoever invited you sees these words on their device and admits this phone if they match. Keep this screen open.</source>
-        <translation>邀请你的人会在其设备上看到这些词，若一致便会接纳这部手机。请保持此界面打开。</translation>
+        <source>Whoever invited you sees the same fingerprint on their device. Read it to them, so that they admit this phone. Keep this screen open.</source>
+        <translation>邀请你的人会在其设备上看到相同的指纹。把它读给对方听，以便对方接纳这部手机。请保持此屏幕打开。</translation>
     </message>
 </context>
 <context>
@@ -1314,8 +1350,12 @@
         <translation>重新检查密钥</translation>
     </message>
     <message>
-        <source>Connecting to the hub…</source>
-        <translation>正在连接中心节点…</translation>
+        <source>Connected to the server.</source>
+        <translation>已连接到服务器。</translation>
+    </message>
+    <message>
+        <source>Connecting to the server…</source>
+        <translation>正在连接服务器…</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -1352,10 +1392,6 @@
     <message>
         <source>Last received from %1</source>
         <translation>最近收到，来自 %1</translation>
-    </message>
-    <message>
-        <source>Local network: syncing directly.</source>
-        <translation>本地网络：直接同步。</translation>
     </message>
     <message>
         <source>Lost phone?</source>
@@ -1410,6 +1446,10 @@
         <translation>同步已开启</translation>
     </message>
     <message>
+        <source>The group was closed.</source>
+        <translation>群组已关闭。</translation>
+    </message>
+    <message>
         <source>The group was closed. This device can join a group again.</source>
         <translation>群组已关闭。此设备可以再次加入群组。</translation>
     </message>
@@ -1430,14 +1470,6 @@
         <translation>此设备已被移出群组。它可以再次加入群组。</translation>
     </message>
     <message>
-        <source>Through the hub %1.</source>
-        <translation>通过中心节点 %1。</translation>
-    </message>
-    <message>
-        <source>Through your hub.</source>
-        <translation>通过你的中心节点。</translation>
-    </message>
-    <message>
         <source>Turn Internet off</source>
         <translation>关闭“互联网”</translation>
     </message>
@@ -1456,10 +1488,6 @@
     <message>
         <source>Type the clipboard on %1</source>
         <translation>在 %1 上输入剪贴板内容</translation>
-    </message>
-    <message>
-        <source>Waiting for the hub.</source>
-        <translation>正在等待中心节点。</translation>
     </message>
     <message>
         <source>the keyboard's device</source>
@@ -1489,8 +1517,12 @@
         <translation>一张图片</translation>
     </message>
     <message>
-        <source>The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text or an image, or share files with CBB.</source>
-        <translation>剪贴板里的内容 CBB 不会从剪贴板发送，因此保持原样。请复制文字或图片，文件请通过“分享”发给 CBB。</translation>
+        <source>Images and files go to one device: open the device in CBB and send them there.</source>
+        <translation>图片和文件只发送到一台设备：请在 CBB 中打开该设备并从那里发送。</translation>
+    </message>
+    <message>
+        <source>The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text, or open a device in CBB to send it images and files.</source>
+        <translation>剪贴板里的内容 CBB 不会从剪贴板发送，因此保持原样。请复制文字；要发送图片和文件，请在 CBB 中打开目标设备。</translation>
     </message>
     <message>
         <source>The files are too large: up to 50 MB go together.</source>
@@ -2023,12 +2055,12 @@
         <translation>一切都在同步。</translation>
     </message>
     <message>
-        <source>If you trust this network, mark it as trusted.</source>
-        <translation>如果你信任此网络，请将其标记为受信任。</translation>
+        <source>Free up some space, then restart this device.</source>
+        <translation>请释放一些空间，然后重启此设备。</translation>
     </message>
     <message>
-        <source>Internet is on, but the group has no hub.</source>
-        <translation>“互联网”已打开，但群组没有中心节点。</translation>
+        <source>If you trust this network, mark it as trusted.</source>
+        <translation>如果你信任此网络，请将其标记为受信任。</translation>
     </message>
     <message>
         <source>Leave the group here, and add this device again.</source>
@@ -2041,10 +2073,6 @@
     <message>
         <source>Leave the group on this device, then join again.</source>
         <translation>在此设备上退出群组，然后重新加入。</translation>
-    </message>
-    <message>
-        <source>Make one of your computers the hub, on its page in the app.</source>
-        <translation>在应用中打开你某台电脑的页面，将它设为中心节点。</translation>
     </message>
     <message>
         <source>Muted: %1.</source>
@@ -2103,16 +2131,16 @@
         <translation>群组的主设备 %1 没有响应。</translation>
     </message>
     <message>
+        <source>The group's main device does not answer.</source>
+        <translation>群组的主设备没有响应。</translation>
+    </message>
+    <message>
         <source>The group's other computers cannot find this one on this network.</source>
         <translation>在此网络中，群组的其他电脑找不到这台电脑。</translation>
     </message>
     <message>
-        <source>The group's owner decides on its alerts.</source>
-        <translation>由群组的所有者决定其提醒。</translation>
-    </message>
-    <message>
-        <source>The group's records stop the exchange.</source>
-        <translation>交换因群组的记录而停止。</translation>
+        <source>The saved group of this device is damaged.</source>
+        <translation>此设备保存的群组已损坏。</translation>
     </message>
     <message>
         <source>This device is in no group.</source>
@@ -2135,8 +2163,16 @@
         <translation>此设备已被移出群组。</translation>
     </message>
     <message>
+        <source>This device's key was copied: another device uses it too.</source>
+        <translation>此设备的密钥已被复制：另一台设备也在使用它。</translation>
+    </message>
+    <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>此设备的安全芯片中没有其群组的密钥。</translation>
+    </message>
+    <message>
+        <source>This device's storage is full.</source>
+        <translation>此设备的存储空间已满。</translation>
     </message>
     <message>
         <source>Turn it on and bring it to this network.</source>

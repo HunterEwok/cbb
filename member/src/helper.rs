@@ -324,7 +324,7 @@ fn same_release(ours: &str, helper: &str) -> bool {
 /// owner of cbb's own program, and neither its group nor others may write
 /// to them, so no other user can put a program there. Elsewhere the
 /// installer's folder rights stand for it (Program Files on Windows).
-fn trusted(path: &Path) -> Result<PathBuf> {
+pub(crate) fn trusted(path: &Path) -> Result<PathBuf> {
     let real = std::fs::canonicalize(path).context(cbb_core::en!("cannot find {}", path.display()))?;
     #[cfg(unix)]
     {
@@ -429,7 +429,6 @@ pub(crate) mod tests {
                     Vec::new(),
                 ),
                 "attest-status" => Message::new(h, b"{}".to_vec()),
-                "key-new" | "key-public" | "key-sign" => Message::new(h, key_answer(&m.header.op, &m.payload)),
                 "sleep" => continue,
                 "exit" => std::process::exit(3),
                 _ => Message::new(Header { error: "unknown".into(), ..h }, Vec::new()),
@@ -437,24 +436,6 @@ pub(crate) mod tests {
             control::write(&mut out, &ans).unwrap();
         }
         std::process::exit(0);
-    }
-
-    /// The fake helper's answers about keys (crate::keys): a key held in
-    /// the TPM unless the request names one of the cases below, and a
-    /// signature.
-    #[cfg(unix)]
-    fn key_answer(op: &str, payload: &[u8]) -> Vec<u8> {
-        const PUBLIC: &str = "BAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=";
-        let req: serde_json::Value = serde_json::from_slice(payload).unwrap_or_default();
-        let tpm = req.get("key_tpm").cloned().unwrap_or(serde_json::json!({"blob": "new"}));
-        let ans = match (op, tpm.as_str()) {
-            ("key-public", Some("two")) => serde_json::json!({"key_tpm": "two", "key_se": "AQ==", "public": PUBLIC}),
-            ("key-public", Some("short")) => serde_json::json!({"key_tpm": "short", "public": "BQEC"}),
-            ("key-public", Some("none")) => serde_json::json!({}),
-            ("key-sign", ..) => return b"signed".to_vec(),
-            _ => serde_json::json!({"key_tpm": tpm, "public": PUBLIC}),
-        };
-        serde_json::to_vec(&ans).unwrap()
     }
 
     #[cfg(unix)]
@@ -484,7 +465,7 @@ pub(crate) mod tests {
 
     /// s in single quotes, for sh.
     #[cfg(unix)]
-    fn quoted(s: &str) -> String {
+    pub(crate) fn quoted(s: &str) -> String {
         format!("'{}'", s.replace('\'', "'\\''"))
     }
 
@@ -493,7 +474,7 @@ pub(crate) mod tests {
     /// keeps it busy (ETXTBSY) until it execs, so the script is run once
     /// until it starts.
     #[cfg(unix)]
-    fn write_script(line: &str) -> PathBuf {
+    pub(crate) fn write_script(line: &str) -> PathBuf {
         use std::os::unix::fs::PermissionsExt;
         let dir = std::env::temp_dir().join(format!("cbb-helper-test-{}-{}", std::process::id(), next()));
         std::fs::create_dir_all(&dir).unwrap();
@@ -577,7 +558,7 @@ pub(crate) mod tests {
     fn takes_the_helper_of_its_own_release() {
         assert!(same_release("dev", "cbb fake"));
         assert!(same_release("0.6.0", "cbb v0.6.0 linux/amd64"));
-        assert!(same_release("0.6.0", "cbb v0.6.0 linux/arm/v7 (time-scaled bench build)"));
+        assert!(same_release("0.6.0", "cbb v0.6.0 linux/arm/v7 (cbb-test-build-not-for-release: testhooks)"));
         assert!(!same_release("0.6.0", "cbb v0.5.1 linux/amd64"));
         assert!(!same_release("0.6.0", "cbb dev linux/amd64"));
         assert!(!same_release("0.6.0", ""));

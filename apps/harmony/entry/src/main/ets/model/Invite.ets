@@ -2,7 +2,7 @@
 // Copyright (C) 2026 HunterEwok
 
 // Remote invitations (docs/protocol.md, section 12) as the engine's process
-// invite: an admin opens one through a hub of the group, shares its text or
+// invite: an admin opens one through the group's server, shares its text or
 // QR code, and admits the device that uses it once the user compared its
 // fingerprint. And reading one the phone got, before it joins by it.
 
@@ -13,7 +13,7 @@ import { t } from '../core/Text';
 import { Member } from './Member';
 
 // What the user scanned or pasted, read: the text to join with, or the
-// error. An invitation carries no expiry: the hub refuses one whose time is
+// error. An invitation carries no expiry: the group refuses one whose time is
 // over.
 export class InvitationText {
   text: string = '';
@@ -37,16 +37,16 @@ export async function readInvitation(member: Member, text: string): Promise<Invi
 
 @ObservedV2
 export class Invite {
-  // idle, opening (waiting for the hub), open, joining (the user is asked),
-  // done or failed.
+  // idle, opening (waiting for the server), open, joining (the user is asked),
+  // admitting, done or failed.
   @Trace state: string = 'idle';
   // The invitation's text, cbb://join#..., and its QR code's rows.
   @Trace text: string = '';
   @Trace modules: string[] = [];
   @Trace expiresMs: number = 0;
-  // The device that used it, while the user is asked.
+  // The device that used it, once the user is asked.
   @Trace joiningName: string = '';
-  @Trace joiningOs: string = '';
+  @Trace joiningKind: cbb.api.v1.DeviceKind = cbb.api.v1.DeviceKind.DEVICE_KIND_UNSPECIFIED;
   @Trace fingerprint: string = '';
   // The name of the device that joined by it.
   @Trace joined: string = '';
@@ -117,10 +117,15 @@ export class Invite {
     const c = s.confirm;
     if (c !== null && c !== undefined) {
       this.joiningName = c.name ?? '';
-      this.joiningOs = c.os ?? '';
+      this.joiningKind = c.kind ?? cbb.api.v1.DeviceKind.DEVICE_KIND_UNSPECIFIED;
       this.fingerprint = c.fingerprint ?? '';
       this.askedVersion = Number(s.version ?? 0);
       this.state = 'joining';
+      return;
+    }
+    if (s.connecting !== null && s.connecting !== undefined) {
+      // Admitted: it gets what it needs from this phone.
+      this.state = 'admitting';
       return;
     }
     if (s.done !== null && s.done !== undefined) {
@@ -162,7 +167,7 @@ export class Invite {
     this.text = '';
     this.modules = [];
     this.joiningName = '';
-    this.joiningOs = '';
+    this.joiningKind = cbb.api.v1.DeviceKind.DEVICE_KIND_UNSPECIFIED;
     this.fingerprint = '';
   }
 

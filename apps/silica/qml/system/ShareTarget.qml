@@ -48,7 +48,7 @@ Item {
                 else if (typeof r === "string" && r !== "")
                     paths.push(r.replace(/^file:\/\//, ""))
             }
-            app.member.sendFiles(paths)
+            app.member.shareFiles(paths.length)
         }
     }
 }

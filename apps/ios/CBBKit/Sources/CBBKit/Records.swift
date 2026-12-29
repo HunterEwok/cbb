@@ -30,7 +30,7 @@ public enum Records {
     /// A key in hardware whose attestation a signer checked.
     public static let proven = "proven"
     /// A rootless install's keys: in a file every program of its user may
-    /// read, so the device is never the root, an admin or a hub.
+    /// read, so the device is never the root or an admin.
     public static let rootless = "rootless"
     /// The group's key levels (docs/guide/keys.md): proven when the
     /// group requires attestation of its root's and admins' keys, else

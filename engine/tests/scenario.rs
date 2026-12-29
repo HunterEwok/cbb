@@ -25,7 +25,6 @@ fn timing() -> Timing {
     Timing {
         offline: Duration::from_millis(300),
         internet: Duration::from_millis(100),
-        hub: Duration::from_millis(200),
         merge: Duration::from_millis(20),
         pending: Duration::from_secs(5),
     }
@@ -124,8 +123,8 @@ fn device<'a>(s: &'a api::AppState, id: &[u8]) -> Option<&'a api::Device> {
     s.devices.iter().find(|d| d.id == id)
 }
 
-fn hub(s: &api::AppState, id: &[u8]) -> bool {
-    device(s, id).is_some_and(|d| d.relay || d.hub_rank > 0)
+fn admin(s: &api::AppState, id: &[u8]) -> bool {
+    device(s, id).is_some_and(|d| d.admin)
 }
 
 fn allowed(s: &api::AppState, id: &[u8], action: &str) -> Option<(bool, String)> {
@@ -133,8 +132,10 @@ fn allowed(s: &api::AppState, id: &[u8], action: &str) -> Option<(bool, String)>
     can.actions.iter().find(|a| a.action == action).map(|a| (a.allowed, a.why.clone()))
 }
 
-fn serve(on: bool) -> Op {
-    Op::AwayServe(api::AwayServe { device: MAC.to_vec(), on, force: !on, ..Default::default() })
+/// The Mac gets the rights of an admin, or loses them.
+fn rights(on: bool) -> Op {
+    let device = MAC.to_vec();
+    if on { Op::AdminsMake(api::AdminsMake { device }) } else { Op::AdminsTake(api::AdminsTake { device }) }
 }
 
 fn notice<'a>(s: &'a api::AppState, kind: &str) -> Option<&'a api::Notice> {
@@ -202,91 +203,52 @@ fn online_rule_a_short_drop_shows_nothing() {
 }
 
 #[test]
-fn hub_rule_a_hub_that_stops_and_starts_again_by_itself_stays_a_hub() {
-    let app = App::with("root", "ios", Timing { hub: Duration::from_secs(5), ..timing() });
-    let n = app.count();
-    assert!(hub(&app.last(), &MAC));
-    app.fake.set_hub(&MAC, false);
-    std::thread::sleep(Duration::from_millis(100));
-    app.fake.set_hub(&MAC, true);
-    app.settled(Duration::from_millis(300));
-    assert!(app.since(n).iter().all(|s| hub(s, &MAC)));
-}
-
-fn stage(s: &api::AppState, id: &[u8]) -> api::HubStage {
-    device(s, id).map_or(api::HubStage::Unspecified, |d| d.hub_stage())
-}
-
-#[test]
-fn hub_rule_a_hubs_steps_show_as_starting_serving_and_moving() {
-    let app = App::with("root", "ios", Timing { hub: Duration::from_secs(5), ..timing() });
-    assert_eq!(stage(&app.last(), &MAC), api::HubStage::Serving);
-    // Asked to stop: moving until it answers, not "no hub".
-    app.fake.hold_answers();
-    let call = app.start(serve(false));
-    app.until(|s| stage(s, &MAC) == api::HubStage::Moving);
-    app.fake.answer_now(true);
-    assert!(call.join().unwrap().is_ok());
-    app.until(|s| stage(s, &MAC) == api::HubStage::NoHub);
-    // Asked to be a hub: starting until it answers.
-    app.fake.set_online(&OFFICE, true);
-    app.until(|s| device(s, &OFFICE).is_some_and(|d| d.online));
-    app.fake.hold_answers();
-    let office = Op::AwayServe(api::AwayServe { device: OFFICE.to_vec(), on: true, ..Default::default() });
-    let call = app.start(office);
-    app.until(|s| stage(s, &OFFICE) == api::HubStage::Starting);
-    app.fake.answer_now(true);
-    assert!(call.join().unwrap().is_ok());
-    app.until(|s| stage(s, &OFFICE) == api::HubStage::Serving);
-}
-
-#[test]
-fn dc9_stop_hub_waits_for_the_answer_then_shows_no_hub() {
+fn dc9_take_admin_waits_for_the_answer_then_shows_no_admin() {
     let app = App::new("root", "ios");
     app.fake.hold_answers();
     let n = app.count();
-    let call = app.start(serve(false));
-    let s = app.until(|s| s.pending.iter().any(|p| p.action == "stop_hub"));
+    let call = app.start(rights(false));
+    let s = app.until(|s| s.pending.iter().any(|p| p.action == "take_admin"));
     let p = &s.pending[0];
     assert_eq!((p.device.as_slice(), p.stage, p.can_cancel), (&MAC[..], Stage::Sent as i32, true));
     // DC15: nothing else may be pressed on the device meanwhile, and the
     // engine refuses it.
     assert_eq!(allowed(&s, &MAC, "remove"), Some((false, "waiting".into())));
-    assert_eq!(app.call(serve(false)).unwrap_err().code, "intent/waiting");
+    assert_eq!(app.call(rights(false)).unwrap_err().code, "intent/waiting");
     app.fake.answer_now(true);
     assert!(call.join().unwrap().is_ok());
     let s = app.until(|s| s.pending.is_empty());
-    assert!(!hub(&s, &MAC));
-    assert_eq!(allowed(&s, &MAC, "make_hub"), Some((true, String::new())));
-    // No step back: once it shows no hub, it stays so.
+    assert!(!admin(&s, &MAC));
+    assert_eq!(allowed(&s, &MAC, "make_admin"), Some((true, String::new())));
+    // No step back: once it shows no admin, it stays so.
     let states = app.since(n);
-    let first = states.iter().position(|s| !hub(s, &MAC)).unwrap();
-    assert!(states[first..].iter().all(|s| !hub(s, &MAC)));
+    let first = states.iter().position(|s| !admin(s, &MAC)).unwrap();
+    assert!(states[first..].iter().all(|s| !admin(s, &MAC)));
 }
 
 #[test]
-fn dc8_make_hub_shows_a_hub_in_the_revision_the_waiting_ends() {
+fn dc6_make_admin_shows_an_admin_in_the_revision_the_waiting_ends() {
     let app = App::new("root", "ios");
-    app.call(serve(false)).unwrap();
-    app.until(|s| s.pending.is_empty() && !hub(s, &MAC));
+    app.call(rights(false)).unwrap();
+    app.until(|s| s.pending.is_empty() && !admin(s, &MAC));
     let n = app.count();
-    app.call(serve(true)).unwrap();
-    let s = app.until(|s| s.pending.is_empty() && hub(s, &MAC));
-    assert!(app.since(n).iter().all(|st| !st.pending.is_empty() || hub(st, &MAC) == (st.revision >= s.revision)));
+    app.call(rights(true)).unwrap();
+    let s = app.until(|s| s.pending.is_empty() && admin(s, &MAC));
+    assert!(app.since(n).iter().all(|st| !st.pending.is_empty() || admin(st, &MAC) == (st.revision >= s.revision)));
 }
 
 #[test]
 fn dc13_a_refused_action_ends_with_a_notice_and_the_state_as_it_was() {
     let app = App::new("root", "ios");
     app.fake.hold_answers();
-    let call = app.start(serve(false));
+    let call = app.start(rights(false));
     app.until(|s| !s.pending.is_empty());
     app.fake.answer_now(false);
     assert!(call.join().unwrap().is_err());
     let s = app.until(|s| s.pending.is_empty() && notice(s, "action_refused").is_some());
-    assert!(hub(&s, &MAC));
+    assert!(admin(&s, &MAC));
     let n = notice(&s, "action_refused").unwrap();
-    assert_eq!(n.args.get("action").map(String::as_str), Some("stop_hub"));
+    assert_eq!(n.args.get("action").map(String::as_str), Some("take_admin"));
     assert!(n.dismissable);
     // NT: the person closes it.
     app.call(Op::GroupDismiss(api::GroupDismiss { id: n.id.clone() })).unwrap();
@@ -297,11 +259,11 @@ fn dc13_a_refused_action_ends_with_a_notice_and_the_state_as_it_was() {
 fn dc14_an_action_without_an_answer_ends_with_a_notice() {
     let app = App::with("root", "ios", Timing { pending: Duration::from_millis(300), ..timing() });
     app.fake.hold_answers();
-    let call = app.start(serve(false));
+    let call = app.start(rights(false));
     app.until(|s| !s.pending.is_empty());
     let s = app.until(|s| s.pending.is_empty());
     assert!(notice(&s, "action_no_answer").is_some());
-    assert!(hub(&s, &MAC));
+    assert!(admin(&s, &MAC));
     app.fake.answer_now(false);
     let _ = call.join();
 }
@@ -311,7 +273,7 @@ fn dc20_cancel_before_the_answer_sends_the_reverse_after_it() {
     let app = App::new("root", "ios");
     app.fake.hold_answers();
     let n = app.count();
-    let call = app.start(serve(false));
+    let call = app.start(rights(false));
     let s = app.until(|s| !s.pending.is_empty());
     app.call(Op::IntentCancel(api::IntentCancel { id: s.pending[0].id.clone() })).unwrap();
     let s = app.until(|s| s.pending.first().is_some_and(|p| p.stage == Stage::Cancelling as i32));
@@ -319,50 +281,30 @@ fn dc20_cancel_before_the_answer_sends_the_reverse_after_it() {
     app.fake.answer_now(true);
     assert!(call.join().unwrap().is_ok());
     let s = app.until(|s| s.pending.is_empty());
-    assert!(hub(&s, &MAC));
+    assert!(admin(&s, &MAC));
     // DC21: the screen kept what was all along.
-    assert!(app.since(n).iter().all(|s| hub(s, &MAC)), "{:#?}", app.since(n));
+    assert!(app.since(n).iter().all(|s| admin(s, &MAC)), "{:#?}", app.since(n));
     assert!(notice(&s, "action_refused").is_none());
-}
-
-#[test]
-fn dc20_cancel_of_strict_networks_sets_the_hubs_tunnel_back() {
-    // The hub this device goes through: how it hid its tunnel is in the
-    // state, so the change of strict networks has a reverse.
-    let app = App::new("root", "ios");
-    app.call(Op::AwaySet(api::AwaySet { on: true, consent: true })).unwrap();
-    app.until(|s| hub(s, &MAC) && s.internet.as_ref().is_some_and(|i| i.hub.as_ref().is_some_and(|h| h.id == MAC)));
-    app.fake.hold_answers();
-    let strict =
-        api::AwayServe { device: MAC.to_vec(), on: true, keep: true, obfuscate_on: true, ..Default::default() };
-    let call = app.start(Op::AwayServe(strict));
-    let s = app.until(|s| s.pending.iter().any(|p| p.action == "strict_networks"));
-    assert!(s.pending[0].can_cancel);
-    app.call(Op::IntentCancel(api::IntentCancel { id: s.pending[0].id.clone() })).unwrap();
-    app.fake.answer_now(true);
-    assert!(call.join().unwrap().is_ok());
-    let s = app.until(|s| s.pending.is_empty());
-    assert!(!s.internet.unwrap().obfuscated, "the reverse turned AmneziaWG off again");
 }
 
 #[test]
 fn dc20_cancel_of_an_action_the_device_did_not_do_sends_nothing() {
     let app = App::new("root", "ios");
     app.fake.hold_answers();
-    let call = app.start(serve(false));
+    let call = app.start(rights(false));
     let s = app.until(|s| !s.pending.is_empty());
     app.call(Op::IntentCancel(api::IntentCancel { id: s.pending[0].id.clone() })).unwrap();
     app.fake.answer_now(false);
     assert!(call.join().unwrap().is_err());
     let s = app.until(|s| s.pending.is_empty());
-    assert!(hub(&s, &MAC) && s.notices.is_empty());
+    assert!(admin(&s, &MAC) && s.notices.is_empty());
 }
 
 #[test]
 fn dc20_an_action_without_a_reverse_cannot_be_cancelled() {
     let app = App::new("root", "ios");
     app.fake.hold_answers();
-    let call = app.start(Op::MembersRemove(api::MembersRemove { device: MAC.to_vec() }));
+    let call = app.start(Op::MembersRemove(api::MembersRemove { device: MAC.to_vec(), ..Default::default() }));
     let s = app.until(|s| !s.pending.is_empty() || device(s, &MAC).is_none());
     if let Some(p) = s.pending.first() {
         assert!(!p.can_cancel);
@@ -378,7 +320,7 @@ fn dc20_an_action_without_a_reverse_cannot_be_cancelled() {
 #[test]
 fn dc12_remove_ends_when_the_device_is_gone() {
     let app = App::new("root", "ios");
-    app.call(Op::MembersRemove(api::MembersRemove { device: OFFICE.to_vec() })).unwrap();
+    app.call(Op::MembersRemove(api::MembersRemove { device: OFFICE.to_vec(), ..Default::default() })).unwrap();
     let s = app.until(|s| s.pending.is_empty() && device(s, &OFFICE).is_none());
     assert!(s.can.as_ref().unwrap().devices.iter().all(|c| c.device != OFFICE));
 }
@@ -410,7 +352,7 @@ fn dc1_a_rename_on_the_core_06_ends_with_the_new_name() {
     let op = Op::DevicesDisplayName(api::DevicesDisplayName { device: MAC.to_vec(), name: "Studio".into() });
     app.call(op).unwrap();
     app.until(|s| s.pending.is_empty() && device(s, &MAC).is_some_and(|d| d.name == "Studio"));
-    app.call(Op::MembersRemove(api::MembersRemove { device: MAC.to_vec() })).unwrap();
+    app.call(Op::MembersRemove(api::MembersRemove { device: MAC.to_vec(), ..Default::default() })).unwrap();
 }
 
 #[test]
@@ -445,36 +387,21 @@ fn mv8_a_new_main_device_starts_a_new_epoch_with_one_notice() {
 }
 
 #[test]
-fn hm21_a_main_phone_renews_the_server_keys_when_due() {
-    let app = App::new("root", "ios");
-    assert!(app.last().duties.is_empty());
-    app.fake.set_period_due(true);
-    app.until(|s| s.duties == ["renew_server_keys"]);
-    // A member phone has no such duty.
-    let member = App::new("member", "ios");
-    member.fake.set_period_due(true);
-    let s = member.until(|s| s.internet.as_ref().is_some_and(|a| a.period_due));
-    assert!(s.duties.is_empty());
-}
-
-#[test]
 fn capabilities_come_from_the_device_and_the_host() {
     let app = App::new("root", "ios");
     let c = app.last().capabilities.unwrap();
     assert_eq!(c.kind, api::DeviceKind::Phone as i32);
-    assert!(c.hardware_key && !c.camera && !c.may_hub);
+    assert!(c.hardware_key && !c.camera);
     let abilities = api::HostAbilities { camera: true, push: true, push_allowed: false, paired_watch: true };
     app.call(Op::HostAbilities(abilities)).unwrap();
     app.until(|s| s.capabilities.as_ref().is_some_and(|c| c.camera && c.paired_watch && !c.push_allowed));
 }
 
 #[test]
-fn hm21_the_entry_into_the_app_shows_in_the_state_with_the_duty() {
-    // A root phone whose keys are due enters the app: the host does the
-    // duty with the same check, and every client sees until when it holds.
+fn the_entry_into_the_app_shows_in_the_state() {
+    // The person enters the app: every client sees until when the check
+    // holds.
     let app = App::new("root", "ios");
-    app.fake.set_period_due(true);
-    app.until(|s| s.duties.iter().any(|d| d == "renew_server_keys"));
     app.call(Op::HostEntered(api::HostEntered { until_ms: 1_000_000 })).unwrap();
     app.until(|s| s.entered_until_ms == 1_000_000);
 }

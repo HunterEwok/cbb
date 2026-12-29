@@ -43,7 +43,7 @@ export function stateOf(): WatchState {
     more: 0,
     online: online,
     total: devices.length,
-    sync: !app.member.paused,
+    sync: !app.member.paused && !app.member.groupClosed(),
     away: app.member.awayOn ? app.member.awayStatus : 'off',
     events: app.events.recent.slice(0, 5)
   };

@@ -82,9 +82,18 @@ EOF
 		done
 		tar -xzOf "$dir/dist/cbb-$os-$name.tar.gz" cbb/THIRD_PARTY_NOTICES >"$out/notices"
 	fi
-	# The notices name the crates of cbb, those from a git repository too.
-	for c in chacha20poly1305 cpb mdns-sd; do
+	# The notices name the crates of cbb, the bus and its protocols among them.
+	for c in chacha20poly1305 ciphered-private-bus ciphered-private-bus-protocols mdns-sd; do
 		grep -q "^$c " "$out/notices" || { echo "build-targets.sh: no $c in the notices of the $os/$name archive" >&2; exit 1; }
+	done
+	# The server, in an archive of its own.
+	for p in $(sh .github/release-programs.sh server "$os" "$arch"); do
+		a=$(sh .github/server-archive.sh "$os/$arch${arm:+/$arm}" "$dir/dist")
+		tar -tzf "$a" >"$out/list"
+		for f in "$p" LICENSE packaging/mailbox/install.sh packaging/mailbox/uninstall.sh packaging/l10n.sh; do
+			grep -qx "$p/$f" "$out/list" || { echo "build-targets.sh: no $f in $a" >&2; exit 1; }
+		done
+		tar -xzOf "$a" "$p/THIRD_PARTY_NOTICES" | grep '^rustls ' >/dev/null || { echo "build-targets.sh: no rustls in the notices of $a" >&2; exit 1; }
 	done
 	echo "::endgroup::"
 done

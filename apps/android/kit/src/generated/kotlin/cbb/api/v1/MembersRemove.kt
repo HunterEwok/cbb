@@ -16,6 +16,7 @@ import com.squareup.wire.ReverseProtoWriter
 import com.squareup.wire.Syntax.PROTO_3
 import com.squareup.wire.WireField
 import com.squareup.wire.`internal`.JvmField
+import com.squareup.wire.`internal`.immutableCopyOf
 import kotlin.Any
 import kotlin.AssertionError
 import kotlin.Boolean
@@ -26,6 +27,7 @@ import kotlin.Long
 import kotlin.Nothing
 import kotlin.String
 import kotlin.Suppress
+import kotlin.collections.List
 import okio.ByteString
 
 /**
@@ -40,8 +42,20 @@ public class MembersRemove(
     schemaIndex = 0,
   )
   public val device: ByteString = ByteString.EMPTY,
+  others: List<ByteString> = emptyList(),
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<MembersRemove, Nothing>(ADAPTER, unknownFields) {
+  /**
+   * More devices, removed in the same change.
+   */
+  @field:WireField(
+    tag = 2,
+    adapter = "com.squareup.wire.ProtoAdapter#BYTES",
+    label = WireField.Label.REPEATED,
+    schemaIndex = 1,
+  )
+  public val others: List<ByteString> = immutableCopyOf("others", others)
+
   @Deprecated(
     message = "Shouldn't be used in Kotlin",
     level = DeprecationLevel.HIDDEN,
@@ -53,6 +67,7 @@ public class MembersRemove(
     if (other !is MembersRemove) return false
     if (unknownFields != other.unknownFields) return false
     if (device != other.device) return false
+    if (others != other.others) return false
     return true
   }
 
@@ -61,6 +76,7 @@ public class MembersRemove(
     if (result == 0) {
       result = unknownFields.hashCode()
       result = result * 37 + device.hashCode()
+      result = result * 37 + others.hashCode()
       super.hashCode = result
     }
     return result
@@ -69,10 +85,15 @@ public class MembersRemove(
   override fun toString(): String {
     val result = mutableListOf<String>()
     result += """device=$device"""
+    if (others.isNotEmpty()) result += """others=$others"""
     return result.joinToString(prefix = "MembersRemove{", separator = ", ", postfix = "}")
   }
 
-  public fun copy(device: ByteString = this.device, unknownFields: ByteString = this.unknownFields): MembersRemove = MembersRemove(device, unknownFields)
+  public fun copy(
+    device: ByteString = this.device,
+    others: List<ByteString> = this.others,
+    unknownFields: ByteString = this.unknownFields,
+  ): MembersRemove = MembersRemove(device, others, unknownFields)
 
   public companion object {
     @JvmField
@@ -89,6 +110,7 @@ public class MembersRemove(
         if (value.device != okio.ByteString.EMPTY) {
           size += ProtoAdapter.BYTES.encodedSizeWithTag(1, value.device)
         }
+        size += ProtoAdapter.BYTES.asRepeated().encodedSizeWithTag(2, value.others)
         return size
       }
 
@@ -96,11 +118,13 @@ public class MembersRemove(
         if (value.device != okio.ByteString.EMPTY) {
           ProtoAdapter.BYTES.encodeWithTag(writer, 1, value.device)
         }
+        ProtoAdapter.BYTES.asRepeated().encodeWithTag(writer, 2, value.others)
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: MembersRemove) {
         writer.writeBytes(value.unknownFields)
+        ProtoAdapter.BYTES.asRepeated().encodeWithTag(writer, 2, value.others)
         if (value.device != okio.ByteString.EMPTY) {
           ProtoAdapter.BYTES.encodeWithTag(writer, 1, value.device)
         }
@@ -108,14 +132,17 @@ public class MembersRemove(
 
       override fun decode(reader: ProtoReader): MembersRemove {
         var device: ByteString = ByteString.EMPTY
+        val others = mutableListOf<ByteString>()
         val unknownFields = reader.forEachTag { tag ->
           when (tag) {
             1 -> device = ProtoAdapter.BYTES.decode(reader)
+            2 -> others.add(ProtoAdapter.BYTES.decode(reader))
             else -> reader.readUnknownField(tag)
           }
         }
         return MembersRemove(
           device = device,
+          others = others,
           unknownFields = unknownFields
         )
       }

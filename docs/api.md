@@ -36,7 +36,8 @@ Every engine stands behind the same dispatcher (`cbb-engine`, `engine/src/lib.rs
 
 | Capability | Meaning |
 |---|---|
-| `media.send`, `media.receive` | Images and files. |
+| `media.send` | The app sends images and files. |
+| `media.receive` | This device takes files of others ([Files on a phone](#files-on-a-phone)). |
 | `paste.receive` | This device takes remote paste. |
 | `keyboard.bluetooth` | The Linux Bluetooth keyboard. |
 | `tv.remote` | TV remotes on the local network. |
@@ -52,7 +53,7 @@ Every engine stands behind the same dispatcher (`cbb-engine`, `engine/src/lib.rs
 | `group.admins` | The service's core: admins (`admins.*`). |
 
 An engine inside the app adds what the host itself provides (`EngineConfig.host`: `push`,
-`attest`, `recovery.card`, `presence`).
+`attest`, `recovery.card`, `presence`, `media.receive`).
 
 ### The fake engine
 
@@ -64,14 +65,14 @@ the process. Its clock stands at `NOW_MS`.
 | `scenario` | The group |
 |---|---|
 | `no_group` | A new device: it joins (by any code) or creates a group. |
-| `member` | A member of a group whose main device is a Mac, with a computer offline and a copy waiting. |
+| `member` | A member of a group whose main device is a Mac, with a computer offline, a copy waiting and two files that another device sent. |
 | `root` | The main device, with an admin Mac and a computer offline. |
 | `root_key_lost` | The same, but the keys of the group owner are gone from it for good. |
 
 Its processes follow the states of the real ones: adding a device shows a code or
 takes the digits `12345678` and waits for the person's `confirm`; joining by its own code shows it with those
 digits, waits for the main device and finishes; inviting shows a code, connects and waits for `confirm`; creating a group waits until the recovery sheet is `saved`; changing the main device waits
-for the recovery key and for the preview's answer. A step that does not wait moves on with
+for the recovery key, for the preview's answer and until the new recovery sheet is `saved`. A step that does not wait moves on with
 `process.next`, or by itself every `step_ms` when that is not 0. Operations the fake does not have
 answer `engine/unavailable`.
 
@@ -92,6 +93,9 @@ each callable from any thread with its `ctx`, also briefly after `cbb_engine_clo
 
 - `owner` seals and opens the keys of the group owner with a key that serves only after the person
   confirms ([On a phone](bus-owner.md#on-a-phone)).
+- `chip_make`, `chip_sign`, `chip_cancel` and `chip_keep_only` are the security chip that makes the owner key itself
+  ([An owner key born in the chip](bus-owner.md#an-owner-key-born-in-the-chip)); an app whose system has none leaves them empty.
+  `chip_sign` returns at once, and the app brings the signature later with `cbb_chip_signed`.
 - `event` gets each encoded `Event`; `log` each log line.
 - `transmit` carries APDUs to a YubiKey (`recovery.card`).
 - `host.near` names the devices the app reaches now over a link of its own that wakes their
@@ -112,10 +116,31 @@ YubiKey, the camera and the bug reports.
   ([Records on a disk](bus.md#records-on-a-disk)). While the key store does not answer, as before the
   first unlock, the app passes an empty key: `cbb_engine_open` then gives `records/key`, and the app
   opens the engine again later.
-- `engine.hello` names core `cpb` and place `inapp`, with `qr.read`, what the host provides, and
+- `engine.hello` names core `cpb` and place `inapp`, with `qr.read`, `media.send`, what the host provides, and
   `group.create` when the app gave `owner` and its keys are not in a file.
 - The engine keeps its bug reports in `EngineConfig.dir` and hands their posts to the app
   ([Bug reports](#bug-reports)).
+
+### Files on a phone
+
+An app that has a screen for received files says `media.receive` in `EngineConfig.host`. Without that the
+sender hears that this device takes no files (`command/no_files`), so none lie here unseen.
+
+- **They wait sealed** in the folder `received` of the app's folder until the person has them, also over a new
+  start and after the device left its group ([Files and long texts](bus-exchange.md#files-and-long-texts)). Of a lot
+  that did not come whole nothing stays: the next start removes it.
+- **The app hears of a lot** by the event `clip_files_arrived`, and of all that wait by `clip.files`, which it
+  asks at its start.
+- **`clip.media`** with the ID of a lot saves its files, open, into a new folder of the app, which the app removes.
+  `clip.files_took` removes the lot, once the person has the files or does not want them.
+- **How large** a lot may be is `max_copy` on the local network and `max_copy_away` over the internet, 100 MiB and
+  25 MiB at first. `settings.set` changes them, from 1 MiB on, and `settings.get` reads them.
+
+| Code | When |
+|---|---|
+| `clip/gone` | No files wait under this ID. |
+| `clip/files` | The files could not be saved: `details` has the path and the system's error. |
+| `clip/too_large` | They are more than the `max` of the call. |
 
 ## The engine on the bus
 
@@ -126,18 +151,24 @@ what this device can do.
 | Code | When |
 |---|---|
 | `group/none` | The operation is about a group, and this device is in none. |
-| `bus/not_built` | CBB cannot do it yet: renaming a device and moving the group (`change_root`). `details` says why. |
+| `bus/not_built` | CBB cannot do it yet: renaming a device. `details` says why. |
+| `copies/kind` | `members.keep_copy` of a watch or a small device: it has no room for a copy of the group. |
 | `group/unfinished` | The owner's change of the group is signed, and a record of it is not written yet: the host goes on by itself. |
 | `group/root_leaves` | `group.leave` without `close` on the host while other devices are in the group: `details` names them, one a line. Also with `without_closing`, unless the engine finds the [key for closing gone](bus-group.md#when-the-key-for-closing-is-gone). |
 | `group/closed` | A change of a group that is [closed](bus-group.md#closing-the-group). |
 | `engine/not_written` | CBB has not written it yet on the bus: `details` names the operation. |
 | `host/port` | The port for the local network does not open: `details` has the system's error. |
 | `move/…`, `recovery/sheet` | About [moving the group](bus-owner.md#moving-the-group). |
+| `recovery/no_yubikey`, `recovery/card`, `notice/unknown` | `recovery.erase`: the key of the notice is on no YubiKey; the YubiKey refused, `details` says why; there is no such notice. |
 | `group/…`, `process/…`, `owner/declined`, `recovery/card` | About [making a group](bus-owner.md#making-a-group); `group/unsigned` and `owner/declined` also when a device is removed, `owner/declined` also when the group is closed. |
 | `group/keys_in_file` | `create_group` without `keys_in_file` on a computer with no hardware for the keys: the client asks the person and opens it again ([The keys of the group owner](bus-owner.md)). |
-| `group/settings_full` | No room for [the mark](bus-group.md#the-marks-of-the-devices) of one more device: `add_device`, or the answer that lets it in. |
+| `owner/chip`, `owner/asking`, `owner/nobody`, `owner/other_person` | About the [owner key in the chip](bus-owner.md#making-a-group). |
+| `admins/chip_key` | `group.admins_alone`: the owner key is in the chip, so [admins add no device alone](bus-owner.md#an-owner-key-born-in-the-chip). |
 | `rights/admins` | The group has 16 admins already. |
 | `records/older` | An earlier version of CBB made the group: it is left on every device and made anew. |
+| `clip/over_limit` | A text is longer than the mailbox of a sleeping device takes: it did not go to that device. `details` has both lengths. |
+| `clip/no_files` | Files for a device that only a server with a limit reaches. |
+| `clip/away` | The other device went away before everything was there. |
 | `records/…` | The group's saved records do not open ([Records on a disk](bus.md#records-on-a-disk)). |
 | `bus/…` | An error of the bus, with its status, its rule and the place in its source in `details`. |
 
@@ -145,8 +176,9 @@ Every app shows `bus/not_built` and `engine/not_written` as "CBB cannot do this 
 kind `REFUSED`, but no device refused anything.
 
 [On the bus](bus.md#not-built) lists both. The way between the devices is [the local network](bus.md#over-the-local-network), where the engine
-[finds them](bus.md#finding-each-other) itself. An app says when it comes to the screen and leaves it
-(`host.resume`, `host.pause`); one that opens a group is not on the screen until it says so. A host
+[finds them](bus.md#finding-each-other) itself, and [a server](bus-exchange.md#over-a-server) over the internet. An app says when it comes to the screen and leaves it
+(`host.resume`, `host.pause`); one that opens a group is not on the screen until it says so. It also says when the phone
+is on [another network](mailbox-client.md#another-network) (`host.network`). A host
 with `EngineConfig.no_mdns`, such as the watch and the tests, names the places itself (`host.found`,
 `host.lost`) and opens the port itself (`host.listen`).
 
@@ -193,18 +225,34 @@ operations only once the person confirmed them with the system's prompt. The app
 (`none`, `kept`, `authorize` on a Mac, `process` on Linux, `register` or `sign` on Windows; see
 `host.proto`). The admin socket needs none.
 
-Its `engine.hello` names core `0.6` and place `service`, with `paste.receive`, `tv.remote`,
+Its `engine.hello` names core `cpb` and place `service`, with `paste.receive`, `tv.remote`,
 `actions.run`, `relay.serve`, `group.create`, `group.admins`, `keyboard.bluetooth` on Linux and
 `admin.confirm` where the system confirms. Images and files go over the control socket on a
 computer, so it lists neither `media.send` nor `media.receive`, and refuses their operations: it
 opens no file that a program names, because it runs with other rights than the program. Pairing, joining, invitations, a
 new group and a new main device are processes; their states arrive as `process` events and
-through `process.next`. A process belongs to the user who opened it, whom the system names at
-the other end of the connection: its name is 128 random bits, its states go only to that user's
-subscribers, and `process.next`, `process.answer` and `process.close` from another user find no
-such process (`process/unknown`). A new main device shows no preview there: the
-devices that leave the group with the change come as `leave_out` while the process waits for the
-key. `devices.display_name` renames another device, as the root or an admin, in its record.
+through `process.next`. `devices.display_name` renames another device, as the root or an admin, in its record.
+
+### One process in several programs
+
+The programs of one user follow the same process (`member/src/service/processes.rs`): the window shows the question
+about a new device that `cbb pair` in a terminal waits for. A process belongs to the user who opened it, whom the
+system names at the other end of the connection. Another user's programs hear nothing of it and find no such process
+(`process/unknown`). One that the administrator opened for a user (`cbb pair -app`) is that user's once a program of
+theirs goes on with it.
+
+- **Two IDs.** The program that opens a process gets the ID `NAME.SECRET`, each part 128 random bits. The events
+  carry `NAME` alone, which the user's other programs give to `process.next`, `process.answer` and `process.close`. So
+  a program knows a process of its own by the start of its ID.
+- **Every state** goes to the user's subscribers, and first of all to one that subscribes later.
+- **By `NAME`** a program closes the process, says no and has the device show other digits. To let a device in, or to
+  open a process that `replaces` this one, it needs the person's confirmation each time, as to open one:
+  `host.admin.confirm` answers for that request, with the name of the device. An owner key in the chip asks for
+  it itself.
+- **The end stays** for the program that opened the process, also when another one closes it then.
+- **With a recovery key** (`create_group`, `change_root`) no other program follows: they hear only how the process
+  ended, under a `NAME` that finds nothing.
+- **The JSON requests** take only the ID that `pair`, `join` or `new` answered with.
 
 The service files its own break when it broke and started again, and posts its reports itself
 ([Bug reports](#bug-reports)). `engine.status` also names the
@@ -213,11 +261,9 @@ installing it stays `cbb update`, which the system's installer runs after the ad
 password. When a package manager installed the computer's copy (Homebrew, winget, Docker, a
 distribution package), `update_command` names that manager's command, which the app shows to
 copy instead of its button.
-Its `paste` and `hub_allow` are the computer's remote paste and whether the group's devices may
-make it a hub (`computer.paste_receive`, `computer.hub_allow`), which the app's Advanced settings
-show; `computer.hub_allow` without `on` reads it, and with it changes it after the user confirms.
+Its `paste` is the computer's remote paste (`computer.paste_receive`), which the app's Advanced settings show.
 
-`command.send`, and `away.serve` with another device, answer `Done` once that device did it. Anything
+`command.send` answers `Done` once that device did it. Anything
 else is an error, whatever the command: `command/<word>` with a word of the message catalogue
 ([errors](reference/errors.md#refused-commands)), `command/refused` when the device gave none, and
 `commands/not_done` when the command did not reach it. The app shows the advice for the word, naming
@@ -261,14 +307,15 @@ takes the person's answers with `process.answer`, and ends `done`, `failed` or `
 engine without an event stream answers `process.next`. Before the person joins by a remote invitation,
 `process.read_invite` says whether its text is one; any device joins by an invitation. Changing the main
 device shows a preview of who stays; leaving devices out (`leave_out`) shows it again, and
-`confirm` writes the change as the last preview showed it. An answer to a `confirm` state (a
-device that used an invitation) carries that state's `version`; one for another version is
-refused with `process/stale`, so a late answer never admits the next device. The core binds the
-answer to the device's fingerprint as well, and on a computer `cbb invite` answers with the
-device's ID.
+`confirm` accepts the list with the `version` it showed. The process then shows a new recovery key, and the change
+is written once that is `saved` or skipped ([Moving the group](bus-owner.md#moving-the-group)). An answer to
+a `confirm` state (a device that used an invitation) carries that state's `version` too; one for another version is
+refused with `process/stale`, so a late answer never admits the next device.
 
 [Joining](bus-joining.md) has two processes. On the new device `join` with `own_code` shows its QR code and eight
-digits (`show_code`), and with `qr` it takes the code of the main device. On the main device `add_device`
+digits (`show_code`), and with `qr` it takes the code of the main device. With `invite` and the consent to the internet it
+joins [from another network](bus-joining.md#from-another-network) and shows its fingerprint (`show_fingerprint`); on the main
+device `invite` makes the invitation. On the main device `add_device`
 with `joiner` or `digits` looks for the new device (`connecting`), and with neither shows a code of its own.
 A new process may name the one that it takes the place of (`replaces`): the engine ends that one first.
 One that ended already is `process/unknown`, and the app then opens a process of its own.
@@ -280,6 +327,18 @@ and where its `key` is; a client shows both as the device's own word. The new on
   new ones in another process. The new device stays in `show_code` with `digits_error`, and the
   answer `digits` shows other ones. Only a person's press may send that answer: a client never
   sends it by itself ([why](bus-joining.md#wrong-digits)).
+- **On an admin** `add_device` [sends the code to the main device](bus-joining.md#an-admin-carries-the-code). With neither
+  `joiner` nor `digits` the state is `need_code`: the client takes the code from the person, asks them to confirm it, and
+  opens another process that `replaces` this one. Then `carried` names the main device and the `stage`: `WAITS` (it is out of reach), `LOOKS`
+  for the new device, `ASKS` its person. It ends in `done`, or in `failed` with `join/main_…` ([the codes](reference/errors.md#adding-a-device-on-an-admin)).
+  A code is on its way until it ends: closing the process does not call it back, and `add_device` without a code shows it again.
+- **A device an admin forwarded** is the notice `asks_to_join` on the main device. `admit_request` with its `request`
+  opens a process in `confirm`, whose `accepted_by` names the admin; a client always shows it with the question. Closing the
+  process is no answer, and a no ends it as `closed` with the reason `refused`. With
+  `then_alone` the yes is good for the next devices of that admin too, which a client says beside the question.
+- **Without a question** the main device takes in what admins bring once `admins.alone` says so and its person
+  [let in the first device of that admin](bus-owner.md#the-locks-of-the-admins). `admins_alone` in the group's snapshot, `adds_alone` and
+  the action `ask_again` of an admin in `devices.list` show it; `admins.ask_again` has the person asked again.
 - **A host that looks for devices itself** (`EngineConfig.no_mdns`) gives the engine the addresses for the
   QR code in `addresses`, and calls `host.listen` before.
 
@@ -289,8 +348,8 @@ A screen draws one snapshot, `AppState` (`state.proto`), and computes nothing of
 field serves rows of the [app scenario](scenario.md): the group, every device, the arranged
 tiles, this device's own sync, sync over the internet, what the screens need of
 `engine.status`, the notices, the pending actions (`pending`), what may be pressed and why not
-(`can`), this device's abilities (`capabilities`), why copies do not flow (`why`), and what the
-engine asks the host to do without asking the person (`duties`). It holds codes and data, never
+(`can`), this device's abilities (`capabilities`), and why copies do not
+flow (`why`). It holds codes and data, never
 text for the person: the apps take their words from the message catalogue by code.
 
 `state.watch` answers the state now, and from then on every new revision comes as the event
@@ -301,7 +360,7 @@ events.
 One keeper (`engine/src/state.rs`) makes the state for every engine: in the app it stands in
 front of the engine (`Stateful`), and the service keeps one for all its clients, so every client
 sees the same revisions. It reads the engine's own answers whenever the engine says something
-changed (a connection began or ended, a hello, a reach or a hub's word came, the relay's link
+changed (a connection began or ended, a hello, a reach came, the link to the server
 changed, the records changed, an operation ran), never on a timer, and sends a revision only when
 the state differs from the last one sent:
 
@@ -310,14 +369,12 @@ the state differs from the last one sent:
 | Revisions | `revision` grows by one with each change; changes closer than 100 ms make one revision. With nothing changing, no revision comes. |
 | Epoch | `epoch` is a new random number when the engine starts and when the main device changes (MV6, MV8): pending actions end, one notice `root_changed` names the new main device and the old one (NT1), and a client draws the whole state anew. |
 | Online | A device shows offline once every way to it has been gone for 5 seconds, online at once; `last_seen_ms` is 0 while it is online. |
-| Hubs | A device that stops being a hub by itself shows so after 2 seconds, so that a hub moving or starting again does not blink; one an action stopped shows so at once. Each device's `hub_stage` is `starting` while it is asked to be a hub, `moving` while it is asked to stop and its clients go on, else `serving` or `no_hub`: the steps between show as one, without "no hub" between. |
-| Internet | A change of the connection shows once it lasts a second; turning it on or off and the server credentials show at once. |
+| Internet | A change of the connection shows once it lasts a second; turning it on or off shows at once. |
 
 ### Actions that wait
 
 An action that needs another device's answer is an intent (the scenario's "Actions that wait"):
-`rename` (another device), `make_admin`, `take_admin`, `make_hub`, `stop_hub` (`away.serve` with
-a device), `strict_networks` (`away.serve` with `keep`), `remove`, and the
+`rename` (another device), `make_admin`, `take_admin`, `remove`, and the
 commands `paste`, `action`, `mute` and `unmute`. The app calls its operation as before; while it
 runs, `pending` holds it with its `stage`, `can` refuses every other action on the device with
 `waiting`, and the engine refuses one with `intent/waiting` (DC15). It leaves `pending` in the revision where its outcome shows in the state.
@@ -330,18 +387,15 @@ once and go back when refused.
 `cancelling`, the device shows as it was, and the keeper sends the reverse (the opposite action,
 the name before) once the device answered and did it; when the device does not do it, nothing is
 sent. The service sends the reverse as the client that cancelled, through the same gate as
-any change: `host.admin.confirm` of an `intent.cancel` asks for the reverse's confirmation. Removing a device, pasting and quick actions have no reverse;
-`strict_networks` has one for the hub this device goes through, whose tunnel's
-disguise the state holds (`internet`), and none for another hub. A reverse that is refused ends with the notice `cancel_refused`, and the state
+any change: `host.admin.confirm` of an `intent.cancel` asks for the reverse's confirmation. Removing a device, pasting and quick actions have no
+reverse. A reverse that is refused ends with the notice `cancel_refused`, and the state
 shows what is true (DC21). A cancel of an action that no longer waits is refused with `intent/unknown`, and
 one without a reverse with `intent/no_cancel`.
 
 ### What the host tells
 
 `host.abilities` tells the engine what the host can do (a camera, push, whether the system lets the
-app notify, a paired watch), which `capabilities` adds to what the device's own record says. The
-duty `renew_server_keys` stands on a main phone whose server credentials period ends within 14 days
-(HM21): the host renews it with the check it makes at the app's entry, without asking.
+app notify, a paired watch), which `capabilities` adds to what the device's own record says.
 `host.entered {until_ms}` tells the engine that the person entered the app on a phone by face,
 finger or passcode; until then the same check counts as human confirmation, and the state shows it
 as `entered_until_ms` to every client.

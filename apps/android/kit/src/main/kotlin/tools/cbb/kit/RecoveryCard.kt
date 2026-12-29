@@ -86,7 +86,7 @@ object RecoveryCard {
                 "holds no recovery key" in m -> Failure(Kind.NO_KEY, m, details)
                 "already holds this group's recovery key" in m -> Failure(Kind.HOLDS_ONE, m, details)
                 "retired PIV slot" in m -> Failure(Kind.NO_FREE_SLOT, m, details)
-                "two recovery keys" in m || "more than one group" in m -> Failure(Kind.TWO_SLOTS, m, details)
+                "two recovery keys" in m || "several recovery keys" in m -> Failure(Kind.TWO_SLOTS, m, details)
                 "management key" in m -> Failure(Kind.MANAGEMENT_KEY, m, details)
                 else -> Failure(Kind.CARD, m, details)
             }

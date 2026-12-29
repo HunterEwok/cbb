@@ -59,8 +59,8 @@ class StoreScreenshotsTest(private val locale: String) {
                 device = Member.DeviceInfo(form = "phone", osVersion = "17"),
             ),
             LiveGroup.Device(
-                "mac", "studio-mac", online = true, caps = listOf("admin", "dials", "hub"), os = "macos", admin = true,
-                device = Member.DeviceInfo(form = "laptop", osVersion = "26.1", version = "0.6.0"), mode = "all", mayHub = true,
+                "mac", "studio-mac", online = true, os = "macos", admin = true,
+                device = Member.DeviceInfo(form = "laptop", osVersion = "26.1", version = "0.6.0"), mode = "all",
             ),
             LiveGroup.Device(
                 "thinkpad", "thinkpad", online = true, os = "linux",

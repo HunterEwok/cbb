@@ -117,7 +117,7 @@ license (CC BY 4.0) asks.
 
 ## The server
 
-On cbb.tools, beside the forwarder and the relay, which keep their own ports. The owner
+On cbb.tools, beside the forwarder and the relay of release 0.6.3, which keep their own ports. The owner
 installs and changes it; nothing here does it by itself.
 
 1. nginx from nginx.org's repository, with its ACME module, which gets and renews the
@@ -265,6 +265,32 @@ installs and changes it; nothing here does it by itself.
     The pull at 04:30 finds the copy of 03:00; the script's header lists every setting of
     `backup.env`.
 
+11. The server where the devices of every group meet over the internet, [`cbb-mailbox`](../docs/mailbox.md), behind this
+    nginx. Release 0.6.3's relay has port 8765, so it listens on 8766, on the loopback address alone. Its settings come
+    first, because the installer starts it at once:
+
+    ```sh
+    curl -fsSL https://raw.githubusercontent.com/HunterEwok/cbb/main/mailbox/cbb-mailbox-open.conf |
+      sed 's/^listen = .*/listen = 127.0.0.1:8766\nclient-header = X-Real-IP/' | sudo tee /etc/cbb-mailbox.conf
+    curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | sudo sh -s -- --server
+    systemctl status --no-pager cbb-mailbox
+    curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8766/cbb/1/server
+    ```
+
+    The last line prints 200. nginx passes `/cbb/1/` on with the `location` of [`deploy/nginx.conf`](deploy/nginx.conf).
+    Each connected device holds two of nginx's connections, so raise its bounds in `/etc/nginx/nginx.conf`:
+    `worker_rlimit_nofile 65536;` at the top and `worker_connections 32768;` in `events`. Then
+    `sudo nginx -t && sudo systemctl restart nginx`, and from any computer:
+
+    ```sh
+    curl -fsS -o /dev/null -w '%{http_code}\n' https://cbb.tools/cbb/1/server
+    ```
+
+    What it may hold is in [its settings](../docs/mailbox-settings.md): with these, 512 MiB of memory and 32 GiB of the disk.
+    Install `monit-cbb.conf` of step 9 again, which checks this address too, and add
+    `-server https://cbb.tools/cbb/1/server` to the monitor's command in `.github/workflows/monitor.yml`. An update is the
+    command with `get.sh` again.
+
 Each change of the pages is step 6 again.
 
 ## VLESS
@@ -299,8 +325,8 @@ EOF
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
-The limits keep what a stranger makes the forwarder hold small (docs/relay-budget.md,
-"XHTTP"); `client_max_body_size` matches the forwarder's largest upload, 32 KiB. On a server
+The limits keep what a stranger makes the forwarder hold small (docs/relay-budget.md
+of release 0.6.3, "XHTTP"); `client_max_body_size` matches the forwarder's largest upload, 32 KiB. On a server
 set up before them, add the five `limit_` lines, `client_max_body_size` and the `X-Real-IP` line
 (the client's address, which the forwarder charges) to the location in
 `/etc/nginx/cbb-vless-location.conf`, and the zones from `deploy/nginx.conf` to the site's

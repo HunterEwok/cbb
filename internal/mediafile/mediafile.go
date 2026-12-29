@@ -119,8 +119,8 @@ func Size(parts []Part) int64 {
 // Send sends the request op (control.OpCopyMedia, or OpCopiedMedia from a
 // watcher) with text as the copy's plain-text alternative, each part and
 // its bytes, and the end. The caller then reads the service's answer.
-func Send(c *control.Client, op string, parts []Part, text string) error {
-	if err := c.Send(&control.Message{Header: control.Header{Op: op}, Payload: []byte(text)}); err != nil {
+func Send(c *control.Client, first control.Header, parts []Part, text string) error {
+	if err := c.Send(&control.Message{Header: first, Payload: []byte(text)}); err != nil {
 		return err
 	}
 	buf := make([]byte, 1<<20)

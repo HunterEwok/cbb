@@ -68,12 +68,10 @@ func TestLift(t *testing.T) {
 	d := &Desk{tr: map[string]string{}, socket: filepath.Join(t.TempDir(), "none.sock")}
 	d.status = &control.Status{Paste: &control.Paste{Console: true, NoLockCheck: true}}
 	d.Lift("enter_off", "refused:enter_off:iPhone")
-	d.Lift("hub_off", "refused:hub_off:iPhone")
 	want := [][]string{
 		{"paste-receive", "on", "-enter", "-console", "-no-lock-check"},
-		{"global", "hub", "allow", "on"},
 	}
-	if len(ran) != 2 || !slices.Equal(ran[0], want[0]) || !slices.Equal(ran[1], want[1]) {
+	if len(ran) != 1 || !slices.Equal(ran[0], want[0]) {
 		t.Fatalf("ran %q", ran)
 	}
 }

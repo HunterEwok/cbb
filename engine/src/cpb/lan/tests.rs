@@ -5,7 +5,7 @@
 //! with real sockets on this computer. The test is the bus: it says whose a
 //! connection is. The groups themselves are in tests/lan.rs.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use cbb_core::bus::recognition::{Secret, step};
 use cbb_core::bus::transport::announces;
@@ -22,6 +22,8 @@ struct End {
     lan: Lan,
     lines: Arc<Mutex<Vec<String>>>,
     hello: Vec<u8>,
+    /// How often the bus was told to look.
+    woken: Arc<AtomicUsize>,
 }
 
 impl Drop for End {
@@ -42,13 +44,19 @@ fn end(id: DeviceId, gate: impl Gate + 'static) -> End {
     let (since, to) = (Instant::now(), lines.clone());
     let clock = Arc::new(move || since.elapsed().as_millis() as u64);
     let log = Arc::new(move |l: &str| lock(&to).push(l.to_owned()));
-    let mut lan = Lan::new(clock, Arc::new(|| ()), Box::new(gate), log).unwrap();
+    let woken = Arc::new(AtomicUsize::new(0));
+    let told = woken.clone();
+    let waker = Arc::new(move || {
+        told.fetch_add(1, Ordering::SeqCst);
+    });
+    let mut lan = Lan::new(clock, waker, Box::new(gate), log).unwrap();
     lan.recognizes(&of_group(1));
-    // A message as the bus has it, as far as the way looks into it.
-    let kind = (0..=u8::MAX).find(|k| announces(&[1, 0, *k])).unwrap();
-    let hello = [&[1, 0, kind][..], &id.0].concat();
+    // A message as the bus has it, as far as the way looks into it: the version,
+    // the kind, the length and the device.
+    let kind = (0..=u8::MAX).find(|k| announces(&[1, 0, *k, 0, 0, 0, 32])).unwrap();
+    let hello = [&[1, 0, kind, 0, 0, 0, 32][..], &id.0].concat();
     lan.send(To::All, &hello).unwrap();
-    End { lan, lines, hello }
+    End { lan, lines, hello, woken }
 }
 
 fn home() -> Home {
@@ -65,7 +73,7 @@ impl End {
     fn takes(&mut self) -> Vec<Vec<u8>> {
         let mut got = Vec::new();
         while let Some((from, m)) = self.lan.receive() {
-            let device = m.get(3..35).and_then(|d| d.try_into().ok()).map(DeviceId);
+            let device = m.get(7..39).and_then(|d| d.try_into().ok()).map(DeviceId);
             match device {
                 Some(d) if announces(&m) => {
                     self.lan.whose(&from, d, true);
@@ -354,4 +362,94 @@ fn a_named_place_of_another_group() {
     // Both wait equally long for a proof, so either of them gives up first.
     until("the end that was called is rid of it", || b.lan.state().lines.is_empty());
     assert!(a.takes().is_empty() && b.takes().is_empty());
+}
+
+/// Another device names addresses for this one to connect to: none of them is
+/// this one's own.
+#[test]
+fn a_door_that_another_device_names_leads_to_no_own_address() {
+    let (mut a, mut b) = (end(A, home()), end(B, home()));
+    b.lan.listen(0).unwrap();
+    // A closed door ends the connection before the test sees the guest.
+    b.lan.door(Door::Open);
+    let to = b.local();
+    assert!(this_device(to) && !this_device("192.0.2.1:7400".parse().unwrap()));
+    a.lan.door(Door::Named(vec![to]));
+    std::thread::sleep(Duration::from_millis(300));
+    assert!(a.lan.guests().is_empty() && b.lan.guests().is_empty());
+    // A person at this device may name it.
+    a.lan.door(Door::To(vec![to]));
+    until("it comes to the door", || !a.lan.guests().is_empty());
+}
+
+/// The way to `to`, over which nothing passes and nothing ends any more once `dead`
+/// holds, but for connections made after that.
+fn line(to: SocketAddr, dead: Arc<AtomicBool>) -> SocketAddr {
+    use std::io::{Read, Write};
+    let l = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+    let at = l.local_addr().unwrap();
+    std::thread::spawn(move || {
+        while let Ok((near, _)) = l.accept() {
+            let (far, new) = (TcpStream::connect(to).unwrap(), dead.load(Ordering::SeqCst));
+            for (mut from, mut to) in
+                [(near.try_clone().unwrap(), far.try_clone().unwrap()), (far.try_clone().unwrap(), near)]
+            {
+                let dead = dead.clone();
+                std::thread::spawn(move || {
+                    let mut buf = [0; 4096];
+                    while let Ok(n @ 1..) = from.read(&mut buf) {
+                        if (new || !dead.load(Ordering::SeqCst)) && to.write_all(&buf[..n]).is_err() {
+                            break;
+                        }
+                    }
+                    let _ = to.shutdown(Shutdown::Both);
+                });
+            }
+        }
+    });
+    at
+}
+
+/// A line goes dead and nobody says so. The two soon see each other no more, and meet
+/// again over a new connection in the time in which the dead one is not even over.
+#[test]
+fn a_line_that_went_dead() {
+    let (mut a, mut b) = (end(A, home()), end(B, home()));
+    b.lan.listen(0).unwrap();
+    let dead = Arc::new(AtomicBool::new(false));
+    a.lan.found("b", &[line(b.local(), dead.clone())]);
+    meet(&mut a, &mut b);
+    dead.store(true, Ordering::SeqCst);
+    let (from, woken) = (Instant::now(), a.woken.load(Ordering::SeqCst));
+    until("the dead line is no way any more", || !sees(&a, B));
+    assert!(a.woken.load(Ordering::SeqCst) > woken, "nobody was told to look");
+    assert!(!a.says("silent"), "it ended");
+    meet(&mut a, &mut b);
+    assert!(from.elapsed() < Duration::from_secs(12), "{:?}", from.elapsed());
+}
+
+/// The two find each other again in the time in which one that nobody told of
+/// the other network does not even notice that the line is dead.
+#[test]
+fn another_network() {
+    let (mut a, mut b) = (end(A, home()), end(B, home()));
+    b.lan.listen(0).unwrap();
+    let dead = Arc::new(AtomicBool::new(false));
+    a.lan.found("b", &[line(b.local(), dead.clone())]);
+    meet(&mut a, &mut b);
+    // A line that lives stays.
+    a.lan.moved();
+    std::thread::sleep(Duration::from_millis(1500));
+    assert!(sees(&a, B) && !a.says("silent"));
+    dead.store(true, Ordering::SeqCst);
+    let from = Instant::now();
+    a.lan.moved();
+    until("the dead line ends", || !sees(&a, B));
+    meet(&mut a, &mut b);
+    assert!(from.elapsed() < Duration::from_secs(12), "{:?}", from.elapsed());
+    // What is paused does nothing.
+    a.lan.pause();
+    a.lan.moved();
+    std::thread::sleep(Duration::from_millis(500));
+    assert!(!sees(&a, B));
 }

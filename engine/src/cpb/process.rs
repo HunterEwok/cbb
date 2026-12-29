@@ -16,20 +16,21 @@ use std::time::{Duration, Instant};
 use cbb_api::v1::process_answer::Answer as A;
 use cbb_api::v1::process_state::{self as state, State};
 use cbb_api::v1::{self as api, event::Event as E, response::Result as R};
+use cbb_core::bus::error::Error as BusError;
 use cbb_core::bus::group::{self, Recovery};
-use cbb_core::bus::node::Signer as _;
-use cbb_core::bus::owner::OwnerKey;
+use cbb_core::bus::group_copy::{Edition, Held, Recoveries};
 use cbb_core::bus::records::{RecordName, Records as _};
 use cbb_core::bus::transport::Nowhere;
 use cbb_core::bytes::hex;
 use cbb_core::sheet;
 
-use super::disk::{Disk, Shared, unsaved};
+use super::chip::{NewOwner, Purpose, Signing, Unmade};
+use super::disk::{Disk, Shared, Vault, unwritten};
 use super::joining::{LetsIn, New};
 use super::moving::Takes;
-use super::owner::Safe;
-use super::running::{Running, parts};
-use super::{Cpb, Inner, Place, args, bus_error, done, lock, show};
+use super::owner::{Lock, Safe};
+use super::running::{Running, parts, says};
+use super::{Cpb, Home, Inner, Place, args, bus_error, done, lock, show};
 use crate::Answer;
 use crate::error;
 
@@ -38,20 +39,37 @@ pub(super) struct Begun {
     disk: Disk,
     safe: Safe,
     recovery: Recovery,
+    /// The first state of the group.
+    state: Edition,
+    /// Its owner key. One in the chip goes with this value, unless the record of
+    /// the group that runs names it.
+    owner: NewOwner,
 }
 
 impl Begun {
     /// Has the group stay. After an error it is begun still.
     fn stand(&mut self, unkept: bool) -> Result<(), api::Error> {
         self.safe.set_unkept(unkept);
+        let kept = self.copy(unkept).map_err(|e| bus_error(&e))?;
+        kept.map_or(Ok(()), |held| self.disk.write(RecordName::KeptCopy, false, held.record()))
+            .map_err(|e| unwritten("the copy of the group", e))?;
         let kept = self.disk.write(RecordName::Owner, true, &self.safe.record()?);
-        kept.map_err(|e| unsaved(format!("the keys of the group owner: {e}")))?;
+        kept.map_err(|e| unwritten("the keys of the group owner", e))?;
         self.disk.stand()
+    }
+
+    /// The first copy of the group, which says whom the later ones are for.
+    fn copy(&mut self, unkept: bool) -> Result<Option<Held>, BusError> {
+        let recoveries = Recoveries::new((!unkept).then_some(&*self.recovery.seed));
+        let recoveries = recoveries.on_yubikey(self.recovery.place);
+        let name = RecordName::GroupCopy;
+        let records = self.disk.load().map_err(|error| BusError::Record { name, error })?;
+        Held::of_host(&records, self.state, 0, &recoveries)
     }
 }
 
 /// Shows a new recovery key for the person to keep.
-pub(super) fn sheet(Recovery { seed, mark }: &Recovery, place: &dyn Place) -> State {
+pub(super) fn sheet(Recovery { seed, mark, .. }: &Recovery, place: &dyn Place) -> State {
     let text = sheet::text(seed).lines().map(str::to_owned).collect();
     let qr = sheet::qr(seed, mark);
     State::ShowRecovery(state::ShowRecovery { text, modules: place.qr_rows(&qr), qr })
@@ -63,6 +81,8 @@ pub(super) enum Doing {
     Makes(Option<Box<Begun>>),
     /// Lets a device into the group of this host.
     LetsIn(LetsIn),
+    /// Takes the code of a device from this admin to the host.
+    Carries,
     /// Brings this device into a group; None before it runs, and at the end.
     Joins(Option<New>),
     /// Makes this device the host of its group; None while an answer is
@@ -217,6 +237,7 @@ impl Inner {
             Doing::Makes(begun) => drop(begun),
             Doing::LetsIn(l) => self.stop_letting_in(&l),
             Doing::Takes(takes) => drop(takes),
+            Doing::Carries => self.looks_away(),
             Doing::Joins(new) => new.into_iter().for_each(|n| self.stop_joining(n)),
         }
     }
@@ -241,17 +262,14 @@ impl Cpb {
         }
         let (home, vault) = (s.place.home()?, s.owner_vault(c.keys_in_file)?);
         let name = if c.name.is_empty() { &s.setup.name } else { &c.name };
-        let owner = OwnerKey::random().map_err(|e| bus_error(&e))?;
-        let signs =
-            OwnerKey::of(owner.private(), owner.public_key()).ok_or_else(|| error::bug("group/owner", "a key"))?;
-        let disk = Shared::new(Disk::create(&home.dir, &*home.vault)?);
-        let around = parts(Box::new(disk.clone()), Box::new(Nowhere), s.setup.log.clone());
-        let made = group::create(NOW, around, Box::new(signs), name).map_err(|e| bus_error(&e))?;
-        let begun = Begun {
-            disk: disk.alone().ok_or_else(|| error::bug("group/disk", "the records are still in use"))?,
-            safe: Safe::new(&*vault, owner.private(), owner.public_key(), &made.closure)?,
-            recovery: made.recovery,
+        let begun = match s.makes(&home, &*vault, name, s.new_owner(c.owner_key_sealed)?) {
+            Err(Unmade::ChipCannot(why)) => {
+                s.without_chip(&why);
+                s.makes(&home, &*vault, name, NewOwner::sealed()?)
+            }
+            made => made,
         };
+        let begun = begun.map_err(api::Error::from)?;
         let p = Process::new(random_id()?, sheet(&begun.recovery, &*s.place), Doing::Makes(Some(Box::new(begun))));
         let opened = p.opened();
         s.processes.begin(p);
@@ -291,20 +309,24 @@ impl Cpb {
             }
             begun
         };
-        let sealed = if let A::Card(card) = answer { s.place.seal(card, &begun.recovery) } else { Ok(()) };
-        let disk = {
+        let sealed = if let A::Card(card) = answer { s.place.seal(card, &begun.recovery).map(Some) } else { Ok(None) };
+        let (disk, owner) = {
             let mut open = lock(&s.processes.open);
             // The person closed it meanwhile, so the group is gone.
             let p = open.as_mut().filter(find).ok_or_else(unknown)?;
-            if let Err(e) = sealed.and_then(|()| begun.stand(matches!(answer, A::Skip(_)))) {
+            if let Err(e) = sealed.and_then(|place| {
+                begun.recovery.place = place;
+                begun.stand(matches!(answer, A::Skip(_)))
+            }) {
                 p.go(sheet(&begun.recovery, &*s.place));
                 p.doing = Doing::Makes(Some(begun));
                 s.processes.news.notify_all();
                 return Err(e);
             }
-            begun.disk
+            (begun.disk, begun.owner)
         };
         s.run(s.place.start(disk));
+        drop(owner);
         s.open().inspect_err(|_| s.stop())?;
         s.place.runs(true);
         self.inner.came_in(process, "this device made a group")?;
@@ -313,11 +335,29 @@ impl Cpb {
 }
 
 impl Inner {
+    /// Makes a group in memory, with `owner` as its owner key.
+    fn makes(self: &Arc<Self>, home: &Home, vault: &dyn Vault, name: &str, owner: NewOwner) -> Result<Begun, Unmade> {
+        let Signing { signer, why } = owner.begins(self, Purpose::Create)?;
+        let disk = Disk::create(&home.dir, &*home.vault)?;
+        let says = says(&disk, &self.setup.about.form);
+        let disk = Shared::new(disk);
+        let around = parts(Box::new(disk.clone()), Box::new(Nowhere), self.setup.log.clone());
+        let made = group::create(NOW, around, signer, name, says).map_err(|e| why.unmade(&e))?;
+        Ok(Begun {
+            disk: disk.alone().ok_or_else(|| error::bug("group/disk", "the records are still in use"))?,
+            safe: owner.close(Lock::new(vault)?, &made.closure)?,
+            recovery: made.recovery,
+            state: made.state.into(),
+            owner,
+        })
+    }
+
     /// The group this device came into runs: the process ends with that, and
     /// everybody hears it.
     pub(super) fn came_in(self: &Arc<Self>, process: &str, line: &str) -> Result<(), api::Error> {
         let s = self;
-        let known = s.ask(|m, _, names| (names.me(), show::group(m, names), show::snapshot(m, names)));
+        let me = s.clone();
+        let known = s.ask(move |m, _, names| (names.me(), show::group(m, names), me.snapshot(m)));
         let end = match &known {
             Ok((me, group, _)) => {
                 State::Done(state::Done { device: Some(me.clone()), group: group.clone(), ..Default::default() })
@@ -373,6 +413,10 @@ impl Cpb {
         let is = |p: &Process| p.id == id;
         if !lock(&s.processes.open).as_ref().is_some_and(is) {
             return Err(unknown());
+        }
+        // An answer that waits for the person at the chip waits no longer.
+        if s.processes.alone().is_err() {
+            s.unasks();
         }
         // The next process begins once this one is gone for good.
         let _held = lock(&s.processes.making);

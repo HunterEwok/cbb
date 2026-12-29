@@ -7,7 +7,7 @@ import (
 	"context"
 	"fmt"
 	"hash/crc32"
-	"net"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -15,7 +15,7 @@ import (
 
 // A small device of the fleet (a Raspberry Pi, a router) runs the same cbb
 // as the computers, as its service alone: no helper beside it, its options
-// in /tmp/cbb-run-opts, and no admin or hub role.
+// in /tmp/cbb-run-opts, and never an admin or the main device.
 
 // AddSmall starts a small device in no group on the fleet's network; its
 // sh stands in for the service manager as for a computer.
@@ -39,46 +39,20 @@ func smallStarted(ctx context.Context, d *Device) error {
 	return nil
 }
 
-// joinSmall joins the small device d to hub's group with the code of cbb
-// pair, as member/README.md tells, and shares its clipboard.
-func joinSmall(ctx context.Context, hub, d *Device) error {
-	ip, err := fleetIP(ctx, hub)
+// joinSmall joins the small device d to main's group with its digits, as
+// member/README.md tells, and has it sync.
+func joinSmall(ctx context.Context, main, d *Device) error {
+	if _, err := pairOne(ctx, main, d); err != nil {
+		return err
+	}
+	want, err := groupOf(ctx, main)
 	if err != nil {
 		return err
 	}
-	code, stop, err := openWindow(ctx, hub)
-	if err != nil {
+	if err := isInGroup(ctx, d, want); err != nil {
 		return err
 	}
-	// Under systemd the join runs as the service's user, as member/README.md
-	// tells, so that the service reads what it saves.
-	join := "cbb pair -name small -code " + net.JoinHostPort(ip, "8764")
-	if out, _ := Run(ctx, d, "id -u cbb 2>/dev/null; true", ""); strings.TrimSpace(out) != "" {
-		join = "su -s /bin/sh cbb -c '" + join + "'"
-	}
-	out, err := RunFor(ctx, d, join, code+"\n", time.Minute)
-	stop()
-	if err != nil {
-		return err
-	}
-	if !strings.Contains(out, "Joined the group") {
-		return fmt.Errorf("cbb pair on the small device said %q", out)
-	}
-	want, err := groupOf(ctx, hub)
-	if err != nil {
-		return err
-	}
-	if err := eventually(ctx, 30*time.Second, func() error {
-		got, err := groupOf(ctx, d)
-		if err == nil && got != want {
-			err = fmt.Errorf("the small device is in the group %q, not %q", got, want)
-		}
-		return err
-	}); err != nil {
-		return err
-	}
-	_, err = Run(ctx, d, "cbb sync on", "")
-	return err
+	return setMode(ctx, d, "shared")
 }
 
 // smallDevice (U9, O6): a small device in a group of computers. cbb watch
@@ -92,17 +66,17 @@ func smallDevice(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 	if g == nil || len(g.members) != 1 {
 		return
 	}
-	hub := g.hub
+	main := g.main
 	var small *Device
 	if r.Do(p+"join", func() error {
 		var err error
 		if small, err = f.AddSmall(ctx); err != nil {
 			return err
 		}
-		if err := joinSmall(ctx, hub, small); err != nil {
+		if err := joinSmall(ctx, main, small); err != nil {
 			return err
 		}
-		return syncs(ctx, g, hub, small, "to the small device", timeout)
+		return syncs(ctx, g, main, small, "to the small device", timeout)
 	}) != nil {
 		return
 	}
@@ -123,7 +97,7 @@ func smallDevice(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		}
 		time.Sleep(time.Second) // both have asked the service by now
 		for _, text := range []string{"one", "two\nlines"} {
-			if err := Copy(ctx, hub, text); err != nil {
+			if err := Copy(ctx, main, text); err != nil {
 				return err
 			}
 			if err := arrives(ctx, small, text, timeout); err != nil {
@@ -162,7 +136,7 @@ func smallDevice(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		if out != "CBBGO\rCBBOK\r" {
 			return fmt.Errorf("cbb next copy answered %q", out)
 		}
-		if err := arrives(ctx, hub, "ZX £5\nnext", timeout); err != nil {
+		if err := arrives(ctx, main, "ZX £5\nnext", timeout); err != nil {
 			return err
 		}
 		// A frame whose CRC does not match is refused, and nothing is sent.
@@ -170,10 +144,10 @@ func smallDevice(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		if out, err := Run(ctx, small, "cbb next copy "+strconv.Itoa(len(bad))+" 00000000", bad); err == nil && strings.Contains(out, "CBBOK") {
 			return fmt.Errorf("cbb next copy took a frame with a wrong CRC: %q", out)
 		}
-		if got, err := Paste(ctx, hub); err != nil || got != "ZX £5\nnext" {
-			return fmt.Errorf("after a damaged frame %s holds %q (%w)", hub.Name, got, err)
+		if got, err := Paste(ctx, main); err != nil || got != "ZX £5\nnext" {
+			return fmt.Errorf("after a damaged frame %s holds %q (%w)", main.Name, got, err)
 		}
-		if err := Copy(ctx, hub, "to the `Next` £\nαβγδ"); err != nil {
+		if err := Copy(ctx, main, "to the `Next` £\nαβγδ"); err != nil {
 			return err
 		}
 		if err := arrives(ctx, small, "to the `Next` £\nαβγδ", timeout); err != nil {
@@ -194,36 +168,34 @@ func smallDevice(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		if _, err := Run(ctx, small, "touch /tmp/o6.start", ""); err != nil {
 			return err
 		}
-		if _, err := Run(ctx, hub, "head -c 300000 /dev/urandom >/tmp/o6.bin", ""); err != nil {
+		if _, err := Run(ctx, main, "head -c 300000 /dev/urandom >/tmp/o6.bin", ""); err != nil {
 			return err
 		}
-		beside := "cbb-bench " + g.run + " the words beside the file"
-		if _, err := RunFor(ctx, hub, "cbb copy -text '"+beside+"' /tmp/o6.bin", "", time.Minute); err != nil {
+		last := "cbb-bench " + g.run + " the words before the file"
+		if err := Copy(ctx, main, last); err != nil {
 			return err
 		}
-		if err := arrives(ctx, small, beside, timeout); err != nil {
-			return fmt.Errorf("the text that goes with a copy: %w", err)
-		}
-		if _, err := RunFor(ctx, hub, "cbb copy /tmp/o6.bin", "", time.Minute); err != nil {
+		if err := arrives(ctx, small, last, timeout); err != nil {
 			return err
 		}
-		// The small device takes the event but keeps its last text; the
-		// file is only in its service's content cache (O9), which serves
-		// it on to the group, and nowhere else.
-		time.Sleep(5 * time.Second)
-		if got, err := Paste(ctx, small); err != nil || got != beside {
-			return fmt.Errorf("after a copy of a file with no text %s holds %q (%w), not its last text", small.Name, got, err)
+		if _, err := send(ctx, main, small, "/tmp/o6.bin", time.Minute); err != nil {
+			return err
 		}
-		out, err := Run(ctx, small, "find / -xdev -type f -size +100k -newer /tmp/o6.start ! -path '/proc/*' ! -path '/usr/*' ! -path '/var/lib/cbb/content/*' 2>/dev/null", "")
+		// Its programs read text alone, so the last one stays; the file waits in
+		// the service's folder for cbb paste -o, and is nowhere else.
+		if got, err := Paste(ctx, small); err != nil || got != last {
+			return fmt.Errorf("after a file %s holds %q (%w), not its last text", small.Name, got, err)
+		}
+		out, err := Run(ctx, small, "find / -xdev -type f -size +100k -newer /tmp/o6.start ! -path '/proc/*' ! -path '/usr/*' ! -path '/var/lib/cbb/*' 2>/dev/null", "")
 		if err != nil {
 			return err
 		}
 		if strings.TrimSpace(out) != "" {
-			return fmt.Errorf("%s keeps file data outside its content cache: %s", small.Name, out)
+			return fmt.Errorf("%s keeps file data outside its service's folder: %s", small.Name, out)
 		}
 		return nil
 	})
-	smallOptions(ctx, r, f, g, hub, small, timeout)
+	smallOptions(ctx, r, f, g, main, small, timeout)
 	smallRelease(ctx, r, small)
 }
 
@@ -232,6 +204,7 @@ func smallDevice(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 // refuses one whose channel or keys no known key signed.
 func smallRelease(ctx context.Context, r *Report, small *Device) {
 	const p = "fleet/S22-small-release/"
+	const older = "/tmp/cbb-0.8.0"
 	var fd *feed
 	var built string
 	defer func() { fd.remove() }()
@@ -240,7 +213,14 @@ func smallRelease(ctx context.Context, r *Report, small *Device) {
 		if fd, err = newFeed(ctx); err != nil {
 			return err
 		}
-		built, err = fd.build(ctx, "0.9.0", goarchOf(), goarchOf())
+		if built, err = fd.build(ctx, "0.9.0", goarchOf(), goarchOf()); err != nil {
+			return err
+		}
+		// The device's own program takes no feed but the project's.
+		if _, err = fd.build(ctx, "0.8.0", goarchOf(), goarchOf()); err != nil {
+			return err
+		}
+		_, err = docker(ctx, "cp", filepath.Join(fd.dir, "bin-0.8.0-"+goarchOf(), "cbb"), small.Container+":"+older)
 		return err
 	}) != nil {
 		return
@@ -254,7 +234,7 @@ func smallRelease(ctx context.Context, r *Report, small *Device) {
 		if err != nil {
 			return "", err
 		}
-		out, err := runOut(ctx, small, feedEnv(at)+"cbb update -check", time.Minute)
+		out, err := runOut(ctx, small, feedEnv(at)+older+" update -check", time.Minute)
 		_, _ = fmt.Fprintf(r.out, "S22 %s: %s\n", name, strings.Join(strings.Fields(out), " "))
 		return out, err
 	}

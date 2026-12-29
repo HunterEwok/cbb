@@ -29,6 +29,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use cbb_api::v1 as api;
+use cbb_core::bus::error::DAMAGED_SAYS;
 use cbb_core::bus::memory::Room;
 use cbb_core::bus::records::{RecordError, RecordName, Records, Stored};
 use cbb_core::bus::sealed::{Closed, StoreKey};
@@ -193,7 +194,7 @@ impl How {
     }
 }
 
-fn unwrapped<'de, D: Deserializer<'de>>(d: D) -> Result<Zeroizing<Vec<u8>>, D::Error> {
+pub(super) fn unwrapped<'de, D: Deserializer<'de>>(d: D) -> Result<Zeroizing<Vec<u8>>, D::Error> {
     b64::deserialize(d).map(Zeroizing::new)
 }
 
@@ -241,8 +242,13 @@ fn file_name(name: RecordName) -> String {
         RecordName::Local => "local".into(),
         RecordName::Away => "away".into(),
         RecordName::Devices => "devices".into(),
+        RecordName::Known => "known".into(),
+        RecordName::NextSettings => "next-settings".into(),
         RecordName::GroupCopy => "group-copy".into(),
+        RecordName::KeptCopy => "kept-copy".into(),
         RecordName::Owner => "owner".into(),
+        RecordName::Locks => "locks".into(),
+        RecordName::AdminSecret => "admin-secret".into(),
     }
 }
 
@@ -272,8 +278,13 @@ fn record_name(name: &str) -> Option<RecordName> {
         "local" => return Some(RecordName::Local),
         "away" => return Some(RecordName::Away),
         "devices" => return Some(RecordName::Devices),
+        "known" => return Some(RecordName::Known),
+        "next-settings" => return Some(RecordName::NextSettings),
         "group-copy" => return Some(RecordName::GroupCopy),
+        "kept-copy" => return Some(RecordName::KeptCopy),
         "owner" => return Some(RecordName::Owner),
+        "locks" => return Some(RecordName::Locks),
+        "admin-secret" => return Some(RecordName::AdminSecret),
         _ => {}
     }
     let (kind, index) = name.split_once('-')?;
@@ -282,19 +293,25 @@ fn record_name(name: &str) -> Option<RecordName> {
 }
 
 fn files_error(doing: &str, path: &Path, e: &std::io::Error) -> api::Error {
-    error::failed("records/files", "This device cannot read its saved group.").details(format!(
-        "{doing} {}: {e} ({:?})",
-        path.display(),
-        e.kind()
-    ))
+    let details = format!("{doing} {}: {e} ({:?})", path.display(), e.kind());
+    if error::no_room(e) {
+        return error::full(details);
+    }
+    error::failed("records/files", "This device cannot read its saved group.").details(details)
 }
 
-pub(super) fn unsaved(what: impl Into<String>) -> api::Error {
+fn unsaved(what: impl Into<String>) -> api::Error {
     error::failed("records/files", "This device cannot save its group.").details(what)
 }
 
+/// The error of a write of `what`.
+pub(super) fn unwritten(what: &str, e: RecordError) -> api::Error {
+    let details = format!("{what}: {e}");
+    if e.full() { error::full(details) } else { unsaved(details) }
+}
+
 pub(super) fn damaged(what: impl Into<String>) -> api::Error {
-    error::failed("records/damaged", "The saved group of this device is damaged.").details(what)
+    error::failed("records/damaged", DAMAGED_SAYS).details(what)
 }
 
 pub(super) fn newer(what: impl Into<String>) -> api::Error {
@@ -310,7 +327,7 @@ pub const KEY_LOST: &str = "records/key_lost";
 
 /// The error of a vault that does not take a key, or that has it `by`
 /// something and does not give it back.
-fn unopened(by: &str, why: Unopened) -> api::Error {
+pub(super) fn unopened(by: &str, why: Unopened) -> api::Error {
     let (e, why) = match why {
         Unopened::Now(why) => (vault_error(""), why),
         Unopened::Lost(why) => {
@@ -384,33 +401,19 @@ impl Disk {
             return Ok(None);
         }
         let held = lock(&folder)?;
-        let path = folder.join(KEY);
-        let Some(kept) = read(&path)? else {
+        let Some(key) = read_key(&folder)? else {
             let mut files = fs::read_dir(&folder).map_err(|e| files_error("list", &folder, &e))?;
             if files.any(|f| is_record(&f)) {
-                return Err(damaged(format!("{} is missing", path.display())));
+                return Err(damaged(format!("{} is missing", folder.join(KEY).display())));
             }
             // The coming of a group was cut short, or the end of one's erasing.
             return sweep(&folder, |_| false).map(|()| None);
         };
-        let file: KeyFile = serde_json::from_slice(&kept).map_err(|e| {
-            #[derive(Deserialize)]
-            struct Version {
-                version: u32,
-            }
-            match serde_json::from_slice::<Version>(&kept) {
-                Ok(v) if v.version > VERSION => newer(format!("{} is of version {}", path.display(), v.version)),
-                _ => damaged(format!("{}: {e}", path.display())),
-            }
-        })?;
-        if file.version > VERSION {
-            return Err(newer(format!("{} is of version {}", path.display(), file.version)));
-        }
-        if let How::Erased { over } = file.key {
+        if let How::Erased { over } = key {
             finish(&folder, over)?;
             return Ok(None);
         }
-        let Some((key, by)) = file.key.key(vault)? else { return Ok(None) };
+        let Some((key, by)) = key.key(vault)? else { return Ok(None) };
         let mut disk = Disk::of(folder, key, by, Arc::default(), held);
         (disk.set, disk.names) = disk.index()?;
         if disk.names.is_empty() {
@@ -459,7 +462,7 @@ impl Disk {
         write_key(&folder, &How::Erased { over })?;
         let begun = Arc::new(Mutex::new(Some(Begun { how, over })));
         let disk = Disk::of(folder, key, by, begun, held);
-        disk.write_index(disk.set, &disk.names).map_err(|e| unsaved(e.to_string()))?;
+        disk.write_index(disk.set, &disk.names).map_err(|e| unwritten("the index", e))?;
         Ok(disk)
     }
 
@@ -597,7 +600,27 @@ fn is_record(entry: &std::io::Result<fs::DirEntry>) -> bool {
     entry.as_ref().is_ok_and(|e| e.file_name().to_str().is_some_and(|n| n.ends_with(RECORD) && !n.starts_with('.')))
 }
 
-fn write_key(folder: &Path, how: &How) -> Result<(), api::Error> {
+/// How the key of `folder` lies in it; None without one.
+pub(super) fn read_key(folder: &Path) -> Result<Option<How>, api::Error> {
+    let path = folder.join(KEY);
+    let Some(kept) = read(&path)? else { return Ok(None) };
+    let file: KeyFile = serde_json::from_slice(&kept).map_err(|e| {
+        #[derive(Deserialize)]
+        struct Version {
+            version: u32,
+        }
+        match serde_json::from_slice::<Version>(&kept) {
+            Ok(v) if v.version > VERSION => newer(format!("{} is of version {}", path.display(), v.version)),
+            _ => damaged(format!("{}: {e}", path.display())),
+        }
+    })?;
+    if file.version > VERSION {
+        return Err(newer(format!("{} is of version {}", path.display(), file.version)));
+    }
+    Ok(Some(file.key))
+}
+
+pub(super) fn write_key(folder: &Path, how: &How) -> Result<(), api::Error> {
     #[derive(Serialize)]
     struct Written<'a> {
         version: u32,
@@ -606,7 +629,7 @@ fn write_key(folder: &Path, how: &How) -> Result<(), api::Error> {
     let path = folder.join(KEY);
     let file = serde_json::to_vec(&Written { version: VERSION, key: how });
     let file = Zeroizing::new(file.map_err(|e| error::bug("records/key", e.to_string()))?);
-    whole::write(&path, &file, MODE).map_err(|e| unsaved(format!("write {}: {e} ({:?})", path.display(), e.kind())))
+    whole::write(&path, &file, MODE).map_err(|e| unwritten(&format!("{}: {e}", path.display()), failed("write", &e)))
 }
 
 /// Erases the group of `folder`: first the key, without which nothing here

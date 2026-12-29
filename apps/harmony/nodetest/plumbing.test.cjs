@@ -209,6 +209,9 @@ describe('the engine\'s handle', () => {
     assert.strictEqual(words('group/settings_full', V1.Error.Kind.REFUSED, 'no'), 'error_group_full');
     assert.strictEqual(words('rights/admins', V1.Error.Kind.REFUSED, 'no'), 'error_admins_full');
     assert.strictEqual(words('records/key_lost', V1.Error.Kind.REFUSED, 'no'), 'why_key_lost_t');
+    assert.strictEqual(words('records/damaged', V1.Error.Kind.FAILED, 'no'), 'error_saved_damaged');
+    assert.strictEqual(words('bus/broken_record', V1.Error.Kind.BUG, 'no'), 'error_saved_damaged');
+    assert.strictEqual(words('records/full', V1.Error.Kind.FAILED, 'no'), 'error_storage_full');
     assert.strictEqual(words('group/already', V1.Error.Kind.REFUSED, 'no'), 'error_in_group');
     assert.strictEqual(words('group/closed', V1.Error.Kind.REFUSED, 'no'), 'error_group_closed');
     assert.strictEqual(words('group/unfinished', V1.Error.Kind.FAILED, 'no'), 'error_unfinished');

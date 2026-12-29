@@ -102,7 +102,7 @@ public nonisolated struct Cbb_Api_V1_AppState: @unchecked Sendable {
   public mutating func clearInternet() {_uniqueStorage()._internet = nil}
 
   /// What the screens need of engine.status: an update, a bug report that
-  /// waits, a computer's remote paste and hub permission.
+  /// waits, a computer's remote paste.
   public var engine: Cbb_Api_V1_EngineStatusResult {
     get {_storage._engine ?? Cbb_Api_V1_EngineStatusResult()}
     set {_uniqueStorage()._engine = newValue}
@@ -151,14 +151,6 @@ public nonisolated struct Cbb_Api_V1_AppState: @unchecked Sendable {
     set {_uniqueStorage()._why = newValue}
   }
 
-  /// What the engine asks the host to do without asking the person: today
-  /// "renew_server_keys" on a main phone whose server credentials period
-  /// ends within 14 days (HM21), done with the check at the app's entry.
-  public var duties: [String] {
-    get {_storage._duties}
-    set {_uniqueStorage()._duties = newValue}
-  }
-
   /// Until when the person's entry into the app counts as human
   /// confirmation, as the host said (host.entered); 0 for none.
   public var enteredUntilMs: UInt64 {
@@ -182,8 +174,8 @@ public nonisolated struct Cbb_Api_V1_Pending: Sendable {
 
   public var id: String = String()
 
-  /// "rename", "make_admin", "take_admin", "make_hub", "stop_hub",
-  /// "strict_networks", "remove", "paste", "action", "mute" or "unmute".
+  /// "rename", "make_admin", "take_admin", "remove", "paste", "action", "mute"
+  /// or "unmute".
   public var action: String = String()
 
   public var device: Data = Data()
@@ -318,9 +310,6 @@ public nonisolated struct Cbb_Api_V1_Capabilities: Sendable {
   /// Its key is in hardware.
   public var hardwareKey: Bool = false
 
-  /// It may serve as a hub: a computer the records let be one.
-  public var mayHub: Bool = false
-
   /// What the host said with host.abilities.
   public var camera: Bool = false
 
@@ -401,7 +390,7 @@ public nonisolated struct Cbb_Api_V1_HostAbilities: Sendable {
 
 /// host.entered: the person entered the app by face, finger or passcode
 /// on a phone; the check counts as human confirmation until until_ms (Unix
-/// milliseconds), and the host does the state's duties with it.
+/// milliseconds).
 public nonisolated struct Cbb_Api_V1_HostEntered: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -420,7 +409,7 @@ fileprivate nonisolated let _protobuf_package = "cbb.api.v1"
 
 nonisolated extension Cbb_Api_V1_AppState: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".AppState"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}revision\0\u{1}epoch\0\u{1}group\0\u{1}devices\0\u{1}view\0\u{1}standing\0\u{1}internet\0\u{1}engine\0\u{1}notices\0\u{1}pending\0\u{1}can\0\u{1}capabilities\0\u{1}why\0\u{1}duties\0\u{3}entered_until_ms\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}revision\0\u{1}epoch\0\u{1}group\0\u{1}devices\0\u{1}view\0\u{1}standing\0\u{1}internet\0\u{1}engine\0\u{1}notices\0\u{1}pending\0\u{1}can\0\u{1}capabilities\0\u{1}why\0\u{4}\u{2}entered_until_ms\0\u{b}duties\0\u{c}\u{e}\u{1}")
 
   fileprivate class _StorageClass {
     var _revision: UInt64 = 0
@@ -436,7 +425,6 @@ nonisolated extension Cbb_Api_V1_AppState: SwiftProtobuf.Message, SwiftProtobuf.
     var _can: Cbb_Api_V1_Can? = nil
     var _capabilities: Cbb_Api_V1_Capabilities? = nil
     var _why: [Cbb_Api_V1_Why] = []
-    var _duties: [String] = []
     var _enteredUntilMs: UInt64 = 0
 
       // This property is used as the initial default value for new instances of the type.
@@ -461,7 +449,6 @@ nonisolated extension Cbb_Api_V1_AppState: SwiftProtobuf.Message, SwiftProtobuf.
       _can = source._can
       _capabilities = source._capabilities
       _why = source._why
-      _duties = source._duties
       _enteredUntilMs = source._enteredUntilMs
     }
   }
@@ -494,7 +481,6 @@ nonisolated extension Cbb_Api_V1_AppState: SwiftProtobuf.Message, SwiftProtobuf.
         case 11: try { try decoder.decodeSingularMessageField(value: &_storage._can) }()
         case 12: try { try decoder.decodeSingularMessageField(value: &_storage._capabilities) }()
         case 13: try { try decoder.decodeRepeatedMessageField(value: &_storage._why) }()
-        case 14: try { try decoder.decodeRepeatedStringField(value: &_storage._duties) }()
         case 15: try { try decoder.decodeSingularUInt64Field(value: &_storage._enteredUntilMs) }()
         default: break
         }
@@ -547,9 +533,6 @@ nonisolated extension Cbb_Api_V1_AppState: SwiftProtobuf.Message, SwiftProtobuf.
       if !_storage._why.isEmpty {
         try visitor.visitRepeatedMessageField(value: _storage._why, fieldNumber: 13)
       }
-      if !_storage._duties.isEmpty {
-        try visitor.visitRepeatedStringField(value: _storage._duties, fieldNumber: 14)
-      }
       if _storage._enteredUntilMs != 0 {
         try visitor.visitSingularUInt64Field(value: _storage._enteredUntilMs, fieldNumber: 15)
       }
@@ -575,7 +558,6 @@ nonisolated extension Cbb_Api_V1_AppState: SwiftProtobuf.Message, SwiftProtobuf.
         if _storage._can != rhs_storage._can {return false}
         if _storage._capabilities != rhs_storage._capabilities {return false}
         if _storage._why != rhs_storage._why {return false}
-        if _storage._duties != rhs_storage._duties {return false}
         if _storage._enteredUntilMs != rhs_storage._enteredUntilMs {return false}
         return true
       }
@@ -762,7 +744,7 @@ nonisolated extension Cbb_Api_V1_Allowed: SwiftProtobuf.Message, SwiftProtobuf._
 
 nonisolated extension Cbb_Api_V1_Capabilities: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Capabilities"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}form\0\u{3}hardware_key\0\u{3}may_hub\0\u{1}camera\0\u{1}push\0\u{3}push_allowed\0\u{3}paired_watch\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}form\0\u{3}hardware_key\0\u{2}\u{2}camera\0\u{1}push\0\u{3}push_allowed\0\u{3}paired_watch\0\u{b}may_hub\0\u{c}\u{4}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -773,7 +755,6 @@ nonisolated extension Cbb_Api_V1_Capabilities: SwiftProtobuf.Message, SwiftProto
       case 1: try { try decoder.decodeSingularEnumField(value: &self.kind) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.form) }()
       case 3: try { try decoder.decodeSingularBoolField(value: &self.hardwareKey) }()
-      case 4: try { try decoder.decodeSingularBoolField(value: &self.mayHub) }()
       case 5: try { try decoder.decodeSingularBoolField(value: &self.camera) }()
       case 6: try { try decoder.decodeSingularBoolField(value: &self.push) }()
       case 7: try { try decoder.decodeSingularBoolField(value: &self.pushAllowed) }()
@@ -792,9 +773,6 @@ nonisolated extension Cbb_Api_V1_Capabilities: SwiftProtobuf.Message, SwiftProto
     }
     if self.hardwareKey != false {
       try visitor.visitSingularBoolField(value: self.hardwareKey, fieldNumber: 3)
-    }
-    if self.mayHub != false {
-      try visitor.visitSingularBoolField(value: self.mayHub, fieldNumber: 4)
     }
     if self.camera != false {
       try visitor.visitSingularBoolField(value: self.camera, fieldNumber: 5)
@@ -815,7 +793,6 @@ nonisolated extension Cbb_Api_V1_Capabilities: SwiftProtobuf.Message, SwiftProto
     if lhs.kind != rhs.kind {return false}
     if lhs.form != rhs.form {return false}
     if lhs.hardwareKey != rhs.hardwareKey {return false}
-    if lhs.mayHub != rhs.mayHub {return false}
     if lhs.camera != rhs.camera {return false}
     if lhs.push != rhs.push {return false}
     if lhs.pushAllowed != rhs.pushAllowed {return false}

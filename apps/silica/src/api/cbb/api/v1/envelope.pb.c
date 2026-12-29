@@ -18,9 +18,6 @@ PB_BIND(cbb_api_v1_Response, cbb_api_v1_Response, 2)
 PB_BIND(cbb_api_v1_Event, cbb_api_v1_Event, 2)
 
 
-PB_BIND(cbb_api_v1_Event_SecretUndelivered, cbb_api_v1_Event_SecretUndelivered, AUTO)
-
-
 PB_BIND(cbb_api_v1_Event_RootChanged, cbb_api_v1_Event_RootChanged, AUTO)
 
 

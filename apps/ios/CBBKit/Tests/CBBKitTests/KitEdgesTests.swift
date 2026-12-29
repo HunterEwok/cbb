@@ -35,16 +35,6 @@ final class KitEdgesTests: XCTestCase {
         XCTAssertEqual(Releases.compare("0.6.0-rc.x", "0.0.0"), -1)
     }
 
-    /// entries.json: a forwarder found by its name, its empty list of ways
-    /// in left out by the core.
-    func testEntriesForwarders() throws {
-        let json = #"{"seq":1,"time_ms":2,"expires_ms":3,"forwarders":[{"name":"a:1"},{"name":"b:2","vless":[{"transport":"xhttp","server_name":"s","port":443,"path":"/p"}]}]}"#
-        let e = try JSONDecoder().decode(Releases.Entries.self, from: Data(json.utf8))
-        XCTAssertEqual(e.forwarder("a:1")?.vless, [])
-        XCTAssertEqual(e.forwarder("b:2")?.vless, [Releases.EntryVLESS(transport: "xhttp", server_name: "s", port: 443, path: "/p")])
-        XCTAssertNil(e.forwarder("c:3"))
-    }
-
     /// The YubiKey's refusal says its details when it has them.
     func testRecoveryCardFailureText() {
         XCTAssertEqual(RecoveryCard.Failure(kind: .card, message: "no card").description, "yubikey: no card")

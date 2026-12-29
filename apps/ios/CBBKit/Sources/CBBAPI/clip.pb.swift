@@ -110,7 +110,7 @@ public nonisolated struct Cbb_Api_V1_Copy: Sendable {
   /// secret.
   public var text: String = String()
 
-  /// Images and files; absent for text.
+  /// Images and files; for text its formatting, one part of type text/html.
   public var media: [Cbb_Api_V1_MediaPart] = []
 
   /// Not sealed to this device, so it cannot read it: its text is empty and
@@ -119,6 +119,12 @@ public nonisolated struct Cbb_Api_V1_Copy: Sendable {
 
   /// How long the copy lives after this device received it; 0 for the group's default.
   public var ttlMs: UInt64 = 0
+
+  /// Its place among the copies this device had while the engine's process
+  /// runs, from 1: a copy never goes into the clipboard over one with a
+  /// greater place. The answer to a copy made here and the event of one that
+  /// came may reach the app in the other order.
+  public var place: UInt64 = 0
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -191,7 +197,11 @@ public nonisolated struct Cbb_Api_V1_ClipSendResult: Sendable {
   fileprivate var _copy: Cbb_Api_V1_Copy? = nil
 }
 
-/// clip.send_media: send images and files.
+/// clip.send_media: images and files. Without a device they are the copy of
+/// this device alone, which goes to one device with command.send; a text with
+/// its formatting goes to the group. With one they go to that device, which
+/// saves them, and the answer comes once it has them all or says why not, as
+/// for command.send.
 public nonisolated struct Cbb_Api_V1_ClipSendMedia: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -200,6 +210,8 @@ public nonisolated struct Cbb_Api_V1_ClipSendMedia: Sendable {
   public var text: String = String()
 
   public var parts: [Cbb_Api_V1_MediaPart] = []
+
+  public var device: Data = Data()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -211,6 +223,7 @@ public nonisolated struct Cbb_Api_V1_ClipSendMediaResult: Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
+  /// Absent when they went to a device.
   public var copy: Cbb_Api_V1_Copy {
     get {_copy ?? Cbb_Api_V1_Copy()}
     set {_copy = newValue}
@@ -225,6 +238,74 @@ public nonisolated struct Cbb_Api_V1_ClipSendMediaResult: Sendable {
   public init() {}
 
   fileprivate var _copy: Cbb_Api_V1_Copy? = nil
+}
+
+/// Files that another device sent to this one and that wait here until the
+/// person has them.
+public nonisolated struct Cbb_Api_V1_Files: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// Names them for clip.media and clip.files_took.
+  public var id: Data = Data()
+
+  public var origin: Cbb_Api_V1_DeviceRef {
+    get {_origin ?? Cbb_Api_V1_DeviceRef()}
+    set {_origin = newValue}
+  }
+  /// Returns true if `origin` has been explicitly set.
+  public var hasOrigin: Bool {self._origin != nil}
+  /// Clears the value of `origin`. Subsequent reads from it will return its default value.
+  public mutating func clearOrigin() {self._origin = nil}
+
+  public var parts: [Cbb_Api_V1_MediaPart] = []
+
+  /// When they came, in milliseconds since 1970.
+  public var timeMs: UInt64 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _origin: Cbb_Api_V1_DeviceRef? = nil
+}
+
+/// clip.files: the files that wait here, the oldest first.
+public nonisolated struct Cbb_Api_V1_ClipFiles: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public nonisolated struct Cbb_Api_V1_ClipFilesResult: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var files: [Cbb_Api_V1_Files] = []
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// clip.files_took: the person has these files, and this device keeps them no
+/// longer.
+public nonisolated struct Cbb_Api_V1_ClipFilesTook: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var id: Data = Data()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
 }
 
 /// clip.current: the group's current copy.
@@ -261,12 +342,14 @@ public nonisolated struct Cbb_Api_V1_ClipCurrentResult: Sendable {
   fileprivate var _copy: Cbb_Api_V1_Copy? = nil
 }
 
-/// clip.media: fetch the parts of a media copy into a new directory.
+/// clip.media: the parts of a media copy, or files that wait here, into a new
+/// directory.
 public nonisolated struct Cbb_Api_V1_ClipMedia: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
+  /// The copy, or Files.id.
   public var copy: Data = Data()
 
   /// A new directory on this device.
@@ -407,7 +490,7 @@ nonisolated extension Cbb_Api_V1_CopyKind: SwiftProtobuf._ProtoNameProviding {
 
 nonisolated extension Cbb_Api_V1_Copy: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Copy"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}origin\0\u{3}age_ms\0\u{1}kind\0\u{1}text\0\u{1}media\0\u{1}unread\0\u{3}ttl_ms\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}origin\0\u{3}age_ms\0\u{1}kind\0\u{1}text\0\u{1}media\0\u{1}unread\0\u{3}ttl_ms\0\u{1}place\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -423,6 +506,7 @@ nonisolated extension Cbb_Api_V1_Copy: SwiftProtobuf.Message, SwiftProtobuf._Mes
       case 6: try { try decoder.decodeRepeatedMessageField(value: &self.media) }()
       case 7: try { try decoder.decodeSingularBoolField(value: &self.unread) }()
       case 8: try { try decoder.decodeSingularUInt64Field(value: &self.ttlMs) }()
+      case 9: try { try decoder.decodeSingularUInt64Field(value: &self.place) }()
       default: break
       }
     }
@@ -457,6 +541,9 @@ nonisolated extension Cbb_Api_V1_Copy: SwiftProtobuf.Message, SwiftProtobuf._Mes
     if self.ttlMs != 0 {
       try visitor.visitSingularUInt64Field(value: self.ttlMs, fieldNumber: 8)
     }
+    if self.place != 0 {
+      try visitor.visitSingularUInt64Field(value: self.place, fieldNumber: 9)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -469,6 +556,7 @@ nonisolated extension Cbb_Api_V1_Copy: SwiftProtobuf.Message, SwiftProtobuf._Mes
     if lhs.media != rhs.media {return false}
     if lhs.unread != rhs.unread {return false}
     if lhs.ttlMs != rhs.ttlMs {return false}
+    if lhs.place != rhs.place {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -600,7 +688,7 @@ nonisolated extension Cbb_Api_V1_ClipSendResult: SwiftProtobuf.Message, SwiftPro
 
 nonisolated extension Cbb_Api_V1_ClipSendMedia: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ClipSendMedia"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}text\0\u{1}parts\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}text\0\u{1}parts\0\u{1}device\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -610,6 +698,7 @@ nonisolated extension Cbb_Api_V1_ClipSendMedia: SwiftProtobuf.Message, SwiftProt
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.text) }()
       case 2: try { try decoder.decodeRepeatedMessageField(value: &self.parts) }()
+      case 3: try { try decoder.decodeSingularBytesField(value: &self.device) }()
       default: break
       }
     }
@@ -622,12 +711,16 @@ nonisolated extension Cbb_Api_V1_ClipSendMedia: SwiftProtobuf.Message, SwiftProt
     if !self.parts.isEmpty {
       try visitor.visitRepeatedMessageField(value: self.parts, fieldNumber: 2)
     }
+    if !self.device.isEmpty {
+      try visitor.visitSingularBytesField(value: self.device, fieldNumber: 3)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Cbb_Api_V1_ClipSendMedia, rhs: Cbb_Api_V1_ClipSendMedia) -> Bool {
     if lhs.text != rhs.text {return false}
     if lhs.parts != rhs.parts {return false}
+    if lhs.device != rhs.device {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -662,6 +755,134 @@ nonisolated extension Cbb_Api_V1_ClipSendMediaResult: SwiftProtobuf.Message, Swi
 
   public static func ==(lhs: Cbb_Api_V1_ClipSendMediaResult, rhs: Cbb_Api_V1_ClipSendMediaResult) -> Bool {
     if lhs._copy != rhs._copy {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_Files: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".Files"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}origin\0\u{1}parts\0\u{3}time_ms\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularBytesField(value: &self.id) }()
+      case 2: try { try decoder.decodeSingularMessageField(value: &self._origin) }()
+      case 3: try { try decoder.decodeRepeatedMessageField(value: &self.parts) }()
+      case 4: try { try decoder.decodeSingularUInt64Field(value: &self.timeMs) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if !self.id.isEmpty {
+      try visitor.visitSingularBytesField(value: self.id, fieldNumber: 1)
+    }
+    try { if let v = self._origin {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    } }()
+    if !self.parts.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.parts, fieldNumber: 3)
+    }
+    if self.timeMs != 0 {
+      try visitor.visitSingularUInt64Field(value: self.timeMs, fieldNumber: 4)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_Files, rhs: Cbb_Api_V1_Files) -> Bool {
+    if lhs.id != rhs.id {return false}
+    if lhs._origin != rhs._origin {return false}
+    if lhs.parts != rhs.parts {return false}
+    if lhs.timeMs != rhs.timeMs {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_ClipFiles: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".ClipFiles"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap()
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    // Load everything into unknown fields
+    while try decoder.nextFieldNumber() != nil {}
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_ClipFiles, rhs: Cbb_Api_V1_ClipFiles) -> Bool {
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_ClipFilesResult: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".ClipFilesResult"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}files\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeRepeatedMessageField(value: &self.files) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.files.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.files, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_ClipFilesResult, rhs: Cbb_Api_V1_ClipFilesResult) -> Bool {
+    if lhs.files != rhs.files {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_ClipFilesTook: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".ClipFilesTook"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularBytesField(value: &self.id) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.id.isEmpty {
+      try visitor.visitSingularBytesField(value: self.id, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_ClipFilesTook, rhs: Cbb_Api_V1_ClipFilesTook) -> Bool {
+    if lhs.id != rhs.id {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

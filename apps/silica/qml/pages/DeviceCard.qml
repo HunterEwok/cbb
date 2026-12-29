@@ -81,25 +81,6 @@ Item {
                                            function() { app.manage("take_admin", page.device.id) })
             }
             MenuItem {
-                // What the engine says this phone may do (Device.actions);
-                // the app warns when the group keeps no other hub.
-                visible: page.acts && (page.device.may || []).indexOf("stop_hub") >= 0
-                text: qsTr("Stop being a hub")
-                onClicked: remorse.execute(app.member.devices.some(function(x) { return x.id !== page.device.id && x.hub_rank > 0 })
-                                           ? qsTr("Stopping %1 being a hub").arg(Devices.name(page.device))
-                                           : qsTr("The group then has no hub"),
-                                           function() { app.manage("hub_off", page.device.id) })
-            }
-            MenuItem {
-                // A hub is a computer, a router or a board, never a phone:
-                // what the engine says this phone may do; the root also names
-                // a computer with the cap hub among the hubs.
-                visible: page.acts && (page.device.may || []).indexOf("make_hub") >= 0
-                text: qsTr("Make it a hub")
-                onClicked: remorse.execute(qsTr("Making %1 a hub").arg(Devices.name(page.device)),
-                                           function() { app.manage("hub", page.device.id) })
-            }
-            MenuItem {
                 // Members and Android and Aurora phones take pastes; iPhones cannot.
                 visible: page.acts && Devices.takesPaste(page.device)
                 text: qsTr("Paste on it…")
@@ -190,10 +171,11 @@ Item {
             TextSwitch {
                 visible: page.device.self ? app.member.running : page.acts && page.device.mode !== ""
                 text: qsTr("Sync")
-                description: page.device.self ? (app.member.paused ? qsTr("Sync is off") : qsTr("Sync is on"))
+                description: page.device.self ? (app.member.closed ? qsTr("The group was closed.") : app.member.paused ? qsTr("Sync is off") : qsTr("Sync is on"))
                                               : (page.device.mode === "shared" ? qsTr("Sync is on") : qsTr("Sync is off"))
                 automaticCheck: false
-                checked: page.device.self ? !app.member.paused : page.device.mode === "shared"
+                enabled: !app.member.closed
+                checked: page.device.self ? !app.member.paused && !app.member.closed : page.device.mode === "shared"
                 onClicked: {
                     if (page.device.self)
                         app.member.paused ? app.member.resume() : app.member.pause(0)

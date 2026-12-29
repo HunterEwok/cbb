@@ -137,7 +137,7 @@ class DangerousScreensTest(private val lang: String) {
 
     @Test
     fun invitation() {
-        show { InviteAsk("Anna's laptop", "Windows", "3F9A 1C2E 88B0 D45E 7A19") {} }
+        show { InviteAsk(LiveGroup.Asking("Anna's laptop", cbb.api.v1.DeviceKind.COMPUTER, "95033 69295 39689 82151 53342 19187")) {} }
         shoot("invite-fingerprint")
     }
 

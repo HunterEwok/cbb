@@ -46,6 +46,8 @@
 //   - no compiled program (ELF, Mach-O, PE) and no file over 1 MiB is
 //     committed: build output belongs outside the repository, and a large
 //     file stays in git's history for good;
+//   - no folder that a build or a fuzzer fills is committed, whatever is in it
+//     (builds.go);
 //   - every exception to the repository's own checks (a skipped test, a
 //     lint turned off, an advisory let through, a dependency held back, a
 //     way around a fault) is listed in exceptions.toml with a reason and a review
@@ -132,7 +134,8 @@ func checkRepo(testsSince string) (problems []string, checked int, err error) {
 	}
 	var files []file
 	listed := make(map[string]bool)
-	for _, name := range strings.Split(out, "\x00") {
+	names, problems := buildFolders(strings.Split(out, "\x00"))
+	for _, name := range names {
 		if name == "" {
 			continue
 		}
@@ -155,12 +158,14 @@ func checkRepo(testsSince string) (problems []string, checked int, err error) {
 		problems = append(problems, checkDocs(f.name, f.data, contents)...)
 		problems = append(problems, checkOldName(f.name, f.data)...)
 		problems = append(problems, checkGoneName(f.name, f.data)...)
+		problems = append(problems, checkTunnelWord(f.name, f.data)...)
 		problems = append(problems, checkGoneWord(f.name, f.data)...)
 		problems = append(problems, checkAwayWord(f.name, f.data)...)
 		problems = append(problems, checkWorkNotes(f.name, f.data)...)
 		problems = append(problems, checkInternal(f.name, f.data)...)
 		problems = append(problems, checkClock(f.name, f.data)...)
 		problems = append(problems, checkLogLines(f.name, f.data)...)
+		problems = append(problems, checkConflicts(f.name, f.data)...)
 	}
 	problems = append(problems, checkCommands(contents)...)
 	problems = append(problems, checkFlags(contents)...)
@@ -376,12 +381,10 @@ func check(name string, data []byte, listed map[string]bool) []string {
 // The tests' hooks (CBB_TEST_*, and the update's CBB_RELEASE_DIR and
 // CBB_RELEASE_ROOTS) are read only through the guards that keep
 // them out of a release: Rust's
-// member/src/testbuild.rs and Go's internal/testhook, or a Go file built only
-// for the bench (the tag benchtime).
+// member/src/testbuild.rs and Go's internal/testhook.
 var (
 	rustHookRead = regexp.MustCompile(`env::var(_os)?\(\s*"CBB_(TEST_|RELEASE_DIR"|RELEASE_ROOTS")`)
 	goHookRead   = regexp.MustCompile(`os\.(Getenv|LookupEnv)\(\s*"CBB_(TEST_|RELEASE_DIR"|RELEASE_ROOTS")`)
-	benchOnly    = regexp.MustCompile(`(?m)^//go:build .*\bbenchtime\b`)
 	// Rust's test-only files, and the attribute that opens a test module,
 	// which by custom ends the file.
 	rustTestFile = regexp.MustCompile(`(^|/)(tests?|nettest)(/|\.rs$)|_tests?\.rs$`)
@@ -401,7 +404,7 @@ func testHookProblems(name string, data []byte) []string {
 		}
 		re = rustHookRead
 	case strings.HasSuffix(name, ".go") && !strings.HasSuffix(name, "_test.go") && (strings.HasPrefix(name, "cmd/") || strings.HasPrefix(name, "internal/")):
-		if strings.HasPrefix(name, "internal/testhook/") || strings.Contains(name, "/testdata/") || benchOnly.Match(data) {
+		if strings.HasPrefix(name, "internal/testhook/") || strings.Contains(name, "/testdata/") {
 			return nil
 		}
 		re = goHookRead
@@ -415,7 +418,7 @@ func testHookProblems(name string, data []byte) []string {
 			break // the tests at the end of the file
 		}
 		if re.MatchString(line) {
-			problems = append(problems, fmt.Sprintf("%s:%d: reads a test hook directly; read it through the guard (member/src/testbuild.rs's env, internal/testhook), which a release build ignores", name, i+1))
+			problems = append(problems, fmt.Sprintf("%s:%d: reads a test hook directly; read it through the guard (member/src/testbuild.rs's env_os, internal/testhook), which a release build ignores", name, i+1))
 		}
 	}
 	return problems

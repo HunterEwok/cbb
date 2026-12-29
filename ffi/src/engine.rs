@@ -13,6 +13,7 @@ use cbb_api::v1 as api;
 use cbb_engine::{Dispatcher, Events, Log, error};
 use prost::Message;
 
+mod chip;
 mod host;
 mod near;
 mod owner;
@@ -40,7 +41,7 @@ pub type BytesFn = unsafe extern "C" fn(ctx: *mut core::ffi::c_void, bytes: *con
 /// callback may be called from any thread, also briefly after
 /// `cbb_engine_close`, so `ctx` stays valid for the process.
 #[repr(C)]
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Default)]
 pub struct Host {
     pub ctx: *mut core::ffi::c_void,
     pub event: Option<BytesFn>,
@@ -49,6 +50,11 @@ pub struct Host {
     pub transmit: Option<crate::piv::TransmitFn>,
     /// Seals and opens the keys of the group owner.
     pub owner: Option<OwnerKeyFn>,
+    /// The security chip that makes owner keys: all four, or none.
+    pub chip_make: Option<chip::ChipMakeFn>,
+    pub chip_sign: Option<chip::ChipSignFn>,
+    pub chip_cancel: Option<chip::ChipCancelFn>,
+    pub chip_keep_only: Option<chip::ChipKeepOnlyFn>,
 }
 
 // SAFETY: the host's contract: its callbacks may be called from any thread
@@ -86,7 +92,10 @@ impl Host {
 /// A running engine.
 pub struct Engine {
     d: Dispatcher,
+    chip: Option<Arc<chip::Chip>>,
 }
+
+pub use chip::signed;
 
 fn refused(err: api::Error) -> Vec<u8> {
     api::Response { id: 0, result: Some(api::response::Result::Error(err)) }.encode_to_vec()
@@ -109,11 +118,12 @@ impl Engine {
             }
         };
         let mode = cbb_engine::error_mode(api::ErrorMode::try_from(cfg.errors).unwrap_or_default());
-        match start(&cfg, host) {
+        let chip = chip::Chip::of(host).map(Arc::new);
+        match start(&cfg, host, chip.clone()) {
             Ok(engine) => {
                 let d = Dispatcher::new(engine, mode, host.log());
                 let done = api::Response { id: 0, result: Some(api::response::Result::Done(api::Done {})) };
-                (Some(Engine { d }), done.encode_to_vec())
+                (Some(Engine { d, chip }), done.encode_to_vec())
             }
             Err(err) => {
                 (host.log())(&format!("the engine did not start: {} ({})", err.message, err.details));
@@ -128,22 +138,42 @@ impl Engine {
 
     pub fn close(&self) {
         self.d.close();
+        if let Some(chip) = &self.chip {
+            chip.close();
+        }
     }
 }
 
 /// The engine `cfg` asks for, behind the keeper of the app's state
 /// (docs/api.md, "The app's state").
-fn start(cfg: &api::EngineConfig, host: Host) -> Result<Arc<dyn cbb_engine::Engine>, api::Error> {
-    let engine = engine(cfg, host)?;
+fn start(
+    cfg: &api::EngineConfig,
+    host: Host,
+    chip: Option<Arc<chip::Chip>>,
+) -> Result<Arc<dyn cbb_engine::Engine>, api::Error> {
+    let engine = engine(cfg, host, chip)?;
+    // On the others the app hears it from the system and says it.
+    if cfg.fake.is_none() && matches!(cfg.os.as_str(), "aurora" | "sailfish") {
+        let engine = Arc::downgrade(&engine);
+        cbb_member::changes::follow(&*host.log(), move || {
+            let Some(engine) = engine.upgrade() else { return false };
+            let _ = engine.call(api::request::Op::HostNetwork(api::HostNetwork {}));
+            true
+        });
+    }
     Ok(Arc::new(cbb_engine::state::Stateful::new(engine, host.events(), cbb_engine::state::Timing::default())))
 }
 
-fn engine(cfg: &api::EngineConfig, host: Host) -> Result<Arc<dyn cbb_engine::Engine>, api::Error> {
+fn engine(
+    cfg: &api::EngineConfig,
+    host: Host,
+    chip: Option<Arc<chip::Chip>>,
+) -> Result<Arc<dyn cbb_engine::Engine>, api::Error> {
     if let Some(fake) = &cfg.fake {
         let f = cbb_engine::fake::Fake::new(fake, &cfg.name, &cfg.os, host.events())?;
         return Ok(Arc::new(f));
     }
-    Ok(Arc::new(phone::open(cfg, host)?))
+    Ok(Arc::new(phone::open(cfg, host, chip)?))
 }
 
 #[cfg(test)]

@@ -77,8 +77,8 @@
         <translation>चालू करें</translation>
     </message>
     <message>
-        <source>When this device is not on the local network, it syncs through your group's own hub, encrypted end to end.</source>
-        <translation>जब यह डिवाइस लोकल नेटवर्क पर नहीं होता, तो यह आपके समूह के अपने हब के ज़रिए एंड-टू-एंड एन्क्रिप्टेड सिंक करता है।</translation>
+        <source>When this device is not on the local network, it syncs through the group's server, encrypted end to end.</source>
+        <translation>जब यह डिवाइस लोकल नेटवर्क पर नहीं होता, तो यह समूह के सर्वर के ज़रिए एंड-टू-एंड एन्क्रिप्टेड सिंक करता है।</translation>
     </message>
 </context>
 <context>
@@ -189,10 +189,6 @@
 <context>
     <name>ChangeRootPage</name>
     <message>
-        <source>A change of the main device is already on its way, and its records have not all arrived. Connect to your devices first; write over it only if that change will never arrive, for example because the phone that made it is lost.</source>
-        <translation>मुख्य डिवाइस का एक बदलाव पहले से रास्ते में है, और उसके सारे रिकॉर्ड अभी नहीं आए हैं। पहले अपने डिवाइस से जुड़ें; उसके ऊपर तभी लिखें जब वह बदलाव कभी नहीं आएगा, जैसे कि उसे करने वाला फ़ोन खो गया हो।</translation>
-    </message>
-    <message>
         <source>Continue</source>
         <translation>जारी रखें</translation>
     </message>
@@ -225,14 +221,6 @@
         <translation>रहेगा</translation>
     </message>
     <message>
-        <source>Stays, and stays an admin</source>
-        <translation>रहेगा, और एडमिन बना रहेगा</translation>
-    </message>
-    <message>
-        <source>Stays, no longer an admin: make it an admin again later</source>
-        <translation>रहेगा, पर एडमिन नहीं रहेगा: बाद में फिर से एडमिन बनाएँ</translation>
-    </message>
-    <message>
         <source>The YubiKey opened the recovery key.</source>
         <translation>YubiKey ने रिकवरी कुंजी खोल दी।</translation>
     </message>
@@ -259,10 +247,6 @@
     <message>
         <source>With the group's recovery key, this phone becomes the main device, for example when the old one is lost.</source>
         <translation>समूह की रिकवरी कुंजी से यह फ़ोन मुख्य डिवाइस बन जाता है, जैसे जब पुराना खो जाए।</translation>
-    </message>
-    <message>
-        <source>Write a new change over it</source>
-        <translation>उसके ऊपर नया बदलाव लिखें</translation>
     </message>
 </context>
 <context>
@@ -372,14 +356,6 @@
         <translation>एडमिन बनाएँ</translation>
     </message>
     <message>
-        <source>Make it a hub</source>
-        <translation>इसे हब बनाएँ</translation>
-    </message>
-    <message>
-        <source>Making %1 a hub</source>
-        <translation>%1 को हब बनाया जा रहा है</translation>
-    </message>
-    <message>
         <source>Making %1 an admin</source>
         <translation>%1 को एडमिन बनाया जा रहा है</translation>
     </message>
@@ -416,14 +392,6 @@
         <translation>नाम बदलें</translation>
     </message>
     <message>
-        <source>Stop being a hub</source>
-        <translation>हब होना बंद करें</translation>
-    </message>
-    <message>
-        <source>Stopping %1 being a hub</source>
-        <translation>%1 का हब होना बंद हो रहा है</translation>
-    </message>
-    <message>
         <source>Sync</source>
         <translation>सिंक</translation>
     </message>
@@ -440,8 +408,8 @@
         <translation>सिस्टम संस्करण</translation>
     </message>
     <message>
-        <source>The group then has no hub</source>
-        <translation>समूह में कोई हब नहीं रहेगा</translation>
+        <source>The group was closed.</source>
+        <translation>समूह बंद कर दिया गया।</translation>
     </message>
     <message>
         <source>Type</source>
@@ -513,14 +481,6 @@
 <context>
     <name>Errors</name>
     <message>
-        <source>%1 becomes a hub once Internet is turned on there.</source>
-        <translation>%1 पर इंटरनेट चालू होते ही वह हब बन जाएगा।</translation>
-    </message>
-    <message>
-        <source>%1 cannot be a hub.</source>
-        <translation>%1 हब नहीं हो सकता।</translation>
-    </message>
-    <message>
         <source>%1 did not answer in time. Try again.</source>
         <translation>%1 ने समय पर जवाब नहीं दिया। फिर से कोशिश करें।</translation>
     </message>
@@ -531,6 +491,14 @@
     <message>
         <source>%1 does not take Enter or line breaks. Send one line, or allow Enter there: Settings, Advanced, Paste from other devices.</source>
         <translation>%1 Enter या नई पंक्तियाँ नहीं लेता। एक पंक्ति भेजें, या वहाँ Enter की अनुमति दें: सेटिंग्स, उन्नत, दूसरे डिवाइसों से पेस्ट।</translation>
+    </message>
+    <message>
+        <source>%1 does not take files.</source>
+        <translation>%1 फ़ाइलें नहीं लेता।</translation>
+    </message>
+    <message>
+        <source>%1 has no room for more files: those that came before are not taken yet.</source>
+        <translation>%1 पर और फ़ाइलों की जगह नहीं है: पहले आई फ़ाइलें अभी ली नहीं गई हैं।</translation>
     </message>
     <message>
         <source>%1 has no such quick action.</source>
@@ -569,6 +537,14 @@
         <translation>इस समूह को CBB के पुराने संस्करण ने बनाया है।</translation>
     </message>
     <message>
+        <source>Another device used this invitation first. Tell the person who invited you, and ask for a new one.</source>
+        <translation>किसी दूसरे डिवाइस ने यह निमंत्रण पहले इस्तेमाल कर लिया। जिसने आपको आमंत्रित किया उन्हें बताएँ, और नया माँगें।</translation>
+    </message>
+    <message>
+        <source>Another server answered in place of the group's. Try again from another network.</source>
+        <translation>समूह के सर्वर की जगह किसी दूसरे सर्वर ने जवाब दिया। किसी दूसरे नेटवर्क से फिर कोशिश करें।</translation>
+    </message>
+    <message>
         <source>CBB cannot do this yet.</source>
         <translation>CBB यह अभी नहीं कर सकता।</translation>
     </message>
@@ -593,6 +569,14 @@
         <translation>कोई डिवाइस समय पर नहीं जुड़ा। डिवाइस को फिर से जोड़ें।</translation>
     </message>
     <message>
+        <source>Not sent: images and files do not go through the free server. They go inside one network or through a server of your own.</source>
+        <translation>नहीं भेजा गया: तस्वीरें और फ़ाइलें मुफ़्त सर्वर से नहीं जातीं। वे एक ही नेटवर्क के अंदर या आपके अपने सर्वर से जाती हैं।</translation>
+    </message>
+    <message>
+        <source>Not sent: this text is too large for the free server. More goes through a server of your own.</source>
+        <translation>नहीं भेजा गया: यह टेक्स्ट मुफ़्त सर्वर के लिए बहुत बड़ा है। इससे बड़ा आपके अपने सर्वर से जाता है।</translation>
+    </message>
+    <message>
         <source>Nothing on %1 can paste now: no one is signed in, or CBB does not run there.</source>
         <translation>%1 पर अभी कुछ भी पेस्ट नहीं कर सकता: कोई साइन इन नहीं है, या वहाँ CBB नहीं चल रहा।</translation>
     </message>
@@ -601,16 +585,12 @@
         <translation>%1 पर केवल टेक्स्ट कंसोल खुला है, और वहाँ कंसोल में पेस्ट बंद है।</translation>
     </message>
     <message>
-        <source>Only an admin can do this.</source>
-        <translation>यह केवल एडमिन कर सकता है।</translation>
-    </message>
-    <message>
-        <source>Only an admin of the group changes its devices.</source>
-        <translation>समूह के डिवाइस केवल उसका एडमिन बदलता है।</translation>
-    </message>
-    <message>
         <source>Only the group's main device can do this.</source>
         <translation>यह केवल समूह का मुख्य डिवाइस कर सकता है।</translation>
+    </message>
+    <message>
+        <source>Only the main device or an admin can do this.</source>
+        <translation>यह केवल मुख्य डिवाइस या कोई एडमिन कर सकता है।</translation>
     </message>
     <message>
         <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>
@@ -639,6 +619,18 @@
     <message>
         <source>Something went wrong. Try again.</source>
         <translation>कुछ गड़बड़ हो गई। दोबारा कोशिश करें।</translation>
+    </message>
+    <message>
+        <source>Sync is off on %1. Turn it on there and try again.</source>
+        <translation>%1 पर सिंक बंद है। उसे वहाँ चालू करें और फिर कोशिश करें।</translation>
+    </message>
+    <message>
+        <source>Sync over the internet is off on this device. Turn it on to invite from another network.</source>
+        <translation>इस डिवाइस पर इंटरनेट से सिंक बंद है। दूसरे नेटवर्क से आमंत्रित करने के लिए इसे चालू करें।</translation>
+    </message>
+    <message>
+        <source>That is more than %1 takes at once. Send less.</source>
+        <translation>यह उससे ज़्यादा है जितना %1 एक बार में लेता है। कम भेजें।</translation>
     </message>
     <message>
         <source>The YubiKey did not answer as expected. Plug it in again and try again.</source>
@@ -677,6 +669,10 @@
         <translation>डिवाइस कनेक्ट नहीं है। जब वह कनेक्ट दिखे, तब फिर से कोशिश करें।</translation>
     </message>
     <message>
+        <source>The device was not let in, and the invitation is no longer valid. Make a new one.</source>
+        <translation>डिवाइस को शामिल नहीं किया गया, और निमंत्रण अब मान्य नहीं है। नया बनाएँ।</translation>
+    </message>
+    <message>
         <source>The group does not allow this now.</source>
         <translation>समूह अभी इसकी अनुमति नहीं देता।</translation>
     </message>
@@ -693,12 +689,20 @@
         <translation>समूह बंद है।</translation>
     </message>
     <message>
-        <source>The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</source>
-        <translation>समूह के हब ने जवाब नहीं दिया। जाँचें कि निमंत्रण अभी मान्य है और हब चालू है, फिर दोबारा कोशिश करें।</translation>
+        <source>The group's server did not answer. Check that this device is online, then try again.</source>
+        <translation>समूह के सर्वर ने जवाब नहीं दिया। जाँचें कि इस डिवाइस पर इंटरनेट है, फिर दोबारा कोशिश करें।</translation>
+    </message>
+    <message>
+        <source>The group's server has no room now. Try again later.</source>
+        <translation>समूह के सर्वर पर अभी जगह नहीं है। बाद में फिर कोशिश करें।</translation>
     </message>
     <message>
         <source>The images or files did not reach %1. Try again.</source>
         <translation>चित्र या फ़ाइलें %1 तक नहीं पहुँचीं। फिर से कोशिश करें।</translation>
+    </message>
+    <message>
+        <source>The invitation is no longer valid: this device uses another server now, or none. Make a new one.</source>
+        <translation>निमंत्रण अब मान्य नहीं है: यह डिवाइस अब दूसरा सर्वर इस्तेमाल करता है, या कोई नहीं। नया बनाएँ।</translation>
     </message>
     <message>
         <source>The main device did not answer. Show a new code on it, then try again.</source>
@@ -765,6 +769,18 @@
         <translation>फ़ोन के सुरक्षित तत्व में एक खराब कुंजी है।</translation>
     </message>
     <message>
+        <source>The saved group of this device is damaged. Leave the group here, then join again.</source>
+        <translation>इस डिवाइस पर सहेजा गया समूह खराब हो गया है। यहाँ समूह छोड़ें, फिर दोबारा शामिल हों।</translation>
+    </message>
+    <message>
+        <source>The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.</source>
+        <translation>सर्वर HTTP/2 का समर्थन नहीं करता। अगर यह आपका अपना सर्वर है, तो इसके आगे वाले वेब सर्वर पर HTTP/2 चालू करें।</translation>
+    </message>
+    <message>
+        <source>The time of this invitation is over. Ask for a new one.</source>
+        <translation>इस निमंत्रण का समय खत्म हो गया। नया माँगें।</translation>
+    </message>
+    <message>
         <source>These are not the digits of a new device. Type all that it shows.</source>
         <translation>ये किसी नए डिवाइस के अंक नहीं हैं। उस पर दिखने वाले सभी अंक टाइप करें।</translation>
     </message>
@@ -809,6 +825,10 @@
         <translation>यह डिवाइस नए डिवाइस का अनुरोध सहेज नहीं सका। इसकी डिस्क जाँचें, फिर डिवाइस को दोबारा जोड़ें।</translation>
     </message>
     <message>
+        <source>This device has not reached the group's server yet. Try again in a moment.</source>
+        <translation>यह डिवाइस अभी समूह के सर्वर तक नहीं पहुँचा है। थोड़ी देर में फिर कोशिश करें।</translation>
+    </message>
+    <message>
         <source>This device is already in a group.</source>
         <translation>यह डिवाइस पहले से एक समूह में है।</translation>
     </message>
@@ -827,6 +847,14 @@
     <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>इस डिवाइस की सुरक्षा चिप में इसके समूह की कुंजी नहीं है।</translation>
+    </message>
+    <message>
+        <source>This device's storage is full. Free up some space, then try again. If that does not help, restart this device.</source>
+        <translation>इस डिवाइस का स्टोरेज भर गया है। कुछ जगह खाली करें, फिर दोबारा कोशिश करें। अगर इससे काम न बने, तो यह डिवाइस रीस्टार्ट करें।</translation>
+    </message>
+    <message>
+        <source>This invitation is no longer valid. Ask for a new one.</source>
+        <translation>यह निमंत्रण अब मान्य नहीं है। नया माँगें।</translation>
     </message>
     <message>
         <source>This is not a CBB invitation.</source>
@@ -970,8 +998,8 @@
         <translation>जुड़ें</translation>
     </message>
     <message>
-        <source>Join only if you asked for this invitation. Whoever made it admits this phone once they see the words it shows.</source>
-        <translation>तभी जुड़ें जब आपने यह निमंत्रण माँगा हो। इसे बनाने वाला इस फ़ोन के दिखाए शब्द देखकर इसे शामिल करता है।</translation>
+        <source>Join only if you asked for this invitation. Whoever made it admits this phone once they have compared its fingerprint.</source>
+        <translation>तभी जुड़ें जब आपने यह निमंत्रण माँगा हो। इसे बनाने वाला इस फ़ोन का फ़िंगरप्रिंट मिलाने के बाद इसे शामिल करता है।</translation>
     </message>
     <message>
         <source>Join with an invitation</source>
@@ -997,16 +1025,16 @@
 <context>
     <name>InvitePage</name>
     <message>
+        <source>%1 (%2) used the invitation. Admit it only if the device shows the same fingerprint:</source>
+        <translation>%1 (%2) ने निमंत्रण का उपयोग किया। केवल तभी शामिल करें जब डिवाइस वही फ़िंगरप्रिंट दिखाए:</translation>
+    </message>
+    <message>
         <source>%1 joined the group; it appears in the list once it connects.</source>
         <translation>%1 समूह में जुड़ गया; जुड़ने पर यह सूची में दिखेगा।</translation>
     </message>
     <message>
         <source>Admit</source>
         <translation>शामिल करें</translation>
-    </message>
-    <message>
-        <source>Admit %1 (%2)? Admit it only if the device shows the same words:</source>
-        <translation>%1 (%2) को शामिल करें? केवल तभी शामिल करें जब डिवाइस वही शब्द दिखाए:</translation>
     </message>
     <message>
         <source>Copy the invitation's text</source>
@@ -1025,8 +1053,8 @@
         <translation>नए फ़ोन पर CBB खोलें, निमंत्रण से जुड़ें पर टैप करें और कोड स्कैन करें। कंप्यूटर पर cbb pair -invite - चलाएँ और इसका पाठ पेस्ट करें। यह एक बार, %1 तक काम करता है।</translation>
     </message>
     <message>
-        <source>Opening the invitation on the group's hub…</source>
-        <translation>समूह के हब पर निमंत्रण खुल रहा है…</translation>
+        <source>Opening the invitation on the group's server…</source>
+        <translation>समूह के सर्वर पर निमंत्रण खुल रहा है…</translation>
     </message>
     <message>
         <source>Send an invitation</source>
@@ -1037,8 +1065,16 @@
         <translation>कोड केवल जुड़ने वाले व्यक्ति को दिखाएँ या भेजें: जिसके पास भी यह है वह जुड़ने का अनुरोध कर सकता है।</translation>
     </message>
     <message>
+        <source>The invitation holds the secret path of your group's own server too: whoever has it can use that server.</source>
+        <translation>निमंत्रण में आपके समूह के अपने सर्वर का गुप्त पथ भी है: जिसके पास वह है, वह उस सर्वर का उपयोग कर सकता है।</translation>
+    </message>
+    <message>
         <source>Try again</source>
         <translation>फिर से कोशिश करें</translation>
+    </message>
+    <message>
+        <source>Waiting for %1…</source>
+        <translation>%1 की प्रतीक्षा…</translation>
     </message>
 </context>
 <context>
@@ -1063,8 +1099,8 @@
 <context>
     <name>JoinPage</name>
     <message>
-        <source>Connecting to the group's hub…</source>
-        <translation>समूह के हब से जुड़ रहा है…</translation>
+        <source>Connecting to the group's server…</source>
+        <translation>समूह के सर्वर से जुड़ रहा है…</translation>
     </message>
     <message>
         <source>Join with an invitation</source>
@@ -1079,8 +1115,8 @@
         <translation>फिर से कोशिश करें</translation>
     </message>
     <message>
-        <source>Whoever invited you sees these words on their device and admits this phone if they match. Keep this screen open.</source>
-        <translation>जिसने आपको आमंत्रित किया वह अपने डिवाइस पर ये शब्द देखता है और मेल खाने पर इस फ़ोन को शामिल करता है। यह स्क्रीन खुली रखें।</translation>
+        <source>Whoever invited you sees the same fingerprint on their device. Read it to them, so that they admit this phone. Keep this screen open.</source>
+        <translation>जिसने आपको आमंत्रित किया, उन्हें अपने डिवाइस पर यही फ़िंगरप्रिंट दिखता है। इसे उन्हें पढ़कर सुनाएँ ताकि वे इस फ़ोन को शामिल करें। यह स्क्रीन खुली रखें।</translation>
     </message>
 </context>
 <context>
@@ -1314,8 +1350,12 @@
         <translation>कुंजी फिर से जाँचें</translation>
     </message>
     <message>
-        <source>Connecting to the hub…</source>
-        <translation>हब से जुड़ रहा है…</translation>
+        <source>Connected to the server.</source>
+        <translation>सर्वर से जुड़ा है।</translation>
+    </message>
+    <message>
+        <source>Connecting to the server…</source>
+        <translation>सर्वर से जुड़ रहा है…</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -1352,10 +1392,6 @@
     <message>
         <source>Last received from %1</source>
         <translation>आख़िरी बार मिला, %1 से</translation>
-    </message>
-    <message>
-        <source>Local network: syncing directly.</source>
-        <translation>लोकल नेटवर्क: सीधे सिंक हो रहा है।</translation>
     </message>
     <message>
         <source>Lost phone?</source>
@@ -1410,6 +1446,10 @@
         <translation>सिंक चालू है</translation>
     </message>
     <message>
+        <source>The group was closed.</source>
+        <translation>समूह बंद कर दिया गया।</translation>
+    </message>
+    <message>
         <source>The group was closed. This device can join a group again.</source>
         <translation>समूह बंद कर दिया गया। यह डिवाइस फिर से किसी समूह से जुड़ सकता है।</translation>
     </message>
@@ -1430,14 +1470,6 @@
         <translation>यह डिवाइस समूह से हटा दिया गया। यह फिर से किसी समूह से जुड़ सकता है।</translation>
     </message>
     <message>
-        <source>Through the hub %1.</source>
-        <translation>हब %1 के ज़रिए।</translation>
-    </message>
-    <message>
-        <source>Through your hub.</source>
-        <translation>आपके हब के ज़रिए।</translation>
-    </message>
-    <message>
         <source>Turn Internet off</source>
         <translation>“इंटरनेट” बंद करें</translation>
     </message>
@@ -1456,10 +1488,6 @@
     <message>
         <source>Type the clipboard on %1</source>
         <translation>%1 पर क्लिपबोर्ड टाइप करें</translation>
-    </message>
-    <message>
-        <source>Waiting for the hub.</source>
-        <translation>हब का इंतज़ार।</translation>
     </message>
     <message>
         <source>the keyboard's device</source>
@@ -1489,8 +1517,12 @@
         <translation>एक छवि</translation>
     </message>
     <message>
-        <source>The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text or an image, or share files with CBB.</source>
-        <translation>क्लिपबोर्ड में कुछ ऐसा है जिसे CBB क्लिपबोर्ड से नहीं भेजता, इसलिए उसे वैसे ही छोड़ दिया गया। कोई टेक्स्ट या इमेज कॉपी करें, या फ़ाइलें CBB से साझा करें।</translation>
+        <source>Images and files go to one device: open the device in CBB and send them there.</source>
+        <translation>इमेज और फ़ाइलें एक ही डिवाइस पर जाती हैं: CBB में वह डिवाइस खोलें और उन्हें वहीं से भेजें।</translation>
+    </message>
+    <message>
+        <source>The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text, or open a device in CBB to send it images and files.</source>
+        <translation>क्लिपबोर्ड में कुछ ऐसा है जिसे CBB क्लिपबोर्ड से नहीं भेजता, इसलिए उसे वैसे ही छोड़ दिया गया। कोई टेक्स्ट कॉपी करें, या इमेज और फ़ाइलें भेजने के लिए CBB में कोई डिवाइस खोलें।</translation>
     </message>
     <message>
         <source>The files are too large: up to 50 MB go together.</source>
@@ -2023,12 +2055,12 @@
         <translation>सब कुछ सिंक हो रहा है।</translation>
     </message>
     <message>
-        <source>If you trust this network, mark it as trusted.</source>
-        <translation>अगर आप इस नेटवर्क पर भरोसा करते हैं, तो इसे विश्वसनीय के रूप में चिह्नित करें।</translation>
+        <source>Free up some space, then restart this device.</source>
+        <translation>कुछ जगह खाली करें, फिर यह डिवाइस रीस्टार्ट करें।</translation>
     </message>
     <message>
-        <source>Internet is on, but the group has no hub.</source>
-        <translation>इंटरनेट चालू है, पर समूह में कोई हब नहीं है।</translation>
+        <source>If you trust this network, mark it as trusted.</source>
+        <translation>अगर आप इस नेटवर्क पर भरोसा करते हैं, तो इसे विश्वसनीय के रूप में चिह्नित करें।</translation>
     </message>
     <message>
         <source>Leave the group here, and add this device again.</source>
@@ -2041,10 +2073,6 @@
     <message>
         <source>Leave the group on this device, then join again.</source>
         <translation>इस डिवाइस पर समूह छोड़ें, फिर दोबारा शामिल हों।</translation>
-    </message>
-    <message>
-        <source>Make one of your computers the hub, on its page in the app.</source>
-        <translation>ऐप में अपने किसी कंप्यूटर के पेज पर उसे हब बनाएँ।</translation>
     </message>
     <message>
         <source>Muted: %1.</source>
@@ -2103,16 +2131,16 @@
         <translation>समूह का मुख्य डिवाइस %1 जवाब नहीं दे रहा।</translation>
     </message>
     <message>
+        <source>The group's main device does not answer.</source>
+        <translation>समूह का मुख्य डिवाइस जवाब नहीं दे रहा है.</translation>
+    </message>
+    <message>
         <source>The group's other computers cannot find this one on this network.</source>
         <translation>इस नेटवर्क पर समूह के दूसरे कंप्यूटर इस कंप्यूटर को नहीं ढूँढ सकते।</translation>
     </message>
     <message>
-        <source>The group's owner decides on its alerts.</source>
-        <translation>समूह का मालिक अपनी सूचनाओं में निर्णय लेता है।</translation>
-    </message>
-    <message>
-        <source>The group's records stop the exchange.</source>
-        <translation>समूह के रिकॉर्ड ने आदान-प्रदान रोक दिया है।</translation>
+        <source>The saved group of this device is damaged.</source>
+        <translation>इस डिवाइस पर सहेजा गया समूह खराब हो गया है।</translation>
     </message>
     <message>
         <source>This device is in no group.</source>
@@ -2135,8 +2163,16 @@
         <translation>यह डिवाइस समूह से हटा दिया गया।</translation>
     </message>
     <message>
+        <source>This device's key was copied: another device uses it too.</source>
+        <translation>इस डिवाइस की कुंजी कॉपी हो गई है: कोई दूसरा डिवाइस भी उसका उपयोग कर रहा है.</translation>
+    </message>
+    <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>इस डिवाइस की सुरक्षा चिप में इसके समूह की कुंजी नहीं है।</translation>
+    </message>
+    <message>
+        <source>This device's storage is full.</source>
+        <translation>इस डिवाइस का स्टोरेज भर गया है।</translation>
     </message>
     <message>
         <source>Turn it on and bring it to this network.</source>

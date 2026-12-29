@@ -151,38 +151,49 @@ func (w *window) why(t *testing.T) {
 // invite: Device far away? in the add dialog sends an invitation
 // (docs/protocol.md, section 12): the dialog shows its QR code, its text
 // and until when it holds, then the device that used it with its
-// fingerprint, which the user admits; cbb hears the yes, and the dialog
+// fingerprint, which the user admits; the service hears the yes, and the dialog
 // closes once the invitation ends.
 func (w *window) invite(t *testing.T) {
 	w.t = t
-	answers := make(chan string, 1)
-	asked := make(chan struct{}, 1)
 	old := adminRun
 	// Opening the add dialog begins to add a device too.
-	inv := inviteRun(t, answers, asked)
 	adminRun = func(args []string, input string, details bool) error {
 		if args[0] == "invite" {
-			return inv(args, input, details)
+			return w.svc.invites(args)
 		}
 		return w.fakeDangerousRun(args, input, details)
 	}
 	defer func() { adminRun = old }()
+	own := func(path bool) {
+		w.svc.mu.Lock()
+		defer w.svc.mu.Unlock()
+		w.svc.status.Away = &control.Away{On: true, Address: "server.example:443", SecretPath: path}
+	}
+	own(true)
+	defer func() {
+		w.svc.mu.Lock()
+		defer w.svc.mu.Unlock()
+		w.svc.status.Away = nil
+	}()
 	w.open("en")
 	w.eval(`$click("#add"); $click("#invite")`, nil)
-	<-asked
+	w.wait(`!$q("#invite-code").hidden && !$q("#invite-own-server").hidden`)
+	w.svc.uses()
 	w.wait(`!$q("#invite-ask").hidden`)
 	var shown struct{ Code, Text, Ends, Ask, Fingerprint string }
 	w.eval(`({code: $q("#invite-qr").src.slice(0, 22), text: $q("#invite-text").textContent, ends: $q("#invite-ends").textContent,
 		ask: $q("#invite-ask-title").textContent, fingerprint: $q("#invite-fingerprint").textContent})`, &shown)
-	if shown.Code != "data:image/png;base64," || shown.Text != "cbb://join#pAFQq83vEjRWeJA" || !strings.HasPrefix(shown.Ends, "The invitation is valid until ") {
+	if shown.Code != "data:image/png;base64," || shown.Text != testInvite || !strings.HasPrefix(shown.Ends, "The invitation is valid until ") {
 		t.Errorf("the invitation: %+v", shown)
 	}
-	if !strings.Contains(shown.Ask, "Anna's laptop (Windows)") || shown.Fingerprint != "3F9A 1C2E" {
+	if !strings.Contains(shown.Ask, "Anna's laptop (Computer)") || shown.Fingerprint != testFingerprint {
 		t.Errorf("the device that used it: %+v", shown)
 	}
 	w.eval(`$click("#invite-yes")`, nil)
-	if a := <-answers; a != "yes" {
-		t.Errorf("cbb heard %q", a)
+	w.wait(`$q("#invite-ask").hidden && $q("#invite-wait").textContent === "Waiting for Anna's laptop…"`)
+	if got := w.svc.did(); got[len(got)-1] != "yes" {
+		t.Errorf("the service heard %q", got)
 	}
+	w.svc.stands(pairingState{State: "done", Name: "Anna's laptop"})
 	w.wait(`!$q("#invite-dialog").open`)
 }

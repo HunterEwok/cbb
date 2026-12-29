@@ -257,11 +257,9 @@ final class MacModel: ObservableObject {
     private var failedIn: String?
 
     /// What a failed action's message may depend on: why it does not sync,
-    /// sync over the internet here, and which devices are hubs.
+    /// and sync over the internet here.
     private var situation: String {
-        let why = status?.why.map(\.code) ?? []
-        let away = status?.away.map { [$0.hub, $0.through] } ?? []
-        return "\(why)|\(away)|\(devices.filter(\.hub).map(\.id))"
+        "\(status?.why.map(\.code) ?? [])|\(status?.away?.connected as Bool?)"
     }
 
     /// Shows the member's tiles, and the devices in them: each as the list
@@ -591,58 +589,11 @@ final class MacModel: ObservableObject {
         }
     }
 
-    /// Makes a device a hub of the group for sync over the internet: this
-    /// Mac, or another computer, to which the service sends a signed hub
-    /// command. This Mac turns sync
-    /// over the internet on first where it is off, after the question the app
-    /// showed. A hub that reads the copies is an admin; with forwardOnly a
-    /// computer that is no admin becomes a hub that only passes them on and
-    /// reads none.
-    func makeHub(_ d: Device, forwardOnly: Bool = false) async {
-        guard !waiting.contains(d.id) else { return }
-        await act { [self] in
-            if d.isSelf, !awayOn {
-                var on = Cbb_Api_V1_AwaySet()
-                (on.on, on.consent) = (true, true)
-                try await engine.call(.awaySet(on))
-            }
-            var s = Cbb_Api_V1_AwayServe()
-            (s.on, s.consent) = (true, true)
-            if !d.isSelf {
-                s.device = Data(hex: d.id) ?? Data()
-                s.forwardOnly = forwardOnly
-            }
-            try await refusing(d.name) { try await engine.call(.awayServe(s)) }
-            return !d.isSelf && forwardOnly
-                ? String(localized: "It is a hub now that only passes the copies on, and reads none of them.")
-                : String(localized: "It is a hub now.")
-        }
-    }
-
-    /// Makes a hub stop being one: this Mac, or another device, to which
-    /// the service sends a signed hub command. Its clients go to the next
-    /// hub; the app warned first when there is none.
-    func stopHub(_ d: Device) async {
-        guard !waiting.contains(d.id) else { return }
-        var s = Cbb_Api_V1_AwayServe()
-        (s.on, s.force) = (false, true)
-        if !d.isSelf { s.device = Data(hex: d.id) ?? Data() }
-        await act { [self] in
-            try await refusing(d.name) { try await engine.call(.awayServe(s)) }
-            return String(localized: "It is no hub any more.")
-        }
-    }
-
     /// Takes the networks this Mac is on now as ones where the group is.
     /// True once it did.
     @discardableResult
     func homeNetwork() async -> Bool {
         await change(.networkHome(.init()), done: String(localized: "This network is trusted now."))
-    }
-
-    /// Whether the group has a hub other than d that this Mac knows of.
-    func otherHub(than d: Device) -> Bool {
-        devices.contains { $0.id != d.id && $0.hub }
     }
 
     /// Turns sync on or off: this Mac's with id nil, or on an admin another
@@ -833,15 +784,6 @@ final class MacModel: ObservableObject {
         await change(.computerPasteReceive(p), done: "")
     }
 
-    /// Whether the group's admins may make this Mac a hub while sync over the
-    /// internet is off (computer.hub_allow), which the service asks the
-    /// user to confirm.
-    func setHubAllow(_ on: Bool) async {
-        var a = Cbb_Api_V1_ComputerHubAllow()
-        a.on = on
-        await change(.computerHubAllow(a), done: "")
-    }
-
     /// Allow on a refusal, in the window or its notification: turns its
     /// switch on (the service then forgets the refusal), or opens the
     /// Accessibility settings for app_closed.
@@ -850,7 +792,6 @@ final class MacModel: ObservableObject {
         case .paste?: await setPaste(true)
         case .enter?: await setPaste(true, enter: true)
         case .console?: await setPaste(true, console: true)
-        case .hub?: await setHubAllow(true)
         case .accessibility?:
             allowPaste()
             var d = Cbb_Api_V1_GroupDismiss()
@@ -872,7 +813,7 @@ final class MacModel: ObservableObject {
     struct Invitation: Equatable {
         struct Joining: Equatable {
             let name: String
-            let os: String
+            let kind: Cbb_Api_V1_DeviceKind
             let fingerprint: String
         }
 
@@ -882,7 +823,7 @@ final class MacModel: ObservableObject {
     }
 
     /// Opens a remote invitation for a device far away (docs/protocol.md,
-    /// section 12) on the group's hub, valid for an hour; the user answers
+    /// section 12) on the group's server, valid for an hour; the user answers
     /// about the device that uses it (answerInvite), and cancelInvite ends
     /// it.
     func invite() async {
@@ -908,7 +849,7 @@ final class MacModel: ObservableObject {
                     let inv = Invitation(invite: c.invite.isEmpty ? c.qr : c.invite, ends: ends, joining: nil)
                     if invitation != inv { invitation = inv }
                 case let .confirm(c):
-                    invitation?.joining = Invitation.Joining(name: c.name, os: c.os, fingerprint: c.fingerprint)
+                    invitation?.joining = Invitation.Joining(name: c.name, kind: c.kind, fingerprint: c.fingerprint)
                 case .connecting:
                     invitation?.joining = nil
                 default:
@@ -1089,17 +1030,19 @@ final class MacModel: ObservableObject {
         case "enter_off": return String(localized: "\(d) does not take Enter or line breaks. Send one line, or allow Enter there: Settings, Advanced, Paste from other devices.")
         case "console_off": return String(localized: "Only a text console is open on \(d), and pasting into consoles is off there.")
         case "app_closed": return String(localized: "Open the CBB app on \(d). On a Mac, also allow it in System Settings, Privacy & Security, Accessibility.")
-        case "no_target": return String(localized: "Nothing on \(d) can paste now: no one is signed in, or CBB does not run there.")
+        case "no_target", "no_user": return String(localized: "Nothing on \(d) can paste now: no one is signed in, or CBB does not run there.")
         case "locked": return String(localized: "\(d) is locked, or no one is at it. Unlock it and try again.")
-        case "busy": return String(localized: "\(d) did not answer in time. Try again.")
+        case "busy", "late": return String(localized: "\(d) did not answer in time. Try again.")
         case "too_many": return String(localized: "Too many at once for \(d). Wait a moment and try again.")
         case "copy_missing": return String(localized: "The images or files did not reach \(d). Try again.")
         case "action_off": return String(localized: "This quick action is off on \(d). Its user turns it on there with sudo cbb action enable.")
         case "action_missing": return String(localized: "\(d) has no such quick action.")
         case "action_not_for_you": return String(localized: "\(d) runs this quick action only for other devices.")
         case "action_key_in_file": return String(localized: "\(d) runs this quick action only for devices whose keys are in hardware.")
-        case "hub_off": return String(localized: "\(d) becomes a hub once Internet is turned on there.")
-        case "not_a_hub": return String(localized: "\(d) cannot be a hub.")
+        case "no_files": return String(localized: "\(d) does not take files.")
+        case "too_large": return String(localized: "That is more than \(d) takes at once. Send less.")
+        case "no_room": return String(localized: "\(d) has no room for more files: those that came before are not taken yet.")
+        case "sync_off": return String(localized: "Sync is off on \(d). Turn it on there and try again.")
         case "no_command": return String(localized: "\(d) does not have this command.")
         case "no_answer": return String(localized: "No answer from \(d). It may have done it: look before you try again.")
         default: return String(localized: "\(d) refused it.")
@@ -1113,17 +1056,26 @@ final class MacModel: ObservableObject {
         if let text = joiningText(f.code) { return text }
         if f.code == "rights/not_root" { return String(localized: "Only the group's main device can do this.") }
         if f.code == "rights/admins" { return String(localized: "The group has 16 admins, and it can have no more.") }
-        if f.code.hasPrefix("rights/") { return String(localized: "Only an admin can do this.") }
+        if f.code.hasPrefix("rights/") { return String(localized: "Only the main device or an admin can do this.") }
         if f.code == "group/refused" { return String(localized: "The group does not allow this now.") }
         // Not built on the bus, or not written in CBB (docs/bus.md, "Not built").
         if f.code == "bus/not_built" || f.code == "engine/not_written" { return String(localized: "CBB cannot do this yet.") }
         switch f.code {
         case "commands/not_done": return String(localized: "The device is not connected. Try again when it shows as connected.")
         case "clip/too_long": return String(localized: "This text is too long.")
+        case "clip/over_limit": return String(localized: "Not sent: this text is too large for the free server. More goes through a server of your own.")
+        case "clip/no_files": return String(localized: "Not sent: images and files do not go through the free server. They go inside one network or through a server of your own.")
         case "process/unknown": return String(localized: "This was not finished. Start it again.")
         case "records/newer": return String(localized: "A newer version of CBB saved this group. Update CBB on this device.")
         case "records/older": return String(localized: "An earlier version of CBB made this group.")
         case "records/key_lost": return String(localized: "This device's security chip does not have the key to its group.")
+        case "records/damaged", "bus/broken_record": return String(localized: "The saved group of this device is damaged. Leave the group here, then join again.")
+        case "records/full": return String(localized: "This device's storage is full. Free up some space, then try again. If that does not help, restart this device.")
+        case "admins/chip_key": return String(localized: "The owner key is in the security chip of this device, so you confirm each device yourself.")
+        case "owner/asking": return String(localized: "Another change of the group waits for your confirmation.")
+        case "owner/chip": return String(localized: "This device's security chip did not answer. Try again.")
+        case "owner/nobody": return String(localized: "CBB could not ask you to confirm it. Try again in a minute.")
+        case "owner/other_person": return String(localized: "Another user of this device made the group, so only they can confirm this here.")
         case "group/already": return String(localized: "This device is already in a group.")
         case "group/settings_full": return String(localized: "The group has no room for another device.")
         case "group/closed": return String(localized: "The group is closed.")
@@ -1152,6 +1104,17 @@ final class MacModel: ObservableObject {
         case "join/digits_tried": String(localized: "Wrong digits were typed too often. Show new digits here.")
         case "join/wrong_digits": String(localized: "These are not the digits of the new device. Show new digits on it, and type them here.")
         case "join/refused": String(localized: "The person at the main device did not let this device in.")
+        case "join/invite_over": String(localized: "This invitation is no longer valid. Ask for a new one.")
+        case "join/invite_late": String(localized: "The time of this invitation is over. Ask for a new one.")
+        case "join/invite_used": String(localized: "Another device used this invitation first. Tell the person who invited you, and ask for a new one.")
+        case "join/invite_refused": String(localized: "The device was not let in, and the invitation is no longer valid. Make a new one.")
+        case "join/invite_ended": String(localized: "The invitation is no longer valid: this device uses another server now, or none. Make a new one.")
+        case "away/off": String(localized: "Sync over the internet is off on this device. Turn it on to invite from another network.")
+        case "away/not_yet": String(localized: "This device has not reached the group's server yet. Try again in a moment.")
+        case "server/another": String(localized: "Another server answered in place of the group's. Try again from another network.")
+        case "server/old_http": String(localized: "The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.")
+        case "server/full", "share/full", "mailbox/full", "mailbox/busy": String(localized: "The group's server has no room now. Try again later.")
+        case let c where c.hasPrefix("server/"): String(localized: "The group's server did not answer. Check that this device is online, then try again.")
         case "join/lost": String(localized: "The main device is out of reach. Add this device once more.")
         case "join/no_answer": String(localized: "The main device did not answer. Show a new code on it, then try again.")
         case "join/late": String(localized: "No device joined in time. Add the device again.")

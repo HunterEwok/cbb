@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 119129a23d43 -->
+<!-- source: 5f138cf46d4a -->
 # Instalación
 
 Para cualquiera que instale, actualice, verifique o desinstale Connect Beyond Borders en un ordenador, un router o un servidor doméstico. Para las apps de teléfono, tableta, reloj y televisor, consulta [Las apps](apps.md).
@@ -57,7 +57,7 @@ curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | s
 
 Esto instala `cbb` en `~/.local/bin` y lo ejecuta como un servicio de usuario de `systemd` mientras tengas la sesión abierta. No puede instalarse a la vez que una instalación para todo el sistema.
 
-Usa una instalación sin root solo cuando no sea posible una instalación normal. Como cualquier programa que se ejecute con tu cuenta de usuario puede leer sus archivos de claves, un dispositivo sin root nunca puede ser el **dispositivo principal**, un **administrador** ni un **hub** ([miembros sin root](how-it-works.md#rootless-members)). Una instalación sin root tampoco tiene reglas de cortafuegos, compatibilidad con TPM ni los ayudantes `--console` o `--uinput`.
+Usa una instalación sin root solo cuando no sea posible una instalación normal. Como cualquier programa que se ejecute con tu cuenta de usuario puede leer sus archivos de claves, un dispositivo sin root nunca puede ser el **dispositivo principal** ni un **administrador** ([miembros sin root](how-it-works.md#rootless-members)). Una instalación sin root tampoco tiene reglas de cortafuegos, compatibilidad con TPM ni los ayudantes `--console` o `--uinput`.
 
 - **Seguir funcionando tras cerrar sesión:** Si el instalador no puede activar la persistencia automáticamente, pide a un administrador que ejecute una vez `sudo loginctl enable-linger YOUR-USER`.
 - **Sin el ayudante:** Pasa `--no-helper --rootless` para omitir también `cbb-helper` (consulta [sin sudo en dispositivos pequeños](../../member/README.md#without-sudo-rootless)).
@@ -156,7 +156,7 @@ También puedes instalar desde el repositorio de paquetes `apk` del proyecto par
    apk update && apk add cbb
    ```
 
-`apk del cbb` quita el paquete y conserva las claves en `/etc/cbb`. Ten en cuenta que las compilaciones para routers `mips` y `mipsle` solo sincronizan en la red local (sin sincronización por internet).
+`apk del cbb` quita el paquete y conserva las claves en `/etc/cbb`.
 
 ## FreeBSD
 
@@ -219,7 +219,7 @@ Mantén todos los dispositivos de un grupo en la misma versión. Consulta [Versi
   - Comprobar si hay una versión más nueva: `cbb update -check`
   - Instalar la versión firmada más reciente: `sudo cbb update` (en Windows, ejecuta `cbb update` en una terminal de administrador; en Linux sin root, ejecuta `cbb update` sin `sudo`; en SteamOS, ejecuta `sudo /opt/cbb/bin/cbb update`).
 
-  `cbb update` conserva tus ajustes y claves, instala solo versiones firmadas por el proyecto, rechaza versiones anteriores y restaura automáticamente la versión previa si el servicio actualizado no arranca en un minuto. Volver a ejecutar el comando original de `get.sh` o `get.ps1` también actualiza. En un Mac configurado con el `.pkg`, también actualiza la app, que se vuelve a abrir sola.
+  `cbb update` conserva tus ajustes y claves, instala solo versiones firmadas por el proyecto, rechaza versiones anteriores y restaura automáticamente la versión previa si el servicio actualizado no arranca en un minuto. Volver a ejecutar el comando original de `get.sh` o `get.ps1` también actualiza. Un ordenador sin acceso a internet también se actualiza, desde un dispositivo de su grupo que ya tenga la nueva versión. En un Mac configurado con el `.pkg`, también actualiza la app, que se vuelve a abrir sola.
 - **Homebrew:** Ejecuta `brew upgrade cbb` y luego vuelve a ejecutar el comando `install.sh` de la sección [Mac](#mac) o [Linux](#linux).
 - **winget:** Ejecuta `winget upgrade HunterEwok.cbb` y luego ejecuta `cbb install` en una terminal de administrador.
 - **Docker:** Ejecuta `docker compose -f compose.home.yaml pull` y vuelve a crear el contenedor.
@@ -285,6 +285,6 @@ El instalador avisa cuando hay otro `cbb` en tu `PATH`, como una copia antigua d
 
 Al desinstalar se eliminan el programa, el servicio en segundo plano, el agente del portapapeles, el temporizador de actualizaciones, las reglas de cortafuegos añadidas por el instalador y (en macOS) `/Applications/CBB.app` si se instaló desde el `.pkg`. Las claves de tu dispositivo y el estado del grupo permanecen en disco para que, al volver a instalar, el dispositivo regrese al mismo grupo.
 
-- **Borrar también las claves y el estado del grupo:** Añade `--purge` en sistemas Unix, o ejecuta `uninstall.ps1 -Purge` en un PowerShell de administrador en Windows. Después, quita el dispositivo del grupo desde un dispositivo administrador (`sudo cbb remove NAME` o en la app del teléfono).
+- **Borrar también las claves y el estado del grupo:** Añade `--purge` en sistemas Unix, o ejecuta `uninstall.ps1 -Purge` en un PowerShell de administrador en Windows. Después, quita el dispositivo del grupo desde el dispositivo principal (`sudo cbb remove NAME` o en la app del teléfono).
 - **Abandonar el grupo sin desinstalar:** Ejecuta `sudo cbb leave` (sin `sudo` en Linux sin root, o `cbb leave` en una terminal de administrador en Windows). Esto borra las claves del dispositivo y los archivos del grupo mientras mantiene instalado Connect Beyond Borders para que el dispositivo pueda volver a unirse a un grupo. En el dispositivo principal, mientras queden otros dispositivos, añade `-close`: el grupo termina para todos ellos. Vuelve a ejecutar allí `cbb leave` cuando todos hayan estado encendidos: los que estaban apagados lo saben por él.
   Los dispositivos del grupo que están encendidos lo quitan de sus listas al instante.

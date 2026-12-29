@@ -34,10 +34,10 @@ enum RecoveryInput: Equatable, Sendable {
 }
 
 /// A device that proved it knows an invitation's secret, which the person
-/// admits or not: its name, its system and the fingerprint it shows.
+/// admits or not: its name, what it says it is and the fingerprint it shows.
 struct Asking: Equatable, Sendable {
     var name: String
-    var os: String
+    var kind: Cbb_Api_V1_DeviceKind
     var fingerprint: String
 }
 
@@ -60,9 +60,8 @@ final class LiveGroup: GroupController {
     /// by itself.
     var onPanic: ((String) -> Void)?
     enum Failure: Error, Equatable {
-        case unreachable, noNetwork, timedOut, notAdmin, notRoot, noGroup, rootLeaves([String]), hubUnreachable
-        /// The device a command or a fetch needs is not connected, nor is a
-        /// hub that passes it on.
+        case unreachable, noNetwork, timedOut, notAdmin, notRoot, noGroup, rootLeaves([String])
+        /// The device a command or a fetch needs is not connected.
         case notConnected
         /// This phone is muted: its copies do not reach the group.
         case muted
@@ -250,11 +249,17 @@ final class LiveGroup: GroupController {
     /// What the phone does for the engine (Engine.Host): it seals and opens
     /// the keys of the group owner only while an action the person asked for
     /// holds their key unlocked; it passes the engine's events on in order,
-    /// logs its lines, and carries APDUs to the YubiKey of a card step.
-    final class PhoneHost: Engine.OwnerHost, @unchecked Sendable {
+    /// logs its lines, and carries APDUs to the YubiKey of a card step. The
+    /// owner key itself is born in the Secure Enclave from iOS 26 on, and
+    /// signs under the same check.
+    final class PhoneHost: Engine.ChipHost, @unchecked Sendable {
         private let lock = NSLock()
         private var owner: [UUID: LAContext] = [:]
         private var card: SmartCard?
+        /// Each signature takes the check of the action it is for, so that
+        /// none lasts longer than the check.
+        private lazy var chip = ChipOwnerKey(CheckedOwnerChip { [weak self] in self?.check })
+        private var check: LAContext? { lock.withLock { owner.values.first } }
         private let yield: AsyncStream<ApiEvent>.Continuation
         /// The engine's events, in the order it sent them.
         let events: AsyncStream<ApiEvent>
@@ -262,6 +267,8 @@ final class LiveGroup: GroupController {
         init() {
             let (s, c) = AsyncStream<ApiEvent>.makeStream()
             (events, yield) = (s, c)
+            // Here, before the engine's threads come.
+            _ = chip
         }
 
         /// Lets the engine seal and open the keys of the group owner by the
@@ -289,7 +296,7 @@ final class LiveGroup: GroupController {
         /// that is gone is none, and the engine says so (records/key_lost):
         /// a new one would open nothing.
         func ownerKey(open: Bool, _ bytes: Data) throws -> Data {
-            guard let check = lock.withLock({ owner.values.first }) else {
+            guard let check else {
                 throw Engine.Failure(code: "app/locked", kind: .refused,
                                      message: "The group's key opens only for an action the person asked for.")
             }
@@ -297,6 +304,20 @@ final class LiveGroup: GroupController {
             let k = try OwnerKey(KeychainIdentity.loadKey(label: LiveGroup.caLabel, context: check))
             return try open ? k.open(bytes) : k.seal(bytes)
         }
+
+        func chipMake() throws -> ChipKey { try chip.make() }
+
+        /// The person was asked before the engine was (`unlockOwnerKey`),
+        /// anew for a group that is made or moves here.
+        func chipSign(_ bytes: Data, with reference: Data, for _: Engine.ChipPurpose,
+                      answer: @escaping @Sendable (Result<Data, ChipFailure>) -> Void) {
+            chip.sign(bytes, with: reference, reason: "", askAgain: true) { result in answer(result.map(\.signature)) }
+        }
+
+        func chipCancel() { chip.cancel() }
+
+        /// The Secure Enclave keeps nothing: a key is gone with its reference.
+        func chipKeepOnly(_: [Data]) {}
 
         func event(_ event: ApiEvent) { yield.yield(event) }
 
@@ -564,14 +585,12 @@ final class LiveGroup: GroupController {
             let id = d.id.hex
             let me = d.self_p
             var c = AppModel.Computer(id: id, name: d.displayName.isEmpty ? d.name : d.displayName, online: me || d.online)
-            c.throughHub = !me && d.throughHub
             c.role = d.kind == .phone ? "phone" : d.kind == .watch ? "watch" : "member"
             c.os = d.os.isEmpty ? nil : d.os
             c.isSelf = me
             c.admin = d.admin
             c.isRoot = d.root
             c.may = Set(d.actions)
-            c.hub = d.relay
             c.keys = switch d.key {
             case .keyFiles: "file"
             case .keyHardware: "hardware"
@@ -585,11 +604,6 @@ final class LiveGroup: GroupController {
             c.syncOff = me ? syncOffUntilMS.flatMap { AppModel.Hold(ms: $0) } : nil
             return c
         }
-    }
-
-    /// The devices directly connected now, by hex ID.
-    private var connectedIDs: Set<String> {
-        Set(list.filter { !$0.self_p && $0.online && !$0.throughHub }.map(\.id.hex))
     }
 
     /// Reads the app's state from the engine now (state.get), for a moment
@@ -714,9 +728,11 @@ final class LiveGroup: GroupController {
 
     /// Lets the engine use the key of the keys of the group owner after Face
     /// ID, until host.lock. The phone makes no key here: a new one comes when
-    /// the engine asks to seal (PhoneHost.ownerKey).
-    private func unlockOwnerKey(reason: String) async throws -> UUID {
+    /// the engine asks to seal (PhoneHost.ownerKey). With `anew`, for a group
+    /// that is made or moves here, an earlier check does not do.
+    private func unlockOwnerKey(reason: String, anew: Bool = false) async throws -> UUID {
         guard Self.secureEnclave else { throw Self.keysInFile }
+        if anew { authorization.end() }
         // For the watch the phone may be locked in a pocket: the password
         // the watch sent opens the key, and nothing is asked here.
         if let password = Self.watchPassword {
@@ -815,7 +831,7 @@ final class LiveGroup: GroupController {
     /// did; an app that ends before leaves no group.
     func newGroup() async throws -> RecoverySheet {
         guard !inGroup, engine != nil else { throw Failure.noGroup }
-        let token = try await unlockOwnerKey(reason: String(localized: "Create a group", bundle: .app))
+        let token = try await unlockOwnerKey(reason: String(localized: "Create a group", bundle: .app), anew: true)
         defer { host.lock(token) }
         var open = Cbb_Api_V1_ProcessOpen()
         open.createGroup.name = Self.validName(UIDevice.current.name)
@@ -937,22 +953,21 @@ final class LiveGroup: GroupController {
     }
 
     /// Joins a group from afar by a remote invitation's text
-    /// (docs/protocol.md, section 12): this phone dials the group's hub
-    /// and shows its fingerprint (shown) for the inviting admin to compare; once admitted, the group runs. A hub that
-    /// never answered is hubUnreachable.
+    /// (docs/protocol.md, section 12): this phone reaches the group
+    /// through its server and shows its fingerprint (shown) for the main
+    /// device's person to compare; once admitted, the group runs.
     func joinByInvite(_ text: String, shown: @escaping @MainActor (String) -> Void) async throws {
         guard !inGroup else { return }
         var open = Cbb_Api_V1_ProcessOpen()
         (open.join.invite, open.join.name, open.join.consent) = (text, Self.validName(UIDevice.current.name), true)
         let opened = try await ask(.processOpen(open), "process.open") { if case let .processOpen(o) = $0 { o } else { nil } }
-        try await follow(opened.process, opened.state, invite: true, shown)
+        try await follow(opened.process, opened.state, shown)
     }
 
     /// Follows a joining process to its end: on done the group runs here.
-    private func follow(_ p: String, _ first: Cbb_Api_V1_ProcessState, invite: Bool, _ shown: @MainActor (String) -> Void) async throws {
+    private func follow(_ p: String, _ first: Cbb_Api_V1_ProcessState, _ shown: @MainActor (String) -> Void) async throws {
         defer { closeProcess(p) }
         var st = first
-        var answered = false
         var fingerprint = ""
         while true {
             try Task.checkCancellation()
@@ -962,14 +977,12 @@ final class LiveGroup: GroupController {
                     fingerprint = f.fingerprint
                     shown(fingerprint)
                 }
-            case .connecting?, .confirm?, .sentToRoot?:
-                answered = true
             case .done?:
                 try modeBox.newDevice()
                 joined()
                 return
             case let .failed(f)?:
-                if !f.retry { throw invite && !answered ? Failure.hubUnreachable : Engine.Failure(f.error) }
+                if !f.retry { throw Engine.Failure(f.error) }
             case .closed?:
                 throw Failure.timedOut
             default:
@@ -991,7 +1004,7 @@ final class LiveGroup: GroupController {
 
     // MARK: Inviting from afar
 
-    /// Opens a remote invitation through a hub of the group
+    /// Opens a remote invitation through the group's server
     /// (docs/protocol.md, section 12), for one device,
     /// for lifetime seconds. ask asks the user whether to admit a device
     /// that proved it knows the secret; on yes Face ID unlocks the group's
@@ -1011,7 +1024,8 @@ final class LiveGroup: GroupController {
                 Task { @MainActor [weak self] in await self?.answerInvited(p, after: st, ask: ask, reason: reason, ended: ended) }
                 let expires = c.expiresMs > 0 ? Date(timeIntervalSince1970: TimeInterval(c.expiresMs) / 1000)
                     : Date().addingTimeInterval(TimeInterval(lifetime))
-                return AppModel.Invitation(text: c.invite, expires: expires, cancel: { [weak self] in self?.closeProcess(p) })
+                let own = await awayState()?.server.secretPath == true
+                return AppModel.Invitation(text: c.invite, expires: expires, ownServer: own, cancel: { [weak self] in self?.closeProcess(p) })
             }
             if case let .failed(f)? = st.state, !f.retry {
                 closeProcess(p)
@@ -1021,10 +1035,15 @@ final class LiveGroup: GroupController {
         }
     }
 
+    /// The person's answer, once it is there.
+    @MainActor private final class Given {
+        var yes: Bool?
+    }
+
     /// Follows an open invitation: asks the user about each device that
     /// used it and, on yes, unlocks the group's key with Face ID for its
     /// record, until the invitation ends.
-    private func answerInvited(_ p: String, after first: Cbb_Api_V1_ProcessState, ask: @MainActor (Asking) async -> Bool, reason: String,
+    private func answerInvited(_ p: String, after first: Cbb_Api_V1_ProcessState, ask: @escaping @MainActor (Asking) async -> Bool, reason: String,
                                ended: @MainActor (Result<String, Error>) -> Void) async {
         var token: UUID?
         defer {
@@ -1036,12 +1055,24 @@ final class LiveGroup: GroupController {
             while true {
                 switch st.state {
                 case let .confirm(c)?:
-                    // The window waits for the user, up to the 5 minutes the
-                    // device waits.
-                    var yes = await ask(Asking(name: c.name, os: c.os, fingerprint: c.fingerprint))
+                    // The question stands until the person answers it, or
+                    // the invitation ends without them.
+                    let question = Asking(name: c.name, kind: c.kind, fingerprint: c.fingerprint)
+                    let given = Given()
+                    let asking = Task { @MainActor in given.yes = await ask(question) }
+                    var now = st
+                    while given.yes == nil, now.version == st.version { now = try await next(p, st.version) }
+                    guard let yes = given.yes else {
+                        asking.cancel()
+                        await asking.value
+                        st = now
+                        continue
+                    }
                     if yes, token == nil {
                         token = try? await unlockGroupKey(reason: reason)
-                        yes = token != nil
+                        // Not a no to the device, which would end the
+                        // invitation: the question comes back.
+                        if token == nil { continue }
                     }
                     var a = Cbb_Api_V1_ProcessAnswer()
                     // The version of the question asked, so that a late
@@ -1146,27 +1177,6 @@ final class LiveGroup: GroupController {
         return false
     }
 
-    /// Makes an admin computer a hub through the project's forwarder; the
-    /// computer answers whether it is one.
-    func makeHub(_ id: String) async throws {
-        var s = Cbb_Api_V1_AwayServe()
-        (s.device, s.on) = (Data(hex: id) ?? Data(), true)
-        try await answered(id) {
-            try await admin(String(localized: "Make a computer a hub", bundle: .app), .awayServe(s))
-        }
-    }
-
-    /// Stops a computer being a hub: the hub command off, which the
-    /// computer answers.
-    func stopHub(_ id: String) async throws {
-        var s = Cbb_Api_V1_AwayServe()
-        // The person saw whether the group keeps another hub.
-        (s.device, s.on, s.force) = (Data(hex: id) ?? Data(), false, true)
-        try await answered(id) {
-            try await admin(String(localized: "Stop a computer being a hub", bundle: .app), .awayServe(s))
-        }
-    }
-
     /// Takes an admin's rights back on the root phone, after Face ID: the
     /// device stays in the group as a member (cbb admin -revoke).
     func takeAdmin(_ id: String) async throws {
@@ -1225,8 +1235,7 @@ final class LiveGroup: GroupController {
 
     /// Mutes a device for the whole group for forMS milliseconds, 0 for
     /// until it is unmuted, or with on false ends its mute: a command
-    /// confirmed by this phone's person with Face ID, passed on
-    /// by a hub when this phone is not connected to it.
+    /// confirmed by this phone's person with Face ID.
     func setMuted(_ id: String, _ on: Bool, forMS: Int64 = 0) async throws {
         guard isAdmin else { throw Failure.notAdmin }
         var c = Cbb_Api_V1_CommandSend()
@@ -1336,9 +1345,19 @@ final class LiveGroup: GroupController {
 
     // MARK: Changing the root
 
-    /// The change of root under way: its process, the recovery key it read
-    /// and the devices left out last; nil when none is.
-    private var changing: (process: String, recovery: RecoveryInput, leftOut: [String])?
+    /// The change of root under way: its process, the recovery key it read,
+    /// the devices left out last and the version of the list shown; nil when
+    /// none is.
+    private var changing: (process: String, recovery: RecoveryInput, leftOut: [String], version: UInt64)?
+
+    /// The engine asks for a step that no screen here shows yet, as the
+    /// group's new recovery key.
+    private static func notYet(_ step: String) -> Engine.Failure {
+        var e = Cbb_Api_V1_Error()
+        (e.code, e.kind, e.message) = ("bus/not_built", .refused, "This app has no screen for this step yet.")
+        e.details = "change_root: \(step)"
+        return Engine.Failure(e)
+    }
 
     /// Who stays after moving the group's root to this phone with the
     /// recovery key (docs/design.md, "Changing the root"): the list the
@@ -1352,7 +1371,7 @@ final class LiveGroup: GroupController {
             var open = Cbb_Api_V1_ProcessOpen()
             open.changeRoot = .init()
             let p = try await ask(.processOpen(open), "process.open") { if case let .processOpen(o) = $0 { o.process } else { nil } }
-            changing = (p, recovery, [])
+            changing = (p, recovery, [], 0)
             do {
                 var a = Cbb_Api_V1_ProcessAnswer()
                 a.process = p
@@ -1387,26 +1406,27 @@ final class LiveGroup: GroupController {
         let st = try await next(c.process, 0, timeoutMS: 0)
         if case let .failed(f)? = st.state { throw Engine.Failure(f.error) }
         guard case let .preview(p)? = st.state else { throw Engine.Mismatch("process.next change_root") }
+        changing?.version = st.version
         return p
     }
 
     /// Moves the group's root to this phone as the preview of recovery and
     /// leaveOut showed it: a new key in the Secure Enclave behind Face
     /// ID for the keys of the group owner, which the recovery key gives.
-    /// The screen lets the person
-    /// confirm only with overWaiting when a change already waits for its
-    /// records; the engine then writes over it.
-    func changeRoot(_ recovery: RecoveryInput, leaveOut: [String], overWaiting _: Bool) async throws {
+    func changeRoot(_ recovery: RecoveryInput, leaveOut: [String]) async throws {
         _ = try await changePreview(recovery, leaveOut: leaveOut, plugged: {})
-        guard let p = changing?.process else { throw Failure.unreachable }
-        let token = try await unlockOwnerKey(reason: String(localized: "Make this phone the group's main device", bundle: .app))
+        guard let c = changing else { throw Failure.unreachable }
+        let p = c.process
+        let token = try await unlockOwnerKey(reason: String(localized: "Make this phone the group's main device", bundle: .app), anew: true)
         defer { host.lock(token) }
         var a = Cbb_Api_V1_ProcessAnswer()
-        (a.process, a.confirm) = (p, true)
+        (a.process, a.version, a.confirm) = (p, c.version, true)
         try await call(.processAnswer(a))
         let st = try await next(p, 0, timeoutMS: 0)
         if case let .failed(f)? = st.state { throw Engine.Failure(f.error) }
+        // Whatever else it is, the group has not moved.
         cancelChangeRoot()
+        guard case .done? = st.state else { throw Self.notYet("after the list") }
         await refresh()
     }
 
@@ -1427,7 +1447,7 @@ final class LiveGroup: GroupController {
     /// phone its main device. Every device stays; the group runs at once.
     func restoreGroup(_ recovery: RecoveryInput) async throws {
         guard !inGroup, engine != nil else { return }
-        let token = try await unlockOwnerKey(reason: String(localized: "Make this phone the group's main device", bundle: .app))
+        let token = try await unlockOwnerKey(reason: String(localized: "Make this phone the group's main device", bundle: .app), anew: true)
         defer { host.lock(token) }
         do {
             var open = Cbb_Api_V1_ProcessOpen()
@@ -1455,6 +1475,8 @@ final class LiveGroup: GroupController {
                     throw Engine.Failure(f.error)
                 case .closed?:
                     throw Failure.timedOut
+                case .preview?, .showRecovery?:
+                    throw Self.notYet("the list and the new recovery key")
                 default:
                     break
                 }
@@ -1488,20 +1510,16 @@ final class LiveGroup: GroupController {
     }
 
     /// Sync over the internet as Home shows it; nil without a group.
-    func awayStatus() async -> (on: Bool, status: AwayFromHome.Status, error: Error?, hub: String?, hubs: [String])? {
+    func awayStatus() async -> (on: Bool, status: ServerLink.Status, error: Error?)? {
         guard inGroup else { return nil }
         let a = await awayState()
-        let connected = connectedIDs
-        let status = AwayFromHome.status(a) { connected.contains($0) }
-        let error = a.flatMap { $0.error.isEmpty ? nil : AwayFailure(message: AwayFromHome.reason($0.error, $0.detail)) }
-        let id = a?.hub.id.hex ?? ""
-        let hub = id.isEmpty || status == .connecting ? nil : id
-        return (a?.on == true, status, error, hub, id.isEmpty ? [] : [id])
+        let error = a.flatMap { $0.server.error.isEmpty ? nil : AwayFailure(message: ServerLink.reason($0.server.error, $0.server.detail)) }
+        return (a?.on == true, ServerLink.status(a), error)
     }
 
     /// Turns sync over the internet on or off; on means the person agreed to
     /// reach a server on the internet.
-    func setAwayFromHome(_ on: Bool) async throws {
+    func setInternet(_ on: Bool) async throws {
         guard inGroup else { throw Failure.noGroup }
         var s = Cbb_Api_V1_AwaySet()
         (s.on, s.consent) = (on, on)
@@ -1536,20 +1554,11 @@ final class LiveGroup: GroupController {
         guard !waiting.isEmpty, inGroup, await connected() else { return }
         for (folder, item) in waiting {
             do {
-                if let text = item.text {
-                    var s = Cbb_Api_V1_ClipSend()
-                    s.text = text
-                    s.secret = item.secret ?? false
-                    try await call(.clipSend(s))
-                } else {
-                    let parts: [Cbb_Api_V1_MediaPart] = try item.parts.map { p in
-                        var m = Cbb_Api_V1_MediaPart()
-                        m.data = try Data(contentsOf: folder.appendingPathComponent(p.file))
-                        if let path = p.path { m.path = path } else { m.type = p.type ?? "application/octet-stream" }
-                        return m
-                    }
-                    if !parts.isEmpty { _ = try await sendMedia(parts) }
-                }
+                var s = Cbb_Api_V1_ClipSend()
+                s.text = item.text
+                s.secret = item.secret ?? false
+                let copy = try await sendText(s)
+                order.sent(at: copy.place, before: order.writes)
                 ShareQueue.remove(folder)
             } catch {
                 syncLog.error("sending what was shared: \(String(reflecting: error), privacy: .public)")
@@ -1744,29 +1753,28 @@ final class LiveGroup: GroupController {
     /// its lifetime.
     nonisolated private static func isSecret(_ c: Cbb_Api_V1_Copy) -> Bool { c.kind == .secret || c.kind == .secretHidden }
 
+    /// Which copy this phone's clipboard has.
+    private var order = BoardOrder()
+
     /// Puts a copy from another device in this phone's clipboard: a text,
     /// an image fetched whole, or files saved in Files, or one image or
-    /// video in Photos (true); then it waits no more.
+    /// video in Photos (true); then it waits no more. A text or an image goes in
+    /// over the copy at the place over, its own without one, and not over a newer.
     @discardableResult
-    private func take(_ c: Cbb_Api_V1_Copy) async throws -> Bool {
+    private func take(_ c: Cbb_Api_V1_Copy, over: UInt64? = nil) async throws -> Bool {
         var photos = false
-        var wrote: String?
         guard inGroup else { throw PendingGroup.Failure.noComputers }
         if c.kind == .files {
             guard await connected() else { throw PendingGroup.Failure.noComputers }
             photos = try await save(c)
         } else if let part = Images.part(of: c) {
-            wrote = try await receive(c, image: part)
-        } else if !c.text.isEmpty {
-            write(c.text, secret: Self.isSecret(c), ttlMS: c.ttlMs > 0 ? Int64(clamping: c.ttlMs) : nil)
-            wrote = c.text
+            try await receive(c, image: part, over: over ?? c.place)
+        } else if !c.text.isEmpty, order.put(over: over ?? c.place) {
+            write(c)
         }
         var t = Cbb_Api_V1_ClipTook()
         t.copy = c.id
         _ = try? await call(.clipTook(t))
-        // The app's own write is no copy: neither the next opening nor the
-        // button reads it back while the change count stays.
-        if let wrote { seen(UIPasteboard.general.changeCount, key: wrote) }
         return photos
     }
 
@@ -1830,6 +1838,7 @@ final class LiveGroup: GroupController {
     func opened(mayRead: Bool) async throws -> AppModel.SyncResult? {
         guard inGroup else { return nil }
         _ = await connected()
+        let before = order.writes
         let count = UIPasteboard.general.changeCount
         let changed = count != seenCount
         if changed && !mayRead { return nil }
@@ -1841,7 +1850,7 @@ final class LiveGroup: GroupController {
         let s = try await decide(.clipOpened(o), "clip.opened")
         // Opening is the phone syncing by itself, so it follows the sync mode:
         // in the mode receive it sends nothing, in the mode send it takes nothing.
-        if s.sends, let board, Member.sends(syncMode) { return try await send(board) }
+        if s.sends, let board, Member.sends(syncMode) { return try await send(board, before: before).result }
         guard s.hasCopy, Member.receives(syncMode) else { return nil }
         let photos = try await take(s.copy)
         return fetched(s.copy, photos: photos)
@@ -1857,6 +1866,7 @@ final class LiveGroup: GroupController {
     func sync(board given: AppModel.Board?, secret: Bool) async throws -> AppModel.SyncResult {
         guard inGroup else { throw PendingGroup.Failure.noComputers }
         var board: AppModel.Board
+        let before = order.writes
         let count = UIPasteboard.general.changeCount
         if count == seenCount, let own = seenKey {
             // What the app itself wrote is still there: not read back.
@@ -1866,40 +1876,50 @@ final class LiveGroup: GroupController {
         var b = Cbb_Api_V1_ClipButton()
         b.board = board.key ?? ""
         let s = try await decide(.clipButton(b), "clip.button")
+        // An image goes to one device, from its page: it stays in the clipboard.
+        if s.sends, board.own == nil, board.image != nil { throw PendingGroup.Failure.mediaToOneDevice }
         var sent: AppModel.SyncResult?
-        if s.sends, board.own == nil { sent = try await send(board) }
+        var over = s.copy.place
+        if s.sends, board.own == nil {
+            // The group's copy goes in after the phone's own went, though that is the newer one.
+            let own = try await send(board, before: before)
+            (sent, over) = (own.result, max(over, own.place))
+        }
         guard s.hasCopy else {
             if let sent { return sent }
             if !(await connected()) { throw PendingGroup.Failure.noComputers }
             return .nothingNew
         }
-        let photos = try await take(s.copy)
+        let photos = try await take(s.copy, over: over)
         let got = fetched(s.copy, photos: photos)
         if sent != nil, case let .fetched(from, preview) = got { return .swapped(from: from, preview: preview) }
         return got
     }
 
-    /// Sends what the clipboard held to the group.
-    /// Text goes without a connection: the member keeps it as the group's
-    /// copy and hands it to each peer as its connection opens. An image
-    /// waits for a computer, which fetches it from the phone.
-    private func send(_ board: AppModel.Board) async throws -> AppModel.SyncResult {
+    /// Sends the text that the clipboard held to the group, once: a device that
+    /// is not connected finds it in its mailbox. It held it when `order.writes`
+    /// was before, and holds it again when an older copy went over it meanwhile
+    /// and the user copied nothing since. Answers with the place of its copy too.
+    private func send(_ board: AppModel.Board, before: UInt64) async throws -> (result: AppModel.SyncResult, place: UInt64) {
         try notMuted()
-        if let image = board.image {
-            guard await connected() else { throw PendingGroup.Failure.noComputers }
-            var p = Cbb_Api_V1_MediaPart()
-            (p.type, p.data) = (image.type, image.data)
-            _ = try await sendMedia([p])
-        } else if let t = board.text {
+        var place: UInt64 = 0
+        if let t = board.text {
             var s = Cbb_Api_V1_ClipSend()
             (s.text, s.secret) = (t, board.secret)
-            try await call(.clipSend(s))
+            let copy = try await sendText(s)
+            place = copy.place
+            if order.sent(at: place, before: before), UIPasteboard.general.changeCount == seenCount { write(copy) }
         }
-        return .sent(to: devices.filter { $0.online && !$0.isSelf }.map(\.name).sorted())
+        return (.sent(to: devices.filter { $0.online && !$0.isSelf }.map(\.name).sorted()), place)
     }
 
-    /// Sends images or files: the computers fetch them from this phone.
-    /// Answers the copy as sent.
+    /// Sends a text and answers with the copy it made.
+    private func sendText(_ s: Cbb_Api_V1_ClipSend) async throws -> Cbb_Api_V1_Copy {
+        try await ask(.clipSend(s), "clip.send") { if case let .clipSend(r) = $0 { r.copy } else { nil } }
+    }
+
+    /// A copy of images or files, which stays on this phone until a paste
+    /// command names it.
     private func sendMedia(_ parts: [Cbb_Api_V1_MediaPart]) async throws -> Cbb_Api_V1_Copy {
         var m = Cbb_Api_V1_ClipSendMedia()
         m.parts = parts
@@ -2013,37 +2033,44 @@ final class LiveGroup: GroupController {
     }
 
     /// Fetches a computer's image whole and puts it on this phone's
-    /// clipboard, with its text.
-    /// Answers the key the core compares the image by.
-    private func receive(_ c: Cbb_Api_V1_Copy, image part: Cbb_Api_V1_MediaPart) async throws -> String {
+    /// clipboard, with its text, unless a copy newer than the one at the place
+    /// over came meanwhile.
+    private func receive(_ c: Cbb_Api_V1_Copy, image part: Cbb_Api_V1_MediaPart, over: UInt64) async throws {
         let (dir, parts) = try await fetch(c, limit: Images.maxCopy)
         defer { try? FileManager.default.removeItem(at: dir) }
         guard let got = parts.first(where: { !$0.dir && $0.type == part.type }) else { throw Content.Failure.noParts }
         let data = try Data(contentsOf: URL(fileURLWithPath: got.file))
         let type = part.type.isEmpty ? "image/png" : part.type
-        Images.write(data, type: type, alt: c.text)
+        let key = Images.Copied(type: type, data: data).key
+        if order.put(over: over) {
+            Images.write(data, type: type, alt: c.text)
+            seen(UIPasteboard.general.changeCount, key: key)
+        }
         await Gallery.keep(data, type: type)
-        return Images.Copied(type: type, data: data).key
     }
 
     /// How long a secret stays in the clipboard when it carries no lifetime
     /// of its own (docs/design.md, "Secrets").
     nonisolated static let secretTTL: TimeInterval = 60
 
-    /// Puts a text into the phone's clipboard; a secret stays on this phone
-    /// only and for its lifetime, as its sender stamped it.
-    private func write(_ text: String, secret: Bool, ttlMS: Int64? = nil) {
+    /// Puts the text of a copy into the phone's clipboard; a secret stays on
+    /// this phone only and for its lifetime, as its sender stamped it.
+    private func write(_ c: Cbb_Api_V1_Copy) {
+        let text = c.text
         // Local only: the group carries its copies itself, and Universal
         // Clipboard would hand them to Apple devices outside it. A secret
         // is marked concealed, as password managers mark theirs, and leaves
         // when its lifetime ends.
-        if secret {
-            let ttl = ttlMS.map { TimeInterval($0) / 1000 } ?? Self.secretTTL
+        if Self.isSecret(c) {
+            let ttl = c.ttlMs > 0 ? TimeInterval(c.ttlMs) / 1000 : Self.secretTTL
             UIPasteboard.general.setItems([[UTType.plainText.identifier: text, Self.concealedType: Data()]],
                                           options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(ttl)])
         } else {
             UIPasteboard.general.setItems([[UTType.plainText.identifier: text]], options: [.localOnly: true])
         }
+        // The app's own write is no copy: neither the next opening nor the
+        // button reads it back while the change count stays.
+        seen(UIPasteboard.general.changeCount, key: text)
     }
 
     // MARK: Names and keys

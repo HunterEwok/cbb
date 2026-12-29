@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 4113ab070ad8 -->
+<!-- source: 45865bc5bb6d -->
 # Kubandika kwa mbali
 
 Kwa yeyote anayetaka kubandika maandishi, picha, au faili kutoka kwenye simu au kompyuta nyingine moja kwa moja kwenye programu iliyolengwa kwenye kompyuta — kwa mfano, nywila kwenye sehemu ya kuingia, amri kwenye terminal, au picha ya skrini kwenye gumzo.
@@ -49,10 +49,10 @@ Endesha `cbb paste -on DEVICE` kwenye terminal (`DEVICE` ni jina la kifaa lengwa
 echo 'the text' | cbb paste -on DEVICE              # paste text from standard input
 cbb paste -on DEVICE                                # paste this computer's clipboard text
 cbb paste -on DEVICE -type < note.txt               # type text key by key (up to 4 KiB)
-cbb paste -on DEVICE -enter -secret < pass.txt      # paste as a secret and press Enter
+cbb paste -on DEVICE -enter -hidden < pass.txt      # paste a hidden text and press Enter
 cbb paste -on DEVICE photo.jpg notes/               # paste files into the focused app
 cbb paste -on DEVICE -image screenshot.png          # paste a PNG or JPEG as an image
-cbb paste -on DEVICE -copy                          # paste the group's current image or files
+cbb paste -on DEVICE -copy                          # paste this computer's image or files
 ```
 
 **Matokeo:** Amri huchapisha `Pasted on DEVICE.` wakati kifaa lengwa kinapokubali na kuwasilisha ubandikaji, au huripoti sababu kamili ambayo kifaa lengwa kilikataa.
@@ -76,7 +76,7 @@ Kompyuta huchagua yenyewe jinsi ya kuingiza maandishi, kwa hivyo huhitaji kuchag
 - Kwanza **hubandika**. Kubandika hufanya kazi katika programu nyingi za eneo-kazi na hutumia maandishi (hadi MiB 1), picha, na faili.
 - Pale ambapo sehemu haikupokea ubandikaji, **huandika** maandishi kitufe kwa kitufe badala yake (hadi KiB 4). Inaweza kutambua hili kwenye macOS na katika visanduku vya kawaida vya maandishi vya Windows; maandishi yenye mikato ya mistari huandikwa tu ikiwa uliruhusu Enter.
 - Kwenye dirisha la kompyuta ya mbali au mashine pepe (Remote Desktop, VNC, Screen Sharing, VirtualBox na zinazofanana), huandika mara moja, kwa sababu ubandikaji ungebaki kwenye kompyuta hii.
-- Siri hubandikwa, na huandikwa tu ikiwa ubandikaji umeshindwa.
+- Maandishi yaliyofichwa hubandikwa, na huandikwa tu ikiwa ubandikaji umeshindwa.
 
 Kuandika hufanya kazi katika mipangilio mbalimbali ya kibodi kwenye X11, vikusanyaji vya Wayland vyenye itifaki ya kibodi pepe, Windows, na macOS. Kwenye GNOME na KDE kupitia kisanduku cha mfumo cha udhibiti wa mbali, kompyuta hubandika tu. Kutoka kwenye kompyuta, `cbb paste -type` huomba kuandika kwa makusudi.
 

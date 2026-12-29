@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! Builds for tests only, which a release never ships: the bench's
-//! time-scaled build (feature `benchtime`), the build that Go's service
-//! tests steer through their hooks (`testhooks`: the variables CBB_TEST_*,
-//! read through [`env`] and [`env_os`], and a few shorter waits) and the
+//! Builds for tests only, which a release never ships: the build that Go's
+//! service tests steer through their hooks (`testhooks`: the variables
+//! CBB_TEST_*, read through [`env_os`], and a few shorter waits) and the
 //! fuzzing build (`fuzzing`). A build without them reads no hook.
 //!
 //! Three guards keep them out of a release: such a build does not
@@ -15,8 +14,6 @@
 /// The test features this build was made with, empty for a build a release
 /// may ship.
 pub const FEATURES: &[&str] = &[
-    #[cfg(feature = "benchtime")]
-    "benchtime",
     #[cfg(feature = "testhooks")]
     "testhooks",
     #[cfg(feature = "fuzzing")]
@@ -28,20 +25,19 @@ pub const ENABLED: bool = !FEATURES.is_empty();
 
 /// The text a build for tests only carries in its binary, and only such a
 /// build: the release workflow refuses a program that holds it.
-#[cfg(any(feature = "benchtime", feature = "testhooks", feature = "fuzzing"))]
+#[cfg(any(feature = "testhooks", feature = "fuzzing"))]
 pub const MARKER: &str = "cbb-test-build-not-for-release";
 
 // The release workflow builds with CBB_RELEASE_BUILD=1: a test feature
 // there is a mistake in the build, which stops here.
-#[cfg(any(feature = "benchtime", feature = "testhooks", feature = "fuzzing"))]
+#[cfg(any(feature = "testhooks", feature = "fuzzing"))]
 const _: () = assert!(
     option_env!("CBB_RELEASE_BUILD").is_none(),
-    "a build for tests only (feature benchtime, testhooks or fuzzing) cannot be a release's"
+    "a build for tests only (feature testhooks or fuzzing) cannot be a release's"
 );
 
-/// Whether this build reads the tests' hooks: the bench's and the service
-/// tests' builds only.
-pub const HOOKS: bool = cfg!(any(feature = "benchtime", feature = "testhooks"));
+/// Whether this build reads the tests' hooks: the service tests' build only.
+pub const HOOKS: bool = cfg!(feature = "testhooks");
 
 // A build that reads hooks is a test build, which the guards above catch.
 const _: () = assert!(!HOOKS || ENABLED);
@@ -53,18 +49,12 @@ pub fn env_os(name: &str) -> Option<std::ffi::OsString> {
     if HOOKS { std::env::var_os(name) } else { None }
 }
 
-/// [`env_os`] as text; a value that is not UTF-8 is none.
-#[cfg(feature = "benchtime")]
-pub fn env(name: &str) -> Option<String> {
-    env_os(name)?.into_string().ok()
-}
-
 /// What `cbb version` adds to its first line: "" for a build a release may
 /// ship, or the marker and the test features.
 pub fn version_note() -> String {
-    #[cfg(any(feature = "benchtime", feature = "testhooks", feature = "fuzzing"))]
+    #[cfg(any(feature = "testhooks", feature = "fuzzing"))]
     return format!(" ({MARKER}: {})", FEATURES.join(", "));
-    #[cfg(not(any(feature = "benchtime", feature = "testhooks", feature = "fuzzing")))]
+    #[cfg(not(any(feature = "testhooks", feature = "fuzzing")))]
     String::new()
 }
 

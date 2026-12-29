@@ -11,27 +11,31 @@
 //! (`cbb_engine::cpb::disk`), and `network` has the group's other devices.
 
 use std::net::SocketAddr;
+use std::path::PathBuf;
 use std::sync::Weak;
 
 use cbb_api::v1::{self as api, event::Event as E, request::Op};
-#[cfg(test)]
-use cbb_core::bus::group::Missing;
 use cbb_core::bus::group::Recovery;
-use cbb_core::bus::message::Carries;
-#[cfg(test)]
-use cbb_engine::cpb::bus_error;
+use cbb_core::bus::message::{Carries, Release};
+use cbb_core::bus::moving::Key;
+use cbb_core::sheet::secret;
+use cbb_core::sheet::yubikey::{self, Which};
 use cbb_engine::cpb::disk::{Disk, FOLDER, Over, Vault};
 use cbb_engine::cpb::lan::Lan;
-use cbb_engine::cpb::{Command, Commander, Cpb, Home, Place, Setup, Start};
+use cbb_engine::cpb::moving::{Copies, Own};
+use cbb_engine::cpb::{Command, Commander, Copied, Cpb, Home, Place, Setup, Start};
 use cbb_engine::error::{self, Details};
 use cbb_engine::{Answer, Engine, capability};
 
+use super::clipboard::{self, Put};
 use super::*;
-use crate::{hub, piv};
+use crate::piv;
 use zeroize::Zeroizing;
 
 /// The order of the tiles, in the service's state folder.
 const ARRANGEMENT: &str = "arrangement.json";
+/// The files of other devices that nobody took yet, in the same folder.
+const RECEIVED: &str = "received";
 
 /// The service as the engine's place. The engine belongs to the service, so
 /// it holds it weakly.
@@ -41,6 +45,17 @@ impl Around {
     fn service(&self) -> Result<Arc<Service>, api::Error> {
         self.0.upgrade().ok_or_else(|| error::refused("engine/closed", "The engine stopped."))
     }
+}
+
+/// The one management key of a YubiKey that the person gave; a card that turns
+/// it down takes no more.
+fn typed(card: &api::process_answer::Card) -> impl FnMut(u8) -> Option<Zeroizing<Vec<u8>>> {
+    let management = Zeroizing::new(card.management.clone());
+    move |n| (n == 1 && !management.is_empty()).then(|| management.clone())
+}
+
+fn of_card(e: &crate::error::Error) -> api::Error {
+    error::failed("recovery/card", e.message()).details(e.for_log())
 }
 
 impl Place for Around {
@@ -81,9 +96,8 @@ impl Place for Around {
     }
 
     fn keep_arrangement(&self, bytes: &[u8]) -> Result<(), api::Error> {
-        files::write_atomic(&self.service()?.state_dir.join(ARRANGEMENT), bytes, 0o600).map_err(|e| {
-            error::failed("devices/arrange", "The order of the devices could not be kept.").details(e.for_log())
-        })
+        files::write_atomic(&self.service()?.state_dir.join(ARRANGEMENT), bytes, 0o600)
+            .map_err(|e| files::not_kept("devices/arrange", "The order of the devices could not be kept.", &e))
     }
 
     fn forget_group(&self, over: Option<Over>) -> Result<(), api::Error> {
@@ -103,6 +117,11 @@ impl Place for Around {
         let s = self.service()?;
         crate::admin::keys_allowed().map_err(|e| error::refused("group/keys", e.message()).details(e.details()))?;
         Ok(Box::new(crate::vault::Hardware::here(s.log.clone())))
+    }
+
+    #[cfg(unix)]
+    fn chip(&self) -> Result<Arc<dyn cbb_engine::cpb::chip::OwnerChip>, String> {
+        self.0.upgrade().ok_or("the engine stopped")?.chip()
     }
 
     fn keys_in_file(&self) -> bool {
@@ -129,25 +148,42 @@ impl Place for Around {
         }
     }
 
-    fn seal(&self, card: &api::process_answer::Card, recovery: &Recovery) -> Result<(), api::Error> {
+    fn seal(&self, card: &api::process_answer::Card, recovery: &Recovery) -> Result<yubikey::Place, api::Error> {
         let tag = recovery.tag();
-        let management = Zeroizing::new(card.management.clone());
-        // The one key the person gave; a card that turns it down takes no more.
-        let mut ask = |n: u8| (n == 1 && !management.is_empty()).then(|| management.clone());
         let sealed = piv::one_piv_card()
-            .and_then(|mut c| piv::recovery::seal(c.as_mut(), &card.pin, &recovery.seed, &tag, &mut ask));
-        sealed.map(drop).map_err(|e| error::failed("recovery/card", e.message()).details(e.for_log()))
+            .and_then(|mut c| piv::recovery::seal(c.as_mut(), &card.pin, &recovery.seed, &tag, &mut typed(card)));
+        sealed.map(|s| s.place).map_err(|e| of_card(&e))
     }
 
-    fn unseal(&self, card: &api::process_answer::Card, tag: Option<&str>) -> Result<Zeroizing<[u8; 32]>, api::Error> {
-        piv::recovery::open_one_of(&card.pin, tag)
-            .map_err(|e| error::failed("recovery/card", e.message()).details(e.for_log()))
+    fn unseal(&self, card: &api::process_answer::Card, which: Which<'_>) -> Result<Key, api::Error> {
+        let opened = piv::recovery::open_one_of(&card.pin, which).map_err(|e| of_card(&e))?;
+        Ok(Key { seed: secret(&opened.secret), place: Some(opened.place) })
     }
 
-    /// The tests have copies: nothing else brings one to a computer yet.
-    #[cfg(test)]
-    fn copies(&self) -> Result<Box<dyn cbb_engine::cpb::moving::Copies>, api::Error> {
-        self.service()?.copies.lock().unwrap().take().ok_or_else(|| bus_error(&Missing::Move.error()))
+    fn erase(
+        &self,
+        card: &api::process_answer::Card,
+        place: &yubikey::Place,
+        is: &dyn Fn(&[u8; 32]) -> bool,
+    ) -> Result<(), api::Error> {
+        piv::recovery::erase_one(&card.pin, place, is, &mut typed(card)).map_err(|e| of_card(&e))
+    }
+
+    fn copies(&self) -> Box<dyn Copies> {
+        let Some(s) = self.0.upgrade() else { return Box::new(Own) };
+        #[cfg(test)]
+        if let Some(copies) = s.copies.lock().unwrap().take() {
+            return copies;
+        }
+        let log = s.log.clone();
+        Box::new(crate::nearby::Around {
+            // The person asks for it here and now, so any local network will do.
+            at: s.networks.every(),
+            peers: s.reach.peers.clone(),
+            mdns: s.reach.mdns,
+            home: crate::interfaces::home(),
+            log: Arc::new(move |l: &str| log(&cbb_core::said!("cbb: {}", l))),
+        })
     }
 
     fn notices(&self) -> Vec<api::Notice> {
@@ -162,22 +198,32 @@ impl Place for Around {
         self.0.upgrade().map(|s| s.carries()).unwrap_or_default()
     }
 
-    fn serves(&self) -> bool {
-        self.0.upgrade().is_some_and(|s| s.hub.serves())
+    fn received(&self) -> Option<PathBuf> {
+        self.0.upgrade().map(|s| s.state_dir.join(RECEIVED))
     }
 
-    fn serve(&self, a: &api::AwayServe) -> Result<(), api::Error> {
-        self.service()?.hub.serve(a)
+    fn most(&self) -> (u64, u64) {
+        let limits = self.0.upgrade().map(|s| *s.limits.lock().unwrap()).unwrap_or_default();
+        let bytes = |n: i64| u64::try_from(n).unwrap_or(0);
+        (bytes(limits.home), bytes(limits.away))
     }
 
-    fn entry(&self, entry: Option<[u8; 32]>) {
-        if let Some(s) = self.0.upgrade() {
-            s.hub.entry(entry);
-        }
+    fn release(&self) -> Option<Release> {
+        self.0.upgrade()?.releases.for_group(uptime::wall_ms())
     }
 
-    fn hub_error(&self) -> Option<api::Error> {
-        self.0.upgrade()?.hub.error()
+    fn release_file(&self, sha256: &[u8; 32]) -> Option<PathBuf> {
+        self.0.upgrade()?.releases.file_for_group(sha256, uptime::wall_ms())
+    }
+
+    fn wants_release(&self, r: &Release) -> bool {
+        self.0.upgrade().is_some_and(|s| s.releases.wants(r, uptime::wall_ms()))
+    }
+
+    fn takes_release(&self, set: &[u8]) -> Result<bool, String> {
+        let s = self.0.upgrade().ok_or("the engine stopped")?;
+        let set: Box<serde_json::value::RawValue> = serde_json::from_slice(set).map_err(|e| e.to_string())?;
+        s.releases.take(&set, uptime::wall_ms()).map_err(|e| e.for_log())
     }
 
     fn command(&self, from: &Commander, command: Command) -> Result<(), api::Error> {
@@ -247,61 +293,87 @@ impl Service {
     /// An event of the engine: a copy of another device goes into this
     /// computer's clipboard, and every event to the API's subscribers. It
     /// may run on the group's thread, so it asks the engine nothing.
-    fn heard(&self, e: E) {
-        if let E::ClipArrived(c) = &e {
-            self.arrived(c);
+    fn heard(self: &Arc<Self>, e: E) {
+        match &e {
+            E::ClipArrived(c) => self.arrived(c),
+            E::ClipFilesArrived(f) => self.files_arrived(f),
+            // How a process ended, for the programs of who began it.
+            E::Process(s) => return self.tell_process(s),
+            _ => {}
         }
         self.api.emit(e);
     }
 
     fn arrived(&self, c: &api::Copy) {
         let from = c.origin.as_ref().map(|o| o.name.clone()).unwrap_or_default();
-        if matches!(c.kind(), api::CopyKind::Media | api::CopyKind::Files) {
-            self.clipboard.media(&c.text);
-            let size: u64 = c.media.iter().map(|p| p.size).sum();
-            (self.log)(&cbb_core::said!("cbb: a copy of {} images or files, {size} bytes, from {from}", c.media.len()));
+        if !c.media.is_empty() {
+            // The formatting of the text, which a watcher fetches.
             let kinds = c.media.iter().map(|p| (p.r#type.as_str(), !p.path.is_empty()));
-            let (media, seq) = (Some(media::Forms::of(kinds)), self.next_write());
-            self.deliver(WriteReq { text: c.text.clone(), kind: Kind::Media, media, via: Via::Copy, seq, ttl: None });
+            if self.put(c, Some(media::Forms::of(kinds)), Via::Copy, None) {
+                (self.log)(&cbb_core::said!("cbb: a formatted text of {} bytes, from {from}", c.text.len()));
+            }
             return;
         }
-        let kind = if c.kind == api::CopyKind::Secret as i32 { Kind::Secret } else { Kind::Text };
-        if c.text.is_empty() || !self.clipboard.write(&c.text, kind) {
-            return;
+        if !c.text.is_empty() && self.put(c, None, Via::Copy, None) {
+            let kind = kind_name(clipboard::kind(c));
+            (self.log)(&cbb_core::said!("cbb: wrote a {} of {} bytes from {from}", kind, c.text.len()));
         }
-        (self.log)(&cbb_core::said!("cbb: wrote a {} of {} bytes from {from}", kind_name(kind), c.text.len()));
-        self.deliver(WriteReq {
-            text: c.text.clone(),
-            kind,
-            media: None,
-            via: Via::Copy,
-            seq: self.next_write(),
-            ttl: (kind == Kind::Secret).then(|| Duration::from_millis(c.ttl_ms.saturating_sub(c.age_ms).max(1))),
-        });
+    }
+
+    /// Puts the copy `c` of the group, with its images or files `media`, into
+    /// this computer's clipboard; false when nothing is written, since it is
+    /// there or a newer copy is. `seen` is given for a copy that a watcher
+    /// reports: the last write that the clipboard had then. One after it goes
+    /// over the copy, which is newer and has to come back.
+    ///
+    /// A copy of another device comes on the group's thread while the user
+    /// copies here on another, so one lock holds what is newer and the order of
+    /// the writes.
+    pub(super) fn put(&self, c: &api::Copy, media: Option<media::Forms>, via: Via, seen: Option<u64>) -> bool {
+        let mut latest = self.latest.lock().unwrap();
+        let covered = seen.is_some_and(|n| n < *latest);
+        let writes = match media {
+            Some(_) => self.clipboard.media(c) && (covered || seen.is_none()),
+            None => match self.clipboard.write(c) {
+                Put::New => true,
+                Put::There => covered,
+                Put::Older => false,
+            },
+        };
+        if writes {
+            *latest += 1;
+            let kind = if media.is_some() { Kind::Media } else { clipboard::kind(c) };
+            let ttl = (kind == Kind::Secret).then(|| Duration::from_millis(c.ttl_ms.saturating_sub(c.age_ms).max(1)));
+            self.deliver(WriteReq { text: c.text.clone(), kind, media, via, seq: *latest, ttl });
+        }
+        writes
     }
 
     /// Sends `text` to the group and puts it into this computer's
     /// clipboard, unless it is there.
     pub(super) fn send(&self, text: String, kind: Kind, via: Via) -> Result<Option<api::Copy>, api::Error> {
         crate::clip::check_text(&text).map_err(|e| error::refused("clip/text", e.message()).details(e.details()))?;
-        let sent = self.engine().call(Op::ClipSend(api::ClipSend { text: text.clone(), secret: kind == Kind::Secret }));
-        let cbb_api::v1::response::Result::ClipSend(sent) = sent? else {
-            return Err(error::bug("engine/answer", "clip.send"));
-        };
-        if self.clipboard.write(&text, kind) {
-            self.deliver(WriteReq { text, kind, media: None, via, seq: self.next_write(), ttl: None });
+        let Copied { copy, over_limit } = self.engine().copy_text(text, kind == Kind::Secret)?;
+        if let Some(c) = &copy {
+            self.put(c, None, via, None);
         }
-        Ok(sent.copy)
+        // It is this computer's copy also when it is too long for the others.
+        over_limit.map_or(Ok(copy), Err)
     }
 
-    /// A watcher reported a copy of this computer's user.
-    pub(super) fn copied(&self, text: &str, kind: Kind) -> Result<()> {
+    /// A watcher reported a copy of this computer's user, made after the write
+    /// `seen`.
+    pub(super) fn copied(&self, text: &str, kind: Kind, via: Via, seen: u64) -> Result<()> {
         crate::clip::check_text(text)?;
         if !self.clipboard.copied(text, kind) || !self.in_group() {
             return Ok(());
         }
-        let c = api::ClipSend { text: text.to_owned(), secret: kind == Kind::Secret };
-        self.engine().call(Op::ClipSend(c)).map(drop).map_err(group::error)
+        // Nobody is here to hear that it is too long for the others; the log says that.
+        let copied = self.engine().copy_text(text.to_owned(), kind == Kind::Secret).map_err(group::error)?;
+        if let Some(c) = &copied.copy {
+            self.put(c, None, via, Some(seen));
+        }
+        Ok(())
     }
 
     /// The refusals the user may lift are others now.
@@ -333,39 +405,8 @@ impl Service {
         Ok(())
     }
 
-    /// The hub's server has news for the group. It runs on the hub's thread.
-    pub(super) fn hub_says(&self, n: &hub::News) {
-        // The server may be faster than the start of this service.
-        let e = self.engine.wait();
-        match n {
-            hub::News::Serving(there, here, entry) => e.serving(there.clone(), here.clone(), *entry),
-            hub::News::Error => e.hub_changed(),
-        }
-    }
-
-    /// This computer's public address may be another one now.
-    pub(super) fn look_for_address(&self) {
-        if self.hub.look(hub::own_address())
-            && let Some(e) = self.engine.get()
-        {
-            e.hub_changed();
-        }
-    }
-
-    /// The person's setting whether this computer is a hub.
-    pub(super) fn hub_allow(&self, h: &Header) -> Result<Message> {
-        if !h.name.is_empty() {
-            self.needs_group()?;
-            self.hub.allow(h.name == "on")?;
-            self.engine().hub_changed();
-        }
-        let away = if self.in_group() { Some(self.away_status()?) } else { None };
-        let status = Status { hub_allow: self.hub.allowed(), away, ..Default::default() };
-        Ok(control::reply(Header { status: Some(status), ..Default::default() }, Vec::new()))
-    }
-
     /// The others hear what this computer carries out now.
-    fn carries_changed(&self) {
+    pub(super) fn carries_changed(&self) {
         if let Some(e) = self.engine.get() {
             e.carries_changed();
         }
@@ -382,9 +423,6 @@ impl Service {
         self.leave_network();
         self.forget_networks();
         self.refusals.clear();
-        if let Err(e) = self.hub.erase() {
-            (self.log)(&cbb_core::said!("cbb: what this hub kept for the group that is left stays: {}", e));
-        }
         for name in [ARRANGEMENT, remotepaste::LOG_FILE, actions::LOG_FILE] {
             let path = self.state_dir.join(name);
             if let Err(e) = std::fs::remove_file(&path).or_else(|e| match e.kind() {
@@ -415,4 +453,4 @@ impl Service {
 }
 
 #[cfg(all(test, unix))]
-mod tests;
+pub(super) mod tests;

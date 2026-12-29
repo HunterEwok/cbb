@@ -11,15 +11,15 @@ For normative wire bounds, see [Protocol](../protocol.md).
 |---|---|---|
 | Plain text copy | 1 MiB (`1,048,576` bytes) of UTF-8 | No |
 | Images and files on the local network | 100 MiB default | Yes: `cbb config max-copy SIZE` (`1 MiB` to `1 GiB`) |
-| Images and files through the group's tunnel | 25 MiB default | Yes: `cbb config max-copy-away SIZE` (`1 MiB` to `max-copy`; hub limit caps devices that connect over the internet reaching only that hub) |
+| Images and files over the internet | 25 MiB default | Yes: `cbb config max-copy-away SIZE` (`1 MiB` to `max-copy`), over [a server of your own](../admin/server.md); the project's server takes texts and commands alone |
 | Media copy wire ceiling | 1 GiB total, 10,000 parts, 8 clipboard types, 2 MiB combined path bytes | No |
 | File name and path length | 765 bytes per name (255 UTF-8 characters up to 3 bytes each); 16 KiB (`16,384` bytes) per path | No |
 | Phone share and send limit | 100 MiB on Android; 50 MiB on iPhone, Aurora OS, and HarmonyOS | No |
 | Plain-text alternative with images or files | 256 KiB | No |
-| HTML from a desktop clipboard | 8 MiB | No |
-| Ordinary copy lifetime | 5 min default | Yes: `cbb ttl COPY [SECRET]` (`1m` to `1h`, on the main device) |
-| Secret lifetime | 60 s default; kept in memory only; up to 1,024 seen secret IDs tracked against replay | Yes: `cbb ttl COPY SECRET` (`5s` to `1m`, on the main device) |
-| Copy timestamp ahead of receiver's clock | 5 min freshness allowance (copies further ahead are rejected); 7 days hard HLC ceiling | No |
+| Formatting (HTML) beside a text | 1 MiB; above it the text goes alone | No |
+| Ordinary copy lifetime | 5 min default | Yes: `cbb ttl COPY [HIDDEN]` (`1m` to `1h`, on the main device) |
+| Hidden text lifetime | 60 s default; a device recognizes the last 64 when they are copied again | Yes: `cbb ttl COPY HIDDEN` (`5s` to `2m`, on the main device) |
+| Copy ahead of the group's time | 2 min; one further ahead is refused | No |
 | Sync pause or mute duration (`-for`) | `1ms` to `720h` (30 days) | Set per command (`cbb sync off -for`, `cbb mute -on DEVICE -for`) |
 
 ## Remote paste and quick actions
@@ -31,7 +31,7 @@ For normative wire bounds, see [Protocol](../protocol.md).
 | Remote pastes from one sender | 1 per second, 30 per minute |
 | Remote paste log per device | Last 100 entries (text is never logged) |
 | Quick action log per device | Last 100 entries |
-| A paste or a quick action on its way | 30 s; the sender hears the outcome or that no answer came |
+| A paste or a quick action on its way | 10 s; the sender hears the outcome, or after 30 s that no answer came |
 | Custom quick actions (`cbb action add`) | 15 s execution timeout; at most 32 custom actions; action names up to 32 characters |
 | Reboot and shutdown delay | 1 minute (`cancel-shutdown` cancels during this window) |
 
@@ -52,14 +52,13 @@ For normative wire bounds, see [Protocol](../protocol.md).
 |---|---|
 | Code or digits of `cbb pair` | Good for 5 minutes and one device; one try with each eight digits |
 | Device name | 1 to 64 characters |
-| Remote invitation (`cbb invite`) | 1 hour default, up to 24 hours (`-for`); 5 minutes for admin confirmation once a device connects |
+| Invitation (`cbb invite`) | One device; 1 hour by default, up to 24 hours (`-for`) |
 
 ## Keys and signed files
 
 | What | Lifetime |
 |---|---|
 | Device offline window for reading and writing copies (keys statement max age) | 35 days |
-| Server credential period | 35 days; main device starts the next period after 21 days, 14 days before the end |
 | Interactive admin confirmation cache (everyday changes) | 5 minutes |
 | Signed release metadata (`keys.json`, `release.json`) and channel (`stable.json`) | At most 100 days; `stable.json` is signed for 14 days |
 | Signed attestation status (`attest-status.json`) | At most 8 days |
@@ -68,7 +67,7 @@ For normative wire bounds, see [Protocol](../protocol.md).
 
 | What | Limit |
 |---|---|
-| Devices per group | 3,743: the [marks](../bus-group.md#the-marks-of-the-devices) of all of them go in one message |
+| Devices per group | 65,535, as many as the bus takes |
 | Known local networks per computer | 64 |
 | Places of other devices a device keeps on the local network | 1,024 |
 | Difference of two clocks up to which devices find each other on the local network | 10 minutes |

@@ -103,6 +103,39 @@ impl Drop for Descriptor {
     }
 }
 
+/// Narrows the access list of the file at path to its owner and the
+/// system, protected from its folder's: a file only its owner may read,
+/// as mode 0600 on Unix.
+pub fn owner_only(path: &Path) -> Result<()> {
+    let sd = Descriptor::new("D:P(A;;FA;;;OW)(A;;FA;;;SY)")?;
+    narrow(path, sd.dacl()?)
+}
+
+/// Gives what is at path this access list, and none of its folder's. The list
+/// lives as long as the call.
+fn narrow(path: &Path, dacl: *mut ACL) -> Result<()> {
+    let w = wide(&path.to_string_lossy());
+    // SAFETY: w is NUL-ended; the caller keeps the list.
+    let r = unsafe {
+        SetNamedSecurityInfoW(
+            w.as_ptr(),
+            SE_FILE_OBJECT,
+            DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION,
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            dacl,
+            std::ptr::null(),
+        )
+    };
+    if r != 0 {
+        return Err(Error::with(
+            cbb_core::en!("narrowing {}", path.display()),
+            std::io::Error::from_raw_os_error(r as i32),
+        ));
+    }
+    Ok(())
+}
+
 /// Listens on the control socket at path, its folder narrowed first.
 pub fn listen(path: &Path, admin: bool) -> Result<UnixListener> {
     let dir = path.parent().unwrap_or(Path::new("."));
@@ -110,7 +143,6 @@ pub fn listen(path: &Path, admin: bool) -> Result<UnixListener> {
     std::fs::create_dir_all(mk).context(cbb_core::en!("cannot create {}", mk.display()))?;
     let sd = Descriptor::new(&sddl(admin)?)?;
     let dacl = sd.dacl()?;
-    let narrow = DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION;
     if admin {
         let h = own_dir(dir, &sd)?;
         // SAFETY: h is the folder's handle, opened with WRITE_DAC; dacl
@@ -119,7 +151,7 @@ pub fn listen(path: &Path, admin: bool) -> Result<UnixListener> {
             SetSecurityInfo(
                 h,
                 SE_FILE_OBJECT,
-                narrow,
+                DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION,
                 std::ptr::null_mut(),
                 std::ptr::null_mut(),
                 dacl,
@@ -135,25 +167,7 @@ pub fn listen(path: &Path, admin: bool) -> Result<UnixListener> {
             ));
         }
     } else {
-        let w = wide(&dir.to_string_lossy());
-        // SAFETY: w is NUL-ended; dacl lives as long as sd.
-        let r = unsafe {
-            SetNamedSecurityInfoW(
-                w.as_ptr(),
-                SE_FILE_OBJECT,
-                narrow,
-                std::ptr::null_mut(),
-                std::ptr::null_mut(),
-                dacl,
-                std::ptr::null(),
-            )
-        };
-        if r != 0 {
-            return Err(Error::with(
-                cbb_core::en!("narrowing {}", dir.display()),
-                std::io::Error::from_raw_os_error(r as i32),
-            ));
-        }
+        narrow(dir, dacl)?;
     }
     // A socket left by a service that did not stop cleanly blocks the name;
     // anything else there, which a member of the group may have made in the
@@ -300,11 +314,6 @@ fn sddl(admin: bool) -> Result<String> {
 /// The cbb group's SID, when the group is there.
 fn group_sid() -> Option<String> {
     sid_of_name(GROUP).filter(|(_, kind)| *kind == SidTypeAlias).map(|(sid, _)| sid)
-}
-
-/// The SID of an account, `NT SERVICE\\name` for that of a service.
-pub fn account_sid(name: &str) -> Option<String> {
-    sid_of_name(name).map(|(sid, _)| sid)
 }
 
 fn sid_of_name(name: &str) -> Option<(String, SID_NAME_USE)> {

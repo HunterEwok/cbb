@@ -3,7 +3,7 @@
 
 use cbb_core::bus::command::{Order, Outcome, Paste, Set, Switch, What};
 use cbb_core::bus::member;
-use cbb_core::bus::message::Carries;
+use cbb_core::bus::message::{Carries, Text};
 use cbb_core::bus::node::StopReason;
 use zeroize::Zeroizing;
 
@@ -35,7 +35,7 @@ fn the_status_says_the_group_and_what_this_computer_has() {
         assert_eq!((s.role.as_str(), s.version.as_str(), s.key_level.as_str()), ("member", VERSION, "hardware"));
         assert_eq!((s.ttl_ms, s.secret_ttl_ms), (300_000, 60_000));
         assert_eq!(s.peers.iter().map(|d| d.name.as_str()).collect::<Vec<_>>(), [format!("device {other}")]);
-        assert!(!s.bug && s.stop.is_empty() && s.update.is_empty());
+        assert!(!s.bug && s.update.is_empty());
         // Only the host knows of the devices that are off.
         let why = if me == HOST { vec!["devices_offline"] } else { vec![] };
         assert_eq!(s.why.iter().map(|w| w.code.as_str()).collect::<Vec<_>>(), why);
@@ -82,6 +82,19 @@ fn the_host_removes_devices() {
     w.refused(on("device 1", op("remove")), "no device \"device 1\"");
 }
 
+/// `cbb remove` with several devices: all of them go, or none when one is not
+/// there.
+#[test]
+fn the_host_removes_devices_together() {
+    let w = World::with("remove-both", HOST, &[ONE]);
+    let named = |w: &World| header(w, op("devices")).devices.into_iter().map(|d| d.name).collect::<Vec<_>>();
+    let both = |other: &str| Header { leave: vec![other.into()], ..on("device 1", op("remove")) };
+    w.refused(both("nobody"), "no device \"nobody\"");
+    assert_eq!(named(&w).len(), 4);
+    assert_eq!(header(&w, both("device 3")).name, "device 1, device 3");
+    assert_eq!(named(&w), ["desk", "device 2"]);
+}
+
 /// `cbb leave -close` on the host: the others erase the group, the host is
 /// still in it and says why nothing syncs, and leaves when its user says so.
 #[test]
@@ -95,7 +108,8 @@ fn the_host_closes_its_group_and_leaves_later() {
     assert!(!s.group.is_empty());
     let text = crate::status_text::write_status(&s, &[], 0, "");
     assert!(text.contains("Why it does not sync: The group was closed. Devices that were off learn it"), "{text}");
-    assert!(!text.contains("until its root decides"), "{text}");
+    assert!(!text.contains("until its main device decides") && !text.contains("Sync is on"), "{text}");
+    assert!(crate::status_text::sync_line(&s).starts_with("The group was closed. Devices that were off learn it"));
     w.refused(on("device 1", op("remove")), "the group is closed");
     assert!(!header(&w, op(op::LEAVE)).close);
     let s = header(&w, op("status")).status.unwrap();
@@ -119,6 +133,21 @@ fn the_host_leaves_without_closing_only_when_its_key_is_gone() {
         let gone = api::Error { code, message, details: details.into(), ..Default::default() };
         let answer = crate::check(control::failure(&error(gone))).unwrap_err();
         assert!(answer.details().starts_with(KEY_LOST), "{}", answer.for_log());
+    }
+}
+
+/// What the person can put right says how, in the words of cbb; the engine's
+/// code stays in the details.
+#[test]
+fn a_full_disk_and_damaged_records_say_what_to_do() {
+    for (code, says) in [
+        ("records/full", "free up some space, then try again"),
+        ("records/damaged", "leave the group here (cbb leave)"),
+        ("bus/broken_record", "take the group back with its recovery key (cbb recovery)"),
+    ] {
+        let e = api::Error { code: code.into(), message: "No.".into(), ..Default::default() };
+        let answer = crate::check(control::failure(&error(e))).unwrap_err();
+        assert!(answer.message().contains(says) && answer.details().starts_with(code), "{}", answer.for_log());
     }
 }
 
@@ -150,9 +179,8 @@ fn the_tiles_are_arranged_and_kept() {
 #[test]
 fn copies_go_both_ways() {
     let mut w = World::with("copy", ONE, &[HOST, TWO]);
-    let copy = |h: Header, text: &[u8]| Message::new(h, text.to_vec());
     w.refused(op("paste"), "clipboard is empty");
-    w.svc.request(&copy(op("copy"), b"from the desk")).unwrap();
+    w.copy(op("copy"), b"from the desk").unwrap();
     w.until("the others have it", |w| {
         [HOST, TWO].into_iter().all(|d| w.group.shown(d).as_deref() == Some("from the desk")).then_some(())
     });
@@ -164,15 +192,15 @@ fn copies_go_both_ways() {
     });
     assert!(w.said("wrote a text of 15 bytes from device 2"));
     w.group.now += 1_000;
-    w.svc.request(&copy(Header { kind: "secret".into(), ..op("copy") }, b"hunter2")).unwrap();
-    w.until("the others have the secret", |w| {
+    w.copy(Header { kind: "secret".into(), ..op("copy") }, b"hunter2").unwrap();
+    w.until("the others have the hidden text", |w| {
         let now = w.group.now;
-        let mut has = |d| w.group.member(d).shown(now).is_some_and(|h| h.secret && h.text.is_some());
+        let mut has = |d| w.group.member(d).shown(now).is_some_and(|h| h.hidden && h.text.is_some());
         (has(HOST) && has(TWO)).then_some(())
     });
 
     let bad = |h: Header, text: &[u8], why: &str| {
-        let e = w.svc.request(&copy(h, text)).unwrap_err();
+        let e = w.svc.request(&Message::new(h, text.to_vec())).unwrap_err();
         assert!(e.message().contains(why), "{}", e.for_log());
     };
     bad(op("copy"), &[0xff, 0xfe], "not UTF-8");
@@ -258,35 +286,30 @@ fn the_main_device_looks_for_a_new_one_while_somebody_asks() {
 fn what_cannot_be_done_says_why() {
     let w = World::with("refused", HOST, &[ONE]);
     let one = "device 1";
-    for h in [on(one, Header { name: "New".into(), ..op("rename") }), op(op::RECOVER)] {
-        assert_eq!(w.code(h.clone()), "bus/not_built", "{h:?}");
-    }
+    assert_eq!(w.code(on(one, Header { name: "New".into(), ..op("rename") })), "bus/not_built");
+    assert_eq!(w.code(op(op::RECOVER)), "move/host");
     let e = w.svc.request(&Message::new(op(op::LEAVE), Vec::new())).unwrap_err();
     assert_eq!(e.find::<EngineError>().unwrap().0.code, "group/root_leaves");
     assert!(e.message().contains("cbb leave -close"), "{}", e.for_log());
-    for h in [
-        Header { value: "hardware".into(), ..op(op::KEY_LEVEL) },
-        Header { name: "hub".into(), forward_only: true, ..on(one, op("away")) },
-        Header { hubs: vec![one.into()], ..op("hubs") },
-        op("entries"),
-        op("update_way"),
-        op("invite"),
-    ] {
-        assert_eq!(w.code(h.clone()), "engine/not_written", "{h:?}");
-    }
+    assert_eq!(w.code(Header { value: "hardware".into(), ..op(op::KEY_LEVEL) }), "engine/not_written");
+    let e = w.svc.request(&Message::new(op("invite"), Vec::new())).unwrap_err();
+    assert_eq!(e.find::<EngineError>().unwrap().0.code, "away/off");
+    assert!(e.message().contains("cbb global on"), "{}", e.for_log());
     let paste = |h: Header, text: &str| w.svc.request(&Message::new(h, text.as_bytes().to_vec())).unwrap_err();
     let media = Header { kind: "media".into(), ..on(one, op("paste_on")) };
     assert!(paste(media, "").message().contains("holds no images or files"));
     assert!(paste(on("desk", op("paste_on")), "hi").message().contains("another device"));
     assert!(paste(op("paste_on"), "hi").message().contains("another device"));
     let kind = Header { kind: "smell".into(), ..on(one, op("paste_on")) };
-    assert!(paste(kind, "hi").message().contains("a text or a secret"));
+    assert!(paste(kind, "hi").message().contains("a text or a hidden text"));
     let method = Header { method: "sing".into(), ..on(one, op("paste_on")) };
     assert!(paste(method, "hi").message().contains("pasted or typed"));
 
     assert_eq!(w.code(op(op::NEW)), "group/already");
     assert_eq!(w.code(op("join")), "group/already");
     assert_eq!(w.code(Header { value: "n1".into(), ..op("dismiss") }), "notice/unknown");
+    let used = Header { value: "former_recovery_key/00".into(), ..op(op::RECOVERY_ERASE) };
+    assert_eq!(w.code(used), "notice/unknown", "no recovery key moved this group");
 
     w.refused(on("nobody", op("remove")), "no device \"nobody\"");
     w.refused(on("device", op("remove")), "no device \"device\"");
@@ -302,13 +325,12 @@ fn what_cannot_be_done_says_why() {
     w.refused(on(one, Header { name: "no such/name".into(), ..op("action_on") }), "not an action's name");
     w.refused(on("desk", Header { name: "off".into(), ..op("away") }), "names this device");
     w.refused(Header { name: "sideways".into(), ..op("away") }, "unknown operation");
-    w.refused(on("desk", Header { name: "move".into(), ..op("away") }), "this device is the hub");
     assert_eq!(w.code(Header { name: "on".into(), ..op("away") }), "away/consent");
-    assert_eq!(w.code(Header { name: "hub".into(), ..op("away") }), "hub/no_address");
-    let two = vec!["a.example:1".into(), "b.example:1".into()];
-    assert_eq!(w.code(Header { name: "hub".into(), addrs: two, ..op("away") }), "api/args");
-    let one_there = vec!["a.example:1".into()];
-    assert_eq!(w.code(Header { name: "hub".into(), addrs: one_there, ..on(one, op("away")) }), "api/args");
+    let server = Header { name: "server".into(), ..op("away") };
+    let link = |link: &str, consent| Header { link: link.into(), consent, ..server.clone() };
+    assert_eq!(w.code(link("cbb://server?addr=127.0.0.1:9", false)), "away/consent");
+    assert_eq!(w.code(link("cbb://server?addr=127.0.0.1:9", true)), "server/unreachable");
+    assert_eq!(w.code(link("https://server.example/", true)), "server_link/start");
     w.refused(op("dance"), "unknown operation");
     header(&w, op("away"));
     assert!(header(&w, op("muted")).standing.is_some_and(|s| !s.sync_off && !s.muted));
@@ -317,8 +339,6 @@ fn what_cannot_be_done_says_why() {
     assert!(s.sync_off && (1..=60_000).contains(&s.sync_off_ms), "{s:?}");
     assert!(standing(Header { on: Some(false), ..op("sync") }).sync_off_ms == 0);
     assert!(!standing(Header { on: Some(true), ..op("sync") }).sync_off);
-    let hub_allow = |name: &str| header(&w, Header { name: name.into(), ..op("hub_allow") }).status.unwrap().hub_allow;
-    assert!(hub_allow("") && !hub_allow("off") && !hub_allow("") && hub_allow("on"), "on from the join");
 }
 
 /// The host's settings of the group, and what `cbb status` shows of them.
@@ -348,22 +368,25 @@ fn the_host_sets_the_lifetimes_and_makes_admins() {
 fn a_command_goes_to_another_device_and_its_end_is_said() {
     let mut w = World::with("commands", ONE, &[HOST, TWO]);
     let (two, done) = ("device 2", Outcome::Done);
+    w.copy(op("copy"), b"from the desk").unwrap();
+    let Ok(R::ClipCurrent(now)) = w.svc.engine().call(Op::ClipCurrent(api::ClipCurrent {})) else { panic!() };
+    let current = cbb_core::bytes::hex(&now.copy.unwrap().id);
     let turn = |switch, on, for_ms| Order::Set(Set { switch, on, for_ms });
     let mut told = |h: Header, payload: &[u8], order: Order| {
         w.orders.clear();
         assert_eq!(w.tell(h.clone(), payload, &done).unwrap().header.name, two, "{h:?}");
         assert_eq!(w.orders, [order], "{h:?}");
     };
-    let text = |t: &str| What::Text(String::from(t).into());
+    let text = |t: &str| What::Text(Text::Here(Zeroizing::new(t.into())));
     told(
         Header { kind: "secret".into(), method: "type".into(), enter: true, ..on(two, op("paste_on")) },
         b"hunter2",
-        Order::Paste(Paste { what: text("hunter2"), secret: true, typed: true, enter: true }),
+        Order::Paste(Paste { what: text("hunter2"), hidden: true, typed: true, enter: true }),
     );
     told(Header { name: "backup".into(), ..on(two, op("action_on")) }, b"", Order::Action("backup".into()));
-    let copy = Header { kind: "media".into(), value: "07".repeat(16), ..on(two, op("paste_on")) };
-    let what = What::Copy(cbb_core::bus::message::Id([7; 16]));
-    told(copy, b"", Order::Paste(Paste { what, secret: false, typed: false, enter: false }));
+    // What this computer's clipboard has goes as what it is.
+    let copy = Header { kind: "media".into(), value: current, ..on(two, op("paste_on")) };
+    told(copy, b"", Order::Paste(Paste { what: text("from the desk"), hidden: false, typed: false, enter: false }));
 
     // What turns something off everywhere turns it off here too.
     let off = Header { name: "off".into(), all: true, ..op("paste_receive") };
@@ -392,7 +415,7 @@ fn a_command_goes_to_another_device_and_its_end_is_said() {
     let locked = Outcome::Refused { word: "locked".into(), reason: "nobody is at it".into() };
     let e = w.tell(lock.clone(), b"", &locked).unwrap_err();
     assert_eq!(e.find::<EngineError>().unwrap().0.code, "command/locked");
-    assert!(e.message().starts_with("device 2: ") && e.for_log().contains("nobody is at it"), "{}", e.for_log());
+    assert!(e.message().starts_with("device 2: "), "{}", e.for_log());
     w.group.stop(TWO);
     w.until("it is away", |w| w.svc.devices().unwrap().iter().any(|d| d.name == two && !d.online).then_some(()));
     let e = w.ask(lock).unwrap_err();
@@ -451,9 +474,10 @@ fn the_switches_of_this_computer_are_its_users() {
 #[test]
 fn only_the_host_changes_the_group() {
     let w = World::with("member", ONE, &[HOST]);
-    for h in [on("device 0", op("remove")), op("pair"), op("invite"), Header { value: "10m".into(), ..op("ttl") }] {
+    for h in [on("device 0", op("remove")), op("invite"), Header { value: "10m".into(), ..op("ttl") }] {
         assert_eq!(w.code(h.clone()), "rights/not_root", "{h:?}");
     }
+    assert_eq!(w.code(op("pair")), "rights/not_admin", "an admin adds a device too");
 }
 
 /// A computer that leaves keeps nothing of the group: the order of the tiles,
@@ -544,8 +568,8 @@ fn the_others_hear_what_the_user_lets_them_do() {
 fn a_refusal_the_user_can_lift_is_a_notice() {
     let mut w = World::with("notice", ONE, &[HOST]);
     let paste = || {
-        let what = What::Text(Zeroizing::new("ls".into()));
-        Order::Paste(Paste { what, secret: false, typed: false, enter: false })
+        let what = What::Text(Text::Here(Zeroizing::new("ls".into())));
+        Order::Paste(Paste { what, hidden: false, typed: false, enter: false })
     };
     let notices = |w: &World| header(w, op("status")).status.unwrap().notices;
     assert_eq!(notices(&w), Vec::<Value>::new());
@@ -581,7 +605,7 @@ fn a_computer_in_no_group_says_how_to_be_in_one() {
         op("actions_off"),
         op("pair"),
         op(op::LEAVE),
-        Header { name: "on".into(), ..op("hub_allow") },
+        Header { name: "server".into(), consent: true, ..op("away") },
         Header { name: "off".into(), ..op("paste_receive") },
         Header { actions: vec![control::Action::default()], ..op("action_set") },
     ] {
@@ -590,69 +614,123 @@ fn a_computer_in_no_group_says_how_to_be_in_one() {
         assert_eq!(e.find::<EngineError>().unwrap().0.code, "group/none", "{h:?}");
     }
     let invite = Header { kind: "invite".into(), ..op("join") };
-    for (h, code) in [(invite, "engine/not_written"), (op(op::RECOVER), "bus/not_built")] {
-        assert_eq!(w.code(h), code);
-    }
+    assert_eq!(w.code(invite), "join/not_invite");
     header(&w, op("version"));
     header(&w, Header { name: "max-copy".into(), value: "200MB".into(), ..op("config") });
 }
 
-/// This computer serves its group over the internet: its own mailbox is
-/// there first, the others hear where it is, and any of them ends that and
-/// begins it again.
+/// The secret path of the server below.
+#[cfg(not(windows))]
+const SECRET: &str = "0123456789abcdefghjkmnpqrs";
+
+/// A server of the person's own with a secret path, for `w`, with its address
+/// and its link. Windows runs none.
+#[cfg(not(windows))]
+fn own_server(w: &World) -> (cbb_mailbox::server::Server, String, String) {
+    use cbb_core::mailbox::address::{Address, SecretPath};
+    use cbb_mailbox::server as mailbox;
+    let dir = w.dir.join("mailboxes");
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = SecretPath::read(SECRET);
+    let runs = mailbox::Server::start(mailbox::Config {
+        listen: ([127, 0, 0, 1], 0).into(),
+        dir,
+        front: mailbox::Front::Tls(cbb_mailbox::tls::Keys::Own),
+        paths: Vec::from_iter(path.clone()),
+        shares: false,
+        tiers: vec![cbb_mailbox::limits::Tier::OWN],
+        totals: cbb_mailbox::limits::Totals::OWN,
+        times: cbb_mailbox::limits::Times::PAGE,
+        debug: true,
+        clock: Arc::new(cbb_mailbox::clock::System),
+        log: Arc::new(|_| ()),
+    })
+    .unwrap();
+    let at = format!("127.0.0.1:{}", runs.port());
+    let link = Address { path, key: runs.key(), ..Address::typed(&at).unwrap() }.link();
+    (runs, at, link)
+}
+
+/// An invitation goes to the program that asked for it alone: the log, the
+/// status and what a bug report takes hold neither its text nor the secret path
+/// of the server, also when it is given back broken.
+#[cfg(not(windows))]
 #[test]
-fn this_computer_is_the_hub_of_its_group() {
-    let mut w = World::with("hub", ONE, &[HOST]);
-    let port = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap().local_addr().unwrap().port();
-    let away = |w: &World| header(w, op("away")).status.unwrap().away.unwrap();
-    let text = |w: &World| crate::status_text::away_text(&header(w, op("status")).status.unwrap());
-    let heard = |w: &mut World| w.group.member(HOST).away().hubs().map(|(_, h)| h.address.to_string()).next();
-    let serves = |w: &mut World| {
-        w.until("it serves", |w| (away(w).serving && away(w).connected).then_some(()));
-        w.until("the host hears of it", |w| heard(w).filter(|a| a.ends_with(&format!(":{port}"))));
+fn an_invitation_stays_out_of_what_the_service_says() {
+    let mut w = World::with("invites", HOST, &[ONE]);
+    let (runs, _, link) = own_server(&w);
+    header(&w, Header { name: "server".into(), link, consent: true, ..op("away") });
+    header(&w, Header { name: "on".into(), consent: true, ..op("away") });
+    w.until("it is connected", |w| header(w, op("status")).status.unwrap().away.unwrap().connected.then_some(()));
+
+    let asked = Header { expires: 3600, ..op("invite") };
+    let begun = w.until("it invites", |w| w.svc.request(&Message::new(asked.clone(), Vec::new())).ok());
+    let process = |m: &Message| serde_json::from_slice::<control::Process>(&m.payload).unwrap();
+    let (code, mut p) = (begun.header.code.clone(), process(&begun));
+    while p.invite.is_empty() {
+        assert!(p.reason.is_empty(), "{}: {}", p.reason, p.error);
+        let next = Header { code: code.clone(), name: "next".into(), seq: p.version, ..op(op::PROCESS) };
+        p = process(&w.ask(next).unwrap());
+    }
+    let invite = p.invite.to_string();
+    let secret = invite.strip_prefix("cbb://join#").unwrap().to_owned();
+    let secret = &secret[secret.len() - 40..];
+
+    let mut said = vec![format!("{:?}", begun.header)];
+    said.push(serde_json::to_string(&header(&w, op("status"))).unwrap());
+    let away = Header { kind: "invite".into(), consent: true, ..op("join") };
+    let broken = format!("{}{secret}", &invite[..20]);
+    for text in [&invite, &broken] {
+        said.push(w.svc.request(&Message::new(away.clone(), text.clone().into())).unwrap_err().for_log());
+    }
+    w.ask(Header { code, name: "close".into(), ..op(op::PROCESS) }).unwrap();
+    drop(runs);
+    w.until("it lost the server", |w| (!header(w, op("status")).status.unwrap().away.unwrap().connected).then_some(()));
+    said.push(format!("{:?}", header(&w, op("status"))));
+    said.push(cbb_core::bug::recent().join("\n"));
+    for s in &said {
+        assert!(!s.contains(secret) && !s.contains(SECRET), "{s}");
+    }
+    assert!(!w.said(secret) && !w.said(SECRET));
+}
+
+/// The person gives the group a server of its own by its link, and takes it
+/// back: the others hear of it, and nothing here says its secret path. Windows
+/// runs no server.
+#[cfg(not(windows))]
+#[test]
+fn the_group_gets_a_server_of_its_own() {
+    let mut w = World::with("server", HOST, &[ONE]);
+    let (_runs, at, link) = own_server(&w);
+    assert!(link.contains(SECRET));
+
+    let away = |w: &World| header(w, op("status")).status.unwrap();
+    let server = |link: String| Header { name: "server".into(), link, consent: true, ..op("away") };
+    let heard = |w: &mut World, at: &str| {
+        w.until("the other device hears of it", |w| {
+            (w.group.member(ONE).settings().server().to_string() == at).then_some(())
+        });
     };
-    let hub = Header { name: "hub".into(), ..op("away") };
-    let said = header(&w, Header { addrs: vec![format!("127.0.0.1:{port}")], ..hub.clone() }).status.unwrap();
-    assert_eq!(said.away, Some(control::Away::default()), "it waits for the way over the internet");
-    assert!(!w.svc.state_dir.join("hub").exists());
+    let project = away(&w).away.unwrap();
+    assert!(project.project && !project.secret_path && project.servers.is_empty(), "{project:?}");
+    assert_eq!(project.address, "cbb.tools:443");
+
+    let said = header(&w, server(link)).status.unwrap();
+    let now = said.away.clone().unwrap();
+    assert_eq!((now.address.as_str(), now.project, now.secret_path), (at.as_str(), false, true));
+    heard(&mut w, &at);
+    let text = crate::status_text::server_text(&now);
+    assert_eq!(text, format!("{at}, the group's own server, with a secret path"));
     header(&w, Header { name: "on".into(), consent: true, ..op("away") });
-    serves(&mut w);
-    let now = away(&w);
-    assert_eq!((now.hub.as_str(), now.address.ends_with(&port.to_string())), ("desk", true), "{now:?}");
-    assert!(now.problem.is_none() && now.hub_problem.is_none(), "{now:?}");
-    assert!(text(&w).contains("this computer is a hub of the group"));
+    w.until("it is connected", |w| away(w).away.unwrap().connected.then_some(()));
+    let on = away(&w);
+    assert_eq!(on.away.as_ref().unwrap().servers, ["127.0.0.1"], "what the system lets it reach");
+    for said in [format!("{said:?}{on:?}"), serde_json::to_string(&on).unwrap()] {
+        assert!(!said.contains(SECRET), "{said}");
+    }
+    assert!(!w.said(SECRET));
 
-    let set = |on| Order::Set(Set { switch: Switch::Hub, on, for_ms: 0 });
-    assert_eq!(w.told(HOST, set(false)), Outcome::Done);
-    assert!(!header(&w, op("status")).status.unwrap().hub_allow);
-    w.until("nobody hears of it", |w| (heard(w).is_none() && !away(w).serving).then_some(()));
-    assert!(text(&w).contains("no device of the group is a hub"));
-    assert_eq!(w.told(HOST, set(true)), Outcome::Done);
-    serves(&mut w);
-    assert!(w.said("ended this computer's being a hub") && w.said("made this computer a hub"));
-
-    let off = Header { name: "hub-off".into(), ..op("away") };
-    let refused = w.ask(off).unwrap_err();
-    assert!(refused.message().contains("no other hub"), "{refused:?}");
-    assert!(w.svc.hub.allowed());
-
-    // Another computer takes its place, unless it cannot.
-    let other = on("device 0", hub);
-    let next = Header { name: "move".into(), ..other.clone() };
-    let not = Outcome::Refused { word: "not_a_hub".into(), reason: String::new() };
-    assert!(w.tell(next.clone(), b"", &not).is_err());
-    assert!(w.svc.hub.allowed());
-    w.tell(next, b"", &Outcome::Done).unwrap();
-    assert!(!w.svc.hub.allowed());
-    w.tell(other.clone(), b"", &Outcome::Done).unwrap();
-    w.tell(Header { name: "hub-off".into(), ..other }, b"", &Outcome::Done).unwrap();
-    assert_eq!(std::mem::take(&mut w.orders), [set(true), set(true), set(true), set(false)]);
-
-    // Off here, nobody makes it a hub.
-    header(&w, Header { name: "off".into(), ..op("away") });
-    assert!(text(&w).contains("off"));
-    let Outcome::Refused { word, .. } = w.told(HOST, set(true)) else { panic!() };
-    assert_eq!(word, "hub_off");
-    header(&w, Header { name: "on".into(), consent: true, ..op("away") });
-    serves(&mut w);
+    header(&w, server(String::new()));
+    assert!(away(&w).away.unwrap().project);
+    heard(&mut w, "cbb.tools:443");
 }

@@ -86,7 +86,13 @@ func forgeServer(ctx context.Context, f *Fleet, net, args string) (*Device, erro
 	if err != nil {
 		return nil, err
 	}
-	_, err = docker(ctx, "cp", bin, d.Container+":/usr/local/bin/cbbbench-forge")
+	// The whole file at once: one that is still being written cannot run, and
+	// the container would end.
+	const whole = "/usr/local/bin/cbbbench-forge"
+	if _, err := docker(ctx, "cp", bin, d.Container+":"+whole+".new"); err != nil {
+		return d, err
+	}
+	_, err = docker(ctx, "exec", d.Container, "mv", whole+".new", whole)
 	return d, err
 }
 

@@ -12,7 +12,7 @@ preserve).
 
 Test hooks (`CBB_TEST_*`, `CBB_TPM_SIMULATOR`, `CBB_HELPER`, and in `cbb` itself
 `CBB_RELEASE_DIR` and `CBB_RELEASE_ROOTS`) are read only by test builds (`cbb` with feature
-`testhooks` or `benchtime`, `cbb-helper` with build tag `testhooks`, and Go test binaries).
+`testhooks`, `cbb-helper` with build tag `testhooks`, and Go test binaries).
 Release builds ignore them.
 
 ## Settings files
@@ -25,7 +25,7 @@ Release builds ignore them.
 | `HKLM\SYSTEM\CurrentControlSet\Services\cbb` (`Environment` multi-string value) | Windows | `install.ps1` (`-Port`, `-HomeCgnat`); `CBB_INTERFACES` by hand (preserved by `install.ps1`) | Same `NAME=value` entries as `cbb.env`. |
 | `/etc/config/cbb` | OpenWrt | Package/installer, then you (UCI) | `port`, firewall `zone` list (translated into `CBB_INTERFACES`), and `wait_ntp` (delay start until NTP sets the clock). Apply changes with `/etc/init.d/cbb reload`. |
 
-Group settings (sync mode, remote paste, quick actions, hubs, relays, copy lifetimes, key level,
+Group settings (sync mode, remote paste, quick actions, the server of the group, copy lifetimes, key level,
 and sync over the internet) live in the state directory and are modified through `cbb` commands or
 the apps.
 
@@ -43,7 +43,7 @@ A variable set in the process environment takes precedence over the same key in 
 | `CBB_INTERFACES` | Service, installers | Comma- or space-separated network interface names (for example `br-lan,br-iot`): the service uses mDNS and takes connections of the group only there. Unset or empty uses all interfaces. Set automatically from UCI zones on OpenWrt. |
 | `CBB_KEYS_IN_FILE` | Service (in a container) | `yes` is the consent that a container (`CBB_CONTAINER` set) creates a group with its keys in files inside its volume. |
 | `CBB_PORT` | Service, installers | Member TCP port (`8764` by default, range `1024`–`65535`). Change with `--port N` (`-Port N` on Windows) so installers update the settings file and firewall rules. |
-| `CBB_ROOTLESS` | `cbb` on Linux | `1` (set by rootless systemd user units) switches `cbb` to user-owned paths (`$XDG_RUNTIME_DIR/cbb`, `~/.config/cbb`, `~/.local/state/cbb`) and prevents the device from acting as main device, admin, or hub. Unset, running `cbb` from `~/.local/bin` enables rootless mode automatically. |
+| `CBB_ROOTLESS` | `cbb` on Linux | `1` (set by rootless systemd user units) switches `cbb` to user-owned paths (`$XDG_RUNTIME_DIR/cbb`, `~/.config/cbb`, `~/.local/state/cbb`) and prevents the device from acting as main device or admin. Unset, running `cbb` from `~/.local/bin` enables rootless mode automatically. |
 | `CBB_SOCKET` | `cbb`, Mac app | Override the control socket path. |
 | `CBB_STATE` | `cbb` | Override the state directory path. |
 
@@ -79,6 +79,7 @@ These variables do not affect standard installations. See
 | `CBB_DEVICE` | `apps/ios/device.sh` | Target iPhone identifier when multiple devices are connected. |
 | `CBB_FAKE_HELPER` | `cbb` unit tests | Causes the test binary to act as a fake `cbb-helper` for IPC tests. |
 | `CBB_FAKE_HELPER_MODE` | `cbb` fault tests (`member/tests/helper_faults.rs`) | Selects fake helper behavior (`crash`, `silent`, `garbage`, `hang`, `die-on-call`, or `serve`). |
+| `CBB_FAKE_OWNER_KEY`, `CBB_FAKE_OWNER_KEY_FOLDER` | `cbb` unit tests | What the test binary does as a stand-in for `cbb-owner-key`, and the folder where it writes the requests down. |
 | `CBB_FFI_LIB` | Aurora and HarmonyOS host tests (`apps/silica/tests/qt/run.sh`, `apps/harmony/nodetest/run.sh`) | Path to a prebuilt host `libcbb_ffi.a` instead of rebuilding with Cargo. |
 | `CBB_FULL_SIZE` | `cbb-core` record tests | `1` runs record tests at full production size limits. |
 | `CBB_HELPER` | `cbb` (`testhooks` build only) | Path to `cbb-helper` binary instead of the binary beside `cbb` (empty string disables helper). Subject to the same ownership check as the default helper. Ignored in release builds. |
@@ -91,7 +92,7 @@ These variables do not affect standard installations. See
 | `CBB_PF_CONF` | FreeBSD firewall script | Alternate `pf.conf` path instead of `/etc/pf.conf` for testing. |
 | `CBB_PI` | ZX Spectrum Next `drvtest` install tests | Alternate Pi binary path in place of `build/PIBRIDGE`. |
 | `CBB_PUSH_LIVE_ROOTS` | Live test of the push platforms | CA certificate bundle for checking Apple's sandbox APNs server. |
-| `CBB_RELEASE_BUILD` | Release workflow Rust build | `1` causes compilation to fail if any test-only feature (`benchtime`, `testhooks`, `fuzzing`) is enabled. |
+| `CBB_RELEASE_BUILD` | Release workflow Rust build | `1` causes compilation to fail if any test-only feature (`testhooks`, `fuzzing`) is enabled. |
 | `CBB_RELEASE_DIR` | `get.sh`, `get.ps1`, `cbb update` (`testhooks` build only) | Local directory supplying release files instead of downloading over the network. Ignored by release builds of `cbb`. |
 | `CBB_RELEASE_PQ_DIR` | `tools/release-sign` | Directory holding age-encrypted post-quantum halves of hardware release keys (`~/.config/cbb-release/pq` by default). |
 | `CBB_RELEASE_ROOTS` | `get.sh`, `get.ps1`, `cbb` (`testhooks` build only) | Alternate release root keys file used with `CBB_RELEASE_DIR`. Ignored by release builds of `cbb`. |
@@ -100,6 +101,8 @@ These variables do not affect standard installations. See
 | `CBB_SCREENSHOT_OUT` | Tray window tests | Directory for saving failed screenshot diffs (`cbb-screenshots` in the system temp dir by default). |
 | `CBB_SE_TEST` | macOS tests (`member/src/sekey.rs`, `internal/sekey`) | `1` permits tests to create keys in the Mac Secure Enclave. |
 | `CBB_MOVES_FIRST`, `CBB_MOVES_RUNS` | `cbb-engine` tests | The first number and how many runs of a group that [moves through the engine](../testing.md#the-simulation) (from 1, 3 runs by default). |
+| `CBB_SIM_DISTANT` | `cbb-core` simulation | Repeats the run of devices far from each other with this number. |
+| `CBB_SIM_INVITED` | `cbb-core` simulation | Repeats the run of devices with an invitation with this number. |
 | `CBB_SIM_FIRST`, `CBB_SIM_RUNS` | `cbb-core` simulation | The first number and how many runs the [simulation](../testing.md#the-simulation) makes (from 1, 40 runs by default). |
 | `CBB_SIM_MADE` | `cbb-core` simulation | Repeats the run of a new group with this number. |
 | `CBB_SIM_JOINED` | `cbb-core` simulation | Repeats the run of devices that join with this number. |
@@ -114,14 +117,12 @@ These variables do not affect standard installations. See
 | `CBB_TEST_AVAHI` | Go tests of mDNS and of the service | Enables tests that require a running `avahi-daemon`. |
 | `CBB_TEST_BLUEZ` | `cbb-helper` on Linux (`testhooks` build only) | D-Bus address of a mock BlueZ daemon (`bluetest`) instead of the system bus. Ignored in release builds. |
 | `CBB_TEST_CLIPBOARD` | Windows Go clipboard tests | `1` permits tests to overwrite the live Windows clipboard. |
-| `CBB_TEST_CLOCK` | `benchtime` build | Wall-clock offset (duration or RFC 3339 timestamp) added to the system clock. Ignored in release builds. |
-| `CBB_TEST_CLOCK_FILE` | `benchtime` build | File supplying `CBB_TEST_CLOCK` when `CBB_TEST_CLOCK` is unset. Ignored in release builds. |
 | `CBB_TEST_GROUP` | `cbb` (`testhooks` build only) | `host`, `one` or `two` opens the service as that device of the ready-made group of `testdata/bus`: a service in no group gets that device's records in its state folder, and later starts go on from them. Ignored in release builds. |
 | `CBB_TEST_IPV6` | `cbb` tests | `1` fails IPv6 tests instead of skipping when IPv6 loopback is unavailable. |
 | `CBB_TEST_MDNS_USERS` | Go mDNS tests | Enables root-only multi-user mDNS session tests. |
 | `CBB_TEST_RUN_AS` | `cbb` unit tests (`sys::tests::gives_up_root`) | Internal marker for the unprivileged child process in privilege-drop tests. |
-| `CBB_TEST_RUST_SERVICE` | Go end-to-end tests (`internal/service`) | Path to the `cbb` binary, a `testhooks` build with `cbb-helper` beside it, that the tests start. |
-| `CBB_TEST_SCALE` | `benchtime` build | Time-acceleration multiplier for long intervals (`100000` by default; `1` moves only the clock). Ignored in release builds. |
+| `CBB_TEST_RUST_SERVICE` | Go end-to-end tests (`internal/service`) | Path to the `cbb` binary, a `testhooks` build with `cbb-helper` and `cbb-mailbox` beside it, that the tests start. |
+| `CBB_TEST_MAILBOX` | The same tests | Path to the `cbb-mailbox` that they start, where it is not beside that `cbb`. |
 | `CBB_TEST_STATUS_URL` | `cbb-helper` (`testhooks` build only) | Base URL overriding `https://cbb.tools/attest/` for attestation status-list tests. Ignored in release builds. |
 | `CBB_TEST_STOPS_IN` | tests of the engine (`engine/tests/disk.rs`) | Internal marker for the child process that ends without cleaning up: the folder of the group it leaves files in. |
 | `CBB_TEST_TPM_ROOTS` | `cbb-helper` (`testhooks` build only) | PEM file replacing built-in TPM manufacturer root certificates for EK verification. Ignored in release builds. |
@@ -138,3 +139,4 @@ These variables do not affect standard installations. See
 | `CBB_VERDICTS` | Cross-implementation verdict tests | Path to a `tools/difffuzz gen` corpus ([Differential fuzzing](../differential.md)). |
 | `CBB_VERDICTS_OUT` | Cross-implementation verdict tests | Output file path for verdict results (one line per case). |
 | `CBB_WATCH_TOOLCHAIN` | `ffi/bind.sh watch`, `watch-sim` | Rust toolchain that builds the Apple Watch's core from source (the nightly the script pins by default; watchOS is a tier 3 target). |
+| `CBB_WRITE_GROUP_OF_FOUR` | `cbb-core` tests | `1` has `core/tests/group_of_four.rs` write the [test group](../../testdata/bus/README.md#the-test-group) anew instead of comparing it. |

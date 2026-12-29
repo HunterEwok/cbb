@@ -140,7 +140,7 @@ Failure cardFailure(const Failure &f)
         m = QCoreApplication::translate("Errors", "This YubiKey holds this group's recovery key already.");
     else if (d.contains(QStringLiteral("retired PIV slot")))
         m = QCoreApplication::translate("Errors", "Every place for keys on this YubiKey is in use. Use another YubiKey or the sheet.");
-    else if (d.contains(QStringLiteral("two recovery keys for this group")) || d.contains(QStringLiteral("more than one group")))
+    else if (d.contains(QStringLiteral("two recovery keys for this group")) || d.contains(QStringLiteral("several recovery keys")))
         m = QCoreApplication::translate("Errors", "This YubiKey holds two recovery keys for this group. Use the sheet instead.");
     else if (d.contains(QStringLiteral("management key")))
         m = QCoreApplication::translate("Errors", "The app cannot use this YubiKey's management key. Use the printed sheet instead.");
@@ -283,7 +283,7 @@ App::App(QObject *parent)
             m_changeConfirming = false;
             const QVariantMap recovery = m_changeRecovery;
             const QStringList leaveOut = m_changeLeaveOut;
-            if (pinNeeded && askPin([this, recovery, leaveOut]() { changeRoot(recovery, leaveOut, true); },
+            if (pinNeeded && askPin([this, recovery, leaveOut]() { changeRoot(recovery, leaveOut); },
                                     [this]() { emit rootChangedHere(false); }))
                 return;
             show(Errors::shown(f));
@@ -294,7 +294,7 @@ App::App(QObject *parent)
         show(Errors::shown(card ? cardFailure(f) : f));
         if (card)
             emit cardOpened(false);
-        emit changePreviewed(false, QVariantList(), false);
+        emit changePreviewed(false, QVariantList());
         m_change.close();
     });
 }
@@ -406,20 +406,6 @@ void App::manage(const QString &action, const QString &device, const QString &na
             r.which_op = cbb_api_v1_Request_admins_take_tag;
             r.op.admins_take.device = a.id(device);
         };
-    } else if (action == QStringLiteral("hub")) {
-        build = [device](cbb_api_v1_Request &r, Api::Arena &a) {
-            r.which_op = cbb_api_v1_Request_away_serve_tag;
-            r.op.away_serve.device = a.id(device);
-            r.op.away_serve.on = true;
-        };
-    } else if (action == QStringLiteral("hub_off")) {
-        // The person saw whether the group keeps another hub.
-        build = [device](cbb_api_v1_Request &r, Api::Arena &a) {
-            r.which_op = cbb_api_v1_Request_away_serve_tag;
-            r.op.away_serve.device = a.id(device);
-            r.op.away_serve.on = false;
-            r.op.away_serve.force = true;
-        };
     } else if (action == QStringLiteral("mute") || action == QStringLiteral("unmute") || action == QStringLiteral("sync_off")
                || action == QStringLiteral("sync_on")) {
         build = [device, action, forMs](cbb_api_v1_Request &r, Api::Arena &a) {
@@ -443,8 +429,7 @@ void App::manage(const QString &action, const QString &device, const QString &na
         emit managed(action, device, false);
         return;
     }
-    static const QStringList waits = {QStringLiteral("rename"), QStringLiteral("make_admin"), QStringLiteral("take_admin"),
-                                      QStringLiteral("hub"), QStringLiteral("hub_off")};
+    static const QStringList waits = {QStringLiteral("rename"), QStringLiteral("make_admin"), QStringLiteral("take_admin")};
     if (waits.contains(action)) {
         // Nothing goes twice while the device has not answered.
         if (m_waitingFor == device)
@@ -469,11 +454,11 @@ static QString refusal(const QString &why, const QString &name)
         return tr("Only a text console is open on %1, and pasting into consoles is off there.").arg(d);
     if (why == QLatin1String("app_closed"))
         return tr("Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy & Security, Accessibility.").arg(d);
-    if (why == QLatin1String("no_target"))
+    if (why == QLatin1String("no_target") || why == QLatin1String("no_user"))
         return tr("Nothing on %1 can paste now: no one is signed in, or CBB does not run there.").arg(d);
     if (why == QLatin1String("locked"))
         return tr("%1 is locked, or no one is at it. Unlock it and try again.").arg(d);
-    if (why == QLatin1String("busy"))
+    if (why == QLatin1String("busy") || why == QLatin1String("late"))
         return tr("%1 did not answer in time. Try again.").arg(d);
     if (why == QLatin1String("too_many"))
         return tr("Too many at once for %1. Wait a moment and try again.").arg(d);
@@ -487,10 +472,14 @@ static QString refusal(const QString &why, const QString &name)
         return tr("%1 runs this quick action only for other devices.").arg(d);
     if (why == QLatin1String("action_key_in_file"))
         return tr("%1 runs this quick action only for devices whose keys are in hardware.").arg(d);
-    if (why == QLatin1String("hub_off"))
-        return tr("%1 becomes a hub once Internet is turned on there.").arg(d);
-    if (why == QLatin1String("not_a_hub"))
-        return tr("%1 cannot be a hub.").arg(d);
+    if (why == QLatin1String("no_files"))
+        return tr("%1 does not take files.").arg(d);
+    if (why == QLatin1String("too_large"))
+        return tr("That is more than %1 takes at once. Send less.").arg(d);
+    if (why == QLatin1String("no_room"))
+        return tr("%1 has no room for more files: those that came before are not taken yet.").arg(d);
+    if (why == QLatin1String("sync_off"))
+        return tr("Sync is off on %1. Turn it on there and try again.").arg(d);
     if (why == QLatin1String("no_command"))
         return tr("%1 does not have this command.").arg(d);
     if (why == QLatin1String("no_answer"))
@@ -502,7 +491,7 @@ void App::runAdmin(const QString &action, const QString &device, std::function<v
                    std::function<void(const Api::Response &)> done)
 {
     if (!m_node.admin() || !m_node.running()) {
-        show(Errors::shown({QCoreApplication::translate("Errors", "Only an admin of the group changes its devices."),
+        show(Errors::shown({QCoreApplication::translate("Errors", "Only the main device or an admin can do this."),
                             QStringLiteral("manage: not an admin or no group")}));
         emit managed(action, device, false);
         return;
@@ -632,7 +621,7 @@ void App::onChange(const cbb_api_v1_ProcessState &st)
             };
         }
         show(QString());
-        emit changePreviewed(true, rows, p.waiting);
+        emit changePreviewed(true, rows);
         return;
     }
     case cbb_api_v1_ProcessState_done_tag:
@@ -660,10 +649,19 @@ void App::onChange(const cbb_api_v1_ProcessState &st)
         } else {
             if (card)
                 emit cardOpened(false);
-            emit changePreviewed(false, QVariantList(), false);
+            emit changePreviewed(false, QVariantList());
         }
         return;
     }
+    case cbb_api_v1_ProcessState_show_recovery_tag:
+        // The group's new recovery key, which no page here shows yet: the
+        // group has not moved.
+        cancelChangeRoot();
+        show(Errors::shown({QCoreApplication::translate("Errors", "CBB cannot do this yet."),
+                            QStringLiteral("change_root: this app has no screen for the new recovery key yet"),
+                            QStringLiteral("bus/not_built")}));
+        emit rootChangedHere(false);
+        return;
     case cbb_api_v1_ProcessState_closed_tag:
         m_busy = false;
         emit keyChanged();
@@ -673,17 +671,14 @@ void App::onChange(const cbb_api_v1_ProcessState &st)
     }
 }
 
-void App::changeRoot(const QVariantMap &recovery, const QStringList &leaveOut, bool overWaiting)
+void App::changeRoot(const QVariantMap &recovery, const QStringList &leaveOut)
 {
     Q_UNUSED(recovery);
     Q_UNUSED(leaveOut);
-    // The engine writes over a change that waits as the preview said; the
-    // page asked the person first (overWaiting).
-    Q_UNUSED(overWaiting);
     if (m_node.isRoot() || !m_change.active() || m_busy)
         return;
     // The new key in the TEE that keeps the owner's keys is behind the PIN.
-    if (askPin([this, recovery, leaveOut, overWaiting]() { changeRoot(recovery, leaveOut, overWaiting); },
+    if (askPin([this, recovery, leaveOut]() { changeRoot(recovery, leaveOut); },
                [this]() { emit rootChangedHere(false); }))
         return;
     m_busy = true;
@@ -1254,7 +1249,7 @@ void App::showcase()
                {{QStringLiteral("self"), true}, {QStringLiteral("admin"), true}, {QStringLiteral("root"), true},
                 {QStringLiteral("os_version"), QStringLiteral("5.1.5")}, {QStringLiteral("version"), version()}}),
         device(QStringLiteral("a41c9e07d25b6f83"), QStringLiteral("studio-mac"), member, QStringLiteral("macos"), true,
-               {{QStringLiteral("admin"), true}, {QStringLiteral("caps"), QStringList{QStringLiteral("admin"), QStringLiteral("dials"), QStringLiteral("hub")}},
+               {{QStringLiteral("admin"), true},
                 {QStringLiteral("os_version"), QStringLiteral("26.1")}, {QStringLiteral("version"), version()}}),
         device(QStringLiteral("0d93b2f6e81c4a57"), QStringLiteral("thinkpad"), member, QStringLiteral("linux"), true,
                {{QStringLiteral("os_version"), QStringLiteral("Ubuntu 26.04")}, {QStringLiteral("version"), version()}}),

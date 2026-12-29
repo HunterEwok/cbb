@@ -64,11 +64,14 @@ void Invite::onState(const cbb_api_v1_ProcessState &st)
     case cbb_api_v1_ProcessState_confirm_tag: {
         const cbb_api_v1_ProcessState_Confirm &c = st.state.confirm;
         m_joiningName = Api::text(c.name);
-        m_joiningOs = Api::text(c.os);
+        m_joiningKind = Api::saidKind(c.kind);
         m_fingerprint = Api::text(c.fingerprint);
         m_askedVersion = st.version;
         return setState(QStringLiteral("joining"));
     }
+    case cbb_api_v1_ProcessState_connecting_tag:
+        // Admitted: it gets what it needs from this phone.
+        return setState(QStringLiteral("admitting"));
     case cbb_api_v1_ProcessState_done_tag: {
         const cbb_api_v1_ProcessState_Done &d = st.state.done;
         m_joined = d.has_device ? Api::text(d.device.name) : QString();
@@ -126,7 +129,7 @@ void Invite::close()
     m_text.clear();
     m_modules.clear();
     m_joiningName.clear();
-    m_joiningOs.clear();
+    m_joiningKind.clear();
     m_fingerprint.clear();
 }
 
@@ -148,14 +151,9 @@ QVariantMap Invite::read(const QString &text) const
     cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_process_read_invite_tag);
     r.op.process_read_invite.invite = a.str(text.trimmed());
     Api::Response answer(cbb_api_v1_Response_fields);
-    if (!engine->call(r, answer, &failure)) {
-        // The engine's words are English; this one the app says in the
-        // user's language.
-        if (failure.details.startsWith(QStringLiteral("engine: join/not_invite ")))
-            failure.message = QCoreApplication::translate("Errors", "This is not a CBB invitation.");
+    if (!engine->call(r, answer, &failure))
         return {{QStringLiteral("error"), Errors::shown(failure)}};
-    }
-    // An invitation carries no expiry: the hub refuses one whose time is over.
+    // An invitation carries no expiry: the group refuses one whose time is over.
     // Any device joins by an invitation.
     return {{QStringLiteral("ok"), true}};
 }

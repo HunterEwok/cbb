@@ -40,7 +40,7 @@ final class RecoveryCardTests: XCTestCase {
             ("this YubiKey already holds this group's recovery key: cbb opens it and never seals it again", .holdsOne),
             ("every retired PIV slot of this YubiKey is in use", .noFreeSlot),
             ("this YubiKey holds two recovery keys for this group: cbb does not choose between them", .twoSlots),
-            ("this YubiKey holds the recovery keys of more than one group: open it on a device of the group", .twoSlots),
+            ("this YubiKey holds several recovery keys, in the slots 95, 94: name the slot of the one you mean", .twoSlots),
             ("set a PIN-protected management key in YubiKey Manager first", .managementKey),
             ("the YubiKey left the phone: hold it still until it is done (code 1)", .card),
         ]

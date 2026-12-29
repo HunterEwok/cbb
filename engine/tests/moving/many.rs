@@ -7,6 +7,7 @@
 //! are the engine's threads, its disk and real connections, so a number
 //! repeats what the people do and not the order in which it arrives.
 
+use cbb_core::bus::local::Number;
 use cbb_core::bus::owner::SEED;
 
 use super::*;
@@ -109,19 +110,35 @@ impl World {
         names.sort_unstable();
         assert_eq!(group(host), names, "run {}", self.run);
         for d in &all {
-            self.texts += 1;
-            let text = format!("text {}", self.texts);
             let to: Vec<_> = if d.name == host.name { others.iter().collect() } else { vec![host] };
-            let what = format!("run {}: {text} of {}", self.run, d.name);
-            until(&format!("{what} goes"), &all, || {
+            until(&format!("run {}: {} sees the others", self.run, d.name), &all, || {
                 to.iter().all(|t| t.online().contains(&d.name.to_owned()) && d.online().contains(&t.name.to_owned()))
             });
-            d.copy(&text);
-            until(&what, &all, || to.iter().all(|t| t.came(&text) == 1));
+            // A person does not copy on two devices in the same moment, and this
+            // test may: then the one of the other device is the newer one, there
+            // or here already, and this one goes again.
+            loop {
+                self.texts += 1;
+                let text = format!("text {}", self.texts);
+                let what = format!("run {}: {text} of {}", self.run, d.name);
+                let before: Vec<_> = to.iter().map(|t| t.older()).collect();
+                let others = d.arrived();
+                let late = || d.arrived() > others || to.iter().zip(&before).any(|(t, n)| t.older() > *n);
+                d.copy(&text);
+                until(&what, &all, || late() || to.iter().all(|t| t.came(&text) == 1));
+                if !late() {
+                    break;
+                }
+            }
         }
+        // The next move may come at once. A device that has not heard the secret of this
+        // host by then finds the one after it no more, and would be added again.
+        until(&format!("run {}: all have the secret of {}", self.run, host.name), &all, || {
+            others.iter().all(|d| secret(d) == secret(host))
+        });
         // No recovery key is anywhere on a disk or in a log.
         for key in self.used.iter().chain([&self.key]) {
-            let seed: [u8; SEED] = *sheet::read(key).unwrap().secret;
+            let seed: [u8; SEED] = **sheet::read(key).unwrap().secret;
             for d in &self.all {
                 for (name, bytes) in records(d) {
                     assert!(!bytes.windows(SEED).any(|w| w == seed), "{} has a key in the {name}", d.name);
@@ -160,7 +177,14 @@ impl World {
         let broken = {
             let mut b = now.clone();
             let copy = &mut b.iter_mut().find(|(n, _)| *n == RecordName::GroupCopy).unwrap().1;
-            let bit = self.draws.below(copy.len() - 1);
+            // The bus reads a message with a later minor version too, and nothing signs that number in the
+            // headers of a group copy (0x20), its full group state (0x02) and its display names (0x03): with
+            // another number there the copy is still whole.
+            let minor = |b: &[u8], at: usize| matches!(b[at.saturating_sub(1)..], [1, 0, 0x20 | 0x02 | 0x03, 0, ..]);
+            let mut bit = self.draws.below(copy.len() - 1);
+            while minor(copy, bit) {
+                bit = self.draws.below(copy.len() - 1);
+            }
             copy[bit] ^= 1;
             b
         };
@@ -228,8 +252,7 @@ impl World {
         if trouble == Trouble::UsedKey {
             let used = &self.used[self.draws.below(self.used.len())];
             let e = d.answer(&process, 0, typed(used)).unwrap_err();
-            // Its own copy may be among those that are there.
-            assert!(["move/key", "move/other", "move/damaged"].contains(&e.code.as_str()), "{what}: {e:?}");
+            assert_eq!(e.code, "move/used", "{what}: {e:?}");
             d.close(&process);
             return None;
         }
@@ -253,12 +276,26 @@ impl World {
         match trouble {
             Trouble::Declines => d.person.says(Some(Unopened::Declined)),
             Trouble::Disk(step, how) => faults::at(step, how),
+            // A device outside the group does not hear of the change and takes
+            // what it was shown. Had the secret of the local network changed
+            // too, the others would not find it.
+            Trouble::Changed if !self.all[at].hello().in_group => {
+                let l = api::GroupLifetimes { copy_ms: Some(120_000), ..Default::default() };
+                self.all[0].engine.call(Op::GroupLifetimes(l)).unwrap();
+            }
             Trouble::Changed => {
                 // It comes in and leaves again, so that the list is the same.
                 let guest = self.device();
                 let (host, d) = (&self.all[0], &self.all[at]);
                 joins(host, &guest);
+                let was = secret(host);
                 remove(host, me(&guest)).unwrap();
+                // The secret of the local network is another one now. A device
+                // that missed that and then the move would be added again.
+                let others: Vec<_> = self.all.iter().filter(|d| host.online().contains(&d.name.to_owned())).collect();
+                until("they have the new secret", &[host, d], || {
+                    secret(host) != was && others.iter().all(|d| secret(d) == secret(host))
+                });
                 let now = records(host);
                 finds(d, &[(&now, 1, "now")]);
             }
@@ -297,6 +334,12 @@ impl World {
         assert!(matches!(state(d, &process).1, State::Done(_)), "{what}");
         Some(key)
     }
+}
+
+/// Which secret of the local network a device has.
+fn secret(d: &Device) -> Option<Number> {
+    let kept = records(d).into_iter().find(|(n, _)| *n == RecordName::Local);
+    kept.and_then(|(_, b)| Local::restore(Some(&b), None).unwrap().number())
 }
 
 fn number(name: &str) -> Option<u64> {

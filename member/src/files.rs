@@ -7,6 +7,8 @@ use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
+use cbb_api::v1 as api;
+use cbb_engine::error::{Details as _, no_room};
 use sha2::{Digest, Sha256};
 
 use crate::error::{Error, Result};
@@ -16,8 +18,34 @@ use crate::error::{Error, Result};
 /// new one. The temporary file has a random name and must be new, so that
 /// nothing already at a name it could have, such as a link, is written.
 pub fn write_atomic(path: &Path, data: &[u8], mode: u32) -> Result<()> {
-    cbb_engine::whole::write(path, data, mode)
-        .map_err(|e| Error::with(cbb_core::en!("cannot write {}", path.display()), e))
+    cbb_engine::whole::write(path, data, mode).map_err(|e| cannot_write(path, e))
+}
+
+/// The error of a write to path.
+pub fn cannot_write(path: &Path, e: std::io::Error) -> Error {
+    unwritten(cbb_core::en!("cannot write {}", path.display()), e)
+}
+
+/// The error `e` of a write, which `what` names; of a full disk it says first
+/// what to do.
+pub fn unwritten(what: String, e: std::io::Error) -> Error {
+    let full = no_room(&e);
+    let e = Error::with(what, e);
+    if full { e.context(FULL) } else { e }
+}
+
+/// What cbb says of a full disk.
+pub(crate) const FULL: &str = cbb_core::en!(
+    "this device's storage is full; free up some space, then try again; if that does not help, restart this device"
+);
+
+/// The API's error of a setting that was not written: a full disk's own, or
+/// `code` with its message.
+pub fn not_kept(code: &str, message: &str, e: &Error) -> api::Error {
+    if e.find::<std::io::Error>().is_some_and(no_room) {
+        return cbb_engine::error::full(e.for_log());
+    }
+    cbb_engine::error::failed(code, message).details(e.for_log())
 }
 
 /// A file's size and SHA-256.
@@ -52,7 +80,7 @@ pub struct Atomic {
 
 impl Atomic {
     pub fn create(path: &Path, mode: u32) -> Result<Atomic> {
-        let fail = |e| Error::with(cbb_core::en!("cannot write {}", path.display()), e);
+        let fail = |e| cannot_write(path, e);
         let dir = path.parent().unwrap_or(Path::new("."));
         let tmp =
             dir.join(format!(".{}.{}.tmp", path.file_name().and_then(|n| n.to_str()).unwrap_or("file"), random_name()));
@@ -71,7 +99,7 @@ impl Atomic {
 
     /// Syncs the file and puts it at its path.
     pub fn commit(mut self) -> Result<()> {
-        let fail = |e| Error::with(cbb_core::en!("cannot write {}", self.path.display()), e);
+        let fail = |e| cannot_write(&self.path, e);
         let Some(f) = self.file.take() else { return Err(Error::msg(cbb_core::en!("the file was committed"))) };
         let synced = f.sync_all();
         drop(f);
@@ -175,6 +203,23 @@ pub fn random_name() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A full disk is said first, with what to do, and the file it was about
+    /// stays in the details; another error names the file.
+    #[test]
+    fn a_full_disk_says_what_to_do() {
+        use std::io::{Error as Io, ErrorKind};
+        let at = Path::new("/state/limits.json");
+        let api = |e: &Error| not_kept("computer/save", "Not kept.", e).code;
+        for full in [ErrorKind::StorageFull, ErrorKind::QuotaExceeded] {
+            let e = cannot_write(at, Io::from(full));
+            assert!(e.message().contains("free up some space"), "{e}");
+            assert!(e.details().contains("cannot write /state/limits.json"), "{}", e.details());
+            assert_eq!(api(&e), "records/full");
+        }
+        let e = cannot_write(at, Io::from(ErrorKind::PermissionDenied));
+        assert_eq!((e.message(), api(&e).as_str()), ("cannot write /state/limits.json", "computer/save"));
+    }
 
     /// A write cut at every step, as a process that dies or as an error:
     /// the file is the old one or the new one, never a mix; a leftover

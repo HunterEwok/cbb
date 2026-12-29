@@ -77,8 +77,8 @@
         <translation>Activar</translation>
     </message>
     <message>
-        <source>When this device is not on the local network, it syncs through your group's own hub, encrypted end to end.</source>
-        <translation>Cuando este dispositivo no está en la red local, sincroniza a través del hub propio de tu grupo, cifrado de extremo a extremo.</translation>
+        <source>When this device is not on the local network, it syncs through the group's server, encrypted end to end.</source>
+        <translation>Cuando este dispositivo no está en la red local, sincroniza a través del servidor del grupo, cifrado de extremo a extremo.</translation>
     </message>
 </context>
 <context>
@@ -189,10 +189,6 @@
 <context>
     <name>ChangeRootPage</name>
     <message>
-        <source>A change of the main device is already on its way, and its records have not all arrived. Connect to your devices first; write over it only if that change will never arrive, for example because the phone that made it is lost.</source>
-        <translation>Ya hay un cambio del dispositivo principal en camino y no han llegado todos sus registros. Conéctate primero a tus dispositivos; sobrescríbelo solo si ese cambio nunca va a llegar, por ejemplo porque se perdió el teléfono que lo hizo.</translation>
-    </message>
-    <message>
         <source>Continue</source>
         <translation>Continuar</translation>
     </message>
@@ -225,14 +221,6 @@
         <translation>Se queda</translation>
     </message>
     <message>
-        <source>Stays, and stays an admin</source>
-        <translation>Se queda, y sigue siendo administrador</translation>
-    </message>
-    <message>
-        <source>Stays, no longer an admin: make it an admin again later</source>
-        <translation>Se queda, ya sin ser administrador: hazlo administrador de nuevo más tarde</translation>
-    </message>
-    <message>
         <source>The YubiKey opened the recovery key.</source>
         <translation>La YubiKey abrió la clave de recuperación.</translation>
     </message>
@@ -259,10 +247,6 @@
     <message>
         <source>With the group's recovery key, this phone becomes the main device, for example when the old one is lost.</source>
         <translation>Con la clave de recuperación del grupo, este teléfono pasa a ser el dispositivo principal, por ejemplo cuando se pierde el anterior.</translation>
-    </message>
-    <message>
-        <source>Write a new change over it</source>
-        <translation>Sobrescribir con un cambio nuevo</translation>
     </message>
 </context>
 <context>
@@ -372,14 +356,6 @@
         <translation>Hacer administrador</translation>
     </message>
     <message>
-        <source>Make it a hub</source>
-        <translation>Convertirlo en hub</translation>
-    </message>
-    <message>
-        <source>Making %1 a hub</source>
-        <translation>Convirtiendo %1 en hub</translation>
-    </message>
-    <message>
         <source>Making %1 an admin</source>
         <translation>Haciendo administrador a %1</translation>
     </message>
@@ -416,14 +392,6 @@
         <translation>Renombrar</translation>
     </message>
     <message>
-        <source>Stop being a hub</source>
-        <translation>Dejar de ser un hub</translation>
-    </message>
-    <message>
-        <source>Stopping %1 being a hub</source>
-        <translation>%1 deja de ser un hub</translation>
-    </message>
-    <message>
         <source>Sync</source>
         <translation>Sincronización</translation>
     </message>
@@ -440,8 +408,8 @@
         <translation>Versión del sistema</translation>
     </message>
     <message>
-        <source>The group then has no hub</source>
-        <translation>El grupo se queda sin hub</translation>
+        <source>The group was closed.</source>
+        <translation>El grupo se cerró.</translation>
     </message>
     <message>
         <source>Type</source>
@@ -513,14 +481,6 @@
 <context>
     <name>Errors</name>
     <message>
-        <source>%1 becomes a hub once Internet is turned on there.</source>
-        <translation>%1 será un hub cuando se active Internet en él.</translation>
-    </message>
-    <message>
-        <source>%1 cannot be a hub.</source>
-        <translation>%1 no puede ser un hub.</translation>
-    </message>
-    <message>
         <source>%1 did not answer in time. Try again.</source>
         <translation>%1 no respondió a tiempo. Inténtalo de nuevo.</translation>
     </message>
@@ -531,6 +491,14 @@
     <message>
         <source>%1 does not take Enter or line breaks. Send one line, or allow Enter there: Settings, Advanced, Paste from other devices.</source>
         <translation>%1 no acepta Intro ni saltos de línea. Envía una sola línea o permite Intro allí: Ajustes, Avanzado, Pegar desde otros dispositivos.</translation>
+    </message>
+    <message>
+        <source>%1 does not take files.</source>
+        <translation>%1 no acepta archivos.</translation>
+    </message>
+    <message>
+        <source>%1 has no room for more files: those that came before are not taken yet.</source>
+        <translation>%1 no tiene sitio para más archivos: los que llegaron antes aún no se han recogido.</translation>
     </message>
     <message>
         <source>%1 has no such quick action.</source>
@@ -569,6 +537,14 @@
         <translation>Una versión anterior de CBB creó este grupo.</translation>
     </message>
     <message>
+        <source>Another device used this invitation first. Tell the person who invited you, and ask for a new one.</source>
+        <translation>Otro dispositivo usó antes esta invitación. Díselo a la persona que te invitó y pide una nueva.</translation>
+    </message>
+    <message>
+        <source>Another server answered in place of the group's. Try again from another network.</source>
+        <translation>Respondió otro servidor en lugar del servidor del grupo. Vuelve a intentarlo desde otra red.</translation>
+    </message>
+    <message>
         <source>CBB cannot do this yet.</source>
         <translation>CBB todavía no puede hacer esto.</translation>
     </message>
@@ -593,6 +569,14 @@
         <translation>Ningún dispositivo se unió a tiempo. Añade el dispositivo otra vez.</translation>
     </message>
     <message>
+        <source>Not sent: images and files do not go through the free server. They go inside one network or through a server of your own.</source>
+        <translation>No se envió: las imágenes y los archivos no pasan por el servidor gratuito. Van dentro de una misma red o a través de un servidor propio.</translation>
+    </message>
+    <message>
+        <source>Not sent: this text is too large for the free server. More goes through a server of your own.</source>
+        <translation>No se envió: este texto es demasiado grande para el servidor gratuito. A través de un servidor propio caben textos mayores.</translation>
+    </message>
+    <message>
         <source>Nothing on %1 can paste now: no one is signed in, or CBB does not run there.</source>
         <translation>En %1 nada puede pegar ahora: nadie ha iniciado sesión o CBB no se está ejecutando allí.</translation>
     </message>
@@ -601,16 +585,12 @@
         <translation>En %1 solo hay abierta una consola de texto, y el pegado en consolas está desactivado allí.</translation>
     </message>
     <message>
-        <source>Only an admin can do this.</source>
-        <translation>Solo un administrador puede hacerlo.</translation>
-    </message>
-    <message>
-        <source>Only an admin of the group changes its devices.</source>
-        <translation>Solo un administrador del grupo cambia sus dispositivos.</translation>
-    </message>
-    <message>
         <source>Only the group's main device can do this.</source>
         <translation>Solo el dispositivo principal del grupo puede hacer esto.</translation>
+    </message>
+    <message>
+        <source>Only the main device or an admin can do this.</source>
+        <translation>Solo el dispositivo principal o un administrador puede hacerlo.</translation>
     </message>
     <message>
         <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>
@@ -639,6 +619,18 @@
     <message>
         <source>Something went wrong. Try again.</source>
         <translation>Algo salió mal. Vuelve a intentarlo.</translation>
+    </message>
+    <message>
+        <source>Sync is off on %1. Turn it on there and try again.</source>
+        <translation>La sincronización está desactivada en %1. Actívala allí e inténtalo de nuevo.</translation>
+    </message>
+    <message>
+        <source>Sync over the internet is off on this device. Turn it on to invite from another network.</source>
+        <translation>La sincronización por internet está desactivada en este dispositivo. Actívala para invitar desde otra red.</translation>
+    </message>
+    <message>
+        <source>That is more than %1 takes at once. Send less.</source>
+        <translation>Es más de lo que %1 acepta de una vez. Envía menos.</translation>
     </message>
     <message>
         <source>The YubiKey did not answer as expected. Plug it in again and try again.</source>
@@ -677,6 +669,10 @@
         <translation>El dispositivo no está conectado. Inténtalo de nuevo cuando aparezca como conectado.</translation>
     </message>
     <message>
+        <source>The device was not let in, and the invitation is no longer valid. Make a new one.</source>
+        <translation>El dispositivo no se admitió y la invitación ya no es válida. Crea una nueva.</translation>
+    </message>
+    <message>
         <source>The group does not allow this now.</source>
         <translation>El grupo no lo permite ahora.</translation>
     </message>
@@ -693,12 +689,20 @@
         <translation>El grupo está cerrado.</translation>
     </message>
     <message>
-        <source>The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</source>
-        <translation>El hub del grupo no respondió. Comprueba que la invitación sigue siendo válida y que el hub está encendido, y vuelve a intentarlo.</translation>
+        <source>The group's server did not answer. Check that this device is online, then try again.</source>
+        <translation>El servidor del grupo no respondió. Comprueba que este dispositivo tiene internet y vuelve a intentarlo.</translation>
+    </message>
+    <message>
+        <source>The group's server has no room now. Try again later.</source>
+        <translation>El servidor del grupo no tiene sitio ahora. Inténtalo más tarde.</translation>
     </message>
     <message>
         <source>The images or files did not reach %1. Try again.</source>
         <translation>Las imágenes o los archivos no llegaron a %1. Inténtalo de nuevo.</translation>
+    </message>
+    <message>
+        <source>The invitation is no longer valid: this device uses another server now, or none. Make a new one.</source>
+        <translation>La invitación ya no es válida: este dispositivo usa ahora otro servidor, o ninguno. Crea una nueva.</translation>
     </message>
     <message>
         <source>The main device did not answer. Show a new code on it, then try again.</source>
@@ -765,6 +769,18 @@
         <translation>El elemento seguro del teléfono guarda una clave dañada.</translation>
     </message>
     <message>
+        <source>The saved group of this device is damaged. Leave the group here, then join again.</source>
+        <translation>El grupo guardado en este dispositivo está dañado. Sal del grupo aquí y vuelve a unirte.</translation>
+    </message>
+    <message>
+        <source>The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.</source>
+        <translation>El servidor no admite HTTP/2. Si es tuyo, activa HTTP/2 en el servidor web que tiene delante.</translation>
+    </message>
+    <message>
+        <source>The time of this invitation is over. Ask for a new one.</source>
+        <translation>Esta invitación ha caducado. Pide una nueva.</translation>
+    </message>
+    <message>
         <source>These are not the digits of a new device. Type all that it shows.</source>
         <translation>Estos no son los dígitos de un dispositivo nuevo. Escribe todos los que muestra.</translation>
     </message>
@@ -809,6 +825,10 @@
         <translation>Este dispositivo no pudo guardar la solicitud del nuevo. Comprueba su disco y añade el dispositivo otra vez.</translation>
     </message>
     <message>
+        <source>This device has not reached the group's server yet. Try again in a moment.</source>
+        <translation>Este dispositivo aún no ha llegado al servidor del grupo. Vuelve a intentarlo en un momento.</translation>
+    </message>
+    <message>
         <source>This device is already in a group.</source>
         <translation>Este dispositivo ya está en un grupo.</translation>
     </message>
@@ -827,6 +847,14 @@
     <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>El chip de seguridad de este dispositivo no tiene la clave de su grupo.</translation>
+    </message>
+    <message>
+        <source>This device's storage is full. Free up some space, then try again. If that does not help, restart this device.</source>
+        <translation>El almacenamiento de este dispositivo está lleno. Libera espacio e inténtalo de nuevo. Si no funciona, reinicia este dispositivo.</translation>
+    </message>
+    <message>
+        <source>This invitation is no longer valid. Ask for a new one.</source>
+        <translation>Esta invitación ya no es válida. Pide una nueva.</translation>
     </message>
     <message>
         <source>This is not a CBB invitation.</source>
@@ -970,8 +998,8 @@
         <translation>Unirse</translation>
     </message>
     <message>
-        <source>Join only if you asked for this invitation. Whoever made it admits this phone once they see the words it shows.</source>
-        <translation>Únete solo si pediste esta invitación. Quien la creó admite este teléfono cuando ve las palabras que muestra.</translation>
+        <source>Join only if you asked for this invitation. Whoever made it admits this phone once they have compared its fingerprint.</source>
+        <translation>Únete solo si pediste esta invitación. Quien la creó admite este teléfono cuando ha comparado su huella.</translation>
     </message>
     <message>
         <source>Join with an invitation</source>
@@ -997,16 +1025,16 @@
 <context>
     <name>InvitePage</name>
     <message>
+        <source>%1 (%2) used the invitation. Admit it only if the device shows the same fingerprint:</source>
+        <translation>%1 (%2) usó la invitación. Admítelo solo si el dispositivo muestra la misma huella:</translation>
+    </message>
+    <message>
         <source>%1 joined the group; it appears in the list once it connects.</source>
         <translation>%1 se unió al grupo; aparece en la lista cuando se conecta.</translation>
     </message>
     <message>
         <source>Admit</source>
         <translation>Admitir</translation>
-    </message>
-    <message>
-        <source>Admit %1 (%2)? Admit it only if the device shows the same words:</source>
-        <translation>¿Admitir %1 (%2)? Admítelo solo si el dispositivo muestra las mismas palabras:</translation>
     </message>
     <message>
         <source>Copy the invitation's text</source>
@@ -1025,8 +1053,8 @@
         <translation>En un teléfono nuevo, abre CBB, toca Unirse con una invitación y escanea el código. En un ordenador, ejecuta cbb pair -invite - y pega su texto. Sirve una vez, hasta las %1.</translation>
     </message>
     <message>
-        <source>Opening the invitation on the group's hub…</source>
-        <translation>Abriendo la invitación en el hub del grupo…</translation>
+        <source>Opening the invitation on the group's server…</source>
+        <translation>Abriendo la invitación en el servidor del grupo…</translation>
     </message>
     <message>
         <source>Send an invitation</source>
@@ -1037,8 +1065,16 @@
         <translation>Muestra o envía el código solo a quien se une: cualquiera que lo tenga puede pedir unirse.</translation>
     </message>
     <message>
+        <source>The invitation holds the secret path of your group's own server too: whoever has it can use that server.</source>
+        <translation>La invitación también contiene la ruta secreta del servidor propio de tu grupo: quien la tenga puede usar ese servidor.</translation>
+    </message>
+    <message>
         <source>Try again</source>
         <translation>Volver a intentarlo</translation>
+    </message>
+    <message>
+        <source>Waiting for %1…</source>
+        <translation>Esperando a %1…</translation>
     </message>
 </context>
 <context>
@@ -1063,8 +1099,8 @@
 <context>
     <name>JoinPage</name>
     <message>
-        <source>Connecting to the group's hub…</source>
-        <translation>Conectando con el hub del grupo…</translation>
+        <source>Connecting to the group's server…</source>
+        <translation>Conectando con el servidor del grupo…</translation>
     </message>
     <message>
         <source>Join with an invitation</source>
@@ -1079,8 +1115,8 @@
         <translation>Reintentar</translation>
     </message>
     <message>
-        <source>Whoever invited you sees these words on their device and admits this phone if they match. Keep this screen open.</source>
-        <translation>Quien te invitó ve estas palabras en su dispositivo y admite este teléfono si coinciden. Mantén esta pantalla abierta.</translation>
+        <source>Whoever invited you sees the same fingerprint on their device. Read it to them, so that they admit this phone. Keep this screen open.</source>
+        <translation>Quien te invitó ve la misma huella en su dispositivo. Léesela para que admita este teléfono. Mantén abierta esta pantalla.</translation>
     </message>
 </context>
 <context>
@@ -1314,8 +1350,12 @@
         <translation>Comprobar la clave de nuevo</translation>
     </message>
     <message>
-        <source>Connecting to the hub…</source>
-        <translation>Conectando con el hub…</translation>
+        <source>Connected to the server.</source>
+        <translation>Conectado al servidor.</translation>
+    </message>
+    <message>
+        <source>Connecting to the server…</source>
+        <translation>Conectando con el servidor…</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -1352,10 +1392,6 @@
     <message>
         <source>Last received from %1</source>
         <translation>Lo último recibido, de %1</translation>
-    </message>
-    <message>
-        <source>Local network: syncing directly.</source>
-        <translation>Red local: sincronizando directamente.</translation>
     </message>
     <message>
         <source>Lost phone?</source>
@@ -1410,6 +1446,10 @@
         <translation>La sincronización está activada</translation>
     </message>
     <message>
+        <source>The group was closed.</source>
+        <translation>El grupo se cerró.</translation>
+    </message>
+    <message>
         <source>The group was closed. This device can join a group again.</source>
         <translation>El grupo se cerró. Este dispositivo puede unirse a un grupo de nuevo.</translation>
     </message>
@@ -1430,14 +1470,6 @@
         <translation>Este dispositivo se quitó del grupo. Puede unirse a un grupo de nuevo.</translation>
     </message>
     <message>
-        <source>Through the hub %1.</source>
-        <translation>A través del hub %1.</translation>
-    </message>
-    <message>
-        <source>Through your hub.</source>
-        <translation>A través de tu hub.</translation>
-    </message>
-    <message>
         <source>Turn Internet off</source>
         <translation>Desactivar Internet</translation>
     </message>
@@ -1456,10 +1488,6 @@
     <message>
         <source>Type the clipboard on %1</source>
         <translation>Escribir el portapapeles en %1</translation>
-    </message>
-    <message>
-        <source>Waiting for the hub.</source>
-        <translation>Esperando al hub.</translation>
     </message>
     <message>
         <source>the keyboard's device</source>
@@ -1489,8 +1517,12 @@
         <translation>Una imagen</translation>
     </message>
     <message>
-        <source>The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text or an image, or share files with CBB.</source>
-        <translation>El portapapeles contiene algo que CBB no envía desde el portapapeles, así que se dejó como estaba. Copia un texto o una imagen, o comparte los archivos con CBB.</translation>
+        <source>Images and files go to one device: open the device in CBB and send them there.</source>
+        <translation>Las imágenes y los archivos van a un solo dispositivo: abre el dispositivo en CBB y envíalos desde ahí.</translation>
+    </message>
+    <message>
+        <source>The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text, or open a device in CBB to send it images and files.</source>
+        <translation>El portapapeles contiene algo que CBB no envía desde el portapapeles, así que se dejó como estaba. Copia un texto, o abre un dispositivo en CBB para enviarle imágenes y archivos.</translation>
     </message>
     <message>
         <source>The files are too large: up to 50 MB go together.</source>
@@ -2023,12 +2055,12 @@
         <translation>Todo se sincroniza.</translation>
     </message>
     <message>
-        <source>If you trust this network, mark it as trusted.</source>
-        <translation>Si confías en esta red, márcala como de confianza.</translation>
+        <source>Free up some space, then restart this device.</source>
+        <translation>Libera espacio y reinicia este dispositivo.</translation>
     </message>
     <message>
-        <source>Internet is on, but the group has no hub.</source>
-        <translation>Internet está activado, pero el grupo no tiene hub.</translation>
+        <source>If you trust this network, mark it as trusted.</source>
+        <translation>Si confías en esta red, márcala como de confianza.</translation>
     </message>
     <message>
         <source>Leave the group here, and add this device again.</source>
@@ -2041,10 +2073,6 @@
     <message>
         <source>Leave the group on this device, then join again.</source>
         <translation>Sal del grupo en este dispositivo y vuelve a unirte.</translation>
-    </message>
-    <message>
-        <source>Make one of your computers the hub, on its page in the app.</source>
-        <translation>Haz que uno de tus ordenadores sea el hub, en su página de la app.</translation>
     </message>
     <message>
         <source>Muted: %1.</source>
@@ -2103,16 +2131,16 @@
         <translation>El dispositivo principal del grupo, %1, no responde.</translation>
     </message>
     <message>
+        <source>The group's main device does not answer.</source>
+        <translation>El dispositivo principal del grupo no responde.</translation>
+    </message>
+    <message>
         <source>The group's other computers cannot find this one on this network.</source>
         <translation>En esta red, los demás ordenadores del grupo no pueden encontrar este.</translation>
     </message>
     <message>
-        <source>The group's owner decides on its alerts.</source>
-        <translation>El propietario del grupo decide en sus avisos.</translation>
-    </message>
-    <message>
-        <source>The group's records stop the exchange.</source>
-        <translation>Los registros del grupo detienen el intercambio.</translation>
+        <source>The saved group of this device is damaged.</source>
+        <translation>El grupo guardado en este dispositivo está dañado.</translation>
     </message>
     <message>
         <source>This device is in no group.</source>
@@ -2135,8 +2163,16 @@
         <translation>Este dispositivo se quitó del grupo.</translation>
     </message>
     <message>
+        <source>This device's key was copied: another device uses it too.</source>
+        <translation>Se copió la clave de este dispositivo: otro dispositivo también la usa.</translation>
+    </message>
+    <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>El chip de seguridad de este dispositivo no tiene la clave de su grupo.</translation>
+    </message>
+    <message>
+        <source>This device's storage is full.</source>
+        <translation>El almacenamiento de este dispositivo está lleno.</translation>
     </message>
     <message>
         <source>Turn it on and bring it to this network.</source>

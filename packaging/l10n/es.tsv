@@ -7,7 +7,6 @@ Firewall: closed the hub's port %s.	Cortafuegos: se cerró el puerto %s del hub.
     Pass, protocol UDP, the same sources, destination This Firewall, port 5353	    Pass, protocolo UDP, los mismos orígenes, destino This Firewall, puerto 5353
   Add to /etc/pf.conf, before the rules that block, and run pfctl -f /etc/pf.conf:	  Añada a /etc/pf.conf, antes de las reglas que bloquean, y ejecute pfctl -f /etc/pf.conf:
   and the same lines in the script that firewall_script in rc.conf names, to keep them.	  y las mismas líneas en el script que nombra firewall_script en rc.conf, para conservarlas.
-  In Firewall > Rules on WAN: Pass, protocol TCP, source any, destination WAN address, port %s	  En Firewall > Rules en WAN: Pass, protocolo TCP, origen any, destino WAN address, puerto %s
 %s [y/N]	%s [s/N]
 No terminal to answer on; taken as No.	No hay terminal para responder; se toma como No.
  (express installation)	 (instalación rápida)
@@ -38,7 +37,7 @@ CBB is removed. Its keys stay in /var/db/cbb for a reinstall; --purge removes th
 --port needs a port number	--port necesita un número de puerto
 --home-cgnat needs on or off	--home-cgnat necesita on u off
 --auto-update needs on or off	--auto-update necesita on u off
-unknown option %s (known: --no-helper, --no-pair, --rootless, --console, --uinput, --port N, --home-cgnat on|off, --auto-update on|off, --express, --no-firewall)	opción desconocida %s (conocidas: --no-helper, --no-pair, --rootless, --console, --uinput, --port N, --home-cgnat on|off, --auto-update on|off, --express, --no-firewall)
+unknown option %s (known: --no-helper, --no-pair, --rootless, --console, --uinput, --port N, --home-cgnat on|off, --auto-update on|off, --express, --no-firewall, --server)	opción desconocida %s (conocidas: --no-helper, --no-pair, --rootless, --console, --uinput, --port N, --home-cgnat on|off, --auto-update on|off, --express, --no-firewall, --server)
 --rootless installs for your own user: run it without sudo: %s	--rootless instala para su propio usuario: ejecútelo sin sudo: %s
 --rootless is for Linux computers	--rootless es para ordenadores con Linux
 run it with sudo: %s	ejecútelo con sudo: %s
@@ -98,13 +97,12 @@ a rootless install runs as a systemd user unit, and this session has no systemd 
 CBB is installed for the whole system here (%s), and one device runs one service; remove it first or keep it	CBB ya está instalado aquí para todo el sistema (%s), y un dispositivo ejecuta un solo servicio; quítelo primero o consérvelo
 the desktop agent did not start; it starts at your next login	el agente de escritorio no arrancó; arrancará en su próximo inicio de sesión
 CBB runs while you are logged in. To keep it running after you log out, an administrator runs: sudo loginctl enable-linger %s	CBB funciona mientras tenga la sesión iniciada. Para que siga funcionando al cerrarla, un administrador ejecuta: sudo loginctl enable-linger %s
-CBB is running for %s on TCP port %s, installed without root: it can never be the group's root, an admin or the hub. If a firewall limits incoming connections here, an administrator allows TCP %s and UDP 5353 from the local network. To remove it: %s	CBB funciona para %s en el puerto TCP %s, instalado sin root: nunca puede ser la raíz del grupo, un administrador ni el hub. Si un cortafuegos limita aquí las conexiones entrantes, un administrador permite TCP %s y UDP 5353 desde la red local. Para quitarlo: %s
+CBB is running for %s on TCP port %s, installed without root: it can never be the group's main device or an admin. If a firewall limits incoming connections here, an administrator allows TCP %s and UDP 5353 from the local network. To remove it: %s	CBB funciona para %s en el puerto TCP %s, instalado sin root: nunca puede ser el dispositivo principal del grupo ni un administrador. Si un cortafuegos limita aquí las conexiones entrantes, un administrador permite TCP %s y UDP 5353 desde la red local. Para quitarlo: %s
 For copy and paste in tmux, add this line to ~/.tmux.conf: source-file -q %s/tmux.conf	Para copiar y pegar en tmux, añada esta línea a ~/.tmux.conf: source-file -q %s/tmux.conf
 Next: run %s pair here, then choose Add a device on the group's main device and scan the code or type the digits shown here.	Siguiente: ejecute aquí %s pair; luego, en el dispositivo principal del grupo, elija «Añadir un dispositivo» y escanee el código o escriba los dígitos que se muestran aquí.
 this archive has no install-rootless.sh, so it cannot install without root	este archivo no tiene install-rootless.sh, así que no puede instalar sin root
 systemd is required	se necesita systemd
 an account named cbb exists here and is not this service's (its comment is not "cbb service"); it would get the group's keys. Rename or remove it, then run install.sh again.	aquí existe una cuenta llamada cbb que no es la de este servicio (su comentario no es "cbb service"); recibiría las claves del grupo. Cámbiele el nombre o elimínela y ejecute install.sh de nuevo.
-an account named %s exists here and is not that of CBB's hub server; it would read what the group keeps on its hub. Rename or remove it, then run install.sh again.	aquí existe una cuenta llamada %s que no es la del servidor del hub de CBB; leería lo que el grupo guarda en su hub. Cámbiele el nombre o elimínela y ejecute install.sh de nuevo.
 a group named cbb exists here with members (%s), and no service account; they would reach the service. Rename or remove the group, then run install.sh again.	aquí existe un grupo llamado cbb con miembros (%s) y sin cuenta de servicio; esos miembros llegarían al servicio. Cambie el nombre del grupo o elimínelo y ejecute install.sh de nuevo.
 Not installed: the tray app, which needs GTK 4 and WebKitGTK 6.0 (Debian and Ubuntu: %s; Fedora: %s). Install them and run this again to add it.	No instalada: la app de la bandeja, que necesita GTK 4 y WebKitGTK 6.0 (Debian y Ubuntu: %s; Fedora: %s). Instálelos y ejecute esto de nuevo para añadirla.
 could not load the uinput module now; it loads at the next boot	no se pudo cargar ahora el módulo uinput; se cargará en el próximo arranque
@@ -179,7 +177,6 @@ making the %s group	creando el grupo %s
 adding %s to the %s group	añadiendo %s al grupo %s
 net localgroup %s %s /add exited with %s: %s	net localgroup %s %s /add terminó con %s: %s
 creating the service	creando el servicio
-creating the service of the hub's server	creando el servicio del servidor del hub
 setting the service's path failed with %s	no se pudo fijar la ruta del servicio: %s
 setting the port	fijando el puerto
 100.64.0.0/10 counts as the local network on this PC (-HomeCgnat on).	En este PC, 100.64.0.0/10 cuenta como red local (-HomeCgnat on).
@@ -252,3 +249,16 @@ Windows Firewall is on: CBB allowed the group's devices through it%s and keeps t
 Windows Firewall is on and blocks CBB, so the group's devices cannot reach this computer. To allow them, run in an administrator PowerShell:	El Firewall de Windows está activado y bloquea a CBB, así que los dispositivos del grupo no pueden llegar a este ordenador. Para permitirlos, ejecute en un PowerShell de administrador:
 Or run the installer again with -Express ($env:CBB_FIREWALL = "express" for get.ps1), and CBB does it for you.	O ejecute el instalador de nuevo con -Express ($env:CBB_FIREWALL = "express" para get.ps1), y CBB lo hará por usted.
 Another cbb is at %s: the cbb command may run it instead of %s. Remove it (a Homebrew copy: brew uninstall cbb).	Hay otro cbb en %s: la orden cbb puede ejecutarlo en lugar de %s. Quítalo (una copia de Homebrew: brew uninstall cbb).
+the server runs on Linux, macOS, FreeBSD and OpenWrt	el servidor funciona en Linux, macOS, FreeBSD y OpenWrt
+an account named %s exists here and is not this server's; it would get the server's key. Rename or remove it, then run install.sh again.	aquí existe una cuenta llamada %s que no es la de este servidor; obtendría la clave del servidor. Cámbiele el nombre o elimínela y vuelva a ejecutar install.sh.
+The server is installed; procd is not running here, so it starts at the next boot.	El servidor está instalado; procd no funciona aquí, así que se iniciará en el próximo arranque.
+the server does not run; its log says why: %s	el servidor no funciona; su registro dice por qué: %s
+The server runs on TCP port %s.	El servidor funciona en el puerto TCP %s.
+While it runs, this router lets connections from the internet to that port.	Mientras funciona, este router deja pasar conexiones de internet a ese puerto.
+Open that port to the internet in this machine's firewall, and forward it in the router if the machine is behind one.	Abra ese puerto a internet en el cortafuegos de esta máquina y, si está detrás de un router, redirija el puerto en él.
+Next, print the link for the group's main device, with the name or address of this machine on the internet: %s	Después, muestre el enlace para el dispositivo principal del grupo, con el nombre o la dirección de esta máquina en internet: %s
+To remove the server: %s	Para quitar el servidor: %s
+The server is removed, with its key: its link does not work any more.	El servidor se quitó, con su clave: su enlace ya no funciona.
+The server is removed. Its key and the path of its link stay in %s for a reinstall; --purge removes them.	El servidor se quitó. Su clave y la ruta de su enlace siguen en %s para volver a instalarlo; --purge las elimina.
+--server goes with no other option	--server no admite otras opciones
+there is no server for MIPS	no hay servidor para MIPS

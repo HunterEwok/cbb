@@ -54,17 +54,11 @@ object WatchLink {
         }.map { (d, c) ->
             WatchState.Device(d.id, d.name, d.kind.form, d.isSelf || d.online, c, phone = d.isSelf)
         },
-        away = model.away?.let { a ->
-            if (!a.on) {
-                WatchState.Away.OFF
-            } else {
-                when (a.status) {
-                    AwayFromHome.Status.AT_HOME -> WatchState.Away.AT_HOME
-                    AwayFromHome.Status.CONNECTING -> WatchState.Away.CONNECTING
-                    AwayFromHome.Status.CONNECTED -> WatchState.Away.CONNECTED
-                    AwayFromHome.Status.OFF, AwayFromHome.Status.WAITING_FOR_HUB -> WatchState.Away.WAITING
-                }
-            }
+        away = when (model.away?.status) {
+            null -> null
+            ServerLink.Status.OFF -> WatchState.Away.OFF
+            ServerLink.Status.CONNECTING -> WatchState.Away.CONNECTING
+            ServerLink.Status.CONNECTED -> WatchState.Away.CONNECTED
         },
         sync = (model.syncOff == null).takeIf { model.phase == AppModel.Phase.HOME },
         events = model.notifier.recent,

@@ -26,7 +26,7 @@ typedef struct _cbb_api_v1_CommandSend_Paste {
     union {
         /* At most 4096 bytes. */
         char *text;
-        /* Paste the group's current copy (text, secret or media). */
+        /* Paste the current copy of the sender (text, hidden text or media). */
         pb_bytes_array_t *copy;
     } what;
     bool secret;
@@ -40,10 +40,6 @@ typedef struct _cbb_api_v1_CommandSend_Action {
     /* ActionInfo.id from the target's list. */
     char *id;
 } cbb_api_v1_CommandSend_Action;
-
-typedef struct _cbb_api_v1_CommandSend_Relay {
-    bool on;
-} cbb_api_v1_CommandSend_Relay;
 
 /* command.send: the target checks that the sender may send it. Done once the
  target did it. What it did not do is an error: `command/<word>` with the
@@ -67,8 +63,6 @@ typedef struct _cbb_api_v1_CommandSend {
         cbb_api_v1_CommandSend_Action action;
         /* Core cpb, the main device: check the target's key. */
         cbb_api_v1_CommandSend_Empty attest;
-        /* Core cpb: serve as a relay. */
-        cbb_api_v1_CommandSend_Relay relay;
     } command;
 } cbb_api_v1_CommandSend;
 
@@ -121,7 +115,6 @@ extern "C" {
 #define cbb_api_v1_CommandSend_Mute_init_default {0}
 #define cbb_api_v1_CommandSend_Paste_init_default {0, {NULL}, 0, 0, 0}
 #define cbb_api_v1_CommandSend_Action_init_default {NULL}
-#define cbb_api_v1_CommandSend_Relay_init_default {0}
 #define cbb_api_v1_ActionInfo_init_default       {NULL, NULL, 0, 0, 0, NULL, 0, NULL}
 #define cbb_api_v1_ActionsList_init_default      {0}
 #define cbb_api_v1_ActionsListResult_init_default {0, NULL}
@@ -132,7 +125,6 @@ extern "C" {
 #define cbb_api_v1_CommandSend_Mute_init_zero    {0}
 #define cbb_api_v1_CommandSend_Paste_init_zero   {0, {NULL}, 0, 0, 0}
 #define cbb_api_v1_CommandSend_Action_init_zero  {NULL}
-#define cbb_api_v1_CommandSend_Relay_init_zero   {0}
 #define cbb_api_v1_ActionInfo_init_zero          {NULL, NULL, 0, 0, 0, NULL, 0, NULL}
 #define cbb_api_v1_ActionsList_init_zero         {0}
 #define cbb_api_v1_ActionsListResult_init_zero   {0, NULL}
@@ -147,7 +139,6 @@ extern "C" {
 #define cbb_api_v1_CommandSend_Paste_type_tag    4
 #define cbb_api_v1_CommandSend_Paste_enter_tag   5
 #define cbb_api_v1_CommandSend_Action_id_tag     1
-#define cbb_api_v1_CommandSend_Relay_on_tag      1
 #define cbb_api_v1_CommandSend_device_tag        1
 #define cbb_api_v1_CommandSend_mute_tag          2
 #define cbb_api_v1_CommandSend_unmute_tag        3
@@ -159,7 +150,6 @@ extern "C" {
 #define cbb_api_v1_CommandSend_away_off_tag      9
 #define cbb_api_v1_CommandSend_action_tag        10
 #define cbb_api_v1_CommandSend_attest_tag        11
-#define cbb_api_v1_CommandSend_relay_tag         12
 #define cbb_api_v1_ActionInfo_id_tag             1
 #define cbb_api_v1_ActionInfo_name_tag           2
 #define cbb_api_v1_ActionInfo_on_tag             3
@@ -183,8 +173,7 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (command,paste_off,command.paste_off),   7) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (command,actions_off,command.actions_off),   8) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (command,away_off,command.away_off),   9) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (command,action,command.action),  10) \
-X(a, STATIC,   ONEOF,    MESSAGE,  (command,attest,command.attest),  11) \
-X(a, STATIC,   ONEOF,    MESSAGE,  (command,relay,command.relay),  12)
+X(a, STATIC,   ONEOF,    MESSAGE,  (command,attest,command.attest),  11)
 #define cbb_api_v1_CommandSend_CALLBACK NULL
 #define cbb_api_v1_CommandSend_DEFAULT NULL
 #define cbb_api_v1_CommandSend_command_mute_MSGTYPE cbb_api_v1_CommandSend_Mute
@@ -197,7 +186,6 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (command,relay,command.relay),  12)
 #define cbb_api_v1_CommandSend_command_away_off_MSGTYPE cbb_api_v1_CommandSend_Empty
 #define cbb_api_v1_CommandSend_command_action_MSGTYPE cbb_api_v1_CommandSend_Action
 #define cbb_api_v1_CommandSend_command_attest_MSGTYPE cbb_api_v1_CommandSend_Empty
-#define cbb_api_v1_CommandSend_command_relay_MSGTYPE cbb_api_v1_CommandSend_Relay
 
 #define cbb_api_v1_CommandSend_Empty_FIELDLIST(X, a) \
 
@@ -222,11 +210,6 @@ X(a, STATIC,   SINGULAR, BOOL,     enter,             5)
 X(a, POINTER,  SINGULAR, STRING,   id,                1)
 #define cbb_api_v1_CommandSend_Action_CALLBACK NULL
 #define cbb_api_v1_CommandSend_Action_DEFAULT NULL
-
-#define cbb_api_v1_CommandSend_Relay_FIELDLIST(X, a) \
-X(a, STATIC,   SINGULAR, BOOL,     on,                1)
-#define cbb_api_v1_CommandSend_Relay_CALLBACK NULL
-#define cbb_api_v1_CommandSend_Relay_DEFAULT NULL
 
 #define cbb_api_v1_ActionInfo_FIELDLIST(X, a) \
 X(a, POINTER,  SINGULAR, STRING,   id,                1) \
@@ -266,7 +249,6 @@ extern const pb_msgdesc_t cbb_api_v1_CommandSend_Empty_msg;
 extern const pb_msgdesc_t cbb_api_v1_CommandSend_Mute_msg;
 extern const pb_msgdesc_t cbb_api_v1_CommandSend_Paste_msg;
 extern const pb_msgdesc_t cbb_api_v1_CommandSend_Action_msg;
-extern const pb_msgdesc_t cbb_api_v1_CommandSend_Relay_msg;
 extern const pb_msgdesc_t cbb_api_v1_ActionInfo_msg;
 extern const pb_msgdesc_t cbb_api_v1_ActionsList_msg;
 extern const pb_msgdesc_t cbb_api_v1_ActionsListResult_msg;
@@ -279,7 +261,6 @@ extern const pb_msgdesc_t cbb_api_v1_ActionsRemove_msg;
 #define cbb_api_v1_CommandSend_Mute_fields &cbb_api_v1_CommandSend_Mute_msg
 #define cbb_api_v1_CommandSend_Paste_fields &cbb_api_v1_CommandSend_Paste_msg
 #define cbb_api_v1_CommandSend_Action_fields &cbb_api_v1_CommandSend_Action_msg
-#define cbb_api_v1_CommandSend_Relay_fields &cbb_api_v1_CommandSend_Relay_msg
 #define cbb_api_v1_ActionInfo_fields &cbb_api_v1_ActionInfo_msg
 #define cbb_api_v1_ActionsList_fields &cbb_api_v1_ActionsList_msg
 #define cbb_api_v1_ActionsListResult_fields &cbb_api_v1_ActionsListResult_msg
@@ -298,7 +279,6 @@ extern const pb_msgdesc_t cbb_api_v1_ActionsRemove_msg;
 #define cbb_api_v1_ActionsList_size              0
 #define cbb_api_v1_CommandSend_Empty_size        0
 #define cbb_api_v1_CommandSend_Mute_size         11
-#define cbb_api_v1_CommandSend_Relay_size        2
 
 #ifdef __cplusplus
 } /* extern "C" */

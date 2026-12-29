@@ -32,7 +32,7 @@ import okio.ByteString
 /**
  * host.entered: the person entered the app by face, finger or passcode
  * on a phone; the check counts as human confirmation until until_ms (Unix
- * milliseconds), and the host does the state's duties with it.
+ * milliseconds).
  */
 public class HostEntered(
   @field:WireField(

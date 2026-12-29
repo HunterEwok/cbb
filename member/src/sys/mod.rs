@@ -20,7 +20,7 @@ pub use uds_windows::{UnixListener, UnixStream};
 #[cfg(windows)]
 mod acl_windows;
 #[cfg(windows)]
-pub use acl_windows::{account_sid, listen as listen_windows};
+pub use acl_windows::{listen as listen_windows, owner_only};
 #[cfg(windows)]
 pub mod service_windows;
 
@@ -259,6 +259,31 @@ pub fn local_time() -> LocalTime {
     }
 }
 
+/// What Windows says of its own version under `name`, such as its build number.
+#[cfg(windows)]
+pub fn windows_says(name: &str) -> Option<String> {
+    use windows_sys::Win32::System::Registry::{HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ, RegGetValueW};
+    let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
+    let (key, name) = (wide(r"SOFTWARE\Microsoft\Windows NT\CurrentVersion"), wide(name));
+    let mut text = [0_u16; 128];
+    let mut bytes = size_of_val(&text) as u32;
+    // SAFETY: both names end with a zero, and `bytes` is the length of `text`,
+    // which the call does not write past.
+    let failed = unsafe {
+        RegGetValueW(
+            HKEY_LOCAL_MACHINE,
+            key.as_ptr(),
+            name.as_ptr(),
+            RRF_RT_REG_SZ,
+            std::ptr::null_mut(),
+            text.as_mut_ptr().cast(),
+            &mut bytes,
+        )
+    };
+    let end = text.iter().position(|c| *c == 0).unwrap_or(text.len());
+    (failed == 0).then(|| String::from_utf16_lossy(&text[..end]))
+}
+
 /// Makes file the process's standard error, which the children it starts
 /// inherit.
 #[cfg(unix)]
@@ -319,16 +344,14 @@ pub fn no_dumps() {
 pub fn no_dumps() {}
 
 /// A user of the system.
-#[cfg(unix)]
+#[cfg(any(target_os = "linux", target_os = "freebsd"))]
 struct User {
     uid: libc::uid_t,
-    #[cfg_attr(target_os = "macos", allow(dead_code, reason = "only run_as asks for it"))]
     gid: libc::gid_t,
-    #[cfg_attr(target_os = "macos", allow(dead_code, reason = "only run_as asks for it"))]
     home: String,
 }
 
-#[cfg(unix)]
+#[cfg(any(target_os = "linux", target_os = "freebsd"))]
 fn user(name: &str) -> Result<User> {
     use crate::error::Error;
     use std::ffi::{CStr, CString};
@@ -346,12 +369,6 @@ fn user(name: &str) -> Result<User> {
     // SAFETY: pw_dir points into buf, a string the call ended with a zero.
     let home = unsafe { CStr::from_ptr(pw.pw_dir) }.to_string_lossy().into_owned();
     Ok(User { uid: pw.pw_uid, gid: pw.pw_gid, home })
-}
-
-/// The number of the user name.
-#[cfg(unix)]
-pub fn user_id(name: &str) -> Result<u32> {
-    user(name).map(|u| u.uid)
 }
 
 /// Gives up root for the user name, with its groups, as Go's runAs (cbb

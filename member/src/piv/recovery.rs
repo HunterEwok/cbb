@@ -8,13 +8,21 @@
 //! certificate object, inside cbb's container certificate, whose CN names
 //! the group: a device finds the group's slot without the PIN.
 //!
-//! Nothing on the card is overwritten: a slot that holds a key or a
+//! Sealing overwrites nothing on the card: a slot that holds a key or a
 //! certificate is never touched, whoever put it there, and a slot with a
-//! key but no cbb certificate stays taken. Before anything is written, the
+//! key but no cbb certificate stays taken. A slot is empty only when the card
+//! says so of its key (GET METADATA). Before anything is written, the
 //! firmware must be a YubiKey 5's from 5.3 (GET VERSION; GET METADATA tells
-//! an empty slot) and the card must hold no recovery key of this group.
-//! Every refusal comes before the first write; there is no overwrite,
-//! reset or delete. The management key, which GENERATE and PUT DATA need,
+//! an empty slot) and the card must not hold this very recovery key.
+//! Every refusal comes before the first write.
+//!
+//! One thing is erased: a recovery key that cbb put on the card itself and
+//! that moved the group since ([`erase`]). The serial number, the slot and the
+//! card's key in it must be those that cbb noted, and the card must open the
+//! slot, after the PIN and a touch, to that very recovery key. No other slot is
+//! touched, and nothing resets PIV.
+//!
+//! The management key, which GENERATE and PUT DATA need,
 //! is used as the card keeps it and never changed: a PIN-protected one
 //! read from PRINTED (5FC109), the factory one as it is, a changed one
 //! asked of the person; a PIN-derived one is refused.
@@ -23,8 +31,9 @@
 //! key", "PIV PIN-only mode" (docs.yubico.com, YubiKey SDK user's manual)
 //! and "Yubico extensions" (developers.yubico.com/PIV), read 2026-11-14.
 
+use cbb_core::bytes::sha256;
 use cbb_core::secret::Zeroizing;
-use cbb_core::sheet::yubikey as yk;
+use cbb_core::sheet::yubikey::{self as yk, Place, Which};
 
 use super::{Card, command, read_tlv, refused, tlv, verify};
 use crate::error::{Error, Result};
@@ -38,13 +47,15 @@ pub const HOLDS_ONE: &str =
 pub const NONE: &str = cbb_core::en!("this YubiKey holds no recovery key of cbb");
 pub const TWO_SLOTS: &str =
     cbb_core::en!("this YubiKey holds two recovery keys for this group: cbb does not choose between them");
-pub const GROUPS: &str =
-    "this YubiKey holds the recovery keys of more than one group: open it on a device of the group";
 pub const PIN_DERIVED: &str = cbb_core::en!("set a PIN-protected management key in YubiKey Manager first");
 pub const KEY_TRIES: &str = cbb_core::en!("three wrong management keys: cbb stops here");
 /// What the caller shows beside the sheet: the two copies back each other.
 pub const DUPLICATES: &str = cbb_core::en!(
     "the YubiKey and the recovery sheet hold the same recovery key: if one is lost or spoiled, the other still recovers the group; keep both, in different places"
+);
+pub const OTHER_CARD: &str = cbb_core::en!("this is another YubiKey than the one that cbb put the recovery key on");
+pub const NOT_THAT_KEY: &str = cbb_core::en!(
+    "the slot of the YubiKey holds something else than the recovery key that cbb put there: nothing was erased"
 );
 pub const NOT_AS_ASKED: &str =
     "the YubiKey did not make the key as cbb asks (the PIN and a touch every time): nothing more is written to it";
@@ -74,6 +85,14 @@ fn version(c: &mut dyn Card) -> Result<(u8, u8, u8)> {
     }
 }
 
+/// GET SERIAL, which every YubiKey 5 answers.
+fn serial(c: &mut dyn Card) -> Result<u32> {
+    match command(c, 0xf8, 0x00, 0x00, &[])? {
+        (v, 0x9000) => v.try_into().map(u32::from_be_bytes).map_err(|_| Error::msg(FIRMWARE)),
+        _ => Err(Error::msg(FIRMWARE)),
+    }
+}
+
 /// What GET METADATA tells of a slot.
 #[derive(Debug, Default, PartialEq, Eq)]
 struct Metadata {
@@ -82,6 +101,16 @@ struct Metadata {
     origin: Option<u8>,
     point: Option<Vec<u8>>,
     default: Option<bool>,
+}
+
+impl Metadata {
+    /// Whether it is a key that cbb asked the card for, with this point.
+    fn is(&self, point: &[u8]) -> bool {
+        self.algorithm == ALG_P256
+            && self.origin == Some(ORIGIN_GENERATED)
+            && self.policy == Some((PIN_ALWAYS, TOUCH_ALWAYS))
+            && self.point.as_deref() == Some(point)
+    }
 }
 
 /// GET METADATA of slot; None if it holds no key.
@@ -120,6 +149,8 @@ fn get_data(c: &mut dyn Card, object: &[u8; 3]) -> Result<Option<Vec<u8>>> {
         (_, sw) => return Err(refused(sw)),
     };
     match read_tlv(&data, 0x53) {
+        // One that was erased may be there still, with nothing in it.
+        Some(([], [])) => Ok(None),
         Some((v, [])) => Ok(Some(v.to_vec())),
         _ => Err(Error::msg(cbb_core::en!("the YubiKey's data object does not parse"))),
     }
@@ -317,8 +348,8 @@ fn ready(c: &mut dyn Card) -> Result<()> {
 /// What sealing did.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Sealed {
-    /// The retired slot that holds the key and its container.
-    pub slot: u8,
+    /// Where the key and its container are.
+    pub place: Place,
     /// The card kept its factory management key, as cbb leaves it.
     pub default_key: bool,
 }
@@ -344,21 +375,12 @@ pub fn seal(
         return Err(Error::msg(HOLDS_ONE));
     }
     let slot = found.free.ok_or_else(|| Error::msg(super::NO_FREE_SLOT))?;
+    let serial = serial(c)?;
     verify(c, pin)?;
     let default_key = unlock(c, ask)?;
     // The first write: the card's key.
-    let spec = tlv(0xac, &[tlv(0x80, &[ALG_P256]), tlv(0xaa, &[PIN_ALWAYS]), tlv(0xab, &[TOUCH_ALWAYS])].concat());
-    let made = match command(c, 0x47, 0x00, slot, &spec)? {
-        (d, 0x9000) => d,
-        (_, sw) => return Err(refused(sw)),
-    };
-    let point = new_point(&made).ok_or_else(|| Error::msg(cbb_core::en!("the YubiKey's new key does not parse")))?;
-    let m = metadata(c, slot)?.ok_or_else(|| Error::msg(NOT_AS_ASKED))?;
-    if m.algorithm != ALG_P256
-        || m.origin != Some(ORIGIN_GENERATED)
-        || m.policy != Some((PIN_ALWAYS, TOUCH_ALWAYS))
-        || m.point.as_deref() != Some(point.as_slice())
-    {
+    let point = generate(c, slot)?;
+    if !metadata(c, slot)?.is_some_and(|m| m.is(&point)) {
         return Err(Error::msg(NOT_AS_ASKED));
     }
     let mut e = Zeroizing::new([0u8; 32]);
@@ -377,23 +399,41 @@ pub fn seal(
         Some(Some(back)) if back.tag == tag && back.point == point && back.object == object => {}
         _ => return Err(Error::msg(cbb_core::en!("the YubiKey does not read back what cbb wrote"))),
     }
-    Ok(Sealed { slot, default_key })
+    Ok(Sealed { place: Place { serial, slot, key: sha256(&point) }, default_key })
 }
 
-/// Opens the secret on the one YubiKey PC/SC finds with cbb's recovery key
-/// (`open`), of any group: the card is chosen before the PIN, so that a
-/// wrong card costs no PIN attempt.
-pub fn open_one(pin: &str) -> Result<Zeroizing<[u8; 32]>> {
-    open_one_of(pin, None)
+/// GENERATE of cbb's kind of key in slot; the answer is its point.
+fn generate(c: &mut dyn Card, slot: u8) -> Result<Vec<u8>> {
+    let spec = tlv(0xac, &[tlv(0x80, &[ALG_P256]), tlv(0xaa, &[PIN_ALWAYS]), tlv(0xab, &[TOUCH_ALWAYS])].concat());
+    let made = match command(c, 0x47, 0x00, slot, &spec)? {
+        (d, 0x9000) => d,
+        (_, sw) => return Err(refused(sw)),
+    };
+    new_point(&made).ok_or_else(|| Error::msg(cbb_core::en!("the YubiKey's new key does not parse")))
 }
 
-/// `open_one` for the group of tag, or any group with None.
-pub fn open_one_of(pin: &str, tag: Option<&str>) -> Result<Zeroizing<[u8; 32]>> {
-    open_among(super::cards()?, pin, tag)
+/// The recovery keys of a card that are meant.
+fn among(c: &mut dyn Card, which: Which<'_>) -> Result<Vec<(u8, yk::Container)>> {
+    let mut ours = scan(c, which.tag)?.ours;
+    ours.retain(|(slot, c)| !which.not.contains(&c.tag) && which.slot.is_none_or(|s| *slot == s));
+    Ok(ours)
+}
+
+/// A recovery key that a card opened.
+pub struct Opened {
+    pub secret: Zeroizing<[u8; 32]>,
+    pub place: Place,
+}
+
+/// Opens the secret on the one YubiKey PC/SC finds with the recovery key that
+/// is meant (`open`): the card is chosen before the PIN, so that a wrong card
+/// costs no PIN attempt.
+pub fn open_one_of(pin: &str, which: Which<'_>) -> Result<Opened> {
+    open_among(super::cards()?, pin, which)
 }
 
 /// `open_one_of` among cards.
-fn open_among(cards: Vec<Box<dyn Card>>, pin: &str, tag: Option<&str>) -> Result<Zeroizing<[u8; 32]>> {
+fn open_among(cards: Vec<Box<dyn Card>>, pin: &str, which: Which<'_>) -> Result<Opened> {
     let mut found = Vec::new();
     let mut last = super::NO_CARD;
     for mut c in cards {
@@ -401,44 +441,53 @@ fn open_among(cards: Vec<Box<dyn Card>>, pin: &str, tag: Option<&str>) -> Result
             continue;
         }
         last = NONE;
-        if scan(c.as_mut(), tag).is_ok_and(|s| !s.ours.is_empty()) {
+        if among(c.as_mut(), which).is_ok_and(|ours| !ours.is_empty()) {
             found.push(c);
         }
     }
     match found.len() {
         0 => Err(Error::msg(last)),
-        1 => open(found[0].as_mut(), pin, tag),
+        1 => open(found[0].as_mut(), pin, which),
         _ => Err(Error::msg(super::TWO_CARDS)),
     }
 }
 
-/// Opens the secret on a YubiKey: the slot whose container names the group
-/// of tag (or the one container, with None) is found without the PIN; its
-/// key must be one cbb asked for, the point the container names; the card
-/// does ECDH after the PIN and a touch. The caller uses the secret
-/// once and drops it.
-pub fn open(c: &mut dyn Card, pin: &str, tag: Option<&str>) -> Result<Zeroizing<[u8; 32]>> {
+/// Opens the secret on a YubiKey: the slot whose container is meant is found
+/// without the PIN; its key must be one cbb asked for, the point the container
+/// names; the card does ECDH after the PIN and a touch. The caller uses the
+/// secret once and drops it.
+pub fn open(c: &mut dyn Card, pin: &str, which: Which<'_>) -> Result<Opened> {
     ready(c)?;
-    let mut found = scan(c, tag)?;
-    let (slot, container) = match found.ours.len() {
+    let mut found = among(c, which)?;
+    let (slot, container) = match found.len() {
         0 => return Err(Error::msg(NONE)),
-        1 => found.ours.remove(0),
-        // Several of one group, or of several groups when none was named.
-        _ if found.ours.iter().all(|(_, c)| c.tag == found.ours[0].1.tag) => return Err(Error::msg(TWO_SLOTS)),
-        _ => return Err(Error::msg(GROUPS)),
+        1 => found.remove(0),
+        _ if found.iter().all(|(_, c)| c.tag == found[0].1.tag) => {
+            return Err(Error::msg(TWO_SLOTS));
+        }
+        // Several keys and none named: of one group, whose key of before is not
+        // erased yet, or of several.
+        _ => {
+            let slots: Vec<_> = found.iter().map(|(slot, _)| format!("{slot:02X}")).collect();
+            return Err(Error::msg(cbb_core::en!(
+                "this YubiKey holds several recovery keys, in the slots {}: name the slot of the one you mean",
+                slots.join(", ")
+            )));
+        }
     };
-    let sealed = yk::read(&container.object).map_err(|r| Error::msg(r.message()))?;
-    match metadata(c, slot)? {
-        Some(Metadata {
-            algorithm: ALG_P256,
-            origin: Some(ORIGIN_GENERATED),
-            policy: Some((PIN_ALWAYS, TOUCH_ALWAYS)),
-            point: Some(p),
-            ..
-        }) if p == container.point => {}
-        _ => return Err(Error::msg(NOT_AS_ASKED)),
+    if !metadata(c, slot)?.is_some_and(|m| m.is(&container.point)) {
+        return Err(Error::msg(NOT_AS_ASKED));
     }
+    let serial = serial(c)?;
     verify(c, pin)?;
+    let secret = opened(c, slot, &container)?;
+    Ok(Opened { secret, place: Place { serial, slot, key: sha256(&container.point) } })
+}
+
+/// Opens what the container has, with the card's key after a touch. The PIN is
+/// given already.
+fn opened(c: &mut dyn Card, slot: u8, container: &yk::Container) -> Result<Zeroizing<[u8; 32]>> {
+    let sealed = yk::read(&container.object).map_err(|r| Error::msg(r.message()))?;
     let input = tlv(0x7c, &[tlv(0x82, &[]), tlv(0x85, sealed.e)].concat());
     let data = match command(c, 0x87, ALG_P256, slot, &input)? {
         (_, 0x6982) => return Err(Error::msg(cbb_core::en!("the YubiKey wants its PIN first"))),
@@ -450,6 +499,94 @@ pub fn open(c: &mut dyn Card, pin: &str, tag: Option<&str>) -> Result<Zeroizing<
     let (z, _) = read_tlv(outer, 0x82).ok_or_else(bad)?;
     let z: Zeroizing<[u8; 32]> = Zeroizing::new(z.try_into().map_err(|_| bad())?);
     yk::open(&z, &container.point, &container.object).map_err(|r| Error::msg(r.message()))
+}
+
+/// DELETE KEY came with this firmware (Yubico, "Yubico extensions").
+const DELETES_KEYS: (u8, u8) = (5, 7);
+
+/// Erases the recovery key at place, which cbb put there: first what is sealed,
+/// then the card's key that opens it. Before the first write the serial number,
+/// the slot and the card's key in it must be the noted ones, and the card must
+/// open the slot, after the PIN and a touch, to the secret that `is` knows.
+/// Anything else in the slot is left alone.
+///
+/// A YubiKey before 5.7 deletes no key. There a new one that nothing was ever
+/// sealed to takes its place, and the slot stays taken. An erasure that was
+/// cut short goes on when it is called again; one that was done before, or a
+/// slot that somebody emptied, is Ok.
+pub fn erase(
+    c: &mut dyn Card,
+    pin: &str,
+    place: &Place,
+    is: &dyn Fn(&[u8; 32]) -> bool,
+    ask: &mut dyn FnMut(u8) -> Option<Zeroizing<Vec<u8>>>,
+) -> Result<()> {
+    ready(c)?;
+    if serial(c)? != place.serial {
+        return Err(Error::msg(OTHER_CARD));
+    }
+    let slot = place.slot;
+    let noted = |point: &[u8]| sha256(point) == place.key;
+    let other = || Error::msg(NOT_THAT_KEY);
+    let object = match slot_object(c, slot)? {
+        None => None,
+        Some(container) => Some(container.filter(|c| noted(&c.point)).ok_or_else(other)?),
+    };
+    let key = metadata(c, slot)?;
+    let ours = |m: &Metadata| m.point.as_ref().is_some_and(|p| m.is(p));
+    match &key {
+        None if object.is_none() => return Ok(()),
+        // The key that took the place of the erased one.
+        Some(m) if object.is_none() && ours(m) && !m.point.as_deref().is_some_and(noted) => return Ok(()),
+        Some(m) if !ours(m) || !m.point.as_deref().is_some_and(noted) => return Err(other()),
+        _ => {}
+    }
+    verify(c, pin)?;
+    // Without the card's key, or without what is sealed to it, there is nothing
+    // to open: an erasure stopped there.
+    if let (Some(_), Some(container)) = (&key, &object)
+        && !is(&*opened(c, slot, container)?)
+    {
+        return Err(other());
+    }
+    unlock(c, ask)?;
+    if object.is_some() {
+        super::drop_certificate(c, slot)?;
+    }
+    if key.is_some() {
+        let (major, minor, _) = version(c)?;
+        if (major, minor) < DELETES_KEYS {
+            generate(c, slot)?;
+        } else {
+            match command(c, 0xf6, 0xff, slot, &[])? {
+                (_, 0x9000) => {}
+                (_, sw) => return Err(refused(sw)),
+            }
+        }
+    }
+    let left = metadata(c, slot)?.and_then(|m| m.point).is_some_and(|p| noted(&p)) || slot_object(c, slot)?.is_some();
+    if left { Err(Error::msg(cbb_core::en!("the YubiKey still holds the recovery key"))) } else { Ok(()) }
+}
+
+/// `erase` on the YubiKey with the serial number of place, among those that
+/// PC/SC finds.
+pub fn erase_one(
+    pin: &str,
+    place: &Place,
+    is: &dyn Fn(&[u8; 32]) -> bool,
+    ask: &mut dyn FnMut(u8) -> Option<Zeroizing<Vec<u8>>>,
+) -> Result<()> {
+    let mut last = super::NO_CARD;
+    for mut c in super::cards()? {
+        if ready(c.as_mut()).is_err() {
+            continue;
+        }
+        last = OTHER_CARD;
+        if serial(c.as_mut()).is_ok_and(|s| s == place.serial) {
+            return erase(c.as_mut(), pin, place, is, ask);
+        }
+    }
+    Err(Error::msg(last))
 }
 
 #[cfg(any(test, feature = "testkit"))]

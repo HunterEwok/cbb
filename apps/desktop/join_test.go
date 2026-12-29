@@ -6,105 +6,140 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
 
-// TestJoinInvite: Join with an invitation runs cbb pair -invite - -app FILE
-// as the administrator (docs/apps.md, "The tray app"), with the invitation
-// and then the yes to sync over the internet on standard input
-// (docs/reference/cli.md); the window shows this computer's fingerprint
-// while cbb waits for the admin, one join runs at a time, and giving it up
+// TestJoinInvite: Join with an invitation runs cbb pair -invite - -yes -app
+// FILE as the administrator, with the invitation on standard input alone
+// (docs/reference/cli.md); the window shows this computer's fingerprint while
+// the person who invited is asked, one join runs at a time, and giving it up
 // says nothing.
 func TestJoinInvite(t *testing.T) {
-	type run struct{ args, input, path string }
-	runs := make(chan run, 4)
+	type run struct {
+		args  []string
+		input string
+	}
+	ran := make(chan run, 4)
 	release := make(chan error)
-	old := adminRun
-	adminRun = func(args []string, input string, _ bool) error {
-		r := run{strings.Join(args, " "), input, args[len(args)-1]}
-		if err := os.WriteFile(r.path, []byte(`{"fingerprint":"8f3a 21c9"}`), 0o600); err != nil {
+	d, s := inviteDesk(t, func(s *fakeService, args []string, input string) error {
+		if err := os.WriteFile(args[len(args)-1], []byte(s.begins(pairingState{State: "connecting"})), 0o600); err != nil {
 			t.Error(err)
 		}
-		runs <- r
-		return <-release
-	}
-	t.Cleanup(func() { adminRun = old })
-	off := false
-	d := &Desk{tr: map[string]string{}}
-	d.settings.Details = &off
+		ran <- run{args, input}
+		return <-release // cbb stays until the end
+	})
 	if j := d.JoinState(); j.Running {
 		t.Fatalf("joining before a join: %+v", j)
 	}
 	d.CancelJoin() // nothing to give up
+	shows := func(j Joining) bool { return j.Fingerprint != "" }
 
-	done := make(chan struct{})
-	go func() { d.JoinInvite(" cbb://join#pAFQ\nq83v EjRW "); close(done) }()
-	r := <-runs
-	if !strings.HasPrefix(r.args, "pair -invite - -app ") || r.input != "cbb://join#pAFQq83vEjRW\nyes\n" {
-		t.Errorf("ran cbb %s with %q", r.args, r.input)
-	}
-	if j := d.JoinState(); !j.Running || j.Fingerprint != "8f3a 21c9" {
-		t.Errorf("while waiting: %+v", j)
+	done := runs(func() { d.JoinInvite(" cbb://join#pAFQ\nq83v EjRW ") })
+	r := <-ran
+	if !slices.Equal(r.args[:5], []string{"pair", "-invite", "-", "-yes", "-app"}) || r.input != "cbb://join#pAFQq83vEjRW\n" {
+		t.Errorf("ran cbb %q with %q", r.args, r.input)
 	}
 	d.JoinInvite("cbb://join#other") // one join at a time: returns at once
+	s.stands(pairingState{State: "fingerprint", Fingerprint: testFingerprint})
+	if j := waitFor(t, "the fingerprint shows", d.JoinState, shows); !j.Running || j.Fingerprint != testFingerprint {
+		t.Errorf("while waiting: %+v", j)
+	}
+	s.stands(pairingState{State: "done"})
 	release <- nil
 	<-done
 	if d.message != "Joined the group." {
 		t.Errorf("joined: the window says %q", d.message)
 	}
-	if _, err := os.Stat(r.path); !os.IsNotExist(err) {
-		t.Errorf("the status file stays: %v", err)
+	if _, err := os.Stat(r.args[5]); !os.IsNotExist(err) {
+		t.Errorf("the file with the code stays: %v", err)
 	}
-	if j := d.JoinState(); j.Running {
+	if j := d.JoinState(); j != (Joining{}) {
 		t.Errorf("still joining: %+v", j)
 	}
 
-	// Given up: cbb sees its file gone; the window says nothing.
-	done = make(chan struct{})
-	go func() { d.JoinInvite("cbb://join#x"); close(done) }()
-	r = <-runs
+	// Given up: the service closes it, and the window says nothing.
+	done = runs(func() { d.JoinInvite("cbb://join#x") })
+	<-ran
+	s.stands(pairingState{State: "fingerprint", Fingerprint: testFingerprint})
+	waitFor(t, "the fingerprint shows", d.JoinState, shows)
 	d.CancelJoin()
-	if _, err := os.Stat(r.path); !os.IsNotExist(err) {
-		t.Errorf("the file stays after giving up: %v", err)
-	}
-	release <- &adminError{msg: "the invitation was withdrawn"}
+	release <- &adminError{msg: "the process is gone"}
 	<-done
-	if d.message != "" {
-		t.Errorf("given up: the window says %q", d.message)
+	if got := s.did(); d.message != "" || got[len(got)-1] != "close" {
+		t.Errorf("given up: the window says %q, the service heard %q", d.message, got)
 	}
 
-	// Failed: the window says why.
-	done = make(chan struct{})
-	go func() { d.JoinInvite("cbb://join#x"); close(done) }()
-	<-runs
-	release <- &adminError{msg: "The invitation has ended."}
+	// Failed: the window says why, by the service's code.
+	for reason, says := range map[string]string{
+		"join/invite_over":    "This invitation is no longer valid. Ask for a new one.",
+		"join/invite_used":    "Another device used this invitation first. Tell the person who invited you, and ask for a new one.",
+		"join/invite_refused": "The device was not let in, and the invitation is no longer valid. Make a new one.",
+	} {
+		done = runs(func() { d.JoinInvite("cbb://join#x") })
+		<-ran
+		s.stands(pairingState{State: "failed", Reason: reason, Error: "no"})
+		release <- nil
+		<-done
+		if d.message != says {
+			t.Errorf("%s: the window says %q", reason, d.message)
+		}
+	}
+
+	// The device is in, but cbb could not do the rest: the window says that.
+	done = runs(func() { d.JoinInvite("cbb://join#x") })
+	<-ran
+	s.stands(pairingState{State: "done"})
+	release <- &adminError{msg: "The firewall kept its old rule."}
 	<-done
-	if d.message != "The invitation has ended." {
-		t.Errorf("failed: the window says %q", d.message)
+	if d.message != "The firewall kept its old rule." {
+		t.Errorf("the window says %q", d.message)
+	}
+}
+
+// TestJoinInviteDoesNotBegin: cbb that ends without a code says why, and one
+// that says nothing at all is an error too.
+func TestJoinInviteDoesNotBegin(t *testing.T) {
+	var ends error
+	d, _ := inviteDesk(t, func(*fakeService, []string, string) error { return ends })
+	ends = &adminError{msg: "This is not a CBB invitation."}
+	d.JoinInvite("cbb://join#x")
+	if d.message != "This is not a CBB invitation." {
+		t.Errorf("the window says %q", d.message)
+	}
+	ends = nil
+	d.JoinInvite("cbb://join#x")
+	if d.message != "Something failed on this computer." {
+		t.Errorf("without a word of cbb the window says %q", d.message)
+	}
+	ends = errCancelled
+	d.JoinInvite("cbb://join#x")
+	if d.message != "" {
+		t.Errorf("after a closed prompt the window says %q", d.message)
 	}
 }
 
 // A failed invitation or pairing says why in the window.
 func TestInviteAndWindowFail(t *testing.T) {
 	old := adminRun
-	adminRun = func([]string, string, bool) error { return &adminError{msg: "No hub can take a guest now."} }
+	adminRun = func([]string, string, bool) error { return &adminError{msg: "The server takes no guest now."} }
 	t.Cleanup(func() { adminRun = old })
 	off := false
 	d := &Desk{tr: map[string]string{}}
 	d.settings.Details = &off
 	d.Invite()
-	if d.message != "No hub can take a guest now." {
+	if d.message != "The server takes no guest now." {
 		t.Errorf("invite: the window says %q", d.message)
 	}
 	d.message = ""
-	if p := d.BeginPairing(); p.State != "" || d.message != "No hub can take a guest now." {
+	if p := d.BeginPairing(); p.State != "" || d.message != "The server takes no guest now." {
 		t.Errorf("pairing: %+v, the window says %q", p, d.message)
 	}
 }
 
-// With no temporary folder to write the status file in, each of them says
-// why in the window and runs no cbb.
+// With no temporary folder to write the code into, each of them says why in
+// the window and runs no cbb.
 func TestNoTemporaryFolder(t *testing.T) {
 	old := adminRun
 	adminRun = func(args []string, _ string, _ bool) error {
@@ -134,21 +169,15 @@ func TestNoTemporaryFolder(t *testing.T) {
 	}
 }
 
-// TestReadAppJoin: a line cbb has not finished, or one without the
-// fingerprint, is not what cbb pair -invite -app writes yet.
-func TestReadAppJoin(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "join.json")
-	if _, ok := readAppJoin(path); ok {
-		t.Error("a missing file read")
-	}
-	for _, text := range []string{"", " \n", `{"fingerprint":"AB`, `{"done":true}`} {
-		os.WriteFile(path, []byte(text), 0o600)
-		if _, ok := readAppJoin(path); ok {
-			t.Errorf("%q read", text)
+// Other users of this computer read the arguments of a program: an invitation
+// is never among them.
+func TestNoInvitationInArguments(t *testing.T) {
+	d, _ := inviteDesk(t, func(_ *fakeService, args []string, _ string) error {
+		if s := strings.Join(args, " "); strings.Contains(s, "cbb://") {
+			t.Errorf("cbb %s", s)
 		}
-	}
-	os.WriteFile(path, []byte(`{"fingerprint":"AB12 CD34","done":true}`+"\n"), 0o600)
-	if a, ok := readAppJoin(path); !ok || !a.Done || a.Fingerprint != "AB12 CD34" {
-		t.Errorf("%+v, %v", a, ok)
-	}
+		return errCancelled
+	})
+	d.JoinInvite(testInvite)
+	d.Invite()
 }

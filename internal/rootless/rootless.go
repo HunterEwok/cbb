@@ -5,7 +5,7 @@
 // Linux (docs/design.md, "Rootless installs"): the service runs as
 // the user's own systemd user unit, with its files in the user's home, so
 // every program of the user can read its keys. Such a device is never the
-// group's root, an admin or a hub.
+// group's root or an admin.
 package rootless
 
 import (

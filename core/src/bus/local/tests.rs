@@ -207,12 +207,12 @@ fn a_new_secret_comes_when_a_device_left() {
 #[test]
 fn a_removed_device_is_found_for_a_day() {
     let known = |l: &Local, d: usize| {
-        let (shared, key) = (l.shared(), return_key(l.returns.first().unwrap(), HERE[d]));
+        let (shared, key) = (l.shared(), return_key(l.returns.own.as_ref().unwrap(), HERE[d]));
         let device = Shared::default();
         device.lock().know(None, None, Some(&key));
         let exported = Zeroizing::new([4; 32]);
         let dial = device.lock().dial(&exported, None);
-        shared.lock().finds(&dial, &exported, HERE[d]).is_some()
+        shared.lock().finds(&dial, &exported, (HERE[d], 0)).is_some()
     };
     let (mut l, mut records) = host();
     all_answer(&mut l, &mut records);
@@ -256,54 +256,144 @@ fn a_power_cut_between_the_writes_makes_one_secret_more() {
     assert_eq!(l.given(), Some((2, 0)));
 }
 
-/// A new host waits by the keys of the earlier one until everybody answered
-/// it.
-#[test]
-fn a_host_after_a_move_knows_the_devices_by_the_earlier_one() {
+/// The host after another one has the secrets it had as a member, and none of
+/// what only that one had.
+fn moved() -> (Local, MemoryRecords, LocalSecret) {
     let (old, _) = host();
+    let had = old.for_device(HERE[0]).unwrap();
     let mut records = MemoryRecords::default();
-    records.write(RecordName::Local, true, &inherited(None, &old.returns).unwrap()).unwrap();
+    records.write(RecordName::Local, true, &first(&had)).unwrap();
+    let kept = records.load().unwrap().remove(0).1;
+    records.write(RecordName::Local, true, &inherited(Some(&kept), None, &Returns::default()).unwrap()).unwrap();
     let mut l = again(&records);
-    l.hosts(at(0), ME, (4, 0), &HERE, &mut records).unwrap();
-    assert_eq!((l.number(), l.returns.len()), (Some(Number { epoch: 4, count: 0 }), 2));
-    assert_eq!(l.returns[1], old.returns[0]);
-    assert_ne!(l.for_device(HERE[0]).unwrap().return_key, old.for_device(HERE[0]).unwrap().return_key);
-    let shared = l.shared();
-    assert_eq!(shared.lock().next_away(None).map(|(_, keys)| keys.len()), Some(2));
-    all_answer(&mut l, &mut records);
-    assert_eq!((l.returns.len(), again(&records).returns.len()), (1, 1));
+    l.moved_ms = 35 * DAY_MS;
+    l.hosts(at(0), HERE[0], (4, 1), &[ME, HERE[1], HERE[2]], &mut records).unwrap();
+    (l, records, had)
 }
 
-/// The main device sleeps while the group moves twice: the last host knows it
-/// on a local network, though every secret has changed since.
+/// A device that made the group, or took it, with the recovery key `next`, and
+/// gave its secret to the others: one of them, as it is on its disk.
+fn follows(next: u8, epoch: u16) -> Vec<u8> {
+    let mut records = MemoryRecords::default();
+    records.write(RecordName::Local, true, &Returns::of(&[next; 32], core::iter::empty()).first()).unwrap();
+    let mut l = again(&records);
+    l.hosts(at(0), ME, (epoch, 1), &HERE, &mut records).unwrap();
+    first(&l.for_device(HERE[1]).unwrap()).to_vec()
+}
+
+/// Whether the host finds the device by its return key.
+fn finds(host: &Local, device: &[u8]) -> bool {
+    let device = Local::restore(Some(device), None).unwrap();
+    let exported = Zeroizing::new([4; 32]);
+    let dial = device.shared().lock().dial(&exported, None);
+    let host = host.shared();
+    let host = host.lock();
+    assert!(host.answer(&dial, &exported).is_none(), "the present secrets fit");
+    let mut last = None;
+    (0..host.away()).any(|_| {
+        last = host.next_away(last).map(|(w, _)| w);
+        last.is_some_and(|w| host.finds(&dial, &exported, w).is_some())
+    })
+}
+
+/// Who takes the group over finds the devices of the host before by the recovery
+/// key it was made with, and those of a lost one by the second. Another recovery
+/// key finds nobody. The secrets go with the one from before the move.
 #[test]
-fn a_former_host_is_found_after_two_moves() {
-    let (_, first) = host();
-    let moves = |from: &MemoryRecords, me: DeviceId, epoch: u16, others: &[DeviceId]| {
-        let kept = from.clone().load().unwrap().into_iter().find(|(n, _)| *n == RecordName::Local).unwrap().1;
+fn the_recovery_keys_find_the_devices_of_the_hosts_before() {
+    let (_, _, had) = moved();
+    let with = |given: &[u8]| {
+        let given: Vec<_> = given.iter().map(|n| [*n; 32]).collect();
         let mut records = MemoryRecords::default();
-        let from_host = returns(Some(&kept)).unwrap();
-        records.write(RecordName::Local, true, &inherited(None, &from_host).unwrap()).unwrap();
+        let kept = first(&had);
+        let returns = Returns::of(&[9; 32], given.iter());
+        records.write(RecordName::Local, true, &inherited(Some(&kept), None, &returns).unwrap()).unwrap();
         let mut l = again(&records);
-        l.hosts(at(0), me, (epoch, 1), others, &mut records).unwrap();
-        // The secret before is over.
-        l.tick(at(BEFORE_MS), &mut records).unwrap();
+        l.moved_ms = 35 * DAY_MS;
+        l.hosts(at(0), HERE[0], (6, 1), &[ME, HERE[1], HERE[2]], &mut records).unwrap();
         (l, records)
     };
-    let (second, records) = moves(&first, HERE[0], 4, &[ME, HERE[1]]);
-    let (third, _) = moves(&records, HERE[1], 6, &[ME, HERE[0]]);
-    // The first host after a start, a month later.
-    let lost = again(&first);
-    let exported = Zeroizing::new([4; 32]);
-    let dial = lost.shared().lock().dial(&exported, None);
-    for (host, me) in [(&second, HERE[0]), (&third, HERE[1])] {
-        let shared = host.shared();
-        assert!(shared.lock().finds(&dial, &exported, ME).is_some(), "{me:?}");
-        assert!(shared.lock().finds(&dial, &exported, HERE[2]).is_none());
-        // Nobody finds a host by the key it has from itself.
-        let own = shared.lock().dial(&exported, None);
-        assert!(lost.shared().lock().finds(&own, &exported, me).is_none());
-    }
+    let (slept, followed) = (follows(1, 3), follows(2, 5));
+    let both = |l: &Local| [finds(l, &slept), finds(l, &followed)];
+    assert_eq!(both(&with(&[1]).0), [true, false]);
+    assert_eq!(both(&with(&[1, 2]).0), [true, true]);
+    assert_eq!(both(&with(&[3]).0), [false, false]);
+    assert_eq!(both(&with(&[]).0), [false, false]);
+
+    // They are there after a start, once the time is known.
+    let (mut l, mut records) = with(&[1, 2]);
+    let mut late = again(&records);
+    assert_eq!(both(&late), [false, false]);
+    late.tick(at(34 * DAY_MS), &mut records.clone()).unwrap();
+    assert_eq!(both(&late), [true, true]);
+    // A device that got the secret of this host is found by that alone.
+    assert!(l.has(HERE[1], l.number().unwrap()));
+    assert_eq!(both(&l), [false, false]);
+    let kept = |r: &MemoryRecords| again(r).returns.former.len();
+    assert_eq!((kept(&records), l.returns.former.len()), (2, 2));
+    let mut all = again(&records);
+    [ME, HERE[1], HERE[2]].into_iter().for_each(|d| assert!(all.has(d, all.number().unwrap())));
+    let mut there = records.clone();
+    all.note(&mut there).unwrap();
+    assert_eq!((kept(&there), all.returns.former.len()), (0, 0), "every device is here");
+    assert_eq!(l.tick(at(35 * DAY_MS), &mut records), Ok(true));
+    assert_eq!((kept(&records), l.returns.former.len()), (0, 0), "35 days are over");
+    assert_eq!(l.shared().lock().away(), 2, "the two that never came, by the key of this host");
+}
+
+/// The secret from before a move lasts longer than any other one: until every
+/// device answered the new host, and a day more.
+#[test]
+fn the_secret_from_before_a_move_waits_for_every_device() {
+    let (mut l, mut records, had) = moved();
+    let is_there = |l: &Local, had: &LocalSecret| l.before.as_ref().is_some_and(|b| b.secret == had.secret);
+    assert!(is_there(&l, &had) && l.number() == Some(Number { epoch: 4, count: 0 }));
+    assert_eq!(l.tick(at(34 * DAY_MS), &mut records), Ok(false));
+    let later = again(&records);
+    assert!(is_there(&l, &had) && later.before.is_some_and(|b| b.left == DAY_MS), "a start goes on with what is left");
+    let n = l.number().unwrap();
+    assert!(l.has(ME, n) && l.has(HERE[1], n));
+    l.note(&mut records).unwrap();
+    assert!(l.before.as_ref().is_some_and(|b| b.left == DAY_MS), "one is missing");
+    let mut late = again(&records);
+    assert_eq!(late.tick(at(35 * DAY_MS), &mut records.clone()), Ok(true));
+    assert!(late.before.is_none(), "and it does not wait for ever");
+    let (mut l, mut records, had) = moved();
+    [ME, HERE[1], HERE[2]].into_iter().for_each(|d| assert!(l.has(d, l.number().unwrap())));
+    l.note(&mut records).unwrap();
+    assert!(is_there(&l, &had) && again(&records).before.is_some_and(|b| b.left == BEFORE_MS), "all are there");
+    assert_eq!(l.tick(at(BEFORE_MS), &mut records), Ok(true));
+    assert!(l.before.is_none());
+}
+
+/// A removal after a move makes a secret more and leaves the one from before the
+/// move in its place: whoever slept through both knows no other one. Who knew the
+/// secret in between comes by its return key.
+#[test]
+fn a_removal_after_a_move_leaves_the_secret_from_before_it() {
+    let (mut l, mut records, had) = moved();
+    let left = |l: &Local| l.before.as_ref().filter(|b| b.secret == had.secret).map(|b| (b.left, b.at));
+    let between = l.number().unwrap();
+    l.hosts(at(DAY_MS), HERE[0], (4, 2), &[ME, HERE[1]], &mut records).unwrap();
+    assert_eq!(left(&l), Some((34 * DAY_MS, Some(DAY_MS))));
+    assert!(l.number() > Some(between) && l.given() == Some((2, 0)) && l.shared().lock().away() == 3);
+    // So it is after a start, before the time of day is known and later.
+    let mut late = again(&records);
+    late.hosts(at(DAY_MS), HERE[0], (4, 3), &[ME], &mut records.clone()).unwrap();
+    assert_eq!(left(&late), Some((34 * DAY_MS, None)));
+    assert_eq!(late.tick(at(35 * DAY_MS), &mut records.clone()), Ok(true));
+    assert!(late.before.is_none());
+    // Everybody answered: a removal gives it a day again, for the one removed.
+    [ME, HERE[1]].into_iter().for_each(|d| assert!(l.has(d, l.number().unwrap())));
+    l.note(&mut records).unwrap();
+    assert_eq!(left(&l).unwrap().0, BEFORE_MS);
+    l.hosts(at(DAY_MS + HOUR_MS), HERE[0], (4, 3), &[ME], &mut records).unwrap();
+    assert_eq!(left(&l), Some((BEFORE_MS, Some(DAY_MS + HOUR_MS))));
+    // Once it is over, the next removal keeps the secret of before that removal.
+    assert_eq!(l.tick(at(3 * DAY_MS), &mut records), Ok(true));
+    let last = l.current.as_ref().unwrap().1.clone();
+    l.hosts(at(3 * DAY_MS), HERE[0], (4, 4), &[HERE[1]], &mut records).unwrap();
+    assert!(l.before.as_ref().is_some_and(|b| b.secret == last && !b.moved && b.left == BEFORE_MS));
 }
 
 /// A member keeps its own secrets when it becomes the host: the devices that
@@ -314,7 +404,7 @@ fn a_member_that_becomes_the_host_is_known_by_the_secret_before() {
     let mut member = MemoryRecords::default();
     member.write(RecordName::Local, true, &first(&old.for_device(HERE[0]).unwrap())).unwrap();
     let kept = member.load().unwrap().remove(0).1;
-    member.write(RecordName::Local, true, &inherited(Some(&kept), &old.returns).unwrap()).unwrap();
+    member.write(RecordName::Local, true, &inherited(Some(&kept), None, &Returns::default()).unwrap()).unwrap();
     let mut l = again(&member);
     l.hosts(at(0), HERE[0], (4, 1), &[ME, HERE[1]], &mut member).unwrap();
     assert_eq!(l.before.as_ref().map(|b| &b.secret), old.current.as_ref().map(|(_, s)| s));
@@ -324,9 +414,9 @@ fn a_member_that_becomes_the_host_is_known_by_the_secret_before() {
 fn a_host_that_is_one_no_longer_forgets_what_it_kept() {
     let (mut l, mut records) = host();
     l.serves(&mut records).unwrap();
-    assert!(l.given().is_none() && l.returns.is_empty() && l.shared().lock().away() == 0);
+    assert!(l.given().is_none() && l.returns.own.is_none() && l.shared().lock().away() == 0);
     let l = again(&records);
-    assert!(l.given().is_none() && l.returns.is_empty() && l.number().is_some());
+    assert!(l.given().is_none() && l.returns.own.is_none() && l.number().is_some());
 }
 
 #[test]
@@ -346,11 +436,11 @@ fn the_records_read_back_or_say_what_is_broken() {
     assert_eq!(of(vec![(0, Value::Uint(2))]), "local/version");
     assert_eq!(of(vec![(0, Value::Uint(1)), (3, Value::Bytes(&[1; 32]))]), "local/number");
     assert_eq!(
-        of(vec![(0, Value::Uint(1)), (4, Value::Bytes(&[1; 32])), (5, Value::Uint(BEFORE_MS + 1))]),
+        of(vec![(0, Value::Uint(1)), (4, Value::Bytes(&[1; 32])), (5, Value::Uint(LONGEST_MS + 1))]),
         "local/left"
     );
     assert_eq!(of(vec![(0, Value::Uint(1)), (7, short.clone())]), "local/secret");
-    assert_eq!(of(vec![(0, Value::Uint(1))]), "local/returns");
+    assert_eq!(of(vec![(0, Value::Uint(1)), (8, short.clone())]), "local/secret");
     let list = |ids: &[u8], up: &[u8]| {
         let n = |k| (k, Value::Uint(1));
         broken(None, Some(&map(vec![n(0), n(1), n(2), (3, Value::Bytes(ids)), (4, Value::Bytes(up))])))

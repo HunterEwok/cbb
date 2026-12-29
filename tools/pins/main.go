@@ -6,21 +6,19 @@
 // actions, Go modules, crates, Gradle, npm and Swift packages): qemu, zig,
 // the ESP32 toolchain, z88dk, the cargo tools CI installs, the pinned
 // nightly Rust, the code copied under third_party, whose newer versions
-// Dependabot never proposes, the ESP32 firmware's esp-hal commit, Vale and
-// its Google style, lychee, and so on. For each pin it asks the tool's own
-// registry or release page for its latest stable version and prints one line; it
-// exits 1 when a pin is behind, when one tool is pinned at two versions,
-// when the pinned nightly Rust is older than -nightly-days, when a copy
-// is more than -lag-days behind a newer version upstream, or when the
-// esp-hal commit is older than -esp-days, so that the
-// weekly run of the pins workflow fails and mails the maintainer. As
-// Dependabot's cooldown, a version counts only once it has been out for
-// -cooldown days: a release that turns out bad is mostly withdrawn in its
-// first days.
+// Dependabot never proposes, Vale and its Google style, lychee, and so on. For
+// each pin it asks the tool's own registry or release page for its latest
+// stable version and prints one line; it exits 1 when a pin is behind, when
+// one tool is pinned at two versions, when the pinned nightly Rust is older
+// than -nightly-days, or when a copy is more than -lag-days behind a newer
+// version upstream, so that the weekly run of the pins workflow fails and
+// mails the maintainer. As Dependabot's cooldown, a version counts only once
+// it has been out for -cooldown days: a release that turns out bad is mostly
+// withdrawn in its first days.
 //
 // Usage:
 //
-//	go run ./tools/pins [-cooldown 7] [-nightly-days 60] [-lag-days 30] [-esp-days 90]
+//	go run ./tools/pins [-cooldown 7] [-nightly-days 60] [-lag-days 30]
 //
 // GH_TOKEN, when set, is sent to GitHub's API, whose limit without a
 // token is 60 requests an hour.
@@ -70,7 +68,6 @@ var files = []string{
 	"packaging/mips.sh",
 	"packaging/notices.sh",
 	"packaging/fdroid/*.yml",
-	"esp32/Cargo.toml",
 	"core/src/third_party/*/README.md",
 	"member/src/third_party/*/README.md",
 	"tools/strings/lint.go",
@@ -112,10 +109,6 @@ var modulePins = []struct {
 	{"go-libpcsclite (member/src/third_party)", "github.com/gballet/go-libpcsclite", regexp.MustCompile(`go-libpcsclite at (v\S+?)\.\s`)},
 }
 
-// espRe finds the esp-hal commit the firmware builds; its age is the
-// reminder, since Dependabot leaves esp-hal alone on purpose.
-var espRe = regexp.MustCompile(`git = "https://github\.com/esp-rs/esp-hal", rev = "([0-9a-f]{40})"`)
-
 // nightlyRe finds a pinned nightly Rust.
 var nightlyRe = regexp.MustCompile(`nightly-(\d{4}-\d{2}-\d{2})`)
 
@@ -142,7 +135,6 @@ func main() {
 	nightlyDays := flag.Int("nightly-days", 60, "the oldest a pinned nightly Rust may be, in days")
 	cooldown := flag.Int("cooldown", 7, "the days a new version waits before a pin counts as behind")
 	lagDays := flag.Int("lag-days", 30, "the most a module or copy may be behind its newest version, in days")
-	espDays := flag.Int("esp-days", 90, "the oldest the firmware's esp-hal commit may be, in days")
 	flag.Parse()
 	var paths []string
 	for _, g := range files {
@@ -245,32 +237,6 @@ func main() {
 			} else {
 				fmt.Printf("ok   %s: %s of %s; newest %s of %s\n", m.name, v, pinned.Time.Format("2006-01-02"), latest.Version, latest.Time.Format("2006-01-02"))
 			}
-		}
-	}
-	f, err = scan(espRe, paths)
-	if err != nil {
-		fmt.Fprintln(os.Stderr, "pins:", err)
-		os.Exit(2)
-	}
-	for _, rev := range sortedKeys(f) {
-		var c struct {
-			Commit struct {
-				Committer struct {
-					Date time.Time `json:"date"`
-				} `json:"committer"`
-			} `json:"commit"`
-		}
-		if err := getJSON(ctx, "https://api.github.com/repos/esp-rs/esp-hal/commits/"+rev, &c); err != nil {
-			fmt.Printf("FAIL esp-hal: the commit %s: %v\n", rev, err)
-			bad = true
-			continue
-		}
-		age := int(time.Since(c.Commit.Committer.Date).Hours() / 24)
-		if len(f) > 1 || age > *espDays {
-			fmt.Printf("FAIL esp-hal: the commit %.12s is %d days old, of %d pinned; see whether a release carries what it waits for\n", rev, age, len(f))
-			bad = true
-		} else {
-			fmt.Printf("ok   esp-hal: the commit %.12s, %d days old\n", rev, age)
 		}
 	}
 	if bad {

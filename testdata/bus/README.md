@@ -2,32 +2,31 @@
 
 ## The messages
 
-`hello.json` holds examples of the message `hello` (docs/bus.md, "Messages"): `message` in hex,
-and either what a reader finds in it or the field it refuses the message for (`refused`). Every
-reader of the messages has to agree with them.
+`state.json` holds examples of what a device says of itself (docs/bus-exchange.md, "The state of a device"):
+`message` in hex, and either what a reader finds in it or the field it refuses the message for
+(`refused`). Every reader of the messages has to agree with them.
 
-`recognition.json` holds keys, marks and proofs of given secrets (docs/bus.md, "The local secret"),
-and proofs that fit nothing. A program apart from the core made it, in Python with `hmac` and
+`recognition.json` holds the return secrets of given recovery keys, the keys, marks and proofs of given
+secrets (docs/bus.md, "The local secret"), and proofs that fit nothing. A program apart from the core made it, in Python with `hmac` and
 `hashlib` alone. Every secret in it is a counted row of bytes and protects nothing.
 
 ## The test group
 
 `group-of-four.bin` holds the records of a group of four devices of cipher suite 0x0003: the host
-(line 0), two members with their keys in the records (lines 1 and 2) and a member whose key is held
-outside (line 3). The tests of the core start their devices from it, because CBB cannot create
-a group yet. Every key in it is made from one repeated byte and protects nothing.
+(device 0), two members with their keys in the records (devices 1 and 2) and a member whose key is held
+outside (device 3). The tests of the core, the engine, the service and the apps' library start their
+devices from it, in epoch 2 of the group and before any session of that epoch.
 
-The bus writes such a file itself, for suite 0x0001 and its C interface
-(`crates/cpb/src/device/unit_interface_group.rs`, which also describes the form). This one came from
-the same test with the suite changed and the group owner's next key named, so that a test can close
-the group, in a copy of the bus at the commit `Cargo.toml` names:
+`core/tests/group_of_four.rs` makes the group as the devices of a person do: the host creates it, the others
+join one by one, and the owner key changes twice. Its random values come from a seed, so it is the same at
+each run, and the test compares it with the file. After a change of the bus that makes it another one, write
+it anew:
 
 ```sh
-f=crates/cpb/src/device/unit_interface_group.rs
-sed -i 's/feature = "suite-0x0001"/feature = "suite-0x0003"/
-        s/CipherSuite::P256ChaCha20Poly1305Sha256/CipherSuite::from_value(3).unwrap()/
-        s/TestGroup::new(SUITE, &members, u16::from(HOST))/&.naming_next_owner()/' $f
-CPB_WRITE_GROUP_OF_FOUR=1 cargo test -p cpb --no-default-features --features suite-0x0003,key-in-library \
-  --lib unit_interface_group
-cp crates/cpb-ffi/testdata/group-of-four.bin …/testdata/bus/
+CBB_WRITE_GROUP_OF_FOUR=1 cargo test -p cbb-core --all-features --test group_of_four
 ```
+
+The file begins with the IDs of the four devices, 32 bytes each. Then come the records of the bus, each with
+the device (1 byte), the kind (1 byte), the index (4 bytes), the length (4 bytes) and the bytes; numbers are
+big-endian. The keys of the group owner are not in it: `core/tests/group/owner.rs` makes them from repeated
+bytes. No key of the test group protects anything.

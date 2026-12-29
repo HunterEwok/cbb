@@ -45,11 +45,11 @@ func Run(ctx context.Context, socket string, logf func(string, ...any)) error {
 		return err
 	}
 	w := pasteboard.NewWatch(b)
-	return connector.Run(ctx, connector.Config{Socket: socket, Board: w, Target: target(w), Actor: actions.Session(), Commands: true, Files: ReceivedFiles(), Logf: logf})
+	return connector.Run(ctx, connector.Config{Socket: socket, Board: w, Target: target(w), Actor: actions.Session(), Commands: true, Files: ReceivedFiles(), Downloads: Downloads(), Logf: logf})
 }
 
-// ReceivedFiles is the folder where the agent keeps the files the group
-// copies, a folder for each copy, in the user's cache: ~/.cache on Linux,
+// ReceivedFiles is the folder where the agent keeps the files that another
+// device pastes here, a folder for each paste, in the user's cache: ~/.cache on Linux,
 // ~/Library/Caches on a Mac, %LocalAppData% on Windows. "" takes no files.
 func ReceivedFiles() string {
 	dir, err := os.UserCacheDir()

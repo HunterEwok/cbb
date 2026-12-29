@@ -8,11 +8,11 @@ import UniformTypeIdentifiers
 
 private let log = Logger(subsystem: "tools.cbb", category: "share")
 
-/// Share and the text selection menu's Share: hands the text, the link, an
-/// image or files to the app, which sends them to the group as its Home
-/// button sends the clipboard, the next time it runs (docs/apps.md,
-/// "Share"). A text or a link waits for the user's choice: Send, or Send as
-/// a secret.
+/// Share and the text selection menu's Share: hands the text or the link to the
+/// app, which sends it to the group as its Home button sends the clipboard, the
+/// next time it runs (docs/apps.md, "Share"). It waits for the user's choice:
+/// Send, or Send as a secret. Images and files go to one device, which is
+/// chosen in the app: the sheet says so.
 final class ShareViewController: UIViewController {
     private let model = ShareModel()
 
@@ -39,31 +39,27 @@ final class ShareModel: ObservableObject {
     /// Closes the sheet.
     var close: () -> Void = {}
 
-    /// Reads what was shared: a text waits for the user's choice, images and
-    /// files go at once.
+    /// Reads what was shared: a text waits for the user's choice. Images and
+    /// files go to one device, which the app asks for and Share does not.
     func read(_ items: [NSExtensionItem]) async {
-        do {
-            if let media = try await Self.media(of: items) {
-                await send(media)
-            } else if let text = await Self.text(of: items), !text.isEmpty {
-                state = .choosing(text)
-            } else {
-                state = .failed(String(localized: "There is no text to send."))
-            }
-        } catch {
-            state = .failed(String(localized: "What you shared is larger than 50 MB, more than Share can carry. Send less at a time."))
+        if Self.hasMedia(items) {
+            state = .failed(String(localized: "Images and files go to one device: open the device in CBB and send them there."))
+        } else if let text = await Self.text(of: items), !text.isEmpty {
+            state = .choosing(text)
+        } else {
+            state = .failed(String(localized: "There is no text to send."))
         }
     }
 
     /// Sends the text the user chose to send, as a secret or not.
     func choose(secret: Bool) {
         guard case let .choosing(text) = state else { return }
-        Task { await send(.text(text, secret: secret)) }
+        Task { await send(text, secret: secret) }
     }
 
-    func send(_ what: OneShot.What) async {
+    func send(_ text: String, secret: Bool) async {
         do {
-            try await OneShot.send(what)
+            try OneShot.send(text, secret: secret)
             state = .sent
             // Long enough to read that the app sends it.
             try? await Task.sleep(for: .seconds(3))
@@ -80,50 +76,12 @@ final class ShareModel: ObservableObject {
         }
     }
 
-    /// The most an image or files may take together here: the extension
-    /// holds them in its memory, which iOS keeps small.
-    nonisolated static let maxShared = 50 << 20
-
-    struct TooLarge: Error {}
-
-    /// The shared image or files, nil when only a text or a link is shared.
-    /// A single image goes as an image, so a computer can paste it.
-    static func media(of items: [NSExtensionItem]) async throws -> OneShot.What? {
-        let providers = items.flatMap { $0.attachments ?? [] }
-        let isText = { (p: NSItemProvider) in
-            p.hasItemConformingToTypeIdentifier(UTType.url.identifier) && !p.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier)
+    /// Whether images or files are shared, and not only a text or a link.
+    static func hasMedia(_ items: [NSExtensionItem]) -> Bool {
+        items.flatMap { $0.attachments ?? [] }.contains { p in
+            let isText = p.hasItemConformingToTypeIdentifier(UTType.url.identifier) && !p.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier)
                 || p.hasItemConformingToTypeIdentifier(UTType.plainText.identifier)
-        }
-        let media = providers.filter { !isText($0) && ($0.hasItemConformingToTypeIdentifier(UTType.image.identifier) || $0.hasItemConformingToTypeIdentifier(UTType.data.identifier)) }
-        guard !media.isEmpty else { return nil }
-        if media.count == 1, media[0].hasItemConformingToTypeIdentifier(UTType.image.identifier) {
-            guard let image = await Images.load(media[0]), image.data.count <= maxShared else { throw TooLarge() }
-            return .media([.picture(image.data, type: image.type)])
-        }
-        var files: [(name: String, data: Data)] = []
-        var total = 0
-        for p in media {
-            guard let (name, data) = await file(p) else { continue }
-            total += data.count
-            if total > maxShared { throw TooLarge() }
-            files.append((name, data))
-        }
-        guard !files.isEmpty else { return nil }
-        return .media(Cbb_Api_V1_MediaPart.files(files))
-    }
-
-    /// The name and bytes of a shared file.
-    static func file(_ p: NSItemProvider) async -> (String, Data)? {
-        let type = p.registeredContentTypes.first { $0.conforms(to: .data) } ?? .data
-        let suggested = p.suggestedName
-        return await withCheckedContinuation { c in
-            _ = p.loadFileRepresentation(for: type, openInPlace: false) { url, _, _ in
-                guard let url, let d = try? Data(contentsOf: url) else { return c.resume(returning: nil) }
-                // The suggested name may lack the file's extension.
-                var name = suggested ?? url.lastPathComponent
-                if !url.pathExtension.isEmpty, (name as NSString).pathExtension.isEmpty { name += "." + url.pathExtension }
-                c.resume(returning: (name, d))
-            }
+            return !isText && (p.hasItemConformingToTypeIdentifier(UTType.image.identifier) || p.hasItemConformingToTypeIdentifier(UTType.data.identifier))
         }
     }
 
@@ -192,19 +150,9 @@ struct ShareView: View {
 enum OneShot {
     enum Failure: Error { case noGroup }
 
-    /// What Share sends: a text, as a secret or not, or images or files.
-    enum What {
-        case text(String, secret: Bool)
-        case media([Cbb_Api_V1_MediaPart])
-    }
-
-    static func send(_ what: What) async throws {
+    /// Sends a text, as a secret or not.
+    static func send(_ text: String, secret: Bool) throws {
         guard Shared.hasGroup else { throw Failure.noGroup }
-        switch what {
-        case let .text(text, secret):
-            try ShareQueue.add(text: text, secret: secret)
-        case let .media(parts):
-            try ShareQueue.add(parts: parts.map { p in (p.data, p.type.isEmpty ? nil : p.type, p.path.isEmpty ? nil : p.path) })
-        }
+        try ShareQueue.add(text: text, secret: secret)
     }
 }

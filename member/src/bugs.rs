@@ -576,11 +576,14 @@ mod tests {
     /// types of its causes, never its own words.
     #[test]
     fn an_error_goes_as_its_templates() {
-        let details = "The hub Kitchen does not answer.\n\
+        let details = "The group's main device Kitchen does not answer.\n\
                        cannot read /Users/zoe/tax-return.pdf (std::io::error::Error: Os { code: 2, kind: NotFound })\n\
                        Kitchen said no (Kitchen: 1)";
         let got = anonymous(details);
-        assert_eq!(got, "The hub <...> does not answer.\ncannot read <...> (std::io::error::Error)\n<...>");
+        assert_eq!(
+            got,
+            "The group's main device <...> does not answer.\ncannot read <...> (std::io::error::Error)\n<...>"
+        );
         assert!(!got.contains("Kitchen") && !got.contains("tax") && !got.contains("zoe"), "{got}");
         assert_eq!(anonymous(""), "");
     }

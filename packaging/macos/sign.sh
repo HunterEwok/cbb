@@ -7,6 +7,8 @@
 #
 #   sh packaging/macos/sign.sh IDENTITY path/to/cbb
 #   sh packaging/macos/sign.sh IDENTITY path/to/cbb-helper
+#   sh packaging/macos/sign.sh IDENTITY path/to/cbb-owner-key
+#   sh packaging/macos/sign.sh IDENTITY path/to/cbb-mailbox
 #   sh packaging/macos/sign.sh IDENTITY path/to/CBB.app
 #
 # IDENTITY is a Developer ID Application identity in a keychain (its SHA-1
@@ -16,7 +18,8 @@
 # signature carries a secure timestamp, which notarization requires; an ad hoc
 # one cannot. The binary keeps its identifier tools.cbb.cli, so that every
 # release is the same program to macOS; cbb-helper, the Go helper cbb starts
-# as its child, keeps tools.cbb.helper. An app, built by xcodebuild without
+# as its child, keeps tools.cbb.helper, and cbb-owner-key, which cbb agent
+# starts, tools.cbb.owner-key; the server cbb-mailbox is tools.cbb.mailbox. An app, built by xcodebuild without
 # signing, is signed from the inside out: its nested code first, then the
 # bundle, which keeps the identifier of its Info.plist.
 #
@@ -25,7 +28,7 @@
 set -eu
 
 if [ $# -ne 2 ]; then
-	echo "usage: sh packaging/macos/sign.sh IDENTITY|- path/to/cbb|path/to/cbb-helper|path/to/CBB.app" >&2
+	echo "usage: sh packaging/macos/sign.sh IDENTITY|- path/to/cbb|path/to/cbb-helper|path/to/cbb-owner-key|path/to/cbb-mailbox|path/to/CBB.app" >&2
 	exit 2
 fi
 identity=$1
@@ -59,6 +62,8 @@ esac
 identifier=tools.cbb.cli
 case $bin in
 */cbb-helper | cbb-helper | */cbb-helper-* | cbb-helper-*) identifier=tools.cbb.helper ;;
+*/cbb-mailbox | cbb-mailbox) identifier=tools.cbb.mailbox ;;
+*/cbb-owner-key | cbb-owner-key | */cbb-owner-key-* | cbb-owner-key-*) identifier=tools.cbb.owner-key ;;
 esac
 sign "$bin" --identifier "$identifier"
 codesign --verify --strict --verbose=2 "$bin"
@@ -75,28 +80,19 @@ if [ "$(lipo -archs "$bin")" != "$(uname -m)" ] && ! arch -x86_64 /usr/bin/true 
 	echo "sign.sh: $(lipo -archs "$bin") does not run here (no Rosetta); not run" >&2
 	exit 0
 fi
-case $identifier in
-tools.cbb.forward)
-	# The forwarder says its version, as the helper does.
-	out=$("$bin" version)
-	echo "$out"
-	echo "$out" | grep -q '^cbb '
-	exit 0
-	;;
-tools.cbb.relay)
-	# The relay takes only flags and has no version; that it refuses an
-	# argument shows it loads under the hardened runtime.
-	out=$("$bin" version 2>&1) || true
-	echo "$out"
-	echo "$out" | grep -q 'takes only flags'
-	exit 0
-	;;
-esac
 out=$("$bin" version)
 echo "$out"
+if [ "$identifier" = tools.cbb.owner-key ]; then
+	echo "$out" | grep -q '^cbb-owner-key '
+	exit 0
+fi
 if [ "$identifier" = tools.cbb.helper ]; then
 	# The helper says only its version; the rules it runs are checked in cbb.
 	echo "$out" | grep -q '^cbb '
+	exit 0
+fi
+if [ "$identifier" = tools.cbb.mailbox ]; then
+	echo "$out" | grep -q '^cbb-mailbox '
 	exit 0
 fi
 echo "$out" | grep -q '^rules: the Rust core .*, abi [0-9]'

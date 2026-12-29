@@ -10,9 +10,8 @@
 # DIR holds a checkout of the repository in DIR/cbb, which the run brings
 # to origin/main and builds (Go and cargo): the bench, the Rust cbb under
 # test (the fleet's computers and small devices) with cbb-helper
-# beside it, and its time-scaled build
-# (--features benchtime).
-# Each run's reports go to DIR/reports/DATE/fleet and DIR/reports/DATE/time, each compared with the newest earlier run's
+# beside it. Each run's reports go to DIR/reports/DATE/fleet and
+# DIR/reports/DATE/time, each compared with the newest earlier run's
 # metrics.json (-baseline). It keeps the last 12 runs, writes DIR/last.txt
 # with the commit and each suite's result, and exits 1 when a suite
 # failed. CBB_WEEKLY_SCENARIO limits the fleet to some scenarios.
@@ -36,15 +35,10 @@ commit=$(git rev-parse --short HEAD)
 echo "weekly.sh: $date, main at $commit"
 
 go build -o "$bin/bench" ./tools/bench
-# The Rust cbb with what it runs beside it (tools/bench/fleet.go), and its
-# time-scaled build in a directory of its own with the same helper.
+# The Rust cbb with what it runs beside it (tools/bench/fleet.go).
 cargo build -q --locked --release --bin cbb
-cargo build -q --locked --release --bin cbb --features benchtime --target-dir target/benchtime
-mkdir -p "$bin/time"
 cp target/release/cbb "$bin/cbb"
-cp target/benchtime/release/cbb "$bin/time/cbb"
 CGO_ENABLED=0 go build -trimpath -o "$bin/cbb-helper" ./cmd/cbb-helper
-cp "$bin/cbb-helper" "$bin/time/cbb-helper"
 
 # baseline SUITE: the newest earlier run's metrics.json of SUITE, if any.
 baseline() {
@@ -72,7 +66,7 @@ else
 	status=1
 fi
 # shellcheck disable=SC2046 # the option splits into words on purpose
-if sudo "$bin/bench" -cbb "$bin/cbb" -cbb-time "$bin/time/cbb" $(baseline time) -report "$out/time" time; then
+if sudo "$bin/bench" -cbb "$bin/cbb" $(baseline time) -report "$out/time" time; then
 	result time passed
 else
 	result time failed
