@@ -25,6 +25,7 @@ use crate::bus::limits::{MAILBOX_FIRST_MS, MAX_SAID, SAID_AGAIN_MS};
 use crate::bus::mail::{Came, Posted};
 use crate::bus::transport::{Address, To};
 use crate::bus::unit::{self, Item, Opened, Units};
+use crate::gather;
 use crate::mailbox;
 use crate::mailbox::unit::UNITS_MAX;
 
@@ -175,7 +176,7 @@ impl Ways {
 
     /// The devices servers lead to.
     fn all(&self) -> BTreeSet<DeviceId> {
-        self.cards.keys().copied().chain(self.said.iter().map(|(d, ..)| *d)).collect()
+        gather::set(self.cards.keys().copied().chain(self.said.iter().map(|(d, ..)| *d)))
     }
 }
 
@@ -260,7 +261,7 @@ impl Node<'_> {
 
     /// The devices there is a straight way to.
     pub(super) fn straight(&self) -> BTreeSet<DeviceId> {
-        self.parts.transport.reached().into_iter().map(|p| p.device).collect()
+        gather::set(self.parts.transport.reached().into_iter().map(|p| p.device))
     }
 
     /// Sends a message of the bus on its way.

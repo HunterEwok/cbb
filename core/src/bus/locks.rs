@@ -25,6 +25,7 @@ use crate::bus::member::{Event, MAX_AGAIN_MS, Member};
 use crate::bus::records::{RecordName, Stored};
 use crate::bus::settings::MAX_ADMINS;
 use crate::cbor::{self, Value};
+use crate::gather;
 use crate::secret::Redacted;
 
 /// The version of the record of the host.
@@ -102,8 +103,9 @@ fn read(kept: &[u8]) -> Result<BTreeMap<DeviceId, Zeroizing<Vec<u8>>>, Error> {
         let lock = v.get(2).and_then(Value::as_bytes).filter(|l| l.len() <= MAX_LOCK)?;
         Some((DeviceId(id), Zeroizing::new(lock.to_vec())))
     };
-    let locks: Option<BTreeMap<_, _>> = all.iter().map(one).collect();
-    locks.filter(|l| l.len() == all.len() && l.len() <= MAX_ADMINS).ok_or(BROKEN)
+    // What does not read is left out here, so the count shows it.
+    let locks = gather::map(all.iter().take(MAX_ADMINS).filter_map(one));
+    Some(locks).filter(|l| l.len() == all.len()).ok_or(BROKEN)
 }
 
 /// On the host.
@@ -219,7 +221,7 @@ impl Member<'_> {
         self.locks.again = None;
         let host = self.node.standing().role == Role::Host;
         let left = self.locks.host.iter().filter(|(d, _)| host && self.trusts(**d));
-        let left: BTreeMap<_, _> = left.map(|(d, lock)| (*d, lock.clone())).collect();
+        let left = gather::map(left.map(|(d, lock)| (*d, lock.clone())));
         if left.len() < self.locks.host.len() {
             let gone = self.locks.host.len().saturating_sub(left.len());
             match self.write_locks(left) {

@@ -370,9 +370,14 @@ impl Encoder {
                 }
             }
             Value::Map(m) => {
-                let mut order: Vec<&(u16, Value<'_>)> = m.iter().collect();
-                order.sort_by_key(|(k, _)| *k);
-                order.dedup_by_key(|(k, _)| *k);
+                // Fields come nearly in order, so this is cheaper than a sort, whose
+                // code is large. Of two with one key the first counts.
+                let mut order: Vec<&(u16, Value<'_>)> = Vec::with_capacity(m.len());
+                for field in m {
+                    if let Err(at) = order.binary_search_by_key(&field.0, |f| f.0) {
+                        order.insert(at, field);
+                    }
+                }
                 self.map(order.len());
                 for (k, x) in order {
                     self.uint(u64::from(*k));

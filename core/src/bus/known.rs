@@ -79,7 +79,6 @@ impl Known {
             let mut fields = fields.clone();
             fields.extend([(4, Value::Bytes(id)), (5, Value::Text(name))]);
             fields.extend(card.as_ref().map(|c| (7, Value::Bytes(c))));
-            fields.sort_by_key(|(key, _)| *key);
             Value::Map(fields)
         });
         let mut m = Vec::from([

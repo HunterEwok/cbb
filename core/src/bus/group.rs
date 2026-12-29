@@ -32,6 +32,7 @@ use crate::bus::owner::{OwnerKey, Seed, new_seed};
 use crate::bus::records::RecordName;
 use crate::bus::settings::Settings;
 use crate::bytes::{hex, sha256};
+use crate::gather;
 use crate::mailbox::ask::Owner;
 use crate::mailbox::names::Token;
 use crate::mailbox::tiers::Tier;
@@ -490,7 +491,7 @@ impl Member<'_> {
             return Err(Error::Rule { code: "devices/unknown", message: "There is no such device in the group." });
         }
         let late = self.go_on(now, |m| !devices.iter().any(|d| m.node.has(*d)))?;
-        let left: BTreeSet<DeviceId> = devices.iter().copied().filter(|d| self.node.has(*d)).collect();
+        let left = gather::set(devices.iter().copied().filter(|d| self.node.has(*d)));
         if left.is_empty() {
             return Ok(());
         }

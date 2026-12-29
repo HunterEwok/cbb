@@ -101,6 +101,7 @@ pub mod error;
 #[cfg(feature = "fuzzing")]
 #[allow(clippy::expect_used, clippy::panic, reason = "a fuzz target reports a broken promise by panicking")]
 pub mod fuzzing;
+mod gather;
 #[cfg(feature = "http2")]
 pub mod http2;
 pub mod keyboard;

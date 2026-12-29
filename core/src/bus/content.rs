@@ -27,6 +27,7 @@ use crate::bus::message::{Get, Given, Object, ROWS, Took};
 use crate::bus::node::ExchangeId;
 use crate::bus::records::RecordError;
 use crate::cbor::{self, Value};
+use crate::gather;
 use crate::media::{Manifest, Part};
 use crate::names::files_ok;
 
@@ -108,7 +109,7 @@ pub fn read_list(b: &[u8]) -> Option<Manifest> {
 pub fn objects(m: &Manifest) -> BTreeSet<Object> {
     let object =
         |p: &Part| Some(Object { sha256: p.sha256.as_deref()?.try_into().ok()?, length: u64::try_from(p.size).ok()? });
-    m.parts.iter().filter_map(object).collect()
+    gather::set(m.parts.iter().filter_map(object))
 }
 
 /// An image or a file to ask for.

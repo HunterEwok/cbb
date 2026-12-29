@@ -51,6 +51,7 @@ use crate::bus::node::{ExchangeId, Happened, Node, Parts, Peer, RequestHandle, S
 use crate::bus::records::{RecordError, RecordName, Stored};
 use crate::bus::settings::Settings;
 use crate::bus::switch::{self, Off, Switches};
+use crate::gather;
 use crate::mailbox::address::Address;
 use crate::media::{MAX_MEDIA, Manifest};
 use crate::refusal;
@@ -465,7 +466,7 @@ impl<'m> Member<'m> {
     fn around(node: Node<'m>, mut local: Local, about: About, times: Times) -> Result<Member<'m>, Error> {
         local.moved_ms = times.moved;
         let me = node.standing().me.ok_or(Error::Broken("device/key"))?;
-        let listed = node.hosted().map(|h| h.devices.iter().copied().collect()).unwrap_or_default();
+        let listed = node.hosted().map(|h| gather::set(h.devices.iter().copied())).unwrap_or_default();
         Ok(Member {
             keeping: Keeping::default(),
             known: Known::default(),
@@ -545,7 +546,7 @@ impl<'m> Member<'m> {
         let mut peers = self.node.peers();
         if let Some(hosted) = self.node.hosted() {
             let me = self.node.standing().me;
-            let met: BTreeSet<DeviceId> = peers.iter().map(|p| p.id).collect();
+            let met = gather::set(peers.iter().map(|p| p.id));
             for (id, name) in hosted.devices.iter().zip(&hosted.names) {
                 if Some(*id) != me && !met.contains(id) {
                     peers.push(Peer { id: *id, name: name.clone(), host: false, heard: None, boots: 0, copied: false });
@@ -1510,7 +1511,7 @@ impl<'m> Member<'m> {
     /// session again, which it does once it is connected anew.
     fn end_removed(&mut self) {
         let Some(hosted) = self.node.hosted() else { return };
-        let before = core::mem::replace(&mut self.listed, hosted.devices.iter().copied().collect());
+        let before = core::mem::replace(&mut self.listed, gather::set(hosted.devices.iter().copied()));
         for device in before.difference(&self.listed) {
             self.node.log(&format!("{device:?} is no longer in the group"));
             self.others.remove(device);

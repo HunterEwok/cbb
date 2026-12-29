@@ -6,7 +6,6 @@
 //! and whenever that changes; they agree on the time of the group; and the host
 //! gives the settings and the secret of the local networks.
 
-use alloc::collections::BTreeMap;
 use alloc::format;
 use alloc::vec::Vec;
 
@@ -31,6 +30,7 @@ use crate::bus::node::{Answer, ExchangeId, Way};
 use crate::bus::records::RecordName;
 use crate::bus::settings::Settings;
 use crate::bus::switch::Off;
+use crate::gather;
 use crate::mailbox::address::Address;
 use crate::mailbox::tiers::Tier;
 
@@ -271,7 +271,7 @@ impl Member<'_> {
     /// each device says itself, which is newer: now, or before the last start.
     pub(super) fn know_cards(&mut self) {
         let me = self.node.standing().me;
-        let mut cards: BTreeMap<DeviceId, Card> = self.settings.cards.iter().cloned().collect();
+        let mut cards = gather::map(self.settings.cards.iter().cloned());
         let before = self.known.cards().filter(|(d, _)| self.settings.mark(*d).is_some());
         let now = self.others.iter().filter_map(|(d, o)| Some((*d, o.card.as_ref()?)));
         for (d, said) in before.chain(now) {

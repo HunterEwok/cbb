@@ -5,7 +5,6 @@
 //! of signed bodies. The core never fetches the content. It checks the
 //! manifest as Go's package clip does.
 
-use alloc::collections::BTreeMap;
 use alloc::collections::BTreeSet;
 use alloc::format;
 use alloc::string::String;
@@ -15,6 +14,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::bytes::b64;
 use crate::error::{Error, Result};
+use crate::gather;
 
 /// The largest copy, all its parts together, that the group carries.
 pub const MAX_MEDIA: i64 = 1 << 30;
@@ -178,7 +178,7 @@ impl Manifest {
 /// receiver writes them (save_path).
 fn check_tree(parts: &[Part]) -> Result<()> {
     let saved: Vec<(String, bool)> = parts.iter().map(|p| (save_path(&p.path), p.dir)).collect();
-    let kind: BTreeMap<&str, bool> = saved.iter().map(|(path, dir)| (path.as_str(), *dir)).collect();
+    let kind = gather::map(saved.iter().map(|(path, dir)| (path.as_str(), *dir)));
     for (path, _) in &saved {
         for (i, _) in path.match_indices('/') {
             if kind.get(&path[..i]) == Some(&false) {
