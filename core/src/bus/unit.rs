@@ -70,7 +70,6 @@ pub fn wrap(
     messages: &[Vec<u8>],
     kept: bool,
 ) -> Result<Option<Vec<u8>>, Error> {
-    let random = |b: &mut [u8]| crate::random::fill(b).map_err(|e| Error::Random(e.to_string()));
     let mine = mine.map(Card::encode);
     let all = mine.iter().map(|c| (CARD, c.as_slice())).chain(messages.iter().map(|m| (MESSAGE, m.as_slice())));
     // The kind and the content of each unit.
@@ -85,8 +84,7 @@ pub fn wrap(
         now.extend_from_slice(&u32::try_from(bytes.len()).unwrap_or(u32::MAX).to_be_bytes());
         now.extend_from_slice(bytes);
         if now.len() > CONTENT {
-            let mut thing = [0; 8];
-            random(&mut thing)?;
+            let thing: [u8; 8] = random()?;
             let long = core::mem::take(&mut now);
             let (Ok(count), true) = (u8::try_from(long.len().div_ceil(SHARE)), long.len() <= SHARE * SHARES) else {
                 return Ok(None);
@@ -110,8 +108,7 @@ pub fn wrap(
         inside.push(kind);
         inside.extend_from_slice(&content);
         inside.resize(INSIDE, 0);
-        let mut salt = [0; SALT];
-        random(&mut salt)?;
+        let salt: [u8; SALT] = random()?;
         let (cipher, nonce) = keys(&to.key, &salt);
         // It fails for a message of 256 GiB only.
         let Ok(sealed) = cipher.encrypt(&nonce, Payload { msg: &inside, aad: &[VERSION] }) else { return Ok(None) };
@@ -120,6 +117,10 @@ pub fn wrap(
         out.extend(sealed);
     }
     Ok(Some(out))
+}
+
+fn random<const N: usize>() -> Result<[u8; N], Error> {
+    crate::random::array().map_err(|e| Error::Random(e.to_string()))
 }
 
 fn keys(key: &Token, salt: &[u8]) -> (ChaCha20Poly1305, Nonce) {
