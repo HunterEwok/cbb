@@ -103,6 +103,10 @@ permanent vector.
   - `helper_faults.rs`: Runs a fake `cbb-helper` that crashes, hangs, or writes garbage.
   - `cli_commands.rs`: Exercises CLI commands against a fake service.
   - `next_link.rs`: Exercises `cbb next link` UART framing against a real echo server.
+- **Ports**: A test never looks for a free port and gives it to a program, since a connection of
+  another test may take the port first. The program takes port 0 and says which one it got. For a
+  program that cannot say it the test holds the port (`internal/porttest`,
+  `member/tests/common/port.rs`).
 - **Docker image (`tools/e2e/docker.sh`)**: Starts two containers of the image, checks that a
   container makes no group without `CBB_KEYS_IN_FILE`, and that each stops cleanly and starts again.
 - **A server of one's own (`tools/e2e/server.sh`)**: `get.sh --server` on Linux, macOS, FreeBSD and OpenWrt in the

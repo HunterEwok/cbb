@@ -939,8 +939,8 @@ mod tests {
     fn it_takes_reports_and_gives_them_on_its_feed() {
         let tmp = std::env::temp_dir().join(format!("cbb-bugd-serve-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&tmp);
-        let free = || TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap();
-        let (listen, feed) = (free(), free());
+        let held = [(); 2].map(|()| crate::testport::Port::held());
+        let [listen, feed] = held.each_ref().map(|p| p.at);
         let mut err = Vec::new();
         let bad_feed = ["-feed".to_string(), "192.0.2.1:8792".to_string()];
         assert_eq!(command(&bad_feed, &mut err), 2);

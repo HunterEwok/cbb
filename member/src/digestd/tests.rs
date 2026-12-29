@@ -558,7 +558,8 @@ fn the_service_asks_its_sources_mails_the_week_and_takes_a_machines_run() {
     let machines_file = dir.join("machines.json");
     let token = machines::add(&machines_file, "laptop").unwrap();
     let closed = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap();
-    let listen = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap();
+    let held = crate::testport::Port::held();
+    let listen = held.at;
     use base64::Engine as _;
     let args: Vec<String> = [
         "-dir",

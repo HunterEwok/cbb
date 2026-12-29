@@ -123,6 +123,8 @@ cbb-engine = { path = "../engine", features = ["cpb", "faults"] }
 p256 = { version = "0.14", default-features = false, features = ["alloc", "arithmetic", "ecdsa", "pkcs8"] }
 # The random numbers of the tests' RSA key (src/pushd/fcm.rs).
 getrandom = { version = "0.4", features = ["std", "sys_rng"] }
+# Holds a port for a server under test (tests/common/port.rs).
+socket2 = "0.6.7"
 
 # A server of the group's own; Windows runs none.
 [target.'cfg(not(windows))'.dev-dependencies]

@@ -1756,6 +1756,10 @@ fn core_version() -> String {
 }
 
 #[cfg(test)]
+#[path = "../tests/common/port.rs"]
+mod testport;
+
+#[cfg(test)]
 mod tests {
     use super::{control, core_version, help, help_all, help_short, hint, on_actions, qr, terminal_text};
 

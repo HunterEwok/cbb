@@ -314,8 +314,8 @@ fn a_pause() {
     assert!(one.sees(&host), "a place that goes takes no connection with it");
     let e = one.engine.as_ref().unwrap().call(Op::HostListen(api::HostListen { port: 70_000 })).unwrap_err();
     assert_eq!(e.code, "api/args");
-    let taken = TcpListener::bind((Ipv4Addr::UNSPECIFIED, 0)).unwrap().local_addr().unwrap().port();
-    let held = TcpListener::bind((Ipv4Addr::UNSPECIFIED, taken)).unwrap();
+    let held = TcpListener::bind((Ipv4Addr::UNSPECIFIED, 0)).unwrap();
+    let taken = held.local_addr().unwrap().port();
     let e = one.engine.as_ref().unwrap().call(Op::HostListen(api::HostListen { port: taken.into() })).unwrap_err();
     assert!(e.code == "host/port" && !e.details.is_empty(), "{e:?}");
     drop(held);
@@ -621,12 +621,11 @@ fn a_recorded_announcement_makes_nobody_online() {
 fn every_address_of_a_place_has_its_turn() {
     let (host, one) = (Device::new("turns", HOST), Device::new("turns", ONE));
     // The device goes by the ports, and the real place has the last one.
-    let mut all = [(); 4].map(|()| TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap());
-    all.sort_by_key(|l| l.local_addr().unwrap());
-    let at = all.each_ref().map(|l| l.local_addr().unwrap());
-    let [silent, closes, without, last] = all;
-    drop(last);
-    host.call(Op::HostListen(api::HostListen { port: at[3].port().into() }));
+    let last = host.listen();
+    let mut below = (1024..last.port()).rev().filter_map(|p| TcpListener::bind((Ipv4Addr::LOCALHOST, p)).ok());
+    let [without, closes, silent] = [(); 3].map(|()| below.next().unwrap());
+    let [silent_at, closes_at, without_at] = [&silent, &closes, &without].map(|l| l.local_addr().unwrap());
+    let at = [silent_at, closes_at, without_at, last];
     std::thread::spawn(move || closes.incoming().for_each(drop));
     std::thread::spawn(move || {
         for sock in without.incoming() {

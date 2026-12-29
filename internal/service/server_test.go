@@ -6,6 +6,7 @@
 package service
 
 import (
+	"fmt"
 	"net"
 	"os"
 	"os/exec"
@@ -13,17 +14,20 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/HunterEwok/cbb/internal/porttest"
 )
 
-// freeAddress is a loopback address on which nothing listens.
-func freeAddress(t *testing.T) string {
+// heldAddress is a loopback address that is kept for one server, also while
+// it does not run.
+func heldAddress(t *testing.T) string {
 	t.Helper()
-	l, err := net.Listen("tcp", "127.0.0.1:0")
+	port, release, err := porttest.Hold(1)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer func() { _ = l.Close() }()
-	return l.Addr().String()
+	t.Cleanup(release)
+	return fmt.Sprintf("127.0.0.1:%d", port)
 }
 
 // TestServerOfOnesOwn: a person runs cbb-mailbox and gives the group its
@@ -38,7 +42,7 @@ func TestServerOfOnesOwn(t *testing.T) {
 	if _, err := os.Stat(bin); err != nil {
 		t.Fatalf("cbb-mailbox belongs beside the cbb under test, or where CBB_TEST_MAILBOX says: build it with cargo build -p cbb-mailbox: %v", err)
 	}
-	dir, at := t.TempDir(), freeAddress(t)
+	dir, at := t.TempDir(), heldAddress(t)
 	settings, log := filepath.Join(dir, "settings"), filepath.Join(dir, "log")
 	if err := os.WriteFile(settings, []byte("listen = "+at+"\nfolder = "+filepath.Join(dir, "data")+"\n"), 0o600); err != nil {
 		t.Fatal(err)

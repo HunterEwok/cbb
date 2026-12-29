@@ -21,7 +21,9 @@ fn a_closed_process_has_its_folder_and_port_only() {
     std::fs::create_dir_all(own.join("old")).unwrap();
     std::fs::create_dir_all(&other).unwrap();
     std::fs::write(other.join("key"), "secret").unwrap();
-    let there = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap();
+    // Its own port, held at another address of this computer until it listens.
+    let held = TcpListener::bind("127.0.0.1:0").unwrap();
+    let there = std::net::SocketAddr::from(([127, 0, 0, 2], held.local_addr().unwrap().port()));
     let listens = TcpListener::bind("127.0.0.1:0").unwrap();
     let (to, folder) = (listens.local_addr().unwrap(), own.clone());
     let end = std::thread::spawn(move || {
