@@ -1755,7 +1755,7 @@ fn core_version() -> String {
     format!("rules: the Rust core {}, abi {}, source {source} (built in)", api::VERSION, api::ABI)
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "web"))]
 #[path = "../tests/common/port.rs"]
 mod testport;
 
