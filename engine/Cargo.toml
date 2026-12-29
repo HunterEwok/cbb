@@ -92,3 +92,11 @@ required-features = ["cpb", "faults"]
 [[test]]
 name = "disk"
 required-features = ["cpb", "faults"]
+
+[[test]]
+name = "invite"
+required-features = ["cpb"]
+
+[[test]]
+name = "others_off"
+required-features = ["cpb"]
