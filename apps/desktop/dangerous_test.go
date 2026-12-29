@@ -211,17 +211,17 @@ var dangerousScreens = []dangerousScreen{
 		tearDown: closeConfirm,
 	},
 	{
-		id: "alerts", title: "The group stopped",
+		id: "alerts", title: "The group was closed",
 		setUp: func(w *window, lang string) {
 			w.svc.mu.Lock()
-			w.svc.status.Stop = "full"
+			w.svc.status.Why = []control.WhyReason{{Code: "group_closed", Level: "stop"}}
 			w.svc.mu.Unlock()
 			w.openStill(lang)
 			w.wait(`$all("#alerts .alert").length === 1`)
 		},
 		tearDown: func(w *window) {
 			w.svc.mu.Lock()
-			w.svc.status.Stop = ""
+			w.svc.status.Why = nil
 			w.svc.mu.Unlock()
 		},
 	},

@@ -274,13 +274,9 @@ type Status struct {
 	TTLMS int64 `json:"ttl_ms,omitempty"`
 	// SecretTTLMS is how long a secret lives in the group (a minute by
 	// default).
-	SecretTTLMS int64 `json:"secret_ttl_ms,omitempty"`
-	// Stop says how far the group's records stop the exchange: "secrets"
-	// (no member sends a secret) or "full" (the members exchange no copies),
-	// empty when nothing stops.
-	Stop string `json:"stop,omitempty"`
-	Role string `json:"role"`
-	OS   string `json:"os,omitempty"` // this device's operating system
+	SecretTTLMS int64  `json:"secret_ttl_ms,omitempty"`
+	Role        string `json:"role"`
+	OS          string `json:"os,omitempty"` // this device's operating system
 	// Mode is shared while sync is on and own while it is off; "" when in
 	// no group. SyncUntilMS is when sync that is off turns on again by
 	// itself, in Unix milliseconds; 0 for until it is turned on.

@@ -470,7 +470,7 @@ each one whose words or parts changed.
 `TestWindow/dangerous screens` (`apps/desktop/dangerous_test.go`) renders every security-critical
 tray screen in all eight languages into a single HTML review sheet with captions: what joining
 allows, this computer's code, invitation fingerprint comparison, removing a device, promoting an
-admin computer, the stopped group's alert, moving the group
+admin computer, the closed group's alert, moving the group
 with the recovery key, lost-group warnings, closing the group and leaving the closed one. `DangerousScreensTest` on Android Robolectric
 contributes the Android invitation fingerprint, removing a device, closing and leaving the group, and
 the recovery sheet's screens.
