@@ -283,7 +283,7 @@ App::App(QObject *parent)
             m_changeConfirming = false;
             const QVariantMap recovery = m_changeRecovery;
             const QStringList leaveOut = m_changeLeaveOut;
-            if (pinNeeded && askPin([this, recovery, leaveOut]() { changeRoot(recovery, leaveOut, true); },
+            if (pinNeeded && askPin([this, recovery, leaveOut]() { changeRoot(recovery, leaveOut); },
                                     [this]() { emit rootChangedHere(false); }))
                 return;
             show(Errors::shown(f));
