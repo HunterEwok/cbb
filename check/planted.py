@@ -206,6 +206,9 @@ PLANTED = [
     ("full disk 1: a message that comes again waits once more", [BUS], {}, [
         ("core/src/bus/node.rs", "self.0.retain(|(_, _, m)| *m != message);", ""),
     ]),
+    ("early 1: an announcement that came too early is lost", [GROUP], {}, [
+        ("core/src/bus/node.rs", "self.keep_early(from, &message);", "let _ = &from;"),
+    ]),
     ("search 1: the own copy of the group ends the search", [SEARCH], {}, [
         ("member/src/nearby.rs", "found.iter().all(|f| f.own)", "found.is_empty()"),
     ]),
