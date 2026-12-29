@@ -622,10 +622,10 @@ All notable changes to cbb are documented in this file. The format follows
   0.15.3, ml-kem 0.3.8, crypto-bigint 0.7.12, getrandom 0.4.4, serde 1.0.230, libc 0.2.192,
   mdns-sd 0.23.1, x509-cert 0.3.2, if-addrs 0.16.0, socket2 0.6.7, windows 0.101.0 and
   windows-sys 0.101.0 (Rust); Gradle 9.9.4, AndroidX Core 1.20.0, Compose BOM 2026.12.00,
-  Firebase BOM 35.3.0, Roborazzi 1.82.0 and org.json 20261213 for the Android apps;
-  swift-protobuf 1.44.0, whose generator writes the iPhone kit's API types again; protobuf 7.37.0
+  Firebase BOM 35.3.0, Roborazzi 1.82.0, ZXing 3.6.0 and org.json 20261213 for the Android apps;
+  swift-protobuf 1.44.0, whose generator writes the iPhone kit's API types again; protobuf 7.37.1
   and grpcio-tools 1.86.1 for the API generators; cryptography 51.0.1 for the format's test
-  vectors; cargo-zigbuild 0.25.0, typos 1.53.0, CodeQL's actions 4.39.7, Gradle's wrapper
+  vectors; cargo-zigbuild 0.25.1, typos 1.53.0, CodeQL's actions 4.39.7, Gradle's wrapper
   validation 6.5.0 and freebsd-vm 1.6.1.
 - The Android app logs every failure it used to drop without a word: Bluetooth keyboard, NFC
   and USB YubiKey, network search, sync mode, keys and the engine's calls.
