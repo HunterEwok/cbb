@@ -88,38 +88,107 @@ func TestDescribe(t *testing.T) {
 			t.Errorf("%s: %q", code, got)
 		}
 	}
-	// The other codes of the engine that have words of their own.
-	for code, text := range map[string]string{
-		"commands/not_done":   "The device is not connected. Try again when it shows as connected.",
-		"clip/too_long":       "This text is too long.",
-		"clip/over_limit":     "Not sent: this text is too large for the free server. More goes through a server of your own.",
-		"clip/no_files":       "Not sent: images and files do not go through the free server. They go inside one network or through a server of your own.",
-		"process/unknown":     "This was not finished. Start it again.",
-		"records/newer":       "A newer version of CBB saved this group. Update CBB on this device.",
-		"records/older":       "An earlier version of CBB made this group.",
-		"group/settings_full": "The group has no room for another device.",
-		"rights/admins":       "The group has 16 admins, and it can have no more.",
-		"records/key_lost":    "This device's security chip does not have the key to its group.",
-		"records/damaged":     "The saved group of this device is damaged. Leave the group here, then join again.",
-		"bus/broken_record":   "The saved group of this device is damaged. Leave the group here, then join again.",
-		"records/full":        "This device's storage is full. Free up some space, then try again. If that does not help, restart this device.",
-		"group/already":       "This device is already in a group.",
-		"group/root_leaves":   "This is the group's main device: close the group instead of leaving it.",
-		"group/closed":        "The group is closed.",
-		"group/unfinished":    "The change is not saved yet. CBB will finish it by itself.",
-		"group/none":          "This device is in no group.",
-		"away/consent":        "Allow sync over the internet first.",
-	} {
+	d.lang = ""
+	d.tr = map[string]string{"Something failed on this computer.": "X"}
+	if got := d.describe(errors.New("boom")); got != "X\n\nboom" {
+		t.Errorf("other: %q", got)
+	}
+}
+
+// Every code of the engine that the window has words for says these words, in
+// the person's language, with the service's English in the details.
+func TestEngineText(t *testing.T) {
+	texts := map[string]string{
+		"bus/not_built":        "CBB cannot do this yet.",
+		"engine/not_written":   "CBB cannot do this yet.",
+		"commands/not_done":    "The device is not connected. Try again when it shows as connected.",
+		"clip/too_long":        "This text is too long.",
+		"clip/over_limit":      "Not sent: this text is too large for the free server. More goes through a server of your own.",
+		"clip/no_files":        "Not sent: images and files do not go through the free server. They go inside one network or through a server of your own.",
+		"process/unknown":      "This was not finished. Start it again.",
+		"records/newer":        "A newer version of CBB saved this group. Update CBB on this device.",
+		"records/older":        "An earlier version of CBB made this group.",
+		"records/key_lost":     "This device's security chip does not have the key to its group.",
+		"records/damaged":      "The saved group of this device is damaged. Leave the group here, then join again.",
+		"bus/broken_record":    "The saved group of this device is damaged. Leave the group here, then join again.",
+		"records/full":         "This device's storage is full. Free up some space, then try again. If that does not help, restart this device.",
+		"group/already":        "This device is already in a group.",
+		"group/root_leaves":    "This is the group's main device: close the group instead of leaving it.",
+		"group/settings_full":  "The group has no room for another device.",
+		"rights/admins":        "The group has 16 admins, and it can have no more.",
+		"group/closed":         "The group is closed.",
+		"group/unfinished":     "The change is not saved yet. CBB will finish it by itself.",
+		"group/none":           "This device is in no group.",
+		"join/not_code":        "This is not a code of CBB.",
+		"join/newer":           "This code is of a newer version of CBB. Update CBB on this device.",
+		"join/digits":          "These are not the digits of a new device. Type all that it shows.",
+		"join/own_code":        "This is the code of a new device. Scan it with a device that is in the group.",
+		"join/group_code":      "This is the code of a group. Scan it with the new device.",
+		"join/digits_wrong":    "Other digits were typed on the main device. Show new digits here.",
+		"join/digits_late":     "These digits are over. Show new digits here.",
+		"join/digits_tried":    "Wrong digits were typed too often. Show new digits here.",
+		"join/wrong_digits":    "These are not the digits of the new device. Show new digits on it, and type them here.",
+		"join/refused":         "The person at the main device did not let this device in.",
+		"join/not_invite":      "This is not a CBB invitation.",
+		"join/invite_over":     "This invitation is no longer valid. Ask for a new one.",
+		"join/invite_late":     "The time of this invitation is over. Ask for a new one.",
+		"join/invite_used":     "Another device used this invitation first. Tell the person who invited you, and ask for a new one.",
+		"join/invite_refused":  "The device was not let in, and the invitation is no longer valid. Make a new one.",
+		"join/invite_ended":    "The invitation is no longer valid: this device uses another server now, or none. Make a new one.",
+		"away/off":             "Sync over the internet is off on this device. Turn it on to invite from another network.",
+		"away/not_yet":         "This device has not reached the group's server yet. Try again in a moment.",
+		"join/lost":            "The main device is out of reach. Add this device once more.",
+		"join/no_answer":       "The main device did not answer. Show a new code on it, then try again.",
+		"join/late":            "No device joined in time. Add the device again.",
+		"join/tried":           "The code was wrong too often. Add the device again.",
+		"join/not_saved":       "This device could not save the request of the new one. Check its disk, then add the device again.",
+		"join/unfinished":      "The device is in the group, but it did not get all it needs. Remove it, and add it again.",
+		"join/strange_network": "This computer is on a network that is none of the group's. New devices there cannot find it.",
+		"join/no_network":      "This device is on no local network where others reach it. Connect it to the network of the other device.",
+		"away/consent":         "Allow sync over the internet first.",
+		"server/another":       "Another server answered in place of the group's. Try again from another network.",
+		"server/old_http":      "The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.",
+		"server/full":          "The group's server has no room now. Try again later.",
+		"share/full":           "The group's server has no room now. Try again later.",
+		"mailbox/full":         "The group's server has no room now. Try again later.",
+		"mailbox/busy":         "The group's server has no room now. Try again later.",
+		// The rest of the server's codes read the same.
+		"server/unreachable": "The group's server did not answer. Check that this device is online, then try again.",
+		"server/cut":         "The group's server did not answer. Check that this device is online, then try again.",
+	}
+	on := true
+	d := &Desk{lang: "ru", tr: map[string]string{}, settings: Settings{Details: &on}}
+	for code, text := range texts {
 		d.tr[text] = "T:" + text
 		req := &control.RequestError{Msg: "no", Detail: code + ": x"}
 		if got := d.describe(req); got != "T:"+text+"\n\nno: "+code+": x" {
 			t.Errorf("%s: %q", code, got)
 		}
 	}
-	d.lang = ""
-	d.tr = map[string]string{"Something failed on this computer.": "X"}
-	if got := d.describe(errors.New("boom")); got != "X\n\nboom" {
-		t.Errorf("other: %q", got)
+	if got := d.engineText("no/such: x"); got != "" {
+		t.Errorf("a code without words says %q", got)
+	}
+	// The table above has every code of the function.
+	src, err := os.ReadFile("desk.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, body, ok := strings.Cut(string(src), "\nfunc (d *Desk) engineText(")
+	if !ok {
+		t.Fatal("desk.go has no engineText")
+	}
+	body, _, _ = strings.Cut(body, "\nfunc ")
+	found := 0
+	for _, line := range regexp.MustCompile(`(?m)^\tcase (.+):\r?$`).FindAllStringSubmatch(body, -1) {
+		for _, m := range regexp.MustCompile(`"([^"]+)"`).FindAllStringSubmatch(line[1], -1) {
+			found++
+			if texts[m[1]] == "" {
+				t.Errorf("no expected text for %s", m[1])
+			}
+		}
+	}
+	if found < 50 {
+		t.Errorf("found only %d codes; the pattern misses them", found)
 	}
 }
 

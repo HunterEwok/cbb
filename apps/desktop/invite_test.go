@@ -5,6 +5,7 @@ package main
 
 import (
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -168,5 +169,28 @@ func TestInviteCancelledAtThePrompt(t *testing.T) {
 	<-done
 	if got := s.did(); !slices.Equal(got, []string{"close"}) || d.message != "" {
 		t.Errorf("the service heard %q, the window says %q", got, d.message)
+	}
+}
+
+// The service went away in the middle: the window stops showing the code of a
+// device's way in, keeps the question about the device of an invitation, and
+// gets no recovery key. An invitation too long for a QR code still has its text.
+func TestServiceGoneMidway(t *testing.T) {
+	d := &Desk{tr: map[string]string{}, socket: filepath.Join(t.TempDir(), "none.sock"), pairing: "7"}
+	d.EndPairing()
+	if d.pairing != "" {
+		t.Errorf("the pairing %q goes on", d.pairing)
+	}
+	d.EndPairing() // nothing left to end
+
+	long := "cbb://join#" + strings.Repeat("A", 4000)
+	d.inviting.state = pairingState{State: "confirm", Name: "Anna's laptop", Invite: long}
+	d.AnswerInvite(true)
+	if inv := d.InviteState(); inv.Joining == nil || inv.Joining.Name != "Anna's laptop" || inv.Text != long || inv.Image != "" {
+		t.Errorf("the invitation: %+v", inv)
+	}
+
+	if key, err := d.recoveryKey("7"); err == nil || len(key.Lines) != 0 {
+		t.Errorf("the recovery key: %+v, %v", key, err)
 	}
 }
