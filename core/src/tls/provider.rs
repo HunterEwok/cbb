@@ -424,55 +424,53 @@ impl Signer for EcdsaSigningKey {
 
 #[cfg(test)]
 mod tests {
-    use alloc::format;
-
     use rustls::crypto::hash::Hash;
     use rustls::crypto::hmac::Hmac;
 
     use super::*;
 
-    /// "abc" hashed (FIPS 180-4), and test case 2 of RFC 4231, by which a server
-    /// of others knows both.
-    fn known<D: Hashes>(abc: &str, mac: &str)
+    /// "abc" hashed, and a key with a message, by which a server of others knows
+    /// both: testdata/tls/hmac.json.
+    fn known<D: Hashes>(name: &str)
     where
         hmac::Hmac<D>: Mac + KeyInit + Clone + Send + Sync,
     {
-        let hex = |b: &[u8]| b.iter().map(|b| format!("{b:02x}")).collect::<alloc::string::String>();
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../testdata/tls/hmac.json");
+        let known: serde_json::Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+        let unhex = |v: &serde_json::Value| {
+            let s = v.as_str().unwrap();
+            let bytes = (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).unwrap());
+            bytes.collect::<Vec<u8>>()
+        };
+        let abc = unhex(&known[name]["abc"]);
         let hash = HashOf::<D>(PhantomData);
-        assert_eq!(hex(hash.hash(b"abc").as_ref()), abc);
+        assert_eq!(hash.hash(b"abc").as_ref(), abc);
         let mut parts = hash.start();
         parts.update(b"ab");
         let fork = parts.fork();
         parts.update(b"c");
-        assert_eq!(hex(parts.fork_finish().as_ref()), abc);
-        assert_eq!(hex(parts.finish().as_ref()), abc);
-        assert_ne!(hex(fork.finish().as_ref()), abc);
-        assert_eq!(hash.output_len() * 2, abc.len());
+        assert_eq!(parts.fork_finish().as_ref(), abc);
+        assert_eq!(parts.finish().as_ref(), abc);
+        assert_ne!(fork.finish().as_ref(), abc);
+        assert_eq!(hash.output_len(), abc.len());
         assert_eq!(hash.algorithm(), D::NAME);
 
         let hmac = HmacOf::<D>(PhantomData);
-        let key = hmac.with_key(b"Jefe");
-        let tag = key.sign_concat(b"what do ", &[b"ya want ", b"for "], b"nothing?");
-        assert_eq!(hex(tag.as_ref()), mac);
+        let key = hmac.with_key(&unhex(&known["key"]));
+        let data = unhex(&known["data"]);
+        let tag = key.sign_concat(&data[..8], &[&data[8..16], &data[16..20]], &data[20..]);
+        assert_eq!(tag.as_ref(), unhex(&known[name]["hmac"]));
         assert_eq!((key.tag_len(), hmac.hash_output_len()), (hash.output_len(), hash.output_len()));
     }
 
     #[test]
     fn sha256_as_rustls_takes_it() {
-        known::<Sha256>(
-            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
-            "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843",
-        );
+        known::<Sha256>("sha256");
     }
 
     #[cfg(feature = "web")]
     #[test]
     fn sha384_as_rustls_takes_it() {
-        known::<Sha384>(
-            "cb00753f45a35e8bb5a03d699ac65007272c32ab0eded1631a8b605a43ff5bed\
-             8086072ba1e7cc2358baeca134c825a7",
-            "af45d2e376484031617f78d2b58a6b1b9c7ef464f5a01b47e42ec3736322445e\
-             8e2240ca5e69e2c78b3239ecfab21649",
-        );
+        known::<Sha384>("sha384");
     }
 }

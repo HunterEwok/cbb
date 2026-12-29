@@ -253,7 +253,7 @@ fn unknown_fields_are_passed_over_and_unknown_requests_named() {
 fn broken_messages_are_refused() {
     let of = |r: &Request, cases: &[(u16, Value<'_>, &'static str)]| {
         for (key, v, rule) in cases {
-            assert_eq!(refused(r, *key, v.clone()), Malformed::Field(rule), "{key} of {r:?}");
+            assert_eq!(refused(r, *key, v.clone()), Malformed::Field(rule), "{key}, {rule}");
         }
     };
     let row = |sha256: &'static [u8], length| Value::Array(vec![Value::Bytes(sha256), Value::Uint(length)]);
@@ -445,7 +445,7 @@ fn a_key_place_nobody_knows_is_unknown() {
     let r = Request::State(state().into());
     let read = |v| match with(&r, 5, Some(v)) {
         Ok(Request::State(s)) => Ok(s.key),
-        Ok(other) => panic!("{other:?}"),
+        Ok(_) => panic!("a state reads as another message"),
         Err(e) => Err(e),
     };
     assert_eq!(read(Value::Uint(2)), Ok(KeyPlace::Hardware));
@@ -472,9 +472,9 @@ fn a_message_never_shows_what_is_in_it() {
     let shown = format!("{:?}", Request::Copy(Copy { text: Some(Text::Object(OBJECT)), ..copy("") }));
     assert!(!shown.contains("4, 4"), "the hash says which text it is: {shown}");
     let shown = format!("{:?}", Request::LocalSecret(local_secret()));
-    assert!(!shown.contains("5, 5") && !shown.contains("6, 6"), "{shown}");
+    assert!(!shown.contains("5, 5") && !shown.contains("6, 6"), "a local secret is shown");
     let shown = format!("{:?}", bring("1", AdminSecret::from_bytes(&[5; 32])));
-    assert!(!shown.contains("5, 5"), "{shown}");
+    assert!(!shown.contains("5, 5"), "what opens the owner key is shown");
 }
 
 /// Every word of a refusal has its own code, and comes back from it.

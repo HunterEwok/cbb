@@ -71,7 +71,7 @@ and the Kotlin kit aligned on shared encodings and rules:
 
 Beside them, `testdata/cbor` covers each rule of the [CBOR profile](protocol.md#conventions),
 `testdata/sheet` the recovery sheet and the object on a YubiKey, `testdata/arrangement` the order of
-the tiles, and `testdata/api` the [app API](api.md).
+the tiles, `testdata/tls` a hash and a keyed hash for TLS, and `testdata/api` the [app API](api.md).
 
 Any change to a form must update [Protocol](protocol.md), the vectors, and every implementation in the
 same pull request.

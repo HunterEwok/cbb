@@ -68,8 +68,13 @@ fn a_device_joins_over_the_server_of_the_person() {
     w.is_in(new);
     // The log says nothing of what opens the server or the group.
     let said = w.said();
-    for secret in ["0123456789abcdef", "cbb://", &line["cbb://join#".len()..][..20]] {
-        assert!(!said.contains(secret), "{secret}: {said}");
+    let secrets = [
+        ("the path of the server", "0123456789abcdef"),
+        ("a link", "cbb://"),
+        ("the invitation", &line["cbb://join#".len()..][..20]),
+    ];
+    for (what, secret) in secrets {
+        assert!(!said.contains(secret), "the log has {what}");
     }
 }
 
