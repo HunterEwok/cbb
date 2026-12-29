@@ -39,27 +39,41 @@ public enum AppFolder {
     /// keychain cannot answer now (before the first unlock, say): the engine
     /// then opens nothing a key wrapped, and the app tries again. A key is
     /// never made over one the keychain could not read.
-    public static func key() -> Data {
-        var q = KeychainIdentity.inGroup([kSecClass: kSecClassGenericPassword, kSecAttrService: keyService, kSecAttrAccount: "key"])
-        var read = q
-        read[kSecReturnData] = true
-        var out: CFTypeRef?
-        switch SecItemCopyMatching(read as CFDictionary, &out) {
-        case errSecSuccess:
-            return (out as? Data).flatMap { $0.count == 32 ? $0 : nil } ?? Data()
-        case errSecItemNotFound:
-            var key = Data(count: 32)
-            let ok = key.withUnsafeMutableBytes { SecRandomCopyBytes(kSecRandomDefault, 32, $0.baseAddress!) } == errSecSuccess
-            guard ok else { return Data() }
-            q[kSecValueData] = key
-            q[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-            // Added, never updated: a key another start kept first wins.
-            let s = SecItemAdd(q as CFDictionary, nil)
-            if s == errSecDuplicateItem { return Self.key() }
-            return s == errSecSuccess ? key : Data()
-        default:
-            return Data()
+    public static func key() -> Data { key(keychain) }
+
+    /// What keeps the key: the keychain, or a stand-in for it in the tests.
+    struct Keeper {
+        var read: () -> (status: OSStatus, key: Data?)
+        /// Adds, and never updates: a key another start kept first wins.
+        var add: (Data) -> OSStatus
+    }
+
+    static func key(_ keeper: Keeper) -> Data {
+        let kept = keeper.read()
+        if kept.status == errSecSuccess { return whole(kept.key) }
+        guard kept.status == errSecItemNotFound else { return Data() }
+        var key = Data(count: 32)
+        let random = key.withUnsafeMutableBytes { SecRandomCopyBytes(kSecRandomDefault, 32, $0.baseAddress!) }
+        guard random == errSecSuccess else { return Data() }
+        switch keeper.add(key) {
+        case errSecSuccess: return key
+        case errSecDuplicateItem: return whole(keeper.read().key)
+        default: return Data()
         }
+    }
+
+    private static func whole(_ key: Data?) -> Data { key.flatMap { $0.count == 32 ? $0 : nil } ?? Data() }
+
+    private static var keychain: Keeper {
+        let item = KeychainIdentity.inGroup([kSecClass: kSecClassGenericPassword, kSecAttrService: keyService, kSecAttrAccount: "key"])
+        return Keeper(read: {
+            var out: CFTypeRef?
+            let status = SecItemCopyMatching(item.merging([kSecReturnData: true]) { $1 } as CFDictionary, &out)
+            return (status, out as? Data)
+        }, add: { key in
+            let kept: [CFString: Any] = [kSecValueData: key, kSecAttrAccessible: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]
+            return SecItemAdd(item.merging(kept) { $1 } as CFDictionary, nil)
+        })
     }
     #endif
 }

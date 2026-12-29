@@ -5,6 +5,7 @@
 import Foundation
 import XCTest
 #if canImport(LocalAuthentication)
+import CryptoKit
 import LocalAuthentication
 #endif
 
@@ -106,6 +107,15 @@ final class ChipOwnerKeyTests: XCTestCase {
         XCTAssertEqual(a.signed?.confirmation.forgotten, true)
     }
 
+    func testAForgottenConfirmationServesNoMore() throws {
+        let key = try owner.make().reference
+        let first = sign(key)
+        owner.forgetConfirmation()
+        XCTAssertEqual(first.signed?.confirmation.forgotten, true)
+        XCTAssertNotNil(sign(key).signed)
+        XCTAssertEqual(chip.reasons.count, 2)
+    }
+
     func testAPersonWhoDeclines() throws {
         let key = try owner.make().reference
         chip.person = .says(.declined)
@@ -137,6 +147,27 @@ final class ChipOwnerKeyTests: XCTestCase {
         }
         let none = ChipOwnerKey(NoOwnerChip(cause))
         XCTAssertThrowsError(try none.make()) { XCTAssertEqual($0 as? ChipFailure, .unsupported(cause)) }
+    }
+
+    /// A system without such keys says so to every call, and asks nobody.
+    func testASystemWithoutSuchKeys() {
+        let cause = ChipCause(type: "t", code: 5, message: "m")
+        let chip = NoOwnerChip(cause)
+        XCTAssertThrowsError(try chip.trial()) { XCTAssertEqual($0 as? ChipFailure, .unsupported(cause)) }
+        let answered = expectation(description: "an answer")
+        ChipOwnerKey(chip).sign(Data([1]), with: Data([2]), reason: "r", askAgain: false) { result in
+            if case let .failure(f) = result { XCTAssertEqual(f, .unsupported(cause)) } else { XCTFail("signed") }
+            answered.fulfill()
+        }
+        wait(for: [answered], timeout: 10)
+        let asked = expectation(description: "the person's answer")
+        let confirmation = chip.confirmation()
+        confirmation.ask("r") { failure in
+            XCTAssertEqual(failure, .declined)
+            asked.fulfill()
+        }
+        wait(for: [asked], timeout: 10)
+        confirmation.forget()
     }
 
     /// A signature that fails takes its confirmation with it.
@@ -247,6 +278,71 @@ final class ChipOwnerKeyTests: XCTestCase {
         guard case let .failed(c) = failure(LAError.errorDomain, LAError.Code.notInteractive.rawValue) else { return XCTFail("no failure") }
         XCTAssertEqual(c.type, LAError.errorDomain)
         XCTAssertEqual(c.code, -1004)
+    }
+
+    /// A confirmation that was forgotten asks nobody any more and confirms
+    /// nothing.
+    @available(iOS 26.0, macOS 26.0, *)
+    func testAForgottenConfirmationOfTheSystem() {
+        let confirmation = SecureEnclaveOwnerChip().confirmation()
+        confirmation.forget()
+        let answered = expectation(description: "an answer")
+        confirmation.ask("r") { failure in
+            if case let .failed(c)? = failure { XCTAssertEqual(c.type, LAError.errorDomain) } else { XCTFail("\(String(describing: failure))") }
+            answered.fulfill()
+        }
+        wait(for: [answered], timeout: 10)
+    }
+
+    /// The chip of the computer that runs the tests, if it has one: making a
+    /// key asks nobody, and dropping it deletes it. Without a chip there is no
+    /// key in software instead.
+    @available(iOS 26.0, macOS 26.0, *)
+    private func check<Chip: OwnerChip>(_ chip: Chip) {
+        switch Result(catching: { try ChipOwnerKey(chip).make() }) {
+        case let .success(key):
+            XCTAssertTrue(SecureEnclave.isAvailable)
+            XCTAssertFalse(key.reference.isEmpty)
+        case let .failure(error):
+            guard let failure = error as? ChipFailure else { return XCTFail("\(error)") }
+            if case .unsupported = failure { return }
+            XCTAssertTrue(SecureEnclave.isAvailable, "\(failure)")
+        }
+        if SecureEnclave.isAvailable { return }
+        XCTAssertThrowsError(try chip.trial())
+    }
+
+    /// What names no key gives no signer.
+    @available(iOS 26.0, macOS 26.0, *)
+    func testTheChipOfThisComputer() {
+        let chip = SecureEnclaveOwnerChip()
+        check(chip)
+        XCTAssertThrowsError(try chip.signer(Data("no reference".utf8), chip.confirmation()))
+        let checked = CheckedOwnerChip { LAContext() }
+        check(checked)
+        XCTAssertThrowsError(try checked.signer(Data("no reference".utf8), checked.confirmation()))
+        XCTAssertThrowsError(try checked.signer(Data("no reference".utf8), CheckedOwnerChip { nil }.confirmation()))
+    }
+    #endif
+
+    #if canImport(LocalAuthentication)
+    /// The app asks its person itself: the check they passed confirms, and
+    /// without one nothing is signed.
+    func testTheCheckOfTheAppConfirms() {
+        for confirms in [true, false] {
+            let confirmation = CheckedOwnerChip { confirms ? LAContext() : nil }.confirmation()
+            let answered = expectation(description: "an answer")
+            confirmation.ask("r") { failure in
+                switch failure {
+                case nil: XCTAssertTrue(confirms)
+                case .failed?: XCTAssertFalse(confirms)
+                default: XCTFail("\(String(describing: failure))")
+                }
+                answered.fulfill()
+            }
+            wait(for: [answered], timeout: 10)
+            confirmation.forget()
+        }
     }
     #endif
 }
