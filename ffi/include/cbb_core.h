@@ -102,7 +102,7 @@ uint8_t *cbb_qr_make(const uint8_t *text, size_t len, size_t *answer_len);
  * what it was given and returns at once; cbb_chip_signed brings the answer to
  * this request, once. purpose says what the person reads: 0 a group is made
  * here, 1 a group moves here, and for both they are asked anew; 2 the group
- * changes, for which a confirmation of the last 30 seconds does. One signature
+ * changes, for which a confirmation of the last 30 seconds may do. One signature
  * is asked for at a time.
  * chip_cancel takes the question from the screen; the engine waits for no
  * answer any more.

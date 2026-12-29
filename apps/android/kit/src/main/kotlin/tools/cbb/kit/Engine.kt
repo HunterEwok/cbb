@@ -60,7 +60,7 @@ class Engine private constructor(private val handle: Pointer, @Suppress("unused"
         CREATE,
         MOVE,
 
-        /** The group changes: a confirmation of the last 30 seconds does. */
+        /** The group changes: a confirmation of the last 30 seconds may do. */
         CHANGE,
     }
 

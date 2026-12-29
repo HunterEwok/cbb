@@ -40,8 +40,8 @@ pub enum Purpose {
     Create,
     /// A group moves here. The same.
     Move,
-    /// The group changes. What the person confirmed less than 30 seconds ago
-    /// serves for this too.
+    /// The group changes. What the person confirmed less than 30 seconds ago may
+    /// serve for this too.
     Change,
 }
 

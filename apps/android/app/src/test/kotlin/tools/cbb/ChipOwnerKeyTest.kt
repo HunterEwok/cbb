@@ -11,6 +11,7 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -21,7 +22,10 @@ import org.robolectric.util.ReflectionHelpers
 import org.robolectric.util.ReflectionHelpers.ClassParameter
 import java.security.InvalidKeyException
 import java.security.NoSuchAlgorithmException
+import java.security.PrivateKey
 import java.security.ProviderException
+import java.security.PublicKey
+import java.security.Signature
 import java.security.SignatureException
 import java.security.UnrecoverableKeyException
 import java.util.concurrent.CompletableFuture
@@ -52,23 +56,51 @@ class ChipOwnerKeyTest {
         var refusal: Exception? = null
         var atSigning: Exception? = null
 
-        /** The Keystore's own 30 seconds. */
-        @Volatile var authenticated = false
+        /** The signature that the person was asked about last, and what they said. */
+        @Volatile var begun: Signature? = null
+        @Volatile var confirmed = false
 
         override fun make(name: String): ByteArray {
             refusal?.let { throw it }
             return ByteArray(publicKey) { keys.size.toByte() }.also { keys[name] = it }
         }
 
-        override fun signer(name: String): (ByteArray) -> ByteArray {
+        override fun signer(name: String): Signature {
             refusal?.let { throw it }
             if (name !in keys) throw ChipFailure(ChipFailure.Kind.LOST, IllegalStateException("none"))
-            if (!authenticated) throw UserNotAuthenticatedException()
-            return { bytes ->
+            confirmed = false
+            return One().also {
+                it.initSign(null)
+                begun = it
+            }
+        }
+
+        /** One signature, which the chip makes once it was confirmed. */
+        private inner class One : Signature("ML-DSA-87") {
+            private var bytes = ByteArray(0)
+
+            override fun engineInitSign(key: PrivateKey?) = Unit
+            override fun engineInitVerify(key: PublicKey?) = throw UnsupportedOperationException()
+            override fun engineUpdate(b: Byte) = throw UnsupportedOperationException()
+            override fun engineUpdate(b: ByteArray, off: Int, len: Int) {
+                bytes += b.copyOfRange(off, off + len)
+            }
+
+            override fun engineSign(): ByteArray {
+                if (!confirmed || begun !== this) throw SignatureException("not confirmed", UserNotAuthenticatedException())
+                confirmed = false
                 atSigning?.let { throw it }
                 signed++
-                bytes.copyOf(signature)
+                return bytes.copyOf(signature)
             }
+
+            override fun engineVerify(signature: ByteArray?) = throw UnsupportedOperationException()
+
+            @Deprecated("of the base class")
+            override fun engineSetParameter(name: String?, value: Any?) = throw UnsupportedOperationException()
+
+            @Deprecated("of the base class")
+            override fun engineGetParameter(name: String?) = throw UnsupportedOperationException()
         }
 
         override fun names() = keys.keys.toList()
@@ -79,25 +111,24 @@ class ChipOwnerKeyTest {
     }
 
     private val chip = Chip()
-    private val asked = mutableListOf<String>()
-    private var time = 1_000L
+    private val asked = mutableListOf<Signature>()
 
     /** What the person does with the question; confirms at first. */
-    private var person: () -> Unit = { chip.authenticated = true }
-    private val window = KeepWindow(Keys.KEEP_SECONDS * 1000L)
-    private val key = ChipOwnerKey(chip, window, { time }) { reason ->
-        synchronized(asked) { asked.add(reason) }
+    private var person: () -> Unit = { chip.confirmed = true }
+    private val key = ChipOwnerKey(chip) { signature ->
+        synchronized(asked) { asked.add(signature) }
         person()
+        signature
     }
 
-    private fun begin(name: String, bytes: ByteArray = byteArrayOf(1, 2, 3), again: Boolean = false): CompletableFuture<Result<ByteArray>> {
+    private fun begin(name: String, bytes: ByteArray = byteArrayOf(1, 2, 3)): CompletableFuture<Result<ByteArray>> {
         val f = CompletableFuture<Result<ByteArray>>()
-        key.sign(bytes, name, "why", again) { assertTrue("one answer", f.complete(it)) }
+        key.sign(bytes, name) { assertTrue("one answer", f.complete(it)) }
         return f
     }
 
-    private fun sign(name: String, bytes: ByteArray = byteArrayOf(1, 2, 3), again: Boolean = false): Result<ByteArray> =
-        begin(name, bytes, again).get(20, TimeUnit.SECONDS)
+    private fun sign(name: String, bytes: ByteArray = byteArrayOf(1, 2, 3)): Result<ByteArray> =
+        begin(name, bytes).get(20, TimeUnit.SECONDS)
 
     private fun kind(r: Result<ByteArray>) = (r.exceptionOrNull() as ChipFailure).kind
 
@@ -108,7 +139,7 @@ class ChipOwnerKeyTest {
         assertTrue(a.name.matches(Regex("cbb\\.owner\\.[0-9a-f]{32}")))
         assertNotEquals(a.name, b.name)
         assertEquals(ChipOwnerKey.PUBLIC_KEY, a.publicKey.size)
-        assertEquals(emptyList<String>(), asked)
+        assertEquals(emptyList<Signature>(), asked)
     }
 
     @Test
@@ -120,46 +151,29 @@ class ChipOwnerKeyTest {
     }
 
     @Test
-    fun oneConfirmationServesFor30Seconds() {
+    fun asksForEachSignature() {
         val k = key.make().name
         assertArrayEquals(byteArrayOf(1, 2, 3).copyOf(ChipOwnerKey.SIGNATURE), sign(k).getOrThrow())
-        assertEquals(listOf("why"), asked)
-        time += 29_999
-        sign(k).getOrThrow()
-        assertEquals(1, asked.size)
-        // The person is asked now, though the Keystore would still sign.
-        time += 1
+        assertEquals(listOf(chip.begun), asked)
         sign(k).getOrThrow()
         assertEquals(2, asked.size)
-        // And when the Keystore wants it before the app does.
-        chip.authenticated = false
-        sign(k).getOrThrow()
+        assertNotSame("a signature of its own", asked[0], asked[1])
+        // Who says no to a new question has no signature by the earlier yes.
+        person = { throw Authenticator.Cancelled("no") }
+        assertEquals(ChipFailure.Kind.DECLINED, kind(sign(k)))
         assertEquals(3, asked.size)
+        assertEquals(2, chip.signed)
     }
 
-    /** A phone just unlocked opens the Keystore, not the owner key. */
+    /** A phone just unlocked lets no signature through. */
     @Test
     fun theScreenUnlockIsNoConfirmation() {
-        chip.authenticated = true
-        sign(key.make().name).getOrThrow()
-        assertEquals(1, asked.size)
-    }
-
-    @Test
-    fun asksAgainWhenTold() {
         val k = key.make().name
-        sign(k).getOrThrow()
-        sign(k, again = true).getOrThrow()
-        assertEquals(2, asked.size)
-        key.forgetConfirmation()
-        sign(k).getOrThrow()
-        assertEquals(3, asked.size)
-        // Who says no to a new question has taken the earlier yes back.
-        person = { throw Authenticator.Cancelled("no") }
-        assertEquals(ChipFailure.Kind.DECLINED, kind(sign(k, again = true)))
-        assertEquals(ChipFailure.Kind.DECLINED, kind(sign(k)))
-        assertEquals(5, asked.size)
-        assertEquals(3, chip.signed)
+        chip.confirmed = true
+        person = {}
+        assertEquals(ChipFailure.Kind.FAILED, kind(sign(k)))
+        assertEquals(1, asked.size)
+        assertEquals(0, chip.signed)
     }
 
     @Test
@@ -168,9 +182,9 @@ class ChipOwnerKeyTest {
         person = {}
         val r = sign(k)
         assertEquals(ChipFailure.Kind.FAILED, kind(r))
-        assertTrue(r.exceptionOrNull()!!.cause is UserNotAuthenticatedException)
+        assertTrue(r.exceptionOrNull()!!.cause!!.cause is UserNotAuthenticatedException)
         assertEquals("the person is asked once", 1, asked.size)
-        assertFalse(window.isOpen(time))
+        assertEquals(0, chip.signed)
     }
 
     @Test
@@ -182,7 +196,7 @@ class ChipOwnerKeyTest {
         // The Keystore names a key it lost; a key it fails to load may be there.
         chip.refusal = UnrecoverableKeyException("Failed to parse the X.509 certificate")
         assertEquals(ChipFailure.Kind.FAILED, kind(sign(k)))
-        assertEquals(emptyList<String>(), asked)
+        assertEquals(emptyList<Signature>(), asked)
     }
 
     /** A chip that cannot is told from one that did not this time; both say what the system said. */
@@ -211,8 +225,10 @@ class ChipOwnerKeyTest {
         val k = key.make().name
         chip.atSigning = SignatureException("x", keystoreError(HARDWARE_SILENT))
         assertEquals(ChipFailure.Kind.FAILED, kind(sign(k)))
-        assertFalse(window.isOpen(time))
         chip.atSigning = null
+        person = {}
+        assertEquals("the next signature needs a yes of its own", ChipFailure.Kind.FAILED, kind(sign(k)))
+        person = { chip.confirmed = true }
         chip.signature = 4595
         assertEquals(ChipFailure.Kind.UNSUPPORTED, kind(sign(k)))
     }
@@ -237,7 +253,7 @@ class ChipOwnerKeyTest {
             } catch (e: InterruptedException) {
                 gone.countDown()
                 // A person who confirmed at that very moment.
-                chip.authenticated = true
+                chip.confirmed = true
             }
         }
         val waits = begin(k)
@@ -248,8 +264,11 @@ class ChipOwnerKeyTest {
         assertTrue("the question is gone", gone.await(20, TimeUnit.SECONDS))
         // The late confirmation serves nothing: the next signature asks.
         person = {}
+        assertEquals(ChipFailure.Kind.FAILED, kind(sign(k)))
+        assertEquals(0, chip.signed)
+        person = { chip.confirmed = true }
         sign(k).getOrThrow()
-        assertEquals(2, asked.size)
+        assertEquals(3, asked.size)
         assertEquals(1, chip.signed)
         key.cancel()
     }

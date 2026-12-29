@@ -12,6 +12,7 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyInfo
 import android.security.keystore.KeyProperties
 import android.security.keystore.StrongBoxUnavailableException
+import androidx.annotation.RequiresApi
 import cbb.api.v1.Error
 import tools.cbb.kit.Attestation
 import tools.cbb.kit.CertificateSigner
@@ -24,38 +25,39 @@ import java.security.ProviderException
 import java.security.Signature
 import java.security.spec.ECGenParameterSpec
 import java.util.Base64
-import javax.crypto.KeyGenerator
-import javax.crypto.SecretKey
-import javax.crypto.SecretKeyFactory
 
 /**
  * The phone's keys in the Android Keystore, which never lets them out: in
- * StrongBox where the phone has it, else in the TEE.
+ * StrongBox where the phone has it, else in the TEE. The Keystore makes all but
+ * the key of the main device, which the app gives it ([OwnerKeys.seal]).
  *
  * - The member key signs the TLS handshakes with the computers; it needs no
  *   unlock, so the phone syncs in the background.
  * - The key of the main device, which the keys of the group owner are
- *   sealed to ([OwnerKey]), needs the fingerprint, the face or the screen
+ *   sealed to ([OwnerKeys]), needs the fingerprint, the face or the screen
  *   lock first ([Authenticator]).
  *
  * - The keys for the servers of each period (docs/protocol.md, section
  *   18), the server key and on the root the period key, sign in the
  *   background like the member key ([PhoneKeys]).
  *
- * Each key is made with an attestation challenge ([Attestation.challenge]),
+ * The member key is made with an attestation challenge ([Attestation.challenge]),
  * so its certificate chain from the Keystore can prove later where it lives
  * ([evidence]).
  */
 object Keys {
     const val MEMBER = "cbb.member"
 
-    /** The main device's: an AES key ([OwnerKey]). */
+    /** The main device's: an AES key ([OwnerKeys]). */
     const val ROOT = "cbb.ca"
+
+    /** The one that took its place when the phone went from Android 10 to a newer one ([OwnerKeys]). */
+    const val ROOT_AGAIN = "cbb.ca.again"
 
     /** The key of an admin, which earlier versions made: nothing uses it ([removeAdmin]). */
     private const val ADMIN = "cbb.admin"
 
-    private const val PROVIDER = "AndroidKeyStore"
+    internal const val PROVIDER = "AndroidKeyStore"
 
     /** The throwaway key that tells whether the Keystore is in hardware (guardsLikeAPhone). */
     private const val PROBE = "cbb.probe"
@@ -63,10 +65,13 @@ object Keys {
     /** The phone has no screen lock, which the key of the group owner needs. */
     class NoScreenLock : Exception("set a screen lock first: the group's keys need it")
 
-    /** A debug build made the key, which asks nobody: a release build does not use it. */
+    /**
+     * The key asks less than any that a release build makes: nobody, when a
+     * debug build made it.
+     */
     class OldKey : Exception("this group key was made by an earlier version of the app")
 
-    private fun store(): KeyStore = KeyStore.getInstance(PROVIDER).apply { load(null) }
+    internal fun store(): KeyStore = KeyStore.getInstance(PROVIDER).apply { load(null) }
 
     /** The signer of the key under alias, or null when there is none. */
     fun load(alias: String): KeystoreSigner? {
@@ -81,11 +86,14 @@ object Keys {
         KeyFactory.getInstance(k.privateKey.algorithm, PROVIDER).getKeySpec(k.privateKey, KeyInfo::class.java)
 
     /**
-     * How long one authentication lets the key of the group owner open: the
-     * group's changes for 30 seconds take one fingerprint, face or screen
-     * lock, as on every device (docs/design.md, "Confirming admin actions").
+     * How long one authentication lets the key of the group owner serve on
+     * Android 10 (docs/design.md, "Confirming admin actions").
      */
     const val KEEP_SECONDS = 30
+
+    /** The same from Android 11 on: the key asks for each operation. */
+    const val EACH_OPERATION = 0
+
 
     /**
      * What proves where the key under alias lives: the Keystore's chain
@@ -166,68 +174,23 @@ object Keys {
     private fun isSecure(context: Context) = context.getSystemService(KeyguardManager::class.java).isDeviceSecure
 
     /**
-     * Makes the key that the keys of the group owner are sealed to, for a new
-     * group or one that moves here; one left from an earlier group goes, so
-     * only the engine asks for it (LiveGroup.Host.ownerKey), once it knows
-     * that no group of this phone needs that one. The key of a debug build on
-     * a phone without a screen lock asks nobody.
+     * Makes a key of the main device ask for the fingerprint, the face or the
+     * screen lock for each operation. A fingerprint or face added later keeps
+     * the key: whoever adds one passed the screen lock, which the key takes
+     * anyway. A removed screen lock takes the key with it.
      */
-    fun makeOwner(context: Context) {
-        checkOwner(context)
-        val secure = isSecure(context)
-        remove(ROOT)
-        if (context.packageManager.hasSystemFeature(PackageManager.FEATURE_STRONGBOX_KEYSTORE)) {
-            try {
-                return generateOwner(secure, strongBox = true)
-            } catch (e: StrongBoxUnavailableException) {
-                // StrongBox is busy or lacks AES-256: the TEE then.
-            }
-        }
-        generateOwner(secure, strongBox = false)
-    }
-
-    private fun generateOwner(auth: Boolean, strongBox: Boolean) {
-        val spec = KeyGenParameterSpec.Builder(ROOT, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
-            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-            .setKeySize(256)
-            .setIsStrongBoxBacked(strongBox)
-            .apply { if (auth) authenticate(this) }
-            .build()
-        KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, PROVIDER).apply { init(spec) }.generateKey()
-    }
-
-    /**
-     * The key makeOwner made, which asks the user through authorize; null
-     * when the Keystore has none. A release build does not use a key that
-     * asks nobody, which a debug build made (OldKey).
-     */
-    fun owner(context: Context, authorize: () -> Unit): OwnerKey? {
-        val key = store().getKey(ROOT, null) as? SecretKey ?: return null
-        val info = SecretKeyFactory.getInstance(key.algorithm, PROVIDER).getKeySpec(key, KeyInfo::class.java) as KeyInfo
-        if (!info.isUserAuthenticationRequired && !isDebuggable(context)) throw OldKey()
-        return OwnerKey(key, authorize.takeIf { info.isUserAuthenticationRequired })
-    }
-
-    /**
-     * Makes the key serve for KEEP_SECONDS after the fingerprint, the face
-     * or the screen lock. A fingerprint or face added later keeps the key:
-     * whoever adds one passed the screen lock, which the key takes anyway.
-     * A removed screen lock takes the key with it.
-     */
-    @Suppress("DEPRECATION")
-    private fun authenticate(b: KeyGenParameterSpec.Builder) {
+    @RequiresApi(Build.VERSION_CODES.R)
+    internal fun asksForEach(b: KeyGenParameterSpec.Builder) {
         b.setUserAuthenticationRequired(true)
         b.setInvalidatedByBiometricEnrollment(false)
         // Never on a locked phone, whatever authentication came before.
         b.setUnlockedDeviceRequired(true)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            b.setUserAuthenticationParameters(KEEP_SECONDS, KeyProperties.AUTH_BIOMETRIC_STRONG or KeyProperties.AUTH_DEVICE_CREDENTIAL)
-        } else {
-            // Android 10: any authentication of the user, the screen lock too.
-            b.setUserAuthenticationValidityDurationSeconds(KEEP_SECONDS)
-        }
+        b.setUserAuthenticationParameters(EACH_OPERATION, KeyProperties.AUTH_BIOMETRIC_STRONG or KeyProperties.AUTH_DEVICE_CREDENTIAL)
     }
+
+    /** Whether one confirmation lets the key serve for a time, though this Android can ask for each operation. */
+    internal fun asksForATime(info: KeyInfo): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+        info.isUserAuthenticationRequired && info.userAuthenticationValidityDurationSeconds > 0
 
     /** Deletes the key of an admin, which this phone may keep from an earlier version. */
     fun removeAdmin() = remove(ADMIN)
@@ -310,8 +273,8 @@ class KeystoreSigner(val privateKey: PrivateKey, override val publicKeyDER: Byte
 }
 
 /**
- * The time after the app's own prompt within which a timed key opens
- * without asking again: from the prompt, for keepMs, on a clock that
+ * The time after the app's own prompt within which a timed key, on Android 10,
+ * opens without asking again: from the prompt, for keepMs, on a clock that
  * never goes back (elapsedRealtime). Before the first prompt, after a
  * restart of the app too, it is closed.
  */
