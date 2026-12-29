@@ -73,10 +73,13 @@ impl Many {
         self.c.flush().unwrap();
     }
 
-    /// Reads until it holds.
+    /// Reads until it holds, a minute at most: pings come on a connection whose
+    /// answer never does.
     #[track_caller]
     fn until(&mut self, mut holds: impl FnMut(&Many) -> bool) {
+        let start = Instant::now();
         while !holds(self) {
+            assert!(start.elapsed() < Duration::from_secs(60), "it never came to that");
             assert_eq!(self.c.come(), Came::Bytes, "the connection ended");
             for event in std::mem::take(&mut self.c.others) {
                 match event {
