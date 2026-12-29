@@ -134,7 +134,8 @@ side has codes of its own:
 | `server/unreachable` | failed | No connection came about. |
 | `server/another` | refused | The key or the certificate is not the right one. |
 | `server/cut` | failed | The connection broke off before the answer was there. |
-| `server/unread` | failed | The answer has no form that this version knows, or a web server in front speaks no HTTP/2. |
+| `server/unread` | failed | The answer has no form that this version knows. |
+| `server/old_http` | failed | The web server at the address speaks no HTTP/2: it refused `h2`, or chose nothing. |
 | `server/between` | failed | Something between the two answered, such as a web server. |
 | `unit/too_long` | refused | It has more units than the receiver's mailbox takes; nothing was sent. |
 | `server/stopped` | failed | The device ended the connection itself. |

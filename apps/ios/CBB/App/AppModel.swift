@@ -2014,6 +2014,7 @@ final class AppModel: ObservableObject {
             case "away/off": return String(localized: "Sync over the internet is off on this device. Turn it on to invite from another network.", bundle: .app)
             case "away/not_yet": return String(localized: "This device has not reached the group's server yet. Try again in a moment.", bundle: .app)
             case "server/another": return String(localized: "Another server answered in place of the group's. Try again from another network.", bundle: .app)
+            case "server/old_http": return String(localized: "The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.", bundle: .app)
             case "server/full", "share/full", "mailbox/full", "mailbox/busy": return String(localized: "The group's server has no room now. Try again later.", bundle: .app)
             case let c where c.hasPrefix("server/"): return String(localized: "The group's server did not answer. Check that this device is online, then try again.", bundle: .app)
             case "join/lost": return String(localized: "The main device is out of reach. Add this device once more.", bundle: .app)

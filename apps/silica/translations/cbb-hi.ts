@@ -773,6 +773,10 @@
         <translation>इस डिवाइस पर सहेजा गया समूह खराब हो गया है। यहाँ समूह छोड़ें, फिर दोबारा शामिल हों।</translation>
     </message>
     <message>
+        <source>The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.</source>
+        <translation>सर्वर HTTP/2 का समर्थन नहीं करता। अगर यह आपका अपना सर्वर है, तो इसके आगे वाले वेब सर्वर पर HTTP/2 चालू करें।</translation>
+    </message>
+    <message>
         <source>The time of this invitation is over. Ask for a new one.</source>
         <translation>इस निमंत्रण का समय खत्म हो गया। नया माँगें।</translation>
     </message>

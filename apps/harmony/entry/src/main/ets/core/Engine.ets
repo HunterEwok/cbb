@@ -51,6 +51,7 @@ const JOINING: Map<string, string> = new Map<string, string>([
   ['away/off', 'error_away_off'],
   ['away/not_yet', 'error_away_not_yet'],
   ['server/another', 'error_server_another'],
+  ['server/old_http', 'error_server_old_http'],
   ['server/full', 'error_server_full'],
   ['share/full', 'error_server_full'],
   ['mailbox/full', 'error_server_full'],

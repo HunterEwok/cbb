@@ -140,6 +140,7 @@
     {"name": "error_scan", "value": "לא ניתן לקרוא את הקוד."},
     {"name": "error_server_another", "value": "שרת אחר ענה במקום השרת של הקבוצה. נסו שוב מרשת אחרת."},
     {"name": "error_server_full", "value": "אין כרגע מקום בשרת של הקבוצה. נסו שוב מאוחר יותר."},
+    {"name": "error_server_old_http", "value": "השרת אינו תומך ב־HTTP/2. אם זה השרת שלכם, הפעילו HTTP/2 בשרת האינטרנט שלפניו."},
     {"name": "error_share", "value": "הטלפון לא הצליח לשתף את ההזמנה."},
     {"name": "error_share_nothing", "value": "אין מה לשלוח: לא ניתן היה לקרוא אף קובץ."},
     {"name": "error_share_too_large", "value": "הקבצים גדולים מדי: עד 50 MB יחד."},

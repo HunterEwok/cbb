@@ -149,6 +149,7 @@
     <string name="error_saved_newer">גרסה חדשה יותר של CBB שמרה את הקבוצה הזו. עדכנו את CBB במכשיר הזה.</string>
     <string name="error_server_another">שרת אחר ענה במקום השרת של הקבוצה. נסו שוב מרשת אחרת.</string>
     <string name="error_server_full">אין כרגע מקום בשרת של הקבוצה. נסו שוב מאוחר יותר.</string>
+    <string name="error_server_old_http">השרת אינו תומך ב־HTTP/2. אם זה השרת שלכם, הפעילו HTTP/2 בשרת האינטרנט שלפניו.</string>
     <string name="error_server_unreachable">השרת של הקבוצה לא ענה. ודאו שהמכשיר הזה מחובר לאינטרנט, ונסו שוב.</string>
     <string name="error_storage_full">האחסון במכשיר הזה מלא. פנו מקום ונסו שוב. אם זה לא עוזר, הפעילו מחדש את המכשיר הזה.</string>
     <string name="error_timed_out">אף טלפון לא סרק את הקוד בתוך חמש דקות. נסו שוב.</string>

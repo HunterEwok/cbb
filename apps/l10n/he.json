@@ -1026,6 +1026,7 @@
   "The saved group of this device is damaged.": "הקבוצה השמורה במכשיר הזה פגומה.",
   "The saved group of this device is damaged. Leave the group here, then join again.": "הקבוצה השמורה במכשיר הזה פגומה. צאו מהקבוצה כאן והצטרפו שוב.",
   "The server does not answer.": "השרת לא עונה.",
+  "The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.": "השרת אינו תומך ב־HTTP/2. אם זה השרת שלכם, הפעילו HTTP/2 בשרת האינטרנט שלפניו.",
   "The service answered something unexpected.": "השירות ענה משהו לא צפוי.",
   "The service could not do it. Try again.": "השירות לא הצליח לעשות זאת. נסו שוב.",
   "The service does not answer": "השירות לא עונה",

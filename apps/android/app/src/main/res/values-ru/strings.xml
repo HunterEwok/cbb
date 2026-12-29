@@ -149,6 +149,7 @@
     <string name="error_saved_newer">Эту группу сохранила более новая версия CBB. Обновите CBB на этом устройстве.</string>
     <string name="error_server_another">Вместо сервера группы ответил другой сервер. Попробуйте снова из другой сети.</string>
     <string name="error_server_full">На сервере группы сейчас нет места. Попробуйте позже.</string>
+    <string name="error_server_old_http">Сервер не поддерживает HTTP/2. Если он ваш, включите HTTP/2 на веб-сервере перед ним.</string>
     <string name="error_server_unreachable">Сервер группы не ответил. Проверьте, что у этого устройства есть интернет, и попробуйте снова.</string>
     <string name="error_storage_full">Хранилище этого устройства заполнено. Освободите место и попробуйте снова. Если не поможет, перезагрузите это устройство.</string>
     <string name="error_timed_out">За пять минут код никто не отсканировал. Попробуйте снова.</string>

@@ -1045,6 +1045,7 @@
  "This is not the right server.": "זה לא השרת הנכון.",
  "The connection to the server broke off.": "החיבור אל השרת נותק.",
  "The server answered something that cbb does not know.": "השרת השיב משהו ש־cbb לא מכיר.",
+ "The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.": "השרת אינו תומך ב־HTTP/2. אם זה השרת שלכם, הפעילו HTTP/2 בשרת האינטרנט שלפניו.",
  "What answers there is no server of CBB, or the path in its link is another one.": "מה שמשיב שם אינו שרת של CBB, או שהנתיב בקישור שלו אחר.",
  "This is no link to a server. One begins with cbb://server?": "זה לא קישור לשרת. קישור כזה מתחיל ב־cbb://server?",
  "The link has no address of a server, or a wrong one.": "אין בקישור כתובת של שרת, או שהיא שגויה.",

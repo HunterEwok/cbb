@@ -149,6 +149,7 @@
     <string name="error_saved_newer">Toleo jipya zaidi la CBB lilihifadhi kikundi hiki. Sasisha CBB kwenye kifaa hiki.</string>
     <string name="error_server_another">Seva nyingine imejibu badala ya seva ya kikundi. Jaribu tena kutoka mtandao mwingine.</string>
     <string name="error_server_full">Seva ya kikundi haina nafasi sasa. Jaribu tena baadaye.</string>
+    <string name="error_server_old_http">Seva haitumii HTTP/2. Ikiwa ni yako mwenyewe, washa HTTP/2 kwenye seva ya wavuti iliyo mbele yake.</string>
     <string name="error_server_unreachable">Seva ya kikundi haikujibu. Hakikisha kifaa hiki kina intaneti, kisha jaribu tena.</string>
     <string name="error_storage_full">Hifadhi ya kifaa hiki imejaa. Ondoa baadhi ya vitu ili kupata nafasi, kisha ujaribu tena. Isiposaidia, washa upya kifaa hiki.</string>
     <string name="error_timed_out">Hakuna simu iliyochanganua msimbo ndani ya dakika tano. Jaribu tena.</string>

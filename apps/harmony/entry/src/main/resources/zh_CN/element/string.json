@@ -140,6 +140,7 @@
     {"name": "error_scan", "value": "无法识别该二维码。"},
     {"name": "error_server_another", "value": "响应的不是群组的服务器，而是另一个服务器。请换一个网络重试。"},
     {"name": "error_server_full", "value": "群组的服务器现在没有空间。请稍后重试。"},
+    {"name": "error_server_old_http", "value": "该服务器不支持 HTTP/2。如果这是你自己的服务器，请在它前面的 Web 服务器上启用 HTTP/2。"},
     {"name": "error_share", "value": "手机无法分享该邀请。"},
     {"name": "error_share_nothing", "value": "没有可发送的内容：无法读取任何文件。"},
     {"name": "error_share_too_large", "value": "文件太大：一次最多发送 50 MB。"},

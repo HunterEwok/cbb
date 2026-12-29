@@ -149,6 +149,7 @@
     <string name="error_saved_newer">此群组由较新版本的 CBB 保存。请更新此设备上的 CBB。</string>
     <string name="error_server_another">响应的不是群组的服务器，而是另一个服务器。请换一个网络重试。</string>
     <string name="error_server_full">群组的服务器现在没有空间。请稍后重试。</string>
+    <string name="error_server_old_http">该服务器不支持 HTTP/2。如果这是你自己的服务器，请在它前面的 Web 服务器上启用 HTTP/2。</string>
     <string name="error_server_unreachable">群组的服务器没有响应。请确认此设备已连接互联网，然后重试。</string>
     <string name="error_storage_full">此设备的存储空间已满。请释放一些空间，然后重试。如果仍无效，请重启此设备。</string>
     <string name="error_timed_out">五分钟内没有手机扫描二维码。请重试。</string>

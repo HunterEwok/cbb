@@ -773,6 +773,10 @@
         <translation>הקבוצה השמורה במכשיר הזה פגומה. צאו מהקבוצה כאן והצטרפו שוב.</translation>
     </message>
     <message>
+        <source>The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.</source>
+        <translation>השרת אינו תומך ב־HTTP/2. אם זה השרת שלכם, הפעילו HTTP/2 בשרת האינטרנט שלפניו.</translation>
+    </message>
+    <message>
         <source>The time of this invitation is over. Ask for a new one.</source>
         <translation>תוקף ההזמנה הזו פג. בקשו הזמנה חדשה.</translation>
     </message>

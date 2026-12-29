@@ -1026,6 +1026,7 @@
   "The saved group of this device is damaged.": "المجموعة المحفوظة على هذا الجهاز تالفة.",
   "The saved group of this device is damaged. Leave the group here, then join again.": "المجموعة المحفوظة على هذا الجهاز تالفة. غادر المجموعة هنا ثم انضم مجددًا.",
   "The server does not answer.": "الخادم لا يستجيب.",
+  "The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.": "لا يدعم الخادم HTTP/2. إذا كان خادمك الخاص، ففعّل HTTP/2 في خادم الويب الذي أمامه.",
   "The service answered something unexpected.": "ردّت الخدمة بشيء غير متوقع.",
   "The service could not do it. Try again.": "تعذّر على الخدمة تنفيذ ذلك. حاول مرة أخرى.",
   "The service does not answer": "الخدمة لا تُجيب",

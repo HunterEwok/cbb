@@ -140,6 +140,7 @@
     {"name": "error_scan", "value": "Msimbo haukuweza kusomwa."},
     {"name": "error_server_another", "value": "Seva nyingine imejibu badala ya seva ya kikundi. Jaribu tena kutoka mtandao mwingine."},
     {"name": "error_server_full", "value": "Seva ya kikundi haina nafasi sasa. Jaribu tena baadaye."},
+    {"name": "error_server_old_http", "value": "Seva haitumii HTTP/2. Ikiwa ni yako mwenyewe, washa HTTP/2 kwenye seva ya wavuti iliyo mbele yake."},
     {"name": "error_share", "value": "Simu haikuweza kushiriki mwaliko."},
     {"name": "error_share_nothing", "value": "Hakuna cha kutuma: hakuna faili iliyoweza kusomwa."},
     {"name": "error_share_too_large", "value": "Faili ni kubwa mno: hadi MB 50 zinaenda pamoja."},

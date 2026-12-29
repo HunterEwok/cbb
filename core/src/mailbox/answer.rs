@@ -80,6 +80,14 @@ impl Failure {
         Failure::own("server/unread", Kind::Failed, m, details)
     }
 
+    /// The web server at the address does not speak HTTP/2.
+    pub fn old_http(details: &str) -> Failure {
+        let m = crate::en!(
+            "The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it."
+        );
+        Failure::own("server/old_http", Kind::Failed, m, details)
+    }
+
     /// The thing has more units than the receiver's server takes, so nothing was
     /// sent.
     pub fn too_long(units: u64, most: u64) -> Failure {

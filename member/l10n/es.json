@@ -1045,6 +1045,7 @@
  "This is not the right server.": "Este no es el servidor correcto.",
  "The connection to the server broke off.": "Se cortó la conexión con el servidor.",
  "The server answered something that cbb does not know.": "El servidor respondió algo que cbb no conoce.",
+ "The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.": "El servidor no admite HTTP/2. Si es tuyo, activa HTTP/2 en el servidor web que tiene delante.",
  "What answers there is no server of CBB, or the path in its link is another one.": "Lo que responde ahí no es un servidor de CBB, o la ruta de su enlace es otra.",
  "This is no link to a server. One begins with cbb://server?": "Esto no es un enlace a un servidor. Los enlaces empiezan por cbb://server?",
  "The link has no address of a server, or a wrong one.": "El enlace no tiene la dirección de un servidor, o es incorrecta.",

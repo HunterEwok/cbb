@@ -1255,6 +1255,7 @@ class AppModel(private val app: Context) {
             "away/off" to R.string.error_away_off,
             "away/not_yet" to R.string.error_away_not_yet,
             "server/another" to R.string.error_server_another,
+            "server/old_http" to R.string.error_server_old_http,
             "server/full" to R.string.error_server_full,
             "share/full" to R.string.error_server_full,
             "mailbox/full" to R.string.error_server_full,

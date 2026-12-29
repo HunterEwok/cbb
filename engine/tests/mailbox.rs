@@ -283,12 +283,16 @@ fn an_answer_that_is_none_is_a_failure() {
     assert_eq!(asks.join().unwrap().code, "server/cut");
 }
 
-/// A web server in front that knows only the older HTTP.
+/// A web server in front that knows only the older HTTP: it refuses the connection,
+/// or takes it and chooses no protocol.
 #[test]
 fn a_server_without_http_2_says_so() {
-    let front = Front::new(b"http/1.1");
-    let f = Client::new(front.address.clone()).about().unwrap_err();
-    assert_eq!((f.code.as_str(), f.details.as_str()), ("server/unread", "the server speaks no HTTP/2"));
+    for (protocol, why) in [(&b"http/1.1"[..], "NoApplicationProtocol"), (b"", "the server chose no protocol")] {
+        let front = Front::new(protocol);
+        let f = Client::new(front.address.clone()).about().unwrap_err();
+        assert_eq!((f.code.as_str(), f.kind), ("server/old_http", Kind::Failed), "{f}");
+        assert!(f.message.contains("turn on HTTP/2") && f.details.contains(why), "{f}");
+    }
 }
 
 /// A server that names no tier for the mailbox.

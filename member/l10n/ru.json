@@ -1045,6 +1045,7 @@
  "This is not the right server.": "Это не тот сервер.",
  "The connection to the server broke off.": "Соединение с сервером оборвалось.",
  "The server answered something that cbb does not know.": "Сервер ответил то, чего cbb не понимает.",
+ "The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.": "Сервер не поддерживает HTTP/2. Если он ваш, включите HTTP/2 на веб-сервере перед ним.",
  "What answers there is no server of CBB, or the path in its link is another one.": "По этому адресу отвечает не сервер CBB, или путь в ссылке на него другой.",
  "This is no link to a server. One begins with cbb://server?": "Это не ссылка на сервер. Она начинается с cbb://server?",
  "The link has no address of a server, or a wrong one.": "В ссылке нет адреса сервера, или он неверный.",

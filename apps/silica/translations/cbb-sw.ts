@@ -773,6 +773,10 @@
         <translation>Kikundi kilichohifadhiwa kwenye kifaa hiki kimeharibika. Ondoka kwenye kikundi hapa, kisha ujiunge tena.</translation>
     </message>
     <message>
+        <source>The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.</source>
+        <translation>Seva haitumii HTTP/2. Ikiwa ni yako mwenyewe, washa HTTP/2 kwenye seva ya wavuti iliyo mbele yake.</translation>
+    </message>
+    <message>
         <source>The time of this invitation is over. Ask for a new one.</source>
         <translation>Muda wa mwaliko huu umeisha. Omba mpya.</translation>
     </message>

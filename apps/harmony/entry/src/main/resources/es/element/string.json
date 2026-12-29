@@ -140,6 +140,7 @@
     {"name": "error_scan", "value": "No se pudo leer el código."},
     {"name": "error_server_another", "value": "Respondió otro servidor en lugar del servidor del grupo. Vuelve a intentarlo desde otra red."},
     {"name": "error_server_full", "value": "El servidor del grupo no tiene sitio ahora. Inténtalo más tarde."},
+    {"name": "error_server_old_http", "value": "El servidor no admite HTTP/2. Si es tuyo, activa HTTP/2 en el servidor web que tiene delante."},
     {"name": "error_share", "value": "El teléfono no pudo compartir la invitación."},
     {"name": "error_share_nothing", "value": "No hay nada que enviar: no se pudo leer ningún archivo."},
     {"name": "error_share_too_large", "value": "Los archivos son demasiado grandes: van juntos hasta 50 MB."},

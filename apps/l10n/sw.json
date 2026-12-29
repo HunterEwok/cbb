@@ -1026,6 +1026,7 @@
   "The saved group of this device is damaged.": "Kikundi kilichohifadhiwa kwenye kifaa hiki kimeharibika.",
   "The saved group of this device is damaged. Leave the group here, then join again.": "Kikundi kilichohifadhiwa kwenye kifaa hiki kimeharibika. Ondoka kwenye kikundi hapa, kisha ujiunge tena.",
   "The server does not answer.": "Seva haijibu.",
+  "The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.": "Seva haitumii HTTP/2. Ikiwa ni yako mwenyewe, washa HTTP/2 kwenye seva ya wavuti iliyo mbele yake.",
   "The service answered something unexpected.": "Huduma ilijibu kitu kisichotarajiwa.",
   "The service could not do it. Try again.": "Huduma haikuweza kufanya hivyo. Jaribu tena.",
   "The service does not answer": "Huduma haijibu",

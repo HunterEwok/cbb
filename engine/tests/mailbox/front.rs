@@ -59,7 +59,7 @@ pub struct Front {
 }
 
 impl Front {
-    /// One that speaks this protocol.
+    /// One that speaks this protocol; without any it takes no notice of what a client offers.
     pub fn new(protocol: &[u8]) -> Front {
         let der = new_key().unwrap();
         let cert = self_signed("odd", &signing_key(&der).unwrap()).unwrap();
@@ -70,7 +70,7 @@ impl Front {
             .with_no_client_auth()
             .with_single_cert(vec![cert.into()], rustls::pki_types::PrivatePkcs8KeyDer::from(der).into())
             .unwrap();
-        cfg.alpn_protocols = vec![protocol.to_vec()];
+        cfg.alpn_protocols = Some(protocol.to_vec()).into_iter().filter(|p| !p.is_empty()).collect();
         let cfg = Arc::new(cfg);
         let l = TcpListener::bind("127.0.0.1:0").unwrap();
         let port = l.local_addr().unwrap().port();

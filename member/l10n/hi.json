@@ -1045,6 +1045,7 @@
  "This is not the right server.": "यह सही सर्वर नहीं है।",
  "The connection to the server broke off.": "सर्वर से कनेक्शन टूट गया।",
  "The server answered something that cbb does not know.": "सर्वर ने ऐसा जवाब दिया जिसे cbb नहीं जानता।",
+ "The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.": "सर्वर HTTP/2 का समर्थन नहीं करता। अगर यह आपका अपना सर्वर है, तो इसके आगे वाले वेब सर्वर पर HTTP/2 चालू करें।",
  "What answers there is no server of CBB, or the path in its link is another one.": "वहाँ जो जवाब देता है वह CBB का सर्वर नहीं है, या उसके लिंक का पाथ कोई और है।",
  "This is no link to a server. One begins with cbb://server?": "यह सर्वर का लिंक नहीं है। ऐसा लिंक cbb://server? से शुरू होता है",
  "The link has no address of a server, or a wrong one.": "लिंक में सर्वर का पता नहीं है, या वह गलत है।",

@@ -773,6 +773,10 @@
         <translation>المجموعة المحفوظة على هذا الجهاز تالفة. غادر المجموعة هنا ثم انضم مجددًا.</translation>
     </message>
     <message>
+        <source>The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.</source>
+        <translation>لا يدعم الخادم HTTP/2. إذا كان خادمك الخاص، ففعّل HTTP/2 في خادم الويب الذي أمامه.</translation>
+    </message>
+    <message>
         <source>The time of this invitation is over. Ask for a new one.</source>
         <translation>انتهت مدة هذه الدعوة. اطلب دعوة جديدة.</translation>
     </message>

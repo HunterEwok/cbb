@@ -336,12 +336,18 @@ impl Shake<'_> {
             if let Err(e) = self.tls.feed(buf.get(..n).unwrap_or_default()) {
                 // The alert that tells the server why.
                 let _ = self.flush();
-                let wrong = matches!(e.find::<TlsError>(), Some(TlsError(rustls::Error::InvalidCertificate(_))));
-                return Err(if wrong { Failure::another(&e.for_log()) } else { Failure::cut(&e.for_log()) });
+                let details = e.for_log();
+                return Err(match e.find::<TlsError>() {
+                    Some(TlsError(rustls::Error::InvalidCertificate(_))) => Failure::another(&details),
+                    Some(TlsError(rustls::Error::AlertReceived(rustls::AlertDescription::NoApplicationProtocol))) => {
+                        Failure::old_http(&details)
+                    }
+                    _ => Failure::cut(&details),
+                });
             }
         }
         if self.tls.alpn_protocol() != Some(trust::PROTOCOL) {
-            return Err(Failure::unread("the server speaks no HTTP/2"));
+            return Err(Failure::old_http("the server chose no protocol"));
         }
         Ok(self.tls)
     }

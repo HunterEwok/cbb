@@ -773,6 +773,10 @@
         <translation>Сохранённая группа этого устройства повреждена. Выйдите здесь из группы и вступите снова.</translation>
     </message>
     <message>
+        <source>The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.</source>
+        <translation>Сервер не поддерживает HTTP/2. Если он ваш, включите HTTP/2 на веб-сервере перед ним.</translation>
+    </message>
+    <message>
         <source>The time of this invitation is over. Ask for a new one.</source>
         <translation>Срок этого приглашения истёк. Попросите новое.</translation>
     </message>

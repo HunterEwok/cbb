@@ -149,6 +149,7 @@
     <string name="error_saved_newer">इस समूह को CBB के नए संस्करण ने सहेजा है। इस डिवाइस पर CBB अपडेट करें।</string>
     <string name="error_server_another">समूह के सर्वर की जगह किसी दूसरे सर्वर ने जवाब दिया। किसी दूसरे नेटवर्क से फिर कोशिश करें।</string>
     <string name="error_server_full">समूह के सर्वर पर अभी जगह नहीं है। बाद में फिर कोशिश करें।</string>
+    <string name="error_server_old_http">सर्वर HTTP/2 का समर्थन नहीं करता। अगर यह आपका अपना सर्वर है, तो इसके आगे वाले वेब सर्वर पर HTTP/2 चालू करें।</string>
     <string name="error_server_unreachable">समूह के सर्वर ने जवाब नहीं दिया। जाँचें कि इस डिवाइस पर इंटरनेट है, फिर दोबारा कोशिश करें।</string>
     <string name="error_storage_full">इस डिवाइस का स्टोरेज भर गया है। कुछ जगह खाली करें, फिर दोबारा कोशिश करें। अगर इससे काम न बने, तो यह डिवाइस रीस्टार्ट करें।</string>
     <string name="error_timed_out">पाँच मिनट में किसी फ़ोन ने कोड स्कैन नहीं किया। दोबारा कोशिश करें।</string>

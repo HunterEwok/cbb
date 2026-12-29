@@ -1026,6 +1026,7 @@
   "The saved group of this device is damaged.": "El grupo guardado en este dispositivo está dañado.",
   "The saved group of this device is damaged. Leave the group here, then join again.": "El grupo guardado en este dispositivo está dañado. Sal del grupo aquí y vuelve a unirte.",
   "The server does not answer.": "El servidor no responde.",
+  "The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.": "El servidor no admite HTTP/2. Si es tuyo, activa HTTP/2 en el servidor web que tiene delante.",
   "The service answered something unexpected.": "El servicio respondió algo inesperado.",
   "The service could not do it. Try again.": "El servicio no ha podido hacerlo. Inténtalo de nuevo.",
   "The service does not answer": "El servicio no responde",

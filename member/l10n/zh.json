@@ -1045,6 +1045,7 @@
  "This is not the right server.": "这不是正确的服务器。",
  "The connection to the server broke off.": "与服务器的连接已中断。",
  "The server answered something that cbb does not know.": "服务器返回了 cbb 无法识别的内容。",
+ "The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.": "该服务器不支持 HTTP/2。如果这是您自己的服务器，请在它前面的 Web 服务器上启用 HTTP/2。",
  "What answers there is no server of CBB, or the path in its link is another one.": "该地址上的不是 CBB 服务器，或者链接中的路径不同。",
  "This is no link to a server. One begins with cbb://server?": "这不是服务器链接。服务器链接以 cbb://server? 开头",
  "The link has no address of a server, or a wrong one.": "链接中没有服务器地址，或地址有误。",

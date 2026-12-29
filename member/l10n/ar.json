@@ -1045,6 +1045,7 @@
  "This is not the right server.": "هذا ليس الخادم الصحيح.",
  "The connection to the server broke off.": "انقطع الاتصال بالخادم.",
  "The server answered something that cbb does not know.": "ردّ الخادم بشيء لا يعرفه cbb.",
+ "The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.": "لا يدعم الخادم HTTP/2. إذا كان خادمك الخاص، ففعّل HTTP/2 في خادم الويب الذي أمامه.",
  "What answers there is no server of CBB, or the path in its link is another one.": "ما يردّ هناك ليس خادم CBB، أو أن المسار في رابطه مختلف.",
  "This is no link to a server. One begins with cbb://server?": "هذا ليس رابطًا إلى خادم. يبدأ الرابط بـ cbb://server?",
  "The link has no address of a server, or a wrong one.": "لا يحتوي الرابط على عنوان خادم، أو أن العنوان خاطئ.",

@@ -151,6 +151,7 @@
     <string name="error_saved_newer">A newer version of CBB saved this group. Update CBB on this device.</string>
     <string name="error_server_another">Another server answered in place of the group\'s. Try again from another network.</string>
     <string name="error_server_full">The group\'s server has no room now. Try again later.</string>
+    <string name="error_server_old_http">The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.</string>
     <string name="error_server_unreachable">The group\'s server did not answer. Check that this device is online, then try again.</string>
     <string name="error_storage_full">This device\'s storage is full. Free up some space, then try again. If that does not help, restart this device.</string>
     <string name="error_timed_out">No phone scanned the code in five minutes. Try again.</string>

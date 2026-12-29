@@ -302,6 +302,7 @@
   "The recovery key's text, as on the sheet": "रिकवरी कुंजी का पाठ, जैसा शीट पर है",
   "The saved group of this device is damaged.": "इस डिवाइस पर सहेजा गया समूह खराब हो गया है।",
   "The saved group of this device is damaged. Leave the group here, then join again.": "इस डिवाइस पर सहेजा गया समूह खराब हो गया है। यहाँ समूह छोड़ें, फिर दोबारा शामिल हों।",
+  "The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.": "सर्वर HTTP/2 का समर्थन नहीं करता। अगर यह आपका अपना सर्वर है, तो इसके आगे वाले वेब सर्वर पर HTTP/2 चालू करें।",
   "The service could not do it. Try again.": "सेवा यह नहीं कर सकी। फिर से कोशिश करें।",
   "The service does not answer": "सेवा जवाब नहीं देती",
   "The tiles stay as they were: that change does not fit.": "टाइलें जैसी थीं वैसी ही रहती हैं: वह बदलाव फ़िट नहीं होता।",

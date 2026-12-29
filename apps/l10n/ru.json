@@ -1026,6 +1026,7 @@
   "The saved group of this device is damaged.": "Сохранённая группа этого устройства повреждена.",
   "The saved group of this device is damaged. Leave the group here, then join again.": "Сохранённая группа этого устройства повреждена. Выйдите здесь из группы и вступите снова.",
   "The server does not answer.": "Сервер не отвечает.",
+  "The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.": "Сервер не поддерживает HTTP/2. Если он ваш, включите HTTP/2 на веб-сервере перед ним.",
   "The service answered something unexpected.": "Служба ответила что-то неожиданное.",
   "The service could not do it. Try again.": "Служба не смогла это сделать. Попробуйте ещё раз.",
   "The service does not answer": "Служба не отвечает",

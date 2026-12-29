@@ -302,6 +302,7 @@
   "The recovery key's text, as on the sheet": "نص مفتاح الاسترداد كما في الورقة",
   "The saved group of this device is damaged.": "المجموعة المحفوظة على هذا الجهاز تالفة.",
   "The saved group of this device is damaged. Leave the group here, then join again.": "المجموعة المحفوظة على هذا الجهاز تالفة. غادر المجموعة هنا ثم انضم مجددًا.",
+  "The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.": "لا يدعم الخادم HTTP/2. إذا كان خادمك الخاص، ففعّل HTTP/2 في خادم الويب الذي أمامه.",
   "The service could not do it. Try again.": "تعذّر على الخدمة تنفيذ ذلك. حاول مرة أخرى.",
   "The service does not answer": "الخدمة لا تُجيب",
   "The tiles stay as they were: that change does not fit.": "تبقى المربعات كما كانت: ذلك التغيير غير مناسب.",

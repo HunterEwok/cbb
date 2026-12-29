@@ -1045,6 +1045,7 @@
  "This is not the right server.": "Hii si seva sahihi.",
  "The connection to the server broke off.": "Muunganisho na seva umekatika.",
  "The server answered something that cbb does not know.": "Seva ilijibu kitu ambacho cbb haikijui.",
+ "The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.": "Seva haitumii HTTP/2. Ikiwa ni yako mwenyewe, washa HTTP/2 kwenye seva ya wavuti iliyo mbele yake.",
  "What answers there is no server of CBB, or the path in its link is another one.": "Kinachojibu hapo si seva ya CBB, au njia iliyo kwenye kiungo chake ni nyingine.",
  "This is no link to a server. One begins with cbb://server?": "Hiki si kiungo cha seva. Kiungo cha seva huanza na cbb://server?",
  "The link has no address of a server, or a wrong one.": "Kiungo hakina anwani ya seva, au ina makosa.",

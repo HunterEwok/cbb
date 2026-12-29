@@ -674,6 +674,8 @@ func (d *Desk) engineText(details string) string {
 		return d.T("Allow sync over the internet first.")
 	case "server/another":
 		return d.T("Another server answered in place of the group's. Try again from another network.")
+	case "server/old_http":
+		return d.T("The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.")
 	case "server/full", "share/full", "mailbox/full", "mailbox/busy":
 		return d.T("The group's server has no room now. Try again later.")
 	}

@@ -149,6 +149,7 @@
     <string name="error_saved_newer">حفظ إصدار أحدث من CBB هذه المجموعة. حدِّث CBB على هذا الجهاز.</string>
     <string name="error_server_another">استجاب خادم آخر بدل خادم المجموعة. حاول مجددًا من شبكة أخرى.</string>
     <string name="error_server_full">لا يوجد متسع الآن على خادم المجموعة. حاول لاحقًا.</string>
+    <string name="error_server_old_http">لا يدعم الخادم HTTP/2. إذا كان خادمك الخاص، ففعّل HTTP/2 في خادم الويب الذي أمامه.</string>
     <string name="error_server_unreachable">لم يستجب خادم المجموعة. تحقّق من أن هذا الجهاز متصل بالإنترنت، ثم حاول مجددًا.</string>
     <string name="error_storage_full">مساحة التخزين على هذا الجهاز ممتلئة. وفّر بعض المساحة ثم حاول مرة أخرى. إذا لم ينجح ذلك، فأعد تشغيل هذا الجهاز.</string>
     <string name="error_timed_out">لم يمسح أي هاتف الرمز خلال خمس دقائق. حاول مرة أخرى.</string>

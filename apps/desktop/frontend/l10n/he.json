@@ -302,6 +302,7 @@
   "The recovery key's text, as on the sheet": "הטקסט של מפתח השחזור, כמו בדף",
   "The saved group of this device is damaged.": "הקבוצה השמורה במכשיר הזה פגומה.",
   "The saved group of this device is damaged. Leave the group here, then join again.": "הקבוצה השמורה במכשיר הזה פגומה. צאו מהקבוצה כאן והצטרפו שוב.",
+  "The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.": "השרת אינו תומך ב־HTTP/2. אם זה השרת שלכם, הפעילו HTTP/2 בשרת האינטרנט שלפניו.",
   "The service could not do it. Try again.": "השירות לא הצליח לעשות זאת. נסו שוב.",
   "The service does not answer": "השירות לא עונה",
   "The tiles stay as they were: that change does not fit.": "האריחים נשארים כמו שהיו: השינוי הזה לא מתאים.",

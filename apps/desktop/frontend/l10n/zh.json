@@ -302,6 +302,7 @@
   "The recovery key's text, as on the sheet": "恢复密钥的文字，与纸上一致",
   "The saved group of this device is damaged.": "此设备保存的群组已损坏。",
   "The saved group of this device is damaged. Leave the group here, then join again.": "此设备保存的群组已损坏。请在此处退出群组，然后重新加入。",
+  "The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.": "该服务器不支持 HTTP/2。如果这是你自己的服务器，请在它前面的 Web 服务器上启用 HTTP/2。",
   "The service could not do it. Try again.": "服务无法完成此操作。请重试。",
   "The service does not answer": "服务没有响应",
   "The tiles stay as they were: that change does not fit.": "磁贴保持原样：该更改不适用。",

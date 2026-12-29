@@ -773,6 +773,10 @@
         <translation>此设备保存的群组已损坏。请在此处退出群组，然后重新加入。</translation>
     </message>
     <message>
+        <source>The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.</source>
+        <translation>该服务器不支持 HTTP/2。如果这是你自己的服务器，请在它前面的 Web 服务器上启用 HTTP/2。</translation>
+    </message>
+    <message>
         <source>The time of this invitation is over. Ask for a new one.</source>
         <translation>此邀请已过期。请索取新的邀请。</translation>
     </message>

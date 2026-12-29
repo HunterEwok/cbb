@@ -1028,6 +1028,7 @@
   "The saved group of this device is damaged.": {"in": ["android:why_damaged_t", "aurora:WhySection", "harmony:why_damaged_t", "ios", "ios-watch", "mac", "tray"]},
   "The saved group of this device is damaged. Leave the group here, then join again.": {"in": ["android:error_saved_damaged", "aurora:Errors", "harmony:error_saved_damaged", "ios", "mac", "tray"]},
   "The server does not answer.": {"in": ["ios", "mac", "android:away_error"]},
+  "The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.": {"in": ["android:error_server_old_http", "aurora:Errors", "harmony:error_server_old_http", "ios", "mac", "tray"]},
   "The service answered something unexpected.": {"in": ["mac"]},
   "The service could not do it. Try again.": {"in": ["mac", "tray"]},
   "The service does not answer": {"in": ["mac", "tray"]},

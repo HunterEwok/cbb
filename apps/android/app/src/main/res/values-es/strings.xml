@@ -149,6 +149,7 @@
     <string name="error_saved_newer">Una versión más nueva de CBB guardó este grupo. Actualiza CBB en este dispositivo.</string>
     <string name="error_server_another">Respondió otro servidor en lugar del servidor del grupo. Vuelve a intentarlo desde otra red.</string>
     <string name="error_server_full">El servidor del grupo no tiene sitio ahora. Inténtalo más tarde.</string>
+    <string name="error_server_old_http">El servidor no admite HTTP/2. Si es tuyo, activa HTTP/2 en el servidor web que tiene delante.</string>
     <string name="error_server_unreachable">El servidor del grupo no respondió. Comprueba que este dispositivo tiene internet y vuelve a intentarlo.</string>
     <string name="error_storage_full">El almacenamiento de este dispositivo está lleno. Libera espacio e inténtalo de nuevo. Si no funciona, reinicia este dispositivo.</string>
     <string name="error_timed_out">Ningún teléfono escaneó el código en cinco minutos. Vuelve a intentarlo.</string>

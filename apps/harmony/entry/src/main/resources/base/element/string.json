@@ -141,6 +141,7 @@
     {"name": "error_scan", "value": "The code could not be read."},
     {"name": "error_server_another", "value": "Another server answered in place of the group's. Try again from another network."},
     {"name": "error_server_full", "value": "The group's server has no room now. Try again later."},
+    {"name": "error_server_old_http", "value": "The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it."},
     {"name": "error_share", "value": "The phone could not share the invitation."},
     {"name": "error_share_nothing", "value": "There is nothing to send: no file could be read."},
     {"name": "error_share_too_large", "value": "The files are too large: up to 50 MB go together."},

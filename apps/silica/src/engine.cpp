@@ -121,6 +121,7 @@ static const struct {
     {"away/off", QT_TRANSLATE_NOOP("Errors", "Sync over the internet is off on this device. Turn it on to invite from another network.")},
     {"away/not_yet", QT_TRANSLATE_NOOP("Errors", "This device has not reached the group's server yet. Try again in a moment.")},
     {"server/another", QT_TRANSLATE_NOOP("Errors", "Another server answered in place of the group's. Try again from another network.")},
+    {"server/old_http", QT_TRANSLATE_NOOP("Errors", "The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.")},
     {"server/full", QT_TRANSLATE_NOOP("Errors", "The group's server has no room now. Try again later.")},
     {"share/full", QT_TRANSLATE_NOOP("Errors", "The group's server has no room now. Try again later.")},
     {"mailbox/full", QT_TRANSLATE_NOOP("Errors", "The group's server has no room now. Try again later.")},

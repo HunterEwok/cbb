@@ -126,6 +126,7 @@ end of an invitation: the codes `server/...` say what is wrong with it.
 | `join/invite_used` | Another device came with it first. | Tell the person who invited you: somebody else may have read it. |
 | `join/invite_refused` | On the main device: you said no. | Make a new one for the device that you meant. |
 | `join/invite_ended` | On the main device: the group has another server now, or none. | Make a new one. |
+| `server/old_http` | The web server at the server's address speaks no HTTP/2. | On a server of your own, [turn it on](../admin/server.md#behind-a-web-server) in the web server in front of it. |
 | `server/full`, `share/full`, `mailbox/full`, `mailbox/busy` | The server has no room, or your network has used its share. | Try again later, or use [a server of your own](../admin/server.md). |
 
 ### Exit codes

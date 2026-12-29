@@ -773,6 +773,10 @@
         <translation>El grupo guardado en este dispositivo está dañado. Sal del grupo aquí y vuelve a unirte.</translation>
     </message>
     <message>
+        <source>The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.</source>
+        <translation>El servidor no admite HTTP/2. Si es tuyo, activa HTTP/2 en el servidor web que tiene delante.</translation>
+    </message>
+    <message>
         <source>The time of this invitation is over. Ask for a new one.</source>
         <translation>Esta invitación ha caducado. Pide una nueva.</translation>
     </message>
