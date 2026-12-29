@@ -24,8 +24,8 @@ std = ["getrandom/std"]
 tls = ["dep:rustls", "dep:aes-gcm", "dep:ml-kem"]
 # web adds to the TLS what a public web server needs (RSA, P-384, AES-256-GCM,
 # the key exchanges P-256 and P-384), for a server with mailboxes behind a website
-# (src/tls/web.rs), and the hello of a browser (src/tls/hello.rs).
-web = ["tls", "http2", "dep:brotli-decompressor", "dep:crypto-bigint", "dep:p384", "p256/ecdh", "p384/ecdh"]
+# (src/tls/web.rs).
+web = ["tls", "http2", "dep:crypto-bigint", "dep:p384", "p256/ecdh", "p384/ecdh"]
 # http2 is HTTP/2 without I/O, for both sides of the connection to a server with
 # mailboxes (src/http2.rs).
 http2 = []
@@ -40,8 +40,6 @@ testkit = []
 [dependencies]
 aes-gcm = { version = "0.11", default-features = false, features = ["aes", "zeroize"], optional = true }
 base64 = { version = "0.23", default-features = false, features = ["alloc"] }
-# web: a certificate chain compressed with Brotli, without the standard library.
-brotli-decompressor = { version = "6.4", default-features = false, optional = true }
 chacha20 = { version = "0.10", default-features = false, features = ["rng", "zeroize"] }
 # web: RSA verification on crypto-bigint's modular arithmetic.
 crypto-bigint = { version = "0.7.6", default-features = false, features = ["alloc"], optional = true }

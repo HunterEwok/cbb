@@ -270,7 +270,7 @@ impl Client {
             let t = c.tls.as_ref().unwrap();
             assert_eq!(Cert::parse(&t.peer_certificates().unwrap()[0]).unwrap().key_hash(), key);
             assert_eq!(t.alpn_protocol(), Some(&b"h2"[..]));
-            c.h2 = Some(Connection::client(Limits::CHROME));
+            c.h2 = Some(Connection::client(Limits::CLIENT));
         } else {
             c.source = Some("192.0.2.1".into());
         }

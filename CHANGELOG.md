@@ -63,10 +63,11 @@ All notable changes to cbb are documented in this file. The format follows
 - A bug report has no link of CBB in it: invitations, codes and links of servers are cut out.
 - The way to a server works with web servers that take only the key exchange P-256 or P-384, or only
   AES-256-GCM.
-- A device keeps one connection to a server for everything. It begins like Chrome's, speaks HTTP/2, and has random
-  lengths and pauses ([docs/mailbox-client.md](docs/mailbox-client.md#like-a-browser)). A text passes long transfers on a
-  slow line, and a server or a web server may end a connection without a loss. This makes the way harder to tell from
-  that of a browser, and promises no way around a block. A web server in front of `cbb-mailbox` has to speak HTTP/2
+- A device keeps one connection to a server for everything. It speaks HTTP/2, and has random
+  lengths and pauses ([docs/mailbox-client.md](docs/mailbox-client.md#what-a-network-sees)). A text passes long transfers on a
+  slow line, and a server or a web server may end a connection without a loss. A network can still tell
+  the way from that of a browser, and block it. A web server in front of `cbb-mailbox` has to speak HTTP/2, and every
+  app says so when it does not
   ([docs/admin/server.md](docs/admin/server.md#behind-a-web-server)).
 - A device that changes its network or wakes up checks its connections at once, in the service on Linux, macOS, Windows
   and FreeBSD, in Docker and on OpenWrt, and in the apps for Android, HarmonyOS and Aurora OS. A copy no longer goes into

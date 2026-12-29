@@ -70,8 +70,7 @@ What the design cannot choose:
 - **No third-party servers.** Nothing may depend on a service the project does not run or
   the user cannot run.
 - **Licence.** The code is AGPL-3.0-only with one author; copied code keeps its own
-  licence under `internal/third_party`, `core/third_party`, `core/src/third_party` and
-  `member/src/third_party`.
+  licence under `internal/third_party`, `core/src/third_party` and `member/src/third_party`.
 - **Small devices.** The protocol core (`core/`) is `no_std` Rust with no I/O, so that it
   fits an ESP32.
 - **Signing.** Apple's code signing needs the project's developer account and Windows'
@@ -575,7 +574,7 @@ side](mailbox-client.md) is `engine/src/mailbox.rs`.
 - Third-party code: each archive carries the licences of the crates it is built from
   (`packaging/notices.sh`). Code copied into the repository lives under a `third_party/`
   directory beside the code that uses it, with its licence, such as the CPace implementation
-  in `core/src/third_party/cpace` and rustls in `core/third_party/rustls`.
+  in `core/src/third_party/cpace`.
 
 ## 6. Runtime view
 
@@ -930,9 +929,9 @@ Every widening of what the group exposes is the user's own choice, made in turn:
 - **One TCP connection with TLS 1.3**, as every website has. There is no network of the group's own inside it, no
   interface, no route and no right of the system: the phone's place for a VPN stays free, and a router or a container
   needs nothing special.
-- **It looks like a browser's.** One connection carries everything, begins like Chrome's, speaks HTTP/2 and has random
-  lengths ([Like a browser](mailbox-client.md#like-a-browser)), because some networks slow down or cut what they do not
-  know. This promises no way around a block.
+- **It gives a network little to go by.** One connection carries everything, speaks HTTP/2 and has random lengths and
+  pauses, because some networks slow down or cut what they do not know. Its first message still tells it from that of a
+  browser ([What a network sees](mailbox-client.md#what-a-network-sees)), and this promises no way around a block.
 - **The bus is the protection.** It seals each message for one device and proves who sent it, on the local network and
   over a server alike. TLS and [the wrapper](bus-exchange.md#over-a-server) around it only hide from others who talks.
   So the server may be broken into, and no copy is read.

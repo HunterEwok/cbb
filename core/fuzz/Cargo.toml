@@ -18,10 +18,6 @@ cargo-fuzz = true
 libfuzzer-sys = "0.4"
 cbb-core = { path = "..", features = ["std", "fuzzing", "web"] }
 
-# The rustls of the top workspace.
-[patch.crates-io]
-rustls = { path = "../third_party/rustls" }
-
 # Not a member of the top workspace.
 [workspace]
 members = ["."]
@@ -92,13 +88,6 @@ bench = false
 [[bin]]
 name = "mailbox"
 path = "fuzz_targets/mailbox.rs"
-test = false
-doc = false
-bench = false
-
-[[bin]]
-name = "chain"
-path = "fuzz_targets/chain.rs"
 test = false
 doc = false
 bench = false

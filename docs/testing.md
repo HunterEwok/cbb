@@ -700,9 +700,7 @@ pulls in for `apps/harmony/api` (its newest release still needs `glob` 8), the
 Once a week (Mondays) the nightly workflow's look-ahead jobs build with the next tools
 with the same checks: clippy on the Rust beta (`ahead-rust`) and the kit and the Mac app
 with the newest Xcode on the runner image, betas too (`ahead-apple`). A red look-ahead
-is fixed before the tool ships. `ahead-browser` compares the hello of the runner's Chrome with the one that the core
-sends ([Cryptography](cryptography.md#a-hello-like-a-browsers)); a difference is a warning of the
-run and fails nothing. Other tools arrive with Dependabot's weekly updates, whose pull
+is fixed before the tool ships. Other tools arrive with Dependabot's weekly updates, whose pull
 requests CI checks the same way.
 
 ## Red tests

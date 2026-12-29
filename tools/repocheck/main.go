@@ -24,8 +24,8 @@
 //     license header;
 //   - code copied from other projects lives in a directory below a
 //     third_party directory, with its LICENSE file next to it, and each of
-//     its Go and Rust files keeps its own copyright notice, if its authors
-//     put one there, instead of the header;
+//     its Go and Rust files keeps its own copyright notice instead of the
+//     header;
 //   - the documentation's links, names and command reference hold (docs.go);
 //   - no file cites a decision by a number or names a page that is not in
 //     this repository (internal.go);
@@ -367,7 +367,7 @@ func check(name string, data []byte, listed map[string]bool) []string {
 		if !listed[dir+"/README.md"] {
 			problems = append(problems, fmt.Sprintf("%s:1: copied code without %s/README.md, which names its source, version and changes", name, dir))
 		}
-		if !generated && !withoutNotices[dir] && !strings.HasPrefix(string(data), "// Copyright ") {
+		if !generated && !strings.HasPrefix(string(data), "// Copyright ") {
 			problems = append(problems, fmt.Sprintf("%s:1: copied code must keep its copyright notice on the first line", name))
 		}
 		return problems
@@ -454,10 +454,6 @@ func isPE(data []byte) bool {
 	off := int(data[0x3c]) | int(data[0x3d])<<8 | int(data[0x3e])<<16 | int(data[0x3f])<<24
 	return off >= 0x40 && off+4 <= len(data) && string(data[off:off+4]) == "PE\x00\x00"
 }
-
-// withoutNotices are the copied packages whose authors put no copyright notice
-// into their files; the LICENSE beside them has it.
-var withoutNotices = map[string]bool{"core/third_party/rustls": true}
 
 // thirdPartyDir returns the directory of the copied package that the file
 // name belongs to: the directory right below a third_party directory, such

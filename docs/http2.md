@@ -31,8 +31,8 @@ The caller also keeps the time: the library has no timeouts, so a caller closes 
 - **Going again.** `Event::Reset` says `untaken` when the server certainly did not begin to work on a request: it
   said `REFUSED_STREAM`, or a number in `GOAWAY` below the stream's. Any other request may
   have been carried out.
-- **The start.** A client's settings and window are those of Chrome (`Limits::CHROME`), and the first
-  fields of a request have its order. It sends no `user-agent`.
+- **The start.** A client says its settings and opens the window of the connection (`Limits::CLIENT`). It sends
+  no `user-agent`.
 - **Secrets.** The path and what authorizes a request go out as fields that nobody on the way may put
   into a table. This side keeps no table for what it sends, so the length of a head
   says nothing about an earlier one.

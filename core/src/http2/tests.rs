@@ -77,7 +77,7 @@ fn server(limits: Limits) -> Connection {
 
 /// A client whose server sent its settings, with one request, whose body is open.
 fn client_with_request() -> Connection {
-    let mut c = Connection::client(Limits::CHROME);
+    let mut c = Connection::client(Limits::CLIENT);
     c.feed(0, &frame(frame::SETTINGS, 0, 0, &[])).unwrap();
     assert_eq!(c.request("POST", "example.test", "/", &[], false), Ok(1));
     sent(&mut c);
@@ -110,10 +110,10 @@ fn reset_of(c: &mut Connection, stream: u32) -> Option<Code> {
     Some(Code(u32::from_be_bytes(one.1[..].try_into().unwrap())))
 }
 
-/// The client begins as Chrome does.
+/// The client begins with its settings and the window of the connection.
 #[test]
-fn a_client_begins_as_chrome() {
-    let first = sent(&mut Connection::client(Limits::CHROME));
+fn a_client_begins_with_its_limits() {
+    let first = sent(&mut Connection::client(Limits::CLIENT));
     let first = first.strip_prefix(&PREFACE[..]).unwrap();
     let want = [
         frame(
@@ -129,7 +129,7 @@ fn a_client_begins_as_chrome() {
 
 #[test]
 fn a_request_and_its_answer() {
-    let (mut c, mut s) = pair(Limits::CHROME, Limits::SERVER);
+    let (mut c, mut s) = pair(Limits::CLIENT, Limits::SERVER);
     let fields = [("content-type", "application/cbor"), ("content-length", "5")];
     let id = c.request("POST", "example.test", "/way?x=1", &fields, false).unwrap();
     assert_eq!(c.send(id, b"hello", true), Ok(5));
@@ -163,7 +163,7 @@ fn a_request_and_its_answer() {
 /// Bytes in pieces of any size say the same.
 #[test]
 fn pieces_of_any_size() {
-    let mut c = Connection::client(Limits::CHROME);
+    let mut c = Connection::client(Limits::CLIENT);
     let id = c.request("PUT", "example.test", "/", &[], false).unwrap();
     c.send(id, &[7; 3000], true).unwrap();
     let all = sent(&mut c);
@@ -182,7 +182,7 @@ fn pieces_of_any_size() {
 /// A short request passes a long one that does not fit the line.
 #[test]
 fn a_long_body_lets_a_short_one_pass() {
-    let (mut c, mut s) = pair(Limits::CHROME, Limits { stream_window: 1 << 20, ..Limits::SERVER });
+    let (mut c, mut s) = pair(Limits::CLIENT, Limits { stream_window: 1 << 20, ..Limits::SERVER });
     let long = c.request("POST", "h", "/long", &[], false).unwrap();
     assert_eq!(c.send(long, &[1; 200_000], true), Ok(200_000));
     let mut line = c.take_outgoing(4096);
@@ -213,7 +213,7 @@ fn sent_part(c: &mut Connection, mut n: usize) {
 #[test]
 fn windows_hold_a_fast_sender() {
     let limits = Limits { stream_window: 65_535, connection_window: 100_000, ..Limits::SERVER };
-    let (mut c, mut s) = pair(Limits { queue: 1 << 20, ..Limits::CHROME }, limits);
+    let (mut c, mut s) = pair(Limits { queue: 1 << 20, ..Limits::CLIENT }, limits);
     let ids = [0, 1].map(|_| c.request("POST", "h", "/", &[], false).unwrap());
     for id in ids {
         assert_eq!(c.send(id, &[1; 300_000], true), Ok(300_000));
@@ -244,7 +244,7 @@ fn windows_hold_a_fast_sender() {
 /// A queue takes what it has room for, and says so.
 #[test]
 fn a_queue_has_an_end() {
-    let (mut c, _) = pair(Limits { queue: 1000, ..Limits::CHROME }, Limits::SERVER);
+    let (mut c, _) = pair(Limits { queue: 1000, ..Limits::CLIENT }, Limits::SERVER);
     let id = c.request("POST", "h", "/", &[], false).unwrap();
     assert_eq!(c.send(id, &[1; 1500], true), Ok(1000));
     assert_eq!(c.send(id, &[1; 500], true), Ok(0));
@@ -273,7 +273,7 @@ fn a_window_that_shrinks() {
 
 #[test]
 fn pings_and_goodbyes() {
-    let (mut c, mut s) = pair(Limits::CHROME, Limits::SERVER);
+    let (mut c, mut s) = pair(Limits::CLIENT, Limits::SERVER);
     c.ping(*b"12345678");
     pump(&mut c, &mut s);
     assert_eq!(events(&mut c), [Event::Pong(*b"12345678")]);
@@ -298,7 +298,7 @@ fn pings_and_goodbyes() {
 /// Alone, a ping and the answer to it have a length by which anybody knows them.
 #[test]
 fn pings_go_with_a_filling() {
-    let (mut c, mut s) = pair(Limits::CHROME, Limits::SERVER);
+    let (mut c, mut s) = pair(Limits::CLIENT, Limits::SERVER);
     c.fills(|| 7);
     s.fills(|| usize::MAX);
     c.ping(*b"12345678");
@@ -336,7 +336,7 @@ fn a_server_refuses_too_many_streams() {
     s.reset(1, Code::CANCEL);
     s.feed(0, &ask(7)).unwrap();
     assert_eq!(events(&mut s).len(), 2);
-    let (mut c, mut s) = pair(Limits::CHROME, Limits { streams: 1, ..Limits::SERVER });
+    let (mut c, mut s) = pair(Limits::CLIENT, Limits { streams: 1, ..Limits::SERVER });
     c.request("GET", "h", "/", &[], true).unwrap();
     assert_eq!(c.request("GET", "h", "/", &[], true), Err(Denied::Busy), "a client keeps to it");
     pump(&mut c, &mut s);
@@ -346,7 +346,7 @@ fn a_server_refuses_too_many_streams() {
 #[test]
 fn a_reset_gives_the_window_back() {
     let limits = Limits { stream_window: 65_535, connection_window: 65_535, ..Limits::SERVER };
-    let (mut c, mut s) = pair(Limits::CHROME, limits);
+    let (mut c, mut s) = pair(Limits::CLIENT, limits);
     for _ in 0..5 {
         let id = c.request("POST", "h", "/", &[], false).unwrap();
         c.send(id, &[1; 60_000], false).unwrap();
@@ -479,7 +479,7 @@ fn what_a_client_may_not_do() {
     for bytes in [&b"GET / HTTP/1.1\r\n"[..], b"PRI * HTTP/1"] {
         assert!(Connection::server(Limits::SERVER).feed(0, bytes).is_err());
     }
-    let mut c = Connection::client(Limits::CHROME);
+    let mut c = Connection::client(Limits::CLIENT);
     assert!(c.feed(0, &frame(frame::PING, 0, 0, &[0; 8])).is_err(), "the settings come first");
     // Nothing was consumed: one stream over its window is reset, and all of them
     // over the connection's end it.
@@ -562,7 +562,7 @@ fn heads_have_a_size() {
     let Some(Event::Request { stream: 3, head }) = s.event() else { panic!() };
     assert_eq!(head.field("a").unwrap().len(), 3872);
     // A client does not send what the server does not take.
-    let (mut c, _) = pair(Limits::CHROME, Limits::SERVER);
+    let (mut c, _) = pair(Limits::CLIENT, Limits::SERVER);
     let long = "x".repeat(17_000);
     assert_eq!(c.request("GET", "h", "/", &[("a", &long)], true), Err(Denied::Head));
     assert_eq!(c.request("GET", "h", "/a b", &[], true), Err(Denied::Head));

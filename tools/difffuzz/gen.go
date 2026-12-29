@@ -227,37 +227,7 @@ func writeSeeds(dir, out string) error {
 	if err := writeMessageSeeds(filepath.Join(filepath.Dir(dir), "bus", "state.json"), filepath.Join(out, "message")); err != nil {
 		return err
 	}
-	if err := writeChainSeeds(filepath.Join(out, "chain")); err != nil {
-		return err
-	}
 	return writeAPISeeds(dir, filepath.Join(out, "api"), base)
-}
-
-// chains are texts compressed with Brotli behind their length in two bytes: one
-// text repeated, and words of Brotli's dictionary with others.
-var chains = []string{
-	"05781b7705f825c20a19c3ea81774c4912",
-	"028e1b8d02c0e448cf69bd2d05dfc15a681302ddb75340c8c581c3ef964806230c2d520829a81b2e3bd12b3697cc33c6" +
-		"b000d125c61441bc8b6f435d0f55091be8d282c59250c68554264a870687063289cf3cc5b19c40df66f5ef3f031989a5" +
-		"3321e242d9f6a4995f231bc0705c51a16eed6445a6e2941f8831b29f53bc9ddd7605e1d3cd4d3c38f63624fa7c3a6b12" +
-		"6e6de78066ee3e4358b5eef986d3a73d32c8213f8929592576abb112ae63e405",
-}
-
-// writeChainSeeds writes the seeds of the reader of compressed certificates.
-func writeChainSeeds(out string) error {
-	if err := os.MkdirAll(out, 0o755); err != nil {
-		return err
-	}
-	for i, s := range chains {
-		b, err := hex.DecodeString(s)
-		if err != nil {
-			return err
-		}
-		if err := os.WriteFile(filepath.Join(out, fmt.Sprint(i+1)), b, 0o644); err != nil {
-			return err
-		}
-	}
-	return nil
 }
 
 // writeAnnouncementSeeds writes the seeds of the announcements' reader from

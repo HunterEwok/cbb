@@ -4,13 +4,8 @@
 package main
 
 import (
-	"archive/tar"
-	"bytes"
-	"compress/gzip"
-	"errors"
 	"os"
 	"path/filepath"
-	"slices"
 	"testing"
 	"time"
 )
@@ -79,9 +74,6 @@ func TestPinsFound(t *testing.T) {
 			t.Errorf("%s: pins found %v (%v), want one", m.name, f, err)
 		}
 	}
-	if f, err := scan(espRe, paths); err != nil || len(f) != 1 {
-		t.Errorf("esp-hal: pins found %v (%v), want one", f, err)
-	}
 }
 
 // TestModuleLag checks the rule for a module pinned at a commit: behind
@@ -128,63 +120,5 @@ func TestCopiesPins(t *testing.T) {
 		if err != nil || len(f) != 1 || f[want[i]] == nil {
 			t.Errorf("%s: %v (%v), want %s", m.name, f, err, want[i])
 		}
-	}
-}
-
-func TestAPatchMakesTheCopy(t *testing.T) {
-	crate := tree{"Cargo.toml": []byte("[package]\n"), "src/a.rs": []byte("one\ntwo\nthree\n"), "src/b.rs": []byte("b\n")}
-	copied := tree{"Cargo.toml": crate["Cargo.toml"], "src/a.rs": []byte("one\n2\nthree\n"), "src/new.rs": []byte("n\n"), "src/b.rs": crate["src/b.rs"]}
-	patch, err := diff(t.Context(), crate, copied)
-	if err != nil {
-		t.Fatal(err)
-	}
-	got, err := patched(t.Context(), crate, patch)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if d := differing(got, copied); len(d) > 0 {
-		t.Errorf("the patched crate differs in %v:\n%s", d, patch)
-	}
-	copied["src/b.rs"] = []byte("changed in silence\n")
-	delete(copied, "Cargo.toml")
-	if d := differing(got, copied); !slices.Equal(d, []string{"Cargo.toml", "src/b.rs"}) {
-		t.Errorf("differing = %v", d)
-	}
-	if _, err := patched(t.Context(), tree{"src/a.rs": []byte("other\n")}, patch); err == nil {
-		t.Error("a patch of another crate was applied")
-	}
-}
-
-func TestUnpackCrate(t *testing.T) {
-	pack := func(name string) []byte {
-		var b bytes.Buffer
-		z := gzip.NewWriter(&b)
-		w := tar.NewWriter(z)
-		if err := errors.Join(w.WriteHeader(&tar.Header{Name: name, Typeflag: tar.TypeReg, Size: 2, Mode: 0o644}), func() error {
-			_, err := w.Write([]byte("x\n"))
-			return err
-		}(), w.Close(), z.Close()); err != nil {
-			t.Fatal(err)
-		}
-		return b.Bytes()
-	}
-	got, err := unpackCrate(pack("c-1.0.0/src/lib.rs"), "c-1.0.0")
-	if err != nil || string(got["src/lib.rs"]) != "x\n" || len(got) != 1 {
-		t.Errorf("unpackCrate = %q, %v", got, err)
-	}
-	for _, name := range []string{"c-1.0.0/../../x", "d/x", "/x"} {
-		if _, err := unpackCrate(pack(name), "c-1.0.0"); err == nil {
-			t.Errorf("%s was unpacked", name)
-		}
-	}
-}
-
-func TestPackageVersion(t *testing.T) {
-	v, err := packageVersion("# x\n[package]\nname = \"c\"\nversion = \"1.2.3\"\n\n[dependencies.d]\nversion = \"9\"\n")
-	if err != nil || v != "1.2.3" {
-		t.Errorf("packageVersion = %q, %v", v, err)
-	}
-	if _, err := packageVersion("[package]\nname = \"c\"\n[dependencies.d]\nversion = \"9\"\n"); err == nil {
-		t.Error("a dependency's version was taken")
 	}
 }

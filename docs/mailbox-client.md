@@ -75,13 +75,13 @@ the clock:
 - **Without a connection,** as on a phone with its exchange off or in no group, nothing goes out.
 - **At home** the engine [looks around at once](bus.md#over-the-local-network).
 
-### Like a browser
+### What a network sees
 
-- The first message is [that of Chrome](cryptography.md#a-hello-like-a-browsers), and so are the first frames of HTTP/2. No
-  field names the program.
+- **The first message is [that of rustls](cryptography.md#what-is-not-encrypted)**, which tells the connection from that
+  of a browser. No field of a request names the program, and all of them are inside the TLS.
 - What says nothing of itself has [a random length](mailbox.md#random-lengths), and waits are longer or shorter by chance.
-- **It promises no way around a block.** It makes a connection harder to tell from that of a browser. A network can still
-  block the server's address or name, and see that a connection stays open for days.
+- **It promises no way around a block.** A network can block what begins like rustls, or the server's address or name, and
+  see that a connection stays open for days.
 - Where the system speaks HTTP itself, as on a watch, the first message is the system's own.
 
 ## Requests

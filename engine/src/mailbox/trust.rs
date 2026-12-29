@@ -10,25 +10,20 @@ use std::sync::Arc;
 
 use cbb_core::error::{Error, Result};
 use cbb_core::mailbox::address::{Address, Host};
-use cbb_core::tls::hello::like_chrome;
 use cbb_core::tls::rustls::ClientConfig;
 use cbb_core::tls::rustls::client::danger::ServerCertVerifier;
 use cbb_core::tls::rustls::pki_types::ServerName;
-use cbb_core::tls::verifier_of_key;
-#[cfg(any(target_vendor = "apple", windows))]
-use cbb_core::tls::web;
+use cbb_core::tls::{verifier_of_key, web};
 
 use crate::cpb::lan::tls_clock;
 
-/// What both ends speak, as ALPN names it. A browser offers another one beside it,
-/// so the server has the choice.
+/// What both ends speak, as ALPN names it.
 pub const PROTOCOL: &[u8] = b"h2";
 
-/// The TLS of a connection to the server at an address. It begins like the one of
-/// a browser (docs/mailbox-client.md, "Like a browser").
+/// The TLS of a connection to the server at an address.
 pub fn config(to: &Address) -> Result<ClientConfig> {
     let verifier = to.key.map_or_else(of_system, |key| Ok(verifier_of_key(key)))?;
-    like_chrome(verifier, &tls_clock())
+    web::client(verifier, PROTOCOL, &tls_clock())
 }
 
 /// The name that the server's certificate must have.

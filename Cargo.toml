@@ -4,11 +4,10 @@
 # The Rust workspace: the core on the Ciphered Private Bus (core/), the app
 # API and its engines (api/, engine/), the program cbb (member/), the server
 # with mailboxes (mailbox/), the phones' library (ffi/). The ESP32 firmware
-# (esp32/) and the fuzz targets (core/fuzz/) are workspaces of their own, and
-# core/third_party/ is a copy that keeps its own checks.
+# (esp32/) and the fuzz targets (core/fuzz/) are workspaces of their own.
 [workspace]
 members = ["api", "core", "engine", "ffi", "mailbox", "member", "tools/size"]
-exclude = ["esp32", "core/fuzz", "member/fuzz", "core/third_party"]
+exclude = ["esp32", "core/fuzz", "member/fuzz"]
 # A cargo build or run without -p or --workspace means the program cbb.
 default-members = ["member"]
 resolver = "3"
@@ -23,11 +22,6 @@ cpb-application-protocols = { package = "ciphered-private-bus-protocols", versio
 # The key that the test group (core/tests/group) holds outside the bus; in no
 # release.
 ml-dsa = { version = "=0.1.3", default-features = false }
-
-# rustls with one change: a client can lay out its hello, as a browser does
-# (core/third_party/rustls/README.md).
-[patch.crates-io]
-rustls = { path = "core/third_party/rustls" }
 
 [profile.release]
 # Small devices: a small binary matters more than the last bit of speed.

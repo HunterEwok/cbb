@@ -19,10 +19,6 @@ cargo-fuzz = true
 libfuzzer-sys = "0.4"
 cbb-member = { path = "..", default-features = false, features = ["fuzzing"] }
 
-# The rustls of the top workspace.
-[patch.crates-io]
-rustls = { path = "../../core/third_party/rustls" }
-
 # Not a member of the top workspace.
 [workspace]
 members = ["."]

@@ -25,8 +25,8 @@ A device knows a server by these values:
 | `path` | The word with which every path of a request begins: 8 to 64 letters, digits, `-` or `_`. Absent for a server that answers everybody. |
 | `key` | SHA-256 of the server's public key (the SubjectPublicKeyInfo in DER). Absent for a server whose certificate a public CA signed. |
 
-- A connection is TLS 1.3, with the key exchange X25519MLKEM768 or X25519. ALPN chooses `h2`: the client offers
-  `http/1.1` beside it, [as a browser does](mailbox-client.md#like-a-browser), and ends a connection without `h2`. There
+- A connection is TLS 1.3, with the key exchange X25519MLKEM768 or X25519. ALPN is `h2`: the client
+  offers nothing else, and ends a connection without it. There
   are no session tickets and no early data. The client also takes P-256, P-384 and AES-256-GCM, for a web server
   in front that asks for them.
 - Without a certificate in its settings a server makes its own P-256 key and certificate at its first start. With a `key`, the client MUST

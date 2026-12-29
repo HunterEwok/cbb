@@ -39,7 +39,7 @@ intends to build. It is no promise, and the order may change. What works today i
 ## Sync over the internet
 
 - **A connection like that of a browser.** Whoever watches the network cannot tell the way to the server from a visit to
-  a website.
+  a website. It comes once rustls, the library of our TLS, lets a program shape its first message.
 - **A server of your own from the phone.** The app of the main phone takes the server's link.
 
 To suggest something or to help, see [Contributing](../CONTRIBUTING.md).

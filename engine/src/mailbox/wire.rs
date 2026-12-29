@@ -564,7 +564,7 @@ impl Wire {
 
 impl At {
     fn new(tls: Session, local: SocketAddr) -> At {
-        let mut h2 = Connection::client(Limits::CHROME);
+        let mut h2 = Connection::client(Limits::CLIENT);
         h2.fills(pad::quiet);
         let now = Instant::now();
         At {

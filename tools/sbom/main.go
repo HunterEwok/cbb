@@ -347,8 +347,6 @@ type cargoMetadata struct {
 		Version string  `json:"version"`
 		Source  *string `json:"source"`
 		License string  `json:"license"`
-		// Manifest is where the crate's Cargo.toml lies.
-		Manifest string `json:"manifest_path"`
 	} `json:"packages"`
 	Resolve struct {
 		Nodes []struct {
@@ -399,8 +397,7 @@ func cargoCmd(args []string) ([]Component, error) {
 
 // CargoCrates lists the crates that the package reaches through normal
 // (not dev or build) dependencies in the metadata, without the
-// workspace's own. A crate copied under third_party with a change is listed as
-// what it is a version of, for whoever looks for its vulnerabilities.
+// workspace's own.
 func CargoCrates(metadata []byte, pkg string, sums map[string]string) ([]Component, error) {
 	var m cargoMetadata
 	if err := json.Unmarshal(metadata, &m); err != nil {
@@ -445,16 +442,12 @@ func CargoCrates(metadata []byte, pkg string, sums map[string]string) ([]Compone
 				return nil, fmt.Errorf("the resolve names %s, which is not among the packages", d)
 			}
 			p := m.Packages[i]
-			copied := p.Source == nil && strings.Contains(strings.ReplaceAll(p.Manifest, `\`, "/"), "/third_party/")
-			if p.Source == nil && !copied {
+			if p.Source == nil {
 				continue // the workspace's own
 			}
 			c := Component{Name: p.Name, Version: p.Version, Purl: purl("cargo", p.Name, p.Version)}
 			if p.License != "" {
 				c.Licenses = []License{{Expression: p.License}}
-			}
-			if copied {
-				c.Properties = []Property{{Name: "cbb:cargo:changed", Value: "the crate with the patch beside its copy in the repository"}}
 			}
 			if s := sums[p.Name+" "+p.Version]; s != "" {
 				c.Hashes = []Hash{{Alg: "SHA-256", Content: s}}

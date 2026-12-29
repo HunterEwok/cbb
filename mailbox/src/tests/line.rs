@@ -207,7 +207,7 @@ fn an_answer_that_nobody_takes_is_cut_alone() {
     c.open(me).ok();
     c.put(me, 60, &vec![1; REQUEST_MAX as usize]).ok();
     let mut m = Many::to(&s);
-    let small = Limits { stream_window: 65_535, ..Limits::CHROME };
+    let small = Limits { stream_window: 65_535, ..Limits::CLIENT };
     m.c.h2 = Some(Connection::client(small));
     m.consumes = false;
     let live = m.live(me);

@@ -121,9 +121,9 @@ devices, and the link has no `fp`.
   nothing.
 - **The path is in no log**, of the server or of a device; `cbb global` and a bug report say only that there is one.
   Do not log it in a web server in front either: `access_log off` above.
-- **The devices connect like a browser**, and requests have random lengths. It is harder to tell them from visitors of a
-  web site, not impossible: a connection stays open for days, and a network that blocks the address of your server
-  blocks the way.
+- **The devices can be told from visitors of a web site.** Requests have random lengths, but the first message of a
+  connection is no browser's, and the connection stays open for days. A network can block by that, or by the address of
+  your server.
 
 ## A new path
 

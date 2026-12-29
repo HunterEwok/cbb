@@ -31,8 +31,8 @@ pub struct Limits {
 }
 
 impl Limits {
-    /// A client that opens the connection as Chrome does.
-    pub const CHROME: Limits = Limits {
+    /// A client: large windows, for long transfers over a far way.
+    pub const CLIENT: Limits = Limits {
         streams: 100,
         stream_window: 6_291_456,
         connection_window: 15_728_640,
@@ -836,7 +836,6 @@ impl Connection {
         if self.streams.len() >= self.limits.streams.min(self.peer.streams) as usize || self.out.len() > MOST_WAITING {
             return Err(Denied::Busy);
         }
-        // The order of Chrome.
         let pseudo = [(":method", method), (":authority", authority), (":scheme", "https"), (":path", path)];
         let id = self.number;
         self.head(id, &pseudo, fields, end)?;

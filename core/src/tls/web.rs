@@ -12,6 +12,8 @@
 //! nothing needs constant time. The keys are 2048 to 8192 bits, with an odd
 //! exponent from 3 to below 2^33, as webpki's other providers take them.
 
+use alloc::sync::Arc;
+use alloc::vec;
 use alloc::vec::Vec;
 
 use crypto_bigint::modular::{BoxedMontyForm, BoxedMontyParams};
@@ -19,11 +21,15 @@ use crypto_bigint::{BoxedUint, Odd};
 use der::asn1::UintRef;
 use der::{Decode, Reader, SliceReader};
 use rustls::SignatureScheme;
+use rustls::client::Resumption;
+use rustls::client::danger::ServerCertVerifier;
 use rustls::crypto::{CryptoProvider, SupportedKxGroup, WebPkiSupportedAlgorithms};
 use rustls::pki_types::{AlgorithmIdentifier, InvalidSignature, SignatureVerificationAlgorithm, alg_id};
 use sha2::{Digest, Sha256, Sha384, Sha512};
 
 use super::provider::{EcdsaP256Sha256, TLS13_AES_256_GCM_SHA384};
+use super::{Clock, TlsError};
+use crate::error::{Error, Result};
 
 /// The members' provider that also connects to a public web server and verifies
 /// it: with AES-256-GCM and SHA-384, and with P-256 and P-384 for a server that
@@ -33,6 +39,20 @@ pub fn provider() -> CryptoProvider {
     p.cipher_suites.push(TLS13_AES_256_GCM_SHA384);
     p.kx_groups.extend([&super::nist::P256 as &dyn SupportedKxGroup, &super::nist::P384]);
     CryptoProvider { signature_verification_algorithms: ALGORITHMS, ..p }
+}
+
+/// The configuration of a client of a web server that this verifies. The client
+/// speaks one protocol, shows no certificate and resumes no connection.
+pub fn client(verifier: Arc<dyn ServerCertVerifier>, protocol: &[u8], clock: &Clock) -> Result<rustls::ClientConfig> {
+    let mut cfg = rustls::ClientConfig::builder_with_details(Arc::new(provider()), clock.clone())
+        .with_protocol_versions(&[&rustls::version::TLS13])
+        .map_err(|e| Error::with(crate::en!("cannot set up TLS"), TlsError(e)))?
+        .dangerous()
+        .with_custom_certificate_verifier(verifier)
+        .with_no_client_auth();
+    cfg.alpn_protocols = vec![protocol.to_vec()];
+    cfg.resumption = Resumption::disabled();
+    Ok(cfg)
 }
 
 static ALGORITHMS: WebPkiSupportedAlgorithms = WebPkiSupportedAlgorithms {
