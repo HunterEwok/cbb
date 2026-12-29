@@ -80,9 +80,9 @@ def environment(target, **more):
     return env
 
 
-def run(command, path, cwd=TREE, env=None, minutes=120, asks=False):
-    """Runs a program to its end, with its output in the log `path`: how it ended, and
-    None when it had to be stopped. One that `asks` hears of the stop first and may put
+def run(command, path, cwd=TREE, env=None, minutes=120, asks=False, enough=lambda: False):
+    """Runs a program to its end, or until its log says `enough`, with its output in the
+    log `path`: how it ended, and None when it had to be stopped. One that `asks` hears of the stop first and may put
     away what it made, the others end with all their children."""
     with path.open("a") as out:
         p = subprocess.Popen(command, cwd=cwd, env=env, stdout=out, stderr=out, stdin=subprocess.DEVNULL,
@@ -94,9 +94,9 @@ def run(command, path, cwd=TREE, env=None, minutes=120, asks=False):
                 break
             except subprocess.TimeoutExpired:
                 pass
-            if not told and (STOP.is_set() or time.time() > end):
+            if not told and ((done := enough()) or STOP.is_set() or time.time() > end):
                 told = time.time()
-                if not STOP.is_set():
+                if not done and not STOP.is_set():
                     out.write(f"\nerror: not over after {minutes} minutes\n")
                     out.flush()
                 if asks:

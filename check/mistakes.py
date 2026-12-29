@@ -16,6 +16,9 @@ from suites import broken
 
 WORKERS = max(1, min(8, CPUS // 4))
 MINUTES = 15  # of the tests of one mistake, before they count as hanging
+# What the other tests of a mistake still have once one of them noticed it. Some then
+# wait for what never comes, and nothing more is to be learned from them.
+REST = 60
 
 
 def planted(tree, changes):
@@ -35,8 +38,9 @@ def planted(tree, changes):
 class Look:
     """The tests with one mistake, or with none."""
 
-    def __init__(self, number, name, sets, env, changes):
+    def __init__(self, number, name, sets, env, changes, usual):
         self.number, self.name, self.sets, self.env, self.changes = number, name, sets, env, changes
+        self.usual = usual  # what fails without a mistake, as far as that is known
         self.trouble, self.failed, self.took = None, {}, 0
 
     def go(self, tree, target):
@@ -67,25 +71,42 @@ class Look:
         if run([*cargo[:4], *which, "--no-run"], log, tree, env):
             self.trouble = f"it does not build, see {log}"
             return
-        code = run(cargo, log, tree, env, MINUTES)
-        failed = [x for x in broken(log.read_text(errors="replace")) if not x.startswith("error")]
-        if code is None:
+        noticed = []
+
+        def new():
+            usual = self.usual.get(key(which, self.env))
+            return self.changes and usual is not None and [x for x in names(log) if x not in usual]
+
+        def enough():
+            if not noticed and new():
+                noticed.append(time.time())
+            return bool(noticed) and time.time() - noticed[0] > REST
+
+        code = run(cargo, log, tree, env, MINUTES, enough=enough)
+        failed = names(log)
+        if code is None and not noticed:
             failed.append("the tests hang")
         elif code and not failed:
             failed.append("the tests ended early")
         self.failed[key(which, self.env)] = failed
+        if not self.changes and not STOP.is_set():
+            self.usual[key(which, self.env)] = failed
 
-    def verdict(self, usual):
+    def verdict(self):
         """What the tests made of it, without those that fail anyway."""
         if self.trouble:
             return "NOT RUN", self.trouble
         everything = [x for failed in self.failed.values() for x in failed]
         if not self.changes:
             return ("FAILED" if everything else "ok"), ", ".join(everything[:9]) or "they pass"
-        new = [x for which, failed in self.failed.items() for x in failed if x not in usual.get(which, [])]
+        new = [x for which, failed in self.failed.items() for x in failed if x not in self.usual.get(which, [])]
         if new:
             return "caught", ", ".join(new)[:200]
         return "MISSED", f"only what fails anyway: {', '.join(everything)[:160]}" if everything else "all tests pass"
+
+
+def names(log):
+    return [x for x in broken(log.read_text(errors="replace")) if not x.startswith("error")]
 
 
 def key(which, env):
@@ -99,10 +120,12 @@ def number_of(name):
 
 def run_mistakes(only):
     """The names of those that the tests missed, and of those that did not run."""
-    chosen = [Look(n, f"mistake {n}, {name}", sets, env, changes) for n, (name, sets, env, changes)
+    usual = {}
+    chosen = [Look(n, f"mistake {n}, {name}", sets, env, changes, usual) for n, (name, sets, env, changes)
               in enumerate(PLANTED, 1) if not only or n in only]
     sets = {key(s, look.env): (s, look.env) for look in chosen for s in look.sets}
-    plain = [Look(90 + n, f"no mistake: {shlex.join(s)}", [s], env, []) for n, (s, env) in enumerate(sets.values())]
+    plain = [Look(900 + n, f"no mistake: {shlex.join(s)}", [s], env, [], usual)
+             for n, (s, env) in enumerate(sets.values())]
     result(f"PLANTED MISTAKES, {len(chosen)}, and {len(plain)} times the tests without one, {WORKERS} at a time",
            MISTAKES)
     # What does not fit the code any more is known at once.
@@ -137,11 +160,9 @@ def run_mistakes(only):
         DOING[MISTAKES] = f"mistakes {len(done)} of {len(plain + chosen)}"
         time.sleep(0.5)
     DOING.pop(MISTAKES, None)
-    # Only now is it known what fails without a mistake.
-    usual = {which: failed for look in plain for which, failed in look.failed.items()}
     missed, lost = [], []
     for look in plain + chosen:
-        word, why = look.verdict(usual) if look in done else ("NOT RUN", "the check ended before")
+        word, why = look.verdict() if look in done else ("NOT RUN", "the check ended before")
         if look in chosen:
             (missed if word == "MISSED" else lost if word == "NOT RUN" else []).append(look.name)
         result(f"  {word:<8} {look.name}: {why} ({long(look.took)})", MISTAKES)
