@@ -162,20 +162,18 @@ The containers (C4 level 2): the programs of a group and how they talk.
 The Rust program `cbb` (`member/`) is the one member on every device, a computer as
 much as a router: the group, sync, records, seals, admitting devices, commands and the
 control socket. What needs Go stays in Go, in `cbb-helper` (`cmd/cbb-helper`,
-`internal/helper`): device keys in the TPM, the checks of an Android phone's key attestation and of
-a TPM's (`attest-android`, `attest-tpm` and the like), the session agent (the desktops'
-clipboards, remote paste into desktop sessions and Windows, quick actions), TVs and the
-Bluetooth keyboard.
+`internal/helper`): the checks of an Android phone's key attestation and of a TPM's
+(`attest-android`, `attest-tpm` and the like), the session agent (the desktops' clipboards,
+remote paste into desktop sessions and Windows, quick actions), TVs and the Bluetooth keyboard.
 
 - **Started by `cbb` only.** `cbb` starts `cbb-helper` as its child, from beside its own
   program (a build with the test hooks takes `CBB_HELPER` instead, empty for none), and talks to it only over the child's
   standard input and output, the pipes it inherits; the helper logs to its standard error,
   which goes to `cbb`'s log. No socket or pipe has a name, so no other process can ask the
-  helper for anything, and above all for a signature with a device's key. Started by hand,
-  on a terminal or with arguments, the helper refuses to run.
-- **Checked before it starts.** The helper signs with the device's keys, so `cbb` trusts
-  it no less than itself: on Unix the program, its links followed, and its folder belong
-  to root, to `cbb`'s user or to the owner of `cbb`'s own program, and neither group nor
+  helper for anything. Started by hand, on a terminal or with arguments, the helper refuses to run.
+- **Checked before it starts.** The helper gets the clipboard, types into programs and tells `cbb`
+  whether another device's proof is genuine, so `cbb` trusts it no less than itself:
+  on Unix the program, its links followed, and its folder belong to root, to `cbb`'s user or to the owner of `cbb`'s own program, and neither group nor
   others may write to them (`cbb`'s own folder counts as trusted); on Windows the
   installer's Program Files folder stands for that. The helper gets only the environment
   it needs: the variables that start with `CBB_` and a short list for Go, PC/SC, D-Bus

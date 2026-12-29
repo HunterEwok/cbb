@@ -306,7 +306,7 @@ def draw_design():
     sv = d.card(260, 90, 'desktop', 'cbb service (Rust)', 'member protocol, sync, records, keys', w=340, cls='key')
     bus = 160
     bx = [96, 260, 424]
-    kids = [d.box(bx[0], 235, 'cbb-helper (Go)', ['TPM keys, attestation', 'checks, TVs, the', 'Bluetooth keyboard'], w=156),
+    kids = [d.box(bx[0], 235, 'cbb-helper (Go)', ['checks of attestations,', 'TVs, the Bluetooth', 'keyboard'], w=156),
             d.box(bx[1], 235, 'Control clients', ['cbb CLI,', 'tray app,', 'Mac app'], w=156),
             d.box(bx[2], 235, 'Session agent', ['in cbb-helper: the', "desktop's clipboard,", 'remote paste'], w=156)]
     d.edge([bottom(sv), (260, bus)], 'home', end=False)

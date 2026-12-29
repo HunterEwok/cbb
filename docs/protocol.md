@@ -790,7 +790,7 @@ service, `member/src/tpm.rs` and `member/src/sekey.rs`, with which `cbb` uses th
 Secure Enclave itself, and `cbb_core::attest`. The service and the phones do not use them for the bus's keys, and no
 device sends another its proof yet ([On the bus](bus.md#not-built)).
 
-- **Keys in a TPM.** `cbb-helper` makes a key in the TPM 2.0 at `/dev/tpmrm0` when it may open it (the
+- **Keys in a TPM.** `internal/tpmkey` makes a key in the TPM 2.0 at `/dev/tpmrm0` when it may open it (the
   installer lets the service do so): an ECC P-256 signing key under the TPM's ECC storage root key
   (the TCG template, made again each time), fixed to that TPM and its parent, used without a
   password. The program keeps the key's TPM blob, its public and private parts, which loads only in
