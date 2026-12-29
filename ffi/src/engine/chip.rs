@@ -25,7 +25,7 @@ pub type ChipMakeFn =
 /// Has the chip sign the `len` bytes at `bytes` with the key of `reference` once
 /// the person confirmed it. Returns at once; `cbb_chip_signed` answers `request`.
 /// The person is asked anew for a `purpose` of 0, a group made here, and 1, one
-/// that moves here; for 2, a change, a confirmation of the last 30 seconds does.
+/// that moves here; for 2, a change, a confirmation of the last 30 seconds may do.
 pub type ChipSignFn = unsafe extern "C" fn(
     ctx: *mut core::ffi::c_void,
     request: u64,

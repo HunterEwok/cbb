@@ -72,7 +72,7 @@ class KeystoreOwnerChipTest {
     private fun strongBox(there: Boolean) =
         shadowOf(context.packageManager).setSystemFeature(PackageManager.FEATURE_STRONGBOX_KEYSTORE, there)
 
-    private fun refused(chip: OwnerChip = this.chip): ChipFailure = assertThrows(ChipFailure::class.java) { ChipOwnerKey(chip, KeepWindow(0)) {}.make() }
+    private fun refused(chip: OwnerChip = this.chip): ChipFailure = assertThrows(ChipFailure::class.java) { ChipOwnerKey(chip) { it }.make() }
         .also { assertEquals("no key stays", emptyMap<String, KeyGenParameterSpec>(), Fake.keys) }
 
     @Test
@@ -84,7 +84,7 @@ class KeystoreOwnerChipTest {
         assertEquals(KeyProperties.PURPOSE_SIGN, s.purposes)
         assertArrayEquals(arrayOf(KeyProperties.DIGEST_NONE), s.digests)
         assertTrue(s.isUserAuthenticationRequired)
-        assertEquals(30, s.userAuthenticationValidityDurationSeconds)
+        assertEquals(0, s.userAuthenticationValidityDurationSeconds)
         assertEquals(KeyProperties.AUTH_BIOMETRIC_STRONG or KeyProperties.AUTH_DEVICE_CREDENTIAL, s.userAuthenticationType)
         assertFalse(s.isInvalidatedByBiometricEnrollment)
         assertTrue(s.isUnlockedDeviceRequired)
@@ -147,8 +147,20 @@ class KeystoreOwnerChipTest {
     fun signsTheBytesAsTheyAre() {
         chip.make(NAME)
         val bytes = ByteArray(ChipOwnerKey.MOST) { it.toByte() }
-        assertArrayEquals(ByteArray(ChipOwnerKey.SIGNATURE) { 9 }, chip.signer(NAME)(bytes))
+        val signer = chip.signer(NAME)
+        signer.update(bytes)
+        assertArrayEquals(ByteArray(ChipOwnerKey.SIGNATURE) { 9 }, signer.sign())
         assertArrayEquals(bytes, Fake.signed)
+    }
+
+    /** A key that one confirmation opens for a time is not used. */
+    @Test
+    fun aKeyThatServesForATimeIsNotUsed() {
+        chip.make(NAME)
+        Fake.seconds = 30
+        val f = assertThrows(ChipFailure::class.java) { chip.signer(NAME) }
+        assertEquals(ChipFailure.Kind.LOST, f.kind)
+        assertTrue(f.cause is Keys.OldKey)
     }
 
     @Test
@@ -194,7 +206,11 @@ private object Fake {
     var public = INFO
     var signed = ByteArray(0)
 
+    /** How long one confirmation serves. */
+    var seconds = 0
+
     fun reset() {
+        seconds = 0
         keys.clear()
         strongBox = null
         tee = null
@@ -239,6 +255,8 @@ private object Fake {
         override fun <T : KeySpec> engineGetKeySpec(key: Key, kind: Class<T>): T {
             val info = ReflectionHelpers.newInstance(KeyInfo::class.java)
             ReflectionHelpers.setField(info, "mSecurityLevel", level)
+            ReflectionHelpers.setField(info, "mUserAuthenticationRequired", true)
+            ReflectionHelpers.setField(info, "mUserAuthenticationValidityDurationSeconds", seconds)
             return kind.cast(info)!!
         }
     }

@@ -13,30 +13,33 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ExecutionException
 
 /**
- * Asks for the fingerprint, the face or the screen lock before the key of the
- * group owner opens (OwnerKey), once for Keys.KEEP_SECONDS. Only the
- * system's own authentication lets the key open.
+ * Asks for the fingerprint, the face or the screen lock before a key of the
+ * group owner serves ([OwnerKey], [ChipOwnerKey]). Only the system's own
+ * authentication lets the key serve: from Android 11 on for the one operation
+ * that the question is about, on Android 10 for Keys.KEEP_SECONDS.
  */
 class Authenticator {
     /** The user cancelled, or authentication failed for good. */
     class Cancelled(message: String) : Exception(message)
 
     /**
-     * Shows the prompt and returns once the person confirmed. It waits for
-     * them, so it runs off the main thread, as the engine calls its host.
+     * Shows the prompt and returns once the person confirmed: the operation of
+     * a key that the Keystore lets through now, which is the one of [operation].
+     * Without one, on Android 10, it returns null. It waits for the person, so
+     * it runs off the main thread, as the engine calls its host.
      */
-    fun authorize(context: Context, title: String) {
+    fun authorize(context: Context, title: String, operation: BiometricPrompt.CryptoObject?): BiometricPrompt.CryptoObject? {
         check(Looper.myLooper() != Looper.getMainLooper()) { "the person is asked off the main thread" }
         val cancel = CancellationSignal()
-        val done = CompletableFuture<Unit>()
+        val done = CompletableFuture<BiometricPrompt.CryptoObject?>()
         context.mainExecutor.execute {
             try {
-                prompt(context, title, cancel, done)
+                prompt(context, title, operation, cancel, done)
             } catch (e: Exception) {
                 done.completeExceptionally(e)
             }
         }
-        try {
+        return try {
             done.get()
         } catch (e: ExecutionException) {
             throw e.cause ?: e
@@ -51,8 +54,9 @@ class Authenticator {
     private fun prompt(
         context: Context,
         title: String,
+        operation: BiometricPrompt.CryptoObject?,
         cancel: CancellationSignal,
-        done: CompletableFuture<Unit>,
+        done: CompletableFuture<BiometricPrompt.CryptoObject?>,
     ) {
         val b = BiometricPrompt.Builder(context).setTitle(title)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -63,13 +67,18 @@ class Authenticator {
         }
         val callback = object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                done.complete(Unit)
+                done.complete(result.cryptoObject)
             }
 
             override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                 done.completeExceptionally(Cancelled(errString.toString()))
             }
         }
-        b.build().authenticate(cancel, context.mainExecutor, callback)
+        val question = b.build()
+        if (operation == null) {
+            question.authenticate(cancel, context.mainExecutor, callback)
+        } else {
+            question.authenticate(operation, cancel, context.mainExecutor, callback)
+        }
     }
 }

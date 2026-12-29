@@ -733,7 +733,7 @@ prompt, and the service checks that confirmation itself, never what the caller s
 - **This device itself** (muting or unmuting it, its own sync): no prompt.
 - **The group's everyday changes** (removing or renaming a device, muting
   another device, sending remote pastes, the quick actions, updates): one confirmation lasts
-  30 seconds, on computers and phones alike. None of them lets a device in, sends copies anywhere new or lets anything type
+  30 seconds, on computers and phones alike; from Android 11 on each change asks. None of them lets a device in, sends copies anywhere new or lets anything type
   on this computer.
 - **What cannot be undone, changes who holds the group, or lets another device in for good**
   (making a group, leaving it, recovering its root, making a device an admin, whether the group requires attestation;
@@ -811,11 +811,11 @@ prompt exits with 75 and the apps say nothing. What needs root itself still does
 an update, and joining a group, where `cbb` writes the service's files. Any program of the
 user may start a confirmation, but only the system's prompt passes it, and within the 30
 seconds only the everyday changes go through without one. The phones do the same with their
-own keys, for the same 30 seconds: on the iPhone one Face ID, on Android the app's own prompt
-(fingerprint, face or PIN), never the screen unlock alone and never on a locked phone, on
-HarmonyOS the system's prompt and on Aurora OS the admin PIN; the group's root key on Android
-asks at each signature. An Android admin key made before 0.6.4 keeps the five minutes the
-Keystore was given when it was made.
+own keys: for 30 seconds on the iPhone with one Face ID, on HarmonyOS with the system's prompt and
+on Aurora OS with the admin PIN. Android asks for each change (fingerprint, face or PIN), and the
+Keystore lets the key serve for that one operation alone; Android 10, which cannot do that for the screen
+lock, gives 30 seconds after the app's own prompt. The screen unlock alone never confirms, and nothing
+does on a locked phone.
 
 ### Images and files
 

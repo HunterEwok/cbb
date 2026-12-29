@@ -2040,3 +2040,5 @@ apps/desktop/invite_test.go TestInviteStateAsCbbWritesIt: cbb no longer writes t
 apps/desktop/invite_test.go TestReadAppInvite: the file with the state of an invitation is gone; TestInvite and TestInviteEnds take the state from the service
 apps/desktop/join_test.go TestReadAppJoin: the file with the state of a joining is gone; TestJoinInvite takes the state from the service
 member/src/group_cli.rs pair_and_invite_ask_the_service_what_their_usage_says: both commands follow the service while they run; member/src/invite_cli/tests.rs a_wrong_use_asks_the_service_nothing and the_main_device_shows_the_fingerprint_and_asks keep what it checked
+apps/android/app/src/test/kotlin/tools/cbb/ChipOwnerKeyTest.kt oneConfirmationServesFor30Seconds: the chip asks for each signature; asksForEachSignature tests it, and OwnerKeysTest.kt oneConfirmationServesFor30SecondsOnAndroid10 the 30 seconds where they stay
+apps/android/app/src/test/kotlin/tools/cbb/ChipOwnerKeyTest.kt asksAgainWhenTold: the chip asks each time, so nobody tells it to ask again; asksForEachSignature tests that and a person who declines

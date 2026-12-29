@@ -4,6 +4,7 @@
 package tools.cbb
 
 import android.content.Context
+import android.hardware.biometrics.BiometricPrompt
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.provider.Settings as SystemSettings
@@ -406,28 +407,41 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         }
     }
 
-    /** Asks the user, on the activity open now, before the key of the group owner opens for reason. */
-    private fun ask(reason: Int) {
+    /** Asks the user, on the activity open now, before a key of the group owner does operation for reason ([Confirm]). */
+    private fun ask(reason: Int, operation: BiometricPrompt.CryptoObject?): BiometricPrompt.CryptoObject? {
         val ui = activity ?: throw Failure(Failure.Kind.NO_SCREEN)
-        authenticator.authorize(ui, ui.getString(reason))
+        return authenticator.authorize(ui, ui.getString(reason), operation)
     }
+
+    /** The keys that the keys of the group owner are sealed to, on the main device. */
+    private val ownerKeys = OwnerKeys(context, File(file.parentFile, "owner-key-again"))
+
+    /** The key of the group owner that the engine wanted last asks too little to be used ([Keys.OldKey]). */
+    @Volatile private var ownerKeyIsOld = false
 
     /** The YubiKey the engine reaches through host.transmit now; null outside a card step. */
     @Volatile private var card: CardLink? = null
 
     /** What the phone does for the engine (Engine.Host). */
     private inner class Host : Engine.ChipHost {
-        /** The owner key that the Keystore makes itself, under the same confirmation as the key that seals. */
-        private val chip = ChipOwnerKey(KeystoreOwnerChip(context), OwnerKey.window) { ask(asked().reason) }
+        /** The owner key that the Keystore makes itself. */
+        private val chip = ChipOwnerKey(KeystoreOwnerChip(context)) { signature ->
+            val confirmed = ask(asked().reason, BiometricPrompt.CryptoObject(signature))
+            checkNotNull(confirmed?.signature) { "the system confirmed no signature of the key" }
+        }
 
         private fun asked() = signing.latest() ?: throw IllegalStateException("the group's key opens only for an action the person asked for")
 
-        override fun ownerKey(open: Boolean, bytes: ByteArray): ByteArray = OwnerKey.used {
+        override fun ownerKey(open: Boolean, bytes: ByteArray): ByteArray {
             val s = asked()
-            // The engine asks for a seal only where no group of this phone has a key yet.
-            if (!open) Keys.makeOwner(context)
-            val key = Keys.owner(context) { ask(s.reason) } ?: throw Engine.OwnerKeyLost()
-            if (open) key.open(bytes) else key.seal(bytes)
+            val confirm: Confirm = { ask(s.reason, it) }
+            ownerKeyIsOld = false
+            return try {
+                if (open) ownerKeys.open(bytes, confirm) else ownerKeys.seal(bytes, confirm)
+            } catch (e: Engine.OwnerKeyLost) {
+                ownerKeyIsOld = e.cause is Keys.OldKey
+                throw e
+            }
         }
 
         override fun chipMake(): Engine.ChipKey {
@@ -442,7 +456,9 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
 
         override fun chipSign(bytes: ByteArray, reference: ByteArray, purpose: Engine.ChipPurpose, answer: (Result<ByteArray>) -> Unit) {
             asked()
-            chip.sign(bytes, String(reference), reason = "", askAgain = purpose != Engine.ChipPurpose.CHANGE) { r ->
+            ownerKeyIsOld = false
+            chip.sign(bytes, String(reference)) { r ->
+                if (r.exceptionOrNull()?.cause is Keys.OldKey) ownerKeyIsOld = true
                 answer(r.recoverCatching { throw if (it is ChipFailure) told(it) else it })
             }
         }
@@ -488,7 +504,12 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     /** Sends request to the engine; its error answer throws Engine.Failure. On the caller's IO thread. */
     private fun call(request: Request): Response {
         val e = synchronized(lock) { engine } ?: throw Failure(Failure.Kind.UNREACHABLE)
-        return e.call(request)
+        return try {
+            e.call(request)
+        } catch (x: Engine.Failure) {
+            if (x.code == "records/key_lost" && ownerKeyIsOld) x.initCause(Keys.OldKey())
+            throw x
+        }
     }
 
     /**
@@ -590,9 +611,8 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         synchronized(lock) { engine.also { engine = null } }?.close()
         // The member key goes too: removing the phone's record revokes it,
         // so a phone that joined again with it would be refused.
-        for (alias in listOf(Keys.ROOT, Keys.MEMBER)) {
-            runCatching { Keys.remove(alias) }.onFailure { Log.w(TAG, "removing the key $alias", it) }
-        }
+        runCatching { ownerKeys.forget() }.onFailure { Log.w(TAG, "removing the keys of the main device", it) }
+        runCatching { Keys.remove(Keys.MEMBER) }.onFailure { Log.w(TAG, "removing the member key", it) }
         memberMark.delete()
     }
 
@@ -695,7 +715,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         check(!hasGroup) { "this phone is in a group already" }
         Log.i(TAG, "making a group")
         Keys.checkOwner(context)
-        // A new group asks anew, whatever the person confirmed before.
+        // On Android 10 too a new group asks anew, whatever the person confirmed before.
         OwnerKey.window.close()
         return asking(R.string.create_group) {
             val opened = call(Request(process_open = ProcessOpen(create_group = ProcessOpen.CreateGroup(name = validName(deviceName))))).process_open
@@ -1339,7 +1359,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     suspend fun changeRoot() {
         val p = changing ?: throw Failure(Failure.Kind.UNREACHABLE)
         Keys.checkOwner(context)
-        // It asks anew, whatever the person confirmed before.
+        // On Android 10 too it asks anew, whatever the person confirmed before.
         OwnerKey.window.close()
         asking(R.string.reason_change_root) {
             call(Request(process_answer = ProcessAnswer(process = p, version = changeVersion, confirm = true)))

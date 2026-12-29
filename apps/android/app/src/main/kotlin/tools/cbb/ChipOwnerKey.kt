@@ -7,13 +7,11 @@ import android.app.KeyguardManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
-import android.os.SystemClock
 import android.security.KeyStoreException
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyInfo
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
-import android.security.keystore.UserNotAuthenticatedException
 import java.security.KeyFactory
 import java.security.KeyPairGenerator
 import java.security.KeyStore
@@ -62,11 +60,8 @@ interface OwnerChip {
     /** Makes a key under name, without asking the person; returns its public key. */
     fun make(name: String): ByteArray
 
-    /**
-     * Readies the key under name, and returns what signs with it. Throws
-     * UserNotAuthenticatedException when the person has to confirm first.
-     */
-    fun signer(name: String): (ByteArray) -> ByteArray
+    /** Readies one signature with the key under name, which the person then has to confirm. */
+    fun signer(name: String): Signature
 
     /** The names of all keys whose name begins with [ChipOwnerKey.PREFIX]. */
     fun names(): List<String>
@@ -76,20 +71,15 @@ interface OwnerChip {
 
 /**
  * Makes owner keys of a group in the phone's chip, which never lets them out,
- * and signs with them after the person confirmed ([confirm], which waits for
- * them off the main thread and throws Authenticator.Cancelled).
- *
- * One confirmation serves until [window] closes. The Keystore takes any
- * authentication of the last seconds, the screen unlock too, so the app asks
- * itself, as [OwnerKey] does; with the window of that key one confirmation
- * serves both. One signature is made at a time.
+ * and signs with them after the person confirmed. [confirm] asks them for the
+ * one signature it is given, and returns that signature, which the Keystore
+ * lets through then; it waits for them off the main thread, and throws
+ * Authenticator.Cancelled. One signature is made at a time.
  */
 class ChipOwnerKey(
     private val chip: OwnerChip,
-    private val window: KeepWindow,
-    private val now: () -> Long = SystemClock::elapsedRealtime,
     private val worker: ExecutorService = Executors.newSingleThreadExecutor { Thread(it, "cbb-owner-key").apply { isDaemon = true } },
-    private val confirm: (reason: String) -> Unit,
+    private val confirm: (signature: Signature) -> Signature,
 ) {
     /** A new key: the name that the Keystore keeps it under, and its public key. */
     class Made(val name: String, val publicKey: ByteArray)
@@ -114,10 +104,9 @@ class ChipOwnerKey(
 
     /**
      * Signs bytes as they are with the key under name, and answers exactly
-     * once, on any thread, with the signature or a ChipFailure. The person
-     * reads reason; with askAgain they are asked also while the window is open.
+     * once, on any thread, with the signature or a ChipFailure.
      */
-    fun sign(bytes: ByteArray, name: String, reason: String, askAgain: Boolean, answer: (Result<ByteArray>) -> Unit) {
+    fun sign(bytes: ByteArray, name: String, answer: (Result<ByteArray>) -> Unit) {
         val request = Request(answer)
         val refusal = synchronized(lock) {
             when {
@@ -125,8 +114,7 @@ class ChipOwnerKey(
                 going != null -> "another signature waits for the person"
                 else -> {
                     going = request
-                    if (askAgain) forgetConfirmation()
-                    request.work = worker.submit { finish(request, runCatching { told { signature(request, bytes, name, reason) } }) }
+                    request.work = worker.submit { finish(request, runCatching { told { signature(request, bytes, name) } }) }
                     null
                 }
             }
@@ -145,9 +133,6 @@ class ChipOwnerKey(
         request.work?.cancel(true)
     }
 
-    /** Asks before the next signature, though the window is open. */
-    fun forgetConfirmation() = window.close()
-
     /** Deletes the key under name; nothing when there is none. */
     fun forget(name: String) {
         require(name.startsWith(PREFIX)) { "$name is no owner key" }
@@ -163,38 +148,23 @@ class ChipOwnerKey(
         for (n in chip.names()) if (n.startsWith(PREFIX) && n !in names) chip.remove(n)
     }
 
-    private fun signature(request: Request, bytes: ByteArray, name: String, reason: String): ByteArray {
-        val open = window.isOpen(now())
-        // A key that is gone is told before the person is asked for it.
-        val early = try {
-            chip.signer(name)
-        } catch (e: UserNotAuthenticatedException) {
-            null
+    private fun signature(request: Request, bytes: ByteArray, name: String): ByteArray {
+        // A key that is gone is told here, before the person is asked for it.
+        val confirmed = confirm(chip.signer(name))
+        synchronized(lock) {
+            if (going !== request) throw Authenticator.Cancelled("the app took the question away")
         }
-        val sign = if (open && early != null) {
-            early
-        } else {
-            confirm(reason)
-            synchronized(lock) {
-                if (going !== request) throw Authenticator.Cancelled("the app took the question away")
-                window.opened(now())
-            }
-            chip.signer(name)
-        }
-        val signature = sign(bytes)
+        confirmed.update(bytes)
+        val signature = confirmed.sign()
         if (signature.size != SIGNATURE) throw own(ChipFailure.Kind.UNSUPPORTED, "a signature of ${signature.size} bytes")
         return signature
     }
 
-    /**
-     * Answers request, unless it was answered. A confirmation that did not
-     * end in a signature is not used again.
-     */
+    /** Answers request, unless it was answered. */
     private fun finish(request: Request, result: Result<ByteArray>) {
         synchronized(lock) {
             if (going !== request) return
             going = null
-            if (result.isFailure) forgetConfirmation()
         }
         request.answer(result)
     }
@@ -281,36 +251,25 @@ class KeystoreOwnerChip(
             // ML-DSA hashes itself.
             .setDigests(KeyProperties.DIGEST_NONE)
             .setIsStrongBoxBacked(strongBox)
-            .apply(::authenticate)
+            // An Android older than this one has no ML-DSA either.
+            .apply { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) Keys.asksForEach(this) }
             .build()
         KeyPairGenerator.getInstance(ALGORITHM, PROVIDER).apply { initialize(spec) }.generateKeyPair()
     }
 
-    /** The same rules as for the key that the owner's keys are sealed to (Keys.makeOwner). */
-    private fun authenticate(b: KeyGenParameterSpec.Builder) {
-        b.setUserAuthenticationRequired(true)
-        b.setInvalidatedByBiometricEnrollment(false)
-        b.setUnlockedDeviceRequired(true)
-        // An Android older than this one has no ML-DSA either.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            b.setUserAuthenticationParameters(Keys.KEEP_SECONDS, KeyProperties.AUTH_BIOMETRIC_STRONG or KeyProperties.AUTH_DEVICE_CREDENTIAL)
-        }
-    }
+    private fun info(key: PrivateKey): KeyInfo = KeyFactory.getInstance(ALGORITHM, PROVIDER).getKeySpec(key, KeyInfo::class.java)
 
     private fun inHardware(key: PrivateKey): Boolean {
-        val info = KeyFactory.getInstance(ALGORITHM, PROVIDER).getKeySpec(key, KeyInfo::class.java)
+        val info = info(key)
         return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
             (info.securityLevel == KeyProperties.SECURITY_LEVEL_STRONGBOX || info.securityLevel == KeyProperties.SECURITY_LEVEL_TRUSTED_ENVIRONMENT)
     }
 
-    override fun signer(name: String): (ByteArray) -> ByteArray {
+    override fun signer(name: String): Signature {
         val key = store().getKey(name, null) as? PrivateKey
             ?: throw ChipFailure(ChipFailure.Kind.LOST, IllegalStateException("the Keystore has no key $name"))
-        val s = Signature.getInstance(ALGORITHM).apply { initSign(key) }
-        return { bytes ->
-            s.update(bytes)
-            s.sign()
-        }
+        if (Keys.asksForATime(info(key))) throw ChipFailure(ChipFailure.Kind.LOST, Keys.OldKey())
+        return Signature.getInstance(ALGORITHM).apply { initSign(key) }
     }
 
     override fun names(): List<String> = store().aliases().toList().filter { it.startsWith(ChipOwnerKey.PREFIX) }

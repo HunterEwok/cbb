@@ -1317,6 +1317,7 @@ class AppModel(private val app: Context) {
                 e.code == "clip/no_files" -> R.string.error_no_files
                 e.code == "records/newer" -> R.string.error_saved_newer
                 e.code == "records/older" -> R.string.why_group_older_t
+                e.code == "records/key_lost" && e.cause is Keys.OldKey -> R.string.error_old_key
                 e.code == "records/key_lost" -> R.string.why_key_lost_t
                 e.code == "records/damaged" || e.code == "bus/broken_record" -> R.string.error_saved_damaged
                 e.code == "records/full" -> R.string.error_storage_full
@@ -1341,7 +1342,6 @@ class AppModel(private val app: Context) {
             }
             is LiveGroup.BelowKeyLevel -> R.string.key_level_own_key
             is Keys.NoScreenLock -> R.string.error_no_screen_lock
-            is Keys.OldKey -> R.string.error_old_key
             is Authenticator.Cancelled -> R.string.error_not_authenticated
             is java.io.IOException -> R.string.error_unreachable
             else -> R.string.error_generic

@@ -102,8 +102,16 @@ bytes: the random key inside the record `Owner`.
 
 - **Before the group exists** the engine seals these bytes, opens them at once and compares
   (`ffi/src/engine/owner.rs`). A key that would not open later never comes to own a group.
-- **One confirmation** does for 30 seconds, so making a group asks once. The opened bytes are not
-  kept for that time: each change of the group opens them again.
+- **Making a group asks once**, and so does each change of it: the opened bytes are not kept, so every change
+  opens them again. On an iPhone, HarmonyOS, Aurora OS and Android 10 one confirmation does for the changes of the next 30 seconds.
+  From Android 11 on the Keystore asks for each operation of its own (`Authenticator.kt`).
+- **To seal asks nobody** on an iPhone, which takes a public key for it, and from Android 11 on. There the app
+  draws the AES key, seals with it, gives it to the Keystore, which only opens with it and never lets it out, and erases it. The
+  bytes that it seals are in the app's memory at that moment too. Android 11 takes no key into StrongBox, so a phone that has one makes
+  the key there and asks once more when a group is made.
+- **A phone that went from Android 10 to a newer one** keeps its group (`OwnerKeys.kt`). The first change there opens the
+  old key once more and seals the same bytes to a new key that asks for each operation. The old one goes once the new one has
+  opened them, so a phone that stops on the way always has one that does.
 - **A person who declines** is no error of the key: the app says so quietly, and nothing changed.
 - **A new key comes with each sealing**, in place of the one before. The app makes none by itself: the
   engine asks for a sealing only once it knows that the phone is in no group, so the key of a group that
@@ -120,7 +128,7 @@ bytes: the random key inside the record `Owner`.
 | System | The key | Confirms |
 |---|---|---|
 | iPhone, iPad | P-256 in the Secure Enclave, ECIES with AES-GCM (`OwnerKey.swift`) | Face ID, Touch ID or the passcode |
-| Android | AES-256-GCM in the Keystore, in StrongBox when there is one (`OwnerKey.kt`) | Fingerprint, face or the screen lock |
+| Android | AES-256-GCM in the Keystore, in StrongBox when there is one (`OwnerKeys.kt`) | Fingerprint, face or the screen lock |
 | HarmonyOS | AES-256-GCM in HUKS (`cpp/keys.cpp`) | Face, fingerprint or the lock screen password |
 | Aurora OS 5 | A secret for HMAC-SHA256 in OP-TEE; `src/ownerseal.h` seals with it | The [app's PIN](apps.md#the-admin-pin-on-aurora) |
 
@@ -158,8 +166,9 @@ stay 32 random bytes: the recovery key has to go on paper, and the closure is a 
 - **The record `Owner`** then has what the chip knows its key by, the public key, and the closure, sealed as always.
 - **One question at a time.** The bus names the bytes to sign, and the group goes on while the person looks at the question. Another
   change waits its turn. A person who declines changed nothing (`owner/declined`).
-- **A confirmation** does for 30 seconds of changes. Making and moving a group ask anew each time. On a phone that one also
-  seals the closure.
+- **A confirmation** does for 30 seconds of changes on an iPhone and a Mac. Making and moving a group ask anew each time, and on an
+  iPhone that one also seals the closure. Android asks for each signature, and once more when a group is made or moves here: there the
+  key of the closure opens for the first time.
 - **The chip cannot tell what it signs.** The question says what the program tells it. So a changed program on the host can have another
   change signed than the one the person reads, but only while they confirm.
 - **Admins add nothing alone.** A lock opens a key that is on the disk, and here is none. `admins.alone` answers

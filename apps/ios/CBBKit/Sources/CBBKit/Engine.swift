@@ -41,7 +41,7 @@ public final class Engine: @unchecked Sendable {
     public enum ChipPurpose: Int32, Sendable {
         /// A group is made here, or moves here: the person is asked anew.
         case create = 0, move = 1
-        /// The group changes: a confirmation of the last 30 seconds does.
+        /// The group changes: a confirmation of the last 30 seconds may do.
         case change = 2
     }
 

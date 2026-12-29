@@ -609,8 +609,10 @@ All notable changes to cbb are documented in this file. The format follows
   said an admin phone moves the group to itself are gone.
 - Push on the phones is off until the person turns on **Notify me when the app is closed**,
   whose note now says what the push services learn.
-- One confirmation lasts 30 seconds on the phones too: one Face ID on the iPhone, the
-  Keystore window of a new Android key, and the Aurora admin PIN's login.
+- One confirmation lasts 30 seconds on the phones too: one Face ID on the iPhone, the system's
+  prompt on HarmonyOS and the Aurora admin PIN's login. From Android 11 on the main phone asks for each
+  change of the group ([docs/bus-owner.md](docs/bus-owner.md#on-a-phone)); Android 10 keeps the 30 seconds,
+  and a phone that goes from it to a newer Android keeps its group.
 - On Windows the service opens the process at the other end of a control connection when it
   accepts it and holds it while the connection lives, and trusts it only while it runs.
 - On a Mac the service's own copy of `cbb` sits in `/Library/Application Support/cbb-bin`;

@@ -154,7 +154,7 @@ STRIDE categories: **S**poofing, **T**ampering, **R**epudiation, **I**nformation
   ([Moving the group](bus-owner.md#moving-the-group)).
 - **A changed program on the host** cannot take an [owner key that was born in the chip](bus-owner.md#an-owner-key-born-in-the-chip) away.
   It can still show the person one change and have another one signed when they confirm, since a chip signs bytes and does not know what they
-  say; on an iPhone, a Mac and an Android phone the changes of the next 30 seconds too. On a Mac those bytes pass through the session of the person at the screen, so a program that
+  say; on an iPhone and a Mac the changes of the next 30 seconds too. On a Mac those bytes pass through the session of the person at the screen, so a program that
   took over CBB's own programs there can have others signed. What the chip knows its key by goes to the agent for a signature
   alone, and is of no use without the person.
 - **A copy of the group may be behind.** The device that takes the group over sees only the copies in its
