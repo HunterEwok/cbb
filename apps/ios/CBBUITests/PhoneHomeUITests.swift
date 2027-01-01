@@ -76,6 +76,9 @@ final class PhoneHomeUITests: XCTestCase {
                 let mark = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", title)).firstMatch
                 XCTAssertTrue(mark.waitForExistence(timeout: 30), "\(state): no mark '\(title)' in \(app.debugDescription)")
                 XCTAssertEqual(app.buttons["why"].exists, explained, "\(state): whether the mark opens the reasons")
+                // It stands under the devices, at the bottom of Home.
+                for _ in 0..<4 where !mark.isHittable { app.swipeUp() }
+                XCTAssertTrue(mark.isHittable, "\(state): the mark is not in view at the bottom of Home")
                 picture("phone-connection-\(state)-\(appearance)")
                 app.terminate()
             }
