@@ -1290,7 +1290,7 @@
               "process": {
                 "failed": {
                   "error": {
-                    "code": "away/unreachable",
+                    "code": "server/unreachable",
                     "kind": "FAILED",
                     "message": "The engine says why."
                   }
@@ -1312,7 +1312,7 @@
             },
             "name": "JI",
             "problem": {
-              "code": "away/unreachable",
+              "code": "server/unreachable",
               "kind": "FAILED",
               "message": "The engine says why."
             },

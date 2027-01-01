@@ -34,17 +34,40 @@ struct ExamplesView<NewKey: View>: View {
         (self.why, self.newKey) = (why, newKey)
     }
 
-    /// Each screen once, in the file's order, without its number.
+    /// Each screen once, in the file's order, without its number. The logic
+    /// gives a new recovery key once, and the app keeps it while the step lasts:
+    /// so do the later screens of that step here.
     static func read(_ path: String) throws -> [SharedScreen] {
         let file = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: path))) as? [String: Any]
-        let steps = (file?["examples"] as? [[String: Any]] ?? []).flatMap { $0["steps"] as? [[String: Any]] ?? [] }
-        var seen: [SharedScreen] = []
-        for json in steps.compactMap({ $0["screen"] }) {
-            var screen = try SharedScreen(jsonUTF8Data: JSONSerialization.data(withJSONObject: json))
-            screen.version = 0
-            if !seen.contains(screen) { seen.append(screen) }
+        let begins = file?["begins"] as? [String: [[String: Any]]] ?? [:]
+        var (seen, shown): ([SharedScreen], [SharedScreen]) = ([], [])
+        for example in file?["examples"] as? [[String: Any]] ?? [] {
+            // A beginning may bring the key, and has inputs only.
+            var key = (example["begin"] as? String).flatMap { begins[$0] }.flatMap(Self.key(in:))
+            for json in (example["steps"] as? [[String: Any]] ?? []).compactMap({ $0["screen"] }) {
+                var screen = try SharedScreen(jsonUTF8Data: JSONSerialization.data(withJSONObject: json))
+                screen.version = 0
+                key = Self.key(of: screen) ?? key
+                guard !seen.contains(screen) else { continue }
+                seen.append(screen)
+                if let key {
+                    if screen.move.step == .newKey { screen.move.key = key }
+                    if screen.create.step == .key { screen.create.key = key }
+                }
+                shown.append(screen)
+            }
         }
-        return seen
+        return shown
+    }
+
+    /// The new recovery key that the engine gave in these inputs.
+    private static func key(in inputs: [[String: Any]]) -> Cbb_Api_V1_ProcessState.ShowRecovery? {
+        inputs.lazy.compactMap { input -> Cbb_Api_V1_ProcessState.ShowRecovery? in
+            guard let json = try? JSONSerialization.data(withJSONObject: input),
+                  let read = try? Cbb_Api_V1_ScreenInput(jsonUTF8Data: json) else { return nil }
+            let state = read.answer.processState
+            return state.showRecovery.text.isEmpty ? nil : state.showRecovery
+        }.first
     }
 
     var body: some View {
@@ -77,7 +100,7 @@ struct ExampleScreen: View {
             ScrollView {
                 JoiningView(screen: screen, problem: problem, describe: { String(reflecting: $0) }) { _, _ in }.padding(Tokens.spacingLarge)
             }
-        case .create: CreateView(screen: screen, problem: problem) { _ in }
+        case .create: CreateView(screen: screen, problem: problem) { _ in }.scrollContentBackground(Self.background)
         case .leave: leave
         default: MoveView(screen: screen, problem: problem) { _, _ in }
         }
@@ -104,11 +127,21 @@ struct ExampleScreen: View {
                     question.message.fixedSize(horizontal: false, vertical: true)
                 }
                 if let problem {
-                    Section { Text(verbatim: problem).accessibilityIdentifier("LV.problem") } header: { question.failed }
+                    Section { Text(verbatim: problem).foregroundStyle(.red).accessibilityIdentifier("LV.problem") } header: { question.failed }
                 }
             }
         }
         .formStyle(.grouped)
+        .scrollContentBackground(Self.background)
+    }
+
+    /// The sheets of the Mac have the app's own background behind a form.
+    private static var background: Visibility {
+        #if os(macOS)
+        .hidden
+        #else
+        .automatic
+        #endif
     }
 }
 #endif

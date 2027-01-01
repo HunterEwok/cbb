@@ -28,7 +28,7 @@ final class ScreenPicturesTests: XCTestCase {
                 let problem = screen.hasProblem ? MacModel.summary(ApiFailure(screen.problem)).0 : nil
                 let view = Group {
                     if let key = ExamplesView<EmptyView>.key(of: screen) {
-                        NewGroupSheet(sheet: .init(lines: key.text, qr: key.qr), moves: screen.move.hasKey, problem: problem, name: screen.name,
+                        NewGroupSheet(sheet: .init(lines: key.text, qr: key.qr), moves: screen.move.hasKey, problem: problem, waits: screen.waits, name: screen.name,
                                       seal: { _ in false }, cancel: screen.move.hasKey ? {} : nil, done: { _ in })
                             .environmentObject(model)
                     } else if case .joining = screen.content {

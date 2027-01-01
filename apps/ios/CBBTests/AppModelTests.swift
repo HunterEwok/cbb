@@ -340,6 +340,12 @@ final class AppModelTests: XCTestCase {
             logic.event(e)
             return logic
         }()
+        /// Why the person's face, finger or code does not confirm a button.
+        var declined: Error?
+        func confirming(_ button: String, _ work: () async -> Void) async throws {
+            if let declined { throw declined }
+            await work()
+        }
         /// What the screens' logic runs into at every input.
         var defect: Engine.Failure?
         var hasGroup = false
@@ -578,6 +584,7 @@ final class AppModelTests: XCTestCase {
     func testCreationThatIsGoneTakesTheSheetAway() async {
         let g = FakeGroup()
         let m = AppModel(group: g)
+        g.tell()
         let making = Task { await m.createGroup() }
         await until("the recovery key") { m.newSheet != nil }
         g.makingFails = Engine.Failure(code: "process/unknown", kind: .refused, message: "no such process")
@@ -620,10 +627,13 @@ final class AppModelTests: XCTestCase {
     /// A person who does not confirm is back on Start and reads that nothing
     /// changed, whoever noticed it: iOS or the engine.
     func testNotConfirmingMakesNoGroup() async {
-        let errors: [Error] = [LAError(.userCancel), Engine.Failure(code: "owner/declined", kind: .refused, message: "no")]
-        for error in errors {
+        for byEngine in [false, true] {
             let g = FakeGroup()
-            g.makingFails = error
+            if byEngine {
+                g.makingFails = Engine.Failure(code: "owner/declined", kind: .refused, message: "no")
+            } else {
+                g.declined = LAError(.userCancel)
+            }
             let m = AppModel(group: g)
             await m.createGroup()
             XCTAssertNil(m.newSheet)

@@ -1319,7 +1319,7 @@
           "in": {
             "answer": {
               "error": {
-                "code": "disk/full",
+                "code": "records/full",
                 "kind": "FAILED",
                 "message": "No space is left on this device."
               },
@@ -1346,7 +1346,7 @@
             },
             "name": "CR",
             "problem": {
-              "code": "disk/full",
+              "code": "records/full",
               "kind": "FAILED",
               "message": "No space is left on this device."
             },

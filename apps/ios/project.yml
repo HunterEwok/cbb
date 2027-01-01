@@ -319,6 +319,10 @@ schemes:
       targets:
         CBB: all
     test:
+      # The unit tests run inside the app, which would ask for the passcode
+      # where one is set; the system's question then stays over the next app.
+      commandLineArguments:
+        "-noEntry": true
       targets:
         - CBBTests
         - CBBUITests

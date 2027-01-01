@@ -2223,7 +2223,7 @@
     </message>
     <message>
         <source>Key location unknown</source>
-        <translation>Где ключи, неизвестно</translation>
+        <translation>Место ключей неизвестно</translation>
     </message>
     <message>
         <source>Keys in a file</source>

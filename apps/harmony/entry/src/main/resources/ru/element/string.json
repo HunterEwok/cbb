@@ -63,7 +63,7 @@
     {"name": "device_keys_file", "value": "Ключи в файле"},
     {"name": "device_keys_hardware", "value": "Аппаратные ключи"},
     {"name": "device_keys_proven", "value": "Проверенные аппаратные ключи"},
-    {"name": "device_keys_unknown", "value": "Где ключи, неизвестно"},
+    {"name": "device_keys_unknown", "value": "Место ключей неизвестно"},
     {"name": "device_kind_board", "value": "Плата"},
     {"name": "device_kind_computer", "value": "Компьютер"},
     {"name": "device_kind_phone", "value": "Телефон"},

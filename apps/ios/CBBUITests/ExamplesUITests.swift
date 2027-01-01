@@ -80,7 +80,7 @@ final class ExamplesUITests: XCTestCase {
 
     private func check(_ example: Example, in app: XCUIApplication, _ which: String) {
         let step = example.step
-        XCTAssertEqual(app.descendants(matching: .any)["MV.wait"].exists, example.json["wait"] != nil && example.move["key"] == nil, "\(which): what it waits for")
+        XCTAssertEqual(app.descendants(matching: .any)["MV.wait"].exists, example.json["wait"] != nil, "\(which): what it waits for")
         XCTAssertEqual(app.descendants(matching: .any)["MV.problem"].exists, example.json["problem"] != nil, "\(which): why it did not work")
         // The new key's view has its own buttons for its answers.
         guard step != "NEW_KEY" else { return }
@@ -139,13 +139,13 @@ final class ExamplesUITests: XCTestCase {
     /// Making a group and leaving one. The recovery key's view has its own
     /// buttons for its answers, and the sheet around CR the one to cancel.
     private func checkOther(_ example: Example, of names: Set<String>, in app: XCUIApplication, _ which: String) {
-        let screen = example.json["name"] as? String ?? "", key = example.other?["key"] != nil
+        let screen = example.json["name"] as? String ?? "", key = screen == "CR" && example.step == "KEY"
         XCTAssertEqual(app.descendants(matching: .any)[screen + ".problem"].exists, example.json["problem"] != nil, "\(which): problem")
-        guard !key else { return XCTAssertTrue(app.staticTexts.element(boundBy: 0).exists, "\(which): the recovery key") }
         let wait = (example.json["wait"] as? [String: Any])?["what"] as? String
         // LV waits under what covers the whole screen, which only its own two waits do.
         let waits = screen == "LV" ? wait == "LEAVES" || wait == "CLOSES" : wait != nil
         XCTAssertEqual(app.descendants(matching: .any)[screen + ".wait"].exists, waits, "\(which): wait")
+        guard !key else { return XCTAssertTrue(app.staticTexts.element(boundBy: 0).exists, "\(which): the recovery key") }
         guard !(screen == "LV" && waits) else { return }
         for name in names.sorted() where !["CR1.cancel", "CR3", "CR4", "CR5"].contains(name) {
             XCTAssertEqual(app.buttons[name].exists, example.buttons[name] != nil, "\(which): \(name) is there")

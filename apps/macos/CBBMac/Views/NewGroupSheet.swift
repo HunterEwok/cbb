@@ -17,6 +17,8 @@ struct NewGroupSheet: View {
     var moves = false
     /// Why the group is not made, or did not move.
     var problem: String?
+    /// What the screen waits for: nothing can be answered then.
+    var waits: SharedScreen.Wait.What?
     /// The screen of the shared logic that has the key.
     var name = Screens.MV.name
     /// Writes the key to a YubiKey with this PIN; false when it did not.
@@ -49,6 +51,15 @@ struct NewGroupSheet: View {
             Text("Print this sheet or save it as a PDF now. It shows only this once.")
                 .font(.callout)
                 .fixedSize(horizontal: false, vertical: true)
+            if let waits {
+                HStack(spacing: Tokens.spacingMedium) {
+                    ProgressView().controlSize(.small)
+                    MoveView.waiting(waits).fixedSize(horizontal: false, vertical: true)
+                }
+                .font(.callout)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier(name + ".wait")
+            }
             // What went wrong when the group could not be made.
             if let problem {
                 Text(verbatim: problem)
@@ -66,9 +77,9 @@ struct NewGroupSheet: View {
                 Button { askingPin = true } label: { Label { Text("Write to YubiKey") } icon: { Image(systemName: "key") } }
                     .disabled(onCard)
                 Spacer()
-                if model.busy { ProgressView().controlSize(.small) }
+                if model.busy, waits == nil { ProgressView().controlSize(.small) }
             }
-            .disabled(model.busy)
+            .disabled(model.busy || waits != nil)
             HStack {
                 if let cancel { Button(role: .cancel) { cancel() } label: { Text("Cancel") }.accessibilityIdentifier("MV7") }
                 Spacer()
@@ -79,7 +90,7 @@ struct NewGroupSheet: View {
                     Button { askingDone = true } label: { Text("I kept it") }.keyboardShortcut(.defaultAction)
                 }
             }
-            .disabled(model.busy)
+            .disabled(model.busy || waits != nil)
         }
         .padding(Tokens.spacingLarge)
         .frame(width: 480)
