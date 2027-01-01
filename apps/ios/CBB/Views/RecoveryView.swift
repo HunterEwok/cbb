@@ -112,13 +112,13 @@ struct RecoverySheetView: View {
                 Button { close(kept: true) } label: { Text("I kept it") }
                 Button(role: .cancel) {} label: { Text("Back") }
             } message: {
-                Text("This phone forgets the key now. To get a sheet again, make a new recovery key.")
+                Text("This device forgets the key now. To get a sheet again, make a new recovery key.")
             }
             .alert(Text("Leave without saving the recovery key?"), isPresented: $askingUnsaved) {
                 Button(role: .destructive) { close(kept: false) } label: { Text("Leave without saving") }
                 Button(role: .cancel) {} label: { Text("Back") }
             } message: {
-                Text("Without it, losing this phone means making a new group and joining every device to it again.")
+                Text("Without it, losing this device means making a new group and joining every device to it again.")
             }
             .fileExporter(isPresented: $saving, document: pdf.flatMap { try? PDFFile(url: $0) }, contentType: .pdf,
                           defaultFilename: String(localized: "CBB recovery key", bundle: .app)) { result in
@@ -149,11 +149,11 @@ struct RecoverySheetView: View {
     /// The first step: the sheet, the YubiKey, or both.
     @ViewBuilder private var choice: some View {
         Text("Save the group's recovery key").font(.title2.weight(.bold)).multilineTextAlignment(.center)
-        Text("Save it on a sheet, on a YubiKey, or both. Only with it can the group move to another main device if this phone is lost. It is shown only now.")
+        Text("Save it on a sheet, on a YubiKey, or both. Only with it can the group move to another main device if this device is lost. It is shown only now.")
             .multilineTextAlignment(.center)
             .foregroundStyle(palette.textDim)
         if moves, !onCard {
-            Text("This is the group's new recovery key. The group moves to this phone when you are done here.")
+            Text("This is the group's new recovery key. The group moves to this device when you are done here.")
                 .multilineTextAlignment(.center)
         }
         Button { step = .sheet; sheetSeen = true } label: { Label { Text("Write on a sheet") } icon: { Image(systemName: "doc.text") } }
@@ -178,7 +178,7 @@ struct RecoverySheetView: View {
         Button { saving = true } label: { Label { Text("Save to Files") } icon: { Image(systemName: "folder") } }
             .buttonStyle(GlassButtonStyle())
             .disabled(pdf == nil)
-        Text("A saved file is the group's key: copy it off the phone to paper or a drive kept safe, then delete it here.")
+        Text("A saved file is the group's key: copy it off this device to paper or a drive kept safe, then delete it here.")
             .multilineTextAlignment(.center)
             .foregroundStyle(palette.textDim)
     }
@@ -187,7 +187,8 @@ struct RecoverySheetView: View {
     /// otherwise the PIN comes first and Scan with NFC opens the system's
     /// NFC sheet.
     @ViewBuilder private var yubikeyStep: some View {
-        Text("Insert your YubiKey or hold it to the phone.")
+        // No iPad has NFC.
+        (YubiKeyNfc.available ? Text("Insert your YubiKey or hold it to the phone.") : Text("Plug the YubiKey in and type its PIN. Touch it when it blinks."))
             .multilineTextAlignment(.center)
             .foregroundStyle(palette.textDim)
         YubiKeyPinField(pin: $pin)

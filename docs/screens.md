@@ -40,15 +40,16 @@ The logic has these screens, which the iPhone, iPad and Mac apps draw:
 - **The app** sends the requests to its engine, hands every answer and event back, and says when the engine is out of
   reach and when it is back (`EngineGone`, `EngineBack`). It adds no rule of its own: no "if this step, hide that
   button" in a view.
-- **How it opens.** `ScreenOpen` says which screen, whether this device has a camera and shows it first, and the
-  `request` of a notice that the screen answers. An open screen takes the code of a link as a press, as if it was scanned.
+- **How it opens.** `ScreenOpen` says which screen, whether this device has a camera and shows it first, the
+  `request` of a notice that the screen answers, and on an iPhone with a watch that its app `carries` a connection. While the
+  screen says `carries` too, the app opens that connection. An open screen takes the code of a link as a press, as if it was scanned.
 - **Where a process stands** comes in an answer or an event, whichever is first. The screen goes on with the later
   state and asks again when an answer is older than an event was.
 - **Rights, reasons and limits** come from the engine. The logic does not work them out again.
 - **A confirmation.** A button with `confirm` changes the group. On a phone the app has the person confirm it with their
   face, finger or code before it hands the press on. On a computer the service asks (`host.admin.confirm`).
   A screen with `now` names a button that the person pressed already by what they gave before, as an admin who scanned
-  a code: the app presses it at once, with the same confirmation.
+  a code, or who chose the watch to add: the app presses it at once, with the same confirmation.
 - **Texts** are the app's: it has one for each wait, each step and each error code that it words itself, in
   `apps/l10n`.
 

@@ -13341,6 +13341,98 @@
         }
       }
     },
+    "Only the iPhone this watch is paired with can add it.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يمكن إضافة هذه الساعة إلا من الـ iPhone المقترن بها."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo el iPhone enlazado con este reloj puede añadirlo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רק ה-iPhone שהשעון הזה מותאם אליו יכול להוסיף אותו."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस घड़ी को केवल वही iPhone जोड़ सकता है जिससे यह जुड़ी है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавить эти часы может только iPhone, с которым они связаны."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ni iPhone tu ambayo saa hii imeoanishwa nayo inayoweza kuiongeza."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有与此手表配对的 iPhone 才能添加它。"
+          }
+        }
+      }
+    },
+    "Only the main device adds a watch.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يضيف ساعة إلا الجهاز الرئيسي."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo el dispositivo principal añade un reloj."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רק המכשיר הראשי מוסיף שעון."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "घड़ी को केवल मुख्य डिवाइस जोड़ता है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Часы добавляет только главное устройство."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kifaa kikuu pekee huongeza saa."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有主设备可以添加手表。"
+          }
+        }
+      }
+    },
     "Only the main device or an admin can do this.": {
       "localizations": {
         "ar": {

@@ -71,7 +71,8 @@ All notable changes to cbb are documented in this file. The format follows
   stays here, and the log says so.
 - What is for one phone alone wakes it while its app is closed ([docs/bus-exchange.md](docs/bus-exchange.md#waking-a-device)):
   files, a switch, or a code that its person has to confirm. It waits 5 minutes for the phone, and goes once. The push says
-  nothing of what it is for. A copy for everybody wakes nobody. The app gives its push token to the engine by `host.push`
+  nothing of what it is for. A copy for everybody wakes nobody. The iPhone app does it, and its Settings say when
+  it cannot be set up. An app gives its push token to the engine by `host.push`
   ([docs/api.md](docs/api.md#what-the-host-tells)), in place of the operations `host.push.*` of 0.6.
 - The Android app lets the group wake it while it is closed ([docs/apps.md](docs/apps.md), "Notifications"): **Notify me when
   the app is closed** asks for the notification permission, and says why when it could not be set up. A push
@@ -293,8 +294,11 @@ All notable changes to cbb are documented in this file. The format follows
   the report as for its own.
 - The Apple Watch has **Leave the group**: after its passcode, its iPhone removes it from the
   group, and the watch deletes its keys and shows **Join a group** again.
-- The Apple Watch joins as any device without a camera: in no group it shows **Join a group**, a code
-  its own iPhone scans on **Add a device**.
+- The Apple Watch is a device of the group of its own, with its own engine and key ([docs/apps.md](docs/apps.md#apple-watch)).
+  In no group it shows **Join a group**: a QR code that its own iPhone scans on **Add a device**, and eight digits. **Add
+  Apple Watch** in the iPhone's Settings does the same without a code. The iPhone has to be the main device, and asks for Face ID
+  at once. Near the iPhone the two apps carry the watch's connection, and the watch stays in the group when the
+  iPhone leaves it.
 - Joining at home, whoever has the camera scans: a computer (`cbb pair` alone, the Mac and tray
   apps) or an iPhone that joins shows its own code, a phone of the group scans it on **Add a
   device** and confirms the device's name, and the device joins; **Show digits** and a window's
@@ -310,11 +314,9 @@ All notable changes to cbb are documented in this file. The format follows
   `cbb-backup.timer`), the backup computer's pull into restic with a weekly test restore and
   Telegram alerts (`site/deploy/cbb-backup-pull.sh`), and the steps to restore a file or the whole
   server (maintaining, "Backups").
-- **Sync without iPhone** on the Apple Watch, off by default: while its iPhone is out of reach the
+- **Sync without iPhone** on the Apple Watch, on by default: while its iPhone is out of reach the
   watch runs the engine itself on its own Wi-Fi or cellular network, its XHTTP through URLSession,
   and goes back through the iPhone once it is in reach.
-- An Apple Watch makes a member key of its own in its Secure Enclave when its iPhone adds it, for
-  its own network, and the group knows the watch by it (`DevicesAddWatch.member`).
 - Online means one thing on every device: reached now, through the group or over a link of
   the app's own that wakes the other app, never only by a push. The app API's `host.near` names
   such devices and `Device.near` marks them; an iPhone and its Apple Watch show each other online
@@ -348,7 +350,6 @@ All notable changes to cbb are documented in this file. The format follows
   SLH-DSA half with a stand-in (never in a release), which makes a run about three times faster.
 - `prcheck` fails a pull request with a commit whose signature GitHub did not verify, which
   main's ruleset would refuse at the merge.
-- Apple Watch: the main iPhone adds the watch in Settings (**Add Apple Watch**).
 - The core builds for watchOS: `ffi/bind.sh watch` and `watch-sim`, from
   source with a pinned nightly Rust.
 - A debug build of an unsigned service on a Mac or Windows (`cargo build` without `--release`)
@@ -467,14 +468,8 @@ All notable changes to cbb are documented in this file. The format follows
   [Over the internet](docs/guide/over-the-internet.md). `tools/repocheck` refuses the old words in every language.
 - The phones' gesture, widget and **Sync clipboard** shortcut only swap the clipboard with the
   group's copy and say "Done." at once; the copy goes to the group in the background (on the
-  iPhone for up to 30 seconds), and one not delivered by then goes at the next opening,
-  background refresh or push. A text copied while no computer is connected waits on the phone
+  iPhone for up to 30 seconds), and one not delivered by then goes at the next opening. A text copied while no computer is connected waits on the phone
   instead of failing.
-- A copy for the group reaches a phone that is not connected as a silent push, which wakes the
-  app and shows nothing. Of the group's events only a new main device, the group stopping and the
-  phone's own removal show a notification; the others come silently. `push/send` gets the
-  optional field 13 `silent`, which the push service sends on APNs as a background push; a
-  service without it sends a visible push as before.
 - The Mac's device card stands beside the tiles as a framed panel in the window's own color, no
   longer a lighter pane.
 - The iPhone and iPad app shows "Turn on notifications" only while iOS does not let it notify,
@@ -741,7 +736,7 @@ All notable changes to cbb are documented in this file. The format follows
   its page, its model, its simulation and their tools; `docs/protocol.md` keeps the texts and files
   beside the bus. The core keeps what the bus does not do.
 - The push service `cbb-push` and its unit, and the phones' push keys. A phone hands its push token
-  to the core, which answers "not written yet"; the notification extension shows its neutral text.
+  to the core, which answers "not written yet". The iPhone app has no notification extension any more: a push carries nothing to open.
   The push server of 0.6 stays on release 0.6.3.
 - What the apps still showed of the way over the internet of 0.6: **Servers and networks** with
   **Strict networks** and **Blind relay**, the hub's tunnel and forwarder on its card and in the
@@ -762,6 +757,10 @@ All notable changes to cbb are documented in this file. The format follows
 ### Fixed
 - On the iPhone and iPad a button that cannot be pressed looks so: it is paler, as on the Mac. Its name stays
   readable in the dark, and a name of two lines stands in the middle.
+- The iPhone and iPad app says "this device" of the device it runs on, as the Mac app does: on an iPad it spoke of
+  "this phone", and told its person to hold a YubiKey to it, which no iPad can read that way. The same texts of the
+  other phone apps say "this device" too.
+- Creating a group and moving it stand on the app's own background on the iPhone and iPad, as its other sheets do.
 - The Hindi and Spanish apps call the button Join a group by one name, on the button and in the hints.
 - An iPhone or iPad that changes its network with the app open looks at once whether its connections still live, and sends
   on over the new network without waiting.

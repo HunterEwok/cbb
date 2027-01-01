@@ -95,7 +95,7 @@ Page {
             width: parent.width
             spacing: Theme.paddingLarge
 
-            PageHeader { title: qsTr("Move the group to this phone") }
+            PageHeader { title: qsTr("Move the group to this device") }
 
             Label {
                 textFormat: Text.PlainText
@@ -104,7 +104,7 @@ Page {
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
                 color: Theme.highlightColor
-                text: qsTr("With the group's recovery key, this phone becomes the main device, for example when the old one is lost.")
+                text: qsTr("With the group's recovery key, this device becomes the main device, for example when the old one is lost.")
             }
 
             TextArea {
@@ -202,7 +202,7 @@ Page {
             Button {
                 visible: page.recovery !== null
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: qsTr("Make this phone the main device")
+                text: qsTr("Make this device the main device")
                 enabled: !app.busy
                 onClicked: remorse.execute(qsTr("Making this phone the main device"), function() {
                     app.changeRoot(page.recovery, page.leaveOut)

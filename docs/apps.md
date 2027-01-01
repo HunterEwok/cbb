@@ -183,8 +183,8 @@ In the user interface, the device that holds the group's root key is called the 
    - **A device that an admin forwarded** is the notice `asks_to_join` on the main device. **Answer** opens the
      same screen with **Forwarded by** and the admin's name over the buttons, what the device says it is, and **Add** and
      **Don't add**. Leaving it is no answer.
-   - **The paired watch** shows a code of its own. **Add a device** on the iPhone takes it, or its six digits, and asks about
-     the watch in the same sheet (`JoiningSheet.swift`).
+   - **The paired watch** shows a code of its own. **Add a device** on the iPhone takes it, or its eight digits, in the
+     same sheet, and asks nothing more than the owner key ([Apple Watch](#apple-watch)).
    The window's page, the joining page and an invitation's QR code are kept out of screenshots,
    screen recordings and the recent apps' preview, as the recovery sheet is: `FLAG_SECURE` on
    Android, the window's privacy mode on HarmonyOS (`common/Private.ets`). iOS lets no app refuse
@@ -238,7 +238,7 @@ In the user interface, the device that holds the group's root key is called the 
      the **12 themes** (iOS and Android; Aurora OS follows system ambience and omits the theme
      selector), **Notifications**, **Apple Watch** / **Wear OS watch** (on main device when
      applicable), **Recovery key** (main device, Android and HarmonyOS; the iPhone shows the key
-     only once, when the group is made) or **Move the group to this phone** (other devices; among the advanced settings on iPhone, iPad and Mac), **Advanced settings**, **Admin PIN** (Aurora OS 5; see
+     only once, when the group is made) or **Move the group to this device** (other devices; among the advanced settings on iPhone, iPad and Mac), **Advanced settings**, **Admin PIN** (Aurora OS 5; see
      [The admin PIN on Aurora](#the-admin-pin-on-aurora)), **Leave the group**, and **About**.
      Tapping the version row 7 times reveals **Show error details**, which prints the underlying
      error under each user-facing message (enabled by default in debug builds; overridden by launch
@@ -247,7 +247,7 @@ In the user interface, the device that holds the group's root key is called the 
    - **iPhone and iPad:** the main page's **Notifications** shows **Turn on notifications** only
      while iOS does not let the app notify: the first press asks iOS, a later one opens the app's
      page in iOS's settings, where notifications also turn off. **Advanced settings** has the event
-     switches (**Notify me when**), the group's settings, **Move the group to this phone** (on the
+     switches (**Notify me when**), the group's settings, **Move the group to this device** (on the
      Mac **Move the group to this device**, also among the advanced ones). Why it does not sync
      is on Home ([The reference apps](#the-reference-apps)).
    - **Advanced settings:** [Why it does not sync](#why-it-does-not-sync), **Group** (on Aurora OS outside
@@ -403,7 +403,7 @@ devices** with **Enter and line breaks** (`computer.paste_receive`), and on the 
 ### Changing the main device
 
 Only the group's recovery key changes the main device, and the change takes effect immediately. On a
-non-main phone, **Settings > Move the group to this phone** accepts the recovery sheet (QR scan or
+non-main phone, **Settings > Move the group to this device** accepts the recovery sheet (QR scan or
 text entry) or a YubiKey holding the recovery secret; the key stays in memory only for this
 operation. On the iPhone, iPad and Mac the text goes into the sheet's own grid of four rows of four
 groups of four characters (`RecoveryKeyField`): a full group moves on to the next, letters become
@@ -670,19 +670,16 @@ Phone apps detect group changes by comparing the current device list against the
 snapshot, posting local notifications for each enabled event kind (all enabled by default):
 
 - **iPhone** (`apps/ios/CBB/App/GroupEvents.swift` `GroupEvent` / `Notifier`, `PushSetup.swift`,
-  `BackgroundRefresh.swift`, `apps/ios/NotificationService/NotificationService.swift`): Four event
+  `BackgroundRefresh.swift`): Four event
   switches—devices joined or removed, admin changes, main-device changes
   (`takeover`), and the group's server unreachable for 2 minutes (`Notifier.serverGrace = .seconds(120)`), under
   **Advanced settings**, **Notify me when**. Push follows iOS's permission: on once notifications are
-  allowed (release builds carrying the app group), off, which takes the phone off the push list,
-  once they are turned off in iOS's settings. With push on, a group peer wakes a phone it is
-  not connected to; a connected phone gets no push. A copy comes as a silent push
-  (`push/send` `silent`): the app takes it in the background (`AppDelegate`, up to 20 seconds for
-  a peer) and shows nothing. Of the events only those the person must know show: the main device
-  changed, and this phone removed (`pusher::shown`); the others are silent. A
-  shown push is decrypted in `NotificationService` via `PushVault`; from a push service without
-  the `silent` field a copy shows there with up to 300 characters and a **Copy** action, never a
-  secret's. A copy's notification goes once the group's copy lifetime has passed, the next time
+  allowed (release builds, which carry the keychain group for push), and off once they are turned off in iOS's settings.
+  The app tells the engine the token that iOS gives it at each start (`PushSetup`, [`host.push`](api.md#what-the-host-tells)),
+  and the engine gets the address by which a device of the group [wakes the phone](bus-exchange.md#waking-a-device). When
+  that fails, **Notifications** in Settings says so. A push makes the app run its group for up to 20 seconds
+  (`AppDelegate`); a silent one shows nothing, a loud one shows a phrase that the app holds in its own language.
+  A copy's notification goes once the group's copy lifetime has passed, the next time
   the app runs (`Notifier.clearCopies`); Android's goes by itself (`setTimeoutAfter`).
   Otherwise, `BackgroundRefresh` requests iOS `BGAppRefreshTask` (`tools.cbb.refresh`),
   waiting up to 20 seconds for an online peer plus 3 seconds for records without touching the
@@ -722,23 +719,26 @@ snapshot, posting local notifications for each enabled event kind (all enabled b
 
 ## Apple Watch
 
-The Apple Watch app (`apps/ios/Watch`, watchOS 10) talks to its paired iPhone over WatchConnectivity
-(`WatchLink` on iPhone, `WatchModel` on watch). watchOS gives it no sockets to the internet, only
-URLSession (TN3135). With **Sync without iPhone** on (on by default, in the watch's **Settings** at the bottom of its
-page), and only while the iPhone is
-out of reach, the watch runs the kit's engine itself (`WatchEngine`, CBBKit on watchOS) with the
-member key it made in its Secure Enclave when its iPhone added it. The way over the internet is not
-written yet for the engine on the bus ([On the bus](bus.md), "Not built"): it goes through
-URLSession, and until then the watch exchanges nothing by itself.
-Once the iPhone is in reach again the engine stops and the watch shows what the iPhone says. A
-watch added before it made such a key goes only through its iPhone. While the engine runs, the
-watch draws the engine's own app state (`state.watch`, `WatchModel.own`): the devices, what each
-card may press as the state's `can` says, what waits, and the outcomes of actions that did not go
-through, each closable (`group.dismiss`); a line on its page says how it
-stands with the group's server. Its actions go to its engine, not to the iPhone, after the watch's passcode; a wait shows **Cancel**, which the engine turns
-into the reverse action (`intent.cancel`). **Leave the group** then leaves on the watch's own: the
-engine tells the others that the watch left and the watch deletes its keys. The iPhone's
-switches, **Add a device** and the actions with the phone's rights need the iPhone. The engine runs while the app does. When the watch's engine breaks or does
+The Apple Watch app (`apps/ios/Watch`, watchOS 10) is a device of the group like any other: the kit's engine runs in
+it (`WatchEngine`, CBBKit on watchOS) while the app is open. watchOS gives it no sockets, only URLSession (TN3135), so
+near its iPhone the two apps carry the connection of their engines over WatchConnectivity ([On the bus](bus.md#over-the-app)):
+`AppWire` in the kit has the logic, `WatchWire.swift` the messages, and the iPhone's `WatchLink` opens the connection
+whenever the watch is in reach, and again after a pause when it ended.
+
+Its key is the engine's own, made on the watch, and lies in the group's folder sealed as the iPhone's device key does:
+with 32 bytes from the keychain that open after the first unlock and never leave the watch (`AppFolder.key`).
+
+- **Near the iPhone**, and in the iPhone's group, the watch draws what the iPhone says (`WatchState`), and its switches
+  and actions go to the iPhone.
+- **Out of its reach** with **Sync without iPhone** on (on by default, in the watch's **Settings** at the bottom of its
+  page), or in another group than the iPhone, it draws the engine's own app state (`state.watch`, `WatchModel.own`):
+  the devices, what each card may press as the state's `can` says, what waits, and the outcomes of actions that did
+  not go through, each closable (`group.dismiss`); a line on its page says how it stands with the group's server. Its
+  actions go to its engine after the watch's passcode; a wait shows **Cancel**, which the engine turns into the reverse
+  action (`intent.cancel`). The way over the internet is not written yet ([On the bus](bus.md#not-built)): it goes
+  through URLSession, and until then the watch exchanges nothing by itself.
+
+**Add a device** and the actions with the phone's rights need the iPhone. When the watch's engine breaks or does
 not start, the watch hands the break to its iPhone (`WatchState.bugKey`, queued until the iPhone is
 in reach), which files the bug report and offers it as for its own breaks. A switch of the
 iPhone's turned on the watch while the iPhone is out of reach waits: the system keeps it
@@ -793,26 +793,23 @@ and `near`, `away`, `sync`, `events`, `details` (the phone's error details
 switch), `theme`, `dark`, `why`; never the clipboard) whenever state changes. The watch caches the latest state and
 reports when the iPhone is unreachable. Group notifications mirror from the iPhone automatically.
 
-`WatchKey` (`apps/ios/Watch/WatchKey.swift`) makes one unlocked-only Secure Enclave P-256 key when
-the root phone adds the watch (Settings, **Add Apple Watch**; `devices.add_watch`): the watch's
-device key. When the phone leaves its group or joins a
-different group, `WatchModel` deletes the watch's key. The watch's **Leave the group** asks for
-its passcode, then sends `WatchState.Leave` (its device ID, a counter higher than any before and,
-while it keeps one, the password); its iPhone, when it is an admin, removes the watch as its card's
-**Remove** does, and on done the watch deletes its key and password and shows **Join a group**.
-The iPhone and the watch tell a key in the Secure Enclave by its keychain item's
-`kSecAttrTokenID` (`KeychainIdentity.inSecureEnclave(label:)`), which the system sets when the key
-is made, and log what they found.
+A watch in no group shows **Join a group**: a QR code, `cbb://watch?…`, the line that its engine gives for a new device
+whose connection the app carries ([Joining](bus-joining.md#a-watch)). The core draws it (`WatchCore.qr`, `cbb_qr_make`;
+watchOS has no QR code filter). Under it stand eight digits made from the line (`WatchState.JoinCode.digits`). The watch
+needs a passcode and wrist detection for it.
 
-A watch in no group shows **Join a group**: a QR code, `cbb://watch?n=<name>&c=<nonce>`
-(`WatchState.JoinCode`, a 16-byte nonce kept until the watch is in a group or 10 minutes pass), which the core draws
-(`WatchCore.qr`, `cbb_qr_make`; watchOS has no QR code filter). The iPhone it is paired with scans
-it on **Add a device**, asks **Add <name>?** and adds it as **Add Apple Watch** does, with the
-nonce in its ask (`WatchState.codeKey`); the watch makes its key only while it shows that code and
-otherwise answers `notThisWatch`, and the iPhone then says that only the watch's own iPhone can add
-it. Under the QR code the watch shows six digits from the nonce (`JoinCode.digits`); its hello
-while the code shows carries the code (`WatchState.shownKey`), so the digits typed into the iPhone's
-**Add a device** ask as the scanned code would.
+- **The iPhone it is paired with** reads the code on **Add a device**, or takes the digits, or asks for the code itself when
+  the person taps **Add Apple Watch** in Settings (`WatchState.codeKey`). It always asks the watch first: one that shows
+  another code answers `notThisWatch`, and the iPhone says that only the watch's own iPhone can add it. The digits open
+  nothing; they name the code that the watch's hello carried (`WatchState.shownKey`).
+- **Then the joining is the usual one.** The iPhone opens the connection, the shared logic sees that the key behind it is the
+  one in the code, and asks for the owner key at once. Only the main device adds a watch.
+
+The watch stays in its group when its iPhone leaves: it is a device of its own. **Leave the group** on the watch asks for
+its passcode. Near an iPhone that is an admin it sends `WatchState.Leave` (its device ID, a counter higher than any
+before and, while it keeps one, the password), and the iPhone removes it as its card's **Remove** does; else its
+engine tells the others that it left. In both cases the watch then deletes the group's folder, its key and the password and
+shows **Join a group**. A watch that the group removed does the same.
 
 A watch that approves its iPhone's actions shows **Add a device**: after its passcode it
 sends `WatchState.Near` with action `add_device` as `WatchState.windowKey`; the iPhone begins to add
@@ -823,7 +820,6 @@ and sends the yes (`WatchState.windowYesKey`). The iPhone tells the end with `Wa
 that joined, or why not), and leaving the screen gives it up (`WatchState.closeWindowKey`). No key of
 today has a password for a watch, so the watch does not offer this yet.
 
-**Add Apple Watch** adds the watch in one step; while no key has a password for a watch,
 **Approve with Apple Watch** does not approve actions from the watch yet. The phone checks
 that the watch answers before it asks for Face ID, and the switch says **Waiting for the watch…**
 until the watch answers. The watch's row in Settings opens its card. Settings shows the message
@@ -1477,7 +1473,7 @@ metadata and icon live in `apps/android/app/fastlane/metadata/android` (`en-US` 
 
 - Every user-facing string comes from platform localization catalogs generated from a single source,
   `apps/l10n/<language>.json`, by `go run ./tools/strings` (`tools/strings/catalog/catalog.go`):
-  - Apple String Catalogs (`*.xcstrings`) for iOS, ShareExtension, NotificationService, Watch,
+  - Apple String Catalogs (`*.xcstrings`) for iOS, ShareExtension, Watch,
     Widgets, InfoPlist, and macOS.
   - Android XML (`apps/android/app/src/main/res/values*/strings.xml` and `apps/android/wear/...`).
   - Qt translation files (`apps/silica/translations/cbb-<language>.ts`).
@@ -1536,7 +1532,7 @@ actions follow platform sheets (plug in over USB-C, hold to the phone for NFC, t
 
 ## Layout of the repository
 
-- `apps/ios/` — iPhone, iPad, Apple Watch, Widgets, ShareExtension, and NotificationService
+- `apps/ios/` — iPhone, iPad, Apple Watch, Widgets and ShareExtension
   (SwiftUI). `project.yml` generates `CBB.xcodeproj` via XcodeGen (not committed).
   `apps/ios/CBBKit/` wraps the Rust core; its tests run on Linux as well.
   `project.yml` declares `_cbb._tcp`, which the core searches for through Bonjour, in
@@ -1576,7 +1572,8 @@ actions follow platform sheets (plug in over USB-C, hold to the phone for NFC, t
     listening to both simultaneously.
   - **iPhone and iPad (`App/YubiKeyNfc.swift`, `App/YubiKeyUsb.swift`):** Core NFC sheet (requires
     the NFC entitlement from the Apple developer account; `CBB_NFC=1` in `device.sh`) and
-    CryptoTokenKit (`TKSmartCardSlotManager`) for USB-C.
+    CryptoTokenKit (`TKSmartCardSlotManager`) for USB-C. Where there is no NFC, as on an iPad, the
+    texts name the USB-C port alone.
   - **Aurora OS (`PivThread` in `src/app.cpp`):** USB-C only through the system `pcscd` socket
     (transport `pcsc`).
 - Shared user-facing terminology lives in [the glossary](reference/glossary.md) and

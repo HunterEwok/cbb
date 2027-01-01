@@ -65,7 +65,7 @@ leave` or **Leave the group** in the app), create a new group, and pair your dev
 ### Move the group to a phone in the group
 
 1. On another phone that is already in your group, open **CBB** and go to **Settings > Move the
-   group to this phone**.
+   group to this device**.
 2. Provide the recovery key:
    - **Recovery sheet:** Scan the QR code on the sheet or type its text.
    - **YubiKey:** Hold the YubiKey to the phone (NFC) or plug it into the USB-C port (on Aurora

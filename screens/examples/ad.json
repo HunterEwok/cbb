@@ -7,7 +7,8 @@
     "4071",
     "5820 3174",
     "cbb://pair?code-of-the-main-device",
-    "https://example.org"
+    "https://example.org",
+    "cbb://watch?code-of-the-watch"
   ],
   "begins": {},
   "examples": [
@@ -301,6 +302,621 @@
               }
             }
           ]
+        }
+      ]
+    },
+    {
+      "name": "the phone adds its watch, whose code the person gave",
+      "rows": [
+        "AD22",
+        "AD6"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  }
+                },
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "camera": "FIRST",
+              "carries": true,
+              "screen": "AD"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "AD2"
+              },
+              {
+                "can": true,
+                "name": "AD5"
+              }
+            ],
+            "joining": {
+              "camera": true,
+              "step": "TAKE"
+            },
+            "name": "AD",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "AD2",
+              "code": "cbb://watch?code-of-the-watch",
+              "screen": "AD",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "addDevice": {
+                  "carries": true,
+                  "joiner": "cbb://watch?code-of-the-watch"
+                }
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "AD",
+            "version": "2",
+            "wait": {
+              "what": "LOOKS"
+            }
+          },
+          "keeps": [
+            "cbb://watch?code-of-the-watch"
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "1",
+              "processOpen": {
+                "process": "p1",
+                "state": {
+                  "connecting": {
+                    "carried": true
+                  },
+                  "process": "p1",
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ],
+          "keeps": [
+            "cbb://watch?code-of-the-watch"
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "2",
+              "processState": {
+                "connecting": {
+                  "carried": true
+                },
+                "process": "p1",
+                "version": "1"
+              }
+            }
+          },
+          "screen": {
+            "joining": {
+              "carries": true,
+              "step": "WAITS"
+            },
+            "name": "AD",
+            "version": "3",
+            "wait": {
+              "what": "LOOKS"
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "confirm": {
+                  "agreed": true,
+                  "key": "KEY_FILES",
+                  "kind": "WATCH",
+                  "name": "Apple Watch"
+                },
+                "process": "p1",
+                "version": "2"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "confirm": true,
+                "name": "AD3"
+              },
+              {
+                "can": true,
+                "name": "AD4"
+              }
+            ],
+            "joining": {
+              "asks": {
+                "agreed": true,
+                "key": "KEY_FILES",
+                "kind": "WATCH",
+                "name": "Apple Watch"
+              },
+              "carries": true,
+              "name": "Apple Watch",
+              "step": "ASKS"
+            },
+            "name": "AD",
+            "now": "AD3",
+            "version": "4"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "AD3",
+              "screen": "AD",
+              "version": "4"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "3",
+              "processAnswer": {
+                "confirm": true,
+                "process": "p1",
+                "version": "2"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "AD3"
+              },
+              {
+                "name": "AD4"
+              }
+            ],
+            "joining": {
+              "asks": {
+                "agreed": true,
+                "key": "KEY_FILES",
+                "kind": "WATCH",
+                "name": "Apple Watch"
+              },
+              "carries": true,
+              "name": "Apple Watch",
+              "step": "ASKS"
+            },
+            "name": "AD",
+            "version": "5",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "done": {},
+              "id": "3"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "4",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "4",
+              "processState": {
+                "connecting": {
+                  "carried": true,
+                  "name": "Apple Watch"
+                },
+                "process": "p1",
+                "version": "3"
+              }
+            }
+          },
+          "screen": {
+            "joining": {
+              "carries": true,
+              "name": "Apple Watch",
+              "step": "WAITS"
+            },
+            "name": "AD",
+            "version": "6",
+            "wait": {
+              "what": "ADDS"
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "done": {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "Apple Watch"
+                  },
+                  "group": "ABCD"
+                },
+                "process": "p1",
+                "version": "4"
+              }
+            }
+          },
+          "screen": {
+            "joining": {
+              "name": "Apple Watch",
+              "step": "DONE"
+            },
+            "name": "AD",
+            "version": "7"
+          }
+        },
+        {
+          "in": {
+            "close": {
+              "screen": "AD"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "5",
+              "processClose": {
+                "process": "p1"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "the code of a watch that this device cannot reach",
+      "rows": [
+        "AD23"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  }
+                },
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "camera": "FIRST",
+              "screen": "AD"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "AD2"
+              },
+              {
+                "can": true,
+                "name": "AD5"
+              }
+            ],
+            "joining": {
+              "camera": true,
+              "step": "TAKE"
+            },
+            "name": "AD",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "AD2",
+              "code": "cbb://watch?code-of-the-watch",
+              "screen": "AD",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "addDevice": {
+                  "joiner": "cbb://watch?code-of-the-watch"
+                }
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "AD",
+            "version": "2",
+            "wait": {
+              "what": "LOOKS"
+            }
+          },
+          "keeps": [
+            "cbb://watch?code-of-the-watch"
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "join/watch",
+                "kind": "REFUSED",
+                "message": "The engine says why."
+              },
+              "id": "1"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "AD2"
+              },
+              {
+                "can": true,
+                "name": "AD5"
+              }
+            ],
+            "joining": {
+              "camera": true,
+              "step": "TAKE"
+            },
+            "name": "AD",
+            "problem": {
+              "code": "join/watch",
+              "kind": "REFUSED",
+              "message": "The engine says why."
+            },
+            "version": "3"
+          }
+        }
+      ]
+    },
+    {
+      "name": "another device than the watch of the code asks under its name",
+      "rows": [
+        "AD3"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  }
+                },
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "camera": "FIRST",
+              "carries": true,
+              "screen": "AD"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "AD2"
+              },
+              {
+                "can": true,
+                "name": "AD5"
+              }
+            ],
+            "joining": {
+              "camera": true,
+              "step": "TAKE"
+            },
+            "name": "AD",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "AD2",
+              "code": "cbb://watch?code-of-the-watch",
+              "screen": "AD",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "addDevice": {
+                  "carries": true,
+                  "joiner": "cbb://watch?code-of-the-watch"
+                }
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "AD",
+            "version": "2",
+            "wait": {
+              "what": "LOOKS"
+            }
+          },
+          "keeps": [
+            "cbb://watch?code-of-the-watch"
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "1",
+              "processOpen": {
+                "process": "p1",
+                "state": {
+                  "connecting": {
+                    "carried": true
+                  },
+                  "process": "p1",
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ],
+          "keeps": [
+            "cbb://watch?code-of-the-watch"
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "2",
+              "processState": {
+                "connecting": {
+                  "carried": true
+                },
+                "process": "p1",
+                "version": "1"
+              }
+            }
+          },
+          "screen": {
+            "joining": {
+              "carries": true,
+              "step": "WAITS"
+            },
+            "name": "AD",
+            "version": "3",
+            "wait": {
+              "what": "LOOKS"
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "confirm": {
+                  "key": "KEY_FILES",
+                  "kind": "WATCH",
+                  "name": "Apple Watch"
+                },
+                "process": "p1",
+                "version": "2"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "confirm": true,
+                "name": "AD3"
+              },
+              {
+                "can": true,
+                "name": "AD4"
+              }
+            ],
+            "joining": {
+              "asks": {
+                "key": "KEY_FILES",
+                "kind": "WATCH",
+                "name": "Apple Watch"
+              },
+              "carries": true,
+              "name": "Apple Watch",
+              "step": "ASKS"
+            },
+            "name": "AD",
+            "version": "4"
+          }
         }
       ]
     },
@@ -4862,6 +5478,37 @@
               "message": "This is the code of a group. Scan it with the new device."
             },
             "version": "4"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "AD2",
+              "code": "cbb://watch?code-of-the-watch",
+              "screen": "AD",
+              "version": "4"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "AD2"
+              }
+            ],
+            "joining": {
+              "admin": true,
+              "camera": true,
+              "main": "Mac",
+              "step": "TAKE"
+            },
+            "name": "AD",
+            "problem": {
+              "code": "join/watch_main",
+              "kind": "REFUSED",
+              "message": "Only the main device adds a watch."
+            },
+            "version": "5"
           }
         }
       ]

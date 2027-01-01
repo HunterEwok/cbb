@@ -177,7 +177,7 @@ fn a_process_begins_past_the_gate() {
     use api::process_open::{AddDevice, AdmitRequest, CreateGroup, Join, Kind, join};
     let (host, alone) = (World::with("api-open", HOST, &[ONE]), World::alone("api-open-alone"));
     let add = AddDevice { digits: "55667788".into(), ..Default::default() };
-    let own = Join { code: Some(join::Code::OwnCode(join::OwnCode {})), ..Default::default() };
+    let own = Join { code: Some(join::Code::OwnCode(join::OwnCode::default())), ..Default::default() };
     let request = AdmitRequest { request: "r1".into() };
     let kinds = [
         (&host, Kind::AddDevice(add)),

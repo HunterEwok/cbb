@@ -851,10 +851,16 @@ impl Inner {
 
     /// The way over the local network, or why there is none.
     fn lan(&self) -> Result<Lan, api::Error> {
-        if let Some(e) = self.thread()?.broken() {
+        let runs = self.thread();
+        if let Ok(Some(e)) = runs.as_ref().map(|r| r.broken()) {
             return Err(e);
         }
-        lock(&self.lan).clone().ok_or_else(|| error::bug("engine/lan", "the group has no way over the local network"))
+        // While a joining ends, neither it nor the group has the thread for a moment,
+        // and the connections go on.
+        lock(&self.lan).clone().ok_or_else(|| match runs {
+            Err(e) => e,
+            Ok(_) => error::bug("engine/lan", "the group has no way over the local network"),
+        })
     }
 
     /// The images and files of the copies, or why there are none.
@@ -1033,8 +1039,7 @@ impl Engine for Cpb {
             | Op::DevicesView(_)
             | Op::DevicesArrange(_)
             | Op::DevicesDisplayName(_)
-            | Op::DevicesWhy(_)
-            | Op::DevicesAddWatch(_)) => self.devices(op),
+            | Op::DevicesWhy(_)) => self.devices(op),
             op @ (Op::GroupSnapshot(_)
             | Op::GroupNotices(_)
             | Op::GroupDismiss(_)
@@ -1370,10 +1375,6 @@ impl Cpb {
             Op::DevicesDisplayName(_) => {
                 self.host()?;
                 return Err(bus_error(&Missing::Rename.error()));
-            }
-            Op::DevicesAddWatch(_) => {
-                self.host()?;
-                return Err(not_written("adding a watch"));
             }
             _ => return Err(route("the devices")),
         })

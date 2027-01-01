@@ -1,81 +1,41 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import CBBKit
-import CryptoKit
 import Foundation
 import LocalAuthentication
 import Security
 
-/// The watch's key (docs/protocol.md, section 10): a P-256 key in the
-/// watch's Secure Enclave, made as the iPhone's (KeychainIdentity) with each
-/// request to be added, by which the group knows the watch once it is in.
-/// The watch's place in the group sits in the defaults.
+/// What the watch keeps in its keychain beside its engine's key (AppFolder):
+/// the password of its iPhone's group key.
 enum WatchKey {
     enum Failure: Error, Equatable {
         /// The watch has no passcode, or its wrist detection is off.
         case notProtected
-        /// No Secure Enclave here, as in the simulator.
-        case noSecureEnclave
         case keychain(OSStatus)
         /// The watch keeps no password of its iPhone's key.
         case noKey
-        /// An answer to another request than the watch's last.
-        case notAsked
     }
 
     private static let service = "tools.cbb.watch"
-    static let memberLabel = "tools.cbb.watch.member"
-    private static let pendingDeviceKey = "watchPendingDevice", admissionKey = "watchAdmission"
 
     /// Whether the watch has a passcode and is on the wrist with wrist
     /// detection on: watchOS fails this policy once the watch noticed it
     /// left the wrist, and without a passcode.
     static func protected() -> Bool {
+        #if targetEnvironment(simulator)
+        // It has neither, and its keys are in a file to the group.
+        return true
+        #else
         var error: NSError?
         return LAContext().canEvaluatePolicy(.deviceOwnerAuthenticationWithWristDetection, error: &error)
+        #endif
     }
 
-    /// Makes a new key for the iPhone to add, under a new device ID, and
-    /// returns what the phone needs: the ID, the watch's name and the key's
-    /// SubjectPublicKeyInfo.
-    static func request(name: String) throws -> WatchState.KeyRequest {
-        guard protected() else { throw Failure.notProtected }
-        guard SecureEnclave.isAvailable else { throw Failure.noSecureEnclave }
-        // It signs without the person, as the iPhone's does, so that the
-        // watch syncs on its own network with its screen off; after the
-        // first unlock, on this watch only.
-        KeychainIdentity.removeKey(label: memberLabel)
-        let key = try SecKeySigner(KeychainIdentity.makeKey(label: memberLabel, secureEnclave: true))
-        let device = (0..<16).map { _ in String(format: "%02x", UInt8.random(in: 0...255)) }.joined()
-        UserDefaults.standard.set(device, forKey: pendingDeviceKey)
-        return WatchState.KeyRequest(device: device, name: name, key: key.publicKeyDER)
-    }
-
-    /// Takes the iPhone's answer to the last request; an answer to another
-    /// one is refused.
-    static func admit(_ a: WatchState.Admission) throws {
-        guard a.request ?? a.device == UserDefaults.standard.string(forKey: pendingDeviceKey) else { throw Failure.notAsked }
-        UserDefaults.standard.removeObject(forKey: pendingDeviceKey)
-        UserDefaults.standard.set(try JSONEncoder().encode(a), forKey: admissionKey)
-    }
-
-    /// The watch's place in the group, once the root added it.
-    static var admission: WatchState.Admission? {
-        UserDefaults.standard.data(forKey: admissionKey).flatMap { try? JSONDecoder().decode(WatchState.Admission.self, from: $0) }
-    }
-
-    /// The watch's key in the group, for its own network; nil in no group.
-    static func memberKey() throws -> SecKeySigner? {
-        guard admission != nil, let k = try KeychainIdentity.loadKey(label: memberLabel) else { return nil }
-        return try SecKeySigner(k)
-    }
-
-    /// Forgets the key and the admission, as when the phone left the group
-    /// it added the watch to.
-    static func forget() {
-        KeychainIdentity.removeKey(label: memberLabel)
-        UserDefaults.standard.removeObject(forKey: pendingDeviceKey)
-        UserDefaults.standard.removeObject(forKey: admissionKey)
+    /// Deletes the key and the place in the group that a watch of CBB 0.6
+    /// kept: its group is over.
+    static func eraseOld() {
+        KeychainIdentity.removeKey(label: "tools.cbb.watch.member")
+        for key in ["watchPendingDevice", "watchAdmission"] { UserDefaults.standard.removeObject(forKey: key) }
     }
 
     /// The password of the phone's group key, which the phone handed the

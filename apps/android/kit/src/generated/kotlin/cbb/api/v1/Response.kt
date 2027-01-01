@@ -172,19 +172,11 @@ public class Response(
   )
   public val devices_why: DevicesWhyResult? = null,
   @field:WireField(
-    tag = 45,
-    adapter = "cbb.api.v1.DevicesAddWatchResult#ADAPTER",
-    jsonName = "devicesAddWatch",
-    oneofName = "result",
-    schemaIndex = 18,
-  )
-  public val devices_add_watch: DevicesAddWatchResult? = null,
-  @field:WireField(
     tag = 60,
     adapter = "cbb.api.v1.GroupSnapshotResult#ADAPTER",
     jsonName = "groupSnapshot",
     oneofName = "result",
-    schemaIndex = 19,
+    schemaIndex = 18,
   )
   public val group_snapshot: GroupSnapshotResult? = null,
   @field:WireField(
@@ -192,7 +184,7 @@ public class Response(
     adapter = "cbb.api.v1.GroupNoticesResult#ADAPTER",
     jsonName = "groupNotices",
     oneofName = "result",
-    schemaIndex = 20,
+    schemaIndex = 19,
   )
   public val group_notices: GroupNoticesResult? = null,
   @field:WireField(
@@ -200,7 +192,7 @@ public class Response(
     adapter = "cbb.api.v1.GroupLifetimesResult#ADAPTER",
     jsonName = "groupLifetimes",
     oneofName = "result",
-    schemaIndex = 21,
+    schemaIndex = 20,
   )
   public val group_lifetimes: GroupLifetimesResult? = null,
   @field:WireField(
@@ -208,7 +200,7 @@ public class Response(
     adapter = "cbb.api.v1.GroupKeyLevelResult#ADAPTER",
     jsonName = "groupKeyLevel",
     oneofName = "result",
-    schemaIndex = 22,
+    schemaIndex = 21,
   )
   public val group_key_level: GroupKeyLevelResult? = null,
   @field:WireField(
@@ -216,7 +208,7 @@ public class Response(
     adapter = "cbb.api.v1.GroupLeaveResult#ADAPTER",
     jsonName = "groupLeave",
     oneofName = "result",
-    schemaIndex = 23,
+    schemaIndex = 22,
   )
   public val group_leave: GroupLeaveResult? = null,
   @field:WireField(
@@ -224,7 +216,7 @@ public class Response(
     adapter = "cbb.api.v1.RecoveryEraseResult#ADAPTER",
     jsonName = "recoveryErase",
     oneofName = "result",
-    schemaIndex = 24,
+    schemaIndex = 23,
   )
   public val recovery_erase: RecoveryEraseResult? = null,
   @field:WireField(
@@ -232,7 +224,7 @@ public class Response(
     adapter = "cbb.api.v1.MembersRemoveResult#ADAPTER",
     jsonName = "membersRemove",
     oneofName = "result",
-    schemaIndex = 25,
+    schemaIndex = 24,
   )
   public val members_remove: MembersRemoveResult? = null,
   @field:WireField(
@@ -240,7 +232,7 @@ public class Response(
     adapter = "cbb.api.v1.MembersRightsResult#ADAPTER",
     jsonName = "membersRights",
     oneofName = "result",
-    schemaIndex = 26,
+    schemaIndex = 25,
   )
   public val members_rights: MembersRightsResult? = null,
   @field:WireField(
@@ -248,7 +240,7 @@ public class Response(
     adapter = "cbb.api.v1.AdminsMakeResult#ADAPTER",
     jsonName = "adminsMake",
     oneofName = "result",
-    schemaIndex = 27,
+    schemaIndex = 26,
   )
   public val admins_make: AdminsMakeResult? = null,
   @field:WireField(
@@ -256,7 +248,7 @@ public class Response(
     adapter = "cbb.api.v1.AdminsTakeResult#ADAPTER",
     jsonName = "adminsTake",
     oneofName = "result",
-    schemaIndex = 28,
+    schemaIndex = 27,
   )
   public val admins_take: AdminsTakeResult? = null,
   @field:WireField(
@@ -264,7 +256,7 @@ public class Response(
     adapter = "cbb.api.v1.AdminsAloneResult#ADAPTER",
     jsonName = "adminsAlone",
     oneofName = "result",
-    schemaIndex = 29,
+    schemaIndex = 28,
   )
   public val admins_alone: AdminsAloneResult? = null,
   @field:WireField(
@@ -272,7 +264,7 @@ public class Response(
     adapter = "cbb.api.v1.AdminsAskAgainResult#ADAPTER",
     jsonName = "adminsAskAgain",
     oneofName = "result",
-    schemaIndex = 30,
+    schemaIndex = 29,
   )
   public val admins_ask_again: AdminsAskAgainResult? = null,
   @field:WireField(
@@ -280,7 +272,7 @@ public class Response(
     adapter = "cbb.api.v1.MembersKeepCopyResult#ADAPTER",
     jsonName = "membersKeepCopy",
     oneofName = "result",
-    schemaIndex = 31,
+    schemaIndex = 30,
   )
   public val members_keep_copy: MembersKeepCopyResult? = null,
   @field:WireField(
@@ -288,14 +280,14 @@ public class Response(
     adapter = "cbb.api.v1.ActionsListResult#ADAPTER",
     jsonName = "actionsList",
     oneofName = "result",
-    schemaIndex = 32,
+    schemaIndex = 31,
   )
   public val actions_list: ActionsListResult? = null,
   @field:WireField(
     tag = 100,
     adapter = "cbb.api.v1.Away#ADAPTER",
     oneofName = "result",
-    schemaIndex = 33,
+    schemaIndex = 32,
   )
   public val away: Away? = null,
   @field:WireField(
@@ -303,7 +295,7 @@ public class Response(
     adapter = "cbb.api.v1.ProcessOpenResult#ADAPTER",
     jsonName = "processOpen",
     oneofName = "result",
-    schemaIndex = 34,
+    schemaIndex = 33,
   )
   public val process_open: ProcessOpenResult? = null,
   @field:WireField(
@@ -311,7 +303,7 @@ public class Response(
     adapter = "cbb.api.v1.ProcessState#ADAPTER",
     jsonName = "processState",
     oneofName = "result",
-    schemaIndex = 35,
+    schemaIndex = 34,
   )
   public val process_state: ProcessState? = null,
   @field:WireField(
@@ -319,7 +311,7 @@ public class Response(
     adapter = "cbb.api.v1.ProcessReadInviteResult#ADAPTER",
     jsonName = "processReadInvite",
     oneofName = "result",
-    schemaIndex = 36,
+    schemaIndex = 35,
   )
   public val process_read_invite: ProcessReadInviteResult? = null,
   @field:WireField(
@@ -327,7 +319,7 @@ public class Response(
     adapter = "cbb.api.v1.ComputerPasteReceiveResult#ADAPTER",
     jsonName = "computerPasteReceive",
     oneofName = "result",
-    schemaIndex = 37,
+    schemaIndex = 36,
   )
   public val computer_paste_receive: ComputerPasteReceiveResult? = null,
   @field:WireField(
@@ -335,7 +327,7 @@ public class Response(
     adapter = "cbb.api.v1.ComputerKeyboardResult#ADAPTER",
     jsonName = "computerKeyboard",
     oneofName = "result",
-    schemaIndex = 38,
+    schemaIndex = 37,
   )
   public val computer_keyboard: ComputerKeyboardResult? = null,
   @field:WireField(
@@ -343,14 +335,14 @@ public class Response(
     adapter = "cbb.api.v1.ComputerTvResult#ADAPTER",
     jsonName = "computerTv",
     oneofName = "result",
-    schemaIndex = 39,
+    schemaIndex = 38,
   )
   public val computer_tv: ComputerTvResult? = null,
   @field:WireField(
     tag = 130,
     adapter = "cbb.api.v1.AppState#ADAPTER",
     oneofName = "result",
-    schemaIndex = 40,
+    schemaIndex = 39,
   )
   public val state: AppState? = null,
   @field:WireField(
@@ -358,7 +350,7 @@ public class Response(
     adapter = "cbb.api.v1.HostListenResult#ADAPTER",
     jsonName = "hostListen",
     oneofName = "result",
-    schemaIndex = 41,
+    schemaIndex = 40,
   )
   public val host_listen: HostListenResult? = null,
   @field:WireField(
@@ -366,7 +358,7 @@ public class Response(
     adapter = "cbb.api.v1.HostWaitResult#ADAPTER",
     jsonName = "hostWait",
     oneofName = "result",
-    schemaIndex = 42,
+    schemaIndex = 41,
   )
   public val host_wait: HostWaitResult? = null,
   @field:WireField(
@@ -374,7 +366,7 @@ public class Response(
     adapter = "cbb.api.v1.HostNewDeviceKeyResult#ADAPTER",
     jsonName = "hostNewDeviceKey",
     oneofName = "result",
-    schemaIndex = 43,
+    schemaIndex = 42,
   )
   public val host_new_device_key: HostNewDeviceKeyResult? = null,
   @field:WireField(
@@ -382,7 +374,7 @@ public class Response(
     adapter = "cbb.api.v1.HostSignDigestResult#ADAPTER",
     jsonName = "hostSignDigest",
     oneofName = "result",
-    schemaIndex = 44,
+    schemaIndex = 43,
   )
   public val host_sign_digest: HostSignDigestResult? = null,
   @field:WireField(
@@ -390,7 +382,7 @@ public class Response(
     adapter = "cbb.api.v1.HostQrReadResult#ADAPTER",
     jsonName = "hostQrRead",
     oneofName = "result",
-    schemaIndex = 45,
+    schemaIndex = 44,
   )
   public val host_qr_read: HostQrReadResult? = null,
   @field:WireField(
@@ -398,7 +390,7 @@ public class Response(
     adapter = "cbb.api.v1.HostCardResult#ADAPTER",
     jsonName = "hostCard",
     oneofName = "result",
-    schemaIndex = 46,
+    schemaIndex = 45,
   )
   public val host_card: HostCardResult? = null,
   @field:WireField(
@@ -406,7 +398,7 @@ public class Response(
     adapter = "cbb.api.v1.HostAttestStatusResult#ADAPTER",
     jsonName = "hostAttestStatus",
     oneofName = "result",
-    schemaIndex = 47,
+    schemaIndex = 46,
   )
   public val host_attest_status: HostAttestStatusResult? = null,
   @field:WireField(
@@ -414,7 +406,7 @@ public class Response(
     adapter = "cbb.api.v1.HostAttestVerifyResult#ADAPTER",
     jsonName = "hostAttestVerify",
     oneofName = "result",
-    schemaIndex = 48,
+    schemaIndex = 47,
   )
   public val host_attest_verify: HostAttestVerifyResult? = null,
   @field:WireField(
@@ -422,7 +414,7 @@ public class Response(
     adapter = "cbb.api.v1.HostBugOutboxResult#ADAPTER",
     jsonName = "hostBugOutbox",
     oneofName = "result",
-    schemaIndex = 49,
+    schemaIndex = 48,
   )
   public val host_bug_outbox: HostBugOutboxResult? = null,
   @field:WireField(
@@ -430,7 +422,7 @@ public class Response(
     adapter = "cbb.api.v1.HostReleaseCheckResult#ADAPTER",
     jsonName = "hostReleaseCheck",
     oneofName = "result",
-    schemaIndex = 50,
+    schemaIndex = 49,
   )
   public val host_release_check: HostReleaseCheckResult? = null,
   @field:WireField(
@@ -438,7 +430,7 @@ public class Response(
     adapter = "cbb.api.v1.HostReleaseNamedResult#ADAPTER",
     jsonName = "hostReleaseNamed",
     oneofName = "result",
-    schemaIndex = 51,
+    schemaIndex = 50,
   )
   public val host_release_named: HostReleaseNamedResult? = null,
   @field:WireField(
@@ -446,7 +438,7 @@ public class Response(
     adapter = "cbb.api.v1.HostReleaseHeldResult#ADAPTER",
     jsonName = "hostReleaseHeld",
     oneofName = "result",
-    schemaIndex = 52,
+    schemaIndex = 51,
   )
   public val host_release_held: HostReleaseHeldResult? = null,
   @field:WireField(
@@ -454,7 +446,7 @@ public class Response(
     adapter = "cbb.api.v1.HostReleaseWantedResult#ADAPTER",
     jsonName = "hostReleaseWanted",
     oneofName = "result",
-    schemaIndex = 53,
+    schemaIndex = 52,
   )
   public val host_release_wanted: HostReleaseWantedResult? = null,
   @field:WireField(
@@ -462,14 +454,14 @@ public class Response(
     adapter = "cbb.api.v1.HostAdminConfirmResult#ADAPTER",
     jsonName = "hostAdminConfirm",
     oneofName = "result",
-    schemaIndex = 54,
+    schemaIndex = 53,
   )
   public val host_admin_confirm: HostAdminConfirmResult? = null,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<Response, Nothing>(ADAPTER, unknownFields) {
   init {
-    require(countNonNull(error, done, engine_hello, engine_status, settings, engine_bug, clip_send, clip_send_media, clip_current, clip_media, clip_button, standing, clip_files, devices_list, devices_view, devices_display_name, devices_why, devices_add_watch, group_snapshot, group_notices, group_lifetimes, group_key_level, group_leave, recovery_erase, members_remove, members_rights, admins_make, admins_take, admins_alone, admins_ask_again, members_keep_copy, actions_list, away, process_open, process_state, process_read_invite, computer_paste_receive, computer_keyboard, computer_tv, state, host_listen, host_wait, host_new_device_key, host_sign_digest, host_qr_read, host_card, host_attest_status, host_attest_verify, host_bug_outbox, host_release_check, host_release_named, host_release_held, host_release_wanted, host_admin_confirm) <= 1) {
-      "At most one of error, done, engine_hello, engine_status, settings, engine_bug, clip_send, clip_send_media, clip_current, clip_media, clip_button, standing, clip_files, devices_list, devices_view, devices_display_name, devices_why, devices_add_watch, group_snapshot, group_notices, group_lifetimes, group_key_level, group_leave, recovery_erase, members_remove, members_rights, admins_make, admins_take, admins_alone, admins_ask_again, members_keep_copy, actions_list, away, process_open, process_state, process_read_invite, computer_paste_receive, computer_keyboard, computer_tv, state, host_listen, host_wait, host_new_device_key, host_sign_digest, host_qr_read, host_card, host_attest_status, host_attest_verify, host_bug_outbox, host_release_check, host_release_named, host_release_held, host_release_wanted, host_admin_confirm may be non-null"
+    require(countNonNull(error, done, engine_hello, engine_status, settings, engine_bug, clip_send, clip_send_media, clip_current, clip_media, clip_button, standing, clip_files, devices_list, devices_view, devices_display_name, devices_why, group_snapshot, group_notices, group_lifetimes, group_key_level, group_leave, recovery_erase, members_remove, members_rights, admins_make, admins_take, admins_alone, admins_ask_again, members_keep_copy, actions_list, away, process_open, process_state, process_read_invite, computer_paste_receive, computer_keyboard, computer_tv, state, host_listen, host_wait, host_new_device_key, host_sign_digest, host_qr_read, host_card, host_attest_status, host_attest_verify, host_bug_outbox, host_release_check, host_release_named, host_release_held, host_release_wanted, host_admin_confirm) <= 1) {
+      "At most one of error, done, engine_hello, engine_status, settings, engine_bug, clip_send, clip_send_media, clip_current, clip_media, clip_button, standing, clip_files, devices_list, devices_view, devices_display_name, devices_why, group_snapshot, group_notices, group_lifetimes, group_key_level, group_leave, recovery_erase, members_remove, members_rights, admins_make, admins_take, admins_alone, admins_ask_again, members_keep_copy, actions_list, away, process_open, process_state, process_read_invite, computer_paste_receive, computer_keyboard, computer_tv, state, host_listen, host_wait, host_new_device_key, host_sign_digest, host_qr_read, host_card, host_attest_status, host_attest_verify, host_bug_outbox, host_release_check, host_release_named, host_release_held, host_release_wanted, host_admin_confirm may be non-null"
     }
   }
 
@@ -501,7 +493,6 @@ public class Response(
     if (devices_view != other.devices_view) return false
     if (devices_display_name != other.devices_display_name) return false
     if (devices_why != other.devices_why) return false
-    if (devices_add_watch != other.devices_add_watch) return false
     if (group_snapshot != other.group_snapshot) return false
     if (group_notices != other.group_notices) return false
     if (group_lifetimes != other.group_lifetimes) return false
@@ -563,7 +554,6 @@ public class Response(
       result = result * 37 + (devices_view?.hashCode() ?: 0)
       result = result * 37 + (devices_display_name?.hashCode() ?: 0)
       result = result * 37 + (devices_why?.hashCode() ?: 0)
-      result = result * 37 + (devices_add_watch?.hashCode() ?: 0)
       result = result * 37 + (group_snapshot?.hashCode() ?: 0)
       result = result * 37 + (group_notices?.hashCode() ?: 0)
       result = result * 37 + (group_lifetimes?.hashCode() ?: 0)
@@ -625,7 +615,6 @@ public class Response(
     if (devices_view != null) result += """devices_view=$devices_view"""
     if (devices_display_name != null) result += """devices_display_name=$devices_display_name"""
     if (devices_why != null) result += """devices_why=$devices_why"""
-    if (devices_add_watch != null) result += """devices_add_watch=$devices_add_watch"""
     if (group_snapshot != null) result += """group_snapshot=$group_snapshot"""
     if (group_notices != null) result += """group_notices=$group_notices"""
     if (group_lifetimes != null) result += """group_lifetimes=$group_lifetimes"""
@@ -684,7 +673,6 @@ public class Response(
     devices_view: DevicesViewResult? = this.devices_view,
     devices_display_name: DevicesDisplayNameResult? = this.devices_display_name,
     devices_why: DevicesWhyResult? = this.devices_why,
-    devices_add_watch: DevicesAddWatchResult? = this.devices_add_watch,
     group_snapshot: GroupSnapshotResult? = this.group_snapshot,
     group_notices: GroupNoticesResult? = this.group_notices,
     group_lifetimes: GroupLifetimesResult? = this.group_lifetimes,
@@ -722,7 +710,7 @@ public class Response(
     host_release_wanted: HostReleaseWantedResult? = this.host_release_wanted,
     host_admin_confirm: HostAdminConfirmResult? = this.host_admin_confirm,
     unknownFields: ByteString = this.unknownFields,
-  ): Response = Response(id, error, done, engine_hello, engine_status, settings, engine_bug, clip_send, clip_send_media, clip_current, clip_media, clip_button, standing, clip_files, devices_list, devices_view, devices_display_name, devices_why, devices_add_watch, group_snapshot, group_notices, group_lifetimes, group_key_level, group_leave, recovery_erase, members_remove, members_rights, admins_make, admins_take, admins_alone, admins_ask_again, members_keep_copy, actions_list, away, process_open, process_state, process_read_invite, computer_paste_receive, computer_keyboard, computer_tv, state, host_listen, host_wait, host_new_device_key, host_sign_digest, host_qr_read, host_card, host_attest_status, host_attest_verify, host_bug_outbox, host_release_check, host_release_named, host_release_held, host_release_wanted, host_admin_confirm, unknownFields)
+  ): Response = Response(id, error, done, engine_hello, engine_status, settings, engine_bug, clip_send, clip_send_media, clip_current, clip_media, clip_button, standing, clip_files, devices_list, devices_view, devices_display_name, devices_why, group_snapshot, group_notices, group_lifetimes, group_key_level, group_leave, recovery_erase, members_remove, members_rights, admins_make, admins_take, admins_alone, admins_ask_again, members_keep_copy, actions_list, away, process_open, process_state, process_read_invite, computer_paste_receive, computer_keyboard, computer_tv, state, host_listen, host_wait, host_new_device_key, host_sign_digest, host_qr_read, host_card, host_attest_status, host_attest_verify, host_bug_outbox, host_release_check, host_release_named, host_release_held, host_release_wanted, host_admin_confirm, unknownFields)
 
   public companion object {
     @JvmField
@@ -756,7 +744,6 @@ public class Response(
         size += DevicesViewResult.ADAPTER.encodedSizeWithTag(41, value.devices_view)
         size += DevicesDisplayNameResult.ADAPTER.encodedSizeWithTag(43, value.devices_display_name)
         size += DevicesWhyResult.ADAPTER.encodedSizeWithTag(44, value.devices_why)
-        size += DevicesAddWatchResult.ADAPTER.encodedSizeWithTag(45, value.devices_add_watch)
         size += GroupSnapshotResult.ADAPTER.encodedSizeWithTag(60, value.group_snapshot)
         size += GroupNoticesResult.ADAPTER.encodedSizeWithTag(61, value.group_notices)
         size += GroupLifetimesResult.ADAPTER.encodedSizeWithTag(62, value.group_lifetimes)
@@ -817,7 +804,6 @@ public class Response(
         DevicesViewResult.ADAPTER.encodeWithTag(writer, 41, value.devices_view)
         DevicesDisplayNameResult.ADAPTER.encodeWithTag(writer, 43, value.devices_display_name)
         DevicesWhyResult.ADAPTER.encodeWithTag(writer, 44, value.devices_why)
-        DevicesAddWatchResult.ADAPTER.encodeWithTag(writer, 45, value.devices_add_watch)
         GroupSnapshotResult.ADAPTER.encodeWithTag(writer, 60, value.group_snapshot)
         GroupNoticesResult.ADAPTER.encodeWithTag(writer, 61, value.group_notices)
         GroupLifetimesResult.ADAPTER.encodeWithTag(writer, 62, value.group_lifetimes)
@@ -895,7 +881,6 @@ public class Response(
         GroupLifetimesResult.ADAPTER.encodeWithTag(writer, 62, value.group_lifetimes)
         GroupNoticesResult.ADAPTER.encodeWithTag(writer, 61, value.group_notices)
         GroupSnapshotResult.ADAPTER.encodeWithTag(writer, 60, value.group_snapshot)
-        DevicesAddWatchResult.ADAPTER.encodeWithTag(writer, 45, value.devices_add_watch)
         DevicesWhyResult.ADAPTER.encodeWithTag(writer, 44, value.devices_why)
         DevicesDisplayNameResult.ADAPTER.encodeWithTag(writer, 43, value.devices_display_name)
         DevicesViewResult.ADAPTER.encodeWithTag(writer, 41, value.devices_view)
@@ -937,7 +922,6 @@ public class Response(
         var devices_view: DevicesViewResult? = null
         var devices_display_name: DevicesDisplayNameResult? = null
         var devices_why: DevicesWhyResult? = null
-        var devices_add_watch: DevicesAddWatchResult? = null
         var group_snapshot: GroupSnapshotResult? = null
         var group_notices: GroupNoticesResult? = null
         var group_lifetimes: GroupLifetimesResult? = null
@@ -1120,14 +1104,6 @@ public class Response(
               }
               devices_why = decodeMessageOrMerge(DevicesWhyResult.ADAPTER, reader, devices_why)
               result_tag = 44
-            }
-
-            45 -> run {
-              if (result_tag != 45) {
-                devices_add_watch = null
-              }
-              devices_add_watch = decodeMessageOrMerge(DevicesAddWatchResult.ADAPTER, reader, devices_add_watch)
-              result_tag = 45
             }
 
             60 -> run {
@@ -1440,7 +1416,6 @@ public class Response(
           devices_view = if (result_tag == 41) devices_view else null,
           devices_display_name = if (result_tag == 43) devices_display_name else null,
           devices_why = if (result_tag == 44) devices_why else null,
-          devices_add_watch = if (result_tag == 45) devices_add_watch else null,
           group_snapshot = if (result_tag == 60) group_snapshot else null,
           group_notices = if (result_tag == 61) group_notices else null,
           group_lifetimes = if (result_tag == 62) group_lifetimes else null,
@@ -1499,7 +1474,6 @@ public class Response(
         devices_view = value.devices_view?.let(DevicesViewResult.ADAPTER::redact),
         devices_display_name = value.devices_display_name?.let(DevicesDisplayNameResult.ADAPTER::redact),
         devices_why = value.devices_why?.let(DevicesWhyResult.ADAPTER::redact),
-        devices_add_watch = value.devices_add_watch?.let(DevicesAddWatchResult.ADAPTER::redact),
         group_snapshot = value.group_snapshot?.let(GroupSnapshotResult.ADAPTER::redact),
         group_notices = value.group_notices?.let(GroupNoticesResult.ADAPTER::redact),
         group_lifetimes = value.group_lifetimes?.let(GroupLifetimesResult.ADAPTER::redact),

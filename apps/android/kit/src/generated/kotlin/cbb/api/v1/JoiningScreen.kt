@@ -139,6 +139,17 @@ public class JoiningScreen(
     schemaIndex = 9,
   )
   public val strange: Boolean = false,
+  /**
+   * On WAITS and ASKS: the app opens the connection to the watch that joins
+   * (host.wire.open, DIALS_NEW), and the next one when that ends.
+   */
+  @field:WireField(
+    tag = 11,
+    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
+    label = WireField.Label.OMIT_IDENTITY,
+    schemaIndex = 10,
+  )
+  public val carries: Boolean = false,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<JoiningScreen, Nothing>(ADAPTER, unknownFields) {
   @Deprecated(
@@ -161,6 +172,7 @@ public class JoiningScreen(
     if (fingerprint != other.fingerprint) return false
     if (secret_path != other.secret_path) return false
     if (strange != other.strange) return false
+    if (carries != other.carries) return false
     return true
   }
 
@@ -178,6 +190,7 @@ public class JoiningScreen(
       result = result * 37 + fingerprint.hashCode()
       result = result * 37 + secret_path.hashCode()
       result = result * 37 + strange.hashCode()
+      result = result * 37 + carries.hashCode()
       super.hashCode = result
     }
     return result
@@ -195,6 +208,7 @@ public class JoiningScreen(
     result += """fingerprint=${sanitize(fingerprint)}"""
     result += """secret_path=$secret_path"""
     result += """strange=$strange"""
+    result += """carries=$carries"""
     return result.joinToString(prefix = "JoiningScreen{", separator = ", ", postfix = "}")
   }
 
@@ -209,8 +223,9 @@ public class JoiningScreen(
     fingerprint: String = this.fingerprint,
     secret_path: Boolean = this.secret_path,
     strange: Boolean = this.strange,
+    carries: Boolean = this.carries,
     unknownFields: ByteString = this.unknownFields,
-  ): JoiningScreen = JoiningScreen(step, camera, admin, main, name, code, asks, fingerprint, secret_path, strange, unknownFields)
+  ): JoiningScreen = JoiningScreen(step, camera, admin, main, name, code, asks, fingerprint, secret_path, strange, carries, unknownFields)
 
   public companion object {
     @JvmField
@@ -254,6 +269,9 @@ public class JoiningScreen(
         if (value.strange != false) {
           size += ProtoAdapter.BOOL.encodedSizeWithTag(10, value.strange)
         }
+        if (value.carries != false) {
+          size += ProtoAdapter.BOOL.encodedSizeWithTag(11, value.carries)
+        }
         return size
       }
 
@@ -288,11 +306,17 @@ public class JoiningScreen(
         if (value.strange != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 10, value.strange)
         }
+        if (value.carries != false) {
+          ProtoAdapter.BOOL.encodeWithTag(writer, 11, value.carries)
+        }
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: JoiningScreen) {
         writer.writeBytes(value.unknownFields)
+        if (value.carries != false) {
+          ProtoAdapter.BOOL.encodeWithTag(writer, 11, value.carries)
+        }
         if (value.strange != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 10, value.strange)
         }
@@ -336,10 +360,11 @@ public class JoiningScreen(
         var fingerprint: String = ""
         var secret_path: Boolean = false
         var strange: Boolean = false
+        var carries: Boolean = false
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
             when (tag) {
-              1, 2, 3, 9, 10 -> {
+              1, 2, 3, 9, 10, 11 -> {
                 reader.readUnknownField(tag)
                 return@forEachTag Unit
               }
@@ -360,6 +385,7 @@ public class JoiningScreen(
             8 -> fingerprint = ProtoAdapter.STRING.decode(reader)
             9 -> secret_path = ProtoAdapter.BOOL.decode(reader)
             10 -> strange = ProtoAdapter.BOOL.decode(reader)
+            11 -> carries = ProtoAdapter.BOOL.decode(reader)
             else -> reader.readUnknownField(tag)
           }
         }
@@ -374,6 +400,7 @@ public class JoiningScreen(
           fingerprint = fingerprint,
           secret_path = secret_path,
           strange = strange,
+          carries = carries,
           unknownFields = unknownFields
         )
       }

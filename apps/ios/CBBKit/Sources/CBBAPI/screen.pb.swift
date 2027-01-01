@@ -186,6 +186,10 @@ public nonisolated struct Cbb_Api_V1_ScreenOpen: Sendable {
   /// The link of a server that the system or the camera gave (SV).
   public var link: String = String()
 
+  /// The app carries the connection to a watch, whose code AD takes too
+  /// (cbb://watch?…).
+  public var carries: Bool = false
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum Camera: SwiftProtobuf.Enum, Swift.CaseIterable {
@@ -1083,6 +1087,13 @@ public nonisolated struct Cbb_Api_V1_JoiningScreen: @unchecked Sendable {
   public var strange: Bool {
     get {_storage._strange}
     set {_uniqueStorage()._strange = newValue}
+  }
+
+  /// On WAITS and ASKS: the app opens the connection to the watch that joins
+  /// (host.wire.open, DIALS_NEW), and the next one when that ends.
+  public var carries: Bool {
+    get {_storage._carries}
+    set {_uniqueStorage()._carries = newValue}
   }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -2206,7 +2217,7 @@ nonisolated extension Cbb_Api_V1_ScreenInput.EngineBack: SwiftProtobuf.Message, 
 
 nonisolated extension Cbb_Api_V1_ScreenOpen: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ScreenOpen"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}screen\0\u{1}camera\0\u{1}name\0\u{1}request\0\u{1}files\0\u{1}device\0\u{1}closed\0\u{1}agreed\0\u{1}link\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}screen\0\u{1}camera\0\u{1}name\0\u{1}request\0\u{1}files\0\u{1}device\0\u{1}closed\0\u{1}agreed\0\u{1}link\0\u{1}carries\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2223,6 +2234,7 @@ nonisolated extension Cbb_Api_V1_ScreenOpen: SwiftProtobuf.Message, SwiftProtobu
       case 7: try { try decoder.decodeRepeatedStringField(value: &self.closed) }()
       case 8: try { try decoder.decodeSingularBoolField(value: &self.agreed) }()
       case 9: try { try decoder.decodeSingularStringField(value: &self.link) }()
+      case 10: try { try decoder.decodeSingularBoolField(value: &self.carries) }()
       default: break
       }
     }
@@ -2260,6 +2272,9 @@ nonisolated extension Cbb_Api_V1_ScreenOpen: SwiftProtobuf.Message, SwiftProtobu
     if !self.link.isEmpty {
       try visitor.visitSingularStringField(value: self.link, fieldNumber: 9)
     }
+    if self.carries != false {
+      try visitor.visitSingularBoolField(value: self.carries, fieldNumber: 10)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -2273,6 +2288,7 @@ nonisolated extension Cbb_Api_V1_ScreenOpen: SwiftProtobuf.Message, SwiftProtobu
     if lhs.closed != rhs.closed {return false}
     if lhs.agreed != rhs.agreed {return false}
     if lhs.link != rhs.link {return false}
+    if lhs.carries != rhs.carries {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -3339,7 +3355,7 @@ nonisolated extension Cbb_Api_V1_MoveScreen.Row: SwiftProtobuf.Message, SwiftPro
 
 nonisolated extension Cbb_Api_V1_JoiningScreen: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".JoiningScreen"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}step\0\u{1}camera\0\u{1}admin\0\u{1}main\0\u{1}name\0\u{1}code\0\u{1}asks\0\u{1}fingerprint\0\u{3}secret_path\0\u{1}strange\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}step\0\u{1}camera\0\u{1}admin\0\u{1}main\0\u{1}name\0\u{1}code\0\u{1}asks\0\u{1}fingerprint\0\u{3}secret_path\0\u{1}strange\0\u{1}carries\0")
 
   fileprivate class _StorageClass {
     var _step: Cbb_Api_V1_JoiningScreen.Step = .unspecified
@@ -3352,6 +3368,7 @@ nonisolated extension Cbb_Api_V1_JoiningScreen: SwiftProtobuf.Message, SwiftProt
     var _fingerprint: String = String()
     var _secretPath: Bool = false
     var _strange: Bool = false
+    var _carries: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -3372,6 +3389,7 @@ nonisolated extension Cbb_Api_V1_JoiningScreen: SwiftProtobuf.Message, SwiftProt
       _fingerprint = source._fingerprint
       _secretPath = source._secretPath
       _strange = source._strange
+      _carries = source._carries
     }
   }
 
@@ -3400,6 +3418,7 @@ nonisolated extension Cbb_Api_V1_JoiningScreen: SwiftProtobuf.Message, SwiftProt
         case 8: try { try decoder.decodeSingularStringField(value: &_storage._fingerprint) }()
         case 9: try { try decoder.decodeSingularBoolField(value: &_storage._secretPath) }()
         case 10: try { try decoder.decodeSingularBoolField(value: &_storage._strange) }()
+        case 11: try { try decoder.decodeSingularBoolField(value: &_storage._carries) }()
         default: break
         }
       }
@@ -3442,6 +3461,9 @@ nonisolated extension Cbb_Api_V1_JoiningScreen: SwiftProtobuf.Message, SwiftProt
       if _storage._strange != false {
         try visitor.visitSingularBoolField(value: _storage._strange, fieldNumber: 10)
       }
+      if _storage._carries != false {
+        try visitor.visitSingularBoolField(value: _storage._carries, fieldNumber: 11)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -3461,6 +3483,7 @@ nonisolated extension Cbb_Api_V1_JoiningScreen: SwiftProtobuf.Message, SwiftProt
         if _storage._fingerprint != rhs_storage._fingerprint {return false}
         if _storage._secretPath != rhs_storage._secretPath {return false}
         if _storage._strange != rhs_storage._strange {return false}
+        if _storage._carries != rhs_storage._carries {return false}
         return true
       }
       if !storagesAreEqual {return false}

@@ -25,9 +25,9 @@ import "cbb/api/v1/process.proto";
 import "cbb/api/v1/state.proto";
 
 message Request {
-  reserved 67, 81 to 83, 102 to 104, 123, 214, 223, 257;
+  reserved 46, 67, 81 to 83, 102 to 104, 123, 214, 223, 257;
   reserved "group_hardware_for_helpers", "away_relays", "away_hubs", "away_serve",
-    "computer_hub_allow", "admins_freeze", "admins_thaw", "admins_resolve", "host_group_key", "host_period",
+    "computer_hub_allow", "devices_add_watch", "admins_freeze", "admins_thaw", "admins_resolve", "host_group_key", "host_period",
     "host_release_update_way";
   // API version of the client.
   uint32 api = 1;
@@ -64,7 +64,6 @@ message Request {
     DevicesArrange devices_arrange = 42;
     DevicesDisplayName devices_display_name = 44;
     DevicesWhy devices_why = 45;
-    DevicesAddWatch devices_add_watch = 46;
 
     GroupSnapshot group_snapshot = 60;
     GroupNotices group_notices = 61;
@@ -148,9 +147,9 @@ message Request {
 message Done {}
 
 message Response {
-  reserved 64, 81, 82, 90, 101, 123, 223, 257;
+  reserved 45, 64, 81, 82, 90, 101, 123, 223, 257;
   reserved "group_hardware_for_helpers", "away_relays", "computer_hub_allow", "admins_freeze",
-    "admins_resolve", "command_send", "host_period",
+    "devices_add_watch", "admins_resolve", "command_send", "host_period",
     "host_release_update_way";
   uint64 id = 1;
   oneof result {
@@ -174,7 +173,6 @@ message Response {
     DevicesViewResult devices_view = 41;
     DevicesDisplayNameResult devices_display_name = 43;
     DevicesWhyResult devices_why = 44;
-    DevicesAddWatchResult devices_add_watch = 45;
 
     GroupSnapshotResult group_snapshot = 60;
     GroupNoticesResult group_notices = 61;

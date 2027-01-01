@@ -85,6 +85,9 @@ pub struct Joining {
     /// The camera that this device has, and whether it is on.
     camera: Camera,
     reads: bool,
+    /// The app reaches a watch, and opens the connection to it now.
+    watches: bool,
+    carries: bool,
     /// The name of this device.
     name: String,
     known: Known,
@@ -113,7 +116,8 @@ pub struct Joining {
     other: String,
     /// New devices do not find this one on the network it is on.
     strange: bool,
-    /// The app has the person confirm the step at once.
+    /// The app has the person confirm the step at once: they pressed its button
+    /// already, or gave the code of this very watch.
     now: bool,
     version: u64,
     drawn: Option<api::Screen>,
@@ -134,6 +138,8 @@ impl Joining {
             way,
             camera: o.camera(),
             reads: false,
+            watches: o.carries,
+            carries: false,
             name: o.name,
             known,
             request: request.filter(|_| way == Way::Add),
@@ -217,7 +223,7 @@ impl Joining {
             (Way::Add, _) => {
                 let given = self.text();
                 let (joiner, digits) = if is_digits(&given) { (String::new(), given) } else { (given, String::new()) };
-                Kind::AddDevice(AddDevice { joiner, digits, ..Default::default() })
+                Kind::AddDevice(AddDevice { joiner, digits, carries: self.watches, ..Default::default() })
             }
             (Way::Join | Way::JoinInvited, _) => {
                 let code = match begins {
@@ -230,7 +236,7 @@ impl Joining {
             }
         };
         let replaces = self.process.as_ref().map(|p| p.id.clone()).unwrap_or_default();
-        (self.step, self.code, self.invited) = (Step::Waits, None, begins == Begins::Invited);
+        (self.step, self.code, self.invited, self.carries) = (Step::Waits, None, begins == Begins::Invited, false);
         self.other.clear();
         let waits = match begins {
             Begins::Given => What::Looks,
@@ -439,6 +445,9 @@ impl Joining {
             return self.stands(self.waits.unwrap_or(What::Moment));
         }
         (self.waits, self.code, self.strange) = (None, None, false);
+        if let Some(State::Connecting(c)) = &s.state {
+            self.carries = c.carried;
+        }
         // The engine has it now, or told what was wrong with it.
         let unasked = matches!(&s.state, Some(State::Failed(f)) if f.error.as_ref().is_some_and(|e| e.code == CONSENT));
         if !self.invited && !unasked {
@@ -475,6 +484,8 @@ impl Joining {
             Some(State::Confirm(c)) => {
                 if self.step != Step::Asks || self.asks.as_ref() != Some(&c) {
                     self.asked_at = self.version + 1;
+                    // The engine knows the device by its key.
+                    self.now = c.agreed;
                 }
                 self.other.clone_from(&c.name);
                 (self.step, self.asks) = (Step::Asks, Some(c));
@@ -611,6 +622,7 @@ impl Joining {
             fingerprint: if at(Step::Fingerprint) { self.fingerprint.clone() } else { String::new() },
             secret_path: at(Step::Show) && self.way == Way::Invite && self.known.secret_path,
             strange: self.strange && (at(Step::Show) || at(Step::Over)),
+            carries: self.carries && (at(Step::Waits) || at(Step::Asks)),
         };
         let mut screen = api::Screen {
             name: self.name().into(),
@@ -629,7 +641,7 @@ impl Joining {
         screen.version = self.version;
         self.drawn = Some(screen.clone());
         if now {
-            screen.now = ad::SEND.into();
+            screen.now = if step == Step::Asks { ad::ADD } else { ad::SEND }.into();
         }
         Some(screen)
     }
@@ -655,6 +667,8 @@ fn of_new_device(text: &str) -> Result<(), api::Error> {
     let text = text.get(..13).unwrap_or(text).to_ascii_lowercase();
     if text == "cbb://joiner?" {
         Ok(())
+    } else if text.starts_with("cbb://watch?") {
+        Err(problem("join/watch_main", "Only the main device adds a watch."))
     } else if text.starts_with("cbb://pair?") {
         Err(problem("join/group_code", "This is the code of a group. Scan it with the new device."))
     } else {

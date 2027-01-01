@@ -1309,29 +1309,6 @@ pub struct DevicesWhyResult {
     #[prost(message, repeated, tag = "1")]
     pub why: ::prost::alloc::vec::Vec<Why>,
 }
-/// devices.add_watch: add a watch (core 0.6, the main device or an admin).
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct DevicesAddWatch {
-    /// The watch's key, SubjectPublicKeyInfo.
-    #[prost(bytes = "vec", tag = "1")]
-    pub key: ::prost::alloc::vec::Vec<u8>,
-    #[prost(string, tag = "2")]
-    pub name: ::prost::alloc::string::String,
-    /// "watchos", "wearos" or "harmonyos".
-    #[prost(string, tag = "3")]
-    pub os: ::prost::alloc::string::String,
-    /// The member key the watch made for its own network,
-    /// SubjectPublicKeyInfo: the watch's device ID comes from it. Empty: a
-    /// member key nobody keeps, and the watch reaches the group only through
-    /// its phone.
-    #[prost(bytes = "vec", tag = "5")]
-    pub member: ::prost::alloc::vec::Vec<u8>,
-}
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct DevicesAddWatchResult {
-    #[prost(message, optional, tag = "1")]
-    pub device: ::core::option::Option<DeviceRef>,
-}
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
 pub enum DeviceKind {
@@ -2297,6 +2274,11 @@ pub mod process_open {
         /// The digits a joining device shows, as the person typed them.
         #[prost(string, tag = "5")]
         pub digits: ::prost::alloc::string::String,
+        /// The app carries the connection to the device of joiner, a watch that
+        /// shows cbb://watch?… (host.wire.open). Without it such a code is
+        /// refused (join/watch): nobody else reaches that device.
+        #[prost(bool, tag = "6")]
+        pub carries: bool,
     }
     /// Join a group from this device.
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2312,7 +2294,13 @@ pub mod process_open {
     /// Nested message and enum types in `Join`.
     pub mod join {
         #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-        pub struct OwnCode {}
+        pub struct OwnCode {
+            /// The app carries the connection, since this device has no network of
+            /// its own: the code names no place (cbb://watch?…), and only the phone
+            /// that the app reaches takes it.
+            #[prost(bool, tag = "1")]
+            pub carried: bool,
+        }
         #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
         pub enum Code {
             /// The code that the main device shows (cbb://pair?…).
@@ -2605,6 +2593,11 @@ pub mod process_state {
     pub struct Connecting {
         #[prost(string, tag = "1")]
         pub name: ::prost::alloc::string::String,
+        /// Of add_device: the app opens the connection to the new device now
+        /// (host.wire.open, DIALS_NEW), and the next one when that ends, until
+        /// this process is over.
+        #[prost(bool, tag = "3")]
+        pub carried: bool,
     }
     /// Ask the person; answer with process.answer confirm.
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2629,6 +2622,10 @@ pub mod process_state {
         /// this question (admins.alone).
         #[prost(bool, tag = "7")]
         pub then_alone: bool,
+        /// The person agreed already: they gave the code of this watch itself,
+        /// and the key that asks is the one in that code. Never so by a name.
+        #[prost(bool, tag = "8")]
+        pub agreed: bool,
     }
     /// Of a join: the main device knows this one, and the person there decides
     /// about it.
@@ -3060,7 +3057,7 @@ pub struct Request {
     pub auth: ::prost::alloc::string::String,
     #[prost(
         oneof = "request::Op",
-        tags = "3, 4, 5, 6, 7, 8, 9, 10, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 40, 41, 42, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 68, 70, 71, 72, 73, 80, 84, 85, 86, 74, 90, 91, 92, 93, 100, 101, 106, 105, 110, 111, 112, 113, 114, 120, 121, 122, 130, 131, 132, 200, 201, 202, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 215, 216, 217, 218, 219, 220, 221, 222, 230, 240, 241, 250, 251, 252, 253, 254, 255, 256, 260, 261"
+        tags = "3, 4, 5, 6, 7, 8, 9, 10, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 40, 41, 42, 44, 45, 60, 61, 62, 63, 64, 65, 66, 68, 70, 71, 72, 73, 80, 84, 85, 86, 74, 90, 91, 92, 93, 100, 101, 106, 105, 110, 111, 112, 113, 114, 120, 121, 122, 130, 131, 132, 200, 201, 202, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 215, 216, 217, 218, 219, 220, 221, 222, 230, 240, 241, 250, 251, 252, 253, 254, 255, 256, 260, 261"
     )]
     pub op: ::core::option::Option<request::Op>,
 }
@@ -3116,8 +3113,6 @@ pub mod request {
         DevicesDisplayName(super::DevicesDisplayName),
         #[prost(message, tag = "45")]
         DevicesWhy(super::DevicesWhy),
-        #[prost(message, tag = "46")]
-        DevicesAddWatch(super::DevicesAddWatch),
         #[prost(message, tag = "60")]
         GroupSnapshot(super::GroupSnapshot),
         #[prost(message, tag = "61")]
@@ -3267,7 +3262,7 @@ pub struct Response {
     pub id: u64,
     #[prost(
         oneof = "response::Result",
-        tags = "2, 3, 4, 5, 6, 7, 20, 21, 22, 23, 24, 25, 26, 40, 41, 43, 44, 45, 60, 61, 62, 63, 65, 68, 70, 71, 80, 83, 85, 86, 74, 91, 100, 110, 111, 112, 120, 121, 122, 130, 200, 201, 210, 211, 212, 213, 221, 222, 240, 250, 251, 253, 256, 260"
+        tags = "2, 3, 4, 5, 6, 7, 20, 21, 22, 23, 24, 25, 26, 40, 41, 43, 44, 60, 61, 62, 63, 65, 68, 70, 71, 80, 83, 85, 86, 74, 91, 100, 110, 111, 112, 120, 121, 122, 130, 200, 201, 210, 211, 212, 213, 221, 222, 240, 250, 251, 253, 256, 260"
     )]
     pub result: ::core::option::Option<response::Result>,
 }
@@ -3309,8 +3304,6 @@ pub mod response {
         DevicesDisplayName(super::DevicesDisplayNameResult),
         #[prost(message, tag = "44")]
         DevicesWhy(super::DevicesWhyResult),
-        #[prost(message, tag = "45")]
-        DevicesAddWatch(super::DevicesAddWatchResult),
         #[prost(message, tag = "60")]
         GroupSnapshot(super::GroupSnapshotResult),
         #[prost(message, tag = "61")]
@@ -3529,6 +3522,10 @@ pub struct ScreenOpen {
     /// The link of a server that the system or the camera gave (SV).
     #[prost(string, tag = "9")]
     pub link: ::prost::alloc::string::String,
+    /// The app carries the connection to a watch, whose code AD takes too
+    /// (cbb://watch?…).
+    #[prost(bool, tag = "10")]
+    pub carries: bool,
 }
 /// Nested message and enum types in `ScreenOpen`.
 pub mod screen_open {
@@ -4018,6 +4015,10 @@ pub struct JoiningScreen {
     /// person trusts that network (AD12).
     #[prost(bool, tag = "10")]
     pub strange: bool,
+    /// On WAITS and ASKS: the app opens the connection to the watch that joins
+    /// (host.wire.open, DIALS_NEW), and the next one when that ends.
+    #[prost(bool, tag = "11")]
+    pub carries: bool,
 }
 /// Nested message and enum types in `JoiningScreen`.
 pub mod joining_screen {

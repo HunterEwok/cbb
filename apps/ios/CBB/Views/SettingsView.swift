@@ -117,10 +117,10 @@ struct SettingsView: View {
         // device.
         if part == nil ? advanced : part == .recovery, !model.isRoot, model.phase == .home {
             Section {
-                Button { changeRoot = true } label: { Text("Move the group to this phone") }
+                Button { changeRoot = true } label: { Text("Move the group to this device") }
                     .accessibilityIdentifier("MV")
             } footer: {
-                Text("With the group's recovery key, this phone becomes the main device, for example when the old one is lost.")
+                Text("With the group's recovery key, this device becomes the main device, for example when the old one is lost.")
             }
             .listRowBackground(palette.surface)
         }
@@ -362,10 +362,8 @@ struct SwatchGrid: Layout {
 }
 
 extension SettingsView {
-    /// The root or an admin phone adds its paired watch to the group, with a key in the
-    /// watch's Secure Enclave (docs/protocol.md, section 10), and the watch approves
-    /// this iPhone's actions from then on; the watch's card makes it an admin, as any
-    /// device's.
+    /// The paired watch: the main device lets it into the group as any other
+    /// device, and its card makes it an admin.
     @ViewBuilder var watchSection: some View {
         let watches = model.devices.filter { $0.role == "watch" }
         Section {
@@ -379,19 +377,15 @@ extension SettingsView {
             }
             if model.isAdmin, watches.isEmpty {
                 Button { Task { await model.addWatch() } } label: { Text("Add Apple Watch") }
+                    .disabled(model.watchWaiting)
+                if model.watchWaiting { waitsForWatch }
             }
             if model.isAdmin, model.group.keyHasPassword {
                 Toggle(isOn: Binding(get: { model.group.watchActsNear }, set: { on in Task { await model.watchApproves(on) } })) {
                     Text("Approve with Apple Watch")
                 }
                 .disabled(model.watchWaiting)
-                if model.watchWaiting {
-                    HStack(spacing: Tokens.spacingSmall) {
-                        ProgressView()
-                        Text("Waiting for the watch…").foregroundStyle(palette.textDim)
-                    }
-                    .accessibilityElement(children: .combine)
-                }
+                if model.watchWaiting, !watches.isEmpty { waitsForWatch }
             }
             if let note = model.watchNote, !model.watchWaiting {
                 Text(verbatim: note).font(.footnote).foregroundStyle(palette.textDim).textSelection(.enabled)
@@ -408,6 +402,14 @@ extension SettingsView {
             }
         }
         .listRowBackground(palette.surface)
+    }
+
+    private var waitsForWatch: some View {
+        HStack(spacing: Tokens.spacingSmall) {
+            ProgressView()
+            Text("Waiting for the watch…").foregroundStyle(palette.textDim)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -459,9 +461,18 @@ struct NotificationSettings: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var phase
     @State private var status: UNAuthorizationStatus?
+    @ObservedObject private var push = PushSetup.shared
 
     var body: some View {
         Group {
+            if let status, Self.allows(status), let problem = push.problem {
+                Section {
+                    Text(verbatim: problem).foregroundStyle(palette.textDim).textSelection(.enabled)
+                } header: {
+                    Text("Notifications")
+                }
+                .listRowBackground(palette.surface)
+            }
             if let status, !Self.allows(status) {
                 Section {
                     Button { Task { await turnOn(status) } } label: { Text("Turn on notifications") }
@@ -471,7 +482,7 @@ struct NotificationSettings: View {
                 } footer: {
                     // What turning them on tells, before it is on.
                     if PushSetup.accessGroup != nil {
-                        Text("A sealed notice goes through Apple's push service; only this phone opens it, and neither Apple nor CBB's service sees your copies. They learn this phone's push token, the address of the device that sends it and when.")
+                        Text("Your devices wake this device when they need it. The push says nothing about your copies or your group. Apple and CBB's service learn this device's push token, the address of the device that asks and when.")
                     }
                 }
                 .listRowBackground(palette.surface)

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 639412177d73 -->
+<!-- source: c9db7859751b -->
 # Las apps
 
 Para cualquiera que use las apps de Connect Beyond Borders en un teléfono, una tableta, un reloj, un televisor o un ordenador. Para instalar el servicio en segundo plano en ordenadores, routers y servidores, consulta [Instalación](install.md). Para los detalles técnicos, consulta [Especificación de las apps](../apps.md).
@@ -113,7 +113,7 @@ Cuando no tienes a mano el dispositivo principal, un administrador empieza a añ
 ### Un segundo teléfono y un teléfono perdido
 
 - **Añadir un segundo teléfono:** En el segundo teléfono, toca **Unirse a un grupo** y luego **Mostrar código QR**. En tu teléfono principal, toca **+**, elige **Añadir un dispositivo** y escanea ese código. El segundo teléfono se une como miembro.
-- **Si se pierde un teléfono:** Quítalo desde **Inicio** en el dispositivo principal. Tus demás dispositivos siguen en el grupo. Si el teléfono perdido era el **dispositivo principal**, abre **Ajustes > Mover el grupo a este teléfono** en otro dispositivo del grupo, aporta tu clave de recuperación (hoja o YubiKey) y deja sin marcar el teléfono perdido para que el grupo lo rechace. Consulta [Si se pierde un dispositivo](lost-device.md).
+- **Si se pierde un teléfono:** Quítalo desde **Inicio** en el dispositivo principal. Tus demás dispositivos siguen en el grupo. Si el teléfono perdido era el **dispositivo principal**, abre **Ajustes > Mover el grupo a este dispositivo** en otro dispositivo del grupo, aporta tu clave de recuperación (hoja o YubiKey) y deja sin marcar el teléfono perdido para que el grupo lo rechace. Consulta [Si se pierde un dispositivo](lost-device.md).
 
 ### Ajustes
 
@@ -122,7 +122,7 @@ Los ajustes básicos aparecen primero en la pantalla **Ajustes**:
 - **Apariencia y tema:** Elige apariencia **Sistema**, **Oscuro** o **Claro** y uno de **doce temas** (Pizarra, Plano, Preciso, Cristal, Suave, Suizo, Hardware, Art déco, Cristal líquido, Terminal, Retro y Papel). Android 12 y posteriores también ofrecen **Material You** (colores del fondo de pantalla); Aurora OS sigue el ambiente del sistema.
 - **Idioma:** Seguir el idioma del sistema o elegir entre ocho idiomas: inglés, chino (simplificado), español, ruso, árabe, suajili, hebreo e hindi. El árabe y el hebreo muestran la interfaz de derecha a izquierda.
 - **Notificaciones:** Activa o desactiva interruptores individuales para dispositivos que se unen o salen, cambios de administrador, cambios del dispositivo principal y problemas con la conexión al servidor (en iPhone, en **Ajustes avanzados**, **Avisarme cuando**). En Android, **Avisarme cuando la app esté cerrada** permite que tus dispositivos despierten el teléfono cuando lo necesitan, con un aviso push que no contiene nada de tus copias; el interruptor indica qué llegan a saber Google y el servicio push del proyecto. En iPhone, **Activar notificaciones** aparece mientras las notificaciones están desactivadas e indica qué llegan a saber Apple y el servicio push del proyecto; cuando las permites, tus dispositivos pueden despertar el teléfono del mismo modo, y se desactivan en los ajustes de iOS.
-- **Clave de recuperación** (en el dispositivo principal), o en otros teléfonos **Mover el grupo a este teléfono** en **Ajustes avanzados**.
+- **Clave de recuperación** (en el dispositivo principal), o en otros teléfonos **Mover el grupo a este dispositivo** en **Ajustes avanzados**.
 - **Abandonar el grupo:** Borra las claves de este teléfono y los datos del grupo manteniendo tus preferencias. Los dispositivos del grupo que están encendidos quitan este teléfono de sus listas al instante. Si este teléfono es el dispositivo principal y quedan otros dispositivos, el botón es **Cerrar el grupo**: los nombra, y el grupo termina para todos ellos. Los dispositivos encendidos lo borran al instante; los apagados, cuando vuelvan a conectar con este teléfono. Por eso este teléfono sigue en el grupo cerrado; abandónalo en él cuando todos los demás hayan estado encendidos.
 - **Acerca de y detalles de errores:** Toca la fila **Versión** siete veces para mostrar **Mostrar detalles de los errores**, que muestra la causa subyacente debajo de los mensajes de error cortos cuando informas de un problema. En Android (APK completo de la versión), **Acerca de** también incluye comprobación de actualizaciones y ajustes de actualización automática.
 
@@ -142,7 +142,7 @@ Instalar el APK de Android en Android TV, Google TV o Fire OS ofrece una interfa
 
 ## Relojes
 
-Las apps para **Apple Watch**, **Wear OS** y **reloj HarmonyOS** funcionan a través de su teléfono emparejado y nunca guardan tu portapapeles. Cada app de reloj muestra:
+Las apps para **Apple Watch**, **Wear OS** y **reloj HarmonyOS** funcionan a través de su teléfono emparejado y nunca muestran tu portapapeles. Cada app de reloj muestra:
 
 - Cuántos dispositivos están en línea y la lista de dispositivos (organizada según las colecciones de tu teléfono)
 - Los eventos recientes del grupo (relojes Wear OS y HarmonyOS)
@@ -152,7 +152,7 @@ Apple Watch usa los colores de tu iPhone y tiene dos páginas. La primera muestr
 
 En Apple Watch cada dispositivo abre su tarjeta, donde las acciones de administrador del iPhone (convertirlo en administrador o deshacerlo) piden a tu iPhone que las haga; abre CBB en el iPhone si lo indica.
 
-Para añadir un Apple Watch, abre CBB en el reloj y toca **Unirse a un grupo**: muestra un código que escaneas en su propio iPhone con **Añadir un dispositivo**.
+Para añadir un Apple Watch, abre CBB en el reloj y toca **Unirse a un grupo**: muestra un código que escaneas en su propio iPhone con **Añadir un dispositivo**. Ese iPhone tiene que ser el dispositivo principal del grupo. El reloj es un dispositivo más y sigue en el grupo cuando el iPhone lo abandona.
 
 ## Apps de escritorio
 

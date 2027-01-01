@@ -13,6 +13,8 @@ func joiningText(_ failure: ApiFailure, _ bundle: Bundle) -> String? {
     case "join/digits": String(localized: "These are not the digits of a new device. Type all that it shows.", bundle: bundle)
     case "join/own_code": String(localized: "This is the code of a new device. Scan it with a device that is in the group.", bundle: bundle)
     case "join/group_code": String(localized: "This is the code of a group. Scan it with the new device.", bundle: bundle)
+    case "join/watch": String(localized: "Only the iPhone this watch is paired with can add it.", bundle: bundle)
+    case "join/watch_main": String(localized: "Only the main device adds a watch.", bundle: bundle)
     case "join/digits_wrong": String(localized: "Other digits were typed on the main device. Show new digits here.", bundle: bundle)
     case "join/digits_late": String(localized: "These digits are over. Show new digits here.", bundle: bundle)
     case "join/digits_tried": String(localized: "Wrong digits were typed too often. Show new digits here.", bundle: bundle)

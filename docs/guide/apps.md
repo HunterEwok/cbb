@@ -192,7 +192,7 @@ device:
   main phone tap **+**, choose **Add a device** and scan that code. The second phone joins as a member.
 - **If a phone is lost:** Remove it from **Home** on the main device. Your other devices stay
   in the group. If the lost phone was the **main device**, open **Settings > Move the group to
-  this phone** on another device in the group, provide your recovery key (sheet or YubiKey), and
+  this device** on another device in the group, provide your recovery key (sheet or YubiKey), and
   leave the lost phone unticked so the group refuses it. See
   [If a device is lost](lost-device.md).
 
@@ -214,7 +214,7 @@ Basic settings appear first on the **Settings** screen:
   what Google and the project's push service learn. On iPhone, **Turn on notifications** shows
   while notifications are off and says what Apple and the project's push service learn; once you
   allow them, your devices can wake the phone in the same way, and they turn off in iOS's settings.
-- **Recovery key** (on the main device), or on other phones **Move the group to this phone**
+- **Recovery key** (on the main device), or on other phones **Move the group to this device**
   under **Advanced settings**.
 - **Leave the group:** Deletes this phone's keys and group data while keeping your preferences. Devices of the group that are on drop this phone from their lists at once.
   If this phone is the main device and other devices remain, the button is **Close the group**: it
@@ -254,7 +254,7 @@ scans or types, and runs as a receive-only member.
 ## Watches
 
 The **Apple Watch**, **Wear OS**, and **HarmonyOS watch** apps work through their paired phone
-and never hold your clipboard. Each watch app displays:
+and never show your clipboard. Each watch app displays:
 
 - How many devices are online and the device list (organized by your phone's collections)
 - Recent group events (Wear OS and HarmonyOS watches)
@@ -270,7 +270,8 @@ admin, or take that back) ask your iPhone to do them; open CBB on the iPhone if 
 so.
 
 To add an Apple Watch, open CBB on the watch and tap **Join a group**: it shows a code, which you
-scan on its own iPhone with **Add a device**.
+scan on its own iPhone with **Add a device**. That iPhone has to be the group's main device. The watch is
+a device of its own and stays in the group when the iPhone leaves it.
 
 ## Desktop apps
 

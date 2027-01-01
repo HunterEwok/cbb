@@ -98,7 +98,8 @@ The system context (C4 level 1): the group is the system; everything around it i
 | iPhone, iPad            | the app                           | one tap or the Action button                                   |
 | Android phone           | the app                           | receives by itself; sends by itself (accessibility service) or with one tap |
 | Small Linux device      | `cbb` without its helper | `cbb copy`/`paste`/`watch`; no desktop clipboard               |
-| Apple Watch, Wear OS watch | the watch app, through its phone | shows the group and its events, switches sync on its phone  |
+| Apple Watch             | the watch app, with the kit and an engine | shows the group and its events, switches sync on its iPhone; shows no copy |
+| Wear OS watch           | the watch app, through its phone  | shows the group and its events, switches sync on its phone     |
 | Android TV, set-top box | the Android app                   | as an Android phone                                            |
 | Arduino Nano ESP32      | the firmware (`esp32/`)  | a USB keyboard on its console only (`console-type` build); takes no remote paste |
 | ZX Spectrum Next        | `.cbb`, through `cbb` on its Pi | sends and receives on demand                               |
@@ -459,20 +460,19 @@ creates the phone is the root of the group (the wire side is section 9 of
 
 ### Watches
 
-A watch is a device of the group, though not yet a member: it holds no member key, and the
-watch app shows what its phone pushes to it (the group, its devices and events, the sync
-switches) and sends the phone the switches for sync and for sync over the internet, which the
-phone applies as its own switches do ([apps.md](apps.md), Apple Watch and Wear OS). A watch
-keeps no admin key: an Apple Watch asks its iPhone for each action, after the
-watch's passcode, and the iPhone does it with its own rights.
+An Apple Watch is a device of the group with a key and an engine of its own. Near its iPhone it shows what the iPhone
+pushes to it (the group, its devices and events, the sync switches), and sends the iPhone the switches, which
+the iPhone applies as its own ([apps.md](apps.md#apple-watch)). It keeps no admin key: it asks its iPhone for each
+action, after the watch's passcode, and the iPhone does it with its own rights. A Wear OS or HarmonyOS watch is no device
+of the group yet and only shows what its phone says.
 
 #### Its own way to the group
 
-watchOS gives an ordinary app no sockets: no TCP or TLS to the members, no Bonjour, no
+watchOS gives an ordinary app no sockets: no TCP or TLS to the other devices, no Bonjour, no
 listening, only `URLSession` and WatchConnectivity to its paired iPhone (Apple's TN3135;
-low-level networking is for audio streaming apps only). So a watch works through its iPhone
-today. A watch as a member, or as the group's root, needs a way to the group over HTTPS, which
-a prototype tries first.
+low-level networking is for audio streaming apps only). So near the iPhone the two apps carry the connection of the
+two engines, with the same TLS and the same proof as over the local network ([On the bus](bus.md#over-the-app)).
+Alone the watch has only the group's server, over HTTPS.
 
 #### Notifications
 
@@ -1009,7 +1009,7 @@ in the pairing Info, in its hello and in its device record: `linux`, `windows`, 
 |----------|---------------------------------------------|-----------------------------------------------------------------|
 | `member` | a computer, Raspberry Pi, router or board with the service | listens on the member port; what more it does its capabilities say |
 | `phone`  | a phone with the app                        | dials every member, never listens for members                   |
-| `watch`  | a watch, through its phone                  | shows the group; an Apple Watch acts with its iPhone's rights    |
+| `watch`  | a watch                                     | shows the group; an Apple Watch acts with its iPhone's rights    |
 | `leaf`   | a small device with firmware (an ESP32 board, a lock) | takes frames of at most 16 KiB; a guarded leaf is a lock or a door |
 
 A member's **capabilities** (protocol.md, section 4) say what it can do

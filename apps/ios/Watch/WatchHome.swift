@@ -16,7 +16,7 @@ struct WatchHome: View {
             Group {
                 // The watch's own place, not its phone's: a watch in no
                 // group shows how to join, also while its phone is in one.
-                if model.state.hasGroup, model.admission != nil {
+                if model.me != nil {
                     TabView {
                         WatchStatus()
                         List { group }.modifier(WatchThemed())
@@ -284,9 +284,9 @@ struct WatchSettingsView: View {
 }
 
 /// Join a group: the watch, which has no camera, shows its code; the iPhone
-/// it is paired with scans it on its Add a device screen and adds the watch
-/// over WatchConnectivity. The code stays the same until the watch is in a
-/// group or 10 minutes pass.
+/// it is paired with scans it on its Add a device screen and lets the watch
+/// in over the connection that the two apps carry. A code is good for five
+/// minutes, then the next one shows.
 struct WatchJoinView: View {
     @EnvironmentObject private var model: WatchModel
     @Environment(\.palette) private var palette
@@ -301,21 +301,24 @@ struct WatchJoinView: View {
                         .accessibilityLabel(Text("QR code to join the group"))
                     // Or typed on the iPhone (JN): the watch has no camera.
                     let digits = code.digits
-                    Text(verbatim: "\(digits.prefix(3)) \(digits.suffix(3))")
+                    Text(verbatim: "\(digits.prefix(4)) \(digits.suffix(4))")
                         .font(.system(.title3, design: .monospaced).weight(.bold))
                         .accessibilityLabel(Text(verbatim: digits.map(String.init).joined(separator: " ")))
                 }
-                Text("On the iPhone this watch is paired with, open CBB, tap Add a device and scan this code or type the six digits.")
+                Text("On the iPhone this watch is paired with, open CBB, tap Add a device and scan this code or type the eight digits.")
                     .font(.caption2)
                     .multilineTextAlignment(.center)
                     .foregroundStyle(palette.textDim)
+                if let note = model.joinNote {
+                    Text(verbatim: note).font(.caption2).multilineTextAlignment(.center).foregroundStyle(palette.danger)
+                }
             }
         }
         .foregroundStyle(palette.text)
         .background(palette.background.ignoresSafeArea())
         .navigationTitle(Text("Join a group"))
-        .onAppear { model.showJoinCode() }
         .task { await model.helloWhileShowing() }
+        .onDisappear { model.leaveJoinCode() }
     }
 }
 

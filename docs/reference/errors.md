@@ -109,6 +109,8 @@ say how that ended.
 | `join/main_restarted` | The main device started again and does not remember the code. | Look on the main device whether the new one is there. |
 | `join/main_failed` | The main device failed; the details name its reason. | Look at its log. |
 | `join/request_over` | On the main device: the question is over. | Begin again on the admin. |
+| `join/watch` | This is the code of a watch, which only the iPhone it is paired with can add. | Open CBB on that iPhone and add the watch there. |
+| `join/watch_main` | The iPhone that the watch is paired with is not the main device. | Make that iPhone the main device, then add the watch. |
 
 ### Joining from another network
 

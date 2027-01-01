@@ -54,9 +54,11 @@ protocol GroupController: AnyObject {
     func takeAdmin(_ id: String) async throws
     /// Whether this phone holds the group's root.
     var isRoot: Bool { get }
-    /// Adds the paired watch to the group with the key it made, with the
-    /// role watch; only the root phone does. Returns what the watch keeps.
-    func addWatch(_ request: WatchState.KeyRequest) async throws -> WatchState.Admission
+    /// The connection of the phone's engine with its watch's, which the two
+    /// apps carry; nil without an engine.
+    var watchWire: AppWire? { get }
+    /// Tells the engine how iOS wakes this phone (host.push).
+    func wakes(by push: Cbb_Api_V1_HostPush) async throws
     /// The group's ID, hex; nil without a group.
     var groupID: String? { get }
     /// Whether the watch near this phone may act with the phone's rights:
@@ -174,7 +176,8 @@ extension GroupController {
     func setTtl(ms: Int64?, secretMS: Int64?) async throws { throw LiveGroup.Failure.notAdmin }
     func opened(mayRead: Bool) async throws -> AppModel.SyncResult? { nil }
     func copyReceived(_ id: String) async throws -> AppModel.SyncResult? { nil }
-    func addWatch(_ request: WatchState.KeyRequest) async throws -> WatchState.Admission { throw LiveGroup.Failure.notAdmin }
+    var watchWire: AppWire? { nil }
+    func wakes(by push: Cbb_Api_V1_HostPush) async throws {}
     var groupID: String? { hasGroup ? "67726f7570" : nil }
     func setSync(_ on: Bool, forMS: Int64) throws {}
     func setMuted(_ id: String, _ on: Bool, forMS: Int64) async throws {}
@@ -610,6 +613,8 @@ final class AppModel: ObservableObject {
         var open = Cbb_Api_V1_ScreenOpen()
         (open.screen, open.request) = (it.screen, it.request)
         open.camera = QRScanner.available ? .first : .unspecified
+        open.carries = it.screen == Screens.AD.name && WatchLink.shared.watchApp
+        watchProblem = nil
         await screens.open(open)
         await giveCode(of: it)
         return true
@@ -617,7 +622,24 @@ final class AppModel: ObservableObject {
 
     /// Hands the code of a link to the open screen.
     func giveCode(of it: Joins) async {
-        if let code = it.code { await screens.press(it.codeButton, on: it.screen, with: .code(code)) }
+        if let code = it.code { await give(code, by: it.codeButton, on: it.screen) }
+    }
+
+    /// Hands the open screen a code that the person read, typed or opened. The
+    /// code of a watch, or its digits, goes to the engine once the paired watch
+    /// says that it shows it.
+    func give(_ code: String, by button: String, on screen: String) async {
+        watchProblem = nil
+        var given = code
+        if screen == Screens.AD.name, let shown = WatchLink.shared.joinCode(named: code) {
+            watchWaiting = true
+            defer { watchWaiting = false }
+            do { given = try await WatchLink.shared.joinCode(shown).text } catch {
+                watchProblem = Self.ofWatch(error)
+                return
+            }
+        }
+        await screens.press(button, on: screen, with: .code(given))
     }
 
     /// The device is in the group: this phone, or one that it let in.
@@ -634,7 +656,7 @@ final class AppModel: ObservableObject {
         message = switch screen.name {
         case _ where failed != nil: failed
         case Screens.AD.name where !name.isEmpty: String(localized: "\(name) joined the group.", bundle: .app)
-        case Screens.JI.name: String(localized: "This phone is in the group. Over the internet it syncs through the group's server.", bundle: .app)
+        case Screens.JI.name: String(localized: "This device is in the group. Over the internet it syncs through the group's server.", bundle: .app)
         case Screens.JN.name: nil
         default: String(localized: "The device joined the group; it appears in the list once it connects.", bundle: .app)
         }
@@ -670,7 +692,7 @@ final class AppModel: ObservableObject {
                 return
             }
         } else if phase != .start {
-            message = String(localized: "This phone is in a group already. Leave it first to join another.", bundle: .app)
+            message = String(localized: "This device is in a group already. Leave it first to join another.", bundle: .app)
             return
         }
         linked = Joins(screen: screen, code: text)
@@ -1141,8 +1163,8 @@ final class AppModel: ObservableObject {
         isAdmin = group.isAdmin
         phase = .home
         message = restored
-            ? String(localized: "The group is restored: this phone is its main device. Check the list of devices. Keep the recovery key you used until another phone or computer of the group has the new copy, then destroy it.", bundle: .app)
-            : String(localized: "This phone is now the group's main device. Check the list of devices. Keep the recovery key you used until another phone or computer of the group has the new copy, then destroy it.", bundle: .app)
+            ? String(localized: "The group is restored: this device is its main device. Check the list of devices. Keep the recovery key you used until another phone or computer of the group has the new copy, then destroy it.", bundle: .app)
+            : String(localized: "This device is the group's main device now. Check the list of devices. Keep the recovery key you used until another phone or computer of the group has the new copy, then destroy it.", bundle: .app)
     }
 
     /// The person left the move.
@@ -1173,6 +1195,7 @@ final class AppModel: ObservableObject {
                 do { try await group.moved(restored: screen.move.restores) } catch { message = Self.describe(error) }
             }
         }
+        if screen.name == Screens.AD.name { WatchLink.shared.carry() }
         if screen.joining.step == .done { Task { await joiningDone(screen) } }
         if screen.name == Screens.CR.name { changedCreate(screen) }
         if screen.name == Screens.LV.name { changedLeave(screen) }
@@ -1233,66 +1256,41 @@ final class AppModel: ObservableObject {
             try group.setSync(on, forMS: forMS)
             message = on
                 ? String(localized: "Sync is on: copies go to the group and come from it.", bundle: .app)
-                : String(localized: "Sync is off: the clipboard is this phone's own.", bundle: .app)
+                : String(localized: "Sync is off: the clipboard is this device's own.", bundle: .app)
         } catch {
             message = Self.describe(error)
         }
         devices = group.devices
     }
 
-    /// Adds the paired Apple Watch to the group with a key of its own
-    /// (docs/protocol.md, section 10): the watch, whose app is open,
-    /// makes the key in its Secure Enclave, and the root signs after
-    /// Face ID. The watch is a member, which the root makes an admin as
-    /// any device. With code, the nonce of the code the person scanned
-    /// on a watch's Join a group screen: only the watch paired with
-    /// this iPhone, showing that code, makes a key. True once the watch
-    /// is in the group.
-    @discardableResult
-    func addWatch(code: String? = nil) async -> Bool {
-        watchNote = nil
-        defer { watchNote = message }
+    /// Settings' Add Apple Watch: asks the watch, whose app is open, for its
+    /// code and opens Add a device with it, which goes on as with any other
+    /// device (docs/scenario.md, AD).
+    func addWatch() async {
+        (watchNote, watchWaiting) = (nil, true)
+        defer { watchWaiting = false }
         do {
-            let request = try await WatchLink.shared.keyRequest(code: code)
-            let admission = try await group.addWatch(request)
-            try await WatchLink.shared.admit(admission)
-            devices = group.devices
-            // One step for the person: the watch approves this iPhone's
-            // actions from now on, as the switch below says.
-            if isAdmin, group.keyHasPassword, !group.watchActsNear {
-                do {
-                    try await WatchLink.shared.handPassword(true, self)
-                } catch {
-                    message = String(localized: "The watch is in your group. Turn on Approve with Apple Watch in Settings when it is near.", bundle: .app)
-                    log.error("watch: no password after adding it: \(String(reflecting: error), privacy: .public)")
-                    devices = group.devices
-                    return true
-                }
-                message = String(localized: "The watch is in your group and approves this iPhone's actions.", bundle: .app)
-            } else {
-                message = String(localized: "The watch is in your group.", bundle: .app)
-            }
-            return true
-        } catch WatchLink.Failure.notThisWatch {
-            message = Self.describe(WatchLink.Failure.notThisWatch,
-                                    summary: String(localized: "Only the iPhone this watch is paired with can add it.", bundle: .app))
-        } catch WatchLink.Failure.notReachable {
-            message = Self.describe(WatchLink.Failure.notReachable,
-                                    summary: String(localized: "Open CBB on the watch, then try again.", bundle: .app))
-        } catch WatchLink.Failure.notProtected {
-            message = String(localized: "The watch needs a passcode and wrist detection, and must be on your wrist. Turn them on in the Watch app on this iPhone.", bundle: .app)
-        } catch WatchLink.Failure.noSecureEnclave {
-            message = Self.describe(WatchLink.Failure.noSecureEnclave, summary: String(localized: "This watch cannot keep a key in its Secure Enclave.", bundle: .app))
-        } catch {
-            message = Self.describe(error)
-        }
-        devices = group.devices
-        return false
+            joins = Joins(screen: Screens.AD.name, code: try await WatchLink.shared.joinCode().text)
+        } catch { watchNote = Self.ofWatch(error) }
     }
 
-    /// True while the phone waits for the watch to take or forget the
-    /// password: Settings says so under the switch.
+    /// Why the watch gave no code, in words.
+    private static func ofWatch(_ error: Error) -> String {
+        let summary: String? = switch error as? WatchLink.Failure {
+        case .notThisWatch?: String(localized: "Only the iPhone this watch is paired with can add it.", bundle: .app)
+        case .notReachable?: String(localized: "Open CBB on the watch, then try again.", bundle: .app)
+        case .notProtected?: String(localized: "The watch needs a passcode and wrist detection, and must be on your wrist. Turn them on in the Watch app on this iPhone.", bundle: .app)
+        case .hasGroup?: String(localized: "The watch is in another group. Leave that group on the watch first.", bundle: .app)
+        case .refused?, nil: nil
+        }
+        return describe(error, summary: summary)
+    }
+
+    /// True while the phone waits for the watch: for its code, or to take or
+    /// forget the password.
     @Published private(set) var watchWaiting = false
+    /// Why the watch gave no code for Add a device.
+    @Published private(set) var watchProblem: String?
     /// What adding the watch or its switch said last: Settings shows it
     /// under them, where the person looks, as well as at the top.
     @Published var watchNote: String?
@@ -1436,7 +1434,7 @@ final class AppModel: ObservableObject {
             try await group.setKeyLevel(level)
             message = String(localized: "Saved. Every device of the group follows it.", bundle: .app)
         } catch LiveGroup.Failure.belowKeyLevel {
-            message = String(localized: "This phone's own key is not proven, so the group cannot ask for proven keys yet.", bundle: .app)
+            message = String(localized: "This device's own key is not proven, so the group cannot ask for proven keys yet.", bundle: .app)
         } catch {
             message = Self.describe(error)
         }
@@ -1607,15 +1605,15 @@ final class AppModel: ObservableObject {
         }
         if let f = error as? LiveGroup.Failure {
             switch f {
-            case .noNetwork: return String(localized: "Connect this phone to the same local network as your computers, then try again.", bundle: .app)
+            case .noNetwork: return String(localized: "Connect this device to the same local network as your computers, then try again.", bundle: .app)
             case .timedOut: return String(localized: "No phone scanned the code in five minutes. Try again.", bundle: .app)
             case .notAdmin: return String(localized: "Only the main device or an admin can do this.", bundle: .app)
             case .notRoot: return String(localized: "Only the group's main device can do this.", bundle: .app)
             case .noGroup:
-                return String(localized: "This phone is in no group, so there is nothing to leave.", bundle: .app)
+                return String(localized: "This device is in no group, so there is nothing to leave.", bundle: .app)
             case .muted: return String(localized: "This device is muted: its copies do not reach the group.", bundle: .app)
             case .belowKeyLevel:
-                return String(localized: "This phone's own key is not proven, so the group cannot ask for proven keys yet.", bundle: .app)
+                return String(localized: "This device's own key is not proven, so the group cannot ask for proven keys yet.", bundle: .app)
             default: break
             }
         }
@@ -1628,7 +1626,7 @@ final class AppModel: ObservableObject {
         if let f = error as? RecoveryCard.Failure { return cardText(f, .app) }
         if let f = error as? YubiKeyNfc.Failure {
             switch f {
-            case .unavailable: return String(localized: "This iPhone cannot read a YubiKey over NFC. Plug the YubiKey into the USB-C port, or use the printed sheet.", bundle: .app)
+            case .unavailable: return String(localized: "This device cannot read a YubiKey over NFC. Plug the YubiKey into the USB-C port, or use the printed sheet.", bundle: .app)
             case .noCard: return String(localized: "No YubiKey was held to the phone or plugged in. Try again.", bundle: .app)
             }
         }
@@ -1681,7 +1679,7 @@ final class AppModel: ObservableObject {
             case "records/damaged", "bus/broken_record": return String(localized: "The saved group of this device is damaged. Leave the group here, then join again.", bundle: .app)
             case "records/full": return String(localized: "This device's storage is full. Free up some space, then try again. If that does not help, restart this device.", bundle: .app)
             case "process/unknown", "process/closed": return String(localized: "This was not finished. Start it again.", bundle: .app)
-            case "records/key", "owner/chip": return String(localized: "This phone's security chip did not answer. Try again.", bundle: .app)
+            case "records/key", "owner/chip": return String(localized: "This device's security chip did not answer. Try again.", bundle: .app)
             case "admins/chip_key": return String(localized: "The owner key is in the security chip of this device, so you confirm each device yourself.", bundle: .app)
             case "owner/asking": return String(localized: "Another change of the group waits for your confirmation.", bundle: .app)
             case "group/keys": return String(localized: "This device keeps its keys in a file, so it cannot make a group.", bundle: .app)
@@ -1695,13 +1693,13 @@ final class AppModel: ObservableObject {
             }
             // The engine cannot do it on this phone (engine/unavailable):
             // said as such, never as a network fault.
-            if f.error.kind == .unavailable { return String(localized: "This phone cannot do this yet.", bundle: .app) }
+            if f.error.kind == .unavailable { return String(localized: "This device cannot do this yet.", bundle: .app) }
         }
         if let f = error as? Content.Failure, case .tooLarge = f {
             return String(localized: "This image is larger than 100 MB, so it stays on the computer.", bundle: .app)
         }
         if let f = error as? Content.Failure, f == .unread {
-            return String(localized: "This copy was not sealed to this phone, so it cannot be read here. Copy it again on that device.", bundle: .app)
+            return String(localized: "This copy was not sealed to this device, so it cannot be read here. Copy it again on the device it came from.", bundle: .app)
         }
         if error is Content.Failure {
             return String(localized: "Could not get the image from the computers. Copy it there again, then try again.", bundle: .app)
@@ -1710,7 +1708,7 @@ final class AppModel: ObservableObject {
             return String(localized: "The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text, or open a device in CBB to send it images and files.", bundle: .app)
         }
         if error is LiveGroup.Failure {
-            return String(localized: "Could not reach the computer. Is it on the same network as this phone, and does its firewall let CBB in?", bundle: .app)
+            return String(localized: "Could not reach the computer. Is it on the same network as this device, and does its firewall let CBB in?", bundle: .app)
         }
         return String(localized: "Something went wrong. Try again.", bundle: .app)
     }

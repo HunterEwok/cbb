@@ -286,7 +286,7 @@ struct JoiningView: View {
                 let text = typed
                 typed = ""
                 given(text)
-            } label: { adds ? Text("Add") : byInvitation ? Text("Continue") : Text("Join") }
+            } label: { adds ? Text("Add") : byInvitation ? Text.hairSpaced(Text("Continue")) : Text("Join") }
                 .buttonStyle(AccentButtonStyle())
                 #if os(macOS)
                 .keyboardShortcut(.defaultAction)
@@ -294,7 +294,7 @@ struct JoiningView: View {
                 .disabled(!screen.can(codeButton) || typed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 .accessibilityIdentifier(codeButton)
             if byInvitation {
-                Button { picking = true } label: { Text("Open a file") }
+                Button { picking = true } label: { Text.hairSpaced(Text("Open a file")) }
                     .buttonStyle(GlassButtonStyle())
                     .disabled(!screen.can(codeButton))
                     .accessibilityIdentifier("JI.file")
@@ -481,7 +481,7 @@ enum JoiningLink {
     /// that of a main device JN, an invitation JI. Nil for another link.
     static func screen(_ link: String) -> String? {
         let link = link.lowercased()
-        if link.hasPrefix("cbb://joiner?") { return Screens.AD.name }
+        if ["cbb://joiner?", "cbb://watch?"].contains(where: link.hasPrefix) { return Screens.AD.name }
         if link.hasPrefix("cbb://pair?") { return Screens.JN.name }
         return link.hasPrefix("cbb://join#") ? Screens.JI.name : nil
     }

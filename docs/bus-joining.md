@@ -161,6 +161,25 @@ The host answers with one of these:
 An admin knows the code, which the bus means for the new device and the host alone. What a broken-into admin
 can do with that is in the [threat model](threat-model.md).
 
+## A watch
+
+An Apple Watch has no camera and opens no connection of its own beside its iPhone, so the iPhone's app
+[carries the connection](bus.md#over-the-app). From there on it joins as every other device does.
+
+1. The watch makes the code of a new device and shows it. Nothing else connects to it, so the line has
+   no address and begins with `cbb://watch?`; its bytes are those of a `joiner` with an empty list of addresses.
+2. The iPhone gets the line from the watch itself over their own link, compares it with what the
+   person scanned or typed, and gives it to its engine with `carries`: the app opens the connection as soon as
+   the process asks for one, and again whenever one ends, until the process is over.
+3. The line names the key of the watch. When the host's question is about a device with this very key, it
+   has `agreed`: the person said yes by choosing the watch, and the app goes on to the confirmation of the owner
+   key at once. Another key gets the ordinary question, whatever the device calls itself
+   (`engine/src/cpb/joining.rs`, `LetsIn`).
+
+Only the iPhone that the watch is paired with can carry it, and only the host lets devices in. So the watch
+joins by an iPhone that is the group's main device. An admin does not forward the code of a watch
+(`join/watch_main`), and a host whose app carries nothing refuses it (`join/watch`).
+
 ## From another network
 
 A device in another network joins by an *invitation*, a secret text that the person sends to it. The two meet at a
@@ -269,7 +288,7 @@ A device that asks is no device of the group: no list has it, and nothing is sai
   device itself with **Show QR Code**, or at once where there is no camera.
 - **`cbb invite`** makes an invitation on a computer, and `cbb pair -invite` joins by it. The apps have a screen for each,
   **Send an invitation** and **Join with an invitation**. In the app API they are the processes `invite` and `join` with `invite`.
-- **A watch joins through its iPhone**, by a code of its own that is not the bus's ([the watch](apps.md#apple-watch)).
+- **A watch joins through its iPhone** ([A watch](#a-watch)); the screens are in [the apps](apps.md#apple-watch).
 
 ## Not built
 
@@ -289,4 +308,6 @@ A device that asks is no device of the group: no list has it, and nothing is sai
   come at once, everything lost once.
 - `engine/tests/invite.rs`: the same over a real server, its shares, and that no log or status has the secret.
 - `engine/tests/joining.rs`: whole engines over real sockets.
+- `engine/tests/joining/watch.rs`: a watch and an iPhone over a carried connection that breaks at each step, falls
+  silent or cuts the messages anywhere, and another watch that comes with the code of the first.
 - `core/tests/simulation.rs`: devices that join [in any trouble](testing.md#the-simulation).
