@@ -303,6 +303,7 @@ themselves, and CI builds them with the latest Rust (`phone core (android)`, and
 cargo test -p cbb-ffi
 ANDROID_NDK_HOME=<ndk> ffi/bind.sh android OUT   # needs cargo-ndk
 ffi/bind.sh ios OUT                              # macOS with Xcode
+ffi/bind.sh mac OUT                              # macOS: the shared screens alone, for the Mac app
 ffi/bind.sh host OUT                             # the static library, for swift test
 ```
 
@@ -440,6 +441,7 @@ cd apps/desktop && go vet ./... && go test ./... && go build -o cbb-desktop .
 The Mac app (macOS with Xcode):
 
 ```sh
+sh ffi/bind.sh mac apps/macos/CbbScreens   # the shared logic of the screens (docs/screens.md); needs Rust
 sh apps/ios/xcodegen.sh apps/macos   # CBBMac.xcodeproj and Info.plist are not committed
 xcodebuild test -project apps/macos/CBBMac.xcodeproj -scheme CBBMac \
   -destination 'platform=macOS' CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=
@@ -478,7 +480,7 @@ translates it at once. A message of the service or the core goes through `cbb_co
 English `format!` whose places are only `{}` (or `{0}`, `{1}`): the service may run in another
 language than the person's terminal, so it says every message in English, and `cbb` finds the
 template that made it in the catalogs and shows its translation (`l10n::translate`). Logs, wire
-text and the server tools (`cbb-bug`, `cbb-digest`) stay English and use
+text and the server tools (`cbb-bug`, `cbb-digest`, `cbb-wake`) stay English and use
 neither; only `cbb-digest`'s mails to the maintainer are translated with `tr!`.
 The test `catalogs_are_complete` fails when a catalog lacks a text of `tr!` or `en!`, or a
 translation changes its places.

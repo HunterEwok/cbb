@@ -60,7 +60,7 @@ Page {
                     width: parent.width - 2 * Theme.horizontalPageMargin
                     wrapMode: Text.Wrap
                     color: Theme.secondaryHighlightColor
-                    text: qsTr("Without it, losing this phone means making a new group and joining every device to it again.")
+                    text: qsTr("Without it, losing this device means making a new group and joining every device to it again.")
                 }
             }
         }
@@ -90,7 +90,7 @@ Page {
                 text: !page.shown
                       ? qsTr("Made with the group, and its sheet was shown once. Without the sheet the group's main device cannot change: if the sheet is lost, make a new group.")
                       : page.step === "choice"
-                        ? qsTr("Save it on a sheet, on a YubiKey, or both. Only with it can the group move to another main device if this phone is lost. It is shown only now.")
+                        ? qsTr("Save it on a sheet, on a YubiKey, or both. Only with it can the group move to another main device if this device is lost. It is shown only now.")
                         : page.step === "sheet"
                           ? qsTr("Write the key down or save this page, and keep it safe.")
                           : page.sealed ? "" : qsTr("Insert your YubiKey into the USB-C port and type its PIN.")
@@ -174,7 +174,7 @@ Page {
                 color: Theme.secondaryHighlightColor
                 text: page.savedAt !== ""
                       ? qsTr("Saved as %1. This file is the group's key: copy it off the phone to paper or a drive kept safe, then delete it here.").arg(page.savedAt)
-                      : qsTr("A saved file is the group's key: copy it off the phone to paper or a drive kept safe, then delete it here.")
+                      : qsTr("A saved file is the group's key: copy it off this device to paper or a drive kept safe, then delete it here.")
             }
 
             // The YubiKey: plugged in, its PIN, then a touch.

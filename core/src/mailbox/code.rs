@@ -20,6 +20,8 @@ impl Kind {
     }
 }
 
+/// The codes of a service: the name, the text, the status of HTTP, the kind and the
+/// message of each.
 macro_rules! codes {
     ($($name:ident $code:literal $status:literal $kind:ident $message:literal;)*) => {
         /// Why a request was not done.
@@ -55,6 +57,8 @@ macro_rules! codes {
         }
     };
 }
+
+pub(crate) use codes;
 
 codes! {
     Malformed "request/malformed" 400 Refused "The request does not have the form of the format.";

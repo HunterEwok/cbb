@@ -1,0 +1,1950 @@
+{
+  "comment": "WH, why this device does not sync. Written as Protobuf's JSON (docs/screens.md, \"Examples\").",
+  "secrets": [],
+  "begins": {},
+  "examples": [
+    {
+      "name": "CBB is off, and WH turns it on",
+      "rows": [
+        "WH1",
+        "WH8"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "cbb.tools:443",
+                    "project": true
+                  }
+                },
+                "revision": "1",
+                "standing": {
+                  "syncOff": true
+                },
+                "why": [
+                  {
+                    "code": "sync_off",
+                    "level": "STOP"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "agreed": true,
+              "screen": "HM"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "HM7"
+              },
+              {
+                "name": "HM9.off"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "HM11"
+              }
+            ],
+            "home": {
+              "agreed": true,
+              "internet": true,
+              "mark": "OFF"
+            },
+            "name": "HM",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "WH"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "WH1"
+              }
+            ],
+            "name": "WH",
+            "version": "1",
+            "why": {
+              "reasons": [
+                {
+                  "button": "WH1",
+                  "why": {
+                    "code": "sync_off",
+                    "level": "STOP"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "WH1",
+              "screen": "WH",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "clipSync": {
+                "on": true
+              },
+              "id": "1"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "HM5"
+              },
+              {
+                "name": "HM9.off"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "HM11"
+              }
+            ],
+            "home": {
+              "agreed": true,
+              "internet": true,
+              "mark": "GOOD",
+              "on": true
+            },
+            "name": "HM",
+            "version": "2",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "1",
+              "standing": {}
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "HM5"
+              },
+              {
+                "can": true,
+                "name": "HM9.off"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "HM11"
+              }
+            ],
+            "home": {
+              "agreed": true,
+              "internet": true,
+              "mark": "GOOD",
+              "on": true
+            },
+            "name": "HM",
+            "version": "3"
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "cbb.tools:443",
+                    "project": true
+                  }
+                },
+                "revision": "2",
+                "standing": {}
+              }
+            }
+          },
+          "screen": {
+            "name": "WH",
+            "version": "2",
+            "why": {
+              "over": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "nobody is on this network, and the internet is off",
+      "rows": [
+        "WH2"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone"
+                  }
+                },
+                "internet": {
+                  "on": false,
+                  "server": {
+                    "endpoint": "cbb.tools:443",
+                    "project": true
+                  }
+                },
+                "revision": "1",
+                "standing": {},
+                "why": [
+                  {
+                    "code": "host_silent",
+                    "device": {
+                      "id": "AgICAg==",
+                      "name": "Mac"
+                    },
+                    "level": "STOP"
+                  },
+                  {
+                    "code": "alone",
+                    "level": "STOP"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "HM"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "HM5"
+              },
+              {
+                "can": true,
+                "name": "HM9.on"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "HM11"
+              }
+            ],
+            "home": {
+              "mark": "TROUBLE",
+              "on": true
+            },
+            "name": "HM",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "WH"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "WH2"
+              }
+            ],
+            "name": "WH",
+            "version": "1",
+            "why": {
+              "reasons": [
+                {
+                  "button": "WH2",
+                  "why": {
+                    "code": "host_silent",
+                    "device": {
+                      "id": "AgICAg==",
+                      "name": "Mac"
+                    },
+                    "level": "STOP"
+                  }
+                },
+                {
+                  "why": {
+                    "code": "alone",
+                    "level": "STOP"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "WH2",
+              "screen": "WH",
+              "version": "1"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "HM5"
+              },
+              {
+                "can": true,
+                "name": "HM9.on"
+              },
+              {
+                "can": true,
+                "name": "HM8.yes"
+              },
+              {
+                "can": true,
+                "name": "HM8.no"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "HM11"
+              }
+            ],
+            "home": {
+              "asks": true,
+              "mark": "TROUBLE",
+              "on": true
+            },
+            "name": "HM",
+            "version": "2"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "HM8.yes",
+              "screen": "HM",
+              "version": "2"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "awaySet": {
+                "consent": true,
+                "on": true
+              },
+              "id": "1"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "HM5"
+              },
+              {
+                "name": "HM9.off"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "HM11"
+              }
+            ],
+            "home": {
+              "agreed": true,
+              "internet": true,
+              "mark": "TROUBLE",
+              "on": true
+            },
+            "name": "HM",
+            "version": "3",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "away": {
+                "on": true,
+                "server": {
+                  "endpoint": "cbb.tools:443",
+                  "project": true
+                }
+              },
+              "id": "1"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "HM5"
+              },
+              {
+                "can": true,
+                "name": "HM9.off"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "HM11"
+              }
+            ],
+            "home": {
+              "agreed": true,
+              "internet": true,
+              "mark": "TROUBLE",
+              "on": true
+            },
+            "name": "HM",
+            "version": "4"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the server of the group does not answer",
+      "rows": [
+        "WH3"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "detail": "refused",
+                    "endpoint": "relay.example:443",
+                    "error": "unreachable"
+                  }
+                },
+                "revision": "1",
+                "standing": {},
+                "why": [
+                  {
+                    "code": "devices_offline",
+                    "devices": [
+                      {
+                        "id": "AwMDAw==",
+                        "name": "iPad"
+                      }
+                    ],
+                    "level": "INFO"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "WH"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "WH3"
+              }
+            ],
+            "name": "WH",
+            "version": "1",
+            "why": {
+              "reasons": [
+                {
+                  "button": "WH3",
+                  "why": {
+                    "code": "server",
+                    "detail": "unreachable: refused",
+                    "level": "WARN",
+                    "value": "relay.example:443"
+                  }
+                },
+                {
+                  "why": {
+                    "code": "devices_offline",
+                    "devices": [
+                      {
+                        "id": "AwMDAw==",
+                        "name": "iPad"
+                      }
+                    ],
+                    "level": "INFO"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "WH3",
+              "screen": "WH",
+              "version": "1"
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "relay.example:443"
+                  }
+                },
+                "revision": "2",
+                "standing": {},
+                "why": [
+                  {
+                    "code": "devices_offline",
+                    "devices": [
+                      {
+                        "id": "AwMDAw==",
+                        "name": "iPad"
+                      }
+                    ],
+                    "level": "INFO"
+                  }
+                ]
+              }
+            }
+          },
+          "screen": {
+            "name": "WH",
+            "version": "2",
+            "why": {
+              "over": true,
+              "reasons": [
+                {
+                  "why": {
+                    "code": "devices_offline",
+                    "devices": [
+                      {
+                        "id": "AwMDAw==",
+                        "name": "iPad"
+                      }
+                    ],
+                    "level": "INFO"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "a computer on a network that it does not know",
+      "rows": [
+        "WH4"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "cbb.tools:443",
+                    "project": true
+                  }
+                },
+                "revision": "1",
+                "standing": {},
+                "why": [
+                  {
+                    "code": "new_network",
+                    "devices": [
+                      {
+                        "name": "Wi-Fi"
+                      }
+                    ],
+                    "level": "STOP"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "WH"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "WH4"
+              }
+            ],
+            "name": "WH",
+            "version": "1",
+            "why": {
+              "reasons": [
+                {
+                  "button": "WH4",
+                  "why": {
+                    "code": "new_network",
+                    "devices": [
+                      {
+                        "name": "Wi-Fi"
+                      }
+                    ],
+                    "level": "STOP"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "WH4",
+              "screen": "WH",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "networkHome": {}
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "WH4"
+              }
+            ],
+            "name": "WH",
+            "version": "2",
+            "wait": {
+              "what": "MOMENT"
+            },
+            "why": {
+              "reasons": [
+                {
+                  "button": "WH4",
+                  "why": {
+                    "code": "new_network",
+                    "devices": [
+                      {
+                        "name": "Wi-Fi"
+                      }
+                    ],
+                    "level": "STOP"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "host/declined",
+                "kind": "REFUSED",
+                "message": "The person did not confirm it."
+              },
+              "id": "1"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "WH4"
+              }
+            ],
+            "name": "WH",
+            "problem": {
+              "code": "host/declined",
+              "kind": "REFUSED",
+              "message": "The person did not confirm it."
+            },
+            "version": "3",
+            "why": {
+              "reasons": [
+                {
+                  "button": "WH4",
+                  "why": {
+                    "code": "new_network",
+                    "devices": [
+                      {
+                        "name": "Wi-Fi"
+                      }
+                    ],
+                    "level": "STOP"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "WH4",
+              "screen": "WH",
+              "version": "3"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "networkHome": {}
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "WH4"
+              }
+            ],
+            "name": "WH",
+            "version": "4",
+            "wait": {
+              "what": "MOMENT"
+            },
+            "why": {
+              "reasons": [
+                {
+                  "button": "WH4",
+                  "why": {
+                    "code": "new_network",
+                    "devices": [
+                      {
+                        "name": "Wi-Fi"
+                      }
+                    ],
+                    "level": "STOP"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "done": {},
+              "id": "2"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "WH4"
+              }
+            ],
+            "name": "WH",
+            "version": "5",
+            "why": {
+              "reasons": [
+                {
+                  "button": "WH4",
+                  "why": {
+                    "code": "new_network",
+                    "devices": [
+                      {
+                        "name": "Wi-Fi"
+                      }
+                    ],
+                    "level": "STOP"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "cbb.tools:443",
+                    "project": true
+                  }
+                },
+                "revision": "2",
+                "standing": {}
+              }
+            }
+          },
+          "screen": {
+            "name": "WH",
+            "version": "6",
+            "why": {
+              "over": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "the group is damaged on its main device, and on another one",
+      "rows": [
+        "WH6"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "cbb.tools:443",
+                    "project": true
+                  }
+                },
+                "revision": "1",
+                "standing": {},
+                "why": [
+                  {
+                    "code": "damaged",
+                    "level": "STOP"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "WH"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "WH6"
+              }
+            ],
+            "name": "WH",
+            "version": "1",
+            "why": {
+              "reasons": [
+                {
+                  "button": "WH6",
+                  "why": {
+                    "code": "damaged",
+                    "level": "STOP"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "WH6",
+              "screen": "WH",
+              "version": "1"
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "MEMBER",
+                  "root": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "cbb.tools:443",
+                    "project": true
+                  }
+                },
+                "revision": "2",
+                "standing": {},
+                "why": [
+                  {
+                    "code": "damaged",
+                    "level": "STOP"
+                  }
+                ]
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "WH12"
+              }
+            ],
+            "name": "WH",
+            "version": "2",
+            "why": {
+              "reasons": [
+                {
+                  "button": "WH12",
+                  "why": {
+                    "code": "damaged",
+                    "level": "STOP"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "WH12",
+              "screen": "WH",
+              "version": "2"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "an update, and a device that was away for too long",
+      "rows": [
+        "WH7",
+        "WH12"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "MEMBER",
+                  "root": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "cbb.tools:443",
+                    "project": true
+                  }
+                },
+                "revision": "1",
+                "standing": {},
+                "why": [
+                  {
+                    "code": "behind",
+                    "detail": "CPB_EVENT_UPDATE_UNAVAILABLE",
+                    "level": "STOP"
+                  },
+                  {
+                    "code": "update",
+                    "level": "INFO",
+                    "value": "0.7.1"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "WH"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "WH12"
+              },
+              {
+                "can": true,
+                "name": "WH7"
+              }
+            ],
+            "name": "WH",
+            "version": "1",
+            "why": {
+              "reasons": [
+                {
+                  "button": "WH12",
+                  "why": {
+                    "code": "behind",
+                    "detail": "CPB_EVENT_UPDATE_UNAVAILABLE",
+                    "level": "STOP"
+                  }
+                },
+                {
+                  "button": "WH7",
+                  "why": {
+                    "code": "update",
+                    "level": "INFO",
+                    "value": "0.7.1"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "WH7",
+              "screen": "WH",
+              "version": "1"
+            }
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "WH12",
+              "screen": "WH",
+              "version": "1"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "the group was closed",
+      "rows": [
+        "WH11"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "cbb.tools:443",
+                    "project": true
+                  }
+                },
+                "revision": "1",
+                "standing": {},
+                "why": [
+                  {
+                    "code": "group_closed",
+                    "level": "STOP"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "WH"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "WH12"
+              }
+            ],
+            "name": "WH",
+            "version": "1",
+            "why": {
+              "reasons": [
+                {
+                  "button": "WH12",
+                  "why": {
+                    "code": "group_closed",
+                    "level": "STOP"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "WH12",
+              "screen": "WH",
+              "version": "1"
+            }
+          }
+        },
+        {
+          "in": {
+            "close": {
+              "screen": "WH"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "a watch without its phone has only the server",
+      "rows": [
+        "WH13"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "WATCH",
+                    "name": "Watch",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "os": "macos",
+                    "root": true
+                  }
+                ],
+                "group": {
+                  "role": "MEMBER",
+                  "root": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "endpoint": "one.example:443"
+                  }
+                },
+                "revision": "1",
+                "standing": {},
+                "why": [
+                  {
+                    "code": "host_silent",
+                    "device": {
+                      "id": "AgICAg==",
+                      "name": "Mac"
+                    },
+                    "level": "STOP"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "agreed": true,
+              "screen": "HM"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "HM5"
+              },
+              {
+                "can": true,
+                "name": "HM9.off"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "HM11"
+              }
+            ],
+            "home": {
+              "agreed": true,
+              "internet": true,
+              "mark": "GOOD",
+              "on": true
+            },
+            "name": "HM",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "WH"
+            }
+          },
+          "screen": {
+            "name": "WH",
+            "version": "1",
+            "why": {}
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "WATCH",
+                    "name": "Watch",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "os": "macos",
+                    "root": true
+                  }
+                ],
+                "group": {
+                  "role": "MEMBER",
+                  "root": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "detail": "server/unreachable: NSURLErrorDomain -1009",
+                    "endpoint": "one.example:443",
+                    "error": "No connection to the server came about."
+                  }
+                },
+                "revision": "2",
+                "standing": {},
+                "why": [
+                  {
+                    "code": "host_silent",
+                    "device": {
+                      "id": "AgICAg==",
+                      "name": "Mac"
+                    },
+                    "level": "STOP"
+                  }
+                ]
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "HM5"
+              },
+              {
+                "can": true,
+                "name": "HM9.off"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "HM11"
+              }
+            ],
+            "home": {
+              "agreed": true,
+              "internet": true,
+              "mark": "TROUBLE",
+              "on": true
+            },
+            "name": "HM",
+            "version": "2"
+          },
+          "also": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "WH3"
+              }
+            ],
+            "name": "WH",
+            "version": "2",
+            "why": {
+              "reasons": [
+                {
+                  "button": "WH3",
+                  "why": {
+                    "code": "server",
+                    "detail": "No connection to the server came about.: server/unreachable: NSURLErrorDomain -1009",
+                    "level": "STOP",
+                    "value": "one.example:443"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "WATCH",
+                    "name": "Watch",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "os": "macos",
+                    "root": true
+                  }
+                ],
+                "group": {
+                  "role": "MEMBER",
+                  "root": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "detail": "server/certificate: NSURLErrorDomain -1202",
+                    "endpoint": "one.example:443",
+                    "error": "This device takes only a server whose certificate a public authority signed."
+                  }
+                },
+                "revision": "3",
+                "standing": {},
+                "why": [
+                  {
+                    "code": "host_silent",
+                    "device": {
+                      "id": "AgICAg==",
+                      "name": "Mac"
+                    },
+                    "level": "STOP"
+                  }
+                ]
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "WH3"
+              }
+            ],
+            "name": "WH",
+            "version": "3",
+            "why": {
+              "reasons": [
+                {
+                  "button": "WH3",
+                  "why": {
+                    "code": "server_certificate",
+                    "detail": "This device takes only a server whose certificate a public authority signed.: server/certificate: NSURLErrorDomain -1202",
+                    "level": "STOP",
+                    "value": "one.example:443"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "WATCH",
+                    "name": "Watch",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "os": "macos",
+                    "root": true
+                  }
+                ],
+                "group": {
+                  "role": "MEMBER",
+                  "root": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  }
+                },
+                "internet": {
+                  "on": false
+                },
+                "revision": "4",
+                "standing": {},
+                "why": [
+                  {
+                    "code": "host_silent",
+                    "device": {
+                      "id": "AgICAg==",
+                      "name": "Mac"
+                    },
+                    "level": "STOP"
+                  }
+                ]
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "HM5"
+              },
+              {
+                "can": true,
+                "name": "HM9.on"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "HM11"
+              }
+            ],
+            "home": {
+              "agreed": true,
+              "mark": "TROUBLE",
+              "on": true
+            },
+            "name": "HM",
+            "version": "3"
+          },
+          "also": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "WH2"
+              }
+            ],
+            "name": "WH",
+            "version": "4",
+            "why": {
+              "reasons": [
+                {
+                  "button": "WH2",
+                  "why": {
+                    "code": "internet_off",
+                    "level": "STOP"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "WATCH",
+                    "name": "Watch",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "os": "macos",
+                    "root": true
+                  }
+                ],
+                "group": {
+                  "role": "MEMBER",
+                  "root": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "one.example:443"
+                  }
+                },
+                "revision": "5",
+                "standing": {},
+                "why": [
+                  {
+                    "code": "host_silent",
+                    "device": {
+                      "id": "AgICAg==",
+                      "name": "Mac"
+                    },
+                    "level": "STOP"
+                  }
+                ]
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "HM5"
+              },
+              {
+                "can": true,
+                "name": "HM9.off"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "HM11"
+              }
+            ],
+            "home": {
+              "agreed": true,
+              "internet": true,
+              "mark": "TROUBLE",
+              "on": true
+            },
+            "name": "HM",
+            "version": "4"
+          },
+          "also": {
+            "name": "WH",
+            "version": "5",
+            "why": {
+              "reasons": [
+                {
+                  "why": {
+                    "code": "host_silent",
+                    "device": {
+                      "id": "AgICAg==",
+                      "name": "Mac"
+                    },
+                    "level": "STOP"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "WATCH",
+                    "name": "Watch",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "os": "macos",
+                    "root": true
+                  }
+                ],
+                "group": {
+                  "role": "MEMBER",
+                  "root": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "one.example:443"
+                  }
+                },
+                "revision": "6",
+                "standing": {},
+                "why": []
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "HM5"
+              },
+              {
+                "can": true,
+                "name": "HM9.off"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "HM11"
+              }
+            ],
+            "home": {
+              "agreed": true,
+              "internet": true,
+              "mark": "GOOD",
+              "on": true
+            },
+            "name": "HM",
+            "version": "5"
+          },
+          "also": {
+            "name": "WH",
+            "version": "6",
+            "why": {
+              "over": true
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

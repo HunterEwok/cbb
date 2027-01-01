@@ -102,7 +102,7 @@ extension Device {
 /// the pointer's help.
 struct DeviceChips: View {
     let device: Device
-    /// With their words, as on the card; a tile shows the symbols alone.
+    /// With their words, as on the card; a tile and a row show the symbols alone.
     var words = true
     @Environment(\.palette) private var palette
 

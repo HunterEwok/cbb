@@ -28,7 +28,7 @@ const CONNECT: Duration = Duration::from_secs(5);
 const HANDSHAKE: Duration = Duration::from_secs(10);
 /// How long the server may be silent about a request, and how long it may take
 /// nothing. It lets one tier wait on purpose.
-const SILENCE: Duration = Duration::from_secs(45);
+pub(super) const SILENCE: Duration = Duration::from_secs(45);
 /// A connection on which nothing came for so long may be dead: it has to answer a
 /// ping before a request goes, or one under way goes on.
 const QUIET: Duration = Duration::from_secs(10);
@@ -96,9 +96,30 @@ impl Wants {
 }
 
 /// What came of a live answer and is not taken yet.
-struct Flow {
+pub(super) struct Flow {
     came: Mutex<Came>,
     wake: Box<dyn Fn() + Send + Sync>,
+}
+
+impl Flow {
+    pub(super) fn new(wake: Box<dyn Fn() + Send + Sync>) -> Flow {
+        Flow { came: Mutex::default(), wake }
+    }
+
+    /// How much waits to be read.
+    pub(super) fn waits(&self) -> usize {
+        lock(&self.came).bytes.len()
+    }
+
+    pub(super) fn brings(&self, b: &[u8]) {
+        lock(&self.came).bytes.extend_from_slice(b);
+        (self.wake)();
+    }
+
+    pub(super) fn ends(&self, f: Failure) {
+        lock(&self.came).end.get_or_insert(f);
+        (self.wake)();
+    }
 }
 
 #[derive(Default)]
@@ -110,14 +131,28 @@ pub struct Came {
     pub end: Option<Failure>,
 }
 
+/// Where a live answer comes from. The number says which one it is there.
+pub(super) trait Source: Send + Sync {
+    /// So many bytes of it were read.
+    fn took(&self, number: u64, bytes: usize);
+    /// Nothing came for longer than the server promised.
+    fn is_silent(&self, number: u64);
+    /// Nobody reads it any more.
+    fn goes(&self, number: u64);
+}
+
 /// A live answer. It ends when it goes.
 pub struct Live {
-    wire: Arc<Wire>,
-    stream: u32,
+    of: Arc<dyn Source>,
+    number: u64,
     flow: Arc<Flow>,
 }
 
 impl Live {
+    pub(super) fn new(of: Arc<dyn Source>, number: u64, flow: Arc<Flow>) -> Live {
+        Live { of, number, flow }
+    }
+
     /// What came since the last look.
     pub fn take(&self) -> Came {
         let came = {
@@ -125,22 +160,38 @@ impl Live {
             Came { bytes: std::mem::take(&mut c.bytes), closing: c.closing, end: c.end.clone() }
         };
         if !came.bytes.is_empty() {
-            self.wire.change(|a| a.h2.consumed(self.stream, came.bytes.len()));
+            self.of.took(self.number, came.bytes.len());
         }
         came
     }
 
     /// Nothing came for longer than the server promised, so the connection is dead.
     pub fn is_silent(&self) {
-        self.wire.fails(&silent());
+        self.of.is_silent(self.number);
     }
 }
 
 impl Drop for Live {
     fn drop(&mut self) {
-        self.wire.change(|a| {
-            if a.asked.remove(&self.stream).is_some() {
-                a.h2.reset(self.stream, Code::CANCEL);
+        self.of.goes(self.number);
+    }
+}
+
+/// The number of a live answer is that of its stream.
+impl Source for Wire {
+    fn took(&self, stream: u64, bytes: usize) {
+        self.change(|a| a.h2.consumed(stream as u32, bytes));
+    }
+
+    fn is_silent(&self, _: u64) {
+        self.fails(&silent());
+    }
+
+    fn goes(&self, stream: u64) {
+        let stream = stream as u32;
+        self.change(|a| {
+            if a.asked.remove(&stream).is_some() {
+                a.h2.reset(stream, Code::CANCEL);
                 a.free = Instant::now();
             }
         });
@@ -233,8 +284,19 @@ enum Then {
 type Next = Result<Instant, Option<Failure>>;
 
 /// The end of a wait in which nothing came.
-fn silent() -> Failure {
+pub(super) fn silent() -> Failure {
     Failure::cut("the server is silent")
+}
+
+/// The end of an answer that had none of its own.
+pub(super) fn ended() -> Failure {
+    Failure::cut("the answer ended")
+}
+
+/// The server as a request names it.
+pub(super) fn authority(to: &Address) -> String {
+    let port = if to.port == 443 { String::new() } else { format!(":{}", to.port) };
+    format!("{}{port}", to.host)
 }
 
 /// Whether the address is one of this device's own: only on those it can open a
@@ -644,13 +706,12 @@ impl At {
 
     fn begin(&mut self, to: &Address, mut q: Question, now: Instant) -> Result<(), Back> {
         let mut body = q.body.clone();
-        if !body.is_empty() {
+        if q.ask.units {
             body.extend(pad::after_units());
         }
-        let port = if to.port == 443 { String::new() } else { format!(":{}", to.port) };
         let fields = q.ask.fields(body.len());
         let fields: Vec<(&str, &str)> = fields.iter().map(|(n, v)| (*n, v.as_str())).collect();
-        let (authority, path) = (format!("{}{port}", to.host), q.ask.path_at(to));
+        let (authority, path) = (authority(to), q.ask.path_at(to));
         let stream = match self.h2.request(q.ask.method, &authority, &path, &fields, body.is_empty()) {
             Ok(stream) => stream,
             Err(Denied::Closing) => return Err(Box::new((q, None))),
@@ -720,9 +781,9 @@ impl At {
                 let head = Head::of(head.status, |name| head.field(name));
                 let live = |q: &mut Question| head.done() && matches!(q.wants, Wants::Live(..));
                 if let Some(Question { wants: Wants::Live(wake, done), .. }) = a.question.take_if(live) {
-                    let flow = Arc::new(Flow { came: Mutex::default(), wake });
+                    let flow = Arc::new(Flow::new(wake));
                     a.flow = Some(flow.clone());
-                    return then.push(Then::Lives(done, Ok(Live { wire: wire.clone(), stream, flow })));
+                    return then.push(Then::Lives(done, Ok(Live::new(wire.clone(), stream.into(), flow))));
                 }
                 a.head = Some((head, now.saturating_duration_since(a.began)));
             }
@@ -768,7 +829,6 @@ impl At {
     fn answers(&mut self, stream: u32, f: Option<Failure>, now: Instant, then: &mut Vec<Then>) {
         let Some(a) = self.asked.remove(&stream) else { return };
         self.free = now;
-        let ended = || Failure::cut("the answer ended");
         if let Some(flow) = a.flow {
             lock(&flow.came).end = Some(f.unwrap_or_else(ended));
             return then.push(Then::Wakes(flow));

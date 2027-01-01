@@ -25,9 +25,9 @@ import "cbb/api/v1/process.proto";
 import "cbb/api/v1/state.proto";
 
 message Request {
-  reserved 67, 81 to 83, 102 to 104, 123, 214, 223, 257;
+  reserved 46, 67, 81 to 83, 102 to 104, 123, 214, 223, 257;
   reserved "group_hardware_for_helpers", "away_relays", "away_hubs", "away_serve",
-    "computer_hub_allow", "admins_freeze", "admins_thaw", "admins_resolve", "host_group_key", "host_period",
+    "computer_hub_allow", "devices_add_watch", "admins_freeze", "admins_thaw", "admins_resolve", "host_group_key", "host_period",
     "host_release_update_way";
   // API version of the client.
   uint32 api = 1;
@@ -64,7 +64,6 @@ message Request {
     DevicesArrange devices_arrange = 42;
     DevicesDisplayName devices_display_name = 44;
     DevicesWhy devices_why = 45;
-    DevicesAddWatch devices_add_watch = 46;
 
     GroupSnapshot group_snapshot = 60;
     GroupNotices group_notices = 61;
@@ -122,17 +121,16 @@ message Request {
     HostQrRead host_qr_read = 212;
     HostCard host_card = 213;
     HostNetwork host_network = 215;
+    HostWireOpen host_wire_open = 216;
+    HostWireCame host_wire_came = 217;
+    HostWireTook host_wire_took = 218;
+    HostWireClose host_wire_close = 219;
     HostAttestEvidence host_attest_evidence = 220;
     HostAttestStatus host_attest_status = 221;
     HostAttestVerify host_attest_verify = 222;
-    HostPushFace host_push_face = 230;
-    HostPushKey host_push_key = 231;
-    HostPushLimits host_push_limits = 232;
-    HostPushRegistration host_push_registration = 233;
-    HostPushSend host_push_send = 234;
-    HostPushRenewals host_push_renewals = 235;
-    HostPushOpen host_push_open = 236;
-    HostPushOpening host_push_opening = 237;
+    HostPush host_push = 230;
+    HostRequestServer host_request_server = 231;
+    HostRequestAnswer host_request_answer = 232;
     HostBugOutbox host_bug_outbox = 240;
     HostBugSent host_bug_sent = 241;
     HostReleaseCheck host_release_check = 250;
@@ -151,9 +149,9 @@ message Request {
 message Done {}
 
 message Response {
-  reserved 64, 81, 82, 90, 101, 123, 223, 257;
+  reserved 45, 64, 81, 82, 90, 101, 123, 223, 257;
   reserved "group_hardware_for_helpers", "away_relays", "computer_hub_allow", "admins_freeze",
-    "admins_resolve", "command_send", "host_period",
+    "devices_add_watch", "admins_resolve", "command_send", "host_period",
     "host_release_update_way";
   uint64 id = 1;
   oneof result {
@@ -177,7 +175,6 @@ message Response {
     DevicesViewResult devices_view = 41;
     DevicesDisplayNameResult devices_display_name = 43;
     DevicesWhyResult devices_why = 44;
-    DevicesAddWatchResult devices_add_watch = 45;
 
     GroupSnapshotResult group_snapshot = 60;
     GroupNoticesResult group_notices = 61;
@@ -215,13 +212,6 @@ message Response {
     HostCardResult host_card = 213;
     HostAttestStatusResult host_attest_status = 221;
     HostAttestVerifyResult host_attest_verify = 222;
-    HostPushFaceResult host_push_face = 230;
-    HostPushKeyResult host_push_key = 231;
-    HostPushLimitsResult host_push_limits = 232;
-    HostPushRegistrationResult host_push_registration = 233;
-    HostPushRenewalsResult host_push_renewals = 235;
-    HostPushOpenResult host_push_open = 236;
-    HostPushOpeningResult host_push_opening = 237;
     HostBugOutboxResult host_bug_outbox = 240;
     HostReleaseCheckResult host_release_check = 250;
     HostReleaseNamedResult host_release_named = 251;
@@ -242,6 +232,9 @@ message Event {
     Standing clip_standing = 21;
     // Files of another device are here whole.
     Files clip_files_arrived = 23;
+    // Files are on their way, go on or ended: at once at the beginning and the
+    // end, and at most twice a second between them.
+    ClipFilesMoving clip_files_moving = 24;
 
     GroupSnapshotResult group_changed = 60;
     Notice group_notice = 61;
@@ -255,6 +248,9 @@ message Event {
 
     // The state's next revision, after state.watch.
     AppState state_changed = 130;
+
+    HostWire host_wire = 200;
+    HostRequest host_request = 201;
 
     // Debug mode only.
     string engine_log = 1;

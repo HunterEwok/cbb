@@ -27,6 +27,7 @@ fn timing() -> Timing {
         internet: Duration::from_millis(100),
         merge: Duration::from_millis(20),
         pending: Duration::from_secs(5),
+        woken: Duration::from_secs(10),
     }
 }
 
@@ -202,6 +203,22 @@ fn online_rule_a_short_drop_shows_nothing() {
     assert_eq!(app.count(), n, "a drop shorter than the delay showed: {:#?}", app.since(n));
 }
 
+/// What a device offers while it is online goes when it shows offline, and
+/// not before: a button does not blink with its connection.
+#[test]
+fn online_rule_the_actions_stay_and_go_with_it() {
+    let app = App::new("root", "ios");
+    let sends = |s: &api::AppState| device(s, &MAC).unwrap().actions.iter().any(|a| a == "send_files");
+    assert!(sends(&app.last()));
+    let n = app.count();
+    app.fake.set_online(&MAC, false);
+    app.until(|s| device(s, &MAC).is_some_and(|d| !d.online));
+    for s in app.since(n) {
+        assert_eq!(sends(&s), device(&s, &MAC).unwrap().online);
+    }
+    assert_eq!(allowed(&app.last(), &MAC, "send_files"), Some((false, "offline".into())));
+}
+
 #[test]
 fn dc9_take_admin_waits_for_the_answer_then_shows_no_admin() {
     let app = App::new("root", "ios");
@@ -373,6 +390,26 @@ fn hm11_mute_shows_at_once_and_goes_back_when_refused() {
     assert!(!muted(&s) && notice(&s, "action_refused").is_some());
 }
 
+/// A command for a closed phone has to last until a push woke it; one for a device that is
+/// there has not.
+#[test]
+fn hm11_mute_of_a_closed_phone_waits_longer() {
+    let app = App::new("root", "ios");
+    app.fake.hold_answers();
+    for (online, lasts) in [(true, timing().pending), (false, timing().woken)] {
+        app.fake.set_online(&MAC, online);
+        app.until(|s| device(s, &MAC).is_some_and(|d| d.online == online));
+        let command = Some(api::command_send::Command::Mute(api::command_send::Mute { for_ms: 0 }));
+        let call = app.start(Op::CommandSend(api::CommandSend { device: MAC.to_vec(), command }));
+        let p = app.until(|s| !s.pending.is_empty()).pending[0].clone();
+        assert_eq!(u128::from(p.until_ms - p.since_ms), lasts.as_millis());
+        app.fake.answer_now(false);
+        let _ = call.join();
+        app.until(|s| s.pending.is_empty());
+        app.fake.hold_answers();
+    }
+}
+
 #[test]
 fn mv8_a_new_main_device_starts_a_new_epoch_with_one_notice() {
     let app = App::new("member", "ios");
@@ -412,6 +449,8 @@ fn can_names_why_not() {
     let s = app.last();
     assert_eq!(allowed(&s, &MAC, "remove"), Some((false, "rights".into())));
     assert_eq!(allowed(&s, &MAC, "paste"), Some((false, "off".into())));
+    assert_eq!(allowed(&s, &MAC, "send_files"), Some((true, String::new())));
+    assert_eq!(allowed(&s, &OFFICE, "send_files"), Some((false, "offline".into())));
     let group = &s.can.as_ref().unwrap().group;
     assert!(group.iter().any(|a| a.action == "add_device" && !a.allowed));
     let root = App::new("root", "ios");

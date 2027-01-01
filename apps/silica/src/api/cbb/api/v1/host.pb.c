@@ -30,6 +30,42 @@ PB_BIND(cbb_api_v1_HostNetwork, cbb_api_v1_HostNetwork, AUTO)
 PB_BIND(cbb_api_v1_HostNear, cbb_api_v1_HostNear, AUTO)
 
 
+PB_BIND(cbb_api_v1_HostWireOpen, cbb_api_v1_HostWireOpen, AUTO)
+
+
+PB_BIND(cbb_api_v1_HostWireCame, cbb_api_v1_HostWireCame, AUTO)
+
+
+PB_BIND(cbb_api_v1_HostWireTook, cbb_api_v1_HostWireTook, AUTO)
+
+
+PB_BIND(cbb_api_v1_HostWireClose, cbb_api_v1_HostWireClose, AUTO)
+
+
+PB_BIND(cbb_api_v1_HostWire, cbb_api_v1_HostWire, AUTO)
+
+
+PB_BIND(cbb_api_v1_HostRequest, cbb_api_v1_HostRequest, AUTO)
+
+
+PB_BIND(cbb_api_v1_HostRequest_Send, cbb_api_v1_HostRequest_Send, AUTO)
+
+
+PB_BIND(cbb_api_v1_HostRequest_Field, cbb_api_v1_HostRequest_Field, AUTO)
+
+
+PB_BIND(cbb_api_v1_HostRequestServer, cbb_api_v1_HostRequestServer, AUTO)
+
+
+PB_BIND(cbb_api_v1_HostRequestAnswer, cbb_api_v1_HostRequestAnswer, AUTO)
+
+
+PB_BIND(cbb_api_v1_HostRequestAnswer_Head, cbb_api_v1_HostRequestAnswer_Head, AUTO)
+
+
+PB_BIND(cbb_api_v1_HostRequestAnswer_End, cbb_api_v1_HostRequestAnswer_End, AUTO)
+
+
 PB_BIND(cbb_api_v1_HostWait, cbb_api_v1_HostWait, AUTO)
 
 
@@ -81,73 +117,10 @@ PB_BIND(cbb_api_v1_HostAttestVerify, cbb_api_v1_HostAttestVerify, AUTO)
 PB_BIND(cbb_api_v1_HostAttestVerifyResult, cbb_api_v1_HostAttestVerifyResult, AUTO)
 
 
-PB_BIND(cbb_api_v1_HostPushFace, cbb_api_v1_HostPushFace, AUTO)
+PB_BIND(cbb_api_v1_HostPush, cbb_api_v1_HostPush, AUTO)
 
 
-PB_BIND(cbb_api_v1_HostPushFaceResult, cbb_api_v1_HostPushFaceResult, AUTO)
-
-
-PB_BIND(cbb_api_v1_HostPushKey, cbb_api_v1_HostPushKey, AUTO)
-
-
-PB_BIND(cbb_api_v1_HostPushKeyResult, cbb_api_v1_HostPushKeyResult, AUTO)
-
-
-PB_BIND(cbb_api_v1_HostPushLimits, cbb_api_v1_HostPushLimits, AUTO)
-
-
-PB_BIND(cbb_api_v1_HostPushLimitsResult, cbb_api_v1_HostPushLimitsResult, AUTO)
-
-
-PB_BIND(cbb_api_v1_HostPushRegistration, cbb_api_v1_HostPushRegistration, AUTO)
-
-
-PB_BIND(cbb_api_v1_HostPushRegistration_UnifiedPush, cbb_api_v1_HostPushRegistration_UnifiedPush, AUTO)
-
-
-PB_BIND(cbb_api_v1_HostPushRegistrationResult, cbb_api_v1_HostPushRegistrationResult, AUTO)
-
-
-PB_BIND(cbb_api_v1_HostPushSend, cbb_api_v1_HostPushSend, AUTO)
-
-
-PB_BIND(cbb_api_v1_HostPushRenewals, cbb_api_v1_HostPushRenewals, AUTO)
-
-
-PB_BIND(cbb_api_v1_HostPushRenewalsResult, cbb_api_v1_HostPushRenewalsResult, AUTO)
-
-
-PB_BIND(cbb_api_v1_HostPushRenewalsResult_Renewal, cbb_api_v1_HostPushRenewalsResult_Renewal, AUTO)
-
-
-PB_BIND(cbb_api_v1_HostPushOpen, cbb_api_v1_HostPushOpen, AUTO)
-
-
-PB_BIND(cbb_api_v1_HostPushOpen_Key, cbb_api_v1_HostPushOpen_Key, AUTO)
-
-
-PB_BIND(cbb_api_v1_HostPushOpen_Origin, cbb_api_v1_HostPushOpen_Origin, AUTO)
-
-
-PB_BIND(cbb_api_v1_HostPushOpen_Sealing, cbb_api_v1_HostPushOpen_Sealing, AUTO)
-
-
-PB_BIND(cbb_api_v1_HostPushOpening, cbb_api_v1_HostPushOpening, AUTO)
-
-
-PB_BIND(cbb_api_v1_HostPushOpeningResult, cbb_api_v1_HostPushOpeningResult, AUTO)
-
-
-PB_BIND(cbb_api_v1_HostPushOpenResult, cbb_api_v1_HostPushOpenResult, AUTO)
-
-
-PB_BIND(cbb_api_v1_HostPushOpenResult_PushCopy, cbb_api_v1_HostPushOpenResult_PushCopy, AUTO)
-
-
-PB_BIND(cbb_api_v1_HostPushOpenResult_PushWaits, cbb_api_v1_HostPushOpenResult_PushWaits, AUTO)
-
-
-PB_BIND(cbb_api_v1_HostPushOpenResult_PushEvent, cbb_api_v1_HostPushOpenResult_PushEvent, AUTO)
+PB_BIND(cbb_api_v1_HostPush_UnifiedPush, cbb_api_v1_HostPush_UnifiedPush, AUTO)
 
 
 PB_BIND(cbb_api_v1_HostBugOutbox, cbb_api_v1_HostBugOutbox, AUTO)
@@ -205,6 +178,10 @@ PB_BIND(cbb_api_v1_HostReleaseWanted, cbb_api_v1_HostReleaseWanted, AUTO)
 
 
 PB_BIND(cbb_api_v1_HostReleaseWantedResult, cbb_api_v1_HostReleaseWantedResult, AUTO)
+
+
+
+
 
 
 

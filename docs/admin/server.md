@@ -113,6 +113,10 @@ comes past nginx could write any address there. On OpenWrt no rule opens the por
 Whoever asks for anything else hears from nginx and your site alone. The certificate's key type does not matter to the
 devices, and the link has no `fp`.
 
+**An Apple Watch needs this.** Its system takes no certificate that a server made itself, so a watch syncs by itself
+only with a server whose certificate is of a public CA, such as Let's Encrypt. With another one it says so, and syncs
+near its iPhone.
+
 ## What an outsider sees
 
 - **Who connects without the path** gets the bare answer that any web server gives, and learns nothing about CBB.

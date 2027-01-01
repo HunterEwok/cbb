@@ -102,6 +102,9 @@ impl Place for Around {
     }
 }
 
+/// What the app of a device hears of the connections that it carries.
+type Wires = Arc<Mutex<Vec<api::HostWire>>>;
+
 struct Device {
     engine: Option<Cpb>,
     dir: PathBuf,
@@ -109,6 +112,7 @@ struct Device {
     copies: Arc<Mutex<Vec<String>>>,
     lines: Arc<Mutex<Vec<String>>>,
     exchanges: Arc<Mutex<Vec<bool>>>,
+    wires: Wires,
     phone: bool,
 }
 
@@ -141,8 +145,8 @@ impl Device {
         disk.stand().unwrap();
         drop(disk);
         let id = g.ids[device].0.to_vec();
-        let (copies, lines, exchanges) = Default::default();
-        let mut d = Device { engine: None, dir, id, copies, lines, exchanges, phone };
+        let (copies, lines, exchanges, wires) = Default::default();
+        let mut d = Device { engine: None, dir, id, copies, lines, exchanges, wires, phone };
         d.on();
         d
     }
@@ -154,7 +158,7 @@ impl Device {
     }
 
     fn on(&mut self) {
-        let (copies, lines) = (self.copies.clone(), self.lines.clone());
+        let (copies, lines, wires) = (self.copies.clone(), self.lines.clone(), self.wires.clone());
         let log: cbb_engine::Log = Arc::new(move |l: &str| lines.lock().unwrap().push(l.to_owned()));
         let since = Instant::now();
         let clock = Arc::new(move || since.elapsed().as_millis() as u64 + 1);
@@ -165,10 +169,10 @@ impl Device {
             place: "inapp",
             name: "test".into(),
             about: About { version: "0.7.0".into(), form: "laptop".into(), os: "linux".into(), ..Default::default() },
-            events: Arc::new(move |e: api::Event| {
-                if let Some(E::ClipArrived(c)) = e.event {
-                    copies.lock().unwrap().push(c.text);
-                }
+            events: Arc::new(move |e: api::Event| match e.event {
+                Some(E::ClipArrived(c)) => copies.lock().unwrap().push(c.text),
+                Some(E::HostWire(w)) => wires.lock().unwrap().push(w),
+                _ => {}
             }),
             log,
         };
@@ -250,6 +254,65 @@ fn copies_go_over_the_home_network() {
         assert_eq!(d.copies.lock().unwrap().len(), 2, "each copy once: {:?}", d.copies);
         assert_eq!(d.said("what it sent is no message"), 0, "{:#?}", d.lines);
     }
+}
+
+/// The app carries a connection between two devices, as WatchConnectivity does between
+/// an iPhone and its watch: one pass brings what each has to the other.
+fn carry(a: &Device, b: &Device, name: &str) {
+    for (from, to) in [(a, b), (b, a)] {
+        let said = std::mem::take(&mut *from.wires.lock().unwrap());
+        for w in said.into_iter().filter(|w| w.wire == name) {
+            let wire = name.to_owned();
+            let to = |op| to.engine.as_ref().unwrap().call(op);
+            match w.says {
+                Some(api::host_wire::Says::Bytes(bytes)) => {
+                    if to(Op::HostWireCame(api::HostWireCame { wire: wire.clone(), bytes })).is_ok() {
+                        // The connection may have ended meanwhile.
+                        let took = Op::HostWireTook(api::HostWireTook { wire });
+                        let _ = from.engine.as_ref().unwrap().call(took);
+                    }
+                }
+                _ => drop(to(Op::HostWireClose(api::HostWireClose { wire })).unwrap()),
+            }
+        }
+    }
+}
+
+/// A device that has no network of its own is in the group over the app's link: it
+/// sees the other one, and copies go both ways.
+#[test]
+fn the_app_carries_a_connection_to_a_device_without_a_network() {
+    use api::host_wire_open::Dials;
+    let [host, watch] = [HOST, ONE].map(|d| Device::new("wire", d));
+    let all = [&host, &watch];
+    let open = |d: &Device, dials: Dials| {
+        let open = api::HostWireOpen { wire: "watch".into(), dials: dials as i32 };
+        d.engine.as_ref().unwrap().call(Op::HostWireOpen(open))
+    };
+    assert!(open(&host, Dials::No).is_ok() && open(&watch, Dials::Group).is_ok());
+    assert_eq!(open(&host, Dials::No).unwrap_err().code, "host/wire", "the name has one");
+    assert_eq!(open(&host, Dials::New).unwrap_err().code, "host/wire", "nobody joins");
+    until("both see each other", &all, || {
+        carry(&host, &watch, "watch");
+        host.sees(&watch) && watch.sees(&host)
+    });
+    for (from, to) in [(&host, &watch), (&watch, &host)] {
+        let text = format!("from {}", from.id[0]);
+        from.copy(&text);
+        until("the copy arrives", &all, || {
+            carry(&host, &watch, "watch");
+            to.has(&text)
+        });
+    }
+    // The link is gone, and the app says so to one of them.
+    host.call(Op::HostWireClose(api::HostWireClose { wire: "watch".into() }));
+    until("nobody sees the other", &all, || {
+        carry(&host, &watch, "watch");
+        !host.sees(&watch) && !watch.sees(&host)
+    });
+    host.call(Op::HostWireClose(api::HostWireClose { wire: "watch".into() }));
+    let gone = host.engine.as_ref().unwrap().call(Op::HostWireTook(api::HostWireTook { wire: "watch".into() }));
+    assert_eq!(gone.unwrap_err().code, "host/wire");
 }
 
 /// A device starts again, at another port: the others find it there, and it

@@ -17,14 +17,3 @@ public typealias ApiError = Cbb_Api_V1_Error
 public typealias Notice = Cbb_Api_V1_Notice
 
 extension Cbb_Api_V1_Notice: Identifiable {}
-
-/// The list a change of root shows before it is signed ("who stays"): one
-/// row per device of the group, with what the change does to it. The core
-/// writes the list; the person only unticks devices, each untick a removal
-/// the new root signs in the same act.
-public typealias ChangePreview = Cbb_Api_V1_ProcessState.Preview
-
-extension Cbb_Api_V1_ProcessState.Preview.Row: Identifiable {
-    /// The device's ID in hex.
-    public var id: String { device.id.hex }
-}

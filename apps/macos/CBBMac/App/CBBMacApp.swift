@@ -2,6 +2,7 @@
 
 import CBBAPI
 import CBBModel
+import CBBScreens
 import ServiceManagement
 import SwiftUI
 
@@ -18,7 +19,7 @@ struct CBBMacApp: App {
 
     var body: some Scene {
         Window(Text("CBB"), id: "main") {
-            MainView().environmentObject(model).modifier(Themed())
+            window.environmentObject(model).modifier(Themed())
         }
         .defaultSize(width: 920, height: 620)
         .commands {
@@ -35,6 +36,26 @@ struct CBBMacApp: App {
                     if let url = n.object as? URL { model.open(url) }
                 }
         }
+    }
+}
+
+extension CBBMacApp {
+    @ViewBuilder fileprivate var window: some View {
+        #if DEBUG
+        // The examples of the shared screens (docs/screens.md), when asked for.
+        if let examples = ExamplesView(why: { MacModel.describe($0) }, newKey: { screen in
+            let moves = screen.move.hasKey, key = moves ? screen.move.key : screen.create.key
+            NewGroupSheet(sheet: .init(lines: key.text, qr: key.qr), moves: moves,
+                          problem: screen.hasProblem ? MacModel.describe(screen.failure) : nil,
+                          waits: screen.waits, name: screen.name, seal: { _ in false }, cancel: screen.can("MV7") ? {} : nil, done: { _ in })
+        }) {
+            examples
+        } else {
+            MainView()
+        }
+        #else
+        MainView()
+        #endif
     }
 }
 
@@ -68,9 +89,9 @@ struct WindowCommands: Commands {
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
-            Button { model.addingShown = true } label: { Text("Add a Device…") }
+            Button { model.joins = .init(screen: Screens.AD.name) } label: { Text("Add a Device…") }
                 .keyboardShortcut("n")
-                .disabled(!model.inGroup)
+                .disabled(!model.inGroup || !model.isAdmin)
         }
         CommandGroup(after: .textEditing) {
             Button { model.findAsked = true } label: { Text("Find Devices") }

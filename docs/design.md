@@ -98,7 +98,8 @@ The system context (C4 level 1): the group is the system; everything around it i
 | iPhone, iPad            | the app                           | one tap or the Action button                                   |
 | Android phone           | the app                           | receives by itself; sends by itself (accessibility service) or with one tap |
 | Small Linux device      | `cbb` without its helper | `cbb copy`/`paste`/`watch`; no desktop clipboard               |
-| Apple Watch, Wear OS watch | the watch app, through its phone | shows the group and its events, switches sync on its phone  |
+| Apple Watch             | the watch app, with the kit and an engine | shows the group and its events, switches sync on its iPhone; shows no copy |
+| Wear OS watch           | the watch app, through its phone  | shows the group and its events, switches sync on its phone     |
 | Android TV, set-top box | the Android app                   | as an Android phone                                            |
 | Arduino Nano ESP32      | the firmware (`esp32/`)  | a USB keyboard on its console only (`console-type` build); takes no remote paste |
 | ZX Spectrum Next        | `.cbb`, through `cbb` on its Pi | sends and receives on demand                               |
@@ -457,23 +458,26 @@ creates the phone is the root of the group (the wire side is section 9 of
   unlock them, and the prompts before the records they sign. One implementation of the
   member protocol, the records, the clipboard rule and the button then serves every phone, and
   the kits' tests drive it through `ffi/`.
+- The logic of the screens goes to one place as well, the crate `screens/` ([The shared screens](screens.md)): what
+  can be pressed, what the screen waits for and why a step failed. The apps draw it with their system's controls. It
+  has MV so far, which the iPhone, iPad and Mac apps use.
 
 ### Watches
 
-A watch is a device of the group, though not yet a member: it holds no member key, and the
-watch app shows what its phone pushes to it (the group, its devices and events, the sync
-switches) and sends the phone the switches for sync and for sync over the internet, which the
-phone applies as its own switches do ([apps.md](apps.md), Apple Watch and Wear OS). A watch
-keeps no admin key: an Apple Watch asks its iPhone for each action, after the
-watch's passcode, and the iPhone does it with its own rights.
+An Apple Watch is a device of the group with a key and an engine of its own. Near its iPhone it shows what the iPhone
+pushes to it (the group, its devices and events, the sync switches), and sends the iPhone the switches, which
+the iPhone applies as its own ([apps.md](apps.md#apple-watch)). It keeps no admin key: it asks its iPhone for each
+action, after the watch's passcode, and the iPhone does it with its own rights. A Wear OS or HarmonyOS watch is no device
+of the group yet and only shows what its phone says.
 
 #### Its own way to the group
 
-watchOS gives an ordinary app no sockets: no TCP or TLS to the members, no Bonjour, no
+watchOS gives an ordinary app no sockets: no TCP or TLS to the other devices, no Bonjour, no
 listening, only `URLSession` and WatchConnectivity to its paired iPhone (Apple's TN3135;
-low-level networking is for audio streaming apps only). So a watch works through its iPhone
-today. A watch as a member, or as the group's root, needs a way to the group over HTTPS, which
-a prototype tries first.
+low-level networking is for audio streaming apps only). So near the iPhone the two apps carry the connection of the
+two engines, with the same TLS and the same proof as over the local network ([On the bus](bus.md#over-the-app)).
+To every other device, and alone also to the iPhone, the watch has only the group's server, over HTTPS: its system
+sends the requests that the engine makes ([The device's side of the server](mailbox-client.md#over-the-app)).
 
 #### Notifications
 
@@ -484,16 +488,16 @@ unreachable while syncing over the internet, a remote paste received or refused.
 #### Delivery
 
 On Android the foreground service receives the events by itself, so the watch hears of them
-at once. On the iPhone the app has no background sync and learns of events only when it
-syncs. To make it prompt, a member (the root or an admin) wakes the phone with a
-push whose content is sealed to the phone's key and opened only on the phone (a Notification
-Service Extension on the iPhone); Apple sees that a push was sent, and when, but nothing in it. The push goes through the project's push service at `cbb.tools` (`member/src/pushd`:
-Apple, Firebase and UnifiedPush), since only the app's developer holds the key for Apple's
-push service. The user agrees to it first, after being told what the platform and `cbb.tools`
-learn (the push token, the sending member's address and the time of each push), with the
-item "Turn on notifications" on the iPhone, which says it before the system's prompt ("Notify me when the app is closed" on Android); without it, iPhone notifications come with the
-next sync or a background refresh. The lock screen shows the full text, and the app points to
-the system setting that hides previews until the phone is unlocked.
+at once. On the iPhone the app learns of them while it is open or refreshes in the background: no event wakes a phone.
+
+A phone whose app is closed is woken only when a device needs it, for files or a switch of it, say
+([Waking a device](bus-exchange.md#waking-a-device)). The push holds nothing of the group: the phone shows one phrase
+of its own and takes what waits once the app is open. It goes through the project's [service](wake.md) at
+`cbb.tools`, since only the app's developer holds the key for Apple's push service. The user agrees to it first, after
+being told what the platform and `cbb.tools` learn (the push token, the address of the device that asks and the time of
+each push), with the item "Turn on notifications" on the iPhone, which says it before the system's prompt ("Notify me
+when the app is closed" on Android). Without it nothing wakes the phone. The lock screen shows the full text of an
+event, and the app points to the system setting that hides previews until the phone is unlocked.
 
 ### The one button
 
@@ -1010,7 +1014,7 @@ in the pairing Info, in its hello and in its device record: `linux`, `windows`, 
 |----------|---------------------------------------------|-----------------------------------------------------------------|
 | `member` | a computer, Raspberry Pi, router or board with the service | listens on the member port; what more it does its capabilities say |
 | `phone`  | a phone with the app                        | dials every member, never listens for members                   |
-| `watch`  | a watch, through its phone                  | shows the group; an Apple Watch acts with its iPhone's rights    |
+| `watch`  | a watch                                     | shows the group; an Apple Watch acts with its iPhone's rights    |
 | `leaf`   | a small device with firmware (an ESP32 board, a lock) | takes frames of at most 16 KiB; a guarded leaf is a lock or a door |
 
 A member's **capabilities** (protocol.md, section 4) say what it can do

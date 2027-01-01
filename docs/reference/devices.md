@@ -45,6 +45,7 @@ quick actions remain disabled on every device until that device's own user enabl
 | TCP `8765` | [A server of your own](../admin/server.md) (`cbb-mailbox`) | Internet | The [server with mailboxes](https://github.com/HunterEwok/cbb/blob/main/docs/mailbox.md) (HTTPS). Behind a router the port is forwarded. The settings name another port. |
 | UDP and TCP `8765` | Project open blind relay of release 0.6 (`cbb.tools:8765`) | Internet | For groups of that release. |
 | TCP `8767` | Push service of release 0.6 | Internet | Sealed wake-up push relay for closed phone apps. |
+| TCP `8768` | What wakes closed phones (`cbb-wake`) | Loopback only | The requests of [Waking a closed phone](https://github.com/HunterEwok/cbb/blob/main/docs/wake.md), behind nginx (`packaging/linux/cbb-wake.service`). |
 | TCP `8791` | Bug report receiver (`cbb-bug`) | Loopback only | Sealed bug report intake behind nginx (`packaging/linux/cbb-bug.service`). |
 | TCP `8792` | Bug report receiver's feed (`cbb-bug -feed`) | Loopback only | The sealed reports, for the collector. |
 | TCP `8793` | Collector (`cbb-digest`) | Loopback only | The maintainer's machines' runs behind nginx (`packaging/linux/cbb-digest.service`). |

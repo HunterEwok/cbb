@@ -8,6 +8,10 @@
 mod devices;
 #[path = "joining/locks.rs"]
 mod locks;
+#[path = "joining/screens.rs"]
+mod screens;
+#[path = "joining/watch.rs"]
+mod watch;
 
 use std::sync::atomic::Ordering;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -19,7 +23,7 @@ use cbb_api::v1::process_state::{Carried, Confirm, State, carried::Stage};
 use cbb_api::v1::{self as api, DeviceKind, KeyLevel, event::Event as E, request::Op, response::Result as R};
 use cbb_core::bus::joining::CODE_S;
 use cbb_engine::Engine;
-use devices::{Device, exchange, let_in, scanned, until};
+use devices::{Device, exchange, is_end, let_in, scanned, until};
 
 fn typed(digits: &str) -> Kind {
     Kind::AddDevice(AddDevice { digits: digits.into(), ..Default::default() })
@@ -77,11 +81,38 @@ fn the_host_scans_the_code_of_a_new_device() {
     finds(&host, &new);
     exchange(&host, &new, "second");
 
-    let ends = |d: &Device| d.events.lock().unwrap().iter().filter(|e| matches!(e, E::Process(_))).count();
-    assert_eq!((ends(&host), ends(&new)), (2, 1), "everybody hears how a process ended, and no more");
+    let ends = |d: &Device| d.events.lock().unwrap().iter().filter(|e| is_end(e)).count();
+    assert_eq!((ends(&host), ends(&new)), (2, 1), "everybody hears once how a process ended");
     let said = format!("{:?}{:?}", new.lines.lock().unwrap(), new.events.lock().unwrap());
     let secret = code.qr.trim_start_matches("cbb://joiner?");
     assert!(!said.contains(&secret[4..40]) && !said.contains(&code.digits), "{said}");
+}
+
+/// An app follows a process by its events alone (docs/api.md, "Processes").
+#[test]
+fn both_ends_hear_every_state_of_a_joining() {
+    let (host, new) = (Device::host("states"), Device::new("states", "Pixel"));
+    let (joins, code) = new.shows();
+    let first = if code.digits.starts_with('9') { '0' } else { '9' };
+    let (wrong, _) = host.open_process(typed(&format!("{first}{}", &code.digits[1..]))).unwrap();
+    host.hears_of(&new);
+    assert_eq!(host.fails(&wrong), "join/wrong_digits");
+    let (adds, _) = host.goes_on(&wrong, scanned(&code.qr)).unwrap();
+    let_in((&host, &adds), (&new, &joins));
+    for (d, process) in [(&host, &adds), (&new, &joins)] {
+        let events = d.events.lock().unwrap();
+        let told = events.iter().filter_map(|e| match e {
+            E::Process(s) if s.process == *process => Some((s.version, s.state.clone().unwrap())),
+            _ => None,
+        });
+        let mut told: Vec<_> = told.collect();
+        // Two threads of the engine may tell of two states at once.
+        told.sort_by_key(|(version, _)| *version);
+        // The first one came with the answer that opened the process.
+        let versions: Vec<_> = told.iter().map(|(version, _)| *version).collect();
+        assert_eq!(versions, (2..2 + told.len() as u64).collect::<Vec<_>>(), "{}: {told:?}", d.name);
+        assert!(told.len() > 2 && matches!(told.last(), Some((_, State::Done(_)))), "{}: {told:?}", d.name);
+    }
 }
 
 #[test]
@@ -132,7 +163,7 @@ fn who_is_not_let_in_keeps_nothing() {
     let (version, _) = host.asked(&adds);
     host.answer(&adds, version, A::Confirm(false)).unwrap();
     assert_eq!(new.fails(&joins), "join/refused");
-    let own = || Kind::Join(Join { code: Some(join::Code::OwnCode(join::OwnCode {})), ..Default::default() });
+    let own = || Kind::Join(Join { code: Some(join::Code::OwnCode(join::OwnCode::default())), ..Default::default() });
     assert_eq!(new.goes_on(&joins, own()).unwrap_err().code, "process/unknown", "it ended");
     assert_eq!(new.files(), ["lock"]);
     assert!(!new.hello().in_group && new.lan.lock().unwrap().is_none());
@@ -505,6 +536,19 @@ fn only_an_admin_takes_a_code_to_the_host() {
     assert_eq!((admin.fails(&adds).as_str(), new.fails(&joins).as_str()), ("rights/not_admin", "join/refused"));
     assert_eq!(admin.open_process(typed(&code.digits)).unwrap_err().code, "rights/not_admin");
     assert_eq!(admin.open_process(Kind::AdmitRequest(AdmitRequest::default())).unwrap_err().code, "rights/not_root");
+}
+
+/// An admin whose rights are taken while it asks its person for a code: the
+/// question ends at once, as nobody would take the code.
+#[test]
+fn the_question_for_a_code_ends_with_the_rights() {
+    let (host, admin) = with_admin("question");
+    let (adds, state) = admin.open_process(Kind::AddDevice(AddDevice::default())).unwrap();
+    assert!(matches!(state, State::NeedCode(_)), "{state:?}");
+    make_admin(&host, &admin, false);
+    let over = |s: &State| if let State::Failed(f) = s { Some(f.clone()) } else { None };
+    let (_, f) = admin.follow(&adds, "the end", over);
+    assert_eq!((f.error.unwrap().code.as_str(), f.retry), ("rights/not_admin", false));
 }
 
 /// Digits that no device has; the right ones go after them.

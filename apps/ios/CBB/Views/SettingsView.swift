@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import CBBKit
+import CBBScreens
 import SwiftUI
 import TipKit
 import UserNotifications
@@ -23,6 +24,8 @@ struct SettingsView: View {
     @EnvironmentObject private var model: AppModel
     /// Whether the change of the main device to this phone is showing.
     @State private var changeRoot = false
+    /// Whether the copies of the group are showing (GC).
+    @State private var copies = false
     /// Taps on the version; seven show the error details switch, as
     /// Android's build number shows its developer options.
     @State private var versionTaps = 0
@@ -61,7 +64,8 @@ struct SettingsView: View {
         .scrollContentBackground(.hidden)
         .background(AppBackground())
         .navigationTitle(part?.title ?? Text("Settings"))
-        .sheet(isPresented: $changeRoot) { ChangeRootView() }
+        .sheet(isPresented: $changeRoot) { MoveSheet(screens: model.screens) }
+        .sheet(isPresented: $copies) { CopiesSheet() }
     }
 
     /// The settings that concern this phone in its group.
@@ -72,6 +76,15 @@ struct SettingsView: View {
             if model.phase == .home, WatchLink.shared.watchApp {
                 watchSection
             }
+        }
+        if part == nil || part == .group, let server = model.serverTitle {
+            Section {
+                Button { model.server = .init() } label: {
+                    LabeledContent { Text(verbatim: server) } label: { Text("Server").foregroundStyle(palette.accent) }
+                }
+                .accessibilityIdentifier(Screens.SV.name)
+            }
+            .listRowBackground(palette.surface)
         }
         if part == nil { BackTapSection() }
         if part == nil {
@@ -87,19 +100,27 @@ struct SettingsView: View {
         if part == nil, advanced {
             NotificationKinds()
         }
+        if part == nil ? advanced : part == .group, model.phase == .home {
+            FileSizesSection(settings: { try await model.group.settings($0) }, describe: { AppModel.describe($0) })
+                .listRowBackground(palette.surface)
+        }
         if part == nil ? advanced : part == .group {
             if (model.isRoot && model.phase == .home) || model.keyLevel != nil {
                 groupSection
+                if model.phase == .home, let now = model.adminsAlone {
+                    AdminsAloneSection(now: now) { on in Task { await model.setAdminsAlone(on) } }
+                        .listRowBackground(palette.surface)
+                }
             }
         }
         // Among the advanced ones (AV12): a rare step, for a lost main
         // device.
         if part == nil ? advanced : part == .recovery, !model.isRoot, model.phase == .home {
             Section {
-                Button { changeRoot = true } label: { Text("Move the group to this phone") }
-                    .accessibilityIdentifier("change-root")
+                Button { changeRoot = true } label: { Text("Move the group to this device") }
+                    .accessibilityIdentifier("MV")
             } footer: {
-                Text("With the group's recovery key, this phone becomes the main device, for example when the old one is lost.")
+                Text("With the group's recovery key, this device becomes the main device, for example when the old one is lost.")
             }
             .listRowBackground(palette.surface)
         }
@@ -208,6 +229,12 @@ struct SettingsView: View {
                     Text("Secret lifetime")
                 }
                 TipView(SettingTip.copyLifetime)
+                Button { copies = true } label: {
+                    LabeledContent {
+                        Text(verbatim: copiesText(model.devices.filter { $0.groupCopy == true }.map(\.name), .app))
+                    } label: { Text("Copy of the group").foregroundStyle(palette.accent) }
+                }
+                .accessibilityIdentifier(Screens.GC.name)
             }
             if let level = model.keyLevel {
                 Toggle(isOn: Binding(get: { level == Records.proven }, set: { on in
@@ -229,7 +256,7 @@ struct SettingsView: View {
     /// The lifetimes the pickers offer, inside Records.ttlBounds and
     /// Records.secretTtlBounds.
     static let ttlChoices: [Int64] = [60_000, 300_000, 900_000, 1_800_000, 3_600_000]
-    static let secretTtlChoices: [Int64] = [5_000, 15_000, 30_000, 60_000]
+    static let secretTtlChoices: [Int64] = [5_000, 15_000, 30_000, 60_000, 120_000]
 
     /// The choices of a picker, with the group's own when it is none of them.
     static func choices(_ choices: [Int64], _ current: Int64) -> [Int64] {
@@ -335,10 +362,8 @@ struct SwatchGrid: Layout {
 }
 
 extension SettingsView {
-    /// The root or an admin phone adds its paired watch to the group, with a key in the
-    /// watch's Secure Enclave (docs/protocol.md, section 10), and the watch approves
-    /// this iPhone's actions from then on; the watch's card makes it an admin, as any
-    /// device's.
+    /// The paired watch: the main device lets it into the group as any other
+    /// device, and its card makes it an admin.
     @ViewBuilder var watchSection: some View {
         let watches = model.devices.filter { $0.role == "watch" }
         Section {
@@ -352,19 +377,15 @@ extension SettingsView {
             }
             if model.isAdmin, watches.isEmpty {
                 Button { Task { await model.addWatch() } } label: { Text("Add Apple Watch") }
+                    .disabled(model.watchWaiting)
+                if model.watchWaiting { waitsForWatch }
             }
             if model.isAdmin, model.group.keyHasPassword {
                 Toggle(isOn: Binding(get: { model.group.watchActsNear }, set: { on in Task { await model.watchApproves(on) } })) {
                     Text("Approve with Apple Watch")
                 }
                 .disabled(model.watchWaiting)
-                if model.watchWaiting {
-                    HStack(spacing: Tokens.spacingSmall) {
-                        ProgressView()
-                        Text("Waiting for the watch…").foregroundStyle(palette.textDim)
-                    }
-                    .accessibilityElement(children: .combine)
-                }
+                if model.watchWaiting, !watches.isEmpty { waitsForWatch }
             }
             if let note = model.watchNote, !model.watchWaiting {
                 Text(verbatim: note).font(.footnote).foregroundStyle(palette.textDim).textSelection(.enabled)
@@ -381,6 +402,14 @@ extension SettingsView {
             }
         }
         .listRowBackground(palette.surface)
+    }
+
+    private var waitsForWatch: some View {
+        HStack(spacing: Tokens.spacingSmall) {
+            ProgressView()
+            Text("Waiting for the watch…").foregroundStyle(palette.textDim)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -417,7 +446,7 @@ enum SettingsPart: String, CaseIterable, Hashable {
         // Moving the group to this phone; the root's recovery key is
         // shown once, when the group is made, and Settings has nothing of it.
         case .recovery: !model.isRoot && model.phase == .home
-        case .group: (model.isAdmin && model.phase == .home) || model.keyLevel != nil
+        case .group: model.phase == .home || model.keyLevel != nil
         default: true
         }
     }
@@ -432,9 +461,18 @@ struct NotificationSettings: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var phase
     @State private var status: UNAuthorizationStatus?
+    @ObservedObject private var push = PushSetup.shared
 
     var body: some View {
         Group {
+            if let status, Self.allows(status), let problem = push.problem {
+                Section {
+                    Text(verbatim: problem).foregroundStyle(palette.textDim).textSelection(.enabled)
+                } header: {
+                    Text("Notifications")
+                }
+                .listRowBackground(palette.surface)
+            }
             if let status, !Self.allows(status) {
                 Section {
                     Button { Task { await turnOn(status) } } label: { Text("Turn on notifications") }
@@ -444,7 +482,7 @@ struct NotificationSettings: View {
                 } footer: {
                     // What turning them on tells, before it is on.
                     if PushSetup.accessGroup != nil {
-                        Text("A sealed notice goes through Apple's push service; only this phone opens it, and neither Apple nor CBB's service sees your copies. They learn this phone's push token, the address of the device that sends it and when.")
+                        Text("Your devices wake this device when they need it. The push says nothing about your copies or your group. Apple and CBB's service learn this device's push token, the address of the device that asks and when.")
                     }
                 }
                 .listRowBackground(palette.surface)
@@ -529,70 +567,6 @@ struct SettingTip: Tip {
 
     static let copyLifetime = SettingTip(id: "copyLifetime", title: Text("Copy lifetime"),
         message: Text("How long the latest copy shows as received, for the whole group. A secret also leaves the clipboard when its time is up."))
-}
-
-/// "Why it does not sync" (docs/apps.md): the core's reasons for this
-/// phone, asked again every two seconds while the screen is open.
-struct WhyScreen: View {
-    @EnvironmentObject private var model: AppModel
-    @Environment(\.palette) private var palette
-    @AppStorage("ShowErrorDetails") private var errorDetails = AppModel.showsErrorDetails
-    @State private var reasons: [WhyReason]?
-    @State private var askingAway = false
-    @AppStorage("InternetConsented") private var consented = false
-
-    var body: some View {
-        Form {
-            WhyList(reasons: reasons, details: errorDetails, button: button)
-                .listRowBackground(palette.surface)
-            if let error = model.away?.error {
-                Section {
-                    Text(verbatim: error).textSelection(.enabled)
-                } header: {
-                    Text("Internet")
-                }
-                .listRowBackground(palette.surface)
-            }
-        }
-        .scrollContentBackground(.hidden)
-        .background(AppBackground())
-        .navigationTitle(Text("Why it does not sync"))
-        .task(id: model.warnings) { reasons = await model.why() }
-        .alert(Text("Turn sync over the internet on?"), isPresented: $askingAway) {
-            Button {
-                consented = true
-                Task { await internetOn() }
-            } label: { Text("Turn on") }
-            Button(role: .cancel) {} label: { Text("Cancel") }
-        } message: {
-            Text("When this device is not on the local network, it syncs through the group's server, encrypted end to end.")
-        }
-    }
-
-    /// What a reason's button does: sync on (WH1), Internet on, asked the
-    /// first time (WH2, HM8), leaving the closed group (LV3).
-    private func button(_ r: WhyReason) -> AnyView? {
-        switch r.code {
-        case "sync_off":
-            AnyView(Button {
-                model.turnSync(true)
-                Task { reasons = await model.why() }
-            } label: { Text("Turn on") })
-        case "away_off":
-            AnyView(Button {
-                if consented { Task { await internetOn() } } else { askingAway = true }
-            } label: { Text("Turn on Internet") })
-        case "group_closed":
-            AnyView(LeaveButton())
-        default:
-            nil
-        }
-    }
-
-    private func internetOn() async {
-        await model.setAway(true)
-        reasons = await model.why()
-    }
 }
 
 private struct OpenDeviceKey: EnvironmentKey {

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import CBBKit
 import SwiftUI
 import TipKit
 import UserNotifications
@@ -15,6 +16,9 @@ struct CBBApp: App {
         WatchLink.shared.start()
         // A recovery sheet's PDF that an ended app left behind.
         RecoveryPage.removePDF()
+        // And the files it had open, and those nobody sent in a day.
+        OpenedFiles.closeAll()
+        Task.detached(priority: .utility) { Outbox.shared.clean() }
         // The settings' tips, each shown until it is closed.
         try? Tips.configure()
     }

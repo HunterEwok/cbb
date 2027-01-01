@@ -29,9 +29,8 @@ settings:
     # device.sh sets another one for a build signed by a free Personal Team, so
     # that it never takes the identifiers the developer account will register.
     CBB_BUNDLE_ID: tools.cbb
-    # The push keychain group the app and its notification extension share
-    # (App/PushSetup.swift): release builds only, debug builds signed ad hoc
-    # have no push.
+    # The app's keychain group for push (App/PushSetup.swift): release builds
+    # only, debug builds signed ad hoc have no push.
     CBB_PUSH_KEYCHAIN: ""
     # The keychain group of the app's own keys and secrets, which every one of
     # its keychain queries names (KeychainIdentity.accessGroup): release builds
@@ -58,10 +57,13 @@ targets:
       - Shared
     dependencies:
       - package: CBBKit
+        product: CBBKit
+      # The shared logic of the screens (docs/screens.md). Its C functions are
+      # in the kit's library.
+      - package: CBBKit
+        product: CBBScreens
       # Share and the text selection menu's Share (docs/apps.md).
       - target: ShareExtension
-      # Opens a push body while the app is closed.
-      - target: NotificationService
       # The home-screen widget and the Control Center control.
       - target: Widgets
       # The Apple Watch app, in the app's Watch folder.
@@ -105,11 +107,11 @@ targets:
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: tools.cbb.tile
             UTTypeConformsTo: [public.data]
-        NSLocalNetworkUsageDescription: CBB finds your computers on the local network and keeps their clipboard in sync with this phone.
+        NSLocalNetworkUsageDescription: CBB finds your computers on the local network and keeps their clipboard in sync with this device.
         NSCameraUsageDescription: CBB scans the QR code a computer shows, to add it to your group.
         NSFaceIDUsageDescription: CBB asks for Face ID before it signs with your group's key, to add or remove a device.
         # A received image or video goes to Photos (App/Gallery.swift), which the app never reads.
-        NSPhotoLibraryAddUsageDescription: CBB adds an image or video your computer sent to Photos.
+        NSPhotoLibraryAddUsageDescription: CBB saves images and videos from your other devices to Photos.
         # The recovery key on a YubiKey (App/YubiKeyNfc.swift): Core NFC selects its PIV application.
         NFCReaderUsageDescription: CBB puts your group's recovery key on a YubiKey, and restores the group with it.
         com.apple.developer.nfc.readersession.iso7816.select-identifiers: [A000000308]
@@ -146,6 +148,7 @@ targets:
       - ShareExtension
       - Shared/Shared.swift
       - Shared/Images.swift
+      - Shared/HandedFiles.swift
     dependencies:
       - package: CBBKit
     info:
@@ -165,8 +168,9 @@ targets:
             NSExtensionActivationRule:
               NSExtensionActivationSupportsText: true
               NSExtensionActivationSupportsWebURLWithMaxCount: 1
-              NSExtensionActivationSupportsImageWithMaxCount: 10
-              NSExtensionActivationSupportsFileWithMaxCount: 10
+              NSExtensionActivationSupportsImageWithMaxCount: 100
+              NSExtensionActivationSupportsMovieWithMaxCount: 100
+              NSExtensionActivationSupportsFileWithMaxCount: 100
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(CBB_BUNDLE_ID).share
@@ -174,35 +178,6 @@ targets:
       configs:
         Release:
           CODE_SIGN_ENTITLEMENTS: ShareExtension/ShareExtension.entitlements
-  NotificationService:
-    type: app-extension
-    platform: iOS
-    sources:
-      # Apple's privacy manifest, the same for every bundle.
-      - path: PrivacyInfo.xcprivacy
-        buildPhase: resources
-      - NotificationService
-    dependencies:
-      - package: CBBKit
-    info:
-      path: NotificationService/Info.plist
-      properties:
-        CFBundleShortVersionString: $(MARKETING_VERSION)
-        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        CFBundleDisplayName: CBB
-        CFBundleDevelopmentRegion: en
-        CFBundleLocalizations: [en, zh-Hans, es, ru, ar, sw, he, hi]
-        CBBPushKeychain: $(CBB_PUSH_KEYCHAIN)
-        NSExtension:
-          NSExtensionPointIdentifier: com.apple.usernotifications.service
-          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).NotificationService
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: $(CBB_BUNDLE_ID).push
-        TARGETED_DEVICE_FAMILY: "1,2"
-      configs:
-        Release:
-          CODE_SIGN_ENTITLEMENTS: NotificationService/NotificationService.entitlements
   Widgets:
     type: app-extension
     platform: iOS
@@ -244,15 +219,22 @@ targets:
         buildPhase: resources
       - Watch
       - Shared/WatchState.swift
+      - Shared/WatchWire.swift
       # The phone's colours, the connection symbol with the two switches, the
       # reasons in words, and what a new device says.
       - CBB/Theme
       - CBB/Views/ConnectionMark.swift
       - CBB/Views/WhyView.swift
       - CBB/Views/DeviceSays.swift
+      # Why it did not join, and the change of its network.
+      - CBB/Screens/JoiningTexts.swift
+      - CBB/App/NetworkChanges.swift
     dependencies:
-      # The kit's engine, for the watch's own network.
+      # The kit's engine, and the shared logic of the screens (docs/screens.md).
       - package: CBBKit
+        product: CBBKit
+      - package: CBBKit
+        product: CBBScreens
       # The member's resolver, as in the iPhone app.
       - sdk: libresolv.tbd
     info:
@@ -314,6 +296,11 @@ schemes:
       targets:
         CBB: all
     test:
+      # The unit tests run inside the app: it asks for no passcode there and
+      # leaves no Live Activity behind, which starts the app again later.
+      commandLineArguments:
+        "-noEntry": true
+        "-noIsland": true
       targets:
         - CBBTests
         - CBBUITests

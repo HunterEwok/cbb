@@ -12,6 +12,7 @@ use std::time::{Duration, Instant};
 use cbb_core::mailbox::address::Address;
 use cbb_core::mailbox::answer::Failure;
 
+use super::app::App;
 use super::wire::{Question, Wire};
 use crate::cpb::lock;
 
@@ -58,6 +59,8 @@ impl Changes {
 
 pub struct Link {
     to: Address,
+    /// Sends the requests, where this device has no sockets.
+    app: Option<Arc<App>>,
     state: Mutex<State>,
     /// Something ended what a connecting thread waits for.
     turns: Condvar,
@@ -83,19 +86,40 @@ struct State {
     cuts: u64,
     /// The connections that came about.
     opened: u64,
+    /// Over the app: whether the server answered the last request.
+    answers: bool,
     hears: Vec<Weak<dyn Fn(Ring) + Send + Sync>>,
 }
 
 impl Link {
-    pub fn new(to: Address) -> Arc<Link> {
-        Arc::new(Link { to, state: Mutex::default(), turns: Condvar::new() })
+    pub fn new(to: Address, app: Option<Arc<App>>) -> Arc<Link> {
+        Arc::new(Link { to, app, state: Mutex::default(), turns: Condvar::new() })
+    }
+
+    /// The server answered the app. The first answer after a failure is as good as a new
+    /// connection.
+    pub fn answers(&self) {
+        let hears: Vec<Hears> = {
+            let mut s = lock(&self.state);
+            if std::mem::replace(&mut s.answers, true) {
+                return;
+            }
+            s.opened = s.opened.wrapping_add(1);
+            s.hears.iter().filter_map(Weak::upgrade).collect()
+        };
+        hears.iter().for_each(|h| h(Ring::Connected));
+    }
+
+    /// A request over the app failed.
+    pub fn lost(&self) {
+        lock(&self.state).answers = false;
     }
 
     pub fn address(&self) -> &Address {
         &self.to
     }
 
-    /// How many connections there were.
+    /// How many connections there were; over the app, how often the server began to answer.
     pub fn opened(&self) -> u64 {
         lock(&self.state).opened
     }
@@ -109,6 +133,9 @@ impl Link {
 
     /// Whether it is of use to anybody: it has a connection, or gets one.
     fn is_busy(&self) -> bool {
+        if let Some(app) = &self.app {
+            return app.has(self);
+        }
         let s = lock(&self.state);
         s.now.is_some() || !s.old.is_empty() || s.opening
     }
@@ -117,6 +144,11 @@ impl Link {
     /// sooner than a second after the last handshake began.
     pub fn ask(self: &Arc<Self>, mut q: Question) {
         let mut s = lock(&self.state);
+        if let Some(app) = &self.app {
+            let goes = q.opens || s.answers;
+            drop(s);
+            return if goes { app.ask(self, q) } else { q.wants.fails(Failure::cut("there is no connection")) };
+        }
         let mut why = None;
         if *q.since.get_or_insert(s.cuts) != s.cuts {
             why = Some(Failure::stopped());
@@ -258,10 +290,18 @@ impl Link {
         };
         wires.iter().for_each(|w| w.doubt());
         hears.iter().for_each(|h| h(Ring::Changed));
+        if let Some(app) = &self.app {
+            // Nobody can ask the system for a sign of life. What was short has its own end.
+            app.cuts(self, &Failure::cut("the network changed"), true);
+        }
     }
 
     /// Ends the connections, and whatever is asked. The next request gets a new one.
     pub fn cut(&self, f: &Failure) {
+        if let Some(app) = &self.app {
+            self.lost();
+            return app.cuts(self, f, false);
+        }
         let (waiting, wires) = {
             let mut s = lock(&self.state);
             (s.cuts, s.turn) = (s.cuts.wrapping_add(1), s.turn.wrapping_add(1));
@@ -286,18 +326,22 @@ impl Drop for Link {
 }
 
 /// The ways to all servers that this device talks to: whoever asks one of them
-/// anything shares its connection.
+/// anything shares its connection. With an [`App`] that one sends the requests.
 #[derive(Clone, Default)]
-pub struct Links(Arc<Mutex<Vec<Arc<Link>>>>);
+pub struct Links(Arc<Mutex<Vec<Arc<Link>>>>, Option<Arc<App>>);
 
 impl Links {
+    pub fn over(app: Arc<App>) -> Links {
+        Links(Arc::default(), Some(app))
+    }
+
     pub fn to(&self, at: &Address) -> Arc<Link> {
         let mut all = lock(&self.0);
         if let Some(link) = all.iter().find(|l| l.to == *at) {
             return link.clone();
         }
         all.retain(|l| Arc::strong_count(l) > 1 || l.is_busy());
-        let link = Link::new(at.clone());
+        let link = Link::new(at.clone(), self.1.clone());
         all.push(link.clone());
         link
     }

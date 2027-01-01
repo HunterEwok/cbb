@@ -332,15 +332,19 @@ impl Receiver {
             }
         };
         write_answer(&stream, &answer)?;
-        // A lingering close: what the client still sends is read and
-        // dropped for a moment, since closing with unread bytes resets the
-        // connection, and some systems (macOS) then drop the answer the
-        // client has not read yet.
-        let _ = stream.shutdown(std::net::Shutdown::Write);
-        let _ = stream.set_read_timeout(Some(LINGER));
-        let _ = std::io::copy(&mut r.take((MAX_HEAD + MAX_BODY) as u64), &mut std::io::sink());
+        linger(&stream, r, MAX_HEAD + MAX_BODY);
         Ok(())
     }
+}
+
+/// Closes the connection that `r` reads, which got its answer. What the client
+/// still sends, at most `most` bytes of it, is read and dropped for a moment: closing
+/// with unread bytes resets the connection, and some systems (macOS) then drop the
+/// answer the client has not read yet.
+pub(crate) fn linger(stream: &TcpStream, r: impl Read, most: usize) {
+    let _ = stream.shutdown(std::net::Shutdown::Write);
+    let _ = stream.set_read_timeout(Some(LINGER));
+    let _ = std::io::copy(&mut r.take(most as u64), &mut std::io::sink());
 }
 
 /// Whether s is a source as nginx names it: an address or a prefix.

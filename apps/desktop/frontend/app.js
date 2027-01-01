@@ -320,9 +320,9 @@ function renderAlerts(st) {
     p.textContent = "⚠ " + l.text;
     box.append(p);
     if (l.unmute) {
-      // A muted admin or root ends its own mute; another computer waits.
+      // Any device ends a mute, the muted one too.
       const me = state.devices.find((x) => x.self);
-      if (!me?.admin) continue;
+      if (!me || !may(me, "unmute")) continue;
       const row = document.createElement("div");
       row.className = "buttons";
       const b = document.createElement("button");
@@ -399,7 +399,7 @@ function refusalText(a) {
     case "enter_off": return t("%s tried to paste with Enter or line breaks, which this computer does not take.", by);
     case "console_off": return t("%s tried to paste into a text console, and pasting into consoles is off on this computer.", by);
     case "app_closed": return t("%s tried to paste here while the CBB app was closed. Keep it open to take pastes.", by);
-    case "action_off": return t("%s asked for a quick action that is off here. Turn it on with sudo cbb action enable.", by);
+    case "action_off": return t("%s asked for a quick action that is off here.", by);
     case "action_key_in_file": return t("%s asked for a quick action that runs here only for devices whose keys are in hardware.", by);
     default: return t("This computer refused a command from %s.", by);
   }
@@ -522,9 +522,13 @@ function shownMuted(d) {
   return d.self ? state.status?.mode === "own" : !!d.muted;
 }
 
-// mayMute says whether this computer mutes d from its tile: its own sync
-// always, another device only as an admin.
-const mayMute = (d) => d.self || !!state.devices.find((x) => x.self)?.admin;
+// may says whether the service lets this computer take the action on d now
+// (Device.actions).
+const may = (d, a) => (d.actions || []).includes(a);
+
+// mayMute says whether d's tile has the button: this computer's own sync
+// always, another device that it may mute or unmute now.
+const mayMute = (d) => d.self || may(d, "mute") || may(d, "unmute");
 
 // muteLabel is what the corner button says it is.
 function muteLabel(d, muted) {
@@ -820,20 +824,17 @@ function renderDetail() {
     `<input type="checkbox" data-sync-for="${esc(d.self ? "" : d.id)}" ${syncOn ? "checked" : ""} ${mayTurn && !state.busy ? "" : "disabled"}></label>` : "";
   // The row of icons: mute.
   const row = [];
-  if (me?.admin) {
-    if (d.muted) row.push(["unmute", t("Unmute")]);
-    else if (d.online || d.self) row.push(["mute", t("Mute")]);
-  }
+  if (may(d, "unmute")) row.push(["unmute", t("Unmute")]);
+  else if (may(d, "mute")) row.push(["mute", t("Mute")]);
   // The menu: rename, make it an admin or take that back, remove (this computer leaves in
   // Settings);
   // what the service says this computer may do to it (Device.actions), as
   // every app shows.
-  const may = (a) => (d.actions || []).includes(a);
   const actions = [];
-  if (may("rename")) actions.push(["rename", t("Rename")]);
-  if (may("make_admin")) actions.push(["admin", t("Make it an admin")]);
-  if (may("take_admin")) actions.push(["take-admin", t("Remove admin rights"), true]);
-  if (may("remove")) actions.push(["remove", t("Remove"), true]);
+  if (may(d, "rename")) actions.push(["rename", t("Rename")]);
+  if (may(d, "make_admin")) actions.push(["admin", t("Make it an admin")]);
+  if (may(d, "take_admin")) actions.push(["take-admin", t("Remove admin rights"), true]);
+  if (may(d, "remove")) actions.push(["remove", t("Remove"), true]);
   pane.innerHTML = `<div class="detail-head">${glyph(d, 56)}<div><div class="name">${esc(d.name)} ${dot(d.online || d.self)}</div>` +
     `<div class="badges">${badges.map((b) => `<span class="badge">${esc(b)}</span>`).join("")}</div>` +
     `<div class="dim small">${esc(summary)}</div></div>` +
@@ -988,7 +989,7 @@ async function deviceAction(action) {
         : !d.store ? t("It can then start adding devices; you confirm each one on the main device.")
         : d.role === "phone"
         ? t("It can then start adding devices; you confirm each one on the main device. Its keys are in the phone's hardware, which never lets them out.")
-        : t("It can then start adding devices with cbb pair; you confirm each one on the main device. Its keys are in its hardware, which never lets them out.");
+        : t("It can then start adding devices; you confirm each one on the main device. Its keys are in its hardware, which never lets them out.");
       if (await ask(t("Make %s an admin?", d.name), text, t("Make it an admin"))) await waitAct(d, "MakeAdmin", d.id);
       break;
     }

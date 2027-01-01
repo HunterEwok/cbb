@@ -110,12 +110,13 @@ fn missing(what: &str) -> Refusal {
     refuse(Code::Request, Error::msg(alloc::format!("The request has no {what}.")))
 }
 
-/// `release_check` and `release_check_status`:
+/// `release_check`, `release_check_status` and `release_vapid`:
 /// release files checked as the Rust cbb checks them (docs/protocol.md,
 /// section 16): keys.json under the roots, the file under the keys it
 /// certifies, both signatures of each, the expiries and that nothing is
 /// older than `seen`. The answer is `{"value": the file's body, "seen":
-/// the Seen to keep}`.
+/// the Seen to keep}`. `release_vapid` takes keys.json alone: its value is the
+/// VAPID keys of the push service `name`.
 fn release_check(op: &str, a: ReleaseArgs) -> core::result::Result<Vec<u8>, Refusal> {
     use crate::release;
     fn answer<T: Serialize>(value: T, seen: release::Seen) -> core::result::Result<Vec<u8>, Refusal> {
@@ -131,6 +132,11 @@ fn release_check(op: &str, a: ReleaseArgs) -> core::result::Result<Vec<u8>, Refu
             let (keys, status) = (file("keys", &a.keys)?, file("status", &a.status)?);
             let (st, seen) = release::check_status(&keys, &status, &roots, a.now_ms, &a.seen).map_err(signed)?;
             answer(st, seen)
+        }
+        "release_vapid" => {
+            let keys = file("keys", &a.keys)?;
+            let (points, seen) = release::vapid_keys(&keys, &roots, &a.name, a.now_ms, &a.seen).map_err(signed)?;
+            answer(points, seen)
         }
         _ => {
             let (keys, channel, rel) =
@@ -169,7 +175,7 @@ pub(super) fn dispatch(op: &str, args: &Value) -> Option<core::result::Result<Ve
     Some(match op {
         "parse_body" => serde_json::from_value(args.clone()).map_err(bad_args).and_then(parse_body),
         "release_named" => serde_json::from_value(args.clone()).map_err(bad_args).and_then(release_named),
-        "release_check" | "release_check_status" => {
+        "release_check" | "release_check_status" | "release_vapid" => {
             serde_json::from_value(args.clone()).map_err(bad_args).and_then(|a| release_check(op, a))
         }
         _ => return None,
@@ -282,6 +288,28 @@ mod tests {
             } else {
                 assert_eq!(got["error"]["name"], "signed", "{}: {got}", c["name"]);
             }
+        }
+        // The keys of a push service, out of keys.json alone.
+        let vapid = vectors("go-release-vapid.json");
+        let cases = vapid["cases"].as_array().unwrap();
+        assert_eq!(cases.len(), 10);
+        for c in cases {
+            let mut args = serde_json::json!({"keys": raw(&c["keys"]), "name": vapid["service"], "roots": vapid["roots"],
+                "now_ms": vapid["now_ms"], "seen": c["seen"]});
+            let got = run("release_vapid", args.clone());
+            if c["ok"] == true {
+                assert_eq!(got["ok"]["value"], c["vapid"], "{}: {got}", c["name"]);
+                assert_eq!(got["ok"]["seen"]["keys_seq"], 3, "{}", c["name"]);
+            } else {
+                assert_eq!(got["error"]["name"], "signed", "{}: {got}", c["name"]);
+            }
+            args["roots"].take();
+            assert_eq!(
+                run("release_vapid", args)["error"]["name"],
+                "signed",
+                "{}: the pinned roots took a test key",
+                c["name"]
+            );
         }
         // Each envelope as it comes, through the entry point: the same
         // answer as the File reader's.

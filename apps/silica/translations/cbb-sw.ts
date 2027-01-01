@@ -193,16 +193,16 @@
         <translation>Endelea</translation>
     </message>
     <message>
-        <source>Make this phone the main device</source>
-        <translation>Fanya simu hii kuwa kifaa kikuu</translation>
+        <source>Make this device the main device</source>
+        <translation>Fanya kifaa hiki kuwa kifaa kikuu</translation>
     </message>
     <message>
         <source>Making this phone the main device</source>
         <translation>Kuifanya simu hii kuwa kifaa kikuu</translation>
     </message>
     <message>
-        <source>Move the group to this phone</source>
-        <translation>Hamishia kikundi kwenye simu hii</translation>
+        <source>Move the group to this device</source>
+        <translation>Hamishia kikundi kwenye kifaa hiki</translation>
     </message>
     <message>
         <source>Next</source>
@@ -245,8 +245,8 @@
         <translation>Nani anabaki kwenye kikundi</translation>
     </message>
     <message>
-        <source>With the group's recovery key, this phone becomes the main device, for example when the old one is lost.</source>
-        <translation>Kwa ufunguo wa urejeshaji wa kikundi, simu hii inakuwa kifaa kikuu, kwa mfano kifaa cha zamani kikipotea.</translation>
+        <source>With the group's recovery key, this device becomes the main device, for example when the old one is lost.</source>
+        <translation>Kwa ufunguo wa urejeshaji wa kikundi, kifaa hiki kinakuwa kifaa kikuu, kwa mfano kifaa cha zamani kikipotea.</translation>
     </message>
 </context>
 <context>
@@ -833,6 +833,10 @@
         <translation>Kifaa hiki tayari kimo kwenye kikundi.</translation>
     </message>
     <message>
+        <source>This device is in a group already. Leave it first to join another.</source>
+        <translation>Kifaa hiki tayari kiko kwenye kikundi. Kiondoke kwanza ili ujiunge na kingine.</translation>
+    </message>
+    <message>
         <source>This device is in no group.</source>
         <translation>Kifaa hiki hakimo kwenye kikundi chochote.</translation>
     </message>
@@ -843,6 +847,10 @@
     <message>
         <source>This device keeps its keys in a file, so it cannot make a group.</source>
         <translation>Kifaa hiki huweka funguo zake kwenye faili, kwa hiyo hakiwezi kuunda kikundi.</translation>
+    </message>
+    <message>
+        <source>This device's security chip did not answer. Try again.</source>
+        <translation>Chipu ya usalama ya kifaa hiki haikujibu. Jaribu tena.</translation>
     </message>
     <message>
         <source>This device's security chip does not have the key to its group.</source>
@@ -877,20 +885,12 @@
         <translation>Simu hii haina kipengele salama cha funguo.</translation>
     </message>
     <message>
-        <source>This phone is in a group already. Leave it first to join another.</source>
-        <translation>Simu hii tayari iko kwenye kikundi. Ondoka kwanza ili ujiunge na kingine.</translation>
-    </message>
-    <message>
         <source>This phone keeps no keys for apps.</source>
         <translation>Simu hii haihifadhi funguo za programu.</translation>
     </message>
     <message>
-        <source>This phone's security chip did not answer. Try again.</source>
-        <translation>Chipu ya usalama ya simu hii haikujibu. Jaribu tena.</translation>
-    </message>
-    <message>
-        <source>This quick action is off on %1. Its user turns it on there with sudo cbb action enable.</source>
-        <translation>Kitendo hiki cha haraka kimezimwa kwenye %1. Mtumiaji wake hukiwasha huko kwa sudo cbb action enable.</translation>
+        <source>This quick action is off on %1. Its user turns it on there.</source>
+        <translation>Kitendo hiki cha haraka kimezimwa kwenye %1. Mtumiaji wake hukiwasha huko.</translation>
     </message>
     <message>
         <source>This text is too long.</source>
@@ -1049,8 +1049,8 @@
         <translation>Si hiki</translation>
     </message>
     <message>
-        <source>On a new phone, open CBB, tap Join with an invitation and scan the code. On a computer, run cbb pair -invite - and paste its text. It works once, until %1.</source>
-        <translation>Kwenye simu mpya, fungua CBB, gusa Jiunge kwa mwaliko na uchanganue msimbo. Kwenye kompyuta, endesha cbb pair -invite - na ubandike maandishi yake. Unafanya kazi mara moja, hadi %1.</translation>
+        <source>On the new device, open CBB, choose Join with an invitation and scan the code or paste its text. It works once, until %1.</source>
+        <translation>Kwenye kifaa kipya, fungua CBB, chagua Jiunge kwa mwaliko, kisha uchanganue msimbo au ubandike maandishi yake. Unafanya kazi mara moja, hadi %1.</translation>
     </message>
     <message>
         <source>Opening the invitation on the group's server…</source>
@@ -1707,8 +1707,8 @@
 <context>
     <name>RecoveryPage</name>
     <message>
-        <source>A saved file is the group's key: copy it off the phone to paper or a drive kept safe, then delete it here.</source>
-        <translation>Faili iliyohifadhiwa ndiyo ufunguo wa kikundi: ihamishe kutoka kwenye simu hadi karatasi au hifadhi iliyotunzwa salama, kisha uifute hapa.</translation>
+        <source>A saved file is the group's key: copy it off this device to paper or a drive kept safe, then delete it here.</source>
+        <translation>Faili iliyohifadhiwa ndiyo ufunguo wa kikundi: ihamishe kutoka kwenye kifaa hiki hadi karatasi au hifadhi iliyotunzwa salama, kisha uifute hapa.</translation>
     </message>
     <message>
         <source>Back</source>
@@ -1759,8 +1759,8 @@
         <translation>Hifadhi kama PDF</translation>
     </message>
     <message>
-        <source>Save it on a sheet, on a YubiKey, or both. Only with it can the group move to another main device if this phone is lost. It is shown only now.</source>
-        <translation>Uhifadhi kwenye karatasi, kwenye YubiKey, au vyote viwili. Ni kwa huo tu kikundi kinaweza kuhamia kifaa kingine kikuu simu hii ikipotea. Unaonyeshwa sasa tu.</translation>
+        <source>Save it on a sheet, on a YubiKey, or both. Only with it can the group move to another main device if this device is lost. It is shown only now.</source>
+        <translation>Uhifadhi kwenye karatasi, kwenye YubiKey, au vyote viwili. Ni kwa huo tu kikundi kinaweza kuhamia kifaa kingine kikuu kifaa hiki kikipotea. Unaonyeshwa sasa tu.</translation>
     </message>
     <message>
         <source>Save the group's recovery key</source>
@@ -1783,8 +1783,8 @@
         <translation>Karatasi imehifadhiwa kwenye Nyaraka.</translation>
     </message>
     <message>
-        <source>Without it, losing this phone means making a new group and joining every device to it again.</source>
-        <translation>Bila huo, kupoteza simu hii kunamaanisha kuunda kikundi kipya na kuunganisha kila kifaa tena.</translation>
+        <source>Without it, losing this device means making a new group and joining every device to it again.</source>
+        <translation>Bila huo, kupoteza kifaa hiki kunamaanisha kuunda kikundi kipya na kuunganisha kila kifaa tena.</translation>
     </message>
     <message>
         <source>Write on a sheet</source>
@@ -1928,8 +1928,8 @@
         <translation>Umeundwa</translation>
     </message>
     <message>
-        <source>Move the group to this phone</source>
-        <translation>Hamishia kikundi kwenye simu hii</translation>
+        <source>Move the group to this device</source>
+        <translation>Hamishia kikundi kwenye kifaa hiki</translation>
     </message>
     <message>
         <source>None yet</source>

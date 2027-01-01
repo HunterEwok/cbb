@@ -6,9 +6,13 @@ package tools.cbb.kit
 import cbb.api.v1.HostReleaseCheck
 import cbb.api.v1.HostReleaseNamed
 import cbb.api.v1.Request
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import okio.ByteString
 import okio.ByteString.Companion.toByteString
 
@@ -123,7 +127,7 @@ object Releases {
      * Asks the engine to check [check] (its file set): the file's fields and the Seen to keep. A
      * file the core refuses is [Refused], with its reason.
      */
-    private fun ask(engine: Engine, check: HostReleaseCheck, roots: List<Key>?, nowMS: Long, seen: Seen): Pair<JsonObject, Seen> {
+    private fun ask(engine: Engine, check: HostReleaseCheck, roots: List<Key>?, nowMS: Long, seen: Seen): Pair<JsonElement, Seen> {
         val c = check.copy(roots = roots.orEmpty().map { it.root() }, now_ms = nowMS, seen = Wire.encode(seen.toJson()).toByteString())
         val ok = try {
             engine.call(Request(host_release_check = c)).host_release_check ?: throw Engine.Mismatch("host.release.check")
@@ -131,7 +135,7 @@ object Releases {
             if (f.code != "core/refused") throw f
             throw Refused(f.error.details.takeIf { it.isNotEmpty() }?.let { "${f.error.message}: $it" } ?: f.error.message)
         }
-        val value = Wire.parse(ok.value_.toByteArray()) ?: throw Engine.Mismatch("host.release.check: no value")
+        val value = runCatching { Json.parseToJsonElement(ok.value_.utf8()) }.getOrElse { throw Engine.Mismatch("host.release.check: no value") }
         val next = Wire.parse(ok.seen.toByteArray()) ?: throw Engine.Mismatch("host.release.check: no seen")
         return value to Seen.fromJson(next)
     }
@@ -163,7 +167,7 @@ object Releases {
     fun check(engine: Engine, keys: File, channel: File, release: File, roots: List<Key>? = null, name: String, nowMS: Long, seen: Seen): Pair<Release, Seen> {
         val c = HostReleaseCheck(release = release.data.bytes(), keys = keys.data.bytes(), channel = channel.data.bytes(), name = name)
         val (v, next) = ask(engine, c, roots, nowMS, seen)
-        return release(v) to next
+        return release(v.jsonObject) to next
     }
 
     /**
@@ -184,8 +188,19 @@ object Releases {
      * and the Seen to keep.
      */
     fun checkStatus(engine: Engine, keys: File, status: File, roots: List<Key>? = null, nowMS: Long, seen: Seen): Pair<Status, Seen> {
-        val (v, next) = ask(engine, HostReleaseCheck(status = status.data.bytes(), keys = keys.data.bytes()), roots, nowMS, seen)
+        val (value, next) = ask(engine, HostReleaseCheck(status = status.data.bytes(), keys = keys.data.bytes()), roots, nowMS, seen)
+        val v = value.jsonObject
         val list = v.optArray("android_revoked")?.map { (it as JsonPrimitive).content } ?: emptyList()
         return Status(v.optLong("seq") ?: 0, v.optLong("time_ms") ?: 0, v.optLong("expires_ms") ?: 0, v.optLong("source_ms") ?: 0, list) to next
+    }
+
+    /**
+     * The public keys with which the push service at the address [service] signs its posts to
+     * UnifiedPush distributors (RFC 8292), out of keys.json checked as above: each as a distributor
+     * takes it, the one to register under first. Empty while the file lists none.
+     */
+    fun vapid(engine: Engine, keys: File, service: String, roots: List<Key>? = null, nowMS: Long, seen: Seen): Pair<List<String>, Seen> {
+        val (v, next) = ask(engine, HostReleaseCheck(vapid = service, keys = keys.data.bytes()), roots, nowMS, seen)
+        return v.jsonArray.map { it.jsonPrimitive.content } to next
     }
 }

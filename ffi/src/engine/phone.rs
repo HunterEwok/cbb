@@ -215,6 +215,10 @@ fn place_of(answer: &Value) -> Result<yubikey::Place, api::Error> {
 }
 
 impl Place for App {
+    fn sends_requests(&self) -> bool {
+        self.provides(capability::REQUESTS)
+    }
+
     fn call(&self, op: Op, names: &dyn Fn() -> Vec<String>) -> Answer {
         let done = || Ok(R::Done(api::Done {}));
         match op {

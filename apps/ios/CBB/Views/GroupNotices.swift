@@ -2,136 +2,39 @@
 // Copyright (C) 2026 HunterEwok
 
 import CBBKit
+import CBBScreens
 import SwiftUI
 
-/// The member's notices about the group, on Home (docs/apps.md, "Notices"):
-/// one at a time, in a sentence, each with a close button; a notice the
-/// person closed never shows again on this device.
-struct NoticesCard: View {
+/// The notices of the group on Home (docs/scenario.md, NT), and where their
+/// buttons lead on this phone.
+struct GroupNotices: View {
+    /// Opens the card of a device, by its ID in hex.
+    let open: (String) -> Void
     @EnvironmentObject private var model: AppModel
-    @Environment(\.palette) private var palette
-    @AppStorage(NoticesClosed.key) private var closed = ""
+    @State private var moving = false
 
     var body: some View {
-        let shown = model.notices.filter { !NoticesClosed.has($0.id, in: closed) && Self.text($0, names: names) != nil }.prefix(1)
-        if !shown.isEmpty {
-            VStack(alignment: .leading, spacing: Tokens.spacingSmall) {
-                ForEach(shown) { n in
-                    HStack(alignment: .firstTextBaseline) {
-                        Label {
-                            Text(verbatim: Self.text(n, names: names) ?? "")
-                                // Wraps to its full height instead of being clipped.
-                                .fixedSize(horizontal: false, vertical: true)
-                        } icon: {
-                            Image(systemName: "info.circle")
-                        }
-                        .foregroundStyle(palette.text)
-                        Spacer()
-                        Button {
-                            closed = NoticesClosed.adding(n.id, to: closed)
-                            if n.dismissable { Task { await model.dismiss(notice: n) } }
-                        } label: {
-                            Image(systemName: "xmark")
-                                // A target a finger hits: 44 points square.
-                                .frame(minWidth: 44, minHeight: 44)
-                                .contentShape(Rectangle())
-                                .accessibilityLabel(Text("Close"))
-                        }
-                        .buttonStyle(.plain)
-                        .foregroundStyle(palette.textDim)
-                        .accessibilityIdentifier("close-notice")
-                    }
-                }
+        WithScreen(screens: model.screens, name: Screens.NT.name) { screen in
+            if let screen {
+                NoticesCard(screen: screen, problem: model.problem(of: screen), names: names, bundle: .app, go: go, press: press) { _ in EmptyView() }
             }
-            .padding(Tokens.spacingMedium)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .glassCard()
         }
+        .sheet(isPresented: $moving) { MoveSheet(screens: model.screens) }
     }
 
     /// The devices' names by ID.
     private var names: [String: String] { Dictionary(model.devices.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a }) }
 
-    /// The notice in a sentence; nil for a kind this app does not show.
-    static func text(_ n: Notice, names: [String: String]) -> String? {
-        let device = n.args["device"].map { names[$0] ?? $0 } ?? ""
-        switch n.kind {
-        case "change_arriving":
-            return String(localized: "A change of the group's main device is on its way.", bundle: .app)
-        case "device_left":
-            // The device is gone from the list: its name comes with the notice.
-            let name = n.args["name"] ?? device
-            return String(localized: "\(name) left the group.", bundle: .app)
-        case "action_refused":
-            // From the app's state: an action whose card is closed now.
-            return String(localized: "\(device) refused it.", bundle: .app)
-        case "action_no_answer":
-            return String(localized: "\(device) did not answer in time. Try again.", bundle: .app)
-        case "cancel_refused":
-            return String(localized: "\(device) refused the cancel: the change stays.", bundle: .app)
-        case "admins_chip_key":
-            // The group moved here, and its admins added devices alone before.
-            return String(localized: "The owner key is in the security chip of this device, so you confirm each device yourself.", bundle: .app)
-        case "recovery_not_saved":
-            return String(localized: "The group's recovery key is not saved yet: without it, losing this phone means making the group again.", bundle: .app)
-        default:
-            return nil
+    private func press(_ button: String, _ with: Cbb_Api_V1_ScreenPress.OneOf_With?) {
+        Task { await model.screens.press(button, on: Screens.NT.name, with: with) }
+    }
+
+    private func go(_ way: NoticesWay) {
+        switch way {
+        case let .answer(request): model.joins = .init(screen: Screens.AD.name, request: request)
+        case .leave: Task { await model.leaveAtOnce() }
+        case .move: moving = true
+        case let .device(id): open(id)
         }
-    }
-}
-
-/// The group's root changed, on every device, until the person has seen it
-/// (docs/apps.md, "Changing the main device"): who is the main device now,
-/// and "This wasn't me", which explains what to do.
-struct RootChangedCard: View {
-    @EnvironmentObject private var model: AppModel
-    @Environment(\.palette) private var palette
-    @State private var notMe = false
-
-    var body: some View {
-        if let c = model.rootChanged {
-            VStack(alignment: .leading, spacing: Tokens.spacingSmall) {
-                Text("The group's main device changed")
-                    .font(.headline)
-                    .foregroundStyle(palette.text)
-                Text("\(c.to) is now the group's main device, in place of \(c.from).")
-                    .font(.subheadline)
-                    .foregroundStyle(palette.textDim)
-                HStack {
-                    Button { model.rootChangeSeen() } label: { Text("OK") }
-                        .buttonStyle(GlassButtonStyle())
-                    Button(role: .destructive) { notMe = true } label: { Text("This wasn't me") }
-                        .buttonStyle(GlassButtonStyle())
-                }
-            }
-            .padding(Tokens.spacingMedium)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .glassCard()
-            .alert(Text("Someone has the group's recovery key"), isPresented: $notMe) {
-                Button(role: .destructive) {
-                    Task {
-                        _ = await model.leave()
-                        model.rootChangeSeen()
-                    }
-                } label: { Text("Leave the group") }
-                Button(role: .cancel) {} label: { Text("Cancel") }
-            } message: {
-                Text("Only the recovery key changes the main device, and nothing undoes it. Leave the group on each of your devices, then make a new group and join them to it.")
-            }
-        }
-    }
-}
-
-/// The notices the person closed on this device, by ID, one per line: none
-/// of them shows again.
-enum NoticesClosed {
-    static let key = "ClosedNotices"
-
-    static func has(_ id: String, in closed: String) -> Bool {
-        closed.split(separator: "\n").contains { $0 == id }
-    }
-
-    static func adding(_ id: String, to closed: String) -> String {
-        has(id, in: closed) ? closed : (closed.isEmpty ? id : closed + "\n" + id)
     }
 }

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 88966cdc4a75 -->
+<!-- source: b5d4b4ef0dde -->
 # Las apps
 
 Para cualquiera que use las apps de Connect Beyond Borders en un teléfono, una tableta, un reloj, un televisor o un ordenador. Para instalar el servicio en segundo plano en ordenadores, routers y servidores, consulta [Instalación](install.md). Para los detalles técnicos, consulta [Especificación de las apps](../apps.md).
@@ -14,7 +14,7 @@ Connect Beyond Borders ofrece apps nativas para teléfonos, tabletas, relojes, A
 | **Android sin Google** (compilación F-Droid) | `cbb-fdroid-X.Y.Z.apk` en cada [versión en GitHub](https://github.com/HunterEwok/cbb/releases) | Compilación reproducible sin servicios de Google Play; usa UnifiedPush para avisos con la app cerrada y omite Wear OS |
 | **Android TV, Google TV y Fire OS** | El mismo APK de Android (`cbb-X.Y.Z.apk` o `cbb-fdroid-X.Y.Z.apk`) | Interfaz para mando direccional; se une como miembro de solo recepción |
 | **iPhone y iPad** (iOS 17 o posterior) | Llega en la versión 0.7; mientras tanto, compilada desde `apps/ios` con Xcode | El control del Centro de control requiere iOS 18 o posterior |
-| **Apple Watch** (watchOS 10 o posterior) | Incluida con la app del iPhone | Funciona a través del iPhone emparejado |
+| **Apple Watch** (watchOS 10 o posterior) | Incluida con la app del iPhone | Funciona a través del iPhone emparejado y, cuando este no está al alcance, por internet |
 | **Wear OS** (Wear OS 3 o posterior) | `cbb-wear-X.Y.Z.apk` en cada [versión en GitHub](https://github.com/HunterEwok/cbb/releases) (instalar con `adb install`) | Funciona a través del teléfono Android emparejado (compilación completa) |
 | **Aurora OS y Sailfish OS** | Compilada desde `apps/silica` (RPM firmados para Aurora OS 5.1.5) | Guarda las claves en OP-TEE (la clave principal, tras un PIN de la app) en Aurora 5; claves en archivo en Aurora 4 y Sailfish OS |
 | **HarmonyOS** (HarmonyOS 5 o posterior, teléfono, tableta y reloj) | Espera a AppGallery; mientras tanto, compilada desde `apps/harmony` | Guarda las claves en HUKS; la app del reloj funciona a través del teléfono HarmonyOS emparejado |
@@ -89,15 +89,31 @@ La página de un dispositivo tiene los botones que tu teléfono puede usar en é
 - **Sincronizar** o **Silenciar / Quitar silencio:** Activar o desactivar la sincronización en un ordenador conectado, o silenciar cualquier dispositivo durante 15 minutos, 1 hora, 8 horas o hasta que se le quite el silencio (también puedes silenciar directamente desde el botón de la esquina de un mosaico de dispositivo).
 - **Pegar:** Enviar texto, imágenes o archivos directamente a la app activa de un ordenador que tenga activado el pegado remoto ([Pegado remoto](remote-paste.md)).
 - **Acciones rápidas:** Ejecutar acciones permitidas como bloquear o suspender un ordenador ([Acciones rápidas](quick-actions.md)).
-- **Hacerlo administrador** (solo dispositivo principal): Un ordenador administrador [empieza a añadir dispositivos con `cbb pair`](without-app.md#3-add-a-second-admin-and-keep-your-recovery-sheet-safe) y tú confirmas cada uno en el dispositivo principal. Las apps añaden dispositivos solo en el dispositivo principal. Los Mac con chip de Apple o chip T2 guardan sus claves en el Secure Enclave, y los PC con Linux y Windows con TPM las guardan en el TPM. Quien copie las claves de un dispositivo que las guarda en un archivo puede actuar como este administrador, y la app avisa de ello primero ([Claves y atestación](keys.md#admins-and-attestation)).
+- **Hacerlo administrador** (solo dispositivo principal): Permitir que otro teléfono u ordenador [empiece a añadir dispositivos](#add-a-device-on-an-admin). Tú confirmas cada uno en el dispositivo principal. Los Mac con chip de Apple o chip T2 guardan sus claves en el Secure Enclave, y los PC con Linux y Windows con TPM las guardan en el TPM. Quien copie las claves de un dispositivo que las guarda en un archivo puede actuar como este administrador, y la app avisa de ello primero ([Claves y atestación](keys.md#admins-and-attestation)).
 - **Renombrar** y **Quitar** (solo dispositivo principal): Dar otro nombre a un dispositivo o quitarlo del grupo.
 
 Cada acción que cambia el grupo pide tu cara, huella, código o (en Aurora OS 5) tu PIN de administrador. El elemento seguro del teléfono verifica el PIN, y siete PIN incorrectos bloquean de forma permanente el almacén de claves que protege. El teléfono ya no puede cambiar el grupo. Como el bloqueo se mantiene aunque el teléfono abandone el grupo, este solo puede volver a ser dispositivo principal después de reinstalar **CBB**.
 
+### Añadir un dispositivo en un administrador
+
+Cuando no tienes a mano el dispositivo principal, un administrador empieza a añadir el dispositivo y tú lo confirmas en el dispositivo principal:
+
+1. En el dispositivo nuevo, elige **Unirse a un grupo**. Muestra un código QR y ocho dígitos.
+2. En el administrador, elige **Añadir un dispositivo**, escanea el código o escribe los dígitos y confirma con tu cara, huella o código. Para ello, el teléfono necesita un bloqueo de pantalla.
+3. En el dispositivo principal, abre **CBB**. **Inicio** dice **NOMBRE pide unirse al grupo. Reenviado por ADMINISTRADOR.** Toca **Responder**, comprueba que es el dispositivo que estás añadiendo y toca **Añadir**.
+
+**Resultado:** El dispositivo nuevo, el administrador y el dispositivo principal indican que se ha unido.
+
+- El código vale 5 minutos. Si el dispositivo principal estuvo apagado más tiempo, empieza de nuevo.
+- El dispositivo principal y el nuevo tienen que estar en la misma red local. El administrador solo transmite el código.
+- Si aparece una pregunta que no iniciaste tú, toca **No añadir** y comprueba si el administrador sigue en tu poder.
+- **Sin la pregunta:** activa **Ajustes > Ajustes avanzados > Añadir sin preguntar** en el dispositivo principal. Entonces pregunta una vez por cada administrador, cuyo dispositivo puede abrir desde ese momento la clave del grupo.
+- Lo hacen las apps para iPhone, iPad y Mac. En otros ordenadores lo hace `cbb pair` ([Sin la app](without-app.md#3-add-a-second-admin-and-keep-your-recovery-sheet-safe)).
+
 ### Un segundo teléfono y un teléfono perdido
 
 - **Añadir un segundo teléfono:** En el segundo teléfono, toca **Unirse a un grupo** y luego **Mostrar código QR**. En tu teléfono principal, toca **+**, elige **Añadir un dispositivo** y escanea ese código. El segundo teléfono se une como miembro.
-- **Si se pierde un teléfono:** Quítalo desde **Inicio** en el dispositivo principal. Tus demás dispositivos siguen en el grupo. Si el teléfono perdido era el **dispositivo principal**, abre **Ajustes > Mover el grupo a este teléfono** en otro dispositivo del grupo, aporta tu clave de recuperación (hoja o YubiKey) y deja sin marcar el teléfono perdido para que el grupo lo rechace. Consulta [Si se pierde un dispositivo](lost-device.md).
+- **Si se pierde un teléfono:** Quítalo desde **Inicio** en el dispositivo principal. Tus demás dispositivos siguen en el grupo. Si el teléfono perdido era el **dispositivo principal**, abre **Ajustes > Mover el grupo a este dispositivo** en otro dispositivo del grupo, aporta tu clave de recuperación (hoja o YubiKey) y deja sin marcar el teléfono perdido para que el grupo lo rechace. Consulta [Si se pierde un dispositivo](lost-device.md).
 
 ### Ajustes
 
@@ -105,8 +121,8 @@ Los ajustes básicos aparecen primero en la pantalla **Ajustes**:
 
 - **Apariencia y tema:** Elige apariencia **Sistema**, **Oscuro** o **Claro** y uno de **doce temas** (Pizarra, Plano, Preciso, Cristal, Suave, Suizo, Hardware, Art déco, Cristal líquido, Terminal, Retro y Papel). Android 12 y posteriores también ofrecen **Material You** (colores del fondo de pantalla); Aurora OS sigue el ambiente del sistema.
 - **Idioma:** Seguir el idioma del sistema o elegir entre ocho idiomas: inglés, chino (simplificado), español, ruso, árabe, suajili, hebreo e hindi. El árabe y el hebreo muestran la interfaz de derecha a izquierda.
-- **Notificaciones:** Activa o desactiva interruptores individuales para dispositivos que se unen o salen, cambios de administrador, cambios del dispositivo principal y problemas con la conexión al servidor (en iPhone, en **Ajustes avanzados**, **Avisarme cuando**). En Android, **Avisarme cuando la app esté cerrada** activa avisos push sellados que despiertan el teléfono sin revelar tus copias; el interruptor indica qué llegan a saber Google y el servicio push del proyecto. En iPhone, **Activar notificaciones** aparece mientras las notificaciones están desactivadas e indica qué llegan a saber Apple y el servicio push del proyecto; cuando las permites, los avisos push sellados llegan solos, y se desactivan en los ajustes de iOS.
-- **Clave de recuperación** (en el dispositivo principal), o en otros teléfonos **Mover el grupo a este teléfono** en **Ajustes avanzados**.
+- **Notificaciones:** Activa o desactiva interruptores individuales para dispositivos que se unen o salen, cambios de administrador, cambios del dispositivo principal y problemas con la conexión al servidor (en iPhone, en **Ajustes avanzados**, **Avisarme cuando**). En Android, **Avisarme cuando la app esté cerrada** permite que tus dispositivos despierten el teléfono cuando lo necesitan, con un aviso push que no contiene nada de tus copias; el interruptor indica qué llegan a saber Google y el servicio push del proyecto. En iPhone, **Activar notificaciones** aparece mientras las notificaciones están desactivadas e indica qué llegan a saber Apple y el servicio push del proyecto; cuando las permites, tus dispositivos pueden despertar el teléfono del mismo modo, y se desactivan en los ajustes de iOS.
+- **Clave de recuperación** (en el dispositivo principal), o en otros teléfonos **Mover el grupo a este dispositivo** en **Ajustes avanzados**.
 - **Abandonar el grupo:** Borra las claves de este teléfono y los datos del grupo manteniendo tus preferencias. Los dispositivos del grupo que están encendidos quitan este teléfono de sus listas al instante. Si este teléfono es el dispositivo principal y quedan otros dispositivos, el botón es **Cerrar el grupo**: los nombra, y el grupo termina para todos ellos. Los dispositivos encendidos lo borran al instante; los apagados, cuando vuelvan a conectar con este teléfono. Por eso este teléfono sigue en el grupo cerrado; abandónalo en él cuando todos los demás hayan estado encendidos.
 - **Acerca de y detalles de errores:** Toca la fila **Versión** siete veces para mostrar **Mostrar detalles de los errores**, que muestra la causa subyacente debajo de los mensajes de error cortos cuando informas de un problema. En Android (APK completo de la versión), **Acerca de** también incluye comprobación de actualizaciones y ajustes de actualización automática.
 
@@ -126,7 +142,7 @@ Instalar el APK de Android en Android TV, Google TV o Fire OS ofrece una interfa
 
 ## Relojes
 
-Las apps para **Apple Watch**, **Wear OS** y **reloj HarmonyOS** funcionan a través de su teléfono emparejado y nunca guardan tu portapapeles. Cada app de reloj muestra:
+Las apps para **Apple Watch**, **Wear OS** y **reloj HarmonyOS** funcionan a través de su teléfono emparejado y nunca muestran tu portapapeles. Cada app de reloj muestra:
 
 - Cuántos dispositivos están en línea y la lista de dispositivos (organizada según las colecciones de tu teléfono)
 - Los eventos recientes del grupo (relojes Wear OS y HarmonyOS)
@@ -136,7 +152,9 @@ Apple Watch usa los colores de tu iPhone y tiene dos páginas. La primera muestr
 
 En Apple Watch cada dispositivo abre su tarjeta, donde las acciones de administrador del iPhone (convertirlo en administrador o deshacerlo) piden a tu iPhone que las haga; abre CBB en el iPhone si lo indica.
 
-Para añadir un Apple Watch, abre CBB en el reloj y toca **Unirse a un grupo**: muestra un código que escaneas en su propio iPhone con **Añadir un dispositivo**.
+Para añadir un Apple Watch, abre CBB en el reloj y toca **Unirse a un grupo**: muestra un código que escaneas en su propio iPhone con **Añadir un dispositivo**. Ese iPhone tiene que ser el dispositivo principal del grupo. Si lo es otro, como un Mac, crea allí una invitación y ábrela en el iPhone mientras el reloj muestra su código. El reloj es un dispositivo más y sigue en el grupo cuando el iPhone lo abandona.
+
+Cuando su iPhone no está al alcance, el Apple Watch se conecta a tu grupo por internet por sí mismo. Para desactivarlo, usa **Sincronizar sin iPhone** en los ajustes del reloj. Con [un servidor propio](../admin/server.md#behind-a-web-server) solo funciona si este tiene un certificado de una autoridad pública, como Let's Encrypt.
 
 ## Apps de escritorio
 

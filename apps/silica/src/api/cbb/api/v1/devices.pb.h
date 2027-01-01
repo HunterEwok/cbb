@@ -92,9 +92,9 @@ typedef struct _cbb_api_v1_Device {
     /* What this device may do to it now, as the records and its state allow,
  so that a screen shows exactly these actions and no others: "rename",
  "remove", "mute", "unmute", "make_admin",
- "take_admin", "keep_copy", "drop_copy", "ask_again", and "paste" and "actions" while its user lets others
- paste there and run a quick action; a name this version does not know
- is left out by a screen. */
+ "take_admin", "keep_copy", "drop_copy", "ask_again", and "paste", "actions" and "send_files" while
+ its user lets others paste there, run a quick action and send files; a name this
+ version does not know is left out by a screen. */
     pb_size_t actions_count;
     char **actions;
     /* Online only over a link of this app's own that wakes the device's app
@@ -228,25 +228,6 @@ typedef struct _cbb_api_v1_DevicesWhyResult {
     struct _cbb_api_v1_Why *why;
 } cbb_api_v1_DevicesWhyResult;
 
-/* devices.add_watch: add a watch (core 0.6, the main device or an admin). */
-typedef struct _cbb_api_v1_DevicesAddWatch {
-    /* The watch's key, SubjectPublicKeyInfo. */
-    pb_bytes_array_t *key;
-    char *name;
-    /* "watchos", "wearos" or "harmonyos". */
-    char *os;
-    /* The member key the watch made for its own network,
- SubjectPublicKeyInfo: the watch's device ID comes from it. Empty: a
- member key nobody keeps, and the watch reaches the group only through
- its phone. */
-    pb_bytes_array_t *member;
-} cbb_api_v1_DevicesAddWatch;
-
-typedef struct _cbb_api_v1_DevicesAddWatchResult {
-    bool has_device;
-    cbb_api_v1_DeviceRef device;
-} cbb_api_v1_DevicesAddWatchResult;
-
 
 #ifdef __cplusplus
 extern "C" {
@@ -263,8 +244,6 @@ extern "C" {
 
 #define cbb_api_v1_Device_kind_ENUMTYPE cbb_api_v1_DeviceKind
 #define cbb_api_v1_Device_key_ENUMTYPE cbb_api_v1_KeyLevel
-
-
 
 
 
@@ -307,8 +286,6 @@ extern "C" {
 #define cbb_api_v1_DevicesDisplayNameResult_init_default {NULL}
 #define cbb_api_v1_DevicesWhy_init_default       {0}
 #define cbb_api_v1_DevicesWhyResult_init_default {0, NULL}
-#define cbb_api_v1_DevicesAddWatch_init_default  {NULL, NULL, NULL, NULL}
-#define cbb_api_v1_DevicesAddWatchResult_init_default {false, cbb_api_v1_DeviceRef_init_default}
 #define cbb_api_v1_Device_init_zero              {NULL, NULL, NULL, _cbb_api_v1_DeviceKind_MIN, NULL, NULL, NULL, 0, 0, 0, 0, false, cbb_api_v1_Rights_init_zero, false, cbb_api_v1_Standing_init_zero, _cbb_api_v1_KeyLevel_MIN, 0, 0, 0, 0, NULL, NULL, 0, NULL, NULL, 0, NULL, 0, false, 0, 0}
 #define cbb_api_v1_Rights_init_zero              {0, 0, 0}
 #define cbb_api_v1_DevicesList_init_zero         {0}
@@ -329,8 +306,6 @@ extern "C" {
 #define cbb_api_v1_DevicesDisplayNameResult_init_zero {NULL}
 #define cbb_api_v1_DevicesWhy_init_zero          {0}
 #define cbb_api_v1_DevicesWhyResult_init_zero    {0, NULL}
-#define cbb_api_v1_DevicesAddWatch_init_zero     {NULL, NULL, NULL, NULL}
-#define cbb_api_v1_DevicesAddWatchResult_init_zero {false, cbb_api_v1_DeviceRef_init_zero}
 
 /* Field tags (for use in manual encoding/decoding) */
 #define cbb_api_v1_Rights_read_tag               1
@@ -395,11 +370,6 @@ extern "C" {
 #define cbb_api_v1_DevicesDisplayName_name_tag   2
 #define cbb_api_v1_DevicesDisplayNameResult_previous_tag 1
 #define cbb_api_v1_DevicesWhyResult_why_tag      1
-#define cbb_api_v1_DevicesAddWatch_key_tag       1
-#define cbb_api_v1_DevicesAddWatch_name_tag      2
-#define cbb_api_v1_DevicesAddWatch_os_tag        3
-#define cbb_api_v1_DevicesAddWatch_member_tag    5
-#define cbb_api_v1_DevicesAddWatchResult_device_tag 1
 
 /* Struct field encoding specification for nanopb */
 #define cbb_api_v1_Device_FIELDLIST(X, a) \
@@ -563,20 +533,6 @@ X(a, POINTER,  REPEATED, MESSAGE,  why,               1)
 #define cbb_api_v1_DevicesWhyResult_DEFAULT NULL
 #define cbb_api_v1_DevicesWhyResult_why_MSGTYPE cbb_api_v1_Why
 
-#define cbb_api_v1_DevicesAddWatch_FIELDLIST(X, a) \
-X(a, POINTER,  SINGULAR, BYTES,    key,               1) \
-X(a, POINTER,  SINGULAR, STRING,   name,              2) \
-X(a, POINTER,  SINGULAR, STRING,   os,                3) \
-X(a, POINTER,  SINGULAR, BYTES,    member,            5)
-#define cbb_api_v1_DevicesAddWatch_CALLBACK NULL
-#define cbb_api_v1_DevicesAddWatch_DEFAULT NULL
-
-#define cbb_api_v1_DevicesAddWatchResult_FIELDLIST(X, a) \
-X(a, STATIC,   OPTIONAL, MESSAGE,  device,            1)
-#define cbb_api_v1_DevicesAddWatchResult_CALLBACK NULL
-#define cbb_api_v1_DevicesAddWatchResult_DEFAULT NULL
-#define cbb_api_v1_DevicesAddWatchResult_device_MSGTYPE cbb_api_v1_DeviceRef
-
 extern const pb_msgdesc_t cbb_api_v1_Device_msg;
 extern const pb_msgdesc_t cbb_api_v1_Rights_msg;
 extern const pb_msgdesc_t cbb_api_v1_DevicesList_msg;
@@ -597,8 +553,6 @@ extern const pb_msgdesc_t cbb_api_v1_DevicesDisplayName_msg;
 extern const pb_msgdesc_t cbb_api_v1_DevicesDisplayNameResult_msg;
 extern const pb_msgdesc_t cbb_api_v1_DevicesWhy_msg;
 extern const pb_msgdesc_t cbb_api_v1_DevicesWhyResult_msg;
-extern const pb_msgdesc_t cbb_api_v1_DevicesAddWatch_msg;
-extern const pb_msgdesc_t cbb_api_v1_DevicesAddWatchResult_msg;
 
 /* Defines for backwards compatibility with code written before nanopb-0.4.0 */
 #define cbb_api_v1_Device_fields &cbb_api_v1_Device_msg
@@ -621,8 +575,6 @@ extern const pb_msgdesc_t cbb_api_v1_DevicesAddWatchResult_msg;
 #define cbb_api_v1_DevicesDisplayNameResult_fields &cbb_api_v1_DevicesDisplayNameResult_msg
 #define cbb_api_v1_DevicesWhy_fields &cbb_api_v1_DevicesWhy_msg
 #define cbb_api_v1_DevicesWhyResult_fields &cbb_api_v1_DevicesWhyResult_msg
-#define cbb_api_v1_DevicesAddWatch_fields &cbb_api_v1_DevicesAddWatch_msg
-#define cbb_api_v1_DevicesAddWatchResult_fields &cbb_api_v1_DevicesAddWatchResult_msg
 
 /* Maximum encoded size of messages (where known) */
 /* cbb_api_v1_Device_size depends on runtime parameters */
@@ -640,16 +592,12 @@ extern const pb_msgdesc_t cbb_api_v1_DevicesAddWatchResult_msg;
 /* cbb_api_v1_DevicesDisplayName_size depends on runtime parameters */
 /* cbb_api_v1_DevicesDisplayNameResult_size depends on runtime parameters */
 /* cbb_api_v1_DevicesWhyResult_size depends on runtime parameters */
-/* cbb_api_v1_DevicesAddWatch_size depends on runtime parameters */
 #define CBB_API_V1_CBB_API_V1_DEVICES_PB_H_MAX_SIZE cbb_api_v1_Rights_size
 #define cbb_api_v1_DevicesArrange_Reset_size     0
 #define cbb_api_v1_DevicesList_size              2
 #define cbb_api_v1_DevicesView_size              0
 #define cbb_api_v1_DevicesWhy_size               0
 #define cbb_api_v1_Rights_size                   6
-#if defined(cbb_api_v1_DeviceRef_size)
-#define cbb_api_v1_DevicesAddWatchResult_size    (6 + cbb_api_v1_DeviceRef_size)
-#endif
 
 #ifdef __cplusplus
 } /* extern "C" */

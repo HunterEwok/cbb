@@ -19,13 +19,12 @@ struct WhyList: View {
     /// Whether the error details are on: then each reason shows its code and
     /// the member's own words.
     let details: Bool
-    /// Names the networks this computer is on now as home, as cbb network
-    /// does (the Mac); nil where no reason asks for it (the phone).
-    var homeNetwork: (() -> Void)? = nil
-    /// The button that does what a reason asks (WH1, WH2), as the
-    /// app does it; nil for a reason with none.
+    /// The button that does what a reason asks; nil for a reason with none.
     var button: (WhyReason) -> AnyView? = { _ in nil }
+    /// What to do in other words than those of the reason; nil for these.
+    var advice: (WhyReason) -> Text? = { _ in nil }
     @Environment(\.palette) private var palette
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         if let reasons {
@@ -40,7 +39,12 @@ struct WhyList: View {
                 }
             } else {
                 Section {
-                    Label { Text("Everything syncs.") } icon: { Image(systemName: "checkmark.circle") }
+                    // The stack stays while `line` changes its layout with the text size,
+                    // as it does for a reason: VoiceOver keeps one element.
+                    VStack(alignment: .leading, spacing: 4) {
+                        line(Text("Everything syncs.").font(.headline), Image(systemName: "checkmark.circle"))
+                    }
+                    .accessibilityElement(children: .combine)
                 }
             }
         } else {
@@ -51,25 +55,29 @@ struct WhyList: View {
     private func row(_ r: WhyReason, main: Bool) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             reason(r, main: main)
-            if r.code == "new_network", let homeNetwork {
-                Button(action: homeNetwork) { Text("Trust this network") }
-                    .accessibilityIdentifier("why-local-network")
+            if let b = button(r) { b }
+        }
+    }
+
+    /// A symbol before its words; at the largest text sizes over them, so that they
+    /// have the whole width.
+    @ViewBuilder private func line(_ words: Text, _ symbol: some View) -> some View {
+        if textSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 4) {
+                symbol.accessibilityHidden(true)
+                words.fixedSize(horizontal: false, vertical: true)
             }
-            if let b = button(r) {
-                b.accessibilityIdentifier("why-act-" + r.code)
-            }
+        } else {
+            Label { words } icon: { symbol }
         }
     }
 
     private func reason(_ r: WhyReason, main: Bool) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Label {
-                Self.title(r).font(main ? .headline : .body)
-            } icon: {
-                Image(systemName: Self.symbol(r)).foregroundStyle(r.level == "stop" ? palette.danger : palette.textDim)
-            }
-            if let a = Self.action(r) {
-                a.font(.subheadline).foregroundStyle(palette.textDim)
+            line(Self.title(r).font(main ? .headline : .body),
+                 Image(systemName: Self.symbol(r)).foregroundStyle(r.level == "stop" ? palette.danger : palette.textDim))
+            if let a = advice(r) ?? Self.action(r) {
+                a.font(.subheadline).foregroundStyle(palette.textDim).fixedSize(horizontal: false, vertical: true)
             }
             if details {
                 let words = Text(verbatim: [r.code, r.detail].compactMap { $0 }.joined(separator: ": "))
@@ -107,6 +115,7 @@ struct WhyList: View {
         case "behind": Text("This device was away for too long.")
         case "sync_off": r.until == nil ? Text("Sync is off on this device.") : Text("Sync is off on this device until \(date).")
         case "away_off": Text("No device of the group is on this network.")
+        case "internet_off": Text("This watch does not sync over the internet.")
         case "new_network": Text("The group's other computers cannot find this one on this network.")
         case "clock_off": Text("The date or time is wrong on this device or on another one of the group.")
         case "no_proof": Text("\(value) is not a device of this group.")
@@ -125,6 +134,9 @@ struct WhyList: View {
         case "devices_muted": Text("Muted: \(names).")
         case "update": Text("CBB \(value) is available.")
         case "nothing_here": Text("The group sends nothing to this device.")
+        // Without an address it is the project's own.
+        case "server": value.isEmpty ? Text("cbb.tools does not answer.") : Text("The group's server \(value) does not answer.")
+        case "server_certificate": Text("Apple Watch does not accept the certificate of \(value.isEmpty ? "cbb.tools" : value).")
         default: Text(verbatim: r.code)
         }
     }
@@ -142,11 +154,17 @@ struct WhyList: View {
         case "key_copied", "behind": Text("Leave the group here, and add this device again.")
         case "sync_off": Text("Turn sync on.")
         case "away_off": Text("Turn on the Internet switch.")
+        case "internet_off": Text("Turn on the Internet switch on the iPhone and Sync without iPhone in this watch's settings.")
         case "new_network": Text("If you trust this network, mark it as trusted.")
         case "clock_off": Text("Set the date and time to automatic on both.")
         case "no_proof": Text("Check the address.")
         case "not_met": Text("Turn on another device of the group. If this device was removed, leave the group on it.")
-        case "host_silent": Text("Turn it on and bring it to this network.")
+        case "host_silent":
+            #if os(watchOS)
+            Text("Turn it on and connect it to the internet.")
+            #else
+            Text("Turn it on and bring it to this network.")
+            #endif
         case "broken": Text("Restart this device. To see the cause, turn on Show error details.")
         case "damaged": Text("Leave the group on this device, then join again.")
         case "disk_full": Text("Free up some space, then restart this device.")
@@ -161,6 +179,10 @@ struct WhyList: View {
         case "group_older": Text("Leave the group on every device, then make a new one.")
         case "newer": Text("Update CBB on this device.")
         case "nothing_here": Text("Ask the group's owner to restore its rights.")
+        // To a watch without its iPhone the server is the only way.
+        case "server" where r.level == "stop": Text("Check that this device is online.")
+        case "server": Text("On the local network your devices still sync.")
+        case "server_certificate": Text("The server needs a certificate from a public authority, such as Let's Encrypt.")
         default: nil
         }
     }

@@ -1,0 +1,1345 @@
+{
+  "comment": "IN, an invitation for a device that is far away. Written as Protobuf's JSON (docs/screens.md, \"Examples\"). Codes and invitations are made up.",
+  "secrets": [],
+  "begins": {},
+  "examples": [
+    {
+      "name": "a device comes with it",
+      "rows": [
+        "IN1",
+        "IN4",
+        "IN5"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "example.org:443"
+                  }
+                },
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "IN"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "invite": {}
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "IN",
+            "version": "1",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "1",
+              "processOpen": {
+                "process": "p1",
+                "state": {
+                  "process": "p1",
+                  "showCode": {
+                    "expiresMs": "1798790400000",
+                    "invite": "cbb://join#invitation-that-shows",
+                    "modules": [
+                      "1110111",
+                      "1010101",
+                      "1110111",
+                      "0001000",
+                      "1110101",
+                      "1010011",
+                      "1110110"
+                    ]
+                  },
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "2",
+              "processState": {
+                "process": "p1",
+                "showCode": {
+                  "expiresMs": "1798790400000",
+                  "invite": "cbb://join#invitation-that-shows",
+                  "modules": [
+                    "1110111",
+                    "1010101",
+                    "1110111",
+                    "0001000",
+                    "1110101",
+                    "1010011",
+                    "1110110"
+                  ]
+                },
+                "version": "1"
+              }
+            }
+          },
+          "screen": {
+            "joining": {
+              "code": {
+                "expiresMs": "1798790400000",
+                "invite": "cbb://join#invitation-that-shows",
+                "modules": [
+                  "1110111",
+                  "1010101",
+                  "1110111",
+                  "0001000",
+                  "1110101",
+                  "1010011",
+                  "1110110"
+                ]
+              },
+              "step": "SHOW"
+            },
+            "name": "IN",
+            "version": "2"
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "confirm": {
+                  "fingerprint": "12345 67890 12345 67890 12345 67890",
+                  "key": "KEY_HARDWARE",
+                  "kind": "PHONE",
+                  "name": "iPad"
+                },
+                "process": "p1",
+                "version": "2"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "confirm": true,
+                "name": "IN5"
+              },
+              {
+                "can": true,
+                "name": "IN6.decline"
+              }
+            ],
+            "joining": {
+              "asks": {
+                "fingerprint": "12345 67890 12345 67890 12345 67890",
+                "key": "KEY_HARDWARE",
+                "kind": "PHONE",
+                "name": "iPad"
+              },
+              "name": "iPad",
+              "step": "ASKS"
+            },
+            "name": "IN",
+            "version": "3"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "IN5",
+              "screen": "IN",
+              "version": "3"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "3",
+              "processAnswer": {
+                "confirm": true,
+                "process": "p1",
+                "version": "2"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "IN5"
+              },
+              {
+                "name": "IN6.decline"
+              }
+            ],
+            "joining": {
+              "asks": {
+                "fingerprint": "12345 67890 12345 67890 12345 67890",
+                "key": "KEY_HARDWARE",
+                "kind": "PHONE",
+                "name": "iPad"
+              },
+              "name": "iPad",
+              "step": "ASKS"
+            },
+            "name": "IN",
+            "version": "4",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "done": {},
+              "id": "3"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "4",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "4",
+              "processState": {
+                "connecting": {
+                  "name": "iPad"
+                },
+                "process": "p1",
+                "version": "3"
+              }
+            }
+          },
+          "screen": {
+            "joining": {
+              "name": "iPad",
+              "step": "WAITS"
+            },
+            "name": "IN",
+            "version": "5",
+            "wait": {
+              "what": "ADDS"
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "done": {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "iPad"
+                  },
+                  "group": "ABCD"
+                },
+                "process": "p1",
+                "version": "4"
+              }
+            }
+          },
+          "screen": {
+            "joining": {
+              "name": "iPad",
+              "step": "DONE"
+            },
+            "name": "IN",
+            "version": "6"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the group has a server of its own with a secret path",
+      "rows": [
+        "IN1"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "example.org:443",
+                    "secretPath": true
+                  }
+                },
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "IN"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "invite": {}
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "IN",
+            "version": "1",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "1",
+              "processOpen": {
+                "process": "p1",
+                "state": {
+                  "process": "p1",
+                  "showCode": {
+                    "expiresMs": "1798790400000",
+                    "invite": "cbb://join#invitation-that-shows",
+                    "modules": [
+                      "1110111",
+                      "1010101",
+                      "1110111",
+                      "0001000",
+                      "1110101",
+                      "1010011",
+                      "1110110"
+                    ]
+                  },
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "2",
+              "processState": {
+                "process": "p1",
+                "showCode": {
+                  "expiresMs": "1798790400000",
+                  "invite": "cbb://join#invitation-that-shows",
+                  "modules": [
+                    "1110111",
+                    "1010101",
+                    "1110111",
+                    "0001000",
+                    "1110101",
+                    "1010011",
+                    "1110110"
+                  ]
+                },
+                "version": "1"
+              }
+            }
+          },
+          "screen": {
+            "joining": {
+              "code": {
+                "expiresMs": "1798790400000",
+                "invite": "cbb://join#invitation-that-shows",
+                "modules": [
+                  "1110111",
+                  "1010101",
+                  "1110111",
+                  "0001000",
+                  "1110101",
+                  "1010011",
+                  "1110110"
+                ]
+              },
+              "secretPath": true,
+              "step": "SHOW"
+            },
+            "name": "IN",
+            "version": "2"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the internet is off",
+      "rows": [
+        "IN2"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "example.org:443"
+                  }
+                },
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "IN"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "invite": {}
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "IN",
+            "version": "1",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "away/off",
+                "kind": "REFUSED",
+                "message": "The engine says why."
+              },
+              "id": "1"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "IN6.again"
+              }
+            ],
+            "joining": {
+              "step": "OVER"
+            },
+            "name": "IN",
+            "problem": {
+              "code": "away/off",
+              "kind": "REFUSED",
+              "message": "The engine says why."
+            },
+            "version": "2"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "IN6.again",
+              "screen": "IN",
+              "version": "2"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processOpen": {
+                "invite": {}
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "IN",
+            "version": "3",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "2",
+              "processOpen": {
+                "process": "p1",
+                "state": {
+                  "process": "p1",
+                  "showCode": {
+                    "expiresMs": "1798790400000",
+                    "invite": "cbb://join#invitation-that-shows",
+                    "modules": [
+                      "1110111",
+                      "1010101",
+                      "1110111",
+                      "0001000",
+                      "1110101",
+                      "1010011",
+                      "1110110"
+                    ]
+                  },
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "3",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "3",
+              "processState": {
+                "process": "p1",
+                "showCode": {
+                  "expiresMs": "1798790400000",
+                  "invite": "cbb://join#invitation-that-shows",
+                  "modules": [
+                    "1110111",
+                    "1010101",
+                    "1110111",
+                    "0001000",
+                    "1110101",
+                    "1010011",
+                    "1110110"
+                  ]
+                },
+                "version": "1"
+              }
+            }
+          },
+          "screen": {
+            "joining": {
+              "code": {
+                "expiresMs": "1798790400000",
+                "invite": "cbb://join#invitation-that-shows",
+                "modules": [
+                  "1110111",
+                  "1010101",
+                  "1110111",
+                  "0001000",
+                  "1110101",
+                  "1010011",
+                  "1110110"
+                ]
+              },
+              "step": "SHOW"
+            },
+            "name": "IN",
+            "version": "4"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the person does not know the device",
+      "rows": [
+        "IN6"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "example.org:443"
+                  }
+                },
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "IN"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "invite": {}
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "IN",
+            "version": "1",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "1",
+              "processOpen": {
+                "process": "p1",
+                "state": {
+                  "process": "p1",
+                  "showCode": {
+                    "expiresMs": "1798790400000",
+                    "invite": "cbb://join#invitation-that-shows",
+                    "modules": [
+                      "1110111",
+                      "1010101",
+                      "1110111",
+                      "0001000",
+                      "1110101",
+                      "1010011",
+                      "1110110"
+                    ]
+                  },
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "2",
+              "processState": {
+                "process": "p1",
+                "showCode": {
+                  "expiresMs": "1798790400000",
+                  "invite": "cbb://join#invitation-that-shows",
+                  "modules": [
+                    "1110111",
+                    "1010101",
+                    "1110111",
+                    "0001000",
+                    "1110101",
+                    "1010011",
+                    "1110110"
+                  ]
+                },
+                "version": "1"
+              }
+            }
+          },
+          "screen": {
+            "joining": {
+              "code": {
+                "expiresMs": "1798790400000",
+                "invite": "cbb://join#invitation-that-shows",
+                "modules": [
+                  "1110111",
+                  "1010101",
+                  "1110111",
+                  "0001000",
+                  "1110101",
+                  "1010011",
+                  "1110110"
+                ]
+              },
+              "step": "SHOW"
+            },
+            "name": "IN",
+            "version": "2"
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "confirm": {
+                  "fingerprint": "12345 67890 12345 67890 12345 67890",
+                  "key": "KEY_HARDWARE",
+                  "kind": "PHONE",
+                  "name": "iPad"
+                },
+                "process": "p1",
+                "version": "2"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "confirm": true,
+                "name": "IN5"
+              },
+              {
+                "can": true,
+                "name": "IN6.decline"
+              }
+            ],
+            "joining": {
+              "asks": {
+                "fingerprint": "12345 67890 12345 67890 12345 67890",
+                "key": "KEY_HARDWARE",
+                "kind": "PHONE",
+                "name": "iPad"
+              },
+              "name": "iPad",
+              "step": "ASKS"
+            },
+            "name": "IN",
+            "version": "3"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "IN6.decline",
+              "screen": "IN",
+              "version": "3"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "3",
+              "processAnswer": {
+                "confirm": false,
+                "process": "p1",
+                "version": "2"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "IN5"
+              },
+              {
+                "name": "IN6.decline"
+              }
+            ],
+            "joining": {
+              "asks": {
+                "fingerprint": "12345 67890 12345 67890 12345 67890",
+                "key": "KEY_HARDWARE",
+                "kind": "PHONE",
+                "name": "iPad"
+              },
+              "name": "iPad",
+              "step": "ASKS"
+            },
+            "name": "IN",
+            "version": "4",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "done": {},
+              "id": "3"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "4",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "4",
+              "processState": {
+                "failed": {
+                  "error": {
+                    "code": "join/invite_refused",
+                    "kind": "FAILED",
+                    "message": "The engine says why."
+                  }
+                },
+                "process": "p1",
+                "version": "3"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "IN6.again"
+              }
+            ],
+            "joining": {
+              "name": "iPad",
+              "step": "OVER"
+            },
+            "name": "IN",
+            "problem": {
+              "code": "join/invite_refused",
+              "kind": "FAILED",
+              "message": "The engine says why."
+            },
+            "version": "5"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "IN6.again",
+              "screen": "IN",
+              "version": "5"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "5",
+              "processOpen": {
+                "invite": {}
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "IN",
+            "version": "6",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "5",
+              "processOpen": {
+                "process": "p2",
+                "state": {
+                  "process": "p2",
+                  "showCode": {
+                    "expiresMs": "1798790400000",
+                    "invite": "cbb://join#invitation-that-shows",
+                    "modules": [
+                      "1110111",
+                      "1010101",
+                      "1110111",
+                      "0001000",
+                      "1110101",
+                      "1010011",
+                      "1110110"
+                    ]
+                  },
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "6",
+              "processNext": {
+                "process": "p2"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "6",
+              "processState": {
+                "process": "p2",
+                "showCode": {
+                  "expiresMs": "1798790400000",
+                  "invite": "cbb://join#invitation-that-shows",
+                  "modules": [
+                    "1110111",
+                    "1010101",
+                    "1110111",
+                    "0001000",
+                    "1110101",
+                    "1010011",
+                    "1110110"
+                  ]
+                },
+                "version": "1"
+              }
+            }
+          },
+          "screen": {
+            "joining": {
+              "code": {
+                "expiresMs": "1798790400000",
+                "invite": "cbb://join#invitation-that-shows",
+                "modules": [
+                  "1110111",
+                  "1010101",
+                  "1110111",
+                  "0001000",
+                  "1110101",
+                  "1010011",
+                  "1110110"
+                ]
+              },
+              "step": "SHOW"
+            },
+            "name": "IN",
+            "version": "7"
+          }
+        }
+      ]
+    },
+    {
+      "name": "nobody came in time",
+      "rows": [
+        "IN7"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "example.org:443"
+                  }
+                },
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "IN"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "invite": {}
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "IN",
+            "version": "1",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "1",
+              "processOpen": {
+                "process": "p1",
+                "state": {
+                  "process": "p1",
+                  "showCode": {
+                    "expiresMs": "1798790400000",
+                    "invite": "cbb://join#invitation-that-shows",
+                    "modules": [
+                      "1110111",
+                      "1010101",
+                      "1110111",
+                      "0001000",
+                      "1110101",
+                      "1010011",
+                      "1110110"
+                    ]
+                  },
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "2",
+              "processState": {
+                "process": "p1",
+                "showCode": {
+                  "expiresMs": "1798790400000",
+                  "invite": "cbb://join#invitation-that-shows",
+                  "modules": [
+                    "1110111",
+                    "1010101",
+                    "1110111",
+                    "0001000",
+                    "1110101",
+                    "1010011",
+                    "1110110"
+                  ]
+                },
+                "version": "1"
+              }
+            }
+          },
+          "screen": {
+            "joining": {
+              "code": {
+                "expiresMs": "1798790400000",
+                "invite": "cbb://join#invitation-that-shows",
+                "modules": [
+                  "1110111",
+                  "1010101",
+                  "1110111",
+                  "0001000",
+                  "1110101",
+                  "1010011",
+                  "1110110"
+                ]
+              },
+              "step": "SHOW"
+            },
+            "name": "IN",
+            "version": "2"
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "failed": {
+                  "error": {
+                    "code": "join/late",
+                    "kind": "FAILED",
+                    "message": "The engine says why."
+                  }
+                },
+                "process": "p1",
+                "version": "2"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "IN6.again"
+              }
+            ],
+            "joining": {
+              "step": "OVER"
+            },
+            "name": "IN",
+            "problem": {
+              "code": "join/late",
+              "kind": "FAILED",
+              "message": "The engine says why."
+            },
+            "version": "3"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the person leaves",
+      "rows": [
+        "IN7"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "example.org:443"
+                  }
+                },
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "IN"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "invite": {}
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "IN",
+            "version": "1",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "1",
+              "processOpen": {
+                "process": "p1",
+                "state": {
+                  "process": "p1",
+                  "showCode": {
+                    "expiresMs": "1798790400000",
+                    "invite": "cbb://join#invitation-that-shows",
+                    "modules": [
+                      "1110111",
+                      "1010101",
+                      "1110111",
+                      "0001000",
+                      "1110101",
+                      "1010011",
+                      "1110110"
+                    ]
+                  },
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "2",
+              "processState": {
+                "process": "p1",
+                "showCode": {
+                  "expiresMs": "1798790400000",
+                  "invite": "cbb://join#invitation-that-shows",
+                  "modules": [
+                    "1110111",
+                    "1010101",
+                    "1110111",
+                    "0001000",
+                    "1110101",
+                    "1010011",
+                    "1110110"
+                  ]
+                },
+                "version": "1"
+              }
+            }
+          },
+          "screen": {
+            "joining": {
+              "code": {
+                "expiresMs": "1798790400000",
+                "invite": "cbb://join#invitation-that-shows",
+                "modules": [
+                  "1110111",
+                  "1010101",
+                  "1110111",
+                  "0001000",
+                  "1110101",
+                  "1010011",
+                  "1110110"
+                ]
+              },
+              "step": "SHOW"
+            },
+            "name": "IN",
+            "version": "2"
+          }
+        },
+        {
+          "in": {
+            "close": {
+              "screen": "IN"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "3",
+              "processClose": {
+                "process": "p1"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
