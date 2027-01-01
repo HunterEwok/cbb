@@ -13,7 +13,7 @@ import com.google.firebase.messaging.RemoteMessage
 import tools.cbb.kit.Push
 
 /**
- * The full build's push platform: Firebase Cloud Messaging (env 3). The
+ * The full build's push platform: Firebase Cloud Messaging. The
  * project's Firebase app comes from google-services.json beside the app's
  * build.gradle.kts through Google's services plugin, and Firebase starts on
  * its own; a build without the file has no push, and Settings offers none.
@@ -28,7 +28,6 @@ import tools.cbb.kit.Push
  */
 object PushPlatform {
     private const val TAG = "cbb"
-    const val env = Push.Env.FCM
     private const val OWED = "push.give_up_owed"
 
     private fun prefs(c: Context) = c.getSharedPreferences("push", Context.MODE_PRIVATE)
@@ -85,10 +84,10 @@ object PushPlatform {
 /** FCM's messages: the token, and the data messages of the push service. */
 class PushMessages : FirebaseMessagingService() {
     override fun onRegistered(token: String) {
-        PushSetup.got(applicationContext, Push.Token.Bytes(token.toByteArray()))
+        PushSetup.got(applicationContext, Push.Token.Google(token))
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
-        PushSetup.received()
+        PushSetup.received(applicationContext, Push.isLoud(message.data))
     }
 }

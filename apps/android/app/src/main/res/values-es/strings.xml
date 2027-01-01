@@ -377,8 +377,9 @@
     <string name="pause_quarter">Durante 15 minutos</string>
     <string name="privacy_policy">Política de privacidad</string>
     <string name="push_copy">Copiar</string>
+    <string name="push_new">Hay algo nuevo en tu grupo. Abre la app.</string>
     <string name="push_no_distributor">No hay ningún distribuidor de UnifiedPush instalado. Instala uno, como ntfy, para recibir avisos con la app cerrada.</string>
-    <string name="push_note">Un aviso sellado pasa por el servicio de notificaciones push de tu teléfono; solo este teléfono lo abre, y ni ese servicio ni el de CBB ven tus copias. Sí conocen el token de notificaciones de este teléfono, la dirección del dispositivo que lo envía y cuándo.</string>
+    <string name="push_note">Tus dispositivos despiertan este teléfono cuando lo necesitan. El aviso no dice nada de tus copias ni de tu grupo. El servicio de notificaciones push de tu teléfono y el de CBB conocen el token de notificaciones de este teléfono, la dirección del dispositivo que lo pide y cuándo.</string>
     <string name="push_problem">No se pudieron configurar los avisos con la app cerrada.</string>
     <string name="push_switch">Avisarme cuando la app esté cerrada</string>
     <string name="quick_actions">Acciones rápidas…</string>

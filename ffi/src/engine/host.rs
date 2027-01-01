@@ -87,6 +87,10 @@ pub(super) fn release_check(
             put(&mut args, "status", json!(b64::encode(&st)));
             "release_check_status"
         }
+        Some(What::Vapid(service)) => {
+            put(&mut args, "name", json!(service));
+            "release_vapid"
+        }
         None => return Err(error::refused("api/args", "The check names no file.")),
     };
     let a = core(json!({ "abi": 1, "op": op, "args": args }))?;

@@ -30,7 +30,8 @@ import okio.ByteString
 
 public class HostReleaseCheckResult(
   /**
-   * The verified body, as the core decodes it.
+   * The verified body, as the core decodes it; for `vapid` the list of the public keys,
+   * each as a distributor takes it. The first is the one to register under.
    */
   @field:WireField(
     tag = 1,

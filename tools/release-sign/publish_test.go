@@ -887,12 +887,12 @@ func TestVapidKeys(t *testing.T) {
 	if _, err := keyArg("cbb.tools:8767="+k.channelPub, release.UseVapid); err == nil {
 		t.Error("took a key with two halves as a VAPID key")
 	}
-	if err := publish(append(keyFlags, "-version", "0.6.0", "-push", "cbb.tools:8767="+push, "-vapid", "cbb.tools:8767="+vapid)); err != nil {
+	if err := publish(append(keyFlags, "-version", "0.6.0", "-push", "cbb.tools:8767="+push, "-vapid", "cbb.tools="+vapid)); err != nil {
 		t.Fatal(err)
 	}
 	var ks release.Keys
 	g.file(g.channel(), "keys.json", &ks)
-	if got := ks.Vapids("cbb.tools:8767"); len(got) != 1 {
+	if got := ks.Vapids("cbb.tools"); len(got) != 1 {
 		t.Fatalf("keys.json lists %d VAPID keys: %+v", len(got), ks)
 	}
 	if got := ks.Pushes("cbb.tools:8767"); len(got) != 1 {
@@ -902,7 +902,7 @@ func TestVapidKeys(t *testing.T) {
 		t.Fatal(err)
 	}
 	g.file(g.channel(), "keys.json", &ks)
-	if got := ks.Vapids("cbb.tools:8767"); len(got) != 0 {
+	if got := ks.Vapids("cbb.tools"); len(got) != 0 {
 		t.Errorf("after -drop keys.json lists %d VAPID keys", len(got))
 	}
 }

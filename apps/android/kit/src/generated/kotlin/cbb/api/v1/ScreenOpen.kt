@@ -124,6 +124,17 @@ public class ScreenOpen(
     schemaIndex = 8,
   )
   public val link: String = "",
+  /**
+   * The app carries the connection to a watch, whose code AD takes too
+   * (cbb://watch?…).
+   */
+  @field:WireField(
+    tag = 10,
+    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
+    label = WireField.Label.OMIT_IDENTITY,
+    schemaIndex = 9,
+  )
+  public val carries: Boolean = false,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<ScreenOpen, Nothing>(ADAPTER, unknownFields) {
   /**
@@ -157,6 +168,7 @@ public class ScreenOpen(
     if (closed != other.closed) return false
     if (agreed != other.agreed) return false
     if (link != other.link) return false
+    if (carries != other.carries) return false
     return true
   }
 
@@ -173,6 +185,7 @@ public class ScreenOpen(
       result = result * 37 + closed.hashCode()
       result = result * 37 + agreed.hashCode()
       result = result * 37 + link.hashCode()
+      result = result * 37 + carries.hashCode()
       super.hashCode = result
     }
     return result
@@ -189,6 +202,7 @@ public class ScreenOpen(
     if (closed.isNotEmpty()) result += """closed=${sanitize(closed)}"""
     result += """agreed=$agreed"""
     result += """link=${sanitize(link)}"""
+    result += """carries=$carries"""
     return result.joinToString(prefix = "ScreenOpen{", separator = ", ", postfix = "}")
   }
 
@@ -202,8 +216,9 @@ public class ScreenOpen(
     closed: List<String> = this.closed,
     agreed: Boolean = this.agreed,
     link: String = this.link,
+    carries: Boolean = this.carries,
     unknownFields: ByteString = this.unknownFields,
-  ): ScreenOpen = ScreenOpen(screen, camera, name, request, files, device, closed, agreed, link, unknownFields)
+  ): ScreenOpen = ScreenOpen(screen, camera, name, request, files, device, closed, agreed, link, carries, unknownFields)
 
   public companion object {
     @JvmField
@@ -242,6 +257,9 @@ public class ScreenOpen(
         if (value.link != "") {
           size += ProtoAdapter.STRING.encodedSizeWithTag(9, value.link)
         }
+        if (value.carries != false) {
+          size += ProtoAdapter.BOOL.encodedSizeWithTag(10, value.carries)
+        }
         return size
       }
 
@@ -271,11 +289,17 @@ public class ScreenOpen(
         if (value.link != "") {
           ProtoAdapter.STRING.encodeWithTag(writer, 9, value.link)
         }
+        if (value.carries != false) {
+          ProtoAdapter.BOOL.encodeWithTag(writer, 10, value.carries)
+        }
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: ScreenOpen) {
         writer.writeBytes(value.unknownFields)
+        if (value.carries != false) {
+          ProtoAdapter.BOOL.encodeWithTag(writer, 10, value.carries)
+        }
         if (value.link != "") {
           ProtoAdapter.STRING.encodeWithTag(writer, 9, value.link)
         }
@@ -313,10 +337,11 @@ public class ScreenOpen(
         val closed = mutableListOf<String>()
         var agreed: Boolean = false
         var link: String = ""
+        var carries: Boolean = false
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
             when (tag) {
-              2, 8 -> {
+              2, 8, 10 -> {
                 reader.readUnknownField(tag)
                 return@forEachTag Unit
               }
@@ -336,6 +361,7 @@ public class ScreenOpen(
             7 -> closed.add(ProtoAdapter.STRING.decode(reader))
             8 -> agreed = ProtoAdapter.BOOL.decode(reader)
             9 -> link = ProtoAdapter.STRING.decode(reader)
+            10 -> carries = ProtoAdapter.BOOL.decode(reader)
             else -> reader.readUnknownField(tag)
           }
         }
@@ -349,6 +375,7 @@ public class ScreenOpen(
           closed = closed,
           agreed = agreed,
           link = link,
+          carries = carries,
           unknownFields = unknownFields
         )
       }

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 5ca09545c589 -->
+<!-- source: 7dcf226c68b2 -->
 # 隐私：谁能看到什么
 
 适合想知道哪些数据会离开自己设备、每台服务器和平台能观察到什么，以及如何限制或关闭每一项暴露的人。
@@ -44,7 +44,7 @@ Connect Beyond Borders 无需账号，也不需要任何个人信息，你的设
 | **其他网络**（咖啡馆、酒店、移动运营商、ISP） | 连向你群组服务器的加密 HTTPS 连接（TLS 1.3）：它的地址和端口、时间和流量大小。可以区分出它与浏览器的连接不同（[屏蔽连接的网络](blocked-networks.md)） | 在你的设备上运行系统 VPN，以隐藏目的地和时间信息 |
 | **项目推送服务**（`cbb.tools`） | 手机的推送令牌、唤醒手机的设备的 IP 地址、时间，以及手机是否显示通知。请求中不含你的任何副本内容，也不提及你的群组或任何设备；该服务不保存手机列表 | 默认关闭，直到你在手机**设置**中开启**推送通知**（iPhone）或**应用关闭时通知我**（Android） |
 | **手机推送平台**（Apple APNs、Google FCM，或你的 UnifiedPush 分发器如 ntfy） | 有一条推送通知在何时发往你手机上的 Connect Beyond Borders。其中不含你的任何副本内容或群组信息 | 默认关闭，直到你在手机**设置**中开启**推送通知**（iPhone）或**应用关闭时通知我**（Android）；或在 Android 上使用 F-Droid 构建搭配你自己的 UnifiedPush 服务器代替 Google FCM |
-| **更新服务器**（GitHub Releases、`raw.githubusercontent.com`、`dl.cbb.tools`，以及用于 OpenWrt 源的 `cbb.tools/openwrt`） | 你的 IP 地址，以及你检查或下载了 Connect Beyond Borders 的发布版本；不涉及任何关于你群组或副本的信息 | 关闭自动更新（`sudo cbb update -auto off`，或在 Android 的**设置 > 关于**中关闭），或将更新指向你自己的 HTTPS 镜像（`sudo cbb update -mirror https://...`） |
+| **更新服务器**（GitHub Releases、`raw.githubusercontent.com`、`dl.cbb.tools`，以及用于 OpenWrt 源的 `cbb.tools/openwrt`） | 你的 IP 地址，以及你检查或下载了 Connect Beyond Borders 的发布版本；不涉及任何关于你群组或副本的信息。**应用关闭时通知我**开启时，F-Droid 版应用从 `dl.cbb.tools` 读取推送服务的公钥，每天最多一次 | 关闭自动更新（`sudo cbb update -auto off`，或在 Android 的**设置 > 关于**中关闭），或将更新指向你自己的 HTTPS 镜像（`sudo cbb update -mirror https://...`） |
 | **项目认证镜像**（`cbb.tools`） | 主设备每日获取 Google 的 Android 认证吊销列表签名副本（`https://cbb.tools/attest/`）时的 IP 地址 | 向所有人提供的是相同的公开文件；通过镜像获取可避免直接联系 Google |
 | **项目错误报告接收器**（`https://bug.cbb.tools/`） | 报告只会在发生崩溃**且**你点击**允许**（或**始终允许**）后发送：你的 IP 地址、应用版本、崩溃指纹，以及一份为维护者的机器人密封的报告。报告包含错误的类型、代码及其在代码中的位置，应用的版本和构建号，系统及其版本，设备型号和处理器类型，日期，以及应用最近的日志（已匿名化）。报告绝不包含剪贴板文本、文件、密钥、配对码、设备名称或 IP 地址，你可以在允许之前在**技术详情**中阅读它。维护者可能会把打开的报告发送给 AI 服务进行汇总，且只发送给不会用它们训练的服务 | 在崩溃提示上点按**取消**；未经你的同意不会发送任何内容 |
 | **应用商店和包管理器**（Apple App Store / TestFlight、Google Play、F-Droid、Homebrew、winget） | 你安装或更新了 Connect Beyond Borders，与从该商店安装任何应用一样 | 直接从 GitHub Releases 安装带签名的发布归档或 APK |

@@ -106,7 +106,7 @@ is. A step that changes two screens at once, as SF does when it hands files to F
   file, one after another, without an engine.
 - `ExamplesUITests` goes through them on the iPhone in English and Russian, checks that exactly the listed buttons are
   there and can be pressed when they should be, and takes a picture of each.
-- `ScreenPicturesTests` draws them as the Mac does, in a window that never shows: it takes no screen, mouse or keyboard.
+- `ScreenPicturesTests` draws them as the Mac does, in a window that never shows: it takes no screen, mouse, keyboard or camera.
 
 ## How to add a screen
 

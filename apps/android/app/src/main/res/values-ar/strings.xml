@@ -377,8 +377,9 @@
     <string name="pause_quarter">لمدة 15 دقيقة</string>
     <string name="privacy_policy">سياسة الخصوصية</string>
     <string name="push_copy">نسخ</string>
+    <string name="push_new">هناك جديد في مجموعتك. افتح التطبيق.</string>
     <string name="push_no_distributor">لا يوجد موزّع UnifiedPush مثبّت. ثبّت واحدًا، مثل ntfy، لتصلك الإشعارات عندما يكون التطبيق مغلقًا.</string>
-    <string name="push_note">يمر إشعار مختوم عبر خدمة الإشعارات الفورية في هاتفك؛ لا يفتحه إلا هذا الهاتف، ولا ترى تلك الخدمة ولا خدمة CBB ما تنسخه. لكنها تعرف رمز الإشعارات لهذا الهاتف وعنوان الجهاز الذي يرسله ووقت إرساله.</string>
+    <string name="push_note">توقظ أجهزتك هذا الهاتف عندما تحتاج إليه. لا يذكر الإشعار شيئًا عمّا تنسخه أو عن مجموعتك. تعرف خدمة الإشعارات الفورية في هاتفك وخدمة CBB رمز الإشعارات لهذا الهاتف وعنوان الجهاز الذي يطلب ذلك ووقت الطلب.</string>
     <string name="push_problem">تعذّر إعداد الإشعارات عندما يكون التطبيق مغلقًا.</string>
     <string name="push_switch">نبّهني عندما يكون التطبيق مغلقًا</string>
     <string name="quick_actions">إجراءات سريعة…</string>

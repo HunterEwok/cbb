@@ -8,6 +8,7 @@ import android.content.res.Configuration
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -190,6 +191,20 @@ class ScreensTest {
         model.showcase(listOf(me, nas.copy(may = emptyList())), root = false, admin = true)
         compose.waitForIdle()
         compose.onNodeWithContentDescription(str(R.string.more)).assertDoesNotExist()
+    }
+
+    /** The sync switch of another device works while the engine reaches it, or can wake it; not by its being online. */
+    @Test
+    fun aClosedPhoneThatCanBeWokenTakesTheSyncSwitch() {
+        model = AppModel(context)
+        val me = LiveGroup.Device("me", "phone", online = true, role = "phone", os = "android", isSelf = true, admin = true)
+        val asleep = LiveGroup.Device("ios", "iphone", online = false, role = "phone", os = "ios", mode = "shared", may = listOf("mute"))
+        model.showcase(listOf(me, asleep))
+        compose.setContent { AppTheme("terminal", Appearance.DARK) { DeviceDetail(model, "ios") {} } }
+        compose.onNodeWithText(str(R.string.sync)).assertIsEnabled()
+        model.showcase(listOf(me, asleep.copy(may = emptyList())))
+        compose.waitForIdle()
+        compose.onNodeWithText(str(R.string.sync)).assertIsNotEnabled()
     }
 
     /** The card about a lost phone names the recovery key, on the main device alone. */

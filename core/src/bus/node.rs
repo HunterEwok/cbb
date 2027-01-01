@@ -680,10 +680,11 @@ impl<'m> Node<'m> {
         self.record_error.take().map_or(Ok(()), Err)
     }
 
-    /// Whether a change that the group owner approved waits for its records: the
-    /// bus begins no other one then.
-    pub(crate) fn holds_change(&mut self) -> bool {
-        self.core.draft_begin() == Err(Status::WrongState)
+    /// Whether the change that the group owner was asked for last is begun and waits
+    /// for its records. One that the bus did not begin, or undid, leaves its draft open,
+    /// and only in an open draft can a device be looked for. This changes nothing.
+    pub(crate) fn holds_change(&self) -> bool {
+        self.core.draft_find_member(&[]) == Err(Status::WrongState)
     }
 
     /// Gives the bus the copy of a group that this device is to host, with
@@ -1138,8 +1139,8 @@ impl<'m> Node<'m> {
             self.finish_wait = self.finish_wait.saturating_mul(2).clamp(BEGIN_AGAIN_MS, UNBEGUN_MS);
             self.finish = Some(now.saturating_add(self.finish_wait));
         }
-        // What the bus had no room for stays due, and is done with what is left.
-        let bus = self.deadline()?.filter(|d| *d > now || self.finish.is_none());
+        // Only what the bus had no room for is due still: it is done with what is left.
+        let bus = self.deadline()?.filter(|d| *d > now);
         let due = bus.into_iter().chain(self.ways.due()).chain(self.begin_again).chain(answer);
         let early = self.has_early().then_some(now);
         Ok(due.chain(early).chain(self.finish).chain(self.joining_due()).min())

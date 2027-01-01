@@ -377,8 +377,9 @@
     <string name="pause_quarter">Kwa dakika 15</string>
     <string name="privacy_policy">Sera ya faragha</string>
     <string name="push_copy">Nakili</string>
+    <string name="push_new">Kuna jambo jipya katika kikundi chako. Fungua programu.</string>
     <string name="push_no_distributor">Hakuna msambazaji wa UnifiedPush aliyesakinishwa. Sakinisha mmoja, kama ntfy, ili upate arifa programu ikiwa imefungwa.</string>
-    <string name="push_note">Arifa iliyofungwa hupitia huduma ya arifa za simu yako; simu hii pekee ndiyo huifungua, na wala huduma hiyo wala ya CBB haioni nakala zako. Zinajua tokeni ya arifa ya simu hii, anwani ya kifaa kinachoituma na wakati.</string>
+    <string name="push_note">Vifaa vyako huamsha simu hii vinapoihitaji. Arifa haisemi lolote kuhusu nakala zako au kikundi chako. Huduma ya arifa za simu yako na ya CBB zinajua tokeni ya arifa ya simu hii, anwani ya kifaa kinachoomba na wakati.</string>
     <string name="push_problem">Arifa wakati programu imefungwa hazikuweza kuwekwa.</string>
     <string name="push_switch">Niarifu programu ikiwa imefungwa</string>
     <string name="quick_actions">Vitendo vya haraka…</string>

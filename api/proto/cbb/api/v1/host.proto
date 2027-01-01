@@ -327,13 +327,16 @@ message HostBugSent {
 }
 
 // host.release.check: verify a fetched release, channel or revocation list
-// file against the pinned keys.
+// file against the pinned keys, or read a key out of keys.json alone.
 message HostReleaseCheck {
   reserved 3;
   reserved "entries";
   oneof what {
     bytes release = 1;
     bytes status = 2;
+    // The address of a push service whose VAPID keys (RFC 8292) the app needs, to
+    // register for its pushes at a UnifiedPush distributor.
+    string vapid = 10;
   }
   bytes keys = 4;
   bytes channel = 5;
@@ -354,7 +357,8 @@ message HostReleaseCheck {
 }
 
 message HostReleaseCheckResult {
-  // The verified body, as the core decodes it.
+  // The verified body, as the core decodes it; for `vapid` the list of the public keys,
+  // each as a distributor takes it. The first is the one to register under.
   bytes value = 1;
   bytes seen = 2;
 }

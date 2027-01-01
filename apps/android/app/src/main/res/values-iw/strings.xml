@@ -377,8 +377,9 @@
     <string name="pause_quarter">למשך 15 דקות</string>
     <string name="privacy_policy">מדיניות פרטיות</string>
     <string name="push_copy">העתקה</string>
+    <string name="push_new">יש משהו חדש בקבוצה שלכם. פתחו את האפליקציה.</string>
     <string name="push_no_distributor">לא מותקן מפיץ UnifiedPush. התקינו אחד, כמו ntfy, כדי לקבל התראות כשהאפליקציה סגורה.</string>
-    <string name="push_note">הודעה מוצפנת עוברת דרך שירות ההתראות של הטלפון שלכם; רק הטלפון הזה פותח אותה, ולא השירות הזה ולא השירות של CBB רואים את ההעתקות שלכם. הם כן יודעים את אסימון ההתראות של הטלפון הזה, את הכתובת של המכשיר ששולח ומתי.</string>
+    <string name="push_note">המכשירים שלכם מעירים את הטלפון הזה כשהם צריכים אותו. ההתראה לא אומרת דבר על ההעתקות או על הקבוצה שלכם. שירות ההתראות של הטלפון שלכם והשירות של CBB יודעים את אסימון ההתראות של הטלפון הזה, את הכתובת של המכשיר שמבקש ומתי.</string>
     <string name="push_problem">לא ניתן היה להגדיר התראות כשהאפליקציה סגורה.</string>
     <string name="push_switch">להודיע לי כשהאפליקציה סגורה</string>
     <string name="quick_actions">פעולות מהירות…</string>

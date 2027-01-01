@@ -39,8 +39,12 @@ struct WhyList: View {
                 }
             } else {
                 Section {
-                    line(Text("Everything syncs.").font(.headline), Image(systemName: "checkmark.circle"))
-                        .accessibilityElement(children: .combine)
+                    // The stack stays while `line` changes its layout with the text size,
+                    // as it does for a reason: VoiceOver keeps one element.
+                    VStack(alignment: .leading, spacing: 4) {
+                        line(Text("Everything syncs.").font(.headline), Image(systemName: "checkmark.circle"))
+                    }
+                    .accessibilityElement(children: .combine)
                 }
             }
         } else {

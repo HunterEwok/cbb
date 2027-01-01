@@ -845,13 +845,13 @@ func TestPushPins(t *testing.T) {
 func TestVapidKeys(t *testing.T) {
 	root, rel, v1, v2 := newSigner(t), newSigner(t), newSigner(t), newSigner(t)
 	kb := keysBody(1, nowMS-1000, 90*24*time.Hour, rel)
-	kb.Keys = append(kb.Keys, Key{Alg: AlgES256, Key: v1.spki, Name: "cbb.tools:8767", Use: UseVapid},
-		Key{Alg: AlgES256, Key: v2.spki, Name: "cbb.tools:8767", Use: UseVapid})
+	kb.Keys = append(kb.Keys, Key{Alg: AlgES256, Key: v1.spki, Name: "cbb.tools", Use: UseVapid},
+		Key{Alg: AlgES256, Key: v2.spki, Name: "cbb.tools", Use: UseVapid})
 	k, err := VerifyKeys(sign(t, kb, root), roots(root), time.UnixMilli(nowMS), Seen{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := k.Vapids("cbb.tools:8767"); len(got) != 2 || !bytes.Equal(got[0], v1.spki) || !bytes.Equal(got[1], v2.spki) {
+	if got := k.Vapids("cbb.tools"); len(got) != 2 || !bytes.Equal(got[0], v1.spki) || !bytes.Equal(got[1], v2.spki) {
 		t.Errorf("Vapids = %x", got)
 	}
 	if got := k.Pushes("cbb.tools:8767"); len(got) != 0 {

@@ -497,26 +497,38 @@ impl<'m> World<'m> {
         self.g.stop(d);
         self.due[d] = None;
         if let Some(h) = self.held.take_if(|h| h.host == d) {
-            let there = h.number <= self.state_of(d)?;
+            let there = self.state_of(d)?.is_some_and(|is| h.number <= is);
             self.g.desk.signed_there(h.number, h.content, there)?;
         }
         Ok(())
     }
 
-    /// The group state that the host `d` comes to from its records.
-    fn state_of(&self, d: usize) -> Result<(u16, u32), String> {
+    /// The group state that `d`, which is the host or was it, comes to from its records;
+    /// None when it heard that it was taken out of the group.
+    fn state_of(&self, d: usize) -> Result<Option<(u16, u32)>, String> {
         let key = if d == OUTSIDE { KeyLocation::External } else { KeyLocation::InLibrary };
-        Desk::state_of(&self.g.records[d], key, self.g.now + self.g.ahead[d])
+        let state = Desk::state_of(&self.g.records[d], key, self.g.now + self.g.ahead[d])?;
+        if state.is_none() && !self.removed[d] {
+            return Err(format!("{} is out of the group, and nobody removed it", NAMES[d]));
+        }
+        Ok(state)
+    }
+
+    /// The same of the host that is on.
+    fn state_of_host(&self) -> Result<(u16, u32), String> {
+        self.state_of(self.g.host)?.ok_or("the host is out of the group".into())
     }
 
     /// Whether the host still holds a change that is not on its disk.
     fn holds(&mut self) -> Result<bool, String> {
         let Some(h) = self.held.take() else { return Ok(false) };
-        let waits = h.number > self.state_of(h.host)?;
+        let is = self.state_of(h.host)?;
+        let waits = is.is_some_and(|is| h.number > is);
         if waits {
             self.held = Some(h);
         } else {
-            self.g.desk.signed_there(h.number, h.content, true)?;
+            // One that was taken out of the group makes no change any more.
+            self.g.desk.signed_there(h.number, h.content, is.is_some())?;
         }
         Ok(waits)
     }
@@ -640,7 +652,7 @@ impl<'m> World<'m> {
         let signed = hand.signed.clone();
         let (now, before) = (self.g.now + self.g.ahead[self.g.host], self.g.member(self.g.host).standing().group);
         let (host, id) = (self.g.host, self.g.ids[self.g.host]);
-        let was = self.state_of(host)?;
+        let was = self.state_of_host()?;
         // What the host holds comes first.
         let was = if self.holds()? { self.held.as_ref().map_or(was, |h| h.number) } else { was };
         self.knows[host].look(self.g.members[host].as_ref().unwrap(), id);
@@ -660,7 +672,7 @@ impl<'m> World<'m> {
         // first: a signature is there once its records lead to its own state.
         let signed = std::mem::take(&mut *signed.lock().unwrap());
         let mut there = signed.is_empty() && (done || waits);
-        let is = self.state_of(host)?;
+        let is = self.state_of_host()?;
         there |= self.holds()?;
         let unwritten = |e: &Error| matches!(e, Error::Unfinished(e) if matches!(**e, Error::Record { name, .. } if name == approved));
         for (number, content) in (was.1 + 1..).map(|n| (was.0, n)).zip(signed) {

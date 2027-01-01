@@ -74,6 +74,13 @@ All notable changes to cbb are documented in this file. The format follows
   nothing of what it is for. A copy for everybody wakes nobody. The iPhone app does it, and its Settings say when
   it cannot be set up. An app gives its push token to the engine by `host.push`
   ([docs/api.md](docs/api.md#what-the-host-tells)), in place of the operations `host.push.*` of 0.6.
+- The Android app lets the group wake it while it is closed ([docs/apps.md](docs/apps.md), "Notifications"): **Notify me when
+  the app is closed** asks for the notification permission, and says why when it could not be set up. A push
+  shows *New in your group. Open the app.* or nothing, and starts the connection. Sync of a closed phone is switched
+  from Android too, as its mute is.
+- The F-Droid app registers for pushes under the public key (VAPID) of the project's push service, which it reads out of the signed
+  `keys.json` ([docs/protocol.md](docs/protocol.md)): a UnifiedPush distributor that demands one gives an address, and takes
+  posts from that service only.
 - The copies of a group stand in the order of one time that its devices agree on: the date of a device
   may be wrong.
 - The computers and small devices of a group have a signed release for each other
@@ -728,8 +735,8 @@ All notable changes to cbb are documented in this file. The format follows
 - The core's records, joining, copies, commands, push bodies and the rest of the format of 0.6, with
   its page, its model, its simulation and their tools; `docs/protocol.md` keeps the texts and files
   beside the bus. The core keeps what the bus does not do.
-- The push service `cbb-push` and its unit, and the phones' push keys. A phone hands its push token
-  to the core, which answers "not written yet". The iPhone app has no notification extension any more: a push carries nothing to open.
+- The push service `cbb-push` and its unit, and the phones' push keys. The iPhone app
+  has no notification extension any more: a push carries nothing to open.
   The push server of 0.6 stays on release 0.6.3.
 - What the apps still showed of the way over the internet of 0.6: **Servers and networks** with
   **Strict networks** and **Blind relay**, the hub's tunnel and forwarder on its card and in the
@@ -752,6 +759,11 @@ All notable changes to cbb are documented in this file. The format follows
   though the main device would have refused the code.
 - With the internet off a device sends nothing to a server: what it copied still went to the mailboxes of devices in
   other networks, sealed as always. Those see now that it is away.
+- The Mac app no longer fails now and then when a screen with the camera's picture closes, and does not turn the camera on
+  when the person allows it after closing the screen. The iPhone and iPad app stops the camera as soon as its picture goes.
+- A Mac on which CBB may not use the camera adds and joins devices as one without a camera, instead of an empty place
+  where the picture would be. When the person says no to the question for the camera, a struck-out camera stands there, on
+  the iPhone and iPad too.
 - On the iPhone and iPad a button that cannot be pressed looks so: it is paler, as on the Mac. Its name stays
   readable in the dark, and a name of two lines stands in the middle.
 - The iPhone and iPad app says "this device" of the device it runs on, as the Mac app does: on an iPad it spoke of

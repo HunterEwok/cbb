@@ -212,14 +212,14 @@ private fun DeviceMenu(model: AppModel, d: LiveGroup.Device) {
 
 /**
  * The house for this device: this phone's own sync, or on an admin phone
- * another device's, turned with a command while it is online.
+ * another device's, turned with a command while the engine reaches it or can wake it.
  */
 @Composable
 private fun SyncCard(model: AppModel, d: LiveGroup.Device) {
     val scope = rememberCoroutineScope()
     val on = !model.groupClosed && if (d.isSelf) model.syncOff == null else d.mode != "own"
     if (!d.isSelf && (!model.isAdmin || d.mode == null)) return
-    val enabled = !model.groupClosed && (d.isSelf || d.online)
+    val enabled = !model.groupClosed && (d.isSelf || model.mayMute(d))
     Row(
         Modifier.fillMaxWidth().card().toggleable(value = on, enabled = enabled, role = Role.Switch) { v ->
             scope.launch { if (d.isSelf) model.turnSync(v) else model.setSync(d.id, v) }

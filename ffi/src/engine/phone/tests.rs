@@ -652,6 +652,15 @@ fn a_release_check_passes_its_roots() {
     let v = seen.lock().unwrap().clone();
     assert_eq!(v["op"], "release_check_status");
     assert_eq!(v["args"]["roots"], serde_json::json!([{ "alg": 1, "key": "AQI=", "name": "r", "use": "" }]));
+
+    let c = api::HostReleaseCheck {
+        what: Some(api::host_release_check::What::Vapid("cbb.tools".into())),
+        keys: b"k".to_vec(),
+        ..Default::default()
+    };
+    crate::engine::host::release_check(&core, c).unwrap();
+    let v = seen.lock().unwrap().clone();
+    assert_eq!((&v["op"], &v["args"]["name"]), (&"release_vapid".into(), &"cbb.tools".into()));
 }
 
 /// The ready-made group (testdata/bus).
