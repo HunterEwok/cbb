@@ -40,7 +40,7 @@ function library(input: cbb.api.v1.IScreenInput): cbb.api.v1.ScreenOutput {
       message: 'The screens\' bytes do not read.',
       details: String(e)
     };
-    return cbb.api.v1.ScreenOutput.create({ bug: bug });
+    return new cbb.api.v1.ScreenOutput({ bug: bug });
   } finally {
     new Uint8Array(given).fill(0);
   }

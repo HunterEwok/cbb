@@ -48,20 +48,6 @@ review = 2027-06-01
 [[exception]]
 kind = "dependabot"
 file = ".github/dependabot.yml"
-what = "protobufjs"
-reason = "the HarmonyOS port of protobuf.js does not run protobuf.js 8's code"
-review = 2027-06-01
-
-[[exception]]
-kind = "dependabot"
-file = ".github/dependabot.yml"
-what = "protobufjs-cli"
-reason = "moves with protobufjs"
-review = 2027-06-01
-
-[[exception]]
-kind = "dependabot"
-file = ".github/dependabot.yml"
 what = "smoltcp"
 reason = "follows embassy-net in the firmware; a second smoltcp beside it does not build"
 review = 2027-06-01

@@ -65,7 +65,7 @@ function scripted(answers) {
       if (a === undefined) return Result.failed(new Failure('unavailable', `${what}: engine/unavailable`, 'engine/unavailable'));
       const r = await a(request[op]);
       if (r instanceof Failure) return Result.failed(r);
-      return Result.of(V1.Response.create(r));
+      return Result.of(new V1.Response(r));
     },
     close: async () => {},
   };
@@ -408,7 +408,7 @@ describe('the phone on a scripted engine', () => {
     const { m, e } = onScript({ engineStatus: () => ({ engineStatus: status }) });
     const gone = async () => {
       const asked = e.calls.length;
-      m.event(V1.Event.create({ groupChanged: {} }));
+      m.event(new V1.Event({ groupChanged: {} }));
       await until(() => e.calls.length > asked);
       await new Promise((r) => later(r, 5));
       return m.over;
@@ -537,22 +537,22 @@ describe('the phone on a scripted engine', () => {
       engineStatus: () => ({ engineStatus: { group: '' } }),
     });
     // A newer state came before the answer: it is the first one delivered.
-    m.event(V1.Event.create({ process: { process: 'p1', version: 2, done: {} } }));
+    m.event(new V1.Event({ process: { process: 'p1', version: 2, done: {} } }));
     const got = [];
     const r = await m.openProcess({ invite: {} }, 'invite', (s) => got.push(s));
     assert.strictEqual(r.ok, 'p1');
     assert.strictEqual(got.length, 1);
     assert.strictEqual(got[0].version, 2);
     // Ended: later states go nowhere and are kept for nobody beyond eight.
-    for (let i = 0; i < 10; i++) m.event(V1.Event.create({ process: { process: `q${i}`, version: 1, starting: {} } }));
+    for (let i = 0; i < 10; i++) m.event(new V1.Event({ process: { process: `q${i}`, version: 1, starting: {} } }));
     assert.strictEqual(m.early.size, 8);
     assert.ok(!m.early.has('q0'));
     // A failure that may be retried keeps the follower.
     const kept = [];
     m.processes.set('r', (s) => kept.push(s));
-    m.deliver('r', V1.ProcessState.create({ process: 'r', failed: { retry: true } }));
+    m.deliver('r', new V1.ProcessState({ process: 'r', failed: { retry: true } }));
     assert.ok(m.processes.has('r'));
-    m.deliver('r', V1.ProcessState.create({ process: 'r', closed: {} }));
+    m.deliver('r', new V1.ProcessState({ process: 'r', closed: {} }));
     assert.ok(!m.processes.has('r'));
     assert.strictEqual(kept.length, 2);
   });
@@ -586,21 +586,21 @@ describe('the phone on a scripted engine', () => {
     });
     const panics = [];
     m.onPanic = (d) => panics.push(d);
-    m.event(V1.Event.create({ clipStanding: { syncOff: true, syncOffUntilMs: 7 } }));
+    m.event(new V1.Event({ clipStanding: { syncOff: true, syncOffUntilMs: 7 } }));
     assert.strictEqual(m.paused, true);
     assert.strictEqual(m.pausedUntil, 7);
-    m.event(V1.Event.create({ groupChanged: { keyLevel: V1.KeyLevel.KEY_PROVEN } }));
+    m.event(new V1.Event({ groupChanged: { keyLevel: V1.KeyLevel.KEY_PROVEN } }));
     assert.strictEqual(m.keyLevel, 'proven');
     await until(() => m.devices.length === 2);
-    m.event(V1.Event.create({ groupNotice: { kind: 'k' } }));
-    m.event(V1.Event.create({ groupRootChanged: { rootGeneration: 2, from: { id: id(MAC) }, to: { name: 'Phone' } } }));
+    m.event(new V1.Event({ groupNotice: { kind: 'k' } }));
+    m.event(new V1.Event({ groupRootChanged: { rootGeneration: 2, from: { id: id(MAC) }, to: { name: 'Phone' } } }));
     assert.strictEqual(m.rootChangedFrom, 'Mac');
     assert.strictEqual(m.rootChangedTo, 'Phone');
-    m.event(V1.Event.create({ groupHalted: { advice: 'a' } }));
-    m.event(V1.Event.create({ engineBug: { code: 'engine/panic', details: 'at x' } }));
+    m.event(new V1.Event({ groupHalted: { advice: 'a' } }));
+    m.event(new V1.Event({ engineBug: { code: 'engine/panic', details: 'at x' } }));
     assert.strictEqual(panics.length, 1);
     assert.match(panics[0], /engine\/panic/);
-    m.event(V1.Event.create({}));
+    m.event(new V1.Event({}));
     // The engine's lines go to the system log only, marked as the engine's:
     // the app keeps none of them.
     const lines = [];
@@ -619,16 +619,16 @@ describe('the phone on a scripted engine', () => {
     m.watchBoard();
     m.devices = [{ id: MAC, name: 'Mac' }];
     // From this phone itself: no line.
-    m.event(V1.Event.create({ clipArrived: { id: id('aa'), origin: { id: id(ME) }, kind: V1.CopyKind.TEXT, text: 'mine' } }));
+    m.event(new V1.Event({ clipArrived: { id: id('aa'), origin: { id: id(ME) }, kind: V1.CopyKind.TEXT, text: 'mine' } }));
     assert.strictEqual(m.lastId, '');
-    m.event(V1.Event.create({ clipArrived: { id: id('bb'), origin: { id: id(MAC) }, kind: V1.CopyKind.TEXT, text: 'hi' } }));
+    m.event(new V1.Event({ clipArrived: { id: id('bb'), origin: { id: id(MAC) }, kind: V1.CopyKind.TEXT, text: 'hi' } }));
     assert.strictEqual(m.lastId, 'bb');
     assert.strictEqual(m.lastFrom, 'Mac');
     assert.strictEqual(m.lastText, 'hi');
     await until(() => board.writes.length === 1);
     assert.strictEqual(board.data.getPrimaryText(), 'hi');
     // A secret: no text on the line, and it stays on this device.
-    m.event(V1.Event.create({ clipArrived: { id: id('cc'), origin: { id: id(MAC), name: 'Named' }, kind: V1.CopyKind.SECRET, text: 's', ttlMs: 1 } }));
+    m.event(new V1.Event({ clipArrived: { id: id('cc'), origin: { id: id(MAC), name: 'Named' }, kind: V1.CopyKind.SECRET, text: 's', ttlMs: 1 } }));
     assert.strictEqual(m.lastFrom, 'Named');
     assert.strictEqual(m.lastText, '');
     await until(() => board.writes.length === 2);
@@ -637,26 +637,26 @@ describe('the phone on a scripted engine', () => {
     // Its time is up and nothing replaced it: it leaves the pasteboard.
     await until(() => board.clears === 1);
     // A hidden secret, an unread copy, an empty text: nothing written.
-    m.event(V1.Event.create({ clipArrived: { id: id('dd'), origin: { id: id(MAC) }, kind: V1.CopyKind.SECRET_HIDDEN, text: 'x' } }));
-    m.event(V1.Event.create({ clipArrived: { id: id('ee'), origin: { id: id(MAC) }, kind: V1.CopyKind.TEXT, text: 'x', unread: true } }));
-    m.event(V1.Event.create({ clipArrived: { id: id('ff'), origin: { id: id(MAC) }, kind: V1.CopyKind.TEXT, text: '' } }));
+    m.event(new V1.Event({ clipArrived: { id: id('dd'), origin: { id: id(MAC) }, kind: V1.CopyKind.SECRET_HIDDEN, text: 'x' } }));
+    m.event(new V1.Event({ clipArrived: { id: id('ee'), origin: { id: id(MAC) }, kind: V1.CopyKind.TEXT, text: 'x', unread: true } }));
+    m.event(new V1.Event({ clipArrived: { id: id('ff'), origin: { id: id(MAC) }, kind: V1.CopyKind.TEXT, text: '' } }));
     // Files are fetched: here the engine has none.
-    m.event(V1.Event.create({ clipArrived: { id: id('11'), origin: { id: id(MAC) }, kind: V1.CopyKind.FILES } }));
+    m.event(new V1.Event({ clipArrived: { id: id('11'), origin: { id: id(MAC) }, kind: V1.CopyKind.FILES } }));
     await until(() => m.error.startsWith('refused clip/no_media'));
     assert.strictEqual(board.writes.length, 2);
     // Off the screen, or paused: only the line.
     m.foreground = false;
-    m.event(V1.Event.create({ clipArrived: { id: id('12'), origin: { id: id(MAC) }, kind: V1.CopyKind.TEXT, text: 'later' } }));
+    m.event(new V1.Event({ clipArrived: { id: id('12'), origin: { id: id(MAC) }, kind: V1.CopyKind.TEXT, text: 'later' } }));
     assert.strictEqual(m.lastText, 'later');
     assert.strictEqual(board.writes.length, 2);
     // A copy with no origin: no line.
     m.dismissReceived();
-    m.event(V1.Event.create({ clipArrived: { id: id('13'), kind: V1.CopyKind.TEXT, text: 'x' } }));
+    m.event(new V1.Event({ clipArrived: { id: id('13'), kind: V1.CopyKind.TEXT, text: 'x' } }));
     assert.strictEqual(m.lastId, '');
   });
 
   it('an older copy never goes over a newer one, whichever the app hears of first', async () => {
-    const came = (place, text) => V1.Event.create({
+    const came = (place, text) => new V1.Event({
       clipArrived: { id: id(`a${place}`), origin: { id: id(MAC) }, kind: V1.CopyKind.TEXT, text, place },
     });
     let place = 2;
@@ -704,7 +704,7 @@ describe('the phone on a scripted engine', () => {
   it('a pasteboard that refuses the write shows it', async () => {
     const { m } = onScript({ clipTook: () => done() }, { me: ME, foreground: true });
     board.writeFails = Object.assign(new Error('denied'), { code: 201 });
-    m.event(V1.Event.create({ clipArrived: { id: id('bb'), origin: { id: id(MAC) }, kind: V1.CopyKind.TEXT, text: 'hi' } }));
+    m.event(new V1.Event({ clipArrived: { id: id('bb'), origin: { id: id(MAC) }, kind: V1.CopyKind.TEXT, text: 'hi' } }));
     await until(() => m.error.length > 0);
     assert.strictEqual(m.error, 'error_pasteboard\n\nError 201: denied');
   });

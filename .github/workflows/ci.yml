@@ -3570,14 +3570,17 @@ jobs:
           git status --porcelain -- apps/silica/src/api
           test -z "$(git status --porcelain -- apps/silica/src/api)" || { echo "run apps/silica/api/gen.sh and commit apps/silica/src/api"; exit 1; }
       # apps/harmony/entry/src/main/ets/api is protobuf.js's generator's
-      # output for api/proto, committed: written again here, it must not
-      # differ.
+      # output for api/proto, committed with the part of protobuf.js that it
+      # runs on: written again here, they must not differ.
       - name: the HarmonyOS app's API messages are the schema's (apps/harmony/api/gen.sh)
         run: |
           (cd apps/harmony/api && npm ci --ignore-scripts --no-audit --no-fund)
           apps/harmony/api/gen.sh
-          git status --porcelain -- apps/harmony/entry/src/main/ets/api
-          test -z "$(git status --porcelain -- apps/harmony/entry/src/main/ets/api)" || { echo "run apps/harmony/api/gen.sh and commit apps/harmony/entry/src/main/ets/api"; exit 1; }
+          made="apps/harmony/entry/src/main/ets/api apps/harmony/entry/src/main/ets/third_party/protobufjs"
+          # shellcheck disable=SC2086 # two paths
+          git status --porcelain -- $made
+          # shellcheck disable=SC2086
+          test -z "$(git status --porcelain -- $made)" || { echo "run apps/harmony/api/gen.sh and commit $made"; exit 1; }
       # The Aurora app's code that needs no screen (errors, where the group
       # is kept, the device events, the engine inside the app with its fake
       # and its processes, the calls into the core, the key in a file) on

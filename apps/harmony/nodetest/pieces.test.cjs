@@ -413,7 +413,7 @@ describe('what the app shows outside its window', () => {
         calls.push([op, request[op]]);
         const f = answers[op];
         if (f === undefined) return Result.failed(new Failure('unavailable', `${what}: engine/unavailable`, 'engine/unavailable'));
-        return Result.of(cbb.api.v1.Response.create(await f(request[op])));
+        return Result.of(new cbb.api.v1.Response(await f(request[op])));
       },
       keys: () => {},
       close: async () => {},

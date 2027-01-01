@@ -89,7 +89,7 @@ function scripted(answers) {
       if (a === undefined) return Result.failed(new Failure('unavailable', `${what}: engine/unavailable`, 'engine/unavailable'));
       const r = await a(request[op]);
       if (r instanceof Failure) return Result.failed(r);
-      return Result.of(V1.Response.create(r));
+      return Result.of(new V1.Response(r));
     },
     keys: () => {},
     close: async () => {},
@@ -769,7 +769,7 @@ describe('the app on a scripted engine', () => {
     assert.match(a.error, /^refused change\/x/);
     // A failed state of the process fails it too.
     confirm = () => done();
-    a.member.engine.call = ((orig) => async (r, w) => (r.processNext ? Result.of(V1.Response.create({ processState: { failed: { error: { code: 'root/x', message: 'Root failed.' } } } })) : orig(r, w)))(a.member.engine.call);
+    a.member.engine.call = ((orig) => async (r, w) => (r.processNext ? Result.of(new V1.Response({ processState: { failed: { error: { code: 'root/x', message: 'Root failed.' } } } })) : orig(r, w)))(a.member.engine.call);
     a.membership = Membership.of(ME, GROUP, false);
     a.membership.member.admin = true;
     assert.strictEqual(await a.changeRoot({ text: 'x' }, []), false);

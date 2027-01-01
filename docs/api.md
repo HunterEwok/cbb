@@ -494,6 +494,6 @@ The apps' messages are generated from the same schema and committed too, and CI 
 | Android | `./gradlew -p kit generateMainProtos` in `apps/android` | `apps/android/kit/src/generated` | `android` |
 | iPhone, iPad, Watch, Mac | `apps/ios/CBBKit/api/gen.sh` | `apps/ios/CBBKit/Sources/CBBAPI` | `kit` |
 | Aurora OS | `apps/silica/api/gen.sh` | `apps/silica/src/api` | `phonelogic` |
-| HarmonyOS | `apps/harmony/api/gen.sh` | `apps/harmony/entry/src/main/ets/api` | `phonelogic` |
+| HarmonyOS | `apps/harmony/api/gen.sh` | `apps/harmony/entry/src/main/ets/api`, and the part of protobuf.js that they run on in `ets/third_party/protobufjs` | `phonelogic` |
 
 A changed vector is a changed contract: a field's number or type changed, which breaks the apps that use it.

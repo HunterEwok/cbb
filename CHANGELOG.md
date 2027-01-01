@@ -419,6 +419,8 @@ All notable changes to cbb are documented in this file. The format follows
   iPhone, iPad, Mac, Android and tray apps.
 
 ### Changed
+- The HarmonyOS app carries protobuf.js 8 for the API's messages (`apps/harmony/api/gen.sh`), in place of a port of version 7
+  from OpenHarmony's registry, and its tests under Node run on the same file.
 - Files that come to an Android phone or tablet wait in CBB until the person saves, shares or deletes them, and no longer go
   into the downloads by themselves. It no longer shows the recovery key in Settings: the key is shown once, when the group is made.
 - On Android each row of device tiles has one height, and cards over the picture of the devices on a tablet scroll with it.

@@ -5,7 +5,7 @@
   "license": "AGPL-3.0-only",
   "devDependencies": {
     "ohos-typescript": "4.9.5-r11",
-    "protobufjs": "7.6.6",
+    "protobufjs": "8.8.1",
     "typescript": "7.0.2"
   }
 }

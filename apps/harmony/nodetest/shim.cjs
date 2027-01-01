@@ -4,8 +4,7 @@
 // What stands in for the phone when the app's ArkTS runs under Node, as
 // build.cjs built it into CBB_TEST_OUT (run.sh): Hypium's describe, it and
 // expect; ArkUI's decorators; the kits, as objects that do nothing, except
-// @kit.ArkTS's util, which Node's own Buffer and TextEncoder play;
-// protobuf.js for its OpenHarmony port (@ohos/protobufjs); and
+// @kit.ArkTS's util, which Node's own Buffer and TextEncoder play; and
 // libcbb_napi.so's abi and call, which go to the real core through
 // core-call (CBB_CORE_CALL), its engine, which runs the core's fake engine
 // there, and the shared logic of the screens; and its keys, made in memory. Anything else of the native module
@@ -189,11 +188,12 @@ const hypium = {
   }),
 };
 
-// protobuf.js as on the phone, where no Long is there: 64-bit numbers read
-// as numbers.
-const protobuf = require('protobufjs/minimal');
-protobuf.util.Long = undefined;
-protobuf.configure();
+// The app's own protobuf.js as on the phone, where Node's Buffer is not there:
+// bytes are written to and read from a plain Uint8Array.
+const nodeBuffer = globalThis.Buffer;
+delete globalThis.Buffer;
+require(path.join(process.env.CBB_TEST_OUT, 'entry/src/main/ets/third_party/protobufjs/minimal.js'));
+globalThis.Buffer = nodeBuffer;
 
 // BuildProfile: a debug build, unless a test makes it a release one.
 const buildProfile = { DEBUG: true };
@@ -210,7 +210,6 @@ Module._load = function (request, ...rest) {
   if (request === 'BuildProfile') return { __esModule: true, default: buildProfile };
   if (request === 'libcbb_napi.so') return napi;
   if (request === '@kit.ArkTS') return { util };
-  if (request === '@ohos/protobufjs') return { __esModule: true, default: protobuf };
   if (request.startsWith('@kit.') || request.startsWith('@ohos.')) return new Proxy({}, { get: (_, k) => (k === '__esModule' ? false : nothing()) });
   return load.call(this, request, ...rest);
 };

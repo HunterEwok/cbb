@@ -436,7 +436,7 @@ function install(g) {
   for (const c of ['Scroller', 'TextInputController', 'TextAreaController', 'RenderingContextSettings', 'CanvasRenderingContext2D']) {
     g[c] ??= class {};
   }
-  g.canIUse = () => false;
+  g.canIUse ??= () => false;
   g.vp2px = (v) => v;
   g.cbbUi = {
     getHostContext: () => ({ resourceManager: manager, cacheDir: '/nowhere', tempDir: '/nowhere' }),
