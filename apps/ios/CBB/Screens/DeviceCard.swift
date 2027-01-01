@@ -94,11 +94,11 @@ struct DeviceCard<Files: View>: View {
                     }
                 } icon: { Image(systemName: "speaker.slash.fill") }
                     .foregroundStyle(palette.danger)
-                    .layoutPriority(1)
                 Spacer(minLength: Tokens.spacingSmall)
                 if screen.button(Name.unmute) != nil {
                     Button { press(Name.unmute, nil) } label: { Text("Unmute") }
                         .buttonStyle(.bordered)
+                        .fixedSize()
                         .disabled(!screen.can(Name.unmute))
                         .accessibilityIdentifier(Name.unmute)
                 }

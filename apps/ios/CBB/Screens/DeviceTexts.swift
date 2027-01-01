@@ -5,6 +5,7 @@ import CBBAPI
 import CBBModel
 import CBBScreens
 import Foundation
+import SwiftUI
 
 /// What to do about a command a device refused, by the catalogue's
 /// word (docs/reference/errors.md, "Refused commands"); the device's own
