@@ -33,7 +33,8 @@ The logic has these screens, which the iPhone, iPad and Mac apps draw:
 
 - **The crate `screens/`** (`cbb-screens`) has one function, `Screens::take`: an input goes in, and out come
   requests for the engine and the screens that changed, each whole. It has no thread, no clock, no network and no
-  disk, and does not know the core: the same inputs always give the same outputs.
+  disk, and does not know the core: the same inputs always give the same outputs. One small file of the core is compiled
+  into it, which reads the digits of a new device, so that no screen refuses what the core takes.
 - **The messages** are in `api/proto/cbb/api/v1/screen.proto`. A `Screen` has a version, its buttons (a button that
   is not listed is not shown, `can` says whether it can be pressed), the problem of the last step, what it waits for,
   and its own content, such as `MoveScreen`.
@@ -105,8 +106,9 @@ is. A step that changes two screens at once, as SF does when it hands files to F
 - A debug build of the iPhone or the Mac app that starts with `-screenExamples PATH` shows each screen of the
   file, one after another, without an engine.
 - `ExamplesUITests` goes through them on the iPhone in English and Russian, checks that exactly the listed buttons are
-  there and can be pressed when they should be, and takes a picture of each.
+  there and can be pressed when they should be.
 - `ScreenPicturesTests` draws them as the Mac does, in a window that never shows: it takes no screen, mouse, keyboard or camera.
+- Both leave a picture of a step that fails, and of every step when asked ([Testing](testing.md)).
 
 ## How to add a screen
 

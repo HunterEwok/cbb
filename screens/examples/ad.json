@@ -8,7 +8,9 @@
     "5820 3174",
     "cbb://pair?code-of-the-main-device",
     "https://example.org",
-    "cbb://watch?code-of-the-watch"
+    "cbb://watch?code-of-the-watch",
+    "٤٠٧١ ٩٩٢٦",
+    "४०७१ ९९२६"
   ],
   "begins": {},
   "examples": [
@@ -1172,6 +1174,182 @@
             "name": "AD",
             "version": "4"
           }
+        }
+      ]
+    },
+    {
+      "name": "the digits are typed on a keyboard for Arabic",
+      "rows": [
+        "AD2"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  }
+                },
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "camera": "THERE",
+              "screen": "AD"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "addDevice": {}
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "AD",
+            "version": "1",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "1",
+              "processOpen": {
+                "process": "p1",
+                "state": {
+                  "process": "p1",
+                  "showCode": {
+                    "expiresMs": "1798790400000",
+                    "modules": [
+                      "1110111",
+                      "1010101",
+                      "1110111",
+                      "0001000",
+                      "1110101",
+                      "1010011",
+                      "1110110"
+                    ],
+                    "qr": "cbb://pair?code-that-shows"
+                  },
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "2",
+              "processState": {
+                "process": "p1",
+                "showCode": {
+                  "expiresMs": "1798790400000",
+                  "modules": [
+                    "1110111",
+                    "1010101",
+                    "1110111",
+                    "0001000",
+                    "1110101",
+                    "1010011",
+                    "1110110"
+                  ],
+                  "qr": "cbb://pair?code-that-shows"
+                },
+                "version": "1"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "AD2"
+              },
+              {
+                "can": true,
+                "name": "AD1"
+              }
+            ],
+            "joining": {
+              "code": {
+                "expiresMs": "1798790400000",
+                "modules": [
+                  "1110111",
+                  "1010101",
+                  "1110111",
+                  "0001000",
+                  "1110101",
+                  "1010011",
+                  "1110110"
+                ],
+                "qr": "cbb://pair?code-that-shows"
+              },
+              "step": "SHOW"
+            },
+            "name": "AD",
+            "version": "2"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "AD2",
+              "code": "٤٠٧١ ٩٩٢٦",
+              "screen": "AD",
+              "version": "2"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "3",
+              "processOpen": {
+                "addDevice": {
+                  "digits": "٤٠٧١ ٩٩٢٦"
+                },
+                "replaces": "p1"
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "AD",
+            "version": "3",
+            "wait": {
+              "what": "LOOKS"
+            }
+          },
+          "keeps": [
+            "٤٠٧١ ٩٩٢٦"
+          ]
         }
       ]
     },
@@ -5311,6 +5489,184 @@
               "what": "MAIN_LOOKS"
             }
           }
+        }
+      ]
+    },
+    {
+      "name": "an admin types them on a keyboard for Hindi",
+      "rows": [
+        "AD13"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "group": {
+                  "role": "ADMIN",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  }
+                },
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "camera": "THERE",
+              "screen": "AD"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "addDevice": {}
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "admin": true,
+              "main": "Mac",
+              "step": "WAITS"
+            },
+            "name": "AD",
+            "version": "1",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "1",
+              "processOpen": {
+                "process": "p1",
+                "state": {
+                  "needCode": {},
+                  "process": "p1",
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "2",
+              "processState": {
+                "needCode": {},
+                "process": "p1",
+                "version": "1"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "AD2"
+              },
+              {
+                "can": true,
+                "name": "AD1"
+              }
+            ],
+            "joining": {
+              "admin": true,
+              "main": "Mac",
+              "step": "TAKE"
+            },
+            "name": "AD",
+            "version": "2"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "AD2",
+              "code": "४०७१ ९९२६",
+              "screen": "AD",
+              "version": "2"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "confirm": true,
+                "name": "AD13"
+              },
+              {
+                "can": true,
+                "name": "AD2"
+              }
+            ],
+            "joining": {
+              "admin": true,
+              "main": "Mac",
+              "step": "SEND"
+            },
+            "name": "AD",
+            "now": "AD13",
+            "version": "3"
+          },
+          "keeps": [
+            "४०७१ ९९२६"
+          ]
+        },
+        {
+          "in": {
+            "press": {
+              "button": "AD13",
+              "screen": "AD",
+              "version": "3"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "3",
+              "processOpen": {
+                "addDevice": {
+                  "digits": "४०७१ ९९२६"
+                },
+                "replaces": "p1"
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "admin": true,
+              "main": "Mac",
+              "step": "WAITS"
+            },
+            "name": "AD",
+            "version": "4",
+            "wait": {
+              "what": "LOOKS"
+            }
+          },
+          "keeps": [
+            "४०७१ ९९२६"
+          ]
         }
       ]
     },

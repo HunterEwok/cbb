@@ -6,7 +6,8 @@ import XCTest
 /// Every screen of the shared logic's examples (screens/examples) as the app
 /// draws it (docs/screens.md): each button that the logic names is there, can
 /// be pressed where the logic says so, and no other button is. The iPhone and
-/// the Mac run it. It leaves a picture of each screen.
+/// the Mac run it. A step that fails leaves a picture of its screen; with
+/// CBB_PICTURES=1 each step does (docs/testing.md).
 final class ExamplesUITests: XCTestCase {
     private struct Example {
         var json: [String: Any]
@@ -27,6 +28,29 @@ final class ExamplesUITests: XCTestCase {
     }
 
     override func setUp() { continueAfterFailure = false }
+
+    /// The step on the screen, and the steps that have their picture.
+    private var step = ""
+    private var pictured: Set<String> = []
+
+    private func begin(_ name: String) {
+        step = name
+        if ProcessInfo.processInfo.environment["CBB_PICTURES"] == "1" { picture() }
+    }
+
+    private func picture() {
+        let app = XCUIApplication()
+        guard !step.isEmpty, app.state == .runningForeground, pictured.insert(step).inserted else { return }
+        let picture = XCTAttachment(screenshot: app.screenshot())
+        (picture.name, picture.lifetime) = (step, .keepAlways)
+        add(picture)
+    }
+
+    /// The first failure of a step takes its picture: the test may end with it.
+    override func record(_ issue: XCTIssue) {
+        picture()
+        super.record(issue)
+    }
 
     private static func file(_ name: String) -> URL {
         URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../screens/examples/\(name).json").standardized
@@ -85,16 +109,13 @@ final class ExamplesUITests: XCTestCase {
             let at = app.descendants(matching: .any)["example.at"]
             XCTAssertTrue(at.waitForExistence(timeout: 30), "no example \(i + 1)")
             let number = at.label.isEmpty ? at.value as? String ?? "" : at.label
+            begin(String(format: "%@-%@-%02d-%@", file, language, i + 1, example.step))
             XCTAssertEqual(number, "\(i + 1)/\(examples.count)")
             if let files = example.files { checkFiles(example, files, in: app, "\(file) \(i + 1)") }
             else if example.shared { checkShared(example, of: names, in: app, "\(file) \(i + 1)") }
             else if example.other != nil { checkOther(example, of: names, in: app, "\(file) \(i + 1)") }
             else if example.joining == nil { check(example, in: app, "\(i + 1)") }
             else { check(example, of: names, in: app, "\(file) \(i + 1)") }
-            let picture = XCTAttachment(screenshot: app.screenshot())
-            picture.name = String(format: "%@-%@-%02d-%@", file, language, i + 1, example.step)
-            picture.lifetime = .keepAlways
-            add(picture)
             press(app.buttons["example.next"])
         }
     }
@@ -102,7 +123,7 @@ final class ExamplesUITests: XCTestCase {
     #if !os(macOS)
     /// The steps of every screen at the largest text, in Spanish, the longest of
     /// the eight languages, and in Hindi, the tallest script: once light, once
-    /// dark. No text is cut, and each leaves a picture of its start and its end.
+    /// dark. No text is cut at the start of a step or at its end.
     func testLargestText() throws {
         for (language, appearance) in [("es", "light"), ("hi", "dark")] {
             for file in ["mv", "ad", "jn", "ji", "in", "cr", "lv", "fl", "sf", "dc", "ps", "gc", "nt", "hm", "wh", "sv"] {
@@ -128,9 +149,7 @@ final class ExamplesUITests: XCTestCase {
     }
 
     private func look(at app: XCUIApplication, _ which: String) {
-        let picture = XCTAttachment(screenshot: app.screenshot())
-        (picture.name, picture.lifetime) = (which, .keepAlways)
-        add(picture)
+        begin(which)
         // The panel with "Next" lies under the screen and covers its end.
         var window = app.windows.firstMatch.frame
         window.size.height = min(app.buttons["example.next"].frame.minY, app.descendants(matching: .any)["example.at"].frame.minY) - window.minY
