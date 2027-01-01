@@ -171,8 +171,10 @@ impl Keyboard {
     /// keyboard, at most wait.
     pub fn on(fd: OwnedFd, name: &str, wait: Duration) -> Result<Keyboard> {
         let sock = UnixStream::from(fd);
-        sock.set_nonblocking(false).context("ei: the portal's descriptor is not a socket")?;
-        let reading = sock.try_clone().context("ei: the portal's descriptor is not a socket")?;
+        // Fails on a descriptor of any other kind, a TCP socket too.
+        sock.local_addr().context("ei: the portal's descriptor is not a Unix socket")?;
+        sock.set_nonblocking(false).context("ei: the portal's descriptor cannot wait")?;
+        let reading = sock.try_clone().context("ei: cannot read the portal's socket")?;
         let k = Keyboard { sock, shared: Arc::default() };
         let (shared, name) = (Arc::clone(&k.shared), name.to_string());
         std::thread::spawn(move || {
