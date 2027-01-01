@@ -9,8 +9,8 @@ import XCTest
 
 /// Every screen of the shared logic's examples (screens/examples) as the Mac
 /// draws it, in a window that never shows, so that nothing takes the person's
-/// screen, mouse or keyboard. Each fits its sheet and is not blank; the test
-/// leaves a picture of each.
+/// screen, mouse or keyboard. Each fits its sheet and is not blank. One that
+/// fails leaves its picture; with CBB_PICTURES=1 each does (docs/testing.md).
 final class ScreenPicturesTests: XCTestCase {
     @MainActor func testEnglish() throws { try draw("en") }
     @MainActor func testRussian() throws { try draw("ru") }
@@ -57,12 +57,14 @@ final class ScreenPicturesTests: XCTestCase {
                 .environment(\.locale, Locale(identifier: language))
                 .environment(\.colorScheme, dark ? .dark : .light)
                 let which = String(format: "%@-%@-%02d-%@", name, dark ? language + "-dark" : language, i + 1, step)
+                let failures = testRun?.totalFailureCount ?? 0
                 let picture = try picture(of: view, width, dark, which)
+                // A screen that ended closes its sheet.
+                if !["done", "closed", "left", "goes", "empty", "over"].contains(step) { XCTAssertGreaterThan(picture.colors, 2, "\(which) is blank") }
+                guard ProcessInfo.processInfo.environment["CBB_PICTURES"] == "1" || (testRun?.totalFailureCount ?? 0) > failures else { continue }
                 let attachment = XCTAttachment(image: picture.image)
                 (attachment.name, attachment.lifetime) = (which, .keepAlways)
                 add(attachment)
-                // A screen that ended closes its sheet.
-                if !["done", "closed", "left", "goes", "empty", "over"].contains(step) { XCTAssertGreaterThan(picture.colors, 2, "\(which) is blank") }
             }
         }
     }
