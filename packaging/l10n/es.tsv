@@ -261,3 +261,12 @@ The server is removed, with its key: its link does not work any more.	El servido
 The server is removed. Its key and the path of its link stay in %s for a reinstall; --purge removes them.	El servidor se quitó. Su clave y la ruta de su enlace siguen en %s para volver a instalarlo; --purge las elimina.
 --server goes with no other option	--server no admite otras opciones
 there is no server for MIPS	no hay servidor para MIPS
+this system's AppArmor does not take CBB's profiles: %s	el AppArmor de este sistema no acepta los perfiles de CBB: %s
+AppArmor did not load CBB's profiles: %s	AppArmor no cargó los perfiles de CBB: %s
+this system's SELinux does not take CBB's module: %s	el SELinux de este sistema no acepta el módulo de CBB: %s
+SELinux did not label CBB's program: %s	SELinux no etiquetó el programa de CBB: %s
+The service no longer checks the labels of programs: any program of a user in the cbb group counts as CBB's.	El servicio ya no comprueba las etiquetas de los programas: cualquier programa de un usuario del grupo cbb cuenta como de CBB.
+no labels here: the rights of the service's socket decide	aquí no hay etiquetas: deciden los permisos del socket del servicio
+%s now labels CBB's programs, and the service refuses others the app API, remote pastes and quick actions.	Ahora %s etiqueta los programas de CBB, y el servicio niega a los demás la API de las apps, el pegado remoto y las acciones rápidas.
+%s now labels CBB's programs, and the service only logs others: journalctl -u cbb	Ahora %s etiqueta los programas de CBB, y el servicio solo registra los demás: journalctl -u cbb
+the labels of CBB's programs were not set up; the rights of the service's socket decide	no se configuraron las etiquetas de los programas de CBB; deciden los permisos del socket del servicio

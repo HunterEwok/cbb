@@ -1132,5 +1132,6 @@
  "the keyboard mapping has no spare keycode to type with": "कीबोर्ड मैपिंग में टाइप करने के लिए कोई खाली कीकोड नहीं है",
  "the keyboard mapping has no Shift key": "कीबोर्ड मैपिंग में Shift कुंजी नहीं है",
  "wayland: the compositor offers no data-control protocol": "wayland: कंपोज़िटर data-control प्रोटोकॉल नहीं देता",
- "cannot read the clipboard": "क्लिपबोर्ड नहीं पढ़ सकते"
+ "cannot read the clipboard": "क्लिपबोर्ड नहीं पढ़ सकते",
+ "process {} has the label {}, not that of a program of CBB": "प्रोसेस {} का लेबल {} है, CBB के प्रोग्राम का नहीं"
 }

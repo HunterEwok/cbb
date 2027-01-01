@@ -51,6 +51,8 @@ mod helper;
 mod install;
 mod interfaces;
 mod invite_cli;
+#[cfg(target_os = "linux")]
+mod labels;
 #[cfg(unix)]
 mod lockcheck;
 #[cfg_attr(

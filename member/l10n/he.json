@@ -1132,5 +1132,6 @@
  "the keyboard mapping has no spare keycode to type with": "במיפוי המקלדת אין קוד מקש פנוי להקלדה",
  "the keyboard mapping has no Shift key": "במיפוי המקלדת אין מקש Shift",
  "wayland: the compositor offers no data-control protocol": "wayland: המרכיב אינו מציע את הפרוטוקול data-control",
- "cannot read the clipboard": "לא ניתן לקרוא את הלוח"
+ "cannot read the clipboard": "לא ניתן לקרוא את הלוח",
+ "process {} has the label {}, not that of a program of CBB": "לתהליך {} יש התווית {} ולא תווית של תוכנית של CBB"
 }

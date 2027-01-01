@@ -1132,5 +1132,6 @@
  "the keyboard mapping has no spare keycode to type with": "в раскладке нет свободного кода клавиши, чтобы набирать текст",
  "the keyboard mapping has no Shift key": "в раскладке нет клавиши Shift",
  "wayland: the compositor offers no data-control protocol": "wayland: композитор не поддерживает протокол data-control",
- "cannot read the clipboard": "не удаётся прочитать буфер обмена"
+ "cannot read the clipboard": "не удаётся прочитать буфер обмена",
+ "process {} has the label {}, not that of a program of CBB": "у процесса {} метка {}, а не метка программы CBB"
 }

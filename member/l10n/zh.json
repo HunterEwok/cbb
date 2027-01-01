@@ -1132,5 +1132,6 @@
  "the keyboard mapping has no spare keycode to type with": "键盘映射中没有可用于输入的空闲键码",
  "the keyboard mapping has no Shift key": "键盘映射中没有 Shift 键",
  "wayland: the compositor offers no data-control protocol": "wayland：合成器不提供 data-control 协议",
- "cannot read the clipboard": "无法读取剪贴板"
+ "cannot read the clipboard": "无法读取剪贴板",
+ "process {} has the label {}, not that of a program of CBB": "进程 {} 的标签是 {}，不是 CBB 程序的标签"
 }

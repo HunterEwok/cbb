@@ -261,3 +261,12 @@ The server is removed, with its key: its link does not work any more.	השרת �
 The server is removed. Its key and the path of its link stay in %s for a reinstall; --purge removes them.	השרת הוסר. המפתח שלו ונתיב הקישור שלו נשארים ב-%s להתקנה חוזרת; --purge מסיר אותם.
 --server goes with no other option	אי אפשר לשלב את --server עם אפשרות אחרת
 there is no server for MIPS	אין שרת עבור MIPS
+this system's AppArmor does not take CBB's profiles: %s	ה־AppArmor של המערכת הזו לא מקבל את הפרופילים של CBB: %s
+AppArmor did not load CBB's profiles: %s	AppArmor לא טען את הפרופילים של CBB: %s
+this system's SELinux does not take CBB's module: %s	ה־SELinux של המערכת הזו לא מקבל את המודול של CBB: %s
+SELinux did not label CBB's program: %s	SELinux לא סימן את התוכנית של CBB בתווית: %s
+The service no longer checks the labels of programs: any program of a user in the cbb group counts as CBB's.	השירות כבר לא בודק את התוויות של תוכניות: כל תוכנית של משתמש בקבוצה cbb נחשבת לתוכנית של CBB.
+no labels here: the rights of the service's socket decide	אין כאן תוויות: הרשאות השקע של השירות קובעות
+%s now labels CBB's programs, and the service refuses others the app API, remote pastes and quick actions.	%s מסמן כעת את התוכניות של CBB בתווית, והשירות מסרב לתת לאחרות את ה־API של היישומים, הדבקה מרחוק ופעולות מהירות.
+%s now labels CBB's programs, and the service only logs others: journalctl -u cbb	%s מסמן כעת את התוכניות של CBB בתווית, והשירות רק רושם ביומן את האחרות: journalctl -u cbb
+the labels of CBB's programs were not set up; the rights of the service's socket decide	התוויות של תוכניות CBB לא הוגדרו; הרשאות השקע של השירות קובעות

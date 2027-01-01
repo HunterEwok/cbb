@@ -204,13 +204,24 @@ STRIDE categories: **S**poofing, **T**ampering, **R**epudiation, **I**nformation
   official build; the group simulator runs a root that writes such checkpoints and expects only
   these (`sim::KNOWN`, [testing](testing.md)).
 - **Programs of the user on Linux**: On Linux and the other Unix systems the service cannot tell
-  CBB's programs from other programs of the same user: a program may connect and then start
+  CBB's programs from other programs of the same user, unless the administrator turned on the
+  labels of the next point: a program may connect and then start
   `cbb agent` in its place, or start it with a library of its own. So every program of a user
   in the socket's group counts as CBB's: it may speak the app API as that user and take the
   remote pastes and quick actions meant for that user's session, no more than it can already do
   with the session's clipboard (below). Changing the group still takes the admin socket and the
   person's confirmation. Keep only your own users in the group; on a Mac and on Windows the
   service checks the program's signature instead.
+- **Labels on Linux**: With `labels.sh enforce` the service takes only programs with the label of CBB from
+  AppArmor or SELinux ([design](design.md#labels-on-linux)). The label says which program connected, not who
+  asked it to: a script of the user that runs the real `cbb` passes, and so does one that presses keys in a
+  window of CBB. Under AppArmor two more ways stay open to a program without a profile, as most
+  programs of a user are. It may debug `cbb` with `ptrace` and run its own code in it, since AppArmor asks only the
+  profile of a debugger; the setting `kernel.yama.ptrace_scope` leaves it to root from the value 2 on, except where
+  programs may open user namespaces. And it may take the label on by itself (`aa-exec -p cbb`) while
+  `kernel.apparmor_restrict_unprivileged_unconfined` is 0, as on Debian and Ubuntu 24.04. So under AppArmor the label stops a program that does not
+  aim at CBB, and not one that does. The policy for SELinux closes both ways, but not for a user in a domain
+  other than `unconfined_t`, whose `cbb` gets no label. Therefore the label takes away no confirmation, and whoever is root passes in any case.
 - **Local OS clipboard**: Any process running as the signed-in user can read the local clipboard;
   Connect Beyond Borders cannot isolate copies from other programs on the same desktop.
 - **Hardware testing coverage**: Components not yet tested on physical hardware are listed in

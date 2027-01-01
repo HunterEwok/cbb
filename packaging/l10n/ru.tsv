@@ -261,3 +261,12 @@ The server is removed, with its key: its link does not work any more.	Серве
 The server is removed. Its key and the path of its link stay in %s for a reinstall; --purge removes them.	Сервер удалён. Его ключ и путь его ссылки остались в %s для повторной установки; --purge удаляет их.
 --server goes with no other option	--server не сочетается с другими параметрами
 there is no server for MIPS	для MIPS сервера нет
+this system's AppArmor does not take CBB's profiles: %s	AppArmor этой системы не принимает профили CBB: %s
+AppArmor did not load CBB's profiles: %s	AppArmor не загрузил профили CBB: %s
+this system's SELinux does not take CBB's module: %s	SELinux этой системы не принимает модуль CBB: %s
+SELinux did not label CBB's program: %s	SELinux не поставил метку на программу CBB: %s
+The service no longer checks the labels of programs: any program of a user in the cbb group counts as CBB's.	Служба больше не проверяет метки программ: любая программа пользователя из группы cbb считается программой CBB.
+no labels here: the rights of the service's socket decide	меток здесь нет: решают права на сокет службы
+%s now labels CBB's programs, and the service refuses others the app API, remote pastes and quick actions.	Теперь %s метит программы CBB, и другим программам служба отказывает в API приложений, удалённой вставке и быстрых действиях.
+%s now labels CBB's programs, and the service only logs others: journalctl -u cbb	Теперь %s метит программы CBB, а о других программах служба только пишет в журнал: journalctl -u cbb
+the labels of CBB's programs were not set up; the rights of the service's socket decide	метки программ CBB не настроены; решают права на сокет службы

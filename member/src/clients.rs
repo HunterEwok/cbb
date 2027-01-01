@@ -27,13 +27,13 @@
 //! The program counts only where the system ties it to the connection and
 //! keeps other code out of it: the Mac's audit token names the program that
 //! runs now, and its hardened runtime and Windows' signatures keep a
-//! signed program the vendor's. On Linux and the other Unix systems nothing
-//! does: a program of the user may connect and then start CBB's in its
-//! place, or start CBB's with a library of its own, so a check of the
-//! program file would only look like one. There the socket's own access
-//! rules decide (docs/protocol.md, section 8): every program of a user who
-//! may reach the socket counts as CBB's (docs/threat-model.md, "Residual
-//! risks").
+//! signed program the vendor's. On Linux the label of AppArmor or SELinux
+//! does, where the system has CBB's profiles (crate::labels): the program
+//! file says nothing, since a program of the user may connect and then start
+//! CBB's in its place. Without labels, and on the other Unix systems, the
+//! socket's own access rules decide (docs/protocol.md, section 8): every
+//! program of a user who may reach the socket counts as CBB's
+//! (docs/threat-model.md, "Residual risks").
 //!
 //! The JSON requests of 0.6 keep the socket's own access rules
 //! (docs/protocol.md, section 8), except a watcher that offers remote
@@ -81,10 +81,71 @@ fn by_program(conn: &UnixStream) -> Result<(), String> {
             .ok_or_else(|| cbb_core::en!("the system does not say which program connected").to_string())?;
         in_place(&program, &own_program()?)
     }
-    #[cfg(not(any(target_os = "macos", windows)))]
+    #[cfg(target_os = "linux")]
+    {
+        linux::labelled(conn)
+    }
+    #[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
     {
         let _ = conn;
         Ok(())
+    }
+}
+
+#[cfg(target_os = "linux")]
+mod linux {
+    use std::collections::BTreeMap;
+    use std::sync::Mutex;
+    use std::time::{Duration, Instant};
+
+    use crate::labels::{self, Verdict};
+    use crate::service::log_line;
+    use crate::sys::UnixStream;
+
+    /// How often the same label is logged, and how many labels are remembered.
+    const LOG_EVERY: Duration = Duration::from_secs(600);
+    const MOST_LABELS: usize = 64;
+
+    /// Takes the program by its label, as the system's profiles ask.
+    pub fn labelled(conn: &UnixStream) -> Result<(), String> {
+        let pid = || crate::peer::pid(conn).unwrap_or_default();
+        match labels::of(conn) {
+            Verdict::None | Verdict::Own => Ok(()),
+            Verdict::Unknown => {
+                now_and_then("", || {
+                    cbb_core::said!(
+                        "cbb: this kernel does not say the labels of programs; the rights of the service's socket decide"
+                    )
+                });
+                Ok(())
+            }
+            Verdict::Observed(label) => {
+                now_and_then(&label, || {
+                    cbb_core::said!(
+                        "cbb: process {} has the label {}, not that of a program of CBB; it is let through while labels are only observed",
+                        pid(),
+                        label
+                    )
+                });
+                Ok(())
+            }
+            Verdict::Refused(label) => {
+                Err(cbb_core::en!("process {} has the label {}, not that of a program of CBB", pid(), label))
+            }
+        }
+    }
+
+    /// Logs a line about a label unless one came lately: a program may connect
+    /// again and again.
+    fn now_and_then(label: &str, line: impl FnOnce() -> String) {
+        static LAST: Mutex<BTreeMap<String, Instant>> = Mutex::new(BTreeMap::new());
+        let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
+        last.retain(|_, at| at.elapsed() < LOG_EVERY);
+        if last.len() < MOST_LABELS && !last.contains_key(label) {
+            last.insert(label.into(), Instant::now());
+            drop(last);
+            log_line(&line());
+        }
     }
 }
 

@@ -270,10 +270,44 @@ build` without `--release`) takes every program of a user in the socket's group,
 that a developer runs the app from Xcode or Visual Studio with nothing to sign; a release build
 never carries this. A program of a user in the socket's group that
 is not CBB's cannot drive the service through the API, even with the person's confirmation, nor
-take the remote pastes or quick actions a JSON watcher offers to receive. On Linux and the other
-Unix systems nothing ties a program to its connection or keeps another program's code out of
-CBB's, so there the socket's group decides alone: every program of a user in it counts as CBB's
-(threat model, "Residual risks").
+take the remote pastes or quick actions a JSON watcher offers to receive. On Linux the label of
+AppArmor or SELinux does this where the administrator turned it on ("Labels on Linux", below).
+Without labels, and on the other Unix systems, nothing ties a program to its connection or keeps
+another program's code out of CBB's, so there the socket's group decides alone: every program of
+a user in it counts as CBB's (threat model, "Residual risks").
+
+#### Labels on Linux
+
+The kernel's AppArmor or SELinux puts a label on every process, and says the service the label of the
+program that opened a connection (`SO_PEERSEC`). The label stays with the connection, so a
+program that connects and then starts `cbb` in its place does not get it. `packaging/linux` holds a
+profile for each of the two:
+
+- `cbb` runs under a label of its own (`cbb`, `cbb_client_t`) whoever starts it. The profile leaves it the user's
+  rights, since `cbb` copies any file of the user's. It keeps other code out: AppArmor
+  lets it load libraries only from the system's folders, SELinux takes variables such as `LD_PRELOAD` from it, and a program that `cbb` starts, such as the command of a user's own action,
+  leaves the label. One that runs under a tool which forbids new rights (`NoNewPrivs`) cannot leave it
+  under AppArmor, and there `cbb` starts no other program.
+- SELinux also forbids every program to debug one with the label, to take the label on without starting
+  the program file, and to put the file's own type on another file. Only systemd starts the domain that
+  may (`cbb_label_t`), for the administrator.
+- The service runs under a second one (`cbb-service`, `cbb_t`), which limits it beside the sandbox of its
+  unit. The console and virtual keyboard helpers run as root without a profile.
+- The next window on Linux gets a label beside that of `cbb`, and its name goes into `member/src/labels.rs`.
+
+`labels.sh` has three modes and keeps the choice in `/etc/cbb/labels`. `observe`, which the installer starts with, only logs
+the programs that the service would refuse. `enforce` refuses them, and `off` takes the profiles
+away, after it stopped what runs under SELinux's labels: nobody can end a process whose label is gone. The service learns the mode from the system and not from a setting that could differ from it:
+AppArmor's label says it (`cbb-service (enforce)`, with `//&unconfined` in it where the system keeps programs from taking a
+label on by themselves), and SELinux's module has the switch `cbb_check_labels`. In
+`enforce` the service takes the AppArmor label `cbb (enforce)` alone. A profile that only complains has the same name but
+keeps nobody out, and a program that gave itself the name may have a second label beside it.
+
+Nothing is refused for want of a label system. Where the system has neither, where its tools do not take
+the profile, or where the kernel does not say the label, the socket's group decides, and the service logs
+the last. AppArmor says it from Linux 6.17 on, and on Ubuntu before that. SteamOS and rootless installs
+have no labels. What a label does not stop is in the [threat model](threat-model.md), "Residual risks".
+The label replaces no confirmation: a change of the group takes the person's as before.
 
 ### Linux components
 

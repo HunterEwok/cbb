@@ -46,6 +46,7 @@ leaves your local network until you turn syncing over the internet on.
 - **Keep the service sandbox intact.** On Linux, `cbb.service` runs as user `cbb` with
   `NoNewPrivileges=yes`, `ProtectSystem=strict`, `MemorySwapMax=0`, no capabilities, and restricted
   address families and system calls. Do not add systemd drop-ins that loosen these settings.
+- **Let only CBB's programs drive the service on Linux.** See [Label CBB's programs](#label-cbbs-programs-on-linux).
 - **Avoid rootless Linux installs where system installs are possible.** A rootless install
   (`install.sh --rootless`) runs under your user account, so any program you run can copy its key
   files. Use the standard system install whenever you have `sudo`.
@@ -57,6 +58,48 @@ leaves your local network until you turn syncing over the internet on.
   automatically, and a text sent with `cbb copy -hidden` is shown on no screen and clears when it
   expires (60 seconds by default). To shorten that, down to 5 seconds, run for example
   `sudo cbb ttl - 15s` on the main device ([Command reference](../reference/cli.md)).
+
+## Label CBB's programs on Linux
+
+On a system with AppArmor or SELinux's targeted policy, the service can tell CBB's programs from the other
+programs of a user by the label that the system gives them. Others then get no app API, no remote pastes
+and no quick actions. The commands `cbb copy` and `cbb paste` and the tray app work as before.
+
+The installer puts the profiles in place and only observes. Look for a few days at what the service
+would refuse, and then turn the check on:
+
+```sh
+journalctl -u cbb | grep label
+sudo sh /usr/local/share/cbb/labels.sh enforce
+```
+
+`labels.sh status` names the system and the mode. `labels.sh observe` goes back to the log alone, and
+`labels.sh off` takes the profiles away, also for later updates.
+
+- **What `cbb` may no longer do.** It still reads and writes every file the user may. Under AppArmor in `enforce`
+  it loads libraries only from the system's folders, and under a tool that forbids new rights
+  (`NoNewPrivileges=yes` in a unit) it starts no other program. Under
+  SELinux, in `observe` too, your own actions start programs from a USB disk or a network folder only through a shell: `sh -c /media/disk/tool`.
+  Under AppArmor your own rules go into `/etc/apparmor.d/local/cbb`, and for the service into
+  `/etc/apparmor.d/local/cbb-service`.
+- **Keep programs from taking the label under AppArmor.** Ubuntu 25.04 and newer set this; Debian and
+  Ubuntu 24.04 do not. It holds for the whole system, and a container tool such as LXD may stop working with it:
+
+  ```sh
+  echo 'kernel.apparmor_restrict_unprivileged_unconfined = 1' | sudo tee /etc/sysctl.d/60-cbb-labels.conf
+  sudo sysctl --system
+  ```
+
+- **Keep programs from debugging others.** AppArmor does not stop a program without a profile from
+  debugging `cbb`, also one that it started itself. `kernel.yama.ptrace_scope = 2` leaves debugging to root. Where programs
+  may open user namespaces, as on Debian, they can still debug inside their own.
+- **Know what it needs.** AppArmor says the label to the service from Linux 6.17 on, and on Ubuntu before
+  that. With Debian 13's own kernel the service logs that it cannot tell, and the `cbb` group decides. SELinux
+  needs its tools in version 3.6 or newer: Fedora 40, RHEL 9.4 or newer. Users in a confined SELinux domain
+  (`staff_u`, `user_u`) get no label, so leave such a computer in `observe`.
+
+The label does not replace the limits above: a script that runs the real `cbb` passes
+([threat model](../threat-model.md), "Residual risks").
 
 ## Restrict remote paste and quick actions
 
