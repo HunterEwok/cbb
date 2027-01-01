@@ -319,10 +319,11 @@ schemes:
       targets:
         CBB: all
     test:
-      # The unit tests run inside the app, which would ask for the passcode
-      # where one is set; the system's question then stays over the next app.
+      # The unit tests run inside the app: it asks for no passcode there and
+      # leaves no Live Activity behind, which starts the app again later.
       commandLineArguments:
         "-noEntry": true
+        "-noIsland": true
       targets:
         - CBBTests
         - CBBUITests

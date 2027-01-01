@@ -25,7 +25,7 @@ struct CreateSheet: View {
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
                         ToolbarItem(placement: .cancellationAction) {
-                            Button { model.createLeft() } label: { Text("Cancel") }
+                            Button { model.createLeft() } label: { Text("Cancel").modifier(DimsWhenDisabled()) }
                                 .disabled(!screen.can(Name.cancel))
                                 .accessibilityIdentifier(Name.cancel)
                         }

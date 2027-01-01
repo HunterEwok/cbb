@@ -18,7 +18,8 @@ struct RecoverySheetView: View {
     var moves = false
     /// Why the group is not made, or did not move.
     var problem: String?
-    /// What the screen waits for: nothing can be answered then.
+    /// What the screen waits for: nothing can be answered then, but it can
+    /// be left while `cancel` is there.
     var waits: SharedScreen.Wait.What?
     /// The screen of the shared logic that has the key.
     var name = Screens.MV.name
@@ -93,13 +94,13 @@ struct RecoverySheetView: View {
                             Text("Recovery key").font(.headline).lineLimit(1).minimumScaleFactor(0.7)
                         }
                         ToolbarItem(placement: .cancellationAction) {
-                            Button { cancel() } label: { Text("Cancel") }
+                            Button { cancel() } label: { Text("Cancel").modifier(DimsWhenDisabled()) }
                                 .disabled(model.busy)
                                 .accessibilityIdentifier("MV7")
                         }
                     }
                     ToolbarItem(placement: .confirmationAction) {
-                        Button { leave() } label: { Text("Done") }.disabled(busy)
+                        Button { leave() } label: { Text("Done").modifier(DimsWhenDisabled()) }.disabled(busy).accessibilityIdentifier(name + ".done")
                     }
                 } else {
                     ToolbarItem(placement: .cancellationAction) {
@@ -160,6 +161,7 @@ struct RecoverySheetView: View {
         Button { step = .yubikey; failure = nil; model.message = nil } label: { Label { Text("Write to YubiKey") } icon: { Image(systemName: "key") } }
             .buttonStyle(GlassButtonStyle())
             .disabled(onCard || busy)
+            .accessibilityIdentifier(name + ".yubikey")
     }
 
     /// The sheet: printing it, or saving it as a PDF to Files.

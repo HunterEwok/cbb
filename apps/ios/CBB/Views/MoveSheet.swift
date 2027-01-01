@@ -35,7 +35,7 @@ struct MoveSheet: View {
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
                         ToolbarItem(placement: .cancellationAction) {
-                            Button { leave() } label: { Text("Cancel") }
+                            Button { leave() } label: { Text("Cancel").modifier(DimsWhenDisabled()) }
                                 .disabled(!screen.can(Name.cancel))
                                 .accessibilityIdentifier(Name.cancel)
                         }
