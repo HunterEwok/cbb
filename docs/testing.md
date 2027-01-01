@@ -73,8 +73,7 @@ Beside them, `testdata/cbor` covers each rule of the [CBOR profile](protocol.md#
 `testdata/sheet` the recovery sheet and the object on a YubiKey, `testdata/arrangement` the order of
 the tiles, `testdata/tls` a hash and a keyed hash for TLS, and `testdata/api` the [app API](api.md).
 `testdata/agent` holds what the desktop's clipboard agent answers: how it reads copied files and
-formatted text, puts a text in, names a saved file and types a character. The Go tests write it with
-`-update` and check it (`internal/vectortest`), and the Rust agent is checked against the same files.
+formatted text, puts a text in, names a saved file and types a character.
 
 Any change to a form must update [Protocol](protocol.md), the vectors, and every implementation in the
 same pull request.

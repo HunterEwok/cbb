@@ -20,6 +20,7 @@ static NEXT: AtomicUsize = AtomicUsize::new(0);
 
 /// The session, deleted when dropped, with the agents that still run.
 pub struct Session {
+    _screen: std::fs::File,
     pub dir: PathBuf,
     env: Vec<(String, String)>,
     pub service: Service,
@@ -28,6 +29,16 @@ pub struct Session {
 impl Session {
     /// A session without a display, whose logind says that it is not locked.
     pub fn new() -> Session {
+        Session::with(screen(false))
+    }
+
+    /// A session beside which no other runs: one that runs a screen locker,
+    /// which every agent of the same user sees.
+    pub fn alone() -> Session {
+        Session::with(screen(true))
+    }
+
+    fn with(screen: std::fs::File) -> Session {
         let n = NEXT.fetch_add(1, Ordering::SeqCst);
         // Short: a Unix socket's path has at most 108 bytes.
         let dir = std::env::temp_dir().join(format!("cbba-{}-{n}", std::process::id()));
@@ -37,7 +48,7 @@ impl Session {
             std::fs::DirBuilder::new().mode(0o700).create(dir.join(d)).unwrap();
         }
         let service = Service::listen(&dir.join("s"));
-        let mut s = Session { dir, env: Vec::new(), service };
+        let mut s = Session { _screen: screen, dir, env: Vec::new(), service };
         for (name, at) in [
             ("XDG_RUNTIME_DIR", "run"),
             ("HOME", "home"),
@@ -172,6 +183,19 @@ impl Session {
         });
         Agent { child, log }
     }
+}
+
+/// The user's screen, which the sessions of the tests share, or which one has
+/// alone; until the file closes. It is a lock between processes: some runners
+/// give each test its own.
+fn screen(alone: bool) -> std::fs::File {
+    let f = std::fs::File::create(std::env::temp_dir().join("cbba-screen")).unwrap();
+    if alone {
+        f.lock().unwrap()
+    } else {
+        f.lock_shared().unwrap()
+    }
+    f
 }
 
 impl Drop for Session {

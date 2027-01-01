@@ -1014,6 +1014,534 @@
 				"why": "enter_off",
 				"read": true
 			}
+		},
+		{
+			"name": "a field that took no paste, no field to read",
+			"text": {
+				"text": "hi",
+				"times": 1
+			},
+			"method": "paste",
+			"secret": false,
+			"enter_allowed": false,
+			"types": true,
+			"remote": false,
+			"field": null,
+			"paste_fails": "",
+			"want": {
+				"did": [
+					"paste"
+				],
+				"result": "",
+				"reason": "",
+				"why": "",
+				"read": false
+			}
+		},
+		{
+			"name": "a field that cannot be read, no field to read",
+			"text": {
+				"text": "hi",
+				"times": 1
+			},
+			"method": "paste",
+			"secret": false,
+			"enter_allowed": false,
+			"types": true,
+			"remote": false,
+			"field": null,
+			"paste_fails": "",
+			"want": {
+				"did": [
+					"paste"
+				],
+				"result": "",
+				"reason": "",
+				"why": "",
+				"read": false
+			}
+		},
+		{
+			"name": "a password field, no field to read",
+			"text": {
+				"text": "hi",
+				"times": 1
+			},
+			"method": "paste",
+			"secret": false,
+			"enter_allowed": false,
+			"types": true,
+			"remote": false,
+			"field": null,
+			"paste_fails": "",
+			"want": {
+				"did": [
+					"paste"
+				],
+				"result": "",
+				"reason": "",
+				"why": "",
+				"read": false
+			}
+		},
+		{
+			"name": "a secret, no field to read",
+			"text": {
+				"text": "hi",
+				"times": 1
+			},
+			"method": "paste",
+			"secret": true,
+			"enter_allowed": false,
+			"types": true,
+			"remote": false,
+			"field": null,
+			"paste_fails": "",
+			"want": {
+				"did": [
+					"paste"
+				],
+				"result": "",
+				"reason": "",
+				"why": "",
+				"read": false
+			}
+		},
+		{
+			"name": "a secret whose paste fails, no field to read",
+			"text": {
+				"text": "hi",
+				"times": 1
+			},
+			"method": "paste",
+			"secret": true,
+			"enter_allowed": false,
+			"types": true,
+			"remote": false,
+			"field": null,
+			"paste_fails": "error",
+			"want": {
+				"did": [
+					"paste",
+					"type"
+				],
+				"result": "",
+				"reason": "",
+				"why": "",
+				"read": false
+			}
+		},
+		{
+			"name": "a paste that fails, no field to read",
+			"text": {
+				"text": "hi",
+				"times": 1
+			},
+			"method": "paste",
+			"secret": false,
+			"enter_allowed": false,
+			"types": true,
+			"remote": false,
+			"field": null,
+			"paste_fails": "error",
+			"want": {
+				"did": [
+					"paste"
+				],
+				"result": "error",
+				"reason": "",
+				"why": "",
+				"read": false
+			}
+		},
+		{
+			"name": "a paste that is refused, no field to read",
+			"text": {
+				"text": "hi",
+				"times": 1
+			},
+			"method": "paste",
+			"secret": false,
+			"enter_allowed": false,
+			"types": true,
+			"remote": false,
+			"field": null,
+			"paste_fails": "refusal",
+			"want": {
+				"did": [
+					"paste"
+				],
+				"result": "refused",
+				"reason": "locked",
+				"why": "locked",
+				"read": false
+			}
+		},
+		{
+			"name": "typing asked for, no field to read",
+			"text": {
+				"text": "hi",
+				"times": 1
+			},
+			"method": "type",
+			"secret": false,
+			"enter_allowed": false,
+			"types": true,
+			"remote": false,
+			"field": null,
+			"paste_fails": "",
+			"want": {
+				"did": [
+					"type"
+				],
+				"result": "",
+				"reason": "",
+				"why": "",
+				"read": false
+			}
+		},
+		{
+			"name": "typing asked for where nothing types, no field to read",
+			"text": {
+				"text": "hi",
+				"times": 1
+			},
+			"method": "type",
+			"secret": false,
+			"enter_allowed": false,
+			"types": false,
+			"remote": false,
+			"field": null,
+			"paste_fails": "",
+			"want": {
+				"did": [],
+				"result": "refused",
+				"reason": "this desktop pastes but does not type key by key; send it as a paste",
+				"why": "",
+				"read": false
+			}
+		},
+		{
+			"name": "a remote screen, no field to read",
+			"text": {
+				"text": "hi",
+				"times": 1
+			},
+			"method": "paste",
+			"secret": false,
+			"enter_allowed": false,
+			"types": true,
+			"remote": true,
+			"field": null,
+			"paste_fails": "",
+			"want": {
+				"did": [
+					"type"
+				],
+				"result": "",
+				"reason": "",
+				"why": "",
+				"read": false
+			}
+		},
+		{
+			"name": "a remote screen and a secret, no field to read",
+			"text": {
+				"text": "hi",
+				"times": 1
+			},
+			"method": "paste",
+			"secret": true,
+			"enter_allowed": false,
+			"types": true,
+			"remote": true,
+			"field": null,
+			"paste_fails": "",
+			"want": {
+				"did": [
+					"type"
+				],
+				"result": "",
+				"reason": "",
+				"why": "",
+				"read": false
+			}
+		},
+		{
+			"name": "a remote screen where nothing types, no field to read",
+			"text": {
+				"text": "hi",
+				"times": 1
+			},
+			"method": "paste",
+			"secret": false,
+			"enter_allowed": false,
+			"types": false,
+			"remote": true,
+			"field": null,
+			"paste_fails": "",
+			"want": {
+				"did": [
+					"paste"
+				],
+				"result": "",
+				"reason": "",
+				"why": "",
+				"read": false
+			}
+		},
+		{
+			"name": "a remote screen and the longest typed text, no field to read",
+			"text": {
+				"text": "x",
+				"times": 4096
+			},
+			"method": "paste",
+			"secret": false,
+			"enter_allowed": false,
+			"types": true,
+			"remote": true,
+			"field": null,
+			"paste_fails": "",
+			"want": {
+				"did": [
+					"type"
+				],
+				"result": "",
+				"reason": "",
+				"why": "",
+				"read": false
+			}
+		},
+		{
+			"name": "a remote screen and a long text, no field to read",
+			"text": {
+				"text": "x",
+				"times": 4097
+			},
+			"method": "paste",
+			"secret": false,
+			"enter_allowed": false,
+			"types": true,
+			"remote": true,
+			"field": null,
+			"paste_fails": "",
+			"want": {
+				"did": [
+					"paste"
+				],
+				"result": "",
+				"reason": "",
+				"why": "",
+				"read": false
+			}
+		},
+		{
+			"name": "a remote screen and lines without Enter, no field to read",
+			"text": {
+				"text": "a\nb",
+				"times": 1
+			},
+			"method": "paste",
+			"secret": false,
+			"enter_allowed": false,
+			"types": true,
+			"remote": true,
+			"field": null,
+			"paste_fails": "",
+			"want": {
+				"did": [
+					"paste"
+				],
+				"result": "",
+				"reason": "",
+				"why": "",
+				"read": false
+			}
+		},
+		{
+			"name": "a remote screen and lines with Enter, no field to read",
+			"text": {
+				"text": "a\nb",
+				"times": 1
+			},
+			"method": "paste",
+			"secret": false,
+			"enter_allowed": true,
+			"types": true,
+			"remote": true,
+			"field": null,
+			"paste_fails": "",
+			"want": {
+				"did": [
+					"type"
+				],
+				"result": "",
+				"reason": "",
+				"why": "",
+				"read": false
+			}
+		},
+		{
+			"name": "the longest typed text, no field to read",
+			"text": {
+				"text": "x",
+				"times": 4096
+			},
+			"method": "paste",
+			"secret": false,
+			"enter_allowed": false,
+			"types": true,
+			"remote": false,
+			"field": null,
+			"paste_fails": "",
+			"want": {
+				"did": [
+					"paste"
+				],
+				"result": "",
+				"reason": "",
+				"why": "",
+				"read": false
+			}
+		},
+		{
+			"name": "a long text, no field to read",
+			"text": {
+				"text": "x",
+				"times": 4097
+			},
+			"method": "paste",
+			"secret": false,
+			"enter_allowed": false,
+			"types": true,
+			"remote": false,
+			"field": null,
+			"paste_fails": "",
+			"want": {
+				"did": [
+					"paste"
+				],
+				"result": "",
+				"reason": "",
+				"why": "",
+				"read": false
+			}
+		},
+		{
+			"name": "a desktop that does not type, no field to read",
+			"text": {
+				"text": "hi",
+				"times": 1
+			},
+			"method": "paste",
+			"secret": false,
+			"enter_allowed": false,
+			"types": false,
+			"remote": false,
+			"field": null,
+			"paste_fails": "",
+			"want": {
+				"did": [
+					"paste"
+				],
+				"result": "",
+				"reason": "",
+				"why": "",
+				"read": false
+			}
+		},
+		{
+			"name": "lines without Enter, no field to read",
+			"text": {
+				"text": "a\nb",
+				"times": 1
+			},
+			"method": "paste",
+			"secret": false,
+			"enter_allowed": false,
+			"types": true,
+			"remote": false,
+			"field": null,
+			"paste_fails": "",
+			"want": {
+				"did": [
+					"paste"
+				],
+				"result": "",
+				"reason": "",
+				"why": "",
+				"read": false
+			}
+		},
+		{
+			"name": "lines with Enter, no field to read",
+			"text": {
+				"text": "a\nb",
+				"times": 1
+			},
+			"method": "paste",
+			"secret": false,
+			"enter_allowed": true,
+			"types": true,
+			"remote": false,
+			"field": null,
+			"paste_fails": "",
+			"want": {
+				"did": [
+					"paste"
+				],
+				"result": "",
+				"reason": "",
+				"why": "",
+				"read": false
+			}
+		},
+		{
+			"name": "a carriage return without Enter, no field to read",
+			"text": {
+				"text": "a\r",
+				"times": 1
+			},
+			"method": "paste",
+			"secret": false,
+			"enter_allowed": false,
+			"types": true,
+			"remote": false,
+			"field": null,
+			"paste_fails": "",
+			"want": {
+				"did": [
+					"paste"
+				],
+				"result": "",
+				"reason": "",
+				"why": "",
+				"read": false
+			}
+		},
+		{
+			"name": "long lines without Enter, no field to read",
+			"text": {
+				"text": "x\n",
+				"times": 4096
+			},
+			"method": "paste",
+			"secret": false,
+			"enter_allowed": false,
+			"types": true,
+			"remote": false,
+			"field": null,
+			"paste_fails": "",
+			"want": {
+				"did": [
+					"paste"
+				],
+				"result": "",
+				"reason": "",
+				"why": "",
+				"read": false
+			}
 		}
 	],
 	"remote_app": [

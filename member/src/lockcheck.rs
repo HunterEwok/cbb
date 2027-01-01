@@ -166,6 +166,48 @@ mod tests {
 
     #[test]
     fn only_a_locker_counts_as_one() {
-        assert!(locker(None).is_none_or(|n| LOCKERS.contains(&n.as_str())));
+        let all = |more: &[(&str, u32)]| -> Vec<(String, u32)> {
+            [("sh", 1000), ("swaylockd", 1000), ("lock", 1000)]
+                .iter()
+                .chain(more)
+                .map(|(n, u)| (n.to_string(), *u))
+                .collect()
+        };
+        assert_eq!(locker_of(&all(&[]), None), None);
+        for name in LOCKERS {
+            let theirs = all(&[(name, 1001)]);
+            assert_eq!(locker_of(&theirs, Some(1000)), None, "another user's");
+            assert_eq!(locker_of(&theirs, Some(1001)).as_deref(), Some(*name));
+            assert_eq!(locker_of(&theirs, None).as_deref(), Some(*name), "anyone's");
+        }
+    }
+
+    /// The list has the programs that run, as swaylock is found by its name,
+    /// with their users. This one has a name that no locker has: the tests
+    /// beside it would see a locked screen.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn lists_the_processes() {
+        use std::os::unix::fs::{MetadataExt as _, PermissionsExt as _};
+        let name = "cbbtestproc";
+        let path = std::env::temp_dir().join(format!("cbb-{}", std::process::id())).join(name);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, "#!/bin/sh\nread x\n").unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let mut c = Command::new("/bin/sh")
+            .arg("-c")
+            .arg(format!("exec {}", path.display()))
+            .stdin(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let me = std::fs::metadata(format!("/proc/{}", c.id())).unwrap().uid();
+        let until = Instant::now() + Duration::from_secs(10);
+        while !processes().contains(&(name.to_string(), me)) {
+            assert!(Instant::now() < until, "{name} is not among the processes");
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        drop(c.stdin.take());
+        c.wait().unwrap();
+        std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
     }
 }

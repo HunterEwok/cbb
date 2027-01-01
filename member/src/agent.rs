@@ -42,7 +42,7 @@ mod session;
 #[cfg(any(target_os = "linux", target_os = "freebsd"))]
 pub(crate) mod stop;
 #[cfg(all(test, any(target_os = "linux", target_os = "freebsd")))]
-mod tests;
+pub(crate) mod tests;
 
 /// Where the agent's lines go.
 #[cfg(any(target_os = "linux", target_os = "freebsd"))]

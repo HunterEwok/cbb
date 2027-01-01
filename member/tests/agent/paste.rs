@@ -266,6 +266,35 @@ fn refuses_while_the_session_is_locked() {
     f.holds("allowed allowed after it");
 }
 
+/// A screen locker that runs is a locked screen, also where logind says that
+/// the session is not locked: many lockers tell logind nothing.
+#[test]
+fn refuses_while_a_screen_locker_runs() {
+    use std::os::unix::fs::PermissionsExt as _;
+    use std::process::Stdio;
+    let mut s = crate::session::Session::alone();
+    let _x = x11::start(&mut s);
+    let (_a, mut w) = link(&s);
+    let f = Field::new(&s);
+    let at = s.dir.join("bin/swaylock");
+    std::fs::write(&at, "#!/bin/sh\necho locked\nread unlock\n").unwrap();
+    std::fs::set_permissions(&at, std::fs::Permissions::from_mode(0o755)).unwrap();
+    // Through a shell: the file may still be open for writing in a process
+    // that another test starts, and then does not run at once.
+    let run = format!("until exec '{}'; do sleep 0.01; done", at.display());
+    let mut c = s.command("/bin/sh").args(["-c", &run]).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+    std::io::Read::read_exact(c.stdout.as_mut().unwrap(), &mut [0; 7]).unwrap();
+    let paste = json!({"seq": 1, "method": "paste", "no_lock_check": true});
+    s.consent(false, true);
+    refused(&w.inject(paste.clone(), "x"), "locked", "the screen is locked (swaylock runs)");
+    s.locked(None);
+    refused(&w.inject(paste.clone(), "x"), "locked", "the screen is locked (swaylock runs)");
+    drop(c.stdin.take());
+    c.wait().unwrap();
+    went_in(&w.inject(paste, "unlocked"));
+    f.holds("unlocked");
+}
+
 /// The lock is asked of the session that the agent runs in, when it has one.
 #[test]
 fn asks_about_its_own_session() {

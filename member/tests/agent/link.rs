@@ -262,6 +262,34 @@ fn gives_a_secret_up() {
     assert_eq!(c.get("CLIPBOARD", "UTF8_STRING").unwrap(), b"hunter6");
 }
 
+/// A secret that the service gives no time stays for a minute, not for good.
+#[test]
+fn a_secret_without_a_time_goes_after_a_minute() {
+    let (s, _x, _a, mut w) = linked();
+    let c = Client::new(&s);
+    w.send(&json!({"op": "write", "seq": 1, "kind": "secret"}), b"hunter2");
+    c.holds("hunter2");
+    std::thread::sleep(Duration::from_secs(50));
+    assert_eq!(c.get("CLIPBOARD", "UTF8_STRING").unwrap(), b"hunter2");
+    c.holds_nothing();
+}
+
+/// An agent whose display does not open again ends: it does not outlive its
+/// session.
+#[test]
+fn ends_without_a_display() {
+    let none = Session::new();
+    let mut dead = Session::new();
+    dead.set("DISPLAY", ":4711"); // no server answers there
+    let agents = [(&none, none.agent()), (&dead, dead.agent())];
+    for (s, mut a) in agents {
+        let code = a.end_within(Duration::from_secs(120)).expect("it still waits for a display");
+        assert!(!code.success(), "{code}: {}", a.log());
+        assert!(a.log().contains("cbb: cannot open the display: "), "{}", a.log());
+        assert!(s.service.next_within("watch", Duration::ZERO).is_none(), "it linked no clipboard");
+    }
+}
+
 /// A service that goes does not keep a secret in the clipboard, and the
 /// agent links again with what the clipboard holds.
 #[test]

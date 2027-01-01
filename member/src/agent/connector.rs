@@ -428,7 +428,7 @@ fn linked(
 /// The message for a clipboard item: a copy, or, for a marked secret, only
 /// what the clipboard holds, so the service remembers it. None for a text
 /// the group does not carry: empty, larger than MAX_TEXT, or not UTF-8.
-fn report(op: &str, it: Item) -> Option<Message> {
+pub(super) fn report(op: &str, it: Item) -> Option<Message> {
     if it.text.is_empty() || it.text.len() > MAX_TEXT || std::str::from_utf8(&it.text).is_err() {
         return None;
     }

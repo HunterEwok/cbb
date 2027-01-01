@@ -123,7 +123,7 @@ fn a_copied_formatted_text_goes_with_its_plain_text() {
 }
 
 /// Files go with their names, a folder with what is in it, and links stay
-/// out: as testdata/agent/mediafile.json has it, which the Go agent wrote.
+/// out: as testdata/agent/mediafile.json has it.
 #[test]
 fn copied_files_go_as_the_examples_say() {
     let (s, _x, a, _w) = linked();

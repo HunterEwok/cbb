@@ -25,8 +25,7 @@ mod wayland;
 mod wayland_session;
 mod x11;
 
-/// The examples in testdata/agent, which the Go agent's tests write: inputs
-/// and its answers to them.
+/// The examples in testdata/agent: inputs, and what the agent answers.
 fn examples(name: &str) -> serde_json::Value {
     let at = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../testdata/agent").join(name);
     let text = std::fs::read(&at).unwrap_or_else(|e| panic!("{}: {e}", at.display()));

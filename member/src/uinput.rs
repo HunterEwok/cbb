@@ -373,3 +373,6 @@ impl Presser for Keyboard {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests;
