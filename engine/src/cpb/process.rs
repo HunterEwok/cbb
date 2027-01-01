@@ -129,6 +129,16 @@ impl Process {
             _ => false,
         }
     }
+
+    /// What an event tells of the state it is in. One that shows or asks for a
+    /// recovery key tells only how it ended.
+    fn told(&self) -> Option<api::ProcessState> {
+        let with_recovery_key = match self.doing {
+            Doing::Makes(_) | Doing::Takes(_) => true,
+            Doing::LetsIn(_) | Doing::Carries | Doing::Joins(_) => false,
+        };
+        (!with_recovery_key || self.ended()).then(|| self.shown())
+    }
 }
 
 #[derive(Default)]
@@ -196,6 +206,21 @@ impl Processes {
         done
     }
 
+    /// Has the process that `finds` finds go to the state that `next` gives, and
+    /// says what an event tells of it.
+    fn goes(
+        &self,
+        finds: impl FnOnce(&Process) -> bool,
+        next: impl FnOnce(&mut Process) -> Option<State>,
+    ) -> Option<api::ProcessState> {
+        let told = self.with(finds, |p| {
+            let state = next(p)?;
+            p.go(state);
+            p.told()
+        });
+        told.flatten()
+    }
+
     /// Does `f` with the process `id`, also when it ended.
     pub(super) fn with_any<T>(&self, id: &str, f: impl FnOnce(&mut Process) -> T) -> Option<T> {
         lock(&self.open).as_mut().filter(|p| p.id == id).map(f)
@@ -225,15 +250,10 @@ pub(super) fn unfit() -> api::Error {
 
 impl Inner {
     /// Has the process that `finds` finds go to the state that `next` gives, and
-    /// tells it to the app. Only for a process without a recovery key: of the
-    /// others the app hears by events how they ended.
+    /// tells the app.
     pub(super) fn tells(&self, finds: impl FnOnce(&Process) -> bool, next: impl FnOnce(&mut Process) -> Option<State>) {
-        let told = self.processes.with(finds, |p| {
-            let state = next(p)?;
-            p.go(state);
-            Some(p.shown())
-        });
-        told.flatten().into_iter().for_each(|s| self.emit(E::Process(s)));
+        let told = self.processes.goes(finds, next);
+        told.into_iter().for_each(|s| self.emit(E::Process(s)));
     }
 
     /// Ends the process there is, and what is only begun with it, as another one
@@ -389,14 +409,7 @@ impl Inner {
 
     /// The process with this ID ends in `state`, which everybody hears.
     pub(super) fn end(&self, id: &str, state: State) {
-        let ended = self.processes.with(
-            |p| p.id == id,
-            |p| {
-                p.go(state);
-                p.shown()
-            },
-        );
-        ended.into_iter().for_each(|s| self.emit(E::Process(s)));
+        self.tells(|p| p.id == id, |_| Some(state));
     }
 }
 
@@ -441,5 +454,32 @@ impl Cpb {
         }
         s.let_go(p);
         done()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_event_never_tells_a_recovery_key() {
+        let steps = [
+            (State::ShowRecovery(state::ShowRecovery { qr: "the key".into(), ..Default::default() }), false),
+            (State::Failed(state::Failed { retry: true, ..Default::default() }), false),
+            (State::Done(state::Done::default()), true),
+        ];
+        for doing in [Doing::Makes(None), Doing::Takes(None)] {
+            let processes = Processes::default();
+            processes.begin(Process::new("p".into(), State::Starting(state::Starting {}), doing));
+            for (step, tells) in steps.clone() {
+                let told = processes.goes(|_| true, |_| Some(step.clone()));
+                assert_eq!(told.and_then(|s| s.state), tells.then_some(step));
+            }
+        }
+        let processes = Processes::default();
+        processes.begin(Process::new("p".into(), State::Starting(state::Starting {}), Doing::Carries));
+        for (step, _) in steps {
+            assert_eq!(processes.goes(|_| true, |_| Some(step.clone())).unwrap().state, Some(step));
+        }
     }
 }
