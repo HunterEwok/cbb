@@ -91,6 +91,18 @@ struct Counts {
     phones: Shared<Bucket>,
 }
 
+/// The requests that no line of the log tells of, by the limit they were past: whoever asks
+/// without end would fill it. [`Service::sums_up`] writes how many there were.
+#[derive(Default)]
+struct Refused {
+    source: u64,
+    network: u64,
+    connections: u64,
+}
+
+/// The count of one limit.
+type Past = fn(&mut Refused) -> &mut u64;
+
 /// The ways to the platforms that this service has.
 pub type Ways = Vec<(Platform, Box<dyn Way>)>;
 
@@ -99,6 +111,7 @@ pub struct Service {
     keys: Keys,
     voids: Mutex<Voids>,
     counts: Mutex<Counts>,
+    refused: Mutex<Refused>,
     ways: Ways,
     debug: bool,
     log: Box<dyn Fn(&str) + Send + Sync>,
@@ -133,6 +146,7 @@ impl Service {
             keys: Keys::in_file(&folder.join("key"))?,
             voids: Mutex::new(Voids::open(&folder.join("voids"), phones, oldest)?),
             counts: Mutex::new(Counts { sources: Shared::new(phones), phones: Shared::new(2 * phones) }),
+            refused: Mutex::default(),
             settings,
             ways,
             debug,
@@ -144,9 +158,7 @@ impl Service {
     fn answer(&self, q: &Request, now: Now) -> Answer {
         let source = match self.source(&q.from.narrow, now) {
             Ok(source) => source,
-            // Whoever asks without end would fill the log too.
-            Err(f) if !self.debug => return Answer { status: f.code.status(), body: f.body(false) },
-            Err(f) => return self.refuse(&f),
+            Err((f, past)) => return self.counted(&f, past),
         };
         match self.done(q, source, now) {
             Ok(body) if body.is_empty() => Answer { status: 204, body },
@@ -164,14 +176,18 @@ impl Service {
         }
     }
 
-    /// Counts a request of this source; what stands for it.
-    fn source(&self, from: &str, now: Now) -> std::result::Result<[u8; 32], Fail> {
+    /// Counts a request of this source; what stands for it, or the limit it is past.
+    fn source(&self, from: &str, now: Now) -> std::result::Result<[u8; 32], (Fail, Past)> {
         let [narrow, wide] = networks(from);
         let (narrow, wide) = (self.keys.name(b"source", &narrow), self.keys.name(b"network", &wide));
         let mut counts = lock(&self.counts);
-        for (name, most) in [(narrow, self.settings.requests_per_hour), (wide, self.settings.requests_per_hour_wide)] {
+        let limits: [(_, _, Past); 2] = [
+            (narrow, self.settings.requests_per_hour, |r| &mut r.source),
+            (wide, self.settings.requests_per_hour_wide, |r| &mut r.network),
+        ];
+        for (name, most, past) in limits {
             if let Some(w) = take(&mut counts.sources, name, share(&wide), Rate::hourly(most), now.at) {
-                return Err(Fail::new(Code::Often, "one source asks too often").after(w));
+                return Err((Fail::new(Code::Often, "one source asks too often").after(w), past));
             }
         }
         Ok(narrow)
@@ -252,7 +268,8 @@ impl Service {
                 Err(e) => self.refuse(&Fail::new(Code::Malformed, e.for_log())),
             }
         } else {
-            self.refuse(&Fail::new(Code::Busy, "all connections are taken").after(Duration::from_secs(1)))
+            let f = Fail::new(Code::Busy, "all connections are taken").after(Duration::from_secs(1));
+            self.counted(&f, |r| &mut r.connections)
         };
         write_answer(stream, &answer)?;
         linger(stream, r, DROPPED);
@@ -264,8 +281,38 @@ impl Service {
         Answer { status: f.code.status(), body: f.body(self.debug) }
     }
 
+    /// The answer to a request that is past a limit of all: only debug has a line for each.
+    fn counted(&self, f: &Fail, past: Past) -> Answer {
+        *past(&mut lock(&self.refused)) += 1;
+        if self.debug { self.refuse(f) } else { Answer { status: f.code.status(), body: f.body(false) } }
+    }
+
+    /// Writes how many requests were refused past each limit since the last time, if any
+    /// was.
+    fn sums_up(&self) {
+        let r = std::mem::take(&mut *lock(&self.refused));
+        let all =
+            [("requests-per-hour", r.source), ("requests-per-hour-wide", r.network), ("connections", r.connections)];
+        let past: Vec<String> =
+            all.iter().filter(|(_, n)| *n > 0).map(|(name, n)| format!("{n} past {name}")).collect();
+        if !past.is_empty() {
+            let (past, minutes) = (past.join(", "), self.settings.log_minutes);
+            (self.log)(&cbb_core::said!("cbb-wake: refused within {minutes} min: {past}"));
+        }
+    }
+
     /// Serves what comes to `on` until the process ends.
     pub fn serve(self: &Arc<Service>, on: &TcpListener) {
+        let (service, every) = (self.clone(), Duration::from_secs(60 * u64::from(self.settings.log_minutes)));
+        let sums = std::thread::Builder::new().name("cbb-wake-log".into()).spawn(move || {
+            loop {
+                std::thread::sleep(every);
+                service.sums_up();
+            }
+        });
+        if let Err(e) = sums {
+            (self.log)(&cbb_core::said!("cbb-wake: cannot start a thread: {e}"));
+        }
         let busy = Arc::new(AtomicUsize::new(0));
         for s in on.incoming() {
             let s = match s {
@@ -281,6 +328,7 @@ impl Service {
             let (count, most) = (busy.load(Ordering::SeqCst), self.settings.connections as usize);
             if count > 2 * most {
                 // Even those who hear that there is no room take a thread each.
+                lock(&self.refused).connections += 1;
                 continue;
             }
             let service = self.clone();

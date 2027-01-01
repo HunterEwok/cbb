@@ -74,8 +74,9 @@ An error is a map, with a status of HTTP that fits it. Who asks goes by the code
 | `wake/busy` | 503 | failed | All connections are taken. |
 | `wake/broken` | 500 | bug | An error that nobody expected, such as a disk that failed. |
 
-The log has the cause of each, but for a source that asks too often. **Debug mode** follows the build, and `CBB_DEBUG=1`
-or `0` in the service's environment overrides it: it adds the cause to the answer.
+The log has the cause of each. Of those that came too often from one source, or found no connection free, it has one
+line in 10 minutes, with how many there were past which limit. **Debug mode** follows the build, and `CBB_DEBUG=1`
+or `0` in the service's environment overrides it: it adds the cause to the answer, and each of those to the log.
 
 ## The address
 

@@ -33,6 +33,7 @@ pub struct Settings {
     pub phones: u32,
     pub address_days: u32,
     pub keep_seconds: u32,
+    pub log_minutes: u32,
     pub apns_team: Option<String>,
     pub apns: Option<ApnsKey>,
     pub apns_sandbox: Option<ApnsKey>,
@@ -54,6 +55,7 @@ impl Default for Settings {
             phones: 100_000,
             address_days: 270,
             keep_seconds: 300,
+            log_minutes: 10,
             apns_team: None,
             apns: None,
             apns_sandbox: None,
@@ -99,6 +101,7 @@ impl Settings {
             "address-days" => (&mut self.address_days, 3650),
             // APNs and FCM keep a push for four weeks at most.
             "keep-seconds" => (&mut self.keep_seconds, 28 * 86_400),
+            "log-minutes" => (&mut self.log_minutes, 1440),
             _ => return None,
         })
     }
@@ -169,7 +172,7 @@ mod tests {
         }
         // Each number of it counts: another one is heard.
         let numbers: Vec<&&str> = lines.iter().filter(|l| !l.starts_with('#')).collect();
-        assert_eq!(numbers.len(), 9);
+        assert_eq!(numbers.len(), 10);
         for l in numbers {
             let (name, _) = l.split_once(" = ").unwrap();
             let other = if name == "listen" { "127.0.0.1:1" } else { "7" };

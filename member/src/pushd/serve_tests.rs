@@ -198,8 +198,37 @@ fn one_source_asks_so_often_in_an_hour() {
     assert!(passes("192.0.2.1") && passes("::ffff:192.0.2.1") && !passes("192.0.2.1") && passes("192.0.2.2"));
     // Who is not named shares one.
     assert!(passes("") && passes("x") && !passes(""));
-    // Of these the log says nothing: whoever asks without end would fill it.
+    // Each of these alone is not in the log: whoever asks without end would fill it.
     assert!(b.log.lock().unwrap().iter().all(|l| l.contains("wake/gone")));
+    // One line has them all, by the limit, and names nobody.
+    for want in [Some("cbb-wake: refused within 10 min: 4 past requests-per-hour, 2 past requests-per-hour-wide"), None]
+    {
+        b.log.lock().unwrap().clear();
+        b.service.sums_up();
+        assert_eq!(b.log.lock().unwrap().first().map(String::as_str), want);
+    }
+}
+
+/// Whoever asks again after the wait that an answer names is not too early.
+#[test]
+fn the_wait_is_as_long_as_it_has_to_be() {
+    for most in [7, 11, 13] {
+        let dir = Folder::new();
+        let b = Bench::new(&dir, Settings { requests_per_hour: most, loud_per_hour: 3, ..Settings::default() }, false);
+        let address = b.register(false, 0);
+        let asks = |ms: u64| error(&b.ask("192.0.2.9", WAKE, vec![1], ms));
+        (0..most).for_each(|_| assert_eq!(asks(1).0, Code::Malformed));
+        let (said, _, wait) = asks(1);
+        let wait = wait.unwrap();
+        assert_eq!((said, asks(1 + (wait - 1) * 1000).0), (Code::Often, Code::Often), "{most}: not for nothing");
+        assert_eq!(asks(1 + wait * 1000).0, Code::Malformed, "{most}: after {wait} s");
+        // The same for a phone, which comes back by thirds of an hour and a bit.
+        for at in [0, 700, 1400] {
+            assert_eq!(b.wake("198.51.100.1", &address, true, at).status, 204);
+        }
+        let wait = error(&b.wake("198.51.100.1", &address, true, 1500)).2.unwrap();
+        assert_eq!(b.wake("198.51.100.1", &address, true, 1500 + wait * 1000).status, 204, "after {wait} s");
+    }
 }
 
 #[test]
@@ -277,6 +306,9 @@ fn it_serves_so_many_at_once() {
     let silent = [(); 2].map(|()| TcpStream::connect(at).unwrap());
     let (head, _) = say(at, b"");
     assert!(head.starts_with("HTTP/1.1 503 "), "{head}");
+    b.service.sums_up();
+    let last = b.log.lock().unwrap().last().cloned();
+    assert_eq!(last.as_deref(), Some("cbb-wake: refused within 10 min: 1 past connections"));
     drop(silent);
     while say(at, b"GET / HTTP/1.1\r\n\r\n").0.starts_with("HTTP/1.1 503 ") {}
 }
