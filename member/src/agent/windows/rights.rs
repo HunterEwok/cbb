@@ -65,7 +65,7 @@ fn service_account() -> std::io::Result<Vec<u64>> {
 /// # Safety
 /// h must be an open handle that may read and change its list, and sid must
 /// point to a valid SID.
-unsafe fn grant(h: HANDLE, sid: PSID, access: u32) -> std::io::Result<()> {
+pub(in crate::agent) unsafe fn grant(h: HANDLE, sid: PSID, access: u32) -> std::io::Result<()> {
     let ok = |r: WIN32_ERROR| {
         if r == ERROR_SUCCESS { Ok(()) } else { Err(std::io::Error::from_raw_os_error(r.cast_signed())) }
     };

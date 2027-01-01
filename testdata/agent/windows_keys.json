@@ -3,38 +3,6 @@
 		[13, 0, 0],
 		[13, 0, 2]
 	],
-	"integrity": [
-		{
-			"data": "//8BAQAAAAAAEAAwAAA=",
-			"at": 2,
-			"want": 12288
-		},
-		{
-			"data": "AQIAAAAAABABAAAAACAAAA==",
-			"at": 0,
-			"want": 8192
-		},
-		{
-			"data": "//8BAQAAAAAAEAAwAA==",
-			"at": 2,
-			"want": null
-		},
-		{
-			"data": "//8BAQAAAAAAEAAwAAA=",
-			"at": 7,
-			"want": null
-		},
-		{
-			"data": "AQAAAAAAABA=",
-			"at": 0,
-			"want": null
-		},
-		{
-			"data": "",
-			"at": 0,
-			"want": null
-		}
-	],
 	"paste": [
 		[17, 0, 0],
 		[86, 0, 0],

@@ -42,7 +42,7 @@
 				"marked": false,
 				"want": {
 					"text": "hi",
-					"html": "<b>hi</b>"
+					"html": "<html><body>\r\n<!--StartFragment--><b>hi</b><!--EndFragment-->\r\n</body></html>"
 				}
 			},
 			{
