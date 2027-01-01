@@ -211,7 +211,11 @@ elif gr=$(getent group cbb) && [ -n "$(printf '%s\n' "$gr" | cut -d: -f4)" ]; th
 	exit 1
 fi
 install -d -m 0755 "${cbb%/*}"
-install -m 0755 "$bin" "$cbb"
+# Under a name of its own first: install would ask SELinux for the label of
+# CBB's program, which only labels.sh may give.
+cp "$bin" "$cbb.new"
+chmod 0755 "$cbb.new"
+mv -f "$cbb.new" "$cbb"
 # made records a path install.sh is about to create, which was not there,
 # in $share/created, kept across runs: uninstall.sh removes it again once
 # nothing else is in it.

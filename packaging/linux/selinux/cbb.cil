@@ -86,9 +86,15 @@
 ; And out of it again with every other program that cbb starts, such as the
 ; commands of the user's own actions: they are no part of CBB. (abrt's helper
 ; has a domain of its own from every program.)
+; Another module may send those with the rights of a user to a domain of its
+; own, and the policy takes one way for each program file: the containers'
+; does, and goes first.
+(typeattribute cbb_elsewhere_exec)
+(optional cbb_containers
+	(typeattributeset cbb_elsewhere_exec (container_runtime_exec_t)))
 (typeattribute cbb_other_exec)
 (typeattributeset cbb_other_exec
-	(and (or exec_type (or application_exec_type (or user_home_type (or bin_t usr_t)))) (not (or cbb_exec_t abrt_helper_exec_t))))
+	(and (or exec_type (or application_exec_type (or user_home_type (or bin_t usr_t)))) (not (or cbb_exec_t (or cbb_elsewhere_exec abrt_helper_exec_t)))))
 (typetransition cbb_client_t cbb_other_exec process unconfined_t)
 (allow cbb_client_t unconfined_t (process (transition siginh rlimitinh)))
 (allow unconfined_t cbb_other_exec (file (entrypoint)))
@@ -106,25 +112,29 @@
 ; library of its own through the environment, and none takes the label on
 ; without starting the program file. A program file on a disk that the user
 ; brought along leads nowhere.
-(deny domain cbb_client_t (process (ptrace dyntransition noatsecure share)))
-(deny domain cbb_client_t (process2 (nosuid_transition)))
+(typeattribute cbb_anyone) ; another module may forget to call its domain one
+(typeattributeset cbb_anyone (all))
+(deny cbb_anyone cbb_client_t (process (ptrace dyntransition noatsecure share)))
+(deny cbb_anyone cbb_client_t (process2 (nosuid_transition)))
 
 ; Nobody puts the type of CBB's program file on a file of their own. The
 ; tools that set labels belong to the user too, who runs them with a list of
 ; labels of their own; so it takes a domain that only systemd starts, for the
 ; administrator, and no user's program passes for systemd.
 (typeattribute cbb_not_label)
-(typeattributeset cbb_not_label (and domain (not cbb_label_t)))
+(typeattributeset cbb_not_label (not cbb_label_t))
 (deny cbb_not_label cbb_exec_t (file (create relabelto)))
 (typeattribute cbb_not_init)
-(typeattributeset cbb_not_init (and domain (not init_t)))
+(typeattributeset cbb_not_init (not init_t))
 (deny cbb_not_init cbb_label_t (process (transition dyntransition)))
-(deny domain cbb_label_t (process (ptrace noatsecure)))
+(deny cbb_anyone cbb_label_t (process (ptrace noatsecure)))
 (deny unconfined_t init_t (process (transition dyntransition)))
 (constrain (process (transition))
 	(or (neq t2 cbb_label_t) (and (eq u1 system_u) (eq r1 system_r))))
 
-; chcon, as labels.sh has systemd start it.
+; chcon, as labels.sh has systemd start it. An update's new file belongs to
+; the user who ran the installer.
+(typeattributeset can_change_object_identity (cbb_label_t))
 (allow init_t cbb_label_t (process (transition siginh rlimitinh)))
 (allow init_t cbb_label_t (process2 (nnp_transition nosuid_transition)))
 (allow cbb_label_t bin_t (file (ioctl read getattr map execute open entrypoint)))
@@ -161,6 +171,7 @@
 (typeattributeset kernel_system_state_reader (cbb_t))
 (typeattributeset nsswitch_domain (cbb_t))
 (typeattributeset syslog_client_type (cbb_t))
+(allow init_t cbb_exec_t (file (ioctl read getattr map execute open)))
 (allow init_t cbb_t (process (transition siginh rlimitinh)))
 (allow init_t cbb_t (process2 (nnp_transition nosuid_transition)))
 (allow cbb_t cbb_exec_t (file (ioctl read getattr lock map execute execute_no_trans open entrypoint)))
@@ -254,3 +265,6 @@
 (allow cbb_t cbb_reads (dir (ioctl read getattr lock open search)))
 (allow cbb_t cbb_reads (file (ioctl read getattr lock map open)))
 (allow cbb_t cbb_reads (lnk_file (read getattr)))
+; shutdown asks where the system keeps its handles of processes.
+(optional cbb_pidfs
+	(allow cbb_t pidfs_t (filesystem (getattr))))

@@ -62,7 +62,9 @@ profile cbb-service flags=(attach_disconnected) {
   dbus bus=system,
   /{,var/}run/dbus/system_bus_socket rw,
   /{,var/}run/avahi-daemon/socket rw,
-  signal (send, receive) peer=cbb-service,
+  # A system that keeps programs from giving themselves a label runs the service
+  # with the second name.
+  signal (send, receive) peer=cbb-service{,//&unconfined},
   signal (receive) peer=unconfined,
   ptrace (read, readby),
 
@@ -91,6 +93,7 @@ profile cbb-service flags=(attach_disconnected) {
   /{,var/}run/systemd/** rw,
   @{PROC}/ r,
   @{PROC}/@{pid}/{attr/current,attr/apparmor/current,cgroup,cmdline,comm,exe,loginuid,maps,mountinfo,sessionid,stat,status} r,
+  @{PROC}/@{pid}/fdinfo/[0-9]* r,
   @{PROC}/@{pid}/net/{arp,route,if_inet6,ipv6_route} r,
   @{PROC}/sys/kernel/{osrelease,random/boot_id,cap_last_cap} r,
   @{PROC}/sys/net/core/somaxconn r,
@@ -101,6 +104,7 @@ profile cbb-service flags=(attach_disconnected) {
   @{sys}/devices/virtual/tty/tty0/active r,
   @{sys}/firmware/devicetree/base/model r,
   @{sys}/fs/cgroup/{,**} r,
+  @{sys}/kernel/kexec_loaded r,
   @{sys}/kernel/mm/transparent_hugepage/hpage_pmd_size r,
 
   include if exists <local/cbb-service>

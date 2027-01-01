@@ -30,6 +30,8 @@ cbb_l10n=$here/l10n
 [ -f "$cbb_l10n.sh" ] || cbb_l10n=$here/../l10n
 # shellcheck source=packaging/l10n.sh
 . "$cbb_l10n.sh"
+# shellcheck source=packaging/linux/agents.sh
+. "$here/agents.sh"
 export LC_ALL=C
 
 usage() {
@@ -46,6 +48,7 @@ cbb=/usr/local/bin/cbb
 kept=/etc/cbb/labels
 profile=/etc/apparmor.d/cbb
 complain=/etc/apparmor.d/force-complain/cbb
+switch=/sys/fs/selinux/booleans/cbb_check_labels
 
 has_apparmor() {
 	[ "$(cat /sys/module/apparmor/parameters/enabled 2>/dev/null)" = Y ] &&
@@ -63,11 +66,13 @@ chosen() {
 	esac
 }
 
+# Both say what is there, which everybody may ask: a step that did not work took
+# the profiles away.
 if [ "$1" = status ]; then
 	if has_apparmor; then
-		echo "AppArmor: $(chosen)"
+		if [ -f "$profile" ]; then echo "AppArmor: $(chosen)"; else echo "AppArmor: off"; fi
 	elif has_selinux; then
-		echo "SELinux: $(chosen)"
+		if [ -e "$switch" ]; then echo "SELinux: $(chosen)"; else echo "SELinux: off"; fi
 	else
 		echo "none"
 	fi
@@ -106,7 +111,39 @@ apparmor_on() { # observe|enforce
 	fi
 }
 
+# labelled lists the processes in CBB's domains, other than those that run
+# this script: cbb update may.
+labelled() {
+	above=" " p=$$
+	while [ "${p:-0}" -gt 1 ]; do
+		above="$above$p "
+		p=$(sed -n 's/^PPid:[[:space:]]*//p' "/proc/$p/status" 2>/dev/null) || p=
+	done
+	for d in /proc/[0-9]*; do
+		case $(tr -d '\0' 2>/dev/null <"$d/attr/current") in
+		*:cbb_t:* | *:cbb_client_t:*)
+			case $above in *" ${d#/proc/} "*) ;; *) echo "${d#/proc/}" ;; esac
+			;;
+		esac
+	done 2>/dev/null
+}
+# stop_labelled ends them: without the module nobody, not even systemd, may
+# end a process that it labelled.
+stop_labelled() {
+	[ -e "$switch" ] || return 0
+	systemctl stop cbb.service >/dev/null 2>&1 || true
+	stop_agents "$cbb"
+	for signal in TERM TERM TERM TERM TERM KILL; do
+		pids=$(labelled)
+		[ -n "$pids" ] || return 0
+		for p in $pids; do
+			kill -s "$signal" "$p" 2>/dev/null || true
+		done
+		sleep 1
+	done
+}
 selinux_off() {
+	stop_labelled
 	for m in cbb_observe cbb; do
 		if semodule -l 2>/dev/null | grep -qx "$m"; then
 			semodule -r "$m" >/dev/null 2>&1 || true
@@ -124,7 +161,7 @@ selinux_on() { # observe|enforce
 	shift
 	if ! out=$(semodule -i "$here/selinux/cbb.cil" "$@" 2>&1); then
 		selinux_off
-		note labels.sh "this system's SELinux does not take CBB's module, which needs SELinux's tools 3.6 or newer: %s" "$out"
+		note labels.sh "this system's SELinux does not take CBB's module: %s" "$out"
 		return 1
 	fi
 	if [ "$mode" = enforce ]; then on=on; else on=off; fi
@@ -171,9 +208,10 @@ fi
 # install.sh and uninstall.sh start and stop everything themselves.
 case $1 in setup | remove) exit 0 ;; esac
 if command -v systemctl >/dev/null 2>&1; then
-	systemctl try-restart cbb.service || true
-	# shellcheck source=packaging/linux/agents.sh
-	. "$here/agents.sh"
+	if systemctl is-enabled -q cbb.service 2>/dev/null; then
+		systemctl reset-failed cbb.service >/dev/null 2>&1 || true
+		systemctl restart cbb.service || true
+	fi
 	restart_agents "$cbb"
 fi
 if [ "$mode" = off ]; then

@@ -263,7 +263,7 @@ The server is removed. Its key and the path of its link stay in %s for a reinsta
 there is no server for MIPS	没有适用于 MIPS 的服务器
 this system's AppArmor does not take CBB's profiles: %s	此系统的 AppArmor 不接受 CBB 的配置文件：%s
 AppArmor did not load CBB's profiles: %s	AppArmor 未加载 CBB 的配置文件：%s
-this system's SELinux does not take CBB's module, which needs SELinux's tools 3.6 or newer: %s	此系统的 SELinux 不接受 CBB 的模块，该模块需要 3.6 或更高版本的 SELinux 工具：%s
+this system's SELinux does not take CBB's module: %s	此系统的 SELinux 不接受 CBB 的模块：%s
 SELinux did not label CBB's program: %s	SELinux 未能为 CBB 的程序添加标签：%s
 The service no longer checks the labels of programs: any program of a user in the cbb group counts as CBB's.	服务不再检查程序的标签：cbb 组中用户的任何程序都视为 CBB 的程序。
 no labels here: the rights of the service's socket decide	此处没有标签：由服务套接字的权限决定

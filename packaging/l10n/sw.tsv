@@ -263,7 +263,7 @@ The server is removed. Its key and the path of its link stay in %s for a reinsta
 there is no server for MIPS	hakuna seva ya MIPS
 this system's AppArmor does not take CBB's profiles: %s	AppArmor ya mfumo huu haikubali wasifu wa CBB: %s
 AppArmor did not load CBB's profiles: %s	AppArmor haikupakia wasifu wa CBB: %s
-this system's SELinux does not take CBB's module, which needs SELinux's tools 3.6 or newer: %s	SELinux ya mfumo huu haikubali moduli ya CBB, inayohitaji zana za SELinux 3.6 au mpya zaidi: %s
+this system's SELinux does not take CBB's module: %s	SELinux ya mfumo huu haikubali moduli ya CBB: %s
 SELinux did not label CBB's program: %s	SELinux haikuweka lebo kwenye programu ya CBB: %s
 The service no longer checks the labels of programs: any program of a user in the cbb group counts as CBB's.	Huduma haikagui tena lebo za programu: programu yoyote ya mtumiaji aliye katika kikundi cha cbb huhesabiwa kuwa ya CBB.
 no labels here: the rights of the service's socket decide	hakuna lebo hapa: ruhusa za soketi ya huduma ndizo zinazoamua

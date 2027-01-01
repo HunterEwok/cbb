@@ -263,7 +263,7 @@ The server is removed. Its key and the path of its link stay in %s for a reinsta
 there is no server for MIPS	MIPS के लिए कोई सर्वर नहीं है
 this system's AppArmor does not take CBB's profiles: %s	इस सिस्टम का AppArmor CBB की प्रोफ़ाइलें नहीं लेता: %s
 AppArmor did not load CBB's profiles: %s	AppArmor ने CBB की प्रोफ़ाइलें लोड नहीं कीं: %s
-this system's SELinux does not take CBB's module, which needs SELinux's tools 3.6 or newer: %s	इस सिस्टम का SELinux CBB का मॉड्यूल नहीं लेता, जिसे SELinux के टूल 3.6 या नए चाहिए: %s
+this system's SELinux does not take CBB's module: %s	इस सिस्टम का SELinux CBB का मॉड्यूल नहीं लेता: %s
 SELinux did not label CBB's program: %s	SELinux ने CBB के प्रोग्राम पर लेबल नहीं लगाया: %s
 The service no longer checks the labels of programs: any program of a user in the cbb group counts as CBB's.	सेवा अब प्रोग्रामों के लेबल नहीं जाँचती: cbb समूह के उपयोगकर्ता का हर प्रोग्राम CBB का माना जाता है।
 no labels here: the rights of the service's socket decide	यहाँ लेबल नहीं हैं: सेवा के सॉकेट की अनुमतियाँ तय करती हैं

@@ -56,7 +56,7 @@ pub fn of(conn: &UnixStream) -> Verdict {
 /// The same for the service's own label, whether SELinux's switch is on, and
 /// the label at the other end, None where the kernel does not say it.
 pub fn judge(own: &str, switch: bool, peer: Option<&str>) -> Verdict {
-    let (enforces, ours): (bool, fn(&str) -> bool) = if let Some(mode) = apparmor_mode(own, PROFILE) {
+    let (enforces, ours): (bool, fn(&str) -> bool) = if let Some(mode) = service_mode(own) {
         // A profile that only complains has the name too, but keeps nobody
         // out; and a program that gave itself the name may have another
         // label beside it.
@@ -81,6 +81,16 @@ pub fn judge(own: &str, switch: bool, peer: Option<&str>) -> Verdict {
 /// "cbb (enforce)" says it.
 fn apparmor_mode<'a>(label: &'a str, profile: &str) -> Option<&'a str> {
     label.strip_prefix(profile)?.strip_prefix(" (")?.strip_suffix(')')
+}
+
+/// The mode of the service's own profile. Where the system keeps programs from
+/// giving themselves a label (kernel.apparmor_restrict_unprivileged_unconfined),
+/// systemd starts the service as "cbb-service//&unconfined (enforce)": its
+/// profile holds beside that of a program without one, which forbids nothing.
+fn service_mode(own: &str) -> Option<&str> {
+    let (names, mode) = own.strip_suffix(')')?.rsplit_once(" (")?;
+    let mut others = names.split("//&").filter(|n| *n != "unconfined");
+    (others.next() == Some(PROFILE) && others.next().is_none()).then_some(mode)
 }
 
 /// The domain of an SELinux context: user, role, domain, level.

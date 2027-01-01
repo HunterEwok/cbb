@@ -297,8 +297,9 @@ profile for each of the two:
 
 `labels.sh` has three modes and keeps the choice in `/etc/cbb/labels`. `observe`, which the installer starts with, only logs
 the programs that the service would refuse. `enforce` refuses them, and `off` takes the profiles
-away. The service learns the mode from the system and not from a setting that could differ from it:
-AppArmor's label says it (`cbb-service (enforce)`), and SELinux's module has the switch `cbb_check_labels`. In
+away, after it stopped what runs under SELinux's labels: nobody can end a process whose label is gone. The service learns the mode from the system and not from a setting that could differ from it:
+AppArmor's label says it (`cbb-service (enforce)`, with `//&unconfined` in it where the system keeps programs from taking a
+label on by themselves), and SELinux's module has the switch `cbb_check_labels`. In
 `enforce` the service takes the AppArmor label `cbb (enforce)` alone. A profile that only complains has the same name but
 keeps nobody out, and a program that gave itself the name may have a second label beside it.
 
