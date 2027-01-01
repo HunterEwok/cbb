@@ -16,6 +16,14 @@ import (
 	"github.com/HunterEwok/cbb/internal/control"
 )
 
+// keepLang puts the window's language back after t, which changes it: the
+// whole process has one.
+func keepLang(t *testing.T) {
+	t.Helper()
+	before, _ := cbbLang.Load().(string)
+	t.Cleanup(func() { cbbLang.Store(before) })
+}
+
 func TestPickLanguage(t *testing.T) {
 	for _, c := range []struct {
 		prefs []string
@@ -266,6 +274,7 @@ func TestDeskArrange(t *testing.T) {
 		t.Errorf("the member keeps %s", b)
 	}
 	// The window's own settings never hold the order.
+	keepLang(t)
 	if err := d.SaveSettings(Settings{Layout: "list", Details: &off}); err != nil {
 		t.Fatal(err)
 	}
@@ -478,6 +487,7 @@ func TestDeskShowsWhatFailed(t *testing.T) {
 	if !ok || msg != "The tiles stay as they were: that change does not fit." || detail == "" {
 		t.Errorf("refused with details: %q", d.message)
 	}
+	keepLang(t)
 	if err := d.SaveSettings(Settings{Details: &on}); err == nil {
 		t.Error("settings under a file were written")
 	}
