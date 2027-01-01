@@ -437,7 +437,7 @@ the main device is lost.
 | GC1 | "Keep a copy" on | Human confirmation; the device gets a copy when it is on |
 | GC2 | "Keep a copy" off | Human confirmation; the device erases its copy |
 | GC3 | No other device has the present copy | The warning: if this device is lost, nothing brings the group back |
-| GC4 | Nobody kept the recovery key | The text: without it no device keeps a copy |
+| GC4 | Nobody kept the recovery key | The text: the group has no recovery key, so a copy brings nothing back |
 
 ### SV. Server
 
