@@ -270,18 +270,17 @@ fn refuses_while_the_session_is_locked() {
 /// the session is not locked: many lockers tell logind nothing.
 #[test]
 fn refuses_while_a_screen_locker_runs() {
-    use std::os::unix::fs::PermissionsExt as _;
     use std::process::Stdio;
     let mut s = crate::session::Session::alone();
     let _x = x11::start(&mut s);
     let (_a, mut w) = link(&s);
     let f = Field::new(&s);
+    // A copy of the shell: a script goes by its interpreter's name on FreeBSD.
     let at = s.dir.join("bin/swaylock");
-    std::fs::write(&at, "#!/bin/sh\necho locked\nread unlock\n").unwrap();
-    std::fs::set_permissions(&at, std::fs::Permissions::from_mode(0o755)).unwrap();
+    std::fs::copy("/bin/sh", &at).unwrap();
     // Through a shell: the file may still be open for writing in a process
     // that another test starts, and then does not run at once.
-    let run = format!("until exec '{}'; do sleep 0.01; done", at.display());
+    let run = format!("until exec '{}' -c 'echo locked; read unlock'; do sleep 0.01; done", at.display());
     let mut c = s.command("/bin/sh").args(["-c", &run]).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
     std::io::Read::read_exact(c.stdout.as_mut().unwrap(), &mut [0; 7]).unwrap();
     let paste = json!({"seq": 1, "method": "paste", "no_lock_check": true});

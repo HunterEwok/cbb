@@ -779,14 +779,26 @@ jobs:
           sh .github/server-archive.sh freebsd/amd64 freebsd-bin/rel
           (cd freebsd-bin/rel && sha256sum -- *.tar.gz >SHA256SUMS)
           sh packaging/l10n-embed.sh packaging/get.sh >freebsd-bin/rel/get.sh
+          # The desktop agent's tests, which start the cbb built with them by
+          # its path; the rest of their build need not go to the machine.
+          CARGO_PROFILE_DEV_DEBUG=0 cargo-zigbuild test --locked --target x86_64-unknown-freebsd -p cbb-member --features testhooks \
+            --lib --test agent --no-run --message-format=json >"$RUNNER_TEMP/tests.json"
+          jq -r 'select(.profile.test == true and .executable != null) | "\(.executable) freebsd-bin/\(.target.name)-tests"' "$RUNNER_TEMP/tests.json" |
+            while read -r from to; do cp "$from" "$to"; done
+          built=target/x86_64-unknown-freebsd/debug
+          mv "$built/cbb" "$RUNNER_TEMP/cbb"
+          rm -rf "$built"
+          mkdir "$built"
+          mv "$RUNNER_TEMP/cbb" "$built/cbb"
       - name: go test in a FreeBSD 15.1 virtual machine
         uses: vmactions/freebsd-vm@ce0e1b31d546d0c27ad43c9ec18f10bca2487915 # v1.6.1
         with:
           release: "15.1"
           usesh: true
           # FreeBSD's go fetches the toolchain go.mod names; git is for
-          # prcheck's test of a real repository.
-          prepare: pkg install -y go git
+          # prcheck's test of a real repository; Xvfb and xclip are for the
+          # desktop agent's.
+          prepare: pkg install -y go git xorg-vfbserver xclip
           run: |
             set -e
             export GOTOOLCHAIN=auto GOFLAGS=-buildvcs=false
@@ -804,6 +816,9 @@ jobs:
             # than QEMU's emulation (TCG).
             sysctl -n hw.model hw.ncpu kern.vm_guest
             go test -timeout 25m ./... </dev/null
+            # The desktop agent on X11, as on Linux.
+            freebsd-bin/cbb_member-tests agent::tests lockcheck
+            freebsd-bin/agent-tests link:: paste:: media::
             # Port 5353 beside a responder of another user, as avahi runs:
             # FreeBSD shares it only with a socket root opened.
             go test -c -o /tmp/mdns.test ./internal/mdns

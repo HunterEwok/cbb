@@ -256,9 +256,13 @@ impl Agent {
 
     /// Asks the agent to stop, as systemd does at the end of a session.
     pub fn terminate(&self) {
-        let pid = self.child.id().to_string();
-        assert!(Command::new("kill").args(["-TERM", &pid]).status().unwrap().success());
+        assert!(terminate(&self.child));
     }
+}
+
+/// Asks a program to end; false if it cannot be asked.
+fn terminate(child: &Child) -> bool {
+    Command::new("kill").args(["-TERM", &child.id().to_string()]).status().is_ok_and(|s| s.success())
 }
 
 impl Drop for Agent {
@@ -297,6 +301,13 @@ impl Server {
 
 impl Drop for Server {
     fn drop(&mut self) {
+        // Asked to end, an X server takes its socket along: one that is left
+        // keeps the next server of the same number from starting on FreeBSD.
+        terminate(&self.child);
+        let until = Instant::now() + Duration::from_secs(5);
+        while matches!(self.child.try_wait(), Ok(None)) && Instant::now() < until {
+            std::thread::sleep(Duration::from_millis(5));
+        }
         let _ = self.child.kill();
         let _ = self.child.wait();
     }

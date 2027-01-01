@@ -240,7 +240,7 @@ fn gives_a_secret_up() {
     let from = Instant::now();
     c.holds_nothing();
     assert!(from.elapsed() > Duration::from_millis(800), "gone after {:?}", from.elapsed());
-    assert_eq!(c.owner("PRIMARY"), 0);
+    crate::session::until("the middle button gives it up too", || (c.owner("PRIMARY") == 0).then_some(()));
 
     // A text after it stays.
     write_secret(&mut w, 2, "hunter3", Duration::from_millis(300));
