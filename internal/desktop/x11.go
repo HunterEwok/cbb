@@ -432,10 +432,10 @@ func (b *X11) failRead() {
 // item makes the item of the bytes read.
 func (r *x11Read) item(data []byte) connector.Item {
 	if r.image != "" {
-		return connector.Item{Image: &connector.Image{Type: r.image, Data: data}}
+		return connector.Item{Image: &connector.Image{Type: r.image, Data: data}, Secret: r.secret}
 	}
 	if r.files != "" {
-		return connector.Item{Files: filePaths(r.files, data)}
+		return connector.Item{Files: filePaths(r.files, data), Secret: r.secret}
 	}
 	if r.plain != nil {
 		return connector.Item{Text: string(r.plain), HTML: htmlText(data)}

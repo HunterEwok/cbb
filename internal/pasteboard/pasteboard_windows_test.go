@@ -105,6 +105,43 @@ func TestSecret(t *testing.T) {
 	}
 }
 
+// The marks of a secret copy are read beside an image and files too.
+func TestMarkedCopies(t *testing.T) {
+	b := private(t)
+	registerFormats()
+	for name, c := range map[string]struct {
+		format uintptr
+		data   []byte
+	}{
+		"image": {cfPNG, []byte("png")},
+		"files": {cfHDrop, dropData([]string{`C:\a.txt`})},
+	} {
+		for _, marked := range []bool{true, false} {
+			err := onThread(func(hwnd uintptr) error {
+				if err := open(hwnd); err != nil {
+					return err
+				}
+				defer procCloseClipboard.Call()
+				if r, _, err := procEmptyClipboard.Call(); r == 0 {
+					return err
+				}
+				if marked {
+					if err := set(cfExclude, []byte{0}); err != nil {
+						return err
+					}
+				}
+				return set(c.format, c.data)
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if it, ok, err := b.Read(); err != nil || !ok || it.Secret != marked || it.Text != "" {
+				t.Errorf("%s, marked %v: %+v, %v, %v", name, marked, it, ok, err)
+			}
+		}
+	}
+}
+
 func TestEmptyAndClear(t *testing.T) {
 	b := private(t)
 	if _, err := b.Write("x", false); err != nil {

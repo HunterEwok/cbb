@@ -419,7 +419,7 @@ func report(op string, it Item) *control.Message {
 }
 
 // watch reports clipboard changes to the service. An image or files go on
-// the side, and a newer copy stops them.
+// the side, and a newer copy stops them; marked as secret, they stay here.
 func watch(ctx context.Context, socket string, b Board, seen *atomic.Uint64, send func(*control.Message) error, logf func(string, ...any)) error {
 	stopMedia := func() {}
 	defer func() { stopMedia() }()
@@ -432,6 +432,9 @@ func watch(ctx context.Context, socket string, b Board, seen *atomic.Uint64, sen
 			continue
 		}
 		stopMedia()
+		if it.Secret && it.media() {
+			continue // a marked copy stays on this device
+		}
 		if it.media() {
 			mctx, cancel := context.WithCancel(ctx)
 			stopMedia = cancel

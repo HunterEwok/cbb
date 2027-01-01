@@ -720,6 +720,7 @@ All notable changes to cbb are documented in this file. The format follows
   every address of a name.
 - A link to a folder that somebody copies in a file manager brings the whole folder to the group, not an empty
   one. Links inside a copied folder stay out.
+- A copy of any kind that a program marked as secret stays on its computer.
 - A device that started again gets one connection from each other one: they no longer connect to each of the names that
   it had before.
 - A removed device hears of it within a minute also when the connection ends at that moment, and over a line that

@@ -1611,7 +1611,7 @@ service.
 
 ### Passwords
 
-- Automatic sync skips items marked as secret: the macOS and Windows formats above, and on
+- Automatic sync skips items of any kind marked as secret: the macOS and Windows formats above, and on
   Linux the presence of the `x-kde-passwordManagerHint` type, whatever its value.
 - Received hidden texts are written with the same marks Connect Beyond Borders reads: the
   `x-kde-passwordManagerHint` type on Linux and the macOS types above, so clipboard managers

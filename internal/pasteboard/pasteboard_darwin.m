@@ -45,6 +45,20 @@ long cb_change_count(const char *name) {
 	}
 }
 
+// itemFlags says what the types tell of an item besides its contents.
+static int itemFlags(NSArray<NSPasteboardType> *types) {
+	int flags = 0;
+	for (NSString *m in secretMarkers()) {
+		if ([types containsObject:m]) {
+			flags |= CB_SECRET;
+		}
+	}
+	if ([types containsObject:remoteMarker]) {
+		flags |= CB_REMOTE;
+	}
+	return flags;
+}
+
 int cb_read(const char *name, char **text, long *len, int *flags, long *change) {
 	@autoreleasepool {
 		NSPasteboard *pb = board(name);
@@ -56,14 +70,7 @@ int cb_read(const char *name, char **text, long *len, int *flags, long *change) 
 		if (types == nil) {
 			return 0;
 		}
-		for (NSString *m in secretMarkers()) {
-			if ([types containsObject:m]) {
-				*flags |= CB_SECRET;
-			}
-		}
-		if ([types containsObject:remoteMarker]) {
-			*flags |= CB_REMOTE;
-		}
+		*flags = itemFlags(types);
 		NSString *s = [pb stringForType:NSPasteboardTypeString];
 		if (s == nil) {
 			return 0;
@@ -244,11 +251,13 @@ long cb_write_html(const char *name, const char *html, long len, const char *tex
 
 // cb_read_files reads the pasteboard's file URLs, as the Finder copies
 // files: their paths, each ended by a NUL, in *paths, which the caller
-// frees. It returns 1, 0 for no files and -1 out of memory.
-int cb_read_files(const char *name, char **paths, long *len, long *change) {
+// frees, and the item's flags. It returns 1, 0 for no files and -1 out of
+// memory.
+int cb_read_files(const char *name, char **paths, long *len, int *flags, long *change) {
 	@autoreleasepool {
 		NSPasteboard *pb = board(name);
 		*change = (long)[pb changeCount];
+		*flags = itemFlags([pb types]);
 		*paths = NULL;
 		*len = 0;
 		NSArray<NSURL *> *urls = [pb readObjectsForClasses:@[ [NSURL class] ]
