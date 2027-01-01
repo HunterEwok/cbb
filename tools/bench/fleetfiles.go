@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -30,6 +31,40 @@ func treeSums(ctx context.Context, d *Device, dir string) (string, error) {
 func pasteInto(ctx context.Context, d *Device, dir string, timeout time.Duration) error {
 	_, err := RunFor(ctx, d, "rm -rf "+dir+" && mkdir "+dir+" && cbb paste -o "+dir, "", timeout)
 	return err
+}
+
+// whileItGrows runs f, which ends by itself, and ends it when count stays the same
+// for still, or after most in all: how long f takes does not matter, only that
+// it goes on.
+func whileItGrows(ctx context.Context, still, most time.Duration, count func() (int, error), f func(context.Context) error) error {
+	ctx, cancel := context.WithCancelCause(ctx)
+	defer cancel(nil)
+	done := make(chan error, 1)
+	go func() { done <- f(ctx) }()
+	begun := time.Now()
+	had, grew := 0, begun
+	look := time.NewTicker(min(time.Second, still/10))
+	defer look.Stop()
+	for {
+		select {
+		case err := <-done:
+			if why := context.Cause(ctx); why != nil {
+				return why
+			}
+			return err
+		case <-look.C:
+		}
+		// A count that fails is none: the next one may tell.
+		if n, err := count(); err == nil && n != had {
+			had, grew = n, time.Now()
+		}
+		switch {
+		case time.Since(grew) > still:
+			cancel(fmt.Errorf("it stands still at %d files for %s", had, still))
+		case time.Since(begun) > most:
+			cancel(fmt.Errorf("it is at %d files after %s", had, most))
+		}
+	}
 }
 
 // files (O2, O3, O5): a folder's tree arrives whole at the one device it is sent
@@ -106,7 +141,20 @@ func files(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		if _, err := send(ctx, a, b, "/tmp/m/many", wait); err != nil {
 			return err
 		}
-		if err := pasteInto(ctx, b, "/tmp/o", 2*time.Minute); err != nil {
+		// Each file is put on the disk before the next, so how long it takes is
+		// the disk's: it goes on while files come.
+		count := func() (int, error) {
+			out, err := Run(ctx, b, "ls /tmp/o/many 2>/dev/null | wc -l", "")
+			if err != nil {
+				return 0, err
+			}
+			return strconv.Atoi(strings.TrimSpace(out))
+		}
+		if err := whileItGrows(ctx, 30*time.Second, 10*time.Minute, count, func(ctx context.Context) error {
+			return pasteInto(ctx, b, "/tmp/o", 10*time.Minute)
+		}); err != nil {
+			// The cbb in the container does not end with the command here.
+			_, _ = Run(context.WithoutCancel(ctx), b, "pkill -f 'cbb paste -o /tmp/o' || true", "")
 			return err
 		}
 		out, err := Run(ctx, b, "ls /tmp/o/many | wc -l", "")
