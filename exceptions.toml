@@ -876,6 +876,13 @@ what = "dead_code"
 reason = "each test file uses its own part of the harness"
 review = 2027-12-01
 
+[[exception]]
+kind = "rust-allow"
+file = "member/tests/common/wire.rs"
+what = "dead_code"
+reason = "the sockets of cbb itself on Windows, of which the agent's tests use a part"
+review = 2027-12-01
+
 
 # Linters turned off in place
 

@@ -105,6 +105,7 @@ impl Conn {
     }
 
     /// The agent's next message, None when it sent nothing within limit.
+    #[cfg(any(target_os = "linux", target_os = "freebsd"))]
     pub fn read_within(&mut self, limit: Duration) -> Option<Msg> {
         if self.ready(limit) { self.read() } else { None }
     }
@@ -123,6 +124,7 @@ impl Conn {
     }
 
     /// Writes bytes that are perhaps no message.
+    #[cfg(any(target_os = "linux", target_os = "freebsd"))]
     pub fn raw(&mut self, bytes: &[u8]) {
         use std::io::Write as _;
         self.w.write_all(bytes).unwrap();
@@ -208,6 +210,7 @@ impl Conn {
     /// Waits until the agent is done with what was sent: it takes one
     /// request after the other, and answers this one, which it refuses for
     /// want of the user's consent.
+    #[cfg(any(target_os = "linux", target_os = "freebsd"))]
     pub fn settled(&mut self) {
         let m = self.inject(json!({"seq": u32::MAX, "method": "paste", "enter": true}), "");
         assert_eq!(m.h["refused"], true, "{:?}", m.h);

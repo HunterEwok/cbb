@@ -437,6 +437,12 @@ jobs:
           name: coverage-go-macos-latest
           path: cover-go-macos-latest.out
           retention-days: 7
+      - name: the session's agent on a Mac
+        if: env.CORE == 'true' || env.RUST == 'true'
+        run: |
+          rustup toolchain install
+          cargo test --locked -p cbb-member --features testhooks --lib agent::
+          cargo test --locked -p cbb-member --features testhooks --test agent
       - name: cbb, cbb-helper and the release archives, as at a release
         # Built once for this job: the formula's archive and the .pkg below
         # take these programs, at the version they install (0.0.1).
@@ -2653,7 +2659,7 @@ jobs:
         # macOS's is in the job test and build (macOS), on its release build.
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 40
     defaults:
       run:
         shell: bash
@@ -2677,6 +2683,16 @@ jobs:
           sh .github/release-ignores-hooks.sh "target/release/cbb$exe" "$RUNNER_TEMP/cbb-helper$exe" "$RUNNER_TEMP/release-sign$exe" "$RUNNER_TEMP/hookprobe$exe"
       - name: a build with the hooks carries the release workflow's marker, and the checks refuse it
         run: sh .github/hooks-refused.sh
+      # Here, as no other job has Windows for a change of Rust alone. The
+      # runner's session has a clipboard that the tests may overwrite, and a
+      # desktop with windows to paste into.
+      - name: the session's agent on Windows
+        if: matrix.os == 'windows-latest'
+        env:
+          CBB_TEST_CLIPBOARD: "1"
+        run: |
+          cargo test --locked -p cbb-member --features testhooks --lib agent::
+          cargo test --locked -p cbb-member --features testhooks --test agent
   # The service's tests (docs/testing.md, "The service's tests"): the Rust
   # cbb's own, then ./internal/service and ./internal/connector, which run
   # the built cbb. Every Rust program is instrumented, so all of them count

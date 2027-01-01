@@ -73,7 +73,8 @@ Beside them, `testdata/cbor` covers each rule of the [CBOR profile](protocol.md#
 `testdata/sheet` the recovery sheet and the object on a YubiKey, `testdata/arrangement` the order of
 the tiles, `testdata/tls` a hash and a keyed hash for TLS, and `testdata/api` the [app API](api.md).
 `testdata/agent` holds what the desktop's clipboard agent answers: how it reads copied files and
-formatted text, puts a text in, names a saved file and types a character.
+formatted text, puts a text in, names a saved file and types a character, and the clipboard formats,
+bitmaps and keys of Windows and the Mac.
 
 Any change to a form must update [Protocol](protocol.md), the vectors, and every implementation in the
 same pull request.
@@ -113,7 +114,8 @@ permanent vector.
     Wayland under the tests' own compositor and a headless Sway, and with the desktop's portals that
     the tests play on a private D-Bus. Copies, pastes, secrets, files and lost connections are checked
     from outside, as other programs of the session see them. Its X11 part also runs on FreeBSD
-    (`test (freebsd)`). The parts that no desktop shows are tested beside the code
+    (`test (freebsd)`). On Windows it runs in the session of the one who starts it, and overwrites the
+    clipboard there only with `CBB_TEST_CLIPBOARD=1`. On a Mac it has a pasteboard of its own. The parts that no desktop shows are tested beside the code
     (`member/src/agent/tests`, `member/src/uinput/tests.rs`).
 - **Ports**: A test never looks for a free port and gives it to a program, since a connection of
   another test may take the port first. The program takes port 0 and says which one it got. For a

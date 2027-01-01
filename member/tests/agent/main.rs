@@ -21,7 +21,6 @@ mod common {
     pub use wire::{Msg, UnixListener, UnixStream, read, send};
 }
 mod program;
-#[cfg_attr(not(any(target_os = "linux", target_os = "freebsd")), allow(dead_code, reason = "Linux's tests use more"))]
 mod service;
 
 #[cfg(any(target_os = "linux", target_os = "freebsd"))]

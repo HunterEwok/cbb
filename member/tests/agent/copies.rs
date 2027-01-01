@@ -262,6 +262,29 @@ fn other_programs_read_the_groups_image() {
     }
 }
 
+/// A small file of very many pixels is refused before anything takes the
+/// memory for them, and the copy's text is there instead; a screen's picture
+/// is not refused.
+#[test]
+fn refuses_an_image_too_large_to_open() {
+    let Some(s) = Session::new() else { return };
+    let (a, mut w) = s.link();
+    for (i, c) in crate::examples("windows.json")["image_size"].as_array().unwrap().iter().enumerate() {
+        let name = c["name"].as_str().unwrap();
+        let data: Vec<u8> = c["data"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .flat_map(|p| bytes(&p["data"]).repeat(p["times"].as_u64().unwrap() as usize))
+            .collect();
+        let text = format!("picture {i}");
+        give(&s, &mut w, i as u64 + 1, &text, &[(json!({"type": c["type"], "size": data.len()}), &data)]);
+        holds(&s, &text);
+        let image = if c["type"] == "image/jpeg" && !cfg!(windows) { "public.jpeg" } else { PNG };
+        assert_eq!(s.clipboard.get(image).is_some(), c["fits"] == true, "{name}\n{}", a.log());
+    }
+}
+
 /// A copy that the group does not carry stays here: an empty one, one over
 /// 1 MiB. The next one goes again, and one of 1 MiB too.
 #[test]
