@@ -324,7 +324,7 @@ condition clears. Unknown notice kinds are ignored.
 On the iPhone, iPad and Mac [the shared logic](screens.md) chooses the notices and their buttons, and
 `NoticesCard.swift` draws them (NT in [the app scenario](scenario.md)). Every notice that stays shows,
 and of the dismissable ones one at a time, with a close button: a closed notice never shows again
-on that device (its ID kept in `ClosedNotices`). The used recovery key goes from there too, with **Erase from the
+on that device (its ID kept in `ClosedNotices`), but a command that is refused again does. The used recovery key goes from there too, with **Erase from the
 YubiKey** or **The sheet is destroyed**; in the other apps `cbb recovery -destroy` does it. **Move the group**
 stands on `group_conflict`, and **Open the device** on `device_key_copied`.
 

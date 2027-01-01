@@ -2094,6 +2094,228 @@
           }
         }
       ]
+    },
+    {
+      "name": "this computer refuses a paste, and another one after the notice is closed",
+      "rows": [
+        "NT4",
+        "NT9"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "online": true
+                  }
+                ],
+                "group": {
+                  "role": "MEMBER",
+                  "root": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  }
+                },
+                "notices": [
+                  {
+                    "args": {
+                      "at_ms": "1000",
+                      "by": "iPhone",
+                      "why": "paste_off"
+                    },
+                    "dismissable": true,
+                    "id": "refused:paste_off:iPhone",
+                    "kind": "refused"
+                  }
+                ],
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "NT"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "NT9"
+              }
+            ],
+            "name": "NT",
+            "notices": {
+              "notices": [
+                {
+                  "buttons": [
+                    "NT9"
+                  ],
+                  "notice": {
+                    "args": {
+                      "at_ms": "1000",
+                      "by": "iPhone",
+                      "why": "paste_off"
+                    },
+                    "dismissable": true,
+                    "id": "refused:paste_off:iPhone",
+                    "kind": "refused"
+                  }
+                }
+              ]
+            },
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "NT9",
+              "notice": {
+                "id": "refused:paste_off:iPhone"
+              },
+              "screen": "NT",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "groupDismiss": {
+                "id": "refused:paste_off:iPhone"
+              },
+              "id": "1"
+            }
+          ],
+          "screen": {
+            "name": "NT",
+            "notices": {},
+            "version": "2"
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "done": {},
+              "id": "1"
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "online": true
+                  }
+                ],
+                "group": {
+                  "role": "MEMBER",
+                  "root": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  }
+                },
+                "revision": "2"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "online": true
+                  }
+                ],
+                "group": {
+                  "role": "MEMBER",
+                  "root": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  }
+                },
+                "notices": [
+                  {
+                    "args": {
+                      "at_ms": "2000",
+                      "by": "iPhone",
+                      "why": "paste_off"
+                    },
+                    "dismissable": true,
+                    "id": "refused:paste_off:iPhone",
+                    "kind": "refused"
+                  }
+                ],
+                "revision": "3"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "NT9"
+              }
+            ],
+            "name": "NT",
+            "notices": {
+              "notices": [
+                {
+                  "buttons": [
+                    "NT9"
+                  ],
+                  "notice": {
+                    "args": {
+                      "at_ms": "2000",
+                      "by": "iPhone",
+                      "why": "paste_off"
+                    },
+                    "dismissable": true,
+                    "id": "refused:paste_off:iPhone",
+                    "kind": "refused"
+                  }
+                }
+              ]
+            },
+            "version": "3"
+          }
+        }
+      ]
     }
   ]
 }

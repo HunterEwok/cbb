@@ -39,6 +39,8 @@ mod pairing;
 mod processes;
 mod progress;
 mod releases;
+#[cfg(all(test, unix))]
+mod screens;
 #[cfg(any(all(test, unix), feature = "testhooks"))]
 mod testgroup;
 #[cfg(all(test, unix))]

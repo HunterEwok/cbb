@@ -48,6 +48,21 @@ impl App {
         let b = read_frame(&mut self.conn, None).unwrap().unwrap();
         api::Event::decode(b.as_slice()).unwrap()
     }
+
+    /// The events of the service, as they come, until it or the test ends.
+    pub(in crate::service) fn events(svc: &Arc<Service>) -> mpsc::Receiver<api::Event> {
+        let mut app = App::new(svc, false);
+        assert!(matches!(app.ok(Op::EventsSubscribe(Default::default())), R::Done(_)));
+        let (tx, rx) = mpsc::channel();
+        std::thread::spawn(move || {
+            while let Ok(Some(b)) = read_frame(&mut app.conn, None) {
+                if tx.send(api::Event::decode(b.as_slice()).unwrap()).is_err() {
+                    break;
+                }
+            }
+        });
+        rx
+    }
 }
 
 #[test]

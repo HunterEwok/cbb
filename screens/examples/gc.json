@@ -1150,6 +1150,326 @@
           }
         }
       ]
+    },
+    {
+      "name": "a device that is asked already is not asked again",
+      "rows": [
+        "GC2"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": [
+                    {
+                      "actions": [
+                        {
+                          "action": "remove",
+                          "allowed": true
+                        },
+                        {
+                          "action": "drop_copy",
+                          "allowed": true
+                        }
+                      ],
+                      "device": "AgICAg=="
+                    },
+                    {
+                      "actions": [
+                        {
+                          "action": "remove",
+                          "allowed": true
+                        },
+                        {
+                          "action": "drop_copy",
+                          "why": "waiting"
+                        }
+                      ],
+                      "device": "AwMDAw=="
+                    },
+                    {
+                      "actions": [
+                        {
+                          "action": "remove",
+                          "allowed": true
+                        }
+                      ],
+                      "device": "BAQEBA=="
+                    }
+                  ]
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "groupCopy": true,
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true
+                  },
+                  {
+                    "groupCopy": false,
+                    "id": "AwMDAw==",
+                    "kind": "PHONE",
+                    "name": "iPad"
+                  },
+                  {
+                    "id": "BAQEBA==",
+                    "kind": "WATCH",
+                    "name": "Watch"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "cbb.tools:443",
+                    "project": true
+                  }
+                },
+                "revision": "1",
+                "standing": {}
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "GC"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "confirm": true,
+                "name": "GC2"
+              }
+            ],
+            "copies": {
+              "devices": [
+                {
+                  "can": true,
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "keeps": true,
+                  "state": "PRESENT"
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "iPad"
+                  },
+                  "keeps": true,
+                  "state": "OLD"
+                }
+              ],
+              "recovery": true
+            },
+            "name": "GC",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "GC2",
+              "device": {
+                "device": "AwMDAw=="
+              },
+              "screen": "GC",
+              "version": "1"
+            }
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "GC2",
+              "device": {
+                "device": "AgICAg=="
+              },
+              "screen": "GC",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "membersKeepCopy": {
+                "device": "AgICAg=="
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "GC2"
+              }
+            ],
+            "copies": {
+              "devices": [
+                {
+                  "can": true,
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "keeps": true,
+                  "state": "PRESENT"
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "iPad"
+                  },
+                  "keeps": true,
+                  "state": "OLD"
+                }
+              ],
+              "recovery": true
+            },
+            "name": "GC",
+            "version": "2",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "only the main device says who keeps a copy",
+      "rows": [
+        "GC1",
+        "GC2"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": [
+                    {
+                      "actions": [
+                        {
+                          "action": "remove",
+                          "allowed": true
+                        },
+                        {
+                          "action": "drop_copy",
+                          "allowed": true
+                        }
+                      ],
+                      "device": "AgICAg=="
+                    },
+                    {
+                      "actions": [
+                        {
+                          "action": "remove",
+                          "allowed": true
+                        },
+                        {
+                          "action": "drop_copy",
+                          "allowed": true
+                        }
+                      ],
+                      "device": "AwMDAw=="
+                    },
+                    {
+                      "actions": [
+                        {
+                          "action": "remove",
+                          "allowed": true
+                        }
+                      ],
+                      "device": "BAQEBA=="
+                    }
+                  ]
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "groupCopy": true,
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true
+                  },
+                  {
+                    "groupCopy": false,
+                    "id": "AwMDAw==",
+                    "kind": "PHONE",
+                    "name": "iPad"
+                  },
+                  {
+                    "id": "BAQEBA==",
+                    "kind": "WATCH",
+                    "name": "Watch"
+                  }
+                ],
+                "group": {
+                  "role": "ADMIN",
+                  "root": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "cbb.tools:443",
+                    "project": true
+                  }
+                },
+                "revision": "1",
+                "standing": {}
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "GC"
+            }
+          },
+          "screen": {
+            "copies": {
+              "alone": true,
+              "recovery": true
+            },
+            "name": "GC",
+            "version": "1"
+          }
+        }
+      ]
     }
   ]
 }

@@ -33,9 +33,10 @@ const ROOT_CHANGED: &str = "root_changed";
 /// It goes once the person is rid of the key, never by a cross.
 const FORMER_KEY: &str = "former_recovery_key";
 
-/// The engine numbers the notices of this kind from the start each time that
-/// it starts, and forgets them once they are closed.
-const OF_THE_STATE: &str = "state/";
+/// The IDs that come again with a later notice. The engine numbers its own from the
+/// start each time that it starts; a computer's service names a refused command by
+/// its reason and its sender. Both forget a notice once it is closed.
+const COME_AGAIN: [&str; 2] = ["state/", "refused:"];
 
 /// How many closed notices the app keeps.
 const MOST_CLOSED: usize = 200;
@@ -113,7 +114,7 @@ impl Page for Notices {
         let dismiss = Op::GroupDismiss(api::GroupDismiss { id: id.clone() });
         match (p.button.as_str(), p.with) {
             (nt::CLOSE, _) => {
-                if !id.starts_with(OF_THE_STATE) {
+                if !COME_AGAIN.iter().any(|a| id.starts_with(a)) {
                     self.closed.push(id.clone());
                     let over = self.closed.len().saturating_sub(MOST_CLOSED);
                     self.closed.drain(..over);

@@ -218,6 +218,25 @@ mod tests {
         out.screens.iter().for_each(erased);
     }
 
+    /// Files go by where they lie: bytes that came along stay nowhere, whether their
+    /// part goes on or not.
+    #[test]
+    fn files_on_their_way_keep_no_bytes() {
+        let lies = api::MediaPart {
+            path: "a.pdf".into(),
+            file: "/outbox/a.pdf".into(),
+            data: KEY.into(),
+            size: 1,
+            ..Default::default()
+        };
+        let folder = api::MediaPart { path: "Trip".into(), dir: true, data: KEY.into(), ..Default::default() };
+        let mut files = api::ScreenFiles { parts: vec![lies, folder], ..Default::default() };
+        files.parts.extend(parts());
+        crate::files::only_files(&mut files);
+        assert_eq!(files.parts.iter().map(|p| p.path.as_str()).collect::<Vec<_>>(), ["a.pdf", "Trip"]);
+        erased(&files);
+    }
+
     #[test]
     fn a_press_that_leads_nowhere_keeps_no_key() {
         let [text, qr] = sheets().map(With::Sheet);

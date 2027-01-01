@@ -5036,6 +5036,587 @@
           }
         }
       ]
+    },
+    {
+      "name": "only files that did not go can be taken off the list",
+      "rows": [
+        "FL9"
+      ],
+      "begin": "nothing",
+      "steps": [
+        {
+          "in": {
+            "press": {
+              "button": "FL10",
+              "files": {
+                "device": "AgICAg==",
+                "lot": "lot-1",
+                "parts": [
+                  {
+                    "file": "/outbox/lot-1/book.pdf",
+                    "path": "book.pdf",
+                    "size": "5200000"
+                  }
+                ]
+              },
+              "screen": "FL",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "clipSendMedia": {
+                "device": "AgICAg==",
+                "parts": [
+                  {
+                    "file": "/outbox/lot-1/book.pdf",
+                    "path": "book.pdf",
+                    "size": "5200000"
+                  }
+                ]
+              },
+              "id": "2"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "going": [
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "lot": "lot-1",
+                  "number": "1",
+                  "sum": {
+                    "files": 1,
+                    "names": [
+                      "book.pdf"
+                    ],
+                    "size": "5200000"
+                  }
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "2"
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "command/no_files",
+                "details": "no folder for files",
+                "kind": "REFUSED",
+                "message": "The device takes no files."
+              },
+              "id": "2"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL9.again"
+              },
+              {
+                "can": true,
+                "name": "FL9.drop"
+              },
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "going": [
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "lot": "lot-1",
+                  "number": "1",
+                  "problem": {
+                    "code": "command/no_files",
+                    "details": "no folder for files",
+                    "kind": "REFUSED",
+                    "message": "The device takes no files."
+                  },
+                  "sum": {
+                    "files": 1,
+                    "names": [
+                      "book.pdf"
+                    ],
+                    "size": "5200000"
+                  }
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "3"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "FL10",
+              "files": {
+                "device": "AgICAg==",
+                "lot": "lot-2",
+                "parts": [
+                  {
+                    "file": "/outbox/lot-2/film.mp4",
+                    "path": "film.mp4",
+                    "size": "5200000"
+                  }
+                ]
+              },
+              "screen": "FL",
+              "version": "3"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "clipSendMedia": {
+                "device": "AgICAg==",
+                "parts": [
+                  {
+                    "file": "/outbox/lot-2/film.mp4",
+                    "path": "film.mp4",
+                    "size": "5200000"
+                  }
+                ]
+              },
+              "id": "3"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL9.again"
+              },
+              {
+                "can": true,
+                "name": "FL9.drop"
+              },
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "going": [
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "lot": "lot-1",
+                  "number": "1",
+                  "problem": {
+                    "code": "command/no_files",
+                    "details": "no folder for files",
+                    "kind": "REFUSED",
+                    "message": "The device takes no files."
+                  },
+                  "sum": {
+                    "files": 1,
+                    "names": [
+                      "book.pdf"
+                    ],
+                    "size": "5200000"
+                  }
+                },
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "lot": "lot-2",
+                  "number": "2",
+                  "sum": {
+                    "files": 1,
+                    "names": [
+                      "film.mp4"
+                    ],
+                    "size": "5200000"
+                  }
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "4"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "FL9.drop",
+              "going": "2",
+              "screen": "FL",
+              "version": "4"
+            }
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "FL9.drop",
+              "going": "1",
+              "screen": "FL",
+              "version": "4"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "going": [
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "lot": "lot-2",
+                  "number": "2",
+                  "sum": {
+                    "files": 1,
+                    "names": [
+                      "film.mp4"
+                    ],
+                    "size": "5200000"
+                  }
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "5"
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "clipSendMedia": {},
+              "id": "3"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {},
+            "name": "FL",
+            "version": "6"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a picture inside a folder does not go to the photos",
+      "rows": [
+        "FL3"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": [
+                    {
+                      "actions": [
+                        {
+                          "action": "send_files",
+                          "allowed": true
+                        }
+                      ],
+                      "device": "AgICAg=="
+                    },
+                    {
+                      "actions": [
+                        {
+                          "action": "send_files",
+                          "why": "offline"
+                        }
+                      ],
+                      "device": "AwMDAw=="
+                    },
+                    {
+                      "actions": [
+                        {
+                          "action": "send_files",
+                          "why": "off"
+                        }
+                      ],
+                      "device": "BAQEBA=="
+                    }
+                  ]
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "name": "Mac",
+                    "online": true
+                  },
+                  {
+                    "displayName": "iPad in the kitchen",
+                    "id": "AwMDAw==",
+                    "name": "ipad"
+                  },
+                  {
+                    "id": "BAQEBA==",
+                    "name": "Old PC",
+                    "online": true
+                  }
+                ],
+                "group": {
+                  "role": "ADMIN",
+                  "root": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  }
+                },
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "FL"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "clipFiles": {},
+              "id": "1"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {},
+            "name": "FL",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "clipFiles": {
+                "files": [
+                  {
+                    "id": "CQE=",
+                    "origin": {
+                      "id": "AgICAg==",
+                      "name": "Mac"
+                    },
+                    "parts": [
+                      {
+                        "path": "Trip/IMG_0412.HEIC",
+                        "size": "2400000"
+                      }
+                    ],
+                    "timeMs": "1767258000000"
+                  }
+                ]
+              },
+              "id": "1"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL1"
+              },
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "came": [
+                {
+                  "id": "CQE=",
+                  "origin": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "sum": {
+                    "files": 1,
+                    "names": [
+                      "Trip"
+                    ],
+                    "size": "2400000"
+                  },
+                  "timeMs": "1767258000000"
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "2"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "FL1",
+              "media": {
+                "copy": "CQE=",
+                "into": "/opened/a/files"
+              },
+              "screen": "FL",
+              "version": "2"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "clipMedia": {
+                "copy": "CQE=",
+                "into": "/opened/a/files"
+              },
+              "id": "2"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "FL6"
+              },
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "came": [
+                {
+                  "id": "CQE=",
+                  "origin": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "sum": {
+                    "files": 1,
+                    "names": [
+                      "Trip"
+                    ],
+                    "size": "2400000"
+                  },
+                  "timeMs": "1767258000000"
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "3",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "clipMedia": {
+                "parts": [
+                  {
+                    "file": "/opened/a/files/Trip/IMG_0412.HEIC",
+                    "path": "Trip/IMG_0412.HEIC",
+                    "size": "2400000"
+                  }
+                ]
+              },
+              "id": "2"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL2"
+              },
+              {
+                "can": true,
+                "name": "FL4"
+              },
+              {
+                "can": true,
+                "name": "FL5"
+              },
+              {
+                "can": true,
+                "name": "FL6"
+              },
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "came": [
+                {
+                  "id": "CQE=",
+                  "origin": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "sum": {
+                    "files": 1,
+                    "names": [
+                      "Trip"
+                    ],
+                    "size": "2400000"
+                  },
+                  "timeMs": "1767258000000"
+                }
+              ],
+              "opened": {
+                "id": "CQE=",
+                "parts": [
+                  {
+                    "file": "/opened/a/files/Trip/IMG_0412.HEIC",
+                    "path": "Trip/IMG_0412.HEIC",
+                    "size": "2400000"
+                  }
+                ]
+              }
+            },
+            "name": "FL",
+            "version": "4"
+          }
+        }
+      ]
     }
   ]
 }

@@ -7816,6 +7816,295 @@
           }
         }
       ]
+    },
+    {
+      "name": "the engine tells an outcome twice, and the card drops it once",
+      "rows": [
+        "DC14"
+      ],
+      "begin": "card",
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": [
+                    {
+                      "actions": [
+                        {
+                          "action": "rename",
+                          "why": "rights"
+                        },
+                        {
+                          "action": "mute",
+                          "allowed": true
+                        },
+                        {
+                          "action": "remove",
+                          "allowed": true
+                        },
+                        {
+                          "action": "paste",
+                          "allowed": true
+                        },
+                        {
+                          "action": "actions",
+                          "allowed": true
+                        },
+                        {
+                          "action": "send_files",
+                          "allowed": true
+                        },
+                        {
+                          "action": "make_admin",
+                          "allowed": true
+                        },
+                        {
+                          "action": "drop_copy",
+                          "allowed": true
+                        }
+                      ],
+                      "device": "AgICAg=="
+                    }
+                  ]
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "cbb.tools:443",
+                    "project": true
+                  }
+                },
+                "notices": [
+                  {
+                    "args": {
+                      "action": "mute",
+                      "device": "02020202"
+                    },
+                    "dismissable": true,
+                    "id": "state/i1",
+                    "kind": "action_no_answer"
+                  }
+                ],
+                "revision": "2",
+                "standing": {}
+              }
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "groupDismiss": {
+                "id": "state/i1"
+              },
+              "id": "1"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "confirm": true,
+                "name": "DC2"
+              },
+              {
+                "can": true,
+                "name": "DC4"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "DC5"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "DC5.off"
+              },
+              {
+                "can": true,
+                "name": "DC8"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "DC6"
+              },
+              {
+                "can": true,
+                "confirm": true,
+                "name": "DC12"
+              }
+            ],
+            "device": {
+              "actions": [
+                {
+                  "id": "lock"
+                },
+                {
+                  "id": "sleep"
+                },
+                {
+                  "id": "reboot",
+                  "twice": true
+                },
+                {
+                  "id": "shutdown",
+                  "twice": true
+                },
+                {
+                  "id": "cancel-shutdown"
+                },
+                {
+                  "id": "restart"
+                },
+                {
+                  "id": "keyboard-layout"
+                }
+              ],
+              "device": {
+                "id": "AgICAg==",
+                "kind": "COMPUTER",
+                "name": "Mac",
+                "online": true,
+                "os": "macos"
+              },
+              "manages": true
+            },
+            "name": "DC",
+            "problem": {
+              "code": "command/no_answer",
+              "kind": "REFUSED",
+              "message": "The device did not do it."
+            },
+            "version": "2"
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": [
+                    {
+                      "actions": [
+                        {
+                          "action": "rename",
+                          "why": "rights"
+                        },
+                        {
+                          "action": "mute",
+                          "allowed": true
+                        },
+                        {
+                          "action": "remove",
+                          "allowed": true
+                        },
+                        {
+                          "action": "paste",
+                          "allowed": true
+                        },
+                        {
+                          "action": "actions",
+                          "allowed": true
+                        },
+                        {
+                          "action": "send_files",
+                          "allowed": true
+                        },
+                        {
+                          "action": "make_admin",
+                          "allowed": true
+                        },
+                        {
+                          "action": "drop_copy",
+                          "allowed": true
+                        }
+                      ],
+                      "device": "AgICAg=="
+                    }
+                  ]
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "cbb.tools:443",
+                    "project": true
+                  }
+                },
+                "notices": [
+                  {
+                    "args": {
+                      "action": "mute",
+                      "device": "02020202"
+                    },
+                    "dismissable": true,
+                    "id": "state/i1",
+                    "kind": "action_no_answer"
+                  }
+                ],
+                "revision": "3",
+                "standing": {}
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "done": {},
+              "id": "1"
+            }
+          }
+        }
+      ]
     }
   ]
 }
