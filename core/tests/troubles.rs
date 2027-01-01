@@ -1339,12 +1339,12 @@ fn a_removed_device_learns_it_from_either_of_its_announcements() {
     }
 }
 
-/// The word of the bus that brings the line of a device to another one is lost,
-/// and that one asks and asks meanwhile. The answers do not take its place among
-/// what goes again.
+/// Two devices meet for the first time. All packets of one are lost, and the other one
+/// asks and asks meanwhile. Among them is the name of the sender, which the bus says once
+/// in a session. The answers do not take its place among what goes again.
 #[test]
 fn answers_do_not_push_out_what_the_bus_says_once() {
-    let mut g = Group::with(&[HOST, ONE, TWO]);
+    let mut g = Group::with(&[HOST, TWO]);
     g.net.hold();
     g.start(ONE).unwrap();
     let mut answers = 0;
@@ -1371,6 +1371,9 @@ fn answers_do_not_push_out_what_the_bus_says_once() {
     assert!(answers > 50, "{answers} packets");
     g.net.release(false);
     g.pass(2 * MINUTE);
+    let one = g.ids[ONE];
+    let named = g.member(TWO).devices().iter().any(|d| d.peer.id == one && !d.peer.name.is_empty());
+    assert!(named, "the name was not said again: {}", g.log(TWO));
     reaches(&mut g, ONE, TWO);
 }
 
