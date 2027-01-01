@@ -2,7 +2,7 @@
 
 `cbb`, the program every computer runs, also runs on weak Linux devices: a Raspberry Pi, a
 router, a small board. There it is usually installed without `cbb-helper` beside it, which only
-a desktop's clipboard, keys in a TPM, the Bluetooth keyboard and the TVs' remotes need; the
+the Bluetooth keyboard, the TVs' remotes and the checks of attestations need; the
 commands, paths and service are the same ([commands](../docs/reference/cli.md#without-cbb-helper)).
 It runs on the [bus](../docs/bus.md) like any computer and
 
@@ -89,8 +89,8 @@ curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | s
 
 `get.sh` takes the release's archive for this architecture (`cbb-linux-amd64.tar.gz`,
 `-arm64`, `-armv7`, `-armv6`, `-mips` or `-mipsle`), checks it against `SHA256SUMS` and runs its
-`packaging/linux/install.sh`; `--no-helper` leaves `cbb-helper` out, which a small device
-without a desktop or Bluetooth needs none of. It installs
+`packaging/linux/install.sh`; `--no-helper` leaves `cbb-helper` and the desktop agent out,
+which a small device without a desktop or Bluetooth needs none of. It installs
 the program as `/usr/local/bin/cbb`, the `cbb` user and group, the
 service `cbb.service`, the tmux configuration, and, with your consent, mDNS and
 the member port from the local network in the firewall. `--port N`, `--console`, `--express`

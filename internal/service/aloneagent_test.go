@@ -16,19 +16,16 @@ import (
 )
 
 // TestAloneAgent: cbb agent links an X11 session's clipboard with the
-// service through cbb-helper, both ways, and the helper ends with the agent.
+// service, both ways, without cbb-helper, and ends when it is told to.
 // CBB_TEST_X11 asks for an X server in DISPLAY and xclip.
 func TestAloneAgent(t *testing.T) {
 	if os.Getenv("CBB_TEST_X11") == "" {
 		t.Skip("set CBB_TEST_X11 with an X server in DISPLAY and xclip installed")
 	}
-	helper := buildHelper(t)
 	s := startInGroup(t, "small")
 
 	agent := exec.Command(rustService(t), "-socket", s.socket, "agent")
-	agent.Env = append(os.Environ(), "CBB_HELPER="+helper, "XDG_RUNTIME_DIR="+t.TempDir(), "WAYLAND_DISPLAY=", "XDG_CACHE_HOME="+t.TempDir())
-	// A file, not a pipe: the helper inherits it, and a pipe would keep
-	// Wait waiting for the helper too.
+	agent.Env = append(os.Environ(), "CBB_HELPER=", "XDG_RUNTIME_DIR="+t.TempDir(), "WAYLAND_DISPLAY=", "XDG_CACHE_HOME="+t.TempDir())
 	logFile, err := os.Create(filepath.Join(t.TempDir(), "agent.log"))
 	if err != nil {
 		t.Fatal(err)
@@ -49,7 +46,6 @@ func TestAloneAgent(t *testing.T) {
 	t.Cleanup(func() {
 		_ = agent.Process.Kill()
 		<-ended
-		_ = exec.Command("pkill", "-f", helper).Run()
 	})
 
 	xclipIn := func(text string) {
@@ -64,8 +60,7 @@ func TestAloneAgent(t *testing.T) {
 		out, _ := exec.Command("xclip", "-selection", "clipboard", "-o").Output()
 		return string(out)
 	}
-	// The agent links the clipboard once its helper runs; a copy made before
-	// is not sent, so each try copies a new text.
+	// A copy made before the agent linked the clipboard is not sent, so each try copies a new text.
 	try := 0
 	waitUpTo(t, 15*time.Second, "the agent's copy reaches the service", func() bool {
 		try++
@@ -77,7 +72,6 @@ func TestAloneAgent(t *testing.T) {
 	s.must(t, control.Header{Op: control.OpCopy}, "from the service")
 	waitFor(t, "the X11 clipboard has the service's text", func() bool { return xclipOut() == "from the service" })
 
-	// The helper ends with the agent: the end of its channel ends it.
 	if err := agent.Process.Signal(os.Interrupt); err != nil {
 		t.Fatal(err)
 	}
@@ -86,10 +80,7 @@ func TestAloneAgent(t *testing.T) {
 	case <-time.After(10 * time.Second):
 		t.Fatal("the agent did not end")
 	}
-	left := ""
-	waitUpTo(t, 10*time.Second, "cbb-helper ended with the agent", func() bool {
-		out, _ := exec.Command("pgrep", "-a", "-f", helper).Output()
-		left = strings.TrimSpace(string(out))
-		return left == ""
-	}, func() string { return "still running: " + left })
+	if code := agent.ProcessState.ExitCode(); code != 0 {
+		t.Errorf("the agent ended with %d", code)
+	}
 }

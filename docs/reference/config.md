@@ -127,9 +127,7 @@ These variables do not affect standard installations. See
 | `CBB_TEST_STATUS_URL` | `cbb-helper` (`testhooks` build only) | Base URL overriding `https://cbb.tools/attest/` for attestation status-list tests. Ignored in release builds. |
 | `CBB_TEST_STOPS_IN` | tests of the engine (`engine/tests/disk.rs`) | Internal marker for the child process that ends without cleaning up: the folder of the group it leaves files in. |
 | `CBB_TEST_TPM_ROOTS` | `cbb-helper` (`testhooks` build only) | PEM file replacing built-in TPM manufacturer root certificates for EK verification. Ignored in release builds. |
-| `CBB_TEST_UINPUT` | Go uinput helper tests | `1` fails tests instead of skipping when `/dev/uinput` is absent. |
-| `CBB_TEST_WAYLAND` | Go desktop connector tests | Runs clipboard tests against a live Wayland compositor. |
-| `CBB_TEST_X11` | Go desktop connector tests | Runs clipboard tests against a live X11 server. |
+| `CBB_TEST_X11` | Go end-to-end tests (`internal/service`) | Runs the test of `cbb agent` against a live X11 server. |
 | `CBB_TPM` | `cbb` (debug and `testhooks` builds) and `cbb-helper` (`testhooks` build only) | `off` makes new keys in files instead of a TPM 2.0 or a Mac's Secure Enclave; hardware keys that are there stay there. Any other build ignores it, and `cbb` says so in its log. |
 | `CBB_TPM_REQUIRED` | TPM tests of `cbb` and Go | Fails TPM tests instead of skipping when `swtpm` is missing. |
 | `CBB_TPM_SIMULATOR` | `cbb` and `cbb-helper` (`testhooks` builds) and Go tests | `host:port` of a TPM simulator command port (platform port is `port + 1`). Ignored in release builds. |

@@ -10,12 +10,11 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/HunterEwok/cbb/internal/agent"
 	"github.com/HunterEwok/cbb/internal/control"
 )
 
 // OpAgent has the helper link the user session's clipboard with the
-// service, for cbb agent (internal/agent); the payload is an
+// service, for cbb agent; the payload is an
 // AgentRequest. The answer comes when the agent ends: when the service goes,
 // when the session's display does, or when cbb closes the channel.
 const OpAgent = "agent"
@@ -25,8 +24,9 @@ type AgentRequest struct {
 	Socket string `json:"socket"` // the service's control socket
 }
 
-// HandleAgent serves agent, logging to logw.
-func (s *Server) HandleAgent(logw io.Writer) {
+// HandleAgent serves agent with run, which links the clipboard until its
+// context ends, logging to logw.
+func (s *Server) HandleAgent(logw io.Writer, run func(ctx context.Context, socket string, logf func(string, ...any)) error) {
 	s.Handle(OpAgent, func(req *control.Message) (*control.Message, error) {
 		var r AgentRequest
 		if err := json.Unmarshal(req.Payload, &r); err != nil || r.Socket == "" {
@@ -42,6 +42,6 @@ func (s *Server) HandleAgent(logw io.Writer) {
 			}
 		}()
 		logf := func(format string, args ...any) { _, _ = fmt.Fprintf(logw, format+"\n", args...) }
-		return nil, agent.Run(ctx, r.Socket, logf)
+		return nil, run(ctx, r.Socket, logf)
 	})
 }

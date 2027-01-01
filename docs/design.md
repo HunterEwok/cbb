@@ -160,18 +160,20 @@ The containers (C4 level 2): the programs of a group and how they talk.
 
 The Rust program `cbb` (`member/`) is the one member on every device, a computer as
 much as a router: the group, sync, records, seals, admitting devices, commands and the
-control socket. What needs Go stays in Go, in `cbb-helper` (`cmd/cbb-helper`,
-`internal/helper`): the checks of an Android phone's key attestation and of a TPM's
-(`attest-android`, `attest-tpm` and the like), the session agent (the desktops' clipboards,
-remote paste into desktop sessions and Windows, quick actions), TVs and the Bluetooth keyboard.
+control socket. On Linux and FreeBSD it is the session's agent too: the desktop's clipboard,
+remote paste into its programs and the session's quick actions. `cbb-helper` (`cmd/cbb-helper`,
+`internal/helper`), a Go program, does the rest: the checks of an Android phone's key attestation
+and of a TPM's (`attest-android`, `attest-tpm` and the like), the agent of the Mac and of Windows,
+TVs and the Bluetooth keyboard. One table, `member/src/ops.rs`, says for each operation and system
+whether `cbb` or the helper does it.
 
 - **Started by `cbb` only.** `cbb` starts `cbb-helper` as its child, from beside its own
   program (a build with the test hooks takes `CBB_HELPER` instead, empty for none), and talks to it only over the child's
   standard input and output, the pipes it inherits; the helper logs to its standard error,
   which goes to `cbb`'s log. No socket or pipe has a name, so no other process can ask the
   helper for anything. Started by hand, on a terminal or with arguments, the helper refuses to run.
-- **Checked before it starts.** The helper gets the clipboard, types into programs and tells `cbb`
-  whether another device's proof is genuine, so `cbb` trusts it no less than itself:
+- **Checked before it starts.** The helper gets the clipboard of the Mac and of Windows, types into
+  programs there and tells `cbb` whether another device's proof is genuine, so `cbb` trusts it no less than itself:
   on Unix the program, its links followed, and its folder belong to root, to `cbb`'s user or to the owner of `cbb`'s own program, and neither group nor
   others may write to them (`cbb`'s own folder counts as trusted); on Windows the
   installer's Program Files folder stands for that. The helper gets only the environment
@@ -208,12 +210,14 @@ remote paste into desktop sessions and Windows, quick actions), TVs and the Blue
   `attest-status` check an Android key attestation and a TPM's evidence, which a group that
   requires attestation asks of its admins ([keys](guide/keys.md#require-attestation); `internal/attest`).
 - **The agent.** `cbb agent`, which the user's session starts, links that session's clipboard
-  with the service: it starts its own `cbb-helper`, with the session's whole environment (its
-  display and D-Bus), and asks it `agent` with the service's socket. The helper runs the Go
-  agent (`internal/agent`: Wayland and X11, the Mac's and Windows' pasteboard, Windows' remote
-  paste target, the session's quick actions), a client of the control socket, and answers
-  when it ends; the end of its input ends it, so it ends with the agent (`TestAloneAgent`).
-  On Windows and a Mac the agent logs to its own file.
+  with the service, as a client of the control socket. It is a program of its own, so the clipboard
+  works with CBB's window closed. On Linux and FreeBSD `cbb` does it itself (`member/src/agent`:
+  Wayland and X11, files for Flatpak apps, remote paste, the session's quick actions), and opens the
+  display again when its connection ends; one agent runs for each user session. On a Mac and on
+  Windows it starts its own `cbb-helper`, with the session's whole environment, and asks it `agent`
+  with the service's socket. That helper runs the Go agent (`internal/agent`: the pasteboard, Windows'
+  remote paste target, the quick actions) and answers when it ends; the end of its input ends it, so
+  it ends with the agent. On Windows and a Mac the agent logs to its own file.
 - **The clients' operations.** The service takes what the command line and the desktops'
   agents ask on the control socket: `status`, `devices`, `config` (the largest
   copy, `limits` in its state), `copy` and `paste`, the watchers' `watch`, `clipboard`,
@@ -871,7 +875,7 @@ The service keeps content on its way sealed in a file, under a key that is only 
 memory, until it is saved ([The exchange between devices](bus-exchange.md#files-and-long-texts)), so a Pi Zero never holds a large
 copy in memory. Nothing is kept as history.
 
-The desktop agent (`cbb-helper agent`) fetches a copy's files over the control socket and
+The desktop agent (`cbb agent`) fetches a copy's files over the control socket and
 saves them in the user's cache (`~/.cache/cbb/received`, `~/Library/Caches` on a Mac,
 `%LocalAppData%` on Windows), a folder for each copy readable only by the user; it empties the
 folder when it starts. A Flatpak app gets written files through the FileTransfer portal;

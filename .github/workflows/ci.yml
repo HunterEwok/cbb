@@ -216,7 +216,7 @@ jobs:
           retention-days: 7
 
   # Go's test coverage across packages (a test of internal/service counts for
-  # internal/group too), with the TPM, the desktop clipboards and the e2e's
+  # internal/group too), with the TPM and the e2e's
   # programs built with -cover; the coverage job sums it up.
   gocover:
     name: go coverage
@@ -237,38 +237,16 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
-      - name: swtpm, sway, Xvfb and the clipboard tools
+      - name: swtpm
         uses: ./.github/actions/apt # zizmor: ignore[self-repository]
         with:
-          packages: swtpm sway wl-clipboard xvfb xclip xterm foot
-          cache: desktop-tests
+          packages: swtpm
+          cache: swtpm
           no-recommends: "true"
       - name: go test across packages
         env:
           CBB_TPM_REQUIRED: "1"
         run: go test -coverpkg="$COVERPKG" -coverprofile=cover-go-all.out ./cmd/... ./internal/...
-      - name: the desktop clipboards under headless sway and Xvfb
-        run: |
-          go test -c -cover -coverpkg="$COVERPKG_INTERNAL" -o "$RUNNER_TEMP/desktop.test" ./internal/desktop
-          export XDG_RUNTIME_DIR="$RUNNER_TEMP/xdg"
-          mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
-          WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman sway >"$RUNNER_TEMP/sway.log" 2>&1 &
-          # -noreset: Xvfb resets when its last client goes, and a test
-          # that connects while it does fails.
-          Xvfb :5 -screen 0 640x480x24 -noreset >"$RUNNER_TEMP/xvfb.log" 2>&1 &
-          for _ in $(seq 1 100); do
-            WAYLAND_DISPLAY=$(find "$XDG_RUNTIME_DIR" -maxdepth 1 -name 'wayland-[0-9]' -printf '%f\n' | head -n 1)
-            [ -n "$WAYLAND_DISPLAY" ] && [ -e /tmp/.X11-unix/X5 ] && break
-            sleep 0.1
-          done
-          export WAYLAND_DISPLAY DISPLAY=:5
-          CBB_TEST_WAYLAND=1 CBB_TEST_X11=1 "$RUNNER_TEMP/desktop.test" -test.coverprofile=cover-go-desktop.out
-      - name: the uinput keyboard against the kernel
-        run: |
-          go test -c -cover -coverpkg="$COVERPKG_INTERNAL" -o "$RUNNER_TEMP/uinput.test" ./internal/uinput
-          sudo modprobe uinput
-          sudo CBB_TEST_UINPUT=1 "$RUNNER_TEMP/uinput.test" -test.run TestKeyboard -test.coverprofile="$PWD/cover-go-uinput.out"
-          sudo chown "$(id -u)" cover-go-uinput.out
       - name: mDNS beside avahi-daemon in a container
         env:
           CGO_ENABLED: "0"
@@ -286,7 +264,7 @@ jobs:
           '
           sudo cp "$RUNNER_TEMP/mdns-cover/cover.out" cover-go-mdns.out
           sudo chown "$(id -u)" cover-go-mdns.out
-      - name: the desktop connector against the service of a cbb built for tests
+      - name: the connector against the service of a cbb built for tests
         run: |
           rustup toolchain install
           cargo build --locked --release -p cbb-member --features "$E2E_FEATURES"
@@ -807,9 +785,8 @@ jobs:
           release: "15.1"
           usesh: true
           # FreeBSD's go fetches the toolchain go.mod names; git is for
-          # prcheck's test of a real repository; Xvfb, xclip and xterm are
-          # for the desktop connector's X11 tests.
-          prepare: pkg install -y go git xorg-vfbserver xclip xterm
+          # prcheck's test of a real repository.
+          prepare: pkg install -y go git
           run: |
             set -e
             export GOTOOLCHAIN=auto GOFLAGS=-buildvcs=false
@@ -827,16 +804,6 @@ jobs:
             # than QEMU's emulation (TCG).
             sysctl -n hw.model hw.ncpu kern.vm_guest
             go test -timeout 25m ./... </dev/null
-            # The desktop connector against X11 under Xvfb, as on Linux.
-            go test -c -o /tmp/desktop.test ./internal/desktop
-            Xvfb :5 -screen 0 640x480x24 -noreset >/tmp/xvfb.log 2>&1 &
-            # Its socket shows before it takes clients (TestX11 met EOF):
-            # wait until xclip reaches it, with no selection to read yet.
-            for _ in $(seq 1 100); do
-              out=$(DISPLAY=:5 xclip -selection clipboard -o 2>&1 >/dev/null) || true
-              case $out in *"open display"*) sleep 0.1 ;; *) break ;; esac
-            done
-            DISPLAY=:5 CBB_TEST_X11=1 /tmp/desktop.test -test.v
             # Port 5353 beside a responder of another user, as avahi runs:
             # FreeBSD shares it only with a socket root opened.
             go test -c -o /tmp/mdns.test ./internal/mdns
@@ -987,46 +954,6 @@ jobs:
             sleep 2
             CBB_TEST_AVAHI=1 /t/mdns.test -test.v -test.run "TestAvahi|TestSystemNetwork"
           '
-
-  desktop:
-    name: desktop clipboards
-    needs: changes
-    if: needs.changes.outputs.core == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-          cache: false
-      - name: install sway, Xvfb, xterm, foot and the clipboard tools
-        uses: ./.github/actions/apt # zizmor: ignore[self-repository]
-        with:
-          packages: sway wl-clipboard xvfb xclip xterm foot
-          cache: desktop-clipboards
-          no-recommends: "true"
-      - name: Wayland data-control under headless sway, and X11 under Xvfb
-        run: |
-          go test -c -o "$RUNNER_TEMP/desktop.test" ./internal/desktop
-          export XDG_RUNTIME_DIR="$RUNNER_TEMP/xdg"
-          mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
-          WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman sway >"$RUNNER_TEMP/sway.log" 2>&1 &
-          Xvfb :5 -screen 0 640x480x24 -noreset >"$RUNNER_TEMP/xvfb.log" 2>&1 &
-          for _ in $(seq 1 100); do
-            WAYLAND_DISPLAY=$(find "$XDG_RUNTIME_DIR" -maxdepth 1 -name 'wayland-[0-9]' -printf '%f\n' | head -n 1)
-            [ -n "$WAYLAND_DISPLAY" ] && [ -e /tmp/.X11-unix/X5 ] && break
-            sleep 0.1
-          done
-          export WAYLAND_DISPLAY DISPLAY=:5
-          CBB_TEST_WAYLAND=1 CBB_TEST_X11=1 "$RUNNER_TEMP/desktop.test" -test.v
-      - name: the uinput keyboard against the kernel
-        run: |
-          go test -c -o "$RUNNER_TEMP/uinput.test" ./internal/uinput
-          sudo modprobe uinput
-          sudo CBB_TEST_UINPUT=1 "$RUNNER_TEMP/uinput.test" -test.v -test.run TestKeyboard
 
   packaging:
     name: packaging
@@ -2731,7 +2658,7 @@ jobs:
       - name: a build with the hooks carries the release workflow's marker, and the checks refuse it
         run: sh .github/hooks-refused.sh
   # The service's tests (docs/testing.md, "The service's tests"): the Rust
-  # cbb's own, then ./internal/service and the desktop connector, which run
+  # cbb's own, then ./internal/service and ./internal/connector, which run
   # the built cbb. Every Rust program is instrumented, so all of them count
   # for the coverage of the service.
   service:
@@ -2850,7 +2777,7 @@ jobs:
           DISPLAY=:5 CBB_TEST_X11=1 CBB_TEST_AVAHI=1 CBB_TEST_RUST_SERVICE="$GITHUB_WORKSPACE/target/release/cbb" \
             CBB_TEST_MAILBOX="$RUNNER_TEMP/mailbox/release/cbb-mailbox" \
             "$GITHUB_WORKSPACE/target/go-tests/service.test" -test.timeout 10m -test.v
-      - name: the desktop connector with the Rust cbb
+      - name: go test ./internal/connector with the Rust cbb
         run: |
           cd internal/connector
           DISPLAY=:5 CBB_TEST_X11=1 CBB_TEST_RUST_SERVICE="$GITHUB_WORKSPACE/target/release/cbb" \
@@ -3843,7 +3770,7 @@ jobs:
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [changes, check, website, test, gocover, coverage, build, buildmac, mips, freebsd, openwrt, avahi, desktop, packaging, windows, kit, app, trayapp, android, mobsf, androidemu, fdroid, phonecore, hooks, service, rustcheck, rust-build, rust, rust-coverage, rustinstall, rustmips, esp32, zxnext, silica, harmony, phonelogic, advisories, docker, differential]
+    needs: [changes, check, website, test, gocover, coverage, build, buildmac, mips, freebsd, openwrt, avahi, packaging, windows, kit, app, trayapp, android, mobsf, androidemu, fdroid, phonecore, hooks, service, rustcheck, rust-build, rust, rust-coverage, rustinstall, rustmips, esp32, zxnext, silica, harmony, phonelogic, advisories, docker, differential]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

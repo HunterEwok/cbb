@@ -373,3 +373,53 @@ impl Presser for Keyboard {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct Counts(Arc<AtomicUsize>);
+
+    impl Presser for Counts {
+        fn press(&mut self, _: &[Key]) -> Result<()> {
+            self.0.fetch_add(1, Ordering::SeqCst);
+            Ok(())
+        }
+    }
+
+    /// The helper, which runs as root, reads no more than a short line and
+    /// serves a bounded number of connections at a time.
+    #[test]
+    fn the_helper_bounds_its_input() {
+        let dir = std::env::temp_dir().join(format!("cbb-uinput-bounds-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let at = dir.join("keys");
+        let listener = UnixListener::bind(&at).unwrap();
+        let pressed = Arc::new(AtomicUsize::new(0));
+        let helper = Helper::new(Box::new(Counts(pressed.clone())), Box::new(|_, _, _| None));
+        std::thread::spawn(move || helper.serve(&listener));
+        let said = |line: &[u8]| {
+            let mut c = UnixStream::connect(&at).unwrap();
+            c.set_read_timeout(Some(ANSWER)).unwrap();
+            // It may close before it read the line.
+            let _ = c.write_all(line);
+            let mut said = Vec::new();
+            let _ = c.read_to_end(&mut said);
+            String::from_utf8(said).unwrap()
+        };
+        assert_eq!(said(b"paste grant\n"), "ok\n");
+        assert_eq!(said(format!("paste {}\n", "g".repeat(1 << 20)).as_bytes()), "");
+
+        // The held connections take every place once the helper accepted
+        // them; one more is closed without a word.
+        let held: Vec<_> = (0..MAX_CONNS).map(|_| UnixStream::connect(&at).unwrap()).collect();
+        let mut want = 1;
+        while !said(b"paste grant\n").is_empty() {
+            want += 1;
+        }
+        drop(held);
+        assert_eq!(pressed.load(Ordering::SeqCst), want);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}

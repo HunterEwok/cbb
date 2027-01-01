@@ -2042,3 +2042,41 @@ apps/desktop/join_test.go TestReadAppJoin: the file with the state of a joining 
 member/src/group_cli.rs pair_and_invite_ask_the_service_what_their_usage_says: both commands follow the service while they run; member/src/invite_cli/tests.rs a_wrong_use_asks_the_service_nothing and the_main_device_shows_the_fingerprint_and_asks keep what it checked
 apps/android/app/src/test/kotlin/tools/cbb/ChipOwnerKeyTest.kt oneConfirmationServesFor30Seconds: the chip asks for each signature; asksForEachSignature tests it, and OwnerKeysTest.kt oneConfirmationServesFor30SecondsOnAndroid10 the 30 seconds where they stay
 apps/android/app/src/test/kotlin/tools/cbb/ChipOwnerKeyTest.kt asksAgainWhenTold: the chip asks each time, so nobody tells it to ask again; asksForEachSignature tests that and a person who declines
+internal/agent/desktop_unix_test.go TestLockAgent: cbb does this part of the desktop agent itself; member/tests/agent/link.rs a_session_has_one_agent checks it
+internal/agent/desktop_unix_test.go TestRunEnds: cbb does this part of the desktop agent itself; member/tests/agent/link.rs stops_when_asked checks it
+internal/agent/desktop_unix_test.go TestReceivedFilesWithoutACache: cbb does this part of the desktop agent itself; member/tests/agent/media.rs takes_no_files_without_a_cache_folder checks it
+internal/agent/downloads_test.go TestXDGDownloads: cbb does this part of the desktop agent itself; member/tests/agent/media.rs saves_where_the_desktop_keeps_downloads checks it
+internal/desktop/files_test.go TestTransfers: cbb does this part of the desktop agent itself; member/tests/agent/desktops.rs offers_files_to_flatpak_apps checks it
+internal/desktop/files_test.go TestX11Files: cbb does this part of the desktop agent itself; member/tests/agent/media.rs writes_files_of_the_group checks it
+internal/desktop/files_test.go TestWaylandFiles: cbb does this part of the desktop agent itself; member/tests/agent/wayland_session.rs more_than_text_both_ways checks it
+internal/desktop/html_test.go TestX11HTML: cbb does this part of the desktop agent itself; member/tests/agent/media.rs writes_a_formatted_text_of_the_group checks it
+internal/desktop/html_test.go TestWaylandHTML: cbb does this part of the desktop agent itself; member/tests/agent/wayland_session.rs more_than_text_both_ways checks it
+internal/desktop/image_test.go TestX11Images: cbb does this part of the desktop agent itself; member/tests/agent/media.rs writes_an_image_of_the_group checks it
+internal/desktop/image_test.go TestWaylandImages: cbb does this part of the desktop agent itself; member/tests/agent/wayland_session.rs more_than_text_both_ways checks it
+internal/desktop/open_test.go TestOpen: cbb does this part of the desktop agent itself; member/tests/agent/wayland_session.rs goes_through_xwayland_without_data_control checks it
+internal/desktop/paste_test.go TestKeysHelperPaste: cbb does this part of the desktop agent itself; member/tests/agent/desktops.rs pastes_through_the_keys_helper checks it
+internal/desktop/portal_test.go TestPortal: cbb does this part of the desktop agent itself; member/tests/agent/desktops.rs pastes_through_the_portal checks it
+internal/desktop/portal_test.go TestPortalDialog: cbb does this part of the desktop agent itself; member/tests/agent/desktops.rs asks_the_user_once checks it
+internal/desktop/portal_test.go TestPortalVersion: cbb does this part of the desktop agent itself; member/tests/agent/desktops.rs is_no_target_without_ei checks it
+internal/desktop/portal_test.go TestPortalFails: cbb does this part of the desktop agent itself; member/tests/agent/desktops.rs says_why_the_portal_fails checks it
+internal/desktop/portal_test.go TestPortalStateDir: cbb does this part of the desktop agent itself; member/tests/agent/desktops.rs keeps_the_users_yes_in_the_state_folder checks it
+internal/desktop/wayland_test.go TestWayland: cbb does this part of the desktop agent itself; member/tests/agent/sway.rs copies_both_ways checks it
+internal/desktop/wayland_test.go TestWaylandStuckSource: cbb does this part of the desktop agent itself; member/tests/agent/wayland_session.rs outlives_a_program_that_does_not_write checks it
+internal/desktop/wayland_test.go TestWaylandWrites: cbb does this part of the desktop agent itself; member/tests/agent/wayland_session.rs keeps_up_with_many_copies checks it
+internal/desktop/waylandpaste_test.go TestWaylandPaste: cbb does this part of the desktop agent itself; member/tests/agent/sway.rs pastes_into_a_terminal checks it
+internal/desktop/waylandpaste_test.go TestWaylandPasteRefuses: cbb does this part of the desktop agent itself; member/tests/agent/wayland_session.rs refuses_while_the_session_is_locked checks it
+internal/desktop/x11_test.go TestX11: cbb does this part of the desktop agent itself; member/tests/agent/link.rs reports_each_copy checks it
+internal/desktop/x11_test.go TestX11Writes: cbb does this part of the desktop agent itself; member/tests/agent/link.rs drops_an_older_write checks it
+internal/desktop/x11paste_test.go TestX11Paste: cbb does this part of the desktop agent itself; member/tests/agent/paste.rs types_key_by_key checks it
+internal/desktop/x11serve_test.go TestX11ServesRequestors: cbb does this part of the desktop agent itself; member/tests/agent/link.rs answers_other_programs checks it
+internal/ei/ei_test.go TestKeyboard: cbb does this part of the desktop agent itself; member/tests/agent/desktops.rs pastes_through_the_portal checks it
+internal/ei/refused_test.go TestDialRefused: cbb does this part of the desktop agent itself; member/tests/agent/desktops.rs gives_up_a_session_without_a_keyboard checks it
+internal/lockcheck/lockcheck_test.go TestSessionID: cbb does this part of the desktop agent itself; member/tests/agent/paste.rs asks_about_its_own_session checks it
+internal/lockcheck/lockcheck_test.go TestUnknownLockState: cbb does this part of the desktop agent itself; member/tests/agent/paste.rs refuses_while_the_session_is_locked checks it
+internal/uinput/ask_test.go TestAsk: cbb does this part of the desktop agent itself; member/tests/agent/desktops.rs pastes_through_the_keys_helper checks it
+internal/wl/wl_test.go TestRegistryAndRoundtrip: cbb does this part of the desktop agent itself; member/tests/agent/wayland_session.rs text_both_ways checks it
+internal/wl/wl_test.go TestFileDescriptors: cbb does this part of the desktop agent itself; member/tests/agent/wayland_session.rs more_than_text_both_ways checks it
+internal/wl/wl_test.go TestEventsInPieces: cbb does this part of the desktop agent itself; member/tests/agent/wayland_session.rs reads_events_in_pieces checks it
+internal/wl/wl_test.go TestCompositorGone: cbb does this part of the desktop agent itself; member/tests/agent/wayland_session.rs opens_the_session_again checks it
+internal/uinput/helper_test.go TestHelperBoundsItsInput: cbb does this part of the desktop agent itself; member/src/uinput.rs the_helper_bounds_its_input checks it
+internal/lockcheck/lockcheck_test.go TestLockerRuns: cbb does this part of the desktop agent itself; member/src/lockcheck.rs only_a_locker_counts_as_one checks it
