@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 59736cc9a185 -->
+<!-- source: 63e74cdc73e9 -->
 # 工作原理
 
 写给想了解复制内容会经历什么，以及 Connect Beyond Borders 如何连接各台设备的人。Connect Beyond Borders 在你自己的设备之间共享同一个剪贴板，不需要账号，也没有保存你复制内容的云端。
@@ -45,7 +45,7 @@ Connect Beyond Borders 分层保护每一份复制内容：
 
 你的设备通过互联网会合的[服务器](#over-the-internet-the-server)在群组中没有任何角色。它不是群组的设备，也不会收到任何复制内容。
 
-已配对的 Apple Watch、Wear OS 手表或 HarmonyOS 手表会通过对应手机显示群组设备，并开关通过互联网同步；详见[各平台应用](apps.md)。
+已配对的 Apple Watch、Wear OS 手表或 HarmonyOS 手表会通过对应手机显示群组设备，并开关通过互联网同步；Apple Watch 没有 iPhone 也能工作。详见[各平台应用](apps.md)。
 
 设备保存密钥的位置，决定了设备被盗时窃贼能拿走什么：
 

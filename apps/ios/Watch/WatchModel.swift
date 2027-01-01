@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import CBBKit
+import CBBScreens
 import Foundation
 import LocalAuthentication
 import os
@@ -83,6 +84,7 @@ final class WatchModel: NSObject, ObservableObject {
         me = engine.me
         joinCode = engine.code
         joinNote = engine.joinProblem.map { detailed(String(localized: "Something went wrong. Try again."), $0) }
+        invitation = engine.invitation
         engine.follow(reachable: reachable)
         draw()
     }
@@ -96,6 +98,7 @@ final class WatchModel: NSObject, ObservableObject {
         if let app = engine.app, engine.running, !together || (!reachable && ownNetwork) {
             var own = Self.own(app, engine.group)
             (own.details, own.theme, own.dark) = (phone.details, phone.theme, phone.dark)
+            own.why = engine.reasons
             (onOwn, state) = (true, own)
             ownAway = switch ServerLink.status(app.internet) {
             case .off: .off
@@ -595,13 +598,15 @@ final class WatchModel: NSObject, ObservableObject {
     /// Shows the Join a group screen's code, a new one only when there is
     /// none.
     private func showJoinCode() {
-        guard joinCode == nil, me == nil else { return }
+        guard joinCode == nil, invitation == nil, me == nil else { return }
         do {
             let note = joinNote
             joinCode = try WatchEngine.shared.join()
             joinNote = note
         } catch WatchKey.Failure.notProtected {
             joinNote = String(localized: "The watch needs a passcode and wrist detection, and must be on your wrist. Turn them on in the Watch app on the iPhone.")
+        } catch WatchEngine.Failure.invited {
+            // The iPhone hands an invitation over at this moment.
         } catch {
             log.error("no code to join by: \(String(reflecting: error), privacy: .public)")
             joinNote = detailed(String(localized: "Something went wrong. Try again."), error)
@@ -610,8 +615,43 @@ final class WatchModel: NSObject, ObservableObject {
 
     /// The Join a group screen went: its code is of no more use.
     func leaveJoinCode() {
+        joins = false
         WatchEngine.shared.closeJoin()
+        WatchEngine.shared.closeInvitation()
         (joinCode, joinNote) = (nil, nil)
+    }
+
+    /// Whether the Join a group screen is open, which shows an invitation too.
+    private var joins = false
+    /// The invitation that the person opened on the iPhone, as the shared
+    /// logic has its screen (docs/scenario.md, JI).
+    @Published private(set) var invitation: SharedScreen?
+
+    /// Why that screen's last step did not work.
+    var invitationNote: String? {
+        guard let s = invitation, s.hasProblem else { return nil }
+        let why = ApiFailure(s.problem)
+        return detailed(joiningText(why, .main) ?? String(localized: "Something went wrong. Try again."), why)
+    }
+
+    func press(_ button: String) { WatchEngine.shared.press(button) }
+
+    /// Takes an invitation from the iPhone while Join a group is open: the
+    /// person looks at the watch then, and answers there.
+    fileprivate func invited(_ text: String) async -> [String: Any] {
+        if me != nil { return [WatchState.refusedKey: WatchState.hasGroupOfItsOwn] }
+        guard joins else { return [WatchState.refusedKey: WatchState.notJoining] }
+        do {
+            try await WatchEngine.shared.invited(text)
+            return [WatchState.doneKey: true]
+        } catch WatchKey.Failure.notProtected {
+            return [WatchState.refusedKey: WatchState.notProtected]
+        } catch WatchEngine.Failure.inGroup {
+            return [WatchState.refusedKey: WatchState.hasGroupOfItsOwn]
+        } catch {
+            log.error("the invitation is not taken: \(String(reflecting: error), privacy: .public)")
+            return [WatchState.refusedKey: String(reflecting: error)]
+        }
     }
 
     /// Says hello to the iPhone every two seconds while the Join a group
@@ -619,6 +659,7 @@ final class WatchModel: NSObject, ObservableObject {
     /// watch wakes the iPhone's app and keeps the link awake, so that the
     /// iPhone that scans the code reaches this watch at once.
     func helloWhileShowing() async {
+        joins = true
         while !Task.isCancelled, me == nil {
             // Also the next one, once the last is over.
             showJoinCode()
@@ -681,6 +722,11 @@ final class WatchModel: NSObject, ObservableObject {
     private func take(_ s: WatchState) {
         phone = s
         forgetIfLeft(s)
+        // The two are in one group: the iPhone's switch is for both.
+        if let away = s.away, let group = s.group, group == WatchEngine.shared.group {
+            WatchEngine.internet = away != .off
+            WatchEngine.shared.follow(reachable: reachable)
+        }
         draw()
     }
 
@@ -755,6 +801,10 @@ extension WatchModel: WCSessionDelegate {
         nonisolated(unsafe) let m = message, reply = replyHandler
         Task { @MainActor in
             if WatchWire.takes(m, WatchEngine.shared.wire, reply) { return }
+            if let text = m[WatchState.invitationKey] as? String {
+                reply(await self.invited(text))
+                return
+            }
             reply(self.answer(m))
         }
     }

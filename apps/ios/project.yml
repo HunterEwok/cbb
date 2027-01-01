@@ -226,9 +226,15 @@ targets:
       - CBB/Views/ConnectionMark.swift
       - CBB/Views/WhyView.swift
       - CBB/Views/DeviceSays.swift
+      # Why it did not join, and the change of its network.
+      - CBB/Screens/JoiningTexts.swift
+      - CBB/App/NetworkChanges.swift
     dependencies:
-      # The kit's engine, for the watch's own network.
+      # The kit's engine, and the shared logic of the screens (docs/screens.md).
       - package: CBBKit
+        product: CBBKit
+      - package: CBBKit
+        product: CBBScreens
       # The member's resolver, as in the iPhone app.
       - sdk: libresolv.tbd
     info:

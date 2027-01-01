@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: c9db7859751b -->
+<!-- source: b5d4b4ef0dde -->
 # Programu
 
 Kwa yeyote anayetumia programu za Connect Beyond Borders kwenye simu, kompyuta kibao, saa, TV, au kompyuta. Kwa kusakinisha huduma ya chinichini kwenye kompyuta, vipanga njia, na seva, tazama [Kusakinisha](install.md). Kwa maelezo ya kihandisi, tazama [Vipimo vya programu](../apps.md).
@@ -14,7 +14,7 @@ Connect Beyond Borders hutoa programu asilia kwa simu, kompyuta kibao, saa, Andr
 | **Android bila Google** (toleo la F-Droid) | `cbb-fdroid-X.Y.Z.apk` katika kila [toleo la GitHub](https://github.com/HunterEwok/cbb/releases) | Ujenzi unaoweza kuzalishwa upya bila huduma za Google Play; hutumia UnifiedPush kwa arifa programu ikiwa imefungwa na huacha Wear OS |
 | **Android TV, Google TV, na Fire OS** | APK ileile ya Android (`cbb-X.Y.Z.apk` au `cbb-fdroid-X.Y.Z.apk`) | Kiolesura cha D-pad; hujiunga kama mwanachama wa kupokea tu |
 | **iPhone na iPad** (iOS 17 au mpya zaidi) | Inakuja katika toleo 0.7; hadi wakati huo, imejengwa kutoka `apps/ios` kwa Xcode | Swichi ya Control Center inahitaji iOS 18 au mpya zaidi |
-| **Apple Watch** (watchOS 10 au mpya zaidi) | Imejumuishwa na programu ya iPhone | Hufanya kazi kupitia iPhone iliyooanishwa |
+| **Apple Watch** (watchOS 10 au mpya zaidi) | Imejumuishwa na programu ya iPhone | Hufanya kazi kupitia iPhone iliyooanishwa, na kupitia intaneti iPhone isipofikika |
 | **Wear OS** (Wear OS 3 au mpya zaidi) | `cbb-wear-X.Y.Z.apk` katika kila [toleo la GitHub](https://github.com/HunterEwok/cbb/releases) (sakinisha kwa `adb install`) | Hufanya kazi kupitia simu ya Android iliyooanishwa (toleo kamili) |
 | **Aurora OS na Sailfish OS** | Imejengwa kutoka `apps/silica` (RPM zilizotiwa sahihi kwa Aurora OS 5.1.5) | Huhifadhi funguo katika OP-TEE (ufunguo mkuu nyuma ya PIN ya programu) kwenye Aurora 5; funguo za faili kwenye Aurora 4 na Sailfish OS |
 | **HarmonyOS** (HarmonyOS 5 au mpya zaidi, simu, kompyuta kibao, na saa) | Inasubiri AppGallery; hadi wakati huo, imejengwa kutoka `apps/harmony` | Huhifadhi funguo katika HUKS; programu ya saa hufanya kazi kupitia simu ya HarmonyOS iliyooanishwa |
@@ -152,7 +152,9 @@ Apple Watch hutumia rangi za iPhone yako na ina kurasa mbili. Wa kwanza una alam
 
 Kwenye Apple Watch kila kifaa hufungua kadi yake, ambapo vitendo vya msimamizi vya iPhone (kukifanya msimamizi, au kurudisha hilo) huiomba iPhone yako ivifanye; fungua CBB kwenye iPhone ikiwa saa inasema hivyo.
 
-Ili kuongeza Apple Watch, fungua CBB kwenye saa na uguse **Jiunge na kikundi**: inaonyesha msimbo, ambao unauchanganua kwenye iPhone yake kwa **Ongeza kifaa**. iPhone hiyo lazima iwe kifaa kikuu cha kikundi. Saa ni kifaa kinachojitegemea na hubaki kwenye kikundi iPhone inapokiacha.
+Ili kuongeza Apple Watch, fungua CBB kwenye saa na uguse **Jiunge na kikundi**: inaonyesha msimbo, ambao unauchanganua kwenye iPhone yake kwa **Ongeza kifaa**. iPhone hiyo lazima iwe kifaa kikuu cha kikundi. Ikiwa kifaa kikuu ni kingine, kama vile Mac, tengeneza mwaliko hapo na uufungue kwenye iPhone wakati saa inaonyesha msimbo wake. Saa ni kifaa kinachojitegemea na hubaki kwenye kikundi iPhone inapokiacha.
+
+iPhone yake isipofikika, Apple Watch huunganishwa na kikundi chako kupitia intaneti yenyewe. Ili kuzima hilo, tumia **Sawazisha bila iPhone** kwenye mipangilio ya saa. Kwa [seva yako mwenyewe](../admin/server.md#behind-a-web-server) hufanya kazi tu ikiwa seva ina cheti kutoka mamlaka ya umma, kama vile Let's Encrypt.
 
 ## Programu za kompyuta
 

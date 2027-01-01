@@ -472,7 +472,8 @@ watchOS gives an ordinary app no sockets: no TCP or TLS to the other devices, no
 listening, only `URLSession` and WatchConnectivity to its paired iPhone (Apple's TN3135;
 low-level networking is for audio streaming apps only). So near the iPhone the two apps carry the connection of the
 two engines, with the same TLS and the same proof as over the local network ([On the bus](bus.md#over-the-app)).
-Alone the watch has only the group's server, over HTTPS.
+To every other device, and alone also to the iPhone, the watch has only the group's server, over HTTPS: its system
+sends the requests that the engine makes ([The device's side of the server](mailbox-client.md#over-the-app)).
 
 #### Notifications
 

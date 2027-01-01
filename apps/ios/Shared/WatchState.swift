@@ -134,13 +134,20 @@ struct WatchState: Codable, Equatable {
     static let codeKey = "code", shownKey = "shown", refusedKey = "refused"
     /// Why the watch gives no code: it has no passcode or no wrist
     /// detection; it shows another code than the one the person read, so
-    /// that was another watch's; or it is in a group.
+    /// that was another watch's; or it is in a group. An invitation it
+    /// takes only while its Join a group is open.
     static let notProtected = "not-protected", notThisWatch = "not-this-watch", hasGroupOfItsOwn = "in-group"
+    static let notJoining = "not-joining"
 
     /// The watch's hello, every two seconds while it shows its code, with
     /// that code under shownKey: it wakes the iPhone's app and keeps the link
     /// awake, and the eight digits typed on the iPhone find the code.
     static let helloKey = "hello"
+
+    /// The phone hands the watch, whose Join a group is open, an invitation
+    /// that the person opened on the phone: it answers with doneKey once it
+    /// shows it, or with refusedKey, why not.
+    static let invitationKey = "invitation"
 
     /// Something broke on the watch (`transferUserInfo`, queued until the
     /// iPhone is in reach): `kind` panic or error, `name`, `details`,

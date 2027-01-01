@@ -692,10 +692,28 @@ final class AppModel: ObservableObject {
                 return
             }
         } else if phase != .start {
+            if screen == Screens.JI.name, WatchLink.shared.watchOutside {
+                Task { await inviteWatch(text) }
+                return
+            }
             message = String(localized: "This device is in a group already. Leave it first to join another.", bundle: .app)
             return
         }
         linked = Joins(screen: screen, code: text)
+    }
+
+    /// An invitation that this iPhone, in a group itself, has for its watch:
+    /// the person answers it there. The watch syncs over the internet only
+    /// while this iPhone's switch is on.
+    private func inviteWatch(_ text: String) async {
+        guard away?.on == true else {
+            message = String(localized: "An Apple Watch joins by an invitation over the internet. Turn on the Internet switch here, then open the invitation again.", bundle: .app)
+            return
+        }
+        do {
+            try await WatchLink.shared.invite(text)
+            message = String(localized: "Answer the invitation on the watch.", bundle: .app)
+        } catch { message = Self.ofWatch(error, invites: true) }
     }
 
     // MARK: A device that the watch adds
@@ -1275,8 +1293,10 @@ final class AppModel: ObservableObject {
     }
 
     /// Why the watch gave no code, in words.
-    private static func ofWatch(_ error: Error) -> String {
+    private static func ofWatch(_ error: Error, invites: Bool = false) -> String {
         let summary: String? = switch error as? WatchLink.Failure {
+        case .notReachable? where invites, .notJoining?:
+            String(localized: "This device is in a group already. To add its Apple Watch, open CBB on the watch, tap Join a group, then open the invitation again.", bundle: .app)
         case .notThisWatch?: String(localized: "Only the iPhone this watch is paired with can add it.", bundle: .app)
         case .notReachable?: String(localized: "Open CBB on the watch, then try again.", bundle: .app)
         case .notProtected?: String(localized: "The watch needs a passcode and wrist detection, and must be on your wrist. Turn them on in the Watch app on this iPhone.", bundle: .app)

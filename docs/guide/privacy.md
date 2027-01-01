@@ -51,7 +51,8 @@ your explicit choice:
   phone over the operating system's own encrypted phone-watch channel (WatchConnectivity, Wearable
   Data Layer, or Wear Engine) and displays device status, events, and switches rather than your
   clipboard contents. An Apple Watch is a device of your group: while its app is open it gets the group's copies, end-to-end
-  encrypted, shows none of them and keeps none on its disk.
+  encrypted, shows none of them and keeps none on its disk. When its iPhone is out of reach, it connects to your group's
+  server itself.
 - **Bluetooth and USB keyboards:** Text typed through a phone, Linux computer, or Arduino Nano
   ESP32 keyboard travels over Bluetooth or USB directly to the paired target device.
 

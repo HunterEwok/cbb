@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 59736cc9a185 -->
+<!-- source: 63e74cdc73e9 -->
 # Cómo funciona
 
 Para cualquiera que quiera entender qué ocurre con lo que copia y cómo conecta Connect Beyond Borders sus dispositivos. Connect Beyond Borders comparte un único portapapeles entre tus propios dispositivos sin cuenta y sin una nube que guarde tus copias.
@@ -45,7 +45,7 @@ Cada dispositivo tiene una función en el grupo:
 
 El [servidor](#over-the-internet-the-server) donde se encuentran tus dispositivos por internet no tiene ninguna función en el grupo. No es un dispositivo suyo y no recibe copias.
 
-Un Apple Watch, un reloj Wear OS o un reloj HarmonyOS emparejado funciona a través de su teléfono para mostrar los dispositivos del grupo y activar o desactivar la sincronización por internet; consulta [Las apps](apps.md).
+Un Apple Watch, un reloj Wear OS o un reloj HarmonyOS emparejado funciona a través de su teléfono para mostrar los dispositivos del grupo y activar o desactivar la sincronización por internet; un Apple Watch también funciona sin su iPhone. Consulta [Las apps](apps.md).
 
 El lugar donde un dispositivo guarda sus claves determina qué puede llevarse un ladrón si roba el dispositivo:
 

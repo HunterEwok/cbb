@@ -719,6 +719,19 @@ near its iPhone the two apps carry the connection of their engines over WatchCon
 `AppWire` in the kit has the logic, `WatchWire.swift` the messages, and the iPhone's `WatchLink` opens the connection
 whenever the watch is in reach, and again after a pause when it ended.
 
+Every other device, and the iPhone too when it is far, the watch reaches over the group's server. The engine makes each
+request and the system sends it ([Over the app](mailbox-client.md#over-the-app)): `AppRequests` in the kit, with a
+`URLSession` of its own. **The way of a request is watchOS's to choose**: the iPhone while it is near, else Wi-Fi, and a
+cellular network when there is nothing else. The app adds no rule and asks for no kind of network.
+
+- **The person's word for the internet.** In the group of its iPhone the watch goes by that one's **Internet** switch, and
+  keeps its last position (`WatchEngine.internet`). Joining by an invitation is that word too, as on every device.
+- **Sync without iPhone** off ends it while the iPhone is out of reach. Near the iPhone it changes nothing.
+- **Why it does not sync** is said on the page as on other devices, by the shared logic (`WH`): the internet is off for the
+  watch, the server does not answer, or its certificate is none that watchOS takes. Under it stands what to do.
+- **With another main device, whose internet is off,** the watch exchanges nothing after its app starts: each device hears
+  from the main device first. It says that this one does not answer, by name, and to connect it to the internet.
+
 Its key is the engine's own, made on the watch, and lies in the group's folder sealed as the iPhone's device key does:
 with 32 bytes from the keychain that open after the first unlock and never leave the watch (`AppFolder.key`).
 
@@ -729,8 +742,7 @@ with 32 bytes from the keychain that open after the first unlock and never leave
   the devices, what each card may press as the state's `can` says, what waits, and the outcomes of actions that did
   not go through, each closable (`group.dismiss`); a line on its page says how it stands with the group's server. Its
   actions go to its engine after the watch's passcode; a wait shows **Cancel**, which the engine turns into the reverse
-  action (`intent.cancel`). The way over the internet is not written yet ([On the bus](bus.md#not-built)): it goes
-  through URLSession, and until then the watch exchanges nothing by itself.
+  action (`intent.cancel`).
 
 **Add a device** and the actions with the phone's rights need the iPhone. When the watch's engine breaks or does
 not start, the watch hands the break to its iPhone (`WatchState.bugKey`, queued until the iPhone is
@@ -798,6 +810,11 @@ needs a passcode and wrist detection for it.
   nothing; they name the code that the watch's hello carried (`WatchState.shownKey`).
 - **Then the joining is the usual one.** The iPhone opens the connection, the shared logic sees that the key behind it is the
   one in the code, and asks for the owner key at once. Only the main device adds a watch.
+- **When another device is the main one**, such as a Mac, the person makes an invitation on it and opens it on the iPhone,
+  which is in the group already. While the watch shows **Join a group**, the iPhone hands it the text
+  (`WatchState.invitationKey`), and the watch asks **You are invited to a group** in place of its code, shows its
+  fingerprint and joins over the server (`WatchInvitation`, the shared screen `JI`). The iPhone's **Internet** switch has to
+  be on. When the watch shows another page, the iPhone says which one to open.
 
 The watch stays in its group when its iPhone leaves: it is a device of its own. **Leave the group** on the watch asks for
 its passcode. Near an iPhone that is an admin it sends `WatchState.Leave` (its device ID, a counter higher than any

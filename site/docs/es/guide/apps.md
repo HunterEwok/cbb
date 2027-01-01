@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: c9db7859751b -->
+<!-- source: b5d4b4ef0dde -->
 # Las apps
 
 Para cualquiera que use las apps de Connect Beyond Borders en un teléfono, una tableta, un reloj, un televisor o un ordenador. Para instalar el servicio en segundo plano en ordenadores, routers y servidores, consulta [Instalación](install.md). Para los detalles técnicos, consulta [Especificación de las apps](../apps.md).
@@ -14,7 +14,7 @@ Connect Beyond Borders ofrece apps nativas para teléfonos, tabletas, relojes, A
 | **Android sin Google** (compilación F-Droid) | `cbb-fdroid-X.Y.Z.apk` en cada [versión en GitHub](https://github.com/HunterEwok/cbb/releases) | Compilación reproducible sin servicios de Google Play; usa UnifiedPush para avisos con la app cerrada y omite Wear OS |
 | **Android TV, Google TV y Fire OS** | El mismo APK de Android (`cbb-X.Y.Z.apk` o `cbb-fdroid-X.Y.Z.apk`) | Interfaz para mando direccional; se une como miembro de solo recepción |
 | **iPhone y iPad** (iOS 17 o posterior) | Llega en la versión 0.7; mientras tanto, compilada desde `apps/ios` con Xcode | El control del Centro de control requiere iOS 18 o posterior |
-| **Apple Watch** (watchOS 10 o posterior) | Incluida con la app del iPhone | Funciona a través del iPhone emparejado |
+| **Apple Watch** (watchOS 10 o posterior) | Incluida con la app del iPhone | Funciona a través del iPhone emparejado y, cuando este no está al alcance, por internet |
 | **Wear OS** (Wear OS 3 o posterior) | `cbb-wear-X.Y.Z.apk` en cada [versión en GitHub](https://github.com/HunterEwok/cbb/releases) (instalar con `adb install`) | Funciona a través del teléfono Android emparejado (compilación completa) |
 | **Aurora OS y Sailfish OS** | Compilada desde `apps/silica` (RPM firmados para Aurora OS 5.1.5) | Guarda las claves en OP-TEE (la clave principal, tras un PIN de la app) en Aurora 5; claves en archivo en Aurora 4 y Sailfish OS |
 | **HarmonyOS** (HarmonyOS 5 o posterior, teléfono, tableta y reloj) | Espera a AppGallery; mientras tanto, compilada desde `apps/harmony` | Guarda las claves en HUKS; la app del reloj funciona a través del teléfono HarmonyOS emparejado |
@@ -152,7 +152,9 @@ Apple Watch usa los colores de tu iPhone y tiene dos páginas. La primera muestr
 
 En Apple Watch cada dispositivo abre su tarjeta, donde las acciones de administrador del iPhone (convertirlo en administrador o deshacerlo) piden a tu iPhone que las haga; abre CBB en el iPhone si lo indica.
 
-Para añadir un Apple Watch, abre CBB en el reloj y toca **Unirse a un grupo**: muestra un código que escaneas en su propio iPhone con **Añadir un dispositivo**. Ese iPhone tiene que ser el dispositivo principal del grupo. El reloj es un dispositivo más y sigue en el grupo cuando el iPhone lo abandona.
+Para añadir un Apple Watch, abre CBB en el reloj y toca **Unirse a un grupo**: muestra un código que escaneas en su propio iPhone con **Añadir un dispositivo**. Ese iPhone tiene que ser el dispositivo principal del grupo. Si lo es otro, como un Mac, crea allí una invitación y ábrela en el iPhone mientras el reloj muestra su código. El reloj es un dispositivo más y sigue en el grupo cuando el iPhone lo abandona.
+
+Cuando su iPhone no está al alcance, el Apple Watch se conecta a tu grupo por internet por sí mismo. Para desactivarlo, usa **Sincronizar sin iPhone** en los ajustes del reloj. Con [un servidor propio](../admin/server.md#behind-a-web-server) solo funciona si este tiene un certificado de una autoridad pública, como Let's Encrypt.
 
 ## Apps de escritorio
 

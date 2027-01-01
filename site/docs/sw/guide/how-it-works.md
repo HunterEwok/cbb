@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 59736cc9a185 -->
+<!-- source: 63e74cdc73e9 -->
 # Jinsi inavyofanya kazi
 
 Kwa yeyote anayetaka kuelewa kinachotokea kwa nakala zake na jinsi Connect Beyond Borders inavyounganisha vifaa vyake. Connect Beyond Borders hushiriki ubao mmoja wa kunakili kati ya vifaa vyako mwenyewe bila akaunti na bila wingu linalohifadhi nakala zako.
@@ -45,7 +45,7 @@ Kila kifaa kina jukumu katika kikundi:
 
 [Seva](#over-the-internet-the-server) ambako vifaa vyako hukutana kupitia intaneti haina jukumu katika kikundi. Si kifaa cha kikundi na haipati nakala zozote.
 
-Apple Watch, saa ya Wear OS, au saa ya HarmonyOS iliyooanishwa hufanya kazi kupitia simu yake kuonyesha vifaa vya kikundi na kuwasha au kuzima usawazishaji kupitia intaneti; tazama [Programu](apps.md).
+Apple Watch, saa ya Wear OS, au saa ya HarmonyOS iliyooanishwa hufanya kazi kupitia simu yake kuonyesha vifaa vya kikundi na kuwasha au kuzima usawazishaji kupitia intaneti; Apple Watch hufanya kazi pia bila iPhone yake. Tazama [Programu](apps.md).
 
 Mahali kifaa kinapohifadhi funguo zake huamua kile mwizi anachoweza kuchukua kifaa kikiibiwa:
 

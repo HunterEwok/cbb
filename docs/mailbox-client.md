@@ -59,7 +59,7 @@ the clock:
 | Android | The callback of the default network | The same one, when the system lets the app on the network again |
 | HarmonyOS | The callback of the default network | `host.resume` |
 | iPhone, iPad | The path that `NWPathMonitor` watches | `host.resume` |
-| Apple Watch on its own network | Not built: the app does not say `host.network` yet | `host.resume` |
+| Apple Watch | The path that `NWPathMonitor` watches, which the app tells with `host.network` | `host.resume` |
 
 - **Only a change counts:** other addresses, another gateway or another way out. A container that starts, a stronger
   signal or a prolonged address is none. Where the system does not say it, the log has one line with its error, and a
@@ -84,7 +84,8 @@ the clock:
 - What says nothing of itself has [a random length](mailbox.md#random-lengths), and waits are longer or shorter by chance.
 - **It promises no way around a block.** A network can block what begins like rustls, or the server's address or name, and
   see that a connection stays open for days.
-- Where the system speaks HTTP itself, as on a watch, the first message is the system's own.
+- Where the system speaks HTTP itself, as on a watch, the first message is the system's own. Near its iPhone a watch is
+  seen with the address of that one.
 
 ## Over the app
 

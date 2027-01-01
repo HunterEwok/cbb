@@ -29,6 +29,7 @@ func joiningText(_ failure: ApiFailure, _ bundle: Bundle) -> String? {
     case "away/not_yet": String(localized: "This device has not reached the group's server yet. Try again in a moment.", bundle: bundle)
     case "server/another": String(localized: "Another server answered in place of the group's. Try again from another network.", bundle: bundle)
     case "server/old_http": String(localized: "The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.", bundle: bundle)
+    case "server/certificate": String(localized: "Apple Watch does not accept the certificate of the group's server.", bundle: bundle)
     case "server/full", "share/full", "mailbox/full", "mailbox/busy": String(localized: "The group's server has no room now. Try again later.", bundle: bundle)
     case let c where c.hasPrefix("server/"): String(localized: "The group's server did not answer. Check that this device is online, then try again.", bundle: bundle)
     case "join/lost": String(localized: "The main device is out of reach. Add this device once more.", bundle: bundle)
