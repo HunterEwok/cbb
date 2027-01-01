@@ -23,7 +23,7 @@
     <string name="add_code_field">Los dígitos o el código del dispositivo nuevo</string>
     <string name="add_code_hint">En el dispositivo nuevo, elige «Unirse a un grupo» y escanea allí este código. Si muestra dígitos, escríbelos aquí.</string>
     <string name="add_device">Añadir un dispositivo</string>
-    <string name="add_scan_hint">Escanea el código que muestra el dispositivo nuevo: en él, elige Unirse a un grupo.</string>
+    <string name="add_scan_hint">Escanea el código que muestra el dispositivo nuevo: en él, elige «Unirse a un grupo».</string>
     <string name="admin">administrador</string>
     <string name="advanced_settings">Ajustes avanzados</string>
     <string name="agree">Aceptar</string>
@@ -197,7 +197,7 @@
     <string name="invite_admitted">El dispositivo se unió al grupo; aparece en la lista en cuanto se conecta.</string>
     <string name="invite_ask_body">Un dispositivo (%1$s) usó la invitación. Admítelo solo si muestra la misma huella:</string>
     <string name="invite_ask_title">¿Admitir %1$s?</string>
-    <string name="invite_body">En el dispositivo nuevo, abre CBB, elige Unirse con una invitación y escanea el código o pega su texto. Sirve una vez, durante una hora, mientras esta app está abierta.</string>
+    <string name="invite_body">En el dispositivo nuevo, abre CBB, elige «Unirse con una invitación» y escanea el código o pega su texto. Sirve una vez, durante una hora, mientras esta app está abierta.</string>
     <string name="invite_cancel">Cancelar la invitación</string>
     <string name="invite_decline">Este no</string>
     <string name="invite_on_main">Envía la invitación desde el dispositivo principal del grupo.</string>

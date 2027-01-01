@@ -749,7 +749,9 @@ All notable changes to cbb are documented in this file. The format follows
   before.
 
 ### Fixed
-- On the iPhone and iPad a button that cannot be pressed looks so: it is paler, as on the Mac.
+- On the iPhone and iPad a button that cannot be pressed looks so: it is paler, as on the Mac. Its name stays
+  readable in the dark, and a name of two lines stands in the middle.
+- The Hindi and Spanish apps call the button Join a group by one name, on the button and in the hints.
 - An iPhone or iPad that changes its network with the app open looks at once whether its connections still live, and sends
   on over the new network without waiting.
 - Every app lets any device of the group mute another one, paste on it and run its quick actions, an admin or not, and

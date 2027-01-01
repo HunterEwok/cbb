@@ -457,7 +457,6 @@
   "Its keys are in a file: whoever copies that file can act as this admin.": "它的密钥在文件中：任何复制该文件的人都能以这位管理员的身份行事。",
   "Join": "加入",
   "Join a group": "加入群组",
-  "Join a group [aurora:JoinPage]": "加入群组",
   "Join a phone's group": "加入手机的群组",
   "Join only if you asked for this invitation. Whoever made it accepts this device once they have compared its fingerprint.": "仅在你自己请求了此邀请时才加入。创建邀请的人核对此设备的指纹后会接纳它。",
   "Join only if you asked for this invitation. Whoever made it admits this phone once they have compared its fingerprint.": "仅在你自己请求了此邀请时才加入。创建邀请的人核对这部手机的指纹后会接纳它。",

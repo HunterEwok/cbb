@@ -1155,7 +1155,7 @@
     </message>
     <message>
         <source>On the new device, choose Join a group, then scan this code there. If it shows digits, type them here.</source>
-        <translation>नए डिवाइस पर ‘समूह में शामिल हों’ चुनें, फिर वहाँ यह कोड स्कैन करें। अगर वह अंक दिखाए, तो उन्हें यहाँ टाइप करें।</translation>
+        <translation>नए डिवाइस पर “समूह से जुड़ें” चुनें, फिर वहाँ यह कोड स्कैन करें। अगर वह अंक दिखाए, तो उन्हें यहाँ टाइप करें।</translation>
     </message>
     <message>
         <source>Show QR Code</source>
@@ -1379,7 +1379,7 @@
     </message>
     <message>
         <source>Join a group</source>
-        <translation>समूह में शामिल हों</translation>
+        <translation>समूह से जुड़ें</translation>
     </message>
     <message>
         <source>Join with an invitation</source>

@@ -177,7 +177,7 @@
   "Offline: %s.": "ऑफ़लाइन: %s।",
   "On": "चालू",
   "On the group's main device, choose Add a device, then scan this code or type these digits. Keep this screen open.": "समूह के मुख्य डिवाइस पर ‘डिवाइस जोड़ें’ चुनें, फिर यह कोड स्कैन करें या ये अंक टाइप करें। यह स्क्रीन खुली रखें।",
-  "On the new device, choose Join a group, then scan this code there. If it shows digits, type them here.": "नए डिवाइस पर ‘समूह में शामिल हों’ चुनें, फिर वहाँ यह कोड स्कैन करें। अगर वह अंक दिखाए, तो उन्हें यहाँ टाइप करें।",
+  "On the new device, choose Join a group, then scan this code there. If it shows digits, type them here.": "नए डिवाइस पर “समूह से जुड़ें” चुनें, फिर वहाँ यह कोड स्कैन करें। अगर वह अंक दिखाए, तो उन्हें यहाँ टाइप करें।",
   "On the new device, open CBB, choose Join with an invitation and scan the code or paste its text. Show or send it only to the person who joins.": "नए डिवाइस पर CBB खोलें, “निमंत्रण से जुड़ें” चुनें और कोड स्कैन करें या उसका टेक्स्ट पेस्ट करें। इसे केवल जुड़ने वाले व्यक्ति को दिखाएँ या भेजें।",
   "Online": "ऑनलाइन",
   "Only a device whose maker proves that its key is in hardware may be the main device or an admin. Admins already in the group stay.": "केवल वही डिवाइस मुख्य डिवाइस या एडमिन हो सकता है जिसका निर्माता प्रमाणित करे कि उसकी कुंजी हार्डवेयर में है। समूह में पहले से मौजूद एडमिन बने रहते हैं।",
