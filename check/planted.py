@@ -29,6 +29,8 @@ SERVER = ["-p", "cbb-mailbox", "--lib"]
 CLIENT = ["-p", "cbb-engine", "--all-features", "--test", "mailbox"]
 GROUP = ["-p", "cbb-core", "--all-features", "--test", "bus"]
 INVITE = ["-p", "cbb-core", "--all-features", "--test", "invite"]
+OWNER_CHIP = ["-p", "cbb-core", "--all-features", "--test", "owner_chip"]
+JOINING = ["-p", "cbb-core", "--all-features", "--test", "joining"]
 
 PLANTED = [
     ("copy 1: the time of the former secret starts anew", [CORE], {}, [
@@ -203,8 +205,65 @@ PLANTED = [
     ("quiet 3: nobody is told that a device fell silent", [DEAD], {}, [
         ("engine/src/cpb/lan.rs", "if s.links.turned() || gone {", "if gone {"),
     ]),
-    ("full disk 1: a message that comes again waits once more", [BUS], {}, [
-        ("core/src/bus/node.rs", "self.0.retain(|(_, _, m)| *m != message);", ""),
+    ("bus rc.3 1: a change that the bus holds is told as not done", [TROUBLES], {}, [
+        ("core/src/bus/group.rs", "if self.node.holds_change() =>", "if false =>"),
+    ]),
+    ("bus rc.3 2: a change is asked of a group that just closed", [OWNER_CHIP], {}, [
+        ("core/src/bus/group.rs",
+         "let mut late = self.node.finish_change(now).err();\n        self.node.check_host()?;",
+         "let mut late = self.node.finish_change(now).err();"),
+    ]),
+    ("bus rc.3 3: a joining outlives its group", [JOINING], {}, [
+        ("core/src/bus/node.rs", "                self.nobody_joins();\n", ""),
+    ]),
+    ("bus rc.3 4: the device that asked hears nothing of the end", [JOINING], {}, [
+        ("core/src/bus/node/joining.rs",
+         "            self.send_away(r.device);\n        }\n        self.over(Step::Over(Over::Ended));",
+         "            let _ = r;\n        }\n        self.over(Step::Over(Over::Ended));"),
+    ]),
+    ("bus rc.3 5: records are not asked for again", [TROUBLES], {}, [
+        ("core/src/bus/node.rs",
+         "        if self.finish.is_some_and(|t| t <= now) {\n            self.finish_left(now)?;",
+         "        if self.finish.is_some_and(|t| t <= now) {\n            self.finish = None;"),
+    ]),
+    ("bus rc.3 6: a device waits for the name of another", [TROUBLES], {}, [
+        ("core/src/bus/node.rs", "self.happened.extend(device.map(Happened::Session));", "let _ = device;"),
+        ("core/src/bus/node.rs",
+         "self.happened.extend(id(&device).map(|d| Happened::Name(d, name)));",
+         "self.happened.extend(id(&device).map(Happened::Session));\n"
+         "                self.happened.extend(id(&device).map(|d| Happened::Name(d, name)));"),
+    ]),
+    ("bus rc.3 7: a closure that is there is an error", [OWNER_CHIP], {}, [
+        ("core/src/bus/group.rs",
+         "        if self.node.standing().role == Role::HostAfterClosure {\n"
+         "            return Ok(());\n        }\n        match self.node.take",
+         "        match self.node.take"),
+    ]),
+    ("bus rc.3 8: no number counts as one", [JOINING], {}, [
+        ("core/src/bus/memory.rs", "number.map_or(0, Number::get)", "number.map_or(1, Number::get)"),
+    ]),
+    ("bus rc.3 9: what the bus left is asked for again after days", [TROUBLES], {}, [
+        ("core/src/bus/node.rs",
+         "self.finish_wait = self.finish_wait.saturating_mul(2).clamp(BEGIN_AGAIN_MS, UNBEGUN_MS);",
+         "self.finish_wait = UNBEGUN_MS.saturating_mul(1000);"),
+    ]),
+    ("bus rc.3 10: a closure that waits for its record is told as failed", [TROUBLES], {}, [
+        ("core/src/bus/group.rs",
+         "Err(e @ Error::Record { .. }) => Err(Error::Unfinished(Box::new(e))),",
+         "Err(e @ Error::Record { .. }) => Err(e),"),
+    ]),
+    ("bus rc.3 11: another change is told as unfinished while an earlier one waits", [TROUBLES], {}, [
+        ("core/src/bus/group.rs", "if self.signed.as_ref() != Some(&what) => {", "if false => {"),
+    ]),
+    ("bus rc.3 12: a code is made while a request waits for the disk", [JOINING], {}, [
+        ("core/src/bus/node/joining.rs",
+         'if self.unsaved { Err(self.record_error.take().unwrap_or(Error::Broken("join/request"))) } else { Ok(()) }',
+         "Ok(())"),
+    ]),
+    ("bus rc.3 13: a request that the disk did not take is forgotten", [JOINING], {}, [
+        ("core/src/bus/node.rs",
+         "self.unsaved = done.is_err() && operation == StoreOperation::Write;",
+         "self.unsaved = false;"),
     ]),
     ("early 1: an announcement that came too early is lost", [GROUP], {}, [
         ("core/src/bus/node.rs", "self.keep_early(from, &message);", "let _ = &from;"),
