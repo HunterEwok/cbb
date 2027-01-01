@@ -72,6 +72,7 @@ pub mod settings;
 pub mod switch;
 pub mod transport;
 pub mod unit;
+pub mod waking;
 
 use alloc::format;
 use alloc::string::String;

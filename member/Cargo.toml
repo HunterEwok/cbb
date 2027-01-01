@@ -31,6 +31,12 @@ name = "cbb-digest"
 path = "src/digest_main.rs"
 required-features = ["web"]
 
+# The service on cbb.tools that wakes closed phones (src/pushd).
+[[bin]]
+name = "cbb-wake"
+path = "src/wake_main.rs"
+required-features = ["web"]
+
 # cbbw.exe, the same program without a console window, which Windows starts
 # at sign-in for the agent (packaging/windows/install.ps1).
 [[bin]]
@@ -142,6 +148,8 @@ windows = { version = "0.101", features = ["Foundation", "Security_Credentials",
 cbb-core = { path = "../core", features = ["std", "tls", "testkit"] }
 # Cuts the writes of files short, as a power cut does.
 cbb-engine = { path = "../engine", features = ["cpb", "faults"] }
+# The screens of an app on this computer, over the service.
+cbb-screens = { path = "../screens" }
 # Signs the releases the update tests check.
 p256 = { version = "0.14", default-features = false, features = ["alloc", "arithmetic", "ecdsa", "pkcs8"] }
 # The random numbers of the tests' RSA key (src/pushd/fcm.rs).
@@ -160,3 +168,7 @@ ml-dsa = { workspace = true }
 # (tests/agent/x11.rs).
 [target.'cfg(any(target_os = "linux", target_os = "freebsd"))'.dev-dependencies]
 x11rb = { version = "0.14", features = ["xfixes", "xtest"] }
+
+# The other programs of a Windows session (tests/agent/windows.rs).
+[target.'cfg(windows)'.dev-dependencies]
+windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_System_DataExchange", "Win32_System_Memory", "Win32_System_Threading", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging"] }

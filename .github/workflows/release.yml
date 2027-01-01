@@ -346,6 +346,10 @@ jobs:
             codesign --verify --strict --verbose=2 "$RUNNER_TEMP/$f"
             "$RUNNER_TEMP/$f" version
           done
+      - name: the shared logic of the screens, which the app links
+        run: |
+          rustup toolchain install # rust-toolchain.toml's, the release's Rust
+          sh ffi/bind.sh mac apps/macos/CbbScreens
       - name: build CBB.app for Apple silicon and Intel
         working-directory: apps/macos
         run: |

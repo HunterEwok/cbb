@@ -2,6 +2,7 @@
 
 import CBBAPI
 import CBBModel
+import CBBScreens
 import SwiftUI
 
 /// How the window shows the devices; the View menu switches
@@ -65,7 +66,6 @@ struct MainView: View {
         return model.this?.id
     }
     @State private var recovering = false
-    @State private var joiningByInvite = false
     @StateObject private var arrange = ArrangeState()
     @State private var query = ""
     @State private var filter: DeviceFilter?
@@ -84,14 +84,15 @@ struct MainView: View {
                 } else if model.status == nil {
                     ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if !model.inGroup {
-                    StartView(recovering: $recovering, joining: $model.joiningShown, joiningByInvite: $joiningByInvite)
+                    StartView(recovering: $recovering)
                 } else {
                     header
                     UpdateCard()
                     GroupAlerts()
                     ClosedCard()
-                    GroupNotices()
+                    GroupNotices { chosen = $0 }
                     LostPhoneCard()
+                    FilesHere(screens: model.screens)
                     VStack(spacing: Tokens.spacingMedium) { devices }
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                         .onGeometryChange(for: CGSize.self) { $0.size } action: { space = $0 }
@@ -132,12 +133,9 @@ struct MainView: View {
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { windowHeight = $0 }
         .toolbar {
-            if model.inGroup {
+            if model.inGroup, model.isAdmin {
                 ToolbarItem {
-                    Button {
-                        model.highlightAdd = false
-                        model.addingShown = true
-                    } label: {
+                    Button { model.joins = .init(screen: Screens.AD.name) } label: {
                         Label { Text("Add a device") } icon: {
                             // Once, right after the group was made (CR6).
                             Image(systemName: "plus").symbolEffect(.pulse, options: .repeating, isActive: model.highlightAdd)
@@ -153,12 +151,12 @@ struct MainView: View {
         // Delete (Command-Delete in Finder's way) removes the selected
         // device, after the same question as its card's Remove.
         .onDeleteCommand {
-            if let id = selected, model.devices.first(where: { $0.id == id })?.may("remove") == true { removingSelected = true }
+            if let card = model.screens.screens[Screens.DC.name], card.device.device.id.hex == selected, card.can(Screens.DC.remove) { removingSelected = true }
         }
         .confirmationDialog(Text("Remove \(model.devices.first { $0.id == selected }?.name ?? "")?"), isPresented: $removingSelected) {
-            Button(role: .destructive) { if let id = selected { Task { await model.remove(id) } } } label: { Text("Remove") }
+            Button(role: .destructive) { Task { await model.screens.press(Screens.DC.remove, on: Screens.DC.name) } } label: { Text("Remove") }
         } message: {
-            Text("It will no longer sync with your devices. To add it again, pair it again.")
+            Text("It will no longer sync with your devices. To use it in the group again, add it again.")
         }
         .onChange(of: model.findAsked) { _, asked in
             guard asked else { return }
@@ -174,18 +172,22 @@ struct MainView: View {
             // The UI tests keep the Dock icon (-WindowAtLaunch YES).
             if !UserDefaults.standard.bool(forKey: "WindowAtLaunch") { NSApp.setActivationPolicy(.accessory) }
         }
-        .sheet(isPresented: $model.addingShown) { JoiningSheet(adds: true).modifier(Themed()) }
-        .sheet(isPresented: Binding(get: { model.inviting }, set: { if !$0 { model.cancelInvite() } })) { InviteSheet().modifier(Themed()) }
-        .sheet(isPresented: $recovering) { RecoverySheet().modifier(Themed()) }
-        .sheet(isPresented: $model.joiningShown) { JoiningSheet(adds: false).modifier(Themed()) }
-        .sheet(isPresented: $joiningByInvite) { JoinInviteSheet().modifier(Themed()) }
+        .sheet(item: $model.joins) { JoiningSheet(opens: $0, screens: model.screens).modifier(Themed()) }
+        // The code of a new device that a link opened (MacModel.open).
+        .onChange(of: model.linked, initial: true) { _, linked in
+            guard let linked, linked.screen == Screens.AD.name else { return }
+            (model.linked, model.joins) = (nil, linked)
+        }
+        .sheet(item: $model.server) { ServerSheet(opens: $0).environmentObject(model).modifier(Themed()) }
+        .sheet(isPresented: $recovering) { MoveSheet(screens: model.screens).modifier(Themed()) }
         .sheet(isPresented: $model.settingsShown) { SettingsView(maxHeight: windowHeight).environmentObject(model).modifier(Themed()) }
         // The recovery sheet goes only with the user's word that it is kept.
-        .sheet(item: Binding(get: { model.newSheet }, set: { _ in })) { NewGroupSheet(sheet: $0).modifier(Themed()) }
+        .sheet(isPresented: Binding(get: { model.creates }, set: { _ in })) { CreateSheet(screens: model.screens).modifier(Themed()) }
         .sheet(item: Binding(get: { model.bug }, set: { if $0 == nil, model.bug != nil { Task { await model.cancelBug() } } })) {
             BugSheet(offer: $0).modifier(Themed())
         }
         .modifier(ArrangePrompts())
+        .modifier(InternetQuestion(screens: model.screens))
         .environmentObject(arrange)
         // Arrange mode is off while a search or a filter is on.
         .onChange(of: searching) { _, on in if on { arrange.on = false } }
@@ -195,15 +197,29 @@ struct MainView: View {
     /// The group in a line, how many devices are online, with the two
     /// switches in the window's body, as Apple's guidelines put switches.
     private var header: some View {
-        let online = model.devices.filter(\.online).count
-        return HStack(alignment: .center, spacing: Tokens.spacingLarge) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("\(online) of \(model.devices.count) online").font(.title2.weight(.semibold))
-                Text(verbatim: model.status?.group ?? "").font(.system(.caption, design: .monospaced)).foregroundStyle(palette.textDim)
-                    .lineLimit(1).truncationMode(.middle)
+        WithScreen(screens: model.screens, name: Screens.HM.name) { screen in
+            let online = model.devices.filter(\.online).count
+            VStack(alignment: .leading, spacing: Tokens.spacingSmall) {
+                HStack(alignment: .center, spacing: Tokens.spacingLarge) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("\(online) of \(model.devices.count) online").font(.title2.weight(.semibold))
+                        Text(verbatim: model.status?.group ?? "").font(.system(.caption, design: .monospaced)).foregroundStyle(palette.textDim)
+                            .lineLimit(1).truncationMode(.middle)
+                    }
+                    Spacer(minLength: Tokens.spacingMedium)
+                    if let screen {
+                        SyncSwitches(screen: screen) { button in
+                            model.message = nil
+                            Task { await model.screens.press(button, on: Screens.HM.name) }
+                        }
+                    }
+                }
+                if let problem = screen.flatMap(model.problem) {
+                    Text(verbatim: problem).font(.callout).foregroundStyle(palette.danger).textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("HM.problem")
+                }
             }
-            Spacer(minLength: Tokens.spacingMedium)
-            SyncSwitches()
         }
     }
 
@@ -290,7 +306,7 @@ struct DeviceTile: View {
             HStack(alignment: .firstTextBaseline, spacing: Tokens.spacingSmall) {
                 Group {
                     if device.isSelf && muted {
-                        Text(verbatim: SyncSwitches.syncOffTitle(until: model.syncOffUntil)).foregroundStyle(palette.danger)
+                        Text(verbatim: SyncSwitches.offTitle(until: model.syncOffUntil, .main)).foregroundStyle(palette.danger)
                     } else if muted || device.muted {
                         Label("muted", systemImage: "speaker.slash").foregroundStyle(palette.danger)
                     } else {
@@ -322,11 +338,12 @@ struct DeviceTile: View {
         .overlay(alignment: .topTrailing) {
             if model.mayMute(device) { MuteCorner(device: device) }
         }
+        .modifier(FileDrop(device: device))
     }
 }
 
 /// The small button in a tile's corner (docs/apps.md, "Muting from the
-/// tile"): on another device's tile an admin mutes it for the group or
+/// tile"): on another device's tile it mutes that one for the group or
 /// unmutes it; this Mac's own tile has none (HM12 is gone). A click holds
 /// until undone; a right click or a hold picks a time. The tile shows the
 /// new state at once.
@@ -379,12 +396,50 @@ struct MuteCorner: View {
     }
 
     private func set(_ on: Bool, forMS: Int64) {
-        Task {
-            if on {
-                await model.mute(device.id, forMS: forMS)
-            } else {
-                await model.unmute(device.id)
-            }
+        Task { await model.screens.mute(device.id, on, forMS: forMS) }
+    }
+}
+
+/// The cards of FL over the devices: what this Mac sends, and what did not go.
+struct FilesHere: View {
+    @EnvironmentObject private var model: MacModel
+    @ObservedObject var screens: ScreenStore
+
+    var body: some View {
+        let screen = screens.screens[Screens.FL.name] ?? SharedScreen()
+        // Files for this Mac go to its Downloads, which the service does.
+        FilesCards(screen: screen, problem: nil, why: { model.problem(of: $0, on: $1) }, open: { _ in },
+                   press: { button, with in Task { await screens.press(button, on: Screens.FL.name, with: with) } })
+    }
+}
+
+/// Files dropped on a device that takes them go there (FL10), and it is
+/// outlined while they are over it.
+struct FileDrop: ViewModifier {
+    let device: Device
+    @EnvironmentObject private var model: MacModel
+    @Environment(\.palette) private var palette
+    @Environment(\.themeStyle) private var style
+    @State private var over = false
+
+    func body(content: Content) -> some View {
+        if device.isSelf || !device.may("send_files") {
+            content
+        } else {
+            content
+                .dropDestination(for: URL.self) { urls, _ in
+                    let files = urls.filter(\.isFileURL)
+                    guard !files.isEmpty else { return false }
+                    Task { await model.send(files, to: device.id) }
+                    return true
+                } isTargeted: { over = $0 }
+                .overlay {
+                    if over {
+                        RoundedRectangle(cornerRadius: style.radiusTile, style: .continuous)
+                            .strokeBorder(palette.accent, style: StrokeStyle(lineWidth: 2, dash: [6, 4]))
+                            .allowsHitTesting(false)
+                    }
+                }
         }
     }
 }
@@ -404,6 +459,7 @@ struct DeviceRow: View {
                 Image(systemName: "speaker.slash").foregroundStyle(palette.danger).accessibilityLabel(Text("muted"))
             }
             Text(verbatim: device.system ?? "").foregroundStyle(palette.textDim)
+            DeviceChips(device: device, words: false)
         }
         .padding(.horizontal, Tokens.spacingMedium)
         .frame(minHeight: 44)
@@ -411,6 +467,7 @@ struct DeviceRow: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityValue(device.online ? Text("online") : Text("offline"))
+        .modifier(FileDrop(device: device))
     }
 }
 
@@ -447,61 +504,9 @@ extension Notice where Actions == EmptyView {
 }
 
 extension View {
-    /// Asks before this Mac leaves its group, then leaves.
-    func leaveDialog(isPresented: Binding<Bool>) -> some View {
-        modifier(LeaveDialog(isPresented: isPresented))
-    }
-}
-
-private struct LeaveDialog: ViewModifier {
-    @Binding var isPresented: Bool
-    @EnvironmentObject private var model: MacModel
-
-    /// The other devices for which the group ends: the main device closes it
-    /// instead of leaving, and names them from its list, or the service named
-    /// them when it refused to leave. One dialog asks in every case, also when
-    /// the key for closing is gone (model.keysGone): a second dialog opened from the first never shows.
-    private var others: [String] {
-        if !model.closesFor.isEmpty { return model.closesFor }
-        return model.closes ? model.others.map(\.name) : []
-    }
-
-    func body(content: Content) -> some View {
-        let names = others
-        let closes = !names.isEmpty
-        let behind = model.keysGone
-        let title = behind ? Text("Leave the group without closing it?") : closes ? Text("Close the group?") : Text("Leave the group?")
-        return content.confirmationDialog(title, isPresented: shown) {
-            Button(role: .destructive) {
-                Task { await model.leave(behind ? .withoutClosing : closes ? .close : .leave) }
-            } label: { behind ? Text("Leave without closing") : closes ? Text("Close the group") : Text("Leave") }
-        } message: {
-            if behind {
-                Text(verbatim: leavesBehind(names))
-            } else if closes {
-                Text("This is the group's main device, so the group ends for every device: \(names.formatted(.list(type: .and))). Devices that are on erase it now, those that are off when they next reach this device. Nothing undoes this. This device stays in the closed group until you leave it.")
-            } else if model.groupClosed {
-                Text("The group is closed. Devices that were off learn it only from this device: once it leaves, they do not. The keys and the group's data on this device are deleted; the settings stay.")
-            } else {
-                Text("This device's keys and the group's files here are deleted, and remote paste and the quick actions are turned off; the rest of the settings stay. It can then join this group or another one. The group lists it until an admin removes it.")
-            }
-        }
-    }
-
-    private var shown: Binding<Bool> {
-        Binding(get: { isPresented || !model.closesFor.isEmpty || model.keysGone },
-                set: { if !$0 { isPresented = false; model.closesFor = []; model.keysGone = false } })
-    }
-
-    /// What leaving without closing means. The recovery key comes first,
-    /// unless the group says that nobody kept one.
-    private func leavesBehind(_ names: [String]) -> String {
-        var parts = [String(localized: "The key that closes the group is gone from this device for good, so the group cannot be closed.")]
-        if model.status?.notices.contains(where: { $0.kind == "recovery_not_saved" }) != true {
-            parts.append(String(localized: "If you have the group's recovery key, use it first: with it, another device of the group becomes the main one, and the group goes on."))
-        }
-        parts.append(String(localized: "If this device leaves now, the others do not hear of it. They keep the group, without a main device, until you leave it on each of them: \(names.formatted(.list(type: .and)))."))
-        return parts.joined(separator: "\n\n")
+    /// Asks before this Mac leaves its group, then leaves (docs/scenario.md, LV).
+    func leaveDialog(_ model: MacModel, asks: Binding<Bool>) -> some View {
+        modifier(LeaveDialog(screens: model.screens, asks: asks, bundle: .main, problem: { model.problem(of: $0) }, press: { await model.leave($0) }))
     }
 }
 
@@ -509,12 +514,12 @@ private struct LeaveDialog: ViewModifier {
 /// other devices closes it, and its question.
 struct LeaveButton: View {
     @EnvironmentObject private var model: MacModel
-    @State private var asking = false
+    @State private var asks = false
 
     var body: some View {
-        Button(role: .destructive) { asking = true } label: { model.closes ? Text("Close the group") : Text("Leave the group") }
+        Button(role: .destructive) { asks = true } label: { model.closes ? Text("Close the group") : Text("Leave the group") }
             .disabled(model.busy)
-            .leaveDialog(isPresented: $asking)
+            .leaveDialog(model, asks: $asks)
     }
 }
 
@@ -548,7 +553,13 @@ struct ConnectionButton: View {
     @State private var shown = false
 
     var body: some View {
-        let mark = ConnectionMark(state: model.connection)
+        WithScreen(screens: model.screens, name: Screens.HM.name) { screen in
+            way(ConnectionMark(state: Connection(screen)))
+        }
+        .sheet(isPresented: $shown) { WhySheet().environmentObject(model).modifier(Themed()) }
+    }
+
+    @ViewBuilder private func way(_ mark: ConnectionMark) -> some View {
         if mark.state.explained {
             let first = model.status?.why.first { $0.level != "info" }
             Button { shown = true } label: { mark }
@@ -557,7 +568,6 @@ struct ConnectionButton: View {
                 .accessibilityLabel(mark.title)
                 .accessibilityHint(Text("Why it does not sync"))
                 .accessibilityIdentifier("why")
-                .sheet(isPresented: $shown) { WhySheet().environmentObject(model).modifier(Themed()) }
         } else {
             mark.help(mark.title).accessibilityIdentifier("connection")
         }

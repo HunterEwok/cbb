@@ -1,0 +1,1234 @@
+{
+	"bitmap_read": [
+		{
+			"name": "24 bits, from the bottom",
+			"bitmap": [
+				{
+					"data": "KAAAAAMAAAACAAAAAQAYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB4UCv///wMCAe7u7gAA/wD/AP8AAO7u7g==",
+					"times": 1
+				}
+			],
+			"want": {
+				"width": 3,
+				"height": 2,
+				"rgba": "/wAA/wD/AP8AAP//ChQe//////8BAgP/"
+			},
+			"solid": null
+		},
+		{
+			"name": "24 bits, from the top",
+			"bitmap": [
+				{
+					"data": "KAAAAAMAAAD+////AQAYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/wD/AP8AAO7u7h4UCv///wMCAe7u7g==",
+					"times": 1
+				}
+			],
+			"want": {
+				"width": 3,
+				"height": 2,
+				"rgba": "/wAA/wD/AP8AAP//ChQe//////8BAgP/"
+			},
+			"solid": null
+		},
+		{
+			"name": "32 bits, the fourth byte unused",
+			"bitmap": [
+				{
+					"data": "KAAAAAMAAAACAAAAAQAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB4UCgD///8AAwIBAAAA/wAA/wAA/wAAAA==",
+					"times": 1
+				}
+			],
+			"want": {
+				"width": 3,
+				"height": 2,
+				"rgba": "/wAA/wD/AP8AAP//ChQe//////8BAgP/"
+			},
+			"solid": null
+		},
+		{
+			"name": "32 bits, the fourth byte used",
+			"bitmap": [
+				{
+					"data": "KAAAAAMAAAACAAAAAQAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB4UCgD/////AwIBBwAA//8A/wDI/wAAgA==",
+					"times": 1
+				}
+			],
+			"want": {
+				"width": 3,
+				"height": 2,
+				"rgba": "/wAA/wD/AMgAAP+AChQeAP////8BAgMH"
+			},
+			"solid": null
+		},
+		{
+			"name": "32 bits with masks after the header",
+			"bitmap": [
+				{
+					"data": "KAAAAAMAAAD+////AQAgAAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP8AAAAA/wAAAAD/AP8AAP8A/wDIAAD/gAoUHgD/////AQIDBw==",
+					"times": 1
+				}
+			],
+			"want": {
+				"width": 3,
+				"height": 2,
+				"rgba": "/wAA/wD/AP8AAP//ChQe//////8BAgP/"
+			},
+			"solid": null
+		},
+		{
+			"name": "32 bits with four masks after the header",
+			"bitmap": [
+				{
+					"data": "KAAAAAMAAAACAAAAAQAgAAYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP8AAAAA/wAAAAD/AAAAAP8KFB4A/////wECAwf/AAD/AP8AyAAA/4A=",
+					"times": 1
+				}
+			],
+			"want": {
+				"width": 3,
+				"height": 2,
+				"rgba": "/wAA/wD/AMgAAP+AChQeAP////8BAgMH"
+			},
+			"solid": null
+		},
+		{
+			"name": "10 bits a color",
+			"bitmap": [
+				{
+					"data": "KAAAAAMAAAACAAAAAQAgAAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA8D8A/A8A/wMAAHhAgQL8888/DCBAAAAAwD8A8A8A/AMAAA==",
+					"times": 1
+				}
+			],
+			"want": {
+				"width": 3,
+				"height": 2,
+				"rgba": "/wAA/wD/AP8AAP//ChQe//////8BAgP/"
+			},
+			"solid": null
+		},
+		{
+			"name": "a V2 header, which has no alpha mask",
+			"bitmap": [
+				{
+					"data": "NAAAAAMAAAACAAAAAQAgAAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/wAA/wAA/wAAAB4UCgD/////AwIBBwAA//8A/wDI/wAAgA==",
+					"times": 1
+				}
+			],
+			"want": {
+				"width": 3,
+				"height": 2,
+				"rgba": "/wAA/wD/AP8AAP//ChQe//////8BAgP/"
+			},
+			"solid": null
+		},
+		{
+			"name": "a V3 header",
+			"bitmap": [
+				{
+					"data": "OAAAAAMAAAACAAAAAQAgAAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/wAA/wAA/wAAAAAAAP8eFAoA/////wMCAQcAAP//AP8AyP8AAIA=",
+					"times": 1
+				}
+			],
+			"want": {
+				"width": 3,
+				"height": 2,
+				"rgba": "/wAA/wD/AMgAAP+AChQeAP////8BAgMH"
+			},
+			"solid": null
+		},
+		{
+			"name": "a V4 header",
+			"bitmap": [
+				{
+					"data": "bAAAAAMAAAACAAAAAQAgAAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/wAA/wAA/wAAAAAAAP8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHhQKAP////8DAgEHAAD//wD/AMj/AACA",
+					"times": 1
+				}
+			],
+			"want": {
+				"width": 3,
+				"height": 2,
+				"rgba": "/wAA/wD/AMgAAP+AChQeAP////8BAgMH"
+			},
+			"solid": null
+		},
+		{
+			"name": "a V4 header without alpha",
+			"bitmap": [
+				{
+					"data": "bAAAAAMAAAACAAAAAQAgAAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/wAA/wAA/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHhQKAP////8DAgEHAAD//wD/AMj/AACA",
+					"times": 1
+				}
+			],
+			"want": {
+				"width": 3,
+				"height": 2,
+				"rgba": "/wAA/wD/AP8AAP//ChQe//////8BAgP/"
+			},
+			"solid": null
+		},
+		{
+			"name": "a V5 header",
+			"bitmap": [
+				{
+					"data": "fAAAAAMAAAACAAAAAQAgAAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/wAA/wAA/wAAAAAAAP8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB4UCgD/////AwIBBwAA//8A/wDI/wAAgA==",
+					"times": 1
+				}
+			],
+			"want": {
+				"width": 3,
+				"height": 2,
+				"rgba": "/wAA/wD/AMgAAP+AChQeAP////8BAgMH"
+			},
+			"solid": null
+		},
+		{
+			"name": "a V5 header, its alpha all zero",
+			"bitmap": [
+				{
+					"data": "fAAAAAMAAAACAAAAAQAgAAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/wAA/wAA/wAAAAAAAP8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB4UCgD///8AAwIBAAAA/wAA/wAA/wAAAA==",
+					"times": 1
+				}
+			],
+			"want": {
+				"width": 3,
+				"height": 2,
+				"rgba": "/wAA/wD/AP8AAP//ChQe//////8BAgP/"
+			},
+			"solid": null
+		},
+		{
+			"name": "a V5 header without masks",
+			"bitmap": [
+				{
+					"data": "fAAAAAMAAAACAAAAAQAYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB4UCv///wMCAe7u7gAA/wD/AP8AAO7u7g==",
+					"times": 1
+				}
+			],
+			"want": {
+				"width": 3,
+				"height": 2,
+				"rgba": "/wAA/wD/AP8AAP//ChQe//////8BAgP/"
+			},
+			"solid": null
+		},
+		{
+			"name": "16 bits, 5-5-5",
+			"bitmap": [
+				{
+					"data": "KAAAAAMAAAACAAAAAQAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEME/38AAO7uAHzgAx8A7u4=",
+					"times": 1
+				}
+			],
+			"want": {
+				"width": 3,
+				"height": 2,
+				"rgba": "/wAA/wD/AP8AAP//CBAY//////8AAAD/"
+			},
+			"solid": null
+		},
+		{
+			"name": "16 bits, 5-6-5",
+			"bitmap": [
+				{
+					"data": "KAAAAAMAAAACAAAAAQAQAAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD4AADgBwAAHwAAAKMI//8AAO7uAPjgBx8A7u4=",
+					"times": 1
+				}
+			],
+			"want": {
+				"width": 3,
+				"height": 2,
+				"rgba": "/wAA/wD/AP8AAP//CBQY//////8AAAD/"
+			},
+			"solid": null
+		},
+		{
+			"name": "16 bits, 4-4-4-4",
+			"bitmap": [
+				{
+					"data": "fAAAAAMAAAACAAAAAQAQAAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPAADwAAAADwAAAADwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABEA//8AAO7uAP/wwA+A7u4=",
+					"times": 1
+				}
+			],
+			"want": {
+				"width": 3,
+				"height": 2,
+				"rgba": "/wAA/wD/AMwAAP+IABERAP////8AAAAA"
+			},
+			"solid": null
+		},
+		{
+			"name": "1 bit",
+			"bitmap": [
+				{
+					"data": "KAAAAAoAAAACAAAAAQABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/wAHC/IApUAAAA+/AAA=",
+					"times": 1
+				}
+			],
+			"want": {
+				"width": 10,
+				"height": 2,
+				"rgba": "/wAA//8AAP//AAD//wAA//ILB//yCwf/8gsH//ILB//yCwf//wAA//ILB///AAD/8gsH//8AAP//AAD/8gsH//8AAP/yCwf//wAA//ILB/8="
+			},
+			"solid": null
+		},
+		{
+			"name": "4 bits",
+			"bitmap": [
+				{
+					"data": "KAAAAAMAAAACAAAAAQAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/wAHC/IADhblABUh2AAcLMsAIze+ACpCsQAxTaQAOFiXAD9jigBGbn0ATXlwAFSEYwBbj1YAYppJAGmlPAASMAAA/tAAAA==",
+					"times": 1
+				}
+			],
+			"want": {
+				"width": 3,
+				"height": 2,
+				"rgba": "PKVp/0maYv9Wj1v/8gsH/+UWDv/YIRX/"
+			},
+			"solid": null
+		},
+		{
+			"name": "4 bits, a palette of five",
+			"bitmap": [
+				{
+					"data": "KAAAAAMAAAABAAAAAQAEAAAAAAAAAAAAAAAAAAAAAAAFAAAAAAAAAAAA/wAHC/IADhblABUh2AAcLMsABCAAAA==",
+					"times": 1
+				}
+			],
+			"want": {
+				"width": 3,
+				"height": 1,
+				"rgba": "/wAA/8ssHP/lFg7/"
+			},
+			"solid": null
+		},
+		{
+			"name": "8 bits",
+			"bitmap": [
+				{
+					"data": "KAAAAAMAAAABAAAAAQAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/wAHC/IADhblABUh2AAcLMsAIze+ACpCsQAxTaQAOFiXAD9jigBGbn0ATXlwAFSEYwBbj1YAYppJAGmlPABwsC8Ad7siAH7GFQCF0QgAjNz7AJPn7gCa8uEAof3UAKgIxwCvE7oAth6tAL0poADENJMAyz+GANJKeQDZVWwA4GBfAOdrUgDudkUA9YE4APyMKwADlx4ACqIRABGtBAAYuPcAH8PqACbO3QAt2dAANOTDADvvtgBC+qkASQWcAFAQjwBXG4IAXiZ1AGUxaABsPFsAc0dOAHpSQQCBXTQAiGgnAI9zGgCWfg0AnYkAAKSU8wCrn+YAsqrZALm1zADAwL8Ax8uyAM7WpQDV4ZgA3OyLAOP3fgDqAnEA8Q1kAPgYVwD/I0oABi49AA05MAAURCMAG08WACJaCQApZfwAMHDvADd74gA+htUARZHIAEycuwBTp64AWrKhAGG9lABoyIcAb9N6AHbebQB96WAAhPRTAIv/RgCSCjkAmRUsAKAgHwCnKxIArjYFALVB+AC8TOsAw1feAMpi0QDRbcQA2Hi3AN+DqgDmjp0A7ZmQAPSkgwD7r3YAArppAAnFXAAQ0E8AF9tCAB7mNQAl8SgALPwbADMHDgA6EgEAQR30AEgo5wBPM9oAVj7NAF1JwABkVLMAa1+mAHJqmQB5dYwAgIB/AIeLcgCOlmUAlaFYAJysSwCjtz4AqsIxALHNJAC42BcAv+MKAMbu/QDN+fAA1ATjANsP1gDiGskA6SW8APAwrwD3O6IA/kaVAAVRiAAMXHsAE2duABpyYQAhfVQAKIhHAC+TOgA2ni0APakgAES0EwBLvwYAUsr5AFnV7ABg4N8AZ+vSAG72xQB1AbgAfAyrAIMXngCKIpEAkS2EAJg4dwCfQ2oApk5dAK1ZUAC0ZEMAu282AMJ6KQDJhRwA0JAPANebAgDepvUA5bHoAOy82wDzx84A+tLBAAHdtAAI6KcAD/OaABb+jQAdCYAAJBRzACsfZgAyKlkAOTVMAEBAPwBHSzIATlYlAFVhGABcbAsAY3f+AGqC8QBxjeQAeJjXAH+jygCGrr0AjbmwAJTEowCbz5YAotqJAKnlfACw8G8At/tiAL4GVQDFEUgAzBw7ANMnLgDaMiEA4T0UAOhIBwDvU/oA9l7tAP1p4AAEdNMAC3/GABKKuQAZlawAIKCfACerkgAutoUANcF4ADzMawBD114ASuJRAFHtRABY+DcAXwMqAGYOHQBtGRAAdCQDAHsv9gCCOukAiUXcAJBQzwCXW8IAnma1AKVxqACsfJsAs4eOALqSgQDBnXQAyKhnAM+zWgDWvk0A3clAAOTUMwDr3yYA8uoZAPn1DAAA/4AA",
+					"times": 1
+				}
+			],
+			"want": {
+				"width": 3,
+				"height": 1,
+				"rgba": "/wAA/wz1+f9/gID/"
+			},
+			"solid": null
+		},
+		{
+			"name": "8 bits, a palette of three",
+			"bitmap": [
+				{
+					"data": "KAAAAAMAAAABAAAAAQAIAAAAAAAAAAAAAAAAAAAAAAADAAAAAAAAAAAA/wAHC/IADhblAAIBAAA=",
+					"times": 1
+				}
+			],
+			"want": {
+				"width": 3,
+				"height": 1,
+				"rgba": "5RYO//ILB///AAD/"
+			},
+			"solid": null
+		},
+		{
+			"name": "8 bits, more colors named than there can be",
+			"bitmap": [
+				{
+					"data": "KAAAAAMAAAABAAAAAQAIAAAAAAAAAAAAAAAAAAAAAADoAwAAAAAAAAAA/wAHC/IADhblABUh2AAcLMsAIze+ACpCsQAxTaQAOFiXAD9jigBGbn0ATXlwAFSEYwBbj1YAYppJAGmlPABwsC8Ad7siAH7GFQCF0QgAjNz7AJPn7gCa8uEAof3UAKgIxwCvE7oAth6tAL0poADENJMAyz+GANJKeQDZVWwA4GBfAOdrUgDudkUA9YE4APyMKwADlx4ACqIRABGtBAAYuPcAH8PqACbO3QAt2dAANOTDADvvtgBC+qkASQWcAFAQjwBXG4IAXiZ1AGUxaABsPFsAc0dOAHpSQQCBXTQAiGgnAI9zGgCWfg0AnYkAAKSU8wCrn+YAsqrZALm1zADAwL8Ax8uyAM7WpQDV4ZgA3OyLAOP3fgDqAnEA8Q1kAPgYVwD/I0oABi49AA05MAAURCMAG08WACJaCQApZfwAMHDvADd74gA+htUARZHIAEycuwBTp64AWrKhAGG9lABoyIcAb9N6AHbebQB96WAAhPRTAIv/RgCSCjkAmRUsAKAgHwCnKxIArjYFALVB+AC8TOsAw1feAMpi0QDRbcQA2Hi3AN+DqgDmjp0A7ZmQAPSkgwD7r3YAArppAAnFXAAQ0E8AF9tCAB7mNQAl8SgALPwbADMHDgA6EgEAQR30AEgo5wBPM9oAVj7NAF1JwABkVLMAa1+mAHJqmQB5dYwAgIB/AIeLcgCOlmUAlaFYAJysSwCjtz4AqsIxALHNJAC42BcAv+MKAMbu/QDN+fAA1ATjANsP1gDiGskA6SW8APAwrwD3O6IA/kaVAAVRiAAMXHsAE2duABpyYQAhfVQAKIhHAC+TOgA2ni0APakgAES0EwBLvwYAUsr5AFnV7ABg4N8AZ+vSAG72xQB1AbgAfAyrAIMXngCKIpEAkS2EAJg4dwCfQ2oApk5dAK1ZUAC0ZEMAu282AMJ6KQDJhRwA0JAPANebAgDepvUA5bHoAOy82wDzx84A+tLBAAHdtAAI6KcAD/OaABb+jQAdCYAAJBRzACsfZgAyKlkAOTVMAEBAPwBHSzIATlYlAFVhGABcbAsAY3f+AGqC8QBxjeQAeJjXAH+jygCGrr0AjbmwAJTEowCbz5YAotqJAKnlfACw8G8At/tiAL4GVQDFEUgAzBw7ANMnLgDaMiEA4T0UAOhIBwDvU/oA9l7tAP1p4AAEdNMAC3/GABKKuQAZlawAIKCfACerkgAutoUANcF4ADzMawBD114ASuJRAFHtRABY+DcAXwMqAGYOHQBtGRAAdCQDAHsv9gCCOukAiUXcAJBQzwCXW8IAnma1AKVxqACsfJsAs4eOALqSgQDBnXQAyKhnAM+zWgDWvk0A3clAAOTUMwDr3yYA8uoZAPn1DAAA/4AA",
+					"times": 1
+				}
+			],
+			"want": {
+				"width": 3,
+				"height": 1,
+				"rgba": "/wAA/wz1+f9/gID/"
+			},
+			"solid": null
+		},
+		{
+			"name": "24 bits after a palette it does not need",
+			"bitmap": [
+				{
+					"data": "KAAAAAMAAAACAAAAAQAYAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAA/wAHC/IAHhQK////AwIB7u7uAAD/AP8A/wAA7u7u",
+					"times": 1
+				}
+			],
+			"want": {
+				"width": 3,
+				"height": 2,
+				"rgba": "/wAA/wD/AP8AAP//ChQe//////8BAgP/"
+			},
+			"solid": null
+		},
+		{
+			"name": "32 bits with masks after a palette it does not need",
+			"bitmap": [
+				{
+					"data": "KAAAAAMAAAACAAAAAQAgAAMAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAA/wAA/wAA/wAAAAAA/wAHC/IAHhQKAP///wADAgEAAAD/AAD/AAD/AAAA",
+					"times": 1
+				}
+			],
+			"want": {
+				"width": 3,
+				"height": 2,
+				"rgba": "/wAA/wD/AP8AAP//ChQe//////8BAgP/"
+			},
+			"solid": null
+		},
+		{
+			"name": "bytes after the last row",
+			"bitmap": [
+				{
+					"data": "KAAAAAMAAAACAAAAAQAYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB4UCv///wMCAe7u7gAA/wD/AP8AAO7u7gECAwQF",
+					"times": 1
+				}
+			],
+			"want": {
+				"width": 3,
+				"height": 2,
+				"rgba": "/wAA/wD/AP8AAP//ChQe//////8BAgP/"
+			},
+			"solid": null
+		},
+		{
+			"name": "nothing",
+			"bitmap": null,
+			"want": null,
+			"solid": null
+		},
+		{
+			"name": "a header cut short",
+			"bitmap": [
+				{
+					"data": "KAAAAAMAAAACAAAAAQAYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+					"times": 1
+				}
+			],
+			"want": null,
+			"solid": null
+		},
+		{
+			"name": "a header that says it is smaller",
+			"bitmap": [
+				{
+					"data": "JwAAAAEAAAABAAAAAQAYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAECAwA=",
+					"times": 1
+				}
+			],
+			"want": null,
+			"solid": null
+		},
+		{
+			"name": "a header that says it is larger than the bitmap",
+			"bitmap": [
+				{
+					"data": "LQAAAAEAAAABAAAAAQAYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAECAwA=",
+					"times": 1
+				}
+			],
+			"want": null,
+			"solid": null
+		},
+		{
+			"name": "no rows",
+			"bitmap": [
+				{
+					"data": "KAAAAAMAAAACAAAAAQAYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+					"times": 1
+				}
+			],
+			"want": null,
+			"solid": null
+		},
+		{
+			"name": "rows cut short",
+			"bitmap": [
+				{
+					"data": "KAAAAAMAAAACAAAAAQAYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB4UCv///wMCAe7u7gAA/wD/AP8AAO7u",
+					"times": 1
+				}
+			],
+			"want": null,
+			"solid": null
+		},
+		{
+			"name": "no width",
+			"bitmap": [
+				{
+					"data": "KAAAAAAAAAACAAAAAQAYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+					"times": 1
+				}
+			],
+			"want": null,
+			"solid": null
+		},
+		{
+			"name": "a width below zero",
+			"bitmap": [
+				{
+					"data": "KAAAAP3///8CAAAAAQAYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+					"times": 1
+				}
+			],
+			"want": null,
+			"solid": null
+		},
+		{
+			"name": "no height",
+			"bitmap": [
+				{
+					"data": "KAAAAAMAAAAAAAAAAQAYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+					"times": 1
+				}
+			],
+			"want": null,
+			"solid": null
+		},
+		{
+			"name": "the lowest height there is",
+			"bitmap": [
+				{
+					"data": "KAAAAAMAAAAAAACAAQAYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+					"times": 1
+				}
+			],
+			"want": null,
+			"solid": null
+		},
+		{
+			"name": "2 bits",
+			"bitmap": [
+				{
+					"data": "KAAAAAEAAAABAAAAAQACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+					"times": 1
+				}
+			],
+			"want": null,
+			"solid": null
+		},
+		{
+			"name": "12 bits",
+			"bitmap": [
+				{
+					"data": "KAAAAAEAAAABAAAAAQAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+					"times": 1
+				}
+			],
+			"want": null,
+			"solid": null
+		},
+		{
+			"name": "run lengths",
+			"bitmap": [
+				{
+					"data": "KAAAAAEAAAABAAAAAQAIAAE=",
+					"times": 1
+				},
+				{
+					"data": "AA==",
+					"times": 1051
+				}
+			],
+			"want": null,
+			"solid": null
+		},
+		{
+			"name": "a JPEG inside",
+			"bitmap": [
+				{
+					"data": "KAAAAAEAAAABAAAAAQAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+					"times": 1
+				}
+			],
+			"want": null,
+			"solid": null
+		},
+		{
+			"name": "24 bits with masks",
+			"bitmap": [
+				{
+					"data": "KAAAAAEAAAABAAAAAQAYAAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+					"times": 1
+				}
+			],
+			"want": null,
+			"solid": null
+		},
+		{
+			"name": "no masks",
+			"bitmap": [
+				{
+					"data": "KAAAAAEAAAABAAAAAQAgAAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+					"times": 1
+				}
+			],
+			"want": null,
+			"solid": null
+		},
+		{
+			"name": "a header too short for its masks",
+			"bitmap": [
+				{
+					"data": "LAAAAAEAAAABAAAAAQAgAAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+					"times": 1
+				}
+			],
+			"want": null,
+			"solid": null
+		},
+		{
+			"name": "no palette",
+			"bitmap": [
+				{
+					"data": "KAAAAAEAAAABAAAAAQAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+					"times": 1
+				}
+			],
+			"want": null,
+			"solid": null
+		},
+		{
+			"name": "a pixel outside the palette",
+			"bitmap": [
+				{
+					"data": "KAAAAAMAAAABAAAAAQAIAAAAAAAAAAAAAAAAAAAAAAADAAAAAAAAAAAA/wAHC/IADhblAAIDAAA=",
+					"times": 1
+				}
+			],
+			"want": null,
+			"solid": null
+		},
+		{
+			"name": "65,536 by 65,536 pixels",
+			"bitmap": [
+				{
+					"data": "KAAAAAAAAQAAAAEAAQABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+					"times": 1
+				}
+			],
+			"want": null,
+			"solid": null
+		},
+		{
+			"name": "the largest there can be",
+			"bitmap": [
+				{
+					"data": "KAAAAP///3////9/AQAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+					"times": 1
+				}
+			],
+			"want": null,
+			"solid": null
+		},
+		{
+			"name": "8,192 by 4096 pixels",
+			"bitmap": [
+				{
+					"data": "KAAAAAAgAAAAEAAAAQABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAkIBwAAAAAA",
+					"times": 1
+				},
+				{
+					"data": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+					"times": 4096
+				}
+			],
+			"want": null,
+			"solid": {
+				"width": 8192,
+				"height": 4096,
+				"rgba": "BwgJ/w=="
+			}
+		},
+		{
+			"name": "8,192 by 4097 pixels",
+			"bitmap": [
+				{
+					"data": "KAAAAAAgAAABEAAAAQABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAkIBwAAAAAA",
+					"times": 1
+				},
+				{
+					"data": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+					"times": 4097
+				}
+			],
+			"want": null,
+			"solid": null
+		}
+	],
+	"bitmap_write": [
+		{
+			"name": "RGB",
+			"type": "image/png",
+			"data": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAAIUlEQVR4nAAUAOv/Av8AAAD/AAAA/wAKFB7///8BAgMDAD3WBj/XlTJKAAAAAElFTkSuQmCC",
+			"want": {
+				"width": 3,
+				"height": 2,
+				"rgba": "/wAA/wD/AP8AAP//ChQe//////8BAgP/"
+			},
+			"near": false
+		},
+		{
+			"name": "RGB with a transparent color",
+			"type": "image/png",
+			"data": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAABnRSTlMACgAUAB7FNin/AAAAIUlEQVR4nAAUAOv/Av8AAAD/AAAA/wAKFB7///8BAgMDAD3WBj/XlTJKAAAAAElFTkSuQmCC",
+			"want": {
+				"width": 3,
+				"height": 2,
+				"rgba": "/wAA/wD/AP8AAP//ChQeAP////8BAgP/"
+			},
+			"near": false
+		},
+		{
+			"name": "RGBA",
+			"type": "image/png",
+			"data": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAYAAACddGYaAAAAJ0lEQVR4nAAaAOX/AwABAP91AU4LsAF10AQAw04AAABOAAAATgADAFKzBXoKq+7LAAAAAElFTkSuQmCC",
+			"want": {
+				"width": 3,
+				"height": 2,
+				"rgba": "AAEA/3UBTorqAZwVAMRO/3XEnIrqxOoV"
+			},
+			"near": false
+		},
+		{
+			"name": "RGB of 16 bits",
+			"type": "image/png",
+			"data": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAACEAIAAABChi0OAAAAM0lEQVR4nAAmANn/BAAFASwAAHUwAABOIHUwAABOIAQAAMNQTiAAAAAATiAAAAAATiADAFqhBL4yqs20AAAAAElFTkSuQmCC",
+			"want": {
+				"width": 3,
+				"height": 2,
+				"rgba": "AAEA/3UBTv/qAZz/AMRO/3XEnP/qxOr/"
+			},
+			"near": false
+		},
+		{
+			"name": "RGBA of 16 bits",
+			"type": "image/png",
+			"data": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAACEAYAAADN5LpZAAAAP0lEQVR4nAAyAM3/AwAFASwAAP//dTMBFk4gC1CwSwEWdTDQOAQAAMNQTiAAAAAAAABOIAAAAAAAAE4gAAADABBCCNx+SLhpAAAAAElFTkSuQmCC",
+			"want": {
+				"width": 3,
+				"height": 2,
+				"rgba": "AAEA/3UBTorqAZwVAMRO/3XEnIrqxOoV"
+			},
+			"near": false
+		},
+		{
+			"name": "gray",
+			"type": "image/png",
+			"data": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAAAAAC4HznGAAAAFUlEQVR4nAAIAPf/BAA8PAC08P8DAAe3AyCMfIwvAAAAAElFTkSuQmCC",
+			"want": {
+				"width": 3,
+				"height": 2,
+				"rgba": "AAAA/zw8PP94eHj/tLS0//Dw8P//////"
+			},
+			"near": false
+		},
+		{
+			"name": "gray with a transparent shade",
+			"type": "image/png",
+			"data": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAAAAAC4HznGAAAAAnRSTlMAeChNNDYAAAAVSURBVHicAAgA9/8EADw8ALTw/wMAB7cDIIx8jC8AAAAASUVORK5CYII=",
+			"want": {
+				"width": 3,
+				"height": 2,
+				"rgba": "AAAA/zw8PP94eHgAtLS0//Dw8P//////"
+			},
+			"near": false
+		},
+		{
+			"name": "gray of 16 bits",
+			"type": "image/png",
+			"data": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAACEAAAAADoj+WFAAAAG0lEQVR4nAAOAPH/BACyLPEs8gF8QCzyLPIDACYHBeuCs67YAAAAAElFTkSuQmCC",
+			"want": {
+				"width": 3,
+				"height": 2,
+				"rgba": "AAAA/ywsLP9YWFj/fHx8/6ioqP/U1NT/"
+			},
+			"near": false
+		},
+		{
+			"name": "a palette with a transparent color",
+			"type": "image/png",
+			"data": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAACAgMAAADgGo6JAAAADFBMVEUAAAD////IHjwAAABQTYUoAAAABHRSTlP///8AQCqp9AAAABFJREFUeJwABAD7/wAYAGwDAAC4AIVTZWVmAAAAAElFTkSuQmCC",
+			"want": {
+				"width": 3,
+				"height": 2,
+				"rgba": "AAAA///////IHjz//////8gePP8AAAAA"
+			},
+			"near": false
+		},
+		{
+			"name": "a GIF",
+			"type": "image/gif",
+			"data": "R0lGODlhAwACAAAAACH5BAEAAAMALAAAAAADAAIAgQAAAP///8gePAAAAAIDRHRQADs=",
+			"want": {
+				"width": 3,
+				"height": 2,
+				"rgba": "AAAA///////IHjz//////8gePP8AAAD/"
+			},
+			"near": false
+		},
+		{
+			"name": "an animated GIF",
+			"type": "image/gif",
+			"data": "R0lGODlhAwACAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQBCgADACwAAAAAAwACAIEAAAD////IHjwAAAACA0R0UAAh+QQBCgADACwAAAAAAwACAIEAAAD////IHjwAAAACAoxfADs=",
+			"want": {
+				"width": 3,
+				"height": 2,
+				"rgba": "AAAA///////IHjz//////8gePP8AAAD/"
+			},
+			"near": false
+		},
+		{
+			"name": "a GIF with a transparent color",
+			"type": "image/gif",
+			"data": "R0lGODlhAwACAAAAACH5BAEAAAMALAAAAAADAAIAgQAAAP///8gePAAAAAIDRHRTADs=",
+			"want": {
+				"width": 3,
+				"height": 2,
+				"rgba": "AAAA///////IHjz//////8gePP8AAAAA"
+			},
+			"near": false
+		},
+		{
+			"name": "a JPEG",
+			"type": "image/jpeg",
+			"data": "/9j/2wCEAAIBAQEBAQIBAQECAgICAgQDAgICAgUEBAMEBgUGBgYFBgYGBwkIBgcJBwYGCAsICQoKCgoKBggLDAsKDAkKCgoBAgICAgICBQMDBQoHBgcKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCv/AABEIAAwAFAMBIgACEQEDEQH/xAGiAAABBQEBAQEBAQAAAAAAAAAAAQIDBAUGBwgJCgsQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+gEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoLEQACAQIEBAMEBwUEBAABAncAAQIDEQQFITEGEkFRB2FxEyIygQgUQpGhscEJIzNS8BVictEKFiQ04SXxFxgZGiYnKCkqNTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqCg4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2dri4+Tl5ufo6ery8/T19vf4+fr/2gAMAwEAAhEDEQA/AOTooor+Tz+7AooooA//2Q==",
+			"want": {
+				"width": 20,
+				"height": 12,
+				"rgba": "yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/yFon/8haJ//IWif/"
+			},
+			"near": true
+		},
+		{
+			"name": "a PNG cut short",
+			"type": "image/png",
+			"data": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAAIUlEQVR4nAAU",
+			"want": null,
+			"near": false
+		},
+		{
+			"name": "a PNG that is called a JPEG",
+			"type": "image/jpeg",
+			"data": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAAIUlEQVR4nAAUAOv/Av8AAAD/AAAA/wAKFB7///8BAgMDAD3WBj/XlTJKAAAAAElFTkSuQmCC",
+			"want": null,
+			"near": false
+		},
+		{
+			"name": "a PNG that is called a GIF",
+			"type": "image/gif",
+			"data": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAAIUlEQVR4nAAUAOv/Av8AAAD/AAAA/wAKFB7///8BAgMDAD3WBj/XlTJKAAAAAElFTkSuQmCC",
+			"want": null,
+			"near": false
+		},
+		{
+			"name": "no image",
+			"type": "image/png",
+			"data": "bm90IGFuIGltYWdl",
+			"want": null,
+			"near": false
+		},
+		{
+			"name": "an empty one",
+			"type": "image/png",
+			"data": "",
+			"want": null,
+			"near": false
+		},
+		{
+			"name": "a type that the group has not",
+			"type": "image/webp",
+			"data": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAAIUlEQVR4nAAUAOv/Av8AAAD/AAAA/wAKFB7///8BAgMDAD3WBj/XlTJKAAAAAElFTkSuQmCC",
+			"want": null,
+			"near": false
+		}
+	],
+	"files_read": [
+		{
+			"name": "one",
+			"data": "FAAAAAAAAAAAAAAAAAAAAAEAAABDADoAXABVAHMAZQByAHMAXAB1AFwAcgBlAHAAbwByAHQAIAAxAC4AcABkAGYAAAAAAA==",
+			"want": [
+				"C:\\Users\\u\\report 1.pdf"
+			]
+		},
+		{
+			"name": "two, and letters of two alphabets",
+			"data": "FAAAAAAAAAAAAAAAAAAAAAEAAABEADoAXAAkBD4EQgQ+BAAAXABcAHMAZQByAHYAZQByAFwAcwBoAGEAcgBlAFwAYwBhAGYA6QAgAD3YAN4uAHAAbgBnAAAAAAA=",
+			"want": [
+				"D:\\\u0424\u043e\u0442\u043e",
+				"\\\\server\\share\\caf\u00e9 \ud83d\ude00.png"
+			]
+		},
+		{
+			"name": "bytes after the list",
+			"data": "FAAAAAAAAAAAAAAAAAAAAAEAAABDADoAXABhAC4AdAB4AHQAAABDADoAXABiAAAAAABvAGwAZAA=",
+			"want": [
+				"C:\\a.txt",
+				"C:\\b"
+			]
+		},
+		{
+			"name": "a list that starts later",
+			"data": "GAAAAAAAAAAAAAAAAAAAAAEAAAAJCQkJQwA6AFwAYQAAAAAA",
+			"want": [
+				"C:\\a"
+			]
+		},
+		{
+			"name": "a list without its last NUL",
+			"data": "FAAAAAAAAAAAAAAAAAAAAAEAAABDADoAXABhAC4AdAB4AHQAAABDADoAXABiAAAA",
+			"want": [
+				"C:\\a.txt",
+				"C:\\b"
+			]
+		},
+		{
+			"name": "a path without its NUL",
+			"data": "FAAAAAAAAAAAAAAAAAAAAAEAAABDADoAXABhAC4AdAB4AHQAAABDADoAXABiAA==",
+			"want": [
+				"C:\\a.txt",
+				"C:\\b"
+			]
+		},
+		{
+			"name": "a byte too many",
+			"data": "FAAAAAAAAAAAAAAAAAAAAAEAAABDADoAXABhAC4AdAB4AHQAAABDADoAXABiAHg=",
+			"want": [
+				"C:\\a.txt",
+				"C:\\b"
+			]
+		},
+		{
+			"name": "a list of bytes, as old programs write it",
+			"data": "FAAAAAAAAAAAAAAAAAAAAAAAAABDOlxhLnR4dABDOlxiAAA=",
+			"want": [
+				"C:\\a.txt",
+				"C:\\b"
+			]
+		},
+		{
+			"name": "an empty list",
+			"data": "FAAAAAAAAAAAAAAAAAAAAAEAAAAAAA==",
+			"want": []
+		},
+		{
+			"name": "nothing",
+			"data": "",
+			"want": null
+		},
+		{
+			"name": "a header cut short",
+			"data": "FAAAAAAAAAAAAAAAAAAAAAEAAA==",
+			"want": null
+		},
+		{
+			"name": "a list inside the header",
+			"data": "CAAAAAAAAAAAAAAAAAAAAAEAAABDADoAXABhAAAAAAA=",
+			"want": null
+		},
+		{
+			"name": "a list past the end",
+			"data": "yAAAAAAAAAAAAAAAAAAAAAEAAABDADoAXABhAAAAAAA=",
+			"want": null
+		}
+	],
+	"files_write": [
+		{
+			"paths": [
+				"C:\\a.txt"
+			],
+			"want": "FAAAAAAAAAAAAAAAAAAAAAEAAABDADoAXABhAC4AdAB4AHQAAAAAAA=="
+		},
+		{
+			"paths": [
+				"C:\\a b",
+				"D:\\\u0424\u043e\u0442\u043e \ud83d\ude00"
+			],
+			"want": "FAAAAAAAAAAAAAAAAAAAAAEAAABDADoAXABhACAAYgAAAEQAOgBcACQEPgRCBD4EIAA92ADeAAAAAA=="
+		}
+	],
+	"html_read": [
+		{
+			"name": "as a browser writes it",
+			"block": "Version:0.9\r\nStartHTML:0000000105\r\nEndHTML:0000000194\r\nStartFragment:0000000141\r\nEndFragment:0000000158\r\n<html>\r\n<body>\r\n<!--StartFragment--><b>caf\u00e9 \ud83d\ude00</b><!--EndFragment-->\r\n</body>\r\n</html>",
+			"want": "<html>\r\n<body>\r\n<!--StartFragment--><b>caf\u00e9 \ud83d\ude00</b><!--EndFragment-->\r\n</body>\r\n</html>"
+		},
+		{
+			"name": "with a NUL at its end",
+			"block": "Version:0.9\r\nStartHTML:0000000105\r\nEndHTML:0000000194\r\nStartFragment:0000000141\r\nEndFragment:0000000158\r\n<html>\r\n<body>\r\n<!--StartFragment--><b>caf\u00e9 \ud83d\ude00</b><!--EndFragment-->\r\n</body>\r\n</html>\u0000",
+			"want": "<html>\r\n<body>\r\n<!--StartFragment--><b>caf\u00e9 \ud83d\ude00</b><!--EndFragment-->\r\n</body>\r\n</html>"
+		},
+		{
+			"name": "with several NULs at its end",
+			"block": "Version:0.9\r\nStartHTML:0000000105\r\nEndHTML:0000000194\r\nStartFragment:0000000141\r\nEndFragment:0000000158\r\n<html>\r\n<body>\r\n<!--StartFragment--><b>caf\u00e9 \ud83d\ude00</b><!--EndFragment-->\r\n</body>\r\n</html>\u0000\u0000\u0000\u0000",
+			"want": "<html>\r\n<body>\r\n<!--StartFragment--><b>caf\u00e9 \ud83d\ude00</b><!--EndFragment-->\r\n</body>\r\n</html>"
+		},
+		{
+			"name": "with bytes of an older block after its end",
+			"block": "Version:0.9\r\nStartHTML:0000000105\r\nEndHTML:0000000194\r\nStartFragment:0000000141\r\nEndFragment:0000000158\r\n<html>\r\n<body>\r\n<!--StartFragment--><b>caf\u00e9 \ud83d\ude00</b><!--EndFragment-->\r\n</body>\r\n</html>\u0000old",
+			"want": "<html>\r\n<body>\r\n<!--StartFragment--><b>caf\u00e9 \ud83d\ude00</b><!--EndFragment-->\r\n</body>\r\n</html>"
+		},
+		{
+			"name": "lines that end in LF alone",
+			"block": "Version:0.9\nStartHTML:0000000100\nEndHTML:0000000189\nStartFragment:0000000136\nEndFragment:0000000153\n<html>\r\n<body>\r\n<!--StartFragment--><b>caf\u00e9 \ud83d\ude00</b><!--EndFragment-->\r\n</body>\r\n</html>",
+			"want": "<html>\r\n<body>\r\n<!--StartFragment--><b>caf\u00e9 \ud83d\ude00</b><!--EndFragment-->\r\n</body>\r\n</html>"
+		},
+		{
+			"name": "a source with colons",
+			"block": "Version:1.0\r\nStartHTML:0000000144\r\nEndHTML:0000000233\r\nStartFragment:0000000180\r\nEndFragment:0000000197\r\nSourceURL:https://example.com/a?b=c:d\r\n<html>\r\n<body>\r\n<!--StartFragment--><b>caf\u00e9 \ud83d\ude00</b><!--EndFragment-->\r\n</body>\r\n</html>",
+			"want": "<html>\r\n<body>\r\n<!--StartFragment--><b>caf\u00e9 \ud83d\ude00</b><!--EndFragment-->\r\n</body>\r\n</html>"
+		},
+		{
+			"name": "a selection too",
+			"block": "Version:0.9\r\nStartHTML:0000000157\r\nEndHTML:0000000246\r\nStartFragment:0000000193\r\nEndFragment:0000000210\r\nStartSelection:0000000001\r\nEndSelection:0000000002\r\n<html>\r\n<body>\r\n<!--StartFragment--><b>caf\u00e9 \ud83d\ude00</b><!--EndFragment-->\r\n</body>\r\n</html>",
+			"want": "<html>\r\n<body>\r\n<!--StartFragment--><b>caf\u00e9 \ud83d\ude00</b><!--EndFragment-->\r\n</body>\r\n</html>"
+		},
+		{
+			"name": "a fragment and no document",
+			"block": "Version:0.9\r\nStartHTML:-1\r\nEndHTML:-1\r\nStartFragment:0000000089\r\nEndFragment:0000000097\r\n<i>x</i>",
+			"want": "<i>x</i>"
+		},
+		{
+			"name": "a fragment alone",
+			"block": "StartFragment:0000000050\r\nEndFragment:0000000058\r\n<i>x</i>",
+			"want": "<i>x</i>"
+		},
+		{
+			"name": "an empty document",
+			"block": "Version:0.9\r\nStartHTML:0000000105\r\nEndHTML:0000000105\r\nStartFragment:0000000105\r\nEndFragment:0000000105\r\n<html>\r\n<body>\r\n<!--StartFragment--><b>caf\u00e9 \ud83d\ude00</b><!--EndFragment-->\r\n</body>\r\n</html>",
+			"want": ""
+		},
+		{
+			"name": "a document past the end, a good fragment",
+			"block": "Version:0.9\r\nStartHTML:0000000105\r\nEndHTML:0000000195\r\nStartFragment:0000000141\r\nEndFragment:0000000158\r\n<html>\r\n<body>\r\n<!--StartFragment--><b>caf\u00e9 \ud83d\ude00</b><!--EndFragment-->\r\n</body>\r\n</html>",
+			"want": "<b>caf\u00e9 \ud83d\ude00</b>"
+		},
+		{
+			"name": "a document that ends before it starts, a good fragment",
+			"block": "Version:0.9\r\nStartHTML:0000000114\r\nEndHTML:0000000105\r\nStartFragment:0000000141\r\nEndFragment:0000000158\r\n<html>\r\n<body>\r\n<!--StartFragment--><b>caf\u00e9 \ud83d\ude00</b><!--EndFragment-->\r\n</body>\r\n</html>",
+			"want": "<b>caf\u00e9 \ud83d\ude00</b>"
+		},
+		{
+			"name": "offsets past the end",
+			"block": "Version:0.9\r\nStartHTML:0000009999\r\nEndHTML:0000099999\r\nStartFragment:0000009999\r\nEndFragment:0000099999\r\n<html>\r\n<body>\r\n<!--StartFragment--><b>caf\u00e9 \ud83d\ude00</b><!--EndFragment-->\r\n</body>\r\n</html>",
+			"want": null
+		},
+		{
+			"name": "an end that is no number",
+			"block": "Version:0.9\r\nStartHTML:0000000010\r\nEndHTML:x\r\n<p>x</p>",
+			"want": null
+		},
+		{
+			"name": "an offset larger than any number",
+			"block": "Version:0.9\r\nStartHTML:0\r\nEndHTML:99999999999999999999999\r\n<p>x</p>",
+			"want": null
+		},
+		{
+			"name": "offsets only in the text",
+			"block": "<p>\r\nStartHTML:0\r\nEndHTML:3\r\n</p>",
+			"want": null
+		},
+		{
+			"name": "no header",
+			"block": "<p>x</p>",
+			"want": null
+		},
+		{
+			"name": "nothing",
+			"block": "",
+			"want": null
+		}
+	],
+	"html_write": [
+		{
+			"text": "<p>Hello, <i>world</i></p>",
+			"want": "Version:0.9\r\nStartHTML:0000000105\r\nEndHTML:0000000199\r\nStartFragment:0000000139\r\nEndFragment:0000000165\r\n<html><body>\r\n<!--StartFragment--><p>Hello, <i>world</i></p><!--EndFragment-->\r\n</body></html>"
+		},
+		{
+			"text": "",
+			"want": "Version:0.9\r\nStartHTML:0000000105\r\nEndHTML:0000000173\r\nStartFragment:0000000139\r\nEndFragment:0000000139\r\n<html><body>\r\n<!--StartFragment--><!--EndFragment-->\r\n</body></html>"
+		},
+		{
+			"text": "caf\u00e9 \ud83d\ude00",
+			"want": "Version:0.9\r\nStartHTML:0000000105\r\nEndHTML:0000000183\r\nStartFragment:0000000139\r\nEndFragment:0000000149\r\n<html><body>\r\n<!--StartFragment-->caf\u00e9 \ud83d\ude00<!--EndFragment-->\r\n</body></html>"
+		},
+		{
+			"text": "<html>\r\n<body>\r\n<!--StartFragment--><b>x</b><!--EndFragment-->\r\n</body>\r\n</html>",
+			"want": "Version:0.9\r\nStartHTML:0000000105\r\nEndHTML:0000000185\r\nStartFragment:0000000141\r\nEndFragment:0000000149\r\n<html>\r\n<body>\r\n<!--StartFragment--><b>x</b><!--EndFragment-->\r\n</body>\r\n</html>"
+		},
+		{
+			"text": "<html><body><!--StartFragment--></body></html>",
+			"want": "Version:0.9\r\nStartHTML:0000000105\r\nEndHTML:0000000219\r\nStartFragment:0000000139\r\nEndFragment:0000000185\r\n<html><body>\r\n<!--StartFragment--><html><body><!--StartFragment--></body></html><!--EndFragment-->\r\n</body></html>"
+		},
+		{
+			"text": "<!--StartFragment-->a<!--EndFragment-->b<!--EndFragment-->",
+			"want": "Version:0.9\r\nStartHTML:0000000105\r\nEndHTML:0000000163\r\nStartFragment:0000000125\r\nEndFragment:0000000145\r\n<!--StartFragment-->a<!--EndFragment-->b<!--EndFragment-->"
+		},
+		{
+			"text": "<html><body>a whole document</body></html>",
+			"want": "Version:0.9\r\nStartHTML:0000000105\r\nEndHTML:0000000215\r\nStartFragment:0000000139\r\nEndFragment:0000000181\r\n<html><body>\r\n<!--StartFragment--><html><body>a whole document</body></html><!--EndFragment-->\r\n</body></html>"
+		},
+		{
+			"text": "a\nb",
+			"want": "Version:0.9\r\nStartHTML:0000000105\r\nEndHTML:0000000176\r\nStartFragment:0000000139\r\nEndFragment:0000000142\r\n<html><body>\r\n<!--StartFragment-->a\nb<!--EndFragment-->\r\n</body></html>"
+		}
+	],
+	"image_size": [
+		{
+			"name": "a screen of 4K",
+			"type": "image/png",
+			"data": [
+				{
+					"data": "iVBORw0KGgoAAAANSUhEUgAAEAAAAAhwAQMAAACXfmk8AAAAA1BMVEUAAACnej3aAAAIcklEQVR4nOzAAQ0AAAABMP1T29TwBwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgHNTduOQAAAAAGFY/9YIYnxuREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREFNcF",
+					"times": 1
+				},
+				{
+					"data": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAcRwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQxwE=",
+					"times": 6
+				},
+				{
+					"data": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAcRwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQxzF245gGAAAAQFD/1uZw4wMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADgiAYA6WAAAU54gBsAAAAASUVORK5CYII=",
+					"times": 1
+				}
+			],
+			"fits": true
+		},
+		{
+			"name": "a photo of 48 megapixels",
+			"type": "image/jpeg",
+			"data": [
+				{
+					"data": "/9j/2wCEAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDIBCQkJDAsMGA0NGDIhHCEyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMv/AABEIF3AfQAMBIgACEQEDEQH/xAGiAAABBQEBAQEBAQAAAAAAAAAAAQIDBAUGBwgJCgsQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+gEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoLEQACAQIEBAMEBwUEBAABAncAAQIDEQQFITEGEkFRB2FxEyIygQgUQpGhscEJIzNS8BVictEKFiQ04SXxFxgZGiYnKCkqNTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqCg4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2dri4+Tl5ufo6ery8/T19vf4+fr/2gAMAwEAAhEDEQA/APn+iiivw0/DQg==",
+					"times": 1
+				},
+				{
+					"data": "iiigAg==",
+					"times": 187498
+				},
+				{
+					"data": "iiigD//Z",
+					"times": 1
+				}
+			],
+			"fits": true
+		},
+		{
+			"name": "a small PNG of 16,384 by 16,384 pixels",
+			"type": "image/png",
+			"data": [
+				{
+					"data": "iVBORw0KGgoAAAANSUhEUgAAQAAAAEAAAQMAAACTBoLHAAAAA1BMVEUAAACnej3aAAEBF0lEQVR4nOzAAQ0AAAABMP1T29TwBwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgHNTduOQAAAAAGFY/9YIYnxuREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREFNcF",
+					"times": 1
+				},
+				{
+					"data": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAcRwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQxwE=",
+					"times": 254
+				},
+				{
+					"data": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAcRwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQxzF245AAAAAAQND/186w0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgBcNAF4AAAEg0L70AAAAAElFTkSuQmCC",
+					"times": 1
+				}
+			],
+			"fits": false
+		},
+		{
+			"name": "a small PNG of 262,144 by 1,024 pixels",
+			"type": "image/png",
+			"data": [
+				{
+					"data": "iVBORw0KGgoAAAANSUhEUgAEAAAAAAQAAQMAAAD2DPE9AAAAA1BMVEUAAACnej3aAAEA6klEQVR4nOzAAQ0AAAABMP1T29TwBwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgHNTduOQAAAAAGFY/9YIYnxuREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREFNcF",
+					"times": 1
+				},
+				{
+					"data": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAcRwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQxwE=",
+					"times": 255
+				},
+				{
+					"data": "AABNbAAiAAABl+kY1wAAAABJRU5ErkJggg==",
+					"times": 1
+				}
+			],
+			"fits": false
+		},
+		{
+			"name": "a progressive JPEG that says 30,000 by 30,000",
+			"type": "image/jpeg",
+			"data": [
+				{
+					"data": "/9j/4AAQSkZJRgABAQAAAAAAAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/2wBDAQMDAwQDBAgEBAgQCwkLEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBD/wgARCHUwdTADASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAb/xAAVAQEBAAAAAAAAAAAAAAAAAAAABv/aAAwDAQACEAMQAAAB",
+					"times": 1
+				}
+			],
+			"fits": false
+		}
+	],
+	"text_read": [
+		{
+			"data": "YQANAAoAYgAAAA==",
+			"want": "a\nb"
+		},
+		{
+			"data": "YQAKAGIADQBjAA0ACgAAAA==",
+			"want": "a\nb\rc\n"
+		},
+		{
+			"data": "YQAAAG8AbABkAAAA",
+			"want": "a"
+		},
+		{
+			"data": "AAA=",
+			"want": ""
+		},
+		{
+			"data": "PwRABDgEIAA92ADeAAA=",
+			"want": "\u043f\u0440\u0438 \ud83d\ude00"
+		},
+		{
+			"data": "YQBiAA==",
+			"want": "ab"
+		},
+		{
+			"data": "YQBi",
+			"want": "a"
+		},
+		{
+			"data": "Pdh4AAAA",
+			"want": "\ufffdx"
+		},
+		{
+			"data": "",
+			"want": ""
+		}
+	],
+	"text_write": [
+		{
+			"text": "a\nb",
+			"want": "a\u0000\r\u0000\n\u0000b\u0000\u0000\u0000"
+		},
+		{
+			"text": "a\r\nb\n",
+			"want": "a\u0000\r\u0000\n\u0000b\u0000\r\u0000\n\u0000\u0000\u0000"
+		},
+		{
+			"text": "a\rb",
+			"want": "a\u0000\r\u0000b\u0000\u0000\u0000"
+		},
+		{
+			"text": "a\u0000after a NUL",
+			"want": "a\u0000\u0000\u0000"
+		},
+		{
+			"text": "",
+			"want": "\u0000\u0000"
+		},
+		{
+			"text": "\u043f\u0440\u0438 \ud83d\ude00",
+			"want": {
+				"b64": "PwRABDgEIAA92ADeAAA="
+			}
+		},
+		{
+			"text": "\r\r\n\n",
+			"want": "\r\u0000\r\u0000\n\u0000\r\u0000\n\u0000\u0000\u0000"
+		}
+	]
+}

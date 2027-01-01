@@ -40,6 +40,31 @@ fn links_there_and_back() {
     assert_eq!(addrs.len(), MAX_ADDRS);
 }
 
+/// The code of a device without an address is one for the app that reaches it, and
+/// says which device that is.
+#[test]
+fn the_code_of_a_watch_names_its_key() {
+    let code: Vec<u8> = (0..71).collect();
+    let link = |code: &[u8]| Link::Joiner { code: Zeroizing::new(code.to_vec()), addrs: Vec::new() };
+    let text = link(&code).text();
+    assert!(text.starts_with("cbb://watch?"));
+    assert!(Link::read(&text).unwrap() == link(&code));
+    assert_eq!(Link::watch(&text), Some(DeviceId(core::array::from_fn(|i| u8::try_from(i + 39).unwrap()))));
+    // The secret of a code says nothing of its device.
+    let mut other = code.clone();
+    other[10] = 0;
+    assert_eq!(Link::watch(&link(&other).text()), Link::watch(&text));
+    for short in [0, 7, 39, 70] {
+        assert_eq!(Link::watch(&link(&code[..short]).text()), None, "{short}");
+    }
+    for line in [joiner().text(), host().text(), "cbb://watch?".to_string().into()] {
+        assert_eq!(Link::watch(&line), None);
+    }
+    // One with an address is not a watch's.
+    let named = joiner().text().replace("joiner", "watch");
+    assert_eq!(code_of(Link::read(&named)), "join/not_code");
+}
+
 #[test]
 fn a_damaged_link_is_no_link() {
     for link in [joiner(), host()] {

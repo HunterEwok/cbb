@@ -74,6 +74,12 @@ checksum = "fd307490d624467aa6f74b0eabb77633d1f758a7b25f12bceb0b22e08d9726f6"
 
 [[package]]
 name = "base64"
+version = "0.22.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "72b3254f16251a8381aa12e40e3c4d2f0199f8c6508fbecb9d91f575e0fbb8c6"
+
+[[package]]
+name = "base64"
 version = "0.23.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
@@ -122,7 +128,7 @@ name = "cbb-core"
 version = "0.1.0"
 dependencies = [
  "aes-gcm",
- "base64",
+ "base64 0.23.1",
  "cbb-core",
  "chacha20",
  "chacha20poly1305",
@@ -158,6 +164,7 @@ dependencies = [
  "cbb-api",
  "cbb-core",
  "cbb-mailbox",
+ "cbb-screens",
  "ciphered-private-bus",
  "getrandom 0.4.4",
  "hkdf",
@@ -180,6 +187,7 @@ dependencies = [
  "cbb-core",
  "cbb-engine",
  "cbb-member",
+ "cbb-screens",
  "ciphered-private-bus",
  "ml-dsa",
  "prost",
@@ -206,11 +214,12 @@ version = "0.1.0"
 dependencies = [
  "aes",
  "aes-gcm",
- "base64",
+ "base64 0.23.1",
  "cbb-api",
  "cbb-core",
  "cbb-engine",
  "cbb-mailbox",
+ "cbb-screens",
  "ciphered-private-bus",
  "des",
  "getrandom 0.4.4",
@@ -240,6 +249,19 @@ dependencies = [
  "x11rb",
  "zeroize",
  "zune-jpeg",
+]
+
+[[package]]
+name = "cbb-screens"
+version = "0.1.0"
+dependencies = [
+ "cbb-api",
+ "prost",
+ "prost-reflect",
+ "protox",
+ "serde",
+ "serde_json",
+ "zeroize",
 ]
 
 [[package]]
@@ -309,9 +331,9 @@ dependencies = [
 
 [[package]]
 name = "ciphered-private-bus"
-version = "1.0.0-rc.2"
+version = "1.0.0-rc.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a3e4e60d9b24adcc8e0b6f8cca4282635aef42b9cf3e545fab98d7de5b42d193"
+checksum = "a845809fee037fa8d5129459d39d9e749c08af7925210e13fa2c7bacf85c008f"
 dependencies = [
  "chacha20",
  "chacha20poly1305",
@@ -333,18 +355,18 @@ dependencies = [
 
 [[package]]
 name = "ciphered-private-bus-lowmem"
-version = "1.0.0-rc.2"
+version = "1.0.0-rc.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "46f88a0048cb4fbc9f38e042caae6b2301ac1460c4524caaaebc3757b6c03a6c"
+checksum = "2d1514b03bb65346bf292eb731a6751ad07f7b273ce0770b3993c02435740a87"
 dependencies = [
  "cc",
 ]
 
 [[package]]
 name = "ciphered-private-bus-protocols"
-version = "1.0.0-rc.2"
+version = "1.0.0-rc.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "724f74552149d42a9275b79e96c6efdac892137f3326f19dc78fd42169fbcbd6"
+checksum = "90bf2ba036310bbae8ef3991ed05e032f246a7586053cde57dd8f1a48969eeea"
 dependencies = [
  "ciphered-private-bus",
 ]
@@ -1270,6 +1292,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7e036b411754132fd6b74e94b74e9a13c5cf606fa93d1885c35860d3060820b1"
 
 [[package]]
+name = "ordered-float"
+version = "2.10.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "68f19d67e5a2795c94e73e0bb1cc1a7edeb2e28efd39e2e1c9b7a40c1108b11c"
+dependencies = [
+ "num-traits",
+]
+
+[[package]]
 name = "p256"
 version = "0.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1481,10 +1512,13 @@ version = "0.16.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "01b80ea363c31af2de2b92e3c07ed1156628f7838c4afb4df75ee78a37fedbd1"
 dependencies = [
+ "base64 0.22.1",
  "logos",
  "miette",
  "prost",
  "prost-types",
+ "serde",
+ "serde-value",
 ]
 
 [[package]]
@@ -1822,6 +1856,16 @@ checksum = "8437a8b4601ee770ce0c773480d21c760ee62f8fd64acfa662c4ab70a984f7a9"
 dependencies = [
  "serde_core",
  "serde_derive",
+]
+
+[[package]]
+name = "serde-value"
+version = "0.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f3a1a3341211875ef120e117ea7fd5228530ae7e7036a779fdc9117be6b3282c"
+dependencies = [
+ "ordered-float",
+ "serde",
 ]
 
 [[package]]

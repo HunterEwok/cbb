@@ -65,6 +65,11 @@ enum Island {
     }
 
     private static func showNow(_ kind: StatusActivity.Kind, _ line: String) {
+        #if DEBUG
+        // One that outlives the unit tests makes the system start the app
+        // again, just as a UI test starts it (docs/testing.md).
+        if ProcessInfo.processInfo.arguments.contains("-noIsland") { return }
+        #endif
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         if let a = running(kind) {
             var state = a.content.state

@@ -10,13 +10,11 @@ import (
 
 // keyGroups names, for each iPhone bundle's entitlements, the keychain access
 // groups it may hold: the app keeps this phone's member, admin and root keys
-// (tools.cbb.shared) and the push keys (tools.cbb.push); the notification
-// extension reads only the push keys; the share extension signs nothing and
-// holds none (docs/threat-model.md, threat 32). Every other bundle
-// holds none either.
+// (tools.cbb.shared) and the group of the push keys (tools.cbb.push). The
+// share extension signs nothing and holds none (docs/threat-model.md, threat
+// 32); every other bundle holds none either.
 var keyGroups = map[string][]string{
-	"apps/ios/CBB/CBB.entitlements":                                 {"tools.cbb.shared", "tools.cbb.push"},
-	"apps/ios/NotificationService/NotificationService.entitlements": {"tools.cbb.push"},
+	"apps/ios/CBB/CBB.entitlements": {"tools.cbb.shared", "tools.cbb.push"},
 }
 
 // checkEntitlements reports an iPhone bundle that holds a keychain access

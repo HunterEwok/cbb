@@ -51,7 +51,7 @@ func (d *Desk) refusalText(n control.Notice) string {
 	case "app_closed":
 		return fmt.Sprintf(d.T("%s tried to paste here while the CBB app was closed. Keep it open to take pastes."), by)
 	case "action_off":
-		return fmt.Sprintf(d.T("%s asked for a quick action that is off here. Turn it on with sudo cbb action enable."), by)
+		return fmt.Sprintf(d.T("%s asked for a quick action that is off here."), by)
 	case "action_key_in_file":
 		return fmt.Sprintf(d.T("%s asked for a quick action that runs here only for devices whose keys are in hardware."), by)
 	}

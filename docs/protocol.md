@@ -593,11 +593,11 @@ only to sign; on a server, an encrypted credential of the service that signs
 - **The project's push service's keys**, P-256, the same with `use` `push` and the service's
   address as `name` (`cbb.tools:8767`): no pin is built in, so a device sends to the
   service only once a `keys.json` it holds lists one (`release-sign -push`).
-- **The project's push service's VAPID keys**, P-256, with `use` `vapid` and the service's
-  address as `name` (`cbb.tools:8767`). The service signs its posts to UnifiedPush
+- **The project's push service's VAPID keys**, P-256, with `use` `vapid` and the address of
+  [`cbb-wake`](wake.md) as `name` (`cbb.tools`). The service signs its posts to UnifiedPush
   distributors with one (RFC 8292), so that an endpoint a phone registered under it takes posts
   from the service only (`release-sign -vapid`).
-  Several may be listed under the name while the key changes, as the pins above; a reader of
+  Several may be listed under the name while the key changes, and a phone registers under the first; a reader of
   0.6.3 or older takes two of one name for halves of one signer and refuses the file, so a
   second one is listed only once those readers are past.
 

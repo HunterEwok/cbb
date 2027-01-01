@@ -22,7 +22,7 @@ struct WatchApp: App {
                 .tint(palette.accent)
         }
         .onChange(of: phase) { _, now in
-            if now == .active { model.refresh() }
+            if now != .inactive { model.onScreen(now == .active) }
         }
     }
 }

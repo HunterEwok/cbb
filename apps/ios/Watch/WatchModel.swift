@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import CBBKit
+import CBBScreens
 import Foundation
 import LocalAuthentication
 import os
@@ -11,17 +12,18 @@ import WatchKit
 private let log = Logger(subsystem: "tools.cbb.watch", category: "watch")
 
 /// The group as the phone last told it, or as the watch's own engine keeps
-/// it while the iPhone is out of reach, and the away switch, which
-/// asks the phone; and the watch's key, which it makes when the iPhone adds
-/// it to the group (WatchKey).
+/// it while the iPhone is out of reach or in another group, and the away
+/// switch, which asks the phone; and the code by which the iPhone lets the
+/// watch into the group.
 @MainActor
 final class WatchModel: NSObject, ObservableObject {
     @Published private(set) var state = WatchState()
     /// Whether the phone answers now; the state may be old without it.
     @Published private(set) var reachable = false {
         didSet {
-            state.mark(own: admission?.device, reachable: reachable)
+            if !reachable { WatchEngine.shared.wire?.lost() }
             WatchEngine.shared.follow(reachable: reachable)
+            draw()
             if reachable != oldValue || !reachable { lookForPhone() }
         }
     }
@@ -52,7 +54,7 @@ final class WatchModel: NSObject, ObservableObject {
     /// from before this app opened, when it did not see the watch online.
     func refresh() {
         let session = WCSession.default
-        guard session.activationState == .activated, session.isReachable, !onOwn else { return }
+        guard session.activationState == .activated, session.isReachable else { return }
         session.sendMessage([WatchState.refreshKey: true], replyHandler: { reply in
             nonisolated(unsafe) let r = reply
             Task { @MainActor in self.take(r) }
@@ -62,42 +64,62 @@ final class WatchModel: NSObject, ObservableObject {
     }
     /// The person's switch for the watch's own network.
     @Published private(set) var ownNetwork = WatchEngine.ownNetwork
-    /// Whether the watch's own engine runs now: the screens draw its state
-    /// and the actions go to it, not to the iPhone.
+    /// Whether the screens draw the state of the watch's own engine, and the
+    /// actions go to it, not to the iPhone.
     @Published private(set) var onOwn = false
-    /// How the watch's own engine reaches the group, while it runs.
+    /// How the watch's own engine reaches the group, while it is drawn.
     @Published private(set) var ownAway: WatchState.Away?
+    /// This watch's device ID in its group; nil in none.
+    @Published private(set) var me: String? {
+        didSet { if me != oldValue { tellDevice() } }
+    }
+    /// What the phone said last.
+    private var phone = WatchState()
+    /// The made-up group shows, and no engine runs.
+    private var showcased = false
 
-    /// Takes what the watch's own engine says: its state while it runs,
-    /// the phone's last context once it stops.
+    /// Takes what the watch's own engine says.
     private func engineChanged() {
         let engine = WatchEngine.shared
-        let was = onOwn
-        onOwn = engine.running
-        if admission != nil, WatchKey.admission == nil { admission = nil }
-        if let app = engine.app, engine.running {
-            var own = Self.own(app)
-            (own.details, own.theme, own.dark) = (state.details, state.theme, state.dark)
-            state = own
+        me = engine.me
+        joinCode = engine.code
+        joinNote = engine.joinProblem.map { detailed(String(localized: "Something went wrong. Try again."), $0) }
+        invitation = engine.invitation
+        engine.follow(reachable: reachable)
+        draw()
+    }
+
+    /// Draws the phone's state while the two are in one group and reach each
+    /// other, else the watch's own. With its own network off the watch has
+    /// nothing newer than what the phone said last.
+    private func draw() {
+        let engine = WatchEngine.shared
+        let together = phone.hasGroup && phone.group == engine.group
+        if let app = engine.app, engine.running, !together || (!reachable && ownNetwork) {
+            var own = Self.own(app, engine.group)
+            (own.details, own.theme, own.dark) = (phone.details, phone.theme, phone.dark)
+            own.why = engine.reasons
+            (onOwn, state) = (true, own)
             ownAway = switch ServerLink.status(app.internet) {
             case .off: .off
             case .connecting: .connecting
             case .connected: .connected
             }
-        } else if was {
-            ownAway = nil
-            take(WCSession.default.receivedApplicationContext)
+            return
         }
+        var s = phone
+        s.mark(own: me, reachable: reachable)
+        (onOwn, ownAway, state) = (false, nil, s)
     }
 
     /// The engine's app state as the watch lists it (docs/api.md, "The
     /// app's state"): what may be pressed on each device as the engine
     /// says, what waits and may be cancelled, and the outcomes of actions
     /// that did not go through.
-    static func own(_ s: Cbb_Api_V1_AppState) -> WatchState {
+    static func own(_ s: Cbb_Api_V1_AppState, _ group: String?) -> WatchState {
         var w = WatchState()
         w.hasGroup = s.hasGroup
-        w.group = s.hasGroup ? WatchKey.admission?.group : nil
+        w.group = s.hasGroup ? group : nil
         let can = Dictionary(s.can.devices.map { ($0.device.hex, $0.actions.filter(\.allowed).map(\.action)) },
                              uniquingKeysWith: { a, _ in a })
         w.devices = s.devices.filter { !$0.unlisted }.map { d in
@@ -157,14 +179,11 @@ final class WatchModel: NSObject, ObservableObject {
         WatchEngine.ownNetwork = on
         ownNetwork = on
         WatchEngine.shared.follow(reachable: reachable)
+        draw()
     }
     @Published private(set) var switching = false
     /// What the last switch said, when it failed.
     @Published private(set) var note: String?
-    /// The watch's place in the group, once the root added it.
-    @Published private(set) var admission = WatchKey.admission {
-        didSet { tellDevice() }
-    }
     /// Whether an action is on its way, and what the last one said.
     @Published private(set) var acting = false
     @Published private(set) var actionNote: String?
@@ -182,8 +201,8 @@ final class WatchModel: NSObject, ObservableObject {
     /// group, whether the phone answers this moment or not: the
     /// link comes and goes, and an action waits for it (send).
     var keepsPassword: Bool {
-        guard let p = WatchKey.password, let g = state.group else { return false }
-        return g.hasPrefix(p.group) || p.group.hasPrefix(g)
+        guard let p = WatchKey.password else { return false }
+        return state.group == p.group
     }
 
     /// Whether the device still waits for an action, as the state says.
@@ -414,10 +433,10 @@ final class WatchModel: NSObject, ObservableObject {
 
     /// Leaves the group (Leave the group on the watch): the phone removes
     /// the watch with its key, after the watch's passcode where the watch
-    /// approves its actions, then the watch deletes its keys and can join
+    /// approves its actions, then the watch deletes its key and can join
     /// again.
     func leave() async {
-        guard let a = admission, !leaving else { return }
+        guard let me, !leaving else { return }
         leaving = true
         leaveNote = nil
         defer { leaving = false }
@@ -426,10 +445,6 @@ final class WatchModel: NSObject, ObservableObject {
             // and every device drops it from its list.
             do {
                 try await WatchEngine.shared.leave()
-                WatchKey.forget()
-                WatchKey.forgetPassword()
-                admission = nil
-                log.notice("the watch left the group on its own network: its keys are deleted")
             } catch {
                 log.error("leaving on the watch's own engine failed: \(String(reflecting: error), privacy: .public)")
                 leaveNote = detailed(String(localized: "Something went wrong. Try again."), error)
@@ -443,15 +458,12 @@ final class WatchModel: NSObject, ObservableObject {
                 guard ok else { throw WatchKey.Failure.notProtected }
                 password = p.password
             }
-            let ask = WatchState.Leave(device: a.device, counter: Self.nextCounter(), password: password)
+            let ask = WatchState.Leave(device: me, counter: Self.nextCounter(), password: password)
             let reply = try await send([WatchState.leaveKey: try JSONEncoder().encode(ask)])
             guard reply[WatchState.doneKey] as? Bool == true else {
                 throw ActionFailure.refused(reply[WatchState.refusedKey] as? String ?? "")
             }
-            WatchKey.forget()
-            WatchKey.forgetPassword()
-            admission = nil
-            log.notice("the watch left the group: its keys are deleted")
+            WatchEngine.shared.forget()
         } catch ActionFailure.refused(let why) {
             leaveNote = why.isEmpty ? String(localized: "The iPhone did not do it. Try again.") : why
         } catch {
@@ -508,13 +520,14 @@ final class WatchModel: NSObject, ObservableObject {
         // The made-up group for the App Store's screenshots, as the phone's
         // -showcase (docs/testing.md): nothing is asked of a phone.
         if ProcessInfo.processInfo.arguments.contains("-showcase") {
-            state = Self.showcase
-            admission = .init(device: "wrist", group: "showcase")
+            (phone, showcased) = (Self.showcase, true)
+            me = "wrist"
             reachable = true
             return
         }
         #endif
         WatchEngine.shared.changed = { [weak self] in self?.engineChanged() }
+        WatchEngine.shared.onScreen(true)
         guard WCSession.isSupported() else { return }
         WCSession.default.delegate = self
         WCSession.default.activate()
@@ -541,10 +554,7 @@ final class WatchModel: NSObject, ObservableObject {
         session.sendMessage([key: on], replyHandler: { reply in
             let s = WatchState(reply)
             Task { @MainActor in
-                if let s {
-                    self.show(s)
-                    self.forgetIfLeft(s)
-                }
+                if let s { self.take(s) }
                 self.switching = false
             }
         }, errorHandler: { error in
@@ -566,27 +576,82 @@ final class WatchModel: NSObject, ObservableObject {
         }
         for t in session.outstandingUserInfoTransfers where t.userInfo[key] != nil { t.cancel() }
         session.transferUserInfo([key: on])
-        if key == WatchState.syncKey { state.sync = on }
-        if key == WatchState.awayKey { state.away = on ? .connecting : .off }
+        if key == WatchState.syncKey { phone.sync = on }
+        if key == WatchState.awayKey { phone.away = on ? .connecting : .off }
+        draw()
         note = String(localized: "No network: it goes as soon as there is one.")
     }
 
-    /// The code the Join a group screen shows: one nonce until the
-    /// watch is in a group or 10 minutes pass, so that the screen drawn
-    /// again as the phone's state comes shows the same code the phone may
-    /// have scanned a moment before.
+    /// The app is on the screen or left it.
+    func onScreen(_ on: Bool) {
+        if showcased { return }
+        WatchEngine.shared.onScreen(on)
+        if on { refresh() }
+    }
+
+    /// The code the Join a group screen shows: one until the iPhone took it
+    /// or its five minutes are over.
     @Published private(set) var joinCode: WatchState.JoinCode?
-    private var joinCodeMade = Date.distantPast
+    /// Why there is none, or why the last joining did not end in a group.
+    @Published private(set) var joinNote: String?
 
     /// Shows the Join a group screen's code, a new one only when there is
-    /// none or it is older than 10 minutes.
-    func showJoinCode() {
-        if joinCode != nil, Date().timeIntervalSince(joinCodeMade) < 600 { return }
-        joinCodeMade = Date()
-        var nonce = [UInt8](repeating: 0, count: 16)
-        guard SecRandomCopyBytes(kSecRandomDefault, nonce.count, &nonce) == errSecSuccess else { return }
-        joinCode = WatchState.JoinCode(name: WKInterfaceDevice.current().name,
-                                       nonce: nonce.map { String(format: "%02x", $0) }.joined())
+    /// none.
+    private func showJoinCode() {
+        guard joinCode == nil, invitation == nil, me == nil else { return }
+        do {
+            let note = joinNote
+            joinCode = try WatchEngine.shared.join()
+            joinNote = note
+        } catch WatchKey.Failure.notProtected {
+            joinNote = String(localized: "The watch needs a passcode and wrist detection, and must be on your wrist. Turn them on in the Watch app on the iPhone.")
+        } catch WatchEngine.Failure.invited {
+            // The iPhone hands an invitation over at this moment.
+        } catch {
+            log.error("no code to join by: \(String(reflecting: error), privacy: .public)")
+            joinNote = detailed(String(localized: "Something went wrong. Try again."), error)
+        }
+    }
+
+    /// The Join a group screen went: its code is of no more use.
+    func leaveJoinCode() {
+        joins = false
+        WatchEngine.shared.closeJoin()
+        WatchEngine.shared.closeInvitation()
+        (joinCode, joinNote) = (nil, nil)
+    }
+
+    /// Whether the Join a group screen is open, which shows an invitation too.
+    private var joins = false
+    /// The invitation that the person opened on the iPhone, as the shared
+    /// logic has its screen (docs/scenario.md, JI).
+    @Published private(set) var invitation: SharedScreen?
+
+    /// Why that screen's last step did not work.
+    var invitationNote: String? {
+        guard let s = invitation, s.hasProblem else { return nil }
+        let why = ApiFailure(s.problem)
+        return detailed(joiningText(why, .main) ?? String(localized: "Something went wrong. Try again."), why)
+    }
+
+    func press(_ button: String) { WatchEngine.shared.press(button) }
+
+    /// Takes an invitation from the iPhone while Join a group is open: the
+    /// person looks at the watch then, and answers there.
+    fileprivate func invited(_ text: String) async -> [String: Any] {
+        if me != nil { return [WatchState.refusedKey: WatchState.hasGroupOfItsOwn] }
+        guard joins else { return [WatchState.refusedKey: WatchState.notJoining] }
+        do {
+            try await WatchEngine.shared.invited(text)
+            return [WatchState.doneKey: true]
+        } catch WatchKey.Failure.notProtected {
+            return [WatchState.refusedKey: WatchState.notProtected]
+        } catch WatchEngine.Failure.inGroup {
+            return [WatchState.refusedKey: WatchState.hasGroupOfItsOwn]
+        } catch {
+            log.error("the invitation is not taken: \(String(reflecting: error), privacy: .public)")
+            return [WatchState.refusedKey: String(reflecting: error)]
+        }
     }
 
     /// Says hello to the iPhone every two seconds while the Join a group
@@ -594,8 +659,10 @@ final class WatchModel: NSObject, ObservableObject {
     /// watch wakes the iPhone's app and keeps the link awake, so that the
     /// iPhone that scans the code reaches this watch at once.
     func helloWhileShowing() async {
-        showJoinCode()
-        while !Task.isCancelled, joinCode != nil {
+        joins = true
+        while !Task.isCancelled, me == nil {
+            // Also the next one, once the last is over.
+            showJoinCode()
             let session = WCSession.default
             if session.activationState == .activated, session.isReachable {
                 var hello: [String: Any] = [WatchState.helloKey: true]
@@ -610,24 +677,23 @@ final class WatchModel: NSObject, ObservableObject {
         }
     }
 
-    /// Answers the root phone: a new key for the group, or the watch's
-    /// place in the group once it is in. An ask with the nonce of a scanned
-    /// code is answered only while this watch shows that code.
+    /// Answers the phone: the code by which it lets this watch in, and the
+    /// password of its key. A code that the person read elsewhere is another
+    /// watch's.
     fileprivate func answer(_ message: [String: Any]) -> [String: Any] {
-        if let code = message[WatchState.codeKey] as? String, code != joinCode?.nonce {
-            log.error("asked with a code this watch does not show (shows one: \(self.joinCode != nil, privacy: .public))")
-            return [WatchState.refusedKey: WatchState.notThisWatch]
-        }
-        if message[WatchState.certifyKey] != nil {
+        if let read = message[WatchState.codeKey] as? String {
+            if !read.isEmpty, read != joinCode?.text {
+                log.error("asked for a code this watch does not show (shows one: \(self.joinCode != nil, privacy: .public))")
+                return [WatchState.refusedKey: WatchState.notThisWatch]
+            }
             do {
-                let r = try WatchKey.request(name: WKInterfaceDevice.current().name)
-                return [WatchState.requestKey: try JSONEncoder().encode(r)]
-            } catch let e as WatchKey.Failure where e == .notProtected {
+                return [WatchState.shownKey: try WatchEngine.shared.join().text]
+            } catch WatchKey.Failure.notProtected {
                 return [WatchState.refusedKey: WatchState.notProtected]
-            } catch let e as WatchKey.Failure where e == .noSecureEnclave {
-                return [WatchState.refusedKey: WatchState.noSecureEnclave]
+            } catch WatchEngine.Failure.inGroup {
+                return [WatchState.refusedKey: WatchState.hasGroupOfItsOwn]
             } catch {
-                log.error("no key made: \(String(reflecting: error), privacy: .public)")
+                log.error("no code for the iPhone: \(String(reflecting: error), privacy: .public)")
                 return [WatchState.refusedKey: String(reflecting: error)]
             }
         }
@@ -646,34 +712,22 @@ final class WatchModel: NSObject, ObservableObject {
             objectWillChange.send()
             return [WatchState.forgetKey: true]
         }
-        if let d = message[WatchState.admittedKey] as? Data {
-            do {
-                try WatchKey.admit(try JSONDecoder().decode(WatchState.Admission.self, from: d))
-                admission = WatchKey.admission
-                joinCode = nil
-                return [WatchState.admittedKey: true]
-            } catch {
-                log.error("admission not kept: \(String(reflecting: error), privacy: .public)")
-                return [WatchState.refusedKey: String(reflecting: error)]
-            }
-        }
         return [:]
     }
 
     private func take(_ context: [String: Any]) {
-        // The watch's own engine is newer than what the phone said last.
-        if onOwn { return }
-        if let s = WatchState(context) {
-            show(s)
-            forgetIfLeft(s)
-        }
+        if let s = WatchState(context) { take(s) }
     }
 
-    /// Shows the phone's state, with who is online as the watch knows it.
-    private func show(_ s: WatchState) {
-        var s = s
-        s.mark(own: admission?.device, reachable: reachable)
-        state = s
+    private func take(_ s: WatchState) {
+        phone = s
+        forgetIfLeft(s)
+        // The two are in one group: the iPhone's switch is for both.
+        if let away = s.away, let group = s.group, group == WatchEngine.shared.group {
+            WatchEngine.internet = away != .off
+            WatchEngine.shared.follow(reachable: reachable)
+        }
+        draw()
     }
 
     /// Tells the phone, in the watch's own context, the watch's device ID
@@ -683,31 +737,26 @@ final class WatchModel: NSObject, ObservableObject {
         let session = WCSession.default
         guard session.activationState == .activated else { return }
         do {
-            try session.updateApplicationContext(admission.map { [WatchState.deviceKey: $0.device] } ?? [:])
+            try session.updateApplicationContext(me.map { [WatchState.deviceKey: $0] } ?? [:])
         } catch {
             log.error("device ID not told: \(String(reflecting: error), privacy: .public)")
         }
     }
 
-    /// Forgets the key once the phone is in no group or in another one
-    /// than the root added the watch to: the phone left its group,
-    /// and the key signs for nothing any more.
+    /// Forgets the password of the phone's key once the phone is in no group
+    /// or in another one: that key signs for nothing any more. The watch
+    /// stays in its group.
     private func forgetIfLeft(_ s: WatchState) {
-        if let p = WatchKey.password, !s.hasGroup || (s.group != nil && !(s.group ?? "").hasPrefix(p.group)) {
-            WatchKey.forgetPassword()
-            log.notice("the phone left the group: the password of its key is deleted")
-        }
-        // A watch added before 0.7 kept the group's tag, the start of its ID.
-        guard let a = admission, !s.hasGroup || (s.group != nil && !(s.group ?? "").hasPrefix(a.group)) else { return }
-        WatchKey.forget()
-        admission = nil
-        log.notice("the phone left the group: the watch's key is deleted")
+        guard let p = WatchKey.password, s.group != p.group else { return }
+        WatchKey.forgetPassword()
+        log.notice("the phone left the group: the password of its key is deleted")
     }
 }
 
 #if DEBUG
 extension WatchModel {
-    /// The phone's -showcase group as the watch lists it.
+    /// The phone's -showcase group as the watch lists it, in the state of
+    /// the connection mark that -showcaseConnection names.
     static var showcase: WatchState {
         var s = WatchState()
         s.hasGroup = true
@@ -722,8 +771,10 @@ extension WatchModel {
             .init(id: "deck", name: "steamdeck", symbol: "gamecontroller", online: false, role: "admin"),
             .init(id: "pi", name: "pi4", symbol: "cpu", online: true),
         ]
-        s.away = .connected
-        s.sync = true
+        let connection = UserDefaults.standard.string(forKey: "showcaseConnection").flatMap(Connection.init) ?? .good
+        s.away = connection == .local ? .off : .connected
+        s.sync = connection != .off
+        s.why = connection == .trouble ? [WhyReason(code: "clock_off", level: "warn")] : []
         return s
     }
 }
@@ -748,7 +799,14 @@ extension WatchModel: WCSessionDelegate {
 
     nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any], replyHandler: @escaping ([String: Any]) -> Void) {
         nonisolated(unsafe) let m = message, reply = replyHandler
-        Task { @MainActor in reply(self.answer(m)) }
+        Task { @MainActor in
+            if WatchWire.takes(m, WatchEngine.shared.wire, reply) { return }
+            if let text = m[WatchState.invitationKey] as? String {
+                reply(await self.invited(text))
+                return
+            }
+            reply(self.answer(m))
+        }
     }
 
     nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {

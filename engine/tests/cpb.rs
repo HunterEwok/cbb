@@ -9,6 +9,8 @@
 #[path = "../../core/tests/group/mod.rs"]
 #[allow(dead_code, reason = "the tests of bus/ use the rest of it")]
 mod group;
+#[path = "cpb/screens.rs"]
+mod screens;
 
 use std::path::{Path as File, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -345,20 +347,37 @@ impl App {
                 return t;
             }
             assert!(Instant::now() < end, "never: {what}\n{:?}\n{}", self.lines, self.group.log(self.me));
-            let now = self.group.now;
-            let closed = self.group.net.closed();
-            for (m, events) in self.group.members.iter_mut().zip(&mut self.group.events) {
-                if let Some(m) = m {
-                    m.drive(now).unwrap();
-                    events.extend(std::iter::from_fn(|| m.event()));
-                }
+            self.others_work();
+        }
+    }
+
+    /// Waits for what this device does alone.
+    fn alone<T>(&mut self, what: &str, mut f: impl FnMut(&mut App) -> Option<T>) -> T {
+        let end = Instant::now() + PATIENCE;
+        loop {
+            if let Some(t) = f(self) {
+                return t;
             }
-            // They saw that a connection closed, and connect again.
-            if closed {
-                self.group.net.connect_again();
-            }
+            assert!(Instant::now() < end, "never: {what}\n{:?}\n{}", self.lines, self.group.log(self.me));
             std::thread::sleep(Duration::from_millis(1));
         }
+    }
+
+    /// The others do what is due.
+    fn others_work(&mut self) {
+        let now = self.group.now;
+        let closed = self.group.net.closed();
+        for (m, events) in self.group.members.iter_mut().zip(&mut self.group.events) {
+            if let Some(m) = m {
+                m.drive(now).unwrap();
+                events.extend(std::iter::from_fn(|| m.event()));
+            }
+        }
+        // They saw that a connection closed, and connect again.
+        if closed {
+            self.group.net.connect_again();
+        }
+        std::thread::sleep(Duration::from_millis(1));
     }
 
     /// The device has the settings of the group, which tell it who is in there.
@@ -803,6 +822,147 @@ fn a_device_that_was_not_met_is_offline_and_not_unknown() {
     assert_eq!(away(&a), ["commands/not_done"; 2]);
 }
 
+/// Each list of files on their way that the app heard.
+fn moved(a: &App) -> Vec<Vec<api::FilesMoving>> {
+    let events = a.events.lock().unwrap();
+    let list = |e: &E| if let E::ClipFilesMoving(m) = e { Some(m.moving.clone()) } else { None };
+    events.iter().filter_map(list).collect()
+}
+
+fn moving(a: &App) -> Vec<api::FilesMoving> {
+    match a.call(Op::ClipFiles(api::ClipFiles {})) {
+        Ok(R::ClipFiles(f)) => f.moving,
+        r => panic!("{r:?}"),
+    }
+}
+
+/// The app hears how far the files are that another device sends: at once as they
+/// begin, then what is written here, and at the end that none are on their way.
+#[test]
+fn the_app_hears_how_far_files_for_it_are() {
+    let mut a = App::start(ONE, &[HOST, TWO]);
+    let (at, there) = (folder(), folder());
+    *a.around.5.lock().unwrap() = Some((at.to_path_buf(), 100 << 20));
+    a.engine.carries_changed();
+    a.meet(2);
+    let shelf = Shelf::new(there.to_path_buf());
+    a.group.member(TWO).gives(Box::new(shelf.clone()));
+    let film = picture(12 << 20);
+    let mut picked = shelf.outgoing(u64::MAX).unwrap();
+    for name in ["film", "the same film"] {
+        picked.part("", name).unwrap();
+        film.chunks(1 << 20).for_each(|c| picked.write(c).unwrap());
+    }
+    let media = shelf.put(picked).unwrap();
+    assert_eq!((moving(&a), moved(&a)), (vec![], vec![]));
+
+    let ended = offers(&mut a, TWO, false, &media);
+    let first = a.until("they begin", |a| moved(a).pop());
+    let [f] = first.as_slice() else { panic!("{first:?}") };
+    let from = Some(api::DeviceRef { id: a.id(TWO), name: format!("device {TWO}") });
+    assert_eq!((f.incoming, &f.device, f.done, f.total), (true, &from, 0, film.len() as u64));
+    assert!(ended.lock().unwrap().is_none());
+    // A little comes, and then the other device is quiet: the app hears of it still.
+    (0..8).for_each(|_| a.others_work());
+    let some = a.alone("a part of them", |a| moved(a).pop().filter(|l| l[0].done > 0));
+    assert_eq!(moving(&a), some);
+    a.until("the files", |_| (*ended.lock().unwrap() == Some(Outcome::Done)).then_some(()));
+    a.until("their end", |a| moved(a).last().unwrap().is_empty().then_some(()));
+    assert_eq!(moving(&a), []);
+    assert_eq!(a.engine.files()[0].id, f.id);
+
+    let all = moved(&a);
+    let (_, way) = all.split_last().unwrap();
+    let done: Vec<_> = way.iter().map(|l| (l.len(), l[0].done)).collect();
+    assert!(done.is_sorted() && done.iter().all(|(n, done)| *n == 1 && *done < f.total), "{done:?}");
+
+    // What comes for a paste is no file for the person.
+    let ended = offers(&mut a, TWO, true, &media);
+    a.until("the paste", |_| ended.lock().unwrap().clone());
+    assert_eq!(moved(&a).len(), all.len());
+}
+
+/// Of files that go to two devices at once the app hears each on its own, and when
+/// the group goes, that none are on their way.
+#[test]
+fn the_app_hears_how_far_its_own_files_are() {
+    let mut a = App::start(ONE, &[HOST, TWO]);
+    a.meet(2);
+    let long = picture(200_000);
+    let size = long.len() as u64;
+    let now = a.group.now;
+    let mut asked = Vec::new();
+    for to in [HOST, TWO] {
+        a.group.member(to).takes_files(now, true);
+        let (d, device) = (a.d.clone(), a.id(to));
+        let parts = vec![part("", "a.bin", &long), part("", "empty", b"")];
+        let op = Op::ClipSendMedia(api::ClipSendMedia { parts, device, ..Default::default() });
+        asked.push(std::thread::spawn(move || call(&d, op)));
+    }
+    let both = a.until("both begin", |a| moved(a).pop().filter(|l| l.len() == 2));
+    let of = |l: &[api::FilesMoving], id: &[u8]| {
+        let f = l.iter().find(|f| f.device.as_ref().unwrap().id == id)?;
+        assert!(!f.incoming && f.total == size);
+        Some((f.id.clone(), f.done))
+    };
+    let (host, two) = (a.id(HOST), a.id(TWO));
+    let (host_id, 0) = of(&both, &host).unwrap() else { panic!("{both:?}") };
+    let (two_id, 0) = of(&both, &two).unwrap() else { panic!("{both:?}") };
+    assert_ne!(host_id, two_id);
+
+    let offered = a.until("the offer", |a| {
+        a.group.events[HOST].drain(..).find_map(|e| if let Event::Offer { id, .. } = e { Some(id) } else { None })
+    });
+    assert_eq!(offered.0.to_vec(), host_id);
+    struct Away;
+    impl cbb_core::bus::content::Sink for Away {
+        fn write(&mut self, _: usize, _: &[u8]) -> Result<(), cbb_core::bus::records::RecordError> {
+            Ok(())
+        }
+        fn end(&mut self, result: Result<(), cbb_core::bus::error::Error>) {
+            result.unwrap();
+        }
+    }
+    let (source, item) = (a.group.ids[ONE], cbb_core::bus::content::object(&long));
+    let item = cbb_core::bus::content::Item { sha256: item.sha256, size };
+    a.group.member(HOST).fetch(now, source, vec![item], Box::new(Away));
+    // The host has them all and did not save them yet.
+    let there = a.until("they are there", |a| moved(a).pop().filter(|l| of(l, &host).unwrap().1 == size - 1));
+    assert_eq!(of(&there, &two), Some((two_id.clone(), 0)), "nobody gets these");
+    a.group.member(HOST).arrived(now, source, offered, Arrived::Saved).unwrap();
+    let left = a.until("the host saved them", |a| moved(a).pop().filter(|l| l.len() == 1));
+    assert_eq!(of(&left, &two), Some((two_id, 0)));
+    a.call(LEAVE).unwrap();
+    a.until("the end", |_| asked.iter().all(|t| t.is_finished()).then_some(()));
+    a.until("none are on their way", |a| moved(a).last().unwrap().is_empty().then_some(()));
+    assert_eq!(moving(&a), []);
+    let answers: Vec<_> = asked.into_iter().map(|t| t.join().unwrap().is_ok()).collect();
+    assert_eq!(answers, [true, false]);
+}
+
+/// Folders with nothing in them are no bytes on their way: the app hears of none.
+#[test]
+fn empty_folders_are_not_on_their_way() {
+    let mut a = App::start(ONE, &[HOST, TWO]);
+    a.meet(2);
+    let now = a.group.now;
+    a.group.member(TWO).takes_files(now, true);
+    let dir = |name| api::MediaPart { dir: true, ..part("", name, b"") };
+    let op =
+        api::ClipSendMedia { parts: vec![dir("Trip"), dir("Trip/Day 1")], device: a.id(TWO), ..Default::default() };
+    let d = a.d.clone();
+    let asked = std::thread::spawn(move || call(&d, Op::ClipSendMedia(op)));
+    let offered = a.until("the offer", |a| {
+        a.group.events[TWO].drain(..).find_map(|e| if let Event::Offer { id, .. } = e { Some(id) } else { None })
+    });
+    assert_eq!(moving(&a), []);
+    let (now, source) = (a.group.now, a.group.ids[ONE]);
+    a.group.member(TWO).arrived(now, source, offered, Arrived::Saved).unwrap();
+    a.until("the end", |_| asked.is_finished().then_some(()));
+    asked.join().unwrap().unwrap();
+    assert!(moved(&a).is_empty(), "{:?}", moved(&a));
+}
+
 /// Images and files that the app copies stay here; the ones that it sends to a
 /// device go there, and the answer says how that ended.
 #[test]
@@ -959,10 +1119,7 @@ fn the_order_of_the_tiles_is_kept_with_this_device_first() {
 #[test]
 fn what_waits_for_the_bus_and_what_cbb_has_not_written_say_which() {
     use api::process_open::{self as p, Kind as K};
-    let unwritten = [
-        Op::HostPushRenewals(api::HostPushRenewals::default()),
-        Op::HostAttestStatus(api::HostAttestStatus::default()),
-    ];
+    let unwritten = [Op::HostAttestStatus(api::HostAttestStatus::default())];
     let mut host = App::start(HOST, &[ONE]);
     host.meet(1);
     let mut member = App::start(ONE, &[HOST]);
@@ -1477,8 +1634,8 @@ fn a_mute_shows_on_both_ends_and_the_device_ends_it() {
     }
 }
 
-/// Remote paste and the quick actions of another computer show as what its
-/// own user lets the others do there, while it is near.
+/// Remote paste, the quick actions and the files of another computer show as
+/// what its own user lets the others do there, while it is near.
 #[test]
 fn a_computer_shows_what_its_user_lets_the_others_do() {
     let mut a = App::start(ONE, &[HOST]);
@@ -1486,18 +1643,21 @@ fn a_computer_shows_what_its_user_lets_the_others_do() {
     let host = a.id(HOST);
     let does = |a: &App| a.devices().into_iter().find(|d| d.id == host).unwrap().actions;
     assert_eq!(does(&a), ["mute"]);
-    for (paste, actions, shows) in [
-        (true, false, vec!["mute", "paste"]),
-        (true, true, vec!["mute", "paste", "actions"]),
-        (false, false, vec!["mute"]),
+    for (paste, actions, files, shows) in [
+        (true, false, false, vec!["mute", "paste"]),
+        (true, true, false, vec!["mute", "paste", "actions"]),
+        (false, false, true, vec!["mute", "send_files"]),
+        (false, false, false, vec!["mute"]),
     ] {
         let now = a.group.now;
         a.group.member(HOST).carries_out(now, Carries { paste, actions });
+        a.group.member(HOST).takes_files(now, files);
         a.until("the app shows it", |a| (does(a) == shows).then_some(()));
     }
     let now = a.group.now;
     a.group.member(HOST).carries_out(now, Carries { paste: true, actions: true });
-    a.until("the app shows it", |a| (does(a).len() == 3).then_some(()));
+    a.group.member(HOST).takes_files(now, true);
+    a.until("the app shows it", |a| (does(a).len() == 4).then_some(()));
     a.group.path(HOST, false);
     a.until("it is away", |a| does(a).is_empty().then_some(()));
 }
@@ -1599,7 +1759,7 @@ fn the_program_around_answers_the_rest_with_the_names_of_the_group() {
     a.meet(1);
     let Ok(R::EngineBug(b)) = a.call(Op::EngineBug(api::EngineBug {})) else { panic!("no answer") };
     assert_eq!(b.details, format!("device {HOST}, This phone"));
-    assert_eq!(a.code(Op::HostPushKey(api::HostPushKey {})), "engine/unavailable");
+    assert_eq!(a.code(Op::HostReleaseCheck(api::HostReleaseCheck::default())), "engine/unavailable");
 }
 
 #[test]

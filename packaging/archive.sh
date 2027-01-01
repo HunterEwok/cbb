@@ -94,7 +94,7 @@ exe=
 [ ! -f "$(dirname "$bin")/cbb-helper$exe" ] || helper=$(dirname "$bin")/cbb-helper$exe
 # The servers, when they were built beside the binary.
 servers=
-for server in cbb-bug cbb-digest; do
+for server in cbb-bug cbb-digest cbb-wake; do
 	[ ! -f "$(dirname "$bin")/$server$exe" ] || servers="$servers $server"
 done
 # The Go programs packed, by their folders, for their modules' notices.

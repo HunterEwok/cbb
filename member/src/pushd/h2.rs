@@ -87,8 +87,7 @@ impl Reach {
 /// free one or dials another, so requests at once never wait on each other
 /// (a stream at a time on each connection, RFC 9113 allows more than one
 /// connection to a host). There are never more than the requests that were
-/// under way at once, which the push service bounds: one per payer, among
-/// its connections.
+/// under way at once, which the service bounds (`connections` of its settings).
 pub struct Pool {
     reach: Reach,
     pub host: &'static str,
@@ -103,13 +102,13 @@ impl Pool {
 
     /// A free connection that still takes streams, or None.
     fn take(&self) -> Option<Conn<Tls>> {
-        let mut free = self.free.lock().unwrap_or_else(|e| e.into_inner());
-        while let Some(c) = free.pop() {
+        loop {
+            let mut c = self.free.lock().unwrap_or_else(|e| e.into_inner()).pop()?;
+            c.catch_up();
             if !c.gone() {
                 return Some(c);
             }
         }
-        None
     }
 
     fn give(&self, c: Conn<Tls>) {
@@ -118,8 +117,9 @@ impl Pool {
         }
     }
 
-    /// Posts on a kept connection, and once more on a fresh one when the
-    /// kept one has closed.
+    /// Posts on a kept connection or a fresh one, and once more when the host
+    /// certainly did not take the request: what it may have taken is not posted
+    /// again, or the phone would show it twice.
     pub fn post(&self, path: &str, headers: &[(&str, &str)], body: &[u8]) -> Result<Answer> {
         let mut last = Error::msg(format!("cannot reach {}", self.host));
         for _ in 0..2 {
@@ -132,10 +132,17 @@ impl Pool {
                     self.give(c);
                     return Ok(a);
                 }
+                Err(e) if c.taken => return Err(e),
                 Err(e) => last = e,
             }
         }
         Err(last)
+    }
+
+    /// Whether the next request goes on a kept connection.
+    #[cfg(test)]
+    pub fn ready(&self) -> bool {
+        self.take().map(|c| self.give(c)).is_some()
     }
 
     /// The connections kept now.
@@ -155,6 +162,9 @@ const PING: u8 = 6;
 const GOAWAY: u8 = 7;
 const WINDOW_UPDATE: u8 = 8;
 const CONTINUATION: u8 = 9;
+
+/// The error code of a stream that the peer did not look at.
+const REFUSED_STREAM: u32 = 7;
 
 const END_STREAM: u8 = 0x1;
 const ACK: u8 = 0x1;
@@ -193,6 +203,43 @@ pub struct Conn<S: Read + Write> {
     stream_initial: i64,
     peer_max_frame: usize,
     gone: bool,
+    /// Whether the peer may have taken the last request.
+    taken: bool,
+}
+
+impl Conn<Tls> {
+    /// Reads what came while nobody asked, so that a connection that the peer
+    /// closed, or is about to, takes no request.
+    fn catch_up(&mut self) {
+        loop {
+            let mut first = [0u8; 1];
+            if self.io.sock.set_nonblocking(true).is_err() {
+                self.gone = true;
+                return;
+            }
+            let came = self.io.read(&mut first);
+            if self.io.sock.set_nonblocking(false).is_err() {
+                self.gone = true;
+                return;
+            }
+            match came {
+                Ok(1) => {}
+                Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => return,
+                _ => {
+                    self.gone = true;
+                    return;
+                }
+            }
+            let done = self.frame_after(&first).and_then(|(kind, flags, stream, p)| {
+                let mut none = 0;
+                self.control(kind, flags, stream, &p, &mut none, 0)
+            });
+            if done.is_err() || self.gone {
+                self.gone = true;
+                return;
+            }
+        }
+    }
 }
 
 fn header(len: usize, kind: u8, flags: u8, stream: u32) -> [u8; 9] {
@@ -332,6 +379,7 @@ impl<S: Read + Write> Conn<S> {
             stream_initial: DEFAULT_WINDOW,
             peer_max_frame: MAX_FRAME,
             gone: false,
+            taken: false,
         })
     }
 
@@ -342,8 +390,15 @@ impl<S: Read + Write> Conn<S> {
     }
 
     fn read_frame(&mut self) -> Result<(u8, u8, u32, Vec<u8>)> {
+        self.frame_after(&[])
+    }
+
+    /// The frame whose first bytes were read already.
+    fn frame_after(&mut self, first: &[u8]) -> Result<(u8, u8, u32, Vec<u8>)> {
         let mut h = [0u8; 9];
-        self.io.read_exact(&mut h).map_err(|e| {
+        let (had, rest) = h.split_at_mut(first.len());
+        had.copy_from_slice(first);
+        self.io.read_exact(rest).map_err(|e| {
             self.gone = true;
             Error::with("the push platform closed the connection", e)
         })?;
@@ -424,6 +479,7 @@ impl<S: Read + Write> Conn<S> {
 
     /// Posts one request and waits for its answer.
     pub fn post(&mut self, authority: &str, path: &str, headers: &[(&str, &str)], body: &[u8]) -> Result<Answer> {
+        self.taken = false;
         if self.gone() {
             return Err(Error::msg("the connection to the push platform is closed"));
         }
@@ -452,6 +508,7 @@ impl<S: Read + Write> Conn<S> {
         let mut out = header(body.len(), DATA, END_STREAM, id).to_vec();
         out.extend_from_slice(body);
         self.write(&out)?;
+        self.taken = true;
         self.send_window -= need;
         let mut answer = Answer { status: None, body: Vec::new() };
         let mut block = Vec::new();
@@ -464,6 +521,7 @@ impl<S: Read + Write> Conn<S> {
                     // answered or reset below if it is one of them.
                     let last = p.get(..4).map_or(0, |b| u32::from_be_bytes([b[0], b[1], b[2], b[3]]) & 0x7fff_ffff);
                     if last < id {
+                        self.taken = false;
                         return Err(Error::msg("the push platform is closing the connection"));
                     }
                 }
@@ -508,7 +566,10 @@ impl<S: Read + Write> Conn<S> {
                         self.tell(&w);
                     }
                 }
-                RST_STREAM => return Err(Error::msg("the push platform reset the request")),
+                RST_STREAM => {
+                    self.taken = p != REFUSED_STREAM.to_be_bytes();
+                    return Err(Error::msg("the push platform reset the request"));
+                }
                 _ => {}
             }
             if flags & END_STREAM != 0 && (kind == HEADERS || kind == DATA) {

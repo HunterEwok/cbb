@@ -603,12 +603,16 @@ fn a_restart_of_the_admin_leaves_the_question() {
 #[test]
 fn an_admin_gives_away_nothing_but_codes_of_new_devices() {
     let mut home = Home::with_admins(&["Admin"]);
+    let (_, shown) = home.new_device("Watch", None);
+    let Ok(Link::Joiner { code, .. }) = Link::read(&shown.link) else { panic!() };
+    let watch = Link::Joiner { code, addrs: Vec::new() }.text();
     let now = home.now;
     let own = home.host().make_code(now, CODE_S, vec![([127, 0, 0, 1], 0).into()]).unwrap();
     home.run();
     let sent = home.net.sent();
     for (came, code) in [
         (Came::Link(&own), "join/group_code"),
+        (Came::Link(&watch), "join/watch_main"),
         (Came::Link("https://example.org"), "join/not_code"),
         (Came::Digits("one"), "join/digits"),
     ] {
@@ -618,7 +622,7 @@ fn an_admin_gives_away_nothing_but_codes_of_new_devices() {
     // The host reads it again.
     let now = home.now;
     home.host().stop_joining(now).unwrap();
-    for text in ["cbb://joiner?AA", "1", "one", &own] {
+    for text in ["cbb://joiner?AA", "1", "one", &own, &watch] {
         assert_eq!(home.gives(1, text), Carried::NotTaken(NotTaken::NotCode), "{text}");
     }
 }

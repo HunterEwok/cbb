@@ -3,6 +3,7 @@
 
 //! Devices with a disk and real connections, as their apps see them.
 
+pub mod app;
 pub mod chip;
 
 use std::net::{Ipv4Addr, SocketAddr};
@@ -20,6 +21,7 @@ use cbb_api::v1::{self as api, DeviceKind, KeyLevel, event::Event as E, request:
 use cbb_core::bus::group::Recovery;
 use cbb_core::bus::member::About;
 use cbb_core::bus::moving::Key;
+use cbb_core::mailbox::address::Address;
 use cbb_core::sheet::Secret;
 use cbb_core::sheet::yubikey::{self, Which};
 use cbb_engine::cpb::chip::OwnerChip;
@@ -162,6 +164,10 @@ pub struct Ways {
     pub strange: Arc<Mutex<(Vec<String>, bool)>>,
     /// Its form, where it is no laptop.
     pub form: Arc<Mutex<Option<&'static str>>>,
+    /// The service that wakes closed phones, where the test has one.
+    pub push: Arc<Mutex<Option<Address>>>,
+    /// Whether its app sends the requests to the servers, and it opens no socket.
+    pub sends_requests: bool,
     /// Whether it has a chip for its keys.
     pub chip: bool,
     /// Whether the keys of a group owner lie in a file as well, and nobody is
@@ -286,6 +292,15 @@ impl Place for Around {
         Box::new(Places(self.ways.finds.clone()))
     }
 
+    fn push_service(&self) -> Address {
+        // Without one nobody is there: no test asks the project's.
+        self.ways.push.lock().unwrap().clone().unwrap_or_else(|| Address::typed("127.0.0.1:1").unwrap())
+    }
+
+    fn sends_requests(&self) -> bool {
+        self.ways.sends_requests
+    }
+
     fn strange(&self) -> Vec<String> {
         self.ways.strange.lock().unwrap().0.clone()
     }
@@ -332,6 +347,13 @@ impl Device {
     /// The same, with a chip that keeps its keys.
     pub fn with_chip(tag: &str, name: &'static str) -> Device {
         Device::with(tag, name, Ways { chip: true, ..Ways::default() })
+    }
+
+    /// The same, on a watch: its app sends the requests to the servers.
+    pub fn without_sockets(tag: &str, name: &'static str) -> Device {
+        let d = Device::with(tag, name, Ways { sends_requests: true, ..Ways::default() });
+        *d.strange.lock().unwrap() = (Vec::new(), true);
+        d
     }
 
     /// The same, on a device that can keep every key in a file only.
@@ -403,7 +425,7 @@ impl Device {
 
     /// Shows a code and digits of its own.
     pub fn shows(&self) -> (String, ShowCode) {
-        let code = Some(join::Code::OwnCode(join::OwnCode {}));
+        let code = Some(join::Code::OwnCode(join::OwnCode::default()));
         let (process, state) = self.open_process(Kind::Join(Join { code, ..Default::default() })).unwrap();
         let State::ShowCode(c) = state else { panic!("{state:?}") };
         (process, c)
@@ -442,6 +464,7 @@ impl Device {
         let asks = |s: &State| if let State::Confirm(c) = s { Some(c.clone()) } else { None };
         let (version, c) = self.follow(process, "question", asks);
         assert_eq!((c.key(), c.kind()), (KeyLevel::KeyFiles, DeviceKind::Computer), "{c:?}");
+        assert!(!c.agreed, "the person decides: {c:?}");
         (version, c.name)
     }
 
@@ -519,6 +542,11 @@ pub fn until(what: &str, all: &[&Device], mut f: impl FnMut() -> bool) {
         assert!(Instant::now() < end, "never: {what}\n{lines:#?}");
         std::thread::sleep(Duration::from_millis(20));
     }
+}
+
+/// Whether the engine told how a process ended.
+pub fn is_end(e: &E) -> bool {
+    matches!(e, E::Process(s) if matches!(s.state, Some(State::Done(_) | State::Closed(_) | State::Failed(_))))
 }
 
 pub fn scanned(joiner: &str) -> Kind {

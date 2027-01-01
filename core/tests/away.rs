@@ -267,6 +267,126 @@ fn devices_in_other_networks_find_each_other_after_a_start() {
     assert_eq!(g.shown(TWO).as_deref(), Some("from far away"), "{}", g.log(ONE));
 }
 
+/// The person turns the internet off at a device.
+fn off(g: &mut Group<'_>, device: usize) {
+    let now = g.now;
+    g.member(device).internet(now, false).unwrap();
+}
+
+/// Its last words come over a server, and it is away with them: the owner signed no
+/// mailbox of it.
+#[test]
+fn a_device_that_turns_the_internet_off_is_away() {
+    let mut g = group();
+    g.away(TWO, true);
+    g.pass(3 * MINUTE);
+    assert_eq!(sees(&mut g, TWO, ONE), (true, true));
+    off(&mut g, ONE);
+    g.pass(SECOND);
+    assert!(!sees(&mut g, TWO, ONE).0);
+}
+
+/// The person turns the internet off: from then on nothing of this device goes to a
+/// server, whether another one is far away or this one starts again. At home the
+/// exchange goes on.
+#[test]
+fn with_the_internet_off_nothing_goes_to_a_server() {
+    let mut g = Group::new();
+    g.recoverable();
+    THREE.into_iter().for_each(|d| g.start(d).unwrap());
+    g.settle();
+    THREE.into_iter().for_each(|d| g.internet(d));
+    g.pass(MINUTE);
+    g.away(TWO, true);
+    g.pass(3 * MINUTE);
+    assert_eq!(sees(&mut g, TWO, ONE), (true, true));
+    off(&mut g, HOST);
+    off(&mut g, ONE);
+    // At once: its connection is not over yet.
+    g.copy(ONE, "at home only");
+    g.pass(5 * SECOND);
+    assert_eq!((g.shown(HOST).as_deref(), g.shown(TWO)), (Some("at home only"), None));
+    assert!(!sees(&mut g, ONE, TWO).0);
+    // The next look over the server finds nobody there.
+    [HOST, ONE].into_iter().for_each(|d| g.connected(d, false));
+    g.pass(3 * MINUTE);
+    assert!(!sees(&mut g, TWO, ONE).0);
+    g.connected(TWO, false);
+    g.stop(TWO);
+
+    let before = g.office.put();
+    g.copy(ONE, "to nobody else");
+    // Every session is another one after a day.
+    g.pass(25 * 60 * MINUTE);
+    g.start(ONE).unwrap();
+    g.pass(25 * 60 * MINUTE);
+    g.copy(HOST, "nor after a start");
+    g.pass(MINUTE);
+    assert_eq!(g.shown(ONE).as_deref(), Some("nor after a start"));
+    assert_eq!((g.office.put(), g.office.lie(g.mailbox(TWO))), (before, 0));
+
+    // On again. A device that starts needs a word of the host for the others.
+    [HOST, ONE].into_iter().for_each(|d| g.internet(d));
+    g.start(TWO).unwrap();
+    g.away(TWO, true);
+    g.pass(3 * MINUTE);
+    g.copy(ONE, "on again");
+    g.pass(5 * SECOND);
+    assert_eq!(g.shown(TWO).as_deref(), Some("on again"), "{}", g.log(ONE));
+}
+
+/// A device that starts with the internet already off asks no server for anybody, and
+/// what it copies for another that fell asleep since is not left there.
+#[test]
+fn a_start_with_the_internet_off_asks_no_server() {
+    let mut g = group();
+    off(&mut g, ONE);
+    g.pass(5 * SECOND);
+    THREE.into_iter().for_each(|d| g.stop(d));
+    [HOST, TWO].into_iter().for_each(|d| g.connected(d, false));
+    let before = g.office.put();
+    g.start(ONE).unwrap();
+    g.pass(5 * MINUTE);
+    assert_eq!(g.office.put(), before, "{}", g.log(ONE));
+
+    g.start(HOST).unwrap();
+    g.pass(MINUTE);
+    g.copy(ONE, "at home");
+    g.pass(SECOND);
+    assert_eq!(g.shown(HOST).as_deref(), Some("at home"));
+    g.stop(HOST);
+    let before = g.office.put();
+    g.copy(ONE, "to nobody");
+    g.pass(5 * MINUTE);
+    let lie = [HOST, TWO].map(|d| g.office.lie(g.mailbox(d)));
+    assert_eq!((g.office.put(), lie), (before, [0, 0]), "{}", g.log(ONE));
+}
+
+/// The others hear for two seconds that the internet is off here. What still waits for an
+/// answer then, of a device at home or of one far away, does not go to a server.
+#[test]
+fn after_the_last_words_what_waits_goes_to_no_server() {
+    let mut g = group();
+    g.away(TWO, true);
+    g.pass(3 * MINUTE);
+    assert_eq!(sees(&mut g, ONE, TWO), (true, true));
+    g.stop(TWO);
+    g.connected(HOST, false);
+    // The host would find it in its mailbox once it said nothing for two seconds.
+    g.net.lose(usize::MAX);
+    g.copy(ONE, "on its way");
+    g.pass(SECOND);
+    let before = g.office.put();
+    off(&mut g, ONE);
+    g.pass(2 * SECOND);
+    assert_eq!(g.office.lie(g.mailbox(HOST)), 0, "{}", g.log(ONE));
+    g.stop(HOST);
+    let last = g.office.put();
+    assert_ne!(last, before, "no last words");
+    g.pass(5 * MINUTE);
+    assert_eq!(g.office.put(), last, "{}", g.log(ONE));
+}
+
 /// A text longer than the free server takes goes to nobody who is only there,
 /// and the person hears how long it is and how long one may be. Formatting that
 /// makes it longer stays behind.

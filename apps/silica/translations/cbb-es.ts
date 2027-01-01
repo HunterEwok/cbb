@@ -193,16 +193,16 @@
         <translation>Continuar</translation>
     </message>
     <message>
-        <source>Make this phone the main device</source>
-        <translation>Hacer de este teléfono el dispositivo principal</translation>
+        <source>Make this device the main device</source>
+        <translation>Hacer de este el dispositivo principal</translation>
     </message>
     <message>
         <source>Making this phone the main device</source>
         <translation>Este teléfono pasa a ser el dispositivo principal</translation>
     </message>
     <message>
-        <source>Move the group to this phone</source>
-        <translation>Mover el grupo a este teléfono</translation>
+        <source>Move the group to this device</source>
+        <translation>Mover el grupo a este dispositivo</translation>
     </message>
     <message>
         <source>Next</source>
@@ -245,8 +245,8 @@
         <translation>Quién se queda en el grupo</translation>
     </message>
     <message>
-        <source>With the group's recovery key, this phone becomes the main device, for example when the old one is lost.</source>
-        <translation>Con la clave de recuperación del grupo, este teléfono pasa a ser el dispositivo principal, por ejemplo cuando se pierde el anterior.</translation>
+        <source>With the group's recovery key, this device becomes the main device, for example when the old one is lost.</source>
+        <translation>Con la clave de recuperación del grupo, este dispositivo pasa a ser el dispositivo principal, por ejemplo cuando se pierde el anterior.</translation>
     </message>
 </context>
 <context>
@@ -833,6 +833,10 @@
         <translation>Este dispositivo ya está en un grupo.</translation>
     </message>
     <message>
+        <source>This device is in a group already. Leave it first to join another.</source>
+        <translation>Este dispositivo ya está en un grupo. Sal de él antes de unirte a otro.</translation>
+    </message>
+    <message>
         <source>This device is in no group.</source>
         <translation>Este dispositivo no está en ningún grupo.</translation>
     </message>
@@ -843,6 +847,10 @@
     <message>
         <source>This device keeps its keys in a file, so it cannot make a group.</source>
         <translation>Este dispositivo guarda sus claves en un archivo, así que no puede crear un grupo.</translation>
+    </message>
+    <message>
+        <source>This device's security chip did not answer. Try again.</source>
+        <translation>El chip de seguridad de este dispositivo no respondió. Inténtalo de nuevo.</translation>
     </message>
     <message>
         <source>This device's security chip does not have the key to its group.</source>
@@ -877,20 +885,12 @@
         <translation>Este teléfono no tiene un elemento seguro para claves.</translation>
     </message>
     <message>
-        <source>This phone is in a group already. Leave it first to join another.</source>
-        <translation>Este teléfono ya está en un grupo. Sal de él primero para unirte a otro.</translation>
-    </message>
-    <message>
         <source>This phone keeps no keys for apps.</source>
         <translation>Este teléfono no guarda claves para las apps.</translation>
     </message>
     <message>
-        <source>This phone's security chip did not answer. Try again.</source>
-        <translation>El chip de seguridad de este teléfono no respondió. Inténtalo de nuevo.</translation>
-    </message>
-    <message>
-        <source>This quick action is off on %1. Its user turns it on there with sudo cbb action enable.</source>
-        <translation>Esta acción rápida está desactivada en %1. Su usuario la activa allí con sudo cbb action enable.</translation>
+        <source>This quick action is off on %1. Its user turns it on there.</source>
+        <translation>Esta acción rápida está desactivada en %1. Su usuario la activa allí.</translation>
     </message>
     <message>
         <source>This text is too long.</source>
@@ -1049,8 +1049,8 @@
         <translation>Este no</translation>
     </message>
     <message>
-        <source>On a new phone, open CBB, tap Join with an invitation and scan the code. On a computer, run cbb pair -invite - and paste its text. It works once, until %1.</source>
-        <translation>En un teléfono nuevo, abre CBB, toca Unirse con una invitación y escanea el código. En un ordenador, ejecuta cbb pair -invite - y pega su texto. Sirve una vez, hasta las %1.</translation>
+        <source>On the new device, open CBB, choose Join with an invitation and scan the code or paste its text. It works once, until %1.</source>
+        <translation>En el dispositivo nuevo, abre CBB, elige «Unirse con una invitación» y escanea el código o pega su texto. Sirve una vez, hasta las %1.</translation>
     </message>
     <message>
         <source>Opening the invitation on the group's server…</source>
@@ -1707,8 +1707,8 @@
 <context>
     <name>RecoveryPage</name>
     <message>
-        <source>A saved file is the group's key: copy it off the phone to paper or a drive kept safe, then delete it here.</source>
-        <translation>Un archivo guardado es la clave del grupo: pásalo del teléfono al papel o a una unidad guardada en lugar seguro, y luego bórralo aquí.</translation>
+        <source>A saved file is the group's key: copy it off this device to paper or a drive kept safe, then delete it here.</source>
+        <translation>Un archivo guardado es la clave del grupo: pásalo de este dispositivo al papel o a una unidad guardada en lugar seguro, y luego bórralo aquí.</translation>
     </message>
     <message>
         <source>Back</source>
@@ -1759,8 +1759,8 @@
         <translation>Guardar como PDF</translation>
     </message>
     <message>
-        <source>Save it on a sheet, on a YubiKey, or both. Only with it can the group move to another main device if this phone is lost. It is shown only now.</source>
-        <translation>Guárdala en una hoja, en una YubiKey o en ambas. Solo con ella el grupo puede pasar a otro dispositivo principal si pierdes este teléfono. Solo se muestra ahora.</translation>
+        <source>Save it on a sheet, on a YubiKey, or both. Only with it can the group move to another main device if this device is lost. It is shown only now.</source>
+        <translation>Guárdala en una hoja, en una YubiKey o en ambas. Solo con ella el grupo puede pasar a otro dispositivo principal si pierdes este dispositivo. Solo se muestra ahora.</translation>
     </message>
     <message>
         <source>Save the group's recovery key</source>
@@ -1783,8 +1783,8 @@
         <translation>La hoja está guardada en Documentos.</translation>
     </message>
     <message>
-        <source>Without it, losing this phone means making a new group and joining every device to it again.</source>
-        <translation>Sin ella, perder este teléfono significa crear un grupo nuevo y unir de nuevo todos los dispositivos.</translation>
+        <source>Without it, losing this device means making a new group and joining every device to it again.</source>
+        <translation>Sin ella, perder este dispositivo significa crear un grupo nuevo y unir de nuevo todos los dispositivos.</translation>
     </message>
     <message>
         <source>Write on a sheet</source>
@@ -1928,8 +1928,8 @@
         <translation>Creada</translation>
     </message>
     <message>
-        <source>Move the group to this phone</source>
-        <translation>Mover el grupo a este teléfono</translation>
+        <source>Move the group to this device</source>
+        <translation>Mover el grupo a este dispositivo</translation>
     </message>
     <message>
         <source>None yet</source>

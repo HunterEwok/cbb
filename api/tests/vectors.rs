@@ -126,6 +126,13 @@ fn cases() -> Vec<(&'static str, Case)> {
                         parts: vec![api::MediaPart { path: "a.txt".into(), size: 3, ..Default::default() }],
                         time_ms: 1_800_000_000_000,
                     }],
+                    moving: vec![api::FilesMoving {
+                        id: vec![8; 16],
+                        device: Some(dev(2, "Phone")),
+                        incoming: true,
+                        done: 5 << 20,
+                        total: 6 << 20,
+                    }],
                 }),
             ),
         ),
@@ -281,6 +288,7 @@ fn cases() -> Vec<(&'static str, Case)> {
                     key: api::KeyLevel::KeyFiles as i32,
                     kind: api::DeviceKind::Phone as i32,
                     then_alone: true,
+                    agreed: true,
                 })),
             })),
         ),
@@ -345,6 +353,50 @@ fn cases() -> Vec<(&'static str, Case)> {
         ("host.pause", req(21, request::Op::HostPause(api::HostPause {}))),
         ("host.network", req(26, request::Op::HostNetwork(api::HostNetwork {}))),
         ("host.near", req(23, request::Op::HostNear(api::HostNear { devices: vec![vec![0x0a; 32]] }))),
+        (
+            "host.wire.open",
+            req(
+                27,
+                request::Op::HostWireOpen(api::HostWireOpen {
+                    wire: "watch 1".into(),
+                    dials: api::host_wire_open::Dials::New as i32,
+                }),
+            ),
+        ),
+        (
+            "process.open add_device of a watch",
+            req(
+                30,
+                request::Op::ProcessOpen(api::ProcessOpen {
+                    kind: Some(api::process_open::Kind::AddDevice(api::process_open::AddDevice {
+                        joiner: "cbb://watch?AQ".into(),
+                        carries: true,
+                        ..Default::default()
+                    })),
+                    replaces: String::new(),
+                }),
+            ),
+        ),
+        (
+            "host.wire.came",
+            req(28, request::Op::HostWireCame(api::HostWireCame { wire: "watch 1".into(), bytes: vec![22, 3, 1] })),
+        ),
+        ("host.wire.took", req(29, request::Op::HostWireTook(api::HostWireTook { wire: "watch 1".into() }))),
+        ("host.wire.close", req(30, request::Op::HostWireClose(api::HostWireClose { wire: "watch 1".into() }))),
+        (
+            "wire bytes",
+            ev(event::Event::HostWire(api::HostWire {
+                wire: "watch 1".into(),
+                says: Some(api::host_wire::Says::Bytes(vec![22, 3, 3])),
+            })),
+        ),
+        (
+            "wire over",
+            ev(event::Event::HostWire(api::HostWire {
+                wire: "watch 1".into(),
+                says: Some(api::host_wire::Says::Over(true)),
+            })),
+        ),
         ("host.listen answer", resp(22, response::Result::HostListen(api::HostListenResult { port: 7400 }))),
         ("state.watch", req(24, request::Op::StateWatch(api::StateWatch { have_epoch: 7, have_revision: 3 }))),
         ("intent.cancel", req(25, request::Op::IntentCancel(api::IntentCancel { id: "i1".into() }))),

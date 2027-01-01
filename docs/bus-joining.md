@@ -150,6 +150,8 @@ The host answers with one of these:
   asks on. After the host said that it has the code it means that the host started again: the person looks there.
 - **One code at a time** for an admin, and one open at the host. Ten minutes after an admin gave a code it is
   over, also when the admin did not ask how it stands.
+- **Without its rights** a former admin brings nothing: the process that asks its person for a code ends as soon as the
+  new settings are there, and until then the host refuses.
 - **The code is in memory alone**, and what comes with it: at the admin until it went out, at the host until the joining
   begins. No
   record, log or error has it.
@@ -160,6 +162,29 @@ The host answers with one of these:
 
 An admin knows the code, which the bus means for the new device and the host alone. What a broken-into admin
 can do with that is in the [threat model](threat-model.md).
+
+## A watch
+
+An Apple Watch has no camera and opens no connection of its own beside its iPhone. When that iPhone is the main device,
+its app [carries the connection](bus.md#over-the-app), and from there on the watch joins as every other device does.
+
+1. The watch makes the code of a new device and shows it. Nothing else connects to it, so the line has
+   no address and begins with `cbb://watch?`; its bytes are those of a `joiner` with an empty list of addresses.
+2. The iPhone gets the line from the watch itself over their own link, compares it with what the
+   person scanned or typed, and gives it to its engine with `carries`: the app opens the connection as soon as
+   the process asks for one, and again whenever one ends, until the process is over.
+3. The line names the key of the watch. When the host's question is about a device with this very key, it
+   has `agreed`: the person said yes by choosing the watch, and the app goes on to the confirmation of the owner
+   key at once. Another key gets the ordinary question, whatever the device calls itself
+   (`engine/src/cpb/joining.rs`, `LetsIn`).
+
+Only the iPhone that the watch is paired with can carry it, and only the host lets devices in. An admin does not
+forward the code of a watch (`join/watch_main`), and a host whose app carries nothing refuses it (`join/watch`).
+
+**To a main device that is another one**, such as a Mac, the watch comes by an [invitation](#from-another-network). The
+person makes it there and opens it on the iPhone, and the iPhone's app hands its text to the watch. The watch asks
+the person and joins over the group's server, and the main device has its usual question, with the fingerprint. The iPhone does
+nothing else for it, and needs no rights.
 
 ## From another network
 
@@ -248,7 +273,8 @@ takes one try with each digits, so after a wrong one the new device shows other 
 | The code of the host is old or used, or the host is gone | The new device cannot tell which. It looks for five minutes, as long as such a code lives, and says `join/no_answer` |
 | Another program begins to add a device or to join | The process before it is `closed`, with the reason `replaced`, and lets go of its device |
 | The new device is gone when the person says yes | It is in the group and does not know it. The host shows it by the name of the question, and the person removes it |
-| The disk of the host does not take the request | `join/not_saved`, and nobody is asked. The next code has the bus write it again and drops it; while the disk is still full, that code is an error, and the session of the host goes on |
+| The disk of the host does not take the request | `join/not_saved`, and nobody is asked. The bus writes the request later, and the host drops it then. The next code has it written at once; while the disk is still full, that code is an error |
+| The group is closed | The host ends the joining with `group/closed`, and a device that waits for the answer hears that it is not let in |
 | The host has its power cut between the signature and the local secret | The device is in the group and does not know it. The person removes it and adds it again |
 
 A device that asks is no device of the group: no list has it, and nothing is said to it.
@@ -268,13 +294,13 @@ A device that asks is no device of the group: no list has it, and nothing is sai
   device itself with **Show QR Code**, or at once where there is no camera.
 - **`cbb invite`** makes an invitation on a computer, and `cbb pair -invite` joins by it. The apps have a screen for each,
   **Send an invitation** and **Join with an invitation**. In the app API they are the processes `invite` and `join` with `invite`.
-- **A watch joins through its iPhone**, by a code of its own that is not the bus's ([the watch](apps.md#apple-watch)).
+- **A watch joins through its iPhone** ([A watch](#a-watch)); the screens are in [the apps](apps.md#apple-watch).
 
 ## Not built
 
-- The screens of the apps for a code that an admin carries. Until then they offer **Add a device** on the host
-  alone and pass over the notice `asks_to_join`: on a phone that is the host nobody can answer the question, and it
-  runs out.
+- The screens for a code that an admin carries on Android, HarmonyOS, Aurora OS and in the window on Linux and
+  Windows. They offer **Add a device** on the host alone and pass over the notice `asks_to_join`: on an Android phone that is
+  the host nobody can answer the question, and it runs out. The iPhone, iPad and Mac apps have them.
 - The other direction: a new device with the only camera scans the code of the host from the screen of an
   admin.
 
@@ -288,4 +314,6 @@ A device that asks is no device of the group: no list has it, and nothing is sai
   come at once, everything lost once.
 - `engine/tests/invite.rs`: the same over a real server, its shares, and that no log or status has the secret.
 - `engine/tests/joining.rs`: whole engines over real sockets.
+- `engine/tests/joining/watch.rs`: a watch and an iPhone over a carried connection that breaks at each step, falls
+  silent or cuts the messages anywhere, and another watch that comes with the code of the first.
 - `core/tests/simulation.rs`: devices that join [in any trouble](testing.md#the-simulation).

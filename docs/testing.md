@@ -54,7 +54,7 @@ protection; skipped jobs count as passed because `main` already tested those unc
 and the Kotlin kit aligned on shared encodings and rules:
 
 - **Go-generated vectors** (`go-attest.json`, `go-release.json`, `go-release-envelopes.json`,
-  `go-zxnext.json`, `media-names.json`): Written by Go tests with `-update` and verified by
+  `go-release-vapid.json`, `go-zxnext.json`, `media-names.json`): Written by Go tests with `-update` and verified by
   `cbb_core` (`core/src/vectors.rs`, `core/src/attest.rs`, `core/src/api/signed.rs`), the Swift kit,
   and the Kotlin kit. A Go test fails if a committed vector is out of date and prints the command to
   regenerate it.
@@ -73,7 +73,8 @@ Beside them, `testdata/cbor` covers each rule of the [CBOR profile](protocol.md#
 `testdata/sheet` the recovery sheet and the object on a YubiKey, `testdata/arrangement` the order of
 the tiles, `testdata/tls` a hash and a keyed hash for TLS, and `testdata/api` the [app API](api.md).
 `testdata/agent` holds what the desktop's clipboard agent answers: how it reads copied files and
-formatted text, puts a text in, names a saved file and types a character.
+formatted text, puts a text in, names a saved file and types a character, and the clipboard formats,
+bitmaps and keys of Windows and the Mac.
 
 Any change to a form must update [Protocol](protocol.md), the vectors, and every implementation in the
 same pull request.
@@ -89,6 +90,10 @@ permanent vector.
   through the real library of `ffi/`; the Aurora and HarmonyOS apps' tests on the computer do the
   same. The exchange itself is tested in Rust between the four devices of the ready-made group
   (`core/tests/bus.rs`, `ffi/src/engine/phone/tests.rs`).
+
+- **The shared screens**: `cargo test -p cbb-screens` runs the examples in `screens/examples`, and looks for each secret
+  of theirs in every output but the one that hands it on. `ScreenLogicTests` of the Swift kit drives the same library
+  through its C functions.
 
 ## Service and system tests
 
@@ -108,8 +113,11 @@ permanent vector.
     Wayland under the tests' own compositor and a headless Sway, and with the desktop's portals that
     the tests play on a private D-Bus. Copies, pastes, secrets, files and lost connections are checked
     from outside, as other programs of the session see them. Its X11 part also runs on FreeBSD
-    (`test (freebsd)`). The parts that no desktop shows are tested beside the code
-    (`member/src/agent/tests`, `member/src/uinput/tests.rs`).
+    (`test (freebsd)`). On Windows it runs in the session of the one who starts it, and overwrites the
+    clipboard there only with `CBB_TEST_CLIPBOARD=1`. On a Mac it has a pasteboard of its own.
+    The parts that no desktop shows are tested beside the code
+    (`member/src/agent/tests`, `member/src/uinput/tests.rs`). The forms of the clipboard of Windows
+    and the quick actions of a Mac are among them, so every system checks them.
 - **Ports**: A test never looks for a free port and gives it to a program, since a connection of
   another test may take the port first. The program takes port 0 and says which one it got. For a
   program that cannot say it the test holds the port (`internal/porttest`,
@@ -420,11 +428,13 @@ Every app is verified across all eight project languages (`zh`, `en`, `es`, `ru`
   audit is never weakened for it. On iPhone and iPad, `ReadersUITests`
   also tests Home's legacy-group and member notice cards in English and Arabic using `-showcase
   -showcaseAlerts -showcaseNoDevices` (a group with no device tiles, since the audit counts text
-  running past the screen edge as clipped), confirming that **Hide** hides only dismissible notices. Text and iPhone button
+  running past the screen edge as clipped), confirming that only a dismissable notice has a close button and that it hides no other. Text and iPhone button
   contrast is verified directly on captured screenshots (at least 4.5:1 between darkest and lightest
   pixels) because Xcode's built-in audit reports false contrast failures on high-contrast elements.
   Every UI test launches the debug build with `-noEntry`: nobody is there to pass the entry by
   face, finger or passcode, so the app opens as on a phone with no passcode.
+  The unit tests run inside the app, started with `-noEntry -noIsland`: a Live Activity left by
+  them makes iOS start the app once more, without arguments, just as the first UI test starts it.
   CI exports all `.xcresult` screenshots (`ios-screens-iPhone`, `ios-screens-iPad`, `mac-windows`),
   embeds English, failed-audit, and lost-tap screenshots in failed job logs (`.github/pictures.py`),
   and records failed iPhone test activities (`.github/activities.py`).
@@ -432,6 +442,14 @@ Every app is verified across all eight project languages (`zh`, `en`, `es`, `ru`
   (`apps/ios/CBB/App/Showcase.swift`, local fixture only) to verify the sidebar, detail card beside
   tiles, arrow keys, Escape (sent via `XCUIKeyboardKey.simulatorEscape`, `U+241B`), Settings,
   Command-1, portrait layout, Arabic right-to-left card placement, and largest-text clipping.
+  On both, `-showcaseConnection` with `local`, `off` or `trouble` sets the state of the connection
+  mark, which a test reads in each state, light and dark.
+- **The shared screens (`ExamplesUITests`, iPhone and Mac)**: Launches a debug build with `-screenExamples` and the
+  path of a file in `screens/examples` ([The shared screens](screens.md#the-examples)), goes through its screens in
+  English and Russian and checks each button. On the iPhone and iPad it also goes
+  through the steps at the largest text in Spanish and, in the dark, in Hindi, and no text is cut.
+  Only a step that fails leaves a picture, as in the Mac's `ScreenPicturesTests`. To look the screens
+  over, run `TEST_RUNNER_CBB_PICTURES=1 xcodebuild test ...`: then every step leaves one.
 - **iPhone Home (`PhoneHomeUITests`, skipped on iPad)**: Launches the same `-showcase` group with
   the tiles in every language and opens a device's card in English, attaching each screen
   (`phone-home-<language>`, `phone-card-en`) for the App Store's iPhone screenshots. It also checks
@@ -440,7 +458,8 @@ Every app is verified across all eight project languages (`zh`, `en`, `es`, `ru`
   drawn as a symbol (`RoundSwitch`) names itself by an accessibility label, since the audit also
   counts a text it only holds for VoiceOver.
 - **Apple Watch (`-showcase`)**: The watch app's debug build launched with `-showcase` lists the
-  same made-up group without a paired iPhone, for the App Store's watch screenshots.
+  same made-up group without a paired iPhone, for the App Store's watch screenshots;
+  `-showcaseConnection` works as on the iPhone.
 - **Android store pictures (`StoreScreenshotsTest`, `TvStoreScreenshotsTest`,
   `TabletStoreScreenshotsTest`, only with `CBB_STORE_SCREENSHOTS` set)**: Draws
   Home, a device's details and Settings on a phone, a TV and a tablet with the same made-up group (`AppModel.showcase`, which

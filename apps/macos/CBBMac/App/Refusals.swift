@@ -15,7 +15,7 @@ enum Refusals {
     static let allow = "allow"
 
     /// What Allow turns on for a refusal's word; nil for one the app cannot
-    /// turn on (a quick action, which sudo cbb action enable turns on).
+    /// turn on (a quick action).
     enum Lift {
         case paste, enter, console, accessibility
     }
@@ -27,20 +27,6 @@ enum Refusals {
         case "console_off": .console
         case "app_closed": .accessibility
         default: nil
-        }
-    }
-
-    /// The refusal in a sentence, with the sender by name.
-    static func text(_ n: Cbb_Api_V1_Notice, names: [String: String]) -> String {
-        let by = n.args["by"].map { names[$0] ?? $0 } ?? ""
-        switch n.args["why"] ?? "" {
-        case "paste_off": return String(localized: "\(by) tried to paste here, and remote paste is off on this computer.")
-        case "enter_off": return String(localized: "\(by) tried to paste with Enter or line breaks, which this computer does not take.")
-        case "console_off": return String(localized: "\(by) tried to paste into a text console, and pasting into consoles is off on this computer.")
-        case "app_closed": return String(localized: "\(by) tried to paste here while the CBB app was closed or could not type. Keep it open and allowed in Accessibility.")
-        case "action_off": return String(localized: "\(by) asked for a quick action that is off here. Turn it on with sudo cbb action enable.")
-        case "action_key_in_file": return String(localized: "\(by) asked for a quick action that runs here only for devices whose keys are in hardware.")
-        default: return String(localized: "This computer refused a command from \(by).")
         }
     }
 
@@ -72,7 +58,7 @@ enum Refusals {
             guard yes else { return }
             for n in new {
                 let content = UNMutableNotificationContent()
-                content.body = text(n, names: names)
+                content.body = refusedText(n, names: names, .main)
                 content.userInfo = ["notice": n.id, "why": n.args["why"] ?? ""]
                 if lift(n.args["why"] ?? "") != nil { content.categoryIdentifier = category }
                 center.add(UNNotificationRequest(identifier: n.id, content: content, trigger: nil)) { error in

@@ -8,7 +8,7 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use cpb::codec::CipherSuite;
+use cpb::codec::{CipherSuite, Number};
 use cpb::device::bootstrap_admission::RequestSlot;
 use cpb::device::bootstrap_codes::CodeSlot;
 use cpb::device::bootstrap_exchange::ExchangeSlot;
@@ -122,12 +122,17 @@ impl Hosted {
     }
 }
 
+/// A number of the bus, which counts from 1, where CBB writes 0 for none.
+pub(crate) fn value(number: Option<Number>) -> u32 {
+    number.map_or(0, Number::get)
+}
+
 /// The whole group that `source` has, as the bus tells it. It tells nothing of a
 /// group before the first session: the records are not checked until then.
 pub(crate) fn whole(core: &Core<'_>, source: GroupStateSource) -> Result<Hosted, Status> {
     let g = core.whole_group_state(source)?;
     let settings = g.application_data_hash.as_bytes().try_into().map_err(|_| Status::Internal)?;
-    let mut all = Hosted { state: (g.epoch, g.group_state_number), settings, ..Hosted::default() };
+    let mut all = Hosted { state: (g.epoch, value(g.group_state_number)), settings, ..Hosted::default() };
     for place in 0..g.line_count {
         let line = core.whole_group_state_line(source, place)?;
         all.devices.push(DeviceId::from_reference(line.device.as_bytes()).ok_or(Status::Internal)?);

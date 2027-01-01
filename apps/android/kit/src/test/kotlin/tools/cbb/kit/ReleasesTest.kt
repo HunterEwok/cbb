@@ -71,6 +71,25 @@ class ReleasesTest {
         }
     }
 
+    /** testdata/interop/go-release-vapid.json: the keys of a push service, with the key of an older one in the file or without. */
+    @Test
+    fun goVapid() {
+        val v = Interop.read("go-release-vapid.json").jsonObject
+        val roots = v.getValue("roots").jsonArray.map { Releases.Key.fromJson(it.jsonObject) }
+        val cases = v.getValue("cases").jsonArray.map { it.jsonObject }
+        assertEquals(10, cases.size)
+        for (c in cases) {
+            val name = c.str("name")
+            val seen = Releases.Seen.fromJson(c.getValue("seen").jsonObject)
+            val got = runCatching { Releases.vapid(Tools.engine, rawFile(c.getValue("keys")), v.str("service"), roots, v.getValue("now_ms").jsonPrimitive.long, seen) }
+            assertEquals(c.getValue("ok").jsonPrimitive.boolean, got.isSuccess, "$name: ${got.exceptionOrNull()?.message}")
+            got.getOrNull()?.let { (keys, next) ->
+                assertEquals(c.getValue("vapid").jsonArray.map { it.jsonPrimitive.content }, keys, name)
+                assertEquals(3, next.keysSeq, name)
+            }
+        }
+    }
+
     /** What a device kept between checks reads with fields that are not read here, and still holds the keys.json it has seen. */
     @Test
     fun seenWithFieldsNotReadHere() {

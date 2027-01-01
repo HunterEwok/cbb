@@ -35,7 +35,7 @@ Item {
     }
 
     // Whether this phone may act on the device: an admin, not on itself.
-    readonly property bool acts: app.admin && app.member.running && !page.device.self
+    readonly property bool acts: app.member.running && !page.device.self
     RemorsePopup { id: remorse }
 
     Connections {
@@ -55,7 +55,7 @@ Item {
         contentHeight: column.height
 
         PullDownMenu {
-            visible: page.pane || page.acts
+            visible: page.pane || (page.acts && (page.device.may || []).length > 0)
             busy: app.busy || app.waitingFor === page.device.id
             MenuItem {
                 visible: page.pane
@@ -63,43 +63,41 @@ Item {
                 onClicked: page.closed()
             }
             MenuItem {
-                visible: page.acts && (page.device.may || []).indexOf("remove") >= 0
+                visible: page.acts && Devices.may(page.device, "remove")
                 text: qsTr("Remove")
                 onClicked: remorse.execute(qsTr("Removing %1").arg(Devices.name(page.device)),
                                            function() { app.manage("remove", page.device.id) })
             }
             MenuItem {
-                visible: page.acts && (page.device.may || []).indexOf("make_admin") >= 0
+                visible: page.acts && Devices.may(page.device, "make_admin")
                 text: qsTr("Make an admin")
                 onClicked: remorse.execute(qsTr("Making %1 an admin").arg(Devices.name(page.device)),
                                            function() { app.manage("make_admin", page.device.id) })
             }
             MenuItem {
-                visible: page.acts && (page.device.may || []).indexOf("take_admin") >= 0
+                visible: page.acts && Devices.may(page.device, "take_admin")
                 text: qsTr("Remove admin rights")
                 onClicked: remorse.execute(qsTr("Removing admin rights from %1").arg(Devices.name(page.device)),
                                            function() { app.manage("take_admin", page.device.id) })
             }
             MenuItem {
-                // Members and Android and Aurora phones take pastes; iPhones cannot.
-                visible: page.acts && Devices.takesPaste(page.device)
+                visible: page.acts && Devices.may(page.device, "paste")
                 text: qsTr("Paste on it…")
                 onClicked: pageStack.push(Qt.resolvedUrl("PastePage.qml"), { device: page.device })
             }
             MenuItem {
-                // Unmute for a muted device, Mute for a connected one, as on
-                // the iPhone: how long on the next page.
-                visible: page.acts && page.device.muted === true
+                visible: page.acts && Devices.may(page.device, "unmute")
                 text: qsTr("Unmute")
                 onClicked: app.manage("unmute", page.device.id)
             }
             MenuItem {
-                visible: page.acts && page.device.muted !== true && page.device.online === true
+                // How long on the next page.
+                visible: page.acts && Devices.may(page.device, "mute")
                 text: qsTr("Mute")
                 onClicked: pageStack.push(Qt.resolvedUrl("MutePage.qml"), { device: page.device })
             }
             MenuItem {
-                visible: page.acts && (page.device.may || []).indexOf("rename") >= 0
+                visible: page.acts && Devices.may(page.device, "rename")
                 text: qsTr("Rename")
                 onClicked: pageStack.push(Qt.resolvedUrl("RenameDevicePage.qml"), { device: page.device })
             }

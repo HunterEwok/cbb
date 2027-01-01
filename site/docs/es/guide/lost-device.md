@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 9a6d042374ae -->
+<!-- source: b01a490cdabb -->
 # Si se pierde o roban un dispositivo
 
 Para cualquiera cuyo teléfono, ordenador u otro dispositivo del grupo se haya perdido o haya sido robado. En esta página quitas el dispositivo perdido, mueves el grupo a un nuevo dispositivo principal si has perdido el dispositivo principal y desactivas funciones remotas en tus demás dispositivos.
@@ -34,7 +34,7 @@ El traslado da al grupo una clave de recuperación nueva: guárdala en un lugar 
 
 Después del traslado, mira la lista de dispositivos. Si aparece un dispositivo que quitaste antes, quítalo otra vez.
 
-Si también se pierde el nuevo dispositivo principal antes de que CBB indique un dispositivo con la nueva copia del grupo, necesitas las dos claves de recuperación: la que usaste para mover el grupo y la que te dio ese traslado. Usa un dispositivo que estuviera apagado o en otro lugar durante ese traslado, o uno nuevo; `cbb recovery` pide la segunda clave. Hay que volver a añadir los dispositivos que añadió el dispositivo principal perdido.
+Si también se pierde el nuevo dispositivo principal antes de que CBB indique un dispositivo con la nueva copia del grupo, necesitas las dos claves de recuperación: la que usaste para mover el grupo y la que te dio ese traslado. Usa un dispositivo que estuviera apagado o en otro lugar durante ese traslado, o uno nuevo; `cbb recovery` pide la segunda clave, y las apps de iPhone, iPad y Mac la aceptan debajo de la lista de dispositivos (**Añadir una clave anterior**). Hay que volver a añadir los dispositivos que añadió el dispositivo principal perdido.
 
 Para ver qué teléfonos y ordenadores tienen la copia más reciente del grupo, necesaria para el traslado, ejecuta `cbb group-copy` en el dispositivo principal si es un ordenador.
 
@@ -42,12 +42,14 @@ Nadie puede mover el grupo sin la clave de recuperación, ni siquiera un adminis
 
 ### Mover el grupo a un teléfono del grupo
 
-1. En otro teléfono que ya esté en tu grupo, abre **CBB** y ve a **Ajustes > Mover el grupo a este teléfono**.
+1. En otro teléfono que ya esté en tu grupo, abre **CBB** y ve a **Ajustes > Mover el grupo a este dispositivo**.
 2. Proporciona la clave de recuperación:
    - **Hoja de recuperación:** Escanea el código QR de la hoja o escribe su texto.
    - **YubiKey:** Acerca la YubiKey al teléfono (NFC) o conéctala al puerto USB-C (en Aurora OS, solo por USB-C), introduce su PIN y toca la YubiKey cuando te lo pida.
-3. Revisa la lista de dispositivos del grupo y desmarca el dispositivo principal perdido (y cualquier otro dispositivo que quieras excluir).
-4. Toca **Hacer de este teléfono el dispositivo principal** y confirma con tu cara, huella, código o (en Aurora OS) tu PIN de administrador.
+3. Revisa la lista de dispositivos del grupo y desmarca el dispositivo principal perdido (y cualquier otro dispositivo que quieras excluir). Toca **Continuar**.
+4. Guarda la nueva clave de recuperación del grupo: **Escribir en una hoja** o **Escribir en la YubiKey**. Después confirma con tu cara, huella o código.
+
+En un Mac los pasos son los mismos: **Ajustes > Mover el grupo a este dispositivo**. En un iPhone, iPad o Mac que no está en ningún grupo, elige **Restaurar un grupo** en la pantalla de inicio. Por ahora, las apps de Android, HarmonyOS y Aurora OS se detienen después del paso 3 y nada cambia en el grupo: mueve el grupo a un iPhone, un iPad o un ordenador.
 
 **Resultado:** Este teléfono pasa a ser de inmediato el dispositivo principal del grupo con una clave principal nueva. Cada dispositivo marcado sigue en el grupo y sigue al nuevo dispositivo principal en cuanto se conecta; cada dispositivo sin marcar queda excluido y el grupo lo rechaza.
 

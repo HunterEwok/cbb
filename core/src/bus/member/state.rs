@@ -535,6 +535,8 @@ impl Member<'_> {
             self.meet_all(now);
         }
         self.look_over = Some(now);
+        // The server can be asked now for those that are woken.
+        self.sendings.iter_mut().filter(|s| s.call.is_some()).for_each(|s| s.next = now);
     }
 
     /// Looks for the devices that only a server reaches.

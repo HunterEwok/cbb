@@ -147,43 +147,43 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "يعثر CBB على حواسيبك في الشبكة المحلية ويبقي حافظتها متزامنة مع هذا الهاتف."
+            "value": "يعثر CBB على حواسيبك في الشبكة المحلية ويبقي حافظتها متزامنة مع هذا الجهاز."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "CBB encuentra tus ordenadores en la red local y mantiene su portapapeles sincronizado con este teléfono."
+            "value": "CBB encuentra tus ordenadores en la red local y mantiene su portapapeles sincronizado con este dispositivo."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "CBB מוצא את המחשבים שלכם ברשת המקומית ושומר את הלוח שלהם מסונכרן עם הטלפון הזה."
+            "value": "CBB מוצא את המחשבים שלכם ברשת המקומית ושומר את הלוח שלהם מסונכרן עם המכשיר הזה."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "CBB लोकल नेटवर्क पर आपके कंप्यूटर ढूँढता है और उनके क्लिपबोर्ड को इस फ़ोन के साथ सिंक में रखता है।"
+            "value": "CBB लोकल नेटवर्क पर आपके कंप्यूटर ढूँढता है और उनके क्लिपबोर्ड को इस डिवाइस के साथ सिंक में रखता है।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "CBB находит ваши компьютеры в локальной сети и синхронизирует их буфер обмена с этим телефоном."
+            "value": "CBB находит ваши компьютеры в локальной сети и синхронизирует их буфер обмена с этим устройством."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "CBB hupata kompyuta zako kwenye mtandao wa karibu na huweka ubao wao wa kunakili sawa na simu hii."
+            "value": "CBB hupata kompyuta zako kwenye mtandao wa karibu na huweka ubao wao wa kunakili sawa na kifaa hiki."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "CBB 在本地网络中查找你的电脑，并让它们的剪贴板与这部手机保持同步。"
+            "value": "CBB 在本地网络中查找你的电脑，并让它们的剪贴板与此设备保持同步。"
           }
         }
       }
@@ -193,43 +193,43 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "يضيف CBB إلى الصور صورة أو فيديو أرسله حاسوبك."
+            "value": "يحفظ CBB في الصور الصور والفيديوهات الواردة من أجهزتك الأخرى."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "CBB añade a Fotos una imagen o un vídeo que te envió tu ordenador."
+            "value": "CBB guarda en Fotos las imágenes y los vídeos de tus otros dispositivos."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "CBB מוסיף לתמונות תמונה או סרטון שהמחשב שלכם שלח."
+            "value": "CBB שומר ב״תמונות״ תמונות וסרטונים מהמכשירים האחרים שלכם."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "CBB आपके कंप्यूटर से भेजी गई छवि या वीडियो को फ़ोटो में जोड़ता है।"
+            "value": "CBB आपके दूसरे डिवाइसों की इमेज और वीडियो Photos में सहेजता है।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "CBB добавляет в «Фото» изображение или видео, которое прислал ваш компьютер."
+            "value": "CBB сохраняет в «Фото» изображения и видео с ваших других устройств."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "CBB huongeza kwenye Picha picha au video ambayo kompyuta yako ilituma."
+            "value": "CBB huhifadhi kwenye Picha picha na video kutoka vifaa vyako vingine."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "CBB 将你的电脑发送的图片或视频添加到“照片”。"
+            "value": "CBB 会将来自你其他设备的图片和视频存储到“照片”。"
           }
         }
       }

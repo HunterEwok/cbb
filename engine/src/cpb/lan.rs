@@ -10,10 +10,12 @@
 //! certificates are made for this one use and say nothing; that the other end
 //! is of the group shows inside the connection, before the bus says anything
 //! ([`cbb_core::bus::recognition`]).
+//!
+//! The app may carry a connection itself in place of a socket ([`Lan::carry`]).
 
 use std::collections::{BTreeMap, HashMap, VecDeque};
-use std::io::{self, Read, Write};
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
+use std::io;
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, TcpListener, TcpStream};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -34,6 +36,9 @@ use crate::Log;
 use crate::mailbox::this_device;
 
 pub mod copies;
+pub mod wire;
+
+use wire::{Carried, Out, Wire};
 
 /// What the two ends of a connection speak, as ALPN names it: the messages
 /// of the bus in frames ([`cbb_core::bus::link`]). Another version of them
@@ -112,9 +117,9 @@ pub fn plain(ip: IpAddr) -> IpAddr {
     }
 }
 
-/// One connection's way out. Its writer thread alone writes to the socket.
+/// One connection's way out. Its writer thread alone writes to the wire.
 struct Line {
-    sock: TcpStream,
+    wire: Box<dyn Wire>,
     session: Mutex<Session>,
     queue: Mutex<Queue>,
     ready: Condvar,
@@ -201,6 +206,50 @@ struct Shared {
     /// The copy of the group for whoever has its recovery key, and who had it.
     gives: Mutex<Option<copies::Gives>>,
     given: Mutex<copies::Given>,
+    /// The connections that the app carries, by its names for them.
+    wires: Mutex<HashMap<String, Arc<Carried>>>,
+}
+
+/// This end of a connection that the app carries. The app forgets it with the
+/// connection.
+struct Ours {
+    lan: Lan,
+    name: String,
+    wire: Arc<Carried>,
+}
+
+impl Drop for Ours {
+    fn drop(&mut self) {
+        self.shut();
+    }
+}
+
+impl Wire for Ours {
+    fn next(&self, buf: &mut [u8]) -> io::Result<usize> {
+        self.wire.next(buf)
+    }
+
+    fn put(&self, bytes: &[u8]) -> io::Result<()> {
+        self.wire.put(bytes)
+    }
+
+    fn read_limit(&self, limit: Option<Duration>) -> io::Result<()> {
+        self.wire.read_limit(limit)
+    }
+
+    fn write_limit(&self, limit: Option<Duration>) -> io::Result<()> {
+        self.wire.write_limit(limit)
+    }
+
+    fn shut(&self) {
+        let mut wires = lock(&self.lan.0.wires);
+        // Another one may have the name by now.
+        if wires.get(&self.name).is_some_and(|w| Arc::ptr_eq(w, &self.wire)) {
+            wires.remove(&self.name);
+        }
+        drop(wires);
+        self.wire.shut();
+    }
 }
 
 /// The way over the local network; every copy is the same one.
@@ -243,21 +292,41 @@ fn throw_away() -> Result<(Vec<u8>, Vec<u8>)> {
     Ok((self_signed("cbb", &signing_key(&key)?)?, key))
 }
 
-/// Does the handshake over a blocking socket, all of it before `HANDSHAKE`
-/// is over: a peer that sends a byte now and then gets no longer.
-fn shake(s: &mut Session, mut sock: &TcpStream, limit: Duration) -> Result<()> {
+/// What this device offers whoever connects to it.
+fn serves() -> Result<rustls::ServerConfig> {
+    let (cert, key) = throw_away()?;
+    let mut config = tls::server(&cert, &key, PROTOCOL, &tls_clock())?;
+    config.alpn_protocols.push(JOINING.to_vec());
+    Ok(config)
+}
+
+/// The TLS of a connection that this device makes, and what it calls it.
+fn calls(way: Way) -> Result<(Session, Tag)> {
+    let (cert, key) = throw_away()?;
+    let config = tls::client(&cert, &key, protocol(way), &tls_clock())?;
+    Ok((Session::exporting_client(config, tls::server_name())?, sha256(&cert)))
+}
+
+/// Whom a connection is with, for the log: one that the app carries has no address.
+fn whom(at: Option<SocketAddr>) -> String {
+    at.map_or_else(|| "a device that the app reaches".into(), |a| plain(a.ip()).to_string())
+}
+
+/// Does the handshake, all of it before `limit` is over: a peer that sends a
+/// byte now and then gets no longer.
+fn shake(s: &mut Session, wire: &dyn Wire, limit: Duration) -> Result<()> {
     let until = Instant::now() + limit;
     let what = "the TLS connection failed";
     let mut buf = vec![0u8; 16 << 10];
     loop {
         let left = until.saturating_duration_since(Instant::now()).max(Duration::from_millis(1));
-        sock.set_write_timeout(Some(left)).context(what)?;
-        sock.set_read_timeout(Some(left)).context(what)?;
-        sock.write_all(&s.take_outgoing()).context(what)?;
+        wire.write_limit(Some(left)).context(what)?;
+        wire.read_limit(Some(left)).context(what)?;
+        wire.put(&s.take_outgoing()).context(what)?;
         if !s.is_handshaking() {
             break;
         }
-        let n = match sock.read(&mut buf) {
+        let n = match wire.next(&mut buf) {
             _ if Instant::now() >= until => Err(io::ErrorKind::TimedOut.into()),
             Ok(0) => Err(io::ErrorKind::UnexpectedEof.into()),
             read => read,
@@ -265,12 +334,12 @@ fn shake(s: &mut Session, mut sock: &TcpStream, limit: Duration) -> Result<()> {
         let read = buf.get(..n.context(what)?).unwrap_or_default();
         if let Err(e) = s.feed(read) {
             // The alert that tells the other end why.
-            drop(sock.write_all(&s.take_outgoing()));
+            drop(wire.put(&s.take_outgoing()));
             return Err(e);
         }
     }
-    sock.set_read_timeout(None).context(what)?;
-    sock.set_write_timeout(Some(WRITE)).context(what)
+    wire.read_limit(None).context(what)?;
+    wire.write_limit(Some(WRITE)).context(what)
 }
 
 impl Lan {
@@ -289,6 +358,7 @@ impl Lan {
             opening: Mutex::default(),
             gives: Mutex::default(),
             given: Mutex::default(),
+            wires: Mutex::default(),
         });
         let lan = Lan(shared);
         let me = lan.clone();
@@ -443,9 +513,8 @@ impl Lan {
             Err(e) if e.kind() == io::ErrorKind::AddrInUse && !ears.is_empty() && BOTH => {}
             Err(e) => return Err(e),
         }
-        let config = throw_away().and_then(|(cert, key)| tls::server(&cert, &key, PROTOCOL, &tls_clock()));
-        let mut config = config.map_err(|e| io::Error::other(e.for_log()))?;
-        config.alpn_protocols.extend([JOINING.to_vec(), copies::COPIES.to_vec()]);
+        let mut config = serves().map_err(|e| io::Error::other(e.for_log()))?;
+        config.alpn_protocols.push(copies::COPIES.to_vec());
         let mut s = self.state();
         if s.over {
             return Err(io::Error::other("the group stopped"));
@@ -556,8 +625,7 @@ impl Lan {
                     gone = true;
                     let at = s.addrs.remove(&c);
                     let Some(l) = s.lines.remove(&c) else { continue };
-                    let at = at.map_or_else(String::new, |a| plain(a.ip()).to_string());
-                    let line = cbb_core::said!("the connection with {} is closed: {}", at, why.word());
+                    let line = cbb_core::said!("the connection with {} is closed: {}", whom(at), why.word());
                     if why == Why::Stranger {
                         self.log_once(&line)
                     } else {
@@ -565,7 +633,7 @@ impl Lan {
                     }
                     if why == Why::Silent {
                         // Nobody takes what is left.
-                        drop(l.sock.shutdown(Shutdown::Both));
+                        l.wire.shut();
                     }
                     l.push(|q| q.ends = true);
                 }
@@ -667,7 +735,10 @@ impl Lan {
             let Some(c) = self.state().links.accepted(plain(remote.ip())) else { continue };
             let (me, config) = (self.clone(), config.clone());
             let serve = std::thread::Builder::new().name("cbb-link".into()).spawn(move || {
-                me.serve(c, sock, remote, Session::exporting_server(config), None);
+                let session = Session::exporting_server(config);
+                // Without it a small message may wait for the next one.
+                let sent = sock.set_nodelay(true).context("the connection broke off");
+                me.serve(c, Box::new(sock), Some(remote), sent.and(session), None);
             });
             if serve.is_err() {
                 self.state().links.closed(self.now(), c);
@@ -683,15 +754,12 @@ impl Lan {
             match TcpStream::connect_timeout(a, CONNECT) {
                 Ok(sock) => {
                     self.state().links.answered(c, *a);
-                    let made = throw_away().and_then(|(cert, key)| {
-                        let config = tls::client(&cert, &key, protocol(way), &tls_clock())?;
-                        Ok((Session::exporting_client(config, tls::server_name())?, sha256(&cert)))
-                    });
-                    let (session, tag) = match made {
+                    let sent = sock.set_nodelay(true).context("the connection broke off");
+                    let (session, tag) = match sent.and_then(|()| calls(way)) {
                         Ok((s, tag)) => (Ok(s), Some(tag)),
                         Err(e) => (Err(e), None),
                     };
-                    return self.serve(c, sock, *a, session, tag);
+                    return self.serve(c, Box::new(sock), Some(*a), session, tag);
                 }
                 Err(e) => why = cbb_core::said!("no connection to {}: {}", a, e),
             }
@@ -702,29 +770,63 @@ impl Lan {
         self.0.due.notify_all();
     }
 
+    /// The app carries a connection under a name of its own, which no other one has
+    /// now: what `out` gives it goes to the other end, and what comes back it says
+    /// with [`Lan::carried`]. `dials` is what for, when this end is the one that
+    /// dials. False when this device takes none now.
+    pub fn carry(&self, name: &str, dials: Option<Way>, out: Out) -> Result<bool> {
+        let made = match dials {
+            Some(way) => calls(way).map(|(s, tag)| (s, Some(tag))),
+            None => serves().and_then(|config| Ok((Session::exporting_server(config)?, None))),
+        };
+        let (session, tag) = made?;
+        let wire = Arc::new(Carried::new(out));
+        let c = {
+            let mut wires = lock(&self.0.wires);
+            let mut s = self.state();
+            if s.over || wires.contains_key(name) {
+                return Ok(false);
+            }
+            let Some(c) = s.links.carried(dials) else { return Ok(false) };
+            wires.insert(name.to_owned(), wire.clone());
+            c
+        };
+        let ours = Ours { lan: self.clone(), name: name.to_owned(), wire };
+        let me = self.clone();
+        let serve = std::thread::Builder::new().name("cbb-link".into());
+        let run = move || me.serve(c, Box::new(ours), None, Ok(session), tag);
+        serve.spawn(run).map(|_| true).map_err(|e| {
+            self.state().links.closed(self.now(), c);
+            Error::with("the connection of the app does not begin", e)
+        })
+    }
+
+    /// The connection that the app carries under `name`.
+    pub fn carried(&self, name: &str) -> Option<Arc<Carried>> {
+        lock(&self.0.wires).get(name).cloned()
+    }
+
     /// Runs a connection from its TLS to its end. `tag` is what this end
     /// calls it when it dialed; the other end's certificate gives it
     /// otherwise.
-    fn serve(&self, c: Conn, sock: TcpStream, at: SocketAddr, session: Result<Session>, tag: Option<Tag>) {
+    fn serve(&self, c: Conn, wire: Box<dyn Wire>, at: Option<SocketAddr>, session: Result<Session>, tag: Option<Tag>) {
         let up = session.and_then(|mut s| {
-            // Without it a small message may wait for the next one.
-            sock.set_nodelay(true).context("the TLS connection failed")?;
-            shake(&mut s, &sock, HANDSHAKE)?;
+            shake(&mut s, &*wire, HANDSHAKE)?;
             Ok(s)
         });
         let ended = up.and_then(|mut session| {
             if session.alpn_protocol() == Some(copies::COPIES) {
-                return self.give(session, &sock, at);
+                return self.give(session, &*wire, &whom(at));
             }
             let theirs = session.peer_certificates().and_then(|p| p.first()).map(|p| sha256(p));
             let tag = tag.or(theirs).unwrap_or_default();
             let exported = session.exported(EXPORTER);
             let exported = exported.ok_or_else(|| Error::msg("the TLS connection gave no exporter"))?;
             let way = if session.alpn_protocol() == Some(JOINING) { Way::Door } else { Way::Group };
-            self.read(c, sock, at, session, (tag, exported, way)).context("the connection broke off")
+            self.read(c, wire, at, session, (tag, exported, way)).context("the connection broke off")
         });
         if let Err(e) = ended {
-            self.log_once(&cbb_core::said!("the connection with {}: {}", plain(at.ip()), e.for_log()));
+            self.log_once(&cbb_core::said!("the connection with {}: {}", whom(at), e.for_log()));
         }
         let mut s = self.state();
         let whose = s.links.device(c);
@@ -746,14 +848,13 @@ impl Lan {
     fn read(
         &self,
         c: Conn,
-        sock: TcpStream,
-        at: SocketAddr,
+        wire: Box<dyn Wire>,
+        at: Option<SocketAddr>,
         session: Session,
         of: (Tag, Exported, Way),
     ) -> io::Result<()> {
-        let mut from = sock.try_clone()?;
         let line =
-            Arc::new(Line { sock, session: Mutex::new(session), queue: Mutex::default(), ready: Condvar::new() });
+            Arc::new(Line { wire, session: Mutex::new(session), queue: Mutex::default(), ready: Condvar::new() });
         let (me, writes) = (self.clone(), line.clone());
         std::thread::Builder::new().name("cbb-write".into()).spawn(move || me.write(c, &writes))?;
         {
@@ -763,7 +864,9 @@ impl Lan {
                 return Ok(());
             }
             s.lines.insert(c, line.clone());
-            s.addrs.insert(c, at);
+            if let Some(at) = at {
+                s.addrs.insert(c, at);
+            }
             self.act(&mut s);
             self.0.due.notify_all();
         }
@@ -806,7 +909,7 @@ impl Lan {
                 return Ok(());
             }
             n = loop {
-                match from.read(&mut sealed) {
+                match line.wire.next(&mut sealed) {
                     Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
                     // This end closed it, and said why.
                     Ok(0) | Err(_) if lock(&line.queue).ends => return Ok(()),
@@ -820,14 +923,13 @@ impl Lan {
     /// Encrypts and writes what the connection has to say. A failed write
     /// ends the reader as well, which tells the rules.
     fn write(&self, c: Conn, line: &Line) {
-        let mut sock = &line.sock;
         while let Some(bytes) = line.next() {
             let sealed = {
                 let mut tls = lock(&line.session);
                 let sealed = if bytes.is_empty() { Ok(()) } else { tls.write(&bytes) };
                 sealed.map(|()| tls.take_outgoing())
             };
-            if !sealed.is_ok_and(|s| sock.write_all(&s).is_ok()) {
+            if !sealed.is_ok_and(|s| line.wire.put(&s).is_ok()) {
                 break;
             }
             self.state().links.written(c, bytes.len());
@@ -837,9 +939,9 @@ impl Lan {
             tls.close().map(|()| tls.take_outgoing())
         };
         if let Ok(bye) = bye {
-            drop(sock.write_all(&bye));
+            drop(line.wire.put(&bye));
         }
-        drop(sock.shutdown(Shutdown::Both));
+        line.wire.shut();
     }
 }
 
@@ -888,8 +990,11 @@ impl Transport for Lan {
         let new = s.links.whose(self.now(), from, device, proven);
         if new {
             let conn = from.as_bytes().try_into().ok().map(Conn::from_be_bytes);
-            let at = conn.and_then(|c| s.addrs.get(&c)).map(SocketAddr::to_string).unwrap_or_default();
-            self.log(&cbb_core::said!("connected to {} at {}", format!("{device:?}"), at));
+            let device = format!("{device:?}");
+            self.log(&match conn.and_then(|c| s.addrs.get(&c)) {
+                Some(at) => cbb_core::said!("connected to {} at {}", device, at),
+                None => cbb_core::said!("connected to {} over the app", device),
+            });
         }
         self.act(&mut s);
         self.0.due.notify_all();

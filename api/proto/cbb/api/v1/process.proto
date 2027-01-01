@@ -61,6 +61,10 @@ message ProcessOpen {
     string joiner = 4 [(cbb.api.v1.secret) = true];
     // The digits a joining device shows, as the person typed them.
     string digits = 5 [(cbb.api.v1.secret) = true];
+    // The app carries the connection to the device of joiner, a watch that
+    // shows cbb://watch?… (host.wire.open). Without it such a code is
+    // refused (join/watch): nobody else reaches that device.
+    bool carries = 6;
   }
 
   // Join a group from this device.
@@ -80,7 +84,12 @@ message ProcessOpen {
     // The person agreed to reach a server on the internet (an invitation).
     bool consent = 5;
 
-    message OwnCode {}
+    message OwnCode {
+      // The app carries the connection, since this device has no network of
+      // its own: the code names no place (cbb://watch?…), and only the phone
+      // that the app reaches takes it.
+      bool carried = 1;
+    }
   }
 
   // Invite a device from afar through the server of the group.
@@ -295,6 +304,10 @@ message ProcessState {
     reserved 2;
     reserved "browse";
     string name = 1;
+    // Of add_device: the app opens the connection to the new device now
+    // (host.wire.open, DIALS_NEW), and the next one when that ends, until
+    // this process is over.
+    bool carried = 3;
   }
 
   // Ask the person; answer with process.answer confirm.
@@ -315,6 +328,9 @@ message ProcessState {
     // With a yes the next devices of the admin accepted_by come in without
     // this question (admins.alone).
     bool then_alone = 7;
+    // The person agreed already: they gave the code of this watch itself,
+    // and the key that asks is the one in that code. Never so by a name.
+    bool agreed = 8;
   }
 
   // Of a join: the main device knows this one, and the person there decides
@@ -388,9 +404,11 @@ message ProcessState {
       string os = 2;
       // "stays" or "out".
       string outcome = 3;
-      // The main device in this copy of the group. Screens begin with it
-      // left out (leave_out), since most often it is the lost one.
+      // The main device in this copy of the group. It stays unless the person
+      // takes it out, so a screen names it: often it is the lost one.
       bool main = 4;
+      // This device, which stays.
+      bool me = 5;
     }
   }
 

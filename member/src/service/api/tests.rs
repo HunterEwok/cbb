@@ -48,6 +48,21 @@ impl App {
         let b = read_frame(&mut self.conn, None).unwrap().unwrap();
         api::Event::decode(b.as_slice()).unwrap()
     }
+
+    /// The events of the service, as they come, until it or the test ends.
+    pub(in crate::service) fn events(svc: &Arc<Service>) -> mpsc::Receiver<api::Event> {
+        let mut app = App::new(svc, false);
+        assert!(matches!(app.ok(Op::EventsSubscribe(Default::default())), R::Done(_)));
+        let (tx, rx) = mpsc::channel();
+        std::thread::spawn(move || {
+            while let Ok(Some(b)) = read_frame(&mut app.conn, None) {
+                if tx.send(api::Event::decode(b.as_slice()).unwrap()).is_err() {
+                    break;
+                }
+            }
+        });
+        rx
+    }
 }
 
 #[test]
@@ -148,7 +163,7 @@ fn an_app_runs_on_the_service_socket() {
 
     // Operations of the phones' apps are unavailable, and bytes that are no
     // request are refused.
-    let e = app.error(Op::HostPushKey(Default::default()));
+    let e = app.error(Op::HostPush(Default::default()));
     assert_eq!(e.kind, api::error::Kind::Unavailable as i32);
     write_frame(&mut app.conn, &[0xff, 0xff]).unwrap();
     let r = api::Response::decode(read_frame(&mut app.conn, None).unwrap().unwrap().as_slice()).unwrap();
@@ -162,7 +177,7 @@ fn a_process_begins_past_the_gate() {
     use api::process_open::{AddDevice, AdmitRequest, CreateGroup, Join, Kind, join};
     let (host, alone) = (World::with("api-open", HOST, &[ONE]), World::alone("api-open-alone"));
     let add = AddDevice { digits: "55667788".into(), ..Default::default() };
-    let own = Join { code: Some(join::Code::OwnCode(join::OwnCode {})), ..Default::default() };
+    let own = Join { code: Some(join::Code::OwnCode(join::OwnCode::default())), ..Default::default() };
     let request = AdmitRequest { request: "r1".into() };
     let kinds = [
         (&host, Kind::AddDevice(add)),

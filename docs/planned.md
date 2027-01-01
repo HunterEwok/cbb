@@ -11,7 +11,6 @@ intends to build. It is no promise, and the order may change. What works today i
   secrets.
 - **Several groups on one device**, such as one for home and one for work.
 - **Guests:** a device that leaves the group by itself on a day you choose.
-- **A phone in the pocket.** A closed app learns of a new copy through a push that carries no text.
 - **Remote paste onto phones.**
 
 ## Phones, watches and headsets

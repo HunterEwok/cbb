@@ -9,8 +9,8 @@
 //! recovery key, and gets what only that key opens, or nothing at all
 //! ([`group_copy`](cbb_core::bus::group_copy)).
 
-use std::io::{self, Read, Write};
-use std::net::{IpAddr, SocketAddr, TcpStream};
+use std::io;
+use std::net::{SocketAddr, TcpStream};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -19,7 +19,8 @@ use cbb_core::bus::group_copy::{Answered, Beside, EXPORTER, Held, MAX_COPY, NAME
 use cbb_core::error::{Context, Error, Result};
 use cbb_core::tls::{self, Session};
 
-use super::{HANDSHAKE, Lan, plain, shake, throw_away, tls_clock};
+use super::wire::Wire;
+use super::{HANDSHAKE, Lan, shake, throw_away, tls_clock};
 use crate::cpb::lock;
 
 /// What the two ends of such a connection speak, as ALPN names it.
@@ -69,7 +70,7 @@ impl Given {
 /// A connection as one stream of bytes.
 struct Talk<'a> {
     session: Session,
-    sock: &'a TcpStream,
+    wire: &'a dyn Wire,
     until: Instant,
 }
 
@@ -78,7 +79,7 @@ impl Talk<'_> {
         let what = "the answer does not go out";
         for piece in bytes.chunks(PIECE) {
             self.session.write(piece)?;
-            self.sock.write_all(&self.session.take_outgoing()).context(what)?;
+            self.wire.put(&self.session.take_outgoing()).context(what)?;
             if Instant::now() >= self.until {
                 return Err(Error::with(what, io::Error::from(io::ErrorKind::TimedOut)));
             }
@@ -102,8 +103,8 @@ impl Talk<'_> {
                 return Ok(bytes);
             }
             let left = self.until.saturating_duration_since(Instant::now()).min(SILENCE);
-            self.sock.set_read_timeout(Some(left.max(Duration::from_millis(1)))).context(what)?;
-            let n = match self.sock.read(&mut sealed) {
+            self.wire.read_limit(Some(left.max(Duration::from_millis(1)))).context(what)?;
+            let n = match self.wire.next(&mut sealed) {
                 Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
                 _ if Instant::now() >= self.until => Err(io::ErrorKind::TimedOut.into()),
                 Ok(0) => Err(io::ErrorKind::UnexpectedEof.into()),
@@ -116,7 +117,7 @@ impl Talk<'_> {
     /// Says the end of what this side sends.
     fn close(mut self) -> Result<()> {
         self.session.close()?;
-        self.sock.write_all(&self.session.take_outgoing()).context("the answer does not go out")
+        self.wire.put(&self.session.take_outgoing()).context("the answer does not go out")
     }
 }
 
@@ -129,12 +130,11 @@ impl Lan {
 
     /// Answers the one at `at`, whose TLS is up. One who does not know the
     /// name of the recovery key hears nothing.
-    pub(super) fn give(&self, mut session: Session, sock: &TcpStream, at: SocketAddr) -> Result<()> {
+    pub(super) fn give(&self, mut session: Session, wire: &dyn Wire, at: &str) -> Result<()> {
         let exported = session.exported(EXPORTER).ok_or_else(|| Error::msg("the TLS connection gave no exporter"))?;
-        let mut talk = Talk { session, sock, until: Instant::now() + HANDSHAKE };
+        let mut talk = Talk { session, wire, until: Instant::now() + HANDSHAKE };
         let name = <[u8; NAME]>::try_from(talk.read(NAME)?).unwrap_or_default();
         let gives = lock(&self.0.gives).clone();
-        let at = plain(at.ip());
         let Some(gives) = gives.filter(|g| g.copy.knows(&name)) else {
             self.log_once(&cbb_core::said!("{} asked for the copy of another group", at));
             return Ok(());
@@ -154,7 +154,7 @@ impl Lan {
         gives: &Gives,
         name: &[u8; NAME],
         exported: &[u8; 32],
-        at: IpAddr,
+        at: &str,
     ) -> Result<()> {
         let answer = gives.copy.answer(name, exported, &gives.beside)?.unwrap_or_default();
         self.log(&cbb_core::said!(
@@ -178,7 +178,7 @@ pub fn ask(at: SocketAddr, opens: &Opens) -> Result<Option<Answered>> {
     let mut session = Session::exporting_client(config, tls::server_name())?;
     shake(&mut session, &sock, TLS)?;
     let exported = session.exported(EXPORTER).ok_or_else(|| Error::msg("the TLS connection gave no exporter"))?;
-    let mut talk = Talk { session, sock: &sock, until: Instant::now() + WHOLE };
+    let mut talk = Talk { session, wire: &sock, until: Instant::now() + WHOLE };
     talk.write(&opens.name())?;
     // One of another group closes the connection.
     let Ok(length) = talk.read(4) else { return Ok(None) };

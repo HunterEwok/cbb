@@ -51,7 +51,7 @@ use mac as system;
 #[cfg(windows)]
 use windows as system;
 
-#[cfg(all(test, any(target_os = "linux", target_os = "freebsd")))]
+#[cfg(test)]
 pub(crate) mod tests;
 
 /// Where the agent's lines go.

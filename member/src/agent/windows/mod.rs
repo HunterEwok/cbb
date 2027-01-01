@@ -23,7 +23,7 @@ mod paste;
 #[cfg(windows)]
 mod presets;
 #[cfg(windows)]
-mod rights;
+pub(super) mod rights;
 #[cfg(windows)]
 mod system;
 #[cfg(windows)]

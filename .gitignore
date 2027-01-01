@@ -36,6 +36,7 @@ go.work.sum
 /apps/ios/Watch/Info.plist
 /apps/ios/CbbCore/
 /apps/macos/*.xcodeproj/
+/apps/macos/CbbScreens/
 /apps/macos/CBBMac/Info.plist
 /interop-out/
 

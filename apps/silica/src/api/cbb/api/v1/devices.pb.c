@@ -66,12 +66,6 @@ PB_BIND(cbb_api_v1_DevicesWhy, cbb_api_v1_DevicesWhy, AUTO)
 PB_BIND(cbb_api_v1_DevicesWhyResult, cbb_api_v1_DevicesWhyResult, AUTO)
 
 
-PB_BIND(cbb_api_v1_DevicesAddWatch, cbb_api_v1_DevicesAddWatch, AUTO)
-
-
-PB_BIND(cbb_api_v1_DevicesAddWatchResult, cbb_api_v1_DevicesAddWatchResult, AUTO)
-
-
 
 
 

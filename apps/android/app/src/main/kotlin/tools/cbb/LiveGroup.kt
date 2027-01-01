@@ -84,6 +84,7 @@ import okio.ByteString.Companion.toByteString
 import tools.cbb.kit.Arrangement
 import tools.cbb.kit.CardLink
 import tools.cbb.kit.Engine
+import tools.cbb.kit.Push
 import tools.cbb.kit.Member
 import tools.cbb.kit.Records as KitRecords
 import tools.cbb.kit.RecoveryCard
@@ -565,6 +566,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             inGroup = hello?.in_group == true
         }
         Log.i(TAG, "engine #$engineCount open, in a group: ${hello?.in_group}")
+        PushSetup.opened(context) { call(Push.request(it)) }
         over = null
         if (hello?.in_group == true) {
             joined()
@@ -630,6 +632,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             .onFailure { Log.w(TAG, "handing the engine the attestation", it) }
         multicast.acquire()
         tellForeground()
+        PushSetup.joined(context)
     }
 
     /** Reads the group, this phone's ID and its standing from the engine again. */
@@ -1070,7 +1073,8 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
 
     /** Sends a command to device; one it refused or that did not reach it throws. */
     private suspend fun command(reason: Int, device: String, c: CommandSend) {
-        admin(reason) { answered(device) { call(Request(command_send = c.copy(device = device.decodeHex()))) } }
+        if (!hasGroup) throw Failure(Failure.Kind.UNREACHABLE)
+        asking(reason) { answered(device) { call(Request(command_send = c.copy(device = device.decodeHex()))) } }
     }
 
     /** Runs a call that device answers: its refusal (the code command/<word>, with the catalogue's word) throws [CommandRefused]. */

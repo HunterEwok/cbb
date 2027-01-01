@@ -156,7 +156,7 @@ impl World<'_> {
         if self.random.of(15) {
             return stays(self, "the person gives it up");
         }
-        self.stop(d);
+        self.stop(d)?;
         if !self.keep(d, &moved)? {
             return stays(self, "nothing is written");
         }
@@ -218,8 +218,8 @@ impl World<'_> {
         let again: Vec<_> = (first + 1..=self.epoch).map(key).collect();
         let moved = self.sign(d, &offer, &again, without)?;
         self.watch.owner(self.epoch + 1);
-        self.stop(lost);
-        self.stop(d);
+        self.stop(lost)?;
+        self.stop(d)?;
         if !self.keep(d, &moved)? {
             return Ok(());
         }

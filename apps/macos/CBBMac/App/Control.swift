@@ -16,6 +16,8 @@ enum Control {
         var len: Int?
         var error: String?
         var detail: String?
+        /// The causes of the service's own error, for the error details.
+        var details: String?
         var done: Bool?
         var name: String?
         /// Remote paste (internal/control): the target a watcher offers,
@@ -39,10 +41,12 @@ enum Control {
         var html: Bool?
         var value: String?
         var part: Part?
+        /// send-media: the device that gets the files, by its ID or name.
+        var device: String?
 
         enum CodingKeys: String, CodingKey {
-            case op, kind, len, error, detail, done, name, inject, seq, method, enter, refused, why
-            case images, files, html, value, part
+            case op, kind, len, error, detail, details, done, name, inject, seq, method, enter, refused, why
+            case images, files, html, value, part, device
             case pasteOnly = "paste_only"
         }
 

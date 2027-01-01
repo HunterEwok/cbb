@@ -82,6 +82,12 @@ scanner, such as Aurora OS). `width` and `height` must be between `1` and `4096`
 error correction M, without the quiet zone; text that is not UTF-8 is an error. The Apple Watch
 app draws its codes with it, since watchOS has no QR code filter.
 
+### Typed digits (`cbb_digits_read`)
+
+`cbb_digits_read(text, len, answer_len)` (`ffi/src/lib.rs`) answers the digits of a new device that a person typed, in
+ASCII, as `{"ok": {"digits": "..."}}`: the core's own reading of them, without spaces and hyphens and in any
+script that it knows. Text that is none is an error. The iPhone app finds its watch's code by them.
+
 ## The control socket's operations
 
 A computer's control socket ([Protocol](protocol.md), section 8) takes these operations. Text and
@@ -105,7 +111,7 @@ socket once the person at the screen confirms it.
 | `paste` | none | `{kind}` plus UTF-8 payload of the text in this computer's clipboard. Errors with `the clipboard is empty` if none is available. |
 | `copy_media` | the text beside them as the payload, then the parts and their bytes ([Protocol](protocol.md), section 8) | `{}`. A text with its formatting goes to the group; images and files stay on this computer. Writes them to its clipboard. Refuses more than `max-copy`. |
 | `copied_media` | the same | `{}`. A watcher's report of what somebody copied. Written nowhere. |
-| `send_media` | `device`, `method`? and `enter`? (as in `paste_on`: then the device pastes them too), then the parts and their bytes as in `copy_media` | `{name}` once `device` has them all. |
+| `send_media` | `device`, `method`? and `enter`? (as in `paste_on`: then the device pastes them too), then the parts and their bytes as in `copy_media` | `{name}` once `device` has them all. With `moved` in the request, answers before it say how far they are: `{moved: {done, total}}`, in bytes. The `details` of an engine's error begin with [its code](reference/errors.md). |
 | `files` | none | `{value, name}`: the ID of the files of other devices that wait here the longest, and who sent them; `value` is empty when there are none. A watcher that said `files` gets the same as a message. |
 | `files_took` | `value` (their ID) | `{}`. They are saved: the service forgets them. |
 | `paste_media` | `value`? (the ID of files that wait, in hex) | `{kind: "media"}` with the text as the payload, then each part and its bytes, then `done`. The images or files of this computer's clipboard, or those that another device sent here. |
@@ -167,6 +173,7 @@ socket once the person at the screen confirms it.
 | `parse_body` | `kind` (`keys`, `release`, `channel`, `attest-status`, `zxnext`, or `manifest`), `body` (base64) | `{"kind", "value"}`: decoded body fields after strict validation (see [Signed bodies](#signed-bodies)). Unknown `kind` returns code `1` (`request`); invalid body returns code `16` (`signed`). |
 | `release_check` | `keys`, `channel`, `release` (raw fetched file bytes, base64), `name` (channel name, default `""`), `now_ms`, `seen`? (previous state), `roots`? (`[{alg, key, name, use}]`, overrides pinned roots for tests) | `{"value", "seen"}`: verified `release.json` body and updated `Seen` state. Missing file arguments return code `1`; malformed or unverified files return code `16` (`signed`). See [Release files](#release-files). |
 | `release_check_status` | `keys`, `status` (`attest-status.json`), `now_ms`, `seen`?, `roots`? | `{"value", "seen"}`: verified revocation list body and updated `Seen`. |
+| `release_vapid` | `keys`, `name` (the push service's address), `now_ms`, `seen`?, `roots`? | `{"value", "seen"}`: the service's VAPID public keys out of the verified `keys.json`, each an uncompressed point in base64url without padding, and updated `Seen`. |
 | `release_named` | `channel` (raw channel file bytes, base64) | `{"release"}`: version string read from the channel file without verifying signatures, so a client knows which `release.json` to fetch before calling `release_check`. Malformed input returns code `16`. |
 | `new_device_key` | none | `{"pkcs8", "public"}`: new P-256 device key (base64 PKCS #8 DER and 65-byte uncompressed SEC1 point) for devices that store keys in a file. |
 | `sign_digest` | `pkcs8` (base64 PKCS #8), `digest` (base64, 32 bytes) | `{"sig"}`: base64 DER ECDSA P-256 signature over `digest`. Code `1` if the key or digest length is invalid. |
@@ -339,7 +346,7 @@ Go checks the release files with its own parser (`internal/release`), kept ident
 
 ## Release files
 
-`release_check`, `release_check_status`, and `release_named`
+`release_check`, `release_check_status`, `release_vapid`, and `release_named`
 (`core/src/api/signed.rs`) verify signed release artifacts identically to `cbb`
 ([Protocol](protocol.md), section 16):
 
@@ -352,7 +359,7 @@ Go checks the release files with its own parser (`internal/release`), kept ident
 
 Callers pass raw fetched file bytes (base64) so kits never decode release envelopes themselves, and
 persist the returned `seen` object for subsequent checks. Interoperability vectors in
-`testdata/interop/go-release.json` and `go-release-envelopes.json` test all implementations against
+`testdata/interop/go-release.json`, `go-release-vapid.json` and `go-release-envelopes.json` test all implementations against
 the same cases.
 
 ## Rust entries for drivers

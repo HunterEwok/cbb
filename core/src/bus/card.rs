@@ -17,7 +17,7 @@ use crate::mailbox::names::{Name, Token};
 /// The longest card, in bytes.
 pub const CARD_MAX: usize = 1024;
 /// The longest push address in one, in bytes.
-const PUSH_MAX: usize = 512;
+pub const PUSH_MAX: usize = 512;
 
 /// Where the mailbox of a device is, and what a sender needs for it.
 #[derive(Clone, PartialEq, Eq)]

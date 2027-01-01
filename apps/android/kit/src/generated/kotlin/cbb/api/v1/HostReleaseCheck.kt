@@ -36,7 +36,7 @@ import okio.ByteString
 
 /**
  * host.release.check: verify a fetched release, channel or revocation list
- * file against the pinned keys.
+ * file against the pinned keys, or read a key out of keys.json alone.
  */
 public class HostReleaseCheck(
   @field:WireField(
@@ -53,25 +53,36 @@ public class HostReleaseCheck(
     schemaIndex = 1,
   )
   public val status: ByteString? = null,
+  /**
+   * The address of a push service whose VAPID keys (RFC 8292) the app needs, to
+   * register for its pushes at a UnifiedPush distributor.
+   */
+  @field:WireField(
+    tag = 10,
+    adapter = "com.squareup.wire.ProtoAdapter#STRING",
+    oneofName = "what",
+    schemaIndex = 2,
+  )
+  public val vapid: String? = null,
   @field:WireField(
     tag = 4,
     adapter = "com.squareup.wire.ProtoAdapter#BYTES",
     label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 2,
+    schemaIndex = 3,
   )
   public val keys: ByteString = ByteString.EMPTY,
   @field:WireField(
     tag = 5,
     adapter = "com.squareup.wire.ProtoAdapter#BYTES",
     label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 3,
+    schemaIndex = 4,
   )
   public val channel: ByteString = ByteString.EMPTY,
   @field:WireField(
     tag = 6,
     adapter = "com.squareup.wire.ProtoAdapter#STRING",
     label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 4,
+    schemaIndex = 5,
   )
   public val name: String = "",
   @field:WireField(
@@ -79,14 +90,14 @@ public class HostReleaseCheck(
     adapter = "com.squareup.wire.ProtoAdapter#UINT64",
     label = WireField.Label.OMIT_IDENTITY,
     jsonName = "nowMs",
-    schemaIndex = 5,
+    schemaIndex = 6,
   )
   public val now_ms: Long = 0L,
   @field:WireField(
     tag = 8,
     adapter = "com.squareup.wire.ProtoAdapter#BYTES",
     label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 6,
+    schemaIndex = 7,
   )
   public val seen: ByteString = ByteString.EMPTY,
   roots: List<Root> = emptyList(),
@@ -100,13 +111,13 @@ public class HostReleaseCheck(
     tag = 9,
     adapter = "cbb.api.v1.HostReleaseCheck${'$'}Root#ADAPTER",
     label = WireField.Label.REPEATED,
-    schemaIndex = 7,
+    schemaIndex = 8,
   )
   public val roots: List<Root> = immutableCopyOf("roots", roots)
 
   init {
-    require(countNonNull(release, status) <= 1) {
-      "At most one of release, status may be non-null"
+    require(countNonNull(release, status, vapid) <= 1) {
+      "At most one of release, status, vapid may be non-null"
     }
   }
 
@@ -122,6 +133,7 @@ public class HostReleaseCheck(
     if (unknownFields != other.unknownFields) return false
     if (release != other.release) return false
     if (status != other.status) return false
+    if (vapid != other.vapid) return false
     if (keys != other.keys) return false
     if (channel != other.channel) return false
     if (name != other.name) return false
@@ -137,6 +149,7 @@ public class HostReleaseCheck(
       result = unknownFields.hashCode()
       result = result * 37 + (release?.hashCode() ?: 0)
       result = result * 37 + (status?.hashCode() ?: 0)
+      result = result * 37 + (vapid?.hashCode() ?: 0)
       result = result * 37 + keys.hashCode()
       result = result * 37 + channel.hashCode()
       result = result * 37 + name.hashCode()
@@ -152,6 +165,7 @@ public class HostReleaseCheck(
     val result = mutableListOf<String>()
     if (release != null) result += """release=$release"""
     if (status != null) result += """status=$status"""
+    if (vapid != null) result += """vapid=${sanitize(vapid)}"""
     result += """keys=$keys"""
     result += """channel=$channel"""
     result += """name=${sanitize(name)}"""
@@ -164,6 +178,7 @@ public class HostReleaseCheck(
   public fun copy(
     release: ByteString? = this.release,
     status: ByteString? = this.status,
+    vapid: String? = this.vapid,
     keys: ByteString = this.keys,
     channel: ByteString = this.channel,
     name: String = this.name,
@@ -171,7 +186,7 @@ public class HostReleaseCheck(
     seen: ByteString = this.seen,
     roots: List<Root> = this.roots,
     unknownFields: ByteString = this.unknownFields,
-  ): HostReleaseCheck = HostReleaseCheck(release, status, keys, channel, name, now_ms, seen, roots, unknownFields)
+  ): HostReleaseCheck = HostReleaseCheck(release, status, vapid, keys, channel, name, now_ms, seen, roots, unknownFields)
 
   public companion object {
     @JvmField
@@ -187,6 +202,7 @@ public class HostReleaseCheck(
         var size = value.unknownFields.size
         size += ProtoAdapter.BYTES.encodedSizeWithTag(1, value.release)
         size += ProtoAdapter.BYTES.encodedSizeWithTag(2, value.status)
+        size += ProtoAdapter.STRING.encodedSizeWithTag(10, value.vapid)
         if (value.keys != okio.ByteString.EMPTY) {
           size += ProtoAdapter.BYTES.encodedSizeWithTag(4, value.keys)
         }
@@ -225,11 +241,13 @@ public class HostReleaseCheck(
         Root.ADAPTER.asRepeated().encodeWithTag(writer, 9, value.roots)
         ProtoAdapter.BYTES.encodeWithTag(writer, 1, value.release)
         ProtoAdapter.BYTES.encodeWithTag(writer, 2, value.status)
+        ProtoAdapter.STRING.encodeWithTag(writer, 10, value.vapid)
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: HostReleaseCheck) {
         writer.writeBytes(value.unknownFields)
+        ProtoAdapter.STRING.encodeWithTag(writer, 10, value.vapid)
         ProtoAdapter.BYTES.encodeWithTag(writer, 2, value.status)
         ProtoAdapter.BYTES.encodeWithTag(writer, 1, value.release)
         Root.ADAPTER.asRepeated().encodeWithTag(writer, 9, value.roots)
@@ -253,6 +271,7 @@ public class HostReleaseCheck(
       override fun decode(reader: ProtoReader): HostReleaseCheck {
         var release: ByteString? = null
         var status: ByteString? = null
+        var vapid: String? = null
         var keys: ByteString = ByteString.EMPTY
         var channel: ByteString = ByteString.EMPTY
         var name: String = ""
@@ -280,6 +299,11 @@ public class HostReleaseCheck(
               what_tag = 2
             }
 
+            10 -> run {
+              vapid = ProtoAdapter.STRING.decode(reader)
+              what_tag = 10
+            }
+
             4 -> keys = ProtoAdapter.BYTES.decode(reader)
             5 -> channel = ProtoAdapter.BYTES.decode(reader)
             6 -> name = ProtoAdapter.STRING.decode(reader)
@@ -292,6 +316,7 @@ public class HostReleaseCheck(
         return HostReleaseCheck(
           release = if (what_tag == 1) release else null,
           status = if (what_tag == 2) status else null,
+          vapid = if (what_tag == 10) vapid else null,
           keys = keys,
           channel = channel,
           name = name,

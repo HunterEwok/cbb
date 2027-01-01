@@ -3,27 +3,61 @@
 
 //! `cbb agent` in a session of its own (docs/design.md, "The user's
 //! session"): the real program, a service that the test plays on its control
-//! socket, and the desktop's other side: a real X server, a compositor and
-//! portals that the test plays. The tests check what goes over the socket
+//! socket, and the desktop's other side. On Linux and FreeBSD that is a real
+//! X server, a compositor and portals that the test plays; on Windows the
+//! clipboard and the windows of the one who runs the tests, and on a Mac a
+//! pasteboard of the test's own. The tests check what goes over the socket
 //! and what other programs see, and so not how the agent is made.
 
-#![cfg(any(target_os = "linux", target_os = "freebsd"))]
-
-mod bus;
+#[cfg(unix)]
 #[path = "../common/mod.rs"]
 mod common;
-mod desktops;
-mod fds;
-mod link;
-mod media;
-mod paste;
-mod portal;
+#[cfg(windows)]
+#[path = "../common"]
+mod common {
+    mod bin;
+    mod wire;
+    pub use bin::cbb;
+    pub use wire::{Msg, UnixListener, UnixStream, read, send};
+}
+mod program;
 mod service;
+
+#[cfg(any(target_os = "linux", target_os = "freebsd"))]
+mod bus;
+#[cfg(any(target_os = "linux", target_os = "freebsd"))]
+mod desktops;
+#[cfg(any(target_os = "linux", target_os = "freebsd"))]
+mod fds;
+#[cfg(any(target_os = "linux", target_os = "freebsd"))]
+mod link;
+#[cfg(any(target_os = "linux", target_os = "freebsd"))]
+mod media;
+#[cfg(any(target_os = "linux", target_os = "freebsd"))]
+mod paste;
+#[cfg(any(target_os = "linux", target_os = "freebsd"))]
+mod portal;
+#[cfg(any(target_os = "linux", target_os = "freebsd"))]
 mod session;
+#[cfg(any(target_os = "linux", target_os = "freebsd"))]
 mod sway;
+#[cfg(any(target_os = "linux", target_os = "freebsd"))]
 mod wayland;
+#[cfg(any(target_os = "linux", target_os = "freebsd"))]
 mod wayland_session;
+#[cfg(any(target_os = "linux", target_os = "freebsd"))]
 mod x11;
+
+#[cfg(any(target_os = "macos", windows))]
+mod computer;
+#[cfg(any(target_os = "macos", windows))]
+mod copies;
+#[cfg(target_os = "macos")]
+mod mac;
+#[cfg(windows)]
+mod windows;
+#[cfg(windows)]
+mod windows_paste;
 
 /// The examples in testdata/agent: inputs, and what the agent answers.
 fn examples(name: &str) -> serde_json::Value {

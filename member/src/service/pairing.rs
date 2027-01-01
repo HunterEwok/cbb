@@ -126,7 +126,7 @@ impl Service {
     fn join_by(&self, code: &[u8], replaces: String) -> Result<Message> {
         use process_open::join::{Code, OwnCode};
         let code = match text(code)? {
-            code if code.is_empty() => Code::OwnCode(OwnCode {}),
+            code if code.is_empty() => Code::OwnCode(OwnCode::default()),
             code => Code::Qr(code),
         };
         self.begins(process_open::Kind::Join(process_open::Join { code: Some(code), ..Default::default() }), replaces)

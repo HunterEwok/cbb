@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import CBBKit
+import CryptoKit
 import Foundation
 
-/// What the phone tells its watch, through WatchConnectivity: the watch has
-/// no network of its own for an ordinary app, so it shows the group as the
-/// phone sees it (docs/apps.md, Apple Watch). Never the clipboard.
+/// What the phone tells its watch, through WatchConnectivity: near the phone
+/// the watch shows the group as the phone sees it (docs/apps.md, Apple
+/// Watch). Never the clipboard.
 struct WatchState: Codable, Equatable {
     struct Device: Codable, Equatable, Identifiable {
         var id: String
@@ -77,8 +78,8 @@ struct WatchState: Codable, Equatable {
     }
 
     var hasGroup = false
-    /// The group's tag; nil without a group. A watch added to another
-    /// group, or whose phone left its group, forgets its key.
+    /// The group's ID; nil without a group. A watch in another group shows
+    /// its own.
     var group: String?
     var devices: [Device] = []
     /// nil without a group.
@@ -116,7 +117,7 @@ struct WatchState: Codable, Equatable {
 
     static let key = "state"
     /// The watch's own context for its phone: its device ID in the group,
-    /// none before the root added it.
+    /// none in no group.
     static let deviceKey = "device"
     /// The message that turns the phone's sync over the internet on or off.
     static let awayKey = "away"
@@ -126,30 +127,27 @@ struct WatchState: Codable, Equatable {
     /// may be from before the watch's app opened.
     static let refreshKey = "refresh"
 
-    /// The root phone's ask that the watch make its key (docs/protocol.md,
-    /// section 10); the watch answers with requestKey, a
-    /// KeyRequest, or refusedKey, why it made none.
-    static let certifyKey = "certify", requestKey = "request", refusedKey = "refused"
-    /// The root's answer once the watch is in the group: an Admission.
-    static let admittedKey = "admitted"
-    /// Why a watch makes no key: no passcode or no wrist detection, or no
-    /// Secure Enclave.
-    static let notProtected = "not-protected", noSecureEnclave = "no-secure-enclave"
+    /// The phone's ask for the code the watch shows on Join a group, with
+    /// the code the person scanned or typed, or none when they pressed Add
+    /// Apple Watch: the watch answers with shownKey, its code, which it
+    /// makes when it has none, or with refusedKey, why not.
+    static let codeKey = "code", shownKey = "shown", refusedKey = "refused"
+    /// Why the watch gives no code: it has no passcode or no wrist
+    /// detection; it shows another code than the one the person read, so
+    /// that was another watch's; or it is in a group. An invitation it
+    /// takes only while its Join a group is open.
+    static let notProtected = "not-protected", notThisWatch = "not-this-watch", hasGroupOfItsOwn = "in-group"
+    static let notJoining = "not-joining"
 
-    /// The nonce of the code the watch shows on its Join a group screen,
-    /// sent with certifyKey by the iPhone that scanned it: the watch makes a
-    /// key only while it shows that code, and refuses with notThisWatch
-    /// otherwise, which tells the iPhone it scanned another watch than its
-    /// own.
-    static let codeKey = "code", notThisWatch = "not-this-watch"
-
-    /// The watch's hello, every two seconds while it shows its code: it
-    /// wakes the iPhone's app and keeps the link awake while the iPhone
-    /// scans the code and asks for the key.
+    /// The watch's hello, every two seconds while it shows its code, with
+    /// that code under shownKey: it wakes the iPhone's app and keeps the link
+    /// awake, and the eight digits typed on the iPhone find the code.
     static let helloKey = "hello"
-    /// Beside the hello: the code the watch shows, so that its six digits
-    /// typed on the iPhone find it.
-    static let shownKey = "shown"
+
+    /// The phone hands the watch, whose Join a group is open, an invitation
+    /// that the person opened on the phone: it answers with doneKey once it
+    /// shows it, or with refusedKey, why not.
+    static let invitationKey = "invitation"
 
     /// Something broke on the watch (`transferUserInfo`, queued until the
     /// iPhone is in reach): `kind` panic or error, `name`, `details`,
@@ -157,53 +155,27 @@ struct WatchState: Codable, Equatable {
     /// the person, as it does for itself (docs/api.md, "Bug reports").
     static let bugKey = "bug"
 
-    /// The code a watch that is in no group shows:
-    /// cbb://watch?n=NAME&c=NONCE, the nonce 16 random bytes in hex. A watch
-    /// has no window to dial: the iPhone it is paired with scans the code on
-    /// its Add a device screen and adds it over WatchConnectivity.
+    /// The code a watch that is in no group shows: the line its engine gives
+    /// for a new device whose connection the app carries
+    /// (docs/bus-joining.md, "A watch").
     struct JoinCode: Equatable {
         static let prefix = "cbb://watch?"
-        var name: String
-        var nonce: String
+        let text: String
 
-        init(name: String, nonce: String) {
-            self.name = name
-            self.nonce = nonce
-        }
-
-        /// Reads a scanned text; nil when it is no watch's code.
+        /// Nil when `text` is no watch's code.
         init?(_ text: String) {
             let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard t.hasPrefix(Self.prefix), let items = URLComponents(string: t)?.queryItems,
-                  let c = items.first(where: { $0.name == "c" })?.value,
-                  c.count == 32, c.allSatisfy(\.isHexDigit) else { return nil }
-            self.init(name: items.first(where: { $0.name == "n" })?.value ?? "", nonce: c.lowercased())
+            guard t.hasPrefix(Self.prefix), t.count > Self.prefix.count else { return nil }
+            self.text = t
         }
 
-        /// Six digits from the nonce, which the watch shows under its QR
-        /// code: typed into the paired iPhone's Add a device, they name the
-        /// code the watch's hello carries (JN).
+        /// Eight digits of the text, which the watch shows under its QR code:
+        /// typed into the paired iPhone's Add a device, they name the code
+        /// that the watch's hello carries. They open nothing by themselves.
         var digits: String {
-            let n = nonce.prefix(8).reduce(UInt64(0)) { $0 << 4 | UInt64($1.hexDigitValue ?? 0) }
-            return String(format: "%06llu", n % 1_000_000)
+            let n = SHA256.hash(data: Data(text.utf8)).prefix(8).reduce(UInt64(0)) { $0 << 8 | UInt64($1) }
+            return String(format: "%08llu", n % 100_000_000)
         }
-
-        /// The code's text, for the QR code.
-        var text: String {
-            var c = URLComponents()
-            c.queryItems = [URLQueryItem(name: "n", value: name), URLQueryItem(name: "c", value: nonce)]
-            return Self.prefix + (c.percentEncodedQuery ?? "")
-        }
-    }
-
-    /// The key a watch made for the group.
-    struct KeyRequest: Codable, Equatable {
-        /// The device ID the watch picked for itself.
-        var device: String
-        var name: String
-        /// Its SubjectPublicKeyInfo, DER: the group knows the watch by it,
-        /// so the answer names the device ID the group makes, not device.
-        var key: Data
     }
 
     /// The watch's ask, a Near, that its phone run one of nearActions with
@@ -245,7 +217,7 @@ struct WatchState: Codable, Equatable {
     /// the watch cannot sign its own removal, so the phone does with its
     /// group key, opened by the password the watch sends where it
     /// keeps one, else by Face ID. The phone answers with doneKey or
-    /// refusedKey; once done, the watch deletes its keys.
+    /// refusedKey; once done, the watch deletes the group and its key.
     static let leaveKey = "leave"
 
     struct Leave: Codable, Equatable {
@@ -269,16 +241,6 @@ struct WatchState: Codable, Equatable {
     }
 
     static let doneKey = "done"
-
-    /// What the root gave the watch: its device ID in the group with that
-    /// tag.
-    struct Admission: Codable, Equatable {
-        var device: String
-        var group: String
-        /// The KeyRequest's device this answers, when the group knows the
-        /// watch by another ID, its key's.
-        var request: String?
-    }
 
     var data: [String: Any] {
         (try? JSONEncoder().encode(self)).map { [Self.key: $0] } ?? [:]

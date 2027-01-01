@@ -45,6 +45,8 @@ struct Subscriber {
     /// Its user.
     who: Option<peer::Who>,
     tx: mpsc::SyncSender<api::Event>,
+    /// The files on their way that it knows of.
+    moving: Vec<api::FilesMoving>,
 }
 
 /// The API's side of the service: the app's state and who gets its events.
@@ -57,12 +59,18 @@ pub(super) struct Api {
 }
 
 impl Api {
-    /// Subscribes a program of `who`, which hears `first` before all else.
-    pub(super) fn subscribe(&self, who: Option<peer::Who>, first: Option<E>) -> mpsc::Receiver<api::Event> {
+    /// Subscribes a program of `who`, which hears `first` before all else, and can
+    /// ask for the files `moving`.
+    pub(super) fn subscribe(
+        &self,
+        who: Option<peer::Who>,
+        first: Option<E>,
+        moving: Vec<api::FilesMoving>,
+    ) -> mpsc::Receiver<api::Event> {
         let (tx, rx) = mpsc::sync_channel(EVENTS_QUEUE);
         // The queue is empty, so it takes the first one.
         first.into_iter().for_each(|e| drop(tx.try_send(api::Event { event: Some(e) })));
-        self.subscribers.lock().unwrap().push(Subscriber { who, tx });
+        self.subscribers.lock().unwrap().push(Subscriber { who, tx, moving });
         rx
     }
 
@@ -80,6 +88,25 @@ impl Api {
     /// Sends e to the subscribers of the user `owner` alone.
     pub(super) fn emit_to(&self, owner: Option<peer::Who>, e: E) {
         self.send(e, |who| matches!((owner, who), (Some(a), Some(b)) if peer::same_user(a, b)));
+    }
+
+    /// Tells each subscriber which files are on their way, as `of` gives them for its
+    /// user. One for whom nothing changed hears nothing: that others send
+    /// something is not for it.
+    pub(super) fn moving(&self, of: impl Fn(Option<peer::Who>) -> Vec<api::FilesMoving>) {
+        self.subscribers.lock().unwrap().retain_mut(|s| {
+            let moving = of(s.who);
+            if moving == s.moving {
+                return true;
+            }
+            let e = E::ClipFilesMoving(api::ClipFilesMoving { moving: moving.clone() });
+            match s.tx.try_send(api::Event { event: Some(e) }) {
+                Ok(()) => s.moving = moving,
+                Err(mpsc::TrySendError::Full(_)) => {}
+                Err(mpsc::TrySendError::Disconnected(_)) => return false,
+            }
+            true
+        });
     }
 
     fn send(&self, e: E, hears: impl Fn(Option<peer::Who>) -> bool) {
@@ -538,6 +565,13 @@ impl Conn {
             Op::ProcessAnswer(a) => self.answer_process(a),
             Op::ProcessNext(n) => self.next_of_process(n),
             Op::ProcessClose(c) => self.close_process(&c.process),
+            Op::ClipFiles(_) => match self.svc.engine().call(op)? {
+                R::ClipFiles(mut f) => {
+                    f.moving = self.svc.sendings.heard_by(self.who(), &f.moving);
+                    Ok(R::ClipFiles(f))
+                }
+                _ => Err(error::bug("engine/answer", "clip.files")),
+            },
             op if is_open(&op) => self.svc.engine().call(op),
             Op::ActionsList(_) => self.actions(&self.status_json()?),
             Op::HostAdminConfirm(c) => self.confirm(&c.request),

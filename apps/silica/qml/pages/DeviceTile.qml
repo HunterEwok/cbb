@@ -102,11 +102,11 @@ BackgroundItem {
     onClicked: tile.choose ? tile.choose(tile.device) : pageStack.push(Qt.resolvedUrl("DevicePage.qml"), { device: tile.device })
 
     // The mute button in the corner (docs/apps.md, "Muting from the tile"):
-    // on this phone's tile the house, on another device's an admin's mute
-    // for the group. A tap holds until undone, a long press picks a time.
+    // on this phone's tile the house, on another device's its mute for the
+    // group, while the engine lets this phone do it. A tap holds until undone, a long press picks a time.
     // The tile shows the new state at once: pending holds it until the
-    // admin's command is answered.
-    readonly property bool cornered: device.self || (app.admin && app.member.running)
+    // command is answered.
+    readonly property bool cornered: device.self || Devices.may(device, "mute") || Devices.may(device, "unmute")
     property var pending: undefined
     readonly property bool muted: pending !== undefined ? pending
                                   : device.self ? app.member.paused : device.muted === true

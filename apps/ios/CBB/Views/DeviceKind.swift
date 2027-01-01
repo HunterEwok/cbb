@@ -100,7 +100,7 @@ extension AppModel.Computer {
 /// words.
 struct DeviceChips: View {
     let device: AppModel.Computer
-    /// With their words, as on the card; a tile shows the symbols alone.
+    /// With their words, as on the card; a tile and a row show the symbols alone.
     var words = true
     @Environment(\.palette) private var palette
     @Environment(\.dynamicTypeSize) private var textSize

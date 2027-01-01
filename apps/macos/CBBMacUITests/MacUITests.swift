@@ -8,7 +8,7 @@ import XCTest
 /// the Settings sheet's switch, and Russian. A running service and the
 /// admin prompts are the bench's.
 final class MacUITests: XCTestCase {
-    static let plain = "The CBB service is not running on this device. Install it, or start it with sudo launchctl kickstart system/tools.cbb."
+    static let plain = "The CBB service is not running on this device. Restart the device. If that does not help, install CBB again."
 
     override func setUp() {
         continueAfterFailure = false
