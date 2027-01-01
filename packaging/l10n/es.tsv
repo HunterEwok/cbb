@@ -117,7 +117,6 @@ Next: run sudo -u cbb %s pair here, then choose Add a device on the group's main
 CBB is removed. Its keys stay in %s/cbb for a reinstall; --purge removes them.	CBB se quitó. Sus claves quedan en %s/cbb para reinstalarlo; --purge las borra.
 CBB is removed. Its keys stay in /var/lib/cbb for a reinstall; --purge removes them.	CBB se quitó. Sus claves quedan en /var/lib/cbb para reinstalarlo; --purge las borra.
 %s does not run on this Mac	%s no funciona en este Mac
-%s was built without cgo, so it cannot link this Mac's clipboard; use a release build, or build it with CGO_ENABLED=1	%s se compiló sin cgo, así que no puede enlazar el portapapeles de este Mac; use una compilación de una versión o compílelo con CGO_ENABLED=1
 --in-place needs a path of letters, digits and / . _ + -, not %s	--in-place necesita una ruta de letras, dígitos y / . _ + -, no %s
 %s is a link, likely Homebrew's; run this with --in-place %s	%s es un enlace, probablemente de Homebrew; ejecute esto con --in-place %s
 100.64.0.0/10 counts as the local network on this Mac (--home-cgnat on).	En este Mac, 100.64.0.0/10 cuenta como red local (--home-cgnat on).

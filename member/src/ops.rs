@@ -37,7 +37,7 @@ const fn helpers_everywhere(op: &'static str) -> Row {
 }
 
 const TABLE: &[Row] = &[
-    Row { op: AGENT, cbb: &["linux", "freebsd"], helper: &["macos", "windows"] },
+    Row { op: AGENT, cbb: EVERY, helper: &[] },
     Row { op: UINPUT, cbb: &["linux"], helper: &[] },
     helpers_everywhere("attest-android"),
     helpers_everywhere("attest-tpm"),
@@ -88,8 +88,8 @@ mod tests {
             assert!(r.cbb.iter().all(|os| !r.helper.contains(os)), "{} by both", r.op);
         }
         assert_eq!(on(AGENT, "linux"), Some(By::Cbb));
-        assert_eq!(on(AGENT, "macos"), Some(By::Helper));
+        assert_eq!(on(AGENT, "macos"), Some(By::Cbb));
         assert_eq!(on(UINPUT, "windows"), None);
-        assert!(!helpers("freebsd").contains(&AGENT) && helpers("windows").contains(&AGENT));
+        assert!(EVERY.iter().all(|os| !helpers(os).contains(&AGENT)));
     }
 }

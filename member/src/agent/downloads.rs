@@ -7,8 +7,7 @@
 //! then does the service forget it.
 
 use std::ffi::OsStr;
-use std::os::unix::ffi::OsStrExt;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 
 use super::Log;
@@ -23,52 +22,10 @@ use crate::mediafile;
 const PART_FOLDER: &str = ".cbb-part-";
 
 /// The folder where the agent saves the files that other devices send to
-/// this one: CBB in the user's downloads, which are the ones user-dirs.dirs
-/// names, or Downloads in the home folder. None saves none, and they wait
-/// for cbb paste -o.
+/// this one: CBB in the user's downloads. None saves none, and they wait for
+/// cbb paste -o.
 pub fn folder() -> Option<PathBuf> {
-    let home = PathBuf::from(std::env::var_os("HOME").filter(|h| !h.is_empty())?);
-    let named = crate::actions::user_config_dir()
-        .and_then(|conf| std::fs::read(conf.join("user-dirs.dirs")).ok())
-        .and_then(|conf| xdg_downloads(&conf, &home));
-    Some(named.unwrap_or_else(|| home.join("Downloads")).join("CBB"))
-}
-
-/// The downloads folder that a user-dirs.dirs names: an absolute path, or
-/// one from $HOME; None when it names none, or the home folder itself, which
-/// stands for none.
-pub(crate) fn xdg_downloads(conf: &[u8], home: &Path) -> Option<PathBuf> {
-    conf.split(|b| *b == b'\n').find_map(|line| {
-        let mut v = line.trim_ascii().strip_prefix(b"XDG_DOWNLOAD_DIR=")?;
-        while let Some(rest) = v.strip_prefix(b"\"") {
-            v = rest;
-        }
-        while let Some(rest) = v.strip_suffix(b"\"") {
-            v = rest;
-        }
-        let dir = match v.strip_prefix(b"$HOME") {
-            Some(rest) => [home.as_os_str().as_bytes(), rest].concat(),
-            None => v.to_vec(),
-        };
-        let dir = clean(Path::new(OsStr::from_bytes(&dir)));
-        (dir.is_absolute() && dir != clean(home)).then_some(dir)
-    })
-}
-
-/// The path without ".", ".." and doubled slashes, by its text alone.
-pub(crate) fn clean(path: &Path) -> PathBuf {
-    let mut out = PathBuf::new();
-    for c in path.components() {
-        match c {
-            Component::CurDir => {}
-            Component::ParentDir if matches!(out.components().next_back(), Some(Component::Normal(_))) => {
-                out.pop();
-            }
-            Component::ParentDir if out.is_absolute() => {}
-            c => out.push(c),
-        }
-    }
-    out
+    Some(super::system::downloads()?.join("CBB"))
 }
 
 /// Saves the files that wait at the service, on the side.

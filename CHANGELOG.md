@@ -417,11 +417,17 @@ All notable changes to cbb are documented in this file. The format follows
   iPhone, iPad, Mac, Android and tray apps.
 
 ### Changed
-- The desktop agent of Linux and FreeBSD is `cbb` itself: the clipboard of Wayland and X11, remote paste into
+- The desktop agent of every computer is `cbb` itself: the clipboard, remote paste into
   the desktop's programs, quick actions and the virtual keyboard of `--uinput` no longer need `cbb-helper`, which keeps
   Bluetooth keyboards, TVs and the checks of attestations. The installer's `--no-helper` leaves out the agent
   too, as before.
-- After a remote paste on Linux and FreeBSD the clipboard holds again all that it held: an image, files and a
+- On a Mac and on Windows a copy that the agent cannot read, such as a damaged image, is named in its log, and the
+  agent goes on with the next one. An image may have up to 50 million pixels, a progressive JPEG up to 40, and a
+  transparent GIF goes too.
+- On Windows a copy that asks to stay out of the cloud clipboard is not sent to the other devices, as one that asks to
+  stay out of the clipboard history.
+- On a Mac where the person does not let CBB read what other apps copy, the agent's log says so and where to allow it.
+- After a remote paste on Linux, FreeBSD and Windows the clipboard holds again all that it held: an image, files and a
   formatted text too, not only a plain one.
 - A remote paste on Linux presses no key until the desktop has the new clipboard; where the desktop does not answer,
   the paste fails with an error and the clipboard stays as it was.

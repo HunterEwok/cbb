@@ -51,7 +51,6 @@ Each verdict line has one of four values:
 - **Nightly differential run** (`.github/workflows/nightly.yml`, `differential` job): Runs
   `.github/differential.sh` with a fresh timestamp seed (logged for replay) and 200,000 bodies.
 - **Nightly Go fuzz targets** (`go-fuzz` job, 10 minutes each):
-  - `FuzzDecodeDIB` (`internal/pasteboard`): Windows DIB image decoding.
   - `FuzzUnpack` and `FuzzDecodePlist` (`internal/tvremote/appletv/wire`): Apple TV Companion
     protocol framing and binary plist decoding.
 - **Nightly Rust core fuzz targets** (`cargo-fuzz` job, `core/fuzz`, 10 minutes each, seeded by
@@ -77,6 +76,8 @@ Each verdict line has one of four values:
   - `wire`: The forms of the core that only programs of one device read.
   - `yubikey_object`: YubiKey PIV recovery object parsing (must reject unsealed inputs).
 - **Nightly Rust service fuzz targets** (`cargo-fuzz-service` job, `member/fuzz`, 10 minutes each):
+  - `clipboard`: What a program leaves on the clipboard of Windows (bitmaps, formatted text, lists
+    of files) and the images the agent decodes.
   - `control`: Local control socket and `cbb-helper` channel framing (round-trip stability).
   - `next_frames`: ZX Spectrum Next UART frames and character-set conversion.
   - `tpm`: What the [TPM](tpm.md) answers: without the session's key nothing is sealed and nothing

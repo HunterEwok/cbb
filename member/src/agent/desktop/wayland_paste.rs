@@ -24,8 +24,8 @@ use crate::agent::connector::{Board, Gone, How, Target};
 use crate::agent::put_in::{Ways, paste_through, put_in};
 use crate::agent::stop::Stop;
 use crate::error::{Context, Error, Result};
+use crate::fail::{Fail, refuse};
 use crate::lockcheck;
-use crate::pastehelper::{Fail, refuse};
 
 pub(super) const VIRTUAL_KEYBOARDS: &str = "zwp_virtual_keyboard_manager_v1";
 
@@ -113,7 +113,7 @@ impl Target for Wayland {
         };
         // Wayland tells no program which window has the focus, nor what its
         // field holds: a paste stays a paste here.
-        put_in(&Ways { paste: &paste, typed: Some(&typed), remote: None }, text, how)?;
+        put_in(&Ways { paste: &paste, typed: Some(&typed), remote: None, field: None }, text, how)?;
         self.enter(&mut keyboard.borrow_mut(), how)
     }
 

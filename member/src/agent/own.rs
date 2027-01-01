@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 
 use super::stop::Stop;
 use crate::error::{Context, Error, Result};
-use crate::pastehelper::{Fail, refuse};
+use crate::fail::{Fail, refuse};
 
 /// How long the agent waits for an action's program to end, inside the
 /// service's wait for the result.

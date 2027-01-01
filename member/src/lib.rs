@@ -35,6 +35,7 @@ mod devices_cli;
 pub mod digestd;
 mod discovery;
 pub mod error;
+mod fail;
 #[cfg(any(target_os = "linux", target_os = "freebsd"))]
 mod fds;
 pub mod files;

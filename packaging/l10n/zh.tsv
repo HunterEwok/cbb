@@ -117,7 +117,6 @@ Next: run sudo -u cbb %s pair here, then choose Add a device on the group's main
 CBB is removed. Its keys stay in %s/cbb for a reinstall; --purge removes them.	CBB 已移除。其密钥保留在 %s/cbb 中以便重新安装；--purge 会删除它们。
 CBB is removed. Its keys stay in /var/lib/cbb for a reinstall; --purge removes them.	CBB 已移除。其密钥保留在 /var/lib/cbb 中以便重新安装；--purge 会删除它们。
 %s does not run on this Mac	%s 无法在这台 Mac 上运行
-%s was built without cgo, so it cannot link this Mac's clipboard; use a release build, or build it with CGO_ENABLED=1	%s 构建时未启用 cgo，因此无法连接这台 Mac 的剪贴板；请使用发布版本，或用 CGO_ENABLED=1 构建
 --in-place needs a path of letters, digits and / . _ + -, not %s	--in-place 需要由字母、数字和 / . _ + - 组成的路径，而不是 %s
 %s is a link, likely Homebrew's; run this with --in-place %s	%s 是一个链接，可能来自 Homebrew；请带 --in-place %s 运行
 100.64.0.0/10 counts as the local network on this Mac (--home-cgnat on).	在这台 Mac 上，100.64.0.0/10 算作本地网络（--home-cgnat on）。

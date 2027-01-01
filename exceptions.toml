@@ -216,26 +216,10 @@ review = 2027-06-01
 
 [[exception]]
 kind = "go-skip"
-file = "internal/actions/actions_test.go"
-what = "TestOwnDir"
-reason = "a machine with no user config folder (some CI sandboxes) has nowhere to put it"
-runs = "CI job test on every runner (ci.yml), which have one"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
 file = "internal/blekeyboard/bluetest/bluetest.go"
 what = "Start"
 reason = "needs a private D-Bus daemon to talk to"
 runs = "CI jobs avahi and gocover (ci.yml), which install dbus"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/connector/connector_test.go"
-what = "startService"
-reason = "needs the built Rust cbb with cbb-helper beside it"
-runs = "CI jobs service and gocover (ci.yml), asan and unstable (nightly.yml)"
 review = 2027-06-01
 
 [[exception]]
@@ -286,22 +270,6 @@ file = "internal/mdns/users_test.go"
 what = "TestOtherUsersChild"
 reason = "a helper process that TestOtherUsers starts, not a test of its own"
 runs = "CI job freebsd (ci.yml), from TestOtherUsers"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/mediafile/send_test.go"
-what = "service"
-reason = "an older Windows has no Unix sockets"
-runs = "CI job test on every runner (ci.yml)"
-review = 2027-06-01
-
-[[exception]]
-kind = "go-skip"
-file = "internal/pasteboard/pasteboard_windows_test.go"
-what = "private"
-reason = "overwrites the clipboard of the machine it runs on"
-runs = "CI job test on windows-latest (ci.yml)"
 review = 2027-06-01
 
 [[exception]]
@@ -1393,22 +1361,6 @@ file = "internal/mdns/zone.go"
 what = "nolint:gosec"
 count = 2
 reason = "DNS labels are at most 63 bytes, checked when the name is made"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
-file = "internal/pasteboard/dib.go"
-what = "nolint:gosec"
-count = 6
-reason = "the DIB header's signed sizes, read as the format defines"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
-file = "internal/pasteboard/dib_test.go"
-what = "nolint:gosec"
-count = 10
-reason = "test images of a few pixels"
 review = 2027-06-01
 
 [[exception]]

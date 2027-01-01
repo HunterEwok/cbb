@@ -9,7 +9,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/HunterEwok/cbb/internal/actions"
 	"github.com/HunterEwok/cbb/internal/control"
 )
 
@@ -32,19 +31,19 @@ func TestQuickActions(t *testing.T) {
 		t.Helper()
 		deck.must(t, control.Header{Op: control.OpActionSet, Actions: []control.Action{a}}, "")
 	}
-	set(control.Action{Name: actions.Lock, On: true})
-	if a := deck.action(t, actions.Lock); a == nil || !a.On {
+	set(control.Action{Name: "lock", On: true})
+	if a := deck.action(t, "lock"); a == nil || !a.On {
 		t.Fatalf("lock after it was turned on: %+v", a)
 	}
-	set(control.Action{Name: actions.Lock})
-	set(control.Action{Name: actions.Reboot, On: true, AnyKey: true, By: []string{"phone"}})
+	set(control.Action{Name: "lock"})
+	set(control.Action{Name: "reboot", On: true, AnyKey: true, By: []string{"phone"}})
 	deck.refused(t, control.Header{Op: control.OpActionSet, Actions: []control.Action{{Name: "format-disk", On: true}}}, "", "has no action")
 
 	deck = restartService(t, deck)
-	if a := deck.action(t, actions.Lock); a == nil || a.On {
+	if a := deck.action(t, "lock"); a == nil || a.On {
 		t.Errorf("lock after it was turned off: %+v", a)
 	}
-	if a := deck.action(t, actions.Reboot); a == nil || !a.On || !a.AnyKey || !slices.Equal(a.By, []string{"phone"}) {
+	if a := deck.action(t, "reboot"); a == nil || !a.On || !a.AnyKey || !slices.Equal(a.By, []string{"phone"}) {
 		t.Errorf("reboot after it was set: %+v", a)
 	}
 }
@@ -62,7 +61,7 @@ func TestOwnActions(t *testing.T) {
 		a    control.Action
 		want string
 	}{
-		{control.Action{Name: actions.Lock, On: true, Command: []string{"/bin/true"}}, "is a preset"},
+		{control.Action{Name: "lock", On: true, Command: []string{"/bin/true"}}, "is a preset"},
 		{control.Action{Name: "backup", On: true, Command: []string{"backup.sh"}}, "full path"},
 		{control.Action{Name: "Backup", On: true, Command: []string{"/bin/true"}}, "not an action's name"},
 		{control.Action{Name: "backup", On: true}, "has no action"},
@@ -95,7 +94,7 @@ func TestOwnActions(t *testing.T) {
 	if a := deck.action(t, "backup"); a == nil || a.On || len(a.Command) != 2 {
 		t.Errorf("after disable: %+v", a)
 	}
-	deck.refused(t, control.Header{Op: control.OpActionDel, Name: actions.Lock}, "", "is a preset")
+	deck.refused(t, control.Header{Op: control.OpActionDel, Name: "lock"}, "", "is a preset")
 	deck.must(t, control.Header{Op: control.OpActionDel, Name: "backup"}, "")
 	if a := deck.action(t, "backup"); a != nil {
 		t.Errorf("after remove: %+v", a)

@@ -65,8 +65,7 @@ All C functions beside `cbb_call` and the engine's return JSON answers in the fo
 which return the standard code `5` panic envelope.
 
 The Go programs (`cbb-helper` and the end-to-end tests) do not link the Rust core
-and keep no group state of their own. `internal/clip` holds the names and limits of copied
-files, and `internal/group` the device keys in a TPM or a Secure Enclave.
+and keep no group state of their own. `internal/group` holds the device keys in a TPM or a Secure Enclave.
 
 ### QR scanning (`cbb_qr_read`)
 

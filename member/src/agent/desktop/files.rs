@@ -16,7 +16,7 @@ use std::ffi::OsString;
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
 use std::path::{Path, PathBuf};
 
-use crate::agent::downloads::clean;
+use super::system::clean;
 
 pub(crate) const URI_LIST: &str = "text/uri-list";
 pub(crate) const GNOME_FILES: &str = "x-special/gnome-copied-files";

@@ -18,9 +18,9 @@ use super::media::{GIF, JPEG, PNG, image_forms};
 use super::put_in::paste_through;
 use super::stop::Stop;
 use crate::error::{Error, Result};
+use crate::fail::{Fail, refuse, refuse_as};
 use crate::lockcheck;
 use crate::mediafile::HTML;
-use crate::pastehelper::{Fail, refuse, refuse_as};
 
 #[cfg(target_os = "linux")]
 pub(crate) mod ei;
@@ -29,6 +29,7 @@ pub(crate) mod files;
 pub(crate) mod html;
 #[cfg(target_os = "linux")]
 pub(crate) mod portal;
+pub(crate) mod system;
 pub(crate) mod wayland;
 pub(crate) mod wayland_paste;
 pub(crate) mod wl;
@@ -66,6 +67,8 @@ fn on_wayland() -> bool {
 fn set(name: &str) -> bool {
     std::env::var_os(name).is_some_and(|v| !v.is_empty())
 }
+
+pub use system::{cache_dir, downloads, only, preset};
 
 /// Opens the session's clipboard: Wayland with data-control if the session is
 /// Wayland and the compositor has it, otherwise X11, which on GNOME is

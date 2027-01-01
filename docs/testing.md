@@ -34,7 +34,7 @@ protection; skipped jobs count as passed because `main` already tested those unc
 
 - **Go**: `go test -race` runs on Linux x86-64 (`ubuntu-latest`), Linux ARM64 (`ubuntu-24.04-arm`),
   Windows (`windows-latest`), and macOS (inside `test and build (macOS), homebrew, Mac app`), with a
-  32-bit x86 run (`GOARCH=386`) on `internal/group`, `internal/clip`, and `internal/helper`, a
+  32-bit x86 run (`GOARCH=386`) on `internal/group` and `internal/helper`, a
   big-endian 32-bit MIPS run under QEMU (`test (linux/mips under qemu)`), and a FreeBSD run
   (`test (freebsd)`). Test Go changes under `-race` on macOS as well as Linux because OS-specific
   race-detector issues can surface on only one platform.
@@ -100,8 +100,7 @@ permanent vector.
 - **Go service tests (`internal/service`)**: Start the built `cbb` with `cbb-helper` beside it as the
   host of the ready-made group of `testdata/bus` (`CBB_TEST_GROUP=host`, which only a build with the
   feature `testhooks` reads, puts its records into the state folder) and test the clipboard, secrets, quick actions, remote paste, updates
-  and the control socket through real programs. `internal/connector` tests the clipboard link of the Mac's and
-  Windows' agent against the same service. `lan_test.go` starts up to three of the group's devices as services that
+  and the control socket through real programs. `lan_test.go` starts up to three of the group's devices as services that
   connect to each other, and counts their connections.
 - **Rust service tests (`member/tests`)**: Run `cbb service` and exercise the control and admin
   sockets with plain JSON (`member/tests/common/mod.rs`):
@@ -542,14 +541,14 @@ Below the coverage table, `tools/coverage` enforces two hard gates that fail CI 
 
 | Part | What counts | Measured by |
 |---|---|---|
-| `go` | Statements in `cmd/` and `internal/`, excluding `third_party/` and test-fake packages listed in `testFakes` (`tools/coverage/main.go`) | `go coverage` (cross-package `-coverpkg`, Avahi mDNS, `internal/connector` against the service), `service tests on the Rust cbb` (`cover-go-service.out`), and per-OS profiles from `test` and macOS `go test` |
-| `go-core` | Statements in `internal/group` and `internal/clip` | Same profiles as `go` |
+| `go` | Statements in `cmd/` and `internal/`, excluding `third_party/` and test-fake packages listed in `testFakes` (`tools/coverage/main.go`) | `go coverage` (cross-package `-coverpkg`, Avahi mDNS), `service tests on the Rust cbb` (`cover-go-service.out`), and per-OS profiles from `test` and macOS `go test` |
+| `go-core` | Statements in `internal/group` | Same profiles as `go` |
 | `go-tray` | Statements in `apps/desktop` | `go test -coverprofile` in `tray app (ubuntu-latest)` (including `TestWindow` in headless Chrome) |
 | `rust-core` | Lines in `core/src`, excluding `third_party/`, `rustTestOnly` and the part on the bus | `cargo llvm-cov nextest` across the two `cbb (Rust)` shards, merged by `cbb (Rust), the coverage` |
 | `rust-bus` | Lines in `core/src/bus.rs` and `core/src/bus/` | Same as `rust-core` |
 | `rust-mailbox` | Lines in `mailbox/src` | Same as `rust-core` |
 | `rust-member` | Lines in `member/src`, excluding `rustTestOnly` (Rust tests alone) | Same as `rust-core` |
-| `rust-service` | Lines in `member/src` from Rust member tests and Go service and connector tests combined | `cargo llvm-cov` in `service tests on the Rust cbb` |
+| `rust-service` | Lines in `member/src` from Rust member tests and Go service tests combined | `cargo llvm-cov` in `service tests on the Rust cbb` |
 | `swift-kit` | Lines (and branches) in `apps/ios/CBBKit/Sources`, excluding the generated app API messages (`Sources/CBBAPI`) | `swift test --enable-code-coverage` in `test and build (macOS), homebrew, Mac app` |
 | `kotlin-kit` | Lines (and branches) in `apps/android/kit`, excluding the generated app API messages (`src/generated`) | JaCoCo in `Android app` |
 | `kotlin-watch` | Lines (and branches) in `apps/android/shared` (`WatchState` and shared design) | `createDebugUnitTestCoverageReport` (JaCoCo) in `Android app` |
@@ -637,7 +636,7 @@ dropped checks, boundary shifts like `<` to `<=`, or early returns). The nightly
 - `mutants-rust`: Mutates `core/src/strict.rs` across 8 shards.
 - `mutants-service`: Mutates `core/src/seal.rs` (`--lib`) and `member/src/control.rs` across 4
   shards each.
-- `mutants-go`: `gremlins` mutates the Go readers of network and clipboard input (`internal/mdns`, `internal/pasteboard` and the TV remotes' wire code). Each package has a floor for the share of its mutants the tests
+- `mutants-go`: `gremlins` mutates the Go readers of network input (`internal/mdns` and the TV remotes' wire code). Each package has a floor for the share of its mutants the tests
   catch (its efficacy), set just under what they catch today; falling below it fails the job. Raise
   a floor when new tests catch more.
 

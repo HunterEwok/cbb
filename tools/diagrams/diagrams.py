@@ -308,7 +308,7 @@ def draw_design():
     bx = [96, 260, 424]
     kids = [d.box(bx[0], 235, 'cbb-helper (Go)', ['checks of attestations,', 'TVs, the Bluetooth', 'keyboard'], w=156),
             d.box(bx[1], 235, 'Control clients', ['cbb CLI,', 'tray app,', 'Mac app'], w=156),
-            d.box(bx[2], 235, 'Session agent', ['in cbb-helper: the', "desktop's clipboard,", 'remote paste'], w=156)]
+            d.box(bx[2], 235, 'Session agent', ['in cbb: the', "desktop's clipboard,", 'remote paste'], w=156)]
     d.edge([bottom(sv), (260, bus)], 'home', end=False)
     d.edge([(bx[0], bus), (bx[2], bus)], 'home', end=False)
     for x, k in zip(bx, kids):

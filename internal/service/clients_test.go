@@ -4,18 +4,15 @@
 package service
 
 import (
-	"context"
 	"strings"
-	"sync"
 	"testing"
 
-	"github.com/HunterEwok/cbb/internal/connector"
 	"github.com/HunterEwok/cbb/internal/control"
 )
 
 // TestAloneClients: the command line and the desktop's clipboard agent share
 // the service's clipboard: cbb status and config, a text with cbb
-// copy and cbb paste, and the agent both ways (docs/design.md, "The
+// copy and cbb paste, and what an agent says and hears (docs/design.md, "The
 // service and its helper").
 func TestAloneClients(t *testing.T) {
 	s := startInGroup(t, "small")
@@ -46,25 +43,21 @@ func TestAloneClients(t *testing.T) {
 		t.Errorf("cbb paste: %q", out)
 	}
 
-	b := &agentBoard{changes: make(chan connector.Item, 4), writes: make(chan connector.Item, 4)}
-	ctx, cancel := context.WithCancel(context.Background())
-	done := make(chan error, 1)
-	go func() { done <- connector.Run(ctx, connector.Config{Socket: s.socket, Board: b, Logf: t.Logf}) }()
-	t.Cleanup(func() {
-		cancel()
-		if err := <-done; err != nil {
-			t.Errorf("the agent: %v", err)
-		}
-	})
 	// The copy made before the agent came waits for it.
-	if it := b.next(t); it.Text != "from the command line" {
-		t.Fatalf("the agent wrote %+v, want the text copied before it came", it)
+	agent := s.watches(t, control.Header{Op: control.OpWatch})
+	wrote := func(want string) {
+		t.Helper()
+		m, err := agent.Receive()
+		if err != nil || m.Op != control.OpWrite || string(m.Payload) != want || m.Kind != control.KindText {
+			t.Fatalf("the agent got %+v, %v, want the text %q", m, err, want)
+		}
 	}
+	wrote("from the command line")
 	must("to the agent", "copy")
-	if it := b.next(t); it.Text != "to the agent" || it.Secret {
-		t.Fatalf("the agent wrote %+v, want the text of cbb copy", it)
+	wrote("to the agent")
+	if err := agent.Send(&control.Message{Header: control.Header{Op: control.OpCopied, Kind: control.KindText}, Payload: []byte("from the agent")}); err != nil {
+		t.Fatal(err)
 	}
-	b.changes <- connector.Item{Text: "from the agent"}
 	waitFor(t, "cbb paste has the agent's text", func() bool { out, code := s.run(t, "", "paste"); return code == 0 && out == "from the agent" })
 	if st := s.status(t); st.Mode != "shared" {
 		t.Errorf("the mode with the agent on is %q", st.Mode)
@@ -72,65 +65,4 @@ func TestAloneClients(t *testing.T) {
 	if _, err := s.do(t, control.Header{Op: control.OpPasteMedia}, ""); err == nil {
 		t.Error("the text on the clipboard was given as files")
 	}
-}
-
-type agentBoard struct {
-	mu      sync.Mutex
-	item    connector.Item
-	has     bool
-	changes chan connector.Item
-	writes  chan connector.Item
-}
-
-func (b *agentBoard) Current() (connector.Item, bool, error) {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	return b.item, b.has, nil
-}
-
-func (b *agentBoard) Next(ctx context.Context) (connector.Item, bool, error) {
-	select {
-	case it := <-b.changes:
-		b.set(it)
-		return it, true, nil
-	case <-ctx.Done():
-		return connector.Item{}, false, ctx.Err()
-	}
-}
-
-func (b *agentBoard) set(it connector.Item) {
-	b.mu.Lock()
-	b.item, b.has = it, true
-	b.mu.Unlock()
-}
-
-func (b *agentBoard) Write(text string, secret bool) error {
-	it := connector.Item{Text: text, Secret: secret}
-	b.set(it)
-	b.writes <- it
-	return nil
-}
-
-func (b *agentBoard) WriteImage(img connector.Image, text string) error {
-	it := connector.Item{Text: text, Image: &img}
-	b.set(it)
-	b.writes <- it
-	return nil
-}
-
-func (b *agentBoard) ClearIfUnchanged() error { return nil }
-
-// next is the next write the agent made.
-func (b *agentBoard) next(t *testing.T) connector.Item {
-	t.Helper()
-	var it connector.Item
-	waitFor(t, "the agent writes", func() bool {
-		select {
-		case it = <-b.writes:
-			return true
-		default:
-			return false
-		}
-	})
-	return it
 }

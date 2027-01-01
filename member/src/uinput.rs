@@ -29,8 +29,8 @@ use crate::agent::client::Client;
 use crate::agent::stop::Stop;
 use crate::control::{Header, Message};
 use crate::error::{Context, Error, Result};
+use crate::fail::{Fail, refuse};
 use crate::lockcheck;
-use crate::pastehelper::{Fail, refuse};
 
 /// Evdev key codes (linux/input-event-codes.h), the same on every layout.
 pub const ENTER: u16 = 28;

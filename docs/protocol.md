@@ -208,7 +208,7 @@ Release 0.6: [its protocol, section 7](https://github.com/HunterEwok/cbb/blob/v0
 
 ## 8. Local control socket
 
-Source: the service, `member/src/control.rs`; the clients, `internal/control` and `internal/connector/connector.go`.
+Source: the service, `member/src/control.rs`; the clients, the agent in `member/src/agent` and, for the tray app, `internal/control`.
 
 ### Socket and permissions
 
