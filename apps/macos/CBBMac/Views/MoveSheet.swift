@@ -22,7 +22,7 @@ struct MoveSheet: View {
         // One view around both, which opens and closes the screen once.
         ZStack {
             if let newKey {
-                NewGroupSheet(sheet: newKey, moves: true, seal: { await model.sealMovedKey(pin: $0) },
+                NewGroupSheet(sheet: newKey, moves: true, problem: model.problem(of: screen), seal: { await model.sealMovedKey(pin: $0) },
                               cancel: screen.can(Name.cancel) ? { leave() } : nil, done: { await keyDone(kept: $0) })
             } else {
                 steps

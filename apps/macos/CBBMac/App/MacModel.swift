@@ -457,14 +457,12 @@ final class MacModel: ObservableObject {
         return Self.showsErrorDetails ? text + "\n\n" + detail : text
     }
 
-    /// Presses a button under the new recovery key, whose view shows
-    /// `message`.
+    /// Presses a button under the new recovery key.
     func pressMove(_ button: String, with: Cbb_Api_V1_ScreenPress.OneOf_With? = nil) async {
         guard !busy else { return }
         (busy, message) = (true, nil)
         defer { busy = false }
         await screens.press(button, on: Screens.MV.name, with: with)
-        message = screens.screens[Screens.MV.name].flatMap(problem)
     }
 
     /// Writes the new recovery key to a YubiKey, which moves the group; true
