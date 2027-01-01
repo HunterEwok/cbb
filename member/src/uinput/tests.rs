@@ -126,7 +126,7 @@ fn hears_the_answer() {
 /// A caller cannot fill the helper's memory or hold all its time: a request
 /// is a short line, and only so many callers are served at once.
 #[test]
-fn bounds_its_callers() {
+fn the_helper_bounds_its_input() {
     let dir = Scratch::new();
     let pressed = Arc::new(AtomicUsize::new(0));
     let count = pressed.clone();
@@ -195,27 +195,31 @@ fn asks_the_service() {
     }
 }
 
+/// Makes the loginctl in dir say that this session is on the screen.
+fn on_screen(dir: &Path, session: &str) {
+    // As logind's tool, it says only what it is asked.
+    let script = format!(
+        "#!/bin/sh\ncase \"$1\" in\nshow-seat) echo c1 ;;\nshow-session) printf '{session}' | while IFS== read -r name is; do\n\
+         case \" $* \" in *\" -p $name \"*) echo \"$name=$is\" ;; esac\ndone ;;\nesac\n"
+    );
+    // Written beside and moved there: a file open for writing cannot run.
+    let new = dir.join("new");
+    std::fs::write(&new, script).unwrap();
+    std::fs::set_permissions(&new, std::fs::Permissions::from_mode(0o755)).unwrap();
+    std::fs::rename(&new, dir.join("loginctl")).unwrap();
+}
+
 /// The keys go only to the user of the graphical session on the computer's
 /// own screen, and not while it is locked, as logind tells it.
 #[test]
 fn presses_only_for_the_user_on_the_screen() {
     let dir = Scratch::new();
-    if !alone(
-        "uinput::tests::presses_only_for_the_user_on_the_screen",
-        &[("PATH", dir.path().to_str().unwrap()), ("LOGIND", dir.path().join("loginctl").to_str().unwrap())],
-    ) {
+    let name = "uinput::tests::presses_only_for_the_user_on_the_screen";
+    if !alone(name, &[("PATH", dir.path().to_str().unwrap())]) {
         return;
     }
-    let tool = PathBuf::from(std::env::var_os("LOGIND").unwrap());
-    let logind = |session: &str| {
-        let script =
-            format!("#!/bin/sh\ncase \"$1\" in\nshow-seat) echo c1 ;;\nshow-session) printf '{session}' ;;\nesac\n");
-        // Written beside and moved there: a file open for writing cannot run.
-        let new = tool.with_extension("new");
-        std::fs::write(&new, script).unwrap();
-        std::fs::set_permissions(&new, std::fs::Permissions::from_mode(0o755)).unwrap();
-        std::fs::rename(&new, &tool).unwrap();
-    };
+    let dir = PathBuf::from(std::env::var_os("PATH").unwrap());
+    let logind = |session: &str| on_screen(&dir, session);
     assert!(not_on_screen(1000).is_some(), "without logind");
     for (name, session, want) in [
         ("a login screen", r"Class=greeter\nUser=1000\nType=wayland\nLockedHint=no\n", "the login screen is showing"),
@@ -254,19 +258,77 @@ fn presses_only_for_the_user_on_the_screen() {
     }
 }
 
-/// The keys come out of the kernel's keyboard. Needs /dev/uinput and the
-/// event devices, as root: CI runs it with CBB_TEST_UINPUT=1, which makes a
+/// Whether the kernel's keyboard can be made: /dev/uinput, and the event
+/// devices as root. CI runs these tests with CBB_TEST_UINPUT=1, which makes a
 /// missing device a failure.
+fn uinput() -> bool {
+    match std::fs::OpenOptions::new().write(true).open("/dev/uinput") {
+        Ok(_) => true,
+        Err(e) => {
+            assert_ne!(std::env::var("CBB_TEST_UINPUT").as_deref(), Ok("1"), "/dev/uinput: {e}");
+            eprintln!("skipped: /dev/uinput: {e}");
+            false
+        }
+    }
+}
+
+/// The helper as the system starts it: agents of the service's group reach it,
+/// and it presses nothing unless both the service and the screen allow it.
 #[test]
-fn the_kernel_presses_the_keys() {
-    let device = Path::new("/dev/uinput");
-    if let Err(e) = std::fs::OpenOptions::new().write(true).open(device) {
-        assert_ne!(std::env::var("CBB_TEST_UINPUT").as_deref(), Ok("1"), "/dev/uinput: {e}");
-        eprintln!("skipped: /dev/uinput: {e}");
+fn kernel_keys_need_the_service_and_the_screen() {
+    let dir = Scratch::new();
+    let keys = dir.path().join("keys");
+    let path = format!("{}:/usr/bin:/bin", dir.path().display());
+    let name = "uinput::tests::kernel_keys_need_the_service_and_the_screen";
+    // Only a build for tests takes another socket than the system's.
+    if !uinput()
+        || !crate::testbuild::HOOKS
+        || !alone(name, &[("PATH", &path), ("CBB_TEST_KEYS_SOCKET", keys.to_str().unwrap())])
+    {
+        return;
+    }
+    let keys = socket();
+    let dir = keys.parent().unwrap();
+    let control = dir.join("control");
+    let listener = UnixListener::bind(&control).unwrap();
+    std::os::unix::fs::chown(&control, None, Some(4711)).unwrap();
+    let refusal = Arc::new(Mutex::new("no paste was handed"));
+    let says = refusal.clone();
+    std::thread::spawn(move || {
+        for c in listener.incoming() {
+            let mut c = c.unwrap();
+            control::Reader::new(c.try_clone().unwrap()).read().unwrap().unwrap();
+            let answer = Header { op: "reply".into(), error: says.lock().unwrap().to_string(), ..Default::default() };
+            control::write(&mut c, &Message::new(answer, Vec::new())).unwrap();
+        }
+    });
+    on_screen(dir, r"Class=user\nUser=0\nType=wayland\nLockedHint=no\n");
+    std::thread::spawn(move || run(&control));
+    let until = Instant::now() + Duration::from_secs(20);
+    let of = loop {
+        // The rights are the last thing that it sets.
+        match std::fs::metadata(&keys) {
+            Ok(m) if m.permissions().mode() & 0o777 == 0o660 => break m,
+            _ => assert!(Instant::now() < until, "no helper listens"),
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    };
+    assert_eq!((of.uid(), of.gid()), (0, 4711));
+    assert_eq!(why(ask(&keys, "paste", "g")), Ok("no paste was handed".into()));
+    *refusal.lock().unwrap() = "";
+    ask(&keys, "paste", "g").unwrap();
+    on_screen(dir, r"Class=greeter\nUser=0\nType=wayland\nLockedHint=no\n");
+    assert_eq!(why(ask(&keys, "enter", "g")), Ok("the login screen is showing".into()));
+}
+
+/// The keys come out of the kernel's keyboard.
+#[test]
+fn kernel_keys_come_out() {
+    if !uinput() {
         return;
     }
     let name = format!("CBB test {}", std::process::id());
-    let mut k = Keyboard::open(device, &name).unwrap();
+    let mut k = Keyboard::open(Path::new("/dev/uinput"), &name).unwrap();
     let event = std::fs::read_dir("/sys/class/input")
         .unwrap()
         .map(|e| e.unwrap().path())

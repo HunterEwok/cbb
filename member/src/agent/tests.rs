@@ -6,6 +6,7 @@
 use std::path::{Path, PathBuf};
 
 mod board;
+#[cfg(target_os = "linux")] // the portals are
 mod ei;
 mod vectors;
 mod wl;

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 5f138cf46d4a -->
+<!-- source: 01d1b37b598b -->
 # התקנה
 
 למי שמתקין, מעדכן, מאמת או מסיר את Connect Beyond Borders במחשב, בנתב או בשרת ביתי. לאפליקציות לטלפון, לטאבלט, לשעון ולטלוויזיה, ראו [האפליקציות](apps.md).
@@ -29,8 +29,8 @@
   curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | sudo sh -s -- --console
   ```
 
-- **דילוג על חלונות אישור הדבקה בשולחן העבודה (`--uinput`):** ב-GNOME וב-KDE, הדבקה מרחוק שואלת פעם אחת בתיבת דו-שיח של המערכת לפני לחיצה על מקשים. הוספת `--uinput` מתקינה את `cbb-uinput.service` וטוענת את מודול הליבה `uinput` כך ש-Connect Beyond Borders לוחץ ישירות על מקשי ההדבקה (לעולם לא במסך התחברות או נעילה). אפשרות זו דורשת את `cbb-helper`.
-- **מכשירים קטנים בלי העוזר (`--no-helper`):** משמיט את `cbb-helper` (תוכנית העזר שמטפלת בלוחות העתקה של שולחן העבודה, בהזרקת מקשים בהדבקה מרחוק, במקלדות Bluetooth ובשלטים לטלוויזיה) במכשירים קטנים שרק מסנכרנים:
+- **דילוג על חלונות אישור הדבקה בשולחן העבודה (`--uinput`):** ב-GNOME וב-KDE, הדבקה מרחוק שואלת פעם אחת בתיבת דו-שיח של המערכת לפני לחיצה על מקשים. הוספת `--uinput` מתקינה את `cbb-uinput.service` וטוענת את מודול הליבה `uinput` כך ש-Connect Beyond Borders לוחץ ישירות על מקשי ההדבקה (לעולם לא במסך התחברות או נעילה). אפשרות זו דורשת את סוכן שולחן העבודה, ש-`--no-helper` משמיט.
+- **מכשירים קטנים בלי העוזר (`--no-helper`):** משמיט את סוכן שולחן העבודה ואת `cbb-helper` (תוכנית העזר למקלדות Bluetooth ולשלטים לטלוויזיה) במכשירים קטנים בלי שולחן עבודה:
 
   ```sh
   curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | sudo sh -s -- --no-helper

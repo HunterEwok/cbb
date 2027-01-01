@@ -1554,7 +1554,7 @@
   "tests": [
    {
     "lang": "rust",
-    "file": "member/src/media_cli.rs",
+    "file": "member/src/mediafile.rs",
     "name": "a_copy_writes_only_into_the_folders_it_made"
    },
    {
@@ -1823,9 +1823,9 @@
   "id": "cbb-audit-154",
   "tests": [
    {
-    "lang": "go",
-    "file": "internal/uinput/helper_test.go",
-    "name": "TestHelperBoundsItsInput"
+    "lang": "rust",
+    "file": "member/src/uinput/tests.rs",
+    "name": "the_helper_bounds_its_input"
    }
   ]
  },

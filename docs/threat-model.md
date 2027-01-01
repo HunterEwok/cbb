@@ -205,7 +205,7 @@ STRIDE categories: **S**poofing, **T**ampering, **R**epudiation, **I**nformation
   these (`sim::KNOWN`, [testing](testing.md)).
 - **Programs of the user on Linux**: On Linux and the other Unix systems the service cannot tell
   CBB's programs from other programs of the same user: a program may connect and then start
-  `cbb-helper` in its place, or start it with a library of its own. So every program of a user
+  `cbb agent` in its place, or start it with a library of its own. So every program of a user
   in the socket's group counts as CBB's: it may speak the app API as that user and take the
   remote pastes and quick actions meant for that user's session, no more than it can already do
   with the session's clipboard (below). Changing the group still takes the admin socket and the

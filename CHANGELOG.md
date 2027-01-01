@@ -369,6 +369,14 @@ All notable changes to cbb are documented in this file. The format follows
   iPhone, iPad, Mac, Android and tray apps.
 
 ### Changed
+- The desktop agent of Linux and FreeBSD is `cbb` itself: the clipboard of Wayland and X11, remote paste into
+  the desktop's programs, quick actions and the virtual keyboard of `--uinput` no longer need `cbb-helper`, which keeps
+  Bluetooth keyboards, TVs and the checks of attestations. The installer's `--no-helper` leaves out the agent
+  too, as before.
+- After a remote paste on Linux and FreeBSD the clipboard holds again all that it held: an image, files and a
+  formatted text too, not only a plain one.
+- A remote paste on Linux presses no key until the desktop has the new clipboard; where the desktop does not answer,
+  the paste fails with an error and the clipboard stays as it was.
 - The documentation keeps what its readers use: the register of decisions, the maintainers' pages and
   the roadmap are gone. [What is planned](docs/planned.md) says what comes next,
   [Releases and their checks](docs/releases.md) how to check a release, and

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 5f138cf46d4a -->
+<!-- source: 01d1b37b598b -->
 # 安装
 
 写给在电脑、路由器或家用服务器上安装、更新、校验或卸载 Connect Beyond Borders 的人。手机、平板电脑、手表和电视应用见[应用](apps.md)。
@@ -29,8 +29,8 @@ Connect Beyond Borders 在每台电脑上作为一个小型后台服务运行。
   curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | sudo sh -s -- --console
   ```
 
-- **跳过桌面粘贴对话框（`--uinput`）**：在 GNOME 和 KDE 上，远程粘贴在按键之前会先弹出一次系统对话框确认。加上 `--uinput` 会安装 `cbb-uinput.service` 并加载 `uinput` 内核模块，让 Connect Beyond Borders 直接按下粘贴键（绝不会在登录界面或锁屏界面执行）。此选项需要 `cbb-helper`。
-- **不带辅助程序的小型设备（`--no-helper`）**：在只需同步的小型设备上省略 `cbb-helper`（该辅助程序负责处理桌面剪贴板、远程粘贴按键输入、蓝牙键盘和电视遥控器）：
+- **跳过桌面粘贴对话框（`--uinput`）**：在 GNOME 和 KDE 上，远程粘贴在按键之前会先弹出一次系统对话框确认。加上 `--uinput` 会安装 `cbb-uinput.service` 并加载 `uinput` 内核模块，让 Connect Beyond Borders 直接按下粘贴键（绝不会在登录界面或锁屏界面执行）。此选项需要桌面代理，而 `--no-helper` 不安装它。
+- **不带辅助程序的小型设备（`--no-helper`）**：在没有桌面的小型设备上省略桌面代理和 `cbb-helper`（用于蓝牙键盘和电视遥控器的辅助程序）：
 
   ```sh
   curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | sudo sh -s -- --no-helper

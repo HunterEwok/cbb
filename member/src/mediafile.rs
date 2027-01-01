@@ -185,6 +185,7 @@ fn save_parts(next: &mut dyn FnMut() -> Result<Message>, dir: &Path, made: &mut 
     let mut top = Vec::new();
     // The folders of the copy, and the name in dir that each top one got.
     let mut folders = std::collections::BTreeMap::new();
+    let mut names = std::collections::HashSet::new();
     loop {
         let m = next()?;
         if m.header.done {
@@ -192,6 +193,11 @@ fn save_parts(next: &mut dyn FnMut() -> Result<Message>, dir: &Path, made: &mut 
         }
         let p = m.header.part.ok_or_else(|| Error::msg(cbb_core::en!("the service sent bytes without their part")))?;
         let name = saved_name(&p)?;
+        // A number is for what another copy left there, never for a name
+        // that this copy holds twice.
+        if !names.insert(name.clone()) {
+            return Err(Error::msg(cbb_core::en!("two files would be {} in the copy", format!("{name:?}"))));
+        }
         let target = match name.rsplit_once('/') {
             Some((parent, own)) => {
                 let parent: &PathBuf = folders
@@ -379,6 +385,11 @@ mod tests {
         assert_eq!((one(), one()), (vec![dir.join("a.tar.gz")], vec![dir.join("a.tar (2).gz")]));
         assert_eq!(free_name(&dir, ".x"), dir.join(".x"));
         assert!(saved(&dir, vec![p("none/a", false, 1)]).is_err());
+        // The same name twice is no copy, and nothing of it stays.
+        for (first, second) in [(false, false), (true, true), (true, false), (false, true)] {
+            assert!(saved(&dir, vec![p("two", first, 0), p("two", second, 0)]).is_err(), "{first} {second}");
+            assert!(!dir.join("two").exists());
+        }
         assert_eq!(std::fs::read_dir(dir.join("mine")).unwrap().count(), 0);
         std::fs::remove_dir_all(&dir).unwrap();
     }

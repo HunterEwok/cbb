@@ -26,26 +26,26 @@ func TestGoProfilesMerge(t *testing.T) {
 github.com/HunterEwok/cbb/internal/group/a.go:1.1,2.2 3 0
 github.com/HunterEwok/cbb/internal/group/a.go:3.1,4.2 1 0
 github.com/HunterEwok/cbb/internal/group/a.go:3.1,4.2 1 5
-github.com/HunterEwok/cbb/internal/desktop/x.go:1.1,2.2 4 0
+github.com/HunterEwok/cbb/internal/connector/x.go:1.1,2.2 4 0
 github.com/HunterEwok/cbb/internal/third_party/cpace/c.go:1.1,2.2 9 0
-github.com/HunterEwok/cbb/internal/ei/eitest/s.go:1.1,2.2 9 0
+github.com/HunterEwok/cbb/internal/blekeyboard/bluetest/s.go:1.1,2.2 9 0
 github.com/HunterEwok/cbb/internal/attest/attesttest/s.go:1.1,2.2 9 0
 github.com/HunterEwok/cbb/internal/attest/a.go:1.1,2.2 2 0
 github.com/HunterEwok/cbb/tools/bench/b.go:1.1,2.2 9 0
 `)
 	b := write(t, "b.out", `mode: set
-github.com/HunterEwok/cbb/internal/desktop/x.go:1.1,2.2 4 1
+github.com/HunterEwok/cbb/internal/connector/x.go:1.1,2.2 4 1
 `)
 	var out strings.Builder
 	if err := run(options{goFiles: []string{a, b}, slack: 1}, &out); err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"| go | lines | 5 | 10 | 50.0 |", "| internal/attest | 2 | 0.0 |", "| go-core | lines | 1 | 4 | 25.0 |", "| internal/desktop | 4 | 100.0 |"} {
+	for _, want := range []string{"| go | lines | 5 | 10 | 50.0 |", "| internal/attest | 2 | 0.0 |", "| go-core | lines | 1 | 4 | 25.0 |", "| internal/connector | 4 | 100.0 |"} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("no %q in\n%s", want, out.String())
 		}
 	}
-	if strings.Contains(out.String(), "third_party") || strings.Contains(out.String(), "eitest") || strings.Contains(out.String(), "attesttest") || strings.Contains(out.String(), "tools/bench") {
+	if strings.Contains(out.String(), "third_party") || strings.Contains(out.String(), "bluetest") || strings.Contains(out.String(), "attesttest") || strings.Contains(out.String(), "tools/bench") {
 		t.Errorf("copied code, a test fake or a tool counted:\n%s", out.String())
 	}
 }

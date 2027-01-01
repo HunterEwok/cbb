@@ -3,10 +3,8 @@
 
 // Command cbb-helper does for the service cbb what needs Go: it is started
 // by cbb as its child and serves cbb's requests over its standard input and
-// output (docs/design.md, "The service and its helper"). On Linux,
-// cbb paste-helper uinput runs it as the uinput helper too (cbb-helper
-// uinput), which needs Go's uinput keyboard. It logs to its standard error,
-// which cbb passes on to its own log.
+// output (docs/design.md, "The service and its helper"). It logs to its
+// standard error, which cbb passes on to its own log.
 package main
 
 import (
@@ -35,9 +33,6 @@ func run(args []string, in io.Reader, out, errw io.Writer, terminal bool) int {
 			_, _ = fmt.Fprintln(out, n)
 		}
 		return 0
-	}
-	if len(args) == 1 && args[0] == "uinput" {
-		return runUinput(context.Background(), errw)
 	}
 	if len(args) > 0 || terminal {
 		_, _ = fmt.Fprintln(errw, "cbb-helper: "+tr("the service cbb starts this program itself; run cbb instead"))
@@ -68,6 +63,6 @@ func newServer() *helper.Server {
 	s := helper.New(version.String())
 	s.HandleAttestation()
 	s.HandlePeripherals(os.Stderr)
-	s.HandleAgent(os.Stderr)
+	serveAgent(s)
 	return s
 }

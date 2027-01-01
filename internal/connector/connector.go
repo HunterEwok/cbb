@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-// Package connector links a desktop clipboard to the service: the Mac's
-// pasteboard agent and the Linux desktop connector run it with their own
-// clipboard access.
+// Package connector links a desktop clipboard to the service: the agents of
+// the Mac and of Windows run it with their own clipboard access.
 //
 // It watches the service's control socket: copies on the desktop go to the
 // service, and the writes the service decides on go to the clipboard, in
@@ -84,8 +83,7 @@ type Board interface {
 // A Target puts a text where the focus is, for remote paste.
 type Target interface {
 	// Target names what it pastes into, as the watch request offers it:
-	// "desktop", "tmux" or "console"; "" offers nothing, as an X11 board
-	// in a Wayland session, whose windows its keys would not reach.
+	// "desktop", "tmux" or "console"; "" offers nothing.
 	Target() string
 	// Inject puts text where the focus is, by method "paste" (through the
 	// clipboard and the paste keys) or "type" (key by key), then presses

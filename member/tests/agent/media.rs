@@ -272,12 +272,22 @@ fn writes_an_image_of_the_group() {
     fetched(&s, "a picture", &[(image("image/jpeg", b"jpeg"), b"jpeg")]);
     assert_eq!(offered(&c, "image/jpeg"), b"jpeg");
     assert_eq!(c.get("CLIPBOARD", "UTF8_STRING").unwrap(), b"a picture");
-    // Of several images the GIF goes before the PNG, and this before the JPEG.
+    // Of several images the PNG goes before the JPEG, and the GIF before both.
+    for (seq, png) in [(3, &b"first"[..]), (4, b"last")] {
+        let mut parts = vec![(image("image/jpeg", b"jpeg"), &b"jpeg"[..]), (image("image/png", png), png)];
+        if seq == 3 {
+            parts.reverse();
+        }
+        announce(&mut w, seq, "");
+        fetched(&s, "", &parts);
+        until("the PNG is there", || (c.get("CLIPBOARD", "image/png").as_deref() == Some(png)).then_some(()));
+        assert!(!c.targets("CLIPBOARD").contains(&"image/jpeg".to_string()));
+    }
     let v = crate::examples("connector.json");
     let of = |name: &str| v["image_forms"].as_array().unwrap().iter().find(|c| c["name"] == name).unwrap().clone();
     let animated = of("an animated GIF");
     let gif = base64::engine::general_purpose::STANDARD.decode(animated["data"].as_str().unwrap()).unwrap();
-    announce(&mut w, 3, "");
+    announce(&mut w, 5, "");
     fetched(
         &s,
         "",
