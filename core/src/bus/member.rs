@@ -1101,8 +1101,7 @@ impl<'m> Member<'m> {
     pub fn push_for(&self, token: &[u8]) -> [u8; 32] {
         let noted = self.settings.marks.iter().map(|m| m.device);
         let all = noted.chain(self.settings.cards.iter().map(|(d, _)| *d));
-        let me = self.node.standing().me;
-        of(token, &all.filter(|d| Some(*d) != me).collect())
+        of(token, &all.collect())
     }
 
     /// The service gave this device an address for its push messages, or it gets none any

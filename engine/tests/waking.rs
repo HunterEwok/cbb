@@ -127,10 +127,14 @@ impl Around {
         for d in [host, &new] {
             *d.push.lock().unwrap() = Some(self.push.address.clone());
         }
+        self.joins_again(host, &new);
+        new
+    }
+
+    fn joins_again(&self, host: &Device, new: &Device) {
         let (joins, code) = new.shows();
         let (adds, _) = host.open_process(scanned(&code.qr)).unwrap();
-        let_in((host, &adds), (&new, &joins));
-        new
+        let_in((host, &adds), (new, &joins));
     }
 
     fn goes_out(&self, d: &Device) {
@@ -176,16 +180,16 @@ fn device(d: &Device, name: &str) -> api::Device {
     devices(d).into_iter().find(|d| d.name == name).expect(name)
 }
 
-/// What the person may have the phone do, as `host` shows it while the phone is closed.
-fn may(host: &Device) -> Vec<String> {
-    let d = device(host, "iPhone");
-    assert!(!d.online, "only a push would reach it");
-    d.actions.into_iter().filter(|a| ["mute", "unmute", "paste", "actions", "send_files"].contains(&&**a)).collect()
-}
-
-fn closes(host: &Device, phone: &Device) {
+/// The phone's app closes, and this is what the person may have it do then, as `host` shows
+/// it. The last word of the phone may come over the server after its connection ended.
+#[track_caller]
+fn closes(host: &Device, phone: &Device, may: &[&str]) {
     phone.engine.close();
-    until("it is gone", &[host], || !device(host, "iPhone").online);
+    until("only a push would reach it", &[host], || {
+        let d = device(host, "iPhone");
+        let of = ["mute", "unmute", "paste", "actions", "send_files"];
+        !d.online && d.actions.iter().map(|a| &**a).filter(|a| of.contains(a)).eq(may.iter().copied())
+    });
 }
 
 fn mute(host: &Device) -> Op {
@@ -209,8 +213,7 @@ fn a_closed_phone_is_woken_and_does_what_waited() {
     assert_eq!(asked, Register { platform: Platform::Apple, token: TOKEN.to_vec(), voids: true });
     // The app says it at each start: the address is there.
     phone.engine.call(apple(&TOKEN)).unwrap();
-    closes(&host, &phone);
-    until("the host may wake it", &[&host], || may(&host) == ["mute"]);
+    closes(&host, &phone, &["mute"]);
 
     let waits = begins(&host, mute(&host));
     a.wakes(b"its address", true);
@@ -249,8 +252,7 @@ fn another_token_or_group_brings_another_address() {
 
     // The person turns pushes off.
     phone.engine.call(token(None)).unwrap();
-    closes(&host, &phone);
-    until("nobody can wake it", &[&host], || may(&host).is_empty());
+    closes(&host, &phone, &[]);
     // The command lies in its mailbox for a moment, and that is all.
     let waits = begins(&host, mute(&host));
     until("it went", &[&host], || {
@@ -289,8 +291,7 @@ fn what_the_service_refuses_is_said_with_its_cause() {
         // It shows only once the phone is closed.
         phone.lines.lock().unwrap().len() > 2 && !device(&host, "iPhone").id.is_empty()
     });
-    closes(&host, &phone);
-    until("the host may wake it", &[&host], || may(&host) == ["mute"]);
+    closes(&host, &phone, &["mute"]);
     let waits = begins(&host, mute(&host));
     let (r, _) = a.asked();
     a.refuses(&r, wake::Code::Gone, None);
@@ -298,6 +299,81 @@ fn what_the_service_refuses_is_said_with_its_cause() {
     passes(&host, WAKE_MS);
     let e = waits.join().unwrap().unwrap_err();
     assert!(e.details.contains("it was not woken: wake/gone"), "{e:?}");
+}
+
+/// The person turns pushes off while the service still makes the address: nobody gets it.
+#[test]
+fn a_token_that_is_taken_back_counts_no_more() {
+    let a = Around::new();
+    let (host, phone) = a.group("back");
+    let asks = begins(&phone, apple(&TOKEN));
+    let (r, _) = a.asked();
+    phone.engine.call(token(None)).unwrap();
+    a.push.answers(&r, &write_address(b"too late"));
+    asks.join().unwrap().unwrap();
+    // What the phone said before this has come to the host.
+    host.engine.call(mute(&host)).unwrap();
+    closes(&host, &phone, &[]);
+}
+
+/// The phone asks again after longer and longer times, until it gets an address or the app
+/// says its token once more.
+#[test]
+fn what_failed_before_is_forgotten_with_the_address() {
+    let a = Around::new();
+    let host = a.host("failed");
+    let tablet = a.joins("failed", &host, "Tablet");
+    let phone = a.phone("failed", &host);
+    let refused = |r: &Request, n: usize| {
+        a.refuses(r, wake::Code::NoWay, None);
+        let said = || phone.lines.lock().unwrap().iter().filter(|l| l.contains("wake/no_way")).count();
+        until("it heard that", &[&phone], || said() == n);
+    };
+    let asks = begins(&phone, apple(&TOKEN));
+    refused(&a.asked().0, 1);
+    asks.join().unwrap().unwrap_err();
+    // The app says it again, and hears how that ends.
+    let asks = begins(&phone, apple(&TOKEN));
+    refused(&a.asked().0, 2);
+    asks.join().unwrap().unwrap_err();
+    passes(&phone, ADDRESS_AGAIN_MS);
+    refused(&a.asked().0, 3);
+    passes(&phone, ADDRESS_AGAIN_MS);
+    a.quiet();
+    passes(&phone, ADDRESS_AGAIN_MS);
+    a.gives(b"one");
+
+    // Another address is due, and the first time is the short one again.
+    let remove = api::MembersRemove { device: device(&host, "Tablet").id, others: Vec::new() };
+    host.engine.call(Op::MembersRemove(remove)).unwrap();
+    drop(tablet);
+    refused(&a.asked().0, 4);
+    passes(&phone, ADDRESS_AGAIN_MS);
+    a.gives(b"two");
+}
+
+/// An answer that comes after the phone went to another group is not for that one.
+#[test]
+fn the_answer_to_an_old_question_counts_no_more() {
+    let a = Around::new();
+    let (host, phone) = a.group("old");
+    let asks = begins(&phone, apple(&TOKEN));
+    let (old, _) = a.asked();
+    let remove = api::MembersRemove { device: device(&host, "iPhone").id, others: Vec::new() };
+    host.engine.call(Op::MembersRemove(remove)).unwrap();
+    // Its group is over: nobody asks any more.
+    asks.join().unwrap().unwrap();
+    let out = "erased it";
+    until("it is out of the group", &[&phone], || phone.lines.lock().unwrap().iter().any(|l| l.contains(out)));
+    a.joins_again(&host, &phone);
+    a.goes_out(&phone);
+    a.gives(b"its address");
+    a.push.answers(&old, &write_address(b"too late"));
+    a.quiet();
+    closes(&host, &phone, &["mute"]);
+    let waits = begins(&host, mute(&host));
+    a.wakes(b"its address", true);
+    drop((waits, host));
 }
 
 /// Without the way over the internet no one asks the service for anything, and a token that

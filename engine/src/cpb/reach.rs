@@ -33,9 +33,9 @@ pub(super) struct Reach(Mutex<Asking>);
 struct Asking {
     /// What the app said last; None before that, and when nothing wakes this phone.
     token: Option<Token>,
-    /// The request that is on its way, by its number.
-    on_way: Option<u64>,
-    last: u64,
+    /// Whether a request is on its way. One of a group that ended is cut with its
+    /// connection, and its answer comes to nobody.
+    on_way: bool,
     /// The app, when it waits for how that ends.
     waits: Vec<Waits>,
     /// How many failed one after the other, and the time before which none goes.
@@ -69,7 +69,7 @@ impl Reach {
     /// waits goes on.
     pub fn ends(&self) {
         let mut a = lock(&self.0);
-        a.on_way = None;
+        a.on_way = false;
         a.waits.clear();
         a.anew();
     }
@@ -132,7 +132,7 @@ impl Inner {
     /// and gives when it wants to run again at the latest.
     pub(super) fn looks_reached(self: &Arc<Self>, m: &Member<'_>, now: u64) -> Option<u64> {
         let mut a = lock(&self.reach.0);
-        if a.on_way.is_some() {
+        if a.on_way {
             return None;
         }
         // Without the internet nobody could use it. A device that only joins is in no
@@ -152,9 +152,7 @@ impl Inner {
         if now < a.not_before {
             return Some(a.not_before);
         }
-        a.last += 1;
-        let number = a.last;
-        a.on_way = Some(number);
+        a.on_way = true;
         drop(a);
         let me = Arc::downgrade(self);
         self.mail.client(&self.place.push_service()).registers(asks.write(), move |r| {
@@ -162,7 +160,7 @@ impl Inner {
             group.does(move |m, now| {
                 let Some(me) = me.upgrade() else { return };
                 let r = r.map(|address| Reached { address: Zeroizing::new(address), made_ms: wall, of });
-                me.came_reached(m, now, number, r);
+                me.came_reached(m, now, r);
             });
         });
         None
@@ -170,13 +168,10 @@ impl Inner {
 
     /// How that request ended. The thread looks next whether the token or the group is
     /// another one meanwhile.
-    fn came_reached(&self, m: &mut Member<'_>, now: u64, number: u64, r: Result<Reached, Failure>) {
+    fn came_reached(&self, m: &mut Member<'_>, now: u64, r: Result<Reached, Failure>) {
         let none = {
             let mut a = lock(&self.reach.0);
-            if a.on_way != Some(number) {
-                return;
-            }
-            a.on_way = None;
+            a.on_way = false;
             // The app took the token back.
             a.token.is_none()
         };
@@ -188,5 +183,25 @@ impl Inner {
         a.waits.drain(..).for_each(|w| drop(w.send(Err(e.clone()))));
         let line = cbb_core::said!("the others cannot wake this phone: {}: {} ({})", e.code, e.message, e.details);
         (self.setup.log)(&line);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Each time is twice the one before, up to an hour; the service may name a longer one.
+    #[test]
+    fn the_waits_grow_up_to_an_hour() {
+        let mut a = Asking::default();
+        let mut waits = |named| {
+            a.fails(0, named);
+            a.not_before / ADDRESS_AGAIN_MS
+        };
+        assert_eq!([(); 8].map(|()| waits(None)), [1, 2, 4, 8, 16, 32, 60, 60]);
+        assert_eq!([waits(Some(30)), waits(Some(7_200))], [60, 120]);
+        a.anew();
+        a.fails(0, None);
+        assert_eq!(a.not_before, ADDRESS_AGAIN_MS);
     }
 }
