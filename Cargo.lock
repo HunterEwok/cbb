@@ -214,6 +214,7 @@ dependencies = [
  "ciphered-private-bus",
  "des",
  "getrandom 0.4.4",
+ "gif",
  "hkdf",
  "hmac",
  "if-addrs 0.16.0",
@@ -225,6 +226,7 @@ dependencies = [
  "prost",
  "qrcode",
  "rsa",
+ "rustix",
  "rustls",
  "serde",
  "serde_json",
@@ -769,6 +771,15 @@ checksum = "2eecf2d5dc9b66b732b97707a0210906b1d30523eb773193ab777c0c84b3e8d5"
 dependencies = [
  "polyval",
  "zeroize",
+]
+
+[[package]]
+name = "gif"
+version = "0.14.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ee8cfcc411d9adbbaba82fb72661cc1bcca13e8bba98b364e62b2dba8f960159"
+dependencies = [
+ "weezl",
 ]
 
 [[package]]
@@ -2075,6 +2086,12 @@ checksum = "293198dcebfb821155b5092ab94b5a82ff180eddd7241df3bd6e66a4ffd1a585"
 dependencies = [
  "rustls-pki-types",
 ]
+
+[[package]]
+name = "weezl"
+version = "0.1.12"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a28ac98ddc8b9274cb41bb4d9d4d5c425b6020c50c46f25559911905610b4a88"
 
 [[package]]
 name = "winapi-util"

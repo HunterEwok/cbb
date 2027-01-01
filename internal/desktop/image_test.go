@@ -103,6 +103,20 @@ func TestX11Images(t *testing.T) {
 	})
 }
 
+// An image and files carry the mark of a secret copy as a text does.
+func TestX11MarkedCopies(t *testing.T) {
+	for name, r := range map[string]x11Read{
+		"text": {}, "image": {image: clip.TypePNG}, "files": {files: "text/uri-list"},
+	} {
+		for _, marked := range []bool{true, false} {
+			r.secret = marked
+			if it := r.item([]byte("file:///a")); it.Secret != marked {
+				t.Errorf("%s, marked %v: %+v", name, marked, it)
+			}
+		}
+	}
+}
+
 func TestWaylandImages(t *testing.T) {
 	if os.Getenv("CBB_TEST_WAYLAND") == "" {
 		t.Skip("set CBB_TEST_WAYLAND in a session with a data-control compositor and wl-clipboard")

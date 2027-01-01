@@ -28,11 +28,15 @@ mod clients;
 mod confirm;
 pub mod control;
 pub mod copies;
+#[cfg(target_os = "linux")]
+mod dbus;
 mod devices_cli;
 #[cfg(feature = "web")]
 pub mod digestd;
 mod discovery;
 pub mod error;
+#[cfg(any(target_os = "linux", target_os = "freebsd"))]
+mod fds;
 pub mod files;
 #[cfg(any(feature = "fuzzing", test))]
 #[allow(clippy::expect_used, clippy::panic, reason = "a fuzz target reports a broken promise by panicking")]
@@ -44,8 +48,11 @@ mod helper;
 mod install;
 mod interfaces;
 mod invite_cli;
+#[cfg(unix)]
+mod lockcheck;
 mod logfile;
 mod media_cli;
+mod mediafile;
 pub mod nearby;
 mod networks;
 mod next;
@@ -53,6 +60,7 @@ mod nextimage;
 #[cfg(unix)]
 mod nextlink;
 
+mod ops;
 #[cfg(unix)]
 mod ownerkey;
 mod pair_cli;
@@ -78,6 +86,8 @@ mod settings;
 mod sys;
 mod testbuild;
 mod tpm;
+#[cfg(target_os = "linux")]
+mod uinput;
 mod update;
 mod update_os;
 pub mod uptime;

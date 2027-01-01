@@ -137,8 +137,9 @@ func (b *Board) readImage(flags C.int) (Item, bool, error) {
 func (b *Board) readFiles() (Item, bool, error) {
 	var paths *C.char
 	var n C.long
+	var flags C.int
 	var change C.long
-	switch C.cb_read_files(b.name, &paths, &n, &change) {
+	switch C.cb_read_files(b.name, &paths, &n, &flags, &change) {
 	case -1:
 		return Item{}, false, errors.New("pasteboard: out of memory")
 	case 0:
@@ -146,7 +147,7 @@ func (b *Board) readFiles() (Item, bool, error) {
 	}
 	all := C.GoStringN(paths, C.int(n))
 	C.free(unsafe.Pointer(paths))
-	it := Item{Change: int64(change), Files: strings.Split(strings.TrimSuffix(all, "\x00"), "\x00")}
+	it := Item{Secret: flags&C.CB_SECRET != 0, Change: int64(change), Files: strings.Split(strings.TrimSuffix(all, "\x00"), "\x00")}
 	return it, true, nil
 }
 

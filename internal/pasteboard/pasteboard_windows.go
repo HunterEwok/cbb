@@ -142,6 +142,8 @@ func (b *Board) Read() (Item, bool, error) {
 		}
 		defer procCloseClipboard.Call()
 		it.Change = b.ChangeCount()
+		registerFormats()
+		it.Secret = available(cfExclude) || available(cfViewerIgnore) || zero(cfHistory)
 		if available(cfHDrop) {
 			var err error
 			ok, err = readFiles(&it)
@@ -160,9 +162,7 @@ func (b *Board) Read() (Item, bool, error) {
 		if err != nil {
 			return err
 		}
-		registerFormats()
 		it.Text = strings.ReplaceAll(text, "\r\n", "\n")
-		it.Secret = available(cfExclude) || available(cfViewerIgnore) || zero(cfHistory)
 		if !it.Secret && it.Text != "" {
 			it.HTML = readHTML()
 		}

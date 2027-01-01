@@ -119,6 +119,7 @@ These variables do not affect standard installations. See
 | `CBB_TEST_CLIPBOARD` | Windows Go clipboard tests | `1` permits tests to overwrite the live Windows clipboard. |
 | `CBB_TEST_GROUP` | `cbb` (`testhooks` build only) | `host`, `one` or `two` opens the service as that device of the ready-made group of `testdata/bus`: a service in no group gets that device's records in its state folder, and later starts go on from them. Ignored in release builds. |
 | `CBB_TEST_IPV6` | `cbb` tests | `1` fails IPv6 tests instead of skipping when IPv6 loopback is unavailable. |
+| `CBB_TEST_KEYS_SOCKET` | `cbb` on Linux (`testhooks` build only) | Socket of the keys helper (`cbb paste-helper uinput`), used by it and by the agent instead of `/run/cbb-keys/keys`. Ignored in release builds. |
 | `CBB_TEST_MDNS_USERS` | Go mDNS tests | Enables root-only multi-user mDNS session tests. |
 | `CBB_TEST_RUN_AS` | `cbb` unit tests (`sys::tests::gives_up_root`) | Internal marker for the unprivileged child process in privilege-drop tests. |
 | `CBB_TEST_RUST_SERVICE` | Go end-to-end tests (`internal/service`) | Path to the `cbb` binary, a `testhooks` build with `cbb-helper` and `cbb-mailbox` beside it, that the tests start. |

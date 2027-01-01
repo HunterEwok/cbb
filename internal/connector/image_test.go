@@ -12,7 +12,11 @@ import (
 	"image/color"
 	"image/gif"
 	"image/png"
+	"os"
+	"path/filepath"
+	"sync/atomic"
 	"testing"
+	"testing/synctest"
 
 	"github.com/HunterEwok/cbb/internal/clip"
 	"github.com/HunterEwok/cbb/internal/control"
@@ -46,6 +50,43 @@ func TestImages(t *testing.T) {
 	b.copyOn(Item{Image: &png})
 	b.copyOn(Item{Text: "a text again"})
 	waitFor(t, "the text after the image", func() bool { return paste(t, socket) == "a text again" })
+}
+
+// TestMarkedCopyStays: an image or files marked as secret are not sent; the
+// same copy without the mark is.
+func TestMarkedCopyStays(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "a.txt")
+	if err := os.WriteFile(file, []byte("a"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	none := filepath.Join(t.TempDir(), "none")
+	for name, it := range map[string]Item{
+		"an image": {Image: &Image{Type: clip.TypePNG, Data: []byte("png")}},
+		"files":    {Files: []string{file}},
+	} {
+		for _, marked := range []bool{true, false} {
+			synctest.Test(t, func(t *testing.T) {
+				// No service listens: what goes to it fails, and the log says so.
+				var tries atomic.Int32
+				failed := func(string, ...any) { tries.Add(1) }
+				send := func(*control.Message) error { return errors.New("a message") }
+				b := newBoard()
+				ctx, cancel := context.WithCancel(t.Context())
+				done := make(chan error, 1)
+				go func() { done <- watch(ctx, none, b, new(atomic.Uint64), send, failed) }()
+				it.Secret = marked
+				b.copyOn(it)
+				synctest.Wait()
+				if sent := tries.Load() > 0; sent == marked {
+					t.Errorf("%s, marked %v: sent %v", name, marked, sent)
+				}
+				cancel()
+				if err := <-done; !errors.Is(err, context.Canceled) {
+					t.Error(err)
+				}
+			})
+		}
+	}
 }
 
 // mediaTarget is a fake target that pastes images and files.

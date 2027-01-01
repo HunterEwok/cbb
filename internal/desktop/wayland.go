@@ -279,6 +279,7 @@ func (w *Wayland) selection(id uint32) {
 // read receives the text of an offer, or its files, as a file manager
 // copies them, or its image if it has no text.
 func (w *Wayland) read(id uint32, types []string) (connector.Item, bool, error) {
+	secret := slices.Contains(types, secretType)
 	for _, t := range fileTypes {
 		if !slices.Contains(types, t) {
 			continue
@@ -288,7 +289,7 @@ func (w *Wayland) read(id uint32, types []string) (connector.Item, bool, error) 
 			return connector.Item{}, false, err
 		}
 		if paths := filePaths(t, data); len(paths) > 0 {
-			return connector.Item{Files: paths}, true, nil
+			return connector.Item{Files: paths, Secret: secret}, true, nil
 		}
 		break // links, not files: the text, if any
 	}
@@ -316,9 +317,9 @@ func (w *Wayland) read(id uint32, types []string) (connector.Item, bool, error) 
 		return connector.Item{}, false, err
 	}
 	if image != "" {
-		return connector.Item{Image: &connector.Image{Type: image, Data: data}}, len(data) > 0, nil
+		return connector.Item{Image: &connector.Image{Type: image, Data: data}, Secret: secret}, len(data) > 0, nil
 	}
-	it := connector.Item{Text: string(data), Secret: slices.Contains(types, secretType)}
+	it := connector.Item{Text: string(data), Secret: secret}
 	// Formatted text next to the text, as a browser or an office program
 	// copies it; without it, or when it cannot be read, the text alone.
 	if len(data) > 0 && !it.Secret && slices.Contains(types, clip.TypeHTML) {

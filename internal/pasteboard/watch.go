@@ -33,7 +33,7 @@ func item(it Item) connector.Item {
 		ci.Image = &connector.Image{Type: it.ImageType, Data: it.Image}
 	}
 	if len(it.Files) > 0 {
-		ci = connector.Item{Files: it.Files}
+		ci = connector.Item{Files: it.Files, Secret: it.Secret}
 	}
 	return ci
 }

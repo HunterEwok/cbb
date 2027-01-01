@@ -30,7 +30,8 @@ type Part struct {
 
 // Collect lists the parts of a copy of the files and folders at paths:
 // each by its cleaned name, a folder with its tree, links and special
-// files left out (it returns how many).
+// files inside it left out (it returns how many). A link among paths is
+// what the user copied: what it leads to goes, under the link's name.
 func Collect(paths []string) ([]Part, int, error) {
 	var parts []Part
 	seen := map[string]bool{}
@@ -71,11 +72,16 @@ func Collect(paths []string) ([]Part, int, error) {
 			}
 			continue
 		}
-		err = filepath.WalkDir(abs, func(p string, d fs.DirEntry, err error) error {
+		// WalkDir does not follow a link, not even at its root.
+		root, err := filepath.EvalSymlinks(abs)
+		if err != nil {
+			return nil, 0, err
+		}
+		err = filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
 			if err != nil {
 				return err
 			}
-			rel, err := filepath.Rel(abs, p)
+			rel, err := filepath.Rel(root, p)
 			if err != nil {
 				return err
 			}

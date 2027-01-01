@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 
@@ -68,6 +69,45 @@ func TestCollect(t *testing.T) {
 	}
 	if name, err := SavedName(control.Part{Type: "image/png"}); err != nil || name != "image.png" {
 		t.Errorf("savedName of an image = %q, %v", name, err)
+	}
+}
+
+// TestCollectFollowsACopiedLink: a link the user copied goes as what it
+// leads to, a folder with its tree, under the link's own name; a link inside
+// that folder is still left out.
+func TestCollectFollowsACopiedLink(t *testing.T) {
+	dir := t.TempDir()
+	tree := filepath.Join(dir, "trip")
+	if err := os.Mkdir(tree, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(tree, "a.jpg")
+	if err := os.WriteFile(file, []byte("jpeg"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	toFolder, toFile := filepath.Join(dir, "latest"), filepath.Join(dir, "cover.jpg")
+	for link, to := range map[string]string{toFolder: tree, toFile: file, filepath.Join(tree, "inside"): dir} {
+		if err := os.Symlink(to, link); err != nil {
+			if runtime.GOOS == "windows" {
+				return // Windows lets only some users make links
+			}
+			t.Fatal(err)
+		}
+	}
+	parts, skipped, err := Collect([]string{toFolder, toFile})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []control.Part{{Path: "latest", Dir: true}, {Path: "latest/a.jpg", Size: 4}, {Path: "cover.jpg", Size: 4}}
+	var got []control.Part
+	for _, p := range parts {
+		got = append(got, p.Part)
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("parts %+v, want %+v", got, want)
+	}
+	if skipped != 1 {
+		t.Errorf("left out %d, want the one link inside the folder", skipped)
 	}
 }
 
