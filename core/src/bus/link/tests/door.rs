@@ -272,3 +272,35 @@ fn new_devices_are_few() {
     l.lost("1");
     assert!(l.found_new(0, "more", place(2)));
 }
+
+/// A connection that the app carries to a new device without an address: this device
+/// dials it only while a person lets one in, and it makes no second one itself.
+#[test]
+fn the_app_carries_a_connection_to_the_door() {
+    for door in [Door::Closed, Door::Open, Door::Search] {
+        let mut l = device();
+        l.set_door(0, door);
+        assert_eq!(l.carried(Some(Way::Door)), None);
+    }
+    let mut l = device();
+    l.set_door(0, Door::To(Vec::new()));
+    assert_eq!(visited(&mut l, 0), None, "there is no address to go to");
+    let c = l.carried(Some(Way::Door)).unwrap();
+    is_there(&mut l, 1, c, 1);
+    assert_eq!(guests(&l), [(c, true)]);
+    l.closed(2, c);
+    assert_eq!(visited(&mut l, 200_000), None);
+    let c = l.carried(Some(Way::Door)).unwrap();
+    is_there(&mut l, 200_001, c, 2);
+    l.set_door(200_002, Door::Closed);
+    assert_eq!(acts(&mut l), [Act::Close(c, Why::Door)]);
+
+    // The other end is a new device.
+    let mut l = device();
+    let c = l.carried(None).unwrap();
+    assert!(!l.opened(0, c, [3; 32], exported([3; 32]), Way::Door), "nobody waits there");
+    l.set_door(1, Door::Open);
+    let c = l.carried(None).unwrap();
+    is_there(&mut l, 1, c, 3);
+    assert_eq!(guests(&l), [(c, false)]);
+}

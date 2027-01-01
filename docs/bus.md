@@ -174,6 +174,21 @@ which device it is the bus proves. `cbb_core::bus::link` has the rules, `lan.rs`
 - **The end.** A device that is out of the group, or whose group ended, closes its connections and
   its port. The host of a group that ended stays, to tell the others.
 
+### Over the app
+
+An Apple Watch may open no socket, so the app carries the connection between an iPhone and its watch over
+WatchConnectivity (`engine/src/cpb/lan/wire.rs`). Only the way of the bytes is another one: the TLS, the proof and
+the limits are those above, and so is the door of a [joining](bus-joining.md). Without an address, all strangers over the
+app count as from one.
+
+- **Who begins.** The app does, with `host.wire.open` at both ends and a name of its own for the connection; one end
+  dials. The engine does not make a connection of the app again: the app opens the next one when its link is back. Only a main device whose
+  person lets a device in dials to the door.
+- **The bytes** come as the event `host_wire`, at most 32 KiB at once, and go in at the other end with
+  `host.wire.came`. The next piece comes once the app says `host.wire.took`. A piece that nobody takes for 15 seconds
+  ends the connection, and so do 256 KiB that the other engine does not read for 2 seconds.
+- **The end.** The event says `over`, and the app tells the other end, which calls `host.wire.close`.
+
 ## The local secret
 
 A device names itself on a local network only to an end that proved first that it belongs to the same

@@ -5,6 +5,8 @@
 //! with real sockets on this computer. The test is the bus: it says whose a
 //! connection is. The groups themselves are in tests/lan.rs.
 
+use std::io::{Read, Write};
+use std::net::Shutdown;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use cbb_core::bus::recognition::{Secret, step};
@@ -385,7 +387,6 @@ fn a_door_that_another_device_names_leads_to_no_own_address() {
 /// The way to `to`, over which nothing passes and nothing ends any more once `dead`
 /// holds, but for connections made after that.
 fn line(to: SocketAddr, dead: Arc<AtomicBool>) -> SocketAddr {
-    use std::io::{Read, Write};
     let l = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
     let at = l.local_addr().unwrap();
     std::thread::spawn(move || {
@@ -452,4 +453,126 @@ fn another_network() {
     a.lan.moved();
     std::thread::sleep(Duration::from_millis(500));
     assert!(!sees(&a, B));
+}
+
+/// The app between two devices: it brings what one says to the other, one piece of a
+/// way at a time, each a little later. Gives the two ends and how many pieces went.
+fn carried(a: &End, b: &End, dials: Option<Way>) -> Arc<AtomicUsize> {
+    let pieces = Arc::new(AtomicUsize::new(0));
+    let (to_b, at_b) = std::sync::mpsc::channel();
+    let (to_a, at_a) = std::sync::mpsc::channel();
+    for (from, to, says) in [(a, b, at_b), (b, a, at_a)] {
+        let (from, to, pieces) = (from.lan.clone(), to.lan.clone(), pieces.clone());
+        std::thread::spawn(move || {
+            for said in says {
+                let other = to.carried("w");
+                match said {
+                    wire::Says::Bytes(bytes) => {
+                        assert!((1..=wire::PIECE).contains(&bytes.len()));
+                        pieces.fetch_add(1, Ordering::SeqCst);
+                        std::thread::sleep(Duration::from_millis(1));
+                        if other.is_some_and(|o| o.came(&bytes)) {
+                            from.carried("w").iter().for_each(|w| w.took());
+                        }
+                    }
+                    wire::Says::Over => {
+                        other.iter().for_each(|o| o.ended());
+                        return;
+                    }
+                }
+            }
+        });
+    }
+    assert!(b.lan.carry("w", None, Box::new(move |s| drop(to_a.send(s)))).unwrap());
+    assert!(a.lan.carry("w", dials, Box::new(move |s| drop(to_b.send(s)))).unwrap());
+    pieces
+}
+
+/// Two devices without a network between them: the app carries what they say, and the
+/// rules are the same as over a socket.
+#[test]
+fn the_app_carries_a_connection() {
+    let (mut a, mut b) = (end(A, home()), end(B, home()));
+    let pieces = carried(&a, &b, Some(Way::Group));
+    meet(&mut a, &mut b);
+    assert!(a.says("connected to ") && a.says("over the app"));
+    let nothing = || Box::new(|_| panic!("it has no connection"));
+    assert!(!a.lan.carry("w", None, nothing()).unwrap(), "the name has one");
+    let big: Vec<Vec<u8>> = [1, 5_000, 200_000].map(|n| vec![7u8; n]).to_vec();
+    for m in &big {
+        a.lan.send(To::Device(B, None), m).unwrap();
+        b.lan.send(To::Device(A, None), m).unwrap();
+    }
+    let (mut at_a, mut at_b) = (Vec::new(), Vec::new());
+    until("everything arrives", || {
+        at_a.extend(a.takes());
+        at_b.extend(b.takes());
+        at_a.len() == big.len() && at_b.len() == big.len()
+    });
+    assert!(at_a == big && at_b == big, "whole and in order");
+    assert!(pieces.load(Ordering::SeqCst) > 2 * 200_000 / wire::PIECE);
+
+    // One end closes: both know, and the name is free again.
+    a.lan.pause();
+    until("the connection is over", || {
+        b.takes();
+        !sees(&b, A) && a.lan.carried("w").is_none() && b.lan.carried("w").is_none()
+    });
+    assert!(!a.lan.carry("w", Some(Way::Group), nothing()).unwrap(), "it is paused");
+    a.lan.resume();
+    carried(&a, &b, Some(Way::Group));
+    meet(&mut a, &mut b);
+
+    // The app lost the other device.
+    a.lan.carried("w").unwrap().ended();
+    until("the connection is over", || !sees(&a, B));
+}
+
+/// A device that knows nothing of the group gets no word over the app either, and the
+/// door opens only for a joining.
+#[test]
+fn the_app_carries_a_stranger() {
+    let (mut a, mut b) = (end(A, home()), end(B, home()));
+    b.lan.recognizes(&of_group(2));
+    carried(&a, &b, Some(Way::Group));
+    until("it proves nothing", || a.lan.carried("w").is_none() && b.lan.carried("w").is_none());
+    assert!(a.takes().is_empty() && b.takes().is_empty());
+    assert!(!sees(&a, B) && !sees(&b, A));
+
+    assert!(!a.lan.carry("w", Some(Way::Door), Box::new(|_| ())).unwrap(), "nobody joins");
+    a.lan.door(Door::To(Vec::new()));
+    b.lan.door(Door::Open);
+    carried(&a, &b, Some(Way::Door));
+    until("both are at the door", || a.lan.guests().len() == 1 && b.lan.guests().len() == 1);
+    assert!(a.lan.guests()[0].visited && !b.lan.guests()[0].visited);
+}
+
+/// An app that brings nothing any more holds nobody: a write ends after its limit, and
+/// what nobody reads ends the connection.
+#[test]
+fn an_app_that_stopped_carrying() {
+    let said = Arc::new(Mutex::new(Vec::new()));
+    let to = said.clone();
+    let w = Carried::new(Box::new(move |s| lock(&to).push(s)));
+    w.write_limit(Some(Duration::from_millis(20))).unwrap();
+    w.read_limit(Some(Duration::from_millis(20))).unwrap();
+    let why = w.put(&vec![1; wire::PIECE + 1]).unwrap_err();
+    assert_eq!(why.kind(), io::ErrorKind::TimedOut);
+    assert_eq!(*lock(&said), [wire::Says::Bytes(vec![1; wire::PIECE])], "one piece at a time");
+    w.took();
+    w.put(&[2]).unwrap();
+    assert_eq!(lock(&said).last(), Some(&wire::Says::Bytes(vec![2])));
+
+    assert_eq!(w.next(&mut [0; 8]).unwrap_err().kind(), io::ErrorKind::TimedOut);
+    while w.came(&vec![3; wire::PIECE]) {}
+    assert_eq!(lock(&said).last(), Some(&wire::Says::Over));
+    let mut left = 0;
+    while let n @ 1.. = w.next(&mut vec![0; 64 << 10]).unwrap() {
+        left += n;
+    }
+    assert_eq!(left, 256 << 10, "what came before the end counts");
+    assert_eq!(w.put(&[4]).unwrap_err().kind(), io::ErrorKind::BrokenPipe);
+    assert!(!w.came(&[5]));
+    w.shut();
+    assert_eq!(lock(&said).iter().filter(|s| **s == wire::Says::Over).count(), 1);
 }

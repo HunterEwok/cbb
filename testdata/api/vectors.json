@@ -177,6 +177,36 @@
       "hex": "08011017fa0c220a200a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a"
     },
     {
+      "name": "host.wire.open",
+      "message": "Request",
+      "hex": "0801101bc20d0b0a07776174636820311002"
+    },
+    {
+      "name": "host.wire.came",
+      "message": "Request",
+      "hex": "0801101cca0d0e0a07776174636820311203160301"
+    },
+    {
+      "name": "host.wire.took",
+      "message": "Request",
+      "hex": "0801101dd20d090a0777617463682031"
+    },
+    {
+      "name": "host.wire.close",
+      "message": "Request",
+      "hex": "0801101eda0d090a0777617463682031"
+    },
+    {
+      "name": "wire bytes",
+      "message": "Event",
+      "hex": "c20c0e0a07776174636820311203160303"
+    },
+    {
+      "name": "wire over",
+      "message": "Event",
+      "hex": "c20c0b0a07776174636820311801"
+    },
+    {
       "name": "host.listen answer",
       "message": "Response",
       "hex": "0816c20c0308e839"

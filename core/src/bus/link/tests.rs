@@ -1306,3 +1306,39 @@ fn the_end_with_the_older_secret_goes_first() {
     pass(&mut new, &mut old, there);
     assert_eq!(received(&mut old), [announcement(A)]);
 }
+
+/// A connection that the app carries has no address. What it has to prove is the same,
+/// and when it ends the app alone makes another one.
+#[test]
+fn a_connection_that_the_app_carries() {
+    let (mut a, mut b) = (device(), device());
+    let (to, from) = (a.carried(Some(Way::Group)).unwrap(), b.carried(None).unwrap());
+    let tag = [7; 32];
+    assert!(a.opened(0, to, tag, exported(tag), Way::Group) && b.opened(0, from, tag, exported(tag), Way::Group));
+    for _ in 0..2 {
+        for act in acts(&mut a) {
+            let Act::Write(_, m) = act else { panic!("{act:?}") };
+            b.came(0, from, &m);
+        }
+        for act in acts(&mut b) {
+            let Act::Write(_, m) = act else { panic!("{act:?}") };
+            a.came(0, to, &m);
+        }
+    }
+    assert!(whose(&mut a, 1, to, B, true) && whose(&mut b, 1, from, A, true));
+    assert_eq!((a.reached(), b.reached()), (path(B, true), path(A, true)));
+    assert!(a.places(Some(1)).is_empty() && b.places(Some(1)).is_empty(), "nobody else can go there");
+    a.closed(2, to);
+    a.tick(200_000);
+    assert_eq!((acts(&mut a), a.reached()), (vec![], vec![]));
+
+    // Who knows nothing of the group stays nobody, and there are few of them.
+    let mut l = device();
+    let strangers: Vec<Conn> = core::iter::from_fn(|| l.carried(None)).take(100).collect();
+    assert_eq!(strangers.len(), MAX_STRANGERS_OF_ONE);
+    assert!(l.opened(0, strangers[0], tag, exported(tag), Way::Group));
+    l.came(0, strangers[0], &frame(&[0; DIAL]));
+    assert_eq!(acts(&mut l), []);
+    l.turn_off(1);
+    assert!(l.carried(None).is_none() && l.carried(Some(Way::Group)).is_none());
+}
