@@ -45,6 +45,9 @@ func TestWhatDoesNotFitIsSaid(t *testing.T) {
 	if s := files[swift]; !strings.Contains(s, `public static let keySheet = "MV1.sheet"`) {
 		t.Errorf("the constants of Swift: %s", s)
 	}
+	if s := files[kotlin]; !strings.Contains(s, `const val keySheet = "MV1.sheet"`) {
+		t.Errorf("the constants of Kotlin: %s", s)
+	}
 	want := []string{
 		"MV2 of docs/scenario.md has no example", "shows MV5, which", "no example presses MV7", "MV7 is no row", "MV9 is no row",
 	}
