@@ -115,6 +115,22 @@ review = 2027-06-01
 
 [[exception]]
 kind = "rust-ignore"
+file = "core/src/secret.rs"
+what = "timing_control_catches_one_byte"
+reason = "a timing measurement, which a shared runner would make flaky in a pull request"
+runs = "nightly (nightly.yml): cargo test --release -p cbb-core --lib -- --ignored timing"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-ignore"
+file = "core/src/secret.rs"
+what = "timing_control_finds_nothing_in_the_same_bytes"
+reason = "a timing measurement, which a shared runner would make flaky in a pull request"
+runs = "nightly (nightly.yml): cargo test --release -p cbb-core --lib -- --ignored timing"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-ignore"
 file = "member/src/pushd/tests.rs"
 what = "live_apple_sandbox_answers_without_a_token"
 reason = "reaches Apple's push sandbox on the internet"
