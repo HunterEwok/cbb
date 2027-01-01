@@ -49,20 +49,26 @@ func swiftTest(name string) bool {
 // body, and the attributes or annotations before it.
 var skipCalls = map[string]*regexp.Regexp{
 	"Go":     regexp.MustCompile(`\.\s*Skip(?:f|Now)?\s*\(`),
-	"Rust":   regexp.MustCompile(`#\[\s*ignore\b`),
+	"Rust":   rustIgnore,
 	"Swift":  regexp.MustCompile(`\bXCTSkip(?:If|Unless)?\b|\.disabled\b`),
 	"Kotlin": regexp.MustCompile(`@Ignore\b|@Disabled\b|\bassume(?:True|False|That|NotNull)\s*\(|\bAssume\.`),
 }
+
+// skipsSomewhere are the skips of skipCalls that leave a test out of some
+// builds only and run it in the others: #[cfg_attr(miri, ignore)].
+var skipsSomewhere = map[string]*regexp.Regexp{"Rust": rustIgnoreIf}
 
 // testSkips counts, for each test function of the files (keyed as
 // testNames keys them), the skips in its attributes and its body: the
 // text from the attribute lines before it to the next test or the end of
 // the file.
-func testSkips(files map[string][]byte) map[string]int {
+func testSkips(files map[string][]byte) map[string]int { return countSkips(files, skipCalls) }
+
+func countSkips(files map[string][]byte, skips map[string]*regexp.Regexp) map[string]int {
 	out := map[string]int{}
 	for name, data := range files {
 		for _, l := range testFuncs {
-			if !l.file(name) {
+			if !l.file(name) || skips[l.lang] == nil {
 				continue
 			}
 			ms := l.re.FindAllSubmatchIndex(data, -1)
@@ -80,7 +86,7 @@ func testSkips(files map[string][]byte) map[string]int {
 				if l.byDir {
 					key = l.lang + " " + path.Dir(name) + " " + fn
 				}
-				out[key] += len(skipCalls[l.lang].FindAll(data[start:max(start, end)], -1))
+				out[key] += len(skips[l.lang].FindAll(data[start:max(start, end)], -1))
 			}
 		}
 	}
@@ -88,12 +94,20 @@ func testSkips(files map[string][]byte) map[string]int {
 }
 
 // attrStart returns where the attribute or annotation lines just before
-// the line of at begin: the lines that start with #[ or @.
+// the line of at begin: the lines that start with #[ or @, and a Rust
+// attribute of several lines, which ends in )].
 func attrStart(data []byte, at int) int {
+	// before returns the line before the one that starts at, with its start.
+	before := func(at int) (string, int) {
+		start := strings.LastIndexByte(string(data[:at-1]), '\n') + 1
+		return strings.TrimSpace(string(data[start : at-1])), start
+	}
 	start := strings.LastIndexByte(string(data[:at]), '\n') + 1
 	for start > 0 {
-		prev := strings.LastIndexByte(string(data[:start-1]), '\n') + 1
-		line := strings.TrimSpace(string(data[prev : start-1]))
+		line, prev := before(start)
+		for many := line == ")]"; many && prev > 0 && line != "" && !strings.HasPrefix(line, "#["); {
+			line, prev = before(prev)
+		}
 		if !strings.HasPrefix(line, "#[") && !strings.HasPrefix(line, "@") {
 			break
 		}
@@ -129,7 +143,9 @@ func testNames(files map[string][]byte) map[string]string {
 
 // checkTestsKept reports every test function that the commit base has and
 // the files do not: a change keeps every test, and one that replaces a
-// test keeps its name (CONTRIBUTING.md, "Tests").
+// test keeps its name (CONTRIBUTING.md, "Tests"). It reports a test that
+// skips where it did not, too; one that only some builds leave out may stay
+// when exceptions.toml lists it, which says where the test does run.
 func checkTestsKept(base string, files map[string][]byte) ([]string, error) {
 	list, err := git("ls-tree", "-r", "-z", "--name-only", base)
 	if err != nil {
@@ -152,6 +168,11 @@ func checkTestsKept(base string, files map[string][]byte) ([]string, error) {
 	}
 	had, have := testNames(old), testNames(files)
 	skipped, skips := testSkips(old), testSkips(files)
+	hadIf, haveIf := countSkips(old, skipsSomewhere), countSkips(files, skipsSomewhere)
+	listed, err := listedExceptions(files)
+	if err != nil {
+		return nil, err
+	}
 	baseList, _ := git("show", base+":"+removedTestsFile)
 	removed, problems := removedTests(files[removedTestsFile], []byte(baseList))
 	for key, file := range have {
@@ -168,6 +189,10 @@ func checkTestsKept(base string, files map[string][]byte) ([]string, error) {
 			}
 			problems = append(problems, fmt.Sprintf("%s: the %s test %s is gone; keep it, or keep its name for the test that replaces it", file, f[0], f[len(f)-1]))
 		} else if skips[key] > skipped[key] {
+			always := skips[key]-haveIf[key] > skipped[key]-hadIf[key]
+			if !always && listed[exceptionKey{"rust-ignore", have[key], f[len(f)-1]}] {
+				continue
+			}
 			problems = append(problems, fmt.Sprintf("%s: the %s test %s skips where it did not; a change keeps every test running", have[key], f[0], f[len(f)-1]))
 		}
 	}

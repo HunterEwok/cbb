@@ -99,6 +99,38 @@ review = 2027-06-01
 
 [[exception]]
 kind = "rust-ignore"
+file = "member/tests/cli_commands.rs"
+what = "paste_write_error"
+reason = "left out of macOS alone, which has no /dev/full"
+runs = "CI on Linux: the cbb (Rust) job (ci.yml)"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-ignore"
+file = "member/tests/cli_commands.rs"
+what = "update_settings_rootless"
+reason = "left out of all systems but Linux: an install without root is for Linux only"
+runs = "CI on Linux: the cbb (Rust) job (ci.yml)"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-ignore"
+file = "member/tests/cli_commands.rs"
+what = "update_from_a_mirror_that_does_not_answer"
+reason = "left out of all systems but Linux: an install without root is for Linux only"
+runs = "CI on Linux: the cbb (Rust) job (ci.yml)"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-ignore"
+file = "member/tests/cli_commands.rs"
+what = "update_auto_in_a_rootless_install"
+reason = "left out of all systems but Linux: an install without root is for Linux only"
+runs = "CI on Linux: the cbb (Rust) job (ci.yml)"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-ignore"
 file = "core/src/secret.rs"
 what = "timing_ct_eq"
 reason = "a timing measurement, which a shared runner would make flaky in a pull request"
