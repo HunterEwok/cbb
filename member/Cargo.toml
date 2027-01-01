@@ -151,3 +151,7 @@ ml-dsa = { workspace = true }
 # (tests/agent/x11.rs).
 [target.'cfg(any(target_os = "linux", target_os = "freebsd"))'.dev-dependencies]
 x11rb = { version = "0.14", features = ["xfixes", "xtest"] }
+
+# The other programs of a Windows session (tests/agent/windows.rs).
+[target.'cfg(windows)'.dev-dependencies]
+windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_System_DataExchange", "Win32_System_Memory", "Win32_System_Threading", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging"] }

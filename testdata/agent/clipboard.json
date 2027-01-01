@@ -1,0 +1,1218 @@
+{
+	"windows": {
+		"read": [
+			{
+				"name": "a text",
+				"formats": [
+					{
+						"format": "CF_UNICODETEXT",
+						"data": "aABpAAAA"
+					}
+				],
+				"marked": false,
+				"want": {
+					"text": "hi"
+				}
+			},
+			{
+				"name": "a text of two lines",
+				"formats": [
+					{
+						"format": "CF_UNICODETEXT",
+						"data": "YQANAAoAYgAAAA=="
+					}
+				],
+				"marked": false,
+				"want": {
+					"text": "a\nb"
+				}
+			},
+			{
+				"name": "a formatted text",
+				"formats": [
+					{
+						"format": "CF_UNICODETEXT",
+						"data": "aABpAAAA"
+					},
+					{
+						"format": "HTML Format",
+						"data": "VmVyc2lvbjowLjkNClN0YXJ0SFRNTDowMDAwMDAwMTA1DQpFbmRIVE1MOjAwMDAwMDAxODINClN0YXJ0RnJhZ21lbnQ6MDAwMDAwMDEzOQ0KRW5kRnJhZ21lbnQ6MDAwMDAwMDE0OA0KPGh0bWw+PGJvZHk+DQo8IS0tU3RhcnRGcmFnbWVudC0tPjxiPmhpPC9iPjwhLS1FbmRGcmFnbWVudC0tPg0KPC9ib2R5PjwvaHRtbD4A"
+					}
+				],
+				"marked": false,
+				"want": {
+					"text": "hi",
+					"html": "<b>hi</b>"
+				}
+			},
+			{
+				"name": "formatted text that does not say where it is",
+				"formats": [
+					{
+						"format": "CF_UNICODETEXT",
+						"data": "aABpAAAA"
+					},
+					{
+						"format": "HTML Format",
+						"data": "PGI+aGk8L2I+AA=="
+					}
+				],
+				"marked": false,
+				"want": {
+					"text": "hi"
+				}
+			},
+			{
+				"name": "files",
+				"formats": [
+					{
+						"format": "CF_HDROP",
+						"data": "FAAAAAAAAAAAAAAAAAAAAAEAAABDADoAXABVAHMAZQByAHMAXAB1AFwAcgBlAHAAbwByAHQALgBwAGQAZgAAAAAA"
+					}
+				],
+				"marked": false,
+				"want": {
+					"files": [
+						"C:\\Users\\u\\report.pdf"
+					]
+				}
+			},
+			{
+				"name": "files before their text",
+				"formats": [
+					{
+						"format": "CF_UNICODETEXT",
+						"data": "aABpAAAA"
+					},
+					{
+						"format": "CF_HDROP",
+						"data": "FAAAAAAAAAAAAAAAAAAAAAEAAABDADoAXABVAHMAZQByAHMAXAB1AFwAcgBlAHAAbwByAHQALgBwAGQAZgAAAAAA"
+					}
+				],
+				"marked": false,
+				"want": {
+					"files": [
+						"C:\\Users\\u\\report.pdf"
+					]
+				}
+			},
+			{
+				"name": "a text before its image",
+				"formats": [
+					{
+						"format": "CF_UNICODETEXT",
+						"data": "aABpAAAA"
+					},
+					{
+						"format": "PNG",
+						"data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGP4z8Dwn4Hh/38AD/kD/Wj/froAAAAASUVORK5CYII="
+					}
+				],
+				"marked": false,
+				"want": {
+					"text": "hi"
+				}
+			},
+			{
+				"name": "a PNG",
+				"formats": [
+					{
+						"format": "PNG",
+						"data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGP4z8Dwn4Hh/38AD/kD/Wj/froAAAAASUVORK5CYII="
+					}
+				],
+				"marked": false,
+				"want": {
+					"type": "image/png",
+					"data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGP4z8Dwn4Hh/38AD/kD/Wj/froAAAAASUVORK5CYII="
+				}
+			},
+			{
+				"name": "a GIF before its PNG",
+				"formats": [
+					{
+						"format": "PNG",
+						"data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGP4z8Dwn4Hh/38AD/kD/Wj/froAAAAASUVORK5CYII="
+					},
+					{
+						"format": "GIF",
+						"data": "R0lGODlhAgABAIEAAP8AAAAA/wAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAAgABAAAIBQABBAgIACH5BAEKAAIALAAAAAACAAEAgf8AAAAA/wAAAAAAAAgFAAMACAgAOw=="
+					}
+				],
+				"marked": false,
+				"want": {
+					"type": "image/gif",
+					"data": "R0lGODlhAgABAIEAAP8AAAAA/wAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAAgABAAAIBQABBAgIACH5BAEKAAIALAAAAAACAAEAgf8AAAAA/wAAAAAAAAgFAAMACAgAOw=="
+				}
+			},
+			{
+				"name": "a PNG before the bitmap",
+				"formats": [
+					{
+						"format": "CF_DIB",
+						"data": "KAAAAAIAAAABAAAAAQAgAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAA/wD/AAAA"
+					},
+					{
+						"format": "PNG",
+						"data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGP4z8Dwn4Hh/38AD/kD/Wj/froAAAAASUVORK5CYII="
+					}
+				],
+				"marked": false,
+				"want": {
+					"type": "image/png",
+					"data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGP4z8Dwn4Hh/38AD/kD/Wj/froAAAAASUVORK5CYII="
+				}
+			},
+			{
+				"name": "a bitmap",
+				"formats": [
+					{
+						"format": "CF_DIB",
+						"data": "KAAAAAIAAAABAAAAAQAgAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAA/wD/AAAA"
+					}
+				],
+				"marked": false,
+				"want": {
+					"type": "image/png",
+					"picture": {
+						"width": 2,
+						"height": 1,
+						"rgba": "/wAA/wAA//8="
+					}
+				}
+			},
+			{
+				"name": "a format of another program",
+				"formats": [
+					{
+						"format": "Rich Text Format",
+						"data": "e1xydGYxIGhpfQA="
+					}
+				],
+				"marked": false,
+				"want": null
+			},
+			{
+				"name": "nothing",
+				"formats": [],
+				"marked": false,
+				"want": null
+			},
+			{
+				"name": "a text, excluded",
+				"formats": [
+					{
+						"format": "CF_UNICODETEXT",
+						"data": "aABpAAAA"
+					},
+					{
+						"format": "ExcludeClipboardContentFromMonitorProcessing",
+						"data": "AA=="
+					}
+				],
+				"marked": true,
+				"want": {
+					"text": "hi"
+				}
+			},
+			{
+				"name": "a text that viewers ignore",
+				"formats": [
+					{
+						"format": "CF_UNICODETEXT",
+						"data": "aABpAAAA"
+					},
+					{
+						"format": "Clipboard Viewer Ignore",
+						"data": "AA=="
+					}
+				],
+				"marked": true,
+				"want": {
+					"text": "hi"
+				}
+			},
+			{
+				"name": "a text kept out of the history",
+				"formats": [
+					{
+						"format": "CF_UNICODETEXT",
+						"data": "aABpAAAA"
+					},
+					{
+						"format": "CanIncludeInClipboardHistory",
+						"data": "AAAAAA=="
+					}
+				],
+				"marked": true,
+				"want": {
+					"text": "hi"
+				}
+			},
+			{
+				"name": "a text let into the history",
+				"formats": [
+					{
+						"format": "CF_UNICODETEXT",
+						"data": "aABpAAAA"
+					},
+					{
+						"format": "CanIncludeInClipboardHistory",
+						"data": "AQAAAA=="
+					}
+				],
+				"marked": false,
+				"want": {
+					"text": "hi"
+				}
+			},
+			{
+				"name": "a text kept from other devices",
+				"formats": [
+					{
+						"format": "CF_UNICODETEXT",
+						"data": "aABpAAAA"
+					},
+					{
+						"format": "CanUploadToCloudClipboard",
+						"data": "AAAAAA=="
+					}
+				],
+				"marked": true,
+				"want": {
+					"text": "hi"
+				}
+			},
+			{
+				"name": "a text let to other devices",
+				"formats": [
+					{
+						"format": "CF_UNICODETEXT",
+						"data": "aABpAAAA"
+					},
+					{
+						"format": "CanUploadToCloudClipboard",
+						"data": "AQAAAA=="
+					}
+				],
+				"marked": false,
+				"want": {
+					"text": "hi"
+				}
+			},
+			{
+				"name": "a history mark that is no number",
+				"formats": [
+					{
+						"format": "CF_UNICODETEXT",
+						"data": "aABpAAAA"
+					},
+					{
+						"format": "CanIncludeInClipboardHistory",
+						"data": "AA=="
+					}
+				],
+				"marked": false,
+				"want": {
+					"text": "hi"
+				}
+			},
+			{
+				"name": "a formatted text, excluded: its text alone",
+				"formats": [
+					{
+						"format": "CF_UNICODETEXT",
+						"data": "aABpAAAA"
+					},
+					{
+						"format": "HTML Format",
+						"data": "VmVyc2lvbjowLjkNClN0YXJ0SFRNTDowMDAwMDAwMTA1DQpFbmRIVE1MOjAwMDAwMDAxODINClN0YXJ0RnJhZ21lbnQ6MDAwMDAwMDEzOQ0KRW5kRnJhZ21lbnQ6MDAwMDAwMDE0OA0KPGh0bWw+PGJvZHk+DQo8IS0tU3RhcnRGcmFnbWVudC0tPjxiPmhpPC9iPjwhLS1FbmRGcmFnbWVudC0tPg0KPC9ib2R5PjwvaHRtbD4A"
+					},
+					{
+						"format": "ExcludeClipboardContentFromMonitorProcessing",
+						"data": "AA=="
+					}
+				],
+				"marked": true,
+				"want": {
+					"text": "hi"
+				}
+			},
+			{
+				"name": "a PNG, excluded",
+				"formats": [
+					{
+						"format": "PNG",
+						"data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGP4z8Dwn4Hh/38AD/kD/Wj/froAAAAASUVORK5CYII="
+					},
+					{
+						"format": "ExcludeClipboardContentFromMonitorProcessing",
+						"data": "AA=="
+					}
+				],
+				"marked": true,
+				"want": {
+					"type": "image/png",
+					"data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGP4z8Dwn4Hh/38AD/kD/Wj/froAAAAASUVORK5CYII="
+				}
+			},
+			{
+				"name": "files, excluded",
+				"formats": [
+					{
+						"format": "CF_HDROP",
+						"data": "FAAAAAAAAAAAAAAAAAAAAAEAAABDADoAXABVAHMAZQByAHMAXAB1AFwAcgBlAHAAbwByAHQALgBwAGQAZgAAAAAA"
+					},
+					{
+						"format": "ExcludeClipboardContentFromMonitorProcessing",
+						"data": "AA=="
+					}
+				],
+				"marked": true,
+				"want": {
+					"files": [
+						"C:\\Users\\u\\report.pdf"
+					]
+				}
+			}
+		],
+		"write": [
+			{
+				"name": "a text",
+				"put": {
+					"text": "a\nb"
+				},
+				"formats": [
+					{
+						"format": "CF_UNICODETEXT",
+						"data": "YQANAAoAYgAAAA=="
+					}
+				],
+				"without": [
+					"ExcludeClipboardContentFromMonitorProcessing",
+					"Clipboard Viewer Ignore",
+					"CanIncludeInClipboardHistory",
+					"CanUploadToCloudClipboard",
+					"HTML Format",
+					"PNG"
+				]
+			},
+			{
+				"name": "a secret",
+				"put": {
+					"text": "hunter2",
+					"secret": true
+				},
+				"formats": [
+					{
+						"format": "CF_UNICODETEXT",
+						"data": "aAB1AG4AdABlAHIAMgAAAA=="
+					},
+					{
+						"format": "ExcludeClipboardContentFromMonitorProcessing",
+						"data": "AA=="
+					},
+					{
+						"format": "Clipboard Viewer Ignore",
+						"data": "AA=="
+					},
+					{
+						"format": "CanIncludeInClipboardHistory",
+						"data": "AAAAAA=="
+					},
+					{
+						"format": "CanUploadToCloudClipboard",
+						"data": "AAAAAA=="
+					}
+				],
+				"without": []
+			},
+			{
+				"name": "a formatted text",
+				"put": {
+					"text": "hi",
+					"html": "<b>hi</b>"
+				},
+				"formats": [
+					{
+						"format": "CF_UNICODETEXT",
+						"data": "aABpAAAA"
+					},
+					{
+						"format": "HTML Format"
+					}
+				],
+				"without": [
+					"ExcludeClipboardContentFromMonitorProcessing",
+					"Clipboard Viewer Ignore",
+					"CanIncludeInClipboardHistory",
+					"CanUploadToCloudClipboard"
+				]
+			},
+			{
+				"name": "files",
+				"put": {
+					"files": [
+						"C:\\Users\\u\\report.pdf",
+						"D:\\b"
+					]
+				},
+				"formats": [
+					{
+						"format": "CF_HDROP",
+						"data": "FAAAAAAAAAAAAAAAAAAAAAEAAABDADoAXABVAHMAZQByAHMAXAB1AFwAcgBlAHAAbwByAHQALgBwAGQAZgAAAEQAOgBcAGIAAAAAAA=="
+					},
+					{
+						"format": "Preferred DropEffect",
+						"data": "AQAAAA=="
+					}
+				],
+				"without": [
+					"ExcludeClipboardContentFromMonitorProcessing",
+					"Clipboard Viewer Ignore",
+					"CanIncludeInClipboardHistory",
+					"CanUploadToCloudClipboard",
+					"CF_UNICODETEXT"
+				]
+			},
+			{
+				"name": "a PNG",
+				"put": {
+					"type": "image/png",
+					"data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGP4z8Dwn4Hh/38AD/kD/Wj/froAAAAASUVORK5CYII="
+				},
+				"formats": [
+					{
+						"format": "PNG",
+						"data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGP4z8Dwn4Hh/38AD/kD/Wj/froAAAAASUVORK5CYII="
+					},
+					{
+						"format": "CF_DIBV5"
+					},
+					{
+						"format": "CF_DIB"
+					}
+				],
+				"without": [
+					"ExcludeClipboardContentFromMonitorProcessing",
+					"Clipboard Viewer Ignore",
+					"CanIncludeInClipboardHistory",
+					"CanUploadToCloudClipboard",
+					"GIF",
+					"CF_UNICODETEXT"
+				]
+			},
+			{
+				"name": "a PNG with its text",
+				"put": {
+					"type": "image/png",
+					"data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGP4z8Dwn4Hh/38AD/kD/Wj/froAAAAASUVORK5CYII=",
+					"text": "alt"
+				},
+				"formats": [
+					{
+						"format": "PNG",
+						"data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGP4z8Dwn4Hh/38AD/kD/Wj/froAAAAASUVORK5CYII="
+					},
+					{
+						"format": "CF_DIBV5"
+					},
+					{
+						"format": "CF_UNICODETEXT",
+						"data": "YQBsAHQAAAA="
+					}
+				],
+				"without": [
+					"GIF"
+				]
+			},
+			{
+				"name": "a GIF",
+				"put": {
+					"type": "image/gif",
+					"data": "R0lGODlhAgABAIEAAP8AAAAA/wAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAAgABAAAIBQABBAgIACH5BAEKAAIALAAAAAACAAEAgf8AAAAA/wAAAAAAAAgFAAMACAgAOw=="
+				},
+				"formats": [
+					{
+						"format": "GIF",
+						"data": "R0lGODlhAgABAIEAAP8AAAAA/wAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAAgABAAAIBQABBAgIACH5BAEKAAIALAAAAAACAAEAgf8AAAAA/wAAAAAAAAgFAAMACAgAOw=="
+					},
+					{
+						"format": "PNG"
+					},
+					{
+						"format": "CF_DIBV5"
+					}
+				],
+				"without": [
+					"CF_UNICODETEXT"
+				]
+			},
+			{
+				"name": "a JPEG",
+				"put": {
+					"type": "image/jpeg",
+					"data": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAIBAQEBAQIBAQECAgICAgQDAgICAgUEBAMEBgUGBgYFBgYGBwkIBgcJBwYGCAsICQoKCgoKBggLDAsKDAkKCgr/2wBDAQICAgICAgUDAwUKBwYHCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgr/wAARCAAIAAgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD4vooor+Uz/fw//9k="
+				},
+				"formats": [
+					{
+						"format": "PNG"
+					},
+					{
+						"format": "CF_DIBV5"
+					}
+				],
+				"without": [
+					"GIF",
+					"CF_UNICODETEXT"
+				]
+			}
+		]
+	},
+	"mac": {
+		"read": [
+			{
+				"name": "a text",
+				"formats": [
+					{
+						"format": "public.utf8-plain-text",
+						"data": "aGk="
+					}
+				],
+				"marked": false,
+				"want": {
+					"text": "hi"
+				},
+				"remote": false
+			},
+			{
+				"name": "a text with a NUL and letters of two alphabets",
+				"formats": [
+					{
+						"format": "public.utf8-plain-text",
+						"data": "0L/RgNC40LLQtdGCIPCfmIAAeA=="
+					}
+				],
+				"marked": false,
+				"want": {
+					"text": "\u043f\u0440\u0438\u0432\u0435\u0442 \ud83d\ude00\u0000x"
+				},
+				"remote": false
+			},
+			{
+				"name": "a formatted text",
+				"formats": [
+					{
+						"format": "public.utf8-plain-text",
+						"data": "aGk="
+					},
+					{
+						"format": "public.html",
+						"data": "PGI+aGk8L2I+"
+					}
+				],
+				"marked": false,
+				"want": {
+					"text": "hi",
+					"html": "<b>hi</b>"
+				},
+				"remote": false
+			},
+			{
+				"name": "a file",
+				"formats": [
+					{
+						"format": "public.file-url",
+						"data": "ZmlsZTovLy9wcml2YXRlL3RtcC9yZXBvcnQlMjAxLnBkZg=="
+					}
+				],
+				"marked": false,
+				"want": {
+					"files": [
+						"/private/tmp/report 1.pdf"
+					]
+				},
+				"remote": false
+			},
+			{
+				"name": "a file before its name and its icon",
+				"formats": [
+					{
+						"format": "public.file-url",
+						"data": "ZmlsZTovLy9wcml2YXRlL3RtcC9yZXBvcnQlMjAxLnBkZg=="
+					},
+					{
+						"format": "public.utf8-plain-text",
+						"data": "cmVwb3J0IDEucGRm"
+					},
+					{
+						"format": "public.png",
+						"data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGP4z8Dwn4Hh/38AD/kD/Wj/froAAAAASUVORK5CYII="
+					}
+				],
+				"marked": false,
+				"want": {
+					"files": [
+						"/private/tmp/report 1.pdf"
+					]
+				},
+				"remote": false
+			},
+			{
+				"name": "a link to a page is no file",
+				"formats": [
+					{
+						"format": "public.url",
+						"data": "aHR0cHM6Ly9leGFtcGxlLmNvbS8="
+					},
+					{
+						"format": "public.utf8-plain-text",
+						"data": "aHR0cHM6Ly9leGFtcGxlLmNvbS8="
+					}
+				],
+				"marked": false,
+				"want": {
+					"text": "https://example.com/"
+				},
+				"remote": false
+			},
+			{
+				"name": "a text before its image",
+				"formats": [
+					{
+						"format": "public.utf8-plain-text",
+						"data": "aGk="
+					},
+					{
+						"format": "public.png",
+						"data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGP4z8Dwn4Hh/38AD/kD/Wj/froAAAAASUVORK5CYII="
+					}
+				],
+				"marked": false,
+				"want": {
+					"text": "hi"
+				},
+				"remote": false
+			},
+			{
+				"name": "a PNG",
+				"formats": [
+					{
+						"format": "public.png",
+						"data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGP4z8Dwn4Hh/38AD/kD/Wj/froAAAAASUVORK5CYII="
+					}
+				],
+				"marked": false,
+				"want": {
+					"type": "image/png",
+					"data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGP4z8Dwn4Hh/38AD/kD/Wj/froAAAAASUVORK5CYII="
+				},
+				"remote": false
+			},
+			{
+				"name": "a GIF before the rest",
+				"formats": [
+					{
+						"format": "public.tiff",
+						"data": "SUkqAAgAAAAKAAABBAABAAAAAgAAAAEBBAABAAAAAQAAAAIBAwADAAAAhgAAAAMBAwABAAAAAQAAAAYBAwABAAAAAgAAABEBBAABAAAAjAAAABUBAwABAAAAAwAAABYBBAABAAAAAQAAABcBBAABAAAABgAAABwBAwABAAAAAQAAAAAAAAAIAAgACAD/AAD/AAA="
+					},
+					{
+						"format": "public.png",
+						"data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGP4z8Dwn4Hh/38AD/kD/Wj/froAAAAASUVORK5CYII="
+					},
+					{
+						"format": "com.compuserve.gif",
+						"data": "R0lGODlhAgABAIEAAP8AAAAA/wAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAAgABAAAIBQABBAgIACH5BAEKAAIALAAAAAACAAEAgf8AAAAA/wAAAAAAAAgFAAMACAgAOw=="
+					}
+				],
+				"marked": false,
+				"want": {
+					"type": "image/gif",
+					"data": "R0lGODlhAgABAIEAAP8AAAAA/wAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAAgABAAAIBQABBAgIACH5BAEKAAIALAAAAAACAAEAgf8AAAAA/wAAAAAAAAgFAAMACAgAOw=="
+				},
+				"remote": false
+			},
+			{
+				"name": "a PNG before a JPEG and a TIFF",
+				"formats": [
+					{
+						"format": "public.tiff",
+						"data": "SUkqAAgAAAAKAAABBAABAAAAAgAAAAEBBAABAAAAAQAAAAIBAwADAAAAhgAAAAMBAwABAAAAAQAAAAYBAwABAAAAAgAAABEBBAABAAAAjAAAABUBAwABAAAAAwAAABYBBAABAAAAAQAAABcBBAABAAAABgAAABwBAwABAAAAAQAAAAAAAAAIAAgACAD/AAD/AAA="
+					},
+					{
+						"format": "public.jpeg",
+						"data": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAIBAQEBAQIBAQECAgICAgQDAgICAgUEBAMEBgUGBgYFBgYGBwkIBgcJBwYGCAsICQoKCgoKBggLDAsKDAkKCgr/2wBDAQICAgICAgUDAwUKBwYHCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgr/wAARCAAIAAgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD4vooor+Uz/fw//9k="
+					},
+					{
+						"format": "public.png",
+						"data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGP4z8Dwn4Hh/38AD/kD/Wj/froAAAAASUVORK5CYII="
+					}
+				],
+				"marked": false,
+				"want": {
+					"type": "image/png",
+					"data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGP4z8Dwn4Hh/38AD/kD/Wj/froAAAAASUVORK5CYII="
+				},
+				"remote": false
+			},
+			{
+				"name": "a JPEG before a TIFF",
+				"formats": [
+					{
+						"format": "public.tiff",
+						"data": "SUkqAAgAAAAKAAABBAABAAAAAgAAAAEBBAABAAAAAQAAAAIBAwADAAAAhgAAAAMBAwABAAAAAQAAAAYBAwABAAAAAgAAABEBBAABAAAAjAAAABUBAwABAAAAAwAAABYBBAABAAAAAQAAABcBBAABAAAABgAAABwBAwABAAAAAQAAAAAAAAAIAAgACAD/AAD/AAA="
+					},
+					{
+						"format": "public.jpeg",
+						"data": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAIBAQEBAQIBAQECAgICAgQDAgICAgUEBAMEBgUGBgYFBgYGBwkIBgcJBwYGCAsICQoKCgoKBggLDAsKDAkKCgr/2wBDAQICAgICAgUDAwUKBwYHCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgr/wAARCAAIAAgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD4vooor+Uz/fw//9k="
+					}
+				],
+				"marked": false,
+				"want": {
+					"type": "image/jpeg",
+					"data": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAIBAQEBAQIBAQECAgICAgQDAgICAgUEBAMEBgUGBgYFBgYGBwkIBgcJBwYGCAsICQoKCgoKBggLDAsKDAkKCgr/2wBDAQICAgICAgUDAwUKBwYHCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgr/wAARCAAIAAgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD4vooor+Uz/fw//9k="
+				},
+				"remote": false
+			},
+			{
+				"name": "a TIFF",
+				"formats": [
+					{
+						"format": "public.tiff",
+						"data": "SUkqAAgAAAAKAAABBAABAAAAAgAAAAEBBAABAAAAAQAAAAIBAwADAAAAhgAAAAMBAwABAAAAAQAAAAYBAwABAAAAAgAAABEBBAABAAAAjAAAABUBAwABAAAAAwAAABYBBAABAAAAAQAAABcBBAABAAAABgAAABwBAwABAAAAAQAAAAAAAAAIAAgACAD/AAD/AAA="
+					}
+				],
+				"marked": false,
+				"want": {
+					"type": "image/png",
+					"picture": {
+						"width": 2,
+						"height": 1,
+						"rgba": "/wAA//8AAP8=",
+						"near": true
+					}
+				},
+				"remote": false
+			},
+			{
+				"name": "a type of another program",
+				"formats": [
+					{
+						"format": "com.example.private",
+						"data": "eA=="
+					}
+				],
+				"marked": false,
+				"want": null,
+				"remote": false
+			},
+			{
+				"name": "nothing",
+				"formats": [],
+				"marked": false,
+				"want": null,
+				"remote": false
+			},
+			{
+				"name": "a text from another Apple device",
+				"formats": [
+					{
+						"format": "public.utf8-plain-text",
+						"data": "aGk="
+					},
+					{
+						"format": "com.apple.is-remote-clipboard",
+						"data": ""
+					}
+				],
+				"marked": false,
+				"want": {
+					"text": "hi"
+				},
+				"remote": true
+			},
+			{
+				"name": "an image from another Apple device",
+				"formats": [
+					{
+						"format": "public.png",
+						"data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGP4z8Dwn4Hh/38AD/kD/Wj/froAAAAASUVORK5CYII="
+					},
+					{
+						"format": "com.apple.is-remote-clipboard",
+						"data": ""
+					}
+				],
+				"marked": false,
+				"want": {
+					"type": "image/png",
+					"data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGP4z8Dwn4Hh/38AD/kD/Wj/froAAAAASUVORK5CYII="
+				},
+				"remote": true
+			},
+			{
+				"name": "a formatted text, concealed: its text alone",
+				"formats": [
+					{
+						"format": "public.utf8-plain-text",
+						"data": "aGk="
+					},
+					{
+						"format": "public.html",
+						"data": "PGI+aGk8L2I+"
+					},
+					{
+						"format": "org.nspasteboard.ConcealedType",
+						"data": ""
+					}
+				],
+				"marked": true,
+				"want": {
+					"text": "hi"
+				},
+				"remote": false
+			},
+			{
+				"name": "a PNG, concealed",
+				"formats": [
+					{
+						"format": "public.png",
+						"data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGP4z8Dwn4Hh/38AD/kD/Wj/froAAAAASUVORK5CYII="
+					},
+					{
+						"format": "org.nspasteboard.ConcealedType",
+						"data": ""
+					}
+				],
+				"marked": true,
+				"want": {
+					"type": "image/png",
+					"data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGP4z8Dwn4Hh/38AD/kD/Wj/froAAAAASUVORK5CYII="
+				},
+				"remote": false
+			},
+			{
+				"name": "a file, concealed",
+				"formats": [
+					{
+						"format": "public.file-url",
+						"data": "ZmlsZTovLy9wcml2YXRlL3RtcC9yZXBvcnQlMjAxLnBkZg=="
+					},
+					{
+						"format": "org.nspasteboard.ConcealedType",
+						"data": ""
+					}
+				],
+				"marked": true,
+				"want": {
+					"files": [
+						"/private/tmp/report 1.pdf"
+					]
+				},
+				"remote": false
+			},
+			{
+				"name": "a text marked org.nspasteboard.ConcealedType",
+				"formats": [
+					{
+						"format": "public.utf8-plain-text",
+						"data": "aGk="
+					},
+					{
+						"format": "org.nspasteboard.ConcealedType",
+						"data": ""
+					}
+				],
+				"marked": true,
+				"want": {
+					"text": "hi"
+				},
+				"remote": false
+			},
+			{
+				"name": "a text marked org.nspasteboard.TransientType",
+				"formats": [
+					{
+						"format": "public.utf8-plain-text",
+						"data": "aGk="
+					},
+					{
+						"format": "org.nspasteboard.TransientType",
+						"data": ""
+					}
+				],
+				"marked": true,
+				"want": {
+					"text": "hi"
+				},
+				"remote": false
+			},
+			{
+				"name": "a text marked org.nspasteboard.AutoGeneratedType",
+				"formats": [
+					{
+						"format": "public.utf8-plain-text",
+						"data": "aGk="
+					},
+					{
+						"format": "org.nspasteboard.AutoGeneratedType",
+						"data": ""
+					}
+				],
+				"marked": true,
+				"want": {
+					"text": "hi"
+				},
+				"remote": false
+			},
+			{
+				"name": "a text marked de.petermaurer.TransientPasteboardType",
+				"formats": [
+					{
+						"format": "public.utf8-plain-text",
+						"data": "aGk="
+					},
+					{
+						"format": "de.petermaurer.TransientPasteboardType",
+						"data": ""
+					}
+				],
+				"marked": true,
+				"want": {
+					"text": "hi"
+				},
+				"remote": false
+			},
+			{
+				"name": "a text marked com.typeit4me.clipping",
+				"formats": [
+					{
+						"format": "public.utf8-plain-text",
+						"data": "aGk="
+					},
+					{
+						"format": "com.typeit4me.clipping",
+						"data": ""
+					}
+				],
+				"marked": true,
+				"want": {
+					"text": "hi"
+				},
+				"remote": false
+			},
+			{
+				"name": "a text marked Pasteboard generator type",
+				"formats": [
+					{
+						"format": "public.utf8-plain-text",
+						"data": "aGk="
+					},
+					{
+						"format": "Pasteboard generator type",
+						"data": ""
+					}
+				],
+				"marked": true,
+				"want": {
+					"text": "hi"
+				},
+				"remote": false
+			},
+			{
+				"name": "a text marked com.agilebits.onepassword",
+				"formats": [
+					{
+						"format": "public.utf8-plain-text",
+						"data": "aGk="
+					},
+					{
+						"format": "com.agilebits.onepassword",
+						"data": ""
+					}
+				],
+				"marked": true,
+				"want": {
+					"text": "hi"
+				},
+				"remote": false
+			},
+			{
+				"name": "a text marked net.antelle.keeweb",
+				"formats": [
+					{
+						"format": "public.utf8-plain-text",
+						"data": "aGk="
+					},
+					{
+						"format": "net.antelle.keeweb",
+						"data": ""
+					}
+				],
+				"marked": true,
+				"want": {
+					"text": "hi"
+				},
+				"remote": false
+			}
+		],
+		"write": [
+			{
+				"name": "a text",
+				"put": {
+					"text": "a\nb"
+				},
+				"formats": [
+					{
+						"format": "public.utf8-plain-text",
+						"data": "YQpi"
+					}
+				],
+				"without": [
+					"org.nspasteboard.ConcealedType",
+					"public.html",
+					"public.png"
+				]
+			},
+			{
+				"name": "a secret",
+				"put": {
+					"text": "hunter2",
+					"secret": true
+				},
+				"formats": [
+					{
+						"format": "public.utf8-plain-text",
+						"data": "aHVudGVyMg=="
+					},
+					{
+						"format": "org.nspasteboard.ConcealedType",
+						"data": ""
+					}
+				],
+				"without": []
+			},
+			{
+				"name": "a formatted text",
+				"put": {
+					"text": "hi",
+					"html": "<b>hi</b>"
+				},
+				"formats": [
+					{
+						"format": "public.utf8-plain-text",
+						"data": "aGk="
+					},
+					{
+						"format": "public.html",
+						"data": "PGI+aGk8L2I+"
+					}
+				],
+				"without": [
+					"org.nspasteboard.ConcealedType"
+				]
+			},
+			{
+				"name": "a file",
+				"put": {
+					"files": [
+						"/private/tmp/report 1.pdf"
+					]
+				},
+				"formats": [
+					{
+						"format": "public.file-url",
+						"data": "ZmlsZTovLy9wcml2YXRlL3RtcC9yZXBvcnQlMjAxLnBkZg=="
+					}
+				],
+				"without": [
+					"org.nspasteboard.ConcealedType"
+				]
+			},
+			{
+				"name": "a PNG",
+				"put": {
+					"type": "image/png",
+					"data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGP4z8Dwn4Hh/38AD/kD/Wj/froAAAAASUVORK5CYII="
+				},
+				"formats": [
+					{
+						"format": "public.png",
+						"data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGP4z8Dwn4Hh/38AD/kD/Wj/froAAAAASUVORK5CYII="
+					},
+					{
+						"format": "public.tiff"
+					}
+				],
+				"without": [
+					"org.nspasteboard.ConcealedType",
+					"public.utf8-plain-text"
+				]
+			},
+			{
+				"name": "a PNG with its text",
+				"put": {
+					"type": "image/png",
+					"data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGP4z8Dwn4Hh/38AD/kD/Wj/froAAAAASUVORK5CYII=",
+					"text": "alt"
+				},
+				"formats": [
+					{
+						"format": "public.png",
+						"data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGP4z8Dwn4Hh/38AD/kD/Wj/froAAAAASUVORK5CYII="
+					},
+					{
+						"format": "public.tiff"
+					},
+					{
+						"format": "public.utf8-plain-text",
+						"data": "YWx0"
+					}
+				],
+				"without": []
+			},
+			{
+				"name": "a JPEG",
+				"put": {
+					"type": "image/jpeg",
+					"data": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAIBAQEBAQIBAQECAgICAgQDAgICAgUEBAMEBgUGBgYFBgYGBwkIBgcJBwYGCAsICQoKCgoKBggLDAsKDAkKCgr/2wBDAQICAgICAgUDAwUKBwYHCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgr/wAARCAAIAAgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD4vooor+Uz/fw//9k="
+				},
+				"formats": [
+					{
+						"format": "public.jpeg",
+						"data": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAIBAQEBAQIBAQECAgICAgQDAgICAgUEBAMEBgUGBgYFBgYGBwkIBgcJBwYGCAsICQoKCgoKBggLDAsKDAkKCgr/2wBDAQICAgICAgUDAwUKBwYHCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgr/wAARCAAIAAgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD4vooor+Uz/fw//9k="
+					},
+					{
+						"format": "public.tiff"
+					}
+				],
+				"without": [
+					"public.png",
+					"public.utf8-plain-text"
+				]
+			},
+			{
+				"name": "a GIF",
+				"put": {
+					"type": "image/gif",
+					"data": "R0lGODlhAgABAIEAAP8AAAAA/wAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAAgABAAAIBQABBAgIACH5BAEKAAIALAAAAAACAAEAgf8AAAAA/wAAAAAAAAgFAAMACAgAOw=="
+				},
+				"formats": [
+					{
+						"format": "com.compuserve.gif",
+						"data": "R0lGODlhAgABAIEAAP8AAAAA/wAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAAgABAAAIBQABBAgIACH5BAEKAAIALAAAAAACAAEAgf8AAAAA/wAAAAAAAAgFAAMACAgAOw=="
+					},
+					{
+						"format": "public.png"
+					},
+					{
+						"format": "public.tiff"
+					}
+				],
+				"without": [
+					"public.utf8-plain-text"
+				]
+			}
+		]
+	}
+}

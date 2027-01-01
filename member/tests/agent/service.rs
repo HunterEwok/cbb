@@ -9,14 +9,17 @@
 use std::collections::VecDeque;
 use std::io::BufReader;
 use std::net::Shutdown;
-use std::os::unix::net::{UnixListener, UnixStream};
+#[cfg(unix)]
+use std::os::unix::net::UnixListener;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 
-use crate::common::{Msg, read, send};
+#[cfg(windows)]
+use crate::common::UnixListener;
+use crate::common::{Msg, UnixStream, read, send};
 
 /// How long a step of the agent may take: only a failing test waits so long.
 pub const LIMIT: Duration = Duration::from_secs(30);

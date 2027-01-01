@@ -7,14 +7,15 @@
 
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
 use crate::common::cbb;
-use crate::service::{LIMIT, Service};
+use crate::program::terminate;
+pub use crate::program::{Agent, names, until};
+use crate::service::Service;
 
 static NEXT: AtomicUsize = AtomicUsize::new(0);
 
@@ -162,26 +163,7 @@ impl Session {
 
     /// Starts cbb agent.
     pub fn agent(&self) -> Agent {
-        let mut child = self
-            .command(cbb())
-            .arg("-socket")
-            .arg(&self.service.socket)
-            .arg("agent")
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::piped())
-            .spawn()
-            .unwrap();
-        let log = Arc::new(Log::default());
-        let (to, from) = (log.clone(), child.stderr.take().unwrap());
-        std::thread::spawn(move || {
-            for line in BufReader::new(from).lines() {
-                let Ok(line) = line else { break };
-                to.text.lock().unwrap().push_str(&(line + "\n"));
-                to.grew.notify_all();
-            }
-        });
-        Agent { child, log }
+        Agent::start(self.command(cbb()), &self.service)
     }
 }
 
@@ -202,81 +184,6 @@ impl Drop for Session {
     fn drop(&mut self) {
         if !std::thread::panicking() {
             let _ = std::fs::remove_dir_all(&self.dir);
-        }
-    }
-}
-
-#[derive(Default)]
-struct Log {
-    text: Mutex<String>,
-    grew: Condvar,
-}
-
-/// A running cbb agent, killed when dropped.
-pub struct Agent {
-    child: Child,
-    log: Arc<Log>,
-}
-
-impl Agent {
-    pub fn log(&self) -> String {
-        self.log.text.lock().unwrap().clone()
-    }
-
-    /// Waits until the agent's log says text.
-    pub fn says(&self, text: &str) {
-        let until = Instant::now() + LIMIT;
-        let mut log = self.log.text.lock().unwrap();
-        while !log.contains(text) {
-            let Some(left) = until.checked_duration_since(Instant::now()) else {
-                drop(log); // the log is shown as the agent goes
-                panic!("the agent's log lacks {text:?}");
-            };
-            log = self.log.grew.wait_timeout(log, left).unwrap().0;
-        }
-    }
-
-    /// Waits until the agent ends, and returns how it did.
-    pub fn end(&mut self) -> ExitStatus {
-        self.end_within(LIMIT).unwrap_or_else(|| panic!("the agent goes on:\n{}", self.log()))
-    }
-
-    pub fn end_within(&mut self, limit: Duration) -> Option<ExitStatus> {
-        let until = Instant::now() + limit;
-        loop {
-            if let Some(s) = self.child.try_wait().unwrap() {
-                return Some(s);
-            }
-            if Instant::now() > until {
-                return None;
-            }
-            std::thread::sleep(Duration::from_millis(20));
-        }
-    }
-
-    /// Asks the agent to stop, as systemd does at the end of a session.
-    pub fn terminate(&self) {
-        assert!(terminate(&self.child));
-    }
-}
-
-/// Asks a program to end; false if it cannot be asked.
-fn terminate(child: &Child) -> bool {
-    Command::new("kill").args(["-TERM", &child.id().to_string()]).status().is_ok_and(|s| s.success())
-}
-
-impl Drop for Agent {
-    fn drop(&mut self) {
-        // A coverage build writes its profile only when it ends by itself.
-        if self.end_within(Duration::ZERO).is_none() {
-            self.terminate();
-        }
-        if self.end_within(Duration::from_secs(5)).is_none() {
-            let _ = self.child.kill();
-            let _ = self.child.wait();
-        }
-        if std::thread::panicking() {
-            eprintln!("the agent's log:\n{}", self.log());
         }
     }
 }
@@ -310,27 +217,5 @@ impl Drop for Server {
         }
         let _ = self.child.kill();
         let _ = self.child.wait();
-    }
-}
-
-/// The names of what is in dir, sorted; none when it is not there.
-pub fn names(dir: &Path) -> Vec<String> {
-    let mut all: Vec<String> = std::fs::read_dir(dir)
-        .map(|d| d.map(|e| e.unwrap().file_name().into_string().unwrap()).collect())
-        .unwrap_or_default();
-    all.sort();
-    all
-}
-
-/// Waits until get gives something: for what the agent leaves in files,
-/// which says nothing when it is there.
-pub fn until<T>(what: &str, mut get: impl FnMut() -> Option<T>) -> T {
-    let end = Instant::now() + LIMIT;
-    loop {
-        if let Some(v) = get() {
-            return v;
-        }
-        assert!(Instant::now() < end, "timed out: {what}");
-        std::thread::sleep(Duration::from_millis(20));
     }
 }
