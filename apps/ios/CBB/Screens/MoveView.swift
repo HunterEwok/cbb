@@ -109,7 +109,7 @@ struct MoveView: View {
                     .listRowInsets(EdgeInsets())
                 }
                 RecoveryKeyField($typed)
-                button(sheet, fits: !typed.isEmpty) { Text("Continue") } with: {
+                button(sheet, fits: !typed.isEmpty) { Text.hairSpaced(Text("Continue")) } with: {
                     var s = Cbb_Api_V1_ProcessAnswer.Sheet()
                     s.text = typed.text
                     return .sheet(s)
