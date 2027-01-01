@@ -68,6 +68,66 @@ fn gives_the_clipboard_back() {
     assert!(c.targets("CLIPBOARD").contains(&SECRET.to_string()), "the secret lost its mark");
 }
 
+/// Whatever the clipboard held is there again after a paste: an image, a
+/// formatted text, files.
+#[test]
+fn gives_back_more_than_a_text() {
+    let (s, _x, _a, mut w) = linked();
+    let (c, f) = (Client::new(&s), Field::new(&s));
+    std::fs::write(s.dir.join("a b"), b"hi").unwrap();
+    let uri = format!("file://{}/a%20b\r\n", s.dir.display());
+    let photo = crate::media::noise(700_000);
+    let mut pasted = String::new();
+    for (i, types) in [
+        vec![("image/png", &photo[..])],
+        vec![("image/jpeg", b"jpeg")],
+        vec![("text/html", b"<b>x</b>"), ("UTF8_STRING", b"x")],
+        vec![("text/uri-list", uri.as_bytes())],
+    ]
+    .iter()
+    .enumerate()
+    {
+        let _own = Offer { pieces: 100_000, ..Offer::of(types) }.own(&s);
+        s.service.next("copied_media").take();
+        let text = format!("paste {i} ");
+        went_in(&w.inject(json!({"seq": i + 1, "method": "paste"}), &text));
+        pasted += &text;
+        f.holds(&pasted);
+        for (typ, data) in types {
+            until(&format!("{typ} is back"), || (c.get("CLIPBOARD", typ).as_deref() == Some(*data)).then_some(()));
+        }
+        if types.len() == 1 {
+            let text = c.get("CLIPBOARD", "UTF8_STRING");
+            assert!(
+                text.as_deref() != Some(b"") && text.as_deref() != Some(format!("paste {i} ").as_bytes()),
+                "{text:?}"
+            );
+        }
+    }
+    assert!(s.service.next_within("copied_media", Duration::from_millis(300)).is_none(), "the way back is no copy");
+}
+
+/// What cannot be had back leaves the pasted text, and the log says why;
+/// a secret goes all the same.
+#[test]
+fn says_what_it_cannot_give_back() {
+    let (s, _x, a, mut w) = linked();
+    let (c, f) = (Client::new(&s), Field::new(&s));
+    let refuses = || Offer { refuses: vec!["image/png".into()], ..Offer::default() }.own(&s);
+    let asked = refuses();
+    while asked.recv().unwrap() != "image/png" {}
+    let before = a.log();
+    went_in(&w.inject(json!({"seq": 1, "method": "paste"}), "a text "));
+    f.holds("a text ");
+    c.holds("a text ");
+    assert_ne!(a.log(), before, "the log must say why the clipboard is not as it was");
+    let asked = refuses();
+    while asked.recv().unwrap() != "image/png" {}
+    went_in(&w.inject(json!({"seq": 2, "method": "paste", "kind": "secret"}), "a secret"));
+    f.holds("a text a secret");
+    c.holds_nothing();
+}
+
 /// What the person copies while a paste goes in stays on the clipboard.
 #[test]
 fn leaves_what_the_person_copied_meanwhile() {

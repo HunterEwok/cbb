@@ -5,7 +5,7 @@
 //! a desktop and nothing of the one that runs the tests, a loginctl that
 //! says what the test sets, and the service that the test plays.
 
-use std::io::{BufRead, BufReader, Read, Write};
+use std::io::{BufRead, BufReader, Write};
 use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitStatus, Stdio};
@@ -263,15 +263,10 @@ impl Server {
     pub fn start(command: &mut Command) -> (Server, String) {
         let mut child =
             command.stdin(Stdio::null()).stdout(Stdio::piped()).spawn().unwrap_or_else(|e| panic!("{command:?}: {e}"));
-        let mut line = Vec::new();
-        for b in child.stdout.take().unwrap().bytes() {
-            match b.unwrap() {
-                b'\n' => break,
-                b => line.push(b),
-            }
-        }
-        assert!(!line.is_empty(), "{command:?} ended before it was ready");
-        (Server { child }, String::from_utf8(line).unwrap())
+        let mut line = String::new();
+        BufReader::new(child.stdout.take().unwrap()).read_line(&mut line).unwrap();
+        assert!(line.ends_with('\n'), "{command:?} ended before it was ready");
+        (Server { child }, line.trim_end().into())
     }
 }
 

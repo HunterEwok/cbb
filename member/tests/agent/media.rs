@@ -209,6 +209,42 @@ fn says_why_a_copy_does_not_go() {
     assert_eq!(w.expect("copied").payload, b"the next");
 }
 
+/// A marked copy stays here, whatever it holds.
+#[test]
+fn a_marked_copy_stays_here() {
+    let (s, _x, _a, mut w) = linked();
+    let uri = format!("file://{}", s.dir.join("locked").display());
+    let uri = uri.as_bytes();
+    for types in [
+        vec![("image/png", &b"png"[..])],
+        vec![("image/jpeg", b"jpeg")],
+        vec![("image/gif", b"gif")],
+        vec![("text/uri-list", uri)],
+        vec![("x-special/gnome-copied-files", uri)],
+        vec![("text/uri-list", uri), ("UTF8_STRING", b"/locked")],
+        vec![("text/html", b"<b>x</b>"), ("UTF8_STRING", b"x")],
+        vec![("UTF8_STRING", b"x")],
+    ] {
+        for hint in [&b"secret"[..], b""] {
+            let mut marked = types.clone();
+            marked.push((SECRET, hint));
+            let _own = Offer::of(&marked).own(&s);
+            // The service may hear what the clipboard holds, never of a copy.
+            std::thread::sleep(Duration::from_millis(100));
+            let _next = Offer::text("the next").own(&s);
+            loop {
+                let m = w.read().unwrap();
+                if m.s("op") == "copied" {
+                    assert_eq!(m.payload, b"the next", "{marked:?}");
+                    break;
+                }
+                assert_eq!((m.s("op"), m.s("kind")), ("clipboard", "secret"), "{marked:?}");
+            }
+            assert!(s.service.next_within("copied_media", Duration::ZERO).is_none(), "{marked:?}");
+        }
+    }
+}
+
 /// A newer copy stops the one on its way.
 #[test]
 fn a_newer_copy_stops_the_one_on_its_way() {
@@ -369,8 +405,11 @@ fn falls_back_to_the_text_of_a_copy() {
     assert_eq!(c.get("CLIPBOARD", "UTF8_STRING").unwrap(), b"broken off");
 }
 
+/// The parts of a copy, each with its bytes.
+type Parts = Vec<(Value, &'static [u8])>;
+
 /// Copies of files that must not be saved.
-fn refused_files() -> Vec<(&'static str, Vec<(Value, &'static [u8])>)> {
+fn refused_files() -> Vec<(&'static str, Parts)> {
     vec![
         ("a path out of the folder", vec![(file("../x", b"1"), &b"1"[..])]),
         ("a path from the root", vec![(file("/x", b"1"), b"1")]),

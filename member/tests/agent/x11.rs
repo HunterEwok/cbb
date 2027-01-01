@@ -140,7 +140,7 @@ impl Client {
     pub fn targets(&self, selection: &str) -> Vec<String> {
         let Some((_, typ, data)) = self.convert(selection, "TARGETS", Some("CBB_TEST")) else { return Vec::new() };
         assert_eq!(typ, "ATOM");
-        data.chunks_exact(4).map(|c| self.name(u32::from_ne_bytes(c.try_into().unwrap()))).collect()
+        data.as_chunks().0.iter().map(|c| self.name(u32::from_ne_bytes(*c))).collect()
     }
 
     /// Reads a property and deletes it, which asks for the next piece.
