@@ -123,6 +123,18 @@ final class AppRequestsTests: XCTestCase {
         XCTAssertEqual(engine.requests.count, 0)
     }
 
+    /// The engine asked one server: a redirect brings its request to no other.
+    func testARedirectIsNotFollowed() throws {
+        let from = try XCTUnwrap(URL(string: "https://one.example/a")), to = try XCTUnwrap(URL(string: "https://two.example/a"))
+        let r = try XCTUnwrap(HTTPURLResponse(url: from, statusCode: 302, httpVersion: "HTTP/2", headerFields: nil))
+        let session = URLSession(configuration: .ephemeral)
+        defer { session.invalidateAndCancel() }
+        var goes: [URLRequest?] = []
+        engine.requests.urlSession(session, task: session.dataTask(with: from), willPerformHTTPRedirection: r,
+                                   newRequest: URLRequest(url: to)) { goes.append($0) }
+        XCTAssertEqual(goes, [nil])
+    }
+
     /// Nobody waits any more: the engine says so itself, or refuses what comes.
     func testARequestIsCancelled() async throws {
         engine.sends(1, "/over")
