@@ -670,7 +670,7 @@ Phone apps detect group changes by comparing the current device list against the
 snapshot, posting local notifications for each enabled event kind (all enabled by default):
 
 - **iPhone** (`apps/ios/CBB/App/GroupEvents.swift` `GroupEvent` / `Notifier`, `PushSetup.swift`,
-  `BackgroundRefresh.swift`, `apps/ios/NotificationService/NotificationService.swift`): Four event
+  `BackgroundRefresh.swift`): Four event
   switches—devices joined or removed, admin changes, main-device changes
   (`takeover`), and the group's server unreachable for 2 minutes (`Notifier.serverGrace = .seconds(120)`), under
   **Advanced settings**, **Notify me when**. Push follows iOS's permission: on once notifications are
@@ -680,9 +680,8 @@ snapshot, posting local notifications for each enabled event kind (all enabled b
   (`push/send` `silent`): the app takes it in the background (`AppDelegate`, up to 20 seconds for
   a peer) and shows nothing. Of the events only those the person must know show: the main device
   changed, and this phone removed (`pusher::shown`); the others are silent. A
-  shown push is decrypted in `NotificationService` via `PushVault`; from a push service without
-  the `silent` field a copy shows there with up to 300 characters and a **Copy** action, never a
-  secret's. A copy's notification goes once the group's copy lifetime has passed, the next time
+  shown push says one phrase, which the app holds in its own language. A copy's notification goes
+  once the group's copy lifetime has passed, the next time
   the app runs (`Notifier.clearCopies`); Android's goes by itself (`setTimeoutAfter`).
   Otherwise, `BackgroundRefresh` requests iOS `BGAppRefreshTask` (`tools.cbb.refresh`),
   waiting up to 20 seconds for an online peer plus 3 seconds for records without touching the
@@ -1470,7 +1469,7 @@ metadata and icon live in `apps/android/app/fastlane/metadata/android` (`en-US` 
 
 - Every user-facing string comes from platform localization catalogs generated from a single source,
   `apps/l10n/<language>.json`, by `go run ./tools/strings` (`tools/strings/catalog/catalog.go`):
-  - Apple String Catalogs (`*.xcstrings`) for iOS, ShareExtension, NotificationService, Watch,
+  - Apple String Catalogs (`*.xcstrings`) for iOS, ShareExtension, Watch,
     Widgets, InfoPlist, and macOS.
   - Android XML (`apps/android/app/src/main/res/values*/strings.xml` and `apps/android/wear/...`).
   - Qt translation files (`apps/silica/translations/cbb-<language>.ts`).
@@ -1529,7 +1528,7 @@ actions follow platform sheets (plug in over USB-C, hold to the phone for NFC, t
 
 ## Layout of the repository
 
-- `apps/ios/` — iPhone, iPad, Apple Watch, Widgets, ShareExtension, and NotificationService
+- `apps/ios/` — iPhone, iPad, Apple Watch, Widgets and ShareExtension
   (SwiftUI). `project.yml` generates `CBB.xcodeproj` via XcodeGen (not committed).
   `apps/ios/CBBKit/` wraps the Rust core; its tests run on Linux as well.
   `project.yml` declares `_cbb._tcp`, which the core searches for through Bonjour, in
