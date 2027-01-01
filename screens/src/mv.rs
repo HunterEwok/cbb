@@ -20,7 +20,7 @@ use cbb_api::v1::screen_press::With;
 use cbb_api::v1::{self as api, request::Op};
 
 use crate::names::{self, mv as name};
-use crate::{Asks as AsksOf, Known, close, problem, wipe};
+use crate::{Asks as AsksOf, Followed, Known, close, problem, wipe};
 
 /// The code of the engine for a device without hardware for the keys.
 pub(crate) const KEYS_IN_FILE: &str = "group/keys_in_file";
@@ -49,8 +49,7 @@ pub struct Move {
     /// The keys may lie in a file.
     in_file: bool,
     step: Step,
-    /// The process and the version of its state.
-    process: Option<(String, u64)>,
+    process: Option<Followed>,
     /// What the engine has not answered.
     asked: Option<Ask>,
     waits: Option<What>,
@@ -113,7 +112,7 @@ impl Move {
 
     /// What ends the process.
     pub fn closes(self) -> Option<Op> {
-        self.process.map(|(p, _)| close(p))
+        self.process.map(|p| close(p.id))
     }
 
     fn ask(&mut self, ask: Ask, op: Op, waits: Option<What>) -> Asks {
@@ -132,12 +131,12 @@ impl Move {
 
     /// Asks how the process stands; begins one where there is none.
     fn stands(&mut self, waits: Option<What>) -> Asks {
-        let Some((process, _)) = self.process.clone() else { return self.begin() };
+        let Some(Followed { id: process, .. }) = self.process.clone() else { return self.begin() };
         self.ask(Ask::Next, Op::ProcessNext(api::ProcessNext { process, version: 0, timeout_ms: 0 }), waits)
     }
 
     fn give(&mut self, ask: Ask, answer: Answer, waits: Option<What>) -> Asks {
-        let Some((process, version)) = self.process.clone() else { return Vec::new() };
+        let Some(Followed { id: process, version, .. }) = self.process.clone() else { return Vec::new() };
         let answer = api::ProcessAnswer { process, version, answer: Some(answer) };
         self.ask(ask, Op::ProcessAnswer(answer), waits)
     }
@@ -207,7 +206,7 @@ impl Move {
         };
         match (ask, result) {
             (Ask::Open, Ok(Some(R::ProcessOpen(o)))) => {
-                self.process = Some((o.process, 0));
+                self.process = Some(Followed::new(o.process));
                 self.stand(o.state.unwrap_or_default())
             }
             (Ask::Next, Ok(Some(R::ProcessState(s)))) => self.stand(s),
@@ -250,8 +249,9 @@ impl Move {
 
     /// The process stands so now.
     fn stand(&mut self, mut s: api::ProcessState) -> Asks {
-        if let Some((_, version)) = &mut self.process {
-            *version = s.version;
+        if self.process.as_mut().is_some_and(|p| !p.stands_at(s.version)) {
+            wipe::state(&mut s);
+            return self.stands(self.waits);
         }
         let waits = self.working(s.state.as_ref());
         if waits.is_some() {
@@ -308,7 +308,7 @@ impl Move {
     }
 
     pub fn event(&mut self, mut s: api::ProcessState) -> Asks {
-        let newer = self.process.as_ref().is_some_and(|(p, version)| *p == s.process && s.version > *version);
+        let newer = self.process.as_mut().is_some_and(|p| p.goes_on(&s));
         match self.asked {
             _ if !newer || self.gone => wipe::state(&mut s),
             None => return self.stand(s),

@@ -35,6 +35,8 @@ The logic has these screens, which the iPhone, iPad and Mac apps draw:
   button" in a view.
 - **How it opens.** `ScreenOpen` says which screen, whether this device has a camera and shows it first, and the
   `request` of a notice that the screen answers. An open screen takes the code of a link as a press, as if it was scanned.
+- **Where a process stands** comes in an answer or an event, whichever is first. The screen goes on with the later
+  state and asks again when an answer is older than an event was.
 - **Rights, reasons and limits** come from the engine. The logic does not work them out again.
 - **A confirmation.** A button with `confirm` changes the group. On a phone the app has the person confirm it with their
   face, finger or code before it hands the press on. On a computer the service asks (`host.admin.confirm`).
@@ -114,7 +116,9 @@ Take DC, the card of a device, as the example.
    - while an answer is pending, an event changes only what the screen waits for;
    - a press that does not fit the screen does nothing. A yes to a list carries the version that the person saw.
 5. **The secrets.** What the messages carry in secret fields goes into `wipe.rs`, and its value into `secrets` of the
-   examples: the test looks for it in every other output. Add each field to the tests of `wipe.rs`.
+   examples: the test looks for it in all that the screens have. What a screen keeps for a later request, as a code until
+   the engine has it, answers to `Screens::holds`, and the step of the example says so in `keeps`. Add each field to the
+   tests of `wipe.rs`.
 6. **The examples.** Write `screens/examples/dc.json` with the inputs: each row, each error, the engine gone at each step,
    a press that comes too late. `CBB_SCREENS_WRITE=1 cargo test -p cbb-screens --test examples` writes what follows from
    them; read all of it before you commit it.
@@ -122,7 +126,12 @@ Take DC, the card of a device, as the example.
 8. **The views.** Draw the screen from `SharedScreen` in `apps/ios/CBB/Screens`, which both apps compile, and leave to
    each app what differs: the sheet around it, the camera, the YubiKey. Give each control its name as the
    identifier, and add the file of examples to `ExamplesUITests`.
-9. **The old code goes** in the same change.
+9. **The real engine.** Walk each path of the screen in `engine/tests/*/screens.rs`, where the app is
+   `engine/tests/devices/app.rs`: it presses, and hears the engine's own events. The words of the engine in the examples
+   are written by hand, so a screen can pass all of them and stand still on a phone. Where a computer's service says something in
+   another way, as with [the two IDs of a process](api.md#one-process-in-several-programs), the same goes into a test of
+   the service. Until then the screen is not done.
+10. **The old code goes** in the same change.
 
 ### A new platform
 

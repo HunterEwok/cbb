@@ -219,6 +219,7 @@ dependencies = [
  "cbb-core",
  "cbb-engine",
  "cbb-mailbox",
+ "cbb-screens",
  "ciphered-private-bus",
  "des",
  "getrandom 0.4.4",

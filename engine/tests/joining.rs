@@ -8,6 +8,8 @@
 mod devices;
 #[path = "joining/locks.rs"]
 mod locks;
+#[path = "joining/screens.rs"]
+mod screens;
 
 use std::sync::atomic::Ordering;
 use std::time::{SystemTime, UNIX_EPOCH};

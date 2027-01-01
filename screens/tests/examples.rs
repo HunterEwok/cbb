@@ -10,6 +10,10 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
+use cbb_api::v1::ScreenInput;
+use cbb_api::v1::process_answer::sheet::Sheet;
+use cbb_api::v1::screen_input::Input;
+use cbb_api::v1::screen_press::With;
 use cbb_screens::Screens;
 use prost::Message;
 use prost_reflect::{DescriptorPool, DynamicMessage, SerializeOptions};
@@ -19,8 +23,9 @@ use serde_json::{Value, json};
 #[derive(Serialize, Deserialize)]
 struct File {
     comment: String,
-    /// The keys and PINs in the examples, all made up. Nothing but the output of
-    /// the one step may have them.
+    /// The keys, PINs, codes and invitations that the person gives in the examples
+    /// and the keys they are shown, all made up. Nothing but the output of the one
+    /// step may have them, unless the step says that it `keeps` one.
     secrets: Vec<String>,
     /// Inputs that several examples begin with.
     begins: std::collections::BTreeMap<String, Vec<Value>>,
@@ -49,6 +54,24 @@ struct Step {
     /// The Screen, if it changed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     screen: Option<Value>,
+    /// Which of the secrets the screens have still, for a request to come.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    keeps: Vec<String>,
+}
+
+/// What the person gives with a press that nobody else may see.
+fn given(input: &ScreenInput) -> Vec<&str> {
+    let Some(Input::Press(p)) = &input.input else { return Vec::new() };
+    let given = match &p.with {
+        Some(With::Code(c)) => vec![c.as_str()],
+        Some(With::Sheet(s)) => match &s.sheet {
+            Some(Sheet::Text(t) | Sheet::Qr(t)) => vec![t.as_str()],
+            None => Vec::new(),
+        },
+        Some(With::Card(c)) => vec![c.pin.as_str()],
+        Some(With::Device(_)) | None => Vec::new(),
+    };
+    given.into_iter().filter(|g| !g.trim().is_empty()).collect()
 }
 
 fn root() -> PathBuf {
@@ -96,20 +119,26 @@ fn the_screens_do_what_the_examples_say() {
                     press["version"] = version.clone();
                 }
                 let at = format!("{}, step {}: {}", x.name, i + 1, step.input);
-                let out = screens.take(read(&pool, "ScreenInput", &step.input));
+                let input: ScreenInput = read(&pool, "ScreenInput", &step.input);
+                for given in given(&input) {
+                    assert!(file.secrets.iter().any(|s| s == given), "{at}: {given} is none of `secrets`");
+                }
+                let out = screens.take(input);
                 let asks: Vec<_> = out.requests.iter().map(|r| written(&pool, "Request", r)).collect();
                 let screen = out.screens.first().map(|s| written(&pool, "Screen", s));
                 version = screen.as_ref().map_or(version, |s| s["version"].clone());
                 assert!(out.screens.len() < 2, "{at}: two screens");
+                let keeps: Vec<_> = file.secrets.iter().filter(|s| screens.holds(s)).cloned().collect();
                 if write {
-                    (step.asks, step.screen) = (asks, screen);
+                    (step.asks, step.screen, step.keeps) = (asks, screen, keeps);
                 } else {
+                    assert_eq!(keeps, step.keeps, "{at}: what the screens keep");
                     assert_eq!(json!(asks), json!(step.asks), "{at}: the requests");
                     assert_eq!(screen, step.screen, "{at}: the screen");
                 }
                 let kept = format!("{screens:?}");
                 for secret in &file.secrets {
-                    assert!(!kept.contains(secret), "{at}: the screens keep {secret}");
+                    assert!(!kept.contains(secret), "{at}: {secret} shows in what the screens have");
                 }
             }
         }

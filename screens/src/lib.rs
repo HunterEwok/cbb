@@ -171,6 +171,13 @@ impl Screens {
         api::ScreenOutput { requests, screens, bug: None }
     }
 
+    /// Whether `text`, which the person gave, is here still. Only the tests ask:
+    /// it is hidden in what [`Debug`] writes.
+    #[doc(hidden)]
+    pub fn holds(&self, text: &str) -> bool {
+        self.joining.as_ref().is_some_and(|j| j.holds(text))
+    }
+
     fn mv(&mut self, asks: &mut Asks<For>, f: impl FnOnce(&mut mv::Move) -> Asks<mv::Ask>) {
         if let Some(mv) = &mut self.mv {
             asks.extend(f(mv).into_iter().map(|(ask, op)| (For::Mv(ask), op)));
@@ -263,6 +270,41 @@ impl Known {
 /// The name that screens show for a device.
 fn shown_name(d: &api::Device) -> String {
     if d.display_name.is_empty() { d.name.clone() } else { d.display_name.clone() }
+}
+
+/// A process of the engine, and how far the screen has followed it.
+#[derive(Debug, Clone)]
+struct Followed {
+    id: String,
+    /// The version of the state that the screen stands at.
+    version: u64,
+    /// The newest one that an event told of.
+    told: u64,
+}
+
+impl Followed {
+    fn new(id: String) -> Followed {
+        Followed { id, version: 0, told: 0 }
+    }
+
+    /// Whether `s` is a later state of this process. An event of the service
+    /// names it by the start of its ID alone (docs/api.md, "One process in
+    /// several programs").
+    fn goes_on(&mut self, s: &api::ProcessState) -> bool {
+        let named = self.id.strip_prefix(&s.process).is_some_and(|rest| rest.is_empty() || rest.starts_with('.'));
+        let newer = named && !s.process.is_empty() && s.version > self.version;
+        if newer {
+            self.told = self.told.max(s.version);
+        }
+        newer
+    }
+
+    /// The screen stands at this version now. False when an event told of a later
+    /// one meanwhile: an answer and an event do not come in their order.
+    fn stands_at(&mut self, version: u64) -> bool {
+        self.version = version;
+        version >= self.told
+    }
 }
 
 fn close(process: String) -> Op {

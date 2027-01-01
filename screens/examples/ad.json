@@ -3,7 +3,11 @@
   "secrets": [
     "cbb://joiner?code-of-the-new-device",
     "4071 9926",
-    "40719926"
+    "40719926",
+    "4071",
+    "5820 3174",
+    "cbb://pair?code-of-the-main-device",
+    "https://example.org"
   ],
   "begins": {},
   "examples": [
@@ -87,7 +91,10 @@
             "wait": {
               "what": "LOOKS"
             }
-          }
+          },
+          "keeps": [
+            "cbb://joiner?code-of-the-new-device"
+          ]
         },
         {
           "in": {
@@ -111,6 +118,9 @@
                 "process": "p1"
               }
             }
+          ],
+          "keeps": [
+            "cbb://joiner?code-of-the-new-device"
           ]
         },
         {
@@ -464,7 +474,10 @@
             "wait": {
               "what": "LOOKS"
             }
-          }
+          },
+          "keeps": [
+            "4071 9926"
+          ]
         },
         {
           "in": {
@@ -488,6 +501,9 @@
                 "process": "p2"
               }
             }
+          ],
+          "keeps": [
+            "4071 9926"
           ]
         },
         {
@@ -1148,7 +1164,10 @@
             "wait": {
               "what": "LOOKS"
             }
-          }
+          },
+          "keeps": [
+            "cbb://joiner?code-of-the-new-device"
+          ]
         },
         {
           "in": {
@@ -1172,6 +1191,9 @@
                 "process": "p1"
               }
             }
+          ],
+          "keeps": [
+            "cbb://joiner?code-of-the-new-device"
           ]
         },
         {
@@ -1879,7 +1901,10 @@
             "wait": {
               "what": "LOOKS"
             }
-          }
+          },
+          "keeps": [
+            "4071 9926"
+          ]
         },
         {
           "in": {
@@ -1903,6 +1928,9 @@
                 "process": "p2"
               }
             }
+          ],
+          "keeps": [
+            "4071 9926"
           ]
         },
         {
@@ -1991,7 +2019,10 @@
             "wait": {
               "what": "LOOKS"
             }
-          }
+          },
+          "keeps": [
+            "5820 3174"
+          ]
         },
         {
           "in": {
@@ -2015,6 +2046,9 @@
                 "process": "p3"
               }
             }
+          ],
+          "keeps": [
+            "5820 3174"
           ]
         },
         {
@@ -2780,7 +2814,10 @@
             "wait": {
               "what": "LOOKS"
             }
-          }
+          },
+          "keeps": [
+            "https://example.org"
+          ]
         },
         {
           "in": {
@@ -2846,7 +2883,10 @@
             "wait": {
               "what": "LOOKS"
             }
-          }
+          },
+          "keeps": [
+            "cbb://pair?code-of-the-main-device"
+          ]
         },
         {
           "in": {
@@ -3054,7 +3094,10 @@
             "wait": {
               "what": "LOOKS"
             }
-          }
+          },
+          "keeps": [
+            "https://example.org"
+          ]
         },
         {
           "in": {
@@ -3085,6 +3128,9 @@
                 "process": "p2"
               }
             }
+          ],
+          "keeps": [
+            "https://example.org"
           ]
         },
         {
@@ -4008,7 +4054,10 @@
             "name": "AD",
             "now": "AD13",
             "version": "3"
-          }
+          },
+          "keeps": [
+            "cbb://joiner?code-of-the-new-device"
+          ]
         },
         {
           "in": {
@@ -4041,7 +4090,10 @@
             "wait": {
               "what": "LOOKS"
             }
-          }
+          },
+          "keeps": [
+            "cbb://joiner?code-of-the-new-device"
+          ]
         },
         {
           "in": {
@@ -4071,6 +4123,9 @@
                 "process": "p2"
               }
             }
+          ],
+          "keeps": [
+            "cbb://joiner?code-of-the-new-device"
           ]
         },
         {
@@ -4362,7 +4417,10 @@
             "name": "AD",
             "now": "AD13",
             "version": "4"
-          }
+          },
+          "keeps": [
+            "4071 9926"
+          ]
         },
         {
           "in": {
@@ -4395,7 +4453,10 @@
             "wait": {
               "what": "LOOKS"
             }
-          }
+          },
+          "keeps": [
+            "4071 9926"
+          ]
         },
         {
           "in": {
@@ -4425,6 +4486,9 @@
                 "process": "p2"
               }
             }
+          ],
+          "keeps": [
+            "4071 9926"
           ]
         },
         {
@@ -4528,7 +4592,10 @@
             "name": "AD",
             "now": "AD13",
             "version": "8"
-          }
+          },
+          "keeps": [
+            "5820 3174"
+          ]
         },
         {
           "in": {
@@ -4561,7 +4628,10 @@
             "wait": {
               "what": "LOOKS"
             }
-          }
+          },
+          "keeps": [
+            "5820 3174"
+          ]
         },
         {
           "in": {
@@ -4591,6 +4661,9 @@
                 "process": "p3"
               }
             }
+          ],
+          "keeps": [
+            "5820 3174"
           ]
         },
         {
@@ -4925,7 +4998,10 @@
             "name": "AD",
             "now": "AD13",
             "version": "3"
-          }
+          },
+          "keeps": [
+            "cbb://joiner?code-of-the-new-device"
+          ]
         },
         {
           "in": {
@@ -4956,7 +5032,10 @@
             "name": "AD",
             "now": "AD13",
             "version": "4"
-          }
+          },
+          "keeps": [
+            "4071 9926"
+          ]
         },
         {
           "in": {
@@ -4989,7 +5068,10 @@
             "wait": {
               "what": "LOOKS"
             }
-          }
+          },
+          "keeps": [
+            "4071 9926"
+          ]
         },
         {
           "in": {
@@ -5019,6 +5101,9 @@
                 "process": "p2"
               }
             }
+          ],
+          "keeps": [
+            "4071 9926"
           ]
         },
         {
@@ -5185,7 +5270,10 @@
             "name": "AD",
             "now": "AD13",
             "version": "3"
-          }
+          },
+          "keeps": [
+            "cbb://joiner?code-of-the-new-device"
+          ]
         },
         {
           "in": {
@@ -5218,7 +5306,10 @@
             "wait": {
               "what": "LOOKS"
             }
-          }
+          },
+          "keeps": [
+            "cbb://joiner?code-of-the-new-device"
+          ]
         },
         {
           "in": {
@@ -5249,6 +5340,9 @@
                 "process": "p2"
               }
             }
+          ],
+          "keeps": [
+            "cbb://joiner?code-of-the-new-device"
           ]
         },
         {
@@ -5457,7 +5551,10 @@
             "name": "AD",
             "now": "AD13",
             "version": "3"
-          }
+          },
+          "keeps": [
+            "cbb://joiner?code-of-the-new-device"
+          ]
         },
         {
           "in": {
@@ -5490,7 +5587,10 @@
             "wait": {
               "what": "LOOKS"
             }
-          }
+          },
+          "keeps": [
+            "cbb://joiner?code-of-the-new-device"
+          ]
         },
         {
           "in": {
@@ -5521,6 +5621,9 @@
                 "process": "p2"
               }
             }
+          ],
+          "keeps": [
+            "cbb://joiner?code-of-the-new-device"
           ]
         },
         {
@@ -7697,7 +7800,10 @@
             "wait": {
               "what": "LOOKS"
             }
-          }
+          },
+          "keeps": [
+            "4071 9926"
+          ]
         },
         {
           "in": {
@@ -7720,6 +7826,9 @@
                 }
               }
             }
+          ],
+          "keeps": [
+            "4071 9926"
           ]
         },
         {
@@ -7744,6 +7853,9 @@
                 "process": "p2"
               }
             }
+          ],
+          "keeps": [
+            "4071 9926"
           ]
         },
         {
@@ -7837,7 +7949,10 @@
             "wait": {
               "what": "LOOKS"
             }
-          }
+          },
+          "keeps": [
+            "cbb://joiner?code-of-the-new-device"
+          ]
         },
         {
           "in": {
@@ -7852,7 +7967,10 @@
                 "version": "2"
               }
             }
-          }
+          },
+          "keeps": [
+            "cbb://joiner?code-of-the-new-device"
+          ]
         },
         {
           "in": {
@@ -7876,6 +7994,9 @@
                 "process": "p1"
               }
             }
+          ],
+          "keeps": [
+            "cbb://joiner?code-of-the-new-device"
           ]
         },
         {
@@ -7916,6 +8037,689 @@
             },
             "name": "AD",
             "version": "3"
+          }
+        }
+      ]
+    },
+    {
+      "name": "nothing was typed",
+      "rows": [
+        "AD2"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  }
+                },
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "camera": "FIRST",
+              "screen": "AD"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "AD2"
+              },
+              {
+                "can": true,
+                "name": "AD5"
+              }
+            ],
+            "joining": {
+              "camera": true,
+              "step": "TAKE"
+            },
+            "name": "AD",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "AD2",
+              "code": "  ",
+              "screen": "AD",
+              "version": "1"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "the service names the process by the start of its ID",
+      "rows": [
+        "AD3",
+        "AD6"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  }
+                },
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "camera": "FIRST",
+              "screen": "AD"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "AD2"
+              },
+              {
+                "can": true,
+                "name": "AD5"
+              }
+            ],
+            "joining": {
+              "camera": true,
+              "step": "TAKE"
+            },
+            "name": "AD",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "AD2",
+              "code": "cbb://joiner?code-of-the-new-device",
+              "screen": "AD",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "addDevice": {
+                  "joiner": "cbb://joiner?code-of-the-new-device"
+                }
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "AD",
+            "version": "2",
+            "wait": {
+              "what": "LOOKS"
+            }
+          },
+          "keeps": [
+            "cbb://joiner?code-of-the-new-device"
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "1",
+              "processOpen": {
+                "process": "0123.4567",
+                "state": {
+                  "connecting": {},
+                  "process": "0123.4567",
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processNext": {
+                "process": "0123.4567"
+              }
+            }
+          ],
+          "keeps": [
+            "cbb://joiner?code-of-the-new-device"
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "2",
+              "processState": {
+                "connecting": {},
+                "process": "0123.4567",
+                "version": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "confirm": {
+                  "key": "KEY_HARDWARE",
+                  "kind": "PHONE",
+                  "name": "iPad"
+                },
+                "process": "012",
+                "version": "2"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "confirm": {
+                  "key": "KEY_HARDWARE",
+                  "kind": "PHONE",
+                  "name": "iPad"
+                },
+                "process": "0123",
+                "version": "2"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "confirm": true,
+                "name": "AD3"
+              },
+              {
+                "can": true,
+                "name": "AD4"
+              }
+            ],
+            "joining": {
+              "asks": {
+                "key": "KEY_HARDWARE",
+                "kind": "PHONE",
+                "name": "iPad"
+              },
+              "name": "iPad",
+              "step": "ASKS"
+            },
+            "name": "AD",
+            "version": "3"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "AD3",
+              "screen": "AD",
+              "version": "3"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "3",
+              "processAnswer": {
+                "confirm": true,
+                "process": "0123.4567",
+                "version": "2"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "AD3"
+              },
+              {
+                "name": "AD4"
+              }
+            ],
+            "joining": {
+              "asks": {
+                "key": "KEY_HARDWARE",
+                "kind": "PHONE",
+                "name": "iPad"
+              },
+              "name": "iPad",
+              "step": "ASKS"
+            },
+            "name": "AD",
+            "version": "4",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "done": {},
+              "id": "3"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "4",
+              "processNext": {
+                "process": "0123.4567"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "4",
+              "processState": {
+                "connecting": {
+                  "name": "iPad"
+                },
+                "process": "0123.4567",
+                "version": "3"
+              }
+            }
+          },
+          "screen": {
+            "joining": {
+              "name": "iPad",
+              "step": "WAITS"
+            },
+            "name": "AD",
+            "version": "5",
+            "wait": {
+              "what": "ADDS"
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "done": {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "iPad"
+                  }
+                },
+                "process": "0123",
+                "version": "4"
+              }
+            }
+          },
+          "screen": {
+            "joining": {
+              "name": "iPad",
+              "step": "DONE"
+            },
+            "name": "AD",
+            "version": "6"
+          }
+        }
+      ]
+    },
+    {
+      "name": "an event overtakes the answer, and an older one comes after it",
+      "rows": [
+        "AD3"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  }
+                },
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "camera": "FIRST",
+              "screen": "AD"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "AD2"
+              },
+              {
+                "can": true,
+                "name": "AD5"
+              }
+            ],
+            "joining": {
+              "camera": true,
+              "step": "TAKE"
+            },
+            "name": "AD",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "AD2",
+              "code": "cbb://joiner?code-of-the-new-device",
+              "screen": "AD",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "addDevice": {
+                  "joiner": "cbb://joiner?code-of-the-new-device"
+                }
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "AD",
+            "version": "2",
+            "wait": {
+              "what": "LOOKS"
+            }
+          },
+          "keeps": [
+            "cbb://joiner?code-of-the-new-device"
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "1",
+              "processOpen": {
+                "process": "p1",
+                "state": {
+                  "connecting": {},
+                  "process": "p1",
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ],
+          "keeps": [
+            "cbb://joiner?code-of-the-new-device"
+          ]
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "confirm": {
+                  "key": "KEY_HARDWARE",
+                  "kind": "PHONE",
+                  "name": "iPad"
+                },
+                "process": "p1",
+                "version": "3"
+              }
+            }
+          },
+          "keeps": [
+            "cbb://joiner?code-of-the-new-device"
+          ]
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "connecting": {
+                  "name": "iPad"
+                },
+                "process": "p1",
+                "version": "2"
+              }
+            }
+          },
+          "keeps": [
+            "cbb://joiner?code-of-the-new-device"
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "2",
+              "processState": {
+                "connecting": {},
+                "process": "p1",
+                "version": "1"
+              }
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "3",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ],
+          "keeps": [
+            "cbb://joiner?code-of-the-new-device"
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "3",
+              "processState": {
+                "confirm": {
+                  "key": "KEY_HARDWARE",
+                  "kind": "PHONE",
+                  "name": "iPad"
+                },
+                "process": "p1",
+                "version": "3"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "confirm": true,
+                "name": "AD3"
+              },
+              {
+                "can": true,
+                "name": "AD4"
+              }
+            ],
+            "joining": {
+              "asks": {
+                "key": "KEY_HARDWARE",
+                "kind": "PHONE",
+                "name": "iPad"
+              },
+              "name": "iPad",
+              "step": "ASKS"
+            },
+            "name": "AD",
+            "version": "3"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the engine goes before it has the code",
+      "rows": [
+        "AD2"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  }
+                },
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "camera": "FIRST",
+              "screen": "AD"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "AD2"
+              },
+              {
+                "can": true,
+                "name": "AD5"
+              }
+            ],
+            "joining": {
+              "camera": true,
+              "step": "TAKE"
+            },
+            "name": "AD",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "AD2",
+              "code": "cbb://joiner?code-of-the-new-device",
+              "screen": "AD",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "addDevice": {
+                  "joiner": "cbb://joiner?code-of-the-new-device"
+                }
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "AD",
+            "version": "2",
+            "wait": {
+              "what": "LOOKS"
+            }
+          },
+          "keeps": [
+            "cbb://joiner?code-of-the-new-device"
+          ]
+        },
+        {
+          "in": {
+            "engineGone": {}
+          },
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "AD",
+            "version": "3",
+            "wait": {
+              "what": "ENGINE"
+            }
+          },
+          "keeps": [
+            "cbb://joiner?code-of-the-new-device"
+          ]
+        },
+        {
+          "in": {
+            "engineBack": {}
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "AD2"
+              },
+              {
+                "can": true,
+                "name": "AD5"
+              }
+            ],
+            "joining": {
+              "camera": true,
+              "step": "TAKE"
+            },
+            "name": "AD",
+            "version": "4"
           }
         }
       ]

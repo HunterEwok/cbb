@@ -3,6 +3,7 @@
 
 //! Devices with a disk and real connections, as their apps see them.
 
+pub mod app;
 pub mod chip;
 
 use std::net::{Ipv4Addr, SocketAddr};

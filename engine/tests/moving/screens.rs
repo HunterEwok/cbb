@@ -8,85 +8,20 @@
 
 use cbb_api::v1::move_screen::Step;
 use cbb_api::v1::screen::Content;
-use cbb_api::v1::screen_input::{self, Input};
 use cbb_api::v1::screen_press::{DeviceChoice, With};
-use cbb_engine::Engine;
-use cbb_engine::state::{Stateful, Timing};
-use cbb_screens::{Screens, names};
+use cbb_screens::names;
 
+use super::devices::app::App;
 use super::*;
 
-/// The app on a device: the screens, and what it shows of MV.
-#[derive(Default)]
-struct App {
-    screens: Screens,
-    shown: Option<api::Screen>,
-    /// How many of the engine's events the screens have.
-    heard: usize,
-    /// The engine goes before its next answer arrives.
-    loses: bool,
+/// The person opens MV on the device.
+fn opens(d: &Device) -> App {
+    App::opens(d, api::ScreenOpen { screen: names::MV.into(), ..Default::default() })
 }
 
 impl App {
-    /// The app knows the state of now, and the person opens MV.
-    fn opens(d: &Device) -> App {
-        let mut app = App::default();
-        app.knows(d);
-        app.takes(d, Input::Open(api::ScreenOpen { screen: names::MV.into(), ..Default::default() }));
-        app
-    }
-
-    /// Hears the app's state, as the apps do.
-    fn knows(&mut self, d: &Device) {
-        let engine: Arc<dyn Engine> = d.engine.clone();
-        let stateful = Stateful::new(engine, Arc::new(|_| {}), Timing::default());
-        let R::State(s) = stateful.call(Op::StateGet(api::StateGet {})).unwrap() else { panic!() };
-        self.takes(d, Input::Event(api::Event { event: Some(E::StateChanged(s)) }));
-    }
-
-    /// Hands the input on, and the engine all that follows from it.
-    fn takes(&mut self, d: &Device, input: Input) {
-        let out = self.screens.take(api::ScreenInput { input: Some(input) });
-        assert_eq!(out.bug, None);
-        self.shown = out.screens.into_iter().next().or(self.shown.take());
-        for r in out.requests {
-            let result = d.engine.call(r.op.unwrap()).unwrap_or_else(R::Error);
-            if std::mem::take(&mut self.loses) {
-                return;
-            }
-            self.hears(d);
-            self.takes(d, Input::Answer(api::Response { id: r.id, result: Some(result) }));
-        }
-    }
-
-    /// What the engine said of its processes meanwhile.
-    fn hears(&mut self, d: &Device) {
-        let new = d.events.lock().unwrap()[self.heard..].to_vec();
-        self.heard += new.len();
-        for e in new.into_iter().filter(|e| matches!(e, E::Process(_))) {
-            self.takes(d, Input::Event(api::Event { event: Some(e) }));
-        }
-    }
-
-    fn presses(&mut self, d: &Device, button: &str, with: Option<With>) {
-        let shown = self.shown.as_ref().unwrap();
-        assert!(shown.buttons.iter().any(|b| b.name == button && b.can), "{button}: {shown:?}");
-        let (screen, version) = (names::MV.into(), shown.version);
-        self.takes(d, Input::Press(api::ScreenPress { screen, version, button: button.into(), with }));
-    }
-
-    /// The engine stops, and the app finds it again as it is then.
-    fn restarts(&mut self, d: &mut Device) {
-        self.takes(d, Input::EngineGone(screen_input::EngineGone {}));
-        let what = self.shown.as_ref().unwrap().wait.unwrap().what();
-        assert_eq!(what, api::screen::wait::What::Engine);
-        d.restart();
-        self.knows(d);
-        self.takes(d, Input::EngineBack(screen_input::EngineBack {}));
-    }
-
     fn content(&self) -> &api::MoveScreen {
-        match self.shown.as_ref().unwrap().content.as_ref().unwrap() {
+        match self.content_of() {
             Content::Move(m) => m,
             other => panic!("{other:?}"),
         }
@@ -94,9 +29,7 @@ impl App {
 
     /// The step of the screen, and why the last one did not work.
     fn at(&self) -> (Step, &str) {
-        let shown = self.shown.as_ref().unwrap();
-        assert_eq!(shown.wait, None, "{shown:?}");
-        (self.content().step(), shown.problem.as_ref().map_or("", |p| &p.code))
+        (self.content().step(), self.problem())
     }
 
     /// The devices of the list by their names, and whether each stays.
@@ -131,7 +64,7 @@ fn a_member_moves_the_group_by_the_screen() {
     let tab = Device::new("screen", "iPad");
     joins(&host, &tab);
     finds(&one, &[(&records(&host), 7, "Mac")]);
-    let mut app = App::opens(&one);
+    let mut app = opens(&one);
     assert!(!app.content().restores);
     assert_eq!(app.at(), (Step::KeysInFile, ""));
     app.presses(&one, names::mv::KEYS_IN_FILE, None);
@@ -173,7 +106,7 @@ fn a_device_in_no_group_restores_it_by_the_screen() {
     one.engine.close();
     let new = Device::new("screen-new", "iPad");
     finds(&new, &[(&copy, 7, "Mac")]);
-    let mut app = App::opens(&new);
+    let mut app = opens(&new);
     assert!(app.content().restores);
     app.gives(&new, &key);
     app.presses(&new, names::mv::NEW_KEY_SKIP, None);
@@ -186,7 +119,7 @@ fn a_device_in_no_group_restores_it_by_the_screen() {
 #[test]
 fn the_engine_starts_anew_before_the_move() {
     let (_host, mut one, key) = two("screen-anew");
-    let mut app = App::opens(&one);
+    let mut app = opens(&one);
     app.presses(&one, names::mv::KEYS_IN_FILE, None);
     app.presses(&one, names::mv::KEY_SHEET, Some(sheet(&key)));
     app.restarts(&mut one);
@@ -218,7 +151,7 @@ fn the_engine_starts_anew_before_the_move() {
 #[test]
 fn the_engine_starts_anew_after_the_move() {
     let (_host, mut one, key) = two("screen-after");
-    let mut app = App::opens(&one);
+    let mut app = opens(&one);
     app.gives(&one, &key);
     app.loses = true;
     app.presses(&one, names::mv::NEW_KEY_SAVED, None);
