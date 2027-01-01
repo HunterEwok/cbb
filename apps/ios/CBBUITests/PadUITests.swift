@@ -138,15 +138,6 @@ final class PadUITests: XCTestCase {
             return true
         }
     }
-}
-
-extension XCUIKeyboardKey {
-    /// Escape as the iOS simulator's hardware keyboard knows it. `.escape`
-    /// is "\u{1B}", which the simulator's table of keys does not hold: it
-    /// files Escape (HID usage 0x29) under U+241B, SYMBOL FOR ESCAPE, so
-    /// `.escape` sends no key at all (Xcode 27.2, iPadOS 27.2; a template
-    /// app shows the same, and U+241B closes its card, 2026-11-13).
-    static let simulatorEscape = XCUIKeyboardKey(rawValue: "\u{241B}")
 
     /// The connection mark says each of its states, in the light and in the
     /// dark; the reasons open only from a state that has some.
@@ -163,4 +154,13 @@ extension XCUIKeyboardKey {
             }
         }
     }
+}
+
+extension XCUIKeyboardKey {
+    /// Escape as the iOS simulator's hardware keyboard knows it. `.escape`
+    /// is "\u{1B}", which the simulator's table of keys does not hold: it
+    /// files Escape (HID usage 0x29) under U+241B, SYMBOL FOR ESCAPE, so
+    /// `.escape` sends no key at all (Xcode 27.2, iPadOS 27.2; a template
+    /// app shows the same, and U+241B closes its card, 2026-11-13).
+    static let simulatorEscape = XCUIKeyboardKey(rawValue: "\u{241B}")
 }
