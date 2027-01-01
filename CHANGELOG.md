@@ -760,6 +760,8 @@ All notable changes to cbb are documented in this file. The format follows
 - What can be done with a device no longer goes for a moment when its connection drops shorter than five seconds.
 - The list of devices on the iPhone, iPad and Mac shows who is the main device and who an admin, as the tiles do, and on
   a large tile of the iPhone and iPad the line under the name is as large as on the Mac.
+- A list of release keys (`keys.json`) with an entry that holds no key is refused by `cbb-helper` and the
+  project's tools too, as `cbb` and the apps refuse it.
 - A device or a server with several addresses is found when somebody else has one of them: `cbb` and the apps
   try each in turn and no longer stay with the first one that takes a connection, and `cbb service -peer` takes
   every address of a name.

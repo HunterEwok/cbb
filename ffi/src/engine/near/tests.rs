@@ -41,12 +41,37 @@ fn a_connection_comes_only_from_the_phones_own_networks() {
     assert!(anywhere.takes(four([10, 20, 0, 7], 1), four([10, 20, 0, 8], 2)));
 }
 
+impl Near {
+    /// Tells, also once this is gone, whether the thread is.
+    pub(in crate::engine) fn ends(&self) -> impl Fn() -> bool + use<> {
+        let shared = Arc::downgrade(&self.0);
+        move || shared.strong_count() == 0
+    }
+}
+
+impl Own {
+    /// Tells whether the phone and its way on the network are gone, which
+    /// have this too.
+    pub(in crate::engine) fn is_last(&self) -> bool {
+        Arc::strong_count(&self.0) == 1
+    }
+}
+
+/// Miri takes minutes to make the certificate of a port.
+const PATIENCE: Duration = Duration::from_secs(if cfg!(miri) { 1200 } else { 20 });
+
 fn until(what: &str, mut ok: impl FnMut() -> bool) {
-    let end = Instant::now() + Duration::from_secs(20);
+    let end = Instant::now() + PATIENCE;
     while !ok() {
         assert!(Instant::now() < end, "{what}");
         std::thread::sleep(Duration::from_millis(20));
     }
+}
+
+/// The networks of the computer of the test, or one for a computer without any.
+fn networks() -> Vec<Interface> {
+    let real = (System::PHONE.networks)();
+    if real.is_empty() { at_home() } else { real }
 }
 
 /// The port of a real phone's thread follows the screen and the switch.
@@ -58,15 +83,12 @@ fn the_port_closes_with_the_screen_and_with_the_exchange() -> std::io::Result<()
     let own = Own::default();
     let gate = OwnNetworks { own: own.clone(), anywhere: false };
     let lan = Lan::new(clock, Arc::new(|| {}), Box::new(gate), log.clone())?;
-    let near = Near::start(lan.clone(), own.clone(), false, log)?;
+    let system = System { networks, ..System::PHONE };
+    let near = Near::start(lan.clone(), own.clone(), false, system, log)?;
     assert!(!near.exchanges(true), "connections while not on the screen");
     std::thread::sleep(STEP * 2);
     assert_eq!(lan.port(), None, "not on the screen yet");
     assert!(near.on_screen(true));
-    if of_phone().is_empty() {
-        // Without a private address there is no local network to be on.
-        return Ok(());
-    }
     until("no port on the screen", || lan.port().is_some());
     assert!(!lock(&own.0).is_empty());
     assert!(!near.exchanges(false), "connections with the exchange off");
@@ -85,9 +107,13 @@ fn the_port_closes_with_the_screen_and_with_the_exchange() -> std::io::Result<()
     assert!(lock(&own.0).is_empty());
     assert!(near.on_screen(true));
     until("no port on the screen again", || lan.port().is_some());
-    let shared = near.0.clone();
+    let over = near.ends();
     drop(near);
-    until("the thread goes on", || Arc::strong_count(&shared) == 1);
+    until("the thread goes on", over);
     assert_eq!(lan.port(), None);
+    // Nothing of the way goes on either, once it is closed.
+    lan.close();
+    drop(lan);
+    until("a thread of the way goes on", || own.is_last());
     Ok(())
 }

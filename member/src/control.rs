@@ -1008,6 +1008,9 @@ mod tests {
         assert!(s.get("ttl_ms").is_none(), "{s}");
         let s = serde_json::to_value(Status { ttl_ms: 4, ..Default::default() }).unwrap();
         assert_eq!(s["ttl_ms"].as_i64(), Some(4));
+        let limit = |most_text| serde_json::to_value(Away { most_text, ..Away::default() }).unwrap();
+        assert!(limit(0).get("most_text").is_none(), "{}", limit(0));
+        assert_eq!(limit(4)["most_text"].as_u64(), Some(4));
     }
 
     fn round_trip(m: &Message) -> Result<Option<Message>> {
@@ -1079,6 +1082,10 @@ mod tests {
         for op in ["pair", "remove", "leave", "mode"] {
             assert!(is_admin(op) && needs_admin(&h(op, "")), "{op}");
         }
+        // A notice hidden here, but not that the former recovery key is destroyed.
+        let about = |op: &str, value: &str| needs_admin(&Header { value: value.into(), ..h(op, "") });
+        assert!(about("dismiss", "former_recovery_key/3"));
+        assert!(!about("dismiss", "device_joined/3") && !about("copy", "former_recovery_key/3"));
         // This device's own sync, but not another's.
         assert!(!needs_admin(&h("sync", "")));
         assert!(needs_admin(&h("sync", "desk")));

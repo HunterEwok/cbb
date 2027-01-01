@@ -70,6 +70,9 @@ mod timing {
 
     /// Measurements per class.
     const N: usize = 100_000;
+    /// Comparisons in one measurement: a clock that counts in steps of 10 ns
+    /// does not see one alone well.
+    const CALLS: usize = 16;
     /// The largest |t| taken as no leak. dudect flags 4.5 with far more
     /// measurements; 10 leaves room for a shared machine's noise, and a
     /// comparison that stops at the first different byte gives far more.
@@ -107,33 +110,45 @@ mod timing {
         (ma - mb) / (va / na + vb / nb).sqrt()
     }
 
-    /// Times check on the two classes of inputs that wrong makes from the
-    /// right value, in random order, and returns Welch's t.
-    fn t_of(right: &[u8], check: impl Fn(&[u8]) -> bool) -> f64 {
-        let (mut last, mut first) = (right.to_vec(), right.to_vec());
-        *last.last_mut().unwrap() ^= 1;
-        first[0] ^= 1;
-        let (mut a, mut b) = (Vec::with_capacity(N), Vec::with_capacity(N));
+    /// Times check on the two classes of wrong inputs, which differ from the
+    /// right value in the byte `at` names for each, in random order, and
+    /// returns Welch's t. The classes differ in nothing but the bytes: both
+    /// lie in the same place, made by the same steps, and no branch before
+    /// or after the measurement asks which one it is.
+    fn t_of(right: &[u8], at: [usize; 2], check: impl Fn(&[u8]) -> bool) -> f64 {
+        let mut input = right.to_vec();
+        let mut times = [Vec::with_capacity(N), Vec::with_capacity(N)];
         let mut mix = Mix(0x5eed);
         // Warm the caches and the branch predictor first.
         for _ in 0..1000 {
-            assert!(!check(&last) && !check(&first));
+            core::hint::black_box(check(core::hint::black_box(&input)));
         }
-        while a.len() < N || b.len() < N {
-            let class_a = mix.next() & 1 == 0;
-            if (class_a && a.len() == N) || (!class_a && b.len() == N) {
+        while times.iter().any(|t| t.len() < N) {
+            let class = (mix.next() & 1) as usize;
+            if times[class].len() == N {
                 continue;
             }
-            let input = if class_a { &last } else { &first };
+            let differs = core::hint::black_box(at[class]);
+            for (i, (x, r)) in input.iter_mut().zip(right).enumerate() {
+                *x = r ^ u8::from(core::hint::black_box(i) == differs);
+            }
+            let mut ok = false;
             let t = Instant::now();
-            let ok = core::hint::black_box(check(core::hint::black_box(input)));
-            let d = t.elapsed().as_nanos() as f64;
+            for _ in 0..CALLS {
+                ok |= core::hint::black_box(check(core::hint::black_box(&input)));
+            }
+            times[class].push(t.elapsed().as_nanos() as f64);
             assert!(!ok);
-            if class_a { a.push(d) } else { b.push(d) }
         }
+        let [a, b] = times;
         let t = welch(a, b);
         std::eprintln!("t = {t:.2}");
         t
+    }
+
+    /// A comparison that stops at the first different byte.
+    fn stops(a: &[u8], b: &[u8]) -> bool {
+        a.len() == b.len() && a.iter().zip(b).all(|(x, y)| core::hint::black_box(x) == y)
     }
 
     /// The control: a comparison that stops at the first different byte,
@@ -142,15 +157,34 @@ mod timing {
     #[ignore = "a timing measurement; run with --ignored timing"]
     fn timing_control_catches_an_early_exit() {
         let right = alloc::vec![7u8; 4096];
-        let t = t_of(&right, |x| core::hint::black_box(x) == core::hint::black_box(&right[..]));
+        let t = t_of(&right, [4095, 0], |x| core::hint::black_box(x) == core::hint::black_box(&right[..]));
         assert!(t.abs() > MAX_T, "t = {t:.1}: the test would not see a leak");
+    }
+
+    /// The finest control: an exit one byte later is caught in a secret's 32.
+    #[test]
+    #[ignore = "a timing measurement; run with --ignored timing"]
+    fn timing_control_catches_one_byte() {
+        let right = [7u8; 32];
+        let t = t_of(&right, [1, 0], |x| stops(x, &right));
+        assert!(t.abs() > MAX_T, "t = {t:.1}: the test would not see a leak");
+    }
+
+    /// The control of the measurement: it finds no difference between two
+    /// classes of the same bytes.
+    #[test]
+    #[ignore = "a timing measurement; run with --ignored timing"]
+    fn timing_control_finds_nothing_in_the_same_bytes() {
+        let right = [7u8; 32];
+        let t = t_of(&right, [31, 31], |x| super::ct_eq(x, &right));
+        assert!(t.abs() < MAX_T, "t = {t:.1}: the measurement itself tells the classes apart");
     }
 
     #[test]
     #[ignore = "a timing measurement; run with --ignored timing"]
     fn timing_ct_eq() {
         let right = [7u8; 32];
-        let t = t_of(&right, |x| super::ct_eq(x, &right));
+        let t = t_of(&right, [31, 0], |x| super::ct_eq(x, &right));
         assert!(t.abs() < MAX_T, "t = {t:.1}");
     }
 }

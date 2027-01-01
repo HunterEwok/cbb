@@ -91,11 +91,14 @@ func TestTestSkips(t *testing.T) {
 	got := testSkips(map[string][]byte{
 		"a/x_test.go":     []byte("func TestA(t *testing.T) {\n\tt.Skip(\"x\")\n}\n\nfunc helper() {}\n\nfunc TestB(t *testing.T) {\n\tif x {\n\t\tt.Skipf(\"%d\", 1)\n\t}\n\tt.SkipNow()\n}\n"),
 		"member/src/x.rs": []byte("#[test]\nfn one() {}\n\n#[ignore]\n#[test]\nfn two() {}\n\n#[test]\n#[ignore = \"slow\"]\nfn three() {}\n"),
+		"member/src/y.rs": []byte("#[test]\n#[cfg_attr(miri, ignore = \"slow there\")]\nfn four() {}\n\n#[test]\n#[cfg_attr(\n    not(any(unix, windows)),\n    ignore = \"no \\\"system\\\"\"\n)]\nfn five() {}\n" +
+			"\n#[test]\n#[cfg_attr(miri, doc = \"a, ignore\")]\nfn six() {}\n"),
 		"k/Tests/T/X.swift": []byte("    func testOne() throws {\n        throw XCTSkip(\"no\")\n    }\n" +
 			"    func testTwo() throws {\n        try XCTSkipIf(true)\n    }\n    func testThree() {\n    }\n"),
 		"kit/src/test/kotlin/X.kt": []byte("    @Ignore\n    @Test\n    fun one() {\n    }\n    @Test fun two() {\n        assumeTrue(false)\n    }\n    @Test fun three() {\n    }\n"),
 	})
 	for key, want := range map[string]int{"Go a TestA": 1, "Go a TestB": 2, "Rust one": 0, "Rust two": 1, "Rust three": 1,
+		"Rust four": 1, "Rust five": 1, "Rust six": 0,
 		"Swift testOne": 1, "Swift testTwo": 1, "Swift testThree": 0, "Kotlin one": 1, "Kotlin two": 1, "Kotlin three": 0} {
 		if got[key] != want {
 			t.Errorf("%s: %d skips, want %d (all: %v)", key, got[key], want, got)
@@ -141,6 +144,20 @@ func TestTestsKeptRunning(t *testing.T) {
 	}
 	if len(problems) != 2 || !strings.Contains(problems[0], "TestRuns skips") || !strings.Contains(problems[1], "runs skips") {
 		t.Fatalf("%q", problems)
+	}
+
+	// One that some builds leave out stays once exceptions.toml lists it, which says
+	// where it runs; an entry does not excuse one left out of all.
+	entry := "[[exception]]\nkind = \"rust-ignore\"\nfile = \"x.rs\"\nwhat = \"runs\"\n"
+	for _, c := range []struct {
+		name, attribute, entries string
+		want                     int
+	}{{"not listed", "cfg_attr(miri, ignore)", "", 1}, {"listed", "cfg_attr(miri, ignore)", entry, 0}, {"left out of all", "ignore", entry, 1}} {
+		code := "#[test]\n#[" + c.attribute + "]\nfn runs() {}\n"
+		problems, err := checkTestsKept("HEAD", map[string][]byte{"p/a_test.go": now["p/a_test.go"], "x.rs": []byte(code), exceptionsFile: []byte(c.entries)})
+		if err != nil || len(problems) != 1+c.want {
+			t.Errorf("%s: %q, %v", c.name, problems, err)
+		}
 	}
 }
 
