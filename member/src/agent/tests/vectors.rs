@@ -3,7 +3,7 @@
 
 //! The examples in testdata/agent: inputs, and what the agent answers.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -16,16 +16,16 @@ use super::Scratch;
 use crate::agent::connector::{How, Item, report};
 use crate::agent::desktop::files::{file_data, file_paths};
 use crate::agent::desktop::html::html_text;
+use crate::agent::desktop::system::xdg_downloads;
 use crate::agent::desktop::wayland_paste::{keymap, keysym_name};
 use crate::agent::desktop::x11_paste::rune_keysym;
-use crate::agent::downloads::xdg_downloads;
 use crate::agent::media::{Image, image_forms};
 use crate::agent::put_in::{Ways, put_in};
 use crate::agent::remote_apps::remote_app;
 use crate::control::Part;
 use crate::error::Error;
+use crate::fail::Fail;
 use crate::mediafile;
-use crate::pastehelper::Fail;
 
 /// The examples under key in the file name.
 fn examples(name: &str, key: &str) -> Vec<Value> {
@@ -146,13 +146,19 @@ fn reports_a_copied_text() {
 fn puts_a_text_in() {
     let mut seen = 0;
     for c in examples("connector.json", "put_in") {
-        if !c["field"].is_null() {
-            continue;
-        }
         seen += 1;
         let did = RefCell::new(Vec::new());
+        let f = &c["field"];
+        let (held, was_read) = (RefCell::new(String::new()), Cell::new(false));
+        let field = || {
+            was_read.set(true);
+            (flag(&f["ok"]) && !flag(&f["secure"])).then(|| held.borrow().clone())
+        };
         let paste = || {
             did.borrow_mut().push("paste");
+            if !f.is_null() && flag(&f["takes"]) {
+                held.borrow_mut().push_str("pasted");
+            }
             match text(&c["paste_fails"]) {
                 "" => Ok(()),
                 "error" => Err(Fail::Failed(Error::msg("no clipboard"))),
@@ -164,8 +170,12 @@ fn puts_a_text_in() {
             Ok(())
         };
         let remote = || flag(&c["remote"]);
-        let w =
-            Ways { paste: &paste, typed: if flag(&c["types"]) { Some(&typed) } else { None }, remote: Some(&remote) };
+        let w = Ways {
+            paste: &paste,
+            typed: if flag(&c["types"]) { Some(&typed) } else { None },
+            remote: Some(&remote),
+            field: if f.is_null() { None } else { Some(&field) },
+        };
         let how = How {
             method: text(&c["method"]).into(),
             enter: false,
@@ -179,7 +189,8 @@ fn puts_a_text_in() {
             Err(Fail::Refused { why, reason }) => ("refused", reason, why),
             Err(Fail::Failed(_)) => ("error", String::new(), ""),
         };
-        let got = json!({"did": did.into_inner(), "result": result, "reason": reason, "why": why, "read": false});
+        let got =
+            json!({"did": did.into_inner(), "result": result, "reason": reason, "why": why, "read": was_read.get()});
         assert_eq!(got, c["want"], "{}", c["name"]);
     }
     assert!(seen >= 20);

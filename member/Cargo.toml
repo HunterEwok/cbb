@@ -115,16 +115,25 @@ rustls = { version = "0.23.46", default-features = false, features = ["std"], op
 [target.'cfg(not(any(target_os = "ios", target_os = "watchos")))'.dependencies]
 mdns-sd = "0.23.0"
 
-# The session's agent (src/agent): the sockets of Wayland, D-Bus and ei that
-# carry descriptors, the clipboard of X11, and the first frame of a GIF for
-# the programs that take none.
-[target.'cfg(any(target_os = "linux", target_os = "freebsd"))'.dependencies]
+# The session's agent (src/agent): the first frame of a GIF for the programs
+# that take none.
+[target.'cfg(any(target_os = "linux", target_os = "freebsd", target_os = "macos", windows))'.dependencies]
 gif = { version = "0.14.2", default-features = false, features = ["std"] }
+
+# On Linux and FreeBSD the sockets of Wayland, D-Bus and ei that carry
+# descriptors, and the clipboard of X11.
+[target.'cfg(any(target_os = "linux", target_os = "freebsd"))'.dependencies]
 rustix = { version = "1.1", default-features = false, features = ["event", "fs", "net", "pipe", "std", "time"] }
 x11rb = { version = "0.14.0", default-features = false, features = ["screensaver", "xfixes", "xtest"] }
 
+# On a Mac the pasteboard, which AppKit has.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6.5"
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSBitmapImageRep", "NSImageRep", "NSPasteboard"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSData", "NSDictionary", "NSEnumerator", "NSObject", "NSString", "NSURL", "NSValue"] }
+
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_Globalization", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_NetworkManagement_NetManagement", "Win32_Networking_WinSock", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Cryptography", "Win32_Security_Cryptography_Catalog", "Win32_Security_Cryptography_Sip", "Win32_Security_WinTrust", "Win32_Storage_FileSystem", "Win32_System_RemoteDesktop", "Win32_System_Services", "Win32_System_SystemInformation", "Win32_System_Com", "Win32_System_Console", "Win32_System_IO", "Win32_System_Power", "Win32_System_Registry", "Win32_System_Threading", "Win32_System_Time", "Win32_System_TpmBaseServices", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_Globalization", "Win32_Graphics_Gdi", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_NetworkManagement_NetManagement", "Win32_Networking_WinSock", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Cryptography", "Win32_Security_Cryptography_Catalog", "Win32_Security_Cryptography_Sip", "Win32_Security_WinTrust", "Win32_Storage_FileSystem", "Win32_System_RemoteDesktop", "Win32_System_Services", "Win32_System_Shutdown", "Win32_System_StationsAndDesktops", "Win32_System_SystemInformation", "Win32_System_Com", "Win32_System_Console", "Win32_System_DataExchange", "Win32_System_IO", "Win32_System_Memory", "Win32_System_Ole", "Win32_System_Power", "Win32_System_Registry", "Win32_System_Threading", "Win32_System_Time", "Win32_System_TpmBaseServices", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 # Windows Hello, which confirms an admin action (src/confirm.rs).
 windows = { version = "0.101", features = ["Foundation", "Security_Credentials", "Security_Cryptography", "Security_Cryptography_Core", "Storage_Streams"] }
 

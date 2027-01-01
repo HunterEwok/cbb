@@ -20,7 +20,7 @@ use super::{Keyboard, ei};
 use crate::agent::Log;
 use crate::dbus::{Bus, Object, Value};
 use crate::error::{Context, Error, Result};
-use crate::pastehelper::{Fail, refuse};
+use crate::fail::{Fail, refuse};
 use crate::uinput::{Key, PASTE, RETURN};
 
 const BUS: &str = "org.freedesktop.portal.Desktop";

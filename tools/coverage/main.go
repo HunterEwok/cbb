@@ -67,7 +67,7 @@ var goParts = []struct {
 }{
 	{"go", goProduct},
 	{"go-core", func(rel string) bool {
-		return goProduct(rel) && slices.Contains([]string{"internal/group", "internal/clip"}, path.Dir(rel))
+		return goProduct(rel) && path.Dir(rel) == "internal/group"
 	}},
 	// The tray app, a module of its own (apps/desktop).
 	{"go-tray", func(rel string) bool {

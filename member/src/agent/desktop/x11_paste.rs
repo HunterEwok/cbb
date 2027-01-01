@@ -27,8 +27,8 @@ use crate::agent::put_in::{Ways, paste_through, put_in};
 use crate::agent::remote_apps::remote_app;
 use crate::agent::stop::Stop;
 use crate::error::{Context, Error, Result};
+use crate::fail::{Fail, refuse};
 use crate::lockcheck;
-use crate::pastehelper::{Fail, refuse};
 
 // The keysyms the paste presses, from X11's keysymdef.h.
 const RETURN: Keysym = 0xff0d;
@@ -114,7 +114,7 @@ impl Target for X11 {
             Ok(())
         };
         let remote = || self.remote_active();
-        put_in(&Ways { paste: &paste, typed: Some(&typed), remote: Some(&remote) }, text, how)?;
+        put_in(&Ways { paste: &paste, typed: Some(&typed), remote: Some(&remote), field: None }, text, how)?;
         if how.enter {
             keys.borrow_mut().press(RETURN, false)?;
         }

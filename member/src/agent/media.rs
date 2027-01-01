@@ -30,10 +30,6 @@ pub const GIF: &str = "image/gif";
 /// it, for a paste that is still reading it.
 const KEEP_COPIES: Duration = Duration::from_secs(600);
 
-/// The most pixels of a GIF's frame that image_forms turns into a PNG: 8K
-/// by 4K.
-const MAX_FRAME: u64 = 7680 * 4320;
-
 /// Clipboard data of an image type: PNG, JPEG or GIF.
 #[derive(Clone, PartialEq, Eq)]
 pub struct Image {
@@ -48,37 +44,17 @@ impl std::fmt::Debug for Image {
 }
 
 /// The forms a board offers img in, by type, the best first: a GIF also as
-/// a PNG of its first frame, for the programs that take no GIF, unless its
-/// frame is larger than MAX_FRAME.
+/// a PNG of its first frame, for the programs that take no GIF, unless it is
+/// too large for that (images.rs).
+#[cfg(any(not(windows), test))]
 pub(crate) fn image_forms(img: &Image) -> Vec<(String, Arc<Vec<u8>>)> {
     let mut forms = vec![(img.kind.clone(), Arc::clone(&img.data))];
     if img.kind == GIF
-        && let Some(png) = first_frame(&img.data)
+        && let Ok(png) = super::images::first_frame(&img.data).and_then(|f| f.png())
     {
         forms.push((PNG.into(), Arc::new(png)));
     }
     forms
-}
-
-/// The first frame of a GIF as a PNG; None for one that is not understood
-/// or too large.
-fn first_frame(data: &[u8]) -> Option<Vec<u8>> {
-    let mut o = gif::DecodeOptions::new();
-    o.set_color_output(gif::ColorOutput::RGBA);
-    let mut d = o.read_info(data).ok()?;
-    if u64::from(d.width()) * u64::from(d.height()) > MAX_FRAME {
-        return None;
-    }
-    let frame = d.read_next_frame().ok()??;
-    let (w, h) = (u32::from(frame.width), u32::from(frame.height));
-    let mut out = Vec::new();
-    let mut e = png::Encoder::new(&mut out, w, h);
-    e.set_color(png::ColorType::Rgba);
-    e.set_depth(png::BitDepth::Eight);
-    let mut w = e.write_header().ok()?;
-    w.write_image_data(&frame.buffer).ok()?;
-    w.finish().ok()?;
-    Some(out)
 }
 
 /// Reports a copied image, files or formatted text to the service, until
@@ -249,7 +225,7 @@ impl Copies {
 
     /// Makes the folder for a new copy.
     fn fresh(&self) -> Result<PathBuf> {
-        private_dir(&self.root).context(cbb_core::en!("cannot make {}", self.root.display()))?;
+        crate::sys::mkdir_private(&self.root)?;
         let dir = temp_dir(&self.root, "copy-")?;
         let old = self.current.lock().unwrap_or_else(|e| e.into_inner()).replace(dir.clone());
         if let Some(old) = old {
@@ -272,18 +248,16 @@ impl Copies {
     }
 }
 
-fn private_dir(dir: &Path) -> std::io::Result<()> {
-    use std::os::unix::fs::DirBuilderExt;
-    std::fs::DirBuilder::new().recursive(true).mode(0o700).create(dir)
-}
-
-/// Makes a folder in dir that only the user reads, its name prefix and a
-/// random end.
+/// Makes a folder in dir, its name prefix and a random end: that only the
+/// user reads, or on Windows whoever reads dir.
 pub fn temp_dir(dir: &Path, prefix: &str) -> Result<PathBuf> {
-    use std::os::unix::fs::DirBuilderExt;
     let mut b = [0u8; 8];
     getrandom::fill(&mut b).context("cannot get random bytes")?;
     let at = dir.join(format!("{prefix}{:016x}", u64::from_ne_bytes(b)));
-    std::fs::DirBuilder::new().mode(0o700).create(&at).context(cbb_core::en!("cannot make {}", at.display()))?;
+    #[cfg_attr(windows, allow(unused_mut, reason = "only Unix has the mode"))]
+    let mut make = std::fs::DirBuilder::new();
+    #[cfg(unix)]
+    std::os::unix::fs::DirBuilderExt::mode(&mut make, 0o700);
+    make.create(&at).context(cbb_core::en!("cannot make {}", at.display()))?;
     Ok(at)
 }

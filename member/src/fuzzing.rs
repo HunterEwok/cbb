@@ -53,6 +53,56 @@ pub fn tpm(data: &[u8]) {
     crate::tpm::answers::hold(data);
 }
 
+/// What another program left on the clipboard of Windows, and the images it
+/// carries, by the form that the first byte picks: nothing of it ends the
+/// agent, and an image that reads is the same as its PNG.
+pub fn clipboard(data: &[u8]) {
+    use crate::agent::images::{Pixels, decode};
+    use crate::agent::windows::{cf_html, dib, drop, text};
+    let same = |p: Pixels| {
+        let png = p.png().expect("a PNG of the pixels");
+        let again = decode("image/png", &png).expect("the PNG reads");
+        assert!(again.rgba == p.rgba && again.width == p.width, "the PNG is another image");
+        let made = dib::make(&p);
+        let of_made = dib::made_to_png(&made, p.width, p.height).expect("a PNG of the bitmap");
+        assert!(of_made == png, "the bitmap is another image");
+    };
+    let Some((&form, data)) = data.split_first() else { return };
+    match form % 7 {
+        0 => {
+            let Ok(png) = dib::to_png(data) else { return };
+            same(decode("image/png", &png).expect("the PNG of a bitmap reads"));
+        }
+        kind @ 1..=3 => {
+            let kind = ["image/png", "image/jpeg", "image/gif"][usize::from(kind) - 1];
+            let Ok(p) = decode(kind, data) else { return };
+            same(p);
+        }
+        4 => {
+            let Some(html) = cf_html::parse(data) else { return };
+            let html = String::from_utf8_lossy(html);
+            let again = cf_html::make(&html);
+            let again = cf_html::parse(&again).expect("what is written reads");
+            assert!(String::from_utf8_lossy(again).contains(&*html), "the formatted text changed");
+        }
+        5 => {
+            let Ok(paths) = drop::parse(data, |p| String::from_utf8_lossy(p).into_owned()) else { return };
+            let units: Vec<Vec<u16>> = paths.iter().map(|p| p.encode_utf16().collect()).collect();
+            let again = drop::make(units.iter().map(Vec::as_slice));
+            let again = drop::parse(&again, |_| String::new()).expect("what is written reads");
+            assert_eq!(again, paths, "the files changed");
+        }
+        _ => {
+            let plain = text::parse(data);
+            // Every end of a line is written as Windows writes it.
+            if plain.contains(&b'\r') {
+                return;
+            }
+            assert_eq!(text::parse(&text::make(&plain)), plain, "the text changed");
+        }
+    }
+}
+
 #[cfg(test)]
 mod seeds {
     use crate::control::{self, Header, Message};
@@ -113,6 +163,38 @@ mod seeds {
         for all in crate::tpm::answers::seeds() {
             super::tpm(&all);
             mutate(&all, super::tpm);
+        }
+    }
+
+    /// A bitmap of each way to keep its pixels, the image files, a formatted
+    /// text, a list of files and a text.
+    #[test]
+    fn the_clipboard_target_holds_on_its_seeds() {
+        use crate::agent::images::Pixels;
+        use crate::agent::windows::{cf_html, dib, drop, text};
+        let p = Pixels { width: 3, height: 2, rgba: (0..24).collect() };
+        let plain = |bits: u32, used: u32, rest: &[u8]| {
+            let header = [40, 3, 2, bits << 16 | 1, 0, 0, 0, 0, used, 0];
+            [&header.map(u32::to_le_bytes).concat(), rest].concat()
+        };
+        let path: Vec<u16> = r"C:\a b".encode_utf16().collect();
+        for (form, seed) in [
+            (0, dib::make(&p)),
+            (0, plain(32, 0, &[7; 24])),
+            (0, plain(24, 0, &[7; 24])),
+            (0, plain(16, 1, &[7; 20])),
+            (0, plain(8, 2, &[1; 16])),
+            (1, p.png().unwrap()),
+            (4, cf_html::make("<b>bold</b>")),
+            (5, drop::make([path.as_slice(), path.as_slice()].into_iter())),
+            (6, text::make(b"one\ntwo")),
+        ] {
+            let all = [&[form], seed.as_slice()].concat();
+            super::clipboard(&all);
+            mutate(&all, |m| {
+                let same_form = [&[form], m.get(1..).unwrap_or_default()].concat();
+                super::clipboard(&same_form);
+            });
         }
     }
 }

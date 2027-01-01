@@ -40,6 +40,27 @@ impl std::fmt::Display for Detail {
 
 impl std::error::Error for Detail {}
 
+/// Why the service does not answer, and how this system starts it.
+#[cfg(any(target_os = "linux", target_os = "freebsd"))]
+fn not_running() -> String {
+    let sudo = if crate::rootless::is() { "" } else { "sudo " };
+    let start = format!("{sudo}{} start cbb", crate::rootless::systemctl());
+    cbb_core::en!("the CBB service is not running; start it with: {}", start)
+}
+
+#[cfg(target_os = "macos")]
+fn not_running() -> String {
+    cbb_core::en!("the CBB service is not running; start it with: {}", "sudo launchctl kickstart system/tools.cbb")
+}
+
+#[cfg(windows)]
+fn not_running() -> String {
+    cbb_core::en!(
+        "the CBB service is not running; start it in a terminal opened as administrator: {}",
+        "Start-Service cbb"
+    )
+}
+
 /// A connection to the service.
 pub struct Client {
     w: UnixStream,
@@ -55,9 +76,7 @@ impl Client {
                 let hint = "no permission to use the CBB service; add your user to the cbb group and log in again";
                 return Error::with(hint, e);
             }
-            let sudo = if crate::rootless::is() { "" } else { "sudo " };
-            let start = crate::rootless::systemctl();
-            Error::with(cbb_core::en!("the CBB service is not running; start it with: {}{} start cbb", sudo, start), e)
+            Error::with(not_running(), e)
         })?;
         let broke = || cbb_core::en!("cannot reach the service");
         let r = Reader::new(w.try_clone().context(broke())?);

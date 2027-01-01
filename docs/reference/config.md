@@ -111,21 +111,24 @@ These variables do not affect standard installations. See
 | `CBB_SOURCE` | Rust core build | Commit identifier reported by the core's `version` call ([The core's entry point](../core-api.md)). |
 | `CBB_TEAM` | `apps/ios/device.sh` | 10-character Apple Team ID for signing local iOS builds (defaults to Xcode's signed-in Personal Team). |
 | `CBB_TEST_ACTIONS` | `cbb` (`testhooks` build only) | Directory simulating quick actions (`refuse-NAME` refuses an action; other presets log to `ran`). Ignored in release builds. |
+| `CBB_TEST_ACTION_DELAY_MS` | `cbb agent` on a Mac (`testhooks` build only) | Milliseconds before a restart or shutdown instead of a minute. Ignored in release builds. |
+| `CBB_TEST_AGENT_MUTEX` | `cbb agent` on Windows (`testhooks` build only) | Name of the mutex that keeps one agent in a session, so that a test's agent runs beside the session's own. Ignored in release builds. |
 | `CBB_TEST_AHEAD_FILE` | `cbb` (`testhooks` build only) | File holding wall-clock offset in milliseconds, re-read dynamically during tests. Ignored in release builds. |
 | `CBB_TEST_APPLETV_NAME` | `cbb-helper` (`testhooks` build only) | Static Apple TV mDNS name used in tests instead of live browsing. Ignored in release builds. |
 | `CBB_TEST_ATTEST_ROOTS` | `cbb-helper` (`testhooks` build only) | PEM file replacing Google's Android key attestation root certificates. Ignored in release builds. |
 | `CBB_TEST_AVAHI` | Go tests of mDNS and of the service | Enables tests that require a running `avahi-daemon`. |
 | `CBB_TEST_BLUEZ` | `cbb-helper` on Linux (`testhooks` build only) | D-Bus address of a mock BlueZ daemon (`bluetest`) instead of the system bus. Ignored in release builds. |
-| `CBB_TEST_CLIPBOARD` | Windows Go clipboard tests | `1` permits tests to overwrite the live Windows clipboard. |
 | `CBB_TEST_GROUP` | `cbb` (`testhooks` build only) | `host`, `one` or `two` opens the service as that device of the ready-made group of `testdata/bus`: a service in no group gets that device's records in its state folder, and later starts go on from them. Ignored in release builds. |
 | `CBB_TEST_IPV6` | `cbb` tests | `1` fails IPv6 tests instead of skipping when IPv6 loopback is unavailable. |
 | `CBB_TEST_KEYS_SOCKET` | `cbb` on Linux (`testhooks` build only) | Socket of the keys helper (`cbb paste-helper uinput`), used by it and by the agent instead of `/run/cbb-keys/keys`. Ignored in release builds. |
 | `CBB_TEST_MDNS_USERS` | Go mDNS tests | Enables root-only multi-user mDNS session tests. |
+| `CBB_TEST_PASTEBOARD` | `cbb agent` on a Mac (`testhooks` build only) | Name of a pasteboard of the tests' own instead of the general one. Ignored in release builds. |
 | `CBB_TEST_RUN_AS` | `cbb` unit tests (`sys::tests::gives_up_root`) | Internal marker for the unprivileged child process in privilege-drop tests. |
 | `CBB_TEST_RUST_SERVICE` | Go end-to-end tests (`internal/service`) | Path to the `cbb` binary, a `testhooks` build with `cbb-helper` and `cbb-mailbox` beside it, that the tests start. |
 | `CBB_TEST_MAILBOX` | The same tests | Path to the `cbb-mailbox` that they start, where it is not beside that `cbb`. |
 | `CBB_TEST_STATUS_URL` | `cbb-helper` (`testhooks` build only) | Base URL overriding `https://cbb.tools/attest/` for attestation status-list tests. Ignored in release builds. |
 | `CBB_TEST_STOPS_IN` | tests of the engine (`engine/tests/disk.rs`) | Internal marker for the child process that ends without cleaning up: the folder of the group it leaves files in. |
+| `CBB_TEST_TOOLS` | `cbb agent` on a Mac (`testhooks` build only) | Directory of `pmset` and `osascript` instead of `/usr/bin`. Ignored in release builds. |
 | `CBB_TEST_TPM_ROOTS` | `cbb-helper` (`testhooks` build only) | PEM file replacing built-in TPM manufacturer root certificates for EK verification. Ignored in release builds. |
 | `CBB_TEST_UINPUT` | the keys helper's tests (`member/src/uinput/tests.rs`) | `1` fails tests instead of skipping when `/dev/uinput` is absent. |
 | `CBB_TEST_X11` | Go end-to-end tests (`internal/service`) | Runs the test of `cbb agent` against a live X11 server. |

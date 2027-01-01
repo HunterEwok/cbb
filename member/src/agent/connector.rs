@@ -30,7 +30,7 @@ use super::stop::Stop;
 use super::{Log, downloads, own};
 use crate::control::{self, Header, Message};
 use crate::error::{Error, Result};
-use crate::pastehelper::{Fail, refuse, refuse_as};
+use crate::fail::{Fail, refuse, refuse_as};
 use crate::sys::UnixStream;
 
 /// The most text a clipboard gives the group.
@@ -54,6 +54,9 @@ pub struct Item {
     pub text: Vec<u8>,
     /// A password manager marked it; it is never sent.
     pub secret: bool,
+    /// It came from another device of the user by the system itself, as
+    /// Universal Clipboard does on a Mac.
+    pub remote: bool,
     /// The clipboard's image; text is then its plain-text alternative, if
     /// any.
     pub image: Option<Image>,
@@ -118,6 +121,7 @@ impl std::fmt::Display for Gone {
 
 impl std::error::Error for Gone {}
 
+#[cfg(any(target_os = "linux", target_os = "freebsd"))]
 impl Gone {
     /// The error of a board whose display connection ended by why.
     pub fn error(why: impl Into<String>) -> Error {
@@ -126,6 +130,7 @@ impl Gone {
 }
 
 /// A desktop clipboard.
+#[cfg_attr(target_os = "macos", allow(dead_code, reason = "a remote paste on a Mac is the app's"))]
 pub trait Board: Send + Sync {
     /// What the clipboard holds now; None if nothing. What cannot be read, or
     /// is of a kind that no Item has, is an error.
@@ -156,6 +161,10 @@ pub trait Board: Send + Sync {
 
 /// How a remote paste goes in.
 #[derive(Clone, Default, Debug)]
+#[cfg_attr(
+    any(target_os = "macos", windows),
+    allow(dead_code, reason = "a remote paste on a Mac is the app's, and Windows always tells of its lock")
+)]
 pub struct How {
     /// paste (through the clipboard and the paste keys) or type (key by
     /// key).
@@ -433,7 +442,8 @@ pub(super) fn report(op: &str, it: Item) -> Option<Message> {
         return None;
     }
     let (kind, op) = if it.secret { ("secret", "clipboard") } else { ("text", op) };
-    Some(Message::new(Header { op: op.into(), kind: kind.into(), via: "copy".into(), ..Default::default() }, it.text))
+    let via = if it.remote { "universal-clipboard" } else { "copy" };
+    Some(Message::new(Header { op: op.into(), kind: kind.into(), via: via.into(), ..Default::default() }, it.text))
 }
 
 impl Session {
@@ -643,11 +653,12 @@ impl Session {
         answer(m, "injected", &failed, res)
     }
 
-    /// Runs the user's own command of a quick action and makes its answer.
+    /// Runs a quick action, the system's or the user's own command, and makes
+    /// its answer.
     fn act(&self, m: &Message) -> Message {
         let h = &m.header;
         let res = if h.command.is_empty() {
-            refuse("this session runs no presets: the service runs them")
+            super::system::preset(&h.name)
         } else {
             own::allowed(&h.name, &h.command).and_then(|()| Ok(own::run(&h.command, &self.stop)?))
         };

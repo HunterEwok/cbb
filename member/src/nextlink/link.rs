@@ -661,18 +661,16 @@ impl crate::pastehelper::Target for NextKeys {
         _method: &str,
         enter: bool,
         _no_lock_check: bool,
-    ) -> std::result::Result<(), crate::pastehelper::Fail> {
+    ) -> std::result::Result<(), crate::fail::Fail> {
         // The Next only types: a paste and a typed text are the same here.
         let mut k = crate::next::to_spectrum(text);
         if enter {
             k.push(b'\r');
         }
         if k.is_empty() {
-            return crate::pastehelper::refuse("the text is empty");
+            return crate::fail::refuse("the text is empty");
         }
-        self.0
-            .send(Msg::Keys(k))
-            .map_err(|_| crate::pastehelper::Fail::Failed(Error::msg(cbb_core::en!("the link stopped"))))
+        self.0.send(Msg::Keys(k)).map_err(|_| crate::fail::Fail::Failed(Error::msg(cbb_core::en!("the link stopped"))))
     }
 }
 
@@ -1011,7 +1009,8 @@ mod tests {
 
     #[test]
     fn remote_pastes_become_keys() {
-        use crate::pastehelper::{Fail, Target};
+        use crate::fail::Fail;
+        use crate::pastehelper::Target;
         let (tx, rx) = mpsc::channel();
         let k = NextKeys(tx);
         assert_eq!(k.name(), crate::service::NEXT);

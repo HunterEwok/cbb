@@ -63,6 +63,5 @@ func newServer() *helper.Server {
 	s := helper.New(version.String())
 	s.HandleAttestation()
 	s.HandlePeripherals(os.Stderr)
-	serveAgent(s)
 	return s
 }
