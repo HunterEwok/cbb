@@ -88,7 +88,9 @@ test -x {static}/cbb && test -x {static}/cbb-mailbox
 
 
 def scenario(job, label):
-    """Runs one scenario. True when it passed, None when the check was stopped."""
+    """Runs one scenario. True when it passed, False when it failed, BUSY when nothing
+    failed and the bench measured nothing of some case, since the computer held the
+    devices up (its lines BUSY and its status 3), None when the check was stopped."""
     binary, minutes = (CLOCK if job.suite == "time" else STATIC) / "cbb", MINUTES.get(job.name, LIMIT)
     command = [PROGRAM, "-cbb", binary, "-shares", "2", "-report", LOGS / f"report-{slug(label)}",
                "-scenario", job.name]
@@ -102,17 +104,28 @@ def scenario(job, label):
     text = log.read_text(errors="replace")
     passed, skipped = (len(re.findall(rf"^{w} ", text, re.M)) for w in ("PASS", "SKIP"))
     job.cases = re.findall(r"^FAIL (.+)$", text, re.M)
-    good = code == 0 and passed and not job.cases
-    counts = f"{passed} passed, {len(job.cases)} failed" + (f", {skipped} skipped" if skipped else "")
-    result(f"  {'ok      ' if good else 'FAILED  '} {label}: {counts} ({long(time.time() - began)})", BENCH)
-    for case in job.cases[:12]:
+    unmeasured = re.findall(r"^BUSY (.+)$", text, re.M)
+    good = code == 0 and passed and not job.cases and not unmeasured
+    busy = code == UNMEASURED and passed and not job.cases and unmeasured
+    counts = (f"{passed} passed, {len(job.cases)} failed" + (f", {len(unmeasured)} not measured" if unmeasured else "")
+              + (f", {skipped} skipped" if skipped else ""))
+    head = "ok      " if good else "BUSY    " if busy else "FAILED  "
+    result(f"  {head} {label}: {counts} ({long(time.time() - began)})", BENCH)
+    for case in (job.cases + unmeasured)[:12]:
         result(f"             {case[:300]}", BENCH)
+    if busy:
+        return BUSY
     if not good:
         if not job.cases:
             result(f"             ended with {code}: {last_line(log)}", BENCH)
         blocks = "".join(re.findall(r"^FAIL .*\n(?:(?!PASS |FAIL |SKIP |---- ).*\n){0,30}", text, re.M))
         failure(label, f"log {log}\n{blocks or text[-2500:]}")
     return bool(good)
+
+
+# What scenario gives, and the state of a job, when the bench measured nothing of a
+# case; the status of the bench then (exitBusy in tools/bench/main.go).
+BUSY, UNMEASURED = "busy", 3
 
 
 def soak(profile):
@@ -164,7 +177,7 @@ def run_bench(only):
                 return
             job.state = "runs"
             good = scenario(job, job.label)
-            job.state = "not run" if good is None else "ok" if good else "failed"
+            job.state = "not run" if good is None else BUSY if good == BUSY else "ok" if good else "failed"
         except Exception as e:  # one scenario must not end the others
             job.state = "failed"
             result(f"  FAILED   {job.label}: {e!r}", BENCH)
@@ -197,17 +210,23 @@ def run_bench(only):
 
 
 def once_more(jobs):
-    """What failed beside everything else, now that little else runs. The names of the
-    scenarios that passed then. Those that ran several times anyway do not run again."""
+    """What failed or was not measured beside everything else, now that little else runs.
+    The names of the scenarios that passed then. Those that ran several times anyway do
+    not run again. One that was not measured and fails now has failed."""
     passed, quiet = [], threading.Semaphore(QUIET)
 
     def one(job):
         with quiet:
-            if not STOP.is_set() and scenario(Job(job.suite, job.name, 1, 1), f"{job.name}, once more"):
+            if STOP.is_set():
+                return
+            good = scenario(Job(job.suite, job.name, 1, 1), f"{job.name}, once more")
+            if good is True:
                 passed.append(job.label)
+            elif good is False and job.state == BUSY:
+                job.state = "failed"
 
     threads = [threading.Thread(target=one, args=(j,)) for j in jobs
-               if j.state == "failed" and j.suite != "soak" and j.name != SOAK and TIMES.get(j.name, 1) == 1]
+               if j.state in ("failed", BUSY) and j.suite != "soak" and j.name != SOAK and TIMES.get(j.name, 1) == 1]
     if threads:
         DOING[BENCH] = f"bench once more, {len(threads)} scenarios"
     for t in threads:

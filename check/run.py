@@ -169,18 +169,21 @@ def named(names):
 def summary(ended, again, broke, took):
     """Names everything that is not good, keeps it for the next run, and says in one
     word how the check ended."""
-    bad, lost, late = [*broke], [], [*again.get("tests", []), *again.get("bench", [])]
+    bad, lost, late, busy, measured = [*broke], [], [], [], []
+    passed_then = [*again.get("tests", []), *again.get("bench", [])]
     next_time = {"full": FULL, "tests": [], "bench": [], "mistakes": [], "simulations": []}
     for part in ("tests", "bench"):
         for one in ended.get(part, []):
             label = one.name
-            if one.state == "failed":
-                next_time[part].append(label)
             if part == "bench":
                 label = one.label
-            if one.state == "failed" and label not in late:
-                bad.append(label)
-            elif one.state not in ("ok", "failed"):
+            if one.state == "failed" or one.state == bench.BUSY and label not in passed_then:
+                next_time[part].append(one.name)
+            if one.state == "failed":
+                (late if label in passed_then else bad).append(label)
+            elif one.state == bench.BUSY:
+                (measured if label in passed_then else busy).append(label)
+            elif one.state != "ok":
                 lost.append(label)
     missed, unplanted = ended.get("mistakes", ([], []))
     next_time["mistakes"] = [n for name in missed + unplanted if (n := mistakes.number_of(name.split(",")[0]))]
@@ -193,6 +196,8 @@ def summary(ended, again, broke, took):
     if not STOP.is_set():
         AGAIN.write_text(json.dumps(next_time))
     for what, names in (("FAILED", bad), ("FAILED beside the others, passed once more", late),
+                        ("NOT MEASURED, the server is busy", busy),
+                        ("NOT MEASURED beside the others, measured once more", measured),
                         ("MISSED by the tests", missed), ("DID NOT RUN", lost + unplanted)):
         if names:
             result(f"{what} ({len(names)}): {named(names)}", END)
@@ -201,7 +206,12 @@ def summary(ended, again, broke, took):
     elif bad or late or missed:
         word = "FAILED"
     else:
-        word = "PASSED, but not everything ran" if lost or unplanted else "PASSED"
+        ran = lost or unplanted
+        if busy:
+            # Not a good run: what the bench could not measure says nothing of cbb.
+            word = "NOT MEASURED, the server is busy; nothing failed" + (", and not everything ran" if ran else "")
+        else:
+            word = "PASSED, but not everything ran" if ran else "PASSED"
     result(f"{word} in {long(took)}", END)
 
 
