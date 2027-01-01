@@ -23,6 +23,11 @@ use zeroize::Zeroizing;
 use crate::names::{self, ad, r#in as invite, ji, jn};
 use crate::{Asks as AsksOf, Followed, Known, close, problem, wipe};
 
+/// The core's own file: the library of the Mac app is without the core, and
+/// the screens read the digits exactly as it does.
+#[path = "../../core/src/bus/joining/digits.rs"]
+mod digits;
+
 /// The code of the engine for an invitation that the person has not agreed to.
 const CONSENT: &str = "away/consent";
 /// The code of the engine for a process that is gone.
@@ -651,16 +656,16 @@ fn answer(process: &str, version: u64, answer: Answer) -> Op {
     Op::ProcessAnswer(api::ProcessAnswer { process: process.into(), version, answer: Some(answer) })
 }
 
-/// Whether `text` has nothing but digits, as a person groups them.
+/// Whether `text` has nothing but digits, by the core's own reading of them.
 fn is_digits(text: &str) -> bool {
-    !text.is_empty() && text.chars().all(|c| c.is_ascii_digit() || c == ' ' || c == '-')
+    digits::read(text).all(|d| d.is_some())
 }
 
 /// Whether `text` may be a new device's code or digits. The engine decides; this
 /// is for an admin's person, who confirms it before the engine has it.
 fn of_new_device(text: &str) -> Result<(), api::Error> {
     if is_digits(text) {
-        let all = text.chars().filter(char::is_ascii_digit).count() == 8;
+        let all = digits::read(text).count() == 8;
         let m = "These are not the digits of a new device. Type all that it shows.";
         return if all { Ok(()) } else { Err(problem("join/digits", m)) };
     }

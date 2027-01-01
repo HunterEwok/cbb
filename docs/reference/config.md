@@ -91,6 +91,7 @@ These variables do not affect standard installations. See
 | `CBB_NFC` | `apps/ios/device.sh` | `1` signs local iOS builds with `Nfc.entitlements` for YubiKey NFC support. |
 | `CBB_OS_RELEASE` | Linux `install.sh` | Alternate `/etc/os-release` path for testing (for example simulating `ID=steamos`). |
 | `CBB_PF_CONF` | FreeBSD firewall script | Alternate `pf.conf` path instead of `/etc/pf.conf` for testing. |
+| `CBB_PICTURES` | `ExamplesUITests`, `ScreenPicturesTests` (iPhone, iPad, Mac) | `1` leaves a picture of every step of the shared screens, not only of one that fails. Give it to `xcodebuild` as `TEST_RUNNER_CBB_PICTURES`. |
 | `CBB_PI` | ZX Spectrum Next `drvtest` install tests | Alternate Pi binary path in place of `build/PIBRIDGE`. |
 | `CBB_PUSH_LIVE_ROOTS` | Live test of the push platforms | CA certificate bundle for checking Apple's sandbox APNs server. |
 | `CBB_RELEASE_BUILD` | Release workflow Rust build | `1` causes compilation to fail if any test-only feature (`testhooks`, `fuzzing`) is enabled. |
