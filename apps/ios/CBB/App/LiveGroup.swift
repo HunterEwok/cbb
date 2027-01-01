@@ -189,6 +189,8 @@ final class LiveGroup: GroupController {
 
     func observe(_ changed: @escaping @MainActor () -> Void) { onChange = changed }
     private var events: Task<Void, Never>?
+    /// Says when the phone is on another network.
+    private var network: NetworkChanges?
     /// Whether the app is in front.
     private var foreground = false
     /// Whether the app is in the background, where the member closes its
@@ -218,6 +220,7 @@ final class LiveGroup: GroupController {
             for await e in stream { self?.onEvent(e) }
         }
         open()
+        network = NetworkChanges { [weak self] in Task { @MainActor [weak self] in await self?.tellNetwork() } }
         // The phone locked with the app in front: the keys sign without
         // asking no more, as when the app goes to the background.
         let authorization = authorization
@@ -1581,6 +1584,17 @@ final class LiveGroup: GroupController {
             await tellAbilities()
             await refresh()
             await sendShared()
+        }
+    }
+
+    /// Tells the engine that the phone is on another network, in a group or
+    /// while it joins one.
+    private func tellNetwork() async {
+        guard engine != nil else { return }
+        do {
+            try await call(.hostNetwork(.init()))
+        } catch {
+            syncLog.error("the engine not told of another network: \(String(reflecting: error), privacy: .public)")
         }
     }
 

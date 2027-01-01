@@ -57,7 +57,8 @@ the clock:
 | Service on FreeBSD | The routing socket | FreeBSD tells no program. The network that comes up again says enough. |
 | Android | The callback of the default network | The same one, when the system lets the app on the network again |
 | HarmonyOS | The callback of the default network | `host.resume` |
-| iPhone, iPad, Watch | Not built: the app does not say `host.network` yet | `host.resume` |
+| iPhone, iPad | The path that `NWPathMonitor` watches | `host.resume` |
+| Apple Watch on its own network | Not built: the app does not say `host.network` yet | `host.resume` |
 
 - **Only a change counts:** other addresses, another gateway or another way out. A container that starts, a stronger
   signal or a prolonged address is none. Where the system does not say it, the log has one line with its error, and a

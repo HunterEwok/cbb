@@ -715,6 +715,8 @@ All notable changes to cbb are documented in this file. The format follows
   before.
 
 ### Fixed
+- An iPhone or iPad that changes its network with the app open looks at once whether its connections still live, and sends
+  on over the new network without waiting.
 - Every app lets any device of the group mute another one, paste on it and run its quick actions, an admin or not, and
   offers each only while that device takes it. A muted iPhone, iPad, Mac or computer ends its own mute.
 - A notice on the iPhone, iPad and Mac that stays until its cause is gone has no close button any more and hides no other.
