@@ -212,7 +212,7 @@ struct ExampleScreen: View {
                 } header: {
                     question.title
                 } footer: {
-                    question.message.fixedSize(horizontal: false, vertical: true)
+                    question.message.fixedSize(horizontal: false, vertical: true).accessibilityElement(children: .combine)
                 }
                 if let problem {
                     Section { Text(verbatim: problem).foregroundStyle(.red).accessibilityIdentifier("LV.problem") } header: { question.failed }
