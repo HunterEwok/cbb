@@ -73,6 +73,10 @@ All notable changes to cbb are documented in this file. The format follows
   files, a switch, or a code that its person has to confirm. It waits 5 minutes for the phone, and goes once. The push says
   nothing of what it is for. A copy for everybody wakes nobody. The app gives its push token to the engine by `host.push`
   ([docs/api.md](docs/api.md#what-the-host-tells)), in place of the operations `host.push.*` of 0.6.
+- The Android app lets the group wake it while it is closed ([docs/apps.md](docs/apps.md), "Notifications"): **Notify me when
+  the app is closed** asks for the notification permission, and says why when it could not be set up. A push
+  shows *New in your group. Open the app.* or nothing, and starts the connection. Sync of a closed phone is switched
+  from Android too, as its mute is.
 - The copies of a group stand in the order of one time that its devices agree on: the date of a device
   may be wrong.
 - The computers and small devices of a group have a signed release for each other

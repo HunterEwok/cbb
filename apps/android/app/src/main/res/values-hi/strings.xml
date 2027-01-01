@@ -377,8 +377,9 @@
     <string name="pause_quarter">15 मिनट के लिए</string>
     <string name="privacy_policy">गोपनीयता नीति</string>
     <string name="push_copy">कॉपी करें</string>
+    <string name="push_new">आपके समूह में कुछ नया है। ऐप खोलें।</string>
     <string name="push_no_distributor">कोई UnifiedPush वितरक इंस्टॉल नहीं है। ऐप बंद होने पर सूचना पाने के लिए एक इंस्टॉल करें, जैसे ntfy।</string>
-    <string name="push_note">एक सीलबंद सूचना आपके फ़ोन की पुश सेवा से होकर जाती है; इसे केवल यही फ़ोन खोलता है, और न वह सेवा न CBB की सेवा आपकी कॉपी देखती है। वे इस फ़ोन का पुश टोकन, भेजने वाले डिवाइस का पता और समय जानती हैं।</string>
+    <string name="push_note">आपके डिवाइस ज़रूरत पड़ने पर इस फ़ोन को जगाते हैं। पुश में आपकी कॉपियों या समूह के बारे में कुछ नहीं होता। आपके फ़ोन की पुश सेवा और CBB की सेवा इस फ़ोन का पुश टोकन, अनुरोध करने वाले डिवाइस का पता और समय जानती हैं।</string>
     <string name="push_problem">ऐप बंद रहने पर सूचनाएँ सेट नहीं हो सकीं।</string>
     <string name="push_switch">ऐप बंद होने पर मुझे सूचित करें</string>
     <string name="quick_actions">त्वरित क्रियाएँ…</string>

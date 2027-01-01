@@ -17,14 +17,13 @@ import org.unifiedpush.android.connector.data.PushMessage
 import tools.cbb.kit.Push
 
 /**
- * The F-Droid build's push platform: UnifiedPush (env 4), through the
+ * The F-Droid build's push platform: UnifiedPush, through the
  * distributor the user installed (ntfy or another). The endpoint and the
  * app's RFC 8291 keys are the token; the distributor decrypts each message.
  * Without a distributor Settings says how to get one. The full build's
  * (src/full) is FCM.
  */
 object PushPlatform {
-    const val env = Push.Env.UNIFIED_PUSH
     private const val INSTANCE = "push.instance"
 
     fun available(c: Context): Boolean = !Tv.isTv(c)
@@ -53,7 +52,7 @@ object PushPlatform {
             if (ok) {
                 UnifiedPush.register(c, instance(c))
             } else {
-                PushSetup.lost(c.getString(R.string.push_no_distributor))
+                PushSetup.lost(c, c.getString(R.string.push_no_distributor))
             }
         }
     }
@@ -88,7 +87,7 @@ class PushMessages : PushService() {
     override fun onNewEndpoint(endpoint: PushEndpoint, instance: String) {
         // An endpoint of an instance this app left is not its address any more.
         if (instance != PushPlatform.instance(applicationContext)) return
-        val keys = endpoint.pubKeySet ?: return PushSetup.lost()
+        val keys = endpoint.pubKeySet ?: return PushSetup.lost(applicationContext)
         val flags = Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING
         val up = Push.Token.UnifiedPush(endpoint.url, Base64.decode(keys.pubKey, flags), Base64.decode(keys.auth, flags))
         PushSetup.got(applicationContext, up)
@@ -98,16 +97,16 @@ class PushMessages : PushService() {
         // A message the distributor could not decrypt is not ours to read.
         if (!message.decrypted) return
         if (instance != PushPlatform.instance(applicationContext)) return
-        PushSetup.received()
+        PushSetup.received(applicationContext, Push.isLoud(message.content))
     }
 
     override fun onRegistrationFailed(reason: FailedReason, instance: String) {
         if (instance != PushPlatform.instance(applicationContext)) return
-        PushSetup.lost(applicationContext.getString(R.string.push_problem))
+        PushSetup.failed(applicationContext, IllegalStateException("the distributor gave no endpoint: $reason"))
     }
 
     override fun onUnregistered(instance: String) {
         if (instance != PushPlatform.instance(applicationContext)) return
-        PushSetup.lost()
+        PushSetup.lost(applicationContext)
     }
 }

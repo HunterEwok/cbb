@@ -694,11 +694,14 @@ snapshot, posting local notifications for each enabled event kind (all enabled b
   2 minutes for the server) posted on channel `"The group's events"`. The foreground service (`SyncService`,
   type `connectedDevice`) keeps group connections alive in the background so events arrive
   immediately; the app holds a `WifiManager.MulticastLock` while its engine runs a group, so that
-  the engine finds the other devices. Closed-app sealed
-  push wakes the app; it notifies on channel `"While the app is closed"` only for the events
-  iPhone shows (`PushSetup.shown`), never for a copy,
-  using Firebase Cloud Messaging in the `full` flavor (`src/full/.../PushPlatform.kt`) and
-  UnifiedPush in the `fdroid` flavor (`src/fdroid/.../PushPlatform.kt`).
+  the engine finds the other devices. A push [wakes the closed app](bus-exchange.md#waking-a-device)
+  through Firebase Cloud Messaging in the `full` flavor (`src/full/.../PushPlatform.kt`) and
+  UnifiedPush in the `fdroid` flavor (`src/fdroid/.../PushPlatform.kt`), once the person turns on
+  **Notify me when the app is closed**, which asks for the notification permission. Each push starts
+  `SyncService`; a loud one also shows *New in your group. Open the app.*, unless the app is in
+  front. `PushSetup` gives the push token to the group's engine whenever the engine opens and when the
+  platform gives another one, and an empty one while the switch or the permission is off. An error
+  shows under the switch, with its code in the detailed mode.
 - **Aurora OS** (`apps/silica/src/events.cpp`, `qml/system/Notifier.qml`, `qml/cover/CoverPage.qml`,
   `qml/system/ShareTarget.qml`): Watches `Member::devicesChanged` while the app or its cover runs
   and notifies through `Nemo.Notifications` for 3 event kinds (devices joined or removed, admin
@@ -1436,7 +1439,7 @@ once a day on foreground launch.
 `apps/android/app/build.gradle.kts` defines three Gradle flavors from one source tree:
 
 - **`full` (`cbb-X.Y.Z.apk`):** Includes `play-services-wearable` (`src/full/kotlin/tools/cbb/WatchLink.kt`)
-  for Wear OS, `firebase-messaging` (`src/full/kotlin/tools/cbb/PushPlatform.kt`) for FCM sealed
+  for Wear OS, `firebase-messaging` (`src/full/kotlin/tools/cbb/PushPlatform.kt`) for FCM
   push, and self-update (`BuildConfig.STORE` empty, with installer permissions in
   `src/full/AndroidManifest.xml`).
 - **`play` (`cbb-play-X.Y.Z.aab`, for Google Play):** The full build's code (`src/full/kotlin`) and
@@ -1445,7 +1448,7 @@ once a day on foreground launch.
   own key.
 - **`fdroid` (`cbb-fdroid-X.Y.Z.apk`):** Contains no Google Play services or Firebase dependencies.
   Uses a no-op `WatchLink` (`src/fdroid/.../WatchLink.kt`), UnifiedPush
-  (`org.unifiedpush.android:connector` in `src/fdroid/.../PushPlatform.kt`) for sealed push, and
+  (`org.unifiedpush.android:connector` in `src/fdroid/.../PushPlatform.kt`) for push, and
   `BuildConfig.STORE = "org.fdroid.fdroid"` with no installer permissions. RuStore takes its
   bundle, `cbb-rustore-android-X.Y.Z.aab`, which RuStore signs with its own app signing key.
 

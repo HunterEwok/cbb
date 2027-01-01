@@ -667,11 +667,43 @@ public class Request(
   )
   public val host_network: HostNetwork? = null,
   @field:WireField(
+    tag = 216,
+    adapter = "cbb.api.v1.HostWireOpen#ADAPTER",
+    jsonName = "hostWireOpen",
+    oneofName = "op",
+    schemaIndex = 78,
+  )
+  public val host_wire_open: HostWireOpen? = null,
+  @field:WireField(
+    tag = 217,
+    adapter = "cbb.api.v1.HostWireCame#ADAPTER",
+    jsonName = "hostWireCame",
+    oneofName = "op",
+    schemaIndex = 79,
+  )
+  public val host_wire_came: HostWireCame? = null,
+  @field:WireField(
+    tag = 218,
+    adapter = "cbb.api.v1.HostWireTook#ADAPTER",
+    jsonName = "hostWireTook",
+    oneofName = "op",
+    schemaIndex = 80,
+  )
+  public val host_wire_took: HostWireTook? = null,
+  @field:WireField(
+    tag = 219,
+    adapter = "cbb.api.v1.HostWireClose#ADAPTER",
+    jsonName = "hostWireClose",
+    oneofName = "op",
+    schemaIndex = 81,
+  )
+  public val host_wire_close: HostWireClose? = null,
+  @field:WireField(
     tag = 220,
     adapter = "cbb.api.v1.HostAttestEvidence#ADAPTER",
     jsonName = "hostAttestEvidence",
     oneofName = "op",
-    schemaIndex = 78,
+    schemaIndex = 82,
   )
   public val host_attest_evidence: HostAttestEvidence? = null,
   @field:WireField(
@@ -679,7 +711,7 @@ public class Request(
     adapter = "cbb.api.v1.HostAttestStatus#ADAPTER",
     jsonName = "hostAttestStatus",
     oneofName = "op",
-    schemaIndex = 79,
+    schemaIndex = 83,
   )
   public val host_attest_status: HostAttestStatus? = null,
   @field:WireField(
@@ -687,79 +719,23 @@ public class Request(
     adapter = "cbb.api.v1.HostAttestVerify#ADAPTER",
     jsonName = "hostAttestVerify",
     oneofName = "op",
-    schemaIndex = 80,
+    schemaIndex = 84,
   )
   public val host_attest_verify: HostAttestVerify? = null,
   @field:WireField(
     tag = 230,
-    adapter = "cbb.api.v1.HostPushFace#ADAPTER",
-    jsonName = "hostPushFace",
-    oneofName = "op",
-    schemaIndex = 81,
-  )
-  public val host_push_face: HostPushFace? = null,
-  @field:WireField(
-    tag = 231,
-    adapter = "cbb.api.v1.HostPushKey#ADAPTER",
-    jsonName = "hostPushKey",
-    oneofName = "op",
-    schemaIndex = 82,
-  )
-  public val host_push_key: HostPushKey? = null,
-  @field:WireField(
-    tag = 232,
-    adapter = "cbb.api.v1.HostPushLimits#ADAPTER",
-    jsonName = "hostPushLimits",
-    oneofName = "op",
-    schemaIndex = 83,
-  )
-  public val host_push_limits: HostPushLimits? = null,
-  @field:WireField(
-    tag = 233,
-    adapter = "cbb.api.v1.HostPushRegistration#ADAPTER",
-    jsonName = "hostPushRegistration",
-    oneofName = "op",
-    schemaIndex = 84,
-  )
-  public val host_push_registration: HostPushRegistration? = null,
-  @field:WireField(
-    tag = 234,
-    adapter = "cbb.api.v1.HostPushSend#ADAPTER",
-    jsonName = "hostPushSend",
+    adapter = "cbb.api.v1.HostPush#ADAPTER",
+    jsonName = "hostPush",
     oneofName = "op",
     schemaIndex = 85,
   )
-  public val host_push_send: HostPushSend? = null,
-  @field:WireField(
-    tag = 235,
-    adapter = "cbb.api.v1.HostPushRenewals#ADAPTER",
-    jsonName = "hostPushRenewals",
-    oneofName = "op",
-    schemaIndex = 86,
-  )
-  public val host_push_renewals: HostPushRenewals? = null,
-  @field:WireField(
-    tag = 236,
-    adapter = "cbb.api.v1.HostPushOpen#ADAPTER",
-    jsonName = "hostPushOpen",
-    oneofName = "op",
-    schemaIndex = 87,
-  )
-  public val host_push_open: HostPushOpen? = null,
-  @field:WireField(
-    tag = 237,
-    adapter = "cbb.api.v1.HostPushOpening#ADAPTER",
-    jsonName = "hostPushOpening",
-    oneofName = "op",
-    schemaIndex = 88,
-  )
-  public val host_push_opening: HostPushOpening? = null,
+  public val host_push: HostPush? = null,
   @field:WireField(
     tag = 240,
     adapter = "cbb.api.v1.HostBugOutbox#ADAPTER",
     jsonName = "hostBugOutbox",
     oneofName = "op",
-    schemaIndex = 89,
+    schemaIndex = 86,
   )
   public val host_bug_outbox: HostBugOutbox? = null,
   @field:WireField(
@@ -767,7 +743,7 @@ public class Request(
     adapter = "cbb.api.v1.HostBugSent#ADAPTER",
     jsonName = "hostBugSent",
     oneofName = "op",
-    schemaIndex = 90,
+    schemaIndex = 87,
   )
   public val host_bug_sent: HostBugSent? = null,
   @field:WireField(
@@ -775,7 +751,7 @@ public class Request(
     adapter = "cbb.api.v1.HostReleaseCheck#ADAPTER",
     jsonName = "hostReleaseCheck",
     oneofName = "op",
-    schemaIndex = 91,
+    schemaIndex = 88,
   )
   public val host_release_check: HostReleaseCheck? = null,
   @field:WireField(
@@ -783,7 +759,7 @@ public class Request(
     adapter = "cbb.api.v1.HostReleaseNamed#ADAPTER",
     jsonName = "hostReleaseNamed",
     oneofName = "op",
-    schemaIndex = 92,
+    schemaIndex = 89,
   )
   public val host_release_named: HostReleaseNamed? = null,
   @field:WireField(
@@ -791,7 +767,7 @@ public class Request(
     adapter = "cbb.api.v1.HostReleaseOffer#ADAPTER",
     jsonName = "hostReleaseOffer",
     oneofName = "op",
-    schemaIndex = 93,
+    schemaIndex = 90,
   )
   public val host_release_offer: HostReleaseOffer? = null,
   @field:WireField(
@@ -799,7 +775,7 @@ public class Request(
     adapter = "cbb.api.v1.HostReleaseHeld#ADAPTER",
     jsonName = "hostReleaseHeld",
     oneofName = "op",
-    schemaIndex = 94,
+    schemaIndex = 91,
   )
   public val host_release_held: HostReleaseHeld? = null,
   @field:WireField(
@@ -807,7 +783,7 @@ public class Request(
     adapter = "cbb.api.v1.HostReleaseStore#ADAPTER",
     jsonName = "hostReleaseStore",
     oneofName = "op",
-    schemaIndex = 95,
+    schemaIndex = 92,
   )
   public val host_release_store: HostReleaseStore? = null,
   @field:WireField(
@@ -815,7 +791,7 @@ public class Request(
     adapter = "cbb.api.v1.HostReleaseGet#ADAPTER",
     jsonName = "hostReleaseGet",
     oneofName = "op",
-    schemaIndex = 96,
+    schemaIndex = 93,
   )
   public val host_release_get: HostReleaseGet? = null,
   @field:WireField(
@@ -823,7 +799,7 @@ public class Request(
     adapter = "cbb.api.v1.HostReleaseWanted#ADAPTER",
     jsonName = "hostReleaseWanted",
     oneofName = "op",
-    schemaIndex = 97,
+    schemaIndex = 94,
   )
   public val host_release_wanted: HostReleaseWanted? = null,
   @field:WireField(
@@ -831,7 +807,7 @@ public class Request(
     adapter = "cbb.api.v1.HostAdminConfirm#ADAPTER",
     jsonName = "hostAdminConfirm",
     oneofName = "op",
-    schemaIndex = 98,
+    schemaIndex = 95,
   )
   public val host_admin_confirm: HostAdminConfirm? = null,
   @field:WireField(
@@ -839,14 +815,14 @@ public class Request(
     adapter = "cbb.api.v1.HostAdminRegisterKey#ADAPTER",
     jsonName = "hostAdminRegisterKey",
     oneofName = "op",
-    schemaIndex = 99,
+    schemaIndex = 96,
   )
   public val host_admin_register_key: HostAdminRegisterKey? = null,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<Request, Nothing>(ADAPTER, unknownFields) {
   init {
-    require(countNonNull(engine_hello, engine_status, events_subscribe, settings_get, settings_set, engine_bug, engine_bug_answer, engine_bug_report, clip_send, clip_send_media, clip_current, clip_media, clip_button, clip_opened, clip_took, clip_sync, clip_standing, clip_files, clip_files_took, devices_list, devices_view, devices_arrange, devices_display_name, devices_why, devices_add_watch, group_snapshot, group_notices, group_dismiss, group_root_change_seen, group_leave, group_lifetimes, group_key_level, recovery_erase, members_remove, members_rights, members_secrets, members_commands, admins_make, admins_take, admins_alone, admins_ask_again, members_keep_copy, command_send, actions_list, actions_set, actions_remove, away_status, away_set, away_server, network_home, process_open, process_answer, process_next, process_close, process_read_invite, computer_paste_receive, computer_keyboard, computer_tv, state_watch, state_get, intent_cancel, host_found, host_lost, host_listen, host_pause, host_resume, host_wait, host_near, host_abilities, host_entered, host_new_device_key, host_sign_digest, host_qr_read, host_card, host_network, host_attest_evidence, host_attest_status, host_attest_verify, host_push_face, host_push_key, host_push_limits, host_push_registration, host_push_send, host_push_renewals, host_push_open, host_push_opening, host_bug_outbox, host_bug_sent, host_release_check, host_release_named, host_release_offer, host_release_held, host_release_store, host_release_get, host_release_wanted, host_admin_confirm, host_admin_register_key) <= 1) {
-      "At most one of engine_hello, engine_status, events_subscribe, settings_get, settings_set, engine_bug, engine_bug_answer, engine_bug_report, clip_send, clip_send_media, clip_current, clip_media, clip_button, clip_opened, clip_took, clip_sync, clip_standing, clip_files, clip_files_took, devices_list, devices_view, devices_arrange, devices_display_name, devices_why, devices_add_watch, group_snapshot, group_notices, group_dismiss, group_root_change_seen, group_leave, group_lifetimes, group_key_level, recovery_erase, members_remove, members_rights, members_secrets, members_commands, admins_make, admins_take, admins_alone, admins_ask_again, members_keep_copy, command_send, actions_list, actions_set, actions_remove, away_status, away_set, away_server, network_home, process_open, process_answer, process_next, process_close, process_read_invite, computer_paste_receive, computer_keyboard, computer_tv, state_watch, state_get, intent_cancel, host_found, host_lost, host_listen, host_pause, host_resume, host_wait, host_near, host_abilities, host_entered, host_new_device_key, host_sign_digest, host_qr_read, host_card, host_network, host_attest_evidence, host_attest_status, host_attest_verify, host_push_face, host_push_key, host_push_limits, host_push_registration, host_push_send, host_push_renewals, host_push_open, host_push_opening, host_bug_outbox, host_bug_sent, host_release_check, host_release_named, host_release_offer, host_release_held, host_release_store, host_release_get, host_release_wanted, host_admin_confirm, host_admin_register_key may be non-null"
+    require(countNonNull(engine_hello, engine_status, events_subscribe, settings_get, settings_set, engine_bug, engine_bug_answer, engine_bug_report, clip_send, clip_send_media, clip_current, clip_media, clip_button, clip_opened, clip_took, clip_sync, clip_standing, clip_files, clip_files_took, devices_list, devices_view, devices_arrange, devices_display_name, devices_why, devices_add_watch, group_snapshot, group_notices, group_dismiss, group_root_change_seen, group_leave, group_lifetimes, group_key_level, recovery_erase, members_remove, members_rights, members_secrets, members_commands, admins_make, admins_take, admins_alone, admins_ask_again, members_keep_copy, command_send, actions_list, actions_set, actions_remove, away_status, away_set, away_server, network_home, process_open, process_answer, process_next, process_close, process_read_invite, computer_paste_receive, computer_keyboard, computer_tv, state_watch, state_get, intent_cancel, host_found, host_lost, host_listen, host_pause, host_resume, host_wait, host_near, host_abilities, host_entered, host_new_device_key, host_sign_digest, host_qr_read, host_card, host_network, host_wire_open, host_wire_came, host_wire_took, host_wire_close, host_attest_evidence, host_attest_status, host_attest_verify, host_push, host_bug_outbox, host_bug_sent, host_release_check, host_release_named, host_release_offer, host_release_held, host_release_store, host_release_get, host_release_wanted, host_admin_confirm, host_admin_register_key) <= 1) {
+      "At most one of engine_hello, engine_status, events_subscribe, settings_get, settings_set, engine_bug, engine_bug_answer, engine_bug_report, clip_send, clip_send_media, clip_current, clip_media, clip_button, clip_opened, clip_took, clip_sync, clip_standing, clip_files, clip_files_took, devices_list, devices_view, devices_arrange, devices_display_name, devices_why, devices_add_watch, group_snapshot, group_notices, group_dismiss, group_root_change_seen, group_leave, group_lifetimes, group_key_level, recovery_erase, members_remove, members_rights, members_secrets, members_commands, admins_make, admins_take, admins_alone, admins_ask_again, members_keep_copy, command_send, actions_list, actions_set, actions_remove, away_status, away_set, away_server, network_home, process_open, process_answer, process_next, process_close, process_read_invite, computer_paste_receive, computer_keyboard, computer_tv, state_watch, state_get, intent_cancel, host_found, host_lost, host_listen, host_pause, host_resume, host_wait, host_near, host_abilities, host_entered, host_new_device_key, host_sign_digest, host_qr_read, host_card, host_network, host_wire_open, host_wire_came, host_wire_took, host_wire_close, host_attest_evidence, host_attest_status, host_attest_verify, host_push, host_bug_outbox, host_bug_sent, host_release_check, host_release_named, host_release_offer, host_release_held, host_release_store, host_release_get, host_release_wanted, host_admin_confirm, host_admin_register_key may be non-null"
     }
   }
 
@@ -938,17 +914,14 @@ public class Request(
     if (host_qr_read != other.host_qr_read) return false
     if (host_card != other.host_card) return false
     if (host_network != other.host_network) return false
+    if (host_wire_open != other.host_wire_open) return false
+    if (host_wire_came != other.host_wire_came) return false
+    if (host_wire_took != other.host_wire_took) return false
+    if (host_wire_close != other.host_wire_close) return false
     if (host_attest_evidence != other.host_attest_evidence) return false
     if (host_attest_status != other.host_attest_status) return false
     if (host_attest_verify != other.host_attest_verify) return false
-    if (host_push_face != other.host_push_face) return false
-    if (host_push_key != other.host_push_key) return false
-    if (host_push_limits != other.host_push_limits) return false
-    if (host_push_registration != other.host_push_registration) return false
-    if (host_push_send != other.host_push_send) return false
-    if (host_push_renewals != other.host_push_renewals) return false
-    if (host_push_open != other.host_push_open) return false
-    if (host_push_opening != other.host_push_opening) return false
+    if (host_push != other.host_push) return false
     if (host_bug_outbox != other.host_bug_outbox) return false
     if (host_bug_sent != other.host_bug_sent) return false
     if (host_release_check != other.host_release_check) return false
@@ -1045,17 +1018,14 @@ public class Request(
       result = result * 37 + (host_qr_read?.hashCode() ?: 0)
       result = result * 37 + (host_card?.hashCode() ?: 0)
       result = result * 37 + (host_network?.hashCode() ?: 0)
+      result = result * 37 + (host_wire_open?.hashCode() ?: 0)
+      result = result * 37 + (host_wire_came?.hashCode() ?: 0)
+      result = result * 37 + (host_wire_took?.hashCode() ?: 0)
+      result = result * 37 + (host_wire_close?.hashCode() ?: 0)
       result = result * 37 + (host_attest_evidence?.hashCode() ?: 0)
       result = result * 37 + (host_attest_status?.hashCode() ?: 0)
       result = result * 37 + (host_attest_verify?.hashCode() ?: 0)
-      result = result * 37 + (host_push_face?.hashCode() ?: 0)
-      result = result * 37 + (host_push_key?.hashCode() ?: 0)
-      result = result * 37 + (host_push_limits?.hashCode() ?: 0)
-      result = result * 37 + (host_push_registration?.hashCode() ?: 0)
-      result = result * 37 + (host_push_send?.hashCode() ?: 0)
-      result = result * 37 + (host_push_renewals?.hashCode() ?: 0)
-      result = result * 37 + (host_push_open?.hashCode() ?: 0)
-      result = result * 37 + (host_push_opening?.hashCode() ?: 0)
+      result = result * 37 + (host_push?.hashCode() ?: 0)
       result = result * 37 + (host_bug_outbox?.hashCode() ?: 0)
       result = result * 37 + (host_bug_sent?.hashCode() ?: 0)
       result = result * 37 + (host_release_check?.hashCode() ?: 0)
@@ -1152,17 +1122,14 @@ public class Request(
     if (host_qr_read != null) result += """host_qr_read=$host_qr_read"""
     if (host_card != null) result += """host_card=$host_card"""
     if (host_network != null) result += """host_network=$host_network"""
+    if (host_wire_open != null) result += """host_wire_open=$host_wire_open"""
+    if (host_wire_came != null) result += """host_wire_came=$host_wire_came"""
+    if (host_wire_took != null) result += """host_wire_took=$host_wire_took"""
+    if (host_wire_close != null) result += """host_wire_close=$host_wire_close"""
     if (host_attest_evidence != null) result += """host_attest_evidence=$host_attest_evidence"""
     if (host_attest_status != null) result += """host_attest_status=$host_attest_status"""
     if (host_attest_verify != null) result += """host_attest_verify=$host_attest_verify"""
-    if (host_push_face != null) result += """host_push_face=$host_push_face"""
-    if (host_push_key != null) result += """host_push_key=$host_push_key"""
-    if (host_push_limits != null) result += """host_push_limits=$host_push_limits"""
-    if (host_push_registration != null) result += """host_push_registration=$host_push_registration"""
-    if (host_push_send != null) result += """host_push_send=$host_push_send"""
-    if (host_push_renewals != null) result += """host_push_renewals=$host_push_renewals"""
-    if (host_push_open != null) result += """host_push_open=$host_push_open"""
-    if (host_push_opening != null) result += """host_push_opening=$host_push_opening"""
+    if (host_push != null) result += """host_push=$host_push"""
     if (host_bug_outbox != null) result += """host_bug_outbox=$host_bug_outbox"""
     if (host_bug_sent != null) result += """host_bug_sent=$host_bug_sent"""
     if (host_release_check != null) result += """host_release_check=$host_release_check"""
@@ -1256,17 +1223,14 @@ public class Request(
     host_qr_read: HostQrRead? = this.host_qr_read,
     host_card: HostCard? = this.host_card,
     host_network: HostNetwork? = this.host_network,
+    host_wire_open: HostWireOpen? = this.host_wire_open,
+    host_wire_came: HostWireCame? = this.host_wire_came,
+    host_wire_took: HostWireTook? = this.host_wire_took,
+    host_wire_close: HostWireClose? = this.host_wire_close,
     host_attest_evidence: HostAttestEvidence? = this.host_attest_evidence,
     host_attest_status: HostAttestStatus? = this.host_attest_status,
     host_attest_verify: HostAttestVerify? = this.host_attest_verify,
-    host_push_face: HostPushFace? = this.host_push_face,
-    host_push_key: HostPushKey? = this.host_push_key,
-    host_push_limits: HostPushLimits? = this.host_push_limits,
-    host_push_registration: HostPushRegistration? = this.host_push_registration,
-    host_push_send: HostPushSend? = this.host_push_send,
-    host_push_renewals: HostPushRenewals? = this.host_push_renewals,
-    host_push_open: HostPushOpen? = this.host_push_open,
-    host_push_opening: HostPushOpening? = this.host_push_opening,
+    host_push: HostPush? = this.host_push,
     host_bug_outbox: HostBugOutbox? = this.host_bug_outbox,
     host_bug_sent: HostBugSent? = this.host_bug_sent,
     host_release_check: HostReleaseCheck? = this.host_release_check,
@@ -1279,7 +1243,7 @@ public class Request(
     host_admin_confirm: HostAdminConfirm? = this.host_admin_confirm,
     host_admin_register_key: HostAdminRegisterKey? = this.host_admin_register_key,
     unknownFields: ByteString = this.unknownFields,
-  ): Request = Request(api, id, auth, engine_hello, engine_status, events_subscribe, settings_get, settings_set, engine_bug, engine_bug_answer, engine_bug_report, clip_send, clip_send_media, clip_current, clip_media, clip_button, clip_opened, clip_took, clip_sync, clip_standing, clip_files, clip_files_took, devices_list, devices_view, devices_arrange, devices_display_name, devices_why, devices_add_watch, group_snapshot, group_notices, group_dismiss, group_root_change_seen, group_leave, group_lifetimes, group_key_level, recovery_erase, members_remove, members_rights, members_secrets, members_commands, admins_make, admins_take, admins_alone, admins_ask_again, members_keep_copy, command_send, actions_list, actions_set, actions_remove, away_status, away_set, away_server, network_home, process_open, process_answer, process_next, process_close, process_read_invite, computer_paste_receive, computer_keyboard, computer_tv, state_watch, state_get, intent_cancel, host_found, host_lost, host_listen, host_pause, host_resume, host_wait, host_near, host_abilities, host_entered, host_new_device_key, host_sign_digest, host_qr_read, host_card, host_network, host_attest_evidence, host_attest_status, host_attest_verify, host_push_face, host_push_key, host_push_limits, host_push_registration, host_push_send, host_push_renewals, host_push_open, host_push_opening, host_bug_outbox, host_bug_sent, host_release_check, host_release_named, host_release_offer, host_release_held, host_release_store, host_release_get, host_release_wanted, host_admin_confirm, host_admin_register_key, unknownFields)
+  ): Request = Request(api, id, auth, engine_hello, engine_status, events_subscribe, settings_get, settings_set, engine_bug, engine_bug_answer, engine_bug_report, clip_send, clip_send_media, clip_current, clip_media, clip_button, clip_opened, clip_took, clip_sync, clip_standing, clip_files, clip_files_took, devices_list, devices_view, devices_arrange, devices_display_name, devices_why, devices_add_watch, group_snapshot, group_notices, group_dismiss, group_root_change_seen, group_leave, group_lifetimes, group_key_level, recovery_erase, members_remove, members_rights, members_secrets, members_commands, admins_make, admins_take, admins_alone, admins_ask_again, members_keep_copy, command_send, actions_list, actions_set, actions_remove, away_status, away_set, away_server, network_home, process_open, process_answer, process_next, process_close, process_read_invite, computer_paste_receive, computer_keyboard, computer_tv, state_watch, state_get, intent_cancel, host_found, host_lost, host_listen, host_pause, host_resume, host_wait, host_near, host_abilities, host_entered, host_new_device_key, host_sign_digest, host_qr_read, host_card, host_network, host_wire_open, host_wire_came, host_wire_took, host_wire_close, host_attest_evidence, host_attest_status, host_attest_verify, host_push, host_bug_outbox, host_bug_sent, host_release_check, host_release_named, host_release_offer, host_release_held, host_release_store, host_release_get, host_release_wanted, host_admin_confirm, host_admin_register_key, unknownFields)
 
   public companion object {
     @JvmField
@@ -1377,17 +1341,14 @@ public class Request(
         size += HostQrRead.ADAPTER.encodedSizeWithTag(212, value.host_qr_read)
         size += HostCard.ADAPTER.encodedSizeWithTag(213, value.host_card)
         size += HostNetwork.ADAPTER.encodedSizeWithTag(215, value.host_network)
+        size += HostWireOpen.ADAPTER.encodedSizeWithTag(216, value.host_wire_open)
+        size += HostWireCame.ADAPTER.encodedSizeWithTag(217, value.host_wire_came)
+        size += HostWireTook.ADAPTER.encodedSizeWithTag(218, value.host_wire_took)
+        size += HostWireClose.ADAPTER.encodedSizeWithTag(219, value.host_wire_close)
         size += HostAttestEvidence.ADAPTER.encodedSizeWithTag(220, value.host_attest_evidence)
         size += HostAttestStatus.ADAPTER.encodedSizeWithTag(221, value.host_attest_status)
         size += HostAttestVerify.ADAPTER.encodedSizeWithTag(222, value.host_attest_verify)
-        size += HostPushFace.ADAPTER.encodedSizeWithTag(230, value.host_push_face)
-        size += HostPushKey.ADAPTER.encodedSizeWithTag(231, value.host_push_key)
-        size += HostPushLimits.ADAPTER.encodedSizeWithTag(232, value.host_push_limits)
-        size += HostPushRegistration.ADAPTER.encodedSizeWithTag(233, value.host_push_registration)
-        size += HostPushSend.ADAPTER.encodedSizeWithTag(234, value.host_push_send)
-        size += HostPushRenewals.ADAPTER.encodedSizeWithTag(235, value.host_push_renewals)
-        size += HostPushOpen.ADAPTER.encodedSizeWithTag(236, value.host_push_open)
-        size += HostPushOpening.ADAPTER.encodedSizeWithTag(237, value.host_push_opening)
+        size += HostPush.ADAPTER.encodedSizeWithTag(230, value.host_push)
         size += HostBugOutbox.ADAPTER.encodedSizeWithTag(240, value.host_bug_outbox)
         size += HostBugSent.ADAPTER.encodedSizeWithTag(241, value.host_bug_sent)
         size += HostReleaseCheck.ADAPTER.encodedSizeWithTag(250, value.host_release_check)
@@ -1487,17 +1448,14 @@ public class Request(
         HostQrRead.ADAPTER.encodeWithTag(writer, 212, value.host_qr_read)
         HostCard.ADAPTER.encodeWithTag(writer, 213, value.host_card)
         HostNetwork.ADAPTER.encodeWithTag(writer, 215, value.host_network)
+        HostWireOpen.ADAPTER.encodeWithTag(writer, 216, value.host_wire_open)
+        HostWireCame.ADAPTER.encodeWithTag(writer, 217, value.host_wire_came)
+        HostWireTook.ADAPTER.encodeWithTag(writer, 218, value.host_wire_took)
+        HostWireClose.ADAPTER.encodeWithTag(writer, 219, value.host_wire_close)
         HostAttestEvidence.ADAPTER.encodeWithTag(writer, 220, value.host_attest_evidence)
         HostAttestStatus.ADAPTER.encodeWithTag(writer, 221, value.host_attest_status)
         HostAttestVerify.ADAPTER.encodeWithTag(writer, 222, value.host_attest_verify)
-        HostPushFace.ADAPTER.encodeWithTag(writer, 230, value.host_push_face)
-        HostPushKey.ADAPTER.encodeWithTag(writer, 231, value.host_push_key)
-        HostPushLimits.ADAPTER.encodeWithTag(writer, 232, value.host_push_limits)
-        HostPushRegistration.ADAPTER.encodeWithTag(writer, 233, value.host_push_registration)
-        HostPushSend.ADAPTER.encodeWithTag(writer, 234, value.host_push_send)
-        HostPushRenewals.ADAPTER.encodeWithTag(writer, 235, value.host_push_renewals)
-        HostPushOpen.ADAPTER.encodeWithTag(writer, 236, value.host_push_open)
-        HostPushOpening.ADAPTER.encodeWithTag(writer, 237, value.host_push_opening)
+        HostPush.ADAPTER.encodeWithTag(writer, 230, value.host_push)
         HostBugOutbox.ADAPTER.encodeWithTag(writer, 240, value.host_bug_outbox)
         HostBugSent.ADAPTER.encodeWithTag(writer, 241, value.host_bug_sent)
         HostReleaseCheck.ADAPTER.encodeWithTag(writer, 250, value.host_release_check)
@@ -1525,17 +1483,14 @@ public class Request(
         HostReleaseCheck.ADAPTER.encodeWithTag(writer, 250, value.host_release_check)
         HostBugSent.ADAPTER.encodeWithTag(writer, 241, value.host_bug_sent)
         HostBugOutbox.ADAPTER.encodeWithTag(writer, 240, value.host_bug_outbox)
-        HostPushOpening.ADAPTER.encodeWithTag(writer, 237, value.host_push_opening)
-        HostPushOpen.ADAPTER.encodeWithTag(writer, 236, value.host_push_open)
-        HostPushRenewals.ADAPTER.encodeWithTag(writer, 235, value.host_push_renewals)
-        HostPushSend.ADAPTER.encodeWithTag(writer, 234, value.host_push_send)
-        HostPushRegistration.ADAPTER.encodeWithTag(writer, 233, value.host_push_registration)
-        HostPushLimits.ADAPTER.encodeWithTag(writer, 232, value.host_push_limits)
-        HostPushKey.ADAPTER.encodeWithTag(writer, 231, value.host_push_key)
-        HostPushFace.ADAPTER.encodeWithTag(writer, 230, value.host_push_face)
+        HostPush.ADAPTER.encodeWithTag(writer, 230, value.host_push)
         HostAttestVerify.ADAPTER.encodeWithTag(writer, 222, value.host_attest_verify)
         HostAttestStatus.ADAPTER.encodeWithTag(writer, 221, value.host_attest_status)
         HostAttestEvidence.ADAPTER.encodeWithTag(writer, 220, value.host_attest_evidence)
+        HostWireClose.ADAPTER.encodeWithTag(writer, 219, value.host_wire_close)
+        HostWireTook.ADAPTER.encodeWithTag(writer, 218, value.host_wire_took)
+        HostWireCame.ADAPTER.encodeWithTag(writer, 217, value.host_wire_came)
+        HostWireOpen.ADAPTER.encodeWithTag(writer, 216, value.host_wire_open)
         HostNetwork.ADAPTER.encodeWithTag(writer, 215, value.host_network)
         HostCard.ADAPTER.encodeWithTag(writer, 213, value.host_card)
         HostQrRead.ADAPTER.encodeWithTag(writer, 212, value.host_qr_read)
@@ -1701,17 +1656,14 @@ public class Request(
         var host_qr_read: HostQrRead? = null
         var host_card: HostCard? = null
         var host_network: HostNetwork? = null
+        var host_wire_open: HostWireOpen? = null
+        var host_wire_came: HostWireCame? = null
+        var host_wire_took: HostWireTook? = null
+        var host_wire_close: HostWireClose? = null
         var host_attest_evidence: HostAttestEvidence? = null
         var host_attest_status: HostAttestStatus? = null
         var host_attest_verify: HostAttestVerify? = null
-        var host_push_face: HostPushFace? = null
-        var host_push_key: HostPushKey? = null
-        var host_push_limits: HostPushLimits? = null
-        var host_push_registration: HostPushRegistration? = null
-        var host_push_send: HostPushSend? = null
-        var host_push_renewals: HostPushRenewals? = null
-        var host_push_open: HostPushOpen? = null
-        var host_push_opening: HostPushOpening? = null
+        var host_push: HostPush? = null
         var host_bug_outbox: HostBugOutbox? = null
         var host_bug_sent: HostBugSent? = null
         var host_release_check: HostReleaseCheck? = null
@@ -2337,6 +2289,38 @@ public class Request(
               op_tag = 215
             }
 
+            216 -> run {
+              if (op_tag != 216) {
+                host_wire_open = null
+              }
+              host_wire_open = decodeMessageOrMerge(HostWireOpen.ADAPTER, reader, host_wire_open)
+              op_tag = 216
+            }
+
+            217 -> run {
+              if (op_tag != 217) {
+                host_wire_came = null
+              }
+              host_wire_came = decodeMessageOrMerge(HostWireCame.ADAPTER, reader, host_wire_came)
+              op_tag = 217
+            }
+
+            218 -> run {
+              if (op_tag != 218) {
+                host_wire_took = null
+              }
+              host_wire_took = decodeMessageOrMerge(HostWireTook.ADAPTER, reader, host_wire_took)
+              op_tag = 218
+            }
+
+            219 -> run {
+              if (op_tag != 219) {
+                host_wire_close = null
+              }
+              host_wire_close = decodeMessageOrMerge(HostWireClose.ADAPTER, reader, host_wire_close)
+              op_tag = 219
+            }
+
             220 -> run {
               if (op_tag != 220) {
                 host_attest_evidence = null
@@ -2363,66 +2347,10 @@ public class Request(
 
             230 -> run {
               if (op_tag != 230) {
-                host_push_face = null
+                host_push = null
               }
-              host_push_face = decodeMessageOrMerge(HostPushFace.ADAPTER, reader, host_push_face)
+              host_push = decodeMessageOrMerge(HostPush.ADAPTER, reader, host_push)
               op_tag = 230
-            }
-
-            231 -> run {
-              if (op_tag != 231) {
-                host_push_key = null
-              }
-              host_push_key = decodeMessageOrMerge(HostPushKey.ADAPTER, reader, host_push_key)
-              op_tag = 231
-            }
-
-            232 -> run {
-              if (op_tag != 232) {
-                host_push_limits = null
-              }
-              host_push_limits = decodeMessageOrMerge(HostPushLimits.ADAPTER, reader, host_push_limits)
-              op_tag = 232
-            }
-
-            233 -> run {
-              if (op_tag != 233) {
-                host_push_registration = null
-              }
-              host_push_registration = decodeMessageOrMerge(HostPushRegistration.ADAPTER, reader, host_push_registration)
-              op_tag = 233
-            }
-
-            234 -> run {
-              if (op_tag != 234) {
-                host_push_send = null
-              }
-              host_push_send = decodeMessageOrMerge(HostPushSend.ADAPTER, reader, host_push_send)
-              op_tag = 234
-            }
-
-            235 -> run {
-              if (op_tag != 235) {
-                host_push_renewals = null
-              }
-              host_push_renewals = decodeMessageOrMerge(HostPushRenewals.ADAPTER, reader, host_push_renewals)
-              op_tag = 235
-            }
-
-            236 -> run {
-              if (op_tag != 236) {
-                host_push_open = null
-              }
-              host_push_open = decodeMessageOrMerge(HostPushOpen.ADAPTER, reader, host_push_open)
-              op_tag = 236
-            }
-
-            237 -> run {
-              if (op_tag != 237) {
-                host_push_opening = null
-              }
-              host_push_opening = decodeMessageOrMerge(HostPushOpening.ADAPTER, reader, host_push_opening)
-              op_tag = 237
             }
 
             240 -> run {
@@ -2595,17 +2523,14 @@ public class Request(
           host_qr_read = if (op_tag == 212) host_qr_read else null,
           host_card = if (op_tag == 213) host_card else null,
           host_network = if (op_tag == 215) host_network else null,
+          host_wire_open = if (op_tag == 216) host_wire_open else null,
+          host_wire_came = if (op_tag == 217) host_wire_came else null,
+          host_wire_took = if (op_tag == 218) host_wire_took else null,
+          host_wire_close = if (op_tag == 219) host_wire_close else null,
           host_attest_evidence = if (op_tag == 220) host_attest_evidence else null,
           host_attest_status = if (op_tag == 221) host_attest_status else null,
           host_attest_verify = if (op_tag == 222) host_attest_verify else null,
-          host_push_face = if (op_tag == 230) host_push_face else null,
-          host_push_key = if (op_tag == 231) host_push_key else null,
-          host_push_limits = if (op_tag == 232) host_push_limits else null,
-          host_push_registration = if (op_tag == 233) host_push_registration else null,
-          host_push_send = if (op_tag == 234) host_push_send else null,
-          host_push_renewals = if (op_tag == 235) host_push_renewals else null,
-          host_push_open = if (op_tag == 236) host_push_open else null,
-          host_push_opening = if (op_tag == 237) host_push_opening else null,
+          host_push = if (op_tag == 230) host_push else null,
           host_bug_outbox = if (op_tag == 240) host_bug_outbox else null,
           host_bug_sent = if (op_tag == 241) host_bug_sent else null,
           host_release_check = if (op_tag == 250) host_release_check else null,
@@ -2697,17 +2622,14 @@ public class Request(
         host_qr_read = value.host_qr_read?.let(HostQrRead.ADAPTER::redact),
         host_card = value.host_card?.let(HostCard.ADAPTER::redact),
         host_network = value.host_network?.let(HostNetwork.ADAPTER::redact),
+        host_wire_open = value.host_wire_open?.let(HostWireOpen.ADAPTER::redact),
+        host_wire_came = value.host_wire_came?.let(HostWireCame.ADAPTER::redact),
+        host_wire_took = value.host_wire_took?.let(HostWireTook.ADAPTER::redact),
+        host_wire_close = value.host_wire_close?.let(HostWireClose.ADAPTER::redact),
         host_attest_evidence = value.host_attest_evidence?.let(HostAttestEvidence.ADAPTER::redact),
         host_attest_status = value.host_attest_status?.let(HostAttestStatus.ADAPTER::redact),
         host_attest_verify = value.host_attest_verify?.let(HostAttestVerify.ADAPTER::redact),
-        host_push_face = value.host_push_face?.let(HostPushFace.ADAPTER::redact),
-        host_push_key = value.host_push_key?.let(HostPushKey.ADAPTER::redact),
-        host_push_limits = value.host_push_limits?.let(HostPushLimits.ADAPTER::redact),
-        host_push_registration = value.host_push_registration?.let(HostPushRegistration.ADAPTER::redact),
-        host_push_send = value.host_push_send?.let(HostPushSend.ADAPTER::redact),
-        host_push_renewals = value.host_push_renewals?.let(HostPushRenewals.ADAPTER::redact),
-        host_push_open = value.host_push_open?.let(HostPushOpen.ADAPTER::redact),
-        host_push_opening = value.host_push_opening?.let(HostPushOpening.ADAPTER::redact),
+        host_push = value.host_push?.let(HostPush.ADAPTER::redact),
         host_bug_outbox = value.host_bug_outbox?.let(HostBugOutbox.ADAPTER::redact),
         host_bug_sent = value.host_bug_sent?.let(HostBugSent.ADAPTER::redact),
         host_release_check = value.host_release_check?.let(HostReleaseCheck.ADAPTER::redact),

@@ -2051,3 +2051,4 @@ member/src/pushd/unifiedpush.rs the_message_is_parts_of_a_kind_and_a_length: the
 member/src/pushd/unifiedpush.rs one_group_never_spends_an_address_for_the_others: the budgets go by who asks; one_asker_never_spends_an_address_for_the_others tests it
 member/src/pushd/unifiedpush.rs one_names_429_closes_neither_the_address_nor_another_groups_host: the budgets go by who asks; one_names_429_closes_neither_the_address_nor_another_askers_host tests it
 member/src/pushd/unifiedpush.rs full_tables_make_room_from_the_group_with_most_entries: the budgets go by who asks; full_tables_make_room_from_the_asker_with_most_entries tests it
+apps/android/kit/src/test/kotlin/tools/cbb/kit/EngineTest.kt pushIsNotWrittenYet: the engine takes the push token now; theEngineTakesThePushToken tests it

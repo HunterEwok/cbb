@@ -380,8 +380,9 @@
     <string name="pause_quarter">For 15 minutes</string>
     <string name="privacy_policy">Privacy policy</string>
     <string name="push_copy">Copy</string>
+    <string name="push_new">New in your group. Open the app.</string>
     <string name="push_no_distributor">No UnifiedPush distributor is installed. Install one, such as ntfy, to be notified while the app is closed.</string>
-    <string name="push_note">A sealed notice goes through your phone\'s push service; only this phone opens it, and neither that service nor CBB\'s sees your copies. They learn this phone\'s push token, the address of the device that sends it and when.</string>
+    <string name="push_note">Your devices wake this phone when they need it. The push says nothing about your copies or your group. Your phone\'s push service and CBB\'s learn this phone\'s push token, the address of the device that asks and when.</string>
     <string name="push_problem">Notifications while the app is closed could not be set up.</string>
     <string name="push_switch">Notify me when the app is closed</string>
     <string name="quick_actions">Quick actions…</string>
