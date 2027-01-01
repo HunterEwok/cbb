@@ -32,6 +32,8 @@ INVITE = ["-p", "cbb-core", "--all-features", "--test", "invite"]
 OWNER_CHIP = ["-p", "cbb-core", "--all-features", "--test", "owner_chip"]
 JOINING = ["-p", "cbb-core", "--all-features", "--test", "joining"]
 MOVING = ["-p", "cbb-core", "--all-features", "--test", "moving"]
+ENGINE_JOINING = ["-p", "cbb-engine", "--features", "cpb,faults", "--test", "joining"]
+ENGINE_APP = ["-p", "cbb-engine", "--features", "cpb,faults", "--lib", "mailbox::app"]
 
 PLANTED = [
     ("copy 1: the time of the former secret starts anew", [CORE], {}, [
@@ -293,6 +295,35 @@ PLANTED = [
          "                self.nobody_joins();\n                self.happened.push_back(Happened::Group);\n",
          "                self.nobody_joins();\n"),
     ]),
+    ("internet off 1: new things go to a server while the last words are said", [AWAY], {}, [
+        ("core/src/bus/node/ways.rs", "self.ways.internet == Internet::On", "self.ways.internet != Internet::Off"),
+    ]),
+    ("internet off 2: what waited goes to a server after the internet is off", [AWAY], {}, [
+        ("core/src/bus/node/ways.rs",
+         "        if self.ways.internet == Internet::Off {\n            return;\n        }\n", ""),
+    ]),
+    ("internet off 3: turning the internet off changes nothing", [AWAY], {}, [
+        ("core/src/bus/member.rs", "Internet::Ends(now.saturating_add(LAST_WORDS_MS))",
+         "{ let _ = LAST_WORDS_MS; Internet::On }"),
+    ]),
+    ("internet off 4: a device that starts with the internet off uses the server", [AWAY], {}, [
+        ("core/src/bus/member.rs", "if member.away.on() { Internet::On } else { Internet::Off }", "Internet::On"),
+    ]),
+    ("watch 1: an answer is taken from a server that nobody looked at", [ENGINE_APP], {}, [
+        ("engine/src/mailbox/app.rs", "if !lock(&self.state).proven.contains(link.address()) {", "if false {"),
+    ]),
+    ("watch 2: another server counts as the right one", [ENGINE_APP], {}, [
+        ("engine/src/mailbox/app.rs", ".map_err(|e| Failure::another(&e.for_log()));",
+         ".map_err(|e| Failure::another(&e.for_log())).or(Ok::<(), Failure>(()));"),
+    ]),
+    ("watch 3: every device comes in without the question", [ENGINE_JOINING], {}, [
+        ("engine/src/cpb/joining.rs", "c.agreed = l.agreed(device);", "c.agreed = true;"),
+    ]),
+    ("rights 1: the question for a code outlives the rights", [ENGINE_JOINING], {}, [
+        ("engine/src/cpb/carried.rs",
+         "            self.tells(|p| matches!(p.doing, Doing::Carries) && !p.ended(), |_| Some(no_admin()));\n",
+         "            let _ = no_admin;\n"),
+    ]),
     ("early 1: an announcement that came too early is lost", [GROUP], {}, [
         ("core/src/bus/node.rs", "self.keep_early(from, &message);", "let _ = &from;"),
     ]),
@@ -395,7 +426,7 @@ PLANTED = [
         ("core/src/bus/member/send.rs", "self.most(to, false).is_none()", "self.most(to, false).is_none_or(|_| true)"),
     ]),
     ("a device has a built-in number of packets", [AWAY, CONTENT], {}, [
-        ("core/src/bus/member/send.rs", "self.node.card(to).map(|c| c.packets)?", "self.node.card(to).map(|_| 64)?"),
+        ("core/src/bus/member/send.rs", "self.node.way_to(to).map(|c| c.packets)?", "self.node.way_to(to).map(|_| 64)?"),
     ]),
     ("lost packets are not named", [CONTENT], {}, [
         ("core/src/bus/content.rs", "if *packet > next {", "if *packet > next && count == 0 {"),
