@@ -101,6 +101,7 @@ fn boxed(mut answer: Vec<u8>) -> Box<[u8]> {
 }
 
 pub mod guard;
+mod room;
 
 pub mod engine;
 /// The logic of the apps' screens (screens/, docs/screens.md): its C functions
