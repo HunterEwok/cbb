@@ -299,13 +299,14 @@ function each(place, list, item, key) {
 
 const both = (get, set) => ({ get value() { return get(); }, set });
 
-// The app's resources in one language: resources/<language>/element/*.json.
+// The resources of the phone's app, or of another module of it, in one language:
+// resources/<language>/element/*.json.
 const resources = { language: 'base', strings: {}, colors: {} };
 
-function load(language) {
+function load(language, module = 'entry') {
   const fs = require('node:fs');
   const path = require('node:path');
-  const dir = path.join(__dirname, '../entry/src/main/resources');
+  const dir = path.join(__dirname, '..', module, 'src/main/resources');
   const of = (folder, kind) => {
     const f = path.join(dir, folder, 'element', `${kind}.json`);
     return fs.existsSync(f) ? Object.fromEntries(JSON.parse(fs.readFileSync(f, 'utf8'))[kind].map((e) => [e.name, e.value])) : {};
