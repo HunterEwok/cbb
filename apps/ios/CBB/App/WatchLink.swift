@@ -150,7 +150,8 @@ final class WatchLink: NSObject {
                 // The watch of a person who waits is tried at once; one whose
                 // engine takes none is asked ever less often.
                 failed = dials == .new || began.duration(to: .now) > .seconds(10) ? 0 : failed + 1
-                let pause = Task { _ = try? await Task.sleep(for: .milliseconds(500 << min(failed, 6))) }
+                let wait = Duration.milliseconds(500 << min(failed, 6))
+                let pause = Task { _ = try? await Task.sleep(for: wait) }
                 pausing = pause
                 await pause.value
             }
