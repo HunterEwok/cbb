@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -35,6 +36,96 @@ func memoryOf(ctx context.Context, d *Device) (int, error) {
 // notTaken is what the log of a device says of a copy that nobody took.
 const notTaken = "the copy made here reached no other device"
 
+// What the log of a device says of each copy that another did not answer in
+// time, and of an answer that came after that: that one has the copy.
+const (
+	notAnswered  = " did not answer a copy"
+	notWent      = " for a copy" // "no way to DEVICE for a copy"
+	refused      = " did not take a copy: "
+	answeredLate = "no exchange waits for this answer; protocol 0xf011"
+)
+
+// copiesLost reads in the log of a device with one other how many of its copies
+// that one does not have, and how many it has and said so late. A device waits
+// two seconds for an answer and sends no copy twice, so its own word that nobody
+// has a copy tells only that the answer was late; the answer itself tells that
+// the copy arrived.
+func copiesLost(log string) (lost, late int) {
+	silent, told := 0, 0
+	for l := range strings.Lines(log) {
+		switch {
+		case strings.Contains(l, notAnswered):
+			silent++
+			told++
+		case strings.Contains(l, answeredLate):
+			late++
+		case strings.Contains(l, refused), strings.Contains(l, "no way to ") && strings.Contains(l, notWent):
+			lost++
+			told++
+		case strings.Contains(l, notTaken):
+			// Said after the line of a device that did not take it. Without
+			// one it went to nobody at all.
+			if told == 0 {
+				lost++
+			}
+			told = 0
+		}
+	}
+	return lost + max(0, silent-late), late
+}
+
+const (
+	// atATime is how many copies go before the other device has to have the last
+	// of them. In a small group a device waits for the answers of 12 things at
+	// once, and a copy that a newer one replaces before its turn goes to nobody,
+	// which no log tells: with fewer on their way each of them goes.
+	atATime = 8
+	// neverComes is when the last of them is lost. A connection ends after 15
+	// seconds of silence, and nothing goes again over the next one.
+	neverComes = time.Minute
+)
+
+var (
+	lastCopyRE = regexp.MustCompile(`last ([0-9a-f]{64})\n`)
+	hasCopyRE  = regexp.MustCompile(`has ([0-9a-f]{64})\n`)
+)
+
+// copiesTo makes copies copies of 60 KB on a, atATime of them at once, and waits
+// until b has the last of each lot, for as long as it can still come, within most
+// in all. So a computer that holds one of the two up makes it slower and not fail.
+func copiesTo(ctx context.Context, a, b *Device, copies int, most time.Duration) error {
+	end := time.Now().Add(most)
+	const file = "/tmp/cbbbench-lot"
+	makes, err := startTalk(ctx, a, `while read n; do for i in $(seq $n); do head -c 45000 /dev/urandom | base64 -w0 >`+file+`; cbb copy <`+file+` || exit 1; done; echo "last $(sha256sum <`+file+` | cut -c1-64)"; done`)
+	if err != nil {
+		return err
+	}
+	defer makes.close()
+	gets, err := startTalk(ctx, b, `while read want; do until [ "$(cbb paste 2>/dev/null | sha256sum | cut -c1-64)" = "$want" ]; do sleep 0.05; done; echo "has $want"; done`)
+	if err != nil {
+		return err
+	}
+	defer gets.close()
+	for done := 0; done < copies; {
+		n := min(atATime, copies-done)
+		if err := makes.say(strconv.Itoa(n)); err != nil {
+			return err
+		}
+		last, err := makes.see(lastCopyRE, time.Until(end))
+		if err != nil {
+			return err
+		}
+		done += n
+		if err := gets.say(last[1]); err != nil {
+			return err
+		}
+		if _, err := gets.see(hasCopyRE, min(neverComes, time.Until(end)), makes); err != nil {
+			return fmt.Errorf("copy %d of %d of %s did not reach %s: %w", done, copies, a.Name, b.Name, err)
+		}
+	}
+	return nil
+}
+
 // slowPeer (D14): a device whose peer stops reading holds a few of the copies
 // it makes, not all of them, and ends the connection after 15 seconds of silence;
 // its log says that nobody took them, and the peer, back, gets the next copy.
@@ -51,9 +142,11 @@ func slowPeer(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	var before int
 	if r.Do(p+"connected", func() error {
 		// The same copies with a peer that reads: what the service holds then
-		// has nothing to do with the peer. It takes every one of them.
+		// has nothing to do with the peer. It gets every one of them, also
+		// when the computer holds it up for a while.
+		const most = 3 * time.Minute
 		start := time.Now()
-		if _, err := RunFor(ctx, a, script, "", 3*time.Minute); err != nil {
+		if err := copiesTo(ctx, a, b, copies, most); err != nil {
 			return err
 		}
 		if err := syncs(ctx, g, a, b, "before", timeout); err != nil {
@@ -62,12 +155,23 @@ func slowPeer(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		if err := oneLink(ctx, a, b, nil, timeout); err != nil {
 			return err
 		}
-		logs, err := docker(ctx, "logs", "--since", start.UTC().Format(time.RFC3339Nano), a.Container)
+		late := 0
+		err := eventually(ctx, max(timeout, most-time.Since(start)), func() error {
+			logs, err := docker(ctx, "logs", "--since", start.UTC().Format(time.RFC3339Nano), a.Container)
+			if err != nil {
+				return err
+			}
+			var lost int
+			if lost, late = copiesLost(logs); lost > 0 {
+				return fmt.Errorf("%d of the %d copies of %s did not reach %s, which was there all the time", lost, copies, a.Name, b.Name)
+			}
+			return nil
+		})
 		if err != nil {
 			return err
 		}
-		if n := strings.Count(logs, notTaken); n > 0 {
-			return fmt.Errorf("%s says of %d of %d copies that no other device has them, and %s was there all the time", a.Name, n, copies, b.Name)
+		if late > 0 {
+			r.Note(p+"connected", fmt.Sprintf("%d of %d copies reached %s later than %s waits for the answer", late, copies, b.Name, a.Name))
 		}
 		before, err = memoryOf(ctx, a)
 		return err
