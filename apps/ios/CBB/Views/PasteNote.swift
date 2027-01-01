@@ -82,7 +82,7 @@ struct InviteSheet: View {
                             Text(verbatim: note).font(.caption).foregroundStyle(palette.textDim)
                         }
                     } footer: {
-                        Text("On a new phone, open CBB, tap Join with an invitation and scan the code. On a computer, run cbb pair -invite with the file. It works once, for an hour, while this app is open.")
+                        Text("On the new device, open CBB, choose Join with an invitation and scan the code or paste its text. It works once, for an hour, while this app is open.")
                     }
                     .listRowBackground(palette.surface)
                 } else {

@@ -60,8 +60,8 @@
     <string name="bug_fixed_in">الإصدار %1$s يصلح هذا: حدّث CBB.</string>
     <string name="bug_text">نعتذر! هل تسمح لنا بإرسال تقرير قصير لنصلح المشكلة؟ يحتوي فقط على ما تعطّل، وإصدارَي CBB والنظام، وطراز الجهاز، وسجلات CBB الخاصة. لا يحتوي على نصوصك أو ملفاتك أو مفاتيحك أو أسماء أجهزتك أو عناوينك. التقرير مجهول الهوية.</string>
     <string name="bug_title">عذرًا، حدث عطل ما</string>
-    <string name="camera_denied">الكاميرا غير مسموح بها. اسمح بها في إعدادات التطبيق للمسح، أو الصق نص رمز QR الخاص بـ cbb pair.</string>
-    <string name="camera_failed">لم تبدأ الكاميرا. الصق نص رمز QR الخاص بـ cbb pair بدلًا من ذلك.</string>
+    <string name="camera_denied">الكاميرا غير مسموح بها. اسمح بها في إعدادات التطبيق للمسح، أو الصق نص رمز QR.</string>
+    <string name="camera_failed">لم تبدأ الكاميرا. الصق نص رمز QR بدلًا من ذلك.</string>
     <string name="cancel">إلغاء</string>
     <string name="change_root">نقل المجموعة إلى هذا الهاتف</string>
     <string name="change_root_cannot_undo">لا يمكن التراجع عن هذا. تؤكده البصمة أو قفل الشاشة، وتتبع أجهزة المجموعة هذا الهاتف فور اتصالها.</string>
@@ -135,7 +135,7 @@
     <string name="error_no_screen_lock">اضبط قفل الشاشة على هذا الهاتف أولًا: تحتاجه مفاتيح المجموعة.</string>
     <string name="error_not_admin">لا يستطيع ذلك إلا الجهاز الرئيسي أو مشرف.</string>
     <string name="error_not_authenticated">لم تُؤكَّد البصمة أو الوجه أو قفل الشاشة، لذا لم يتغير شيء.</string>
-    <string name="error_not_confirmed">انضم الحاسوب لكنه لم يؤكد ذلك. تحقق من cbb status عليه.</string>
+    <string name="error_not_confirmed">انضم الحاسوب لكنه لم يؤكد ذلك. انظر عليه إن كان في المجموعة.</string>
     <string name="error_not_finished">لم يكتمل هذا الإجراء. ابدأه من جديد.</string>
     <string name="error_not_root">لا يمكن القيام بذلك إلا من الجهاز الرئيسي للمجموعة.</string>
     <string name="error_not_yet">لا يستطيع CBB فعل ذلك بعد.</string>
@@ -197,7 +197,7 @@
     <string name="invite_admitted">انضم الجهاز إلى المجموعة؛ يظهر في القائمة بمجرد اتصاله.</string>
     <string name="invite_ask_body">استخدم جهاز (%1$s) الدعوة. اقبله فقط إذا عرض الجهاز البصمة نفسها:</string>
     <string name="invite_ask_title">قبول %1$s؟</string>
-    <string name="invite_body">على هاتف جديد، افتح CBB واضغط «الانضمام بدعوة» وامسح الرمز. على حاسوب، شغّل cbb pair -invite مع الملف. تعمل مرة واحدة، لمدة ساعة، ما دام هذا التطبيق مفتوحًا.</string>
+    <string name="invite_body">على الجهاز الجديد، افتح CBB واختر «الانضمام بدعوة» وامسح الرمز أو الصق نصه. تعمل مرة واحدة، لمدة ساعة، ما دام هذا التطبيق مفتوحًا.</string>
     <string name="invite_cancel">إلغاء الدعوة</string>
     <string name="invite_decline">ليس هذا</string>
     <string name="invite_on_main">أرسل الدعوة من الجهاز الرئيسي للمجموعة.</string>
@@ -313,10 +313,10 @@
     <string name="lost_phone_note">احتفظ بمفتاح الاسترداد بعيدًا عن هذا الجهاز: إذا فُقد الجهاز، فهذا المفتاح وحده ينقل المجموعة إلى جهاز آخر.</string>
     <string name="lost_phone_title">هاتف مفقود؟</string>
     <string name="mac_address">عنوان MAC</string>
-    <string name="made_admin">أصبح الآن مشرفًا: يمكنه بدء إضافة الأجهزة باستخدام cbb pair، وأنت تؤكد كل جهاز على الجهاز الرئيسي.</string>
+    <string name="made_admin">أصبح الآن مشرفًا: يمكنه بدء إضافة الأجهزة، وأنت تؤكد كل جهاز على الجهاز الرئيسي.</string>
     <string name="make_admin">جعله مشرفًا</string>
     <string name="make_admin_file_body">مفاتيحه في ملف: من ينسخ ذلك الملف يستطيع التصرف كهذا المشرف.</string>
-    <string name="make_admin_hardware_body">يمكنه بعد ذلك بدء إضافة الأجهزة باستخدام cbb pair؛ وأنت تؤكد كل جهاز على الجهاز الرئيسي. مفاتيحه في عتاده الذي لا يسمح بخروجها أبدًا.</string>
+    <string name="make_admin_hardware_body">يمكنه بعد ذلك بدء إضافة الأجهزة؛ وأنت تؤكد كل جهاز على الجهاز الرئيسي. مفاتيحه في عتاده الذي لا يسمح بخروجها أبدًا.</string>
     <string name="make_admin_phone_body">سيتمكن بعدها من بدء إضافة الأجهزة؛ وأنت تؤكد كل جهاز على الجهاز الرئيسي.</string>
     <string name="make_admin_title">جعل %1$s مشرفًا؟</string>
     <string name="menu">القائمة</string>
@@ -382,7 +382,6 @@
     <string name="push_problem">تعذّر إعداد الإشعارات عندما يكون التطبيق مغلقًا.</string>
     <string name="push_switch">نبّهني عندما يكون التطبيق مغلقًا</string>
     <string name="quick_actions">إجراءات سريعة…</string>
-    <string name="quick_actions_none">ليس لدى %1$s أي إجراء سريع مفعّل. يشغّلها مستخدمه هناك باستخدام sudo cbb action enable.</string>
     <string name="quick_actions_note">يحدد الحاسوب ما يفعله كل إجراء، ولا يشغّله إلا للأجهزة التي سمح لها مستخدمه.</string>
     <string name="quick_actions_title">إجراءات سريعة على %1$s</string>
     <string name="reason_action">تشغيل إجراء سريع</string>
@@ -408,7 +407,7 @@
     <string name="recovery_kept">احتفظت بها</string>
     <string name="recovery_leave_unsaved">الخروج دون حفظ</string>
     <string name="recovery_made">أُنشئ في %1$s.</string>
-    <string name="recovery_page_how">لنقل المجموعة إلى جهاز آخر منها: على الهاتف، اختر «نقل المجموعة إلى هذا الهاتف» في إعداداته وامسح الرمز؛ وعلى الحاسوب، شغّل cbb recovery واكتب المفتاح.</string>
+    <string name="recovery_page_how">لنقل المجموعة إلى جهاز آخر منها، اختر عليه نقل المجموعة في إعداداته، ثم امسح الرمز أو اكتب المفتاح.</string>
     <string name="recovery_page_keep">احفظ هذه الورقة في مكان آمن بعيدًا عن هواتفك. أي شخص يملكها ويملك جهازًا من المجموعة يستطيع نقل مجموعتك إلى ذلك الجهاز.</string>
     <string name="recovery_page_title">مفتاح استرداد CBB</string>
     <string name="recovery_print">طباعة أو حفظ كـ PDF</string>
@@ -424,7 +423,7 @@
     <string name="refused_action_key_in_file">ينفّذ %1$s هذا الإجراء السريع فقط للأجهزة التي مفاتيحها في العتاد.</string>
     <string name="refused_action_missing">ليس لدى %1$s إجراء سريع كهذا.</string>
     <string name="refused_action_not_for_you">ينفّذ %1$s هذا الإجراء السريع لأجهزة أخرى فقط.</string>
-    <string name="refused_action_off">هذا الإجراء السريع متوقف على %1$s. يشغّله مستخدمه هناك بـsudo cbb action enable.</string>
+    <string name="refused_action_off">هذا الإجراء السريع متوقف على %1$s. يشغّله مستخدمه هناك.</string>
     <string name="refused_app_closed">افتح تطبيق CBB على %1$s. وعلى Mac، اسمح له أيضًا في إعدادات النظام، الخصوصية والأمن، تسهيلات الاستخدام.</string>
     <string name="refused_busy">لم يُجب %1$s في الوقت المناسب. حاول مرة أخرى.</string>
     <string name="refused_console_off">على %1$s وحدة تحكم نصية مفتوحة فقط، واللصق في وحدات التحكم متوقف هناك.</string>

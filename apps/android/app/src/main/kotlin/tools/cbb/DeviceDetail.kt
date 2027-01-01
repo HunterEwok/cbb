@@ -233,28 +233,24 @@ private fun SyncCard(model: AppModel, d: LiveGroup.Device) {
     }
 }
 
-/** The icons: paste on it, mute or unmute it, its quick actions; each only where it applies. */
+/** The icons: paste on it, mute or unmute it, its quick actions; each only while the engine lets this phone do it. */
 @Composable
 private fun IconRow(model: AppModel, d: LiveGroup.Device) {
-    if (!model.isAdmin) return
     val scope = rememberCoroutineScope()
     var pasting by remember { mutableStateOf(false) }
     var acting by remember { mutableStateOf(false) }
     var muting by remember { mutableStateOf(false) }
     Row(horizontalArrangement = Arrangement.spacedBy(Tokens.spacingMedium)) {
-        // Members take pastes; the phones take none in 0.6.
         if (d.takesPaste) {
             IconLabel("⌨", stringResource(R.string.paste_on_it)) { pasting = true }
         }
-        // An admin mutes any device for the whole group, or ends its mute (docs/design.md, "Muting a device"):
-        // Unmute for a muted device, Mute for this phone or a connected one, as on the iPhone.
-        if (d.muted != null) {
+        // Any device mutes another one for the whole group, or ends its mute (docs/design.md, "Muting a device").
+        if ("unmute" in d.may) {
             IconLabel("🔊", stringResource(R.string.unmute)) { scope.launch { model.setMuted(d.id, false) } }
-        } else if (d.isSelf || d.online) {
+        } else if ("mute" in d.may) {
             IconLabel("🔇", stringResource(R.string.mute)) { muting = true }
         }
-        // Members run quick actions.
-        if (!d.isSelf && d.online && d.role == "member") {
+        if ("actions" in d.may) {
             IconLabel("⚡", stringResource(R.string.quick_actions)) { acting = true }
         }
     }
@@ -452,7 +448,6 @@ private fun QuickActions(model: AppModel, d: LiveGroup.Device, dismiss: () -> Un
         title = { Text(stringResource(R.string.quick_actions_title, d.name)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                if (d.actions.isEmpty()) Text(stringResource(R.string.quick_actions_none, d.name))
                 for (a in d.actions) {
                     Row(
                         Modifier.fillMaxWidth().heightIn(min = 48.dp).focusRing().clickable(enabled = !sending, role = Role.Button) {

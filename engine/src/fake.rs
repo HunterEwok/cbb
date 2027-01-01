@@ -58,6 +58,8 @@ struct Dev {
     no_copy: bool,
     /// What this admin brings comes in without a question.
     adds_alone: bool,
+    /// Its person turned remote paste off there.
+    paste_off: bool,
     rights: api::Rights,
     display_name: String,
 }
@@ -74,6 +76,7 @@ impl Dev {
             admin: false,
             no_copy: false,
             adds_alone: false,
+            paste_off: false,
             rights: api::Rights { read: true, publish: true, secrets: true },
             display_name: String::new(),
         }
@@ -252,9 +255,6 @@ impl State {
         if !this && admin && !d.root {
             out.push("remove");
         }
-        if this || admin {
-            out.push("mute");
-        }
         if root && !this && !d.root {
             out.push(if d.admin { "take_admin" } else { "make_admin" });
             if d.keeps_copy() {
@@ -264,8 +264,16 @@ impl State {
                 out.push("ask_again");
             }
         }
-        if !this && d.keeps_copy() && d.online {
-            out.push("send_files");
+        // Any device does these to another one that hears it now.
+        if !this && d.online {
+            out.push("mute");
+            if d.kind == api::DeviceKind::Computer {
+                out.extend((!d.paste_off).then_some("paste"));
+                out.push("actions");
+            }
+            if d.keeps_copy() {
+                out.push("send_files");
+            }
         }
         out.into_iter().map(str::to_string).collect()
     }
@@ -320,6 +328,7 @@ fn scenario(name: &str, my_name: &str, my_os: &str) -> Result<State, api::Error>
         "member" | "admin" => {
             me.admin = name == "admin";
             mac.root = true;
+            mac.paste_off = true;
             (true, vec![me, mac, office])
         }
         "root" | "root_key_lost" => {
@@ -930,9 +939,8 @@ impl Fake {
         let st = self.lock();
         let command = c.command.ok_or_else(|| error::refused("api/args", "Say which command to send."))?;
         match command {
-            C::Mute(_) | C::Unmute(_) | C::SyncOff(_) | C::SyncOn(_) | C::Paste(_) | C::PasteOff(_) => st.admin()?,
-            C::ActionsOff(_) | C::AwayOff(_) | C::Action(_) => st.admin()?,
             C::Attest(_) => st.root()?,
+            _ => st.in_group()?,
         }
         let i = st.other(&c.device)?;
         if !st.devices[i].online {

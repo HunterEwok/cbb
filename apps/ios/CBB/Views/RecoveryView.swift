@@ -272,7 +272,7 @@ struct RecoveryPage: View {
             }
             Text(rows).font(.system(.body, design: .monospaced).weight(.semibold)).textSelection(.disabled)
             Text("Keep this sheet somewhere safe, away from your phones. Anyone who has it can make any device the group's main device.")
-            Text("To restore the group on another device: on a phone, choose Restore a group on its start screen, or Move the group to this phone in its settings, and scan the code; on a computer, run cbb recovery and type the key.")
+            Text("To restore the group on another device, choose Restore a group on its start screen, or moving the group in its settings, and scan the code or type the key.")
         }
         .foregroundStyle(.black)
         .padding(24)

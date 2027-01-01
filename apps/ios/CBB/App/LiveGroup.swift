@@ -1237,7 +1237,6 @@ final class LiveGroup: GroupController {
     /// until it is unmuted, or with on false ends its mute: a command
     /// confirmed by this phone's person with Face ID.
     func setMuted(_ id: String, _ on: Bool, forMS: Int64 = 0) async throws {
-        guard isAdmin else { throw Failure.notAdmin }
         var c = Cbb_Api_V1_CommandSend()
         if on { c.mute.forMs = UInt64(max(0, forMS)) } else { c.unmute = .init() }
         try await command(on ? String(localized: "Mute a device", bundle: .app) : String(localized: "Unmute a device", bundle: .app), id, c)

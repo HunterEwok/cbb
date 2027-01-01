@@ -350,9 +350,10 @@ final class AppModel: ObservableObject {
         return d.muted != nil
     }
 
-    /// Whether this phone may mute the device from its tile: another
-    /// device, as an admin; its own tile has no corner (HM12 is gone).
-    func mayMute(_ d: Computer) -> Bool { !d.isSelf && isAdmin }
+    /// Whether the device's tile has the mute button: another device that
+    /// the engine lets this phone mute or unmute now. Its own has none: its
+    /// sync is the switch at the top of Home.
+    func mayMute(_ d: Computer) -> Bool { !d.isSelf && (d.may.contains("mute") || d.may.contains("unmute")) }
 
     /// Sync turned off on this phone; nil while it is on.
     var syncOff: Hold? { devices.first(where: \.isSelf)?.syncOff }
@@ -1739,7 +1740,7 @@ final class AppModel: ObservableObject {
         guard !waiting.contains(id) else { return }
         do {
             try await group.makeAdmin(id)
-            message = String(localized: "It is an admin now: it can start adding devices with cbb pair, and you confirm each one on the main device.", bundle: .app)
+            message = String(localized: "It is an admin now: it can start adding devices, and you confirm each one on the main device.", bundle: .app)
         } catch {
             message = Self.describe(error)
         }
@@ -1905,7 +1906,7 @@ final class AppModel: ObservableObject {
         case "busy", "late": return String(localized: "\(d) did not answer in time. Try again.", bundle: .app)
         case "too_many": return String(localized: "Too many at once for \(d). Wait a moment and try again.", bundle: .app)
         case "copy_missing": return String(localized: "The images or files did not reach \(d). Try again.", bundle: .app)
-        case "action_off": return String(localized: "This quick action is off on \(d). Its user turns it on there with sudo cbb action enable.", bundle: .app)
+        case "action_off": return String(localized: "This quick action is off on \(d). Its user turns it on there.", bundle: .app)
         case "action_missing": return String(localized: "\(d) has no such quick action.", bundle: .app)
         case "action_not_for_you": return String(localized: "\(d) runs this quick action only for other devices.", bundle: .app)
         case "action_key_in_file": return String(localized: "\(d) runs this quick action only for devices whose keys are in hardware.", bundle: .app)

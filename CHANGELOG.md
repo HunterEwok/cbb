@@ -715,6 +715,11 @@ All notable changes to cbb are documented in this file. The format follows
   before.
 
 ### Fixed
+- Every app lets any device of the group mute another one, paste on it and run its quick actions, an admin or not, and
+  offers each only while that device takes it. A muted iPhone, iPad, Mac or computer ends its own mute.
+- A notice on the iPhone, iPad and Mac that stays until its cause is gone has no close button any more and hides no other.
+- No app tells its person to run a command in a terminal where the app itself or the other device's app does it, or where
+  a command is no help.
 - What can be done with a device no longer goes for a moment when its connection drops shorter than five seconds.
 - The list of devices on the iPhone, iPad and Mac shows who is the main device and who an admin, as the tiles do, and on
   a large tile of the iPhone and iPad the line under the name is as large as on the Mac.

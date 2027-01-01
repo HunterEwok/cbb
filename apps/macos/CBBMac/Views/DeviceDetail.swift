@@ -62,7 +62,7 @@ struct DeviceDetail: View {
             } else if device?.role == .phone {
                 Text("It can then start adding devices; you confirm each one on the main device. Its keys are in the phone's hardware, which never lets them out.")
             } else {
-                Text("It can then start adding devices with cbb pair; you confirm each one on the main device. Its keys are in its hardware, which never lets them out.")
+                Text("It can then start adding devices; you confirm each one on the main device. Its keys are in its hardware, which never lets them out.")
             }
         }
         .confirmationDialog(Text("Remove admin rights from \(device?.name ?? "")?"), isPresented: $demoting) {
@@ -111,12 +111,12 @@ struct DeviceDetail: View {
         }
     }
 
-    /// The mute, on an admin, for another device: muted, until when and
+    /// The mute of another device: muted, until when and
     /// the way back; otherwise how long to mute it for, as Slack pauses
     /// its notifications. This Mac's own sync is the window's CBB switch, not
     /// a mute.
     @ViewBuilder private func muteCard(_ d: Device) -> some View {
-        if !d.isSelf, d.may("mute") || d.may("unmute") {
+        if model.mayMute(d) || (!d.isSelf && !d.online) {
             Group {
                 if model.shownMuted(d) {
                     HStack(spacing: Tokens.spacingSmall) {
@@ -130,10 +130,12 @@ struct DeviceDetail: View {
                             .foregroundStyle(palette.danger)
                             .lineLimit(1)
                         Spacer(minLength: Tokens.spacingSmall)
-                        Button { Task { await model.unmute(d.id) } } label: { Text("Unmute") }
-                            .fixedSize()
+                        if d.may("unmute") {
+                            Button { Task { await model.unmute(d.id) } } label: { Text("Unmute") }
+                                .fixedSize()
+                        }
                     }
-                } else if d.online {
+                } else if d.may("mute") {
                     Menu {
                         ForEach(MuteTime.allCases) { t in
                             Button { Task { await model.mute(d.id, forMS: t.ms()) } } label: { Text(t.title) }
@@ -273,7 +275,7 @@ struct DeviceDetail: View {
             .glassTile(.card)
             .disabled(model.busy || model.isWaiting(d))
         }
-        if model.isAdmin, let message = model.message {
+        if let message = model.message {
             Text(verbatim: message).font(.callout).foregroundStyle(palette.textDim).textSelection(.enabled)
         }
     }

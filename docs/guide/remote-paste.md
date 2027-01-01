@@ -80,7 +80,7 @@ cbb paste -on DEVICE -copy                          # paste this computer's imag
 **Result:** The command prints `Pasted on DEVICE.` when the target accepts and delivers the paste,
 or reports the exact reason the target refused it.
 
-### From the main device or an admin phone
+### From a phone
 
 1. Open **CBB**, tap the target computer on **Home**, and tap **Paste on it…**.
 2. Choose what to send:

@@ -79,7 +79,7 @@ struct DeviceDetailView: View {
                 ? Text("It can then start adding devices; you confirm each one on the main device.") + Text(verbatim: " ") + Text("Its keys are in a file: whoever copies that file can act as this admin.")
                 : device?.role == "phone" || device?.keys == nil
                 ? Text("It can then start adding devices; you confirm each one on the main device.")
-                : Text("It can then start adding devices with cbb pair; you confirm each one on the main device. Its keys are in its hardware, which never lets them out.")
+                : Text("It can then start adding devices; you confirm each one on the main device. Its keys are in its hardware, which never lets them out.")
         }
         .alert(Text("Rename \(device?.name ?? "")"), isPresented: $renaming) {
             TextField(text: $newName) { Text("Name") }
@@ -173,7 +173,7 @@ struct DeviceDetailView: View {
         }
     }
 
-    /// Another device an admin muted: until when, and the way back, as
+    /// Another device that is muted: until when, and the way back, as
     /// Slack shows a pause. This phone's own sync is Home's CBB switch.
     @ViewBuilder private func mutedLine(_ d: AppModel.Computer) -> some View {
         if !d.isSelf, model.shownMuted(d) {
@@ -198,18 +198,17 @@ struct DeviceDetailView: View {
         }
     }
 
-    /// The row of icons an admin has for it: paste on it, mute, quick
-    /// actions.
+    /// The row of icons: what this phone may do with it now, as the engine
+    /// lists it: paste on it, mute it, run its quick actions.
     @ViewBuilder private func iconRow(_ d: AppModel.Computer) -> some View {
-        if model.isAdmin {
+        if !d.isSelf {
             HStack(spacing: Tokens.spacingSmall) {
                 if d.takesPaste {
                     Button { pasting = true } label: { IconLabel(symbol: "keyboard", title: Text("Paste")) }
                         .buttonStyle(.plain)
                 }
                 muteIcon(d)
-                // Members run quick actions.
-                if !d.isSelf, d.online, d.role == "member" {
+                if d.may.contains("actions") {
                     actionMenu(d)
                 }
             }
@@ -351,13 +350,13 @@ struct DeviceDetailView: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// An admin mutes another device for the whole group, for a time or
+    /// This phone mutes another device for the whole group, for a time or
     /// until turned back on, as Slack pauses notifications: its copies
     /// then reach no device of the group, and it still takes theirs. A
     /// muted device shows the way back above (mutedLine).
     @ViewBuilder private func muteIcon(_ d: AppModel.Computer) -> some View {
-        if !d.isSelf, d.may.contains("mute"), !model.shownMuted(d) {
-            if d.online {
+        if !model.shownMuted(d) {
+            if d.may.contains("mute") {
                 Menu {
                     Section {
                         ForEach(MuteTime.allCases) { t in
@@ -369,7 +368,7 @@ struct DeviceDetailView: View {
                 } label: {
                     IconLabel(symbol: "speaker.slash", title: Text("Mute"))
                 }
-            } else {
+            } else if !d.online {
                 // Out of reach for now: grey, with why.
                 IconLabel(symbol: "speaker.slash", title: Text("Mute"))
                     .foregroundStyle(palette.textDim)
@@ -380,7 +379,7 @@ struct DeviceDetailView: View {
 
     /// The quick actions a device's hello says are on (docs/protocol.md,
     /// section 15): one runs at a tap, reboot and shut down ask again. The
-    /// device defines each; its user turns them on there, and any admin
+    /// device defines each; its user turns them on there, and any device
     /// turns them all off from here.
     private func actionMenu(_ d: AppModel.Computer) -> some View {
         Menu {
@@ -395,11 +394,7 @@ struct DeviceDetailView: View {
                     } label: { Text(verbatim: Self.actionName(name)) }
                 }
             } header: {
-                if d.actions.isEmpty {
-                    Text("\(d.name) has no quick action turned on. Its user turns them on there, with sudo cbb action enable.")
-                } else {
-                    Text("The computer defines what each action does, and runs it only for the devices its user allowed.")
-                }
+                Text("The computer defines what each action does, and runs it only for the devices its user allowed.")
             }
             Button(role: .destructive) { turningOff = true } label: { Text("Turn all off") }
         } label: {

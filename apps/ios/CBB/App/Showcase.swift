@@ -88,13 +88,13 @@ final class ShowcaseGroup: GroupController {
             .map { var c = $0; c.may = Self.may(c); return c }
     }
 
-    /// What the main device may do with a device, as the core's
-    /// roster::actions lists it for the screenshots.
+    /// What the main device may do with a device, as the engine lists it.
     private static func may(_ c: AppModel.Computer) -> Set<String> {
-        var out: Set<String> = ["rename", c.muted == nil ? "mute" : "unmute"]
-        guard !c.isSelf else { return out }
-        out.insert("remove")
-        if c.admin { out.insert("take_admin") }
+        guard !c.isSelf else { return c.muted == nil ? [] : ["unmute"] }
+        var out: Set<String> = ["remove", c.admin ? "take_admin" : "make_admin"]
+        guard c.online else { return out }
+        out.formUnion([c.muted == nil ? "mute" : "unmute", "send_files"])
+        if c.role == "member" { out.formUnion(["paste", "actions"]) }
         return out
     }
 

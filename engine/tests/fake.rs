@@ -262,11 +262,11 @@ fn a_member_may_copy_but_not_manage() {
         })),
         "rights/not_admin"
     );
+    // Any device mutes another one that is online.
     let mute = api::command_send::Command::Mute(api::command_send::Mute { for_ms: 0 });
-    assert_eq!(
-        app.code(Op::CommandSend(api::CommandSend { device: office.id, command: Some(mute) })),
-        "rights/not_admin"
-    );
+    let online = app.devices().into_iter().find(|d| !d.self_ && d.online).unwrap();
+    assert!(online.actions.contains(&"mute".to_owned()) && !office.actions.contains(&"mute".to_owned()));
+    app.ok(Op::CommandSend(api::CommandSend { device: online.id, command: Some(mute) }));
 }
 
 #[test]

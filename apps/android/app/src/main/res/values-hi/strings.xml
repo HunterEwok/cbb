@@ -60,8 +60,8 @@
     <string name="bug_fixed_in">संस्करण %1$s में यह ठीक है: CBB अपडेट करें।</string>
     <string name="bug_text">माफ़ कीजिए! क्या आप हमें एक छोटी रिपोर्ट भेजने की अनुमति देंगे ताकि हम इसे ठीक कर सकें? इसमें केवल यह होता है कि क्या टूटा, CBB और सिस्टम के संस्करण, डिवाइस का मॉडल और CBB के अपने रिकॉर्ड। इसमें आपके टेक्स्ट, फ़ाइलें, कुंजियाँ, डिवाइस के नाम और पते नहीं हैं। रिपोर्ट गुमनाम है।</string>
     <string name="bug_title">उफ़, कुछ टूट गया</string>
-    <string name="camera_denied">कैमरे की अनुमति नहीं है। स्कैन करने के लिए ऐप की सेटिंग्स में अनुमति दें, या cbb pair के QR कोड का टेक्स्ट पेस्ट करें।</string>
-    <string name="camera_failed">कैमरा शुरू नहीं हुआ। इसकी जगह cbb pair के QR कोड का टेक्स्ट पेस्ट करें।</string>
+    <string name="camera_denied">कैमरे की अनुमति नहीं है। स्कैन करने के लिए ऐप की सेटिंग्स में अनुमति दें, या QR कोड का टेक्स्ट पेस्ट करें।</string>
+    <string name="camera_failed">कैमरा शुरू नहीं हुआ। इसकी जगह QR कोड का टेक्स्ट पेस्ट करें।</string>
     <string name="cancel">रद्द करें</string>
     <string name="change_root">समूह को इस फ़ोन पर ले आएँ</string>
     <string name="change_root_cannot_undo">इसे पलटा नहीं जा सकता। फ़िंगरप्रिंट या स्क्रीन लॉक इसकी पुष्टि करता है, और समूह के डिवाइस जुड़ते ही इस फ़ोन का अनुसरण करते हैं।</string>
@@ -135,7 +135,7 @@
     <string name="error_no_screen_lock">पहले इस फ़ोन पर स्क्रीन लॉक लगाएँ: समूह की कुंजियों को इसकी ज़रूरत है।</string>
     <string name="error_not_admin">यह केवल मुख्य डिवाइस या कोई एडमिन कर सकता है।</string>
     <string name="error_not_authenticated">फ़िंगरप्रिंट, चेहरे या स्क्रीन लॉक की पुष्टि नहीं हुई, इसलिए कुछ नहीं बदला।</string>
-    <string name="error_not_confirmed">कंप्यूटर जुड़ गया पर उसने पुष्टि नहीं की। उस पर cbb status देखें।</string>
+    <string name="error_not_confirmed">कंप्यूटर जुड़ गया पर उसने पुष्टि नहीं की। उस पर देखें कि वह समूह में है या नहीं।</string>
     <string name="error_not_finished">यह काम पूरा नहीं हुआ। इसे फिर से शुरू करें।</string>
     <string name="error_not_root">यह केवल समूह का मुख्य डिवाइस कर सकता है।</string>
     <string name="error_not_yet">CBB यह अभी नहीं कर सकता।</string>
@@ -197,7 +197,7 @@
     <string name="invite_admitted">डिवाइस समूह में शामिल हो गया; जुड़ते ही वह सूची में दिखेगा।</string>
     <string name="invite_ask_body">एक डिवाइस (%1$s) ने निमंत्रण का उपयोग किया। उसे तभी शामिल करें जब डिवाइस वही फ़िंगरप्रिंट दिखाए:</string>
     <string name="invite_ask_title">%1$s को शामिल करें?</string>
-    <string name="invite_body">नए फ़ोन पर CBB खोलें, निमंत्रण से जुड़ें पर टैप करें और कोड स्कैन करें। कंप्यूटर पर फ़ाइल के साथ cbb pair -invite चलाएँ। यह एक बार, एक घंटे के लिए, ऐप खुला रहने तक काम करता है।</string>
+    <string name="invite_body">नए डिवाइस पर CBB खोलें, “निमंत्रण से जुड़ें” चुनें और कोड स्कैन करें या उसका टेक्स्ट पेस्ट करें। यह एक बार, एक घंटे के लिए, ऐप खुला रहने तक काम करता है।</string>
     <string name="invite_cancel">निमंत्रण रद्द करें</string>
     <string name="invite_decline">यह नहीं</string>
     <string name="invite_on_main">निमंत्रण समूह के मुख्य डिवाइस से भेजें।</string>
@@ -313,10 +313,10 @@
     <string name="lost_phone_note">रिकवरी कुंजी को इस डिवाइस से अलग रखें: डिवाइस खो जाए, तो केवल वही कुंजी समूह को दूसरे डिवाइस पर ले जाती है।</string>
     <string name="lost_phone_title">फ़ोन खो गया?</string>
     <string name="mac_address">MAC पता</string>
-    <string name="made_admin">अब यह एडमिन है: यह cbb pair से डिवाइस जोड़ना शुरू कर सकता है, और आप हर एक की पुष्टि मुख्य डिवाइस पर करते हैं।</string>
+    <string name="made_admin">अब यह एडमिन है: यह डिवाइस जोड़ना शुरू कर सकता है, और आप हर एक की पुष्टि मुख्य डिवाइस पर करते हैं।</string>
     <string name="make_admin">इसे एडमिन बनाएँ</string>
     <string name="make_admin_file_body">इसकी कुंजियाँ फ़ाइल में हैं: जो भी वह फ़ाइल कॉपी करता है, वह इस एडमिन की तरह काम कर सकता है।</string>
-    <string name="make_admin_hardware_body">फिर वह cbb pair से डिवाइस जोड़ना शुरू कर सकता है; आप हर एक की पुष्टि मुख्य डिवाइस पर करते हैं। उसकी कुंजियाँ उसके हार्डवेयर में हैं, जो उन्हें कभी बाहर नहीं जाने देता।</string>
+    <string name="make_admin_hardware_body">फिर वह डिवाइस जोड़ना शुरू कर सकता है; आप हर एक की पुष्टि मुख्य डिवाइस पर करते हैं। उसकी कुंजियाँ उसके हार्डवेयर में हैं, जो उन्हें कभी बाहर नहीं जाने देता।</string>
     <string name="make_admin_phone_body">फिर वह डिवाइस जोड़ना शुरू कर सकेगा; आप हर एक की पुष्टि मुख्य डिवाइस पर करते हैं।</string>
     <string name="make_admin_title">%1$s को एडमिन बनाएँ?</string>
     <string name="menu">मेनू</string>
@@ -382,7 +382,6 @@
     <string name="push_problem">ऐप बंद रहने पर सूचनाएँ सेट नहीं हो सकीं।</string>
     <string name="push_switch">ऐप बंद होने पर मुझे सूचित करें</string>
     <string name="quick_actions">त्वरित क्रियाएँ…</string>
-    <string name="quick_actions_none">%1$s पर कोई त्वरित क्रिया चालू नहीं है। उसका उपयोगकर्ता वहाँ sudo cbb action enable से इन्हें चालू करता है।</string>
     <string name="quick_actions_note">कंप्यूटर तय करता है कि हर क्रिया क्या करती है, और उसे केवल उन्हीं डिवाइसों के लिए चलाता है जिन्हें उसके उपयोगकर्ता ने अनुमति दी है।</string>
     <string name="quick_actions_title">%1$s पर त्वरित क्रियाएँ</string>
     <string name="reason_action">कोई त्वरित क्रिया चलाएँ</string>
@@ -408,7 +407,7 @@
     <string name="recovery_kept">मैंने रख ली</string>
     <string name="recovery_leave_unsaved">सहेजे बिना निकलें</string>
     <string name="recovery_made">%1$s को बनाया गया।</string>
-    <string name="recovery_page_how">समूह को उसके किसी दूसरे डिवाइस पर ले जाने के लिए: फ़ोन पर, उसकी सेटिंग्स में “समूह को इस फ़ोन पर ले आएँ” चुनें और कोड स्कैन करें; कंप्यूटर पर, cbb recovery चलाएँ और कुंजी लिखें।</string>
+    <string name="recovery_page_how">समूह को उसके किसी दूसरे डिवाइस पर ले जाने के लिए, उस पर सेटिंग्स में समूह को ले आना चुनें, फिर कोड स्कैन करें या कुंजी लिखें।</string>
     <string name="recovery_page_keep">इस शीट को अपने फ़ोनों से दूर किसी सुरक्षित जगह रखें। जिसके पास यह और समूह का कोई डिवाइस हो, वह आपके समूह को उस डिवाइस पर ले जा सकता है।</string>
     <string name="recovery_page_title">CBB रिकवरी कुंजी</string>
     <string name="recovery_print">प्रिंट करें या PDF के रूप में सहेजें</string>
@@ -424,7 +423,7 @@
     <string name="refused_action_key_in_file">%1$s यह त्वरित क्रिया केवल उन डिवाइसों के लिए चलाता है जिनकी कुंजियाँ हार्डवेयर में हैं।</string>
     <string name="refused_action_missing">%1$s पर ऐसी कोई त्वरित क्रिया नहीं है।</string>
     <string name="refused_action_not_for_you">%1$s यह त्वरित क्रिया केवल दूसरे डिवाइसों के लिए चलाता है।</string>
-    <string name="refused_action_off">%1$s पर यह त्वरित क्रिया बंद है। उसका उपयोगकर्ता उसे वहाँ sudo cbb action enable से चालू करता है।</string>
+    <string name="refused_action_off">%1$s पर यह त्वरित क्रिया बंद है। उसका उपयोगकर्ता उसे वहाँ चालू करता है।</string>
     <string name="refused_app_closed">%1$s पर CBB ऐप खोलें। Mac पर उसे सिस्टम सेटिंग्स, गोपनीयता और सुरक्षा, एक्सेसिबिलिटी में अनुमति भी दें।</string>
     <string name="refused_busy">%1$s ने समय पर जवाब नहीं दिया। फिर से कोशिश करें।</string>
     <string name="refused_console_off">%1$s पर केवल टेक्स्ट कंसोल खुला है, और वहाँ कंसोल में पेस्ट बंद है।</string>

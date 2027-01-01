@@ -349,14 +349,17 @@ final class ReadersUITests: XCTestCase {
             let recovery = app.staticTexts[tr("The group's recovery key is not saved yet: without it, losing this phone means making the group again.", language)]
             XCTAssertTrue(recovery.waitForExistence(timeout: 30), "\(language): no notice of the recovery key in \(app.debugDescription)")
             let change = app.staticTexts[tr("A change of the group's main device is on its way.", language)]
-            XCTAssertFalse(change.exists, "\(language): two notices at once")
+            // This one stays until the change is here: it has no button.
+            XCTAssertTrue(change.exists, "\(language): no notice of the change")
+            XCTAssertEqual(app.buttons.matching(identifier: "close-notice").count, 1, "\(language): buttons that close a notice")
             picture("group-cards-\(language)")
             audit(app, checks, "Home's cards about the group in \(language)", settled: true)
 
-            // Each notice closes, one at a time, the next showing then.
+            // Close hides the notice it stands beside, and no other.
             app.buttons["close-notice"].tap()
             XCTAssertTrue(recovery.waitForNonExistence(timeout: 10), "\(language): Close did not close the notice")
-            XCTAssertTrue(change.waitForExistence(timeout: 10), "\(language): no next notice after Close")
+            XCTAssertTrue(change.exists, "\(language): Close took the other notice too")
+            XCTAssertFalse(app.buttons["close-notice"].exists, "\(language): a button on a notice that stays")
             app.terminate()
         }
     }

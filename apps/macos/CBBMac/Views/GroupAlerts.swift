@@ -4,8 +4,8 @@ import CBBAPI
 import CBBModel
 import SwiftUI
 
-/// What stops the group, from cbb status, and this Mac's mute, which an
-/// admin ends here.
+/// What stops the group, from cbb status, and this Mac's mute, which it
+/// ends here.
 struct GroupAlerts: View {
     @EnvironmentObject private var model: MacModel
     @Environment(\.palette) private var palette
@@ -18,13 +18,9 @@ struct GroupAlerts: View {
                 ForEach(lines) { line in
                     Label { Text(verbatim: line.text) } icon: { Image(systemName: "exclamationmark.triangle") }
                         .foregroundStyle(palette.danger)
-                    if line.unmute {
-                        if model.isAdmin, let me = model.this {
-                            Button { Task { await model.unmute(me.id) } } label: { Text("Unmute") }
-                                .disabled(model.busy)
-                        } else {
-                            Text("An admin of the group ends it.").font(.callout).foregroundStyle(palette.textDim)
-                        }
+                    if line.unmute, let me = model.this, me.may("unmute") {
+                        Button { Task { await model.unmute(me.id) } } label: { Text("Unmute") }
+                            .disabled(model.busy)
                     }
                 }
             }
@@ -37,7 +33,7 @@ struct GroupAlerts: View {
     /// An alert: its sentence, and whether an unmute ends it.
     struct Line: Identifiable {
         var text: String
-        /// An admin's mute of this Mac, which an admin ends.
+        /// A mute of this Mac, which any device ends, this one too.
         var unmute = false
         var id: String { text }
     }
@@ -61,8 +57,10 @@ struct GroupAlerts: View {
 }
 
 /// The member's notices about the group (docs/apps.md, "Notices"), as the
-/// phones show them: one at a time, in a sentence, each with a close
-/// button; a notice the person closed never shows again on this device.
+/// phones show them, each in a sentence. Those that stay until their cause
+/// is gone show together and have no button; of the others one shows at a
+/// time, with a close button, and once closed never shows again on this
+/// device.
 struct GroupNotices: View {
     @EnvironmentObject private var model: MacModel
     @Environment(\.palette) private var palette
@@ -73,10 +71,8 @@ struct GroupNotices: View {
 
     var body: some View {
         let names = Dictionary(model.devices.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a })
-        let shown = (model.status?.notices ?? [])
-            .filter { !NoticesClosed.has($0.id, in: closed) }
-            .compactMap { n in Self.text(n, names: names).map { Shown(notice: n, text: $0) } }
-            .prefix(1)
+        let known = (model.status?.notices ?? []).compactMap { n in Self.text(n, names: names).map { Shown(notice: n, text: $0) } }
+        let shown = NoticesClosed.shown(known, closed: closed, id: \.id, dismissable: \.notice.dismissable)
         if !shown.isEmpty {
             VStack(alignment: .leading, spacing: Tokens.spacingSmall) {
                 ForEach(shown) { s in
@@ -91,16 +87,18 @@ struct GroupNotices: View {
                             Button { Task { await model.lift(why: s.notice.args["why"] ?? "", notice: s.notice.id) } } label: { Text("Allow") }
                                 .disabled(model.busy)
                         }
-                        Button {
-                            closed = NoticesClosed.adding(s.notice.id, to: closed)
-                            if s.notice.dismissable { Task { await model.dismiss(s.notice) } }
-                        } label: {
-                            Image(systemName: "xmark").clickTarget()
+                        if s.notice.dismissable {
+                            Button {
+                                closed = NoticesClosed.adding(s.notice.id, to: closed)
+                                Task { await model.dismiss(s.notice) }
+                            } label: {
+                                Image(systemName: "xmark").clickTarget()
+                            }
+                            .buttonStyle(.plain)
+                            .foregroundStyle(palette.textDim)
+                            .help(Text("Close"))
+                            .accessibilityLabel(Text("Close"))
                         }
-                        .buttonStyle(.plain)
-                        .foregroundStyle(palette.textDim)
-                        .help(Text("Close"))
-                        .accessibilityLabel(Text("Close"))
                     }
                 }
             }
@@ -163,19 +161,5 @@ extension Image {
     /// square.
     func clickTarget() -> some View {
         frame(minWidth: 28, minHeight: 28).contentShape(Rectangle())
-    }
-}
-
-/// The notices the person closed on this device, by ID, one per line: none
-/// of them shows again.
-enum NoticesClosed {
-    static let key = "ClosedNotices"
-
-    static func has(_ id: String, in closed: String) -> Bool {
-        closed.split(separator: "\n").contains { $0 == id }
-    }
-
-    static func adding(_ id: String, to closed: String) -> String {
-        has(id, in: closed) ? closed : (closed.isEmpty ? id : closed + "\n" + id)
     }
 }

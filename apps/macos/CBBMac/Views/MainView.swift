@@ -326,7 +326,7 @@ struct DeviceTile: View {
 }
 
 /// The small button in a tile's corner (docs/apps.md, "Muting from the
-/// tile"): on another device's tile an admin mutes it for the group or
+/// tile"): on another device's tile it mutes that one for the group or
 /// unmutes it; this Mac's own tile has none (HM12 is gone). A click holds
 /// until undone; a right click or a hold picks a time. The tile shows the
 /// new state at once.

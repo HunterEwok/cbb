@@ -413,7 +413,7 @@ Every app is verified across all eight project languages (`zh`, `en`, `es`, `ru`
   audit is never weakened for it. On iPhone and iPad, `ReadersUITests`
   also tests Home's legacy-group and member notice cards in English and Arabic using `-showcase
   -showcaseAlerts -showcaseNoDevices` (a group with no device tiles, since the audit counts text
-  running past the screen edge as clipped), confirming that **Hide** hides only dismissible notices. Text and iPhone button
+  running past the screen edge as clipped), confirming that only a dismissable notice has a close button and that it hides no other. Text and iPhone button
   contrast is verified directly on captured screenshots (at least 4.5:1 between darkest and lightest
   pixels) because Xcode's built-in audit reports false contrast failures on high-contrast elements.
   Every UI test launches the debug build with `-noEntry`: nobody is there to pass the entry by

@@ -133,17 +133,17 @@ In the user interface, the device that holds the group's root key is called the 
      **Lost a phone?** card once: only the recovery key moves the group to another device.
    - **Group stops:** Conditions that halt sync (the group
      stopped, unreadable newer records) appear in [Why it does not sync](#why-it-does-not-sync).
-   - **Muting a device** ([design.md](design.md), "Muting a device"): On an admin phone, a device's
-     page offers **Mute** (15 minutes, 1 hour, 8 hours, or **Until it is unmuted**) for a
-     connected device, or **Unmute** for a muted device, never both. Both ask for the face, the
+   - **Muting a device** ([design.md](design.md), "Muting a device"): On every phone, an admin or not, a device's
+     page offers **Mute** (15 minutes, 1 hour, 8 hours, or **Until it is unmuted**) or **Unmute**,
+     whichever the engine lists for it now (`Device.actions`), never both. Both ask for the face, the
      fingerprint, the passcode or the PIN first. A muted device keeps its copies local, and its Home
-     displays a banner until it is unmuted. The iPhone and iPad offer the reference's times
+     displays a banner until it is unmuted; on the iPhone, iPad, Mac and in the tray app the banner has **Unmute**. The iPhone and iPad offer the reference's times
      (**For an hour**, **For 8 hours**, **Until tomorrow**, **Until I turn it back on**) and a
      greyed mute with its reason while the device is offline.
    - **Muting from the tile:** Each device tile includes a corner button (at the trailing end of the
      row, so on the left in Arabic and Hebrew) with a 28 pt/dp visual icon inside a 44 pt/dp touch
-     target, while the rest of the tile opens the device card. On another device's tile (visible to
-     admins) it mutes or unmutes that device for the group. On the iPhone, iPad and Mac this
+     target, while the rest of the tile opens the device card. On the tile of another device that this
+     one may mute or unmute now it does that for the group. On the iPhone, iPad and Mac this
      device's own tile has none: its sync is the switch at the top of Home. On Android `MuteCorner`
      uses the speaker glyph on all tiles including this phone; on the tray app and Aurora OS this
      device's tile toggles its own sync switch. When muted, the button fills with the danger color and the
@@ -196,7 +196,7 @@ In the user interface, the device that holds the group's root key is called the 
      section listing device type, MAC address, role, copy flags, standing, and device ID.
      (On Android, `LiveGroup.devices06` populates `osVersion`, `version`, `mac`, and `form` for
      this phone only.)
-   - **Admin controls:**
+   - **Controls**, each shown only while the engine lists it for the device (`Device.actions`):
      - **Sync switch** (house): Turns sync on or off on a connected computer by signing a `mode`
        command ([protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 15). The iPhone's card has none: muting is
        the one way it keeps a device's copies apart, as on the Mac.
@@ -212,8 +212,7 @@ In the user interface, the device that holds the group's root key is called the 
        confirmation. **Turn all off** signs `actions-off`.
      - **Overflow menu (`…`):** **Make it an admin** or **Remove admin rights** (main device
        only), and **Remove** (main device only; asks once, then requires biometric, passcode, or PIN confirmation). Moving
-       the main-device role uses the recovery key rather than device removal. Every app
-       offers only what the engine lists for the device (`Device.actions`); on the iPhone and
+       the main-device role uses the recovery key rather than device removal. On the iPhone and
        iPad these are buttons on the card ([The reference apps](#the-reference-apps)).
    - **Every other device:** Displays device information without these actions and states that only the
      main device can add or remove devices.
@@ -298,10 +297,10 @@ each notice above the device list (under alerts on macOS and the tray app):
 | `recovery_not_saved` | none | yes | On the main device: its group was made and the recovery key not kept (CR5). |
 
 Dismissable notices show a **Hide** button that sends `dismiss` over the member or control socket
-without administrator elevation; non-dismissable notices stay until the condition clears. Unknown
-notice kinds are ignored. The Apple apps show one notice at a time, each with a close button: a
-closed notice never shows again on that device (its ID kept in `ClosedNotices`), and a dismissable
-one is also sent `dismiss`.
+without administrator elevation; non-dismissable notices have no button and stay until the
+condition clears. Unknown notice kinds are ignored. The Apple apps show every notice that stays,
+and of the dismissable ones one at a time, with a close button: a closed notice never shows again
+on that device (its ID kept in `ClosedNotices`).
 
 ### Before you join
 
@@ -532,8 +531,8 @@ phone-level trust; without both, the device warns before creating a group.
     opens Settings, `Command-N` adds a device, one press of an arrow key moves the choice by one
     device, and `Escape` closes the detail card.
   - **Pointer and drag-and-drop:** Tiles lift on hover; right-click or touch-and-hold opens a
-    context menu with remote paste, mute/unmute (for admins), and arrangement actions. Dropping
-    text, an image, or files onto a tile that accepts remote paste pastes them there (for admins);
+    context menu with remote paste, mute/unmute, and arrangement actions. Dropping
+    text, an image, or files onto a tile of a device that takes remote paste now pastes them there;
     dropping text or an image beside tiles copies it to the group.
   - **Narrow windows and platform limits:** Compact widths (Slide Over, split screen) switch to the
     phone layout. Start and Join constrain content to 560 pt (`Tokens.readableWidth`). The iPad app
@@ -807,7 +806,7 @@ polls status and devices every 4 seconds.
 - **Main window (`MainView.swift`, `Switches.swift`, `OrbitView.swift`, `Tiles.swift`):** Group
   header with the two round switches, Internet and CBB on this Mac, update banner, alerts card (`GroupAlerts.swift`: a stop, the
   local mute banner, newer records), group notices
-  one at a time with a close button (`dismiss` over the control socket when dismissable), the connection
+  (those with a close button one at a time, [Notices](#notices)), the connection
   symbol at the bottom, crash bug-report prompt (`BugSheet.swift`),
   and devices as tiles, list, or orbit around this Mac ([The reference apps](#the-reference-apps)).
   The detail pane always stands beside the devices as a panel framed as a tile, in the window's
@@ -820,7 +819,7 @@ polls status and devices every 4 seconds.
   removes the selected device after the card's question.
 - **Device card (`DeviceDetail.swift`):** Shows name, **online** or **offline**, chips (**This device**, **Main
   device**, **Admin**), OS, CBB version and where its keys are, the mute card
-  for other devices (`cbb mute -on` / `cbb unmute -on`), the buttons the service lists for the device
+  for other devices (`cbb mute -on` / `cbb unmute -on`; grey with its reason while the device is offline), the buttons the service lists for the device
   (`Device.actions`, [The reference apps](#the-reference-apps): **Rename**, **Make it an admin** or
   **Remove admin rights** (`cbb admin -revoke`), **Remove**), and under them **More**, open at first (type, role, MAC
   address, copies, over the internet, last seen, device ID). This Mac leaves in **Settings**, as the phones do.
@@ -1273,8 +1272,8 @@ sync, and Lab.
 - **QR codes (`common/Scan.ets`, `components/QrView.ets`):** Scan Kit reads the codes of joining devices,
   invitations, and recovery sheets. `QrView.ets` renders QR codes from core modules for **Add a
   device**, **Send an invitation**, and the recovery sheet.
-- **Remote paste (`pages/Paste.ets`):** Admin phones send pasted or typed text (with optional Enter
-  and secret flag) and up to 20 picked files (`DocumentViewPicker`) as the command `paste`.
+- **Remote paste (`pages/Paste.ets`):** Sends pasted or typed text (with optional Enter
+  and secret flag) and up to 20 picked files (`DocumentViewPicker`) to a device that takes remote paste now, as the command `paste`.
 - **Attestations (`model/AppModel.ets`, `model/Member.ets`):** Inside `AppModel.duties()` (1 minute after
   start, then every 6 hours), the main device fetches `keys.json` and `attest-status.json` from `https://cbb.tools/attest/` at most once
   every 24 hours and hands them to the engine (`host.attest_status`, `host.attest_verify`) whenever

@@ -277,52 +277,6 @@
         }
       }
     },
-    "%@ has no quick action turned on. Its user turns them on there, with sudo cbb action enable.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ليس لدى %@ أي إجراء سريع مفعّل. يشغّلها مستخدمه هناك باستخدام sudo cbb action enable."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ no tiene ninguna acción rápida activada. Su usuario las activa allí con sudo cbb action enable."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ב-%@ אין פעולה מהירה מופעלת. המשתמש שלו מפעיל אותן שם, עם sudo cbb action enable."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ पर कोई त्वरित क्रिया चालू नहीं है। उसका उपयोगकर्ता वहाँ sudo cbb action enable से इन्हें चालू करता है।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "На %@ не включено ни одного быстрого действия. Его пользователь включает их там командой sudo cbb action enable."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ hakina kitendo cha haraka kilichowashwa. Mtumiaji wake huviwasha huko, kwa sudo cbb action enable."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 没有开启任何快捷操作。由它的用户在那里用 sudo cbb action enable 开启。"
-          }
-        }
-      }
-    },
     "%@ has no room for more files: those that came before are not taken yet.": {
       "localizations": {
         "ar": {
@@ -6858,52 +6812,6 @@
         }
       }
     },
-    "It can then start adding devices with cbb pair; you confirm each one on the main device. Its keys are in its hardware, which never lets them out.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يمكنه بعد ذلك بدء إضافة الأجهزة باستخدام cbb pair؛ وأنت تؤكد كل جهاز على الجهاز الرئيسي. مفاتيحه في عتاده الذي لا يسمح بخروجها أبدًا."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Entonces podrá empezar a añadir dispositivos con cbb pair; tú confirmas cada uno en el dispositivo principal. Sus claves están en su hardware, que nunca las deja salir."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "אז הוא יוכל להתחיל להוסיף מכשירים עם cbb pair; אתם מאשרים כל אחד במכשיר הראשי. המפתחות שלו בחומרה שלו, שלעולם לא מוציאה אותם."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "फिर वह cbb pair से डिवाइस जोड़ना शुरू कर सकता है; आप हर एक की पुष्टि मुख्य डिवाइस पर करते हैं। उसकी कुंजियाँ उसके हार्डवेयर में हैं, जो उन्हें कभी बाहर नहीं जाने देता।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Тогда он сможет начинать добавление устройств командой cbb pair, а вы подтвердите каждое на главном устройстве. Его ключи аппаратные и никогда не покидают компьютер."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kisha kitaweza kuanza kuongeza vifaa kwa cbb pair; wewe unathibitisha kila kimoja kwenye kifaa kikuu. Funguo zake ziko kwenye maunzi yake, ambayo hayaziachi zitoke kamwe."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "之后它就可以用 cbb pair 发起添加设备；您在主设备上逐一确认。它的密钥存放在硬件中，永远不会离开硬件。"
-          }
-        }
-      }
-    },
     "It can then start adding devices; you confirm each one on the main device.": {
       "localizations": {
         "ar": {
@@ -6946,6 +6854,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "之后它可以发起添加设备；您在主设备上逐一确认。"
+          }
+        }
+      }
+    },
+    "It can then start adding devices; you confirm each one on the main device. Its keys are in its hardware, which never lets them out.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يمكنه بعد ذلك بدء إضافة الأجهزة؛ وأنت تؤكد كل جهاز على الجهاز الرئيسي. مفاتيحه في عتاده الذي لا يسمح بخروجها أبدًا."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entonces podrá empezar a añadir dispositivos; tú confirmas cada uno en el dispositivo principal. Sus claves están en su hardware, que nunca las deja salir."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אז הוא יוכל להתחיל להוסיף מכשירים; אתם מאשרים כל אחד במכשיר הראשי. המפתחות שלו בחומרה שלו, שלעולם לא מוציאה אותם."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "फिर वह डिवाइस जोड़ना शुरू कर सकता है; आप हर एक की पुष्टि मुख्य डिवाइस पर करते हैं। उसकी कुंजियाँ उसके हार्डवेयर में हैं, जो उन्हें कभी बाहर नहीं जाने देता।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тогда он сможет начинать добавление устройств, а вы подтвердите каждое на главном устройстве. Его ключи аппаратные и никогда не покидают компьютер."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kisha kitaweza kuanza kuongeza vifaa; wewe unathibitisha kila kimoja kwenye kifaa kikuu. Funguo zake ziko kwenye maunzi yake, ambayo hayaziachi zitoke kamwe."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "之后它就可以发起添加设备；您在主设备上逐一确认。它的密钥存放在硬件中，永远不会离开硬件。"
           }
         }
       }
@@ -7088,48 +7042,48 @@
         }
       }
     },
-    "It is an admin now: it can start adding devices with cbb pair, and you confirm each one on the main device.": {
+    "It is an admin now: it can start adding devices, and you confirm each one on the main device.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "أصبح الآن مشرفًا: يمكنه بدء إضافة الأجهزة باستخدام cbb pair، وأنت تؤكد كل جهاز على الجهاز الرئيسي."
+            "value": "أصبح الآن مشرفًا: يمكنه بدء إضافة الأجهزة، وأنت تؤكد كل جهاز على الجهاز الرئيسي."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ahora es administrador: puede empezar a añadir dispositivos con cbb pair, y tú confirmas cada uno en el dispositivo principal."
+            "value": "Ahora es administrador: puede empezar a añadir dispositivos, y tú confirmas cada uno en el dispositivo principal."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "עכשיו הוא מנהל: הוא יכול להתחיל להוסיף מכשירים עם cbb pair, ואתם מאשרים כל אחד במכשיר הראשי."
+            "value": "עכשיו הוא מנהל: הוא יכול להתחיל להוסיף מכשירים, ואתם מאשרים כל אחד במכשיר הראשי."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "अब यह एडमिन है: यह cbb pair से डिवाइस जोड़ना शुरू कर सकता है, और आप हर एक की पुष्टि मुख्य डिवाइस पर करते हैं।"
+            "value": "अब यह एडमिन है: यह डिवाइस जोड़ना शुरू कर सकता है, और आप हर एक की पुष्टि मुख्य डिवाइस पर करते हैं।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Теперь это администратор: он может начинать добавление устройств командой cbb pair, а вы подтверждаете каждое на главном устройстве."
+            "value": "Теперь это администратор: он может начинать добавление устройств, а вы подтверждаете каждое на главном устройстве."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sasa ni msimamizi: inaweza kuanza kuongeza vifaa kwa cbb pair, na wewe unathibitisha kila kimoja kwenye kifaa kikuu."
+            "value": "Sasa ni msimamizi: inaweza kuanza kuongeza vifaa, na wewe unathibitisha kila kimoja kwenye kifaa kikuu."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "它现在是管理员：可用 cbb pair 发起添加设备，由您在主设备上逐一确认。"
+            "value": "它现在是管理员：可发起添加设备，由您在主设备上逐一确认。"
           }
         }
       }
@@ -11320,52 +11274,6 @@
         }
       }
     },
-    "On a new phone, open CBB, tap Join with an invitation and scan the code. On a computer, run cbb pair -invite with the file. It works once, for an hour, while this app is open.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "على هاتف جديد، افتح CBB واضغط «الانضمام بدعوة» وامسح الرمز. على حاسوب، شغّل cbb pair -invite مع الملف. تعمل مرة واحدة، لمدة ساعة، ما دام هذا التطبيق مفتوحًا."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En un teléfono nuevo, abre CBB, toca Unirse con una invitación y escanea el código. En un ordenador, ejecuta cbb pair -invite con el archivo. Sirve una vez, durante una hora, mientras esta app está abierta."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "בטלפון חדש, פתחו את CBB, הקישו על הצטרפות בהזמנה וסרקו את הקוד. במחשב, הריצו cbb pair -invite עם הקובץ. היא פועלת פעם אחת, למשך שעה, כל עוד האפליקציה פתוחה."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "नए फ़ोन पर CBB खोलें, निमंत्रण से जुड़ें पर टैप करें और कोड स्कैन करें। कंप्यूटर पर फ़ाइल के साथ cbb pair -invite चलाएँ। यह एक बार, एक घंटे के लिए, ऐप खुला रहने तक काम करता है।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "На новом телефоне откройте CBB, нажмите «Вступить по приглашению» и отсканируйте код. На компьютере выполните cbb pair -invite с файлом. Приглашение работает один раз, в течение часа, пока приложение открыто."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kwenye simu mpya, fungua CBB, gusa Jiunge kwa mwaliko na uchanganue msimbo. Kwenye kompyuta, endesha cbb pair -invite ukitumia faili. Unafanya kazi mara moja, kwa saa moja, programu hii ikiwa wazi."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在新手机上打开 CBB，点按“通过邀请加入”并扫描二维码。在电脑上用该文件运行 cbb pair -invite。只能使用一次，有效期一小时，且需此应用保持打开。"
-          }
-        }
-      }
-    },
     "On the group's main device, choose Add a device, then scan this code or type these digits. Keep this screen open.": {
       "localizations": {
         "ar": {
@@ -11454,6 +11362,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "在新设备上选择“加入群组”，然后在那里扫描此代码。如果它显示数字，请在此输入。"
+          }
+        }
+      }
+    },
+    "On the new device, open CBB, choose Join with an invitation and scan the code or paste its text. It works once, for an hour, while this app is open.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "على الجهاز الجديد، افتح CBB واختر «الانضمام بدعوة» وامسح الرمز أو الصق نصه. تعمل مرة واحدة، لمدة ساعة، ما دام هذا التطبيق مفتوحًا."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En el dispositivo nuevo, abre CBB, elige Unirse con una invitación y escanea el código o pega su texto. Sirve una vez, durante una hora, mientras esta app está abierta."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "במכשיר החדש, פתחו את CBB, בחרו ״הצטרפות בהזמנה״ וסרקו את הקוד או הדביקו את הטקסט שלו. היא פועלת פעם אחת, למשך שעה, כל עוד האפליקציה פתוחה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "नए डिवाइस पर CBB खोलें, “निमंत्रण से जुड़ें” चुनें और कोड स्कैन करें या उसका टेक्स्ट पेस्ट करें। यह एक बार, एक घंटे के लिए, ऐप खुला रहने तक काम करता है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На новом устройстве откройте CBB, выберите «Вступить по приглашению» и отсканируйте код или вставьте его текст. Приглашение работает один раз, в течение часа, пока приложение открыто."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kwenye kifaa kipya, fungua CBB, chagua Jiunge kwa mwaliko, kisha uchanganue msimbo au ubandike maandishi yake. Unafanya kazi mara moja, kwa saa moja, programu hii ikiwa wazi."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在新设备上打开 CBB，选择“通过邀请加入”，然后扫描二维码或粘贴其文本。只能使用一次，有效期一小时，且需此应用保持打开。"
           }
         }
       }
@@ -22866,48 +22820,48 @@
         }
       }
     },
-    "This quick action is off on %@. Its user turns it on there with sudo cbb action enable.": {
+    "This quick action is off on %@. Its user turns it on there.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "هذا الإجراء السريع متوقف على %@. يشغّله مستخدمه هناك بـsudo cbb action enable."
+            "value": "هذا الإجراء السريع متوقف على %@. يشغّله مستخدمه هناك."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta acción rápida está desactivada en %@. Su usuario la activa allí con sudo cbb action enable."
+            "value": "Esta acción rápida está desactivada en %@. Su usuario la activa allí."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הפעולה המהירה הזו כבויה ב־%@. המשתמש שלו מפעיל אותה שם עם sudo cbb action enable."
+            "value": "הפעולה המהירה הזו כבויה ב־%@. המשתמש שלו מפעיל אותה שם."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ पर यह त्वरित क्रिया बंद है। उसका उपयोगकर्ता उसे वहाँ sudo cbb action enable से चालू करता है।"
+            "value": "%@ पर यह त्वरित क्रिया बंद है। उसका उपयोगकर्ता उसे वहाँ चालू करता है।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "На %@ это быстрое действие выключено. Его пользователь включает его там командой sudo cbb action enable."
+            "value": "На %@ это быстрое действие выключено. Его пользователь включает его там."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kitendo hiki cha haraka kimezimwa kwenye %@. Mtumiaji wake hukiwasha huko kwa sudo cbb action enable."
+            "value": "Kitendo hiki cha haraka kimezimwa kwenye %@. Mtumiaji wake hukiwasha huko."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 上的这个快捷操作已关闭。由那台设备的用户用 sudo cbb action enable 打开。"
+            "value": "%@ 上的这个快捷操作已关闭。由那台设备的用户在那里打开。"
           }
         }
       }
@@ -23234,48 +23188,48 @@
         }
       }
     },
-    "To restore the group on another device: on a phone, choose Restore a group on its start screen, or Move the group to this phone in its settings, and scan the code; on a computer, run cbb recovery and type the key.": {
+    "To restore the group on another device, choose Restore a group on its start screen, or moving the group in its settings, and scan the code or type the key.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "لاستعادة المجموعة على جهاز آخر: على الهاتف، اختر «استعادة مجموعة» في شاشة البدء، أو «نقل المجموعة إلى هذا الهاتف» في إعداداته، وامسح الرمز؛ وعلى الحاسوب، شغّل cbb recovery واكتب المفتاح."
+            "value": "لاستعادة المجموعة على جهاز آخر، اختر عليه «استعادة مجموعة» في شاشة البدء، أو نقل المجموعة في إعداداته، ثم امسح الرمز أو اكتب المفتاح."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Para restaurar el grupo en otro dispositivo: en un teléfono, elige Restaurar un grupo en su pantalla de inicio, o Mover el grupo a este teléfono en sus ajustes, y escanea el código; en un ordenador, ejecuta cbb recovery y escribe la clave."
+            "value": "Para restaurar el grupo en otro dispositivo, elige en él Restaurar un grupo en la pantalla de inicio, o mover el grupo en sus ajustes, y escanea el código o escribe la clave."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "כדי לשחזר את הקבוצה במכשיר אחר: בטלפון, בחרו ״שחזור קבוצה״ במסך הפתיחה שלו, או ״להעביר את הקבוצה לטלפון הזה״ בהגדרות שלו, וסרקו את הקוד; במחשב, הריצו cbb recovery והקלידו את המפתח."
+            "value": "כדי לשחזר את הקבוצה במכשיר אחר, בחרו בו ״שחזור קבוצה״ במסך הפתיחה, או את העברת הקבוצה בהגדרות שלו, וסרקו את הקוד או הקלידו את המפתח."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "समूह को किसी दूसरे डिवाइस पर बहाल करने के लिए: फ़ोन पर, उसकी शुरुआती स्क्रीन पर समूह बहाल करें, या उसकी सेटिंग्स में समूह को इस फ़ोन पर ले जाएँ चुनें, और कोड स्कैन करें; कंप्यूटर पर, cbb recovery चलाएँ और कुंजी टाइप करें।"
+            "value": "समूह को किसी दूसरे डिवाइस पर बहाल करने के लिए, उस पर शुरुआती स्क्रीन में “समूह बहाल करें” या उसकी सेटिंग्स में समूह को ले आना चुनें, फिर कोड स्कैन करें या कुंजी लिखें।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Чтобы восстановить группу на другом устройстве: на телефоне выберите «Восстановить группу по ключу» на начальном экране или «Перенести группу на этот телефон» в настройках и отсканируйте код; на компьютере запустите cbb recovery и введите ключ."
+            "value": "Чтобы восстановить группу на другом устройстве, выберите на нём «Восстановить группу по ключу» на начальном экране или перенос группы в настройках, затем отсканируйте код или введите ключ."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ili kurejesha kikundi kwenye kifaa kingine: kwenye simu, chagua Rejesha kikundi kwenye skrini yake ya mwanzo, au Hamisha kikundi kwenye simu hii katika mipangilio yake, kisha changanua msimbo; kwenye kompyuta, endesha cbb recovery na uandike ufunguo."
+            "value": "Ili kurejesha kikundi kwenye kifaa kingine, chagua Rejesha kikundi kwenye skrini yake ya mwanzo, au kuhamisha kikundi katika mipangilio yake, kisha uchanganue msimbo au uandike ufunguo."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "要在另一台设备上恢复群组：在手机上，于开始屏幕选择“恢复群组”，或在设置中选择“将群组移到这部手机”，然后扫描代码；在电脑上，运行 cbb recovery 并输入密钥。"
+            "value": "要在另一台设备上恢复群组，请在该设备的开始屏幕选择“恢复群组”，或在其设置中选择移动群组，然后扫描二维码或输入密钥。"
           }
         }
       }

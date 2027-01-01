@@ -401,8 +401,8 @@ private struct PadCard: Hashable {
 }
 
 /// Text, a picture or files dropped on a device's tile are pasted where its
-/// keyboard focus is, as remote paste from its card does (PasteView): an
-/// admin's tile of a device that takes remote paste, outlined while
+/// keyboard focus is, as remote paste from its card does (PasteView): the
+/// tile of a device that takes remote paste now, outlined while
 /// something is over it. Arrange mode's own drag of a tile is left alone.
 struct PasteDrop: ViewModifier {
     let device: AppModel.Computer
@@ -413,7 +413,7 @@ struct PasteDrop: ViewModifier {
 
     // Self.Content: the kit has a type Content of its own.
     func body(content: Self.Content) -> some View {
-        if model.isAdmin, device.takesPaste {
+        if device.takesPaste {
             content
                 .onDrop(of: [.image, .plainText, .fileURL, .data], isTargeted: $over) { providers in
                     // A tile dragged in Arrange mode is no paste.

@@ -28,7 +28,7 @@ import { Device, Member } from '../model/Member';
 import { BugCard } from '../components/BugCard';
 import { GroupCards } from '../components/GroupCards';
 import { BusyLine, Cover, ErrorText, NORMAL_BUTTON } from '../components/Common';
-import { DeviceDetail, isMuted, muteMenu, takesPastes } from '../components/DeviceDetail';
+import { DeviceDetail, may, muteMenu } from '../components/DeviceDetail';
 import { Orbit } from '../components/Orbit';
 import { SettingsBody } from '../components/SettingsBody';
 
@@ -220,11 +220,11 @@ struct Main {
   // Whether this phone may paste on the device of a tile.
   pastesOn(item: Tile): boolean {
     const d = item.device;
-    return d !== undefined && d.self !== true && app.isAdmin() && app.member.running && takesPastes(d);
+    return d !== undefined && may(d, 'paste');
   }
 
-  // A right click on a tile: paste on its device and mute or unmute it for
-  // an admin, besides arranging it.
+  // A right click on a tile: paste on its device and mute or unmute it,
+  // besides arranging it.
   tileActions(item: Tile): void {
     const sheets: SheetInfo[] = [];
     const d = item.device;
@@ -233,10 +233,10 @@ struct Main {
         router.pushUrl({ url: 'pages/Paste', params: { 'device': d.id } as Record<string, Object> });
       } });
     }
-    if (d !== undefined && d.self !== true && app.isAdmin() && app.member.running) {
-      if (isMuted(d)) {
+    if (d !== undefined) {
+      if (may(d, 'unmute')) {
         sheets.push({ title: t('device_unmute'), action: () => { app.manage('unmute', d.id); } });
-      } else if (d.online === true) {
+      } else if (may(d, 'mute')) {
         sheets.push({ title: t('device_mute'), action: () => { muteMenu(this.getUIContext(), d.id); } });
       }
     }

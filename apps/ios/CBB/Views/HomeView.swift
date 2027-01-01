@@ -201,11 +201,8 @@ extension AppModel.Computer {
         query.isEmpty || name.localizedCaseInsensitiveContains(query) || (system?.localizedCaseInsensitiveContains(query) ?? false)
     }
 
-    /// Whether it takes remote paste: members, and Android and Aurora
-    /// phones; iPhones and iPads cannot.
-    var takesPaste: Bool {
-        !isSelf && (role == "member" || (role == "phone" && ["android", "aurora", "sailfish"].contains(os)))
-    }
+    /// Whether it takes a paste from this phone now, as the engine says.
+    var takesPaste: Bool { !isSelf && may.contains("paste") }
 }
 
 extension Optional where Wrapped == DeviceFilter {
@@ -239,12 +236,18 @@ struct GroupHeader: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 SyncSwitches()
             }
-            // An admin's mute of this phone, which an admin ends.
-            if let m = model.devices.first(where: \.isSelf)?.muted {
+            // Another device muted this one; any device ends the mute, this
+            // one too.
+            if let me = model.devices.first(where: \.isSelf), let m = me.muted {
                 (m.until.map { Text("This device is muted until \($0.formatted(date: .abbreviated, time: .shortened)): its copies do not reach the group.") }
                     ?? Text("This device is muted: its copies do not reach the group."))
                     .font(.footnote)
                     .foregroundStyle(palette.danger)
+                if me.may.contains("unmute") {
+                    Button { Task { await model.setMuted(me.id, false) } } label: { Text("Unmute").frame(minHeight: 44) }
+                        .buttonStyle(.bordered)
+                        .disabled(model.busy)
+                }
             }
         }
     }
@@ -509,7 +512,7 @@ struct DeviceTile: View {
 }
 
 /// The small button in another device's tile corner (docs/apps.md,
-/// "Muting from the tile"): an admin mutes it for the group or unmutes it.
+/// "Muting from the tile"): mutes it for the group or unmutes it.
 /// This phone's own tile has none: sync on this phone is the switch at the
 /// top of Home (HM12 is gone). A tap holds until undone; touch and hold
 /// picks a time. The tile shows the new state at once.

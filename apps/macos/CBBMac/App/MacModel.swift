@@ -620,7 +620,7 @@ final class MacModel: ObservableObject {
     var syncOffUntil: Date? { Self.date(ms: status?.syncUntilMS) }
     /// How this Mac's exchange stands, in one symbol.
     var connection: Connection { Connection(syncOff: syncOff, reasons: status?.why ?? [], internet: awayOn) }
-    /// Whether an admin muted this Mac, and until when.
+    /// Whether another device muted this Mac, and until when.
     var muted: Bool { status?.muted == true }
     var mutedUntil: Date? { Self.date(ms: status?.mutedUntilMS) }
 
@@ -628,9 +628,10 @@ final class MacModel: ObservableObject {
     /// at once; for this Mac, its sync turned off.
     func shownMuted(_ d: Device) -> Bool { d.isSelf ? syncOff : d.muted }
 
-    /// Whether this Mac may mute the device from its tile: another device,
-    /// as an admin; its own tile has no corner (HM12 is gone).
-    func mayMute(_ d: Device) -> Bool { !d.isSelf && isAdmin }
+    /// Whether the device's tile has the mute button: another device that
+    /// the service lets this Mac mute or unmute now. Its own has none: its
+    /// sync is the window's CBB switch.
+    func mayMute(_ d: Device) -> Bool { !d.isSelf && (d.may("mute") || d.may("unmute")) }
 
     /// Cancels the action that waits for d (DC20): the waiting ends at
     /// once, the card says Cancelling… and the engine sends the reverse
@@ -1035,7 +1036,7 @@ final class MacModel: ObservableObject {
         case "busy", "late": return String(localized: "\(d) did not answer in time. Try again.")
         case "too_many": return String(localized: "Too many at once for \(d). Wait a moment and try again.")
         case "copy_missing": return String(localized: "The images or files did not reach \(d). Try again.")
-        case "action_off": return String(localized: "This quick action is off on \(d). Its user turns it on there with sudo cbb action enable.")
+        case "action_off": return String(localized: "This quick action is off on \(d). Its user turns it on there.")
         case "action_missing": return String(localized: "\(d) has no such quick action.")
         case "action_not_for_you": return String(localized: "\(d) runs this quick action only for other devices.")
         case "action_key_in_file": return String(localized: "\(d) runs this quick action only for devices whose keys are in hardware.")
@@ -1131,7 +1132,7 @@ final class MacModel: ObservableObject {
     nonisolated static func summary(_ error: Error) -> (String, String) {
         switch error {
         case Control.Failure.notRunning(let why):
-            return (String(localized: "The CBB service is not running on this device. Install it, or start it with sudo launchctl kickstart system/tools.cbb."), why)
+            return (String(localized: "The CBB service is not running on this device. Restart the device. If that does not help, install CBB again."), why)
         case Control.Failure.denied:
             return (String(localized: "No permission to use the service: add your user to the _cbb group and log in again."), "EACCES")
         case Control.Failure.refused(let text, let detail):
