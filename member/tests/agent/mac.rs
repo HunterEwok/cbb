@@ -6,6 +6,7 @@
 //! pasteboard is one with a name of the test's own, so the tests leave the
 //! user's alone.
 
+use std::ffi::OsStr;
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -23,14 +24,16 @@ pub const FILES: &str = "public.file-url";
 pub const HTML: &str = "public.html";
 pub const PNG: &str = "public.png";
 
-/// run(name, op, file): put has the pasteboard hold what the file says, and
-/// get returns what it holds.
+/// run(name, op, what): put has the pasteboard hold what the file says, and
+/// get returns the one format asked for, null without it. The Mac offers each
+/// picture as a TIFF too, which takes hundreds of megabytes for a photo, so
+/// nothing reads every format.
 const SCRIPT: &str = r#"
 ObjC.import('AppKit');
-function run([name, op, file]) {
+function run([name, op, what]) {
   const pb = $.NSPasteboard.pasteboardWithName(name);
   if (op === 'put') {
-    const text = $.NSString.stringWithContentsOfFileEncodingError(file, $.NSUTF8StringEncoding, $());
+    const text = $.NSString.stringWithContentsOfFileEncodingError(what, $.NSUTF8StringEncoding, $());
     const want = JSON.parse(ObjC.unwrap(text));
     pb.clearContents;
     if (want.pause > 0) delay(want.pause);
@@ -44,12 +47,9 @@ function run([name, op, file]) {
     pb.releaseGlobally;
     return '';
   }
-  const out = {};
-  for (const t of ObjC.deepUnwrap(pb.types) || []) {
-    const d = pb.dataForType(t);
-    out[t] = d.isNil() ? null : ObjC.unwrap(d.base64EncodedStringWithOptions(0));
-  }
-  return JSON.stringify(out);
+  if (!(ObjC.deepUnwrap(pb.types) || []).includes(what)) return 'null';
+  const d = pb.dataForType(what);
+  return JSON.stringify(d.isNil() ? '' : ObjC.unwrap(d.base64EncodedStringWithOptions(0)));
 }
 "#;
 
@@ -64,10 +64,10 @@ impl Clipboard {
         Clipboard { name: name.into(), file: dir.join("copy.json") }
     }
 
-    fn script(&self, op: &str) -> String {
+    fn script(&self, op: &str, what: impl AsRef<OsStr>) -> String {
         let out = Command::new("/usr/bin/osascript")
             .args(["-l", "JavaScript", "-e", SCRIPT, &self.name, op])
-            .arg(&self.file)
+            .arg(what)
             .output()
             .unwrap();
         assert!(out.status.success(), "osascript: {}", String::from_utf8_lossy(&out.stderr));
@@ -86,7 +86,7 @@ impl Clipboard {
             formats.iter().map(|(f, d)| json!({"format": f, "data": STANDARD.encode(d)})).collect();
         let copy = json!({"pause": pause.as_secs_f64(), "formats": formats});
         std::fs::write(&self.file, copy.to_string()).unwrap();
-        self.script("put");
+        self.script("put", &self.file);
     }
 
     /// Copies a text.
@@ -94,15 +94,12 @@ impl Clipboard {
         self.put(&[(TEXT.into(), text.into())]);
     }
 
-    /// What the pasteboard holds, by its formats.
-    pub fn all(&self) -> Vec<(String, Vec<u8>)> {
-        let all: Value = serde_json::from_str(&self.script("get")).unwrap();
-        let data = |v: &Value| STANDARD.decode(v.as_str().unwrap_or_default()).unwrap();
-        all.as_object().unwrap().iter().map(|(f, d)| (f.clone(), data(d))).collect()
-    }
-
+    /// What the pasteboard holds in this format.
     pub fn get(&self, format: &str) -> Option<Vec<u8>> {
-        self.all().into_iter().find(|(f, _)| f == format).map(|(_, d)| d)
+        let out = self.script("get", format);
+        let data: Option<String> =
+            serde_json::from_str(&out).unwrap_or_else(|e| panic!("osascript said {out:?} for {format}: {e}"));
+        data.map(|d| STANDARD.decode(d).unwrap())
     }
 
     pub fn text(&self) -> Option<String> {
@@ -127,7 +124,7 @@ impl Clipboard {
 impl Drop for Clipboard {
     fn drop(&mut self) {
         if !std::thread::panicking() {
-            self.script("release");
+            self.script("release", "");
         }
     }
 }

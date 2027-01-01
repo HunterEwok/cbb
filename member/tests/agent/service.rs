@@ -114,13 +114,25 @@ impl Conn {
     /// limit.
     fn ready(&mut self, limit: Duration) -> bool {
         use std::io::BufRead as _;
-        self.r.get_ref().set_read_timeout(Some(limit.max(Duration::from_millis(1)))).unwrap();
+        if !self.waits(limit.max(Duration::from_millis(1))) {
+            return true;
+        }
         let ready = match self.r.fill_buf() {
             Ok(_) => true,
             Err(e) => !matches!(e.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut),
         };
-        self.r.get_ref().set_read_timeout(Some(LIMIT)).unwrap();
+        self.waits(LIMIT);
         ready
+    }
+
+    /// Has a read wait no longer than limit. False once the agent closed the
+    /// connection: then a Mac refuses the limit, and a read waits for nothing.
+    fn waits(&self, limit: Duration) -> bool {
+        match self.r.get_ref().set_read_timeout(Some(limit)) {
+            Ok(()) => true,
+            Err(e) if cfg!(target_os = "macos") && e.kind() == std::io::ErrorKind::InvalidInput => false,
+            Err(e) => panic!("{e}"),
+        }
     }
 
     /// Writes bytes that are perhaps no message.
