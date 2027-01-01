@@ -644,7 +644,7 @@ impl At {
 
     fn begin(&mut self, to: &Address, mut q: Question, now: Instant) -> Result<(), Back> {
         let mut body = q.body.clone();
-        if !body.is_empty() {
+        if q.ask.units {
             body.extend(pad::after_units());
         }
         let port = if to.port == 443 { String::new() } else { format!(":{}", to.port) };
