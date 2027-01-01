@@ -101,6 +101,30 @@ message ClipFiles {}
 
 message ClipFilesResult {
   repeated Files files = 1;
+  // Those on their way now, as the last clip_files_moving said.
+  repeated FilesMoving moving = 2;
+}
+
+// Files on their way between this device and another one: sent or pasted there,
+// or coming here for the person.
+message FilesMoving {
+  // Of files that come here it is Files.id once they are here.
+  bytes id = 1;
+  DeviceRef device = 2;
+  // They come here; else they go to the device.
+  bool incoming = 3;
+  // The bytes that are there, as the device that gets them says. They only
+  // grow and never reach total: once that device saved all files, they are not
+  // on their way any more.
+  uint64 done = 4;
+  // The bytes of all files, the same content counted once.
+  uint64 total = 5;
+}
+
+// All files on their way now, in place of what an earlier event said; none
+// when nothing is.
+message ClipFilesMoving {
+  repeated FilesMoving moving = 1;
 }
 
 // clip.files_took: the person has these files, and this device keeps them no

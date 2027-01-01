@@ -127,6 +127,58 @@ fn another_program_follows_a_process_and_lets_nobody_in_by_itself() {
     assert_eq!(in_group(&w), 1);
 }
 
+/// The screen of an app on this computer: it has the whole ID of its process, and
+/// the events name that by its start.
+#[test]
+fn the_screen_of_an_app_follows_its_process_by_the_events() {
+    use cbb_api::v1::joining_screen::Step;
+    use cbb_api::v1::screen::Content;
+    use cbb_api::v1::screen_input::Input;
+    use cbb_screens::{Screens, names};
+
+    /// Hands `input` on, and the service all that follows from it.
+    fn takes(screens: &mut Screens, app: &mut App, shown: &mut api::Screen, input: Input) {
+        let out = screens.take(api::ScreenInput { input: Some(input) });
+        out.screens.into_iter().for_each(|s| *shown = s);
+        for r in out.requests {
+            let result = app.send(r.op.unwrap()).result;
+            takes(screens, app, shown, Input::Answer(api::Response { id: r.id, result }));
+        }
+    }
+
+    let (w, new) = (host("screens"), Newcomer::new("Pixel"));
+    let (mut app, mut events) = (App::new(&w.svc, true), listens(&w));
+    let (mut screens, mut shown) = (Screens::default(), api::Screen::default());
+    let R::State(s) = app.ok(Op::StateGet(Default::default())) else { panic!() };
+    let Kind::AddDevice(add) = new.is_added() else { panic!() };
+    // With a camera: the screen shows no code of its own, which needs a network.
+    let camera = api::screen_open::Camera::First.into();
+    let open = api::ScreenOpen { screen: names::AD.into(), camera, ..Default::default() };
+    let press = |shown: &api::Screen, button: &str, with| {
+        assert!(shown.buttons.iter().any(|b| b.name == button && b.can), "{button}: {shown:?}");
+        let (screen, version) = (names::AD.into(), shown.version);
+        Input::Press(api::ScreenPress { screen, version, button: button.into(), with })
+    };
+    takes(&mut screens, &mut app, &mut shown, Input::Event(api::Event { event: Some(E::StateChanged(s)) }));
+    takes(&mut screens, &mut app, &mut shown, Input::Open(open));
+    let code = Some(api::screen_press::With::Code(add.joiner));
+    let input = press(&shown, names::ad::CODE, code);
+    takes(&mut screens, &mut app, &mut shown, input);
+    for (step, button) in [(Step::Asks, names::ad::ADD), (Step::Done, "")] {
+        let at = |s: &api::Screen| matches!(&s.content, Some(Content::Joining(j)) if j.step() == step);
+        while !at(&shown) {
+            let s = heard(&mut events);
+            assert!(!s.process.contains('.'), "{s:?}");
+            takes(&mut screens, &mut app, &mut shown, Input::Event(api::Event { event: Some(E::Process(s)) }));
+        }
+        if !button.is_empty() {
+            let input = press(&shown, button, None);
+            takes(&mut screens, &mut app, &mut shown, input);
+        }
+    }
+    assert_eq!(in_group(&w), 2);
+}
+
 /// On the admin socket nobody is asked, so there the program lets the device in. Its
 /// close leaves the end for the program that began the process.
 #[test]

@@ -23,7 +23,7 @@ public enum Records {
     public static let defaultTtlMS: Int64 = 300_000
     public static let defaultSecretTtlMS: Int64 = 60_000
     public static let ttlBounds: ClosedRange<Int64> = 60_000...3_600_000
-    public static let secretTtlBounds: ClosedRange<Int64> = 5_000...60_000
+    public static let secretTtlBounds: ClosedRange<Int64> = 5_000...120_000
 
     public static let file = "file"
     public static let hardware = "hardware"

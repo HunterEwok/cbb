@@ -899,6 +899,7 @@
  "the clipboard holds a hidden text; add -hidden to paste it": "剪贴板中是隐藏文本；请添加 -hidden 以粘贴",
  "cbb: left out {} links and special files; only files and folders are sent": "cbb：已跳过 {} 个链接和特殊文件；仅发送文件和文件夹",
  "Delivered to {}.": "已送达 {}。",
+ "Sent {}% of {}": "已发送 {}%，共 {}",
  "the files are {}; CBB carries at most 1 GiB": "文件大小为 {}；CBB 最多传输 1 GiB",
  "Nobody is signed in at that computer, and this runs in the session of its user.": "那台计算机上没有用户登录，而此操作在其用户的会话中运行。",
  "That device does not take files.": "那台设备不接收文件。",

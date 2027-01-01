@@ -453,6 +453,9 @@ creates the phone is the root of the group (the wire side is section 9 of
   unlock them, and the prompts before the records they sign. One implementation of the
   member protocol, the records, the clipboard rule and the button then serves every phone, and
   the kits' tests drive it through `ffi/`.
+- The logic of the screens goes to one place as well, the crate `screens/` ([The shared screens](screens.md)): what
+  can be pressed, what the screen waits for and why a step failed. The apps draw it with their system's controls. It
+  has MV so far, which the iPhone, iPad and Mac apps use.
 
 ### Watches
 

@@ -101,9 +101,8 @@ each callable from any thread with its `ctx`, also briefly after `cbb_engine_clo
 - `host.near` names the devices the app reaches now over a link of its own that wakes their
   app, beside the group's connections: on Apple's devices WatchConnectivity, an iPhone's own
   watch while the watch's app is open and a watch's own iPhone while it is in reach. Online
-  means a device this one reaches now, without a push: `devices.list` shows a device online when
-  it is connected through the group or near, and `Device.near` when only the app's link reaches
-  it; a device that only a push would wake is offline. Each call replaces the last list.
+  means a device this one reaches now, through the group or near (`Device.near` when only the app's link reaches
+  it); one that only a push would wake is offline. Each call replaces the last list.
 
 `EngineConfig.fake` starts the fake engine. Otherwise the engine runs [on the bus](bus.md): the app
 is the program around it (`ffi/src/engine/phone.rs`), which has the app's folder, its keys, the
@@ -124,13 +123,15 @@ YubiKey, the camera and the bug reports.
 ### Files on a phone
 
 An app that has a screen for received files says `media.receive` in `EngineConfig.host`. Without that the
-sender hears that this device takes no files (`command/no_files`), so none lie here unseen.
+sender hears that this device takes no files (`command/no_files`), so none lie here unseen. Each device tells
+the others whether it takes files: a screen offers to send some only where `Device.actions` has `send_files`.
 
 - **They wait sealed** in the folder `received` of the app's folder until the person has them, also over a new
   start and after the device left its group ([Files and long texts](bus-exchange.md#files-and-long-texts)). Of a lot
   that did not come whole nothing stays: the next start removes it.
 - **The app hears of a lot** by the event `clip_files_arrived`, and of all that wait by `clip.files`, which it
   asks at its start.
+- **How far files are** ([How far files are](bus-exchange.md#how-far-files-are)): `clip_files_moving` and `clip.files`.
 - **`clip.media`** with the ID of a lot saves its files, open, into a new folder of the app, which the app removes.
   `clip.files_took` removes the lot, once the person has the files or does not want them.
 - **How large** a lot may be is `max_copy` on the local network and `max_copy_away` over the internet, 100 MiB and
@@ -298,20 +299,21 @@ Field numbers of `Request.op` and `Response.result` are grouped by section:
 | 110–119 | processes: pairing, joining, invitations, a new group, a new main device | `process.proto` |
 | 120–129 | the computer's own functions: remote paste, keyboard, TV remotes | `computer.proto` |
 | 130–139 | the app's state: `state.watch`, `state.get`, `intent.cancel` | `state.proto` |
+| — | the shared logic of the screens, between an app and its engine; no request of the API ([The shared screens](screens.md)) | `screen.proto` |
 | 200–299 | host: what the app's platform code does for the engine; screens never call it | `host.proto` |
 
 ### Processes
 
-A process (pairing, joining, an invitation, creating a group, changing the main device) is
-opened with `process.open`, moves through `ProcessState` states sent as the event `process`,
-takes the person's answers with `process.answer`, and ends `done`, `failed` or `closed`. An
-engine without an event stream answers `process.next`. Before the person joins by a remote invitation,
-`process.read_invite` says whether its text is one; any device joins by an invitation. Changing the main
-device shows a preview of who stays; leaving devices out (`leave_out`) shows it again, and
-`confirm` accepts the list with the `version` it showed. The process then shows a new recovery key, and the change
-is written once that is `saved` or skipped ([Moving the group](bus-owner.md#moving-the-group)). An answer to
-a `confirm` state (a device that used an invitation) carries that state's `version` too; one for another version is
-refused with `process/stale`, so a late answer never admits the next device.
+A process (pairing, joining, an invitation, creating a group, changing the main device) is opened with `process.open`,
+moves through `ProcessState` states sent as the event `process`, takes the person's answers with `process.answer`, and
+ends `done`, `failed` or `closed`. An engine without an event stream answers `process.next`. Of a process that shows or
+asks for a recovery key (`create_group`, `change_root`) the event tells only the end: the app asks `process.next` after
+each answer. An event may overtake an answer: the higher `version` is the later state. Before the person joins by a remote
+invitation, `process.read_invite` says whether its text is one; any device joins by an invitation. Changing the main
+device shows a preview of who stays; leaving devices out (`leave_out`) shows it again, and `confirm` accepts the list with
+the `version` it showed. The process then shows a new recovery key, and the change is written once that is `saved` or
+skipped ([Moving the group](bus-owner.md#moving-the-group)). An answer to a `confirm` state carries that state's
+`version` too, and for another one is refused with `process/stale`: a late answer never admits the next device.
 
 [Joining](bus-joining.md) has two processes. On the new device `join` with `own_code` shows its QR code and eight
 digits (`show_code`), and with `qr` it takes the code of the main device. With `invite` and the consent to the internet it
@@ -362,14 +364,13 @@ One keeper (`engine/src/state.rs`) makes the state for every engine: in the app 
 front of the engine (`Stateful`), and the service keeps one for all its clients, so every client
 sees the same revisions. It reads the engine's own answers whenever the engine says something
 changed (a connection began or ended, a hello, a reach came, the link to the server
-changed, the records changed, an operation ran), never on a timer, and sends a revision only when
-the state differs from the last one sent:
+changed, the records changed, an operation ran), never on a timer, and sends a revision only when the state differs from the last one sent:
 
 | Rule | |
 |---|---|
 | Revisions | `revision` grows by one with each change; changes closer than 100 ms make one revision. With nothing changing, no revision comes. |
 | Epoch | `epoch` is a new random number when the engine starts and when the main device changes (MV6, MV8): pending actions end, one notice `root_changed` names the new main device and the old one (NT1), and a client draws the whole state anew. |
-| Online | A device shows offline once every way to it has been gone for 5 seconds, online at once; `last_seen_ms` is 0 while it is online. |
+| Online | A device shows offline once every way to it has been gone for 5 seconds, online at once; `last_seen_ms` is 0 while it is online, and what it offers online (`Device.actions`) stays until then. |
 | Internet | A change of the connection shows once it lasts a second; turning it on or off shows at once. |
 
 ### Actions that wait
@@ -380,9 +381,8 @@ commands `paste`, `action`, `mute` and `unmute`. The app calls its operation as 
 runs, `pending` holds it with its `stage`, `can` refuses every other action on the device with
 `waiting`, and the engine refuses one with `intent/waiting` (DC15). It leaves `pending` in the revision where its outcome shows in the state.
 Refused, it ends with the notice `action_refused` (`device`, `action`, `code`); without an answer
-for 30 seconds, with `action_no_answer` (DC14). These notices close with `group.dismiss`; an app
-that showed the refusal on the open card closes the notice itself (NT8). Mute and unmute show at
-once and go back when refused.
+for 30 seconds, or 5 and a half minutes for a phone that a push has to wake, with `action_no_answer` (DC14). These notices close with `group.dismiss`; an app
+that showed the refusal on the open card closes the notice itself (NT8). Mute and unmute show at once and go back when refused.
 
 `intent.cancel` cancels a pending action whose `can_cancel` is true (DC20): its stage becomes
 `cancelling`, the device shows as it was, and the keeper sends the reverse (the opposite action,
@@ -400,6 +400,9 @@ app notify, a paired watch), which `capabilities` adds to what the device's own 
 `host.entered {until_ms}` tells the engine that the person entered the app on a phone by face,
 finger or passcode; until then the same check counts as human confirmation, and the state shows it
 as `entered_until_ms` to every client.
+`host.push {token}` says at each start of a phone's app how its system [wakes it](bus-exchange.md#waking-a-device), or without a
+token that nobody may. The call waits for the service, so never on the main thread; its error says why nobody can wake the phone,
+and the engine tries again by itself. Without a group, or with the internet off, the token stays in the engine.
 
 ## Errors and logs
 
@@ -446,8 +449,7 @@ event, and the app files it with `engine.bug_report`. The app then posts what
 `host.bug.outbox` hands out (the URL and the sealed body of each report allowed or waiting to go
 again) and tells how each went with `host.bug.sent` (whether it went, and the version the server
 named as fixing it); a report that did not go waits for the next outbox, as when the network is
-back. A phone app keeps its reports in an engine of its own that holds no group key, so they
-survive leaving a group.
+back. A phone app keeps its reports in an engine of its own that holds no group key, so they survive leaving a group.
 
 ## Secrets
 
@@ -484,8 +486,7 @@ CBB_API_WRITE=1 cargo test -p cbb-api   # write src/v1.rs and the vectors
 cargo test -p cbb-api                   # check them
 ```
 
-The apps' messages are generated from the same schema and committed too, and CI writes each again
-and fails when a file differs:
+The apps' messages are generated from the same schema and committed too, and CI writes each again and fails when a file differs:
 
 | App | Written by | Where | CI job |
 |---|---|---|---|
@@ -494,5 +495,4 @@ and fails when a file differs:
 | Aurora OS | `apps/silica/api/gen.sh` | `apps/silica/src/api` | `phonelogic` |
 | HarmonyOS | `apps/harmony/api/gen.sh` | `apps/harmony/entry/src/main/ets/api` | `phonelogic` |
 
-A changed vector is a changed contract: a field's number or type changed, which breaks the apps
-that use it.
+A changed vector is a changed contract: a field's number or type changed, which breaks the apps that use it.

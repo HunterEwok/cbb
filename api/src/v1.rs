@@ -301,6 +301,37 @@ pub struct ClipFiles {}
 pub struct ClipFilesResult {
     #[prost(message, repeated, tag = "1")]
     pub files: ::prost::alloc::vec::Vec<Files>,
+    /// Those on their way now, as the last clip_files_moving said.
+    #[prost(message, repeated, tag = "2")]
+    pub moving: ::prost::alloc::vec::Vec<FilesMoving>,
+}
+/// Files on their way between this device and another one: sent or pasted there,
+/// or coming here for the person.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct FilesMoving {
+    /// Of files that come here it is Files.id once they are here.
+    #[prost(bytes = "vec", tag = "1")]
+    pub id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(message, optional, tag = "2")]
+    pub device: ::core::option::Option<DeviceRef>,
+    /// They come here; else they go to the device.
+    #[prost(bool, tag = "3")]
+    pub incoming: bool,
+    /// The bytes that are there, as the device that gets them says. They only
+    /// grow and never reach total: once that device saved all files, they are not
+    /// on their way any more.
+    #[prost(uint64, tag = "4")]
+    pub done: u64,
+    /// The bytes of all files, the same content counted once.
+    #[prost(uint64, tag = "5")]
+    pub total: u64,
+}
+/// All files on their way now, in place of what an earlier event said; none
+/// when nothing is.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ClipFilesMoving {
+    #[prost(message, repeated, tag = "1")]
+    pub moving: ::prost::alloc::vec::Vec<FilesMoving>,
 }
 /// clip.files_took: the person has these files, and this device keeps them no
 /// longer.
@@ -1100,9 +1131,9 @@ pub struct Device {
     /// What this device may do to it now, as the records and its state allow,
     /// so that a screen shows exactly these actions and no others: "rename",
     /// "remove", "mute", "unmute", "make_admin",
-    /// "take_admin", "keep_copy", "drop_copy", "ask_again", and "paste" and "actions" while its user lets others
-    /// paste there and run a quick action; a name this version does not know
-    /// is left out by a screen.
+    /// "take_admin", "keep_copy", "drop_copy", "ask_again", and "paste", "actions" and "send_files" while
+    /// its user lets others paste there, run a quick action and send files; a name this
+    /// version does not know is left out by a screen.
     #[prost(string, repeated, tag = "30")]
     pub actions: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     /// Online only over a link of this app's own that wakes the device's app
@@ -1981,246 +2012,44 @@ pub struct HostAttestVerifyResult {
     #[prost(uint32, tag = "2")]
     pub pending: u32,
 }
-/// host.push.face: the group's tag for the push service.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct HostPushFace {}
+/// host.push: how the system of this phone wakes the app (docs/wake.md). The app says it
+/// at each start, and when the system gives another token or the person turns pushes off
+/// or on. The engine keeps the address that the others need: it asks the push service for
+/// another one when it gets old or a device leaves the group. In a group that uses the
+/// internet the answer comes once the address is there, or says why there is none.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct HostPushFaceResult {
-    #[prost(bytes = "vec", tag = "1")]
-    pub face: ::prost::alloc::vec::Vec<u8>,
+pub struct HostPush {
+    /// Without one no push wakes this phone.
+    #[prost(oneof = "host_push::Token", tags = "1, 2, 3, 4")]
+    pub token: ::core::option::Option<host_push::Token>,
 }
-/// host.push.key: a new push key, send key and slot.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct HostPushKey {}
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct HostPushKeyResult {
-    #[prost(bytes = "vec", tag = "1")]
-    pub key: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes = "vec", tag = "2")]
-    pub send_key: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes = "vec", tag = "3")]
-    pub slot: ::prost::alloc::vec::Vec<u8>,
-}
-/// host.push.limits
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct HostPushLimits {
-    #[prost(uint32, tag = "1")]
-    pub env: u32,
-}
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct HostPushLimitsResult {
-    #[prost(bool, tag = "1")]
-    pub known: bool,
-    #[prost(uint32, tag = "2")]
-    pub body: u32,
-    #[prost(uint32, tag = "3")]
-    pub token: u32,
-    #[prost(uint32, tag = "4")]
-    pub kinds: u32,
-}
-/// host.push.registration: the frame that registers this phone for push.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct HostPushRegistration {
-    #[prost(uint64, tag = "1")]
-    pub now_ms: u64,
-    #[prost(uint64, tag = "2")]
-    pub highest_seq: u64,
-    #[prost(bool, tag = "3")]
-    pub restart: bool,
-    /// 0 turns push off.
-    #[prost(uint32, tag = "4")]
-    pub kinds: u32,
-    #[prost(uint32, tag = "5")]
-    pub env: u32,
-    #[prost(bytes = "vec", tag = "6")]
-    pub key: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes = "vec", tag = "7")]
-    pub send_key: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes = "vec", tag = "8")]
-    pub slot: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes = "vec", tag = "9")]
-    pub face: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes = "vec", tag = "10")]
-    pub challenge: ::prost::alloc::vec::Vec<u8>,
-    #[prost(oneof = "host_push_registration::Target", tags = "11, 12")]
-    pub target: ::core::option::Option<host_push_registration::Target>,
-}
-/// Nested message and enum types in `HostPushRegistration`.
-pub mod host_push_registration {
+/// Nested message and enum types in `HostPush`.
+pub mod host_push {
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
     pub struct UnifiedPush {
+        /// The endpoint that the distributor gave.
         #[prost(string, tag = "1")]
         pub url: ::prost::alloc::string::String,
+        /// The phone's public key and its secret of RFC 8291: 65 and 16 bytes.
         #[prost(bytes = "vec", tag = "2")]
         pub p256dh: ::prost::alloc::vec::Vec<u8>,
         #[prost(bytes = "vec", tag = "3")]
         pub auth: ::prost::alloc::vec::Vec<u8>,
     }
+    /// Without one no push wakes this phone.
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
-    pub enum Target {
-        #[prost(bytes, tag = "11")]
-        Token(::prost::alloc::vec::Vec<u8>),
-        #[prost(message, tag = "12")]
-        Unifiedpush(UnifiedPush),
-    }
-}
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct HostPushRegistrationResult {
-    #[prost(bytes = "vec", tag = "1")]
-    pub frame: ::prost::alloc::vec::Vec<u8>,
-    #[prost(uint64, tag = "2")]
-    pub seq: u64,
-    #[prost(uint64, tag = "3")]
-    pub highest: u64,
-    #[prost(bytes = "vec", tag = "4")]
-    pub key_hint: ::prost::alloc::vec::Vec<u8>,
-}
-/// host.push.send: send the registration frame to the group (empty clears).
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct HostPushSend {
-    #[prost(bytes = "vec", tag = "1")]
-    pub frame: ::prost::alloc::vec::Vec<u8>,
-}
-/// host.push.renewals: renewal requests that arrived since the last call.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct HostPushRenewals {}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct HostPushRenewalsResult {
-    #[prost(message, repeated, tag = "1")]
-    pub renewals: ::prost::alloc::vec::Vec<host_push_renewals_result::Renewal>,
-}
-/// Nested message and enum types in `HostPushRenewalsResult`.
-pub mod host_push_renewals_result {
-    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-    pub struct Renewal {
-        #[prost(bytes = "vec", tag = "1")]
-        pub slot: ::prost::alloc::vec::Vec<u8>,
-        #[prost(bool, tag = "2")]
-        pub ahead: bool,
-    }
-}
-/// host.push.open: open a push body in the notification extension.
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct HostPushOpen {
-    #[prost(message, repeated, tag = "1")]
-    pub keys: ::prost::alloc::vec::Vec<host_push_open::Key>,
-    #[prost(bytes = "vec", tag = "2")]
-    pub body: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes = "vec", tag = "3")]
-    pub me: ::prost::alloc::vec::Vec<u8>,
-    #[prost(message, repeated, tag = "4")]
-    pub origins: ::prost::alloc::vec::Vec<host_push_open::Origin>,
-    #[prost(message, repeated, tag = "5")]
-    pub sealing: ::prost::alloc::vec::Vec<host_push_open::Sealing>,
-    #[prost(bool, tag = "6")]
-    pub too_old: bool,
-    #[prost(bool, tag = "7")]
-    pub halted: bool,
-    #[prost(bool, tag = "8")]
-    pub hints_only: bool,
-    #[prost(uint64, tag = "9")]
-    pub now_ms: u64,
-    #[prost(uint64, tag = "10")]
-    pub window_ms: u64,
-}
-/// Nested message and enum types in `HostPushOpen`.
-pub mod host_push_open {
-    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-    pub struct Key {
-        #[prost(bytes = "vec", tag = "1")]
-        pub key: ::prost::alloc::vec::Vec<u8>,
-        #[prost(uint64, tag = "2")]
-        pub seq: u64,
-    }
-    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-    pub struct Origin {
-        #[prost(bytes = "vec", tag = "1")]
-        pub key: ::prost::alloc::vec::Vec<u8>,
-        #[prost(uint64, tag = "2")]
-        pub rights: u64,
-    }
-    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-    pub struct Sealing {
-        #[prost(uint64, tag = "1")]
-        pub epoch: u64,
-        #[prost(bytes = "vec", tag = "2")]
-        pub secret: ::prost::alloc::vec::Vec<u8>,
-    }
-}
-/// host.push.opening: what opens a copy in a push while the app is closed,
-/// for the push vault, which the app writes again whenever it changes: this
-/// phone's sealing secrets of the epochs it holds, the group's devices as
-/// origins, the window of an ordinary copy and the group's standing.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct HostPushOpening {}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct HostPushOpeningResult {
-    #[prost(message, repeated, tag = "1")]
-    pub sealing: ::prost::alloc::vec::Vec<host_push_open::Sealing>,
-    #[prost(message, repeated, tag = "2")]
-    pub origins: ::prost::alloc::vec::Vec<host_push_open::Origin>,
-    #[prost(uint64, tag = "3")]
-    pub window_ms: u64,
-    #[prost(bool, tag = "4")]
-    pub halted: bool,
-    #[prost(bool, tag = "5")]
-    pub too_old: bool,
-}
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct HostPushOpenResult {
-    #[prost(uint32, tag = "1")]
-    pub key_index: u32,
-    #[prost(oneof = "host_push_open_result::Kind", tags = "2, 3, 4, 5")]
-    pub kind: ::core::option::Option<host_push_open_result::Kind>,
-}
-/// Nested message and enum types in `HostPushOpenResult`.
-pub mod host_push_open_result {
-    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-    pub struct PushCopy {
-        #[prost(bytes = "vec", tag = "1")]
-        pub id: ::prost::alloc::vec::Vec<u8>,
-        #[prost(bytes = "vec", tag = "2")]
-        pub origin: ::prost::alloc::vec::Vec<u8>,
-        /// "text", "media", "files" or "other".
+    pub enum Token {
+        /// Apple's, for the app from a store.
+        #[prost(bytes, tag = "1")]
+        Apple(::prost::alloc::vec::Vec<u8>),
+        /// Apple's, for the app that a developer builds.
+        #[prost(bytes, tag = "2")]
+        AppleSandbox(::prost::alloc::vec::Vec<u8>),
+        /// Firebase Cloud Messaging's.
         #[prost(string, tag = "3")]
-        pub r#type: ::prost::alloc::string::String,
-        #[prost(bool, tag = "4")]
-        pub secret: bool,
-        #[prost(uint64, tag = "5")]
-        pub ttl_ms: u64,
-        #[prost(string, tag = "6")]
-        pub text: ::prost::alloc::string::String,
-    }
-    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-    pub struct PushWaits {
-        #[prost(bytes = "vec", tag = "1")]
-        pub id: ::prost::alloc::vec::Vec<u8>,
-        #[prost(bytes = "vec", tag = "2")]
-        pub origin: ::prost::alloc::vec::Vec<u8>,
-    }
-    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-    pub struct PushEvent {
-        #[prost(bytes = "vec", tag = "1")]
-        pub id: ::prost::alloc::vec::Vec<u8>,
-        /// The event as the core numbers it (docs/core-api.md, "Push"): 1 joined,
-        /// 2 removed, 3 waiting, 4 root, 5 own record, 6 stopped.
-        #[prost(uint64, tag = "2")]
-        pub event: u64,
-        #[prost(bytes = "vec", tag = "3")]
-        pub device: ::prost::alloc::vec::Vec<u8>,
-        #[prost(uint64, tag = "4")]
-        pub time_ms: u64,
-    }
-    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
-    pub enum Kind {
-        #[prost(message, tag = "2")]
-        Copy(PushCopy),
-        #[prost(message, tag = "3")]
-        Waits(PushWaits),
+        Google(::prost::alloc::string::String),
         #[prost(message, tag = "4")]
-        Event(PushEvent),
-        #[prost(bool, tag = "5")]
-        Hint(bool),
+        Unifiedpush(UnifiedPush),
     }
 }
 /// host.bug.outbox (an engine inside the app, which posts nothing itself):
@@ -2924,10 +2753,13 @@ pub mod process_state {
             /// "stays" or "out".
             #[prost(string, tag = "3")]
             pub outcome: ::prost::alloc::string::String,
-            /// The main device in this copy of the group. Screens begin with it
-            /// left out (leave_out), since most often it is the lost one.
+            /// The main device in this copy of the group. It stays unless the person
+            /// takes it out, so a screen names it: often it is the lost one.
             #[prost(bool, tag = "4")]
             pub main: bool,
+            /// This device, which stays.
+            #[prost(bool, tag = "5")]
+            pub me: bool,
         }
     }
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -3223,7 +3055,7 @@ pub struct Request {
     pub auth: ::prost::alloc::string::String,
     #[prost(
         oneof = "request::Op",
-        tags = "3, 4, 5, 6, 7, 8, 9, 10, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 40, 41, 42, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 68, 70, 71, 72, 73, 80, 84, 85, 86, 74, 90, 91, 92, 93, 100, 101, 106, 105, 110, 111, 112, 113, 114, 120, 121, 122, 130, 131, 132, 200, 201, 202, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 215, 216, 217, 218, 219, 220, 221, 222, 230, 231, 232, 233, 234, 235, 236, 237, 240, 241, 250, 251, 252, 253, 254, 255, 256, 260, 261"
+        tags = "3, 4, 5, 6, 7, 8, 9, 10, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 40, 41, 42, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 68, 70, 71, 72, 73, 80, 84, 85, 86, 74, 90, 91, 92, 93, 100, 101, 106, 105, 110, 111, 112, 113, 114, 120, 121, 122, 130, 131, 132, 200, 201, 202, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 215, 216, 217, 218, 219, 220, 221, 222, 230, 240, 241, 250, 251, 252, 253, 254, 255, 256, 260, 261"
     )]
     pub op: ::core::option::Option<request::Op>,
 }
@@ -3396,21 +3228,7 @@ pub mod request {
         #[prost(message, tag = "222")]
         HostAttestVerify(super::HostAttestVerify),
         #[prost(message, tag = "230")]
-        HostPushFace(super::HostPushFace),
-        #[prost(message, tag = "231")]
-        HostPushKey(super::HostPushKey),
-        #[prost(message, tag = "232")]
-        HostPushLimits(super::HostPushLimits),
-        #[prost(message, tag = "233")]
-        HostPushRegistration(super::HostPushRegistration),
-        #[prost(message, tag = "234")]
-        HostPushSend(super::HostPushSend),
-        #[prost(message, tag = "235")]
-        HostPushRenewals(super::HostPushRenewals),
-        #[prost(message, tag = "236")]
-        HostPushOpen(super::HostPushOpen),
-        #[prost(message, tag = "237")]
-        HostPushOpening(super::HostPushOpening),
+        HostPush(super::HostPush),
         #[prost(message, tag = "240")]
         HostBugOutbox(super::HostBugOutbox),
         #[prost(message, tag = "241")]
@@ -3444,7 +3262,7 @@ pub struct Response {
     pub id: u64,
     #[prost(
         oneof = "response::Result",
-        tags = "2, 3, 4, 5, 6, 7, 20, 21, 22, 23, 24, 25, 26, 40, 41, 43, 44, 45, 60, 61, 62, 63, 65, 68, 70, 71, 80, 83, 85, 86, 74, 91, 100, 110, 111, 112, 120, 121, 122, 130, 200, 201, 210, 211, 212, 213, 221, 222, 230, 231, 232, 233, 235, 236, 237, 240, 250, 251, 253, 256, 260"
+        tags = "2, 3, 4, 5, 6, 7, 20, 21, 22, 23, 24, 25, 26, 40, 41, 43, 44, 45, 60, 61, 62, 63, 65, 68, 70, 71, 80, 83, 85, 86, 74, 91, 100, 110, 111, 112, 120, 121, 122, 130, 200, 201, 210, 211, 212, 213, 221, 222, 240, 250, 251, 253, 256, 260"
     )]
     pub result: ::core::option::Option<response::Result>,
 }
@@ -3548,20 +3366,6 @@ pub mod response {
         HostAttestStatus(super::HostAttestStatusResult),
         #[prost(message, tag = "222")]
         HostAttestVerify(super::HostAttestVerifyResult),
-        #[prost(message, tag = "230")]
-        HostPushFace(super::HostPushFaceResult),
-        #[prost(message, tag = "231")]
-        HostPushKey(super::HostPushKeyResult),
-        #[prost(message, tag = "232")]
-        HostPushLimits(super::HostPushLimitsResult),
-        #[prost(message, tag = "233")]
-        HostPushRegistration(super::HostPushRegistrationResult),
-        #[prost(message, tag = "235")]
-        HostPushRenewals(super::HostPushRenewalsResult),
-        #[prost(message, tag = "236")]
-        HostPushOpen(super::HostPushOpenResult),
-        #[prost(message, tag = "237")]
-        HostPushOpening(super::HostPushOpeningResult),
         #[prost(message, tag = "240")]
         HostBugOutbox(super::HostBugOutboxResult),
         #[prost(message, tag = "250")]
@@ -3580,7 +3384,7 @@ pub mod response {
 pub struct Event {
     #[prost(
         oneof = "event::Event",
-        tags = "20, 21, 23, 60, 61, 62, 63, 64, 110, 130, 200, 1, 2"
+        tags = "20, 21, 23, 24, 60, 61, 62, 63, 64, 110, 130, 200, 1, 2"
     )]
     pub event: ::core::option::Option<event::Event>,
 }
@@ -3622,6 +3426,10 @@ pub mod event {
         /// Files of another device are here whole.
         #[prost(message, tag = "23")]
         ClipFilesArrived(super::Files),
+        /// Files are on their way, go on or ended: at once at the beginning and the
+        /// end, and at most twice a second between them.
+        #[prost(message, tag = "24")]
+        ClipFilesMoving(super::ClipFilesMoving),
         #[prost(message, tag = "60")]
         GroupChanged(super::GroupSnapshotResult),
         #[prost(message, tag = "61")]
@@ -3647,5 +3455,1180 @@ pub mod event {
         /// An error of kind BUG, for the bug report.
         #[prost(message, tag = "2")]
         EngineBug(super::Error),
+    }
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ScreenInput {
+    #[prost(oneof = "screen_input::Input", tags = "1, 2, 3, 4, 5, 6, 7")]
+    pub input: ::core::option::Option<screen_input::Input>,
+}
+/// Nested message and enum types in `ScreenInput`.
+pub mod screen_input {
+    #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct EngineGone {}
+    #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct EngineBack {}
+    #[derive(Clone, PartialEq, ::prost::Oneof)]
+    pub enum Input {
+        #[prost(message, tag = "1")]
+        Open(super::ScreenOpen),
+        #[prost(message, tag = "2")]
+        Press(super::ScreenPress),
+        #[prost(message, tag = "3")]
+        Close(super::ScreenClose),
+        /// The engine's answer to a request of ScreenOutput, by its id.
+        #[prost(message, tag = "4")]
+        Answer(super::Response),
+        /// An event of the engine.
+        #[prost(message, tag = "5")]
+        Event(super::Event),
+        /// The engine is out of reach, as when the service stops. The requests
+        /// under way get no answer.
+        #[prost(message, tag = "6")]
+        EngineGone(EngineGone),
+        /// It is there again.
+        #[prost(message, tag = "7")]
+        EngineBack(EngineBack),
+    }
+}
+/// The person opens a screen. One that is open begins anew.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ScreenOpen {
+    /// As docs/scenario.md names it: "MV".
+    #[prost(string, tag = "1")]
+    pub screen: ::prost::alloc::string::String,
+    /// What this device reads codes with (AD, JN, JI).
+    #[prost(enumeration = "screen_open::Camera", tag = "2")]
+    pub camera: i32,
+    /// The name of this device in the group that it makes or joins (CR, JN, JI).
+    #[prost(string, tag = "3")]
+    pub name: ::prost::alloc::string::String,
+    /// The new device that the notice asks_to_join is about, by its argument
+    /// request (AD). Without it AD asks about the one that waits, if any.
+    #[prost(string, tag = "4")]
+    pub request: ::prost::alloc::string::String,
+    /// The files that another app shared (SF). Their device is not chosen yet.
+    #[prost(message, optional, tag = "5")]
+    pub files: ::core::option::Option<ScreenFiles>,
+    /// The device that the screen is about (DC, PS).
+    #[prost(bytes = "vec", tag = "6")]
+    pub device: ::prost::alloc::vec::Vec<u8>,
+    /// The notices that the person closed here, as NoticesScreen.closed gave
+    /// them (NT).
+    #[prost(string, repeated, tag = "7")]
+    pub closed: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// The person agreed once that this device syncs over the internet, as
+    /// HomeScreen.agreed gave it (HM).
+    #[prost(bool, tag = "8")]
+    pub agreed: bool,
+    /// The link of a server that the system or the camera gave (SV).
+    #[prost(string, tag = "9")]
+    pub link: ::prost::alloc::string::String,
+}
+/// Nested message and enum types in `ScreenOpen`.
+pub mod screen_open {
+    #[derive(
+        Clone,
+        Copy,
+        Debug,
+        PartialEq,
+        Eq,
+        Hash,
+        PartialOrd,
+        Ord,
+        ::prost::Enumeration
+    )]
+    #[repr(i32)]
+    pub enum Camera {
+        /// None.
+        Unspecified = 0,
+        /// One that the person turns on: a computer shows its own code first.
+        There = 1,
+        /// One that is on at once: of a phone or a tablet.
+        First = 2,
+    }
+    impl Camera {
+        /// String value of the enum field names used in the ProtoBuf definition.
+        ///
+        /// The values are not transformed in any way and thus are considered stable
+        /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+        pub fn as_str_name(&self) -> &'static str {
+            match self {
+                Self::Unspecified => "CAMERA_UNSPECIFIED",
+                Self::There => "THERE",
+                Self::First => "FIRST",
+            }
+        }
+        /// Creates an enum from field names used in the ProtoBuf definition.
+        pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+            match value {
+                "CAMERA_UNSPECIFIED" => Some(Self::Unspecified),
+                "THERE" => Some(Self::There),
+                "FIRST" => Some(Self::First),
+                _ => None,
+            }
+        }
+    }
+}
+/// Files that the app holds for one device.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ScreenFiles {
+    /// The app's own name for them, which the screens give back. The app erases
+    /// the files once no screen has it.
+    #[prost(string, tag = "1")]
+    pub lot: ::prost::alloc::string::String,
+    /// Each with the file it is in, never with its bytes.
+    #[prost(message, repeated, tag = "2")]
+    pub parts: ::prost::alloc::vec::Vec<MediaPart>,
+    #[prost(bytes = "vec", tag = "3")]
+    pub device: ::prost::alloc::vec::Vec<u8>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ScreenPress {
+    #[prost(string, tag = "1")]
+    pub screen: ::prost::alloc::string::String,
+    /// The screen that the person saw (Screen.version). A yes to a list that
+    /// has changed since is no yes to the new one.
+    #[prost(uint64, tag = "2")]
+    pub version: u64,
+    /// The button, as Button.name.
+    #[prost(string, tag = "3")]
+    pub button: ::prost::alloc::string::String,
+    /// What the person gave with it.
+    #[prost(
+        oneof = "screen_press::With",
+        tags = "4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16"
+    )]
+    pub with: ::core::option::Option<screen_press::With>,
+}
+/// Nested message and enum types in `ScreenPress`.
+pub mod screen_press {
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct DeviceChoice {
+        #[prost(bytes = "vec", tag = "1")]
+        pub device: ::prost::alloc::vec::Vec<u8>,
+        /// The device stays in the group.
+        #[prost(bool, tag = "2")]
+        pub stays: bool,
+    }
+    /// What goes to the place where the person writes on the device: the text
+    /// (PS1), or else the files (PS3).
+    #[derive(Clone, PartialEq, ::prost::Message)]
+    pub struct Paste {
+        #[prost(string, tag = "1")]
+        pub text: ::prost::alloc::string::String,
+        #[prost(message, repeated, tag = "2")]
+        pub parts: ::prost::alloc::vec::Vec<super::MediaPart>,
+        /// The text is a secret.
+        #[prost(bool, tag = "3")]
+        pub secret: bool,
+        /// Press Enter after it.
+        #[prost(bool, tag = "4")]
+        pub enter: bool,
+    }
+    /// The tile of a device is muted or not (HM11).
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct Mute {
+        #[prost(bytes = "vec", tag = "1")]
+        pub device: ::prost::alloc::vec::Vec<u8>,
+        #[prost(bool, tag = "2")]
+        pub on: bool,
+        #[prost(uint64, tag = "3")]
+        pub for_ms: u64,
+    }
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct OfNotice {
+        /// Notice.id.
+        #[prost(string, tag = "1")]
+        pub id: ::prost::alloc::string::String,
+        /// The YubiKey with the key that goes (NT12.erase).
+        #[prost(message, optional, tag = "2")]
+        pub card: ::core::option::Option<super::process_answer::Card>,
+    }
+    /// What the person gave with it.
+    #[derive(Clone, PartialEq, ::prost::Oneof)]
+    pub enum With {
+        #[prost(message, tag = "4")]
+        Sheet(super::process_answer::Sheet),
+        #[prost(message, tag = "5")]
+        Card(super::process_answer::Card),
+        #[prost(message, tag = "6")]
+        Device(DeviceChoice),
+        /// The code of the other device, its digits, or an invitation, as it was
+        /// typed or read.
+        #[prost(string, tag = "7")]
+        Code(::prost::alloc::string::String),
+        /// The files to open, and the folder that the app has for them (FL1).
+        #[prost(message, tag = "8")]
+        Media(super::ClipMedia),
+        /// The files for a device (FL10).
+        #[prost(message, tag = "9")]
+        Files(super::ScreenFiles),
+        /// FilesScreen.Going.number (FL9).
+        #[prost(uint64, tag = "10")]
+        Going(u64),
+        /// The new name of the device (DC1).
+        #[prost(string, tag = "11")]
+        Name(::prost::alloc::string::String),
+        /// For how long, in milliseconds; 0 until the person turns it back (DC2,
+        /// HM5).
+        #[prost(uint64, tag = "12")]
+        ForMs(u64),
+        /// DeviceScreen.Action.id (DC5).
+        #[prost(string, tag = "13")]
+        Action(::prost::alloc::string::String),
+        #[prost(message, tag = "14")]
+        Paste(Paste),
+        #[prost(message, tag = "15")]
+        Mute(Mute),
+        /// On NT.
+        #[prost(message, tag = "16")]
+        Notice(OfNotice),
+    }
+}
+/// The person left the screen.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ScreenClose {
+    #[prost(string, tag = "1")]
+    pub screen: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ScreenOutput {
+    /// For the engine, in this order. Each answer comes back as an input.
+    #[prost(message, repeated, tag = "1")]
+    pub requests: ::prost::alloc::vec::Vec<Request>,
+    /// The screens that changed, each whole.
+    #[prost(message, repeated, tag = "2")]
+    pub screens: ::prost::alloc::vec::Vec<Screen>,
+    /// A defect of the logic itself, for the log and the bug report. The
+    /// screens begin anew with nothing open.
+    #[prost(message, optional, tag = "3")]
+    pub bug: ::core::option::Option<Error>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct Screen {
+    #[prost(string, tag = "1")]
+    pub name: ::prost::alloc::string::String,
+    /// Grows with each change.
+    #[prost(uint64, tag = "2")]
+    pub version: u64,
+    /// What the person can press here. A button that is not listed is not shown.
+    #[prost(message, repeated, tag = "3")]
+    pub buttons: ::prost::alloc::vec::Vec<screen::Button>,
+    /// Why the last step did not work.
+    #[prost(message, optional, tag = "4")]
+    pub problem: ::core::option::Option<Error>,
+    /// What the screen waits for; absent when it waits for the person.
+    #[prost(message, optional, tag = "5")]
+    pub wait: ::core::option::Option<screen::Wait>,
+    /// A button with confirm that the person has pressed already, by what they
+    /// gave before: the app has them confirm it at once. When they do not, the
+    /// button is there to press. It comes once.
+    #[prost(string, tag = "6")]
+    pub now: ::prost::alloc::string::String,
+    #[prost(
+        oneof = "screen::Content",
+        tags = "10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22"
+    )]
+    pub content: ::core::option::Option<screen::Content>,
+}
+/// Nested message and enum types in `Screen`.
+pub mod screen {
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct Button {
+        #[prost(string, tag = "1")]
+        pub name: ::prost::alloc::string::String,
+        #[prost(bool, tag = "2")]
+        pub can: bool,
+        /// The app has the person confirm it with their face, finger or code
+        /// before it hands the press on, and keeps what that opened until the
+        /// requests of the press are answered.
+        #[prost(bool, tag = "3")]
+        pub confirm: bool,
+    }
+    #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct Wait {
+        #[prost(enumeration = "wait::What", tag = "1")]
+        pub what: i32,
+    }
+    /// Nested message and enum types in `Wait`.
+    pub mod wait {
+        #[derive(
+            Clone,
+            Copy,
+            Debug,
+            PartialEq,
+            Eq,
+            Hash,
+            PartialOrd,
+            Ord,
+            ::prost::Enumeration
+        )]
+        #[repr(i32)]
+        pub enum What {
+            Unspecified = 0,
+            /// The engine answers in a moment.
+            Moment = 1,
+            /// The engine looks for a copy of the group.
+            Copy = 2,
+            /// The person touches the YubiKey.
+            Card = 3,
+            /// This device becomes the main device.
+            Move = 4,
+            /// The engine is out of reach.
+            Engine = 5,
+            /// This device looks for the other one.
+            Looks = 6,
+            /// The new device gets all that it needs.
+            Adds = 7,
+            /// This device reaches the server of the group.
+            Server = 8,
+            /// CBB has to be open on the main device.
+            MainAway = 9,
+            /// The main device looks for the new one.
+            MainLooks = 10,
+            /// The person at the main device decides.
+            MainAsks = 11,
+            /// This device leaves the group. This wait and the next cover every other
+            /// screen.
+            Leaves = 12,
+            /// The group ends for every device.
+            Closes = 13,
+            /// The other device does it, or says why not.
+            Device = 14,
+        }
+        impl What {
+            /// String value of the enum field names used in the ProtoBuf definition.
+            ///
+            /// The values are not transformed in any way and thus are considered stable
+            /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+            pub fn as_str_name(&self) -> &'static str {
+                match self {
+                    Self::Unspecified => "WHAT_UNSPECIFIED",
+                    Self::Moment => "MOMENT",
+                    Self::Copy => "COPY",
+                    Self::Card => "CARD",
+                    Self::Move => "MOVE",
+                    Self::Engine => "ENGINE",
+                    Self::Looks => "LOOKS",
+                    Self::Adds => "ADDS",
+                    Self::Server => "SERVER",
+                    Self::MainAway => "MAIN_AWAY",
+                    Self::MainLooks => "MAIN_LOOKS",
+                    Self::MainAsks => "MAIN_ASKS",
+                    Self::Leaves => "LEAVES",
+                    Self::Closes => "CLOSES",
+                    Self::Device => "DEVICE",
+                }
+            }
+            /// Creates an enum from field names used in the ProtoBuf definition.
+            pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+                match value {
+                    "WHAT_UNSPECIFIED" => Some(Self::Unspecified),
+                    "MOMENT" => Some(Self::Moment),
+                    "COPY" => Some(Self::Copy),
+                    "CARD" => Some(Self::Card),
+                    "MOVE" => Some(Self::Move),
+                    "ENGINE" => Some(Self::Engine),
+                    "LOOKS" => Some(Self::Looks),
+                    "ADDS" => Some(Self::Adds),
+                    "SERVER" => Some(Self::Server),
+                    "MAIN_AWAY" => Some(Self::MainAway),
+                    "MAIN_LOOKS" => Some(Self::MainLooks),
+                    "MAIN_ASKS" => Some(Self::MainAsks),
+                    "LEAVES" => Some(Self::Leaves),
+                    "CLOSES" => Some(Self::Closes),
+                    "DEVICE" => Some(Self::Device),
+                    _ => None,
+                }
+            }
+        }
+    }
+    #[derive(Clone, PartialEq, ::prost::Oneof)]
+    pub enum Content {
+        #[prost(message, tag = "10")]
+        Move(super::MoveScreen),
+        #[prost(message, tag = "11")]
+        Joining(super::JoiningScreen),
+        #[prost(message, tag = "12")]
+        Create(super::CreateScreen),
+        #[prost(message, tag = "13")]
+        Leave(super::LeaveScreen),
+        #[prost(message, tag = "14")]
+        Files(super::FilesScreen),
+        #[prost(message, tag = "15")]
+        Send(super::SendScreen),
+        #[prost(message, tag = "16")]
+        Device(super::DeviceScreen),
+        #[prost(message, tag = "17")]
+        Paste(super::PasteScreen),
+        #[prost(message, tag = "18")]
+        Copies(super::CopiesScreen),
+        #[prost(message, tag = "19")]
+        Notices(super::NoticesScreen),
+        #[prost(message, tag = "20")]
+        Home(super::HomeScreen),
+        #[prost(message, tag = "21")]
+        Why(super::WhyScreen),
+        #[prost(message, tag = "22")]
+        Server(super::ServerScreen),
+    }
+}
+/// MV: the group moves to this device, or comes back on it.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct MoveScreen {
+    #[prost(enumeration = "move_screen::Step", tag = "1")]
+    pub step: i32,
+    /// This device was in no group when the screen opened (MV9).
+    #[prost(bool, tag = "2")]
+    pub restores: bool,
+    /// On DEVICES: the devices of the copy.
+    #[prost(message, repeated, tag = "3")]
+    pub devices: ::prost::alloc::vec::Vec<move_screen::Row>,
+    /// When the main device made the copy, in Unix milliseconds; 0 when nobody
+    /// knows.
+    #[prost(uint64, tag = "4")]
+    pub made_ms: u64,
+    /// The name of the device that had it.
+    #[prost(string, tag = "5")]
+    pub from: ::prost::alloc::string::String,
+    /// A device that was removed since may be in the list again.
+    #[prost(bool, tag = "6")]
+    pub older: bool,
+    /// No other device answered, so nobody knows whether the group changed since.
+    #[prost(bool, tag = "7")]
+    pub alone: bool,
+    /// The person gave the key of an earlier move too (MV10).
+    #[prost(bool, tag = "8")]
+    pub again: bool,
+    /// The new recovery key is kept or left already, so the move is next.
+    #[prost(bool, tag = "9")]
+    pub kept: bool,
+    /// On NEW_KEY: the new recovery key. It comes once for each time that the
+    /// step begins; while the screen waits it is absent.
+    #[prost(message, optional, tag = "10")]
+    pub key: ::core::option::Option<process_state::ShowRecovery>,
+}
+/// Nested message and enum types in `MoveScreen`.
+pub mod move_screen {
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct Row {
+        #[prost(message, optional, tag = "1")]
+        pub device: ::core::option::Option<super::DeviceRef>,
+        #[prost(bool, tag = "2")]
+        pub stays: bool,
+        /// This device, which stays.
+        #[prost(bool, tag = "3")]
+        pub me: bool,
+        /// The main device until now.
+        #[prost(bool, tag = "4")]
+        pub main: bool,
+    }
+    #[derive(
+        Clone,
+        Copy,
+        Debug,
+        PartialEq,
+        Eq,
+        Hash,
+        PartialOrd,
+        Ord,
+        ::prost::Enumeration
+    )]
+    #[repr(i32)]
+    pub enum Step {
+        Unspecified = 0,
+        /// The screen has nothing of the engine yet.
+        Begin = 1,
+        /// The device has no hardware for the keys: may they lie in a file?
+        KeysInFile = 2,
+        Key = 3,
+        Devices = 4,
+        NewKey = 5,
+        Done = 6,
+    }
+    impl Step {
+        /// String value of the enum field names used in the ProtoBuf definition.
+        ///
+        /// The values are not transformed in any way and thus are considered stable
+        /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+        pub fn as_str_name(&self) -> &'static str {
+            match self {
+                Self::Unspecified => "STEP_UNSPECIFIED",
+                Self::Begin => "BEGIN",
+                Self::KeysInFile => "KEYS_IN_FILE",
+                Self::Key => "KEY",
+                Self::Devices => "DEVICES",
+                Self::NewKey => "NEW_KEY",
+                Self::Done => "DONE",
+            }
+        }
+        /// Creates an enum from field names used in the ProtoBuf definition.
+        pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+            match value {
+                "STEP_UNSPECIFIED" => Some(Self::Unspecified),
+                "BEGIN" => Some(Self::Begin),
+                "KEYS_IN_FILE" => Some(Self::KeysInFile),
+                "KEY" => Some(Self::Key),
+                "DEVICES" => Some(Self::Devices),
+                "NEW_KEY" => Some(Self::NewKey),
+                "DONE" => Some(Self::Done),
+                _ => None,
+            }
+        }
+    }
+}
+/// AD, JN, JI and IN: a device joins the group, as it sees that itself (JN, JI)
+/// and as the device that lets it in does (AD, IN).
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct JoiningScreen {
+    #[prost(enumeration = "joining_screen::Step", tag = "1")]
+    pub step: i32,
+    /// On TAKE: the camera is on.
+    #[prost(bool, tag = "2")]
+    pub camera: bool,
+    /// This device is an admin: the code goes to the main device (AD13).
+    #[prost(bool, tag = "3")]
+    pub admin: bool,
+    /// The name of the main device, for an admin.
+    #[prost(string, tag = "4")]
+    pub main: ::prost::alloc::string::String,
+    /// The new device, as far as its name is known here.
+    #[prost(string, tag = "5")]
+    pub name: ::prost::alloc::string::String,
+    /// On SHOW: this device's code, with digits on JN, or the invitation on IN.
+    #[prost(message, optional, tag = "6")]
+    pub code: ::core::option::Option<process_state::ShowCode>,
+    /// On ASKS: the new device.
+    #[prost(message, optional, tag = "7")]
+    pub asks: ::core::option::Option<process_state::Confirm>,
+    /// On FINGERPRINT: that of this device's key, for the one who invited it.
+    #[prost(string, tag = "8")]
+    pub fingerprint: ::prost::alloc::string::String,
+    /// On SHOW of IN: the invitation has the secret path of the group's own
+    /// server in it (IN1).
+    #[prost(bool, tag = "9")]
+    pub secret_path: bool,
+    /// This computer is on a network where no new device finds it until the
+    /// person trusts that network (AD12).
+    #[prost(bool, tag = "10")]
+    pub strange: bool,
+}
+/// Nested message and enum types in `JoiningScreen`.
+pub mod joining_screen {
+    #[derive(
+        Clone,
+        Copy,
+        Debug,
+        PartialEq,
+        Eq,
+        Hash,
+        PartialOrd,
+        Ord,
+        ::prost::Enumeration
+    )]
+    #[repr(i32)]
+    pub enum Step {
+        Unspecified = 0,
+        /// Nothing but what the screen waits for.
+        Waits = 1,
+        /// The person gives the code of the other device, or the invitation.
+        Take = 2,
+        /// This device shows its own.
+        Show = 3,
+        /// An invitation was read: does the person join by it?
+        Invitation = 4,
+        /// The code goes to the main device once the person confirmed that.
+        Send = 5,
+        /// Does the person let the new device in?
+        Asks = 6,
+        Fingerprint = 7,
+        /// The device is in the group.
+        Done = 8,
+        /// It ended without one.
+        Over = 9,
+        /// There is nothing more to do here: the app leaves the screen.
+        Closed = 10,
+    }
+    impl Step {
+        /// String value of the enum field names used in the ProtoBuf definition.
+        ///
+        /// The values are not transformed in any way and thus are considered stable
+        /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+        pub fn as_str_name(&self) -> &'static str {
+            match self {
+                Self::Unspecified => "STEP_UNSPECIFIED",
+                Self::Waits => "WAITS",
+                Self::Take => "TAKE",
+                Self::Show => "SHOW",
+                Self::Invitation => "INVITATION",
+                Self::Send => "SEND",
+                Self::Asks => "ASKS",
+                Self::Fingerprint => "FINGERPRINT",
+                Self::Done => "DONE",
+                Self::Over => "OVER",
+                Self::Closed => "CLOSED",
+            }
+        }
+        /// Creates an enum from field names used in the ProtoBuf definition.
+        pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+            match value {
+                "STEP_UNSPECIFIED" => Some(Self::Unspecified),
+                "WAITS" => Some(Self::Waits),
+                "TAKE" => Some(Self::Take),
+                "SHOW" => Some(Self::Show),
+                "INVITATION" => Some(Self::Invitation),
+                "SEND" => Some(Self::Send),
+                "ASKS" => Some(Self::Asks),
+                "FINGERPRINT" => Some(Self::Fingerprint),
+                "DONE" => Some(Self::Done),
+                "OVER" => Some(Self::Over),
+                "CLOSED" => Some(Self::Closed),
+                _ => None,
+            }
+        }
+    }
+}
+/// CR: this device makes a group and is its main device.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CreateScreen {
+    #[prost(enumeration = "create_screen::Step", tag = "1")]
+    pub step: i32,
+    /// On KEY: the recovery key of the group. It comes once.
+    #[prost(message, optional, tag = "2")]
+    pub key: ::core::option::Option<process_state::ShowRecovery>,
+}
+/// Nested message and enum types in `CreateScreen`.
+pub mod create_screen {
+    #[derive(
+        Clone,
+        Copy,
+        Debug,
+        PartialEq,
+        Eq,
+        Hash,
+        PartialOrd,
+        Ord,
+        ::prost::Enumeration
+    )]
+    #[repr(i32)]
+    pub enum Step {
+        Unspecified = 0,
+        /// The person confirms it, and the engine makes the keys.
+        Begin = 1,
+        /// The device has no hardware for the keys: may they lie in a file?
+        KeysInFile = 2,
+        Key = 3,
+        /// The group is made, and this device is in it.
+        Done = 4,
+        /// There is no group: the app leaves the screen and says why on ST.
+        Over = 5,
+    }
+    impl Step {
+        /// String value of the enum field names used in the ProtoBuf definition.
+        ///
+        /// The values are not transformed in any way and thus are considered stable
+        /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+        pub fn as_str_name(&self) -> &'static str {
+            match self {
+                Self::Unspecified => "STEP_UNSPECIFIED",
+                Self::Begin => "BEGIN",
+                Self::KeysInFile => "KEYS_IN_FILE",
+                Self::Key => "KEY",
+                Self::Done => "DONE",
+                Self::Over => "OVER",
+            }
+        }
+        /// Creates an enum from field names used in the ProtoBuf definition.
+        pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+            match value {
+                "STEP_UNSPECIFIED" => Some(Self::Unspecified),
+                "BEGIN" => Some(Self::Begin),
+                "KEYS_IN_FILE" => Some(Self::KeysInFile),
+                "KEY" => Some(Self::Key),
+                "DONE" => Some(Self::Done),
+                "OVER" => Some(Self::Over),
+                _ => None,
+            }
+        }
+    }
+}
+/// LV: this device leaves the group, or ends it as its main device.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LeaveScreen {
+    #[prost(enumeration = "leave_screen::Step", tag = "1")]
+    pub step: i32,
+    /// On CLOSE and BEHIND: the names of the other devices.
+    #[prost(string, repeated, tag = "2")]
+    pub others: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// On LEAVE: the group is closed, and this is its main device (LV3).
+    #[prost(bool, tag = "3")]
+    pub closed: bool,
+    /// On BEHIND: somebody kept the recovery key of the group.
+    #[prost(bool, tag = "4")]
+    pub recovery: bool,
+}
+/// Nested message and enum types in `LeaveScreen`.
+pub mod leave_screen {
+    #[derive(
+        Clone,
+        Copy,
+        Debug,
+        PartialEq,
+        Eq,
+        Hash,
+        PartialOrd,
+        Ord,
+        ::prost::Enumeration
+    )]
+    #[repr(i32)]
+    pub enum Step {
+        Unspecified = 0,
+        /// Does this device leave the group?
+        Leave = 1,
+        /// Does the group end for every device?
+        Close = 2,
+        /// The group cannot be closed: does this device leave it to the others?
+        Behind = 3,
+        /// This device is in no group.
+        Left = 4,
+        /// The group is closed, and this device is still in it.
+        Closed = 5,
+    }
+    impl Step {
+        /// String value of the enum field names used in the ProtoBuf definition.
+        ///
+        /// The values are not transformed in any way and thus are considered stable
+        /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+        pub fn as_str_name(&self) -> &'static str {
+            match self {
+                Self::Unspecified => "STEP_UNSPECIFIED",
+                Self::Leave => "LEAVE",
+                Self::Close => "CLOSE",
+                Self::Behind => "BEHIND",
+                Self::Left => "LEFT",
+                Self::Closed => "CLOSED",
+            }
+        }
+        /// Creates an enum from field names used in the ProtoBuf definition.
+        pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+            match value {
+                "STEP_UNSPECIFIED" => Some(Self::Unspecified),
+                "LEAVE" => Some(Self::Leave),
+                "CLOSE" => Some(Self::Close),
+                "BEHIND" => Some(Self::Behind),
+                "LEFT" => Some(Self::Left),
+                "CLOSED" => Some(Self::Closed),
+                _ => None,
+            }
+        }
+    }
+}
+/// FL: the files that came for the person, and those on their way. It is open
+/// for as long as the app runs, and Home shows it.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct FilesScreen {
+    /// Those that wait here, the oldest first.
+    #[prost(message, repeated, tag = "1")]
+    pub came: ::prost::alloc::vec::Vec<files_screen::Came>,
+    /// Those on their way to this device.
+    #[prost(message, repeated, tag = "2")]
+    pub coming: ::prost::alloc::vec::Vec<FilesMoving>,
+    /// Those on their way to other devices, and those that did not go.
+    #[prost(message, repeated, tag = "3")]
+    pub going: ::prost::alloc::vec::Vec<files_screen::Going>,
+    /// Those of `came` that are open.
+    #[prost(message, optional, tag = "4")]
+    pub opened: ::core::option::Option<files_screen::Opened>,
+}
+/// Nested message and enum types in `FilesScreen`.
+pub mod files_screen {
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct Came {
+        /// Files.id.
+        #[prost(bytes = "vec", tag = "1")]
+        pub id: ::prost::alloc::vec::Vec<u8>,
+        #[prost(message, optional, tag = "2")]
+        pub origin: ::core::option::Option<super::DeviceRef>,
+        #[prost(message, optional, tag = "3")]
+        pub sum: ::core::option::Option<Sum>,
+        #[prost(uint64, tag = "4")]
+        pub time_ms: u64,
+    }
+    /// What a person reads of some files.
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct Sum {
+        /// The names at the top, files and folders.
+        #[prost(string, repeated, tag = "1")]
+        pub names: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+        /// How many files, those in the folders too.
+        #[prost(uint32, tag = "2")]
+        pub files: u32,
+        /// Their bytes.
+        #[prost(uint64, tag = "3")]
+        pub size: u64,
+    }
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct Going {
+        /// Names them for FL9; 0 for those that another program or a paste sends.
+        #[prost(uint64, tag = "1")]
+        pub number: u64,
+        /// ScreenFiles.lot.
+        #[prost(string, tag = "2")]
+        pub lot: ::prost::alloc::string::String,
+        #[prost(message, optional, tag = "3")]
+        pub device: ::core::option::Option<super::DeviceRef>,
+        #[prost(message, optional, tag = "4")]
+        pub sum: ::core::option::Option<Sum>,
+        /// The bytes that are there, of total. total is 0 until the first are on
+        /// their way.
+        #[prost(uint64, tag = "5")]
+        pub done: u64,
+        #[prost(uint64, tag = "6")]
+        pub total: u64,
+        /// Why they did not go; the person sends them again or not (FL9).
+        #[prost(message, optional, tag = "7")]
+        pub problem: ::core::option::Option<super::Error>,
+    }
+    #[derive(Clone, PartialEq, ::prost::Message)]
+    pub struct Opened {
+        #[prost(bytes = "vec", tag = "1")]
+        pub id: ::prost::alloc::vec::Vec<u8>,
+        /// Each with the file it is in.
+        #[prost(message, repeated, tag = "2")]
+        pub parts: ::prost::alloc::vec::Vec<super::MediaPart>,
+    }
+}
+/// SF: the person chooses the device that gets the files another app shared.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct SendScreen {
+    #[prost(enumeration = "send_screen::Step", tag = "1")]
+    pub step: i32,
+    /// ScreenFiles.lot.
+    #[prost(string, tag = "2")]
+    pub lot: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "3")]
+    pub sum: ::core::option::Option<files_screen::Sum>,
+    /// The devices that may get files.
+    #[prost(message, repeated, tag = "4")]
+    pub devices: ::prost::alloc::vec::Vec<send_screen::Row>,
+}
+/// Nested message and enum types in `SendScreen`.
+pub mod send_screen {
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct Row {
+        #[prost(message, optional, tag = "1")]
+        pub device: ::core::option::Option<super::DeviceRef>,
+        #[prost(bool, tag = "2")]
+        pub can: bool,
+        /// Why not now, as Allowed.why.
+        #[prost(string, tag = "3")]
+        pub why: ::prost::alloc::string::String,
+    }
+    #[derive(
+        Clone,
+        Copy,
+        Debug,
+        PartialEq,
+        Eq,
+        Hash,
+        PartialOrd,
+        Ord,
+        ::prost::Enumeration
+    )]
+    #[repr(i32)]
+    pub enum Step {
+        Unspecified = 0,
+        Choose = 1,
+        /// They are on their way, and FL shows them: the app leaves the screen.
+        Goes = 2,
+    }
+    impl Step {
+        /// String value of the enum field names used in the ProtoBuf definition.
+        ///
+        /// The values are not transformed in any way and thus are considered stable
+        /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+        pub fn as_str_name(&self) -> &'static str {
+            match self {
+                Self::Unspecified => "STEP_UNSPECIFIED",
+                Self::Choose => "CHOOSE",
+                Self::Goes => "GOES",
+            }
+        }
+        /// Creates an enum from field names used in the ProtoBuf definition.
+        pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+            match value {
+                "STEP_UNSPECIFIED" => Some(Self::Unspecified),
+                "CHOOSE" => Some(Self::Choose),
+                "GOES" => Some(Self::Goes),
+                _ => None,
+            }
+        }
+    }
+}
+/// DC: one device, and what this one may do to it.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct DeviceScreen {
+    #[prost(message, optional, tag = "1")]
+    pub device: ::core::option::Option<Device>,
+    /// The device left the group: the app leaves the screen.
+    #[prost(bool, tag = "2")]
+    pub left: bool,
+    /// What waits for the device, if anything does.
+    #[prost(message, optional, tag = "3")]
+    pub waits: ::core::option::Option<Pending>,
+    /// Why a button cannot be pressed, as Allowed.why.
+    #[prost(message, repeated, tag = "4")]
+    pub grey: ::prost::alloc::vec::Vec<device_screen::Grey>,
+    /// The quick actions (DC5).
+    #[prost(message, repeated, tag = "5")]
+    pub actions: ::prost::alloc::vec::Vec<device_screen::Action>,
+    /// The button whose work the device did; empty for one whose outcome the
+    /// screen shows itself.
+    #[prost(string, tag = "6")]
+    pub done: ::prost::alloc::string::String,
+    /// `problem` is about a cancel: what was cancelled stays (DC21).
+    #[prost(bool, tag = "7")]
+    pub stays: bool,
+    /// This device is the main one or an admin.
+    #[prost(bool, tag = "8")]
+    pub manages: bool,
+}
+/// Nested message and enum types in `DeviceScreen`.
+pub mod device_screen {
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct Grey {
+        #[prost(string, tag = "1")]
+        pub button: ::prost::alloc::string::String,
+        #[prost(string, tag = "2")]
+        pub why: ::prost::alloc::string::String,
+    }
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct Action {
+        #[prost(string, tag = "1")]
+        pub id: ::prost::alloc::string::String,
+        /// The app asks the person once more.
+        #[prost(bool, tag = "2")]
+        pub twice: bool,
+    }
+}
+/// PS: a text or files go to the place where the person writes on a device.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PasteScreen {
+    #[prost(message, optional, tag = "1")]
+    pub device: ::core::option::Option<DeviceRef>,
+    /// It is there: the app leaves the screen.
+    #[prost(bool, tag = "2")]
+    pub done: bool,
+}
+/// GC: which devices keep a copy of the group, on the main device.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct CopiesScreen {
+    #[prost(message, repeated, tag = "1")]
+    pub devices: ::prost::alloc::vec::Vec<copies_screen::Row>,
+    /// No other device has the present copy: with this one the group is lost.
+    #[prost(bool, tag = "2")]
+    pub alone: bool,
+    /// Somebody kept the recovery key. Without one no device keeps a copy.
+    #[prost(bool, tag = "3")]
+    pub recovery: bool,
+}
+/// Nested message and enum types in `CopiesScreen`.
+pub mod copies_screen {
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct Row {
+        #[prost(message, optional, tag = "1")]
+        pub device: ::core::option::Option<super::DeviceRef>,
+        #[prost(enumeration = "State", tag = "2")]
+        pub state: i32,
+        /// The main device lets it keep one.
+        #[prost(bool, tag = "3")]
+        pub keeps: bool,
+        #[prost(bool, tag = "4")]
+        pub can: bool,
+    }
+    #[derive(
+        Clone,
+        Copy,
+        Debug,
+        PartialEq,
+        Eq,
+        Hash,
+        PartialOrd,
+        Ord,
+        ::prost::Enumeration
+    )]
+    #[repr(i32)]
+    pub enum State {
+        Unspecified = 0,
+        None = 1,
+        Old = 2,
+        Present = 3,
+    }
+    impl State {
+        /// String value of the enum field names used in the ProtoBuf definition.
+        ///
+        /// The values are not transformed in any way and thus are considered stable
+        /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+        pub fn as_str_name(&self) -> &'static str {
+            match self {
+                Self::Unspecified => "STATE_UNSPECIFIED",
+                Self::None => "NONE",
+                Self::Old => "OLD",
+                Self::Present => "PRESENT",
+            }
+        }
+        /// Creates an enum from field names used in the ProtoBuf definition.
+        pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+            match value {
+                "STATE_UNSPECIFIED" => Some(Self::Unspecified),
+                "NONE" => Some(Self::None),
+                "OLD" => Some(Self::Old),
+                "PRESENT" => Some(Self::Present),
+                _ => None,
+            }
+        }
+    }
+}
+/// NT: the notices that Home shows now. It is open for as long as this device
+/// is in a group.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct NoticesScreen {
+    #[prost(message, repeated, tag = "1")]
+    pub notices: ::prost::alloc::vec::Vec<notices_screen::Row>,
+    /// Those that the person closed here, for the app to keep.
+    #[prost(string, repeated, tag = "2")]
+    pub closed: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+/// Nested message and enum types in `NoticesScreen`.
+pub mod notices_screen {
+    #[derive(Clone, PartialEq, ::prost::Message)]
+    pub struct Row {
+        #[prost(message, optional, tag = "1")]
+        pub notice: ::core::option::Option<super::Notice>,
+        /// The name of the device that it is about, if it is about one.
+        #[prost(string, tag = "2")]
+        pub device: ::prost::alloc::string::String,
+        /// The buttons that it has.
+        #[prost(string, repeated, tag = "3")]
+        pub buttons: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    }
+}
+/// HM: how the exchange of this device stands. It is open for as long as this
+/// device is in a group; the tiles come from AppState.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HomeScreen {
+    #[prost(enumeration = "home_screen::Mark", tag = "1")]
+    pub mark: i32,
+    /// CBB is on.
+    #[prost(bool, tag = "2")]
+    pub on: bool,
+    /// Until when it is off, in Unix milliseconds; 0 until the person turns it
+    /// on.
+    #[prost(uint64, tag = "3")]
+    pub off_until_ms: u64,
+    #[prost(bool, tag = "4")]
+    pub internet: bool,
+    /// The person presses HM9.on for the first time: do they agree (HM8)?
+    #[prost(bool, tag = "5")]
+    pub asks: bool,
+    /// They agreed once, for the app to keep.
+    #[prost(bool, tag = "6")]
+    pub agreed: bool,
+}
+/// Nested message and enum types in `HomeScreen`.
+pub mod home_screen {
+    #[derive(
+        Clone,
+        Copy,
+        Debug,
+        PartialEq,
+        Eq,
+        Hash,
+        PartialOrd,
+        Ord,
+        ::prost::Enumeration
+    )]
+    #[repr(i32)]
+    pub enum Mark {
+        Unspecified = 0,
+        Good = 1,
+        /// Only the local network.
+        Local = 2,
+        Off = 3,
+        Trouble = 4,
+    }
+    impl Mark {
+        /// String value of the enum field names used in the ProtoBuf definition.
+        ///
+        /// The values are not transformed in any way and thus are considered stable
+        /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+        pub fn as_str_name(&self) -> &'static str {
+            match self {
+                Self::Unspecified => "MARK_UNSPECIFIED",
+                Self::Good => "GOOD",
+                Self::Local => "LOCAL",
+                Self::Off => "OFF",
+                Self::Trouble => "TROUBLE",
+            }
+        }
+        /// Creates an enum from field names used in the ProtoBuf definition.
+        pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+            match value {
+                "MARK_UNSPECIFIED" => Some(Self::Unspecified),
+                "GOOD" => Some(Self::Good),
+                "LOCAL" => Some(Self::Local),
+                "OFF" => Some(Self::Off),
+                "TROUBLE" => Some(Self::Trouble),
+                _ => None,
+            }
+        }
+    }
+}
+/// WH: why this device does not sync.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct WhyScreen {
+    /// The one that stops the most first.
+    #[prost(message, repeated, tag = "1")]
+    pub reasons: ::prost::alloc::vec::Vec<why_screen::Row>,
+    /// The last reason went: the app leaves the screen.
+    #[prost(bool, tag = "2")]
+    pub over: bool,
+}
+/// Nested message and enum types in `WhyScreen`.
+pub mod why_screen {
+    #[derive(Clone, PartialEq, ::prost::Message)]
+    pub struct Row {
+        #[prost(message, optional, tag = "1")]
+        pub why: ::core::option::Option<super::Why>,
+        /// What helps; empty where a text says it all.
+        #[prost(string, tag = "2")]
+        pub button: ::prost::alloc::string::String,
+    }
+}
+/// SV: the server of the group.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ServerScreen {
+    #[prost(message, optional, tag = "1")]
+    pub server: ::core::option::Option<Endpoint>,
+    /// Only the main device changes it.
+    #[prost(bool, tag = "2")]
+    pub main: bool,
+    /// The server that the group goes to once the person says yes (SV4).
+    #[prost(message, optional, tag = "3")]
+    pub next: ::core::option::Option<server_screen::Next>,
+    /// The group is there.
+    #[prost(bool, tag = "4")]
+    pub changed: bool,
+}
+/// Nested message and enum types in `ServerScreen`.
+pub mod server_screen {
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct Next {
+        #[prost(string, tag = "1")]
+        pub address: ::prost::alloc::string::String,
+        /// The project's own one.
+        #[prost(bool, tag = "2")]
+        pub project: bool,
     }
 }

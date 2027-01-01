@@ -274,9 +274,9 @@ public nonisolated struct Cbb_Api_V1_Device: @unchecked Sendable {
   /// What this device may do to it now, as the records and its state allow,
   /// so that a screen shows exactly these actions and no others: "rename",
   /// "remove", "mute", "unmute", "make_admin",
-  /// "take_admin", "keep_copy", "drop_copy", "ask_again", and "paste" and "actions" while its user lets others
-  /// paste there and run a quick action; a name this version does not know
-  /// is left out by a screen.
+  /// "take_admin", "keep_copy", "drop_copy", "ask_again", and "paste", "actions" and "send_files" while
+  /// its user lets others paste there, run a quick action and send files; a name this
+  /// version does not know is left out by a screen.
   public var actions: [String] {
     get {_storage._actions}
     set {_uniqueStorage()._actions = newValue}

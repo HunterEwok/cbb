@@ -707,12 +707,17 @@ export class AppModel {
     }
   }
 
-  // Sends an admin's request, which the group's key signs after the user's
-  // consent. Shows a failure (quiet: only logs it) and answers undefined.
+  // Sends a request that the user's consent confirms: a command to another
+  // device, which any device may send, or an admin's change of the group. Shows a failure (quiet: only logs it) and answers undefined.
   private async runManage(request: cbb.api.v1.IRequest, what: string,
     quiet?: boolean): Promise<cbb.api.v1.Response | undefined> {
     const m = this.membership;
-    if (m === undefined || !m.isAdmin() || !this.member.running) {
+    if (m === undefined || !this.member.running) {
+      this.show(Errors.shown(new Failure(t('why_not_in_group_t'), `${what}: no group`)));
+      return undefined;
+    }
+    const command = request.commandSend !== undefined && request.commandSend !== null;
+    if (!command && !m.isAdmin()) {
       this.show(Errors.shown(new Failure(t('error_not_admin'), `${what}: not an admin or no group`)));
       return undefined;
     }

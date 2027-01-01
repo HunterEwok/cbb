@@ -202,7 +202,8 @@ nothing of what it is for. `core/src/bus/waking.rs` decides which one goes and w
 
 | The phone is needed for | Push |
 |---|---|
-| A copy for everybody, a paste, a quick action | None |
+| A copy for everybody | None: the phone takes it when it wakes up, while the copy lives |
+| A paste, a quick action | None: they are for a computer that somebody looks at, and a phone carries out no quick action |
 | Files or pictures for this phone, a switch of it | One loud, at once |
 | The host, for a code that an admin carries, when its person has to confirm it | One loud, at once |
 | The host, for such a code that it takes alone | One silent, and one loud 30 seconds later |
@@ -214,7 +215,8 @@ nothing of what it is for. `core/src/bus/waking.rs` decides which one goes and w
 3. **Then the push.** Each goes once, whatever the service or the phone does with it. Before the loud one that
    follows a silent one the server is asked again.
 4. **The thing waits** at the device that sends it, 5 minutes at most, and goes as soon as the phone is there: it has
-   a path, or was heard over its server. Its own time begins then. After the 5 minutes the person hears that the
+   a path, or was heard over its server. What is heard before any push may be the last word of an app that was closed
+   a moment ago, so its server is asked first. The time of the thing itself begins when it goes. After the 5 minutes the person hears that the
    phone is away.
 
 - **A person acts** at a device while its app is on the screen, and for 60 seconds after they copied something there or
@@ -226,6 +228,9 @@ nothing of what it is for. `core/src/bus/waking.rs` decides which one goes and w
 - **The address** comes from the service, which seals in it what the system of the phone gave the app
   ([The service that wakes phones](wake.md)). The phone keeps it in its record `away` and asks for another one after 30 days,
   and when the token of its system or the group changed: a device that left had the old one, so that goes.
+  The app names the token at each start ([`host.push`](api.md#what-the-host-tells), `engine/src/cpb/reach.rs`). When the service
+  does not give an address, the phone asks again later: after a minute, then twice as long, up to an hour, or after
+  the time that the service names.
 - **Without an address**, or with the way over the internet off, a phone is away like any other device.
 
 ## Which copy is current
@@ -293,6 +298,24 @@ named by its SHA-256, and the receiver asks for it.
   [key of the records](bus.md#records-on-a-disk) is. When the hardware does not have that key any more, the lots go,
   the log says so, and the next ones come under a new key.
 
+### How far files are
+
+The app hears it by the event `clip_files_moving`: all files that are on their way, each with its ID, the other
+device, and how many bytes of how many are there. The event comes at once when files begin or end, and at most twice
+a second between that. `clip.files` has the same list for an app that began later. Files that are all there and saved
+are not in the list any more: the answer of `clip.send_media`, or `clip_files_arrived`, says how it went. Both
+devices count the same bytes, those that the receiver has (`engine/src/cpb/progress.rs`):
+
+- **The receiver** counts what it wrote. **The sender** counts what the receiver said with `took`, never more than
+  went and never less than before: a receiver that claims too much moves nothing. What came inside an answer, and the
+  last packet, count as they go, because nobody confirms them.
+- **The same content** in several files goes once and counts once.
+- **The last byte** is missing in the list until the receiver says with `done` that it saved all files.
+- **A break** changes nothing: the number waits where it was, and goes on from there.
+- **On a computer** the service tells of files that go to another device only to the programs of the user who sends
+  them, and of files that come to every program that sees `clip.files`. A paste of what was copied here is told to
+  nobody, because the service does not know whose it is.
+
 ## Releases
 
 One device that got a [signed release](protocol.md#16-signed-releases) from a server has it for the others, so the
@@ -326,6 +349,7 @@ group downloads it once.
 | The loud push follows the silent one after | 30 s |
 | A person acts at a device after they did something there | 60 s |
 | A phone asks for another push address after | 30 days |
+| A phone that got no push address asks again after | 1 min, then twice as long, up to 1 h |
 | The longest message, text or paste | 128 packets, 1 MiB |
 | A transfer without packets is dropped, once such ones take half of the places, or three quarters while the mailbox was not taken yet | 2 min |
 | A request that the bus does not take now goes again | after 250 ms, then twice as long, up to 8 s |

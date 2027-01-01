@@ -62,6 +62,7 @@ mod releases;
 mod send;
 mod state;
 
+pub use files::Going;
 use files::{Getting, Lent, Offered, Thing};
 use send::{Fate, Sending, What};
 use state::Meeting;
@@ -115,6 +116,8 @@ pub struct Met {
     pub muted: Option<Off>,
     /// What it carries out for the others, as it said then.
     pub carries: Carries,
+    /// Whether it takes files that others send to it, as it said then; None until it did.
+    pub takes_files: Option<bool>,
     /// It said that it leaves the group: its keys are erased, and only the
     /// host can take it out of the group.
     pub left: bool,
@@ -557,6 +560,7 @@ impl<'m> Member<'m> {
                 off: o.and_then(|o| o.takes).is_some_and(|t| !t.copies),
                 muted: o.and_then(|o| o.muted),
                 carries: o.and_then(|o| o.takes).map(|t| t.carries).unwrap_or_default(),
+                takes_files: o.and_then(|o| o.takes).map(|t| t.files),
                 left: o.is_some_and(|o| o.left),
                 copy: self.has_copy(peer.id),
                 peer,
@@ -1092,9 +1096,13 @@ impl<'m> Member<'m> {
     }
 
     /// What an address for the push messages of this device stands for, with the `token`
-    /// of its system: the group as it is ([`Reached::renew`]).
+    /// of its system: the devices that the settings name, which hear of it by them, whether
+    /// this device met them or not ([`Reached::renew`]).
     pub fn push_for(&self, token: &[u8]) -> [u8; 32] {
-        of(token, self.node.peers().into_iter().map(|p| p.id).collect())
+        let noted = self.settings.marks.iter().map(|m| m.device);
+        let all = noted.chain(self.settings.cards.iter().map(|(d, _)| *d));
+        let me = self.node.standing().me;
+        of(token, &all.filter(|d| Some(*d) != me).collect())
     }
 
     /// The service gave this device an address for its push messages, or it gets none any

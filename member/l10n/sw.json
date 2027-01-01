@@ -899,6 +899,7 @@
  "the clipboard holds a hidden text; add -hidden to paste it": "ubao wa kunakili una maandishi yaliyofichwa; ongeza -hidden ili kuyabandika",
  "cbb: left out {} links and special files; only files and folders are sent": "cbb: viungo na faili maalum {} vimeachwa; faili na folda tu ndizo hutumwa",
  "Delivered to {}.": "Imefikishwa kwa {}.",
+ "Sent {}% of {}": "Imetumwa {}% ya {}",
  "the files are {}; CBB carries at most 1 GiB": "faili ni {}; CBB hubeba hadi GiB 1",
  "Nobody is signed in at that computer, and this runs in the session of its user.": "Hakuna aliyeingia kwenye kompyuta hiyo, na hili huendeshwa katika kipindi cha mtumiaji wake.",
  "That device does not take files.": "Kifaa hicho hakipokei faili.",

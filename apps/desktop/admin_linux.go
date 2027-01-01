@@ -29,14 +29,14 @@ func hideWindow(*exec.Cmd) {}
 func runAdmin(args []string, input string, details bool) error {
 	cbb := cbbPath()
 	if cbb == "" {
-		return &adminError{msg: "cbb is not installed where the installer puts it, owned by root: install it again, or run the command with sudo in a terminal.",
+		return &adminError{msg: "cbb is not installed where the installer puts it, owned by root: install it again.",
 			detail: "sudo cbb " + strings.Join(args, " ") + "; none of " + strings.Join(cbbPlaces, ", ") + " is a file that root owns and only root may change"}
 	}
 	pkexec, err := pkexecPath(pkexecPlaces)
 	if err != nil {
 		// The text is one the window translates; the command goes to the
 		// details, where no catalog has to match it.
-		return &adminError{msg: "pkexec is not installed: run the command with sudo in a terminal instead.",
+		return &adminError{msg: "pkexec is not installed. Install it, then try again.",
 			detail: "sudo cbb " + strings.Join(args, " ") + "; " + err.Error()}
 	}
 	cmd := exec.Command(pkexec, pkexecArgs(cbb, args, details)...)

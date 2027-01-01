@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 8b9bbf46c003 -->
+<!-- source: 59736cc9a185 -->
 # 工作原理
 
 写给想了解复制内容会经历什么，以及 Connect Beyond Borders 如何连接各台设备的人。Connect Beyond Borders 在你自己的设备之间共享同一个剪贴板，不需要账号，也没有保存你复制内容的云端。
@@ -39,7 +39,7 @@ Connect Beyond Borders 分层保护每一份复制内容：
 | 角色 | 哪些设备 | 做什么 |
 |---|---|---|
 | **主设备**（在命令行工具中称为 *root*） | 创建群组的手机，或[不用应用](without-app.md)时使用的电脑 | 保管群组的主密钥，添加和移除设备，指定管理员，并设定群组规则 |
-| **管理员** | 主设备选定的另一部手机或一台电脑 | 电脑用 `cbb pair` 发起添加设备：接收新设备的二维码或数字，由你[在主设备上确认](without-app.md#3-add-a-second-admin-and-keep-your-recovery-sheet-safe)。发送[远程粘贴](remote-paste.md)等操作。不能移除、重命名或邀请任何设备 |
+| **管理员** | 主设备选定的另一部手机或一台电脑 | 发起添加设备：接收新设备的二维码或数字，由你[在主设备上确认](apps.md#add-a-device-on-an-admin)。发送[远程粘贴](remote-paste.md)等操作。不能移除、重命名或邀请任何设备 |
 | **成员** | 每台电脑、手机和小型设备（例如路由器或 Raspberry Pi；见[小型设备](../../member/README.md)） | 同步剪贴板 |
 | **无 root 成员** | 不使用管理员权限（`sudo`）安装的 Linux 电脑 | 像普通成员一样同步，但不能成为主设备或管理员（[无 root 成员](#rootless-members)） |
 

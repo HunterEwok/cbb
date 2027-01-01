@@ -637,7 +637,7 @@ mod tests {
     fn token(url: &str) -> Vec<u8> {
         let ua = p256::SecretKey::from_slice(&[7; 32]).unwrap().public_key().to_sec1_point(false);
         let p256dh: [u8; 65] = ua.as_bytes().try_into().unwrap();
-        crate::pushd::UnifiedPush { url, p256dh: &p256dh, auth: &[1; 16] }.write()
+        cbb_core::wake::unified_push(url, &p256dh, &[1; 16])
     }
 
     #[test]

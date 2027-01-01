@@ -60,8 +60,8 @@
     <string name="bug_fixed_in">Toleo %1$s linarekebisha hili: sasisha CBB.</string>
     <string name="bug_text">Samahani! Unaturuhusu kutuma ripoti fupi ili tuirekebishe? Ina tu kilichoharibika, matoleo ya CBB na ya mfumo, muundo wa kifaa na kumbukumbu za CBB yenyewe. Maandishi yako, faili, funguo, majina ya vifaa na anwani hazimo. Ripoti haina jina.</string>
     <string name="bug_title">Lo, kuna kitu kimeharibika</string>
-    <string name="camera_denied">Kamera hairuhusiwi. Iruhusu katika mipangilio ya programu ili kuchanganua, au bandika maandishi ya msimbo wa QR wa cbb pair.</string>
-    <string name="camera_failed">Kamera haikuanza. Bandika maandishi ya msimbo wa QR wa cbb pair badala yake.</string>
+    <string name="camera_denied">Kamera hairuhusiwi. Iruhusu katika mipangilio ya programu ili kuchanganua, au bandika maandishi ya msimbo wa QR.</string>
+    <string name="camera_failed">Kamera haikuanza. Bandika maandishi ya msimbo wa QR badala yake.</string>
     <string name="cancel">Ghairi</string>
     <string name="change_root">Hamishia kikundi kwenye simu hii</string>
     <string name="change_root_cannot_undo">Hili haliwezi kutenduliwa. Alama ya kidole au kufuli ya skrini inalithibitisha, na vifaa vya kikundi vinafuata simu hii mara tu vinapounganishwa.</string>
@@ -135,7 +135,7 @@
     <string name="error_no_screen_lock">Weka kufuli ya skrini kwenye simu hii kwanza: funguo za kikundi zinaihitaji.</string>
     <string name="error_not_admin">Ni kifaa kikuu au msimamizi pekee anayeweza kufanya hivi.</string>
     <string name="error_not_authenticated">Alama ya kidole, uso au kufuli ya skrini haikuthibitishwa, kwa hivyo hakuna kilichobadilika.</string>
-    <string name="error_not_confirmed">Kompyuta ilijiunga lakini haikuthibitisha. Kagua cbb status kwenye kompyuta hiyo.</string>
+    <string name="error_not_confirmed">Kompyuta ilijiunga lakini haikuthibitisha. Angalia kwenye kompyuta hiyo kama iko kwenye kikundi.</string>
     <string name="error_not_finished">Hili halikukamilika. Lianze tena.</string>
     <string name="error_not_root">Kifaa kikuu cha kikundi pekee kinaweza kufanya hivi.</string>
     <string name="error_not_yet">CBB bado haiwezi kufanya hivi.</string>
@@ -197,7 +197,7 @@
     <string name="invite_admitted">Kifaa kimejiunga na kikundi; kitaonekana kwenye orodha mara kitakapounganishwa.</string>
     <string name="invite_ask_body">Kifaa (%1$s) kilitumia mwaliko. Kikubali tu ikiwa kifaa kinaonyesha alama ileile:</string>
     <string name="invite_ask_title">Kukubali %1$s?</string>
-    <string name="invite_body">Kwenye simu mpya, fungua CBB, gusa Jiunge kwa mwaliko na uchanganue msimbo. Kwenye kompyuta, endesha cbb pair -invite ukitumia faili. Unafanya kazi mara moja, kwa saa moja, programu hii ikiwa wazi.</string>
+    <string name="invite_body">Kwenye kifaa kipya, fungua CBB, chagua Jiunge kwa mwaliko, kisha uchanganue msimbo au ubandike maandishi yake. Unafanya kazi mara moja, kwa saa moja, programu hii ikiwa wazi.</string>
     <string name="invite_cancel">Ghairi mwaliko</string>
     <string name="invite_decline">Si hiki</string>
     <string name="invite_on_main">Tuma mwaliko kutoka kifaa kikuu cha kikundi.</string>
@@ -313,10 +313,10 @@
     <string name="lost_phone_note">Weka ufunguo wa urejeshaji mbali na kifaa hiki: kifaa kikipotea, ni ufunguo huo pekee unaohamisha kikundi kwenda kifaa kingine.</string>
     <string name="lost_phone_title">Simu imepotea?</string>
     <string name="mac_address">Anwani ya MAC</string>
-    <string name="made_admin">Sasa ni msimamizi: inaweza kuanza kuongeza vifaa kwa cbb pair, na wewe unathibitisha kila kimoja kwenye kifaa kikuu.</string>
+    <string name="made_admin">Sasa ni msimamizi: inaweza kuanza kuongeza vifaa, na wewe unathibitisha kila kimoja kwenye kifaa kikuu.</string>
     <string name="make_admin">Kifanye msimamizi</string>
     <string name="make_admin_file_body">Funguo zake ziko kwenye faili: yeyote anayenakili faili hiyo anaweza kufanya kazi kama msimamizi huyu.</string>
-    <string name="make_admin_hardware_body">Kisha kitaweza kuanza kuongeza vifaa kwa cbb pair; wewe unathibitisha kila kimoja kwenye kifaa kikuu. Funguo zake ziko kwenye maunzi yake, ambayo hayaziachi zitoke kamwe.</string>
+    <string name="make_admin_hardware_body">Kisha kitaweza kuanza kuongeza vifaa; wewe unathibitisha kila kimoja kwenye kifaa kikuu. Funguo zake ziko kwenye maunzi yake, ambayo hayaziachi zitoke kamwe.</string>
     <string name="make_admin_phone_body">Kisha itaweza kuanza kuongeza vifaa; wewe unathibitisha kila kimoja kwenye kifaa kikuu.</string>
     <string name="make_admin_title">Ufanye %1$s kuwa msimamizi?</string>
     <string name="menu">Menyu</string>
@@ -382,7 +382,6 @@
     <string name="push_problem">Arifa wakati programu imefungwa hazikuweza kuwekwa.</string>
     <string name="push_switch">Niarifu programu ikiwa imefungwa</string>
     <string name="quick_actions">Vitendo vya haraka…</string>
-    <string name="quick_actions_none">%1$s hakina kitendo cha haraka kilichowashwa. Mtumiaji wake huviwasha huko, kwa sudo cbb action enable.</string>
     <string name="quick_actions_note">Kompyuta huamua kila kitendo hufanya nini, na hukiendesha tu kwa vifaa ambavyo mtumiaji wake aliviruhusu.</string>
     <string name="quick_actions_title">Vitendo vya haraka kwenye %1$s</string>
     <string name="reason_action">Endesha kitendo cha haraka</string>
@@ -408,7 +407,7 @@
     <string name="recovery_kept">Niliihifadhi</string>
     <string name="recovery_leave_unsaved">Toka bila kuhifadhi</string>
     <string name="recovery_made">Iliundwa %1$s.</string>
-    <string name="recovery_page_how">Kuhamishia kikundi kwenye kifaa kingine chake: kwenye simu, chagua Hamishia kikundi kwenye simu hii katika mipangilio yake na uchanganue msimbo; kwenye kompyuta, endesha cbb recovery na uandike ufunguo.</string>
+    <string name="recovery_page_how">Kuhamishia kikundi kwenye kifaa kingine chake, chagua kuhamisha kikundi katika mipangilio yake, kisha uchanganue msimbo au uandike ufunguo.</string>
     <string name="recovery_page_keep">Weka karatasi hii mahali salama, mbali na simu zako. Yeyote aliye nayo pamoja na kifaa cha kikundi anaweza kuhamishia kikundi chako kwenye kifaa hicho.</string>
     <string name="recovery_page_title">Ufunguo wa urejeshaji wa CBB</string>
     <string name="recovery_print">Chapisha au hifadhi kama PDF</string>
@@ -424,7 +423,7 @@
     <string name="refused_action_key_in_file">%1$s huendesha kitendo hiki cha haraka kwa vifaa ambavyo funguo zake ziko kwenye maunzi tu.</string>
     <string name="refused_action_missing">%1$s haina kitendo cha haraka kama hicho.</string>
     <string name="refused_action_not_for_you">%1$s huendesha kitendo hiki cha haraka kwa vifaa vingine tu.</string>
-    <string name="refused_action_off">Kitendo hiki cha haraka kimezimwa kwenye %1$s. Mtumiaji wake hukiwasha huko kwa sudo cbb action enable.</string>
+    <string name="refused_action_off">Kitendo hiki cha haraka kimezimwa kwenye %1$s. Mtumiaji wake hukiwasha huko.</string>
     <string name="refused_app_closed">Fungua programu ya CBB kwenye %1$s. Kwenye Mac, iruhusu pia katika Mipangilio ya Mfumo, Faragha na Usalama, Ufikivu.</string>
     <string name="refused_busy">%1$s haikujibu kwa wakati. Jaribu tena.</string>
     <string name="refused_console_off">Kwenye %1$s kiweko cha maandishi pekee ndicho kimefunguliwa, na kubandika kwenye viweko kumezimwa huko.</string>

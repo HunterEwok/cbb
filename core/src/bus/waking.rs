@@ -9,6 +9,7 @@
 //! need gets one loud push at most, whatever became of it, and a copy for everybody gets
 //! none.
 
+use alloc::collections::BTreeSet;
 use alloc::vec::Vec;
 
 use sha2::{Digest, Sha256};
@@ -97,6 +98,8 @@ enum Look {
     Said(u64, bool),
     /// Asked at that time, it did not say.
     Unknown(u64),
+    /// The device was heard at that time.
+    Heard(u64),
 }
 
 /// What is to be done now.
@@ -158,6 +161,8 @@ impl Call {
             // It may be gone without a word.
             Look::Said(asked, true) if asked >= fresh => later(asked.saturating_add(LOUD_MS), Step::Look),
             Look::Unknown(asked) if asked >= fresh => later(asked.saturating_add(TAKES_MS), Step::Look),
+            // By then one that comes is connected, and one that was closed is not.
+            Look::Heard(heard) if heard >= fresh => later(heard.saturating_add(ANSWER_MS), Step::Look),
             _ => later(fresh, Step::Look),
         }
     }
@@ -191,23 +196,25 @@ impl Call {
         true
     }
 
-    /// The device was heard at `at`: that is as good as the word of its server, if it is
-    /// newer. True when it is.
+    /// The device was heard at `at`. True when that is newer than what is known of it.
     pub fn heard(&mut self, at: u64) -> bool {
         let known = match self.look {
             Look::Not => self.since,
-            Look::Asks(_, asked) | Look::Said(asked, _) | Look::Unknown(asked) => asked,
+            Look::Asks(_, at) | Look::Said(at, _) | Look::Unknown(at) | Look::Heard(at) => at,
         };
         let newer = at > known;
         if newer {
-            self.look = Look::Said(at, true);
+            self.look = Look::Heard(at);
         }
         newer
     }
 
-    /// Whether the device is connected, as its server said or as it was heard last.
+    /// Whether the device is connected: its server said so, or a push went and it was
+    /// heard then. A word that comes before any push may be the last one of a device that
+    /// was closed a moment ago, so its server is asked first.
     pub fn is_connected(&self) -> bool {
-        matches!(self.look, Look::Said(_, true))
+        let woken = self.over || self.silent.is_some();
+        matches!(self.look, Look::Said(_, true)) || woken && matches!(self.look, Look::Heard(_))
     }
 }
 
@@ -223,8 +230,7 @@ pub struct Reached {
 }
 
 /// What an address is for: the `token` of the system, and the devices that hear of it.
-pub fn of(token: &[u8], mut devices: Vec<DeviceId>) -> [u8; 32] {
-    devices.sort_unstable();
+pub(crate) fn of(token: &[u8], devices: &BTreeSet<DeviceId>) -> [u8; 32] {
     let mut h = Sha256::new();
     h.update(Sha256::digest(token));
     devices.iter().for_each(|d| h.update(d.0));
@@ -336,6 +342,18 @@ mod tests {
         assert_eq!(runs(&mut c, LOUD_MS, 2 * LOUD_MS, DAY, &THERE), []);
     }
 
+    /// The last word of a phone may come after the server said that it is gone.
+    #[test]
+    fn a_word_that_comes_late_holds_a_push_up_for_a_moment_only() {
+        let mut c = Call::new(0, Need::Person);
+        assert_eq!(runs(&mut c, 0, 1_000, DAY, &AWAY), []);
+        assert!(c.heard(1_000) && !c.heard(1_000) && !c.is_connected());
+        assert_eq!(c.step(1_000, true, true), Step::Wait(Some(1_000 + ANSWER_MS)));
+        assert_eq!(runs(&mut c, 1_000, HOUR, DAY, &AWAY), [(1_000 + ANSWER_MS, Push::Loud)]);
+        // After the push a word is that of a device that comes.
+        assert!(!c.is_connected() && c.heard(HOUR) && c.is_connected());
+    }
+
     #[test]
     fn without_a_word_of_the_server_nothing_goes() {
         let mut c = Call::new(0, Need::Person);
@@ -367,16 +385,16 @@ mod tests {
     #[test]
     fn an_address_is_renewed_by_age_token_and_group() {
         let d = |n: u8| DeviceId([n; 32]);
-        let for_two = of(b"token", Vec::from([d(1), d(2)]));
-        assert_eq!(for_two, of(b"token", Vec::from([d(2), d(1)])));
+        let for_two = of(b"token", &BTreeSet::from([d(1), d(2)]));
+        assert_eq!(for_two, of(b"token", &BTreeSet::from([d(2), d(1)])));
         let r = Reached { address: Zeroizing::default(), made_ms: 1_000, of: for_two };
         let renew = |wall, of| Reached::renew(Some(&r), wall, &of);
         assert_eq!(renew(1_000, for_two), Renew::No);
         assert_eq!(renew(999 + ADDRESS_MS, for_two), Renew::No);
         assert_eq!(renew(1_000 + ADDRESS_MS, for_two), Renew::Again);
         assert_eq!(renew(0, for_two), Renew::Again, "the clock went back");
-        assert_eq!(renew(1_000, of(b"token", Vec::from([d(1)]))), Renew::Voids);
-        assert_eq!(renew(1_000, of(b"other", Vec::from([d(1), d(2)]))), Renew::Voids);
+        assert_eq!(renew(1_000, of(b"token", &BTreeSet::from([d(1)]))), Renew::Voids);
+        assert_eq!(renew(1_000, of(b"other", &BTreeSet::from([d(1), d(2)]))), Renew::Voids);
         assert_eq!(Reached::renew(None, 1_000, &for_two), Renew::Voids);
     }
 }

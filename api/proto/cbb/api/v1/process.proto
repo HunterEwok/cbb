@@ -388,9 +388,11 @@ message ProcessState {
       string os = 2;
       // "stays" or "out".
       string outcome = 3;
-      // The main device in this copy of the group. Screens begin with it
-      // left out (leave_out), since most often it is the lost one.
+      // The main device in this copy of the group. It stays unless the person
+      // takes it out, so a screen names it: often it is the lost one.
       bool main = 4;
+      // This device, which stays.
+      bool me = 5;
     }
   }
 

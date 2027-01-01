@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 7995b82771bf -->
+<!-- source: df42c7c84fb7 -->
 # Kupitia intaneti
 
 Kwa yeyote anayetaka vifaa vyake viendelee kusawazisha nje ya mtandao wake wa karibu. Kwenye ukurasa huu, unawasha **Intaneti** kwenye vifaa vyako na unachagua seva ambako vinakutana.
@@ -93,7 +93,7 @@ Kifaa kipya kwa kawaida hujiunga kwenye mtandao wa karibu wa kifaa kikuu. Kinapo
 3. Kwenye kifaa kipya, fungua mwaliko:
 
    - **Simu:** chagua **Jiunge kwa mwaliko**, kisha changanua msimbo wake wa QR au bandika maandishi yake. Kwenye iPhone na Android unaweza pia kufungua faili yake.
-   - **Programu ya Mac na programu ya trei:** chagua **Jiunge kwa mwaliko** na ubandike maandishi yake.
+   - **Programu ya Mac na programu ya trei:** chagua **Jiunge kwa mwaliko** na ubandike maandishi yake. Programu ya Mac hufungua faili lake pia.
    - **Terminal:** endesha `sudo cbb pair -invite cbb.cbbinvite`.
 
    **Matokeo:** Kifaa kipya huonyesha alama ya ufunguo, makundi sita ya tarakimu tano.

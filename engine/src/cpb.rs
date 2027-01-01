@@ -57,6 +57,8 @@ mod orders;
 pub mod owner;
 mod posts;
 mod process;
+mod progress;
+mod reach;
 mod received;
 mod releases;
 mod running;
@@ -355,6 +357,7 @@ struct Inner {
     /// closes the notice.
     asks_each_time: Mutex<Option<String>>,
     offers: files::Offers,
+    progress: progress::Progress,
     releases: releases::Releases,
     processes: process::Processes,
     /// On the host, the new device that came by the code of an admin.
@@ -362,6 +365,7 @@ struct Inner {
     /// The mailbox of this device.
     mail: Mail,
     wakes: wakes::Wakes,
+    reach: reach::Reach,
     /// Held from a question to the place whether the connections go on until
     /// it is done, so that a later answer is never undone by an earlier one.
     linking: Mutex<()>,
@@ -439,6 +443,7 @@ impl Cpb {
             chip_keys: Mutex::default(),
             asks_each_time: Mutex::default(),
             offers: files::Offers::default(),
+            progress: progress::Progress::default(),
             releases: releases::Releases::default(),
             processes: process::Processes::default(),
             request: Mutex::default(),
@@ -446,6 +451,7 @@ impl Cpb {
             leaving: Mutex::default(),
             erasing: Mutex::default(),
             wakes: wakes::Wakes::default(),
+            reach: reach::Reach::default(),
             own: button::Own::default(),
             tiles: Mutex::default(),
             near: Mutex::default(),
@@ -505,7 +511,7 @@ impl Inner {
             *lock(&self.shelf) = Some(shelf.clone());
             *lock(&self.owner) = s.owner.take().map(Arc::new);
             s.parts.mail = self.mail.carrier(s.door.waker());
-            Running::start(s, about, shelf, Box::new(told), Box::new(broke))
+            Running::start(s, about, shelf, self.looks(), Box::new(told), Box::new(broke))
         });
         let running = running.unwrap_or_else(|e| {
             let line = cbb_core::said!("the group did not start: {}: {} ({})", e.code, e.message, e.details);
@@ -515,6 +521,16 @@ impl Inner {
         });
         *lock(&self.group) = Some(Arc::new(running));
         self.greet();
+    }
+
+    /// What the group's thread does between two things that happen.
+    fn looks(self: &Arc<Self>) -> running::Looks {
+        let engine = Arc::downgrade(self);
+        Box::new(move |m, now| {
+            let inner = engine.upgrade()?;
+            let again = [inner.tells_progress(m, now), inner.looks_reached(m, now)];
+            again.into_iter().flatten().min()
+        })
     }
 
     /// What a group that runs from now on is told and asked first.
@@ -543,6 +559,8 @@ impl Inner {
             self.way(Lan::close);
             self.no_away();
             g.stop();
+            self.no_progress();
+            self.reach.ends();
             self.count();
         }
     }
@@ -664,6 +682,8 @@ impl Inner {
         self.way(Lan::close);
         self.offers.close();
         group.stop();
+        self.no_progress();
+        self.reach.ends();
         drop(group);
         self.mail.over();
         let gone = self.place.forget_group(over);
@@ -759,6 +779,10 @@ impl Inner {
         self.place.moved();
         self.mail.moved();
         self.way(Lan::moved);
+        self.reach.moved();
+        if let Ok(group) = self.group() {
+            group.wake();
+        }
     }
 
     /// Wakes those who wait for something in the group.
@@ -796,6 +820,8 @@ impl Inner {
         (self.setup.log)(&cbb_core::said!("the group stopped: {}: {} ({})", e.code, e.message, e.details));
         self.way(Lan::close);
         self.no_away();
+        self.no_progress();
+        self.reach.ends();
         self.lets_nobody_in(e);
         self.emit(E::EngineBug(e.clone()));
         self.poke();
@@ -998,7 +1024,7 @@ impl Engine for Cpb {
                 s.group()?;
                 self.clip(op)
             }
-            Op::ClipFiles(_) => Ok(R::ClipFiles(api::ClipFilesResult { files: self.files() })),
+            Op::ClipFiles(_) => Ok(R::ClipFiles(api::ClipFilesResult { files: self.files(), moving: self.moving() })),
             Op::ClipFilesTook(f) => {
                 self.files_took(&f.id)?;
                 done()
@@ -1086,9 +1112,9 @@ impl Engine for Cpb {
                 let wait = Duration::from_millis(w.timeout_ms.into());
                 Ok(R::HostWait(api::HostWaitResult { connected: s.connected(wait)? }))
             }
-            Op::HostPushFace(_) | Op::HostPushSend(_) | Op::HostPushRenewals(_) | Op::HostPushOpening(_) => {
-                s.group()?;
-                Err(not_written("pushes of a group"))
+            Op::HostPush(p) => {
+                s.reached_by(p)?;
+                done()
             }
             Op::HostAttestEvidence(_) | Op::HostAttestStatus(_) | Op::HostAttestVerify(_) => {
                 s.group()?;
@@ -1281,7 +1307,7 @@ impl Cpb {
             if p.file.is_empty() { media.write(&p.data)? } else { media.file(p.file.as_ref())? }
         }
         if !m.device.is_empty() {
-            return self.send_files(&m.device, media).map(|()| None);
+            return self.send_files(&m.device, media, |_| ()).map(|()| None);
         }
         self.copy_media(m.text, media, true)?.went()
     }

@@ -1,0 +1,1395 @@
+{
+  "comment": "SF, the device for files that another app shared. Written as Protobuf's JSON (docs/screens.md, \"Examples\").",
+  "secrets": [],
+  "begins": {},
+  "examples": [
+    {
+      "name": "files from another app go to the Mac",
+      "rows": [
+        "SF1",
+        "SF2"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": [
+                    {
+                      "actions": [
+                        {
+                          "action": "send_files",
+                          "allowed": true
+                        }
+                      ],
+                      "device": "AgICAg=="
+                    },
+                    {
+                      "actions": [
+                        {
+                          "action": "send_files",
+                          "why": "offline"
+                        }
+                      ],
+                      "device": "AwMDAw=="
+                    },
+                    {
+                      "actions": [
+                        {
+                          "action": "send_files",
+                          "why": "off"
+                        }
+                      ],
+                      "device": "BAQEBA=="
+                    }
+                  ]
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "name": "Mac",
+                    "online": true
+                  },
+                  {
+                    "displayName": "iPad in the kitchen",
+                    "id": "AwMDAw==",
+                    "name": "ipad"
+                  },
+                  {
+                    "id": "BAQEBA==",
+                    "name": "Old PC",
+                    "online": true
+                  }
+                ],
+                "group": {
+                  "role": "ADMIN",
+                  "root": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  }
+                },
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "FL"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "clipFiles": {},
+              "id": "1"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {},
+            "name": "FL",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "clipFiles": {},
+              "id": "1"
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "files": {
+                "lot": "lot-5",
+                "parts": [
+                  {
+                    "file": "/outbox/lot-1/book.pdf",
+                    "path": "book.pdf",
+                    "size": "5200000"
+                  },
+                  {
+                    "dir": true,
+                    "path": "trip"
+                  },
+                  {
+                    "file": "/outbox/lot-2/trip/a.jpg",
+                    "path": "trip/a.jpg",
+                    "size": "900000"
+                  },
+                  {
+                    "file": "/outbox/lot-2/trip/b.jpg",
+                    "path": "trip/b.jpg",
+                    "size": "1100000"
+                  }
+                ]
+              },
+              "screen": "SF"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "SF2"
+              }
+            ],
+            "name": "SF",
+            "send": {
+              "devices": [
+                {
+                  "can": true,
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  }
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "iPad in the kitchen"
+                  },
+                  "why": "offline"
+                }
+              ],
+              "lot": "lot-5",
+              "step": "CHOOSE",
+              "sum": {
+                "files": 3,
+                "names": [
+                  "book.pdf",
+                  "trip"
+                ],
+                "size": "7200000"
+              }
+            },
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "SF2",
+              "device": {
+                "device": "AgICAg=="
+              },
+              "screen": "SF",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "clipSendMedia": {
+                "device": "AgICAg==",
+                "parts": [
+                  {
+                    "file": "/outbox/lot-1/book.pdf",
+                    "path": "book.pdf",
+                    "size": "5200000"
+                  },
+                  {
+                    "dir": true,
+                    "path": "trip"
+                  },
+                  {
+                    "file": "/outbox/lot-2/trip/a.jpg",
+                    "path": "trip/a.jpg",
+                    "size": "900000"
+                  },
+                  {
+                    "file": "/outbox/lot-2/trip/b.jpg",
+                    "path": "trip/b.jpg",
+                    "size": "1100000"
+                  }
+                ]
+              },
+              "id": "2"
+            }
+          ],
+          "screen": {
+            "name": "SF",
+            "send": {
+              "lot": "lot-5",
+              "step": "GOES",
+              "sum": {
+                "files": 3,
+                "names": [
+                  "book.pdf",
+                  "trip"
+                ],
+                "size": "7200000"
+              }
+            },
+            "version": "2"
+          },
+          "also": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "going": [
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "lot": "lot-5",
+                  "number": "1",
+                  "sum": {
+                    "files": 3,
+                    "names": [
+                      "book.pdf",
+                      "trip"
+                    ],
+                    "size": "7200000"
+                  }
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "2"
+          }
+        },
+        {
+          "in": {
+            "close": {
+              "screen": "SF"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "clipSendMedia": {},
+              "id": "2"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {},
+            "name": "FL",
+            "version": "3"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the files are not sent after all",
+      "rows": [
+        "SF1"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": [
+                    {
+                      "actions": [
+                        {
+                          "action": "send_files",
+                          "allowed": true
+                        }
+                      ],
+                      "device": "AgICAg=="
+                    },
+                    {
+                      "actions": [
+                        {
+                          "action": "send_files",
+                          "why": "offline"
+                        }
+                      ],
+                      "device": "AwMDAw=="
+                    },
+                    {
+                      "actions": [
+                        {
+                          "action": "send_files",
+                          "why": "off"
+                        }
+                      ],
+                      "device": "BAQEBA=="
+                    }
+                  ]
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "name": "Mac",
+                    "online": true
+                  },
+                  {
+                    "displayName": "iPad in the kitchen",
+                    "id": "AwMDAw==",
+                    "name": "ipad"
+                  },
+                  {
+                    "id": "BAQEBA==",
+                    "name": "Old PC",
+                    "online": true
+                  }
+                ],
+                "group": {
+                  "role": "ADMIN",
+                  "root": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  }
+                },
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "files": {
+                "lot": "lot-5",
+                "parts": [
+                  {
+                    "file": "/outbox/lot-1/book.pdf",
+                    "path": "book.pdf",
+                    "size": "5200000"
+                  },
+                  {
+                    "dir": true,
+                    "path": "trip"
+                  },
+                  {
+                    "file": "/outbox/lot-2/trip/a.jpg",
+                    "path": "trip/a.jpg",
+                    "size": "900000"
+                  },
+                  {
+                    "file": "/outbox/lot-2/trip/b.jpg",
+                    "path": "trip/b.jpg",
+                    "size": "1100000"
+                  }
+                ]
+              },
+              "screen": "SF"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "SF2"
+              }
+            ],
+            "name": "SF",
+            "send": {
+              "devices": [
+                {
+                  "can": true,
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  }
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "iPad in the kitchen"
+                  },
+                  "why": "offline"
+                }
+              ],
+              "lot": "lot-5",
+              "step": "CHOOSE",
+              "sum": {
+                "files": 3,
+                "names": [
+                  "book.pdf",
+                  "trip"
+                ],
+                "size": "7200000"
+              }
+            },
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "close": {
+              "screen": "SF"
+            }
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "SF2",
+              "device": {
+                "device": "AgICAg=="
+              },
+              "screen": "SF",
+              "version": "1"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "a device comes online, and goes",
+      "rows": [
+        "SF4"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": [
+                    {
+                      "actions": [
+                        {
+                          "action": "send_files",
+                          "allowed": true
+                        }
+                      ],
+                      "device": "AgICAg=="
+                    },
+                    {
+                      "actions": [
+                        {
+                          "action": "send_files",
+                          "why": "offline"
+                        }
+                      ],
+                      "device": "AwMDAw=="
+                    },
+                    {
+                      "actions": [
+                        {
+                          "action": "send_files",
+                          "why": "off"
+                        }
+                      ],
+                      "device": "BAQEBA=="
+                    }
+                  ]
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "name": "Mac",
+                    "online": true
+                  },
+                  {
+                    "displayName": "iPad in the kitchen",
+                    "id": "AwMDAw==",
+                    "name": "ipad"
+                  },
+                  {
+                    "id": "BAQEBA==",
+                    "name": "Old PC",
+                    "online": true
+                  }
+                ],
+                "group": {
+                  "role": "ADMIN",
+                  "root": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  }
+                },
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "files": {
+                "lot": "lot-5",
+                "parts": [
+                  {
+                    "file": "/outbox/lot-1/book.pdf",
+                    "path": "book.pdf",
+                    "size": "5200000"
+                  },
+                  {
+                    "dir": true,
+                    "path": "trip"
+                  },
+                  {
+                    "file": "/outbox/lot-2/trip/a.jpg",
+                    "path": "trip/a.jpg",
+                    "size": "900000"
+                  },
+                  {
+                    "file": "/outbox/lot-2/trip/b.jpg",
+                    "path": "trip/b.jpg",
+                    "size": "1100000"
+                  }
+                ]
+              },
+              "screen": "SF"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "SF2"
+              }
+            ],
+            "name": "SF",
+            "send": {
+              "devices": [
+                {
+                  "can": true,
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  }
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "iPad in the kitchen"
+                  },
+                  "why": "offline"
+                }
+              ],
+              "lot": "lot-5",
+              "step": "CHOOSE",
+              "sum": {
+                "files": 3,
+                "names": [
+                  "book.pdf",
+                  "trip"
+                ],
+                "size": "7200000"
+              }
+            },
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "SF2",
+              "device": {
+                "device": "AwMDAw=="
+              },
+              "screen": "SF",
+              "version": "1"
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": [
+                    {
+                      "actions": [
+                        {
+                          "action": "send_files",
+                          "allowed": true
+                        }
+                      ],
+                      "device": "AgICAg=="
+                    },
+                    {
+                      "actions": [
+                        {
+                          "action": "send_files",
+                          "allowed": true
+                        }
+                      ],
+                      "device": "AwMDAw=="
+                    },
+                    {
+                      "actions": [
+                        {
+                          "action": "send_files",
+                          "why": "off"
+                        }
+                      ],
+                      "device": "BAQEBA=="
+                    }
+                  ]
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "name": "Mac",
+                    "online": true
+                  },
+                  {
+                    "displayName": "iPad in the kitchen",
+                    "id": "AwMDAw==",
+                    "name": "ipad"
+                  },
+                  {
+                    "id": "BAQEBA==",
+                    "name": "Old PC",
+                    "online": true
+                  }
+                ],
+                "group": {
+                  "role": "ADMIN",
+                  "root": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  }
+                },
+                "revision": "2"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "SF2"
+              }
+            ],
+            "name": "SF",
+            "send": {
+              "devices": [
+                {
+                  "can": true,
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  }
+                },
+                {
+                  "can": true,
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "iPad in the kitchen"
+                  }
+                }
+              ],
+              "lot": "lot-5",
+              "step": "CHOOSE",
+              "sum": {
+                "files": 3,
+                "names": [
+                  "book.pdf",
+                  "trip"
+                ],
+                "size": "7200000"
+              }
+            },
+            "version": "2"
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": [
+                    {
+                      "actions": [
+                        {
+                          "action": "send_files",
+                          "allowed": true
+                        }
+                      ],
+                      "device": "AgICAg=="
+                    },
+                    {
+                      "actions": [
+                        {
+                          "action": "send_files",
+                          "why": "waiting"
+                        }
+                      ],
+                      "device": "AwMDAw=="
+                    },
+                    {
+                      "actions": [
+                        {
+                          "action": "send_files",
+                          "why": "off"
+                        }
+                      ],
+                      "device": "BAQEBA=="
+                    }
+                  ]
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "name": "Mac",
+                    "online": true
+                  },
+                  {
+                    "displayName": "iPad in the kitchen",
+                    "id": "AwMDAw==",
+                    "name": "ipad"
+                  },
+                  {
+                    "id": "BAQEBA==",
+                    "name": "Old PC",
+                    "online": true
+                  }
+                ],
+                "group": {
+                  "role": "ADMIN",
+                  "root": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  }
+                },
+                "revision": "3"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "SF2"
+              }
+            ],
+            "name": "SF",
+            "send": {
+              "devices": [
+                {
+                  "can": true,
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  }
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "iPad in the kitchen"
+                  },
+                  "why": "waiting"
+                }
+              ],
+              "lot": "lot-5",
+              "step": "CHOOSE",
+              "sum": {
+                "files": 3,
+                "names": [
+                  "book.pdf",
+                  "trip"
+                ],
+                "size": "7200000"
+              }
+            },
+            "version": "3"
+          }
+        }
+      ]
+    },
+    {
+      "name": "no device takes files",
+      "rows": [
+        "SF4"
+      ],
+      "steps": [
+        {
+          "in": {
+            "open": {
+              "files": {
+                "lot": "lot-5",
+                "parts": [
+                  {
+                    "file": "/outbox/lot-1/book.pdf",
+                    "path": "book.pdf",
+                    "size": "5200000"
+                  },
+                  {
+                    "dir": true,
+                    "path": "trip"
+                  },
+                  {
+                    "file": "/outbox/lot-2/trip/a.jpg",
+                    "path": "trip/a.jpg",
+                    "size": "900000"
+                  },
+                  {
+                    "file": "/outbox/lot-2/trip/b.jpg",
+                    "path": "trip/b.jpg",
+                    "size": "1100000"
+                  }
+                ]
+              },
+              "screen": "SF"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "name": "SF2"
+              }
+            ],
+            "name": "SF",
+            "send": {
+              "lot": "lot-5",
+              "step": "CHOOSE",
+              "sum": {
+                "files": 3,
+                "names": [
+                  "book.pdf",
+                  "trip"
+                ],
+                "size": "7200000"
+              }
+            },
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "SF2",
+              "device": {
+                "device": "AgICAg=="
+              },
+              "screen": "SF",
+              "version": "1"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "without FL, which opens by itself",
+      "rows": [
+        "SF2"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": [
+                    {
+                      "actions": [
+                        {
+                          "action": "send_files",
+                          "allowed": true
+                        }
+                      ],
+                      "device": "AgICAg=="
+                    },
+                    {
+                      "actions": [
+                        {
+                          "action": "send_files",
+                          "why": "offline"
+                        }
+                      ],
+                      "device": "AwMDAw=="
+                    },
+                    {
+                      "actions": [
+                        {
+                          "action": "send_files",
+                          "why": "off"
+                        }
+                      ],
+                      "device": "BAQEBA=="
+                    }
+                  ]
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "name": "Mac",
+                    "online": true
+                  },
+                  {
+                    "displayName": "iPad in the kitchen",
+                    "id": "AwMDAw==",
+                    "name": "ipad"
+                  },
+                  {
+                    "id": "BAQEBA==",
+                    "name": "Old PC",
+                    "online": true
+                  }
+                ],
+                "group": {
+                  "role": "ADMIN",
+                  "root": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  }
+                },
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "files": {
+                "lot": "lot-5",
+                "parts": [
+                  {
+                    "file": "/outbox/lot-1/book.pdf",
+                    "path": "book.pdf",
+                    "size": "5200000"
+                  },
+                  {
+                    "dir": true,
+                    "path": "trip"
+                  },
+                  {
+                    "file": "/outbox/lot-2/trip/a.jpg",
+                    "path": "trip/a.jpg",
+                    "size": "900000"
+                  },
+                  {
+                    "file": "/outbox/lot-2/trip/b.jpg",
+                    "path": "trip/b.jpg",
+                    "size": "1100000"
+                  }
+                ]
+              },
+              "screen": "SF"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "SF2"
+              }
+            ],
+            "name": "SF",
+            "send": {
+              "devices": [
+                {
+                  "can": true,
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  }
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "iPad in the kitchen"
+                  },
+                  "why": "offline"
+                }
+              ],
+              "lot": "lot-5",
+              "step": "CHOOSE",
+              "sum": {
+                "files": 3,
+                "names": [
+                  "book.pdf",
+                  "trip"
+                ],
+                "size": "7200000"
+              }
+            },
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "SF2",
+              "device": {
+                "device": "AgICAg=="
+              },
+              "screen": "SF",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "clipFiles": {},
+              "id": "1"
+            },
+            {
+              "api": 1,
+              "clipSendMedia": {
+                "device": "AgICAg==",
+                "parts": [
+                  {
+                    "file": "/outbox/lot-1/book.pdf",
+                    "path": "book.pdf",
+                    "size": "5200000"
+                  },
+                  {
+                    "dir": true,
+                    "path": "trip"
+                  },
+                  {
+                    "file": "/outbox/lot-2/trip/a.jpg",
+                    "path": "trip/a.jpg",
+                    "size": "900000"
+                  },
+                  {
+                    "file": "/outbox/lot-2/trip/b.jpg",
+                    "path": "trip/b.jpg",
+                    "size": "1100000"
+                  }
+                ]
+              },
+              "id": "2"
+            }
+          ],
+          "screen": {
+            "name": "SF",
+            "send": {
+              "lot": "lot-5",
+              "step": "GOES",
+              "sum": {
+                "files": 3,
+                "names": [
+                  "book.pdf",
+                  "trip"
+                ],
+                "size": "7200000"
+              }
+            },
+            "version": "2"
+          },
+          "also": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "going": [
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "lot": "lot-5",
+                  "number": "1",
+                  "sum": {
+                    "files": 3,
+                    "names": [
+                      "book.pdf",
+                      "trip"
+                    ],
+                    "size": "7200000"
+                  }
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "1"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the engine goes and comes back",
+      "rows": [
+        "SF2"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": [
+                    {
+                      "actions": [
+                        {
+                          "action": "send_files",
+                          "allowed": true
+                        }
+                      ],
+                      "device": "AgICAg=="
+                    },
+                    {
+                      "actions": [
+                        {
+                          "action": "send_files",
+                          "why": "offline"
+                        }
+                      ],
+                      "device": "AwMDAw=="
+                    },
+                    {
+                      "actions": [
+                        {
+                          "action": "send_files",
+                          "why": "off"
+                        }
+                      ],
+                      "device": "BAQEBA=="
+                    }
+                  ]
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "name": "Mac",
+                    "online": true
+                  },
+                  {
+                    "displayName": "iPad in the kitchen",
+                    "id": "AwMDAw==",
+                    "name": "ipad"
+                  },
+                  {
+                    "id": "BAQEBA==",
+                    "name": "Old PC",
+                    "online": true
+                  }
+                ],
+                "group": {
+                  "role": "ADMIN",
+                  "root": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  }
+                },
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "files": {
+                "lot": "lot-5",
+                "parts": [
+                  {
+                    "file": "/outbox/lot-1/book.pdf",
+                    "path": "book.pdf",
+                    "size": "5200000"
+                  },
+                  {
+                    "dir": true,
+                    "path": "trip"
+                  },
+                  {
+                    "file": "/outbox/lot-2/trip/a.jpg",
+                    "path": "trip/a.jpg",
+                    "size": "900000"
+                  },
+                  {
+                    "file": "/outbox/lot-2/trip/b.jpg",
+                    "path": "trip/b.jpg",
+                    "size": "1100000"
+                  }
+                ]
+              },
+              "screen": "SF"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "SF2"
+              }
+            ],
+            "name": "SF",
+            "send": {
+              "devices": [
+                {
+                  "can": true,
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  }
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "iPad in the kitchen"
+                  },
+                  "why": "offline"
+                }
+              ],
+              "lot": "lot-5",
+              "step": "CHOOSE",
+              "sum": {
+                "files": 3,
+                "names": [
+                  "book.pdf",
+                  "trip"
+                ],
+                "size": "7200000"
+              }
+            },
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "engineGone": {}
+          },
+          "screen": {
+            "buttons": [
+              {
+                "name": "SF2"
+              }
+            ],
+            "name": "SF",
+            "send": {
+              "devices": [
+                {
+                  "can": true,
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  }
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "iPad in the kitchen"
+                  },
+                  "why": "offline"
+                }
+              ],
+              "lot": "lot-5",
+              "step": "CHOOSE",
+              "sum": {
+                "files": 3,
+                "names": [
+                  "book.pdf",
+                  "trip"
+                ],
+                "size": "7200000"
+              }
+            },
+            "version": "2",
+            "wait": {
+              "what": "ENGINE"
+            }
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "SF2",
+              "device": {
+                "device": "AgICAg=="
+              },
+              "screen": "SF",
+              "version": "2"
+            }
+          }
+        },
+        {
+          "in": {
+            "engineBack": {}
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "SF2"
+              }
+            ],
+            "name": "SF",
+            "send": {
+              "devices": [
+                {
+                  "can": true,
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  }
+                },
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "iPad in the kitchen"
+                  },
+                  "why": "offline"
+                }
+              ],
+              "lot": "lot-5",
+              "step": "CHOOSE",
+              "sum": {
+                "files": 3,
+                "names": [
+                  "book.pdf",
+                  "trip"
+                ],
+                "size": "7200000"
+              }
+            },
+            "version": "3"
+          }
+        }
+      ]
+    }
+  ]
+}

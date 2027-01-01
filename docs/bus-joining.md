@@ -273,9 +273,9 @@ A device that asks is no device of the group: no list has it, and nothing is sai
 
 ## Not built
 
-- The screens of the apps for a code that an admin carries. Until then they offer **Add a device** on the host
-  alone and pass over the notice `asks_to_join`: on a phone that is the host nobody can answer the question, and it
-  runs out.
+- The screens for a code that an admin carries on Android, HarmonyOS, Aurora OS and in the window on Linux and
+  Windows. They offer **Add a device** on the host alone and pass over the notice `asks_to_join`: on an Android phone that is
+  the host nobody can answer the question, and it runs out. The iPhone, iPad and Mac apps have them.
 - The other direction: a new device with the only camera scans the code of the host from the screen of an
   admin.
 

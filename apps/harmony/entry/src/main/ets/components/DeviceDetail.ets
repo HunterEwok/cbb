@@ -16,14 +16,9 @@ import { Device as DeviceInfo } from '../model/Member';
 
 import { BusyLine, ErrorText, NORMAL_BUTTON, PageTitle } from './Common';
 
-// Members take remote pastes; the phones take none in 0.6.
-export function takesPastes(d: DeviceInfo): boolean {
-  return d.role === 'member';
-}
-
-// Whether an admin muted the device, as its hello says while it is connected.
-export function isMuted(d: DeviceInfo): boolean {
-  return app.member.mutedPeers.indexOf(d.id) >= 0;
+// Whether the engine lets this phone take the action on the device now.
+export function may(d: DeviceInfo, action: string): boolean {
+  return app.member.running && d.self !== true && (d.may ?? []).includes(action);
 }
 
 // A device is muted for the whole group, for a time or until it is
@@ -60,9 +55,9 @@ export struct DeviceDetail {
     return app.member.devices.find((d: DeviceInfo) => d.id === this.deviceId);
   }
 
-  // Whether this phone may act on the device: an admin, not on itself.
+  // Whether this phone may act on the device: on any but itself.
   acts(d: DeviceInfo): boolean {
-    return app.isAdmin() && app.member.running && d.self !== true;
+    return app.member.running && d.self !== true;
   }
 
   confirm(message: string, button: string, yes: () => void): void {
@@ -160,42 +155,41 @@ export struct DeviceDetail {
 
           if (this.acts(this.device() as DeviceInfo)) {
             Column({ space: 8 }) {
-              if (((this.device() as DeviceInfo).may ?? []).includes('rename')) {
+              if (may(this.device() as DeviceInfo, 'rename')) {
                 this.action(t('device_rename'), false, () => {
                   this.name = (this.device() as DeviceInfo).name;
                   this.renaming = true;
                 })
               }
-              if (takesPastes(this.device() as DeviceInfo)) {
+              if (may(this.device() as DeviceInfo, 'paste')) {
                 this.action(t('paste_on_it'), false, () => {
                   router.pushUrl({ url: 'pages/Paste', params: { 'device': this.deviceId } });
                 })
               }
-              if (((this.device() as DeviceInfo).may ?? []).includes('make_admin')) {
+              if (may(this.device() as DeviceInfo, 'make_admin')) {
                 this.action(t('device_make_admin'), false, () => {
                   this.confirm(adminAsk(this.device() as DeviceInfo), t('device_make_admin'), () => {
                     app.manage('make_admin', this.deviceId);
                   });
                 })
               }
-              if (((this.device() as DeviceInfo).may ?? []).includes('take_admin')) {
+              if (may(this.device() as DeviceInfo, 'take_admin')) {
                 this.action(t('device_take_admin'), true, () => {
                   this.confirm(t('device_take_admin_confirm'), t('device_take_admin'), () => {
                     app.manage('take_admin', this.deviceId);
                   });
                 })
               }
-              // Unmute for a muted device, Mute for a connected one.
-              if (isMuted(this.device() as DeviceInfo)) {
+              if (may(this.device() as DeviceInfo, 'unmute')) {
                 this.action(t('device_unmute'), false, () => {
                   app.manage('unmute', this.deviceId);
                 })
-              } else if ((this.device() as DeviceInfo).online === true) {
+              } else if (may(this.device() as DeviceInfo, 'mute')) {
                 this.action(t('device_mute'), false, () => {
                   muteMenu(this.getUIContext(), this.deviceId);
                 })
               }
-              if (((this.device() as DeviceInfo).may ?? []).includes('remove')) {
+              if (may(this.device() as DeviceInfo, 'remove')) {
                 this.action(t('device_remove'), true, () => {
                   const d = this.device() as DeviceInfo;
                   this.confirm(app.isRoot() ? t('device_remove_confirm_final') : t('device_remove_confirm'),

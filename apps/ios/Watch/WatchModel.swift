@@ -707,7 +707,8 @@ final class WatchModel: NSObject, ObservableObject {
 
 #if DEBUG
 extension WatchModel {
-    /// The phone's -showcase group as the watch lists it.
+    /// The phone's -showcase group as the watch lists it, in the state of
+    /// the connection mark that -showcaseConnection names.
     static var showcase: WatchState {
         var s = WatchState()
         s.hasGroup = true
@@ -722,8 +723,10 @@ extension WatchModel {
             .init(id: "deck", name: "steamdeck", symbol: "gamecontroller", online: false, role: "admin"),
             .init(id: "pi", name: "pi4", symbol: "cpu", online: true),
         ]
-        s.away = .connected
-        s.sync = true
+        let connection = UserDefaults.standard.string(forKey: "showcaseConnection").flatMap(Connection.init) ?? .good
+        s.away = connection == .local ? .off : .connected
+        s.sync = connection != .off
+        s.why = connection == .trouble ? [WhyReason(code: "clock_off", level: "warn")] : []
         return s
     }
 }

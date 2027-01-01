@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 45865bc5bb6d -->
+<!-- source: 63e7fde1f978 -->
 # Pegado remoto
 
 Para cualquiera que quiera pegar texto, imágenes o archivos desde un teléfono u otro ordenador directamente en la app activa de un ordenador —por ejemplo, una contraseña en un campo de inicio de sesión, un comando en una terminal o una captura de pantalla en un chat.
@@ -57,7 +57,7 @@ cbb paste -on DEVICE -copy                          # paste this computer's imag
 
 **Resultado:** El comando imprime `Pasted on DEVICE.` cuando el destino acepta y entrega el pegado, o informa del motivo exacto por el que el destino lo rechazó.
 
-### Desde el dispositivo principal o un teléfono administrador
+### Desde un teléfono
 
 1. Abre **CBB**, toca el ordenador de destino en **Inicio** y toca **Pegar en él…**.
 2. Elige qué enviar:

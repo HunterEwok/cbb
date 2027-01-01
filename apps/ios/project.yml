@@ -58,6 +58,11 @@ targets:
       - Shared
     dependencies:
       - package: CBBKit
+        product: CBBKit
+      # The shared logic of the screens (docs/screens.md). Its C functions are
+      # in the kit's library.
+      - package: CBBKit
+        product: CBBScreens
       # Share and the text selection menu's Share (docs/apps.md).
       - target: ShareExtension
       # Opens a push body while the app is closed.
@@ -109,7 +114,7 @@ targets:
         NSCameraUsageDescription: CBB scans the QR code a computer shows, to add it to your group.
         NSFaceIDUsageDescription: CBB asks for Face ID before it signs with your group's key, to add or remove a device.
         # A received image or video goes to Photos (App/Gallery.swift), which the app never reads.
-        NSPhotoLibraryAddUsageDescription: CBB adds an image or video your computer sent to Photos.
+        NSPhotoLibraryAddUsageDescription: CBB saves images and videos from your other devices to Photos.
         # The recovery key on a YubiKey (App/YubiKeyNfc.swift): Core NFC selects its PIV application.
         NFCReaderUsageDescription: CBB puts your group's recovery key on a YubiKey, and restores the group with it.
         com.apple.developer.nfc.readersession.iso7816.select-identifiers: [A000000308]
@@ -146,6 +151,7 @@ targets:
       - ShareExtension
       - Shared/Shared.swift
       - Shared/Images.swift
+      - Shared/HandedFiles.swift
     dependencies:
       - package: CBBKit
     info:
@@ -165,8 +171,9 @@ targets:
             NSExtensionActivationRule:
               NSExtensionActivationSupportsText: true
               NSExtensionActivationSupportsWebURLWithMaxCount: 1
-              NSExtensionActivationSupportsImageWithMaxCount: 10
-              NSExtensionActivationSupportsFileWithMaxCount: 10
+              NSExtensionActivationSupportsImageWithMaxCount: 100
+              NSExtensionActivationSupportsMovieWithMaxCount: 100
+              NSExtensionActivationSupportsFileWithMaxCount: 100
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(CBB_BUNDLE_ID).share
@@ -314,6 +321,11 @@ schemes:
       targets:
         CBB: all
     test:
+      # The unit tests run inside the app: it asks for no passcode there and
+      # leaves no Live Activity behind, which starts the app again later.
+      commandLineArguments:
+        "-noEntry": true
+        "-noIsland": true
       targets:
         - CBBTests
         - CBBUITests

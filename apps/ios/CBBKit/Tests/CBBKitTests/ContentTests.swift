@@ -18,7 +18,7 @@ final class ContentTests: XCTestCase {
             XCTAssertEqual(got, want, given)
             XCTAssertTrue(Media.checkName(got), got)
         }
-        XCTAssertEqual(Content.names(["a.txt", "A.txt", "a.txt", "CON", ".x", "a/b"]), ["a.txt", "A (2).txt", "a (3).txt", "CON_", ".x", "a_b"])
+        XCTAssertEqual(Media.names(["a.txt", "A.txt", "a.txt", "CON", ".x", "a/b"]), ["a.txt", "A (2).txt", "a (3).txt", "CON_", ".x", "a_b"])
     }
 
     /// testdata/interop/media-names.json, as Go's TestNameVectors writes
@@ -49,7 +49,7 @@ final class ContentTests: XCTestCase {
         XCTAssertEqual(picture.data, Data([1, 2]))
         XCTAssertTrue(picture.path.isEmpty)
         let files = Cbb_Api_V1_MediaPart.files([("a.txt", Data([1])), ("A.txt", Data([2]))])
-        XCTAssertEqual(files.map(\.path), Content.names(["a.txt", "A.txt"]))
+        XCTAssertEqual(files.map(\.path), Media.names(["a.txt", "A.txt"]))
         XCTAssertEqual(files.map(\.data), [Data([1]), Data([2])])
         XCTAssertNotEqual(files[0].path.lowercased(), files[1].path.lowercased())
     }

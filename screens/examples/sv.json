@@ -1,0 +1,1308 @@
+{
+  "comment": "SV, the server of the group. Written as Protobuf's JSON (docs/screens.md, \"Examples\").",
+  "secrets": [
+    "winter-harbour-51",
+    "cbb://server?addr=relay.example%3A8443&path=winter-harbour-51",
+    "https://relay.example",
+    "cbb://server?path=winter-harbour-51",
+    "cbb://server?addr=%zz",
+    "cbb://server?addr=relay.example&path="
+  ],
+  "begins": {},
+  "examples": [
+    {
+      "name": "the group goes to a server of its own and back",
+      "rows": [
+        "SV2",
+        "SV3",
+        "SV4",
+        "SV5"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "cbb.tools:443",
+                    "project": true
+                  }
+                },
+                "revision": "1",
+                "standing": {}
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "SV"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "SV2"
+              }
+            ],
+            "name": "SV",
+            "server": {
+              "main": true,
+              "server": {
+                "connected": true,
+                "endpoint": "cbb.tools:443",
+                "project": true
+              }
+            },
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "SV2",
+              "code": "cbb://server?addr=relay.example%3A8443&path=winter-harbour-51",
+              "screen": "SV",
+              "version": "1"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "confirm": true,
+                "name": "SV4"
+              },
+              {
+                "can": true,
+                "name": "SV5"
+              }
+            ],
+            "name": "SV",
+            "server": {
+              "main": true,
+              "next": {
+                "address": "relay.example:8443"
+              },
+              "server": {
+                "connected": true,
+                "endpoint": "cbb.tools:443",
+                "project": true
+              }
+            },
+            "version": "2"
+          },
+          "keeps": [
+            "winter-harbour-51",
+            "cbb://server?addr=relay.example%3A8443&path=winter-harbour-51"
+          ]
+        },
+        {
+          "in": {
+            "press": {
+              "button": "SV5",
+              "screen": "SV",
+              "version": "2"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "SV2"
+              }
+            ],
+            "name": "SV",
+            "server": {
+              "main": true,
+              "server": {
+                "connected": true,
+                "endpoint": "cbb.tools:443",
+                "project": true
+              }
+            },
+            "version": "3"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "SV2",
+              "code": "cbb://server?addr=relay.example%3A8443&path=winter-harbour-51",
+              "screen": "SV",
+              "version": "3"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "confirm": true,
+                "name": "SV4"
+              },
+              {
+                "can": true,
+                "name": "SV5"
+              }
+            ],
+            "name": "SV",
+            "server": {
+              "main": true,
+              "next": {
+                "address": "relay.example:8443"
+              },
+              "server": {
+                "connected": true,
+                "endpoint": "cbb.tools:443",
+                "project": true
+              }
+            },
+            "version": "4"
+          },
+          "keeps": [
+            "winter-harbour-51",
+            "cbb://server?addr=relay.example%3A8443&path=winter-harbour-51"
+          ]
+        },
+        {
+          "in": {
+            "press": {
+              "button": "SV4",
+              "screen": "SV",
+              "version": "4"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "awayServer": {
+                "consent": true,
+                "link": "cbb://server?addr=relay.example%3A8443&path=winter-harbour-51"
+              },
+              "id": "1"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "SV4"
+              },
+              {
+                "name": "SV5"
+              }
+            ],
+            "name": "SV",
+            "server": {
+              "main": true,
+              "next": {
+                "address": "relay.example:8443"
+              },
+              "server": {
+                "connected": true,
+                "endpoint": "cbb.tools:443",
+                "project": true
+              }
+            },
+            "version": "5",
+            "wait": {
+              "what": "SERVER"
+            }
+          },
+          "keeps": [
+            "winter-harbour-51",
+            "cbb://server?addr=relay.example%3A8443&path=winter-harbour-51"
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "server/unreachable",
+                "kind": "REFUSED",
+                "message": "The server does not answer."
+              },
+              "id": "1"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "confirm": true,
+                "name": "SV4"
+              },
+              {
+                "can": true,
+                "name": "SV5"
+              }
+            ],
+            "name": "SV",
+            "problem": {
+              "code": "server/unreachable",
+              "kind": "REFUSED",
+              "message": "The server does not answer."
+            },
+            "server": {
+              "main": true,
+              "next": {
+                "address": "relay.example:8443"
+              },
+              "server": {
+                "connected": true,
+                "endpoint": "cbb.tools:443",
+                "project": true
+              }
+            },
+            "version": "6"
+          },
+          "keeps": [
+            "winter-harbour-51",
+            "cbb://server?addr=relay.example%3A8443&path=winter-harbour-51"
+          ]
+        },
+        {
+          "in": {
+            "press": {
+              "button": "SV4",
+              "screen": "SV",
+              "version": "6"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "awayServer": {
+                "consent": true,
+                "link": "cbb://server?addr=relay.example%3A8443&path=winter-harbour-51"
+              },
+              "id": "2"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "SV4"
+              },
+              {
+                "name": "SV5"
+              }
+            ],
+            "name": "SV",
+            "server": {
+              "main": true,
+              "next": {
+                "address": "relay.example:8443"
+              },
+              "server": {
+                "connected": true,
+                "endpoint": "cbb.tools:443",
+                "project": true
+              }
+            },
+            "version": "7",
+            "wait": {
+              "what": "SERVER"
+            }
+          },
+          "keeps": [
+            "winter-harbour-51",
+            "cbb://server?addr=relay.example%3A8443&path=winter-harbour-51"
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "away": {
+                "on": true,
+                "server": {
+                  "connected": true,
+                  "endpoint": "relay.example:8443",
+                  "secretPath": true
+                }
+              },
+              "id": "2"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "SV2"
+              },
+              {
+                "can": true,
+                "name": "SV3"
+              }
+            ],
+            "name": "SV",
+            "server": {
+              "changed": true,
+              "main": true,
+              "server": {
+                "connected": true,
+                "endpoint": "relay.example:8443",
+                "secretPath": true
+              }
+            },
+            "version": "8"
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "relay.example:8443",
+                    "secretPath": true
+                  }
+                },
+                "revision": "2",
+                "standing": {}
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "SV3",
+              "screen": "SV",
+              "version": "8"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "confirm": true,
+                "name": "SV4"
+              },
+              {
+                "can": true,
+                "name": "SV5"
+              }
+            ],
+            "name": "SV",
+            "server": {
+              "main": true,
+              "next": {
+                "project": true
+              },
+              "server": {
+                "connected": true,
+                "endpoint": "relay.example:8443",
+                "secretPath": true
+              }
+            },
+            "version": "9"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "SV4",
+              "screen": "SV",
+              "version": "9"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "awayServer": {
+                "consent": true
+              },
+              "id": "3"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "SV4"
+              },
+              {
+                "name": "SV5"
+              }
+            ],
+            "name": "SV",
+            "server": {
+              "main": true,
+              "next": {
+                "project": true
+              },
+              "server": {
+                "connected": true,
+                "endpoint": "relay.example:8443",
+                "secretPath": true
+              }
+            },
+            "version": "10",
+            "wait": {
+              "what": "SERVER"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "away": {
+                "on": true,
+                "server": {
+                  "connected": true,
+                  "endpoint": "cbb.tools:443",
+                  "project": true
+                }
+              },
+              "id": "3"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "SV2"
+              }
+            ],
+            "name": "SV",
+            "server": {
+              "changed": true,
+              "main": true,
+              "server": {
+                "connected": true,
+                "endpoint": "cbb.tools:443",
+                "project": true
+              }
+            },
+            "version": "11"
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "cbb.tools:443",
+                    "project": true
+                  }
+                },
+                "revision": "3",
+                "standing": {}
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "text that is no link of a server, and links that are broken",
+      "rows": [
+        "SV2"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "cbb.tools:443",
+                    "project": true
+                  }
+                },
+                "revision": "1",
+                "standing": {}
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "SV"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "SV2"
+              }
+            ],
+            "name": "SV",
+            "server": {
+              "main": true,
+              "server": {
+                "connected": true,
+                "endpoint": "cbb.tools:443",
+                "project": true
+              }
+            },
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "SV2",
+              "code": "https://relay.example",
+              "screen": "SV",
+              "version": "1"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "SV2"
+              }
+            ],
+            "name": "SV",
+            "problem": {
+              "code": "server_link/start",
+              "kind": "REFUSED",
+              "message": "This is no link of a server."
+            },
+            "server": {
+              "main": true,
+              "server": {
+                "connected": true,
+                "endpoint": "cbb.tools:443",
+                "project": true
+              }
+            },
+            "version": "2"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "SV2",
+              "code": "cbb://server?path=winter-harbour-51",
+              "screen": "SV",
+              "version": "2"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "SV2"
+              }
+            ],
+            "name": "SV",
+            "problem": {
+              "code": "server_link/addr",
+              "kind": "REFUSED",
+              "message": "The link has no address."
+            },
+            "server": {
+              "main": true,
+              "server": {
+                "connected": true,
+                "endpoint": "cbb.tools:443",
+                "project": true
+              }
+            },
+            "version": "3"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "SV2",
+              "code": "cbb://server?addr=%zz",
+              "screen": "SV",
+              "version": "3"
+            }
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "SV2",
+              "code": "cbb://server?addr=relay.example&path=",
+              "screen": "SV",
+              "version": "3"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "confirm": true,
+                "name": "SV4"
+              },
+              {
+                "can": true,
+                "name": "SV5"
+              }
+            ],
+            "name": "SV",
+            "server": {
+              "main": true,
+              "next": {
+                "address": "relay.example"
+              },
+              "server": {
+                "connected": true,
+                "endpoint": "cbb.tools:443",
+                "project": true
+              }
+            },
+            "version": "4"
+          },
+          "keeps": [
+            "cbb://server?addr=relay.example&path="
+          ]
+        },
+        {
+          "in": {
+            "press": {
+              "button": "SV4",
+              "screen": "SV",
+              "version": "4"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "awayServer": {
+                "consent": true,
+                "link": "cbb://server?addr=relay.example&path="
+              },
+              "id": "1"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "SV4"
+              },
+              {
+                "name": "SV5"
+              }
+            ],
+            "name": "SV",
+            "server": {
+              "main": true,
+              "next": {
+                "address": "relay.example"
+              },
+              "server": {
+                "connected": true,
+                "endpoint": "cbb.tools:443",
+                "project": true
+              }
+            },
+            "version": "5",
+            "wait": {
+              "what": "SERVER"
+            }
+          },
+          "keeps": [
+            "cbb://server?addr=relay.example&path="
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "server_link/path",
+                "kind": "REFUSED",
+                "message": "The path is broken."
+              },
+              "id": "1"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "SV2"
+              }
+            ],
+            "name": "SV",
+            "problem": {
+              "code": "server_link/path",
+              "kind": "REFUSED",
+              "message": "The path is broken."
+            },
+            "server": {
+              "main": true,
+              "server": {
+                "connected": true,
+                "endpoint": "cbb.tools:443",
+                "project": true
+              }
+            },
+            "version": "6"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the system opens a link on the main device",
+      "rows": [
+        "SV6"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "cbb.tools:443",
+                    "project": true
+                  }
+                },
+                "revision": "1",
+                "standing": {}
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "link": "cbb://server?addr=relay.example%3A8443&path=winter-harbour-51",
+              "screen": "SV"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "confirm": true,
+                "name": "SV4"
+              },
+              {
+                "can": true,
+                "name": "SV5"
+              }
+            ],
+            "name": "SV",
+            "server": {
+              "main": true,
+              "next": {
+                "address": "relay.example:8443"
+              },
+              "server": {
+                "connected": true,
+                "endpoint": "cbb.tools:443",
+                "project": true
+              }
+            },
+            "version": "1"
+          },
+          "keeps": [
+            "winter-harbour-51",
+            "cbb://server?addr=relay.example%3A8443&path=winter-harbour-51"
+          ]
+        },
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "MEMBER",
+                  "root": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "cbb.tools:443",
+                    "project": true
+                  }
+                },
+                "revision": "2",
+                "standing": {}
+              }
+            }
+          },
+          "screen": {
+            "name": "SV",
+            "server": {
+              "server": {
+                "connected": true,
+                "endpoint": "cbb.tools:443",
+                "project": true
+              }
+            },
+            "version": "2"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "SV4",
+              "screen": "SV",
+              "version": "2"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "another device than the main one",
+      "rows": [
+        "SV1",
+        "SV6"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "ADMIN",
+                  "root": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "relay.example:8443",
+                    "secretPath": true
+                  }
+                },
+                "revision": "1",
+                "standing": {}
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "link": "cbb://server?addr=relay.example%3A8443&path=winter-harbour-51",
+              "screen": "SV"
+            }
+          },
+          "screen": {
+            "name": "SV",
+            "server": {
+              "server": {
+                "connected": true,
+                "endpoint": "relay.example:8443",
+                "secretPath": true
+              }
+            },
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "SV2",
+              "code": "cbb://server?addr=relay.example%3A8443&path=winter-harbour-51",
+              "screen": "SV",
+              "version": "1"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "the engine goes away",
+      "rows": [],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "cbb.tools:443",
+                    "project": true
+                  }
+                },
+                "revision": "1",
+                "standing": {}
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "link": "cbb://server?addr=relay.example%3A8443&path=winter-harbour-51",
+              "screen": "SV"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "confirm": true,
+                "name": "SV4"
+              },
+              {
+                "can": true,
+                "name": "SV5"
+              }
+            ],
+            "name": "SV",
+            "server": {
+              "main": true,
+              "next": {
+                "address": "relay.example:8443"
+              },
+              "server": {
+                "connected": true,
+                "endpoint": "cbb.tools:443",
+                "project": true
+              }
+            },
+            "version": "1"
+          },
+          "keeps": [
+            "winter-harbour-51",
+            "cbb://server?addr=relay.example%3A8443&path=winter-harbour-51"
+          ]
+        },
+        {
+          "in": {
+            "press": {
+              "button": "SV4",
+              "screen": "SV",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "awayServer": {
+                "consent": true,
+                "link": "cbb://server?addr=relay.example%3A8443&path=winter-harbour-51"
+              },
+              "id": "1"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "SV4"
+              },
+              {
+                "name": "SV5"
+              }
+            ],
+            "name": "SV",
+            "server": {
+              "main": true,
+              "next": {
+                "address": "relay.example:8443"
+              },
+              "server": {
+                "connected": true,
+                "endpoint": "cbb.tools:443",
+                "project": true
+              }
+            },
+            "version": "2",
+            "wait": {
+              "what": "SERVER"
+            }
+          },
+          "keeps": [
+            "winter-harbour-51",
+            "cbb://server?addr=relay.example%3A8443&path=winter-harbour-51"
+          ]
+        },
+        {
+          "in": {
+            "engineGone": {}
+          },
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "SV4"
+              },
+              {
+                "name": "SV5"
+              }
+            ],
+            "name": "SV",
+            "server": {
+              "main": true,
+              "next": {
+                "address": "relay.example:8443"
+              },
+              "server": {
+                "connected": true,
+                "endpoint": "cbb.tools:443",
+                "project": true
+              }
+            },
+            "version": "3",
+            "wait": {
+              "what": "ENGINE"
+            }
+          },
+          "keeps": [
+            "winter-harbour-51",
+            "cbb://server?addr=relay.example%3A8443&path=winter-harbour-51"
+          ]
+        },
+        {
+          "in": {
+            "engineBack": {}
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "confirm": true,
+                "name": "SV4"
+              },
+              {
+                "can": true,
+                "name": "SV5"
+              }
+            ],
+            "name": "SV",
+            "server": {
+              "main": true,
+              "next": {
+                "address": "relay.example:8443"
+              },
+              "server": {
+                "connected": true,
+                "endpoint": "cbb.tools:443",
+                "project": true
+              }
+            },
+            "version": "4"
+          },
+          "keeps": [
+            "winter-harbour-51",
+            "cbb://server?addr=relay.example%3A8443&path=winter-harbour-51"
+          ]
+        },
+        {
+          "in": {
+            "close": {
+              "screen": "SV"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

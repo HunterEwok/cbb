@@ -58,6 +58,8 @@ struct Dev {
     no_copy: bool,
     /// What this admin brings comes in without a question.
     adds_alone: bool,
+    /// Its person turned remote paste off there.
+    paste_off: bool,
     rights: api::Rights,
     display_name: String,
 }
@@ -74,12 +76,14 @@ impl Dev {
             admin: false,
             no_copy: false,
             adds_alone: false,
+            paste_off: false,
             rights: api::Rights { read: true, publish: true, secrets: true },
             display_name: String::new(),
         }
     }
 
-    /// Whether it is of a kind that keeps a copy of the group.
+    /// Whether it is of a kind that keeps a copy of the group: a phone or a
+    /// computer, which alone take files too.
     fn keeps_copy(&self) -> bool {
         matches!(self.kind, api::DeviceKind::Computer | api::DeviceKind::Phone)
     }
@@ -127,6 +131,8 @@ struct State {
     current: Option<api::Copy>,
     /// The files that wait here for the person.
     files: Vec<api::Files>,
+    /// Those on their way to another device.
+    moving: Vec<api::FilesMoving>,
     /// This device took the current copy into its clipboard.
     taken: bool,
     standing: api::Standing,
@@ -251,9 +257,6 @@ impl State {
         if !this && admin && !d.root {
             out.push("remove");
         }
-        if this || admin {
-            out.push("mute");
-        }
         if root && !this && !d.root {
             out.push(if d.admin { "take_admin" } else { "make_admin" });
             if d.keeps_copy() {
@@ -261,6 +264,17 @@ impl State {
             }
             if d.adds_alone {
                 out.push("ask_again");
+            }
+        }
+        // Any device does these to another one that hears it now.
+        if !this && d.online {
+            out.push("mute");
+            if d.kind == api::DeviceKind::Computer {
+                out.extend((!d.paste_off).then_some("paste"));
+                out.push("actions");
+            }
+            if d.keeps_copy() {
+                out.push("send_files");
             }
         }
         out.into_iter().map(str::to_string).collect()
@@ -316,6 +330,7 @@ fn scenario(name: &str, my_name: &str, my_os: &str) -> Result<State, api::Error>
         "member" | "admin" => {
             me.admin = name == "admin";
             mac.root = true;
+            mac.paste_off = true;
             (true, vec![me, mac, office])
         }
         "root" | "root_key_lost" => {
@@ -358,6 +373,7 @@ fn scenario(name: &str, my_name: &str, my_os: &str) -> Result<State, api::Error>
         devices,
         current,
         files: files.into_iter().collect(),
+        moving: Vec::new(),
         taken: false,
         standing: api::Standing::default(),
         copy_ttl_ms: COPY_TTL_MS,
@@ -383,6 +399,8 @@ struct Inner {
     st: Mutex<State>,
     events: Events,
     closed: AtomicBool,
+    /// How long files take for each tenth of them.
+    step: Duration,
     /// What the fake calls when the app's state may have changed.
     poke: Mutex<Option<crate::state::Poke>>,
     /// Holds the other devices' answers, for the tests.
@@ -413,6 +431,7 @@ impl Fake {
             st: Mutex::new(st),
             events,
             closed: AtomicBool::new(false),
+            step: Duration::from_millis(cfg.step_ms.into()),
             poke: Mutex::new(None),
             gate: Mutex::new(Gate::default()),
             opened: std::sync::Condvar::new(),
@@ -767,6 +786,7 @@ fn script(st: &State, kind: &api::process_open::Kind) -> Result<(Kind, Vec<Step>
                 os: d.os.clone(),
                 outcome: "stays".into(),
                 main: d.root,
+                me: d.id == st.me().id,
             };
             let mut rows: Vec<_> = st.devices.iter().map(row).collect();
             if !st.in_group {
@@ -926,9 +946,8 @@ impl Fake {
         let st = self.lock();
         let command = c.command.ok_or_else(|| error::refused("api/args", "Say which command to send."))?;
         match command {
-            C::Mute(_) | C::Unmute(_) | C::SyncOff(_) | C::SyncOn(_) | C::Paste(_) | C::PasteOff(_) => st.admin()?,
-            C::ActionsOff(_) | C::AwayOff(_) | C::Action(_) => st.admin()?,
             C::Attest(_) => st.root()?,
+            _ => st.in_group()?,
         }
         let i = st.other(&c.device)?;
         if !st.devices[i].online {
@@ -949,7 +968,9 @@ impl Fake {
         let mut st = self.lock();
         let gone = || Err(error::refused("clip/gone", "These files are no longer here."));
         match op {
-            Op::ClipFiles(_) => Some(Ok(R::ClipFiles(api::ClipFilesResult { files: st.files.clone() }))),
+            Op::ClipFiles(_) => {
+                Some(Ok(R::ClipFiles(api::ClipFilesResult { files: st.files.clone(), moving: st.moving.clone() })))
+            }
             Op::ClipFilesTook(t) => {
                 let there = st.files.extract_if(.., |f| f.id == t.id).next();
                 Some(there.map_or_else(gone, |_| Ok(R::Done(api::Done {}))))
@@ -957,6 +978,37 @@ impl Fake {
             Op::ClipMedia(m) => st.files.iter().find(|f| f.id == m.copy).map(|f| Ok(Self::saved(&f.parts, &m.into))),
             _ => None,
         }
+    }
+
+    /// Files go to another device: by a tenth, until half of them wait for its
+    /// answer, and then the rest.
+    fn sends(&self, moving: api::FilesMoving) -> Result<(), api::Error> {
+        let tell = |done: Option<u64>| {
+            if moving.total == 0 {
+                return;
+            }
+            let moving = {
+                let mut st = self.lock();
+                st.moving.retain(|f| f.id != moving.id);
+                st.moving.extend(done.map(|done| api::FilesMoving { done, ..moving.clone() }));
+                st.moving.clone()
+            };
+            let moving = api::ClipFilesMoving { moving };
+            self.emit(vec![api::Event { event: Some(event::Event::ClipFilesMoving(moving)) }]);
+        };
+        let mut answers = true;
+        for tenth in 0..10 {
+            tell(Some(moving.total.saturating_mul(tenth) / 10));
+            std::thread::sleep(self.inner.step);
+            if tenth == 5 {
+                answers = self.device_answers();
+            }
+            if !answers {
+                break;
+            }
+        }
+        tell(None);
+        if answers { Ok(()) } else { Err(error::command_not_done("the device did not answer")) }
     }
 
     fn clip(&self, op: Op) -> Answer {
@@ -977,11 +1029,15 @@ impl Fake {
                 if m.parts.is_empty() {
                     return Err(error::refused("api/args", "Give the images or files to send."));
                 }
-                let parts = m
+                let parts: Vec<_> = m
                     .parts
                     .into_iter()
                     .map(|p| api::MediaPart {
-                        size: if p.size == 0 { p.data.len() as u64 } else { p.size },
+                        size: match p.size {
+                            0 if p.file.is_empty() => p.data.len() as u64,
+                            0 => std::fs::metadata(&p.file).map_or(0, |f| f.len()),
+                            size => size,
+                        },
                         data: Vec::new(),
                         ..p
                     })
@@ -992,6 +1048,15 @@ impl Fake {
                     if !st.devices[i].online {
                         return Err(error::command_not_done("the device is offline"));
                     }
+                    st.next_copy = st.next_copy.wrapping_add(1);
+                    let moving = api::FilesMoving {
+                        id: vec![st.next_copy; 16],
+                        device: Some(st.devices[i].r()),
+                        total: parts.iter().map(|p| p.size).sum(),
+                        ..Default::default()
+                    };
+                    drop(st);
+                    self.sends(moving)?;
                     return Ok(R::ClipSendMedia(api::ClipSendMediaResult { copy: None }));
                 }
                 R::ClipSendMedia(api::ClipSendMediaResult { copy: Some(st.copy(api::CopyKind::Media, m.text, parts)) })

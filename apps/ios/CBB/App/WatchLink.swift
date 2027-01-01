@@ -178,8 +178,7 @@ final class WatchLink: NSObject {
         s.devices = arranged.map { d, c in
             var w = d.isSelf
                 ? WatchState.Device(id: d.id, name: d.name, symbol: d.kind.symbol, online: true, collection: c, phone: true)
-                : WatchState.Device(id: d.id, name: d.name, symbol: d.kind.symbol, online: d.online,
-                                    actions: d.actions, collection: c)
+                : WatchState.Device(id: d.id, name: d.name, symbol: d.kind.symbol, online: d.online, collection: c)
             w.role = d.isRoot ? "root" : d.admin ? "admin" : nil
             w.waits = model.isWaiting(d) ? true : nil
             w.near = nearCan(d, model)
@@ -291,13 +290,13 @@ extension WatchLink {
                     }
                     defer { UIApplication.shared.endBackgroundTask(task) }
                     let joined = await LiveGroup.$watchPassword.withValue(ask.password) {
-                        await model.join(Joining.add()) { j in
+                        await model.addForWatch { j in
                             switch j.step {
                             case .shows:
                                 if once.take() { c.resume(returning: WatchState.Window(qr: j.qr)) }
                             case let .asks(name, kind, key):
                                 self.tell([WatchState.windowAskKey: name, WatchState.windowKindKey: kind.rawValue, WatchState.windowLevelKey: key.rawValue])
-                            case .failed, .over:
+                            case .over:
                                 // The watch gives no code: it asks again.
                                 let why = j.why ?? Engine.Failure(code: "process/closed", kind: .failed, message: "it ended")
                                 if once.take() {

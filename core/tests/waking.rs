@@ -354,6 +354,8 @@ fn an_address_is_kept_and_taken_back() {
     assert_eq!(g.member(TWO).away().push().map(|p| p.address.to_vec()), Some(address(TWO)));
     let of = g.member(TWO).push_for(b"token");
     assert_ne!(of, g.member(TWO).push_for(b"another"));
+    g.pass(5 * SECOND);
+    assert_eq!(of, g.member(TWO).push_for(b"token"), "it met the others, and the group is the same");
     g.remove(ONE).unwrap();
     g.pass(5 * SECOND);
     assert_ne!(of, g.member(TWO).push_for(b"token"), "the device that left has the address");

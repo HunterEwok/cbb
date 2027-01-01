@@ -31,6 +31,7 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard, Weak};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use cbb_api::v1::{self as api, request::Op, response::Result as R};
+use cbb_core::bus::limits::WAKE_MS;
 use prost::Message as _;
 
 use crate::error;
@@ -48,6 +49,9 @@ pub struct Timing {
     /// A pending action ends with a notice after this long: the lifetime
     /// of a command.
     pub pending: Duration,
+    /// The same for a closed phone, which is woken first (docs/bus-exchange.md, "Waking a
+    /// device").
+    pub woken: Duration,
 }
 
 impl Default for Timing {
@@ -57,6 +61,7 @@ impl Default for Timing {
             internet: Duration::from_secs(1),
             merge: Duration::from_millis(100),
             pending: Duration::from_secs(30),
+            woken: Duration::from_millis(WAKE_MS) + Duration::from_secs(30),
         }
     }
 }
@@ -418,13 +423,17 @@ impl Keeper {
         st.next_intent += 1;
         let id = format!("i{}", st.next_intent);
         let since_ms = now_ms();
+        // Of a device that is not there only a phone that can be woken lets this be asked.
+        let wakes = spec.shown_at_once.is_some();
+        let closed = wakes && st.last.devices.iter().any(|d| d.id == spec.device && !d.online);
+        let pending = if closed { self.timing.woken } else { self.timing.pending };
         st.intents.push(Intent {
             id: id.clone(),
             action: spec.action,
             device: spec.device,
             since_ms,
-            until: Instant::now() + self.timing.pending,
-            until_ms: since_ms + self.timing.pending.as_millis() as u64,
+            until: Instant::now() + pending,
+            until_ms: since_ms + pending.as_millis() as u64,
             stage: api::pending::Stage::Sent,
             outcome: spec.outcome,
             reverse: spec.reverse,
@@ -626,6 +635,11 @@ impl Keeper {
                     d.online = true;
                     d.near = b.near;
                     d.last_seen_ms = 0;
+                    // What needs the device online stays with it.
+                    let mut actions = b.actions.clone();
+                    actions.retain(|a| NEEDS_ONLINE.contains(&a.as_str()) || d.actions.contains(a));
+                    actions.extend(d.actions.iter().filter(|a| !b.actions.contains(a)).cloned());
+                    d.actions = actions;
                 } else {
                     st.lost.remove(&d.id);
                 }
@@ -760,6 +774,9 @@ fn capabilities(me: Option<&api::Device>, host: &api::HostAbilities) -> api::Cap
     }
 }
 
+/// The actions on another device that go to it at once.
+const NEEDS_ONLINE: [&str; 5] = ["mute", "unmute", "paste", "actions", "send_files"];
+
 /// The actions of a device a screen offers, in pairs by its state.
 fn offered(d: &api::Device) -> Vec<&'static str> {
     let muted = d.standing.as_ref().is_some_and(|s| s.muted);
@@ -771,8 +788,11 @@ fn offered(d: &api::Device) -> Vec<&'static str> {
     if d.kind == api::DeviceKind::Computer as i32 {
         out.extend(["paste", "actions"]);
     }
+    if [api::DeviceKind::Computer, api::DeviceKind::Phone].iter().any(|k| d.kind == *k as i32) {
+        out.push("send_files");
+    }
     out.push(if d.admin { "take_admin" } else { "make_admin" });
-    out.extend(["keep_copy", "drop_copy"].into_iter().filter(|a| d.actions.iter().any(|b| a == b)));
+    out.extend(["keep_copy", "drop_copy", "ask_again"].into_iter().filter(|a| d.actions.iter().any(|b| a == b)));
     out
 }
 
@@ -787,16 +807,17 @@ fn can(state: &api::AppState) -> api::Can {
             let actions = offered(d)
                 .into_iter()
                 .map(|a| {
-                    let allowed = !waiting && d.actions.iter().any(|x| x == a);
+                    let may = d.actions.iter().any(|x| x == a);
+                    let allowed = may && !waiting;
                     let why = if allowed {
                         ""
-                    } else if waiting {
+                    } else if may {
                         "waiting"
                     } else if a == "make_admin" && d.key == api::KeyLevel::KeyFiles as i32 {
                         "file_key"
-                    } else if !d.online && matches!(a, "mute" | "unmute" | "paste" | "actions") {
+                    } else if !d.online && NEEDS_ONLINE.contains(&a) {
                         "offline"
-                    } else if matches!(a, "paste" | "actions") {
+                    } else if matches!(a, "paste" | "actions" | "send_files") {
                         "off"
                     } else {
                         "rights"

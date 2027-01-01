@@ -40,9 +40,6 @@ pub(super) fn call(op: Op) -> Answer {
             let a = core(json!({ "abi": 1, "op": "release_named", "args": { "channel": b64::encode(&n.channel) } }))?;
             R::HostReleaseNamed(api::HostReleaseNamedResult { release: text(a.at("release")) })
         }
-        Op::HostPushKey(_) | Op::HostPushLimits(_) | Op::HostPushRegistration(_) | Op::HostPushOpen(_) => {
-            return Err(error::not_written("pushes"));
-        }
         Op::HostReleaseCheck(c) => R::HostReleaseCheck(release_check(&core, c)?),
         _ => return Err(error::unavailable("this operation in the app")),
     })

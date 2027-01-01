@@ -259,26 +259,30 @@ class ScreensTest {
 
     /**
      * The mute button in a tile's corner: on this phone's own tile always,
-     * on another device's on an admin; with sync off, it says so.
+     * on another device's while this phone may mute it; with sync off, it
+     * says so.
      */
     @Test
     fun tileCorner() {
         model = AppModel(context)
         val phone = LiveGroup.Device("self", "Pixel", online = true, role = "phone", os = "android", isSelf = true, syncOff = LiveGroup.Hold(null))
-        val mac = LiveGroup.Device("mac", "MacBook", online = true, os = "macos")
+        val mac = LiveGroup.Device("mac", "MacBook", online = true, os = "macos", may = listOf("mute"))
+        val nas = LiveGroup.Device("nas", "nas", online = false, os = "linux")
         compose.setContent {
             CompositionLocalProvider(LocalModel provides model) {
                 Column {
                     DeviceTile(phone, Modifier, open = {})
                     DeviceTile(mac, Modifier, open = {})
+                    DeviceTile(nas, Modifier, open = {})
                 }
             }
         }
         compose.onNodeWithContentDescription("${str(R.string.sync_off)}, Pixel").assertExists()
-        // Before a group the phone counts as its admin (it would make it):
-        // another device's tile has the button, unmuted.
+        // Another device's tile has the button, unmuted, while the engine
+        // lets this phone mute it: not while that one is offline.
         compose.onNodeWithContentDescription("${str(R.string.mute)}, MacBook").assertExists()
-        assertTrue(model.isAdmin && model.mayMute(mac) && model.shownMuted(phone) && !model.shownMuted(mac))
+        compose.onNodeWithContentDescription("${str(R.string.mute)}, nas").assertDoesNotExist()
+        assertTrue(model.mayMute(mac) && !model.mayMute(nas) && model.shownMuted(phone) && !model.shownMuted(mac))
     }
 
     /** A9: in Russian the Start screen is Russian. */

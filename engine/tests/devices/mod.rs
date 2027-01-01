@@ -3,6 +3,7 @@
 
 //! Devices with a disk and real connections, as their apps see them.
 
+pub mod app;
 pub mod chip;
 
 use std::net::{Ipv4Addr, SocketAddr};
@@ -20,6 +21,7 @@ use cbb_api::v1::{self as api, DeviceKind, KeyLevel, event::Event as E, request:
 use cbb_core::bus::group::Recovery;
 use cbb_core::bus::member::About;
 use cbb_core::bus::moving::Key;
+use cbb_core::mailbox::address::Address;
 use cbb_core::sheet::Secret;
 use cbb_core::sheet::yubikey::{self, Which};
 use cbb_engine::cpb::chip::OwnerChip;
@@ -162,6 +164,8 @@ pub struct Ways {
     pub strange: Arc<Mutex<(Vec<String>, bool)>>,
     /// Its form, where it is no laptop.
     pub form: Arc<Mutex<Option<&'static str>>>,
+    /// The service that wakes closed phones, where the test has one.
+    pub push: Arc<Mutex<Option<Address>>>,
     /// Whether it has a chip for its keys.
     pub chip: bool,
     /// Whether the keys of a group owner lie in a file as well, and nobody is
@@ -284,6 +288,11 @@ impl Place for Around {
 
     fn copies(&self) -> Box<dyn Copies> {
         Box::new(Places(self.ways.finds.clone()))
+    }
+
+    fn push_service(&self) -> Address {
+        // Without one nobody is there: no test asks the project's.
+        self.ways.push.lock().unwrap().clone().unwrap_or_else(|| Address::typed("127.0.0.1:1").unwrap())
     }
 
     fn strange(&self) -> Vec<String> {
@@ -519,6 +528,11 @@ pub fn until(what: &str, all: &[&Device], mut f: impl FnMut() -> bool) {
         assert!(Instant::now() < end, "never: {what}\n{lines:#?}");
         std::thread::sleep(Duration::from_millis(20));
     }
+}
+
+/// Whether the engine told how a process ended.
+pub fn is_end(e: &E) -> bool {
+    matches!(e, E::Process(s) if matches!(s.state, Some(State::Done(_) | State::Closed(_) | State::Failed(_))))
 }
 
 pub fn scanned(joiner: &str) -> Kind {

@@ -71,6 +71,14 @@ pub struct Wake {
     pub loud: bool,
 }
 
+/// The token of UnifiedPush: the endpoint that the distributor on the phone gave, with the
+/// phone's public key and its secret of RFC 8291.
+pub fn unified_push(endpoint: &str, key: &[u8; 65], secret: &[u8; 16]) -> Vec<u8> {
+    let mut e = Encoder::new();
+    e.map(3).uint(1).text(endpoint).uint(2).bytes(key).uint(3).bytes(secret);
+    e.finish()
+}
+
 /// Exactly these keys, from 1 on.
 fn fields<const N: usize>(body: &[u8]) -> Option<[Value<'_>; N]> {
     let map = decode(body).ok()?;

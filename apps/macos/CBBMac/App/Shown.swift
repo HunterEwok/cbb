@@ -17,8 +17,11 @@ struct Status: Equatable {
     /// Mac left by itself.
     var over: String?
     var role = Cbb_Api_V1_EngineHelloResult.Role.unspecified
-    /// Sync over the internet on this Mac; nil while it is off.
-    var away: Away?
+    /// Whether the group's server answers; nil while sync over the internet is
+    /// off on this Mac.
+    var away: Bool?
+    /// The group's server; nil in no group.
+    var server: Cbb_Api_V1_Endpoint?
     var version = ""
     /// Sync is off on this Mac, until syncUntilMS, 0 for until turned on.
     var syncOff = false
@@ -41,6 +44,7 @@ struct Status: Equatable {
     /// The service broke and started again, and its bug report waits.
     var bug = false
     var keyLevel = Cbb_Api_V1_KeyLevel.keyHardware
+    var adminsAlone = AdminsAlone.asks
     var ttlMS: Int64 = 300_000
     var secretTTLMS: Int64 = 60_000
     var notices: [Cbb_Api_V1_Notice] = []
@@ -65,31 +69,14 @@ struct Status: Equatable {
         why = s.why.map(WhyReason.init)
         over = s.group.isEmpty ? s.why.first?.code : nil
         newer = s.why.first { $0.code == "newer" }.flatMap { Int($0.value) } ?? 0
-        away = a.on ? Away(a) : nil
+        away = a.on ? a.server.connected : nil
+        server = s.group.isEmpty ? nil : a.server
         if g.keyLevel != .unspecified { keyLevel = g.keyLevel }
+        adminsAlone = AdminsAlone(g)
         if g.copyTtlMs > 0 { ttlMS = Int64(clamping: g.copyTtlMs) }
         if g.secretTtlMs > 0 { secretTTLMS = Int64(clamping: g.secretTtlMs) }
         self.notices = notices
         paste = s.hasPaste ? s.paste : nil
-    }
-}
-
-/// Sync over the internet on this Mac: how it stands with the group's server.
-struct Away: Equatable {
-    var connected = false
-    /// Why the last connection ended, or none came about.
-    var error: String?
-    var detail: String?
-    /// The link of the server has a secret path, which an invitation holds.
-    var secretPath = false
-
-    init() {}
-
-    init(_ a: Cbb_Api_V1_Away) {
-        secretPath = a.server.secretPath
-        connected = a.server.connected
-        error = a.server.error.isEmpty ? nil : a.server.error
-        detail = a.server.detail.isEmpty ? nil : a.server.detail
     }
 }
 
@@ -116,13 +103,14 @@ struct Device: Equatable, Identifiable, Sendable {
     var isSelf = false
     /// Its sync mode, as its hello says; nil when it says none.
     var mode: String?
+    /// Whether it keeps a copy of the group; nil when it does not say.
+    var groupCopy: Bool?
     /// It is muted, until mutedUntilMS, 0 for until it is
     /// unmuted.
     var muted = false
     var mutedUntilMS: Int64 = 0
     /// What this Mac may do to it now, as the service says (the app API's
-    /// Device.actions: "rename", "remove", "mute", "unmute", "make_admin",
-    /// "take_admin"): the card shows these buttons and no others.
+    /// Device.actions): its tile shows the mute by it.
     var actions: Set<String> = []
 
     init(id: String, name: String, role: Cbb_Api_V1_DeviceKind = .computer, os: String? = nil) {
@@ -147,6 +135,7 @@ struct Device: Equatable, Identifiable, Sendable {
         lastSeenMS = Int64(clamping: d.lastSeenMs)
         isSelf = d.self_p
         mode = text(d.mode)
+        groupCopy = d.hasGroupCopy ? d.groupCopy : nil
         muted = d.standing.muted
         mutedUntilMS = Int64(clamping: d.standing.mutedUntilMs)
         actions = Set(d.actions)

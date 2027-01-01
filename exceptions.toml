@@ -658,6 +658,13 @@ review = 2027-06-01
 
 [[exception]]
 kind = "rust-allow"
+file = "screens/src/c.rs"
+what = "unsafe_code"
+reason = "the crate's C functions, which the apps call from Swift; the pointers and lengths that come over that border need unsafe code, and it stays in this file"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
 file = "core/src/bus/group.rs"
 what = "clippy::too_many_arguments"
 reason = "each argument of Member::sign is of another kind, and it has one caller for each change"
@@ -689,6 +696,14 @@ kind = "rust-allow"
 file = "core/tests/invite.rs"
 what = "dead_code"
 reason = "the devices of core/tests/home are shared; each test file uses a part of them"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "engine/tests/waking.rs"
+what = "dead_code"
+count = 3
+reason = "the devices of engine/tests/devices and the servers of engine/tests/mailbox are shared; each test file uses a part of them"
 review = 2027-06-01
 
 [[exception]]
@@ -1474,21 +1489,6 @@ file = "apps/android/app/src/main/kotlin/tools/cbb/LiveGroup.kt"
 what = "for now"
 count = 2
 reason = "not a workaround: \"for now\" means the current setting, which the person changes"
-review = 2027-06-01
-
-[[exception]]
-kind = "workaround"
-file = "apps/ios/CBB/Views/DeviceDetailView.swift"
-what = "for now"
-reason = "not a workaround: a device out of reach at this moment shows its action grey, with why"
-review = 2027-06-01
-
-[[exception]]
-kind = "workaround"
-file = "apps/macos/CBBMac/Views/DeviceDetail.swift"
-what = "temporarily"
-count = 2
-reason = "not a workaround: a device out of reach for a while shows its actions grey, with why"
 review = 2027-06-01
 
 [[exception]]

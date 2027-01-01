@@ -103,6 +103,9 @@ fn boxed(mut answer: Vec<u8>) -> Box<[u8]> {
 pub mod guard;
 
 pub mod engine;
+/// The logic of the apps' screens (screens/, docs/screens.md): its C functions
+/// are in this library too.
+pub use cbb_screens::c as screens;
 
 /// The answer of the last panic this library caught, for a function that
 /// could only answer null (docs/core-api.md, "Panics"), given back with

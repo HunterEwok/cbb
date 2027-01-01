@@ -101,5 +101,6 @@ struct OrbitNode: View {
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
         .accessibilityValue(device.online ? Text("online") : Text("offline"))
+        .modifier(FileDrop(device: device))
     }
 }

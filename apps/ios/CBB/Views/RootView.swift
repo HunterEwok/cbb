@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import CBBModel
 import SwiftUI
 
 /// Picks the screen and applies the theme and the language.
@@ -17,11 +18,11 @@ struct RootView: View {
             AppBackground()
             // A screen under a cover is none a person reads.
             Group {
-                switch model.phase {
-                case .start: StartView()
-                case .joining: JoinView()
-                case .home: HomeView()
-                }
+                #if DEBUG
+                if let examples { examples } else { screen }
+                #else
+                screen
+                #endif
             }
             .accessibilityHidden(locked || model.covering != nil)
             // While a change of the whole screen runs, such as leaving,
@@ -65,4 +66,23 @@ struct RootView: View {
             BugView(offer: offer).environment(\.palette, palette)
         }
     }
+
+    @ViewBuilder private var screen: some View {
+        switch model.phase {
+        case .start: StartView().modifier(FileScreens(files: model.files, screens: model.screens))
+        case .home: HomeView().modifier(FileScreens(files: model.files, screens: model.screens))
+        }
+    }
+
+    #if DEBUG
+    /// The examples of the shared screens (docs/screens.md), when asked for.
+    private var examples: (some View)? {
+        ExamplesView(why: { AppModel.describe($0, log: false) }, newKey: { screen in
+            let moves = screen.move.hasKey
+            RecoverySheetView(sheet: RecoverySheet(moves ? screen.move.key : screen.create.key), made: Date(), moves: moves,
+                              problem: screen.hasProblem ? AppModel.describe(screen.failure, log: false) : nil,
+                              waits: screen.waits, name: screen.name, seal: { _ in false }, cancel: screen.can("MV7") ? {} : nil, done: { _ in false })
+        })
+    }
+    #endif
 }

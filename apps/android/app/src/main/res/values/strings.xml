@@ -61,8 +61,8 @@
     <string name="bug_fixed_in">Version %1$s fixes this: update CBB.</string>
     <string name="bug_text">Sorry! Allow us to send a short report so that we can fix it? It holds only what broke, the versions of CBB and the system, the device\'s model and CBB\'s own records. Your texts, files, keys, device names and addresses are not in it. The report is anonymous.</string>
     <string name="bug_title">Oops, something broke</string>
-    <string name="camera_denied">The camera is not allowed. Allow it in the app\'s settings to scan, or paste the text of the QR code of cbb pair.</string>
-    <string name="camera_failed">The camera did not start. Paste the text of the QR code of cbb pair instead.</string>
+    <string name="camera_denied">The camera is not allowed. Allow it in the app\'s settings to scan, or paste the text of the QR code.</string>
+    <string name="camera_failed">The camera did not start. Paste the text of the QR code instead.</string>
     <string name="cancel">Cancel</string>
     <string name="cbb_name" translatable="false">CBB</string>
     <string name="change_root">Move the group to this phone</string>
@@ -137,7 +137,7 @@
     <string name="error_no_screen_lock">Set a screen lock on this phone first: the group\'s keys need it.</string>
     <string name="error_not_admin">Only the main device or an admin can do this.</string>
     <string name="error_not_authenticated">The fingerprint, face or screen lock was not confirmed, so nothing changed.</string>
-    <string name="error_not_confirmed">The computer joined but did not confirm it. Check cbb status on it.</string>
+    <string name="error_not_confirmed">The computer joined but did not confirm it. Look on it whether it is in the group.</string>
     <string name="error_not_finished">This was not finished. Start it again.</string>
     <string name="error_not_root">Only the group\'s main device can do this.</string>
     <string name="error_not_yet">CBB cannot do this yet.</string>
@@ -200,7 +200,7 @@
     <string name="invite_admitted">The device joined the group; it appears in the list once it connects.</string>
     <string name="invite_ask_body">A device (%1$s) used the invitation. Admit it only if the device shows the same fingerprint:</string>
     <string name="invite_ask_title">Admit %1$s?</string>
-    <string name="invite_body">On a new phone, open CBB, tap Join with an invitation and scan the code. On a computer, run cbb pair -invite with the file. It works once, for an hour, while this app is open.</string>
+    <string name="invite_body">On the new device, open CBB, choose Join with an invitation and scan the code or paste its text. It works once, for an hour, while this app is open.</string>
     <string name="invite_cancel">Cancel the invitation</string>
     <string name="invite_decline">Not this one</string>
     <string name="invite_on_main">Send the invitation from the group\'s main device.</string>
@@ -316,10 +316,10 @@
     <string name="lost_phone_note">Keep the recovery key apart from this device: if the device is lost, only that key moves the group to another one.</string>
     <string name="lost_phone_title">Lost phone?</string>
     <string name="mac_address">MAC address</string>
-    <string name="made_admin">It is an admin now: it can start adding devices with cbb pair, and you confirm each one on the main device.</string>
+    <string name="made_admin">It is an admin now: it can start adding devices, and you confirm each one on the main device.</string>
     <string name="make_admin">Make it an admin</string>
     <string name="make_admin_file_body">Its keys are in a file: whoever copies that file can act as this admin.</string>
-    <string name="make_admin_hardware_body">It can then start adding devices with cbb pair; you confirm each one on the main device. Its keys are in its hardware, which never lets them out.</string>
+    <string name="make_admin_hardware_body">It can then start adding devices; you confirm each one on the main device. Its keys are in its hardware, which never lets them out.</string>
     <string name="make_admin_phone_body">It can then start adding devices; you confirm each one on the main device.</string>
     <string name="make_admin_title">Make %1$s an admin?</string>
     <string name="menu">Menu</string>
@@ -385,7 +385,6 @@
     <string name="push_problem">Notifications while the app is closed could not be set up.</string>
     <string name="push_switch">Notify me when the app is closed</string>
     <string name="quick_actions">Quick actions…</string>
-    <string name="quick_actions_none">%1$s has no quick action turned on. Its user turns them on there, with sudo cbb action enable.</string>
     <string name="quick_actions_note">The computer defines what each action does, and runs it only for the devices its user allowed.</string>
     <string name="quick_actions_title">Quick actions on %1$s</string>
     <string name="reason_action">Run a quick action</string>
@@ -411,7 +410,7 @@
     <string name="recovery_kept">I kept it</string>
     <string name="recovery_leave_unsaved">Leave without saving</string>
     <string name="recovery_made">Made on %1$s.</string>
-    <string name="recovery_page_how">To move the group to another device of it: on a phone, choose Move the group to this phone in its settings and scan the code; on a computer, run cbb recovery and type the key.</string>
+    <string name="recovery_page_how">To move the group to another device of it, choose moving the group in its settings, and scan the code or type the key.</string>
     <string name="recovery_page_keep">Keep this sheet somewhere safe, away from your phones. Anyone who has it and a device of the group can move your group to that device.</string>
     <string name="recovery_page_title">CBB recovery key</string>
     <string name="recovery_print">Print or save as PDF</string>
@@ -427,7 +426,7 @@
     <string name="refused_action_key_in_file">%1$s runs this quick action only for devices whose keys are in hardware.</string>
     <string name="refused_action_missing">%1$s has no such quick action.</string>
     <string name="refused_action_not_for_you">%1$s runs this quick action only for other devices.</string>
-    <string name="refused_action_off">This quick action is off on %1$s. Its user turns it on there with sudo cbb action enable.</string>
+    <string name="refused_action_off">This quick action is off on %1$s. Its user turns it on there.</string>
     <string name="refused_app_closed">Open the CBB app on %1$s. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</string>
     <string name="refused_busy">%1$s did not answer in time. Try again.</string>
     <string name="refused_console_off">Only a text console is open on %1$s, and pasting into consoles is off there.</string>

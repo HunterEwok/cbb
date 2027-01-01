@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 use cbb_core::media::{MAX_MEDIA, MAX_PARTS, MAX_PATH, MAX_PATHS, check_path, clean_name, save_path};
 
 use crate::cli::usage;
-use crate::control::{self, Header, Message, Part, Reader};
+use crate::control::{self, Header, Message, Moved, Part, Reader};
 use crate::copies::size_text;
 use crate::error::{Context, Error, Result};
 use crate::{Global, check, flag, open, request};
@@ -184,6 +184,9 @@ fn upload(g: &Global, mut h: Header, parts: &[Sent], text: &str) -> Result<Messa
     if total > MAX_MEDIA {
         return Err(Error::msg(tr!("the files are {}; CBB carries at most 1 GiB", size_text(total))));
     }
+    // A file or another program gets only the answer.
+    let shows = h.op == "send_media" && std::io::stderr().is_terminal();
+    h.moved = shows.then(Moved::default);
     let conn = open(g, &mut h, &[])?;
     let mut w = conn.try_clone().context(tr!("cannot reach the service"))?;
     let mut r = Reader::new(conn);
@@ -194,7 +197,31 @@ fn upload(g: &Global, mut h: Header, parts: &[Sent], text: &str) -> Result<Messa
         }
         return Err(e);
     }
-    check(r.read()?.ok_or_else(|| Error::msg(tr!("the service closed the connection")))?)
+    let answer = answer_of(&mut r, &mut std::io::stderr());
+    check(answer?.ok_or_else(|| Error::msg(tr!("the service closed the connection")))?)
+}
+
+/// The answer to a request with files. Until it comes, one line on `screen` says how
+/// far they are, which is gone with the answer.
+fn answer_of<T: Read>(r: &mut Reader<T>, screen: &mut impl Write) -> Result<Option<Message>> {
+    const BEGIN: &str = "\r\x1b[K";
+    let mut shown = false;
+    loop {
+        let m = r.read();
+        let moved = m.as_ref().ok().and_then(Option::as_ref).and_then(|m| m.header.moved);
+        if let Some(moved) = moved {
+            let percent = moved.done.saturating_mul(100) / moved.total.max(1);
+            let total = size_text(i64::try_from(moved.total).unwrap_or(i64::MAX));
+            // A terminal that is gone shows nothing; the files go on.
+            drop(write!(screen, "{BEGIN}{}", tr!("Sent {}% of {}", percent, total)).and_then(|()| screen.flush()));
+            shown = true;
+            continue;
+        }
+        if shown {
+            drop(write!(screen, "{BEGIN}").and_then(|()| screen.flush()));
+        }
+        return m;
+    }
 }
 
 /// Sends the request h with text as the copy's plain-text alternative,
@@ -476,6 +503,25 @@ pub(crate) fn paste_on(g: &Global, args: &[String]) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// One line says how far the files are, and is gone once the answer is there.
+    #[test]
+    fn one_line_says_how_far_files_are() {
+        let moved = |done| Header { moved: Some(Moved { done, total: 3 << 20 }), ..Default::default() };
+        let last = || Header { name: "phone".into(), ..Default::default() };
+        let shows = |headers: Vec<Header>| {
+            let (mut wire, mut screen) = (Vec::new(), Vec::new());
+            for h in headers {
+                control::write(&mut wire, &control::reply(h, Vec::new())).unwrap();
+            }
+            let answer = answer_of(&mut Reader::new(wire.as_slice()), &mut screen).unwrap();
+            (answer.map(|m| m.header.name), String::from_utf8(screen).unwrap())
+        };
+        let line = "\r\x1b[KSent 0% of 3 MiB\r\x1b[KSent 66% of 3 MiB\r\x1b[K";
+        assert_eq!(shows(vec![moved(0), moved(2 << 20), last()]), (Some("phone".into()), line.into()));
+        assert_eq!(shows(vec![moved(0)]), (None, "\r\x1b[KSent 0% of 3 MiB\r\x1b[K".into()), "the service went");
+        assert_eq!(shows(vec![last()]), (Some("phone".into()), String::new()));
+    }
 
     #[test]
     fn collects_a_tree() {

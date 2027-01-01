@@ -899,6 +899,7 @@
  "the clipboard holds a hidden text; add -hidden to paste it": "क्लिपबोर्ड में छिपा हुआ टेक्स्ट है; इसे पेस्ट करने के लिए -hidden जोड़ें",
  "cbb: left out {} links and special files; only files and folders are sent": "cbb: {} लिंक और विशेष फ़ाइलें छोड़ दी गईं; केवल फ़ाइलें और फ़ोल्डर भेजे जाते हैं",
  "Delivered to {}.": "{} को पहुँचा दिया गया।",
+ "Sent {}% of {}": "{}% भेजा गया, कुल {}",
  "the files are {}; CBB carries at most 1 GiB": "फ़ाइलें {} की हैं; CBB अधिकतम 1 GiB ले जाता है",
  "Nobody is signed in at that computer, and this runs in the session of its user.": "उस कंप्यूटर पर कोई साइन इन नहीं है, और यह उसके उपयोगकर्ता के सत्र में चलता है।",
  "That device does not take files.": "वह डिवाइस फ़ाइलें नहीं लेता।",
