@@ -144,6 +144,7 @@ final class ShowcaseGroup: GroupController {
     /// Does what the screens ask for; what this group does not know fails.
     private func answer(_ op: ApiRequest.OneOf_Op) async throws -> ApiResponse.OneOf_Result? {
         switch op {
+        case .clipFiles: return .clipFiles(.init())
         case let .clipSync(s): try setSync(s.on, forMS: 0)
         case let .awaySet(a): try await setInternet(a.on)
         case let .groupDismiss(d):

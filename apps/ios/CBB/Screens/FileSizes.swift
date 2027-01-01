@@ -10,6 +10,7 @@ struct FileSizesSection: View {
     /// Reads the engine's settings, after it took the change.
     let settings: (Cbb_Api_V1_SettingsSet?) async throws -> Cbb_Api_V1_Settings
     let describe: (any Error) -> String
+    @Environment(\.palette) private var palette
     @State private var now: Cbb_Api_V1_Settings?
     @State private var problem: String?
 
@@ -24,7 +25,7 @@ struct FileSizesSection: View {
             Text("Size of files")
         } footer: {
             VStack(alignment: .leading, spacing: 4) {
-                if let problem { Text(verbatim: problem).foregroundStyle(.red) }
+                if let problem { Text(verbatim: problem).foregroundStyle(palette.danger) }
                 Text("The most that this device sends or takes at once, all files together.")
             }
         }

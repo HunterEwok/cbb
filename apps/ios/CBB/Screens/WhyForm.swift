@@ -51,7 +51,7 @@ struct WhyForm: View {
         return AnyView(
             Button(role: name == Name.leave ? .destructive : nil) {
                 if [Name.server, Name.restore, Name.update, Name.leave].contains(name) { go(name) } else { press(name) }
-            } label: { title(name) }
+            } label: { Text.hairSpaced(title(name)) }
                 .buttonStyle(.bordered)
                 .disabled(screen?.can(name) != true)
                 .accessibilityIdentifier(name)

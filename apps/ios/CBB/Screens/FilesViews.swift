@@ -21,6 +21,7 @@ struct FilesCards: View {
     let open: (Data) -> Void
     let press: (String, Cbb_Api_V1_ScreenPress.OneOf_With?) -> Void
     @Environment(\.palette) private var palette
+    @Environment(\.dynamicTypeSize) private var textSize
 
     private typealias Name = Screens.FL
     private var files: Cbb_Api_V1_FilesScreen { screen.files }
@@ -28,6 +29,7 @@ struct FilesCards: View {
     var body: some View {
         if let problem, !files.hasOpened {
             Text(verbatim: problem).font(.callout).foregroundStyle(palette.danger)
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier("FL.problem")
         }
@@ -45,16 +47,19 @@ struct FilesCards: View {
     }
 
     private func came(_ f: Cbb_Api_V1_FilesScreen.Came) -> some View {
-        Button { open(f.id) } label: {
-            HStack(spacing: Tokens.spacingMedium) {
+        // At the largest text sizes the words need the whole width.
+        let large = textSize.isAccessibilitySize
+        let stack = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.spacingSmall)) : AnyLayout(HStackLayout(spacing: Tokens.spacingMedium))
+        return Button { open(f.id) } label: {
+            stack {
                 Image(systemName: "tray.and.arrow.down.fill").font(.title3).foregroundStyle(palette.accent).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Files from \(f.origin.name)").fontWeight(.semibold)
+                    Text.hairSpaced(Text("Files from \(f.origin.name)")).fontWeight(.semibold)
                     FilesSum(sum: f.sum)
                 }
-                Spacer(minLength: Tokens.spacingSmall)
+                if !large { Spacer(minLength: Tokens.spacingSmall) }
                 if !screen.can(Name.open), screen.waits == .moment { ProgressView().controlSize(.small) }
-                Image(systemName: "chevron.forward").foregroundStyle(palette.textDim).accessibilityHidden(true)
+                if !large { Image(systemName: "chevron.forward").foregroundStyle(palette.textDim).accessibilityHidden(true) }
             }
             .padding(Tokens.spacingMedium)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -112,11 +117,13 @@ struct FilesCards: View {
 struct FilesSum: View {
     let sum: Cbb_Api_V1_FilesScreen.Sum
     @Environment(\.palette) private var palette
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             // Of thousands the first few are enough for one line.
-            Text(verbatim: sum.names.prefix(5).joined(separator: ", ")).lineLimit(1).truncationMode(.middle)
+            Text(verbatim: sum.names.prefix(5).joined(separator: ", "))
+                .lineLimit(textSize.isAccessibilitySize ? 3 : 1).truncationMode(.middle)
             Text("Files: \(Int(sum.files)) · \(Self.size(sum.size))")
         }
         .font(.subheadline)

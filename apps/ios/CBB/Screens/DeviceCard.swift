@@ -23,6 +23,7 @@ struct DeviceCard<Files: View>: View {
     @ViewBuilder let files: (DeviceCardIcon) -> Files
 
     @Environment(\.palette) private var palette
+    @Environment(\.dynamicTypeSize) private var textSize
     @State private var asks: Asks?
     @State private var renaming = false
     @State private var newName = ""
@@ -154,7 +155,9 @@ struct DeviceCard<Files: View>: View {
     @ViewBuilder private var icons: some View {
         let names = [Name.paste, Name.sendFiles, Name.mute, Name.action].filter { screen.button($0) != nil && drawn($0) }
         if !names.isEmpty {
-            HStack(spacing: Tokens.spacingSmall) {
+            // At the largest text sizes four words have no room side by side.
+            let row = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: Tokens.spacingSmall)) : AnyLayout(HStackLayout(spacing: Tokens.spacingSmall))
+            row {
                 ForEach(names, id: \.self) { name in
                     icon(name).buttonStyle(.plain).disabled(!screen.can(name)).accessibilityIdentifier(name)
                 }
@@ -168,7 +171,7 @@ struct DeviceCard<Files: View>: View {
         case Name.paste:
             Button { paste?() } label: { DeviceCardIcon(symbol: "keyboard", title: Text("Paste")) }
         case Name.sendFiles:
-            files(DeviceCardIcon(symbol: "paperplane", title: Text("Send files")))
+            files(DeviceCardIcon(symbol: "paperplane", title: Text.hairSpaced(Text("Send files"))))
         case Name.mute:
             Menu {
                 Section {
@@ -220,7 +223,7 @@ struct DeviceCard<Files: View>: View {
     @ViewBuilder private func row(_ name: String) -> some View {
         switch name {
         case Name.rename:
-            row(name, "pencil", Text("Rename")) { (newName, renaming) = (self.name, true) }
+            row(name, "pencil", Text.hairSpaced(Text("Rename"))) { (newName, renaming) = (self.name, true) }
         case Name.makeAdmin:
             row(name, "star", Text("Make it an admin")) { asks = .makeAdmin }
         case Name.askAgain:
@@ -292,18 +295,23 @@ struct DeviceCard<Files: View>: View {
     }
 }
 
-/// An icon over its name, a button of the card's row.
+/// An icon over its name, a button of the card's row; at the largest text sizes
+/// the icon stands beside the name, in a row of its own.
 struct DeviceCardIcon: View {
     let symbol: String
     let title: Text
     @Environment(\.isEnabled) private var enabled
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        VStack(spacing: 4) {
+        let large = textSize.isAccessibilitySize
+        let stack = large ? AnyLayout(HStackLayout(spacing: Tokens.spacingMedium)) : AnyLayout(VStackLayout(spacing: 4))
+        stack {
             Image(systemName: symbol).font(.title3).accessibilityHidden(true)
-            title.font(.caption).lineLimit(2).multilineTextAlignment(.center)
+            title.font(.caption).lineLimit(large ? nil : 2).multilineTextAlignment(large ? .leading : .center)
         }
-        .frame(maxWidth: .infinity, minHeight: 64)
+        .padding(.horizontal, large ? Tokens.spacingMedium : 4)
+        .frame(maxWidth: .infinity, minHeight: 64, alignment: large ? .leading : .center)
         .padding(.vertical, Tokens.spacingSmall)
         .glassTile(.card)
         .opacity(enabled ? 1 : 0.5)

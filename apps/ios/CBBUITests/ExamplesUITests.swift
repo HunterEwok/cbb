@@ -131,7 +131,9 @@ final class ExamplesUITests: XCTestCase {
         let picture = XCTAttachment(screenshot: app.screenshot())
         (picture.name, picture.lifetime) = (which, .keepAlways)
         add(picture)
-        let window = app.windows.firstMatch.frame
+        // The panel with "Next" lies under the screen and covers its end.
+        var window = app.windows.firstMatch.frame
+        window.size.height = min(app.buttons["example.next"].frame.minY, app.descendants(matching: .any)["example.at"].frame.minY) - window.minY
         do {
             try app.performAccessibilityAudit(for: .textClipped) { issue in
                 // A row half out of view is looked at where it is in view.
