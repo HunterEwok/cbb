@@ -17,7 +17,6 @@
 //! paste").
 
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, mpsc};
 use std::time::{Duration, Instant};
 
@@ -361,7 +360,7 @@ struct Session {
     /// The last write that the clipboard had. A copy is reported with it: the
     /// service puts the copy back when an older one of the group, on its way
     /// here meanwhile, goes over it.
-    seen: AtomicU64,
+    seen: Mutex<u64>, // no AtomicU64, which 32-bit MIPS has not
     /// Orders the writes: a copy's, fetched on the side, with the newer ones.
     order: Mutex<()>,
 }
@@ -414,7 +413,7 @@ fn linked(
         stop: stop.clone(),
         copies: copies.cloned(),
         expiry: Arc::clone(expiry),
-        seen: AtomicU64::new(first.header.seq),
+        seen: Mutex::new(first.header.seq),
         order: Mutex::new(()),
     });
     let (tx, ended) = mpsc::channel();
@@ -476,7 +475,7 @@ impl Session {
                 }
                 let stop = self.stop.child();
                 media = Some(stop.clone());
-                let (me, seen) = (Arc::clone(self), self.seen.load(Ordering::SeqCst));
+                let (me, seen) = (Arc::clone(self), self.seen());
                 std::thread::spawn(move || me.send_media(&it, seen, &stop));
                 continue;
             }
@@ -491,7 +490,7 @@ impl Session {
                 continue;
             };
             if m.header.op == "copied" {
-                m.header.seq = self.seen.load(Ordering::SeqCst);
+                m.header.seq = self.seen();
             }
             if let Err(e) = self.send(&m) {
                 break e;
@@ -501,6 +500,10 @@ impl Session {
             m.stop();
         }
         end
+    }
+
+    fn seen(&self) -> u64 {
+        *self.seen.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     fn send_media(&self, it: &Item, seen: u64, stop: &Stop) {
@@ -576,7 +579,7 @@ impl Session {
         let res = {
             let _order = self.order.lock().unwrap_or_else(|e| e.into_inner());
             let res = self.cfg.board.write(&Item::text(&m.payload, secret));
-            self.seen.store(m.header.seq, Ordering::SeqCst);
+            *self.seen.lock().unwrap_or_else(|e| e.into_inner()) = m.header.seq;
             res
         };
         if let Err(e) = res {
@@ -610,7 +613,7 @@ impl Session {
                 }
             }
         }
-        self.seen.store(m.header.seq, Ordering::SeqCst);
+        *self.seen.lock().unwrap_or_else(|e| e.into_inner()) = m.header.seq;
         if res.is_ok() {
             self.expiry.forget();
         }

@@ -163,7 +163,8 @@ impl<'a> Args<'a> {
 /// The monotonic clock in microseconds.
 fn now() -> u64 {
     let t = rustix::time::clock_gettime(rustix::time::ClockId::Monotonic);
-    t.tv_sec.unsigned_abs() * 1_000_000 + t.tv_nsec.unsigned_abs() / 1000
+    let nanos = u32::try_from(t.tv_nsec).unwrap_or_default(); // 32 or 64 bits wide, by the system
+    t.tv_sec.unsigned_abs() * 1_000_000 + u64::from(nanos / 1000)
 }
 
 impl Keyboard {
