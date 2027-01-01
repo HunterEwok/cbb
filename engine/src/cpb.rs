@@ -851,10 +851,16 @@ impl Inner {
 
     /// The way over the local network, or why there is none.
     fn lan(&self) -> Result<Lan, api::Error> {
-        if let Some(e) = self.thread()?.broken() {
+        let runs = self.thread();
+        if let Ok(Some(e)) = runs.as_ref().map(|r| r.broken()) {
             return Err(e);
         }
-        lock(&self.lan).clone().ok_or_else(|| error::bug("engine/lan", "the group has no way over the local network"))
+        // While a joining ends, neither it nor the group has the thread for a moment,
+        // and the connections go on.
+        lock(&self.lan).clone().ok_or_else(|| match runs {
+            Err(e) => e,
+            Ok(_) => error::bug("engine/lan", "the group has no way over the local network"),
+        })
     }
 
     /// The images and files of the copies, or why there are none.
