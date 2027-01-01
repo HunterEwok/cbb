@@ -1855,13 +1855,13 @@ apps/ios/CBBKit/Tests/CBBKitTests/KitValuesTests.swift testTheHomeNetworksAddres
 apps/ios/CBBKit/Tests/CBBKitTests/LocalAddressesTests.swift testHomeAddresses: the core finds the addresses for the code of a device; the app finds none
 apps/ios/CBBTests/AppModelTests.swift testIPv4AddressesFirst: the core finds the addresses for the code of a device; the app finds none
 apps/ios/CBBTests/AppModelTests.swift testJoinByWindowGoesHome: there is no pairing window; testJoinGoesHome joins by a code
-apps/ios/CBBTests/AppModelTests.swift testJoinByWindowRefusesOtherCodes: there is no pairing window; testWhatIsScanned of JoiningTests tests other codes
-apps/ios/CBBTests/AppModelTests.swift testJoinByWindowTakesSixDigits: the digits are eight and are typed on the main device; testWhatACodeIs of JoiningTests tests them
+apps/ios/CBBTests/AppModelTests.swift testJoinByWindowRefusesOtherCodes: there is no pairing window; engine/tests/joining.rs what_is_no_code_begins_nothing tests other codes
+apps/ios/CBBTests/AppModelTests.swift testJoinByWindowTakesSixDigits: the digits are eight and are typed on the main device; core/src/bus/joining/tests.rs the_digits_as_a_person_types_them tests them
 apps/ios/CBBTests/AppModelTests.swift testJoinerName: the code of a new device has no name; the main device asks by the name that came over the bus, testADeviceIsAdded of JoiningTests
 apps/ios/CBBTests/AppModelTests.swift testPendingGroup: a phone that joins has no half of a group; the engine makes the group once the main device let it in
 apps/ios/CBBTests/AppModelTests.swift testSplit: the core finds the addresses for the code of a device; the app finds none
-apps/macos/CBBMacTests/CBBMacTests.swift testPairingWindow: there is no pairing window; JoiningTests of CBBKit tests the joining that the Mac app shows
-apps/macos/CBBMacTests/CBBMacTests.swift testShownCode: the digits are eight; JoiningTests of CBBKit tests how they show
+apps/macos/CBBMacTests/CBBMacTests.swift testPairingWindow: there is no pairing window; the examples ad.json and jn.json of screens/ test the joining that the Mac app shows, and ScreenPicturesTests draws them
+apps/macos/CBBMacTests/CBBMacTests.swift testShownCode: the digits are eight; testDigitsInTwoGroups of AppModelTests tests how they show
 engine/tests/cpb.rs a_device_that_slept_through_too_many_owner_keys_says_that_its_group_stopped: it says what to do now; a_device_that_slept_through_too_many_owner_keys_says_that_it_was_away_too_long
 engine/tests/fake.rs a_device_shows_its_own_code_and_a_phone_that_scans_it_opens_its_window: there is no pairing window; a_device_shows_its_own_code_and_the_main_device_takes_it
 engine/tests/fake.rs a_new_device_joins_and_sees_the_fingerprint_to_compare: no person compares fingerprints on the local network; a_new_device_joins_by_an_invitation_and_sees_the_fingerprint_to_compare
@@ -2053,3 +2053,10 @@ member/src/pushd/unifiedpush.rs one_names_429_closes_neither_the_address_nor_ano
 member/src/pushd/unifiedpush.rs full_tables_make_room_from_the_group_with_most_entries: the budgets go by who asks; full_tables_make_room_from_the_asker_with_most_entries tests it
 apps/android/kit/src/test/kotlin/tools/cbb/kit/EngineTest.kt pushIsNotWrittenYet: the engine takes the push token now; theEngineTakesThePushToken tests it
 apps/ios/CBBKit/Tests/CBBKitTests/EngineTests.swift testPushIsNotWrittenYet: the engine takes the push token now; testAnEngineOfNoGroupAsksForNoAddress tests it
+apps/ios/CBBKit/Tests/CBBKitTests/JoiningTests.swift testDigitsAndAnotherTry: the shared screens follow the joining now; engine/tests/joining/screens.rs digits_go_by_the_screens and a_device_joins_by_its_code_on_the_screens test wrong digits, other ones and another try, screens/examples/jn.json and ad.json the strange networks, a refused start and the no of who leaves, testDigitsInTwoGroups of AppModelTests how the digits show
+apps/ios/CBBKit/Tests/CBBKitTests/JoiningTests.swift testWhatACodeIs: the core reads what the person typed or scanned; core/src/bus/joining/tests.rs the_digits_as_a_person_types_them, links_there_and_back and a_damaged_link_is_no_link test it
+apps/ios/CBBKit/Tests/CBBKitTests/JoiningTests.swift testWhatIsScanned: the engine says which code is of no use; engine/tests/joining.rs what_is_no_code_begins_nothing tests each answer, screens/examples/ad.json the admin's own check
+apps/ios/CBBKit/Tests/CBBKitTests/KitValuesTests.swift testNoticesAndTheListOfAChangeOfRoot: testNotices keeps the notices; the list of a move goes by the ID of each device and has none of its own, and engine/tests/moving/screens.rs walks it
+apps/ios/CBBTests/AppModelTests.swift testMakeAdmin: the card of a device asks the engine itself; screens/examples/dc.json tests the button and who has it, engine/tests/cpb.rs the_host_sets_the_lifetimes_and_the_admins what it does, testTheCardOfADevice how the app says a refusal
+apps/ios/CBBTests/AppModelTests.swift testPauseAndMute: testPause keeps the pause; the card of a device mutes, which screens/examples/dc.json tests with its time and its end, engine/tests/cpb.rs a_mute_shows_on_both_ends_and_the_device_ends_it on the engine
+apps/ios/CBBTests/AppModelTests.swift testRename: the card of a device renames; screens/examples/dc.json tests the name and an empty one, testTheCardOfADevice the app around it

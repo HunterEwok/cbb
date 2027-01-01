@@ -92,6 +92,12 @@ final class AppModelTests: XCTestCase {
         XCTAssertFalse(seen.takes("b", at: start + 60.1))
     }
 
+    /// The digits of a new device show as two groups of four, to be read aloud.
+    func testDigitsInTwoGroups() {
+        XCTAssertEqual(JoiningView.grouped("12345678"), "1234 5678")
+        XCTAssertEqual(JoiningView.grouped(""), "")
+    }
+
     /// An invitation goes out as a file and comes back as it was.
     func testInvitationFile() throws {
         let text = "cbb://join#aB3_"

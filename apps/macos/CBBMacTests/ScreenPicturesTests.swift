@@ -53,6 +53,7 @@ final class ScreenPicturesTests: XCTestCase {
                 .background(palette.background)
                 .foregroundStyle(palette.text)
                 .environment(\.palette, palette)
+                .environment(\.usesCamera, false)
                 .environment(\.locale, Locale(identifier: language))
                 .environment(\.colorScheme, dark ? .dark : .light)
                 let which = String(format: "%@-%@-%02d-%@", name, dark ? language + "-dark" : language, i + 1, step)
