@@ -7,9 +7,7 @@ package desktop
 
 import (
 	"encoding/binary"
-	"io"
 	"net"
-	"os"
 	"path/filepath"
 	"testing"
 
@@ -43,7 +41,7 @@ func TestDesktopVectors(t *testing.T) {
 		{uriListType, "file:/one\r\nfile://\r\nfile:///\r\nfile:\r\n"},
 		{uriListType, "file:////two//slashes/\r\n"},
 		{uriListType, "file:///q?x=1\r\nfile:///f#part\r\nfile:///e%3Fx%23y\r\n"},
-		{uriListType, "file:///%D1%84%D0%B0%D0%B9%D0%BB.txt\r\nfile:///файл.txt\r\n"},
+		{uriListType, "file:///%CE%B1%CF%81%CF%87%CE%B5%CE%AF%CE%BF.txt\r\nfile:///αρχείο.txt\r\n"},
 		{uriListType, "file:///latin%E9\r\n"},
 		{uriListType, "file:///plus+plus\r\nfile:///semi;colon,and:more\r\n"},
 		{uriListType, "file:///new%0Aline\r\n"},
@@ -74,7 +72,7 @@ func TestDesktopVectors(t *testing.T) {
 		{[]string{"/home/u/a b.txt", "/tmp/50%"}, "key"},
 		{[]string{"/one"}, ""},
 		{[]string{"/q?x", "/h#y", "/semi;comma,colon:at@eq=and&plus+dollar$"}, ""},
-		{[]string{"/файл", "/it's \"quoted\"", "/[brackets]{braces}|pipe\\back^hat`tick<lt>gt", "/star*bang!(round)~tilde"}, ""},
+		{[]string{"/αρχείο", "/it's \"quoted\"", "/[brackets]{braces}|pipe\\back^hat`tick<lt>gt", "/star*bang!(round)~tilde"}, ""},
 		{[]string{"/latin\xe9", "/new\nline", "/tab\tand\x7f"}, ""},
 		{[]string{"//two", "/dir/"}, ""},
 	} {
@@ -114,7 +112,7 @@ func TestDesktopVectors(t *testing.T) {
 		Sym  uint32 `json:"sym"`
 	}
 	var syms []symVector
-	for _, r := range "\n\t a~\u00a0é\u00ffĀα€я中\u200d😀\U0010ffff" {
+	for _, r := range "\n\t a~\u00a0é\u00ffĀα€ώ中\u200d😀\U0010ffff" {
 		syms = append(syms, symVector{string(r), keysymName(r), uint32(runeKeysym(r))})
 	}
 
@@ -172,12 +170,11 @@ func sentKeymap(t *testing.T, syms []string) string {
 	if err != nil || len(fds) != 1 {
 		t.Fatalf("the keymap came with %d descriptors, %v", len(fds), err)
 	}
-	f := os.NewFile(uintptr(fds[0]), "keymap") //nolint:gosec // G115: a descriptor is never negative
-	defer func() { _ = f.Close() }()
-	size := binary.NativeEndian.Uint32(msg[12:])
-	b, err := io.ReadAll(io.NewSectionReader(f, 0, int64(size)+1))
-	if err != nil || len(b) != int(size) || b[size-1] != 0 {
-		t.Fatalf("the keymap is %d bytes of %d and must end with a NUL: %v", len(b), size, err)
+	defer func() { _ = unix.Close(fds[0]) }()
+	size := int(binary.NativeEndian.Uint32(msg[12:]))
+	b := make([]byte, size+1)
+	if n, err := unix.Pread(fds[0], b, 0); err != nil || n != size || b[size-1] != 0 {
+		t.Fatalf("the keymap is %d bytes of %d and must end with a NUL: %v", n, size, err)
 	}
 	return string(b[:size-1])
 }

@@ -36,7 +36,7 @@ func savedNameVectors() []savedNameVector {
 	for _, p := range []control.Part{
 		{Path: "a"}, {Path: "a/b.txt"}, {Path: ""}, {Path: "../x"}, {Path: "/etc/x"}, {Path: "a/../b"}, {Path: "a//b"},
 		{Path: "a/"}, {Path: "."}, {Path: `a\b`}, {Path: "a:b"}, {Path: "com0/con .txt"}, {Path: "NUL"}, {Path: "a\x00b"},
-		{Path: "trailing."}, {Path: "a/trailing "}, {Path: "-rf"}, {Path: ".hidden"}, {Path: "файл.txt"}, {Path: "line\nbreak"},
+		{Path: "trailing."}, {Path: "a/trailing "}, {Path: "-rf"}, {Path: ".hidden"}, {Path: "αρχείο.txt"}, {Path: "line\nbreak"},
 		{Type: "image/png"}, {Type: "image/jpeg"}, {Type: "image/gif"}, {Type: "text/html"}, {Type: "image/webp"},
 		{Type: "image/png", Path: "../x"}, {Type: "IMAGE/PNG"}, {Type: "text/plain"},
 	} {

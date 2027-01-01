@@ -51,11 +51,11 @@ func Check(t *testing.T, name string, v any) {
 	}
 	path := filepath.Join("..", "..", "testdata", "agent", name)
 	if *update {
-		if err := os.WriteFile(path, want, 0o644); err != nil { //nolint:gosec // G306: a file of the repository
+		if err := os.WriteFile(path, want, 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
-	got, err := os.ReadFile(path) //nolint:gosec // G304: a name the tests give
+	got, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}

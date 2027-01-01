@@ -72,6 +72,9 @@ and the Kotlin kit aligned on shared encodings and rules:
 Beside them, `testdata/cbor` covers each rule of the [CBOR profile](protocol.md#conventions),
 `testdata/sheet` the recovery sheet and the object on a YubiKey, `testdata/arrangement` the order of
 the tiles, `testdata/tls` a hash and a keyed hash for TLS, and `testdata/api` the [app API](api.md).
+`testdata/agent` holds what the desktop's clipboard agent answers: how it reads copied files and
+formatted text, puts a text in, names a saved file and types a character. The Go tests write it with
+`-update` and check it (`internal/vectortest`), and the Rust agent is checked against the same files.
 
 Any change to a form must update [Protocol](protocol.md), the vectors, and every implementation in the
 same pull request.
@@ -103,6 +106,10 @@ permanent vector.
   - `helper_faults.rs`: Runs a fake `cbb-helper` that crashes, hangs, or writes garbage.
   - `cli_commands.rs`: Exercises CLI commands against a fake service.
   - `next_link.rs`: Exercises `cbb next link` UART framing against a real echo server.
+  - `agent/`: Runs `cbb agent` in a session of its own against a fake service: on X11 under Xvfb, on
+    Wayland under the tests' own compositor and a headless Sway, and with the desktop's portals that
+    the tests play on a private D-Bus. Copies, pastes, secrets, files and lost connections are checked
+    from outside, as other programs of the session see them.
 - **Ports**: A test never looks for a free port and gives it to a program, since a connection of
   another test may take the port first. The program takes port 0 and says which one it got. For a
   program that cannot say it the test holds the port (`internal/porttest`,

@@ -196,8 +196,8 @@ fn answers_other_programs() {
     let c = Client::new(&s);
     write_secret(&mut w, 1, "hello", Duration::from_secs(600));
     c.holds("hello");
-    let (at, typ, data) = c.convert("CLIPBOARD", "TEXT", Some("CBB_TEST")).unwrap();
-    assert_eq!((at.as_str(), typ.as_str(), &data[..]), ("CBB_TEST", "UTF8_STRING", &b"hello"[..]));
+    let (at, typ, data) = c.convert("CLIPBOARD", "TEXT", Some("A_PROPERTY")).unwrap();
+    assert_eq!((at.as_str(), typ.as_str(), &data[..]), ("A_PROPERTY", "UTF8_STRING", &b"hello"[..]));
     let (at, _, data) = c.convert("CLIPBOARD", "UTF8_STRING", None).unwrap();
     assert_eq!((at.as_str(), &data[..]), ("UTF8_STRING", &b"hello"[..]), "an obsolete client names no property");
     assert_eq!(c.get("CLIPBOARD", "image/png"), None, "a type that the copy does not have");

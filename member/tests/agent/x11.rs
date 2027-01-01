@@ -133,12 +133,12 @@ impl Client {
 
     /// What the selection holds as target, None when it does not have it.
     pub fn get(&self, selection: &str, target: &str) -> Option<Vec<u8>> {
-        self.convert(selection, target, Some("CBB_TEST")).map(|(_, _, data)| data)
+        self.convert(selection, target, Some("A_PROPERTY")).map(|(_, _, data)| data)
     }
 
     /// The types that the selection's owner offers; none without an owner.
     pub fn targets(&self, selection: &str) -> Vec<String> {
-        let Some((_, typ, data)) = self.convert(selection, "TARGETS", Some("CBB_TEST")) else { return Vec::new() };
+        let Some((_, typ, data)) = self.convert(selection, "TARGETS", Some("A_PROPERTY")) else { return Vec::new() };
         assert_eq!(typ, "ATOM");
         data.as_chunks().0.iter().map(|c| self.name(u32::from_ne_bytes(*c))).collect()
     }

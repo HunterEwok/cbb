@@ -245,7 +245,7 @@ func freeNameVectors(t *testing.T) []freeNameVector {
 	var v []freeNameVector
 	for _, name := range []string{
 		".profile", ".profile", "a.tar.gz", "a.tar.gz", "a.tar.gz", "b", "b", "b", "b (2)", "b (2)",
-		"dot.", "dot.", "..x", "..x", "файл.txt", "файл.txt", "photo.png", "photo.png", "photo (2).png",
+		"dot.", "dot.", "..x", "..x", "αρχείο.txt", "αρχείο.txt", "photo.png", "photo.png", "photo (2).png",
 	} {
 		at, err := freeName(dir, name)
 		if err != nil || filepath.Dir(at) != dir {

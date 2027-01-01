@@ -36,15 +36,15 @@
 		},
 		{
 			"paths": [
-				"/файл",
+				"/αρχείο",
 				"/it's \"quoted\"",
 				"/[brackets]{braces}|pipe\\back^hat`tick<lt>gt",
 				"/star*bang!(round)~tilde"
 			],
 			"key": "",
 			"want": {
-				"text/uri-list": "file:///%D1%84%D0%B0%D0%B9%D0%BB\r\nfile:///it%27s%20%22quoted%22\r\nfile:///%5Bbrackets%5D%7Bbraces%7D%7Cpipe%5Cback%5Ehat%60tick%3Clt%3Egt\r\nfile:///star%2Abang%21%28round%29~tilde\r\n",
-				"x-special/gnome-copied-files": "copy\nfile:///%D1%84%D0%B0%D0%B9%D0%BB\nfile:///it%27s%20%22quoted%22\nfile:///%5Bbrackets%5D%7Bbraces%7D%7Cpipe%5Cback%5Ehat%60tick%3Clt%3Egt\nfile:///star%2Abang%21%28round%29~tilde"
+				"text/uri-list": "file:///%CE%B1%CF%81%CF%87%CE%B5%CE%AF%CE%BF\r\nfile:///it%27s%20%22quoted%22\r\nfile:///%5Bbrackets%5D%7Bbraces%7D%7Cpipe%5Cback%5Ehat%60tick%3Clt%3Egt\r\nfile:///star%2Abang%21%28round%29~tilde\r\n",
+				"x-special/gnome-copied-files": "copy\nfile:///%CE%B1%CF%81%CF%87%CE%B5%CE%AF%CE%BF\nfile:///it%27s%20%22quoted%22\nfile:///%5Bbrackets%5D%7Bbraces%7D%7Cpipe%5Cback%5Ehat%60tick%3Clt%3Egt\nfile:///star%2Abang%21%28round%29~tilde"
 			}
 		},
 		{
@@ -160,10 +160,10 @@
 		},
 		{
 			"type": "text/uri-list",
-			"data": "file:///%D1%84%D0%B0%D0%B9%D0%BB.txt\r\nfile:///файл.txt\r\n",
+			"data": "file:///%CE%B1%CF%81%CF%87%CE%B5%CE%AF%CE%BF.txt\r\nfile:///αρχείο.txt\r\n",
 			"want": [
-				"/файл.txt",
-				"/файл.txt"
+				"/αρχείο.txt",
+				"/αρχείο.txt"
 			]
 		},
 		{
@@ -401,9 +401,9 @@
 			"sym": 16785580
 		},
 		{
-			"char": "я",
-			"name": "U044F",
-			"sym": 16778319
+			"char": "ώ",
+			"name": "U03CE",
+			"sym": 16778190
 		},
 		{
 			"char": "中",

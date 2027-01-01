@@ -57,12 +57,12 @@
 			"want": ". (2).x"
 		},
 		{
-			"name": "файл.txt",
-			"want": "файл.txt"
+			"name": "αρχείο.txt",
+			"want": "αρχείο.txt"
 		},
 		{
-			"name": "файл.txt",
-			"want": "файл (2).txt"
+			"name": "αρχείο.txt",
+			"want": "αρχείο (2).txt"
 		},
 		{
 			"name": "photo.png",
