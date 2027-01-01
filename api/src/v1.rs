@@ -3584,6 +3584,61 @@ pub struct ScreenOpen {
     /// As docs/scenario.md names it: "MV".
     #[prost(string, tag = "1")]
     pub screen: ::prost::alloc::string::String,
+    /// What this device reads codes with (AD, JN, JI).
+    #[prost(enumeration = "screen_open::Camera", tag = "2")]
+    pub camera: i32,
+    /// The name of this device in the group that it joins (JN, JI).
+    #[prost(string, tag = "3")]
+    pub name: ::prost::alloc::string::String,
+    /// The new device that the notice asks_to_join is about, by its argument
+    /// request (AD). Without it AD asks about the one that waits, if any.
+    #[prost(string, tag = "4")]
+    pub request: ::prost::alloc::string::String,
+}
+/// Nested message and enum types in `ScreenOpen`.
+pub mod screen_open {
+    #[derive(
+        Clone,
+        Copy,
+        Debug,
+        PartialEq,
+        Eq,
+        Hash,
+        PartialOrd,
+        Ord,
+        ::prost::Enumeration
+    )]
+    #[repr(i32)]
+    pub enum Camera {
+        /// None.
+        Unspecified = 0,
+        /// One that the person turns on: a computer shows its own code first.
+        There = 1,
+        /// One that is on at once: of a phone or a tablet.
+        First = 2,
+    }
+    impl Camera {
+        /// String value of the enum field names used in the ProtoBuf definition.
+        ///
+        /// The values are not transformed in any way and thus are considered stable
+        /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+        pub fn as_str_name(&self) -> &'static str {
+            match self {
+                Self::Unspecified => "CAMERA_UNSPECIFIED",
+                Self::There => "THERE",
+                Self::First => "FIRST",
+            }
+        }
+        /// Creates an enum from field names used in the ProtoBuf definition.
+        pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+            match value {
+                "CAMERA_UNSPECIFIED" => Some(Self::Unspecified),
+                "THERE" => Some(Self::There),
+                "FIRST" => Some(Self::First),
+                _ => None,
+            }
+        }
+    }
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ScreenPress {
@@ -3597,7 +3652,7 @@ pub struct ScreenPress {
     #[prost(string, tag = "3")]
     pub button: ::prost::alloc::string::String,
     /// What the person gave with it.
-    #[prost(oneof = "screen_press::With", tags = "4, 5, 6")]
+    #[prost(oneof = "screen_press::With", tags = "4, 5, 6, 7")]
     pub with: ::core::option::Option<screen_press::With>,
 }
 /// Nested message and enum types in `ScreenPress`.
@@ -3619,6 +3674,10 @@ pub mod screen_press {
         Card(super::process_answer::Card),
         #[prost(message, tag = "6")]
         Device(DeviceChoice),
+        /// The code of the other device, its digits, or an invitation, as it was
+        /// typed or read.
+        #[prost(string, tag = "7")]
+        Code(::prost::alloc::string::String),
     }
 }
 /// The person left the screen.
@@ -3656,7 +3715,12 @@ pub struct Screen {
     /// What the screen waits for; absent when it waits for the person.
     #[prost(message, optional, tag = "5")]
     pub wait: ::core::option::Option<screen::Wait>,
-    #[prost(oneof = "screen::Content", tags = "10")]
+    /// A button with confirm that the person has pressed already, by what they
+    /// gave before: the app has them confirm it at once. When they do not, the
+    /// button is there to press. It comes once.
+    #[prost(string, tag = "6")]
+    pub now: ::prost::alloc::string::String,
+    #[prost(oneof = "screen::Content", tags = "10, 11")]
     pub content: ::core::option::Option<screen::Content>,
 }
 /// Nested message and enum types in `Screen`.
@@ -3704,6 +3768,18 @@ pub mod screen {
             Move = 4,
             /// The engine is out of reach.
             Engine = 5,
+            /// This device looks for the other one.
+            Looks = 6,
+            /// The new device gets all that it needs.
+            Adds = 7,
+            /// This device reaches the server of the group.
+            Server = 8,
+            /// CBB has to be open on the main device.
+            MainAway = 9,
+            /// The main device looks for the new one.
+            MainLooks = 10,
+            /// The person at the main device decides.
+            MainAsks = 11,
         }
         impl What {
             /// String value of the enum field names used in the ProtoBuf definition.
@@ -3718,6 +3794,12 @@ pub mod screen {
                     Self::Card => "CARD",
                     Self::Move => "MOVE",
                     Self::Engine => "ENGINE",
+                    Self::Looks => "LOOKS",
+                    Self::Adds => "ADDS",
+                    Self::Server => "SERVER",
+                    Self::MainAway => "MAIN_AWAY",
+                    Self::MainLooks => "MAIN_LOOKS",
+                    Self::MainAsks => "MAIN_ASKS",
                 }
             }
             /// Creates an enum from field names used in the ProtoBuf definition.
@@ -3729,6 +3811,12 @@ pub mod screen {
                     "CARD" => Some(Self::Card),
                     "MOVE" => Some(Self::Move),
                     "ENGINE" => Some(Self::Engine),
+                    "LOOKS" => Some(Self::Looks),
+                    "ADDS" => Some(Self::Adds),
+                    "SERVER" => Some(Self::Server),
+                    "MAIN_AWAY" => Some(Self::MainAway),
+                    "MAIN_LOOKS" => Some(Self::MainLooks),
+                    "MAIN_ASKS" => Some(Self::MainAsks),
                     _ => None,
                 }
             }
@@ -3738,6 +3826,8 @@ pub mod screen {
     pub enum Content {
         #[prost(message, tag = "10")]
         Move(super::MoveScreen),
+        #[prost(message, tag = "11")]
+        Joining(super::JoiningScreen),
     }
 }
 /// MV: the group moves to this device, or comes back on it.
@@ -3839,6 +3929,117 @@ pub mod move_screen {
                 "DEVICES" => Some(Self::Devices),
                 "NEW_KEY" => Some(Self::NewKey),
                 "DONE" => Some(Self::Done),
+                _ => None,
+            }
+        }
+    }
+}
+/// AD, JN, JI and IN: a device joins the group, as it sees that itself (JN, JI)
+/// and as the device that lets it in does (AD, IN).
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct JoiningScreen {
+    #[prost(enumeration = "joining_screen::Step", tag = "1")]
+    pub step: i32,
+    /// On TAKE: the camera is on.
+    #[prost(bool, tag = "2")]
+    pub camera: bool,
+    /// This device is an admin: the code goes to the main device (AD13).
+    #[prost(bool, tag = "3")]
+    pub admin: bool,
+    /// The name of the main device, for an admin.
+    #[prost(string, tag = "4")]
+    pub main: ::prost::alloc::string::String,
+    /// The new device, as far as its name is known here.
+    #[prost(string, tag = "5")]
+    pub name: ::prost::alloc::string::String,
+    /// On SHOW: this device's code, with digits on JN, or the invitation on IN.
+    #[prost(message, optional, tag = "6")]
+    pub code: ::core::option::Option<process_state::ShowCode>,
+    /// On ASKS: the new device.
+    #[prost(message, optional, tag = "7")]
+    pub asks: ::core::option::Option<process_state::Confirm>,
+    /// On FINGERPRINT: that of this device's key, for the one who invited it.
+    #[prost(string, tag = "8")]
+    pub fingerprint: ::prost::alloc::string::String,
+    /// On SHOW of IN: the invitation has the secret path of the group's own
+    /// server in it (IN1).
+    #[prost(bool, tag = "9")]
+    pub secret_path: bool,
+    /// This computer is on a network where no new device finds it until the
+    /// person trusts that network (AD12).
+    #[prost(bool, tag = "10")]
+    pub strange: bool,
+}
+/// Nested message and enum types in `JoiningScreen`.
+pub mod joining_screen {
+    #[derive(
+        Clone,
+        Copy,
+        Debug,
+        PartialEq,
+        Eq,
+        Hash,
+        PartialOrd,
+        Ord,
+        ::prost::Enumeration
+    )]
+    #[repr(i32)]
+    pub enum Step {
+        Unspecified = 0,
+        /// Nothing but what the screen waits for.
+        Waits = 1,
+        /// The person gives the code of the other device, or the invitation.
+        Take = 2,
+        /// This device shows its own.
+        Show = 3,
+        /// An invitation was read: does the person join by it?
+        Invitation = 4,
+        /// The code goes to the main device once the person confirmed that.
+        Send = 5,
+        /// Does the person let the new device in?
+        Asks = 6,
+        Fingerprint = 7,
+        /// The device is in the group.
+        Done = 8,
+        /// It ended without one.
+        Over = 9,
+        /// There is nothing more to do here: the app leaves the screen.
+        Closed = 10,
+    }
+    impl Step {
+        /// String value of the enum field names used in the ProtoBuf definition.
+        ///
+        /// The values are not transformed in any way and thus are considered stable
+        /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+        pub fn as_str_name(&self) -> &'static str {
+            match self {
+                Self::Unspecified => "STEP_UNSPECIFIED",
+                Self::Waits => "WAITS",
+                Self::Take => "TAKE",
+                Self::Show => "SHOW",
+                Self::Invitation => "INVITATION",
+                Self::Send => "SEND",
+                Self::Asks => "ASKS",
+                Self::Fingerprint => "FINGERPRINT",
+                Self::Done => "DONE",
+                Self::Over => "OVER",
+                Self::Closed => "CLOSED",
+            }
+        }
+        /// Creates an enum from field names used in the ProtoBuf definition.
+        pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+            match value {
+                "STEP_UNSPECIFIED" => Some(Self::Unspecified),
+                "WAITS" => Some(Self::Waits),
+                "TAKE" => Some(Self::Take),
+                "SHOW" => Some(Self::Show),
+                "INVITATION" => Some(Self::Invitation),
+                "SEND" => Some(Self::Send),
+                "ASKS" => Some(Self::Asks),
+                "FINGERPRINT" => Some(Self::Fingerprint),
+                "DONE" => Some(Self::Done),
+                "OVER" => Some(Self::Over),
+                "CLOSED" => Some(Self::Closed),
                 _ => None,
             }
         }

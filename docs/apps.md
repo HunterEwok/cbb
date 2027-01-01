@@ -165,14 +165,23 @@ In the user interface, the device that holds the group's root key is called the 
        save through `DocumentViewPicker`. Only the latest copy's files are kept in the app's
        `received/` folder: the next copy, a restart and leaving the group delete them.
 
-3. **Add a device** ([Joining a group](bus-joining.md)). On the main device only: an [admin](bus-joining.md#an-admin-carries-the-code) gives it the
-   code of a new device with `cbb pair` alone. Opens the camera for the
+3. **Add a device** ([Joining a group](bus-joining.md)). On the main device; on iPhone, iPad and Mac on an
+   [admin](bus-joining.md#an-admin-carries-the-code) too, which elsewhere does it with `cbb pair` alone. Opens the camera for the
    QR code of the new device, beside a field for its eight digits. **Show QR Code** shows this phone's code instead, for a new device with a
    camera. The app then asks **Add <name>?**, and the owner key opens after the person's yes. Wrong digits and a code
-   of another kind say so, and the camera or the field stays. One screen does both ends: the joining on
-   iOS and the Mac is `CBBModel/Joining.swift` (`JoiningSteps.swift`, `JoiningSheet.swift`), on Android `Joining.kt` and
+   of another kind say so, and the camera or the field stays. One screen does both ends: on iOS and the Mac
+   [the shared logic](screens.md) leads it and `JoiningView.swift` draws it, with the invitations; on Android it is `Joining.kt` and
    `JoiningSteps.kt`, on Aurora OS `joining.cpp` and `JoiningPage.qml`, on HarmonyOS `Joining.ets`. Another code
    replaces the joining before it (`ProcessOpen.replaces`), and leaving the screen ends it.
+   - **On an admin** the screen has the camera and the field alone, and says that the code goes to the main device and is
+     confirmed there. The code goes to the engine only once the person confirmed it with their face, finger or
+     passcode; an iPhone without a passcode sends none and says to turn one on. The screen then says where the code is: the main
+     device is out of reach, looks for the new device, or asks there. Leaving the screen calls nothing back.
+   - **A device that an admin forwarded** is the notice `asks_to_join` on the main device. **Answer** opens the
+     same screen with **Forwarded by** and the admin's name over the buttons, what the device says it is, and **Add** and
+     **Don't add**. Leaving it is no answer.
+   - **The paired watch** shows a code of its own. **Add a device** on the iPhone takes it, or its six digits, and asks about
+     the watch in the same sheet (`JoiningSheet.swift`).
    The window's page, the joining page and an invitation's QR code are kept out of screenshots,
    screen recordings and the recent apps' preview, as the recovery sheet is: `FLAG_SECURE` on
    Android, the window's privacy mode on HarmonyOS (`common/Private.ets`). iOS lets no app refuse
@@ -182,7 +191,7 @@ In the user interface, the device that holds the group's root key is called the 
    The iPhone and Mac apps open `cbb://` links (`CFBundleURLTypes`): on iOS an invitation (`cbb://join#...`) opens the screen
    that accepts it, a window's link (`cbb://pair?...`) the join screen, which dials it, and a
    joining device's code (`cbb://joiner?...`) **Add a device**, which asks about it
-   (`AppModel.open`); the Mac joins by a window's link in no group (`MacModel.open`).
+   (`AppModel.open`, and `MacModel.open` on the Mac).
 
 4. **Devices** (tiles on Home and each device's detail card). Each tile shows the device glyph
    (laptop, computer, phone, tablet, TV, board, server, router, game console, watch, retro computer,
@@ -237,7 +246,8 @@ In the user interface, the device that holds the group's root key is called the 
      is on Home ([The reference apps](#the-reference-apps)).
    - **Advanced settings:** [Why it does not sync](#why-it-does-not-sync), **Group** (on Aurora OS outside
      **Advanced settings**; on the main device alone: **Copy lifetime**, **Secret lifetime** and
-     **Require attestation**), and **Lab** (Android, Aurora OS, HarmonyOS). Brief inline tips explain complex
+     **Require attestation**; on iPhone, iPad and Mac also **Add without asking**, which lets the devices of an
+     admin in after one question about that admin, and is off where the owner key is in the chip), and **Lab** (Android, Aurora OS, HarmonyOS). Brief inline tips explain complex
      settings until dismissed (`TipKit` on iOS).
    - **Over the internet:** The globe on Home is the one switch; turning it on asks for consent,
      and Home says where it stands. The devices meet at [the server of the group](bus-group.md#the-server-of-the-group),
@@ -245,8 +255,7 @@ In the user interface, the device that holds the group's root key is called the 
    - **Remote invitations:** On the main phone, **+ > Send an invitation** (or the pull-down menu on
      Aurora OS) creates a 1-hour invitation for one device through the group's server
      ([Joining a group](bus-joining.md#from-another-network)), displays its QR code, and shares `cbb.cbbinvite`
-     (or copies the invitation text on Aurora OS and HarmonyOS) for `cbb pair -invite` on a
-     computer. With a server of the group's own it says that the secret path is in the invitation too. When a device
+     (or copies the invitation text on Aurora OS and HarmonyOS). With a server of the group's own it says that the secret path is in the invitation too. When a device
      comes, the app shows its name, its kind and its fingerprint and asks **Admit …?** before
      signing admission. The question stays until the user answers or the invitation ends; a no ends the
      invitation, and the screen offers a new one.
@@ -283,6 +292,7 @@ each notice above the device list (under alerts on macOS and the tray app):
 
 | Notice kind | Parameters | Dismissable | Meaning |
 |---|---|---|---|
+| `asks_to_join` | `request`, `name`, `by` | no | On the main device: the admin `by` forwarded a new device ([An admin carries the code](bus-joining.md#an-admin-carries-the-code)). **Answer** opens the question, an `admit_request` process with this `request`. The iPhone, iPad and Mac apps show it. |
 | `device_left` | `device`, `name` | yes | The device left the group by itself and is gone from the list: "X left the group.", by the name that comes with the notice. |
 | `refused` | `why`, `by`, `at_ms`, `action` | yes | On a computer: it refused a command for a switch its user can turn on here ([Refused commands](#refused-commands)). |
 | `action_refused` | `device`, `action`, `code` | yes | From the app's state ([api.md](api.md#actions-that-wait)): the device refused an action (NT8); the text comes by `code`. |
@@ -802,10 +812,10 @@ polls status and devices every 4 seconds.
   it in the menu bar. After `cbb update` replaced the app it opens itself anew (`AppUpdate.swift`;
   [design.md](design.md), "Per platform").
 - **Start window:** When not in a group, offers **Create a group** (`cbb new`), **Join a group**
-  (`JoiningSheet.swift`: this Mac's own QR code and eight digits, the API's `join` with `own_code`, beside a field
+  (`JoiningSheet.swift`: this Mac's own QR code and eight digits, beside a field
   for the pasted `cbb://pair?...` line, and **Scan QR Code** only on a Mac with a
-  camera, `QRScanner.swift`; **Add a device** is the same sheet on the main device, with a field for the eight digits), **Join with an invitation** (`JoinInviteSheet.swift`,
-  the API's `join` with `invite`, showing this Mac's fingerprint while joining), and **Restore a group** (`MoveSheet.swift`: the recovery key, or a YubiKey).
+  camera, `QRScanner.swift`), **Join with an invitation** (the same sheet: its text, its file or its QR code, then this
+  Mac's fingerprint while it joins), and **Restore a group** (`MoveSheet.swift`: the recovery key, or a YubiKey).
 - **Main window (`MainView.swift`, `Switches.swift`, `OrbitView.swift`, `Tiles.swift`):** Group
   header with the two round switches, Internet and CBB on this Mac, update banner, alerts card (`GroupAlerts.swift`: a stop, the
   local mute banner, newer records), group notices
@@ -826,18 +836,18 @@ polls status and devices every 4 seconds.
   (`Device.actions`, [The reference apps](#the-reference-apps): **Rename**, **Make it an admin** or
   **Remove admin rights** (`cbb admin -revoke`), **Remove**), and under them **More**, open at first (type, role, MAC
   address, copies, over the internet, last seen, device ID). This Mac leaves in **Settings**, as the phones do.
-- **Joining and invitations (`JoiningSheet.swift`, `InviteSheet.swift`):** **+** opens **Add a device** as an
-  `add_device` process of the service ([Joining a group](bus-joining.md)): the main device takes the eight digits
-  or shows a QR code, and any other Mac says to use the main device. The service asks for the
+- **Joining and invitations (`JoiningSheet.swift`):** **+**, on the main device and on admins, opens **Add a device**
+  ([Joining a group](bus-joining.md)): the main device takes the eight digits
+  or shows a QR code, and an admin sends the digits or the code on. The service asks for the
   confirmation itself. On the main device, **Device far away? Send an
-  invitation** opens the process `invite`, displays the QR code and text, and asks about the device that comes with
+  invitation** shows the invitation's QR code, shares its file, and asks about the device that comes with
   its fingerprint.
 - **Settings (`SettingsView.swift`):** Sheet (opened from menu bar or `Command-,`), laid out as the
   iPhone's, with appearance icons, **12 themes** (shared `Theme.swift` and `Tokens.swift`), language
   (`AppleLanguages`, applied on reopen), **Open at sign-in**, **Move the group to this device** via
   `cbb recovery -leave … -yubikey` when it is not the main device, **Advanced settings** (remote
   paste permission status, and on the main device **Copy lifetime**, **Secret lifetime**
-  [`cbb ttl`] and **Require attestation** [`cbb keys`]), and
+  [`cbb ttl`], **Require attestation** [`cbb keys`] and **Add without asking** [`cbb admin -alone`]), and
   **About** (7 clicks reveal **Show error details**, also controlled by `ShowErrorDetails` default
   and passed as `CBB_DEBUG=1`).
 - **Privilege confirmation (`Admin.swift`):** Runs `cbb` as the regular user first for group
@@ -893,7 +903,7 @@ clipboard agent keep syncing independently.
   autostart directory on Linux; `StartupApproved\Run` `"cbb tray"` on Windows), **Advanced
   settings** (Why it does not sync, **Move the
   group to this computer** via `cbb recovery -leave … -yubikey`, and on the main device **Copy lifetime**,
-  **Secret lifetime** [`cbb ttl`] and **Require attestation** [`cbb keys`]),
+  **Secret lifetime** [`cbb ttl`], **Require attestation** [`cbb keys`] and **Add without asking** [`cbb admin -alone`]),
   and **About** (7 clicks reveal **Show error details**, matching `CBB_DEBUG=1`/`0` or non-release builds).
 - **Privilege confirmation (`admin.go`, `admin_linux.go`, `admin_windows.go`):** Runs `cbb` as the
   regular user first (`userConfirms = true`) so the service confirms through polkit (Linux) or

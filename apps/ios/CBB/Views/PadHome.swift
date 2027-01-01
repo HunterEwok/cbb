@@ -22,8 +22,6 @@ enum PadSection: Hashable {
 /// the phone's page (PhoneHome). Rights do not depend on it: they follow
 /// how the device keeps its key.
 struct PadHome: View {
-    @Binding var adding: Bool
-    @Binding var inviting: Bool
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var arrange: ArrangeState
     @Environment(\.palette) private var palette
@@ -73,7 +71,7 @@ struct PadHome: View {
                 .toolbar {
                     // In the detail's toolbar, which stays in portrait while
                     // the sidebar folds away.
-                    ToolbarItem(placement: .primaryAction) { AddMenu(adding: $adding, inviting: $inviting) }
+                    ToolbarItem(placement: .primaryAction) { AddMenu() }
                 }
         }
     }

@@ -15,18 +15,20 @@ final class ExamplesUITests: XCTestCase {
                        uniquingKeysWith: { a, _ in a })
         }
         var move: [String: Any] { json["move"] as? [String: Any] ?? [:] }
+        var joining: [String: Any]? { json["joining"] as? [String: Any] }
+        var step: String { (joining ?? move)["step"] as? String ?? "" }
         var devices: [[String: Any]] { move["devices"] as? [[String: Any]] ?? [] }
     }
 
     override func setUp() { continueAfterFailure = false }
 
-    private static var file: URL {
-        URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../screens/examples/mv.json").standardized
+    private static func file(_ name: String) -> URL {
+        URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../screens/examples/\(name).json").standardized
     }
 
     /// Each screen once, in the file's order, as ExamplesView shows them.
-    private func examples() throws -> [Example] {
-        let file = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: Self.file)) as? [String: Any])
+    private func examples(_ name: String) throws -> [Example] {
+        let file = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: Self.file(name))) as? [String: Any])
         var seen: [NSDictionary] = []
         for example in file["examples"] as? [[String: Any]] ?? [] {
             for step in example["steps"] as? [[String: Any]] ?? [] {
@@ -38,14 +40,19 @@ final class ExamplesUITests: XCTestCase {
         return seen.compactMap { $0 as? [String: Any] }.map(Example.init)
     }
 
-    func testMoveEnglish() throws { try look("en") }
-    func testMoveRussian() throws { try look("ru") }
+    func testMoveEnglish() throws { try look("mv", "en", atLeast: 20) }
+    func testMoveRussian() throws { try look("mv", "ru", atLeast: 20) }
+    func testAddingEnglish() throws { try look("ad", "en", atLeast: 20) }
+    func testAddingRussian() throws { try look("ad", "ru", atLeast: 20) }
+    func testJoiningEnglish() throws { for name in ["jn", "ji", "in"] { try look(name, "en", atLeast: 5) } }
+    func testJoiningRussian() throws { for name in ["jn", "ji", "in"] { try look(name, "ru", atLeast: 5) } }
 
-    private func look(_ language: String) throws {
-        let examples = try examples()
-        XCTAssertGreaterThan(examples.count, 20)
+    private func look(_ file: String, _ language: String, atLeast: Int) throws {
+        let examples = try examples(file)
+        XCTAssertGreaterThanOrEqual(examples.count, atLeast)
+        let names = Set(examples.flatMap(\.buttons.keys))
         let app = XCUIApplication()
-        app.launchArguments = ["-noEntry", "-AppleLanguages", "(\(language))", "-ShowErrorDetails", "NO", "-screenExamples", Self.file.path]
+        app.launchArguments = ["-noEntry", "-AppleLanguages", "(\(language))", "-ShowErrorDetails", "NO", "-screenExamples", Self.file(file).path]
         #if os(macOS)
         app.launchArguments += ["-WindowAtLaunch", "YES"]
         app.launchEnvironment["CBB_SOCKET"] = "/tmp/cbb-ui-no-service-\(ProcessInfo.processInfo.processIdentifier).sock"
@@ -56,9 +63,9 @@ final class ExamplesUITests: XCTestCase {
             XCTAssertTrue(at.waitForExistence(timeout: 30), "no example \(i + 1)")
             let number = at.label.isEmpty ? at.value as? String ?? "" : at.label
             XCTAssertEqual(number, "\(i + 1)/\(examples.count)")
-            check(example, in: app, "\(i + 1)")
+            if example.joining == nil { check(example, in: app, "\(i + 1)") } else { check(example, of: names, in: app, "\(file) \(i + 1)") }
             let picture = XCTAttachment(screenshot: app.screenshot())
-            picture.name = String(format: "mv-%@-%02d-%@", language, i + 1, example.move["step"] as? String ?? "")
+            picture.name = String(format: "%@-%@-%02d-%@", file, language, i + 1, example.step)
             picture.lifetime = .keepAlways
             add(picture)
             press(app.buttons["example.next"])
@@ -66,7 +73,7 @@ final class ExamplesUITests: XCTestCase {
     }
 
     private func check(_ example: Example, in app: XCUIApplication, _ which: String) {
-        let step = example.move["step"] as? String ?? ""
+        let step = example.step
         XCTAssertEqual(app.descendants(matching: .any)["MV.wait"].exists, example.json["wait"] != nil && example.move["key"] == nil, "\(which): what it waits for")
         XCTAssertEqual(app.descendants(matching: .any)["MV.problem"].exists, example.json["problem"] != nil, "\(which): why it did not work")
         // The new key's view has its own buttons for its answers.
@@ -99,6 +106,27 @@ final class ExamplesUITests: XCTestCase {
             let row = app.descendants(matching: .any)["MV4." + bytes.map { String(format: "%02x", $0) }.joined()].firstMatch
             XCTAssertTrue(row.exists, "\(which): a device is missing")
             XCTAssertEqual(row.isEnabled, buttons["MV4"] == true && device["me"] as? Bool != true, "\(which): a device can be chosen")
+        }
+    }
+
+    /// A device that joins: every button of the file's screens is there just
+    /// where the logic names it. `names` are those of the whole file.
+    private func check(_ example: Example, of names: Set<String>, in app: XCUIApplication, _ which: String) {
+        let screen = example.json["name"] as? String ?? "", asks = example.joining?["asks"] as? [String: Any]
+        for (part, there) in [("wait", example.json["wait"] != nil), ("problem", example.json["problem"] != nil),
+                              ("fingerprint", asks?["fingerprint"] != nil || example.joining?["fingerprint"] != nil)] {
+            XCTAssertEqual(app.descendants(matching: .any)[screen + "." + part].exists, there, "\(which): \(part)")
+        }
+        let takes = ["AD2", "JN6.code", "JI1.code"]
+        for name in names.sorted() {
+            // The simulator has no camera.
+            guard name != "AD1", !name.hasSuffix(".scan") else { continue }
+            let button = app.buttons[name]
+            // Before a code is sent only a link may bring another.
+            let there = example.buttons[name] != nil && !(takes.contains(name) && example.step == "SEND")
+            XCTAssertEqual(button.exists, there, "\(which): \(name) is there")
+            // Nothing is typed, so no code goes on.
+            if there { XCTAssertEqual(button.isEnabled, takes.contains(name) ? false : example.buttons[name] == true, "\(which): \(name) can be pressed") }
         }
     }
 

@@ -38,6 +38,22 @@ message ScreenInput {
 message ScreenOpen {
   // As docs/scenario.md names it: "MV".
   string screen = 1;
+  // What this device reads codes with (AD, JN, JI).
+  Camera camera = 2;
+  // The name of this device in the group that it joins (JN, JI).
+  string name = 3;
+  // The new device that the notice asks_to_join is about, by its argument
+  // request (AD). Without it AD asks about the one that waits, if any.
+  string request = 4;
+
+  enum Camera {
+    // None.
+    CAMERA_UNSPECIFIED = 0;
+    // One that the person turns on: a computer shows its own code first.
+    THERE = 1;
+    // One that is on at once: of a phone or a tablet.
+    FIRST = 2;
+  }
 }
 
 message ScreenPress {
@@ -52,6 +68,9 @@ message ScreenPress {
     ProcessAnswer.Sheet sheet = 4;
     ProcessAnswer.Card card = 5;
     DeviceChoice device = 6;
+    // The code of the other device, its digits, or an invitation, as it was
+    // typed or read.
+    string code = 7 [(cbb.api.v1.secret) = true];
   }
 
   message DeviceChoice {
@@ -86,8 +105,13 @@ message Screen {
   Error problem = 4;
   // What the screen waits for; absent when it waits for the person.
   Wait wait = 5;
+  // A button with confirm that the person has pressed already, by what they
+  // gave before: the app has them confirm it at once. When they do not, the
+  // button is there to press. It comes once.
+  string now = 6;
   oneof content {
     MoveScreen move = 10;
+    JoiningScreen joining = 11;
   }
 
   message Button {
@@ -114,6 +138,18 @@ message Screen {
       MOVE = 4;
       // The engine is out of reach.
       ENGINE = 5;
+      // This device looks for the other one.
+      LOOKS = 6;
+      // The new device gets all that it needs.
+      ADDS = 7;
+      // This device reaches the server of the group.
+      SERVER = 8;
+      // CBB has to be open on the main device.
+      MAIN_AWAY = 9;
+      // The main device looks for the new one.
+      MAIN_LOOKS = 10;
+      // The person at the main device decides.
+      MAIN_ASKS = 11;
     }
   }
 }
@@ -161,5 +197,54 @@ message MoveScreen {
     bool me = 3;
     // The main device until now.
     bool main = 4;
+  }
+}
+
+// AD, JN, JI and IN: a device joins the group, as it sees that itself (JN, JI)
+// and as the device that lets it in does (AD, IN).
+message JoiningScreen {
+  Step step = 1;
+  // On TAKE: the camera is on.
+  bool camera = 2;
+  // This device is an admin: the code goes to the main device (AD13).
+  bool admin = 3;
+  // The name of the main device, for an admin.
+  string main = 4;
+  // The new device, as far as its name is known here.
+  string name = 5;
+  // On SHOW: this device's code, with digits on JN, or the invitation on IN.
+  ProcessState.ShowCode code = 6;
+  // On ASKS: the new device.
+  ProcessState.Confirm asks = 7;
+  // On FINGERPRINT: that of this device's key, for the one who invited it.
+  string fingerprint = 8;
+  // On SHOW of IN: the invitation has the secret path of the group's own
+  // server in it (IN1).
+  bool secret_path = 9;
+  // This computer is on a network where no new device finds it until the
+  // person trusts that network (AD12).
+  bool strange = 10;
+
+  enum Step {
+    STEP_UNSPECIFIED = 0;
+    // Nothing but what the screen waits for.
+    WAITS = 1;
+    // The person gives the code of the other device, or the invitation.
+    TAKE = 2;
+    // This device shows its own.
+    SHOW = 3;
+    // An invitation was read: does the person join by it?
+    INVITATION = 4;
+    // The code goes to the main device once the person confirmed that.
+    SEND = 5;
+    // Does the person let the new device in?
+    ASKS = 6;
+    FINGERPRINT = 7;
+    // The device is in the group.
+    DONE = 8;
+    // It ended without one.
+    OVER = 9;
+    // There is nothing more to do here: the app leaves the screen.
+    CLOSED = 10;
   }
 }

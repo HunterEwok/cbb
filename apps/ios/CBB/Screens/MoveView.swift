@@ -250,7 +250,12 @@ struct MoveView: View {
     static func waiting(_ what: Cbb_Api_V1_Screen.Wait.What) -> Text {
         switch what {
         case .copy: return Text("Looking for a copy of the group…")
-        case .card: return Text("Touch the YubiKey when it blinks, and keep it plugged in until this message goes.")
+        case .card:
+            #if os(iOS)
+            return Text("Keep the YubiKey plugged in, or at the top of the phone. Touch it when it blinks.")
+            #else
+            return Text("Touch the YubiKey when it blinks, and keep it plugged in until this message goes.")
+            #endif
         case .engine: return Text("CBB does not answer. This goes on by itself once it is back.")
         case .move:
             #if os(iOS)

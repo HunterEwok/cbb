@@ -2,6 +2,7 @@
 
 @testable import CBB
 import AppIntents
+import CBBAPI
 import CBBKit
 import CBBScreens
 import LocalAuthentication
@@ -15,8 +16,16 @@ final class AppModelTests: XCTestCase {
 
     /// Joins by qr; the fake group lets the phone in.
     private func joined(_ m: AppModel) async {
-        let ok = await m.join(Joining.join(qr))
-        XCTAssertTrue(ok)
+        let it = Joins(screen: Screens.JN.name, code: qr)
+        m.joins = it
+        let opened = await m.openJoining(it)
+        XCTAssertTrue(opened)
+        await until("the group") { m.phase == .home }
+    }
+
+    private func until(_ what: String, _ f: () -> Bool) async {
+        for _ in 0 ..< 500 where !f() { try? await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertTrue(f(), what)
     }
 
     /// What keeps the phone out is told once the joining ends, and the
@@ -25,23 +34,87 @@ final class AppModelTests: XCTestCase {
         let g = FakeGroup()
         g.joinFails = "join/refused"
         let m = AppModel(group: g)
-        let screen = Task { await m.join(Joining.join(self.qr)) }
-        for _ in 0 ..< 500 where m.joining.step != .over { try? await Task.sleep(for: .milliseconds(10)) }
-        XCTAssertEqual(m.joiningWhy, AppModel.describe(Engine.Failure(code: "join/refused", kind: .failed, message: "no"), log: false))
+        let name = Screens.JN.name
+        m.joins = Joins(screen: name, code: qr)
+        _ = await m.openJoining(Joins(screen: name, code: qr))
+        await until("the end") { m.screens.screens[name]?.joining.step == .over }
+        XCTAssertEqual(m.screens.screens[name].flatMap(m.problem(of:)),
+                       AppModel.describe(Engine.Failure(code: "join/refused", kind: .failed, message: "no"), log: false))
         XCTAssertFalse(g.hasGroup)
         g.joinFails = nil
-        m.joiningRun?.go(Joining.join())
-        let ok = await screen.value
-        XCTAssertTrue(ok)
-        XCTAssertEqual(g.codes, [qr, ""])
-        XCTAssertEqual(m.phase, .home)
+        await m.screens.press(Screens.JN.again, on: name)
+        await until("the code") { m.screens.screens[name]?.joining.step == .show }
+        await m.giveCode(of: Joins(screen: name, code: qr))
+        await until("the group") { m.phase == .home }
+        XCTAssertEqual(g.codes, ["", qr, "", qr])
+        XCTAssertNil(m.joins)
+    }
+
+    /// A phone without a group that adds a device makes the group first, and
+    /// is Home once the person left the screen.
+    func testAddingMakesTheGroup() async {
+        let g = FakeGroup()
+        let m = AppModel(group: g)
+        let it = Joins(screen: Screens.AD.name)
+        m.joins = it
+        let opens = Task { await m.openJoining(it) }
+        await until("the recovery sheet") { m.newSheet != nil }
+        _ = await m.sheetKept(true)
+        let opened = await opens.value
+        XCTAssertTrue(opened)
+        XCTAssertTrue(g.hasGroup)
+        await until("the code") { m.screens.screens[it.screen]?.joining.step == .show }
+        XCTAssertEqual(m.phase, .start, "the screen is open yet")
+        m.joiningLeft(it.screen)
+        await until("Home") { m.phase == .home }
+
+        // Without the group there is no screen.
+        let none = FakeGroup()
+        none.makingFails = LiveGroup.Failure.unreachable
+        let other = AppModel(group: none)
+        let began = await other.openJoining(it)
+        XCTAssertFalse(began)
+        XCTAssertNotNil(other.message)
+    }
+
+    /// The camera reads the same code many times a second: it counts once, and
+    /// again only when it was away.
+    func testACodeInSightCountsOnce() {
+        var seen = SeenCode()
+        let start = Date(timeIntervalSince1970: 1000)
+        XCTAssertTrue(seen.takes("a", at: start))
+        for i in 1 ... 50 { XCTAssertFalse(seen.takes(" a\n", at: start + Double(i) / 10)) }
+        XCTAssertTrue(seen.takes("b", at: start + 5.1))
+        XCTAssertFalse(seen.takes("b", at: start + 7))
+        XCTAssertTrue(seen.takes("b", at: start + 9.1))
+        // The camera was closed meanwhile; the code is before it yet.
+        seen.again(at: start + 60)
+        XCTAssertFalse(seen.takes("b", at: start + 60.1))
+    }
+
+    /// An invitation goes out as a file and comes back as it was.
+    func testInvitationFile() throws {
+        let text = "cbb://join#aB3_"
+        let url = try XCTUnwrap(InvitationFile.write(text))
+        XCTAssertEqual(url.pathExtension, "cbbinvite")
+        XCTAssertEqual(try InvitationFile.read(url), text)
+        InvitationFile.remove()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
+        XCTAssertThrowsError(try InvitationFile.read(url)) { XCTAssertEqual(($0 as? ApiFailure)?.code, "join/file") }
+        let other = FileManager.default.temporaryDirectory.appendingPathComponent("other.cbbinvite")
+        defer { try? FileManager.default.removeItem(at: other) }
+        for bad in [Data(repeating: 0xff, count: 100), Data(repeating: 0x61, count: 2_000_000)] {
+            try bad.write(to: other)
+            XCTAssertThrowsError(try InvitationFile.read(other)) { XCTAssertEqual(($0 as? ApiFailure)?.code, "join/not_invite") }
+        }
     }
 
     /// Every error of a device that joins has the app's own words.
     func testJoiningErrors() {
         let text = { AppModel.describe(Engine.Failure(code: $0, kind: .failed, message: "no"), details: false, log: false) }
         for code in ["not_code", "newer", "digits", "own_code", "group_code", "digits_wrong", "digits_late", "digits_tried", "wrong_digits",
-                     "refused", "lost", "late", "tried", "not_saved", "unfinished", "no_network"] {
+                     "refused", "lost", "late", "tried", "not_saved", "unfinished", "no_network", "main_away", "main_late", "file", "not_invite",
+                     "interrupted", "carrying", "request_over"] {
             XCTAssertNotEqual(text("join/" + code), text("join/other"), code)
         }
     }
@@ -60,25 +133,31 @@ final class AppModelTests: XCTestCase {
         }
     }
 
-    /// Links the system opens: the code of a main device goes to the join
-    /// screen on a phone in no group, that of a device that joins to Add a
-    /// device.
+    /// Links the system opens: the code of a main device and an invitation
+    /// join a phone in no group, and the code of a new device adds it.
     func testLinksOpen() {
         let g = FakeGroup()
-        let m = AppModel(group: g)
-        m.open(URL(string: qr)!)
-        XCTAssertEqual(m.linkedMain, qr)
-        let code = "cbb://joiner?aB3_"
-        m.open(URL(string: code)!)
-        XCTAssertEqual(m.linkedJoiner, code)
+        let m = AppModel(group: g, defaults: freshDefaults())
+        let code = "cbb://joiner?aB3_", invitation = "cbb://join#aB3_"
+        for (link, screen) in [(qr, Screens.JN.name), (code, Screens.AD.name), (invitation, Screens.JI.name)] {
+            m.open(URL(string: link)!)
+            XCTAssertEqual(m.linked, Joins(screen: screen, code: link))
+            m.linked = nil
+        }
         m.open(URL(string: "cbb://other?x")!)
-        XCTAssertEqual(m.linkedJoiner, code)
+        XCTAssertNil(m.linked)
         XCTAssertNil(m.message)
-        // A device that is not the group's main one adds none.
-        (m.linkedJoiner, g.hasGroup) = (nil, true)
-        m.open(URL(string: code)!)
-        XCTAssertNil(m.linkedJoiner)
-        XCTAssertNotNil(m.message)
+        // In a group an admin adds a device, whose code goes to the main one.
+        g.hasGroup = true
+        let home = AppModel(group: g, defaults: freshDefaults())
+        home.open(URL(string: code)!)
+        XCTAssertEqual(home.linked?.screen, Screens.AD.name)
+        for (link, admin) in [(qr, true), (invitation, true), (code, false)] {
+            (home.linked, home.message, g.isAdmin) = (nil, nil, admin)
+            home.open(URL(string: link)!)
+            XCTAssertNil(home.linked, link)
+            XCTAssertNotNil(home.message, link)
+        }
     }
 
     func testSyncFromShortcut() async {
@@ -246,7 +325,15 @@ final class AppModelTests: XCTestCase {
     /// A group that admits and syncs as told.
     @MainActor
     final class FakeGroup: GroupController {
-        let logic = ScreenLogic(log: { _ in }, send: { _ in throw Refused() })
+        lazy var logic: ScreenLogic = {
+            let logic = ScreenLogic(log: { _ in }, send: { [weak self] op in try await self?.engine(op) })
+            // The screens wait for the first state.
+            var e = ApiEvent()
+            e.stateChanged.revision = 1
+            e.stateChanged.group.role = .root
+            logic.event(e)
+            return logic
+        }()
         var hasGroup = false
         /// The member's view, the changes sent to it, and whether it refuses them.
         var tiles: Arrangement.View<String>?
@@ -265,24 +352,34 @@ final class AppModelTests: XCTestCase {
         func prepare() throws { prepared += 1 }
         var computers: [AppModel.Computer] = []
         /// The codes the phone joined by, empty for its own, and the error
-        /// that keeps it out; without one it is in the group at once, as a
-        /// member.
+        /// that keeps it out; without one a code lets it in at once, as a
+        /// member. Its own code only shows.
         var codes: [String] = []
         var joinFails: String?
-        func joining(_ op: ApiRequest.OneOf_Op) async throws -> ApiResponse.OneOf_Result? {
-            guard case let .processOpen(o) = op else { return .done(.init()) }
-            codes.append(o.join.qr)
-            var r = Cbb_Api_V1_ProcessOpenResult()
-            (r.process, r.state.version) = ("p", 1)
-            if let joinFails {
-                r.state.failed.error = Engine.Failure(code: joinFails, kind: .failed, message: "no").error
-            } else {
-                r.state.done.device.name = "pi"
+        private var process = Cbb_Api_V1_ProcessState()
+        private func engine(_ op: ApiRequest.OneOf_Op) async throws -> ApiResponse.OneOf_Result? {
+            switch op {
+            case let .processOpen(o):
+                let code = o.join.qr
+                codes.append(code)
+                process = .init()
+                (process.process, process.version) = ("p\(codes.count)", 1)
+                if code.isEmpty {
+                    (process.showCode.qr, process.showCode.digits) = ("cbb://joiner?own", "12345678")
+                } else if let joinFails {
+                    process.failed.error = Engine.Failure(code: joinFails, kind: .failed, message: "no").error
+                } else {
+                    process.done.device.name = "pi"
+                }
+                var r = Cbb_Api_V1_ProcessOpenResult()
+                (r.process, r.state) = (process.process, process)
+                return .processOpen(r)
+            case .processNext: return .processState(process)
+            case .processClose, .processAnswer: return .done(.init())
+            default: throw Refused()
             }
-            return .processOpen(r)
         }
-        func joiningEnded(joins: Bool) async throws {
-            guard joins else { return }
+        func joinedHere() {
             hasGroup = true
             isAdmin = false
             computers = [.init(id: "a", name: "pi", online: true)]
@@ -671,25 +768,11 @@ final class AppModelTests: XCTestCase {
     func testJoin() async {
         let g = FakeGroup()
         let m = AppModel(group: g)
-        m.startJoining()
-        XCTAssertEqual(m.phase, .joining)
         await joined(m)
-        XCTAssertEqual(g.codes, [qr])
+        XCTAssertEqual(g.codes, ["", qr])
         XCTAssertEqual(m.phase, .home)
+        XCTAssertNil(m.joins)
         XCTAssertFalse(m.isAdmin)
-
-        let pending = AppModel()
-        pending.startJoining()
-        let screen = Task { await pending.join(Joining.join(self.qr)) }
-        for _ in 0 ..< 500 where pending.joiningWhy == nil { try? await Task.sleep(for: .milliseconds(10)) }
-        XCTAssertEqual(pending.phase, .joining, "the screen stays, with the error")
-        XCTAssertEqual(pending.joiningWhy, AppModel.describe(PendingGroup.Failure.notReady, log: false))
-        screen.cancel()
-        let ok = await screen.value
-        XCTAssertFalse(ok)
-        pending.cancelJoin()
-        XCTAssertEqual(pending.phase, .start)
-        XCTAssertNil(pending.message)
     }
 
     func testDescribe() {
@@ -840,8 +923,7 @@ final class AppModelTests: XCTestCase {
         let g = FakeGroup()
         let m = AppModel(group: g, defaults: defaults)
         m.prepare()
-        m.startJoining()
-        XCTAssertEqual(m.phase, .joining)
+        m.joins = Joins(screen: Screens.JN.name)
         AppModel(group: g, defaults: defaults).prepare()
         XCTAssertEqual(g.prepared, 1)
     }

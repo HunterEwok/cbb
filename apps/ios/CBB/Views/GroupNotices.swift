@@ -2,6 +2,7 @@
 // Copyright (C) 2026 HunterEwok
 
 import CBBKit
+import CBBScreens
 import SwiftUI
 
 /// The member's notices about the group, on Home (docs/apps.md, "Notices"):
@@ -29,6 +30,13 @@ struct NoticesCard: View {
                         }
                         .foregroundStyle(palette.text)
                         Spacer()
+                        // A new device that an admin brought: it goes only by
+                        // the person's answer, or once its time is over.
+                        if n.kind == "asks_to_join" {
+                            Button { model.joins = .init(screen: Screens.AD.name, request: n.args["request"] ?? "") } label: { Text("Answer") }
+                                .buttonStyle(GlassButtonStyle())
+                                .accessibilityIdentifier("answer-notice")
+                        }
                         if n.dismissable {
                             Button {
                                 closed = NoticesClosed.adding(n.id, to: closed)
@@ -62,6 +70,8 @@ struct NoticesCard: View {
         switch n.kind {
         case "change_arriving":
             return String(localized: "A change of the group's main device is on its way.", bundle: .app)
+        case "asks_to_join":
+            return String(localized: "\(n.args["name"] ?? "") asks to join the group. Forwarded by \(n.args["by"] ?? "").", bundle: .app)
         case "device_left":
             // The device is gone from the list: its name comes with the notice.
             let name = n.args["name"] ?? device

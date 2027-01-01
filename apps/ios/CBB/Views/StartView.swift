@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import CBBScreens
 import SwiftUI
 import UIKit
 
@@ -12,18 +13,11 @@ import UIKit
 struct StartView: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.palette) private var palette
-    @State private var adding = false
-    @State private var invited = false
     @State private var settings = false
     @State private var restoring = false
     /// The way in that waits for the notice of what a device allows.
-    @State private var notice: Way?
+    @State private var notice: Joins?
     @AppStorage(JoinNotice.key) private var noticeHidden = false
-
-    private enum Way: Identifiable {
-        case code, invitation
-        var id: Self { self }
-    }
     @Environment(\.horizontalSizeClass) private var sizeClass
     @AppStorage(LanguageChoice.key) private var language = LanguageChoice.system
 
@@ -42,21 +36,22 @@ struct StartView: View {
             .scrollBounceBehavior(.basedOnSize)
         }
         .task { model.prepare() }
-        .sheet(isPresented: $adding) { AddDeviceView() }
+        .sheet(item: $model.joins) { JoiningSheet(opens: $0, screens: model.screens) }
         // A link opened in the app (AppModel.open): the code of a device that
-        // joins opens Add a device, that of a main device the join screen.
-        .onChange(of: model.linkedJoiner, initial: true) { _, j in if j != nil { adding = true } }
-        .onChange(of: model.linkedMain, initial: true) { _, c in if c != nil { join(.code) } }
-        .sheet(isPresented: $invited) { InvitationView() }
+        // joins adds it here, that of a main device and an invitation join.
+        .onChange(of: model.linked, initial: true) { _, linked in
+            guard let linked else { return }
+            model.linked = nil
+            if linked.screen == Screens.AD.name { model.joins = linked } else { join(linked) }
+        }
         .sheet(isPresented: $restoring) { MoveSheet(screens: model.screens) }
         // The group being made: its recovery sheet, once; Home comes after.
-        .fullScreenCover(item: Binding(get: { adding ? nil : model.newSheet.map(NewSheet.init) }, set: { _ in })) { s in
+        .fullScreenCover(item: Binding(get: { model.joins != nil ? nil : model.newSheet.map(NewSheet.init) }, set: { _ in })) { s in
             RecoverySheetView(sheet: s.sheet, made: Date(), seal: { await model.sealOnCard(pin: $0) }, done: { await model.sheetKept($0) })
         }
-        .sheet(item: $notice) { way in
-            JoinNotice(go: { notice = nil; enter(way) }, cancel: { notice = nil })
+        .sheet(item: $notice) { it in
+            JoinNotice(go: { notice = nil; enter(it) }, cancel: { notice = nil })
         }
-        .sheet(item: $model.pendingInvite) { p in InvitationAnswerView(invite: p) }
         // Settings cover the whole screen on an iPad, as a sheet does on a
         // phone: a sheet in the middle of an iPad's screen cut its list's
         // last row at its lower edge, in view.
@@ -70,17 +65,13 @@ struct StartView: View {
     }
 
     /// Joins the way chosen, after the notice unless it was hidden.
-    private func join(_ way: Way) {
-        if noticeHidden { enter(way) } else { notice = way }
+    private func join(_ it: Joins) {
+        if noticeHidden || model.joins != nil { enter(it) } else { notice = it }
     }
 
-    private func enter(_ way: Way) {
-        switch way {
-        case .code: model.startJoining()
-        case .invitation:
-            // The notice's sheet goes first; the invitation's opens after.
-            DispatchQueue.main.async { invited = true }
-        }
+    private func enter(_ it: Joins) {
+        // The notice's sheet goes first; the screen's opens after.
+        DispatchQueue.main.async { model.joins = it }
     }
 
     private var settingsPage: some View {
@@ -160,9 +151,9 @@ struct StartView: View {
                     // Wraps instead of standing on one clipped line.
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Button { join(.code) } label: { Text("Join a group") }
+            Button { join(.init(screen: Screens.JN.name)) } label: { Text("Join a group") }
                 .buttonStyle(GlassButtonStyle())
-            Button { join(.invitation) } label: { Text("Join with an invitation") }
+            Button { join(.init(screen: Screens.JI.name)) } label: { Text("Join with an invitation") }
                 .buttonStyle(GlassButtonStyle())
             // The recovery key, small (ST9): the group comes back on this
             // phone without joining it first.

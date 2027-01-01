@@ -2,6 +2,7 @@
 
 import CBBAPI
 import CBBModel
+import CBBScreens
 import Carbon.HIToolbox
 import SwiftUI
 import XCTest
@@ -263,19 +264,44 @@ final class CBBMacTests: XCTestCase {
     /// Every error of a device that joins has the app's own words, and only
     /// those (docs/reference/errors.md).
     func testJoiningErrors() {
-        for code in ["not_code", "newer", "digits", "own_code", "group_code", "digits_wrong", "digits_late", "digits_tried", "wrong_digits",
-                     "refused", "lost", "late", "tried", "not_saved", "unfinished", "no_network"] {
-            let failure = ApiFailure(code: "join/" + code, kind: .failed, message: "no")
-            XCTAssertEqual(MacModel.summary(failure).0, MacModel.joiningText("join/" + code), code)
+        for code in ["join/not_code", "join/newer", "join/digits", "join/own_code", "join/group_code", "join/digits_wrong", "join/digits_late",
+                     "join/digits_tried", "join/wrong_digits", "join/refused", "join/lost", "join/late", "join/tried", "join/not_saved",
+                     "join/unfinished", "join/no_network", "join/main_away", "join/main_late", "join/file", "join/not_invite", "process/closed"] {
+            let failure = ApiFailure(code: code, kind: .failed, message: "no")
+            XCTAssertNotEqual(MacModel.summary(failure).0, MacModel.summary(ApiFailure(code: "join/other", kind: .failed, message: "no")).0, code)
         }
-        XCTAssertNotNil(MacModel.joiningText("process/closed"))
-        XCTAssertNil(MacModel.joiningText("process/unknown"))
+        XCTAssertNil(joiningText(ApiFailure(code: "process/unknown", kind: .failed, message: "no"), .main))
     }
 
     /// The code of a device that joins draws.
     func testCodeDraws() throws {
-        let image = try XCTUnwrap(QRCode.image("cbb://joiner?" + String(repeating: "aB3_", count: 60)))
-        XCTAssertGreaterThan(image.size.width, 20)
+        let image = try XCTUnwrap(CodeImage.make("cbb://joiner?" + String(repeating: "aB3_", count: 60)))
+        XCTAssertGreaterThan(image.width, 20)
+    }
+
+    /// Links the system opens: a Mac in no group joins by the code of a main
+    /// device or an invitation, and an admin's takes the code of a new device.
+    @MainActor
+    func testLinksOpen() throws {
+        let model = MacModel(defaults: try XCTUnwrap(UserDefaults(suiteName: "cbb-mac-links-test")))
+        let code = "cbb://joiner?aB3_", main = "cbb://pair?aB3_", invitation = "cbb://join#aB3_"
+        func opens(_ link: String) throws -> String? {
+            (model.linked, model.message) = (nil, nil)
+            model.open(try XCTUnwrap(URL(string: link)))
+            XCTAssertEqual(model.linked == nil, model.message != nil, link)
+            return model.linked?.screen
+        }
+        XCTAssertEqual(try opens(main), Screens.JN.name)
+        XCTAssertEqual(try opens(invitation), Screens.JI.name)
+        XCTAssertNil(try opens(code))
+        var st = Status()
+        (st.device, st.group) = ("01", "g1")
+        var me = Cbb_Api_V1_Device()
+        (me.id, me.self_p, me.admin) = (Data([1]), true, true)
+        model.show(status: st, devices: [me], view: .init())
+        XCTAssertEqual(try opens(code), Screens.AD.name)
+        XCTAssertNil(try opens(main))
+        XCTAssertNil(try opens(invitation))
     }
 
     /// What the app asks without changing anything goes without macOS's

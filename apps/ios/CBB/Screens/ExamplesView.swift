@@ -29,7 +29,7 @@ struct ExamplesView<NewKey: View>: View {
     }
 
     /// Each screen once, in the file's order, without its number.
-    private static func read(_ path: String) throws -> [SharedScreen] {
+    static func read(_ path: String) throws -> [SharedScreen] {
         let file = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: path))) as? [String: Any]
         let steps = (file?["examples"] as? [[String: Any]] ?? []).flatMap { $0["steps"] as? [[String: Any]] ?? [] }
         var seen: [SharedScreen] = []
@@ -45,7 +45,13 @@ struct ExamplesView<NewKey: View>: View {
         let screen = screens[at]
         VStack(spacing: 0) {
             Group {
-                if screen.move.hasKey { newKey(screen) } else {
+                if screen.joining.step != .unspecified {
+                    ScrollView {
+                        JoiningView(screen: screen, problem: screen.hasProblem ? why(ApiFailure(screen.problem)) : nil,
+                                    describe: { String(reflecting: $0) }) { _, _ in }
+                            .padding(Tokens.spacingLarge)
+                    }
+                } else if screen.move.hasKey { newKey(screen) } else {
                     MoveView(screen: screen, problem: screen.hasProblem ? why(ApiFailure(screen.problem)) : nil) { _, _ in }
                 }
             }

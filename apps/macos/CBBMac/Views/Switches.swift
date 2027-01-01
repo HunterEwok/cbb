@@ -3,6 +3,7 @@
 import CBBAPI
 import CBBModel
 import AppKit
+import CBBScreens
 import SwiftUI
 
 /// The two switches over the devices (docs/apps.md, "The reference apps"):
@@ -95,32 +96,20 @@ struct UpdateCard: View {
 /// lost group claimed with its recovery key.
 struct StartView: View {
     @Binding var recovering: Bool
-    @Binding var joining: Bool
-    @Binding var joiningByInvite: Bool
     @EnvironmentObject private var model: MacModel
     @Environment(\.palette) private var palette
     /// The way in that waits for the notice of what this Mac allows.
-    @State private var notice: Way?
+    @State private var notice: Joins?
     @AppStorage(JoinNotice.key) private var noticeHidden = false
 
-    private enum Way: Identifiable {
-        case code, invitation
-        var id: Self { self }
-    }
-
     /// Joins the way chosen, after the notice unless it was hidden.
-    private func join(_ way: Way) {
-        if noticeHidden { enter(way) } else { notice = way }
+    private func join(_ it: Joins) {
+        if noticeHidden || model.joins != nil { enter(it) } else { notice = it }
     }
 
-    private func enter(_ way: Way) {
-        // The notice's sheet goes first; the next one opens after.
-        DispatchQueue.main.async {
-            switch way {
-            case .code: joining = true
-            case .invitation: joiningByInvite = true
-            }
-        }
+    private func enter(_ it: Joins) {
+        // The notice's sheet goes first; the screen's opens after.
+        DispatchQueue.main.async { model.joins = it }
     }
 
     private func note(_ text: Text) -> some View {
@@ -143,9 +132,9 @@ struct StartView: View {
             VStack(spacing: Tokens.spacingMedium) {
                 Button { Task { await model.createGroup() } } label: { Text("Create a group").frame(maxWidth: .infinity) }
                     .buttonStyle(AccentButtonStyle())
-                Button { join(.code) } label: { Text("Join a group").frame(maxWidth: .infinity) }
+                Button { join(.init(screen: Screens.JN.name)) } label: { Text("Join a group").frame(maxWidth: .infinity) }
                     .buttonStyle(GlassButtonStyle())
-                Button { join(.invitation) } label: { Text("Join with an invitation").frame(maxWidth: .infinity) }
+                Button { join(.init(screen: Screens.JI.name)) } label: { Text("Join with an invitation").frame(maxWidth: .infinity) }
                     .buttonStyle(GlassButtonStyle())
             }
             .frame(width: 260)
@@ -166,8 +155,14 @@ struct StartView: View {
         }
         .frame(maxWidth: 420)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .sheet(item: $notice) { way in
-            JoinNotice(go: { notice = nil; enter(way) }, cancel: { notice = nil }).modifier(Themed())
+        // A link of a main device or an invitation (MacModel.open).
+        .onChange(of: model.linked, initial: true) { _, linked in
+            guard let linked else { return }
+            model.linked = nil
+            join(linked)
+        }
+        .sheet(item: $notice) { it in
+            JoinNotice(go: { notice = nil; enter(it) }, cancel: { notice = nil }).modifier(Themed())
         }
     }
 }

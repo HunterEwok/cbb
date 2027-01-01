@@ -152,7 +152,61 @@ public nonisolated struct Cbb_Api_V1_ScreenOpen: Sendable {
   /// As docs/scenario.md names it: "MV".
   public var screen: String = String()
 
+  /// What this device reads codes with (AD, JN, JI).
+  public var camera: Cbb_Api_V1_ScreenOpen.Camera = .unspecified
+
+  /// The name of this device in the group that it joins (JN, JI).
+  public var name: String = String()
+
+  /// The new device that the notice asks_to_join is about, by its argument
+  /// request (AD). Without it AD asks about the one that waits, if any.
+  public var request: String = String()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public nonisolated enum Camera: SwiftProtobuf.Enum, Swift.CaseIterable {
+    public typealias RawValue = Int
+
+    /// None.
+    case unspecified // = 0
+
+    /// One that the person turns on: a computer shows its own code first.
+    case there // = 1
+
+    /// One that is on at once: of a phone or a tablet.
+    case first // = 2
+    case UNRECOGNIZED(Int)
+
+    public init() {
+      self = .unspecified
+    }
+
+    public init?(rawValue: Int) {
+      switch rawValue {
+      case 0: self = .unspecified
+      case 1: self = .there
+      case 2: self = .first
+      default: self = .UNRECOGNIZED(rawValue)
+      }
+    }
+
+    public var rawValue: Int {
+      switch self {
+      case .unspecified: return 0
+      case .there: return 1
+      case .first: return 2
+      case .UNRECOGNIZED(let i): return i
+      }
+    }
+
+    // The compiler won't synthesize support with the UNRECOGNIZED case.
+    public static let allCases: [Cbb_Api_V1_ScreenOpen.Camera] = [
+      .unspecified,
+      .there,
+      .first,
+    ]
+
+  }
 
   public init() {}
 }
@@ -198,6 +252,16 @@ public nonisolated struct Cbb_Api_V1_ScreenPress: Sendable {
     set {with = .device(newValue)}
   }
 
+  /// The code of the other device, its digits, or an invitation, as it was
+  /// typed or read.
+  public var code: String {
+    get {
+      if case .code(let v)? = with {return v}
+      return String()
+    }
+    set {with = .code(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   /// What the person gave with it.
@@ -205,6 +269,9 @@ public nonisolated struct Cbb_Api_V1_ScreenPress: Sendable {
     case sheet(Cbb_Api_V1_ProcessAnswer.Sheet)
     case card(Cbb_Api_V1_ProcessAnswer.Card)
     case device(Cbb_Api_V1_ScreenPress.DeviceChoice)
+    /// The code of the other device, its digits, or an invitation, as it was
+    /// typed or read.
+    case code(String)
 
   }
 
@@ -310,6 +377,14 @@ public nonisolated struct Cbb_Api_V1_Screen: @unchecked Sendable {
   /// Clears the value of `wait`. Subsequent reads from it will return its default value.
   public mutating func clearWait() {_uniqueStorage()._wait = nil}
 
+  /// A button with confirm that the person has pressed already, by what they
+  /// gave before: the app has them confirm it at once. When they do not, the
+  /// button is there to press. It comes once.
+  public var now: String {
+    get {_storage._now}
+    set {_uniqueStorage()._now = newValue}
+  }
+
   public var content: OneOf_Content? {
     get {return _storage._content}
     set {_uniqueStorage()._content = newValue}
@@ -323,10 +398,19 @@ public nonisolated struct Cbb_Api_V1_Screen: @unchecked Sendable {
     set {_uniqueStorage()._content = .move(newValue)}
   }
 
+  public var joining: Cbb_Api_V1_JoiningScreen {
+    get {
+      if case .joining(let v)? = _storage._content {return v}
+      return Cbb_Api_V1_JoiningScreen()
+    }
+    set {_uniqueStorage()._content = .joining(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_Content: Equatable, Sendable {
     case move(Cbb_Api_V1_MoveScreen)
+    case joining(Cbb_Api_V1_JoiningScreen)
 
   }
 
@@ -376,6 +460,24 @@ public nonisolated struct Cbb_Api_V1_Screen: @unchecked Sendable {
 
       /// The engine is out of reach.
       case engine // = 5
+
+      /// This device looks for the other one.
+      case looks // = 6
+
+      /// The new device gets all that it needs.
+      case adds // = 7
+
+      /// This device reaches the server of the group.
+      case server // = 8
+
+      /// CBB has to be open on the main device.
+      case mainAway // = 9
+
+      /// The main device looks for the new one.
+      case mainLooks // = 10
+
+      /// The person at the main device decides.
+      case mainAsks // = 11
       case UNRECOGNIZED(Int)
 
       public init() {
@@ -390,6 +492,12 @@ public nonisolated struct Cbb_Api_V1_Screen: @unchecked Sendable {
         case 3: self = .card
         case 4: self = .move
         case 5: self = .engine
+        case 6: self = .looks
+        case 7: self = .adds
+        case 8: self = .server
+        case 9: self = .mainAway
+        case 10: self = .mainLooks
+        case 11: self = .mainAsks
         default: self = .UNRECOGNIZED(rawValue)
         }
       }
@@ -402,6 +510,12 @@ public nonisolated struct Cbb_Api_V1_Screen: @unchecked Sendable {
         case .card: return 3
         case .move: return 4
         case .engine: return 5
+        case .looks: return 6
+        case .adds: return 7
+        case .server: return 8
+        case .mainAway: return 9
+        case .mainLooks: return 10
+        case .mainAsks: return 11
         case .UNRECOGNIZED(let i): return i
         }
       }
@@ -414,6 +528,12 @@ public nonisolated struct Cbb_Api_V1_Screen: @unchecked Sendable {
         .card,
         .move,
         .engine,
+        .looks,
+        .adds,
+        .server,
+        .mainAway,
+        .mainLooks,
+        .mainAsks,
       ]
 
     }
@@ -562,6 +682,177 @@ public nonisolated struct Cbb_Api_V1_MoveScreen: Sendable {
   public init() {}
 
   fileprivate var _key: Cbb_Api_V1_ProcessState.ShowRecovery? = nil
+}
+
+/// AD, JN, JI and IN: a device joins the group, as it sees that itself (JN, JI)
+/// and as the device that lets it in does (AD, IN).
+public nonisolated struct Cbb_Api_V1_JoiningScreen: @unchecked Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var step: Cbb_Api_V1_JoiningScreen.Step {
+    get {_storage._step}
+    set {_uniqueStorage()._step = newValue}
+  }
+
+  /// On TAKE: the camera is on.
+  public var camera: Bool {
+    get {_storage._camera}
+    set {_uniqueStorage()._camera = newValue}
+  }
+
+  /// This device is an admin: the code goes to the main device (AD13).
+  public var admin: Bool {
+    get {_storage._admin}
+    set {_uniqueStorage()._admin = newValue}
+  }
+
+  /// The name of the main device, for an admin.
+  public var main: String {
+    get {_storage._main}
+    set {_uniqueStorage()._main = newValue}
+  }
+
+  /// The new device, as far as its name is known here.
+  public var name: String {
+    get {_storage._name}
+    set {_uniqueStorage()._name = newValue}
+  }
+
+  /// On SHOW: this device's code, with digits on JN, or the invitation on IN.
+  public var code: Cbb_Api_V1_ProcessState.ShowCode {
+    get {_storage._code ?? Cbb_Api_V1_ProcessState.ShowCode()}
+    set {_uniqueStorage()._code = newValue}
+  }
+  /// Returns true if `code` has been explicitly set.
+  public var hasCode: Bool {_storage._code != nil}
+  /// Clears the value of `code`. Subsequent reads from it will return its default value.
+  public mutating func clearCode() {_uniqueStorage()._code = nil}
+
+  /// On ASKS: the new device.
+  public var asks: Cbb_Api_V1_ProcessState.Confirm {
+    get {_storage._asks ?? Cbb_Api_V1_ProcessState.Confirm()}
+    set {_uniqueStorage()._asks = newValue}
+  }
+  /// Returns true if `asks` has been explicitly set.
+  public var hasAsks: Bool {_storage._asks != nil}
+  /// Clears the value of `asks`. Subsequent reads from it will return its default value.
+  public mutating func clearAsks() {_uniqueStorage()._asks = nil}
+
+  /// On FINGERPRINT: that of this device's key, for the one who invited it.
+  public var fingerprint: String {
+    get {_storage._fingerprint}
+    set {_uniqueStorage()._fingerprint = newValue}
+  }
+
+  /// On SHOW of IN: the invitation has the secret path of the group's own
+  /// server in it (IN1).
+  public var secretPath: Bool {
+    get {_storage._secretPath}
+    set {_uniqueStorage()._secretPath = newValue}
+  }
+
+  /// This computer is on a network where no new device finds it until the
+  /// person trusts that network (AD12).
+  public var strange: Bool {
+    get {_storage._strange}
+    set {_uniqueStorage()._strange = newValue}
+  }
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public nonisolated enum Step: SwiftProtobuf.Enum, Swift.CaseIterable {
+    public typealias RawValue = Int
+    case unspecified // = 0
+
+    /// Nothing but what the screen waits for.
+    case waits // = 1
+
+    /// The person gives the code of the other device, or the invitation.
+    case take // = 2
+
+    /// This device shows its own.
+    case show // = 3
+
+    /// An invitation was read: does the person join by it?
+    case invitation // = 4
+
+    /// The code goes to the main device once the person confirmed that.
+    case send // = 5
+
+    /// Does the person let the new device in?
+    case asks // = 6
+    case fingerprint // = 7
+
+    /// The device is in the group.
+    case done // = 8
+
+    /// It ended without one.
+    case over // = 9
+
+    /// There is nothing more to do here: the app leaves the screen.
+    case closed // = 10
+    case UNRECOGNIZED(Int)
+
+    public init() {
+      self = .unspecified
+    }
+
+    public init?(rawValue: Int) {
+      switch rawValue {
+      case 0: self = .unspecified
+      case 1: self = .waits
+      case 2: self = .take
+      case 3: self = .show
+      case 4: self = .invitation
+      case 5: self = .send
+      case 6: self = .asks
+      case 7: self = .fingerprint
+      case 8: self = .done
+      case 9: self = .over
+      case 10: self = .closed
+      default: self = .UNRECOGNIZED(rawValue)
+      }
+    }
+
+    public var rawValue: Int {
+      switch self {
+      case .unspecified: return 0
+      case .waits: return 1
+      case .take: return 2
+      case .show: return 3
+      case .invitation: return 4
+      case .send: return 5
+      case .asks: return 6
+      case .fingerprint: return 7
+      case .done: return 8
+      case .over: return 9
+      case .closed: return 10
+      case .UNRECOGNIZED(let i): return i
+      }
+    }
+
+    // The compiler won't synthesize support with the UNRECOGNIZED case.
+    public static let allCases: [Cbb_Api_V1_JoiningScreen.Step] = [
+      .unspecified,
+      .waits,
+      .take,
+      .show,
+      .invitation,
+      .send,
+      .asks,
+      .fingerprint,
+      .done,
+      .over,
+      .closed,
+    ]
+
+  }
+
+  public init() {}
+
+  fileprivate var _storage = _StorageClass.defaultInstance
 }
 
 // MARK: - Code below here is support for the SwiftProtobuf runtime.
@@ -760,7 +1051,7 @@ nonisolated extension Cbb_Api_V1_ScreenInput.EngineBack: SwiftProtobuf.Message, 
 
 nonisolated extension Cbb_Api_V1_ScreenOpen: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ScreenOpen"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}screen\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}screen\0\u{1}camera\0\u{1}name\0\u{1}request\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -769,6 +1060,9 @@ nonisolated extension Cbb_Api_V1_ScreenOpen: SwiftProtobuf.Message, SwiftProtobu
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.screen) }()
+      case 2: try { try decoder.decodeSingularEnumField(value: &self.camera) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.name) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.request) }()
       default: break
       }
     }
@@ -778,19 +1072,35 @@ nonisolated extension Cbb_Api_V1_ScreenOpen: SwiftProtobuf.Message, SwiftProtobu
     if !self.screen.isEmpty {
       try visitor.visitSingularStringField(value: self.screen, fieldNumber: 1)
     }
+    if self.camera != .unspecified {
+      try visitor.visitSingularEnumField(value: self.camera, fieldNumber: 2)
+    }
+    if !self.name.isEmpty {
+      try visitor.visitSingularStringField(value: self.name, fieldNumber: 3)
+    }
+    if !self.request.isEmpty {
+      try visitor.visitSingularStringField(value: self.request, fieldNumber: 4)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Cbb_Api_V1_ScreenOpen, rhs: Cbb_Api_V1_ScreenOpen) -> Bool {
     if lhs.screen != rhs.screen {return false}
+    if lhs.camera != rhs.camera {return false}
+    if lhs.name != rhs.name {return false}
+    if lhs.request != rhs.request {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
 }
 
+nonisolated extension Cbb_Api_V1_ScreenOpen.Camera: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0CAMERA_UNSPECIFIED\0\u{1}THERE\0\u{1}FIRST\0")
+}
+
 nonisolated extension Cbb_Api_V1_ScreenPress: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ScreenPress"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}screen\0\u{1}version\0\u{1}button\0\u{1}sheet\0\u{1}card\0\u{1}device\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}screen\0\u{1}version\0\u{1}button\0\u{1}sheet\0\u{1}card\0\u{1}device\0\u{1}code\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -840,6 +1150,14 @@ nonisolated extension Cbb_Api_V1_ScreenPress: SwiftProtobuf.Message, SwiftProtob
           self.with = .device(v)
         }
       }()
+      case 7: try {
+        var v: String?
+        try decoder.decodeSingularStringField(value: &v)
+        if let v = v {
+          if self.with != nil {try decoder.handleConflictingOneOf()}
+          self.with = .code(v)
+        }
+      }()
       default: break
       }
     }
@@ -871,6 +1189,10 @@ nonisolated extension Cbb_Api_V1_ScreenPress: SwiftProtobuf.Message, SwiftProtob
     case .device?: try {
       guard case .device(let v)? = self.with else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
+    }()
+    case .code?: try {
+      guard case .code(let v)? = self.with else { preconditionFailure() }
+      try visitor.visitSingularStringField(value: v, fieldNumber: 7)
     }()
     case nil: break
     }
@@ -998,7 +1320,7 @@ nonisolated extension Cbb_Api_V1_ScreenOutput: SwiftProtobuf.Message, SwiftProto
 
 nonisolated extension Cbb_Api_V1_Screen: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Screen"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{1}version\0\u{1}buttons\0\u{1}problem\0\u{1}wait\0\u{2}\u{5}move\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{1}version\0\u{1}buttons\0\u{1}problem\0\u{1}wait\0\u{1}now\0\u{2}\u{4}move\0\u{1}joining\0")
 
   fileprivate class _StorageClass {
     var _name: String = String()
@@ -1006,6 +1328,7 @@ nonisolated extension Cbb_Api_V1_Screen: SwiftProtobuf.Message, SwiftProtobuf._M
     var _buttons: [Cbb_Api_V1_Screen.Button] = []
     var _problem: Cbb_Api_V1_Error? = nil
     var _wait: Cbb_Api_V1_Screen.Wait? = nil
+    var _now: String = String()
     var _content: Cbb_Api_V1_Screen.OneOf_Content?
 
       // This property is used as the initial default value for new instances of the type.
@@ -1022,6 +1345,7 @@ nonisolated extension Cbb_Api_V1_Screen: SwiftProtobuf.Message, SwiftProtobuf._M
       _buttons = source._buttons
       _problem = source._problem
       _wait = source._wait
+      _now = source._now
       _content = source._content
     }
   }
@@ -1046,6 +1370,7 @@ nonisolated extension Cbb_Api_V1_Screen: SwiftProtobuf.Message, SwiftProtobuf._M
         case 3: try { try decoder.decodeRepeatedMessageField(value: &_storage._buttons) }()
         case 4: try { try decoder.decodeSingularMessageField(value: &_storage._problem) }()
         case 5: try { try decoder.decodeSingularMessageField(value: &_storage._wait) }()
+        case 6: try { try decoder.decodeSingularStringField(value: &_storage._now) }()
         case 10: try {
           var v: Cbb_Api_V1_MoveScreen?
           var hadOneofValue = false
@@ -1057,6 +1382,19 @@ nonisolated extension Cbb_Api_V1_Screen: SwiftProtobuf.Message, SwiftProtobuf._M
           if let v = v {
             if hadOneofValue {try decoder.handleConflictingOneOf()}
             _storage._content = .move(v)
+          }
+        }()
+        case 11: try {
+          var v: Cbb_Api_V1_JoiningScreen?
+          var hadOneofValue = false
+          if let current = _storage._content {
+            hadOneofValue = true
+            if case .joining(let m) = current {v = m; _storage._content = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._content = .joining(v)
           }
         }()
         default: break
@@ -1086,9 +1424,20 @@ nonisolated extension Cbb_Api_V1_Screen: SwiftProtobuf.Message, SwiftProtobuf._M
       try { if let v = _storage._wait {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
       } }()
-      try { if case .move(let v)? = _storage._content {
+      if !_storage._now.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._now, fieldNumber: 6)
+      }
+      switch _storage._content {
+      case .move?: try {
+        guard case .move(let v)? = _storage._content else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
-      } }()
+      }()
+      case .joining?: try {
+        guard case .joining(let v)? = _storage._content else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
+      }()
+      case nil: break
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -1103,6 +1452,7 @@ nonisolated extension Cbb_Api_V1_Screen: SwiftProtobuf.Message, SwiftProtobuf._M
         if _storage._buttons != rhs_storage._buttons {return false}
         if _storage._problem != rhs_storage._problem {return false}
         if _storage._wait != rhs_storage._wait {return false}
+        if _storage._now != rhs_storage._now {return false}
         if _storage._content != rhs_storage._content {return false}
         return true
       }
@@ -1184,7 +1534,7 @@ nonisolated extension Cbb_Api_V1_Screen.Wait: SwiftProtobuf.Message, SwiftProtob
 }
 
 nonisolated extension Cbb_Api_V1_Screen.Wait.What: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0WHAT_UNSPECIFIED\0\u{1}MOMENT\0\u{1}COPY\0\u{1}CARD\0\u{1}MOVE\0\u{1}ENGINE\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0WHAT_UNSPECIFIED\0\u{1}MOMENT\0\u{1}COPY\0\u{1}CARD\0\u{1}MOVE\0\u{1}ENGINE\0\u{1}LOOKS\0\u{1}ADDS\0\u{1}SERVER\0\u{1}MAIN_AWAY\0\u{1}MAIN_LOOKS\0\u{1}MAIN_ASKS\0")
 }
 
 nonisolated extension Cbb_Api_V1_MoveScreen: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
@@ -1317,4 +1667,141 @@ nonisolated extension Cbb_Api_V1_MoveScreen.Row: SwiftProtobuf.Message, SwiftPro
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
+}
+
+nonisolated extension Cbb_Api_V1_JoiningScreen: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".JoiningScreen"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}step\0\u{1}camera\0\u{1}admin\0\u{1}main\0\u{1}name\0\u{1}code\0\u{1}asks\0\u{1}fingerprint\0\u{3}secret_path\0\u{1}strange\0")
+
+  fileprivate class _StorageClass {
+    var _step: Cbb_Api_V1_JoiningScreen.Step = .unspecified
+    var _camera: Bool = false
+    var _admin: Bool = false
+    var _main: String = String()
+    var _name: String = String()
+    var _code: Cbb_Api_V1_ProcessState.ShowCode? = nil
+    var _asks: Cbb_Api_V1_ProcessState.Confirm? = nil
+    var _fingerprint: String = String()
+    var _secretPath: Bool = false
+    var _strange: Bool = false
+
+      // This property is used as the initial default value for new instances of the type.
+      // The type itself is protecting the reference to its storage via CoW semantics.
+      // This will force a copy to be made of this reference when the first mutation occurs;
+      // hence, it is safe to mark this as `nonisolated(unsafe)`.
+      static nonisolated(unsafe) let defaultInstance = _StorageClass()
+
+    private init() {}
+
+    init(copying source: _StorageClass) {
+      _step = source._step
+      _camera = source._camera
+      _admin = source._admin
+      _main = source._main
+      _name = source._name
+      _code = source._code
+      _asks = source._asks
+      _fingerprint = source._fingerprint
+      _secretPath = source._secretPath
+      _strange = source._strange
+    }
+  }
+
+  fileprivate mutating func _uniqueStorage() -> _StorageClass {
+    if !isKnownUniquelyReferenced(&_storage) {
+      _storage = _StorageClass(copying: _storage)
+    }
+    return _storage
+  }
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    _ = _uniqueStorage()
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      while let fieldNumber = try decoder.nextFieldNumber() {
+        // The use of inline closures is to circumvent an issue where the compiler
+        // allocates stack space for every case branch when no optimizations are
+        // enabled. https://github.com/apple/swift-protobuf/issues/1034
+        switch fieldNumber {
+        case 1: try { try decoder.decodeSingularEnumField(value: &_storage._step) }()
+        case 2: try { try decoder.decodeSingularBoolField(value: &_storage._camera) }()
+        case 3: try { try decoder.decodeSingularBoolField(value: &_storage._admin) }()
+        case 4: try { try decoder.decodeSingularStringField(value: &_storage._main) }()
+        case 5: try { try decoder.decodeSingularStringField(value: &_storage._name) }()
+        case 6: try { try decoder.decodeSingularMessageField(value: &_storage._code) }()
+        case 7: try { try decoder.decodeSingularMessageField(value: &_storage._asks) }()
+        case 8: try { try decoder.decodeSingularStringField(value: &_storage._fingerprint) }()
+        case 9: try { try decoder.decodeSingularBoolField(value: &_storage._secretPath) }()
+        case 10: try { try decoder.decodeSingularBoolField(value: &_storage._strange) }()
+        default: break
+        }
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every if/case branch local when no optimizations
+      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+      // https://github.com/apple/swift-protobuf/issues/1182
+      if _storage._step != .unspecified {
+        try visitor.visitSingularEnumField(value: _storage._step, fieldNumber: 1)
+      }
+      if _storage._camera != false {
+        try visitor.visitSingularBoolField(value: _storage._camera, fieldNumber: 2)
+      }
+      if _storage._admin != false {
+        try visitor.visitSingularBoolField(value: _storage._admin, fieldNumber: 3)
+      }
+      if !_storage._main.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._main, fieldNumber: 4)
+      }
+      if !_storage._name.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._name, fieldNumber: 5)
+      }
+      try { if let v = _storage._code {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
+      } }()
+      try { if let v = _storage._asks {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
+      } }()
+      if !_storage._fingerprint.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._fingerprint, fieldNumber: 8)
+      }
+      if _storage._secretPath != false {
+        try visitor.visitSingularBoolField(value: _storage._secretPath, fieldNumber: 9)
+      }
+      if _storage._strange != false {
+        try visitor.visitSingularBoolField(value: _storage._strange, fieldNumber: 10)
+      }
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_JoiningScreen, rhs: Cbb_Api_V1_JoiningScreen) -> Bool {
+    if lhs._storage !== rhs._storage {
+      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
+        let _storage = _args.0
+        let rhs_storage = _args.1
+        if _storage._step != rhs_storage._step {return false}
+        if _storage._camera != rhs_storage._camera {return false}
+        if _storage._admin != rhs_storage._admin {return false}
+        if _storage._main != rhs_storage._main {return false}
+        if _storage._name != rhs_storage._name {return false}
+        if _storage._code != rhs_storage._code {return false}
+        if _storage._asks != rhs_storage._asks {return false}
+        if _storage._fingerprint != rhs_storage._fingerprint {return false}
+        if _storage._secretPath != rhs_storage._secretPath {return false}
+        if _storage._strange != rhs_storage._strange {return false}
+        return true
+      }
+      if !storagesAreEqual {return false}
+    }
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_JoiningScreen.Step: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0STEP_UNSPECIFIED\0\u{1}WAITS\0\u{1}TAKE\0\u{1}SHOW\0\u{1}INVITATION\0\u{1}SEND\0\u{1}ASKS\0\u{1}FINGERPRINT\0\u{1}DONE\0\u{1}OVER\0\u{1}CLOSED\0")
 }

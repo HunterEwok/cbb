@@ -123,7 +123,7 @@ mod tests {
     #[test]
     fn bytes_go_in_and_come_out_and_the_input_is_erased() {
         let screens = cbb_screens_new();
-        let open = api::ScreenOpen { screen: "MV".into() };
+        let open = api::ScreenOpen { screen: "MV".into(), ..Default::default() };
         let mut bytes = api::ScreenInput { input: Some(api::screen_input::Input::Open(open)) }.encode_to_vec();
         let out = take(screens, &mut bytes);
         assert_eq!((out.requests.len(), out.screens.len(), out.bug), (1, 1, None));

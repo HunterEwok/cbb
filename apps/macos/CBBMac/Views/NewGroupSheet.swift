@@ -127,14 +127,13 @@ private struct RecoveryPage: View {
 
     var body: some View {
         VStack(spacing: Tokens.spacingMedium) {
-            if let image = QRCode.image(sheet.qr) {
-                Image(nsImage: image)
+            if let image = CodeImage.make(sheet.qr) {
+                Image(image, scale: 1, label: Text("QR code"))
                     .interpolation(.none)
                     .resizable()
                     .frame(width: 200, height: 200)
                     .padding(12)
                     .background(.white, in: RoundedRectangle(cornerRadius: 8))
-                    .accessibilityLabel(Text("QR code"))
             }
             VStack(alignment: .leading, spacing: 4) {
                 ForEach(Array(sheet.lines.enumerated()), id: \.offset) { _, line in

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import CBBModel
 import SwiftUI
 
 /// Picks the screen and applies the theme and the language.
@@ -69,7 +70,6 @@ struct RootView: View {
     @ViewBuilder private var screen: some View {
         switch model.phase {
         case .start: StartView()
-        case .joining: JoinView()
         case .home: HomeView()
         }
     }

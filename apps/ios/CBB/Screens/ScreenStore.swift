@@ -4,6 +4,7 @@
 import CBBAPI
 import CBBModel
 import CBBScreens
+import os
 import SwiftUI
 
 /// The open screens of the shared logic (docs/screens.md), for the views. The
@@ -18,10 +19,11 @@ final class ScreenStore: ObservableObject {
     /// Runs after a screen changed.
     var changed: (SharedScreen) -> Void = { _ in }
 
-    /// Runs the work of a press with what the person's face, finger or code
-    /// opened for it. Throws when they did not confirm.
-    typealias Confirming = @MainActor (_ screen: String, _ work: () async -> Void) async throws -> Void
+    /// Runs the work of the press of a button with what the person's face,
+    /// finger or code opened for it. Throws when they did not confirm.
+    typealias Confirming = @MainActor (_ button: String, _ work: () async -> Void) async throws -> Void
 
+    private static let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "tools.cbb", category: "screens")
     private let logic: ScreenLogic
     private let confirming: Confirming
 
@@ -31,13 +33,22 @@ final class ScreenStore: ObservableObject {
         logic.changed = { [weak self] name in
             guard let self else { return }
             screens[name] = logic.screens[name]
-            if let screen = logic.screens[name] { changed(screen) }
+            guard let screen = logic.screens[name] else { return }
+            changed(screen)
+            // The person pressed it already, by what they gave before.
+            if !screen.now.isEmpty { Task { await self.press(screen.now, on: name) } }
         }
     }
 
     func open(_ screen: String) async {
-        (screens[screen], unconfirmed[screen]) = (nil, nil)
-        await logic.open(screen)
+        var open = Cbb_Api_V1_ScreenOpen()
+        open.screen = screen
+        await self.open(open)
+    }
+
+    func open(_ open: Cbb_Api_V1_ScreenOpen) async {
+        (screens[open.screen], unconfirmed[open.screen]) = (nil, nil)
+        await logic.open(open)
     }
 
     /// Returns once the engine answered all that followed from the press.
@@ -46,8 +57,9 @@ final class ScreenStore: ObservableObject {
         unconfirmed[screen] = nil
         guard pressed.confirm else { return await logic.press(button, on: screen, with: with) }
         do {
-            try await confirming(screen) { await logic.press(button, on: screen, with: with) }
+            try await confirming(button) { await logic.press(button, on: screen, with: with) }
         } catch {
+            Self.log.error("\(button, privacy: .public) was not confirmed: \(String(reflecting: error), privacy: .public)")
             unconfirmed[screen] = error
         }
     }

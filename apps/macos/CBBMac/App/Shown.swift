@@ -41,6 +41,7 @@ struct Status: Equatable {
     /// The service broke and started again, and its bug report waits.
     var bug = false
     var keyLevel = Cbb_Api_V1_KeyLevel.keyHardware
+    var adminsAlone = AdminsAlone.asks
     var ttlMS: Int64 = 300_000
     var secretTTLMS: Int64 = 60_000
     var notices: [Cbb_Api_V1_Notice] = []
@@ -67,6 +68,7 @@ struct Status: Equatable {
         newer = s.why.first { $0.code == "newer" }.flatMap { Int($0.value) } ?? 0
         away = a.on ? Away(a) : nil
         if g.keyLevel != .unspecified { keyLevel = g.keyLevel }
+        adminsAlone = AdminsAlone(g)
         if g.copyTtlMs > 0 { ttlMS = Int64(clamping: g.copyTtlMs) }
         if g.secretTtlMs > 0 { secretTTLMS = Int64(clamping: g.secretTtlMs) }
         self.notices = notices

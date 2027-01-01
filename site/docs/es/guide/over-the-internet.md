@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 17c2ca2ea6b6 -->
+<!-- source: ba9b21c22c64 -->
 # Por internet
 
 Para cualquiera que quiera que sus dispositivos sigan sincronizando fuera de su red local. En esta página activas **Internet** en tus dispositivos y eliges el servidor en el que se encuentran.
@@ -93,7 +93,7 @@ Un dispositivo nuevo suele unirse en la red local del dispositivo principal. Cua
 3. En el dispositivo nuevo, abre la invitación:
 
    - **Teléfono:** elige **Unirse con una invitación** y escanea su código QR o pega su texto. En iPhone y Android también puedes abrir su archivo.
-   - **App para Mac y app de la bandeja:** elige **Unirse con una invitación** y pega su texto.
+   - **App para Mac y app de la bandeja:** elige **Unirse con una invitación** y pega su texto. La app para Mac también abre su archivo.
    - **Terminal:** ejecuta `sudo cbb pair -invite cbb.cbbinvite`.
 
    **Resultado:** El dispositivo nuevo muestra una huella, seis grupos de cinco dígitos.

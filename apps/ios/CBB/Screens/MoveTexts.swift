@@ -18,7 +18,8 @@ func moveText(_ failure: ApiFailure, _ bundle: Bundle) -> String? {
     case "move/other":
         String(localized: "This device cannot take the group from this copy. Use a device that was off during the last move, or a new one.", bundle: bundle)
     case "move/damaged": String(localized: "The copy of the group is damaged.", bundle: bundle)
-    case "move/changed", "process/stale": String(localized: "The group has changed. Look at its devices again.", bundle: bundle)
+    case "move/changed": String(localized: "The group has changed. Look at its devices again.", bundle: bundle)
+    case "process/stale": String(localized: "This has changed meanwhile. Look at it again.", bundle: bundle)
     case "move/no_copy":
         String(localized: "No copy of the group was found. Turn on another device of the group, then try again.", bundle: bundle)
     case "move/going": String(localized: "The group is moving to this device. Try again in a moment.", bundle: bundle)

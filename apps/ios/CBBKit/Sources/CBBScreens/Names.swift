@@ -35,4 +35,66 @@ public enum Screens {
         /// The key that an earlier move made, on a YubiKey.
         public static let earlierCard = "MV10.card"
     }
+
+    /// Join a group.
+    public enum JN {
+        public static let name = "JN"
+        /// Show this device's own code.
+        public static let ownCode = "JN4"
+        /// Read the code of the main device with the camera.
+        public static let scan = "JN6.scan"
+        /// The code of the main device, scanned or typed.
+        public static let code = "JN6.code"
+        /// Show other digits.
+        public static let newDigits = "JN8"
+        /// Try again.
+        public static let again = "JN10"
+    }
+
+    /// Join by an invitation.
+    public enum JI {
+        public static let name = "JI"
+        /// Read the invitation with the camera.
+        public static let scan = "JI1.scan"
+        /// The invitation, scanned, pasted or from a file.
+        public static let code = "JI1.code"
+        /// Do not join.
+        public static let decline = "JI4"
+        /// Join by the invitation.
+        public static let join = "JI5"
+        /// Try again.
+        public static let again = "JI7"
+    }
+
+    /// Add a device.
+    public enum AD {
+        public static let name = "AD"
+        /// Read the code of the new device with the camera.
+        public static let scan = "AD1"
+        /// The code or the digits of the new device.
+        public static let code = "AD2"
+        /// Let the device in.
+        public static let add = "AD3"
+        /// Do not let it in.
+        public static let refuse = "AD4"
+        /// Show this device's own code.
+        public static let ownCode = "AD5"
+        /// Open again.
+        public static let again = "AD8"
+        /// The network this computer is on is the group's.
+        public static let trust = "AD12"
+        /// Send the code to the main device.
+        public static let send = "AD13"
+    }
+
+    /// Send an invitation.
+    public enum IN {
+        public static let name = "IN"
+        /// Let the device in.
+        public static let accept = "IN5"
+        /// Do not let it in, which ends the invitation.
+        public static let decline = "IN6.decline"
+        /// Make a new invitation.
+        public static let again = "IN6.again"
+    }
 }

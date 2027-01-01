@@ -32,14 +32,6 @@ extension RecoverySheet {
     }
 }
 
-/// A device that proved it knows an invitation's secret, which the person
-/// admits or not: its name, what it says it is and the fingerprint it shows.
-struct Asking: Equatable, Sendable {
-    var name: String
-    var kind: Cbb_Api_V1_DeviceKind
-    var fingerprint: String
-}
-
 /// The phone's group (docs/protocol.md, section 9), through the app API's
 /// engine inside the app (docs/api.md, "The engine inside the app"): the
 /// engine runs the member, the pairing and the processes on the group in
@@ -676,6 +668,10 @@ final class LiveGroup: GroupController {
         }
     }
 
+    /// Whether the devices of admins come in without a question here; nil
+    /// where this phone is not the main device.
+    var adminsAlone: AdminsAlone? { isRoot ? snapshot.map(AdminsAlone.init) : nil }
+
     /// How long a copy and a secret live, in milliseconds, as the group's
     /// records set them.
     var ttlMS: (copy: Int64, secret: Int64) {
@@ -915,53 +911,36 @@ final class LiveGroup: GroupController {
         made(p)
     }
 
-    /// What a joining under way holds on the main device: the owner's key,
+    /// What the joining of a device that the watch adds holds: the owner's key,
     /// open for the engine once the person said yes.
     private var joiningToken: UUID?
 
-    /// One call of the process of a device that joins, on this phone or
-    /// through it (JoiningRun). The yes to a device opens the group's key by
-    /// Face ID, which signs what the device gets.
+    /// One call of the process that adds a device for the watch (JoiningRun).
+    /// The yes to it opens the group's key, which signs what the device gets.
     func joining(_ op: ApiRequest.OneOf_Op) async throws -> ApiResponse.OneOf_Result? {
         switch op {
-        case var .processOpen(o):
-            if case .join? = o.kind {
-                guard !inGroup else { throw Engine.Failure(code: "group/already", kind: .refused, message: "this phone is in a group") }
-                o.join.name = Self.validName(UIDevice.current.name)
-            } else {
-                guard inGroup, isRoot else { throw Failure.notRoot }
-                // A yes is to one device: the key shuts before the next one.
-                lockJoining()
-            }
-            return try await call(.processOpen(o))
+        case .processOpen:
+            guard inGroup, isRoot else { throw Failure.notRoot }
+            // A yes is to one device: the key shuts before the next one.
+            joiningEnded()
         case let .processAnswer(a) where a.answer == .confirm(true):
             if joiningToken == nil {
                 joiningToken = try await unlockGroupKey(reason: String(localized: "Add a device to your group", bundle: .app))
             }
-            return try await call(op)
-        default:
-            return try await call(op)
+        default: break
         }
+        return try await call(op)
     }
 
-    private func lockJoining() {
+    func joiningEnded() {
         if let t = joiningToken { host.lock(t) }
         joiningToken = nil
     }
 
-    /// The joining ended; with `joins` this phone is in the group now.
-    func joiningEnded(joins: Bool) async throws {
-        lockJoining()
-        guard joins else { return }
+    /// This phone joined a group: it runs here.
+    func joinedHere() throws {
+        defer { joined() }
         try modeBox.newDevice()
-        joined()
-    }
-
-    /// The process p's next state after version, or the same after a second.
-    private func next(_ p: String, _ version: UInt64, timeoutMS: UInt32 = 1000) async throws -> Cbb_Api_V1_ProcessState {
-        var n = Cbb_Api_V1_ProcessNext()
-        (n.process, n.version, n.timeoutMs) = (p, version, timeoutMS)
-        return try await ask(.processNext(n), "process.next") { if case let .processState(s) = $0 { s } else { nil } }
     }
 
     private func closeProcess(_ p: String) {
@@ -969,154 +948,6 @@ final class LiveGroup: GroupController {
         var c = Cbb_Api_V1_ProcessClose()
         c.process = p
         Task.detached { _ = try? e.call(.processClose(c)) }
-    }
-
-    /// Joins a group from afar by a remote invitation's text
-    /// (docs/protocol.md, section 12): this phone reaches the group
-    /// through its server and shows its fingerprint (shown) for the main
-    /// device's person to compare; once admitted, the group runs.
-    func joinByInvite(_ text: String, shown: @escaping @MainActor (String) -> Void) async throws {
-        guard !inGroup else { return }
-        var open = Cbb_Api_V1_ProcessOpen()
-        (open.join.invite, open.join.name, open.join.consent) = (text, Self.validName(UIDevice.current.name), true)
-        let opened = try await ask(.processOpen(open), "process.open") { if case let .processOpen(o) = $0 { o } else { nil } }
-        try await follow(opened.process, opened.state, shown)
-    }
-
-    /// Follows a joining process to its end: on done the group runs here.
-    private func follow(_ p: String, _ first: Cbb_Api_V1_ProcessState, _ shown: @MainActor (String) -> Void) async throws {
-        defer { closeProcess(p) }
-        var st = first
-        var fingerprint = ""
-        while true {
-            try Task.checkCancellation()
-            switch st.state {
-            case let .showFingerprint(f)?:
-                if f.fingerprint != fingerprint {
-                    fingerprint = f.fingerprint
-                    shown(fingerprint)
-                }
-            case .done?:
-                try modeBox.newDevice()
-                joined()
-                return
-            case let .failed(f)?:
-                if !f.retry { throw Engine.Failure(f.error) }
-            case .closed?:
-                throw Failure.timedOut
-            default:
-                break
-            }
-            st = try await next(p, st.version)
-        }
-    }
-
-    /// Checks a remote invitation's text before the person joins by it:
-    /// text that is no invitation throws Engine.Failure with the code
-    /// join/not_invite.
-    func readInvite(_ text: String) throws {
-        guard let e = engine else { throw Failure.unreachable }
-        var r = Cbb_Api_V1_ProcessReadInvite()
-        r.invite = text
-        _ = try e.ask(.processReadInvite(r), "process.read_invite") { if case .processReadInvite = $0 { true } else { nil } }
-    }
-
-    // MARK: Inviting from afar
-
-    /// Opens a remote invitation through the group's server
-    /// (docs/protocol.md, section 12), for one device,
-    /// for lifetime seconds. ask asks the user whether to admit a device
-    /// that proved it knows the secret; on yes Face ID unlocks the group's
-    /// key. ended gets the admitted device's name, or why the invitation
-    /// ended without one.
-    func invite(lifetime: Int, ask: @escaping @MainActor (Asking) async -> Bool,
-                ended: @escaping @MainActor (Result<String, Error>) -> Void) async throws -> AppModel.Invitation {
-        guard inGroup, isRoot else { throw Failure.notRoot }
-        var open = Cbb_Api_V1_ProcessOpen()
-        open.invite.expiresS = UInt32(clamping: lifetime)
-        let opened = try await self.ask(.processOpen(open), "process.open") { if case let .processOpen(o) = $0 { o } else { nil } }
-        let p = opened.process
-        var st = opened.state
-        while true {
-            if case let .showCode(c)? = st.state {
-                let reason = String(localized: "Add a computer to your group", bundle: .app)
-                Task { @MainActor [weak self] in await self?.answerInvited(p, after: st, ask: ask, reason: reason, ended: ended) }
-                let expires = c.expiresMs > 0 ? Date(timeIntervalSince1970: TimeInterval(c.expiresMs) / 1000)
-                    : Date().addingTimeInterval(TimeInterval(lifetime))
-                let own = await awayState()?.server.secretPath == true
-                return AppModel.Invitation(text: c.invite, expires: expires, ownServer: own, cancel: { [weak self] in self?.closeProcess(p) })
-            }
-            if case let .failed(f)? = st.state, !f.retry {
-                closeProcess(p)
-                throw Engine.Failure(f.error)
-            }
-            st = try await next(p, st.version)
-        }
-    }
-
-    /// The person's answer, once it is there.
-    @MainActor private final class Given {
-        var yes: Bool?
-    }
-
-    /// Follows an open invitation: asks the user about each device that
-    /// used it and, on yes, unlocks the group's key with Face ID for its
-    /// record, until the invitation ends.
-    private func answerInvited(_ p: String, after first: Cbb_Api_V1_ProcessState, ask: @escaping @MainActor (Asking) async -> Bool, reason: String,
-                               ended: @MainActor (Result<String, Error>) -> Void) async {
-        var token: UUID?
-        defer {
-            if let token { host.lock(token) }
-            closeProcess(p)
-        }
-        var st = first
-        do {
-            while true {
-                switch st.state {
-                case let .confirm(c)?:
-                    // The question stands until the person answers it, or
-                    // the invitation ends without them.
-                    let question = Asking(name: c.name, kind: c.kind, fingerprint: c.fingerprint)
-                    let given = Given()
-                    let asking = Task { @MainActor in given.yes = await ask(question) }
-                    var now = st
-                    while given.yes == nil, now.version == st.version { now = try await next(p, st.version) }
-                    guard let yes = given.yes else {
-                        asking.cancel()
-                        await asking.value
-                        st = now
-                        continue
-                    }
-                    if yes, token == nil {
-                        token = try? await unlockGroupKey(reason: reason)
-                        // Not a no to the device, which would end the
-                        // invitation: the question comes back.
-                        if token == nil { continue }
-                    }
-                    var a = Cbb_Api_V1_ProcessAnswer()
-                    // The version of the question asked, so that a late
-                    // answer never answers the next device's.
-                    (a.process, a.confirm, a.version) = (p, yes, st.version)
-                    try await call(.processAnswer(a))
-                case let .done(d)?:
-                    ended(.success(d.device.name))
-                    return
-                case let .failed(f)?:
-                    if !f.retry {
-                        ended(.failure(Engine.Failure(f.error)))
-                        return
-                    }
-                case .closed?:
-                    ended(.failure(Failure.timedOut))
-                    return
-                default:
-                    break
-                }
-                st = try await next(p, st.version)
-            }
-        } catch {
-            ended(.failure(error))
-        }
     }
 
     // MARK: Admin actions
@@ -1338,6 +1169,15 @@ final class LiveGroup: GroupController {
         try await admin(String(localized: "Change whether the group requires attestation", bundle: .app), .groupKeyLevel(l))
     }
 
+    /// Lets the devices that admins bring in without the question here, or not:
+    /// a settings record, signed with the root key after Face ID.
+    func setAdminsAlone(_ on: Bool) async throws {
+        guard isRoot else { throw Failure.notRoot }
+        var a = Cbb_Api_V1_AdminsAlone()
+        a.on = on
+        try await admin(String(localized: "Change whether admins add devices without asking", bundle: .app), .adminsAlone(a))
+    }
+
     /// Adds the group's watch with its key (docs/protocol.md, section 10):
     /// the root's key, after Face ID, signs its device record with the
     /// role watch, a member until the root makes it an admin as any
@@ -1396,10 +1236,18 @@ final class LiveGroup: GroupController {
         }
     }
 
-    /// The keys of a group that is made or moves here need a check of their
-    /// own.
-    func confirming(_ screen: String, _ work: () async -> Void) async throws {
-        let token = try await unlockOwnerKey(reason: String(localized: "Make this phone the group's main device", bundle: .app), anew: true)
+    /// The engine has all it signs once the work is done. An admin has nothing
+    /// to open: the person's word is what its code needs. The keys of a group
+    /// that is made or moves here need a check of their own.
+    func confirming(_ button: String, _ work: () async -> Void) async throws {
+        let token = switch button {
+        case Screens.AD.add, Screens.IN.accept:
+            try await unlockGroupKey(reason: String(localized: "Add a device to your group", bundle: .app))
+        case Screens.AD.send:
+            try await unlockGroupKey(reason: String(localized: "Send the new device's code to the main device", bundle: .app))
+        default:
+            try await unlockOwnerKey(reason: String(localized: "Make this phone the group's main device", bundle: .app), anew: true)
+        }
         defer { host.lock(token) }
         await work()
     }

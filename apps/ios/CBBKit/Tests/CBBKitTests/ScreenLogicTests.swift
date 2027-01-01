@@ -11,6 +11,12 @@ import XCTest
 /// to the end.
 @MainActor
 final class ScreenLogicTests: XCTestCase {
+    private static let move: Cbb_Api_V1_ScreenOpen = {
+        var open = Cbb_Api_V1_ScreenOpen()
+        open.screen = Screens.MV.name
+        return open
+    }()
+
     private final class Host: Engine.Host, @unchecked Sendable {
         func event(_: ApiEvent) {}
         func log(_: String) {}
@@ -48,7 +54,7 @@ final class ScreenLogicTests: XCTestCase {
         let e = try engine("member")
         defer { e.close() }
         let l = try logic(e)
-        await l.open(Screens.MV.name)
+        await l.open(Self.move)
         XCTAssertEqual(try move(l).step, .key)
         XCTAssertFalse(try move(l).restores)
         await l.press(Screens.MV.keySheet, on: Screens.MV.name, with: key())
@@ -76,7 +82,7 @@ final class ScreenLogicTests: XCTestCase {
         let e = try engine("no_group")
         defer { e.close() }
         let l = try logic(e)
-        await l.open(Screens.MV.name)
+        await l.open(Self.move)
         XCTAssertTrue(try move(l).restores)
         await l.press(Screens.MV.keySheet, on: Screens.MV.name, with: key())
         await l.press(Screens.MV.devicesNext, on: Screens.MV.name)
@@ -96,7 +102,7 @@ final class ScreenLogicTests: XCTestCase {
             if way.broken { throw Broken() }
             return try e.call(op)
         })
-        await l.open(Screens.MV.name)
+        await l.open(Self.move)
         way.broken = true
         await l.press(Screens.MV.keySheet, on: Screens.MV.name, with: key())
         let screen = try XCTUnwrap(l.screens[Screens.MV.name])

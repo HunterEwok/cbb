@@ -62,7 +62,7 @@ The scenario has 16 screens. A screen's code starts its row numbers.
 | JN | Join | ST | everyone |
 | JI | Join by invitation | ST, a link, a file | everyone |
 | HM | Home | launch in a group | everyone |
-| AD | Add a device | HM | the main device |
+| AD | Add a device | HM, a notice | the main device; admins, whose codes go to it |
 | IN | Send an invitation | HM | the main device |
 | DC | Device card | HM | everyone; actions by rights |
 | PS | Paste on a device | DC | admins, for devices that take remote paste |
@@ -136,12 +136,12 @@ Shows: how to get the invitation, then the confirmation, then the key's fingerpr
 | Row | Press or event | What happens |
 |---|---|---|
 | JI1 | Scan, paste text or open a file | The invitation is read |
-| JI2 | The text is no invitation, or its time is over | One line with the reason; the screen stays |
+| JI2 | The text is no invitation, or its time is over | One line with the reason; the screen stays. JN takes an invitation too, and goes on with JI3 |
 | JI3 | The invitation is read | "Join only with an invitation you asked for": "Join" and "Decline" |
 | JI4 | "Decline" | ST, nothing sent |
 | JI5 | "Join" | "Joining…" and the key's fingerprint, to read to the one who invited. It waits for a main device that sleeps, until the invitation ends |
 | JI6 | The person at the main device accepted | HM |
-| JI7 | They refused, the invitation is over or used, or the server does not answer | One line with the reason of its own for each, back to ST |
+| JI7 | They refused, the invitation is over or used, or the server does not answer | One line with the reason of its own for each, and "Try again": with the same invitation when only the server did not answer, else with another one |
 
 ### HM. Home
 
@@ -181,15 +181,16 @@ kind of device, or without a camera, the window at once with a QR code, and "Sca
 QR Code" only when a camera exists. A field takes the eight digits that the new device shows: digits
 go only this way, never from the group to the new device. The window lives 5 minutes.
 
-Only the main device shows this screen and sends invitations. An admin gives it the code of a new device with
-`cbb pair` alone.
+An admin starts adding a device, and the person at the main device decides (AD13 to AD21). The screen of an admin
+shows no code of its own, only the camera, the field and "The code goes to MAIN: confirm the device there." Only the
+main device sends invitations.
 
 | Row | Press or event | What happens |
 |---|---|---|
 | AD1 | The screen opens on a phone or tablet with a camera, or "Scan QR Code" | The camera is open |
 | AD2 | The joining device's code is scanned, or its eight digits typed | "Looking for the device…", then "Add NAME?" and under it what the device says of itself: its kind and where its key is |
 | AD3 | "Add" | Human confirmation, then "Waiting for NAME…" |
-| AD4 | "Cancel" in AD2 | The new device hears that it was refused; the camera again |
+| AD4 | "Cancel" in AD2 | The new device hears that it was refused; the camera again, or without one "Open again" |
 | AD5 | "Show QR Code", or no camera | The window: QR code, time left |
 | AD6 | The device joined | "NAME joined", the screen closes to HM, the tile is there |
 | AD7 | The digits are not those of the new device | One line: they do not match, press "Show new digits" on the new device; the field takes the next ones |
@@ -198,6 +199,15 @@ Only the main device shows this screen and sends invitations. An admin gives it 
 | AD10 | Close | The window closes, HM |
 | AD11 | A code not from CBB, or of another group | One line with the reason; the camera stays |
 | AD12 | As AD5, on a computer that is on a network that is none of the group's | One line that new devices there cannot find it, and "Trust this network", after which another code shows. On no other network, no code shows |
+| AD13 | Admin: the code of a new device is scanned, or its digits typed | Human confirmation at once, then the code goes to the main device. Not confirmed, or the device has nothing to ask with (no screen lock): one line with the reason and "Send the code"; the code went nowhere |
+| AD14 | Admin: the main device is not connected | "Open CBB on MAIN."; the code goes once it is there, within 5 minutes |
+| AD15 | Admin: the main device has the code | "MAIN is looking for the new device…", then "Confirm NAME on MAIN." |
+| AD16 | Admin: the person at the main device added it | As AD6 |
+| AD17 | Admin: they said no, the time ran out, the digits are others, or a device is being added there already | One line with the reason; another code can be given at once. For every trouble with the network the line is the same, after the 5 minutes |
+| AD18 | Admin: close | HM. The code stays with the main device; AD opened again shows how it stands |
+| AD19 | Main device: an admin's new device asks | A notice, "NAME asks to join the group. Forwarded by ADMIN.", with "Answer", which opens AD with the question; so does "+" |
+| AD20 | Main device: that question | "Add NAME?", "Forwarded by ADMIN", and what the device says of itself; "Add" as AD3. "Don't add" tells the new device and the admin, then HM. Where a yes also lets the next devices of that admin in without a question, a line says so |
+| AD21 | Main device: close that question | HM; the notice stays until the 5 minutes are over |
 
 ### IN. Send an invitation
 
@@ -302,7 +312,7 @@ the shortcut first runs, the "Advanced settings" switch, "Leave the group", Abou
 
 Shows: "Notify me when" (a switch per kind of event); on a computer "Paste from other devices"
 with "Enter and line breaks", "Quick actions"; on the main device "Group" (copy
-lifetime, secret lifetime, "Require attestation"); "Move the group to
+lifetime, secret lifetime, "Require attestation") and "Admins" ("Add without asking"); "Move the group to
 this device" (a device with a hardware key that is not the main device).
 
 | Row | Press or event | What happens |
@@ -312,6 +322,7 @@ this device" (a device with a hardware key that is not the main device).
 | AV3 | "Quick actions" (computer) | The list of actions with switches; "Turn all off" |
 | AV5 | Copy lifetime, secret lifetime | Human confirmation; the new value for the whole group |
 | AV6 | "Require attestation" | Human confirmation; when the group's rules refuse, one line with the reason |
+| AV7 | "Add without asking" | Human confirmation; the devices that admins bring join without AD there. The main device asks once about each admin. Not for an admin with its keys in a file, and not where the owner key is in the chip: the switch is off with the reason under it |
 | AV12 | "Move the group to this device" | MV |
 
 ### MV. Move the group to this device

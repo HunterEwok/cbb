@@ -7,6 +7,7 @@
 
 package cbb.api.v1
 
+import com.squareup.wire.EnumAdapter
 import com.squareup.wire.FieldEncoding
 import com.squareup.wire.Message
 import com.squareup.wire.ProtoAdapter
@@ -14,8 +15,10 @@ import com.squareup.wire.ProtoReader
 import com.squareup.wire.ProtoWriter
 import com.squareup.wire.ReverseProtoWriter
 import com.squareup.wire.Syntax.PROTO_3
+import com.squareup.wire.WireEnum
 import com.squareup.wire.WireField
 import com.squareup.wire.`internal`.JvmField
+import com.squareup.wire.`internal`.JvmStatic
 import com.squareup.wire.`internal`.sanitize
 import kotlin.Any
 import kotlin.AssertionError
@@ -27,6 +30,7 @@ import kotlin.Long
 import kotlin.Nothing
 import kotlin.String
 import kotlin.Suppress
+import kotlin.Unit
 import okio.ByteString
 
 /**
@@ -43,6 +47,37 @@ public class ScreenOpen(
     schemaIndex = 0,
   )
   public val screen: String = "",
+  /**
+   * What this device reads codes with (AD, JN, JI).
+   */
+  @field:WireField(
+    tag = 2,
+    adapter = "cbb.api.v1.ScreenOpen${'$'}Camera#ADAPTER",
+    label = WireField.Label.OMIT_IDENTITY,
+    schemaIndex = 1,
+  )
+  public val camera: Camera = Camera.CAMERA_UNSPECIFIED,
+  /**
+   * The name of this device in the group that it joins (JN, JI).
+   */
+  @field:WireField(
+    tag = 3,
+    adapter = "com.squareup.wire.ProtoAdapter#STRING",
+    label = WireField.Label.OMIT_IDENTITY,
+    schemaIndex = 2,
+  )
+  public val name: String = "",
+  /**
+   * The new device that the notice asks_to_join is about, by its argument
+   * request (AD). Without it AD asks about the one that waits, if any.
+   */
+  @field:WireField(
+    tag = 4,
+    adapter = "com.squareup.wire.ProtoAdapter#STRING",
+    label = WireField.Label.OMIT_IDENTITY,
+    schemaIndex = 3,
+  )
+  public val request: String = "",
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<ScreenOpen, Nothing>(ADAPTER, unknownFields) {
   @Deprecated(
@@ -56,6 +91,9 @@ public class ScreenOpen(
     if (other !is ScreenOpen) return false
     if (unknownFields != other.unknownFields) return false
     if (screen != other.screen) return false
+    if (camera != other.camera) return false
+    if (name != other.name) return false
+    if (request != other.request) return false
     return true
   }
 
@@ -64,6 +102,9 @@ public class ScreenOpen(
     if (result == 0) {
       result = unknownFields.hashCode()
       result = result * 37 + screen.hashCode()
+      result = result * 37 + camera.hashCode()
+      result = result * 37 + name.hashCode()
+      result = result * 37 + request.hashCode()
       super.hashCode = result
     }
     return result
@@ -72,10 +113,19 @@ public class ScreenOpen(
   override fun toString(): String {
     val result = mutableListOf<String>()
     result += """screen=${sanitize(screen)}"""
+    result += """camera=$camera"""
+    result += """name=${sanitize(name)}"""
+    result += """request=${sanitize(request)}"""
     return result.joinToString(prefix = "ScreenOpen{", separator = ", ", postfix = "}")
   }
 
-  public fun copy(screen: String = this.screen, unknownFields: ByteString = this.unknownFields): ScreenOpen = ScreenOpen(screen, unknownFields)
+  public fun copy(
+    screen: String = this.screen,
+    camera: Camera = this.camera,
+    name: String = this.name,
+    request: String = this.request,
+    unknownFields: ByteString = this.unknownFields,
+  ): ScreenOpen = ScreenOpen(screen, camera, name, request, unknownFields)
 
   public companion object {
     @JvmField
@@ -92,6 +142,15 @@ public class ScreenOpen(
         if (value.screen != "") {
           size += ProtoAdapter.STRING.encodedSizeWithTag(1, value.screen)
         }
+        if (value.camera != cbb.api.v1.ScreenOpen.Camera.CAMERA_UNSPECIFIED) {
+          size += Camera.ADAPTER.encodedSizeWithTag(2, value.camera)
+        }
+        if (value.name != "") {
+          size += ProtoAdapter.STRING.encodedSizeWithTag(3, value.name)
+        }
+        if (value.request != "") {
+          size += ProtoAdapter.STRING.encodedSizeWithTag(4, value.request)
+        }
         return size
       }
 
@@ -99,11 +158,29 @@ public class ScreenOpen(
         if (value.screen != "") {
           ProtoAdapter.STRING.encodeWithTag(writer, 1, value.screen)
         }
+        if (value.camera != cbb.api.v1.ScreenOpen.Camera.CAMERA_UNSPECIFIED) {
+          Camera.ADAPTER.encodeWithTag(writer, 2, value.camera)
+        }
+        if (value.name != "") {
+          ProtoAdapter.STRING.encodeWithTag(writer, 3, value.name)
+        }
+        if (value.request != "") {
+          ProtoAdapter.STRING.encodeWithTag(writer, 4, value.request)
+        }
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: ScreenOpen) {
         writer.writeBytes(value.unknownFields)
+        if (value.request != "") {
+          ProtoAdapter.STRING.encodeWithTag(writer, 4, value.request)
+        }
+        if (value.name != "") {
+          ProtoAdapter.STRING.encodeWithTag(writer, 3, value.name)
+        }
+        if (value.camera != cbb.api.v1.ScreenOpen.Camera.CAMERA_UNSPECIFIED) {
+          Camera.ADAPTER.encodeWithTag(writer, 2, value.camera)
+        }
         if (value.screen != "") {
           ProtoAdapter.STRING.encodeWithTag(writer, 1, value.screen)
         }
@@ -111,14 +188,35 @@ public class ScreenOpen(
 
       override fun decode(reader: ProtoReader): ScreenOpen {
         var screen: String = ""
+        var camera: Camera = Camera.CAMERA_UNSPECIFIED
+        var name: String = ""
+        var request: String = ""
         val unknownFields = reader.forEachTag { tag ->
+          if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
+            when (tag) {
+              2 -> {
+                reader.readUnknownField(tag)
+                return@forEachTag Unit
+              }
+            }
+          }
           when (tag) {
             1 -> screen = ProtoAdapter.STRING.decode(reader)
+            2 -> try {
+              camera = Camera.ADAPTER.decode(reader)
+            } catch (e: ProtoAdapter.EnumConstantNotFoundException) {
+              reader.addUnknownField(tag, FieldEncoding.VARINT, e.value.toLong())
+            }
+            3 -> name = ProtoAdapter.STRING.decode(reader)
+            4 -> request = ProtoAdapter.STRING.decode(reader)
             else -> reader.readUnknownField(tag)
           }
         }
         return ScreenOpen(
           screen = screen,
+          camera = camera,
+          name = name,
+          request = request,
           unknownFields = unknownFields
         )
       }
@@ -129,5 +227,42 @@ public class ScreenOpen(
     }
 
     private const val serialVersionUID: Long = 0L
+  }
+
+  public enum class Camera(
+    override val `value`: Int,
+  ) : WireEnum {
+    /**
+     * None.
+     */
+    CAMERA_UNSPECIFIED(0),
+    /**
+     * One that the person turns on: a computer shows its own code first.
+     */
+    THERE(1),
+    /**
+     * One that is on at once: of a phone or a tablet.
+     */
+    FIRST(2),
+    ;
+
+    public companion object {
+      @JvmField
+      public val ADAPTER: ProtoAdapter<Camera> = object : EnumAdapter<Camera>(
+        Camera::class,
+        PROTO_3,
+        Camera.CAMERA_UNSPECIFIED
+      ) {
+        override fun fromValue(`value`: Int): Camera? = Camera.fromValue(`value`)
+      }
+
+      @JvmStatic
+      public fun fromValue(`value`: Int): Camera? = when (`value`) {
+        0 -> CAMERA_UNSPECIFIED
+        1 -> THERE
+        2 -> FIRST
+        else -> null
+      }
+    }
   }
 }

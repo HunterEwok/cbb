@@ -1,52 +1,6 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "%@ (%@) used the invitation. Admit it only if the device shows the same fingerprint:": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "استخدم %1$@ (%2$@) الدعوة. اقبله فقط إن عرض الجهاز البصمة نفسها:"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ (%2$@) usó la invitación. Admítelo solo si el dispositivo muestra la misma huella:"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ (%2$@) השתמש בהזמנה. קבלו אותו רק אם המכשיר מציג את אותה טביעת אצבע:"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ (%2$@) ने निमंत्रण का उपयोग किया। केवल तभी शामिल करें जब डिवाइस वही फ़िंगरप्रिंट दिखाए:"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ (%2$@) воспользовался приглашением. Принимайте его, только если устройство показывает такой же отпечаток:"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ (%2$@) kimetumia mwaliko. Kikubali tu ikiwa kifaa kinaonyesha alama ileile:"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@（%2$@）使用了邀请。仅当该设备显示相同的指纹时才接纳："
-          }
-        }
-      }
-    },
     "%@ asked for a quick action that is off here.": {
       "localizations": {
         "ar": {
@@ -135,6 +89,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 请求了一个快捷操作，而这里只为密钥存放在硬件中的设备执行它。"
+          }
+        }
+      }
+    },
+    "%@ asks to join the group. Forwarded by %@.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يطلب %@ الانضمام إلى المجموعة. أعاد التوجيه %@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ pide unirse al grupo. Reenviado por %@."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ מבקש להצטרף לקבוצה. הועבר על ידי %@."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ समूह से जुड़ना चाहता है। %@ ने आगे भेजा।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ просится в группу. Переслал %@."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ inaomba kujiunga na kikundi. Imetumwa na %@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 请求加入群组。由 %@ 转发。"
           }
         }
       }
@@ -503,6 +503,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 已锁定，或没有人在使用。请解锁后重试。"
+          }
+        }
+      }
+    },
+    "%@ is looking for the new device…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يبحث %@ عن الجهاز الجديد…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ está buscando el nuevo dispositivo…"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ מחפש את המכשיר החדש…"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ नया डिवाइस खोज रहा है…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ищет новое устройство…"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ inatafuta kifaa kipya…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 正在查找新设备…"
           }
         }
       }
@@ -1289,6 +1335,98 @@
         }
       }
     },
+    "Accept": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قبول"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aceptar"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קבלה"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "शामिल करें"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Принять"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kubali"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接纳"
+          }
+        }
+      }
+    },
+    "Accept %@?": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قبول %@؟"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Aceptar %@?"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לקבל את %@?"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ को शामिल करें?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Принять %@?"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kukubali %@?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接纳 %@？"
+          }
+        }
+      }
+    },
     "Accessibility": {
       "localizations": {
         "ar": {
@@ -1331,6 +1469,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "辅助功能"
+          }
+        }
+      }
+    },
+    "Add": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إضافة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוספה"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "जोड़ें"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавить"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ongeza"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加"
           }
         }
       }
@@ -1657,6 +1841,52 @@
         }
       }
     },
+    "Add without asking": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الإضافة دون سؤال"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir sin preguntar"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוספה בלי לשאול"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "बिना पूछे जोड़ें"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавлять без вопроса"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ongeza bila kuuliza"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无需询问即可添加"
+          }
+        }
+      }
+    },
     "Admin": {
       "localizations": {
         "ar": {
@@ -1703,48 +1933,48 @@
         }
       }
     },
-    "Admit": {
+    "Admins": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "قبول"
+            "value": "المشرفون"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Admitir"
+            "value": "Administradores"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "קבלה"
+            "value": "מנהלים"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "शामिल करें"
+            "value": "एडमिन"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Принять"
+            "value": "Администраторы"
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kubali"
+            "value": "Wasimamizi"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "接纳"
+            "value": "管理员"
           }
         }
       }
@@ -2347,6 +2577,52 @@
         }
       }
     },
+    "Another device is being added on the main device. Finish that there, then try again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تجري إضافة جهاز آخر على الجهاز الرئيسي. أكمل ذلك هناك ثم حاول مرة أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En el dispositivo principal ya se está añadiendo otro dispositivo. Termínalo allí y vuelve a intentarlo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מכשיר אחר נוסף כעת במכשיר הראשי. סיימו זאת שם ונסו שוב."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "मुख्य डिवाइस पर दूसरा डिवाइस जोड़ा जा रहा है। उसे वहाँ पूरा करें, फिर कोशिश करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На главном устройстве уже добавляют другое устройство. Закончите это там и повторите."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kifaa kingine kinaongezwa kwenye kifaa kikuu. Maliza hapo, kisha ujaribu tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主设备正在添加另一台设备。请先在那里完成，然后重试。"
+          }
+        }
+      }
+    },
     "Another device used this invitation first. Tell the person who invited you, and ask for a new one.": {
       "localizations": {
         "ar": {
@@ -2527,6 +2803,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "群组由此设备的另一位用户创建，因此只有该用户能在这里确认。"
+          }
+        }
+      }
+    },
+    "Answer": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الرد"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Responder"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מענה"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "जवाब दें"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ответить"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jibu"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "处理"
           }
         }
       }
@@ -3129,6 +3451,52 @@
         }
       }
     },
+    "CBB asks you once about each admin. After that, the admin's device can open the group's key and adds devices by itself.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يسألك CBB مرة واحدة عن كل مشرف. بعد ذلك يستطيع جهاز المشرف فتح مفتاح المجموعة ويضيف الأجهزة بنفسه."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB te pregunta una vez por cada administrador. Después, el dispositivo del administrador puede abrir la clave del grupo y añade dispositivos por sí mismo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB שואל אתכם פעם אחת על כל מנהל. אחרי זה, המכשיר של המנהל יכול לפתוח את המפתח של הקבוצה ומוסיף מכשירים בעצמו."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB हर एडमिन के बारे में आपसे एक बार पूछता है। उसके बाद एडमिन का डिवाइस समूह की कुंजी खोल सकता है और खुद डिवाइस जोड़ता है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB спросит вас один раз о каждом администраторе. После этого устройство администратора может открыть ключ группы и добавляет устройства само."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB inakuuliza mara moja kuhusu kila msimamizi. Baada ya hapo, kifaa cha msimamizi kinaweza kufungua ufunguo wa kikundi na huongeza vifaa chenyewe."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB 会就每位管理员询问你一次。之后，该管理员的设备可以打开群组的密钥，并自行添加设备。"
+          }
+        }
+      }
+    },
     "CBB cannot do this yet.": {
       "localizations": {
         "ar": {
@@ -3217,6 +3585,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "CBB 无法请你确认此操作。请一分钟后重试。"
+          }
+        }
+      }
+    },
+    "CBB could not read this file.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر على CBB قراءة هذا الملف."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB no pudo leer este archivo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB לא הצליח לקרוא את הקובץ הזה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB यह फ़ाइल नहीं पढ़ सका।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB не смог прочитать этот файл."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB haikuweza kusoma faili hili."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB 无法读取此文件。"
           }
         }
       }
@@ -3401,6 +3815,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "CBB 已更新。"
+          }
+        }
+      }
+    },
+    "CBB on the main device started again. Look there whether the device was added.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أُعيد تشغيل CBB على الجهاز الرئيسي. تحقق هناك مما إذا أُضيف الجهاز."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB en el dispositivo principal se ha reiniciado. Mira allí si se añadió el dispositivo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB הופעל מחדש במכשיר הראשי. בדקו שם אם המכשיר נוסף."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "मुख्य डिवाइस पर CBB फिर से शुरू हुआ। वहाँ देखें कि डिवाइस जुड़ा या नहीं।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB на главном устройстве запустился заново. Посмотрите там, добавлено ли устройство."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB kwenye kifaa kikuu imeanza upya. Angalia hapo kama kifaa kimeongezwa."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主设备上的 CBB 已重新启动。请在那里查看设备是否已添加。"
           }
         }
       }
@@ -3907,6 +4367,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "电脑"
+          }
+        }
+      }
+    },
+    "Confirm %@ on %@.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أكِّد %@ على %@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirma %@ en %@."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אשרו את %@ ב־%@."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ की पुष्टि %@ पर करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подтвердите %@ на %@."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thibitisha %@ kwenye %@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请确认 %@（在 %@ 上）。"
           }
         }
       }
@@ -4555,6 +5061,52 @@
         }
       }
     },
+    "Decline": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رفض"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechazar"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "דחייה"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अस्वीकार करें"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отклонить"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kataa"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拒绝"
+          }
+        }
+      }
+    },
     "Deletes this device's keys and the group's files here; the settings stay.": {
       "localizations": {
         "ar": {
@@ -4827,6 +5379,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "你保存好那张纸了吗？"
+          }
+        }
+      }
+    },
+    "Don't add": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عدم الإضافة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No añadir"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא להוסיף"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "न जोड़ें"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не добавлять"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usiongeze"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不添加"
           }
         }
       }
@@ -5425,6 +6023,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "1 小时"
+          }
+        }
+      }
+    },
+    "Forwarded by %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أعاد التوجيه %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reenviado por %@"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הועבר על ידי %@"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ने आगे भेजा"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Переслал %@"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imetumwa na %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "由 %@ 转发"
           }
         }
       }
@@ -6395,6 +7039,52 @@
         }
       }
     },
+    "It used the invitation. Accept it only if that device shows the same fingerprint:": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استخدم هذا الجهاز الدعوة. اقبله فقط إن عرض البصمة نفسها:"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usó la invitación. Acéptalo solo si ese dispositivo muestra la misma huella:"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המכשיר השתמש בהזמנה. קבלו אותו רק אם הוא מציג את אותה טביעת אצבע:"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इसने निमंत्रण का उपयोग किया। इसे केवल तभी शामिल करें जब वह डिवाइस वही फ़िंगरप्रिंट दिखाए:"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это устройство воспользовалось приглашением. Принимайте его, только если на нём такой же отпечаток:"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kimetumia mwaliko. Kikubali tu ikiwa kifaa hicho kinaonyesha alama ileile:"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它使用了邀请。仅当该设备显示相同的指纹时才接纳："
+          }
+        }
+      }
+    },
     "It will no longer sync with your devices. To add it again, pair it again.": {
       "localizations": {
         "ar": {
@@ -6437,6 +7127,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "它将不再与你的设备同步。要再次添加，请重新配对。"
+          }
+        }
+      }
+    },
+    "It works once, until %@, while this screen is open.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعمل مرة واحدة حتى %@، ما دامت هذه الشاشة مفتوحة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funciona una sola vez, hasta las %@, mientras esta pantalla esté abierta."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "היא פועלת פעם אחת, עד %@, כל עוד המסך הזה פתוח."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह %@ तक, एक बार, जब तक यह स्क्रीन खुली है, काम करता है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оно действует один раз, до %@, пока открыт этот экран."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unafanya kazi mara moja, hadi %@, skrini hii ikiwa wazi."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它只能使用一次，有效期至 %@，且需保持此屏幕打开。"
           }
         }
       }
@@ -6621,6 +7357,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "加入群组"
+          }
+        }
+      }
+    },
+    "Join only if you asked for this invitation. Whoever made it accepts this device once they have compared its fingerprint.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "انضم فقط إن كنت طلبت هذه الدعوة. من أنشأها يقبل هذا الجهاز بعد أن يقارن بصمته."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Únete solo si pediste esta invitación. Quien la creó acepta este dispositivo cuando ha comparado su huella."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הצטרפו רק אם ביקשתם את ההזמנה הזו. מי שיצר אותה מקבל את המכשיר הזה אחרי שהוא משווה את טביעת האצבע שלו."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "तभी जुड़ें जब आपने यह निमंत्रण माँगा हो। इसे बनाने वाला इस डिवाइस का फ़िंगरप्रिंट मिलाने के बाद इसे शामिल करता है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вступайте, только если вы сами просили это приглашение. Тот, кто его сделал, примет это устройство, когда сверит его отпечаток."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jiunge tu ikiwa uliomba mwaliko huu. Aliyeuunda atakikubali kifaa hiki akishalinganisha alama yake."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅在你自己请求了此邀请时才加入。创建邀请的人核对此设备的指纹后会接纳它。"
           }
         }
       }
@@ -9293,6 +10075,52 @@
         }
       }
     },
+    "New invitation": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دعوة جديدة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nueva invitación"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הזמנה חדשה"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "नया निमंत्रण"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Новое приглашение"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mwaliko mpya"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新邀请"
+          }
+        }
+      }
+    },
     "No answer from %@. It may have done it: look before you try again.": {
       "localizations": {
         "ar": {
@@ -9707,6 +10535,52 @@
         }
       }
     },
+    "Not available: the group's key is in the security chip of this device.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "غير متاح: مفتاح المجموعة موجود في شريحة الأمان في هذا الجهاز."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No disponible: la clave del grupo está en el chip de seguridad de este dispositivo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא זמין: המפתח של הקבוצה נמצא בשבב האבטחה של המכשיר הזה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "उपलब्ध नहीं: समूह की कुंजी इस डिवाइस की सुरक्षा चिप में है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Недоступно: ключ группы в чипе безопасности этого устройства."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haipatikani: ufunguo wa kikundi uko kwenye chipu ya usalama ya kifaa hiki."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不可用：群组的密钥在此设备的安全芯片中。"
+          }
+        }
+      }
+    },
     "Not sent: images and files do not go through the free server. They go inside one network or through a server of your own.": {
       "localizations": {
         "ar": {
@@ -9795,52 +10669,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "未发送：此文本对免费服务器来说过大。更大的文本可通过您自己的服务器传输。"
-          }
-        }
-      }
-    },
-    "Not this one": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ليس هذا"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Este no"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "לא זה"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "यह नहीं"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Не этот"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Si hiki"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "不是这个"
           }
         }
       }
@@ -10163,6 +10991,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "在新设备上选择“加入群组”，然后在那里扫描此代码。如果它显示数字，请在此输入。"
+          }
+        }
+      }
+    },
+    "On the new device, choose Join a group, then type the digits that it shows.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "على الجهاز الجديد، اختر «الانضمام إلى مجموعة»، ثم اكتب هنا الأرقام التي يعرضها."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En el dispositivo nuevo, elige Unirse a un grupo y escribe aquí los dígitos que muestre."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "במכשיר החדש, בחרו ״הצטרפות לקבוצה״ והקלידו כאן את הספרות שהוא מציג."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "नए डिवाइस पर “समूह से जुड़ें” चुनें, फिर वह जो अंक दिखाए उन्हें यहाँ लिखें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На новом устройстве выберите «Вступить в группу» и введите здесь цифры, которые оно покажет."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kwenye kifaa kipya, chagua Jiunge na kikundi, kisha andika hapa tarakimu kinazoonyesha."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在新设备上选择“加入群组”，然后在此输入它显示的数字。"
           }
         }
       }
@@ -10673,6 +11547,98 @@
         }
       }
     },
+    "Open CBB on %@.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "افتح CBB على %@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre CBB en %@."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פתחו את CBB ב־%@."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ पर CBB खोलें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Откройте CBB на %@."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fungua CBB kwenye %@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在 %@ 上打开 CBB。"
+          }
+        }
+      }
+    },
+    "Open a file": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فتح ملف"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir un archivo"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פתיחת קובץ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "फ़ाइल खोलें"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть файл"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fungua faili"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开文件"
+          }
+        }
+      }
+    },
     "Open at sign-in": {
       "localizations": {
         "ar": {
@@ -10995,48 +11961,48 @@
         }
       }
     },
-    "Paste the invitation you got. A device that joins with one syncs over the internet through the group's server, so sync over the internet is turned on here.": {
+    "Paste the invitation's text, or open its file.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "الصق الدعوة التي وصلتك. الجهاز الذي ينضم بدعوة يتزامن عبر الإنترنت من خلال خادم المجموعة، لذا تُشغَّل المزامنة عبر الإنترنت هنا."
+            "value": "الصق نص الدعوة أو افتح ملفها."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pega la invitación que recibiste. Un dispositivo que se une con una sincroniza por internet a través del servidor del grupo, así que aquí se activa la sincronización por internet."
+            "value": "Pega el texto de la invitación o abre su archivo."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הדביקו את ההזמנה שקיבלתם. מכשיר שמצטרף בהזמנה מסתנכרן דרך האינטרנט באמצעות השרת של הקבוצה, ולכן הסנכרון דרך האינטרנט מופעל כאן."
+            "value": "הדביקו את הטקסט של ההזמנה או פתחו את הקובץ שלה."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "मिला हुआ निमंत्रण पेस्ट करें। निमंत्रण से जुड़ने वाला डिवाइस समूह के सर्वर के ज़रिए इंटरनेट से सिंक करता है, इसलिए यहाँ इंटरनेट से सिंक चालू हो जाता है।"
+            "value": "निमंत्रण का टेक्स्ट पेस्ट करें या उसकी फ़ाइल खोलें।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Вставьте полученное приглашение. Устройство, вступившее по приглашению, синхронизируется по интернету через сервер группы, поэтому здесь включается синхронизация через интернет."
+            "value": "Вставьте текст приглашения или откройте его файл."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bandika mwaliko uliopokea. Kifaa kinachojiunga kwa mwaliko husawazisha kupitia intaneti kwa seva ya kikundi, kwa hivyo usawazishaji kupitia intaneti unawashwa hapa."
+            "value": "Bandika maandishi ya mwaliko, au fungua faili lake."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "粘贴你收到的邀请。凭邀请加入的设备会通过群组的服务器经互联网同步，因此这里会打开通过互联网同步。"
+            "value": "粘贴邀请的文本，或打开其文件。"
           }
         }
       }
@@ -11175,6 +12141,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "插入 YubiKey，输入其 PIN，然后在闪烁时触摸它。"
+          }
+        }
+      }
+    },
+    "Point the camera at the invitation's QR code.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وجّه الكاميرا إلى رمز QR الخاص بالدعوة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apunta la cámara al código QR de la invitación."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כוונו את המצלמה לקוד ה-QR של ההזמנה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कैमरे को निमंत्रण के QR कोड की ओर करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Наведите камеру на QR-код приглашения."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elekeza kamera kwenye msimbo wa QR wa mwaliko."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将相机对准邀请的二维码。"
           }
         }
       }
@@ -11359,6 +12371,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "二维码"
+          }
+        }
+      }
+    },
+    "QR code to join the group": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رمز QR للانضمام إلى المجموعة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Código QR para unirse al grupo"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קוד QR להצטרפות לקבוצה"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "समूह से जुड़ने का QR कोड"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QR-код для вступления в группу"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Msimbo wa QR wa kujiunga na kikundi"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加入群组的二维码"
           }
         }
       }
@@ -12651,6 +13709,52 @@
         }
       }
     },
+    "Scan the code the new device shows: on it, choose Join a group.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "امسح الرمز الذي يعرضه الجهاز الجديد: اختر عليه «الانضمام إلى مجموعة»."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escanea el código que muestra el dispositivo nuevo: en él, elige Unirse a un grupo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סרקו את הקוד שמוצג במכשיר החדש: בחרו בו „הצטרפות לקבוצה”."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "नए डिवाइस पर दिख रहा कोड स्कैन करें: उस पर “समूह से जुड़ें” चुनें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отсканируйте код, который показывает новое устройство: на нём выберите «Вступить в группу»."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changanua msimbo unaoonyeshwa na kifaa kipya: juu yake, chagua Jiunge na kikundi."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "扫描新设备显示的二维码：在新设备上选择“加入群组”。"
+          }
+        }
+      }
+    },
     "Search devices": {
       "localizations": {
         "ar": {
@@ -12835,6 +13939,52 @@
         }
       }
     },
+    "Send the code": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إرسال الرمز"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar el código"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שליחת הקוד"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कोड भेजें"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отправить код"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tuma msimbo"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发送代码"
+          }
+        }
+      }
+    },
     "Server": {
       "localizations": {
         "ar": {
@@ -13015,6 +14165,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "设置…"
+          }
+        }
+      }
+    },
+    "Share the invitation": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مشاركة الدعوة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartir la invitación"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שיתוף ההזמנה"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "निमंत्रण शेयर करें"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отправить приглашение"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shiriki mwaliko"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享邀请"
           }
         }
       }
@@ -14859,6 +16055,52 @@
         }
       }
     },
+    "The code goes to %@: confirm the device there.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يُرسل الرمز إلى %@: أكِّد الجهاز هناك."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El código va a %@: confirma allí el dispositivo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקוד נשלח אל %@: אשרו שם את המכשיר."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कोड %@ को जाता है: डिवाइस की पुष्टि वहाँ करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Код уйдёт на %@: подтвердите устройство там."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Msimbo huenda kwa %@: thibitisha kifaa hapo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代码会发送到 %@：请在那里确认设备。"
+          }
+        }
+      }
+    },
     "The code is valid for %lld more min.": {
       "localizations": {
         "ar": {
@@ -15361,6 +16603,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "该设备自称：%@ · %@"
+          }
+        }
+      }
+    },
+    "The device syncs through the group's server, so sync over the internet is turned on here.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يتزامن الجهاز من خلال خادم المجموعة، لذا تُشغَّل المزامنة عبر الإنترنت هنا."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El dispositivo sincroniza a través del servidor del grupo, así que aquí se activa la sincronización por internet."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המכשיר מסתנכרן באמצעות השרת של הקבוצה, ולכן הסנכרון דרך האינטרנט מופעל כאן."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "डिवाइस समूह के सर्वर के ज़रिए सिंक करता है, इसलिए यहाँ इंटरनेट से सिंक चालू हो जाता है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Устройство синхронизируется через сервер группы, поэтому здесь включается синхронизация через интернет."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kifaa husawazisha kupitia seva ya kikundi, kwa hivyo usawazishaji kupitia intaneti unawashwa hapa."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该设备通过群组的服务器同步，因此这里会打开通过互联网同步。"
           }
         }
       }
@@ -16653,52 +17941,6 @@
         }
       }
     },
-    "The invitation is valid until %@.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "الدعوة صالحة حتى %@."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La invitación es válida hasta las %@."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ההזמנה בתוקף עד %@."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "निमंत्रण %@ तक मान्य है।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Приглашение действует до %@."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mwaliko ni halali hadi %@."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "邀请在 %@ 之前有效。"
-          }
-        }
-      }
-    },
     "The invitation's QR code": {
       "localizations": {
         "ar": {
@@ -16741,52 +17983,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "邀请的二维码"
-          }
-        }
-      }
-    },
-    "The invitation's text": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "نص الدعوة"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El texto de la invitación"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "טקסט ההזמנה"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "निमंत्रण का पाठ"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Текст приглашения"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Maandishi ya mwaliko"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "邀请文本"
           }
         }
       }
@@ -16837,6 +18033,52 @@
         }
       }
     },
+    "The main device could not save the request. Check its disk, then add the device again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر على الجهاز الرئيسي حفظ الطلب. تحقق من قرصه ثم أضف الجهاز مرة أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El dispositivo principal no pudo guardar la solicitud. Revisa su disco y añade el dispositivo otra vez."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המכשיר הראשי לא הצליח לשמור את הבקשה. בדקו את הדיסק שלו והוסיפו את המכשיר שוב."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "मुख्य डिवाइस अनुरोध सहेज नहीं सका। उसकी डिस्क जाँचें, फिर डिवाइस को दोबारा जोड़ें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Главное устройство не смогло сохранить запрос. Проверьте его диск и добавьте устройство ещё раз."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kifaa kikuu hakikuweza kuhifadhi ombi. Angalia diski yake, kisha uongeze kifaa tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主设备无法保存请求。请检查其磁盘，然后重新添加设备。"
+          }
+        }
+      }
+    },
     "The main device did not answer. Show a new code on it, then try again.": {
       "localizations": {
         "ar": {
@@ -16879,6 +18121,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "主设备没有响应。请在主设备上显示新代码，然后重试。"
+          }
+        }
+      }
+    },
+    "The main device did not take the code. Add the device again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يقبل الجهاز الرئيسي الرمز. أضف الجهاز مرة أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El dispositivo principal no aceptó el código. Añade el dispositivo otra vez."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המכשיר הראשי לא קיבל את הקוד. הוסיפו את המכשיר שוב."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "मुख्य डिवाइस ने कोड नहीं लिया। डिवाइस को फिर से जोड़ें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Главное устройство не приняло код. Добавьте устройство ещё раз."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kifaa kikuu hakikupokea msimbo. Ongeza kifaa tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主设备没有接受代码。请重新添加设备。"
           }
         }
       }
@@ -16929,6 +18217,144 @@
         }
       }
     },
+    "The main device still has the code you sent before.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الرمز الذي أرسلته سابقًا ما زال لدى الجهاز الرئيسي."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El dispositivo principal aún tiene el código que enviaste antes."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקוד ששלחתם קודם עדיין אצל המכשיר הראשי."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपका पहले भेजा कोड अभी मुख्य डिवाइस के पास है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Код, который вы отправили раньше, ещё у главного устройства."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kifaa kikuu bado kina msimbo uliotuma awali."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "您之前发送的代码仍在主设备上。"
+          }
+        }
+      }
+    },
+    "The main device was out of reach. Open CBB on it, then add the device again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر الوصول إلى الجهاز الرئيسي. افتح CBB عليه ثم أضف الجهاز مرة أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se podía acceder al dispositivo principal. Abre CBB en él y añade el dispositivo otra vez."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אי אפשר היה להגיע למכשיר הראשי. פתחו בו את CBB והוסיפו את המכשיר שוב."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "मुख्य डिवाइस तक पहुँचा नहीं जा सका। उस पर CBB खोलें, फिर डिवाइस को दोबारा जोड़ें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Главное устройство было недоступно. Откройте на нём CBB и добавьте устройство ещё раз."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kifaa kikuu hakikufikika. Fungua CBB kwenye kifaa hicho, kisha uongeze kifaa tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法连接主设备。请在主设备上打开 CBB，然后重新添加设备。"
+          }
+        }
+      }
+    },
+    "The new device was not added in time. Check that it is on the same network as the main device, then add it again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يُضَف الجهاز الجديد في الوقت المحدد. تأكد من أنه على الشبكة نفسها مع الجهاز الرئيسي ثم أضفه مرة أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El nuevo dispositivo no se añadió a tiempo. Comprueba que está en la misma red que el dispositivo principal y añádelo otra vez."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המכשיר החדש לא נוסף בזמן. ודאו שהוא באותה רשת כמו המכשיר הראשי והוסיפו אותו שוב."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "नया डिवाइस समय पर नहीं जुड़ा। जाँचें कि वह मुख्य डिवाइस वाले नेटवर्क पर ही है, फिर उसे दोबारा जोड़ें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Новое устройство не удалось добавить вовремя. Проверьте, что оно в одной сети с главным устройством, и добавьте его ещё раз."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kifaa kipya hakikuongezwa kwa wakati. Hakikisha kiko kwenye mtandao mmoja na kifaa kikuu, kisha ukiongeze tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能及时添加新设备。请确认它与主设备在同一网络，然后重新添加。"
+          }
+        }
+      }
+    },
     "The new language shows once CBB opens again.": {
       "localizations": {
         "ar": {
@@ -16975,6 +18401,52 @@
         }
       }
     },
+    "The next devices from %@ come in without this question.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تدخل الأجهزة التالية من %@ دون هذا السؤال."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los próximos dispositivos de %@ entran sin esta pregunta."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המכשירים הבאים מ-%@ נכנסים בלי השאלה הזו."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ के अगले डिवाइस इस सवाल के बिना शामिल होते हैं।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Следующие устройства от %@ войдут без этого вопроса."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vifaa vinavyofuata kutoka %@ vinaingia bila swali hili."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "之后来自 %@ 的设备无需再经此询问即可加入。"
+          }
+        }
+      }
+    },
     "The owner key is in the security chip of this device, so you confirm each device yourself.": {
       "localizations": {
         "ar": {
@@ -17017,6 +18489,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "所有者密钥在此设备的安全芯片中，因此每台设备都由你亲自确认。"
+          }
+        }
+      }
+    },
+    "The person at the main device did not let the new device in.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يسمح الشخص عند الجهاز الرئيسي بانضمام الجهاز الجديد."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La persona en el dispositivo principal no admitió el nuevo dispositivo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המכשיר החדש לא אושר במכשיר הראשי."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "मुख्य डिवाइस पर मौजूद व्यक्ति ने नए डिवाइस को अनुमति नहीं दी।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Человек у главного устройства не принял новое устройство."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mtu aliye kwenye kifaa kikuu hakukiruhusu kifaa kipya."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主设备的使用者没有允许新设备加入。"
           }
         }
       }
@@ -17201,6 +18719,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "用过的恢复密钥已不再需要。它仍在 YubiKey %@ 上。"
+          }
+        }
+      }
+    },
+    "The request was closed on the main device. Add the device again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أُغلق الطلب على الجهاز الرئيسي. أضف الجهاز مرة أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La solicitud se cerró en el dispositivo principal. Añade el dispositivo otra vez."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הבקשה נסגרה במכשיר הראשי. הוסיפו את המכשיר שוב."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अनुरोध मुख्य डिवाइस पर बंद कर दिया गया। डिवाइस को फिर से जोड़ें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запрос закрыт на главном устройстве. Добавьте устройство ещё раз."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ombi limefungwa kwenye kifaa kikuu. Ongeza kifaa tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该请求已在主设备上关闭。请重新添加设备。"
           }
         }
       }
@@ -19275,6 +20839,52 @@
         }
       }
     },
+    "This has changed meanwhile. Look at it again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تغيّر هذا في الأثناء. راجعه من جديد."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esto cambió mientras tanto. Míralo de nuevo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "זה השתנה בינתיים. הסתכלו שוב."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस बीच यह बदल गया। इसे दोबारा देखें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тем временем здесь что-то изменилось. Посмотрите ещё раз."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hili limebadilika wakati huo. Liangalie tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此处内容在此期间已更改。请再看一遍。"
+          }
+        }
+      }
+    },
     "This invitation is no longer valid. Ask for a new one.": {
       "localizations": {
         "ar": {
@@ -19919,6 +21529,52 @@
         }
       }
     },
+    "This request is over. Add the device again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "انتهى هذا الطلب. أضف الجهاز مرة أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta solicitud ha terminado. Añade el dispositivo otra vez."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הבקשה הזאת הסתיימה. הוסיפו את המכשיר שוב."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह अनुरोध समाप्त हो चुका है। डिवाइस को फिर से जोड़ें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот запрос уже закончился. Добавьте устройство ещё раз."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ombi hili limekwisha. Ongeza kifaa tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此请求已结束。请重新添加设备。"
+          }
+        }
+      }
+    },
     "This text is too long.": {
       "localizations": {
         "ar": {
@@ -20007,6 +21663,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "过程中断，群组未移动。请重新开始。"
+          }
+        }
+      }
+    },
+    "This was interrupted. Begin again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "توقف هذا قبل أن يكتمل. ابدأ من جديد."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esto se interrumpió. Empieza de nuevo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הפעולה נקטעה. התחילו מחדש."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह बीच में रुक गया। फिर से शुरू करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это прервалось. Начните заново."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hili limekatizwa. Anza upya."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "操作已中断。请重新开始。"
           }
         }
       }
@@ -21207,6 +22909,52 @@
         }
       }
     },
+    "Update CBB on the main device to add devices from this one.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حدِّث CBB على الجهاز الرئيسي لإضافة أجهزة من هذا الجهاز."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualiza CBB en el dispositivo principal para añadir dispositivos desde este."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עדכנו את CBB במכשיר הראשי כדי להוסיף מכשירים מהמכשיר הזה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस डिवाइस से डिवाइस जोड़ने के लिए मुख्य डिवाइस पर CBB अपडेट करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обновите CBB на главном устройстве, чтобы добавлять устройства с этого."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sasisha CBB kwenye kifaa kikuu ili kuongeza vifaa kutoka kwenye hiki."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请更新主设备上的 CBB，才能从此设备添加设备。"
+          }
+        }
+      }
+    },
     "Update CBB on this device.": {
       "localizations": {
         "ar": {
@@ -21759,48 +23507,48 @@
         }
       }
     },
-    "Whoever invited you sees the same fingerprint on their device. Read it to them, so that they admit this device. Keep this window open.": {
+    "Whoever invited you sees the same fingerprint on their device. Read it to them, so that they accept this device. Keep this screen open.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "يرى من دعاك البصمة نفسها على جهازه. اقرأها له ليقبل هذا الجهاز. أبقِ هذه النافذة مفتوحة."
+            "value": "يرى من دعاك البصمة نفسها على جهازه. اقرأها له ليقبل هذا الجهاز. أبقِ هذه الشاشة مفتوحة."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quien te invitó ve la misma huella en su dispositivo. Léesela para que admita este dispositivo. Mantén abierta esta ventana."
+            "value": "Quien te invitó ve la misma huella en su dispositivo. Léesela para que acepte este dispositivo. Mantén abierta esta pantalla."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מי שהזמין אתכם רואה את אותה טביעת אצבע במכשיר שלו. הקריאו לו אותה כדי שיקבל את המכשיר הזה. השאירו את החלון הזה פתוח."
+            "value": "מי שהזמין אתכם רואה את אותה טביעת אצבע במכשיר שלו. הקריאו לו אותה כדי שיקבל את המכשיר הזה. השאירו את המסך הזה פתוח."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "जिसने आपको आमंत्रित किया, उन्हें अपने डिवाइस पर यही फ़िंगरप्रिंट दिखता है। इसे उन्हें पढ़कर सुनाएँ ताकि वे इस डिवाइस को शामिल करें। यह विंडो खुली रखें।"
+            "value": "जिसने आपको आमंत्रित किया, उन्हें अपने डिवाइस पर यही फ़िंगरप्रिंट दिखता है। इसे उन्हें पढ़कर सुनाएँ ताकि वे इस डिवाइस को शामिल करें। यह स्क्रीन खुली रखें।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Тот, кто вас пригласил, видит на своём устройстве такой же отпечаток. Прочитайте его этому человеку, чтобы он впустил это устройство. Не закрывайте это окно."
+            "value": "Тот, кто вас пригласил, видит на своём устройстве такой же отпечаток. Прочитайте его этому человеку, чтобы он принял это устройство. Не закрывайте этот экран."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aliyekualika anaona alama ileile kwenye kifaa chake. Msomee ili akikubali kifaa hiki. Acha dirisha hili wazi."
+            "value": "Aliyekualika anaona alama ileile kwenye kifaa chake. Msomee ili akikubali kifaa hiki. Acha skrini hii wazi."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "邀请你的人会在其设备上看到相同的指纹。把它读给对方听，以便对方接纳此设备。请保持此窗口打开。"
+            "value": "邀请你的人会在其设备上看到相同的指纹。把它读给对方听，以便对方接纳此设备。请保持此屏幕打开。"
           }
         }
       }
@@ -22077,6 +23825,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "输入错误数字的次数过多。请在此处显示新的数字。"
+          }
+        }
+      }
+    },
+    "You are invited to a group": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أنت مدعو إلى مجموعة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Te invitan a un grupo"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוזמנתם לקבוצה"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपको एक समूह में आमंत्रित किया गया है"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вас приглашают в группу"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Umealikwa kwenye kikundi"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你被邀请加入一个群组"
           }
         }
       }

@@ -1,0 +1,2909 @@
+{
+  "comment": "JN, this device joins a group. Written as Protobuf's JSON (docs/screens.md, \"Examples\"). Codes and invitations are made up.",
+  "secrets": [
+    "cbb://pair?code-of-the-main-device",
+    "cbb://join#invitation-of-the-examples"
+  ],
+  "begins": {},
+  "examples": [
+    {
+      "name": "the main device reads the code of this one",
+      "rows": [
+        "JN4",
+        "JN5",
+        "JN9"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "name": "iPad",
+              "screen": "JN"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "join": {
+                  "name": "iPad",
+                  "ownCode": {}
+                }
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "JN",
+            "version": "1",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "1",
+              "processOpen": {
+                "process": "p1",
+                "state": {
+                  "process": "p1",
+                  "starting": {},
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "2",
+              "processState": {
+                "process": "p1",
+                "starting": {},
+                "version": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "process": "p1",
+                "showCode": {
+                  "digits": "58203174",
+                  "expiresMs": "1798790400000",
+                  "modules": [
+                    "1110111",
+                    "1010101",
+                    "1110111",
+                    "0001000",
+                    "1110101",
+                    "1010011",
+                    "1110110"
+                  ],
+                  "qr": "cbb://joiner?code-that-shows"
+                },
+                "version": "2"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JN6.code"
+              }
+            ],
+            "joining": {
+              "code": {
+                "digits": "58203174",
+                "expiresMs": "1798790400000",
+                "modules": [
+                  "1110111",
+                  "1010101",
+                  "1110111",
+                  "0001000",
+                  "1110101",
+                  "1010011",
+                  "1110110"
+                ],
+                "qr": "cbb://joiner?code-that-shows"
+              },
+              "step": "SHOW"
+            },
+            "name": "JN",
+            "version": "2"
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "process": "p1",
+                "sentToRoot": {},
+                "version": "3"
+              }
+            }
+          },
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "JN",
+            "version": "3",
+            "wait": {
+              "what": "MAIN_ASKS"
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "done": {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "iPad"
+                  },
+                  "group": "ABCD"
+                },
+                "process": "p1",
+                "version": "4"
+              }
+            }
+          },
+          "screen": {
+            "joining": {
+              "name": "iPad",
+              "step": "DONE"
+            },
+            "name": "JN",
+            "version": "4"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a phone reads the code of the main device",
+      "rows": [
+        "JN6",
+        "JN5"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "camera": "FIRST",
+              "name": "iPad",
+              "screen": "JN"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JN6.code"
+              },
+              {
+                "can": true,
+                "name": "JN4"
+              }
+            ],
+            "joining": {
+              "camera": true,
+              "step": "TAKE"
+            },
+            "name": "JN",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "JN6.code",
+              "code": "cbb://pair?code-of-the-main-device",
+              "screen": "JN",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "join": {
+                  "name": "iPad",
+                  "qr": "cbb://pair?code-of-the-main-device"
+                }
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "JN",
+            "version": "2",
+            "wait": {
+              "what": "LOOKS"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "1",
+              "processOpen": {
+                "process": "p1",
+                "state": {
+                  "connecting": {},
+                  "process": "p1",
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "2",
+              "processState": {
+                "connecting": {},
+                "process": "p1",
+                "version": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "process": "p1",
+                "sentToRoot": {},
+                "version": "2"
+              }
+            }
+          },
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "JN",
+            "version": "3",
+            "wait": {
+              "what": "MAIN_ASKS"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "a phone shows its own code, and reads after all",
+      "rows": [
+        "JN4",
+        "JN6"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "camera": "FIRST",
+              "name": "iPad",
+              "screen": "JN"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JN6.code"
+              },
+              {
+                "can": true,
+                "name": "JN4"
+              }
+            ],
+            "joining": {
+              "camera": true,
+              "step": "TAKE"
+            },
+            "name": "JN",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "JN4",
+              "screen": "JN",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "join": {
+                  "name": "iPad",
+                  "ownCode": {}
+                }
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "JN",
+            "version": "2",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "1",
+              "processOpen": {
+                "process": "p1",
+                "state": {
+                  "process": "p1",
+                  "showCode": {
+                    "digits": "58203174",
+                    "expiresMs": "1798790400000",
+                    "modules": [
+                      "1110111",
+                      "1010101",
+                      "1110111",
+                      "0001000",
+                      "1110101",
+                      "1010011",
+                      "1110110"
+                    ],
+                    "qr": "cbb://joiner?code-that-shows"
+                  },
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "2",
+              "processState": {
+                "process": "p1",
+                "showCode": {
+                  "digits": "58203174",
+                  "expiresMs": "1798790400000",
+                  "modules": [
+                    "1110111",
+                    "1010101",
+                    "1110111",
+                    "0001000",
+                    "1110101",
+                    "1010011",
+                    "1110110"
+                  ],
+                  "qr": "cbb://joiner?code-that-shows"
+                },
+                "version": "1"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JN6.code"
+              },
+              {
+                "can": true,
+                "name": "JN6.scan"
+              }
+            ],
+            "joining": {
+              "code": {
+                "digits": "58203174",
+                "expiresMs": "1798790400000",
+                "modules": [
+                  "1110111",
+                  "1010101",
+                  "1110111",
+                  "0001000",
+                  "1110101",
+                  "1010011",
+                  "1110110"
+                ],
+                "qr": "cbb://joiner?code-that-shows"
+              },
+              "step": "SHOW"
+            },
+            "name": "JN",
+            "version": "3"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "JN6.scan",
+              "screen": "JN",
+              "version": "3"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JN6.code"
+              },
+              {
+                "can": true,
+                "name": "JN4"
+              }
+            ],
+            "joining": {
+              "camera": true,
+              "step": "TAKE"
+            },
+            "name": "JN",
+            "version": "4"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "JN6.code",
+              "code": "cbb://pair?code-of-the-main-device",
+              "screen": "JN",
+              "version": "4"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "3",
+              "processOpen": {
+                "join": {
+                  "name": "iPad",
+                  "qr": "cbb://pair?code-of-the-main-device"
+                },
+                "replaces": "p1"
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "JN",
+            "version": "5",
+            "wait": {
+              "what": "LOOKS"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "3",
+              "processOpen": {
+                "process": "p2",
+                "state": {
+                  "connecting": {},
+                  "process": "p2",
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "4",
+              "processNext": {
+                "process": "p2"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "4",
+              "processState": {
+                "connecting": {},
+                "process": "p2",
+                "version": "1"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "the digits are typed on the main device",
+      "rows": [
+        "JN7"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "camera": "THERE",
+              "name": "iPad",
+              "screen": "JN"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "join": {
+                  "name": "iPad",
+                  "ownCode": {}
+                }
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "JN",
+            "version": "1",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "1",
+              "processOpen": {
+                "process": "p1",
+                "state": {
+                  "process": "p1",
+                  "starting": {},
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "2",
+              "processState": {
+                "process": "p1",
+                "starting": {},
+                "version": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "process": "p1",
+                "showCode": {
+                  "digits": "58203174",
+                  "expiresMs": "1798790400000",
+                  "modules": [
+                    "1110111",
+                    "1010101",
+                    "1110111",
+                    "0001000",
+                    "1110101",
+                    "1010011",
+                    "1110110"
+                  ],
+                  "qr": "cbb://joiner?code-that-shows"
+                },
+                "version": "2"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JN6.code"
+              },
+              {
+                "can": true,
+                "name": "JN6.scan"
+              }
+            ],
+            "joining": {
+              "code": {
+                "digits": "58203174",
+                "expiresMs": "1798790400000",
+                "modules": [
+                  "1110111",
+                  "1010101",
+                  "1110111",
+                  "0001000",
+                  "1110101",
+                  "1010011",
+                  "1110110"
+                ],
+                "qr": "cbb://joiner?code-that-shows"
+              },
+              "step": "SHOW"
+            },
+            "name": "JN",
+            "version": "2"
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "process": "p1",
+                "sentToRoot": {},
+                "version": "3"
+              }
+            }
+          },
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "JN",
+            "version": "3",
+            "wait": {
+              "what": "MAIN_ASKS"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "other digits are typed there",
+      "rows": [
+        "JN8"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "name": "iPad",
+              "screen": "JN"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "join": {
+                  "name": "iPad",
+                  "ownCode": {}
+                }
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "JN",
+            "version": "1",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "1",
+              "processOpen": {
+                "process": "p1",
+                "state": {
+                  "process": "p1",
+                  "starting": {},
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "2",
+              "processState": {
+                "process": "p1",
+                "starting": {},
+                "version": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "process": "p1",
+                "showCode": {
+                  "digits": "58203174",
+                  "expiresMs": "1798790400000",
+                  "modules": [
+                    "1110111",
+                    "1010101",
+                    "1110111",
+                    "0001000",
+                    "1110101",
+                    "1010011",
+                    "1110110"
+                  ],
+                  "qr": "cbb://joiner?code-that-shows"
+                },
+                "version": "2"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JN6.code"
+              }
+            ],
+            "joining": {
+              "code": {
+                "digits": "58203174",
+                "expiresMs": "1798790400000",
+                "modules": [
+                  "1110111",
+                  "1010101",
+                  "1110111",
+                  "0001000",
+                  "1110101",
+                  "1010011",
+                  "1110110"
+                ],
+                "qr": "cbb://joiner?code-that-shows"
+              },
+              "step": "SHOW"
+            },
+            "name": "JN",
+            "version": "2"
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "process": "p1",
+                "showCode": {
+                  "digits": "58203174",
+                  "digitsError": {
+                    "code": "join/digits_wrong",
+                    "kind": "FAILED",
+                    "message": "Other digits were typed."
+                  },
+                  "expiresMs": "1798790400000",
+                  "modules": [
+                    "1110111",
+                    "1010101",
+                    "1110111",
+                    "0001000",
+                    "1110101",
+                    "1010011",
+                    "1110110"
+                  ],
+                  "qr": "cbb://joiner?code-that-shows"
+                },
+                "version": "3"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JN6.code"
+              },
+              {
+                "can": true,
+                "name": "JN8"
+              }
+            ],
+            "joining": {
+              "code": {
+                "expiresMs": "1798790400000",
+                "modules": [
+                  "1110111",
+                  "1010101",
+                  "1110111",
+                  "0001000",
+                  "1110101",
+                  "1010011",
+                  "1110110"
+                ],
+                "qr": "cbb://joiner?code-that-shows"
+              },
+              "step": "SHOW"
+            },
+            "name": "JN",
+            "problem": {
+              "code": "join/digits_wrong",
+              "kind": "FAILED",
+              "message": "Other digits were typed."
+            },
+            "version": "3"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "JN8",
+              "screen": "JN",
+              "version": "3"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "3",
+              "processAnswer": {
+                "digits": true,
+                "process": "p1",
+                "version": "3"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "JN6.code"
+              },
+              {
+                "name": "JN8"
+              }
+            ],
+            "joining": {
+              "code": {
+                "expiresMs": "1798790400000",
+                "modules": [
+                  "1110111",
+                  "1010101",
+                  "1110111",
+                  "0001000",
+                  "1110101",
+                  "1010011",
+                  "1110110"
+                ],
+                "qr": "cbb://joiner?code-that-shows"
+              },
+              "step": "SHOW"
+            },
+            "name": "JN",
+            "version": "4",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "done": {},
+              "id": "3"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "4",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "4",
+              "processState": {
+                "process": "p1",
+                "showCode": {
+                  "digits": "58203174",
+                  "expiresMs": "1798790400000",
+                  "modules": [
+                    "1110111",
+                    "1010101",
+                    "1110111",
+                    "0001000",
+                    "1110101",
+                    "1010011",
+                    "1110110"
+                  ],
+                  "qr": "cbb://joiner?code-that-shows"
+                },
+                "version": "4"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JN6.code"
+              }
+            ],
+            "joining": {
+              "code": {
+                "digits": "58203174",
+                "expiresMs": "1798790400000",
+                "modules": [
+                  "1110111",
+                  "1010101",
+                  "1110111",
+                  "0001000",
+                  "1110101",
+                  "1010011",
+                  "1110110"
+                ],
+                "qr": "cbb://joiner?code-that-shows"
+              },
+              "step": "SHOW"
+            },
+            "name": "JN",
+            "version": "5"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the time of the digits is over",
+      "rows": [
+        "JN8"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "name": "iPad",
+              "screen": "JN"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "join": {
+                  "name": "iPad",
+                  "ownCode": {}
+                }
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "JN",
+            "version": "1",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "1",
+              "processOpen": {
+                "process": "p1",
+                "state": {
+                  "process": "p1",
+                  "starting": {},
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "2",
+              "processState": {
+                "process": "p1",
+                "starting": {},
+                "version": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "process": "p1",
+                "showCode": {
+                  "digits": "58203174",
+                  "expiresMs": "1798790400000",
+                  "modules": [
+                    "1110111",
+                    "1010101",
+                    "1110111",
+                    "0001000",
+                    "1110101",
+                    "1010011",
+                    "1110110"
+                  ],
+                  "qr": "cbb://joiner?code-that-shows"
+                },
+                "version": "2"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JN6.code"
+              }
+            ],
+            "joining": {
+              "code": {
+                "digits": "58203174",
+                "expiresMs": "1798790400000",
+                "modules": [
+                  "1110111",
+                  "1010101",
+                  "1110111",
+                  "0001000",
+                  "1110101",
+                  "1010011",
+                  "1110110"
+                ],
+                "qr": "cbb://joiner?code-that-shows"
+              },
+              "step": "SHOW"
+            },
+            "name": "JN",
+            "version": "2"
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "process": "p1",
+                "showCode": {
+                  "digits": "",
+                  "digitsError": {
+                    "code": "join/digits_late",
+                    "kind": "FAILED",
+                    "message": "These digits are over."
+                  },
+                  "expiresMs": "1798790400000",
+                  "modules": [
+                    "1110111",
+                    "1010101",
+                    "1110111",
+                    "0001000",
+                    "1110101",
+                    "1010011",
+                    "1110110"
+                  ],
+                  "qr": "cbb://joiner?code-that-shows"
+                },
+                "version": "3"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JN6.code"
+              },
+              {
+                "can": true,
+                "name": "JN8"
+              }
+            ],
+            "joining": {
+              "code": {
+                "expiresMs": "1798790400000",
+                "modules": [
+                  "1110111",
+                  "1010101",
+                  "1110111",
+                  "0001000",
+                  "1110101",
+                  "1010011",
+                  "1110110"
+                ],
+                "qr": "cbb://joiner?code-that-shows"
+              },
+              "step": "SHOW"
+            },
+            "name": "JN",
+            "problem": {
+              "code": "join/digits_late",
+              "kind": "FAILED",
+              "message": "These digits are over."
+            },
+            "version": "3"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the main device says no, and the person tries again",
+      "rows": [
+        "JN10"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "name": "iPad",
+              "screen": "JN"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "join": {
+                  "name": "iPad",
+                  "ownCode": {}
+                }
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "JN",
+            "version": "1",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "1",
+              "processOpen": {
+                "process": "p1",
+                "state": {
+                  "process": "p1",
+                  "starting": {},
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "2",
+              "processState": {
+                "process": "p1",
+                "starting": {},
+                "version": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "process": "p1",
+                "showCode": {
+                  "digits": "58203174",
+                  "expiresMs": "1798790400000",
+                  "modules": [
+                    "1110111",
+                    "1010101",
+                    "1110111",
+                    "0001000",
+                    "1110101",
+                    "1010011",
+                    "1110110"
+                  ],
+                  "qr": "cbb://joiner?code-that-shows"
+                },
+                "version": "2"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JN6.code"
+              }
+            ],
+            "joining": {
+              "code": {
+                "digits": "58203174",
+                "expiresMs": "1798790400000",
+                "modules": [
+                  "1110111",
+                  "1010101",
+                  "1110111",
+                  "0001000",
+                  "1110101",
+                  "1010011",
+                  "1110110"
+                ],
+                "qr": "cbb://joiner?code-that-shows"
+              },
+              "step": "SHOW"
+            },
+            "name": "JN",
+            "version": "2"
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "process": "p1",
+                "sentToRoot": {},
+                "version": "3"
+              }
+            }
+          },
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "JN",
+            "version": "3",
+            "wait": {
+              "what": "MAIN_ASKS"
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "failed": {
+                  "error": {
+                    "code": "join/refused",
+                    "kind": "REFUSED",
+                    "message": "The engine says why."
+                  }
+                },
+                "process": "p1",
+                "version": "4"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JN10"
+              }
+            ],
+            "joining": {
+              "step": "OVER"
+            },
+            "name": "JN",
+            "problem": {
+              "code": "join/refused",
+              "kind": "REFUSED",
+              "message": "The engine says why."
+            },
+            "version": "4"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "JN10",
+              "screen": "JN",
+              "version": "4"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "3",
+              "processOpen": {
+                "join": {
+                  "name": "iPad",
+                  "ownCode": {}
+                }
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "JN",
+            "version": "5",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "3",
+              "processOpen": {
+                "process": "p2",
+                "state": {
+                  "process": "p2",
+                  "showCode": {
+                    "digits": "58203174",
+                    "expiresMs": "1798790400000",
+                    "modules": [
+                      "1110111",
+                      "1010101",
+                      "1110111",
+                      "0001000",
+                      "1110101",
+                      "1010011",
+                      "1110110"
+                    ],
+                    "qr": "cbb://joiner?code-that-shows"
+                  },
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "4",
+              "processNext": {
+                "process": "p2"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "4",
+              "processState": {
+                "process": "p2",
+                "showCode": {
+                  "digits": "58203174",
+                  "expiresMs": "1798790400000",
+                  "modules": [
+                    "1110111",
+                    "1010101",
+                    "1110111",
+                    "0001000",
+                    "1110101",
+                    "1010011",
+                    "1110110"
+                  ],
+                  "qr": "cbb://joiner?code-that-shows"
+                },
+                "version": "1"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JN6.code"
+              }
+            ],
+            "joining": {
+              "code": {
+                "digits": "58203174",
+                "expiresMs": "1798790400000",
+                "modules": [
+                  "1110111",
+                  "1010101",
+                  "1110111",
+                  "0001000",
+                  "1110101",
+                  "1010011",
+                  "1110110"
+                ],
+                "qr": "cbb://joiner?code-that-shows"
+              },
+              "step": "SHOW"
+            },
+            "name": "JN",
+            "version": "6"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the main device does not answer to its code",
+      "rows": [
+        "JN10"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "camera": "FIRST",
+              "name": "iPad",
+              "screen": "JN"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JN6.code"
+              },
+              {
+                "can": true,
+                "name": "JN4"
+              }
+            ],
+            "joining": {
+              "camera": true,
+              "step": "TAKE"
+            },
+            "name": "JN",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "JN6.code",
+              "code": "cbb://pair?code-of-the-main-device",
+              "screen": "JN",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "join": {
+                  "name": "iPad",
+                  "qr": "cbb://pair?code-of-the-main-device"
+                }
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "JN",
+            "version": "2",
+            "wait": {
+              "what": "LOOKS"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "1",
+              "processOpen": {
+                "process": "p1",
+                "state": {
+                  "connecting": {},
+                  "process": "p1",
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "2",
+              "processState": {
+                "connecting": {},
+                "process": "p1",
+                "version": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "failed": {
+                  "error": {
+                    "code": "join/no_answer",
+                    "kind": "FAILED",
+                    "message": "The engine says why."
+                  }
+                },
+                "process": "p1",
+                "version": "2"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JN10"
+              }
+            ],
+            "joining": {
+              "step": "OVER"
+            },
+            "name": "JN",
+            "problem": {
+              "code": "join/no_answer",
+              "kind": "FAILED",
+              "message": "The engine says why."
+            },
+            "version": "3"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "JN10",
+              "screen": "JN",
+              "version": "3"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JN6.code"
+              },
+              {
+                "can": true,
+                "name": "JN4"
+              }
+            ],
+            "joining": {
+              "camera": true,
+              "step": "TAKE"
+            },
+            "name": "JN",
+            "version": "4"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the code is that of a new device",
+      "rows": [
+        "JN6"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "camera": "FIRST",
+              "name": "iPad",
+              "screen": "JN"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JN6.code"
+              },
+              {
+                "can": true,
+                "name": "JN4"
+              }
+            ],
+            "joining": {
+              "camera": true,
+              "step": "TAKE"
+            },
+            "name": "JN",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "JN6.code",
+              "code": "cbb://joiner?code-of-the-new-device",
+              "screen": "JN",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "join": {
+                  "name": "iPad",
+                  "qr": "cbb://joiner?code-of-the-new-device"
+                }
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "JN",
+            "version": "2",
+            "wait": {
+              "what": "LOOKS"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "join/own_code",
+                "kind": "REFUSED",
+                "message": "The engine says why."
+              },
+              "id": "1"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JN6.code"
+              },
+              {
+                "can": true,
+                "name": "JN4"
+              }
+            ],
+            "joining": {
+              "camera": true,
+              "step": "TAKE"
+            },
+            "name": "JN",
+            "problem": {
+              "code": "join/own_code",
+              "kind": "REFUSED",
+              "message": "The engine says why."
+            },
+            "version": "3"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the code is an invitation",
+      "rows": [
+        "JN6"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "camera": "FIRST",
+              "name": "iPad",
+              "screen": "JN"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JN6.code"
+              },
+              {
+                "can": true,
+                "name": "JN4"
+              }
+            ],
+            "joining": {
+              "camera": true,
+              "step": "TAKE"
+            },
+            "name": "JN",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "JN6.code",
+              "code": "cbb://join#invitation-of-the-examples",
+              "screen": "JN",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "join": {
+                  "name": "iPad",
+                  "qr": "cbb://join#invitation-of-the-examples"
+                }
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "JN",
+            "version": "2",
+            "wait": {
+              "what": "LOOKS"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "away/consent",
+                "kind": "REFUSED",
+                "message": "The engine says why."
+              },
+              "id": "1"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JI5"
+              },
+              {
+                "can": true,
+                "name": "JI4"
+              }
+            ],
+            "joining": {
+              "step": "INVITATION"
+            },
+            "name": "JN",
+            "version": "3"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "JI5",
+              "screen": "JN",
+              "version": "3"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processOpen": {
+                "join": {
+                  "consent": true,
+                  "invite": "cbb://join#invitation-of-the-examples",
+                  "name": "iPad"
+                }
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "JN",
+            "version": "4",
+            "wait": {
+              "what": "SERVER"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "2",
+              "processOpen": {
+                "process": "p1",
+                "state": {
+                  "connecting": {},
+                  "process": "p1",
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "3",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "3",
+              "processState": {
+                "connecting": {},
+                "process": "p1",
+                "version": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "process": "p1",
+                "showFingerprint": {
+                  "fingerprint": "12345 67890 12345 67890 12345 67890"
+                },
+                "version": "2"
+              }
+            }
+          },
+          "screen": {
+            "joining": {
+              "fingerprint": "12345 67890 12345 67890 12345 67890",
+              "step": "FINGERPRINT"
+            },
+            "name": "JN",
+            "version": "5",
+            "wait": {
+              "what": "MAIN_ASKS"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "the same in place of a code that shows, and the person declines",
+      "rows": [
+        "JN6"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "name": "iPad",
+              "screen": "JN"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "join": {
+                  "name": "iPad",
+                  "ownCode": {}
+                }
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "JN",
+            "version": "1",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "1",
+              "processOpen": {
+                "process": "p1",
+                "state": {
+                  "process": "p1",
+                  "starting": {},
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "2",
+              "processState": {
+                "process": "p1",
+                "starting": {},
+                "version": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "process": "p1",
+                "showCode": {
+                  "digits": "58203174",
+                  "expiresMs": "1798790400000",
+                  "modules": [
+                    "1110111",
+                    "1010101",
+                    "1110111",
+                    "0001000",
+                    "1110101",
+                    "1010011",
+                    "1110110"
+                  ],
+                  "qr": "cbb://joiner?code-that-shows"
+                },
+                "version": "2"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JN6.code"
+              }
+            ],
+            "joining": {
+              "code": {
+                "digits": "58203174",
+                "expiresMs": "1798790400000",
+                "modules": [
+                  "1110111",
+                  "1010101",
+                  "1110111",
+                  "0001000",
+                  "1110101",
+                  "1010011",
+                  "1110110"
+                ],
+                "qr": "cbb://joiner?code-that-shows"
+              },
+              "step": "SHOW"
+            },
+            "name": "JN",
+            "version": "2"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "JN6.code",
+              "code": "cbb://join#invitation-of-the-examples",
+              "screen": "JN",
+              "version": "2"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "3",
+              "processOpen": {
+                "join": {
+                  "name": "iPad",
+                  "qr": "cbb://join#invitation-of-the-examples"
+                },
+                "replaces": "p1"
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "JN",
+            "version": "3",
+            "wait": {
+              "what": "LOOKS"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "away/consent",
+                "kind": "REFUSED",
+                "message": "The engine says why."
+              },
+              "id": "3"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JI5"
+              },
+              {
+                "can": true,
+                "name": "JI4"
+              }
+            ],
+            "joining": {
+              "step": "INVITATION"
+            },
+            "name": "JN",
+            "version": "4"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "JI4",
+              "screen": "JN",
+              "version": "4"
+            }
+          },
+          "screen": {
+            "joining": {
+              "step": "CLOSED"
+            },
+            "name": "JN",
+            "version": "5"
+          }
+        },
+        {
+          "in": {
+            "close": {
+              "screen": "JN"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "4",
+              "processClose": {
+                "process": "p1"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "this device is on no network",
+      "rows": [
+        "JN10"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "name": "iPad",
+              "screen": "JN"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "join": {
+                  "name": "iPad",
+                  "ownCode": {}
+                }
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "JN",
+            "version": "1",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "join/no_network",
+                "kind": "REFUSED",
+                "message": "The engine says why."
+              },
+              "id": "1"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JN10"
+              }
+            ],
+            "joining": {
+              "step": "OVER"
+            },
+            "name": "JN",
+            "problem": {
+              "code": "join/no_network",
+              "kind": "REFUSED",
+              "message": "The engine says why."
+            },
+            "version": "2"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "JN10",
+              "screen": "JN",
+              "version": "2"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processOpen": {
+                "join": {
+                  "name": "iPad",
+                  "ownCode": {}
+                }
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "JN",
+            "version": "3",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "2",
+              "processOpen": {
+                "process": "p1",
+                "state": {
+                  "process": "p1",
+                  "showCode": {
+                    "digits": "58203174",
+                    "expiresMs": "1798790400000",
+                    "modules": [
+                      "1110111",
+                      "1010101",
+                      "1110111",
+                      "0001000",
+                      "1110101",
+                      "1010011",
+                      "1110110"
+                    ],
+                    "qr": "cbb://joiner?code-that-shows"
+                  },
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "3",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "3",
+              "processState": {
+                "process": "p1",
+                "showCode": {
+                  "digits": "58203174",
+                  "expiresMs": "1798790400000",
+                  "modules": [
+                    "1110111",
+                    "1010101",
+                    "1110111",
+                    "0001000",
+                    "1110101",
+                    "1010011",
+                    "1110110"
+                  ],
+                  "qr": "cbb://joiner?code-that-shows"
+                },
+                "version": "1"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JN6.code"
+              }
+            ],
+            "joining": {
+              "code": {
+                "digits": "58203174",
+                "expiresMs": "1798790400000",
+                "modules": [
+                  "1110111",
+                  "1010101",
+                  "1110111",
+                  "0001000",
+                  "1110101",
+                  "1010011",
+                  "1110110"
+                ],
+                "qr": "cbb://joiner?code-that-shows"
+              },
+              "step": "SHOW"
+            },
+            "name": "JN",
+            "version": "4"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the service starts again once the device is in the group",
+      "rows": [
+        "JN9"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "name": "iPad",
+              "screen": "JN"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "join": {
+                  "name": "iPad",
+                  "ownCode": {}
+                }
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "JN",
+            "version": "1",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "1",
+              "processOpen": {
+                "process": "p1",
+                "state": {
+                  "process": "p1",
+                  "starting": {},
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "2",
+              "processState": {
+                "process": "p1",
+                "starting": {},
+                "version": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "process": "p1",
+                "showCode": {
+                  "digits": "58203174",
+                  "expiresMs": "1798790400000",
+                  "modules": [
+                    "1110111",
+                    "1010101",
+                    "1110111",
+                    "0001000",
+                    "1110101",
+                    "1010011",
+                    "1110110"
+                  ],
+                  "qr": "cbb://joiner?code-that-shows"
+                },
+                "version": "2"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JN6.code"
+              }
+            ],
+            "joining": {
+              "code": {
+                "digits": "58203174",
+                "expiresMs": "1798790400000",
+                "modules": [
+                  "1110111",
+                  "1010101",
+                  "1110111",
+                  "0001000",
+                  "1110101",
+                  "1010011",
+                  "1110110"
+                ],
+                "qr": "cbb://joiner?code-that-shows"
+              },
+              "step": "SHOW"
+            },
+            "name": "JN",
+            "version": "2"
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "process": "p1",
+                "sentToRoot": {},
+                "version": "3"
+              }
+            }
+          },
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "JN",
+            "version": "3",
+            "wait": {
+              "what": "MAIN_ASKS"
+            }
+          }
+        },
+        {
+          "in": {
+            "engineGone": {}
+          },
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "JN",
+            "version": "4",
+            "wait": {
+              "what": "ENGINE"
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "group": {
+                  "role": "MEMBER",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  }
+                },
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "engineBack": {}
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "3",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "JN",
+            "version": "5",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "process/unknown",
+                "kind": "REFUSED",
+                "message": "The engine says why."
+              },
+              "id": "3"
+            }
+          },
+          "screen": {
+            "joining": {
+              "step": "DONE"
+            },
+            "name": "JN",
+            "version": "6"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the engine does not say how it stands",
+      "rows": [
+        "JN10"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "name": "iPad",
+              "screen": "JN"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "join": {
+                  "name": "iPad",
+                  "ownCode": {}
+                }
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "JN",
+            "version": "1",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "1",
+              "processOpen": {
+                "process": "p1",
+                "state": {
+                  "process": "p1",
+                  "starting": {},
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "host/unreachable",
+                "kind": "FAILED",
+                "message": "The engine says why."
+              },
+              "id": "2"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "3",
+              "processClose": {
+                "process": "p1"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JN10"
+              }
+            ],
+            "joining": {
+              "step": "OVER"
+            },
+            "name": "JN",
+            "problem": {
+              "code": "host/unreachable",
+              "kind": "FAILED",
+              "message": "The engine says why."
+            },
+            "version": "2"
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "done": {},
+              "id": "3"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "the person leaves before the engine answers",
+      "rows": [
+        "JN4"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "name": "iPad",
+              "screen": "JN"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "join": {
+                  "name": "iPad",
+                  "ownCode": {}
+                }
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "JN",
+            "version": "1",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "close": {
+              "screen": "JN"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "1",
+              "processOpen": {
+                "process": "p1",
+                "state": {
+                  "process": "p1",
+                  "starting": {},
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processClose": {
+                "process": "p1"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
