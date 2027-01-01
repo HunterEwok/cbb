@@ -49,22 +49,22 @@ func savedNameVectors() []savedNameVector {
 	return v
 }
 
-// An entry of a collectVector's folder: a folder, a link, or a file of
-// Size bytes.
+// An entry of a collectVector's folder: a folder, a link to To, or a file
+// of Size bytes.
 type entry struct {
 	Path string `json:"path"`
 	Kind string `json:"kind"`
 	Size int64  `json:"size"`
+	To   string `json:"to,omitempty"`
 }
 
-// A collectVector copies Paths of a folder that holds Entries: the parts in
-// their order and how many entries stay out, or null where it is refused.
-// A copied link to a folder is not here: Go sends nothing of it, and the
-// Rust agent, as cbb copy, the folder that it names.
+// A collectVector copies Paths of the folder that the examples share: the
+// parts in their order and how many entries stay out, or null where it is
+// refused. The person's own link to a folder is a copy of that folder; a
+// link inside a copied folder stays out, wherever it leads.
 type collectVector struct {
-	Entries []entry      `json:"entries"`
-	Paths   []string     `json:"paths"`
-	Want    *collectWant `json:"want"`
+	Paths []string     `json:"paths"`
+	Want  *collectWant `json:"want"`
 }
 
 type collectWant struct {
@@ -72,42 +72,52 @@ type collectWant struct {
 	Skipped int     `json:"skipped"`
 }
 
-func collectVectors(t *testing.T) []collectVector {
-	trip := []entry{
-		{"trip", "dir", 0}, {"trip/day 1", "dir", 0}, {"trip/day 1/a.jpg", "file", 4}, {"trip/notes.", "file", 1},
-		{"trip/link", "link", 0}, {"trip/empty", "dir", 0}, {"trip/Z", "file", 0}, {"trip/.hidden", "file", 2},
-		{"con.txt", "file", 2}, {"CON.TXT", "file", 3}, {"a:b", "file", 1},
+func collectVectors(t *testing.T) map[string]any {
+	dir := func(path string) entry { return entry{Path: path, Kind: "dir"} }
+	file := func(path string, size int64) entry { return entry{Path: path, Kind: "file", Size: size} }
+	link := func(path, to string) entry { return entry{Path: path, Kind: "link", To: to} }
+	entries := []entry{
+		dir("trip"), dir("trip/day 1"), file("trip/day 1/a.jpg", 4), file("trip/notes.", 1),
+		dir("trip/empty"), file("trip/Z", 0), file("trip/.hidden", 2),
+		file("con.txt", 2), file("CON.TXT", 3), file("a:b", 1),
+		dir("outside"), file("outside/key", 7),
+		link("trip/to-day", "trip/day 1"), link("trip/to-outside", "outside"), link("trip/to-key", "outside/key"),
+		link("trip/to-nothing", "gone"),
+		link("to-trip", "trip"), link("to-con", "con.txt"), link("to-nothing", "gone"),
 	}
 	v := []collectVector{
-		{Entries: trip, Paths: []string{"trip", "con.txt"}},
-		{Entries: trip, Paths: []string{"con.txt"}},
-		{Entries: trip, Paths: []string{"a:b"}},
-		{Entries: trip, Paths: []string{"con.txt", "con.txt"}},
-		{Entries: trip, Paths: []string{"con.txt", "CON.TXT"}},
-		{Entries: trip, Paths: []string{"gone"}},
-		{Entries: trip, Paths: []string{}},
+		{Paths: []string{"trip", "con.txt"}},
+		{Paths: []string{"con.txt"}},
+		{Paths: []string{"a:b"}},
+		{Paths: []string{"con.txt", "con.txt"}},
+		{Paths: []string{"con.txt", "CON.TXT"}},
+		{Paths: []string{"gone"}},
+		{Paths: []string{"to-trip"}},
+		{Paths: []string{"to-con"}},
+		{Paths: []string{"to-nothing"}},
+		{Paths: []string{}},
+	}
+	root := t.TempDir()
+	for _, e := range entries {
+		at := filepath.Join(root, e.Path)
+		var err error
+		switch e.Kind {
+		case "dir":
+			err = os.Mkdir(at, 0o700)
+		case "link":
+			err = os.Symlink(filepath.Join(root, e.To), at)
+		default:
+			err = os.WriteFile(at, make([]byte, e.Size), 0o600)
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
 	}
 	for i := range v {
 		c := &v[i]
-		dir := t.TempDir()
-		for _, e := range c.Entries {
-			at := filepath.Join(dir, e.Path)
-			var err error
-			switch e.Kind {
-			case "dir":
-				err = os.Mkdir(at, 0o700)
-			case "link":
-				err = os.Symlink(filepath.Join(dir, "trip"), at)
-			default:
-				err = os.WriteFile(at, make([]byte, e.Size), 0o600)
-			}
-			if err != nil {
-				t.Fatal(err)
-			}
-		}
 		paths := make([]string, 0, len(c.Paths))
 		for _, p := range c.Paths {
-			paths = append(paths, filepath.Join(dir, p))
+			paths = append(paths, filepath.Join(root, p))
 		}
 		parts, skipped, err := Collect(paths)
 		if err != nil {
@@ -119,8 +129,8 @@ func collectVectors(t *testing.T) []collectVector {
 			if p.Dir {
 				kind = "dir"
 			}
-			c.Want.Parts = append(c.Want.Parts, entry{p.Path, kind, p.Size})
+			c.Want.Parts = append(c.Want.Parts, entry{Path: p.Path, Kind: kind, Size: p.Size})
 		}
 	}
-	return v
+	return map[string]any{"entries": entries, "cases": v}
 }
