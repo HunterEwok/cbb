@@ -128,4 +128,5 @@ pub mod tls;
 mod vectors;
 #[cfg(test)]
 mod verdicts;
+pub mod wake;
 pub mod why;

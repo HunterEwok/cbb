@@ -31,6 +31,12 @@ name = "cbb-digest"
 path = "src/digest_main.rs"
 required-features = ["web"]
 
+# The service on cbb.tools that wakes closed phones (src/pushd).
+[[bin]]
+name = "cbb-wake"
+path = "src/wake_main.rs"
+required-features = ["web"]
+
 # cbbw.exe, the same program without a console window, which Windows starts
 # at sign-in for the agent (packaging/windows/install.ps1).
 [[bin]]

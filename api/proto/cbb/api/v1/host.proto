@@ -52,6 +52,57 @@ message HostNear {
   repeated bytes devices = 1;
 }
 
+// A connection of the group whose bytes the app carries over a link of its
+// own, in place of a socket, where one of the two has none (docs/bus.md,
+// "Over the app"). The app names it; no two open ones have the same name.
+
+// host.wire.open: the app reaches a device over its link and carries a
+// connection with it. One end dials and the other does not. REFUSED
+// host/wire while the device takes none.
+message HostWireOpen {
+  string wire = 1;
+  Dials dials = 2;
+
+  enum Dials {
+    // The other end.
+    DIALS_NO = 0;
+    // To a device of the group.
+    DIALS_GROUP = 1;
+    // To a new device that a person lets in; begin process add_device before.
+    DIALS_NEW = 2;
+  }
+}
+
+// host.wire.came: the other end sent these bytes. The app tells the other end
+// that they are taken once this answers. REFUSED host/wire when the connection
+// is over.
+message HostWireCame {
+  string wire = 1;
+  bytes bytes = 2;
+}
+
+// host.wire.took: the other end has the bytes of the last host_wire event;
+// only then comes the next one.
+message HostWireTook {
+  string wire = 1;
+}
+
+// host.wire.close: the link is gone, or the other end closed the connection.
+message HostWireClose {
+  string wire = 1;
+}
+
+// Event: what a connection that the app carries has for it.
+message HostWire {
+  string wire = 1;
+  oneof says {
+    // At most 32 KiB for the other end.
+    bytes bytes = 2;
+    // The connection is over here; the app tells the other end.
+    bool over = 3;
+  }
+}
+
 // host.wait: wait until a device connects (background refresh).
 message HostWait {
   uint32 timeout_ms = 1;

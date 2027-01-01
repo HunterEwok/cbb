@@ -158,6 +158,7 @@ what this device can do.
 | `group/closed` | A change of a group that is [closed](bus-group.md#closing-the-group). |
 | `engine/not_written` | CBB has not written it yet on the bus: `details` names the operation. |
 | `host/port` | The port for the local network does not open: `details` has the system's error. |
+| `host/wire` | The connection that the app carries is over, or the device takes none now ([Over the app](bus.md#over-the-app)). |
 | `move/…`, `recovery/sheet` | About [moving the group](bus-owner.md#moving-the-group). |
 | `recovery/no_yubikey`, `recovery/card`, `notice/unknown` | `recovery.erase`: the key of the notice is on no YubiKey; the YubiKey refused, `details` says why; there is no such notice. |
 | `group/…`, `process/…`, `owner/declined`, `recovery/card` | About [making a group](bus-owner.md#making-a-group); `group/unsigned` and `owner/declined` also when a device is removed, `owner/declined` also when the group is closed. |

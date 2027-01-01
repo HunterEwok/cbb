@@ -261,6 +261,13 @@ impl Carrying {
         Some(Request { number, made, code, secret })
     }
 
+    /// The number of a code that waits for the host, and whether the host may take it
+    /// without its person.
+    pub fn waits(&self) -> Option<(Id, bool)> {
+        let (_, secret) = self.code.as_ref().filter(|_| self.goes())?;
+        Some((self.number, secret.is_some()))
+    }
+
     /// The code `number` went to `to`: it is here no longer.
     pub fn went(&mut self, now: u64, to: DeviceId, number: Id) {
         if self.number == number && self.code.take().is_some() {

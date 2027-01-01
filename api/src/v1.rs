@@ -1747,6 +1747,104 @@ pub struct HostNear {
     #[prost(bytes = "vec", repeated, tag = "1")]
     pub devices: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
 }
+/// host.wire.open: the app reaches a device over its link and carries a
+/// connection with it. One end dials and the other does not. REFUSED
+/// host/wire while the device takes none.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HostWireOpen {
+    #[prost(string, tag = "1")]
+    pub wire: ::prost::alloc::string::String,
+    #[prost(enumeration = "host_wire_open::Dials", tag = "2")]
+    pub dials: i32,
+}
+/// Nested message and enum types in `HostWireOpen`.
+pub mod host_wire_open {
+    #[derive(
+        Clone,
+        Copy,
+        Debug,
+        PartialEq,
+        Eq,
+        Hash,
+        PartialOrd,
+        Ord,
+        ::prost::Enumeration
+    )]
+    #[repr(i32)]
+    pub enum Dials {
+        /// The other end.
+        No = 0,
+        /// To a device of the group.
+        Group = 1,
+        /// To a new device that a person lets in; begin process add_device before.
+        New = 2,
+    }
+    impl Dials {
+        /// String value of the enum field names used in the ProtoBuf definition.
+        ///
+        /// The values are not transformed in any way and thus are considered stable
+        /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+        pub fn as_str_name(&self) -> &'static str {
+            match self {
+                Self::No => "DIALS_NO",
+                Self::Group => "DIALS_GROUP",
+                Self::New => "DIALS_NEW",
+            }
+        }
+        /// Creates an enum from field names used in the ProtoBuf definition.
+        pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+            match value {
+                "DIALS_NO" => Some(Self::No),
+                "DIALS_GROUP" => Some(Self::Group),
+                "DIALS_NEW" => Some(Self::New),
+                _ => None,
+            }
+        }
+    }
+}
+/// host.wire.came: the other end sent these bytes. The app tells the other end
+/// that they are taken once this answers. REFUSED host/wire when the connection
+/// is over.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HostWireCame {
+    #[prost(string, tag = "1")]
+    pub wire: ::prost::alloc::string::String,
+    #[prost(bytes = "vec", tag = "2")]
+    pub bytes: ::prost::alloc::vec::Vec<u8>,
+}
+/// host.wire.took: the other end has the bytes of the last host_wire event;
+/// only then comes the next one.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HostWireTook {
+    #[prost(string, tag = "1")]
+    pub wire: ::prost::alloc::string::String,
+}
+/// host.wire.close: the link is gone, or the other end closed the connection.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HostWireClose {
+    #[prost(string, tag = "1")]
+    pub wire: ::prost::alloc::string::String,
+}
+/// Event: what a connection that the app carries has for it.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HostWire {
+    #[prost(string, tag = "1")]
+    pub wire: ::prost::alloc::string::String,
+    #[prost(oneof = "host_wire::Says", tags = "2, 3")]
+    pub says: ::core::option::Option<host_wire::Says>,
+}
+/// Nested message and enum types in `HostWire`.
+pub mod host_wire {
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
+    pub enum Says {
+        /// At most 32 KiB for the other end.
+        #[prost(bytes, tag = "2")]
+        Bytes(::prost::alloc::vec::Vec<u8>),
+        /// The connection is over here; the app tells the other end.
+        #[prost(bool, tag = "3")]
+        Over(bool),
+    }
+}
 /// host.wait: wait until a device connects (background refresh).
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct HostWait {
@@ -3125,7 +3223,7 @@ pub struct Request {
     pub auth: ::prost::alloc::string::String,
     #[prost(
         oneof = "request::Op",
-        tags = "3, 4, 5, 6, 7, 8, 9, 10, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 40, 41, 42, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 68, 70, 71, 72, 73, 80, 84, 85, 86, 74, 90, 91, 92, 93, 100, 101, 106, 105, 110, 111, 112, 113, 114, 120, 121, 122, 130, 131, 132, 200, 201, 202, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 215, 220, 221, 222, 230, 231, 232, 233, 234, 235, 236, 237, 240, 241, 250, 251, 252, 253, 254, 255, 256, 260, 261"
+        tags = "3, 4, 5, 6, 7, 8, 9, 10, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 40, 41, 42, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 68, 70, 71, 72, 73, 80, 84, 85, 86, 74, 90, 91, 92, 93, 100, 101, 106, 105, 110, 111, 112, 113, 114, 120, 121, 122, 130, 131, 132, 200, 201, 202, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 215, 216, 217, 218, 219, 220, 221, 222, 230, 231, 232, 233, 234, 235, 236, 237, 240, 241, 250, 251, 252, 253, 254, 255, 256, 260, 261"
     )]
     pub op: ::core::option::Option<request::Op>,
 }
@@ -3283,6 +3381,14 @@ pub mod request {
         HostCard(super::HostCard),
         #[prost(message, tag = "215")]
         HostNetwork(super::HostNetwork),
+        #[prost(message, tag = "216")]
+        HostWireOpen(super::HostWireOpen),
+        #[prost(message, tag = "217")]
+        HostWireCame(super::HostWireCame),
+        #[prost(message, tag = "218")]
+        HostWireTook(super::HostWireTook),
+        #[prost(message, tag = "219")]
+        HostWireClose(super::HostWireClose),
         #[prost(message, tag = "220")]
         HostAttestEvidence(super::HostAttestEvidence),
         #[prost(message, tag = "221")]
@@ -3474,7 +3580,7 @@ pub mod response {
 pub struct Event {
     #[prost(
         oneof = "event::Event",
-        tags = "20, 21, 23, 60, 61, 62, 63, 64, 110, 130, 1, 2"
+        tags = "20, 21, 23, 60, 61, 62, 63, 64, 110, 130, 200, 1, 2"
     )]
     pub event: ::core::option::Option<event::Event>,
 }
@@ -3533,6 +3639,8 @@ pub mod event {
         /// The state's next revision, after state.watch.
         #[prost(message, tag = "130")]
         StateChanged(super::AppState),
+        #[prost(message, tag = "200")]
+        HostWire(super::HostWire),
         /// Debug mode only.
         #[prost(string, tag = "1")]
         EngineLog(::prost::alloc::string::String),

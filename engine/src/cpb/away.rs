@@ -25,7 +25,7 @@ use super::posts::Posts;
 use super::running::Waker;
 use super::{Cpb, bus_error, lock};
 use crate::error;
-use crate::mailbox::{Clients, Keeper, News, Start, api_error};
+use crate::mailbox::{Client, Clients, Keeper, News, Start, api_error};
 use crate::{Answer, Log};
 
 /// What the group wants of its server.
@@ -173,6 +173,11 @@ impl Mail {
         } else {
             self.0.close_doors();
         }
+    }
+
+    /// The requests to a service at `at`.
+    pub fn client(&self, at: &Address) -> Client {
+        self.0.clients.to(at)
     }
 
     /// This device is on another network, or it slept. Off the network nothing goes

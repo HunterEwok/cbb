@@ -1,25 +1,24 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! The way to Firebase Cloud Messaging (FCM, env 3) for the Android app's
+//! The way to Firebase Cloud Messaging (FCM) for the Android app's
 //! full build: FCM's HTTP v1 API over HTTP/2 to `fcm.googleapis.com`, with
 //! an OAuth access token the project's service account gets from Google
 //! (an RS256 assertion signed with the account's key, renewed before its
-//! hour is out). Each send is a data message, which the app's own code
-//! opens (never a notification message, which Google would show): the body
-//! in base64 under `c`, the service's challenge (24 bytes) under `k`. No
-//! collapse key, which would let Google join two notifications.
+//! hour is out). Each push is a data message, which the app's own code
+//! opens (never a notification message, which Google would show): `loud` is `1`
+//! when the app shows its notification, else `0`.
 
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use base64::Engine;
-use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use rsa::pkcs8::DecodePrivateKey;
 use rsa::signature::{SignatureEncoding, Signer};
 
 use super::h2::{Answer, Pool, Reach};
-use super::{Delivery, Outcome, Platform};
+use super::{Done, Outcome, Push, Way};
 use crate::error::{Error, Result};
 
 /// Google's hosts.
@@ -29,10 +28,8 @@ const TOKEN_AUD: &str = "https://oauth2.googleapis.com/token";
 const SCOPE: &str = "https://www.googleapis.com/auth/firebase.messaging";
 /// An access token is used until this long before it expires.
 const MARGIN: Duration = Duration::from_secs(5 * 60);
-/// Under the member's own wait for an answer.
+/// How long a request may take.
 const TIMEOUT: Duration = Duration::from_secs(10);
-/// FCM's limit on a data message's keys and values.
-pub const MAX_DATA: usize = 4096;
 
 /// The project's service account, from the JSON file Google gives.
 pub struct Account {
@@ -75,30 +72,17 @@ impl Account {
     }
 }
 
-/// The request's JSON for one delivery, or None when there is nothing to
-/// send or the token is not one FCM gives.
-pub fn message(token: &[u8], body: Option<&[u8]>, challenge: Option<&[u8; 24]>, ttl_s: u64) -> Option<String> {
+/// The request's JSON for a push, or None when the token is not one FCM gives.
+pub fn message(token: &[u8], loud: bool, ttl_s: u64) -> Option<String> {
     let token = std::str::from_utf8(token).ok()?;
     if token.is_empty() || !token.bytes().all(|b| b.is_ascii_alphanumeric() || b"-_:".contains(&b)) {
         return None;
     }
-    let mut data = serde_json::Map::new();
-    if let Some(b) = body {
-        data.insert("c".into(), STANDARD.encode(b).into());
-    }
-    if let Some(c) = challenge {
-        data.insert("k".into(), STANDARD.encode(c).into());
-    }
-    if data.is_empty() {
-        return None;
-    }
-    // A body wakes the app at once; a challenge alone can wait for the
-    // phone's next window.
-    let priority = if body.is_some() { "HIGH" } else { "NORMAL" };
+    // Both wake the app at once: somebody waits for the phone.
     let m = serde_json::json!({ "message": {
         "token": token,
-        "data": data,
-        "android": { "priority": priority, "ttl": format!("{}s", ttl_s.clamp(1, 2_419_200)) },
+        "data": { "loud": if loud { "1" } else { "0" } },
+        "android": { "priority": "HIGH", "ttl": format!("{}s", ttl_s.clamp(1, 2_419_200)) },
     }});
     Some(m.to_string())
 }
@@ -107,19 +91,20 @@ pub fn message(token: &[u8], body: Option<&[u8]>, challenge: Option<&[u8; 24]>, 
 /// token is gone; any other 404 (a project ID that is not the service's, a
 /// path mistyped, an answer that is not FCM's) or a sender mismatch is the
 /// service's own setting, and a wrong setting must not drop every Android
-/// phone's binding: those are tried later.
-pub fn outcome(a: &Answer) -> Outcome {
+/// phone's address.
+pub fn outcome(a: &Answer) -> Done {
     let v = serde_json::from_slice::<serde_json::Value>(&a.body).unwrap_or_default();
     let detail = v["error"]["details"].as_array().and_then(|d| d.iter().find_map(|x| x["errorCode"].as_str()));
     let code = detail.or_else(|| v["error"]["status"].as_str()).unwrap_or_default();
-    match (a.status, code) {
-        (Some(200), _) => Outcome::Sent,
+    let outcome = match (a.status, code) {
+        (Some(200), _) => return Done::new(Outcome::Sent, ""),
         (_, "UNREGISTERED") => Outcome::Gone,
         (_, "QUOTA_EXCEEDED") | (Some(429), _) => Outcome::Later(Duration::from_secs(60)),
         (Some(401), _) => Outcome::Later(Duration::from_secs(5)),
         (Some(404), _) | (_, "SENDER_ID_MISMATCH") => Outcome::Later(Duration::from_secs(600)),
         _ => Outcome::Later(Duration::from_secs(30)),
-    }
+    };
+    Done::new(outcome, format!("FCM answered {} {code}", a.status.unwrap_or(0)))
 }
 
 /// FCM for one Firebase project.
@@ -146,7 +131,7 @@ impl Fcm {
         {
             return Ok(tok.clone());
         }
-        let iat = u64::try_from(crate::uptime::wall_ms() / 1000).unwrap_or(0);
+        let iat = super::now_s();
         let form = format!(
             "grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion={}",
             self.account.assertion(iat)
@@ -168,30 +153,28 @@ impl Fcm {
     }
 }
 
-impl Platform for Fcm {
-    fn send(&self, d: &Delivery<'_>) -> Outcome {
-        if d.env != crate::pushd::ENV_FCM {
-            return Outcome::NoPath;
-        }
-        let now = u64::try_from(crate::uptime::wall_ms() / 1000).unwrap_or(0);
-        let challenge = d.challenge.map(|c| c.bytes());
-        let Some(body) = message(d.token, d.body, challenge.as_ref(), d.expires_s.saturating_sub(now)) else {
+impl Way for Fcm {
+    fn send(&self, p: &Push<'_>) -> Done {
+        let Some(body) = message(p.token, p.loud, p.expires_s.saturating_sub(super::now_s())) else {
             // A token that is not FCM's never will be.
-            return if d.body.is_some() || d.challenge.is_some() { Outcome::Gone } else { Outcome::NoPath };
+            return Done::new(Outcome::Gone, "the token is none of FCM's");
         };
         let path = format!("/v1/projects/{}/messages:send", self.account.project);
-        for attempt in 0..2 {
-            let Ok(tok) = self.access(attempt > 0) else { return Outcome::Later(Duration::from_secs(30)) };
+        let mut again = false;
+        loop {
+            let tok = match self.access(again) {
+                Ok(tok) => tok,
+                Err(e) => return Done::later(30, e.for_log()),
+            };
             let auth = format!("Bearer {tok}");
             let headers = [("authorization", auth.as_str()), ("content-type", "application/json")];
             match self.fcm.post(&path, &headers, body.as_bytes()) {
                 // An access token Google no longer takes: a new one, once.
-                Ok(a) if a.status == Some(401) && attempt == 0 => continue,
+                Ok(a) if a.status == Some(401) && !again => again = true,
                 Ok(a) => return outcome(&a),
-                Err(_) => break,
+                Err(e) => return Done::later(30, e.for_log()),
             }
         }
-        Outcome::Later(Duration::from_secs(30))
     }
 }
 
@@ -232,32 +215,23 @@ mod tests {
     }
 
     #[test]
-    fn a_message_is_data_only_and_fits_fcms_limit() {
+    fn a_message_is_data_only() {
         let token = b"dGVzdA:APA91b_token-of-the-phone";
-        let c = [3u8; 24];
-        let m = message(token, Some(&[0u8; crate::pushd::MAX_BODY]), Some(&c), 3600).unwrap();
-        let v: serde_json::Value = serde_json::from_str(&m).unwrap();
-        let data = v["message"]["data"].as_object().unwrap();
-        let size: usize = data.iter().map(|(k, v)| k.len() + v.as_str().unwrap().len()).sum();
-        assert!(size <= MAX_DATA, "{size}");
-        assert_eq!(STANDARD.decode(data["k"].as_str().unwrap()).unwrap(), c);
-        assert!(v["message"].get("notification").is_none(), "never a notification Google shows");
-        assert!(v["message"]["android"].get("collapse_key").is_none());
-        assert_eq!(v["message"]["android"]["priority"], "HIGH");
-        assert_eq!(v["message"]["android"]["ttl"], "3600s");
-        // A challenge alone, at normal priority.
-        let v: serde_json::Value = serde_json::from_str(&message(token, None, Some(&c), 60).unwrap()).unwrap();
-        assert_eq!(v["message"]["android"]["priority"], "NORMAL");
-        assert!(v["message"]["data"].get("c").is_none());
-        // Nothing to send, or a token FCM never gives.
-        assert!(message(token, None, None, 60).is_none());
-        assert!(message(b"a\"b", Some(&[1]), None, 60).is_none());
-        assert!(message(&[0xff, 0xfe], Some(&[1]), None, 60).is_none());
+        for (loud, says) in [(true, "1"), (false, "0")] {
+            let v: serde_json::Value = serde_json::from_str(&message(token, loud, 3600).unwrap()).unwrap();
+            assert_eq!(v["message"]["data"], serde_json::json!({ "loud": says }));
+            assert!(v["message"].get("notification").is_none(), "never a notification Google shows");
+            assert_eq!(v["message"]["android"], serde_json::json!({ "priority": "HIGH", "ttl": "3600s" }));
+        }
+        // A token FCM never gives.
+        assert!(message(b"a\"b", true, 60).is_none());
+        assert!(message(&[0xff, 0xfe], true, 60).is_none());
     }
 
     #[test]
     fn fcms_answers_mean_what_the_sender_does() {
         let a = |status, body: &str| Answer { status, body: body.as_bytes().to_vec() };
+        let outcome = |a: &Answer| outcome(a).outcome;
         assert_eq!(outcome(&a(Some(200), r#"{"name":"projects/p/messages/1"}"#)), Outcome::Sent);
         let gone = r#"{"error":{"code":404,"status":"NOT_FOUND","details":[{"errorCode":"UNREGISTERED"}]}}"#;
         assert_eq!(outcome(&a(Some(404), gone)), Outcome::Gone);
@@ -280,8 +254,8 @@ mod tests {
         Fcm { account: account(), reach, access: Mutex::new(None), fcm }
     }
 
-    fn delivery<'a>(token: &'a [u8], body: Option<&'a [u8]>) -> Delivery<'a> {
-        Delivery { env: crate::pushd::ENV_FCM, token, body, challenge: None, silent: false, expires_s: 0, tag: [0; 32] }
+    fn push(token: &[u8]) -> Push<'_> {
+        Push { token, loud: true, expires_s: 0, source: [0; 32] }
     }
 
     fn has(block: &[u8], s: &str) -> bool {
@@ -303,9 +277,9 @@ mod tests {
             if sends.fetch_add(1, SeqCst) == 0 { (401, Vec::new()) } else { (200, b"{}".to_vec()) }
         });
         let f = fcm(reach);
-        assert_eq!(f.send(&delivery(b"phone-token", Some(b"body"))), Outcome::Sent);
+        assert_eq!(f.send(&push(b"phone-token")).outcome, Outcome::Sent);
         // The token is kept: the next send asks for none.
-        assert_eq!(f.send(&delivery(b"phone-token", Some(b"body"))), Outcome::Sent);
+        assert_eq!(f.send(&push(b"phone-token")).outcome, Outcome::Sent);
         let t = taken.lock().unwrap();
         assert_eq!(t.len(), 5);
         assert!(has(&t[0].0, "/token") && has(&t[0].1, b"jwt-bearer".escape_ascii().to_string().as_str()));
@@ -319,16 +293,12 @@ mod tests {
     fn what_is_not_sent() {
         let (reach, _) = crate::pushd::tests::platform(100, |_, _| (400, br#"{"error":"invalid_grant"}"#.to_vec()));
         let f = fcm(reach);
-        assert_eq!(f.send(&delivery(b"phone-token", Some(b"body"))), Outcome::Later(Duration::from_secs(30)));
+        assert_eq!(f.send(&push(b"phone-token")).outcome, Outcome::Later(Duration::from_secs(30)));
         let e = f.access(false).err().unwrap().to_string();
         assert!(e.contains("400") && e.contains("invalid_grant"), "{e}");
         let f = fcm(crate::pushd::tests::nowhere());
-        assert_eq!(f.send(&delivery(b"phone-token", Some(b"body"))), Outcome::Later(Duration::from_secs(30)));
-        assert_eq!(f.send(&delivery(b"not a token", Some(b"body"))), Outcome::Gone);
-        assert_eq!(f.send(&delivery(b"phone-token", None)), Outcome::NoPath);
-        let mut d = delivery(b"phone-token", Some(b"body"));
-        d.env = crate::pushd::ENV_APNS;
-        assert_eq!(f.send(&d), Outcome::NoPath);
+        assert_eq!(f.send(&push(b"phone-token")).outcome, Outcome::Later(Duration::from_secs(30)));
+        assert_eq!(f.send(&push(b"not a token")).outcome, Outcome::Gone);
         assert!(Fcm::new(account(), rustls::RootCertStore::empty()).is_ok());
     }
 }

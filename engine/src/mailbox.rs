@@ -11,7 +11,7 @@
 
 mod keeper;
 mod link;
-mod trust;
+pub mod trust;
 mod wire;
 
 use std::sync::Arc;
@@ -24,6 +24,7 @@ use cbb_core::mailbox::ask::{Ask, Owner, Putter};
 use cbb_core::mailbox::code::Kind;
 use cbb_core::mailbox::tiers::Tier;
 use cbb_core::mailbox::unit::UNIT;
+use cbb_core::wake::WAKE;
 
 pub use keeper::{Keeper, News, Start};
 use link::{Hears, Link, Links};
@@ -151,6 +152,12 @@ impl Client {
             return done(Err(Failure::too_long(n, most)));
         }
         self.sends(to.put(life), units, true, |r| done(r.and_then(|a| answer::put(&a.body))));
+    }
+
+    /// Asks the service that wakes phones for one push (docs/wake.md): `body` says which
+    /// phone. Once: the service may have done it when its answer does not come.
+    pub(crate) fn wake(&self, body: Vec<u8>, done: impl FnOnce(Result<(), Failure>) + Send + 'static) {
+        self.sends(Ask::post(WAKE), body, true, |r| done(r.map(drop)));
     }
 
     /// Erases what the owner has taken: the unit of this number and all before

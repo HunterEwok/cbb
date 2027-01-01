@@ -385,6 +385,8 @@
   "The app scenario": "תרחיש האפליקציה",
   "What a person sees and does on every screen of every app and the console, as numbered rows the API and the scenario tests follow.": "מה שאדם רואה ועושה בכל מסך של כל אפליקציה ובמסוף, בשורות ממוספרות שה-API ובדיקות התרחיש עוקבים אחריהן.",
   "The server with mailboxes": "השרת עם תיבות הדואר",
+  "The service that asks Apple, Google and UnifiedPush to wake a phone: its requests, the address of a phone, and what it writes down and sees.": "השירות שמבקש מ-Apple, מ-Google ומ-UnifiedPush להעיר טלפון: הבקשות שלו, הכתובת של טלפון, ומה הוא רושם ורואה.",
+  "Waking a closed phone": "הערת טלפון סגור",
   "The requests and answers between a device and the server.": "הבקשות והתשובות בין מכשיר לשרת.",
   "Whenever your phone or laptop comes on, the computer is there to sync with.": "בכל פעם שהטלפון או המחשב הנייד שלכם נדלקים, המחשב שם כדי להסתנכרן איתם.",
   "Server": "שרת",

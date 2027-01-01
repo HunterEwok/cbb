@@ -9,8 +9,9 @@ use std::net::{IpAddr, Ipv4Addr};
 
 use cbb_core::cbor::{self, Value};
 
-/// The longest endpoint: its token, with the keys, within 4096 bytes.
-const MAX_URL: usize = 4000;
+/// The longest endpoint: its token, with the keys, within what an address of the
+/// service holds.
+const MAX_URL: usize = cbb_core::wake::MAX_TOKEN - 92;
 
 /// A UnifiedPush token: the endpoint and RFC 8291's keys.
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -147,7 +148,7 @@ mod tests {
         let auth = [6u8; 16];
         let t = UnifiedPush { url: &url, p256dh: &p256dh, auth: &auth };
         let token = t.write();
-        assert!(token.len() <= 4096, "{}", token.len());
+        assert!(token.len() <= cbb_core::wake::MAX_TOKEN, "{}", token.len());
         assert_eq!(UnifiedPush::read(&token).unwrap(), t);
         let longer = String::from("https://up.example.org/") + &"a".repeat(MAX_URL - 22);
         assert!(UnifiedPush::read(&UnifiedPush { url: &longer, ..t.clone() }.write()).is_none());
