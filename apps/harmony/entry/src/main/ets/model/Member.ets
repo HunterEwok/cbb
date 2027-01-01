@@ -202,7 +202,6 @@ export class Member {
   // The names of the devices connected now.
   @Trace peers: string[] = [];
   // The connected devices an admin muted.
-  @Trace mutedPeers: string[] = [];
   @Trace devices: Device[] = [];
   @Trace why: Why[] = [];
   // The notices about the group, on Home.
@@ -453,7 +452,6 @@ export class Member {
   private clear(): void {
     this.running = false;
     this.peers = [];
-    this.mutedPeers = [];
     this.notices = [];
     this.devices = [];
     this.why = [];
@@ -991,10 +989,6 @@ export class Member {
     const names = peers.map((x: Device) => x.name.length > 0 ? x.name : x.id.substring(0, 8));
     if (names.join('\n') !== this.peers.join('\n')) {
       this.peers = names;
-    }
-    const muted = peers.filter((x: Device) => x.muted === true).map((x: Device) => x.id);
-    if (muted.join('\n') !== this.mutedPeers.join('\n')) {
-      this.mutedPeers = muted;
     }
     if (JSON.stringify(devices) !== JSON.stringify(this.devices)) {
       this.devices = devices;

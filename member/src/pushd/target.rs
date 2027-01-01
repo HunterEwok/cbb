@@ -9,8 +9,9 @@ use std::net::{IpAddr, Ipv4Addr};
 
 use cbb_core::cbor::{self, Value};
 
-/// The longest endpoint: its token, with the keys, within 4096 bytes.
-const MAX_URL: usize = 4000;
+/// The longest endpoint: its token, with the keys, within what an address of the
+/// service holds.
+const MAX_URL: usize = cbb_core::wake::MAX_TOKEN - 92;
 
 /// A UnifiedPush token: the endpoint and RFC 8291's keys.
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -36,12 +37,6 @@ impl<'a> UnifiedPush<'a> {
         }
         let auth = v.get(3).and_then(Value::as_bytes)?.try_into().ok()?;
         Some(UnifiedPush { url, p256dh, auth })
-    }
-
-    /// The token's encoding.
-    pub fn write(&self) -> Vec<u8> {
-        Value::Map(vec![(1, Value::Text(self.url)), (2, Value::Bytes(self.p256dh)), (3, Value::Bytes(self.auth))])
-            .encode()
     }
 }
 
@@ -133,6 +128,11 @@ pub(super) fn public_ip(ip: IpAddr) -> bool {
 mod tests {
     use super::*;
 
+    /// As the phone writes it.
+    fn write(t: &UnifiedPush<'_>) -> Vec<u8> {
+        cbb_core::wake::unified_push(t.url, t.p256dh, t.auth)
+    }
+
     /// A point of P-256, uncompressed: the generator's.
     fn point() -> [u8; 65] {
         use p256::elliptic_curve::sec1::ToSec1Point as _;
@@ -146,11 +146,11 @@ mod tests {
         let p256dh = point();
         let auth = [6u8; 16];
         let t = UnifiedPush { url: &url, p256dh: &p256dh, auth: &auth };
-        let token = t.write();
-        assert!(token.len() <= 4096, "{}", token.len());
+        let token = write(&t);
+        assert!(token.len() <= cbb_core::wake::MAX_TOKEN, "{}", token.len());
         assert_eq!(UnifiedPush::read(&token).unwrap(), t);
         let longer = String::from("https://up.example.org/") + &"a".repeat(MAX_URL - 22);
-        assert!(UnifiedPush::read(&UnifiedPush { url: &longer, ..t.clone() }.write()).is_none());
+        assert!(UnifiedPush::read(&write(&UnifiedPush { url: &longer, ..t.clone() })).is_none());
         // The endpoint: https to a host name, port 443, no user.
         for good in [
             "https://ntfy.example.net/upAbc123",
@@ -179,14 +179,14 @@ mod tests {
             "https://up.example.org\\@evil.example/x",
         ] {
             assert!(!up_url(bad), "{bad}");
-            let w = UnifiedPush { url: bad, ..t.clone() }.write();
+            let w = write(&UnifiedPush { url: bad, ..t.clone() });
             assert_eq!(UnifiedPush::read(&w), None, "{bad}");
         }
         // p256dh must be a point of P-256, uncompressed.
         let mut off = point();
         off[64] ^= 1;
-        assert_eq!(UnifiedPush::read(&UnifiedPush { p256dh: &off, ..t.clone() }.write()), None);
-        assert_eq!(UnifiedPush::read(&UnifiedPush { p256dh: &[4; 65], ..t.clone() }.write()), None);
+        assert_eq!(UnifiedPush::read(&write(&UnifiedPush { p256dh: &off, ..t.clone() })), None);
+        assert_eq!(UnifiedPush::read(&write(&UnifiedPush { p256dh: &[4; 65], ..t.clone() })), None);
     }
 
     #[test]

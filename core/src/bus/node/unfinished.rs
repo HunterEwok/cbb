@@ -11,6 +11,7 @@ use alloc::collections::BTreeMap;
 use alloc::format;
 use alloc::vec::Vec;
 
+use cpb::codec::Number;
 use cpb::device::events::Event as BusEvent;
 use cpb::device::log::KeyReference;
 use cpb::device::transfers::Direction;
@@ -29,11 +30,11 @@ const AWAKE_MS: u64 = 60_000;
 /// One transfer that is on its way.
 struct Coming {
     from: KeyReference,
-    number: u32,
+    number: Number,
     since: u64,
     /// The packets taken, and the number of the last one once it came.
     taken: u32,
-    last: Option<u32>,
+    last: Option<Number>,
     /// It carries a content, whose packets go as the receiver takes them.
     content: bool,
 }
@@ -77,7 +78,7 @@ impl Unfinished {
                 }
                 c.taken = c.taken.saturating_add(1);
                 c.last = c.last.or(end_of_transfer.then_some(*packet_number));
-                if c.last == Some(c.taken) {
+                if c.last.is_some_and(|last| last.get() == c.taken) {
                     self.coming.swap_remove(at);
                 }
             }
@@ -108,7 +109,7 @@ impl Unfinished {
     /// number up to which no transfer is waited for any more. A few stay, because
     /// what lies in a mailbox has a lower number than what came straight, and
     /// goes with them, and so do all that are older than a content that comes.
-    fn old(&mut self, now: u64, places: usize, lie: bool) -> BTreeMap<DeviceId, (KeyReference, u32)> {
+    fn old(&mut self, now: u64, places: usize, lie: bool) -> BTreeMap<DeviceId, (KeyReference, Number)> {
         let mut old = BTreeMap::new();
         let (held, half) = (self.coming.len(), places.div_ceil(2));
         if held < if lie { half.saturating_add(places / 4) } else { half } {
@@ -142,6 +143,7 @@ impl Node<'_> {
         let old = self.unfinished.old(now, self.places, lie);
         let some = !old.is_empty();
         for (device, (from, up_to)) in old {
+            let up_to = up_to.get();
             self.say(&format!("packets of {device:?} were lost: its transfers up to {up_to} are over"));
             match self.core.forget_transfers(from.as_bytes(), up_to) {
                 // Its session ended, and they with it.
@@ -165,12 +167,16 @@ mod tests {
         KeyReference::new(&[n; 32]).unwrap()
     }
 
-    fn id(n: u8, transfer_number: u32) -> TransferId {
-        TransferId { device: from(n), direction: Direction::Incoming, transfer_number }
+    fn number(n: u32) -> Number {
+        Number::new(n).unwrap()
     }
 
-    fn opened(n: u8, number: u32) -> BusEvent {
-        let transfer = id(n, number);
+    fn id(n: u8, transfer: u32) -> TransferId {
+        TransferId { device: from(n), direction: Direction::Incoming, transfer_number: number(transfer) }
+    }
+
+    fn opened(n: u8, transfer: u32) -> BusEvent {
+        let transfer = id(n, transfer);
         BusEvent::TransferOpened { transfer, max_transfer_length: 2, receive_limit: 2, application_protocol: 1 }
     }
 
@@ -179,12 +185,12 @@ mod tests {
     #[test]
     fn what_was_lost_is_forgotten() {
         let mut u = Unfinished::default();
-        for (now, n, number) in [(0, 1, 5), (1, 1, 7), (2, 2, 3), (UNFINISHED_MS, 1, 9)] {
-            u.event(now, &opened(n, number));
+        for (now, n, transfer) in [(0, 1, 5), (1, 1, 7), (2, 2, 3), (UNFINISHED_MS, 1, 9)] {
+            u.event(now, &opened(n, transfer));
         }
         assert!(u.old(UNFINISHED_MS + 2, 9, false).is_empty(), "there is room");
         let old: Vec<_> = u.old(UNFINISHED_MS + 2, 8, false).into_values().collect();
-        assert_eq!(old, [(from(1), 7), (from(2), 3)]);
+        assert_eq!(old, [(from(1), number(7)), (from(2), number(3))]);
         assert_eq!(u.coming.len(), 1);
         assert!(u.old(UNFINISHED_MS + 2, 1, false).is_empty(), "transfer 9 is young");
         u.event(MINUTE, &BusEvent::PeerSessionStarted { device: from(1) });
@@ -196,8 +202,8 @@ mod tests {
     /// because the bus forgets all numbers up to one.
     #[test]
     fn a_content_that_comes_is_not_forgotten() {
-        let content = |number| {
-            let transfer = id(1, number);
+        let content = |transfer| {
+            let transfer = id(1, transfer);
             let application_protocol = protocol::CONTENT;
             BusEvent::TransferOpened {
                 transfer,
@@ -206,9 +212,9 @@ mod tests {
                 application_protocol,
             }
         };
-        let packet = |packet_number| BusEvent::PacketAccepted {
+        let packet = |packet| BusEvent::PacketAccepted {
             transfer: id(1, 6),
-            packet_number,
+            packet_number: number(packet),
             end_of_transfer: false,
             payload: Default::default(),
         };
@@ -221,7 +227,7 @@ mod tests {
         assert!(u.old(3 * MINUTE, 1, false).is_empty(), "a later one would take the content along");
         // It stops, and all of them are over.
         let old: Vec<_> = u.old(2 * MINUTE + UNFINISHED_MS, 1, false).into_values().collect();
-        assert_eq!(old, [(from(1), 7)]);
+        assert_eq!(old, [(from(1), number(7))]);
     }
 
     /// While the mailbox was not taken yet, the rest of a transfer may lie there: only
@@ -229,8 +235,8 @@ mod tests {
     #[test]
     fn what_may_lie_in_the_mailbox_is_waited_for() {
         let mut u = Unfinished::default();
-        for number in 0..8 {
-            u.event(0, &opened(1, number));
+        for transfer in 1..=8 {
+            u.event(0, &opened(1, transfer));
         }
         assert!(u.old(UNFINISHED_MS, 16, true).is_empty());
         assert!(u.old(UNFINISHED_MS, 10, true).len() == 1, "7 of 10 are three quarters");

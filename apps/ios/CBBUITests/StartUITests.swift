@@ -32,7 +32,7 @@ final class StartUITests: XCTestCase {
     /// ways in, with the language and Settings at the top.
     func testStartScreen() {
         let app = launch()
-        XCTAssertTrue(app.staticTexts["One clipboard for this phone and your computers."].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.staticTexts["One clipboard for this device and your computers."].waitForExistence(timeout: 30))
         XCTAssertTrue(app.buttons["Create a group"].exists)
         XCTAssertTrue(app.buttons["Join a group"].exists)
         XCTAssertTrue(languageMenu(app).exists, "no language menu on the Start screen")
@@ -121,7 +121,7 @@ final class StartUITests: XCTestCase {
     func testLanguages() {
         let app = launch(language: "ru")
         XCTAssertTrue(app.buttons[ru("Create a group")].waitForExistence(timeout: 30))
-        XCTAssertTrue(app.staticTexts[ru("One clipboard for this phone and your computers.")].exists)
+        XCTAssertTrue(app.staticTexts[ru("One clipboard for this device and your computers.")].exists)
         XCTAssertTrue(app.buttons[ru("Join a group")].exists)
         app.buttons[ru("Settings")].tap()
         XCTAssertTrue(app.buttons[ru("Blueprint")].waitForExistence(timeout: 10))

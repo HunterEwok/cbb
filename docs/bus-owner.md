@@ -295,8 +295,8 @@ part in the same search, with its own copy among those found:
 
 With the recovery key and the copy of the group another device becomes the host: a member, or a device that was
 in no group. `core/src/bus/moving.rs` does it, and the process `change_root` (`engine/src/cpb/moving.rs`)
-leads the person through it. `cbb recovery` opens that process. The apps have no screens for its last
-steps yet ([the apps](apps.md#before-you-join)).
+leads the person through it. `cbb recovery`, the iPhone, iPad and Mac apps open that process. The other
+apps have no screens for its last steps yet ([the apps](apps.md#changing-the-main-device)).
 
 A computer without hardware for the keys asks first whether they may lie in a file, as at
 [a new group](#the-keys-of-the-group-owner) (`keys_in_file` in `change_root`).
@@ -306,7 +306,7 @@ A computer without hardware for the keys asks first whether they may lie in a fi
    several keys: the person names the slot (`slot` of `card`).
 2. They see the devices of the group, when the copy was made and who had it (`preview`), and take out the
    devices they do not want (`leave_out`). The list marks the former host (`main`), which stays unless they
-   take it out: most often it is the lost device, so an app shows it unticked. `confirm` names the version
+   take it out: a screen names it, and says that a lost or stolen device has to be taken out. `confirm` names the version
    of the list they saw. The list says also when this device knows of a later state of the group than the
    copy has (`older`): a device removed since then may be in it again; and when no other device answered (`alone`).
    Whoever leads the person asks here whether [the key moved the group before](#when-the-new-host-is-lost-too).

@@ -172,18 +172,23 @@ impl World {
         let (svc, m) = (self.svc.clone(), Message::new(h, payload.to_vec()));
         let asked = std::thread::spawn(move || svc.request(&m));
         self.until("the answer", |w| {
-            let now = w.group.now;
-            for d in [HOST, ONE, TWO] {
-                for e in std::mem::take(&mut w.group.events[d]) {
-                    if let Event::Order { request, order, .. } = e {
-                        w.group.member(d).ordered(now, request, outcome).unwrap();
-                        w.orders.push(order);
-                    }
-                }
-            }
+            w.end_orders(outcome);
             asked.is_finished().then_some(())
         });
         asked.join().unwrap()
+    }
+
+    /// The others end each order of this computer that is there with `outcome`.
+    pub fn end_orders(&mut self, outcome: &Outcome) {
+        let now = self.group.now;
+        for d in [HOST, ONE, TWO] {
+            for e in std::mem::take(&mut self.group.events[d]) {
+                if let Event::Order { request, order, .. } = e {
+                    self.group.member(d).ordered(now, request, outcome).unwrap();
+                    self.orders.push(order);
+                }
+            }
+        }
     }
 
     /// Tells this computer to do `order`, as the device `from`.

@@ -115,7 +115,34 @@ typedef struct _cbb_api_v1_ClipFiles {
 typedef struct _cbb_api_v1_ClipFilesResult {
     pb_size_t files_count;
     struct _cbb_api_v1_Files *files;
+    /* Those on their way now, as the last clip_files_moving said. */
+    pb_size_t moving_count;
+    struct _cbb_api_v1_FilesMoving *moving;
 } cbb_api_v1_ClipFilesResult;
+
+/* Files on their way between this device and another one: sent or pasted there,
+ or coming here for the person. */
+typedef struct _cbb_api_v1_FilesMoving {
+    /* Of files that come here it is Files.id once they are here. */
+    pb_bytes_array_t *id;
+    bool has_device;
+    cbb_api_v1_DeviceRef device;
+    /* They come here; else they go to the device. */
+    bool incoming;
+    /* The bytes that are there, as the device that gets them says. They only
+ grow and never reach total: once that device saved all files, they are not
+ on their way any more. */
+    uint64_t done;
+    /* The bytes of all files, the same content counted once. */
+    uint64_t total;
+} cbb_api_v1_FilesMoving;
+
+/* All files on their way now, in place of what an earlier event said; none
+ when nothing is. */
+typedef struct _cbb_api_v1_ClipFilesMoving {
+    pb_size_t moving_count;
+    struct _cbb_api_v1_FilesMoving *moving;
+} cbb_api_v1_ClipFilesMoving;
 
 /* clip.files_took: the person has these files, and this device keeps them no
  longer. */
@@ -226,6 +253,8 @@ extern "C" {
 
 
 
+
+
 /* Initializer values for message structs */
 #define cbb_api_v1_Copy_init_default             {NULL, false, cbb_api_v1_DeviceRef_init_default, 0, _cbb_api_v1_CopyKind_MIN, NULL, 0, NULL, 0, 0, 0}
 #define cbb_api_v1_MediaPart_init_default        {NULL, NULL, 0, 0, NULL, NULL}
@@ -235,7 +264,9 @@ extern "C" {
 #define cbb_api_v1_ClipSendMediaResult_init_default {false, cbb_api_v1_Copy_init_default}
 #define cbb_api_v1_Files_init_default            {NULL, false, cbb_api_v1_DeviceRef_init_default, 0, NULL, 0}
 #define cbb_api_v1_ClipFiles_init_default        {0}
-#define cbb_api_v1_ClipFilesResult_init_default  {0, NULL}
+#define cbb_api_v1_ClipFilesResult_init_default  {0, NULL, 0, NULL}
+#define cbb_api_v1_FilesMoving_init_default      {NULL, false, cbb_api_v1_DeviceRef_init_default, 0, 0, 0}
+#define cbb_api_v1_ClipFilesMoving_init_default  {0, NULL}
 #define cbb_api_v1_ClipFilesTook_init_default    {NULL}
 #define cbb_api_v1_ClipCurrent_init_default      {0}
 #define cbb_api_v1_ClipCurrentResult_init_default {false, cbb_api_v1_Copy_init_default}
@@ -256,7 +287,9 @@ extern "C" {
 #define cbb_api_v1_ClipSendMediaResult_init_zero {false, cbb_api_v1_Copy_init_zero}
 #define cbb_api_v1_Files_init_zero               {NULL, false, cbb_api_v1_DeviceRef_init_zero, 0, NULL, 0}
 #define cbb_api_v1_ClipFiles_init_zero           {0}
-#define cbb_api_v1_ClipFilesResult_init_zero     {0, NULL}
+#define cbb_api_v1_ClipFilesResult_init_zero     {0, NULL, 0, NULL}
+#define cbb_api_v1_FilesMoving_init_zero         {NULL, false, cbb_api_v1_DeviceRef_init_zero, 0, 0, 0}
+#define cbb_api_v1_ClipFilesMoving_init_zero     {0, NULL}
 #define cbb_api_v1_ClipFilesTook_init_zero       {NULL}
 #define cbb_api_v1_ClipCurrent_init_zero         {0}
 #define cbb_api_v1_ClipCurrentResult_init_zero   {false, cbb_api_v1_Copy_init_zero}
@@ -298,6 +331,13 @@ extern "C" {
 #define cbb_api_v1_Files_parts_tag               3
 #define cbb_api_v1_Files_time_ms_tag             4
 #define cbb_api_v1_ClipFilesResult_files_tag     1
+#define cbb_api_v1_ClipFilesResult_moving_tag    2
+#define cbb_api_v1_FilesMoving_id_tag            1
+#define cbb_api_v1_FilesMoving_device_tag        2
+#define cbb_api_v1_FilesMoving_incoming_tag      3
+#define cbb_api_v1_FilesMoving_done_tag          4
+#define cbb_api_v1_FilesMoving_total_tag         5
+#define cbb_api_v1_ClipFilesMoving_moving_tag    1
 #define cbb_api_v1_ClipFilesTook_id_tag          1
 #define cbb_api_v1_ClipCurrentResult_copy_tag    1
 #define cbb_api_v1_ClipMedia_copy_tag            1
@@ -381,10 +421,28 @@ X(a, STATIC,   SINGULAR, UINT64,   time_ms,           4)
 #define cbb_api_v1_ClipFiles_DEFAULT NULL
 
 #define cbb_api_v1_ClipFilesResult_FIELDLIST(X, a) \
-X(a, POINTER,  REPEATED, MESSAGE,  files,             1)
+X(a, POINTER,  REPEATED, MESSAGE,  files,             1) \
+X(a, POINTER,  REPEATED, MESSAGE,  moving,            2)
 #define cbb_api_v1_ClipFilesResult_CALLBACK NULL
 #define cbb_api_v1_ClipFilesResult_DEFAULT NULL
 #define cbb_api_v1_ClipFilesResult_files_MSGTYPE cbb_api_v1_Files
+#define cbb_api_v1_ClipFilesResult_moving_MSGTYPE cbb_api_v1_FilesMoving
+
+#define cbb_api_v1_FilesMoving_FIELDLIST(X, a) \
+X(a, POINTER,  SINGULAR, BYTES,    id,                1) \
+X(a, STATIC,   OPTIONAL, MESSAGE,  device,            2) \
+X(a, STATIC,   SINGULAR, BOOL,     incoming,          3) \
+X(a, STATIC,   SINGULAR, UINT64,   done,              4) \
+X(a, STATIC,   SINGULAR, UINT64,   total,             5)
+#define cbb_api_v1_FilesMoving_CALLBACK NULL
+#define cbb_api_v1_FilesMoving_DEFAULT NULL
+#define cbb_api_v1_FilesMoving_device_MSGTYPE cbb_api_v1_DeviceRef
+
+#define cbb_api_v1_ClipFilesMoving_FIELDLIST(X, a) \
+X(a, POINTER,  REPEATED, MESSAGE,  moving,            1)
+#define cbb_api_v1_ClipFilesMoving_CALLBACK NULL
+#define cbb_api_v1_ClipFilesMoving_DEFAULT NULL
+#define cbb_api_v1_ClipFilesMoving_moving_MSGTYPE cbb_api_v1_FilesMoving
 
 #define cbb_api_v1_ClipFilesTook_FIELDLIST(X, a) \
 X(a, POINTER,  SINGULAR, BYTES,    id,                1)
@@ -463,6 +521,8 @@ extern const pb_msgdesc_t cbb_api_v1_ClipSendMediaResult_msg;
 extern const pb_msgdesc_t cbb_api_v1_Files_msg;
 extern const pb_msgdesc_t cbb_api_v1_ClipFiles_msg;
 extern const pb_msgdesc_t cbb_api_v1_ClipFilesResult_msg;
+extern const pb_msgdesc_t cbb_api_v1_FilesMoving_msg;
+extern const pb_msgdesc_t cbb_api_v1_ClipFilesMoving_msg;
 extern const pb_msgdesc_t cbb_api_v1_ClipFilesTook_msg;
 extern const pb_msgdesc_t cbb_api_v1_ClipCurrent_msg;
 extern const pb_msgdesc_t cbb_api_v1_ClipCurrentResult_msg;
@@ -486,6 +546,8 @@ extern const pb_msgdesc_t cbb_api_v1_ClipStanding_msg;
 #define cbb_api_v1_Files_fields &cbb_api_v1_Files_msg
 #define cbb_api_v1_ClipFiles_fields &cbb_api_v1_ClipFiles_msg
 #define cbb_api_v1_ClipFilesResult_fields &cbb_api_v1_ClipFilesResult_msg
+#define cbb_api_v1_FilesMoving_fields &cbb_api_v1_FilesMoving_msg
+#define cbb_api_v1_ClipFilesMoving_fields &cbb_api_v1_ClipFilesMoving_msg
 #define cbb_api_v1_ClipFilesTook_fields &cbb_api_v1_ClipFilesTook_msg
 #define cbb_api_v1_ClipCurrent_fields &cbb_api_v1_ClipCurrent_msg
 #define cbb_api_v1_ClipCurrentResult_fields &cbb_api_v1_ClipCurrentResult_msg
@@ -508,6 +570,8 @@ extern const pb_msgdesc_t cbb_api_v1_ClipStanding_msg;
 /* cbb_api_v1_ClipSendMediaResult_size depends on runtime parameters */
 /* cbb_api_v1_Files_size depends on runtime parameters */
 /* cbb_api_v1_ClipFilesResult_size depends on runtime parameters */
+/* cbb_api_v1_FilesMoving_size depends on runtime parameters */
+/* cbb_api_v1_ClipFilesMoving_size depends on runtime parameters */
 /* cbb_api_v1_ClipFilesTook_size depends on runtime parameters */
 /* cbb_api_v1_ClipCurrentResult_size depends on runtime parameters */
 /* cbb_api_v1_ClipMedia_size depends on runtime parameters */

@@ -9,9 +9,10 @@
 //! What goes through here is sealed before and opened after; nothing here
 //! knows a key of the group.
 
+pub(crate) mod app;
 mod keeper;
 mod link;
-mod trust;
+pub mod trust;
 mod wire;
 
 use std::sync::Arc;
@@ -24,6 +25,7 @@ use cbb_core::mailbox::ask::{Ask, Owner, Putter};
 use cbb_core::mailbox::code::Kind;
 use cbb_core::mailbox::tiers::Tier;
 use cbb_core::mailbox::unit::UNIT;
+use cbb_core::wake::{REGISTER, WAKE, read_address};
 
 pub use keeper::{Keeper, News, Start};
 use link::{Hears, Link, Links};
@@ -54,6 +56,11 @@ pub struct Client(Arc<Link>);
 pub(crate) struct Clients(Links);
 
 impl Clients {
+    /// Where the app sends the requests.
+    pub fn over(app: Arc<app::App>) -> Clients {
+        Clients(Links::over(app))
+    }
+
     pub fn to(&self, at: &Address) -> Client {
         Client(self.0.to(at))
     }
@@ -72,7 +79,7 @@ impl Clients {
 impl Client {
     /// One with a connection of its own. Nothing is sent before the first request.
     pub fn new(to: Address) -> Client {
-        Client(Link::new(to))
+        Client(Link::new(to, None))
     }
 
     pub fn address(&self) -> &Address {
@@ -151,6 +158,18 @@ impl Client {
             return done(Err(Failure::too_long(n, most)));
         }
         self.sends(to.put(life), units, true, |r| done(r.and_then(|a| answer::put(&a.body))));
+    }
+
+    /// Asks the service that wakes phones for one push (docs/wake.md): `body` says which
+    /// phone. Once: the service may have done it when its answer does not come.
+    pub(crate) fn wake(&self, body: Vec<u8>, done: impl FnOnce(Result<(), Failure>) + Send + 'static) {
+        self.sends(Ask::post(WAKE), body, true, |r| done(r.map(drop)));
+    }
+
+    /// Asks the same service for an address of this phone: `body` has its token.
+    pub(crate) fn registers(&self, body: Vec<u8>, done: impl FnOnce(Result<Vec<u8>, Failure>) + Send + 'static) {
+        let address = |a: Answer| read_address(&a.body).ok_or_else(|| Failure::unread("no address of a phone"));
+        self.sends(Ask::post(REGISTER), body, true, move |r| done(r.and_then(address)));
     }
 
     /// Erases what the owner has taken: the unit of this number and all before

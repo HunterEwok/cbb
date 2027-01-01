@@ -8,6 +8,7 @@ import android.content.res.Configuration
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -192,6 +193,20 @@ class ScreensTest {
         compose.onNodeWithContentDescription(str(R.string.more)).assertDoesNotExist()
     }
 
+    /** The sync switch of another device works while the engine reaches it, or can wake it; not by its being online. */
+    @Test
+    fun aClosedPhoneThatCanBeWokenTakesTheSyncSwitch() {
+        model = AppModel(context)
+        val me = LiveGroup.Device("me", "phone", online = true, role = "phone", os = "android", isSelf = true, admin = true)
+        val asleep = LiveGroup.Device("ios", "iphone", online = false, role = "phone", os = "ios", mode = "shared", may = listOf("mute"))
+        model.showcase(listOf(me, asleep))
+        compose.setContent { AppTheme("terminal", Appearance.DARK) { DeviceDetail(model, "ios") {} } }
+        compose.onNodeWithText(str(R.string.sync)).assertIsEnabled()
+        model.showcase(listOf(me, asleep.copy(may = emptyList())))
+        compose.waitForIdle()
+        compose.onNodeWithText(str(R.string.sync)).assertIsNotEnabled()
+    }
+
     /** The card about a lost phone names the recovery key, on the main device alone. */
     @Test
     fun theMainDeviceIsToldOfTheRecoveryKey() {
@@ -259,26 +274,30 @@ class ScreensTest {
 
     /**
      * The mute button in a tile's corner: on this phone's own tile always,
-     * on another device's on an admin; with sync off, it says so.
+     * on another device's while this phone may mute it; with sync off, it
+     * says so.
      */
     @Test
     fun tileCorner() {
         model = AppModel(context)
         val phone = LiveGroup.Device("self", "Pixel", online = true, role = "phone", os = "android", isSelf = true, syncOff = LiveGroup.Hold(null))
-        val mac = LiveGroup.Device("mac", "MacBook", online = true, os = "macos")
+        val mac = LiveGroup.Device("mac", "MacBook", online = true, os = "macos", may = listOf("mute"))
+        val nas = LiveGroup.Device("nas", "nas", online = false, os = "linux")
         compose.setContent {
             CompositionLocalProvider(LocalModel provides model) {
                 Column {
                     DeviceTile(phone, Modifier, open = {})
                     DeviceTile(mac, Modifier, open = {})
+                    DeviceTile(nas, Modifier, open = {})
                 }
             }
         }
         compose.onNodeWithContentDescription("${str(R.string.sync_off)}, Pixel").assertExists()
-        // Before a group the phone counts as its admin (it would make it):
-        // another device's tile has the button, unmuted.
+        // Another device's tile has the button, unmuted, while the engine
+        // lets this phone mute it: not while that one is offline.
         compose.onNodeWithContentDescription("${str(R.string.mute)}, MacBook").assertExists()
-        assertTrue(model.isAdmin && model.mayMute(mac) && model.shownMuted(phone) && !model.shownMuted(mac))
+        compose.onNodeWithContentDescription("${str(R.string.mute)}, nas").assertDoesNotExist()
+        assertTrue(model.mayMute(mac) && !model.mayMute(nas) && model.shownMuted(phone) && !model.shownMuted(mac))
     }
 
     /** A9: in Russian the Start screen is Russian. */

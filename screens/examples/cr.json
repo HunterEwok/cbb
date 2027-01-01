@@ -1,0 +1,2196 @@
+{
+  "comment": "CR, making a group. Written as Protobuf's JSON (docs/screens.md, \"Examples\"). The keys are made up.",
+  "secrets": [
+    "RECO VERY KEYO FTHE EXAM PLES",
+    "NEWK EYOF THEE XAMP",
+    "LESI NFOU RROW SOFF",
+    "OURG ROUP SABC DEFG",
+    "HIJK LMNO PQRS TUVW",
+    "cbb://recovery#new-key-of-the-examples",
+    "483920",
+    "cbb://recovery#key-of-the-examples",
+    "123456"
+  ],
+  "begins": {},
+  "examples": [
+    {
+      "name": "a sheet",
+      "rows": [
+        "CR1",
+        "CR3",
+        "CR4"
+      ],
+      "steps": [
+        {
+          "in": {
+            "open": {
+              "name": "Mac",
+              "screen": "CR"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "confirm": true,
+                "name": "CR1"
+              },
+              {
+                "can": true,
+                "name": "CR1.cancel"
+              }
+            ],
+            "create": {
+              "step": "BEGIN"
+            },
+            "name": "CR",
+            "now": "CR1",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "CR1",
+              "screen": "CR",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "createGroup": {
+                  "name": "Mac"
+                }
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "CR1"
+              },
+              {
+                "name": "CR1.cancel"
+              }
+            ],
+            "create": {
+              "step": "BEGIN"
+            },
+            "name": "CR",
+            "version": "2",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "1",
+              "processOpen": {
+                "process": "p1",
+                "state": {
+                  "process": "p1",
+                  "showRecovery": {
+                    "qr": "cbb://recovery#new-key-of-the-examples",
+                    "text": [
+                      "NEWK EYOF THEE XAMP",
+                      "LESI NFOU RROW SOFF",
+                      "OURG ROUP SABC DEFG",
+                      "HIJK LMNO PQRS TUVW"
+                    ]
+                  },
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "CR4"
+              },
+              {
+                "can": true,
+                "name": "CR3"
+              },
+              {
+                "can": true,
+                "name": "CR5"
+              }
+            ],
+            "create": {
+              "key": {
+                "qr": "cbb://recovery#new-key-of-the-examples",
+                "text": [
+                  "NEWK EYOF THEE XAMP",
+                  "LESI NFOU RROW SOFF",
+                  "OURG ROUP SABC DEFG",
+                  "HIJK LMNO PQRS TUVW"
+                ]
+              },
+              "step": "KEY"
+            },
+            "name": "CR",
+            "version": "3"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "CR4",
+              "screen": "CR",
+              "version": "3"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processAnswer": {
+                "process": "p1",
+                "saved": true,
+                "version": "1"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "CR4"
+              },
+              {
+                "name": "CR3"
+              },
+              {
+                "name": "CR5"
+              }
+            ],
+            "create": {
+              "step": "KEY"
+            },
+            "name": "CR",
+            "version": "4",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "done": {},
+              "id": "2"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "3",
+              "processClose": {
+                "process": "p1"
+              }
+            }
+          ],
+          "screen": {
+            "create": {
+              "step": "DONE"
+            },
+            "name": "CR",
+            "version": "5"
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "done": {},
+              "id": "3"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "a YubiKey",
+      "rows": [
+        "CR3",
+        "CR4"
+      ],
+      "steps": [
+        {
+          "in": {
+            "open": {
+              "name": "Mac",
+              "screen": "CR"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "confirm": true,
+                "name": "CR1"
+              },
+              {
+                "can": true,
+                "name": "CR1.cancel"
+              }
+            ],
+            "create": {
+              "step": "BEGIN"
+            },
+            "name": "CR",
+            "now": "CR1",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "CR1",
+              "screen": "CR",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "createGroup": {
+                  "name": "Mac"
+                }
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "CR1"
+              },
+              {
+                "name": "CR1.cancel"
+              }
+            ],
+            "create": {
+              "step": "BEGIN"
+            },
+            "name": "CR",
+            "version": "2",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "1",
+              "processOpen": {
+                "process": "p1",
+                "state": {
+                  "process": "p1",
+                  "showRecovery": {
+                    "qr": "cbb://recovery#new-key-of-the-examples",
+                    "text": [
+                      "NEWK EYOF THEE XAMP",
+                      "LESI NFOU RROW SOFF",
+                      "OURG ROUP SABC DEFG",
+                      "HIJK LMNO PQRS TUVW"
+                    ]
+                  },
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "CR4"
+              },
+              {
+                "can": true,
+                "name": "CR3"
+              },
+              {
+                "can": true,
+                "name": "CR5"
+              }
+            ],
+            "create": {
+              "key": {
+                "qr": "cbb://recovery#new-key-of-the-examples",
+                "text": [
+                  "NEWK EYOF THEE XAMP",
+                  "LESI NFOU RROW SOFF",
+                  "OURG ROUP SABC DEFG",
+                  "HIJK LMNO PQRS TUVW"
+                ]
+              },
+              "step": "KEY"
+            },
+            "name": "CR",
+            "version": "3"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "CR3",
+              "card": {
+                "pin": "123456"
+              },
+              "screen": "CR",
+              "version": "3"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processAnswer": {
+                "card": {
+                  "pin": "123456"
+                },
+                "process": "p1",
+                "version": "1"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "CR4"
+              },
+              {
+                "name": "CR3"
+              },
+              {
+                "name": "CR5"
+              }
+            ],
+            "create": {
+              "step": "KEY"
+            },
+            "name": "CR",
+            "version": "4",
+            "wait": {
+              "what": "CARD"
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "process": "p1",
+                "touchCard": {},
+                "version": "2"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "recovery/card",
+                "kind": "REFUSED",
+                "message": "wrong PIN for the YubiKey; 2 attempts left before it is blocked"
+              },
+              "id": "2"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "CR4"
+              },
+              {
+                "can": true,
+                "name": "CR3"
+              },
+              {
+                "can": true,
+                "name": "CR5"
+              }
+            ],
+            "create": {
+              "step": "KEY"
+            },
+            "name": "CR",
+            "problem": {
+              "code": "recovery/card",
+              "kind": "REFUSED",
+              "message": "wrong PIN for the YubiKey; 2 attempts left before it is blocked"
+            },
+            "version": "5"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "CR3",
+              "card": {
+                "pin": "123456"
+              },
+              "screen": "CR",
+              "version": "5"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "3",
+              "processAnswer": {
+                "card": {
+                  "pin": "123456"
+                },
+                "process": "p1",
+                "version": "1"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "CR4"
+              },
+              {
+                "name": "CR3"
+              },
+              {
+                "name": "CR5"
+              }
+            ],
+            "create": {
+              "step": "KEY"
+            },
+            "name": "CR",
+            "version": "6",
+            "wait": {
+              "what": "CARD"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "done": {},
+              "id": "3"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "4",
+              "processClose": {
+                "process": "p1"
+              }
+            }
+          ],
+          "screen": {
+            "create": {
+              "step": "DONE"
+            },
+            "name": "CR",
+            "version": "7"
+          }
+        }
+      ]
+    },
+    {
+      "name": "without the key",
+      "rows": [
+        "CR5"
+      ],
+      "steps": [
+        {
+          "in": {
+            "open": {
+              "name": "Mac",
+              "screen": "CR"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "confirm": true,
+                "name": "CR1"
+              },
+              {
+                "can": true,
+                "name": "CR1.cancel"
+              }
+            ],
+            "create": {
+              "step": "BEGIN"
+            },
+            "name": "CR",
+            "now": "CR1",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "CR1",
+              "screen": "CR",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "createGroup": {
+                  "name": "Mac"
+                }
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "CR1"
+              },
+              {
+                "name": "CR1.cancel"
+              }
+            ],
+            "create": {
+              "step": "BEGIN"
+            },
+            "name": "CR",
+            "version": "2",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "1",
+              "processOpen": {
+                "process": "p1",
+                "state": {
+                  "process": "p1",
+                  "showRecovery": {
+                    "qr": "cbb://recovery#new-key-of-the-examples",
+                    "text": [
+                      "NEWK EYOF THEE XAMP",
+                      "LESI NFOU RROW SOFF",
+                      "OURG ROUP SABC DEFG",
+                      "HIJK LMNO PQRS TUVW"
+                    ]
+                  },
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "CR4"
+              },
+              {
+                "can": true,
+                "name": "CR3"
+              },
+              {
+                "can": true,
+                "name": "CR5"
+              }
+            ],
+            "create": {
+              "key": {
+                "qr": "cbb://recovery#new-key-of-the-examples",
+                "text": [
+                  "NEWK EYOF THEE XAMP",
+                  "LESI NFOU RROW SOFF",
+                  "OURG ROUP SABC DEFG",
+                  "HIJK LMNO PQRS TUVW"
+                ]
+              },
+              "step": "KEY"
+            },
+            "name": "CR",
+            "version": "3"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "CR5",
+              "screen": "CR",
+              "version": "3"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processAnswer": {
+                "process": "p1",
+                "skip": true,
+                "version": "1"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "CR4"
+              },
+              {
+                "name": "CR3"
+              },
+              {
+                "name": "CR5"
+              }
+            ],
+            "create": {
+              "step": "KEY"
+            },
+            "name": "CR",
+            "version": "4",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "done": {},
+              "id": "2"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "3",
+              "processClose": {
+                "process": "p1"
+              }
+            }
+          ],
+          "screen": {
+            "create": {
+              "step": "DONE"
+            },
+            "name": "CR",
+            "version": "5"
+          }
+        }
+      ]
+    },
+    {
+      "name": "not confirmed on a computer",
+      "rows": [
+        "CR2"
+      ],
+      "steps": [
+        {
+          "in": {
+            "open": {
+              "name": "Mac",
+              "screen": "CR"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "confirm": true,
+                "name": "CR1"
+              },
+              {
+                "can": true,
+                "name": "CR1.cancel"
+              }
+            ],
+            "create": {
+              "step": "BEGIN"
+            },
+            "name": "CR",
+            "now": "CR1",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "CR1",
+              "screen": "CR",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "createGroup": {
+                  "name": "Mac"
+                }
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "CR1"
+              },
+              {
+                "name": "CR1.cancel"
+              }
+            ],
+            "create": {
+              "step": "BEGIN"
+            },
+            "name": "CR",
+            "version": "2",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "owner/declined",
+                "kind": "REFUSED",
+                "message": "You did not confirm it, so nothing changed."
+              },
+              "id": "1"
+            }
+          },
+          "screen": {
+            "create": {
+              "step": "OVER"
+            },
+            "name": "CR",
+            "problem": {
+              "code": "owner/declined",
+              "kind": "REFUSED",
+              "message": "You did not confirm it, so nothing changed."
+            },
+            "version": "3"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the keys in a file",
+      "rows": [
+        "CR1"
+      ],
+      "steps": [
+        {
+          "in": {
+            "open": {
+              "name": "Mac",
+              "screen": "CR"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "confirm": true,
+                "name": "CR1"
+              },
+              {
+                "can": true,
+                "name": "CR1.cancel"
+              }
+            ],
+            "create": {
+              "step": "BEGIN"
+            },
+            "name": "CR",
+            "now": "CR1",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "CR1",
+              "screen": "CR",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "createGroup": {
+                  "name": "Mac"
+                }
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "CR1"
+              },
+              {
+                "name": "CR1.cancel"
+              }
+            ],
+            "create": {
+              "step": "BEGIN"
+            },
+            "name": "CR",
+            "version": "2",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "group/keys_in_file",
+                "kind": "REFUSED",
+                "message": "This device has no hardware for the keys of the group."
+              },
+              "id": "1"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "confirm": true,
+                "name": "CR1.file"
+              },
+              {
+                "can": true,
+                "name": "CR1.cancel"
+              }
+            ],
+            "create": {
+              "step": "KEYS_IN_FILE"
+            },
+            "name": "CR",
+            "version": "3"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "CR1.file",
+              "screen": "CR",
+              "version": "3"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processOpen": {
+                "createGroup": {
+                  "keysInFile": true,
+                  "name": "Mac"
+                }
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "CR1.file"
+              },
+              {
+                "name": "CR1.cancel"
+              }
+            ],
+            "create": {
+              "step": "KEYS_IN_FILE"
+            },
+            "name": "CR",
+            "version": "4",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "2",
+              "processOpen": {
+                "process": "p1",
+                "state": {
+                  "process": "p1",
+                  "showRecovery": {
+                    "qr": "cbb://recovery#new-key-of-the-examples",
+                    "text": [
+                      "NEWK EYOF THEE XAMP",
+                      "LESI NFOU RROW SOFF",
+                      "OURG ROUP SABC DEFG",
+                      "HIJK LMNO PQRS TUVW"
+                    ]
+                  },
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "CR4"
+              },
+              {
+                "can": true,
+                "name": "CR3"
+              },
+              {
+                "can": true,
+                "name": "CR5"
+              }
+            ],
+            "create": {
+              "key": {
+                "qr": "cbb://recovery#new-key-of-the-examples",
+                "text": [
+                  "NEWK EYOF THEE XAMP",
+                  "LESI NFOU RROW SOFF",
+                  "OURG ROUP SABC DEFG",
+                  "HIJK LMNO PQRS TUVW"
+                ]
+              },
+              "step": "KEY"
+            },
+            "name": "CR",
+            "version": "5"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the keys not in a file",
+      "rows": [
+        "CR1"
+      ],
+      "steps": [
+        {
+          "in": {
+            "open": {
+              "name": "Mac",
+              "screen": "CR"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "confirm": true,
+                "name": "CR1"
+              },
+              {
+                "can": true,
+                "name": "CR1.cancel"
+              }
+            ],
+            "create": {
+              "step": "BEGIN"
+            },
+            "name": "CR",
+            "now": "CR1",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "CR1",
+              "screen": "CR",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "createGroup": {
+                  "name": "Mac"
+                }
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "CR1"
+              },
+              {
+                "name": "CR1.cancel"
+              }
+            ],
+            "create": {
+              "step": "BEGIN"
+            },
+            "name": "CR",
+            "version": "2",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "group/keys_in_file",
+                "kind": "REFUSED",
+                "message": "This device has no hardware for the keys of the group."
+              },
+              "id": "1"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "confirm": true,
+                "name": "CR1.file"
+              },
+              {
+                "can": true,
+                "name": "CR1.cancel"
+              }
+            ],
+            "create": {
+              "step": "KEYS_IN_FILE"
+            },
+            "name": "CR",
+            "version": "3"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "CR1.cancel",
+              "screen": "CR",
+              "version": "3"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "the person leaves at the system's question",
+      "rows": [
+        "CR2"
+      ],
+      "steps": [
+        {
+          "in": {
+            "open": {
+              "name": "Mac",
+              "screen": "CR"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "confirm": true,
+                "name": "CR1"
+              },
+              {
+                "can": true,
+                "name": "CR1.cancel"
+              }
+            ],
+            "create": {
+              "step": "BEGIN"
+            },
+            "name": "CR",
+            "now": "CR1",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "close": {
+              "screen": "CR"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "the group is not written",
+      "rows": [
+        "CR4"
+      ],
+      "steps": [
+        {
+          "in": {
+            "open": {
+              "name": "Mac",
+              "screen": "CR"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "confirm": true,
+                "name": "CR1"
+              },
+              {
+                "can": true,
+                "name": "CR1.cancel"
+              }
+            ],
+            "create": {
+              "step": "BEGIN"
+            },
+            "name": "CR",
+            "now": "CR1",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "CR1",
+              "screen": "CR",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "createGroup": {
+                  "name": "Mac"
+                }
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "CR1"
+              },
+              {
+                "name": "CR1.cancel"
+              }
+            ],
+            "create": {
+              "step": "BEGIN"
+            },
+            "name": "CR",
+            "version": "2",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "1",
+              "processOpen": {
+                "process": "p1",
+                "state": {
+                  "process": "p1",
+                  "showRecovery": {
+                    "qr": "cbb://recovery#new-key-of-the-examples",
+                    "text": [
+                      "NEWK EYOF THEE XAMP",
+                      "LESI NFOU RROW SOFF",
+                      "OURG ROUP SABC DEFG",
+                      "HIJK LMNO PQRS TUVW"
+                    ]
+                  },
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "CR4"
+              },
+              {
+                "can": true,
+                "name": "CR3"
+              },
+              {
+                "can": true,
+                "name": "CR5"
+              }
+            ],
+            "create": {
+              "key": {
+                "qr": "cbb://recovery#new-key-of-the-examples",
+                "text": [
+                  "NEWK EYOF THEE XAMP",
+                  "LESI NFOU RROW SOFF",
+                  "OURG ROUP SABC DEFG",
+                  "HIJK LMNO PQRS TUVW"
+                ]
+              },
+              "step": "KEY"
+            },
+            "name": "CR",
+            "version": "3"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "CR4",
+              "screen": "CR",
+              "version": "3"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processAnswer": {
+                "process": "p1",
+                "saved": true,
+                "version": "1"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "CR4"
+              },
+              {
+                "name": "CR3"
+              },
+              {
+                "name": "CR5"
+              }
+            ],
+            "create": {
+              "step": "KEY"
+            },
+            "name": "CR",
+            "version": "4",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "records/full",
+                "kind": "FAILED",
+                "message": "No space is left on this device."
+              },
+              "id": "2"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "CR4"
+              },
+              {
+                "can": true,
+                "name": "CR3"
+              },
+              {
+                "can": true,
+                "name": "CR5"
+              }
+            ],
+            "create": {
+              "step": "KEY"
+            },
+            "name": "CR",
+            "problem": {
+              "code": "records/full",
+              "kind": "FAILED",
+              "message": "No space is left on this device."
+            },
+            "version": "5"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "CR4",
+              "screen": "CR",
+              "version": "5"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "3",
+              "processAnswer": {
+                "process": "p1",
+                "saved": true,
+                "version": "1"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "CR4"
+              },
+              {
+                "name": "CR3"
+              },
+              {
+                "name": "CR5"
+              }
+            ],
+            "create": {
+              "step": "KEY"
+            },
+            "name": "CR",
+            "version": "6",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "done": {},
+              "id": "3"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "4",
+              "processClose": {
+                "process": "p1"
+              }
+            }
+          ],
+          "screen": {
+            "create": {
+              "step": "DONE"
+            },
+            "name": "CR",
+            "version": "7"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the service stops and has the group",
+      "rows": [
+        "CR4"
+      ],
+      "steps": [
+        {
+          "in": {
+            "open": {
+              "name": "Mac",
+              "screen": "CR"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "confirm": true,
+                "name": "CR1"
+              },
+              {
+                "can": true,
+                "name": "CR1.cancel"
+              }
+            ],
+            "create": {
+              "step": "BEGIN"
+            },
+            "name": "CR",
+            "now": "CR1",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "CR1",
+              "screen": "CR",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "createGroup": {
+                  "name": "Mac"
+                }
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "CR1"
+              },
+              {
+                "name": "CR1.cancel"
+              }
+            ],
+            "create": {
+              "step": "BEGIN"
+            },
+            "name": "CR",
+            "version": "2",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "1",
+              "processOpen": {
+                "process": "p1",
+                "state": {
+                  "process": "p1",
+                  "showRecovery": {
+                    "qr": "cbb://recovery#new-key-of-the-examples",
+                    "text": [
+                      "NEWK EYOF THEE XAMP",
+                      "LESI NFOU RROW SOFF",
+                      "OURG ROUP SABC DEFG",
+                      "HIJK LMNO PQRS TUVW"
+                    ]
+                  },
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "CR4"
+              },
+              {
+                "can": true,
+                "name": "CR3"
+              },
+              {
+                "can": true,
+                "name": "CR5"
+              }
+            ],
+            "create": {
+              "key": {
+                "qr": "cbb://recovery#new-key-of-the-examples",
+                "text": [
+                  "NEWK EYOF THEE XAMP",
+                  "LESI NFOU RROW SOFF",
+                  "OURG ROUP SABC DEFG",
+                  "HIJK LMNO PQRS TUVW"
+                ]
+              },
+              "step": "KEY"
+            },
+            "name": "CR",
+            "version": "3"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "CR4",
+              "screen": "CR",
+              "version": "3"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processAnswer": {
+                "process": "p1",
+                "saved": true,
+                "version": "1"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "CR4"
+              },
+              {
+                "name": "CR3"
+              },
+              {
+                "name": "CR5"
+              }
+            ],
+            "create": {
+              "step": "KEY"
+            },
+            "name": "CR",
+            "version": "4",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "engineGone": {}
+          },
+          "screen": {
+            "buttons": [
+              {
+                "name": "CR4"
+              },
+              {
+                "name": "CR3"
+              },
+              {
+                "name": "CR5"
+              }
+            ],
+            "create": {
+              "step": "KEY"
+            },
+            "name": "CR",
+            "version": "5",
+            "wait": {
+              "what": "ENGINE"
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  }
+                },
+                "revision": "2"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "engineBack": {}
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "3",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "CR4"
+              },
+              {
+                "name": "CR3"
+              },
+              {
+                "name": "CR5"
+              }
+            ],
+            "create": {
+              "step": "KEY"
+            },
+            "name": "CR",
+            "version": "6",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "process/unknown",
+                "kind": "REFUSED",
+                "message": "There is no such process."
+              },
+              "id": "3"
+            }
+          },
+          "screen": {
+            "create": {
+              "step": "DONE"
+            },
+            "name": "CR",
+            "version": "7"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the service stops before the group",
+      "rows": [
+        "CR3",
+        "CR7"
+      ],
+      "steps": [
+        {
+          "in": {
+            "open": {
+              "name": "Mac",
+              "screen": "CR"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "confirm": true,
+                "name": "CR1"
+              },
+              {
+                "can": true,
+                "name": "CR1.cancel"
+              }
+            ],
+            "create": {
+              "step": "BEGIN"
+            },
+            "name": "CR",
+            "now": "CR1",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "CR1",
+              "screen": "CR",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "createGroup": {
+                  "name": "Mac"
+                }
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "CR1"
+              },
+              {
+                "name": "CR1.cancel"
+              }
+            ],
+            "create": {
+              "step": "BEGIN"
+            },
+            "name": "CR",
+            "version": "2",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "1",
+              "processOpen": {
+                "process": "p1",
+                "state": {
+                  "process": "p1",
+                  "showRecovery": {
+                    "qr": "cbb://recovery#new-key-of-the-examples",
+                    "text": [
+                      "NEWK EYOF THEE XAMP",
+                      "LESI NFOU RROW SOFF",
+                      "OURG ROUP SABC DEFG",
+                      "HIJK LMNO PQRS TUVW"
+                    ]
+                  },
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "CR4"
+              },
+              {
+                "can": true,
+                "name": "CR3"
+              },
+              {
+                "can": true,
+                "name": "CR5"
+              }
+            ],
+            "create": {
+              "key": {
+                "qr": "cbb://recovery#new-key-of-the-examples",
+                "text": [
+                  "NEWK EYOF THEE XAMP",
+                  "LESI NFOU RROW SOFF",
+                  "OURG ROUP SABC DEFG",
+                  "HIJK LMNO PQRS TUVW"
+                ]
+              },
+              "step": "KEY"
+            },
+            "name": "CR",
+            "version": "3"
+          }
+        },
+        {
+          "in": {
+            "engineGone": {}
+          },
+          "screen": {
+            "buttons": [
+              {
+                "name": "CR4"
+              },
+              {
+                "name": "CR3"
+              },
+              {
+                "name": "CR5"
+              }
+            ],
+            "create": {
+              "step": "KEY"
+            },
+            "name": "CR",
+            "version": "4",
+            "wait": {
+              "what": "ENGINE"
+            }
+          }
+        },
+        {
+          "in": {
+            "engineBack": {}
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "CR4"
+              },
+              {
+                "name": "CR3"
+              },
+              {
+                "name": "CR5"
+              }
+            ],
+            "create": {
+              "step": "KEY"
+            },
+            "name": "CR",
+            "version": "5",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "process/unknown",
+                "kind": "REFUSED",
+                "message": "There is no such process."
+              },
+              "id": "2"
+            }
+          },
+          "screen": {
+            "create": {
+              "step": "OVER"
+            },
+            "name": "CR",
+            "problem": {
+              "code": "create/interrupted",
+              "kind": "REFUSED",
+              "message": "This was interrupted, and no group was made. Destroy the recovery key, and begin again."
+            },
+            "version": "6"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the service is back with the same key",
+      "rows": [
+        "CR3"
+      ],
+      "steps": [
+        {
+          "in": {
+            "open": {
+              "name": "Mac",
+              "screen": "CR"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "confirm": true,
+                "name": "CR1"
+              },
+              {
+                "can": true,
+                "name": "CR1.cancel"
+              }
+            ],
+            "create": {
+              "step": "BEGIN"
+            },
+            "name": "CR",
+            "now": "CR1",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "CR1",
+              "screen": "CR",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "createGroup": {
+                  "name": "Mac"
+                }
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "CR1"
+              },
+              {
+                "name": "CR1.cancel"
+              }
+            ],
+            "create": {
+              "step": "BEGIN"
+            },
+            "name": "CR",
+            "version": "2",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "1",
+              "processOpen": {
+                "process": "p1",
+                "state": {
+                  "process": "p1",
+                  "showRecovery": {
+                    "qr": "cbb://recovery#new-key-of-the-examples",
+                    "text": [
+                      "NEWK EYOF THEE XAMP",
+                      "LESI NFOU RROW SOFF",
+                      "OURG ROUP SABC DEFG",
+                      "HIJK LMNO PQRS TUVW"
+                    ]
+                  },
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "CR4"
+              },
+              {
+                "can": true,
+                "name": "CR3"
+              },
+              {
+                "can": true,
+                "name": "CR5"
+              }
+            ],
+            "create": {
+              "key": {
+                "qr": "cbb://recovery#new-key-of-the-examples",
+                "text": [
+                  "NEWK EYOF THEE XAMP",
+                  "LESI NFOU RROW SOFF",
+                  "OURG ROUP SABC DEFG",
+                  "HIJK LMNO PQRS TUVW"
+                ]
+              },
+              "step": "KEY"
+            },
+            "name": "CR",
+            "version": "3"
+          }
+        },
+        {
+          "in": {
+            "engineGone": {}
+          },
+          "screen": {
+            "buttons": [
+              {
+                "name": "CR4"
+              },
+              {
+                "name": "CR3"
+              },
+              {
+                "name": "CR5"
+              }
+            ],
+            "create": {
+              "step": "KEY"
+            },
+            "name": "CR",
+            "version": "4",
+            "wait": {
+              "what": "ENGINE"
+            }
+          }
+        },
+        {
+          "in": {
+            "engineBack": {}
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "CR4"
+              },
+              {
+                "name": "CR3"
+              },
+              {
+                "name": "CR5"
+              }
+            ],
+            "create": {
+              "step": "KEY"
+            },
+            "name": "CR",
+            "version": "5",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "2",
+              "processState": {
+                "process": "p1",
+                "showRecovery": {
+                  "qr": "cbb://recovery#new-key-of-the-examples",
+                  "text": [
+                    "NEWK EYOF THEE XAMP",
+                    "LESI NFOU RROW SOFF",
+                    "OURG ROUP SABC DEFG",
+                    "HIJK LMNO PQRS TUVW"
+                  ]
+                },
+                "version": "1"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "CR4"
+              },
+              {
+                "can": true,
+                "name": "CR3"
+              },
+              {
+                "can": true,
+                "name": "CR5"
+              }
+            ],
+            "create": {
+              "step": "KEY"
+            },
+            "name": "CR",
+            "version": "6"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "CR4",
+              "screen": "CR",
+              "version": "6"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "3",
+              "processAnswer": {
+                "process": "p1",
+                "saved": true,
+                "version": "1"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "CR4"
+              },
+              {
+                "name": "CR3"
+              },
+              {
+                "name": "CR5"
+              }
+            ],
+            "create": {
+              "step": "KEY"
+            },
+            "name": "CR",
+            "version": "7",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "done": {},
+              "id": "3"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "4",
+              "processClose": {
+                "process": "p1"
+              }
+            }
+          ],
+          "screen": {
+            "create": {
+              "step": "DONE"
+            },
+            "name": "CR",
+            "version": "8"
+          }
+        }
+      ]
+    }
+  ]
+}

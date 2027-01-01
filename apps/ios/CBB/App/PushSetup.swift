@@ -7,12 +7,12 @@ import Security
 import UIKit
 import UserNotifications
 
-/// Push to this phone while the app is closed: asks iOS for the device
-/// token and gives it to the core, which registers it with the group. The
-/// core does not do that yet (docs/bus.md, "Not built"): its answer is in
-/// the log and in `problem`.
+/// Push to this phone while the app is closed (docs/wake.md): asks iOS for the
+/// device token and tells the engine, which gets the address by which the
+/// group's devices wake the phone. iOS gives the token anew at each start, and
+/// each engine that runs a group hears it.
 @MainActor
-final class PushSetup {
+final class PushSetup: ObservableObject {
     static let shared = PushSetup()
 
     /// Whether push is on: it follows iOS's permission (SE3).
@@ -26,8 +26,13 @@ final class PushSetup {
         (Bundle.main.object(forInfoDictionaryKey: "CBBPushKeychain") as? String).flatMap { $0.isEmpty ? nil : $0 }
     }
 
-    /// The last problem, for the log.
-    private(set) var problem: String?
+    /// Why no push wakes this phone though it is on, for Settings.
+    @Published private(set) var problem: String?
+    /// What iOS gave since the app started.
+    private var token: Data?
+    /// The engine hears one after another, so that an older word never comes
+    /// after a newer one.
+    private var telling: Task<Void, Never>?
 
     /// Push is off until the person turns it on in Settings, after reading
     /// what Apple and the push service learn (docs/design.md, "Push").
@@ -43,7 +48,36 @@ final class PushSetup {
     /// iOS's permission changed.
     func set(on: Bool) {
         UserDefaults.standard.set(on, forKey: Self.onKey)
-        if on { ask() } else { UIApplication.shared.unregisterForRemoteNotifications() }
+        if on { return ask() }
+        UIApplication.shared.unregisterForRemoteNotifications()
+        token = nil
+        tell()
+    }
+
+    /// An engine runs a group now.
+    func joined() {
+        guard Self.accessGroup != nil else { return }
+        if on, token == nil { ask() } else { tell() }
+    }
+
+    /// The app is back on the screen: what did not work is tried again.
+    func again() { if problem != nil { joined() } }
+
+    /// Tells the engine how iOS wakes this phone, or that it does not. The
+    /// answer comes once the group's devices have an address for it.
+    private func tell() {
+        var push = Cbb_Api_V1_HostPush()
+        if on {
+            guard let token else { return }
+            if Self.development() { push.appleSandbox = token } else { push.apple = token }
+        }
+        telling = Task { [push, before = telling] in
+            await before?.value
+            do {
+                try await AppModel.shared.group.wakes(by: push)
+                problem = nil
+            } catch { fail(error) }
+        }
     }
 
     private func ask() {
@@ -58,20 +92,18 @@ final class PushSetup {
     /// iOS gave the device token.
     func got(token: Data) {
         guard Self.accessGroup != nil, on else { return }
-        do {
-            try Push.register(Engine.shared(), token: token, env: Self.env())
-            problem = nil
-        } catch {
-            fail(error)
-        }
+        self.token = token
+        tell()
     }
 
     func failed(_ error: Error) { fail(error) }
 
-    /// The phone left its group, whose devices hold the token: iOS drops it.
+    /// The phone left its group: iOS drops the token, and the address that
+    /// the group's devices have wakes nobody.
     func left() {
         guard Self.accessGroup != nil else { return }
         UIApplication.shared.unregisterForRemoteNotifications()
+        (token, problem) = (nil, nil)
     }
 
     private func fail(_ error: Error) {
@@ -89,15 +121,15 @@ final class PushSetup {
         }
     }
 
-    /// The APNs environment this build was signed for: the provisioning
-    /// profile says `development` for a development build; App Store and
-    /// TestFlight builds carry no profile and use production.
-    nonisolated static func env() -> UInt64 {
+    /// Whether this build was signed for Apple's push service for developers:
+    /// its provisioning profile says `development`. App Store and TestFlight
+    /// builds carry no profile.
+    nonisolated static func development() -> Bool {
         guard let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"),
               let data = try? Data(contentsOf: url),
               let text = String(data: data, encoding: .isoLatin1),
-              let key = text.range(of: "<key>aps-environment</key>") else { return Push.Env.apns }
+              let key = text.range(of: "<key>aps-environment</key>") else { return false }
         let rest = text[key.upperBound...].prefix(80)
-        return rest.contains("<string>development</string>") ? Push.Env.apnsSandbox : Push.Env.apns
+        return rest.contains("<string>development</string>")
     }
 }

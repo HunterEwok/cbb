@@ -73,6 +73,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -91,6 +92,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -1043,12 +1045,38 @@ private fun PushSwitch() {
     val context = LocalContext.current
     if (!PushPlatform.available(context)) return
     val palette = LocalPalette.current
-    var on by remember { mutableStateOf(PushSetup.on(context)) }
+    // The system's permission may change on its own screen, over this one.
+    val focused = LocalWindowInfo.current.isWindowFocused
+    var on by remember(focused) { mutableStateOf(PushSetup.wanted(context)) }
+    val turn = { to: Boolean ->
+        PushSetup.set(context, to)
+        on = PushSetup.wanted(context)
+    }
+    val activity = LocalActivity.current
+    val mayAsk = { activity != null && ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.POST_NOTIFICATIONS) }
+    var asks by remember { mutableStateOf(false) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        when {
+            granted -> turn(true)
+            // The system asked nothing, as the person refused it before.
+            !asks && !mayAsk() -> PushSetup.openSettings(context)
+        }
+    }
+    // What failed may work by now: the engine answers anew.
+    LaunchedEffect(Unit) { if (PushSetup.problem != null) PushSetup.again(context) }
     HorizontalDivider(color = palette.line)
     Row(
         Modifier.fillMaxWidth().focusRing().clickable(role = Role.Switch) {
-            on = !on
-            PushSetup.set(context, on)
+            when {
+                on -> turn(false)
+                PushSetup.allowed(context) -> turn(true)
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED -> {
+                    asks = mayAsk()
+                    launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+                else -> PushSetup.openSettings(context)
+            }
         }.padding(horizontal = Tokens.spacingMedium, vertical = Tokens.spacingSmall),
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -55,7 +55,7 @@ final class PasteTarget {
         try ControlClient.send(fd, Control.encode(watch))
         var data = Data()
         guard let (answer, _) = try ControlClient.receive(fd, into: &data) else { return }
-        if let error = answer.error { throw Control.Failure.refused(error, detail: answer.detail) }
+        if let error = answer.error { throw Control.Failure.refused(error, detail: answer.detail ?? answer.details) }
         while let (m, payload) = try ControlClient.receive(fd, into: &data) {
             guard m.op == "inject", let seq = m.seq else { continue }
             var done = Control.Header(op: "injected")
@@ -111,13 +111,13 @@ extension PasteTarget {
         try ControlClient.send(fd, Control.encode(req))
         var data = Data()
         guard let (first, text) = try ControlClient.receive(fd, into: &data) else { throw Control.Failure.broken("the service closed the connection") }
-        if let error = first.error { throw Control.Failure.refused(error, detail: first.detail) }
+        if let error = first.error { throw Control.Failure.refused(error, detail: first.detail ?? first.details) }
         var copy = FetchedCopy(text: String(decoding: text, as: UTF8.self))
         var folder: URL?
         var current: FileHandle?
         defer { try? current?.close() }
         while let (m, payload) = try ControlClient.receive(fd, into: &data) {
-            if let error = m.error { throw Control.Failure.refused(error, detail: m.detail) }
+            if let error = m.error { throw Control.Failure.refused(error, detail: m.detail ?? m.details) }
             if m.done == true { break }
             if let p = m.part {
                 try? current?.close()

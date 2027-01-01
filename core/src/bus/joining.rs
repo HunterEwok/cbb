@@ -27,6 +27,8 @@ use crate::mailbox::names::{Name, Token};
 use crate::mailbox::tiers::UNIT_LIFE;
 use crate::names::{device_ok, is_hidden};
 
+mod digits;
+
 /// How long a code is good, unless the caller says otherwise, in seconds; and
 /// how long the digits of a new device are.
 pub const CODE_S: u32 = 300;
@@ -48,6 +50,8 @@ pub(crate) const LOST_FAR_MS: u64 = UNIT_LIFE * 1000;
 
 /// The start of the links.
 const JOINER: &str = "cbb://joiner?";
+/// Of a new device without a network, which only its phone reaches.
+const WATCH: &str = "cbb://watch?";
 const PAIR: &str = "cbb://pair?";
 const INVITE: &str = "cbb://join#";
 /// So far the clocks of two devices may be apart.
@@ -62,6 +66,8 @@ pub(crate) const SECRET: usize = 32;
 /// Where a code of the bus has it: after the version, the kind and the length
 /// of the group's part (format 8.1 of the bus).
 pub(crate) const SECRET_AT: Range<usize> = 7..39;
+/// Where the code of a new device has the name of its key, and what it ends with.
+const DEVICE_AT: Range<usize> = 39..71;
 /// The most addresses a link names.
 const MAX_ADDRS: usize = 6;
 /// The longest link anybody makes.
@@ -74,7 +80,8 @@ pub enum Link {
     Joiner {
         /// The bytes of the code for the bus.
         code: Zeroizing<Vec<u8>>,
-        /// Its addresses, the best one first.
+        /// Its addresses, the best one first. None when an app carries the
+        /// connection to it, as that of a phone does to its watch.
         addrs: Vec<SocketAddr>,
     },
     /// Of a host: too long for a QR code, its code is told over the network, all
@@ -212,7 +219,7 @@ impl Link {
                 // A code of the bus from a new device has less than 256 bytes.
                 bytes.push(u8::try_from(code.len()).unwrap_or(u8::MAX));
                 bytes.extend_from_slice(code);
-                (JOINER, addrs)
+                (if addrs.is_empty() { WATCH } else { JOINER }, addrs)
             }
             Link::Host { secret, hash, addrs } => {
                 bytes.extend_from_slice(secret.as_slice());
@@ -243,10 +250,28 @@ impl Link {
         if joiner { Ok(()) } else { Err(Error::Rule { code: "join/group_code", message }) }
     }
 
+    /// Whether the host reaches the new device when an admin brings its code: only
+    /// the app at the host itself carries a connection to one without an address.
+    pub(crate) fn has_place(&self) -> Result<(), Error> {
+        let watch = matches!(self, Link::Joiner { addrs, .. } if addrs.is_empty());
+        let message = "Only the main device adds a watch.";
+        if watch { Err(Error::Rule { code: "join/watch_main", message }) } else { Ok(()) }
+    }
+
+    /// The device whose code `line` is, when an app has to carry the connection
+    /// to it: the key, which the device itself named there. None for every other
+    /// line.
+    pub fn watch(line: &str) -> Option<DeviceId> {
+        let Ok(Link::Joiner { code, addrs }) = Link::read(line) else { return None };
+        // The bus has nothing after it in a code of this kind.
+        let named = code.get(DEVICE_AT).filter(|_| addrs.is_empty() && code.len() == DEVICE_AT.end)?;
+        DeviceId::from_reference(named)
+    }
+
     /// Reads the line of a QR code.
     pub fn read(text: &str) -> Result<Link, Error> {
         let text = text.trim();
-        let starts = [JOINER, PAIR, INVITE];
+        let starts = [JOINER, WATCH, PAIR, INVITE];
         let (start, rest) = starts.iter().find_map(|s| Some((*s, text.strip_prefix(s)?))).ok_or_else(unread)?;
         if text.len() > MAX_LINK {
             return Err(unread());
@@ -260,10 +285,14 @@ impl Link {
         if start == INVITE {
             return Invite::decode(rest).map(Link::Invite).ok_or_else(unread);
         }
-        if start == JOINER {
+        if start == JOINER || start == WATCH {
             let (length, rest) = rest.split_first().ok_or_else(unread)?;
             let (code, rest) = rest.split_at_checked(usize::from(*length)).ok_or_else(unread)?;
-            return Ok(Link::Joiner { code: Zeroizing::new(code.to_vec()), addrs: addrs(rest)? });
+            let addrs = addrs(rest)?;
+            if start == WATCH && !addrs.is_empty() {
+                return Err(unread());
+            }
+            return Ok(Link::Joiner { code: Zeroizing::new(code.to_vec()), addrs });
         }
         let (secret, rest) = rest.split_first_chunk::<SECRET>().ok_or_else(unread)?;
         let (hash, rest) = rest.split_first_chunk().ok_or_else(unread)?;
@@ -303,20 +332,11 @@ fn addrs(mut rest: &[u8]) -> Result<Vec<SocketAddr>, Error> {
     Ok(all)
 }
 
-/// The digits as a person typed them, without what is there for the eye.
-pub(crate) fn typed(digits: &str) -> Result<Zeroizing<Vec<u8>>, Error> {
-    let kept = Zeroizing::new(digits.chars().filter(|c| !matches!(c, ' ' | '-' | '\u{a0}')).collect::<String>());
-    let ascii: Option<Vec<u8>> = kept.chars().map(ascii_digit).collect();
+/// The digits as a person typed them, in ASCII, whatever script they are in.
+pub fn typed(text: &str) -> Result<Zeroizing<Vec<u8>>, Error> {
+    let ascii: Option<Vec<u8>> = digits::read(text).collect();
     let ascii = ascii.map(Zeroizing::new).filter(|d| (1..=MAX_DIGITS).contains(&d.len()));
     ascii.ok_or(NO_DIGITS)
-}
-
-/// The digit `c` as ASCII has it. A keyboard for Arabic, Persian or Hindi may
-/// write the digits of its own script.
-fn ascii_digit(c: char) -> Option<u8> {
-    let starts = [0x30, 0x660, 0x6f0, 0x966];
-    let digit = starts.iter().find_map(|s| u32::from(c).checked_sub(*s).filter(|d| *d < 10));
-    digit.and_then(|d| u8::try_from(d).ok()).map(|d| b'0'.saturating_add(d))
 }
 
 /// What was typed cannot be the digits of a device: it has another length, or it
@@ -478,6 +498,8 @@ pub enum Over {
     Used,
     /// The same: the server has no such door any more, so the host closed it.
     Closed,
+    /// On the host: the group is closed, so nobody comes into it.
+    Ended,
 }
 
 #[cfg(test)]

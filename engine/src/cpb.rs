@@ -28,6 +28,7 @@ use cbb_core::bus::clip::{Content, Held};
 use cbb_core::bus::error::{Error as BusError, Kind};
 use cbb_core::bus::group::{Missing, Recovery};
 use cbb_core::bus::group_copy::{Beside, NAME, Opens};
+use cbb_core::bus::link::Way;
 use cbb_core::bus::member::{About, Event, Member, Waiting};
 use cbb_core::bus::message::{Carries, Id, Release};
 use cbb_core::bus::moving::Key;
@@ -56,11 +57,15 @@ mod orders;
 pub mod owner;
 mod posts;
 mod process;
+mod progress;
+mod reach;
 mod received;
 mod releases;
+mod requests;
 mod running;
 mod show;
 mod tiles;
+mod wakes;
 
 use away::{Mail, Want};
 use chip::OwnerChip;
@@ -69,6 +74,7 @@ use disk::{Disk, Over, Vault};
 pub use joining::read_invite;
 use lan::Lan;
 use lan::copies::Gives;
+use lan::wire::Says;
 use moving::{Copies, Own};
 use owner::Safe;
 use running::Running;
@@ -121,9 +127,21 @@ pub trait Place: Send + Sync {
         None
     }
 
+    /// Where the service is that wakes closed phones (docs/wake.md): only the developer
+    /// of the phones' apps can run it, so it is the project's whatever server the group has.
+    fn push_service(&self) -> Address {
+        Address::project()
+    }
+
     /// The system said that this device is on another network, or that it slept:
     /// whoever looks where it is does so at once.
     fn moved(&self) {}
+
+    /// Whether the app sends the requests to the servers (docs/mailbox-client.md, "Over
+    /// the app"), since this device has no sockets.
+    fn sends_requests(&self) -> bool {
+        false
+    }
 
     /// Whether a bug report waits for the person.
     fn bug_waits(&self) -> bool;
@@ -346,12 +364,15 @@ struct Inner {
     /// closes the notice.
     asks_each_time: Mutex<Option<String>>,
     offers: files::Offers,
+    progress: progress::Progress,
     releases: releases::Releases,
     processes: process::Processes,
     /// On the host, the new device that came by the code of an admin.
     request: Mutex<Option<carried::Request>>,
     /// The mailbox of this device.
     mail: Mail,
+    wakes: wakes::Wakes,
+    reach: reach::Reach,
     /// Held from a question to the place whether the connections go on until
     /// it is done, so that a later answer is never undone by an earlier one.
     linking: Mutex<()>,
@@ -419,7 +440,11 @@ impl Cpb {
     /// service goes on.
     pub fn open(setup: Setup, place: Box<dyn Place>, start: Option<Result<Start, api::Error>>) -> Cpb {
         let inner = Arc::new_cyclic(|engine: &Weak<Inner>| Inner {
-            mail: Mail::new(Box::new(changed(engine.clone())), setup.log.clone()),
+            mail: Mail::new(
+                Box::new(changed(engine.clone())),
+                setup.log.clone(),
+                place.sends_requests().then(|| requests::out(engine.clone())),
+            ),
             setup,
             place,
             group: Mutex::default(),
@@ -429,12 +454,15 @@ impl Cpb {
             chip_keys: Mutex::default(),
             asks_each_time: Mutex::default(),
             offers: files::Offers::default(),
+            progress: progress::Progress::default(),
             releases: releases::Releases::default(),
             processes: process::Processes::default(),
             request: Mutex::default(),
             linking: Mutex::default(),
             leaving: Mutex::default(),
             erasing: Mutex::default(),
+            wakes: wakes::Wakes::default(),
+            reach: reach::Reach::default(),
             own: button::Own::default(),
             tiles: Mutex::default(),
             near: Mutex::default(),
@@ -494,7 +522,7 @@ impl Inner {
             *lock(&self.shelf) = Some(shelf.clone());
             *lock(&self.owner) = s.owner.take().map(Arc::new);
             s.parts.mail = self.mail.carrier(s.door.waker());
-            Running::start(s, about, shelf, Box::new(told), Box::new(broke))
+            Running::start(s, about, shelf, self.looks(), Box::new(told), Box::new(broke))
         });
         let running = running.unwrap_or_else(|e| {
             let line = cbb_core::said!("the group did not start: {}: {} ({})", e.code, e.message, e.details);
@@ -504,6 +532,16 @@ impl Inner {
         });
         *lock(&self.group) = Some(Arc::new(running));
         self.greet();
+    }
+
+    /// What the group's thread does between two things that happen.
+    fn looks(self: &Arc<Self>) -> running::Looks {
+        let engine = Arc::downgrade(self);
+        Box::new(move |m, now| {
+            let inner = engine.upgrade()?;
+            let again = [inner.tells_progress(m, now), inner.looks_reached(m, now)];
+            again.into_iter().flatten().min()
+        })
     }
 
     /// What a group that runs from now on is told and asked first.
@@ -532,6 +570,8 @@ impl Inner {
             self.way(Lan::close);
             self.no_away();
             g.stop();
+            self.no_progress();
+            self.reach.ends();
             self.count();
         }
     }
@@ -578,6 +618,7 @@ impl Inner {
                 }
             }
             Event::Standing | Event::Devices | Event::Settings => {
+                self.rights(m);
                 self.gives(m);
                 self.emit(E::GroupChanged(self.snapshot(m)));
             }
@@ -598,6 +639,7 @@ impl Inner {
             Event::Carried(c) => self.carried(m, c),
             Event::Order { from, request, order } => self.asked(m, from, request, order),
             Event::Offer { from, id, purpose, media } => self.offered(m, from, id, purpose, media),
+            Event::Wake { device, push } => self.wakes(m, device, push),
             Event::Problem(e) => {
                 let e = bus_error(&e);
                 (self.setup.log)(&cbb_core::said!("the group: {}: {} ({})", e.code, e.message, e.details));
@@ -652,6 +694,8 @@ impl Inner {
         self.way(Lan::close);
         self.offers.close();
         group.stop();
+        self.no_progress();
+        self.reach.ends();
         drop(group);
         self.mail.over();
         let gone = self.place.forget_group(over);
@@ -747,6 +791,10 @@ impl Inner {
         self.place.moved();
         self.mail.moved();
         self.way(Lan::moved);
+        self.reach.moved();
+        if let Ok(group) = self.group() {
+            group.wake();
+        }
     }
 
     /// Wakes those who wait for something in the group.
@@ -784,6 +832,8 @@ impl Inner {
         (self.setup.log)(&cbb_core::said!("the group stopped: {}: {} ({})", e.code, e.message, e.details));
         self.way(Lan::close);
         self.no_away();
+        self.no_progress();
+        self.reach.ends();
         self.lets_nobody_in(e);
         self.emit(E::EngineBug(e.clone()));
         self.poke();
@@ -813,10 +863,16 @@ impl Inner {
 
     /// The way over the local network, or why there is none.
     fn lan(&self) -> Result<Lan, api::Error> {
-        if let Some(e) = self.thread()?.broken() {
+        let runs = self.thread();
+        if let Ok(Some(e)) = runs.as_ref().map(|r| r.broken()) {
             return Err(e);
         }
-        lock(&self.lan).clone().ok_or_else(|| error::bug("engine/lan", "the group has no way over the local network"))
+        // While a joining ends, neither it nor the group has the thread for a moment,
+        // and the connections go on.
+        lock(&self.lan).clone().ok_or_else(|| match runs {
+            Err(e) => e,
+            Ok(_) => error::bug("engine/lan", "the group has no way over the local network"),
+        })
     }
 
     /// The images and files of the copies, or why there are none.
@@ -968,6 +1024,9 @@ impl Engine for Cpb {
         {
             return saved;
         }
+        if wakes::is_of_a_person(&op) {
+            s.person(None);
+        }
         match op {
             Op::EngineStatus(_) => self.status(),
             Op::EventsSubscribe(_) => done(),
@@ -983,7 +1042,7 @@ impl Engine for Cpb {
                 s.group()?;
                 self.clip(op)
             }
-            Op::ClipFiles(_) => Ok(R::ClipFiles(api::ClipFilesResult { files: self.files() })),
+            Op::ClipFiles(_) => Ok(R::ClipFiles(api::ClipFilesResult { files: self.files(), moving: self.moving() })),
             Op::ClipFilesTook(f) => {
                 self.files_took(&f.id)?;
                 done()
@@ -992,8 +1051,7 @@ impl Engine for Cpb {
             | Op::DevicesView(_)
             | Op::DevicesArrange(_)
             | Op::DevicesDisplayName(_)
-            | Op::DevicesWhy(_)
-            | Op::DevicesAddWatch(_)) => self.devices(op),
+            | Op::DevicesWhy(_)) => self.devices(op),
             op @ (Op::GroupSnapshot(_)
             | Op::GroupNotices(_)
             | Op::GroupDismiss(_)
@@ -1038,6 +1096,7 @@ impl Engine for Cpb {
                 let group = s.thread()?;
                 let on = matches!(op, Op::HostResume(_));
                 s.link(|place| Some(place.on_screen(on)));
+                s.person(Some(on));
                 group.wake();
                 done()
             }
@@ -1063,13 +1122,17 @@ impl Engine for Cpb {
                 })?;
                 Ok(R::HostListen(api::HostListenResult { port: port.into() }))
             }
+            op @ (Op::HostWireOpen(_) | Op::HostWireCame(_) | Op::HostWireTook(_) | Op::HostWireClose(_)) => {
+                self.wire(op)
+            }
             Op::HostWait(w) => {
                 let wait = Duration::from_millis(w.timeout_ms.into());
                 Ok(R::HostWait(api::HostWaitResult { connected: s.connected(wait)? }))
             }
-            Op::HostPushFace(_) | Op::HostPushSend(_) | Op::HostPushRenewals(_) | Op::HostPushOpening(_) => {
-                s.group()?;
-                Err(not_written("pushes of a group"))
+            Op::HostRequestServer(_) | Op::HostRequestAnswer(_) => s.requested(op),
+            Op::HostPush(p) => {
+                s.reached_by(p)?;
+                done()
             }
             Op::HostAttestEvidence(_) | Op::HostAttestStatus(_) | Op::HostAttestVerify(_) => {
                 s.group()?;
@@ -1262,7 +1325,7 @@ impl Cpb {
             if p.file.is_empty() { media.write(&p.data)? } else { media.file(p.file.as_ref())? }
         }
         if !m.device.is_empty() {
-            return self.send_files(&m.device, media).map(|()| None);
+            return self.send_files(&m.device, media, |_| ()).map(|()| None);
         }
         self.copy_media(m.text, media, true)?.went()
     }
@@ -1326,12 +1389,54 @@ impl Cpb {
                 self.host()?;
                 return Err(bus_error(&Missing::Rename.error()));
             }
-            Op::DevicesAddWatch(_) => {
-                self.host()?;
-                return Err(not_written("adding a watch"));
-            }
             _ => return Err(route("the devices")),
         })
+    }
+
+    /// A connection that the app carries.
+    fn wire(&self, op: Op) -> Answer {
+        use api::host_wire_open::Dials;
+        let none = |message: &str| error::refused("host/wire", message);
+        let s = &self.inner;
+        let lan = s.lan()?;
+        let of = |name: &str| lan.carried(name).ok_or_else(|| none("This connection is over."));
+        match op {
+            Op::HostWireOpen(o) => {
+                let dials = match Dials::try_from(o.dials) {
+                    Ok(Dials::No) => None,
+                    Ok(Dials::Group) => Some(Way::Group),
+                    Ok(Dials::New) => Some(Way::Door),
+                    Err(_) => return Err(route("the connections of the app")),
+                };
+                let (me, wire) = (Arc::downgrade(s), o.wire.clone());
+                let out = move |says| {
+                    let says = match says {
+                        Says::Bytes(b) => api::host_wire::Says::Bytes(b),
+                        Says::Over => api::host_wire::Says::Over(true),
+                    };
+                    if let Some(me) = me.upgrade() {
+                        me.emit(E::HostWire(api::HostWire { wire: wire.clone(), says: Some(says) }));
+                    }
+                };
+                let opens = lan.carry(&o.wire, dials, Box::new(out)).map_err(|e| {
+                    error::failed("host/wire", "The connection with the other device does not begin.")
+                        .details(e.for_log())
+                })?;
+                if !opens {
+                    return Err(none("This device takes no such connection now."));
+                }
+            }
+            Op::HostWireCame(c) => {
+                if !of(&c.wire)?.came(&c.bytes) {
+                    return Err(none("This connection is over."));
+                }
+            }
+            Op::HostWireTook(t) => of(&t.wire)?.took(),
+            // One that is over already is closed.
+            Op::HostWireClose(c) => lan.carried(&c.wire).iter().for_each(|w| w.ended()),
+            _ => return Err(route("the connections of the app")),
+        }
+        done()
     }
 
     fn view(&self, change: Option<cbb_core::arrange::Op>) -> Result<api::DevicesViewResult, api::Error> {

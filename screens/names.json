@@ -1,0 +1,252 @@
+{
+  "comment": "The names of the screens and of what stands on them, by the rows of docs/scenario.md. go run ./tools/screens writes the constants of every language from it.",
+  "screens": [
+    {
+      "name": "MV",
+      "what": "Move the group to this device",
+      "buttons": [
+        {"name": "MV0.retry", "const": "retry", "what": "Try again when nothing began"},
+        {"name": "MV0.file", "const": "keysInFile", "what": "The keys of the group may lie in a file"},
+        {"name": "MV1.sheet", "const": "keySheet", "what": "The recovery key, scanned or typed"},
+        {"name": "MV1.card", "const": "keyCard", "what": "The recovery key on a YubiKey"},
+        {"name": "MV4", "const": "device", "what": "A device stays or is removed"},
+        {"name": "MV5", "const": "devicesNext", "what": "On with these devices"},
+        {"name": "MV6.saved", "const": "newKeySaved", "what": "The new key is on a sheet"},
+        {"name": "MV6.card", "const": "newKeyCard", "what": "The new key goes to a YubiKey"},
+        {"name": "MV6.skip", "const": "newKeySkip", "what": "On without the new key"},
+        {"name": "MV6.again", "const": "moveAgain", "what": "The move after the devices were shown again"},
+        {"name": "MV7", "const": "cancel", "what": "Leave, with nothing changed"},
+        {"name": "MV10.sheet", "const": "earlierSheet", "what": "The key that an earlier move made, scanned or typed"},
+        {"name": "MV10.card", "const": "earlierCard", "what": "The key that an earlier move made, on a YubiKey"}
+      ],
+      "elsewhere": {
+        "MV8": "The engine hands every screen the whole state anew; the screen of a move has no part in it."
+      }
+    },
+    {
+      "name": "CR",
+      "what": "Create a group",
+      "buttons": [
+        {"name": "CR1", "const": "create", "what": "Make the keys of the group"},
+        {"name": "CR1.file", "const": "keysInFile", "what": "The keys of the group may lie in a file"},
+        {"name": "CR1.cancel", "const": "cancel", "what": "Leave, without a group"},
+        {"name": "CR3", "const": "keyCard", "what": "The recovery key goes to a YubiKey"},
+        {"name": "CR4", "const": "keySaved", "what": "The recovery key is on a sheet"},
+        {"name": "CR5", "const": "keySkip", "what": "On without the recovery key"}
+      ],
+      "elsewhere": {
+        "CR6": "HM has the button."
+      }
+    },
+    {
+      "name": "LV",
+      "what": "Leave the group",
+      "buttons": [
+        {"name": "LV1", "const": "leave", "what": "Leave the group"},
+        {"name": "LV2", "const": "close", "what": "Close the group for every device"},
+        {"name": "LV7", "const": "leaveOpen", "what": "Leave the group to the others, without closing it"}
+      ],
+      "elsewhere": {
+        "LV6": "The engine erases the group, and the app shows ST."
+      }
+    },
+    {
+      "name": "JN",
+      "what": "Join a group",
+      "buttons": [
+        {"name": "JN4", "const": "ownCode", "what": "Show this device's own code"},
+        {"name": "JN6.scan", "const": "scan", "what": "Read the code of the main device with the camera"},
+        {"name": "JN6.code", "const": "code", "what": "The code of the main device, scanned or typed"},
+        {"name": "JN8", "const": "newDigits", "what": "Show other digits"},
+        {"name": "JN10", "const": "again", "what": "Try again"}
+      ],
+      "elsewhere": {
+        "JN1": "The sheet before the screen is the app's: it opens the screen after it.",
+        "JN2": "The sheet before the screen is the app's.",
+        "JN3": "The app keeps that the person has seen the sheet.",
+        "JN11": "The app closes the screen, which ends the process."
+      }
+    },
+    {
+      "name": "JI",
+      "what": "Join by an invitation",
+      "buttons": [
+        {"name": "JI1.scan", "const": "scan", "what": "Read the invitation with the camera"},
+        {"name": "JI1.code", "const": "code", "what": "The invitation, scanned, pasted or from a file"},
+        {"name": "JI4", "const": "decline", "what": "Do not join"},
+        {"name": "JI5", "const": "join", "what": "Join by the invitation"},
+        {"name": "JI7", "const": "again", "what": "Try again"}
+      ]
+    },
+    {
+      "name": "AD",
+      "what": "Add a device",
+      "buttons": [
+        {"name": "AD1", "const": "scan", "what": "Read the code of the new device with the camera"},
+        {"name": "AD2", "const": "code", "what": "The code or the digits of the new device"},
+        {"name": "AD3", "const": "add", "what": "Let the device in"},
+        {"name": "AD4", "const": "refuse", "what": "Do not let it in"},
+        {"name": "AD5", "const": "ownCode", "what": "Show this device's own code"},
+        {"name": "AD8", "const": "again", "what": "Open again"},
+        {"name": "AD12", "const": "trust", "what": "The network this computer is on is the group's"},
+        {"name": "AD13", "const": "send", "what": "Send the code to the main device"}
+      ],
+      "elsewhere": {
+        "AD10": "The app closes the screen, which ends the process.",
+        "AD18": "The app closes the screen; the engine keeps the code.",
+        "AD19": "The notice is the app's; its button opens the screen with the request."
+      }
+    },
+    {
+      "name": "IN",
+      "what": "Send an invitation",
+      "buttons": [
+        {"name": "IN5", "const": "accept", "what": "Let the device in"},
+        {"name": "IN6.decline", "const": "decline", "what": "Do not let it in, which ends the invitation"},
+        {"name": "IN6.again", "const": "again", "what": "Make a new invitation"}
+      ],
+      "elsewhere": {
+        "IN3": "The system's sheet shares the invitation."
+      }
+    },
+    {
+      "name": "FL",
+      "what": "Files that came, and files on their way",
+      "buttons": [
+        {"name": "FL1", "const": "open", "what": "Open the files that came"},
+        {"name": "FL2", "const": "saved", "what": "Save to Files: the files are in the folder that the person chose"},
+        {"name": "FL3", "const": "photos", "what": "Save to Photos: the images and videos are there"},
+        {"name": "FL4", "const": "share", "what": "Hand the files to another app"},
+        {"name": "FL5", "const": "delete", "what": "Delete the files"},
+        {"name": "FL6", "const": "close", "what": "Close the files; they go on waiting"},
+        {"name": "FL9.again", "const": "sendAgain", "what": "Send again what did not go"},
+        {"name": "FL9.drop", "const": "drop", "what": "Do not send it"},
+        {"name": "FL10", "const": "send", "what": "Send the files chosen for a device"}
+      ]
+    },
+    {
+      "name": "SF",
+      "what": "Choose the device for files that another app shared",
+      "buttons": [
+        {"name": "SF2", "const": "device", "what": "The files go to this device"}
+      ],
+      "elsewhere": {
+        "SF3": "The app closes the screen and erases the files."
+      }
+    },
+    {
+      "name": "DC",
+      "what": "The card of a device",
+      "buttons": [
+        {"name": "DC1", "const": "rename", "what": "The device gets a new name"},
+        {"name": "DC2", "const": "mute", "what": "Its copies reach no device of the group"},
+        {"name": "DC3", "const": "unmute", "what": "Its copies reach the group again"},
+        {"name": "DC4", "const": "paste", "what": "Paste on the device: open PS"},
+        {"name": "DC5", "const": "action", "what": "Run a quick action there"},
+        {"name": "DC5.off", "const": "actionsOff", "what": "Turn every quick action off there"},
+        {"name": "DC6", "const": "makeAdmin", "what": "Make it an admin"},
+        {"name": "DC7", "const": "takeAdmin", "what": "Remove admin rights"},
+        {"name": "DC8", "const": "sendFiles", "what": "Send files to it: the files go with FL10"},
+        {"name": "DC12", "const": "remove", "what": "Remove it from the group"},
+        {"name": "DC15", "const": "cancel", "what": "Cancel what waits for the device"},
+        {"name": "DC22", "const": "askAgain", "what": "Ask this person again about what the admin brings"}
+      ],
+      "elsewhere": {
+        "DC17": "The app copies the ID.",
+        "DC19": "The app closes the screen."
+      }
+    },
+    {
+      "name": "PS",
+      "what": "Paste on a device",
+      "buttons": [
+        {"name": "PS1", "const": "paste", "what": "The text goes there"},
+        {"name": "PS3", "const": "files", "what": "The files go there"}
+      ],
+      "elsewhere": {
+        "PS2": "The app reads the clipboard and gives its text with PS1.",
+        "PS6": "The app closes the screen."
+      }
+    },
+    {
+      "name": "GC",
+      "what": "The copies of the group",
+      "buttons": [
+        {"name": "GC1", "const": "keep", "what": "The device keeps a copy"},
+        {"name": "GC2", "const": "drop", "what": "The device erases its copy"}
+      ]
+    },
+    {
+      "name": "NT",
+      "what": "Notices of the group",
+      "buttons": [
+        {"name": "NT2", "const": "notMe", "what": "The change of the main device was not the person's: the app says what it means and opens LV"},
+        {"name": "NT9", "const": "close", "what": "Close the notice"},
+        {"name": "NT10", "const": "answer", "what": "Answer for the new device: open AD"},
+        {"name": "NT12.erase", "const": "erase", "what": "Erase the former recovery key from the YubiKey"},
+        {"name": "NT12.gone", "const": "gone", "what": "The former recovery key is destroyed, or its YubiKey is gone"},
+        {"name": "NT13", "const": "move", "what": "Move the group here: open MV"},
+        {"name": "NT14", "const": "device", "what": "Open DC of the device"}
+      ],
+      "elsewhere": {
+        "NT4": "The app turns the switch on, which needs rights of its own at the system.",
+        "NT7": "The app keeps that the person closed it."
+      }
+    },
+    {
+      "name": "HM",
+      "what": "Home",
+      "buttons": [
+        {"name": "HM5", "const": "off", "what": "Turn CBB off on this device"},
+        {"name": "HM7", "const": "on", "what": "Turn CBB on"},
+        {"name": "HM8.yes", "const": "agree", "what": "Sync over the internet, for the first time"},
+        {"name": "HM8.no", "const": "decline", "what": "Do not sync over the internet"},
+        {"name": "HM9.on", "const": "internetOn", "what": "Turn sync over the internet on"},
+        {"name": "HM9.off", "const": "internetOff", "what": "Turn it off"},
+        {"name": "HM11", "const": "mute", "what": "Mute a device from its tile, or unmute it"}
+      ],
+      "elsewhere": {
+        "HM1": "The app reads the clipboard.",
+        "HM2": "The app writes the clipboard.",
+        "HM3": "The app writes the clipboard.",
+        "HM4": "The state has the last copy.",
+        "HM10": "The app opens DC.",
+        "HM13": "The app opens AD.",
+        "HM14": "The app opens IN.",
+        "HM15": "The app opens WH.",
+        "HM16": "The app opens SE.",
+        "HM17": "NT9 is the button.",
+        "HM18": "The state has the devices.",
+        "HM19": "NT has the card.",
+        "HM20": "The engine keeps the order."
+      }
+    },
+    {
+      "name": "WH",
+      "what": "Why it does not sync",
+      "buttons": [
+        {"name": "WH1", "const": "on", "what": "Turn CBB on"},
+        {"name": "WH2", "const": "internetOn", "what": "Turn sync over the internet on"},
+        {"name": "WH3", "const": "server", "what": "Open SV"},
+        {"name": "WH4", "const": "trust", "what": "The network this computer is on is the group's"},
+        {"name": "WH6", "const": "restore", "what": "Bring the group back: open MV"},
+        {"name": "WH7", "const": "update", "what": "Update CBB"},
+        {"name": "WH12", "const": "leave", "what": "Leave the group: open LV"}
+      ],
+      "elsewhere": {
+        "WH9": "The app shows the code and the detail of each reason.",
+        "WH10": "The app closes the screen."
+      }
+    },
+    {
+      "name": "SV",
+      "what": "The server of the group",
+      "buttons": [
+        {"name": "SV2", "const": "link", "what": "The link of another server, scanned or pasted"},
+        {"name": "SV3", "const": "project", "what": "Back to the project's own server"},
+        {"name": "SV4", "const": "change", "what": "The group goes to that server"},
+        {"name": "SV5", "const": "stay", "what": "The server stays"}
+      ]
+    }
+  ]
+}

@@ -193,16 +193,16 @@
         <translation>继续</translation>
     </message>
     <message>
-        <source>Make this phone the main device</source>
-        <translation>把这部手机设为主设备</translation>
+        <source>Make this device the main device</source>
+        <translation>把此设备设为主设备</translation>
     </message>
     <message>
         <source>Making this phone the main device</source>
         <translation>正在把这部手机设为主设备</translation>
     </message>
     <message>
-        <source>Move the group to this phone</source>
-        <translation>把群组移到这部手机</translation>
+        <source>Move the group to this device</source>
+        <translation>把群组移到此设备</translation>
     </message>
     <message>
         <source>Next</source>
@@ -245,8 +245,8 @@
         <translation>谁留在群组里</translation>
     </message>
     <message>
-        <source>With the group's recovery key, this phone becomes the main device, for example when the old one is lost.</source>
-        <translation>用群组的恢复密钥，这部手机可以成为主设备，例如旧的主设备丢失时。</translation>
+        <source>With the group's recovery key, this device becomes the main device, for example when the old one is lost.</source>
+        <translation>用群组的恢复密钥，此设备可以成为主设备，例如旧的主设备丢失时。</translation>
     </message>
 </context>
 <context>
@@ -833,6 +833,10 @@
         <translation>此设备已在群组中。</translation>
     </message>
     <message>
+        <source>This device is in a group already. Leave it first to join another.</source>
+        <translation>此设备已在一个群组中。请先退出，再加入其他群组。</translation>
+    </message>
+    <message>
         <source>This device is in no group.</source>
         <translation>此设备不在任何群组中。</translation>
     </message>
@@ -843,6 +847,10 @@
     <message>
         <source>This device keeps its keys in a file, so it cannot make a group.</source>
         <translation>此设备将密钥保存在文件中，因此无法创建群组。</translation>
+    </message>
+    <message>
+        <source>This device's security chip did not answer. Try again.</source>
+        <translation>此设备的安全芯片没有回应。请重试。</translation>
     </message>
     <message>
         <source>This device's security chip does not have the key to its group.</source>
@@ -877,20 +885,12 @@
         <translation>此手机没有用于存放密钥的安全元件。</translation>
     </message>
     <message>
-        <source>This phone is in a group already. Leave it first to join another.</source>
-        <translation>这部手机已在一个群组中。请先退出，再加入其他群组。</translation>
-    </message>
-    <message>
         <source>This phone keeps no keys for apps.</source>
         <translation>此手机不为应用保存密钥。</translation>
     </message>
     <message>
-        <source>This phone's security chip did not answer. Try again.</source>
-        <translation>此手机的安全芯片没有回应。请重试。</translation>
-    </message>
-    <message>
-        <source>This quick action is off on %1. Its user turns it on there with sudo cbb action enable.</source>
-        <translation>%1 上的这个快捷操作已关闭。由那台设备的用户用 sudo cbb action enable 打开。</translation>
+        <source>This quick action is off on %1. Its user turns it on there.</source>
+        <translation>%1 上的这个快捷操作已关闭。由那台设备的用户在那里打开。</translation>
     </message>
     <message>
         <source>This text is too long.</source>
@@ -1049,8 +1049,8 @@
         <translation>不是这个</translation>
     </message>
     <message>
-        <source>On a new phone, open CBB, tap Join with an invitation and scan the code. On a computer, run cbb pair -invite - and paste its text. It works once, until %1.</source>
-        <translation>在新手机上打开 CBB，点按“通过邀请加入”并扫描二维码。在电脑上运行 cbb pair -invite - 并粘贴其文本。只能使用一次，有效期至 %1。</translation>
+        <source>On the new device, open CBB, choose Join with an invitation and scan the code or paste its text. It works once, until %1.</source>
+        <translation>在新设备上打开 CBB，选择“通过邀请加入”，然后扫描二维码或粘贴其文本。只能使用一次，有效期至 %1。</translation>
     </message>
     <message>
         <source>Opening the invitation on the group's server…</source>
@@ -1707,8 +1707,8 @@
 <context>
     <name>RecoveryPage</name>
     <message>
-        <source>A saved file is the group's key: copy it off the phone to paper or a drive kept safe, then delete it here.</source>
-        <translation>保存的文件就是群组的密钥：把它从手机转到纸上或妥善保管的存储设备上，然后在这里删除。</translation>
+        <source>A saved file is the group's key: copy it off this device to paper or a drive kept safe, then delete it here.</source>
+        <translation>保存的文件就是群组的密钥：把它从此设备转到纸上或妥善保管的存储设备上，然后在这里删除。</translation>
     </message>
     <message>
         <source>Back</source>
@@ -1759,8 +1759,8 @@
         <translation>存为 PDF</translation>
     </message>
     <message>
-        <source>Save it on a sheet, on a YubiKey, or both. Only with it can the group move to another main device if this phone is lost. It is shown only now.</source>
-        <translation>将它保存在纸上、YubiKey 上，或两者都保存。只有凭它，才能在这部手机丢失时把群组移到另一台主设备。它只在此时显示。</translation>
+        <source>Save it on a sheet, on a YubiKey, or both. Only with it can the group move to another main device if this device is lost. It is shown only now.</source>
+        <translation>将它保存在纸上、YubiKey 上，或两者都保存。只有凭它，才能在此设备丢失时把群组移到另一台主设备。它只在此时显示。</translation>
     </message>
     <message>
         <source>Save the group's recovery key</source>
@@ -1783,8 +1783,8 @@
         <translation>恢复单已保存到“文档”。</translation>
     </message>
     <message>
-        <source>Without it, losing this phone means making a new group and joining every device to it again.</source>
-        <translation>没有它，丢失这部手机就意味着要新建群组，并让每台设备重新加入。</translation>
+        <source>Without it, losing this device means making a new group and joining every device to it again.</source>
+        <translation>没有它，丢失此设备就意味着要新建群组，并让每台设备重新加入。</translation>
     </message>
     <message>
         <source>Write on a sheet</source>
@@ -1928,8 +1928,8 @@
         <translation>已创建</translation>
     </message>
     <message>
-        <source>Move the group to this phone</source>
-        <translation>把群组移到这部手机</translation>
+        <source>Move the group to this device</source>
+        <translation>把群组移到此设备</translation>
     </message>
     <message>
         <source>None yet</source>

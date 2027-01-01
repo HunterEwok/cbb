@@ -259,19 +259,11 @@ public class Request(
   )
   public val devices_why: DevicesWhy? = null,
   @field:WireField(
-    tag = 46,
-    adapter = "cbb.api.v1.DevicesAddWatch#ADAPTER",
-    jsonName = "devicesAddWatch",
-    oneofName = "op",
-    schemaIndex = 27,
-  )
-  public val devices_add_watch: DevicesAddWatch? = null,
-  @field:WireField(
     tag = 60,
     adapter = "cbb.api.v1.GroupSnapshot#ADAPTER",
     jsonName = "groupSnapshot",
     oneofName = "op",
-    schemaIndex = 28,
+    schemaIndex = 27,
   )
   public val group_snapshot: GroupSnapshot? = null,
   @field:WireField(
@@ -279,7 +271,7 @@ public class Request(
     adapter = "cbb.api.v1.GroupNotices#ADAPTER",
     jsonName = "groupNotices",
     oneofName = "op",
-    schemaIndex = 29,
+    schemaIndex = 28,
   )
   public val group_notices: GroupNotices? = null,
   @field:WireField(
@@ -287,7 +279,7 @@ public class Request(
     adapter = "cbb.api.v1.GroupDismiss#ADAPTER",
     jsonName = "groupDismiss",
     oneofName = "op",
-    schemaIndex = 30,
+    schemaIndex = 29,
   )
   public val group_dismiss: GroupDismiss? = null,
   @field:WireField(
@@ -295,7 +287,7 @@ public class Request(
     adapter = "cbb.api.v1.GroupRootChangeSeen#ADAPTER",
     jsonName = "groupRootChangeSeen",
     oneofName = "op",
-    schemaIndex = 31,
+    schemaIndex = 30,
   )
   public val group_root_change_seen: GroupRootChangeSeen? = null,
   @field:WireField(
@@ -303,7 +295,7 @@ public class Request(
     adapter = "cbb.api.v1.GroupLeave#ADAPTER",
     jsonName = "groupLeave",
     oneofName = "op",
-    schemaIndex = 32,
+    schemaIndex = 31,
   )
   public val group_leave: GroupLeave? = null,
   @field:WireField(
@@ -311,7 +303,7 @@ public class Request(
     adapter = "cbb.api.v1.GroupLifetimes#ADAPTER",
     jsonName = "groupLifetimes",
     oneofName = "op",
-    schemaIndex = 33,
+    schemaIndex = 32,
   )
   public val group_lifetimes: GroupLifetimes? = null,
   @field:WireField(
@@ -319,7 +311,7 @@ public class Request(
     adapter = "cbb.api.v1.GroupKeyLevel#ADAPTER",
     jsonName = "groupKeyLevel",
     oneofName = "op",
-    schemaIndex = 34,
+    schemaIndex = 33,
   )
   public val group_key_level: GroupKeyLevel? = null,
   @field:WireField(
@@ -327,7 +319,7 @@ public class Request(
     adapter = "cbb.api.v1.RecoveryErase#ADAPTER",
     jsonName = "recoveryErase",
     oneofName = "op",
-    schemaIndex = 35,
+    schemaIndex = 34,
   )
   public val recovery_erase: RecoveryErase? = null,
   @field:WireField(
@@ -335,7 +327,7 @@ public class Request(
     adapter = "cbb.api.v1.MembersRemove#ADAPTER",
     jsonName = "membersRemove",
     oneofName = "op",
-    schemaIndex = 36,
+    schemaIndex = 35,
   )
   public val members_remove: MembersRemove? = null,
   @field:WireField(
@@ -343,7 +335,7 @@ public class Request(
     adapter = "cbb.api.v1.MembersRights#ADAPTER",
     jsonName = "membersRights",
     oneofName = "op",
-    schemaIndex = 37,
+    schemaIndex = 36,
   )
   public val members_rights: MembersRights? = null,
   @field:WireField(
@@ -351,7 +343,7 @@ public class Request(
     adapter = "cbb.api.v1.MembersSecrets#ADAPTER",
     jsonName = "membersSecrets",
     oneofName = "op",
-    schemaIndex = 38,
+    schemaIndex = 37,
   )
   public val members_secrets: MembersSecrets? = null,
   @field:WireField(
@@ -359,7 +351,7 @@ public class Request(
     adapter = "cbb.api.v1.MembersCommands#ADAPTER",
     jsonName = "membersCommands",
     oneofName = "op",
-    schemaIndex = 39,
+    schemaIndex = 38,
   )
   public val members_commands: MembersCommands? = null,
   @field:WireField(
@@ -367,7 +359,7 @@ public class Request(
     adapter = "cbb.api.v1.AdminsMake#ADAPTER",
     jsonName = "adminsMake",
     oneofName = "op",
-    schemaIndex = 40,
+    schemaIndex = 39,
   )
   public val admins_make: AdminsMake? = null,
   @field:WireField(
@@ -375,7 +367,7 @@ public class Request(
     adapter = "cbb.api.v1.AdminsTake#ADAPTER",
     jsonName = "adminsTake",
     oneofName = "op",
-    schemaIndex = 41,
+    schemaIndex = 40,
   )
   public val admins_take: AdminsTake? = null,
   @field:WireField(
@@ -383,7 +375,7 @@ public class Request(
     adapter = "cbb.api.v1.AdminsAlone#ADAPTER",
     jsonName = "adminsAlone",
     oneofName = "op",
-    schemaIndex = 42,
+    schemaIndex = 41,
   )
   public val admins_alone: AdminsAlone? = null,
   @field:WireField(
@@ -391,7 +383,7 @@ public class Request(
     adapter = "cbb.api.v1.AdminsAskAgain#ADAPTER",
     jsonName = "adminsAskAgain",
     oneofName = "op",
-    schemaIndex = 43,
+    schemaIndex = 42,
   )
   public val admins_ask_again: AdminsAskAgain? = null,
   @field:WireField(
@@ -399,7 +391,7 @@ public class Request(
     adapter = "cbb.api.v1.MembersKeepCopy#ADAPTER",
     jsonName = "membersKeepCopy",
     oneofName = "op",
-    schemaIndex = 44,
+    schemaIndex = 43,
   )
   public val members_keep_copy: MembersKeepCopy? = null,
   @field:WireField(
@@ -407,7 +399,7 @@ public class Request(
     adapter = "cbb.api.v1.CommandSend#ADAPTER",
     jsonName = "commandSend",
     oneofName = "op",
-    schemaIndex = 45,
+    schemaIndex = 44,
   )
   public val command_send: CommandSend? = null,
   @field:WireField(
@@ -415,7 +407,7 @@ public class Request(
     adapter = "cbb.api.v1.ActionsList#ADAPTER",
     jsonName = "actionsList",
     oneofName = "op",
-    schemaIndex = 46,
+    schemaIndex = 45,
   )
   public val actions_list: ActionsList? = null,
   @field:WireField(
@@ -423,7 +415,7 @@ public class Request(
     adapter = "cbb.api.v1.ActionsSet#ADAPTER",
     jsonName = "actionsSet",
     oneofName = "op",
-    schemaIndex = 47,
+    schemaIndex = 46,
   )
   public val actions_set: ActionsSet? = null,
   @field:WireField(
@@ -431,7 +423,7 @@ public class Request(
     adapter = "cbb.api.v1.ActionsRemove#ADAPTER",
     jsonName = "actionsRemove",
     oneofName = "op",
-    schemaIndex = 48,
+    schemaIndex = 47,
   )
   public val actions_remove: ActionsRemove? = null,
   @field:WireField(
@@ -439,7 +431,7 @@ public class Request(
     adapter = "cbb.api.v1.AwayStatus#ADAPTER",
     jsonName = "awayStatus",
     oneofName = "op",
-    schemaIndex = 49,
+    schemaIndex = 48,
   )
   public val away_status: AwayStatus? = null,
   @field:WireField(
@@ -447,7 +439,7 @@ public class Request(
     adapter = "cbb.api.v1.AwaySet#ADAPTER",
     jsonName = "awaySet",
     oneofName = "op",
-    schemaIndex = 50,
+    schemaIndex = 49,
   )
   public val away_set: AwaySet? = null,
   @field:WireField(
@@ -455,7 +447,7 @@ public class Request(
     adapter = "cbb.api.v1.AwayServer#ADAPTER",
     jsonName = "awayServer",
     oneofName = "op",
-    schemaIndex = 51,
+    schemaIndex = 50,
   )
   public val away_server: AwayServer? = null,
   @field:WireField(
@@ -463,7 +455,7 @@ public class Request(
     adapter = "cbb.api.v1.NetworkHome#ADAPTER",
     jsonName = "networkHome",
     oneofName = "op",
-    schemaIndex = 52,
+    schemaIndex = 51,
   )
   public val network_home: NetworkHome? = null,
   @field:WireField(
@@ -471,7 +463,7 @@ public class Request(
     adapter = "cbb.api.v1.ProcessOpen#ADAPTER",
     jsonName = "processOpen",
     oneofName = "op",
-    schemaIndex = 53,
+    schemaIndex = 52,
   )
   public val process_open: ProcessOpen? = null,
   @field:WireField(
@@ -479,7 +471,7 @@ public class Request(
     adapter = "cbb.api.v1.ProcessAnswer#ADAPTER",
     jsonName = "processAnswer",
     oneofName = "op",
-    schemaIndex = 54,
+    schemaIndex = 53,
   )
   public val process_answer: ProcessAnswer? = null,
   @field:WireField(
@@ -487,7 +479,7 @@ public class Request(
     adapter = "cbb.api.v1.ProcessNext#ADAPTER",
     jsonName = "processNext",
     oneofName = "op",
-    schemaIndex = 55,
+    schemaIndex = 54,
   )
   public val process_next: ProcessNext? = null,
   @field:WireField(
@@ -495,7 +487,7 @@ public class Request(
     adapter = "cbb.api.v1.ProcessClose#ADAPTER",
     jsonName = "processClose",
     oneofName = "op",
-    schemaIndex = 56,
+    schemaIndex = 55,
   )
   public val process_close: ProcessClose? = null,
   @field:WireField(
@@ -503,7 +495,7 @@ public class Request(
     adapter = "cbb.api.v1.ProcessReadInvite#ADAPTER",
     jsonName = "processReadInvite",
     oneofName = "op",
-    schemaIndex = 57,
+    schemaIndex = 56,
   )
   public val process_read_invite: ProcessReadInvite? = null,
   @field:WireField(
@@ -511,7 +503,7 @@ public class Request(
     adapter = "cbb.api.v1.ComputerPasteReceive#ADAPTER",
     jsonName = "computerPasteReceive",
     oneofName = "op",
-    schemaIndex = 58,
+    schemaIndex = 57,
   )
   public val computer_paste_receive: ComputerPasteReceive? = null,
   @field:WireField(
@@ -519,7 +511,7 @@ public class Request(
     adapter = "cbb.api.v1.ComputerKeyboard#ADAPTER",
     jsonName = "computerKeyboard",
     oneofName = "op",
-    schemaIndex = 59,
+    schemaIndex = 58,
   )
   public val computer_keyboard: ComputerKeyboard? = null,
   @field:WireField(
@@ -527,7 +519,7 @@ public class Request(
     adapter = "cbb.api.v1.ComputerTv#ADAPTER",
     jsonName = "computerTv",
     oneofName = "op",
-    schemaIndex = 60,
+    schemaIndex = 59,
   )
   public val computer_tv: ComputerTv? = null,
   @field:WireField(
@@ -535,7 +527,7 @@ public class Request(
     adapter = "cbb.api.v1.StateWatch#ADAPTER",
     jsonName = "stateWatch",
     oneofName = "op",
-    schemaIndex = 61,
+    schemaIndex = 60,
   )
   public val state_watch: StateWatch? = null,
   @field:WireField(
@@ -543,7 +535,7 @@ public class Request(
     adapter = "cbb.api.v1.StateGet#ADAPTER",
     jsonName = "stateGet",
     oneofName = "op",
-    schemaIndex = 62,
+    schemaIndex = 61,
   )
   public val state_get: StateGet? = null,
   @field:WireField(
@@ -551,7 +543,7 @@ public class Request(
     adapter = "cbb.api.v1.IntentCancel#ADAPTER",
     jsonName = "intentCancel",
     oneofName = "op",
-    schemaIndex = 63,
+    schemaIndex = 62,
   )
   public val intent_cancel: IntentCancel? = null,
   @field:WireField(
@@ -559,7 +551,7 @@ public class Request(
     adapter = "cbb.api.v1.HostFound#ADAPTER",
     jsonName = "hostFound",
     oneofName = "op",
-    schemaIndex = 64,
+    schemaIndex = 63,
   )
   public val host_found: HostFound? = null,
   @field:WireField(
@@ -567,7 +559,7 @@ public class Request(
     adapter = "cbb.api.v1.HostLost#ADAPTER",
     jsonName = "hostLost",
     oneofName = "op",
-    schemaIndex = 65,
+    schemaIndex = 64,
   )
   public val host_lost: HostLost? = null,
   @field:WireField(
@@ -575,7 +567,7 @@ public class Request(
     adapter = "cbb.api.v1.HostListen#ADAPTER",
     jsonName = "hostListen",
     oneofName = "op",
-    schemaIndex = 66,
+    schemaIndex = 65,
   )
   public val host_listen: HostListen? = null,
   @field:WireField(
@@ -583,7 +575,7 @@ public class Request(
     adapter = "cbb.api.v1.HostPause#ADAPTER",
     jsonName = "hostPause",
     oneofName = "op",
-    schemaIndex = 67,
+    schemaIndex = 66,
   )
   public val host_pause: HostPause? = null,
   @field:WireField(
@@ -591,7 +583,7 @@ public class Request(
     adapter = "cbb.api.v1.HostResume#ADAPTER",
     jsonName = "hostResume",
     oneofName = "op",
-    schemaIndex = 68,
+    schemaIndex = 67,
   )
   public val host_resume: HostResume? = null,
   @field:WireField(
@@ -599,7 +591,7 @@ public class Request(
     adapter = "cbb.api.v1.HostWait#ADAPTER",
     jsonName = "hostWait",
     oneofName = "op",
-    schemaIndex = 69,
+    schemaIndex = 68,
   )
   public val host_wait: HostWait? = null,
   @field:WireField(
@@ -607,7 +599,7 @@ public class Request(
     adapter = "cbb.api.v1.HostNear#ADAPTER",
     jsonName = "hostNear",
     oneofName = "op",
-    schemaIndex = 70,
+    schemaIndex = 69,
   )
   public val host_near: HostNear? = null,
   @field:WireField(
@@ -615,7 +607,7 @@ public class Request(
     adapter = "cbb.api.v1.HostAbilities#ADAPTER",
     jsonName = "hostAbilities",
     oneofName = "op",
-    schemaIndex = 71,
+    schemaIndex = 70,
   )
   public val host_abilities: HostAbilities? = null,
   @field:WireField(
@@ -623,7 +615,7 @@ public class Request(
     adapter = "cbb.api.v1.HostEntered#ADAPTER",
     jsonName = "hostEntered",
     oneofName = "op",
-    schemaIndex = 72,
+    schemaIndex = 71,
   )
   public val host_entered: HostEntered? = null,
   @field:WireField(
@@ -631,7 +623,7 @@ public class Request(
     adapter = "cbb.api.v1.HostNewDeviceKey#ADAPTER",
     jsonName = "hostNewDeviceKey",
     oneofName = "op",
-    schemaIndex = 73,
+    schemaIndex = 72,
   )
   public val host_new_device_key: HostNewDeviceKey? = null,
   @field:WireField(
@@ -639,7 +631,7 @@ public class Request(
     adapter = "cbb.api.v1.HostSignDigest#ADAPTER",
     jsonName = "hostSignDigest",
     oneofName = "op",
-    schemaIndex = 74,
+    schemaIndex = 73,
   )
   public val host_sign_digest: HostSignDigest? = null,
   @field:WireField(
@@ -647,7 +639,7 @@ public class Request(
     adapter = "cbb.api.v1.HostQrRead#ADAPTER",
     jsonName = "hostQrRead",
     oneofName = "op",
-    schemaIndex = 75,
+    schemaIndex = 74,
   )
   public val host_qr_read: HostQrRead? = null,
   @field:WireField(
@@ -655,7 +647,7 @@ public class Request(
     adapter = "cbb.api.v1.HostCard#ADAPTER",
     jsonName = "hostCard",
     oneofName = "op",
-    schemaIndex = 76,
+    schemaIndex = 75,
   )
   public val host_card: HostCard? = null,
   @field:WireField(
@@ -663,15 +655,47 @@ public class Request(
     adapter = "cbb.api.v1.HostNetwork#ADAPTER",
     jsonName = "hostNetwork",
     oneofName = "op",
-    schemaIndex = 77,
+    schemaIndex = 76,
   )
   public val host_network: HostNetwork? = null,
+  @field:WireField(
+    tag = 216,
+    adapter = "cbb.api.v1.HostWireOpen#ADAPTER",
+    jsonName = "hostWireOpen",
+    oneofName = "op",
+    schemaIndex = 77,
+  )
+  public val host_wire_open: HostWireOpen? = null,
+  @field:WireField(
+    tag = 217,
+    adapter = "cbb.api.v1.HostWireCame#ADAPTER",
+    jsonName = "hostWireCame",
+    oneofName = "op",
+    schemaIndex = 78,
+  )
+  public val host_wire_came: HostWireCame? = null,
+  @field:WireField(
+    tag = 218,
+    adapter = "cbb.api.v1.HostWireTook#ADAPTER",
+    jsonName = "hostWireTook",
+    oneofName = "op",
+    schemaIndex = 79,
+  )
+  public val host_wire_took: HostWireTook? = null,
+  @field:WireField(
+    tag = 219,
+    adapter = "cbb.api.v1.HostWireClose#ADAPTER",
+    jsonName = "hostWireClose",
+    oneofName = "op",
+    schemaIndex = 80,
+  )
+  public val host_wire_close: HostWireClose? = null,
   @field:WireField(
     tag = 220,
     adapter = "cbb.api.v1.HostAttestEvidence#ADAPTER",
     jsonName = "hostAttestEvidence",
     oneofName = "op",
-    schemaIndex = 78,
+    schemaIndex = 81,
   )
   public val host_attest_evidence: HostAttestEvidence? = null,
   @field:WireField(
@@ -679,7 +703,7 @@ public class Request(
     adapter = "cbb.api.v1.HostAttestStatus#ADAPTER",
     jsonName = "hostAttestStatus",
     oneofName = "op",
-    schemaIndex = 79,
+    schemaIndex = 82,
   )
   public val host_attest_status: HostAttestStatus? = null,
   @field:WireField(
@@ -687,79 +711,39 @@ public class Request(
     adapter = "cbb.api.v1.HostAttestVerify#ADAPTER",
     jsonName = "hostAttestVerify",
     oneofName = "op",
-    schemaIndex = 80,
+    schemaIndex = 83,
   )
   public val host_attest_verify: HostAttestVerify? = null,
   @field:WireField(
     tag = 230,
-    adapter = "cbb.api.v1.HostPushFace#ADAPTER",
-    jsonName = "hostPushFace",
-    oneofName = "op",
-    schemaIndex = 81,
-  )
-  public val host_push_face: HostPushFace? = null,
-  @field:WireField(
-    tag = 231,
-    adapter = "cbb.api.v1.HostPushKey#ADAPTER",
-    jsonName = "hostPushKey",
-    oneofName = "op",
-    schemaIndex = 82,
-  )
-  public val host_push_key: HostPushKey? = null,
-  @field:WireField(
-    tag = 232,
-    adapter = "cbb.api.v1.HostPushLimits#ADAPTER",
-    jsonName = "hostPushLimits",
-    oneofName = "op",
-    schemaIndex = 83,
-  )
-  public val host_push_limits: HostPushLimits? = null,
-  @field:WireField(
-    tag = 233,
-    adapter = "cbb.api.v1.HostPushRegistration#ADAPTER",
-    jsonName = "hostPushRegistration",
+    adapter = "cbb.api.v1.HostPush#ADAPTER",
+    jsonName = "hostPush",
     oneofName = "op",
     schemaIndex = 84,
   )
-  public val host_push_registration: HostPushRegistration? = null,
+  public val host_push: HostPush? = null,
   @field:WireField(
-    tag = 234,
-    adapter = "cbb.api.v1.HostPushSend#ADAPTER",
-    jsonName = "hostPushSend",
+    tag = 231,
+    adapter = "cbb.api.v1.HostRequestServer#ADAPTER",
+    jsonName = "hostRequestServer",
     oneofName = "op",
     schemaIndex = 85,
   )
-  public val host_push_send: HostPushSend? = null,
+  public val host_request_server: HostRequestServer? = null,
   @field:WireField(
-    tag = 235,
-    adapter = "cbb.api.v1.HostPushRenewals#ADAPTER",
-    jsonName = "hostPushRenewals",
+    tag = 232,
+    adapter = "cbb.api.v1.HostRequestAnswer#ADAPTER",
+    jsonName = "hostRequestAnswer",
     oneofName = "op",
     schemaIndex = 86,
   )
-  public val host_push_renewals: HostPushRenewals? = null,
-  @field:WireField(
-    tag = 236,
-    adapter = "cbb.api.v1.HostPushOpen#ADAPTER",
-    jsonName = "hostPushOpen",
-    oneofName = "op",
-    schemaIndex = 87,
-  )
-  public val host_push_open: HostPushOpen? = null,
-  @field:WireField(
-    tag = 237,
-    adapter = "cbb.api.v1.HostPushOpening#ADAPTER",
-    jsonName = "hostPushOpening",
-    oneofName = "op",
-    schemaIndex = 88,
-  )
-  public val host_push_opening: HostPushOpening? = null,
+  public val host_request_answer: HostRequestAnswer? = null,
   @field:WireField(
     tag = 240,
     adapter = "cbb.api.v1.HostBugOutbox#ADAPTER",
     jsonName = "hostBugOutbox",
     oneofName = "op",
-    schemaIndex = 89,
+    schemaIndex = 87,
   )
   public val host_bug_outbox: HostBugOutbox? = null,
   @field:WireField(
@@ -767,7 +751,7 @@ public class Request(
     adapter = "cbb.api.v1.HostBugSent#ADAPTER",
     jsonName = "hostBugSent",
     oneofName = "op",
-    schemaIndex = 90,
+    schemaIndex = 88,
   )
   public val host_bug_sent: HostBugSent? = null,
   @field:WireField(
@@ -775,7 +759,7 @@ public class Request(
     adapter = "cbb.api.v1.HostReleaseCheck#ADAPTER",
     jsonName = "hostReleaseCheck",
     oneofName = "op",
-    schemaIndex = 91,
+    schemaIndex = 89,
   )
   public val host_release_check: HostReleaseCheck? = null,
   @field:WireField(
@@ -783,7 +767,7 @@ public class Request(
     adapter = "cbb.api.v1.HostReleaseNamed#ADAPTER",
     jsonName = "hostReleaseNamed",
     oneofName = "op",
-    schemaIndex = 92,
+    schemaIndex = 90,
   )
   public val host_release_named: HostReleaseNamed? = null,
   @field:WireField(
@@ -791,7 +775,7 @@ public class Request(
     adapter = "cbb.api.v1.HostReleaseOffer#ADAPTER",
     jsonName = "hostReleaseOffer",
     oneofName = "op",
-    schemaIndex = 93,
+    schemaIndex = 91,
   )
   public val host_release_offer: HostReleaseOffer? = null,
   @field:WireField(
@@ -799,7 +783,7 @@ public class Request(
     adapter = "cbb.api.v1.HostReleaseHeld#ADAPTER",
     jsonName = "hostReleaseHeld",
     oneofName = "op",
-    schemaIndex = 94,
+    schemaIndex = 92,
   )
   public val host_release_held: HostReleaseHeld? = null,
   @field:WireField(
@@ -807,7 +791,7 @@ public class Request(
     adapter = "cbb.api.v1.HostReleaseStore#ADAPTER",
     jsonName = "hostReleaseStore",
     oneofName = "op",
-    schemaIndex = 95,
+    schemaIndex = 93,
   )
   public val host_release_store: HostReleaseStore? = null,
   @field:WireField(
@@ -815,7 +799,7 @@ public class Request(
     adapter = "cbb.api.v1.HostReleaseGet#ADAPTER",
     jsonName = "hostReleaseGet",
     oneofName = "op",
-    schemaIndex = 96,
+    schemaIndex = 94,
   )
   public val host_release_get: HostReleaseGet? = null,
   @field:WireField(
@@ -823,7 +807,7 @@ public class Request(
     adapter = "cbb.api.v1.HostReleaseWanted#ADAPTER",
     jsonName = "hostReleaseWanted",
     oneofName = "op",
-    schemaIndex = 97,
+    schemaIndex = 95,
   )
   public val host_release_wanted: HostReleaseWanted? = null,
   @field:WireField(
@@ -831,7 +815,7 @@ public class Request(
     adapter = "cbb.api.v1.HostAdminConfirm#ADAPTER",
     jsonName = "hostAdminConfirm",
     oneofName = "op",
-    schemaIndex = 98,
+    schemaIndex = 96,
   )
   public val host_admin_confirm: HostAdminConfirm? = null,
   @field:WireField(
@@ -839,14 +823,14 @@ public class Request(
     adapter = "cbb.api.v1.HostAdminRegisterKey#ADAPTER",
     jsonName = "hostAdminRegisterKey",
     oneofName = "op",
-    schemaIndex = 99,
+    schemaIndex = 97,
   )
   public val host_admin_register_key: HostAdminRegisterKey? = null,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<Request, Nothing>(ADAPTER, unknownFields) {
   init {
-    require(countNonNull(engine_hello, engine_status, events_subscribe, settings_get, settings_set, engine_bug, engine_bug_answer, engine_bug_report, clip_send, clip_send_media, clip_current, clip_media, clip_button, clip_opened, clip_took, clip_sync, clip_standing, clip_files, clip_files_took, devices_list, devices_view, devices_arrange, devices_display_name, devices_why, devices_add_watch, group_snapshot, group_notices, group_dismiss, group_root_change_seen, group_leave, group_lifetimes, group_key_level, recovery_erase, members_remove, members_rights, members_secrets, members_commands, admins_make, admins_take, admins_alone, admins_ask_again, members_keep_copy, command_send, actions_list, actions_set, actions_remove, away_status, away_set, away_server, network_home, process_open, process_answer, process_next, process_close, process_read_invite, computer_paste_receive, computer_keyboard, computer_tv, state_watch, state_get, intent_cancel, host_found, host_lost, host_listen, host_pause, host_resume, host_wait, host_near, host_abilities, host_entered, host_new_device_key, host_sign_digest, host_qr_read, host_card, host_network, host_attest_evidence, host_attest_status, host_attest_verify, host_push_face, host_push_key, host_push_limits, host_push_registration, host_push_send, host_push_renewals, host_push_open, host_push_opening, host_bug_outbox, host_bug_sent, host_release_check, host_release_named, host_release_offer, host_release_held, host_release_store, host_release_get, host_release_wanted, host_admin_confirm, host_admin_register_key) <= 1) {
-      "At most one of engine_hello, engine_status, events_subscribe, settings_get, settings_set, engine_bug, engine_bug_answer, engine_bug_report, clip_send, clip_send_media, clip_current, clip_media, clip_button, clip_opened, clip_took, clip_sync, clip_standing, clip_files, clip_files_took, devices_list, devices_view, devices_arrange, devices_display_name, devices_why, devices_add_watch, group_snapshot, group_notices, group_dismiss, group_root_change_seen, group_leave, group_lifetimes, group_key_level, recovery_erase, members_remove, members_rights, members_secrets, members_commands, admins_make, admins_take, admins_alone, admins_ask_again, members_keep_copy, command_send, actions_list, actions_set, actions_remove, away_status, away_set, away_server, network_home, process_open, process_answer, process_next, process_close, process_read_invite, computer_paste_receive, computer_keyboard, computer_tv, state_watch, state_get, intent_cancel, host_found, host_lost, host_listen, host_pause, host_resume, host_wait, host_near, host_abilities, host_entered, host_new_device_key, host_sign_digest, host_qr_read, host_card, host_network, host_attest_evidence, host_attest_status, host_attest_verify, host_push_face, host_push_key, host_push_limits, host_push_registration, host_push_send, host_push_renewals, host_push_open, host_push_opening, host_bug_outbox, host_bug_sent, host_release_check, host_release_named, host_release_offer, host_release_held, host_release_store, host_release_get, host_release_wanted, host_admin_confirm, host_admin_register_key may be non-null"
+    require(countNonNull(engine_hello, engine_status, events_subscribe, settings_get, settings_set, engine_bug, engine_bug_answer, engine_bug_report, clip_send, clip_send_media, clip_current, clip_media, clip_button, clip_opened, clip_took, clip_sync, clip_standing, clip_files, clip_files_took, devices_list, devices_view, devices_arrange, devices_display_name, devices_why, group_snapshot, group_notices, group_dismiss, group_root_change_seen, group_leave, group_lifetimes, group_key_level, recovery_erase, members_remove, members_rights, members_secrets, members_commands, admins_make, admins_take, admins_alone, admins_ask_again, members_keep_copy, command_send, actions_list, actions_set, actions_remove, away_status, away_set, away_server, network_home, process_open, process_answer, process_next, process_close, process_read_invite, computer_paste_receive, computer_keyboard, computer_tv, state_watch, state_get, intent_cancel, host_found, host_lost, host_listen, host_pause, host_resume, host_wait, host_near, host_abilities, host_entered, host_new_device_key, host_sign_digest, host_qr_read, host_card, host_network, host_wire_open, host_wire_came, host_wire_took, host_wire_close, host_attest_evidence, host_attest_status, host_attest_verify, host_push, host_request_server, host_request_answer, host_bug_outbox, host_bug_sent, host_release_check, host_release_named, host_release_offer, host_release_held, host_release_store, host_release_get, host_release_wanted, host_admin_confirm, host_admin_register_key) <= 1) {
+      "At most one of engine_hello, engine_status, events_subscribe, settings_get, settings_set, engine_bug, engine_bug_answer, engine_bug_report, clip_send, clip_send_media, clip_current, clip_media, clip_button, clip_opened, clip_took, clip_sync, clip_standing, clip_files, clip_files_took, devices_list, devices_view, devices_arrange, devices_display_name, devices_why, group_snapshot, group_notices, group_dismiss, group_root_change_seen, group_leave, group_lifetimes, group_key_level, recovery_erase, members_remove, members_rights, members_secrets, members_commands, admins_make, admins_take, admins_alone, admins_ask_again, members_keep_copy, command_send, actions_list, actions_set, actions_remove, away_status, away_set, away_server, network_home, process_open, process_answer, process_next, process_close, process_read_invite, computer_paste_receive, computer_keyboard, computer_tv, state_watch, state_get, intent_cancel, host_found, host_lost, host_listen, host_pause, host_resume, host_wait, host_near, host_abilities, host_entered, host_new_device_key, host_sign_digest, host_qr_read, host_card, host_network, host_wire_open, host_wire_came, host_wire_took, host_wire_close, host_attest_evidence, host_attest_status, host_attest_verify, host_push, host_request_server, host_request_answer, host_bug_outbox, host_bug_sent, host_release_check, host_release_named, host_release_offer, host_release_held, host_release_store, host_release_get, host_release_wanted, host_admin_confirm, host_admin_register_key may be non-null"
     }
   }
 
@@ -887,7 +871,6 @@ public class Request(
     if (devices_arrange != other.devices_arrange) return false
     if (devices_display_name != other.devices_display_name) return false
     if (devices_why != other.devices_why) return false
-    if (devices_add_watch != other.devices_add_watch) return false
     if (group_snapshot != other.group_snapshot) return false
     if (group_notices != other.group_notices) return false
     if (group_dismiss != other.group_dismiss) return false
@@ -938,17 +921,16 @@ public class Request(
     if (host_qr_read != other.host_qr_read) return false
     if (host_card != other.host_card) return false
     if (host_network != other.host_network) return false
+    if (host_wire_open != other.host_wire_open) return false
+    if (host_wire_came != other.host_wire_came) return false
+    if (host_wire_took != other.host_wire_took) return false
+    if (host_wire_close != other.host_wire_close) return false
     if (host_attest_evidence != other.host_attest_evidence) return false
     if (host_attest_status != other.host_attest_status) return false
     if (host_attest_verify != other.host_attest_verify) return false
-    if (host_push_face != other.host_push_face) return false
-    if (host_push_key != other.host_push_key) return false
-    if (host_push_limits != other.host_push_limits) return false
-    if (host_push_registration != other.host_push_registration) return false
-    if (host_push_send != other.host_push_send) return false
-    if (host_push_renewals != other.host_push_renewals) return false
-    if (host_push_open != other.host_push_open) return false
-    if (host_push_opening != other.host_push_opening) return false
+    if (host_push != other.host_push) return false
+    if (host_request_server != other.host_request_server) return false
+    if (host_request_answer != other.host_request_answer) return false
     if (host_bug_outbox != other.host_bug_outbox) return false
     if (host_bug_sent != other.host_bug_sent) return false
     if (host_release_check != other.host_release_check) return false
@@ -994,7 +976,6 @@ public class Request(
       result = result * 37 + (devices_arrange?.hashCode() ?: 0)
       result = result * 37 + (devices_display_name?.hashCode() ?: 0)
       result = result * 37 + (devices_why?.hashCode() ?: 0)
-      result = result * 37 + (devices_add_watch?.hashCode() ?: 0)
       result = result * 37 + (group_snapshot?.hashCode() ?: 0)
       result = result * 37 + (group_notices?.hashCode() ?: 0)
       result = result * 37 + (group_dismiss?.hashCode() ?: 0)
@@ -1045,17 +1026,16 @@ public class Request(
       result = result * 37 + (host_qr_read?.hashCode() ?: 0)
       result = result * 37 + (host_card?.hashCode() ?: 0)
       result = result * 37 + (host_network?.hashCode() ?: 0)
+      result = result * 37 + (host_wire_open?.hashCode() ?: 0)
+      result = result * 37 + (host_wire_came?.hashCode() ?: 0)
+      result = result * 37 + (host_wire_took?.hashCode() ?: 0)
+      result = result * 37 + (host_wire_close?.hashCode() ?: 0)
       result = result * 37 + (host_attest_evidence?.hashCode() ?: 0)
       result = result * 37 + (host_attest_status?.hashCode() ?: 0)
       result = result * 37 + (host_attest_verify?.hashCode() ?: 0)
-      result = result * 37 + (host_push_face?.hashCode() ?: 0)
-      result = result * 37 + (host_push_key?.hashCode() ?: 0)
-      result = result * 37 + (host_push_limits?.hashCode() ?: 0)
-      result = result * 37 + (host_push_registration?.hashCode() ?: 0)
-      result = result * 37 + (host_push_send?.hashCode() ?: 0)
-      result = result * 37 + (host_push_renewals?.hashCode() ?: 0)
-      result = result * 37 + (host_push_open?.hashCode() ?: 0)
-      result = result * 37 + (host_push_opening?.hashCode() ?: 0)
+      result = result * 37 + (host_push?.hashCode() ?: 0)
+      result = result * 37 + (host_request_server?.hashCode() ?: 0)
+      result = result * 37 + (host_request_answer?.hashCode() ?: 0)
       result = result * 37 + (host_bug_outbox?.hashCode() ?: 0)
       result = result * 37 + (host_bug_sent?.hashCode() ?: 0)
       result = result * 37 + (host_release_check?.hashCode() ?: 0)
@@ -1101,7 +1081,6 @@ public class Request(
     if (devices_arrange != null) result += """devices_arrange=$devices_arrange"""
     if (devices_display_name != null) result += """devices_display_name=$devices_display_name"""
     if (devices_why != null) result += """devices_why=$devices_why"""
-    if (devices_add_watch != null) result += """devices_add_watch=$devices_add_watch"""
     if (group_snapshot != null) result += """group_snapshot=$group_snapshot"""
     if (group_notices != null) result += """group_notices=$group_notices"""
     if (group_dismiss != null) result += """group_dismiss=$group_dismiss"""
@@ -1152,17 +1131,16 @@ public class Request(
     if (host_qr_read != null) result += """host_qr_read=$host_qr_read"""
     if (host_card != null) result += """host_card=$host_card"""
     if (host_network != null) result += """host_network=$host_network"""
+    if (host_wire_open != null) result += """host_wire_open=$host_wire_open"""
+    if (host_wire_came != null) result += """host_wire_came=$host_wire_came"""
+    if (host_wire_took != null) result += """host_wire_took=$host_wire_took"""
+    if (host_wire_close != null) result += """host_wire_close=$host_wire_close"""
     if (host_attest_evidence != null) result += """host_attest_evidence=$host_attest_evidence"""
     if (host_attest_status != null) result += """host_attest_status=$host_attest_status"""
     if (host_attest_verify != null) result += """host_attest_verify=$host_attest_verify"""
-    if (host_push_face != null) result += """host_push_face=$host_push_face"""
-    if (host_push_key != null) result += """host_push_key=$host_push_key"""
-    if (host_push_limits != null) result += """host_push_limits=$host_push_limits"""
-    if (host_push_registration != null) result += """host_push_registration=$host_push_registration"""
-    if (host_push_send != null) result += """host_push_send=$host_push_send"""
-    if (host_push_renewals != null) result += """host_push_renewals=$host_push_renewals"""
-    if (host_push_open != null) result += """host_push_open=$host_push_open"""
-    if (host_push_opening != null) result += """host_push_opening=$host_push_opening"""
+    if (host_push != null) result += """host_push=$host_push"""
+    if (host_request_server != null) result += """host_request_server=$host_request_server"""
+    if (host_request_answer != null) result += """host_request_answer=$host_request_answer"""
     if (host_bug_outbox != null) result += """host_bug_outbox=$host_bug_outbox"""
     if (host_bug_sent != null) result += """host_bug_sent=$host_bug_sent"""
     if (host_release_check != null) result += """host_release_check=$host_release_check"""
@@ -1205,7 +1183,6 @@ public class Request(
     devices_arrange: DevicesArrange? = this.devices_arrange,
     devices_display_name: DevicesDisplayName? = this.devices_display_name,
     devices_why: DevicesWhy? = this.devices_why,
-    devices_add_watch: DevicesAddWatch? = this.devices_add_watch,
     group_snapshot: GroupSnapshot? = this.group_snapshot,
     group_notices: GroupNotices? = this.group_notices,
     group_dismiss: GroupDismiss? = this.group_dismiss,
@@ -1256,17 +1233,16 @@ public class Request(
     host_qr_read: HostQrRead? = this.host_qr_read,
     host_card: HostCard? = this.host_card,
     host_network: HostNetwork? = this.host_network,
+    host_wire_open: HostWireOpen? = this.host_wire_open,
+    host_wire_came: HostWireCame? = this.host_wire_came,
+    host_wire_took: HostWireTook? = this.host_wire_took,
+    host_wire_close: HostWireClose? = this.host_wire_close,
     host_attest_evidence: HostAttestEvidence? = this.host_attest_evidence,
     host_attest_status: HostAttestStatus? = this.host_attest_status,
     host_attest_verify: HostAttestVerify? = this.host_attest_verify,
-    host_push_face: HostPushFace? = this.host_push_face,
-    host_push_key: HostPushKey? = this.host_push_key,
-    host_push_limits: HostPushLimits? = this.host_push_limits,
-    host_push_registration: HostPushRegistration? = this.host_push_registration,
-    host_push_send: HostPushSend? = this.host_push_send,
-    host_push_renewals: HostPushRenewals? = this.host_push_renewals,
-    host_push_open: HostPushOpen? = this.host_push_open,
-    host_push_opening: HostPushOpening? = this.host_push_opening,
+    host_push: HostPush? = this.host_push,
+    host_request_server: HostRequestServer? = this.host_request_server,
+    host_request_answer: HostRequestAnswer? = this.host_request_answer,
     host_bug_outbox: HostBugOutbox? = this.host_bug_outbox,
     host_bug_sent: HostBugSent? = this.host_bug_sent,
     host_release_check: HostReleaseCheck? = this.host_release_check,
@@ -1279,7 +1255,7 @@ public class Request(
     host_admin_confirm: HostAdminConfirm? = this.host_admin_confirm,
     host_admin_register_key: HostAdminRegisterKey? = this.host_admin_register_key,
     unknownFields: ByteString = this.unknownFields,
-  ): Request = Request(api, id, auth, engine_hello, engine_status, events_subscribe, settings_get, settings_set, engine_bug, engine_bug_answer, engine_bug_report, clip_send, clip_send_media, clip_current, clip_media, clip_button, clip_opened, clip_took, clip_sync, clip_standing, clip_files, clip_files_took, devices_list, devices_view, devices_arrange, devices_display_name, devices_why, devices_add_watch, group_snapshot, group_notices, group_dismiss, group_root_change_seen, group_leave, group_lifetimes, group_key_level, recovery_erase, members_remove, members_rights, members_secrets, members_commands, admins_make, admins_take, admins_alone, admins_ask_again, members_keep_copy, command_send, actions_list, actions_set, actions_remove, away_status, away_set, away_server, network_home, process_open, process_answer, process_next, process_close, process_read_invite, computer_paste_receive, computer_keyboard, computer_tv, state_watch, state_get, intent_cancel, host_found, host_lost, host_listen, host_pause, host_resume, host_wait, host_near, host_abilities, host_entered, host_new_device_key, host_sign_digest, host_qr_read, host_card, host_network, host_attest_evidence, host_attest_status, host_attest_verify, host_push_face, host_push_key, host_push_limits, host_push_registration, host_push_send, host_push_renewals, host_push_open, host_push_opening, host_bug_outbox, host_bug_sent, host_release_check, host_release_named, host_release_offer, host_release_held, host_release_store, host_release_get, host_release_wanted, host_admin_confirm, host_admin_register_key, unknownFields)
+  ): Request = Request(api, id, auth, engine_hello, engine_status, events_subscribe, settings_get, settings_set, engine_bug, engine_bug_answer, engine_bug_report, clip_send, clip_send_media, clip_current, clip_media, clip_button, clip_opened, clip_took, clip_sync, clip_standing, clip_files, clip_files_took, devices_list, devices_view, devices_arrange, devices_display_name, devices_why, group_snapshot, group_notices, group_dismiss, group_root_change_seen, group_leave, group_lifetimes, group_key_level, recovery_erase, members_remove, members_rights, members_secrets, members_commands, admins_make, admins_take, admins_alone, admins_ask_again, members_keep_copy, command_send, actions_list, actions_set, actions_remove, away_status, away_set, away_server, network_home, process_open, process_answer, process_next, process_close, process_read_invite, computer_paste_receive, computer_keyboard, computer_tv, state_watch, state_get, intent_cancel, host_found, host_lost, host_listen, host_pause, host_resume, host_wait, host_near, host_abilities, host_entered, host_new_device_key, host_sign_digest, host_qr_read, host_card, host_network, host_wire_open, host_wire_came, host_wire_took, host_wire_close, host_attest_evidence, host_attest_status, host_attest_verify, host_push, host_request_server, host_request_answer, host_bug_outbox, host_bug_sent, host_release_check, host_release_named, host_release_offer, host_release_held, host_release_store, host_release_get, host_release_wanted, host_admin_confirm, host_admin_register_key, unknownFields)
 
   public companion object {
     @JvmField
@@ -1326,7 +1302,6 @@ public class Request(
         size += DevicesArrange.ADAPTER.encodedSizeWithTag(42, value.devices_arrange)
         size += DevicesDisplayName.ADAPTER.encodedSizeWithTag(44, value.devices_display_name)
         size += DevicesWhy.ADAPTER.encodedSizeWithTag(45, value.devices_why)
-        size += DevicesAddWatch.ADAPTER.encodedSizeWithTag(46, value.devices_add_watch)
         size += GroupSnapshot.ADAPTER.encodedSizeWithTag(60, value.group_snapshot)
         size += GroupNotices.ADAPTER.encodedSizeWithTag(61, value.group_notices)
         size += GroupDismiss.ADAPTER.encodedSizeWithTag(62, value.group_dismiss)
@@ -1377,17 +1352,16 @@ public class Request(
         size += HostQrRead.ADAPTER.encodedSizeWithTag(212, value.host_qr_read)
         size += HostCard.ADAPTER.encodedSizeWithTag(213, value.host_card)
         size += HostNetwork.ADAPTER.encodedSizeWithTag(215, value.host_network)
+        size += HostWireOpen.ADAPTER.encodedSizeWithTag(216, value.host_wire_open)
+        size += HostWireCame.ADAPTER.encodedSizeWithTag(217, value.host_wire_came)
+        size += HostWireTook.ADAPTER.encodedSizeWithTag(218, value.host_wire_took)
+        size += HostWireClose.ADAPTER.encodedSizeWithTag(219, value.host_wire_close)
         size += HostAttestEvidence.ADAPTER.encodedSizeWithTag(220, value.host_attest_evidence)
         size += HostAttestStatus.ADAPTER.encodedSizeWithTag(221, value.host_attest_status)
         size += HostAttestVerify.ADAPTER.encodedSizeWithTag(222, value.host_attest_verify)
-        size += HostPushFace.ADAPTER.encodedSizeWithTag(230, value.host_push_face)
-        size += HostPushKey.ADAPTER.encodedSizeWithTag(231, value.host_push_key)
-        size += HostPushLimits.ADAPTER.encodedSizeWithTag(232, value.host_push_limits)
-        size += HostPushRegistration.ADAPTER.encodedSizeWithTag(233, value.host_push_registration)
-        size += HostPushSend.ADAPTER.encodedSizeWithTag(234, value.host_push_send)
-        size += HostPushRenewals.ADAPTER.encodedSizeWithTag(235, value.host_push_renewals)
-        size += HostPushOpen.ADAPTER.encodedSizeWithTag(236, value.host_push_open)
-        size += HostPushOpening.ADAPTER.encodedSizeWithTag(237, value.host_push_opening)
+        size += HostPush.ADAPTER.encodedSizeWithTag(230, value.host_push)
+        size += HostRequestServer.ADAPTER.encodedSizeWithTag(231, value.host_request_server)
+        size += HostRequestAnswer.ADAPTER.encodedSizeWithTag(232, value.host_request_answer)
         size += HostBugOutbox.ADAPTER.encodedSizeWithTag(240, value.host_bug_outbox)
         size += HostBugSent.ADAPTER.encodedSizeWithTag(241, value.host_bug_sent)
         size += HostReleaseCheck.ADAPTER.encodedSizeWithTag(250, value.host_release_check)
@@ -1436,7 +1410,6 @@ public class Request(
         DevicesArrange.ADAPTER.encodeWithTag(writer, 42, value.devices_arrange)
         DevicesDisplayName.ADAPTER.encodeWithTag(writer, 44, value.devices_display_name)
         DevicesWhy.ADAPTER.encodeWithTag(writer, 45, value.devices_why)
-        DevicesAddWatch.ADAPTER.encodeWithTag(writer, 46, value.devices_add_watch)
         GroupSnapshot.ADAPTER.encodeWithTag(writer, 60, value.group_snapshot)
         GroupNotices.ADAPTER.encodeWithTag(writer, 61, value.group_notices)
         GroupDismiss.ADAPTER.encodeWithTag(writer, 62, value.group_dismiss)
@@ -1487,17 +1460,16 @@ public class Request(
         HostQrRead.ADAPTER.encodeWithTag(writer, 212, value.host_qr_read)
         HostCard.ADAPTER.encodeWithTag(writer, 213, value.host_card)
         HostNetwork.ADAPTER.encodeWithTag(writer, 215, value.host_network)
+        HostWireOpen.ADAPTER.encodeWithTag(writer, 216, value.host_wire_open)
+        HostWireCame.ADAPTER.encodeWithTag(writer, 217, value.host_wire_came)
+        HostWireTook.ADAPTER.encodeWithTag(writer, 218, value.host_wire_took)
+        HostWireClose.ADAPTER.encodeWithTag(writer, 219, value.host_wire_close)
         HostAttestEvidence.ADAPTER.encodeWithTag(writer, 220, value.host_attest_evidence)
         HostAttestStatus.ADAPTER.encodeWithTag(writer, 221, value.host_attest_status)
         HostAttestVerify.ADAPTER.encodeWithTag(writer, 222, value.host_attest_verify)
-        HostPushFace.ADAPTER.encodeWithTag(writer, 230, value.host_push_face)
-        HostPushKey.ADAPTER.encodeWithTag(writer, 231, value.host_push_key)
-        HostPushLimits.ADAPTER.encodeWithTag(writer, 232, value.host_push_limits)
-        HostPushRegistration.ADAPTER.encodeWithTag(writer, 233, value.host_push_registration)
-        HostPushSend.ADAPTER.encodeWithTag(writer, 234, value.host_push_send)
-        HostPushRenewals.ADAPTER.encodeWithTag(writer, 235, value.host_push_renewals)
-        HostPushOpen.ADAPTER.encodeWithTag(writer, 236, value.host_push_open)
-        HostPushOpening.ADAPTER.encodeWithTag(writer, 237, value.host_push_opening)
+        HostPush.ADAPTER.encodeWithTag(writer, 230, value.host_push)
+        HostRequestServer.ADAPTER.encodeWithTag(writer, 231, value.host_request_server)
+        HostRequestAnswer.ADAPTER.encodeWithTag(writer, 232, value.host_request_answer)
         HostBugOutbox.ADAPTER.encodeWithTag(writer, 240, value.host_bug_outbox)
         HostBugSent.ADAPTER.encodeWithTag(writer, 241, value.host_bug_sent)
         HostReleaseCheck.ADAPTER.encodeWithTag(writer, 250, value.host_release_check)
@@ -1525,17 +1497,16 @@ public class Request(
         HostReleaseCheck.ADAPTER.encodeWithTag(writer, 250, value.host_release_check)
         HostBugSent.ADAPTER.encodeWithTag(writer, 241, value.host_bug_sent)
         HostBugOutbox.ADAPTER.encodeWithTag(writer, 240, value.host_bug_outbox)
-        HostPushOpening.ADAPTER.encodeWithTag(writer, 237, value.host_push_opening)
-        HostPushOpen.ADAPTER.encodeWithTag(writer, 236, value.host_push_open)
-        HostPushRenewals.ADAPTER.encodeWithTag(writer, 235, value.host_push_renewals)
-        HostPushSend.ADAPTER.encodeWithTag(writer, 234, value.host_push_send)
-        HostPushRegistration.ADAPTER.encodeWithTag(writer, 233, value.host_push_registration)
-        HostPushLimits.ADAPTER.encodeWithTag(writer, 232, value.host_push_limits)
-        HostPushKey.ADAPTER.encodeWithTag(writer, 231, value.host_push_key)
-        HostPushFace.ADAPTER.encodeWithTag(writer, 230, value.host_push_face)
+        HostRequestAnswer.ADAPTER.encodeWithTag(writer, 232, value.host_request_answer)
+        HostRequestServer.ADAPTER.encodeWithTag(writer, 231, value.host_request_server)
+        HostPush.ADAPTER.encodeWithTag(writer, 230, value.host_push)
         HostAttestVerify.ADAPTER.encodeWithTag(writer, 222, value.host_attest_verify)
         HostAttestStatus.ADAPTER.encodeWithTag(writer, 221, value.host_attest_status)
         HostAttestEvidence.ADAPTER.encodeWithTag(writer, 220, value.host_attest_evidence)
+        HostWireClose.ADAPTER.encodeWithTag(writer, 219, value.host_wire_close)
+        HostWireTook.ADAPTER.encodeWithTag(writer, 218, value.host_wire_took)
+        HostWireCame.ADAPTER.encodeWithTag(writer, 217, value.host_wire_came)
+        HostWireOpen.ADAPTER.encodeWithTag(writer, 216, value.host_wire_open)
         HostNetwork.ADAPTER.encodeWithTag(writer, 215, value.host_network)
         HostCard.ADAPTER.encodeWithTag(writer, 213, value.host_card)
         HostQrRead.ADAPTER.encodeWithTag(writer, 212, value.host_qr_read)
@@ -1586,7 +1557,6 @@ public class Request(
         GroupDismiss.ADAPTER.encodeWithTag(writer, 62, value.group_dismiss)
         GroupNotices.ADAPTER.encodeWithTag(writer, 61, value.group_notices)
         GroupSnapshot.ADAPTER.encodeWithTag(writer, 60, value.group_snapshot)
-        DevicesAddWatch.ADAPTER.encodeWithTag(writer, 46, value.devices_add_watch)
         DevicesWhy.ADAPTER.encodeWithTag(writer, 45, value.devices_why)
         DevicesDisplayName.ADAPTER.encodeWithTag(writer, 44, value.devices_display_name)
         DevicesArrange.ADAPTER.encodeWithTag(writer, 42, value.devices_arrange)
@@ -1650,7 +1620,6 @@ public class Request(
         var devices_arrange: DevicesArrange? = null
         var devices_display_name: DevicesDisplayName? = null
         var devices_why: DevicesWhy? = null
-        var devices_add_watch: DevicesAddWatch? = null
         var group_snapshot: GroupSnapshot? = null
         var group_notices: GroupNotices? = null
         var group_dismiss: GroupDismiss? = null
@@ -1701,17 +1670,16 @@ public class Request(
         var host_qr_read: HostQrRead? = null
         var host_card: HostCard? = null
         var host_network: HostNetwork? = null
+        var host_wire_open: HostWireOpen? = null
+        var host_wire_came: HostWireCame? = null
+        var host_wire_took: HostWireTook? = null
+        var host_wire_close: HostWireClose? = null
         var host_attest_evidence: HostAttestEvidence? = null
         var host_attest_status: HostAttestStatus? = null
         var host_attest_verify: HostAttestVerify? = null
-        var host_push_face: HostPushFace? = null
-        var host_push_key: HostPushKey? = null
-        var host_push_limits: HostPushLimits? = null
-        var host_push_registration: HostPushRegistration? = null
-        var host_push_send: HostPushSend? = null
-        var host_push_renewals: HostPushRenewals? = null
-        var host_push_open: HostPushOpen? = null
-        var host_push_opening: HostPushOpening? = null
+        var host_push: HostPush? = null
+        var host_request_server: HostRequestServer? = null
+        var host_request_answer: HostRequestAnswer? = null
         var host_bug_outbox: HostBugOutbox? = null
         var host_bug_sent: HostBugSent? = null
         var host_release_check: HostReleaseCheck? = null
@@ -1927,14 +1895,6 @@ public class Request(
               }
               devices_why = decodeMessageOrMerge(DevicesWhy.ADAPTER, reader, devices_why)
               op_tag = 45
-            }
-
-            46 -> run {
-              if (op_tag != 46) {
-                devices_add_watch = null
-              }
-              devices_add_watch = decodeMessageOrMerge(DevicesAddWatch.ADAPTER, reader, devices_add_watch)
-              op_tag = 46
             }
 
             60 -> run {
@@ -2337,6 +2297,38 @@ public class Request(
               op_tag = 215
             }
 
+            216 -> run {
+              if (op_tag != 216) {
+                host_wire_open = null
+              }
+              host_wire_open = decodeMessageOrMerge(HostWireOpen.ADAPTER, reader, host_wire_open)
+              op_tag = 216
+            }
+
+            217 -> run {
+              if (op_tag != 217) {
+                host_wire_came = null
+              }
+              host_wire_came = decodeMessageOrMerge(HostWireCame.ADAPTER, reader, host_wire_came)
+              op_tag = 217
+            }
+
+            218 -> run {
+              if (op_tag != 218) {
+                host_wire_took = null
+              }
+              host_wire_took = decodeMessageOrMerge(HostWireTook.ADAPTER, reader, host_wire_took)
+              op_tag = 218
+            }
+
+            219 -> run {
+              if (op_tag != 219) {
+                host_wire_close = null
+              }
+              host_wire_close = decodeMessageOrMerge(HostWireClose.ADAPTER, reader, host_wire_close)
+              op_tag = 219
+            }
+
             220 -> run {
               if (op_tag != 220) {
                 host_attest_evidence = null
@@ -2363,66 +2355,26 @@ public class Request(
 
             230 -> run {
               if (op_tag != 230) {
-                host_push_face = null
+                host_push = null
               }
-              host_push_face = decodeMessageOrMerge(HostPushFace.ADAPTER, reader, host_push_face)
+              host_push = decodeMessageOrMerge(HostPush.ADAPTER, reader, host_push)
               op_tag = 230
             }
 
             231 -> run {
               if (op_tag != 231) {
-                host_push_key = null
+                host_request_server = null
               }
-              host_push_key = decodeMessageOrMerge(HostPushKey.ADAPTER, reader, host_push_key)
+              host_request_server = decodeMessageOrMerge(HostRequestServer.ADAPTER, reader, host_request_server)
               op_tag = 231
             }
 
             232 -> run {
               if (op_tag != 232) {
-                host_push_limits = null
+                host_request_answer = null
               }
-              host_push_limits = decodeMessageOrMerge(HostPushLimits.ADAPTER, reader, host_push_limits)
+              host_request_answer = decodeMessageOrMerge(HostRequestAnswer.ADAPTER, reader, host_request_answer)
               op_tag = 232
-            }
-
-            233 -> run {
-              if (op_tag != 233) {
-                host_push_registration = null
-              }
-              host_push_registration = decodeMessageOrMerge(HostPushRegistration.ADAPTER, reader, host_push_registration)
-              op_tag = 233
-            }
-
-            234 -> run {
-              if (op_tag != 234) {
-                host_push_send = null
-              }
-              host_push_send = decodeMessageOrMerge(HostPushSend.ADAPTER, reader, host_push_send)
-              op_tag = 234
-            }
-
-            235 -> run {
-              if (op_tag != 235) {
-                host_push_renewals = null
-              }
-              host_push_renewals = decodeMessageOrMerge(HostPushRenewals.ADAPTER, reader, host_push_renewals)
-              op_tag = 235
-            }
-
-            236 -> run {
-              if (op_tag != 236) {
-                host_push_open = null
-              }
-              host_push_open = decodeMessageOrMerge(HostPushOpen.ADAPTER, reader, host_push_open)
-              op_tag = 236
-            }
-
-            237 -> run {
-              if (op_tag != 237) {
-                host_push_opening = null
-              }
-              host_push_opening = decodeMessageOrMerge(HostPushOpening.ADAPTER, reader, host_push_opening)
-              op_tag = 237
             }
 
             240 -> run {
@@ -2544,7 +2496,6 @@ public class Request(
           devices_arrange = if (op_tag == 42) devices_arrange else null,
           devices_display_name = if (op_tag == 44) devices_display_name else null,
           devices_why = if (op_tag == 45) devices_why else null,
-          devices_add_watch = if (op_tag == 46) devices_add_watch else null,
           group_snapshot = if (op_tag == 60) group_snapshot else null,
           group_notices = if (op_tag == 61) group_notices else null,
           group_dismiss = if (op_tag == 62) group_dismiss else null,
@@ -2595,17 +2546,16 @@ public class Request(
           host_qr_read = if (op_tag == 212) host_qr_read else null,
           host_card = if (op_tag == 213) host_card else null,
           host_network = if (op_tag == 215) host_network else null,
+          host_wire_open = if (op_tag == 216) host_wire_open else null,
+          host_wire_came = if (op_tag == 217) host_wire_came else null,
+          host_wire_took = if (op_tag == 218) host_wire_took else null,
+          host_wire_close = if (op_tag == 219) host_wire_close else null,
           host_attest_evidence = if (op_tag == 220) host_attest_evidence else null,
           host_attest_status = if (op_tag == 221) host_attest_status else null,
           host_attest_verify = if (op_tag == 222) host_attest_verify else null,
-          host_push_face = if (op_tag == 230) host_push_face else null,
-          host_push_key = if (op_tag == 231) host_push_key else null,
-          host_push_limits = if (op_tag == 232) host_push_limits else null,
-          host_push_registration = if (op_tag == 233) host_push_registration else null,
-          host_push_send = if (op_tag == 234) host_push_send else null,
-          host_push_renewals = if (op_tag == 235) host_push_renewals else null,
-          host_push_open = if (op_tag == 236) host_push_open else null,
-          host_push_opening = if (op_tag == 237) host_push_opening else null,
+          host_push = if (op_tag == 230) host_push else null,
+          host_request_server = if (op_tag == 231) host_request_server else null,
+          host_request_answer = if (op_tag == 232) host_request_answer else null,
           host_bug_outbox = if (op_tag == 240) host_bug_outbox else null,
           host_bug_sent = if (op_tag == 241) host_bug_sent else null,
           host_release_check = if (op_tag == 250) host_release_check else null,
@@ -2646,7 +2596,6 @@ public class Request(
         devices_arrange = value.devices_arrange?.let(DevicesArrange.ADAPTER::redact),
         devices_display_name = value.devices_display_name?.let(DevicesDisplayName.ADAPTER::redact),
         devices_why = value.devices_why?.let(DevicesWhy.ADAPTER::redact),
-        devices_add_watch = value.devices_add_watch?.let(DevicesAddWatch.ADAPTER::redact),
         group_snapshot = value.group_snapshot?.let(GroupSnapshot.ADAPTER::redact),
         group_notices = value.group_notices?.let(GroupNotices.ADAPTER::redact),
         group_dismiss = value.group_dismiss?.let(GroupDismiss.ADAPTER::redact),
@@ -2697,17 +2646,16 @@ public class Request(
         host_qr_read = value.host_qr_read?.let(HostQrRead.ADAPTER::redact),
         host_card = value.host_card?.let(HostCard.ADAPTER::redact),
         host_network = value.host_network?.let(HostNetwork.ADAPTER::redact),
+        host_wire_open = value.host_wire_open?.let(HostWireOpen.ADAPTER::redact),
+        host_wire_came = value.host_wire_came?.let(HostWireCame.ADAPTER::redact),
+        host_wire_took = value.host_wire_took?.let(HostWireTook.ADAPTER::redact),
+        host_wire_close = value.host_wire_close?.let(HostWireClose.ADAPTER::redact),
         host_attest_evidence = value.host_attest_evidence?.let(HostAttestEvidence.ADAPTER::redact),
         host_attest_status = value.host_attest_status?.let(HostAttestStatus.ADAPTER::redact),
         host_attest_verify = value.host_attest_verify?.let(HostAttestVerify.ADAPTER::redact),
-        host_push_face = value.host_push_face?.let(HostPushFace.ADAPTER::redact),
-        host_push_key = value.host_push_key?.let(HostPushKey.ADAPTER::redact),
-        host_push_limits = value.host_push_limits?.let(HostPushLimits.ADAPTER::redact),
-        host_push_registration = value.host_push_registration?.let(HostPushRegistration.ADAPTER::redact),
-        host_push_send = value.host_push_send?.let(HostPushSend.ADAPTER::redact),
-        host_push_renewals = value.host_push_renewals?.let(HostPushRenewals.ADAPTER::redact),
-        host_push_open = value.host_push_open?.let(HostPushOpen.ADAPTER::redact),
-        host_push_opening = value.host_push_opening?.let(HostPushOpening.ADAPTER::redact),
+        host_push = value.host_push?.let(HostPush.ADAPTER::redact),
+        host_request_server = value.host_request_server?.let(HostRequestServer.ADAPTER::redact),
+        host_request_answer = value.host_request_answer?.let(HostRequestAnswer.ADAPTER::redact),
         host_bug_outbox = value.host_bug_outbox?.let(HostBugOutbox.ADAPTER::redact),
         host_bug_sent = value.host_bug_sent?.let(HostBugSent.ADAPTER::redact),
         host_release_check = value.host_release_check?.let(HostReleaseCheck.ADAPTER::redact),

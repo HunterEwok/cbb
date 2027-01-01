@@ -291,6 +291,26 @@ installs and changes it; nothing here does it by itself.
     `-server https://cbb.tools/cbb/1/server` to the monitor's command in `.github/workflows/monitor.yml`. An update is the
     command with `get.sh` again.
 
+12. What wakes the closed phones, [`cbb-wake`](../docs/wake.md), behind this nginx. It comes with cbb's own installer,
+    and takes the keys of the push platforms from `/etc/cbb/push/` (`apns.p8`, `apns-sandbox.p8` and `fcm.json`, which
+    only root reads). In its settings stand the IDs of Apple's team and keys:
+
+    ```sh
+    cbb-wake example | sudo tee /etc/cbb-wake.conf >/dev/null
+    sudoedit /etc/cbb-wake.conf   # the lines of Apple and Google without their #
+    sudo install -m 644 packaging/linux/cbb-wake.service /etc/systemd/system/
+    sudo systemctl daemon-reload && sudo systemctl enable --now cbb-wake
+    journalctl -u cbb-wake -n 3 --no-pager
+    ```
+
+    The log names the ways it has: Apple, AppleSandbox, Google, UnifiedPush. nginx passes `/cbb/wake/1/` on with the
+    `location` of [`deploy/nginx.conf`](deploy/nginx.conf); after `sudo nginx -t && sudo systemctl reload nginx`, from any
+    computer, this prints 400:
+
+    ```sh
+    curl -sS -o /dev/null -w '%{http_code}\n' -X POST https://cbb.tools/cbb/wake/1/wake
+    ```
+
 Each change of the pages is step 6 again.
 
 ## VLESS

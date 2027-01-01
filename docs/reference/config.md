@@ -38,7 +38,7 @@ A variable set in the process environment takes precedence over the same key in 
 | Variable | Read by | Meaning |
 |---|---|---|
 | `CBB_CONTAINER` | Service | Set by the Docker image (`docker`): marks the service as running in a container with file-backed keys, preventing `cbb new` unless `CBB_KEYS_IN_FILE=yes`. |
-| `CBB_DEBUG` | `cbb`, service, tray app | In `cbb`, `1`/`true`/`yes` shows underlying error details and `0`/`false`/`no` hides them (overrides build default; overridden by `-debug`). In the service environment, `1` also logs every step of the bus ([On the bus](../bus.md)). The Mac and tray apps pass `CBB_DEBUG` to `cbb` according to their **Show error details** setting. An engine of the app API reports the same mode in `engine.hello` unless the app gives its own ([the app API](../api.md#errors-and-logs)). |
+| `CBB_DEBUG` | `cbb`, service, tray app | In `cbb`, `1`/`true`/`yes` shows underlying error details and `0`/`false`/`no` hides them (overrides build default; overridden by `-debug`). In the service environment, `1` also logs every step of the bus ([On the bus](../bus.md)). The Mac and tray apps pass `CBB_DEBUG` to `cbb` according to their **Show error details** setting. In `cbb-mailbox` and `cbb-wake` `1` puts the cause of an error into the answer too, and `0` does not. An engine of the app API reports the same mode in `engine.hello` unless the app gives its own ([the app API](../api.md#errors-and-logs)). |
 | `CBB_HOME_CGNAT` | Service, installers | `1` treats `100.64.0.0/10` (carrier-grade NAT range) as part of the local network in the service's checks, firewall rules and outbound network limits (`cgnat.conf` on Linux, Windows Firewall rule). Unset or `0` treats it as external. Managed with `--home-cgnat on\|off` (`-HomeCgnat on\|off` on Windows). |
 | `CBB_INTERFACES` | Service, installers | Comma- or space-separated network interface names (for example `br-lan,br-iot`): the service uses mDNS and takes connections of the group only there. Unset or empty uses all interfaces. Set automatically from UCI zones on OpenWrt. |
 | `CBB_KEYS_IN_FILE` | Service (in a container) | `yes` is the consent that a container (`CBB_CONTAINER` set) creates a group with its keys in files inside its volume. |
@@ -90,6 +90,7 @@ These variables do not affect standard installations. See
 | `CBB_NFC` | `apps/ios/device.sh` | `1` signs local iOS builds with `Nfc.entitlements` for YubiKey NFC support. |
 | `CBB_OS_RELEASE` | Linux `install.sh` | Alternate `/etc/os-release` path for testing (for example simulating `ID=steamos`). |
 | `CBB_PF_CONF` | FreeBSD firewall script | Alternate `pf.conf` path instead of `/etc/pf.conf` for testing. |
+| `CBB_PICTURES` | `ExamplesUITests`, `ScreenPicturesTests` (iPhone, iPad, Mac) | `1` leaves a picture of every step of the shared screens, not only of one that fails. Give it to `xcodebuild` as `TEST_RUNNER_CBB_PICTURES`. |
 | `CBB_PI` | ZX Spectrum Next `drvtest` install tests | Alternate Pi binary path in place of `build/PIBRIDGE`. |
 | `CBB_PUSH_LIVE_ROOTS` | Live test of the push platforms | CA certificate bundle for checking Apple's sandbox APNs server. |
 | `CBB_RELEASE_BUILD` | Release workflow Rust build | `1` causes compilation to fail if any test-only feature (`testhooks`, `fuzzing`) is enabled. |
@@ -98,6 +99,7 @@ These variables do not affect standard installations. See
 | `CBB_RELEASE_ROOTS` | `get.sh`, `get.ps1`, `cbb` (`testhooks` build only) | Alternate release root keys file used with `CBB_RELEASE_DIR`. Ignored by release builds of `cbb`. |
 | `CBB_RELEASE_SIGN_DIR` | unset | Folder of `tools/release-sign`'s sources, whose `se.swift` then runs; unset, the copy built into the program runs. |
 | `CBB_RELEASE_TAG` | `internal/release` tests | Set by release workflows so `TestPinnedRootsComplete` requires both signature halves on every pinned root key. |
+| `CBB_SCREENS_WRITE` | `cbb-screens` tests (`screens/tests/examples.rs`) | Any value writes what the shared logic of the screens asks and shows into its examples (`screens/examples/`) instead of checking them ([The shared screens](../screens.md)). |
 | `CBB_SCREENSHOT_OUT` | Tray window tests | Directory for saving failed screenshot diffs (`cbb-screenshots` in the system temp dir by default). |
 | `CBB_SE_TEST` | macOS tests (`member/src/sekey.rs`, `internal/sekey`) | `1` permits tests to create keys in the Mac Secure Enclave. |
 | `CBB_MOVES_FIRST`, `CBB_MOVES_RUNS` | `cbb-engine` tests | The first number and how many runs of a group that [moves through the engine](../testing.md#the-simulation) (from 1, 3 runs by default). |

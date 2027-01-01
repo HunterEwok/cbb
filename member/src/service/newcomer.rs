@@ -84,7 +84,7 @@ impl Newcomer {
             log: Arc::new(|_: &str| {}),
         };
         let engine = Cpb::open(setup, Box::new(Around(dir.clone())), None);
-        let code = Some(process_open::join::Code::OwnCode(process_open::join::OwnCode {}));
+        let code = Some(process_open::join::Code::OwnCode(process_open::join::OwnCode::default()));
         let kind = Some(process_open::Kind::Join(process_open::Join { code, ..Default::default() }));
         let opened = engine.call(Op::ProcessOpen(api::ProcessOpen { kind, ..Default::default() }));
         let Ok(R::ProcessOpen(p)) = opened else { panic!("{opened:?}") };

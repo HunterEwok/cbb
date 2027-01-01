@@ -25,13 +25,13 @@ func TestTheShareExtensionHoldsNoKeys(t *testing.T) {
 	if got := checkEntitlements(map[string][]byte{share: entitlements()}); len(got) != 0 {
 		t.Errorf("the share extension without a keychain group: %q", got)
 	}
-	push := "apps/ios/NotificationService/NotificationService.entitlements"
-	if got := checkEntitlements(map[string][]byte{push: entitlements("tools.cbb.push", "tools.cbb.shared")}); len(got) != 1 {
-		t.Errorf("the notification extension with the signing keys: %q", got)
+	widgets := "apps/ios/Widgets/Widgets.entitlements"
+	if got := checkEntitlements(map[string][]byte{widgets: entitlements("tools.cbb.push", "tools.cbb.shared")}); len(got) != 2 {
+		t.Errorf("the widgets with the app's keys: %q", got)
 	}
 	app := map[string][]byte{
 		"apps/ios/CBB/CBB.entitlements": entitlements("tools.cbb.shared", "tools.cbb.push"),
-		push:                            entitlements("tools.cbb.push"),
+		widgets:                         entitlements(),
 		"apps/android/x.entitlements":   entitlements("tools.cbb.shared"),
 	}
 	if got := checkEntitlements(app); len(got) != 0 {

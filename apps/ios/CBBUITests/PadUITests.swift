@@ -138,6 +138,22 @@ final class PadUITests: XCTestCase {
             return true
         }
     }
+
+    /// The connection mark says each of its states, in the light and in the
+    /// dark; the reasons open only from a state that has some.
+    func testConnection() throws {
+        for (state, title, explained) in [("good", "Connected", false), ("local", "Local network only", false),
+                                          ("off", "CBB is off", true), ("trouble", "Connection problem", true)] {
+            for appearance in ["light", "dark"] {
+                let app = try launch(language: "en", extra: ["-showcaseConnection", state, "-appearance", appearance])
+                let mark = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", title)).firstMatch
+                XCTAssertTrue(mark.waitForExistence(timeout: 30), "\(state): no mark '\(title)' in \(app.debugDescription)")
+                XCTAssertEqual(app.buttons["why"].exists, explained, "\(state): whether the mark opens the reasons")
+                picture("pad-connection-\(state)-\(appearance)")
+                app.terminate()
+            }
+        }
+    }
 }
 
 extension XCUIKeyboardKey {

@@ -223,7 +223,7 @@ class Engine private constructor(private val handle: Pointer, @Suppress("unused"
         /**
          * An engine of no group, opened on a folder of its own ([dir]), for
          * the operations that need none (docs/api.md, "The engine without a
-         * key"): push keys, registrations and bodies, bug reports, release
+         * key"): bug reports and release
          * files. Code that runs without the app's group, such as the push
          * receiver, opens it.
          */

@@ -103,6 +103,9 @@ fn boxed(mut answer: Vec<u8>) -> Box<[u8]> {
 pub mod guard;
 
 pub mod engine;
+/// The logic of the apps' screens (screens/, docs/screens.md): its C functions
+/// are in this library too.
+pub use cbb_screens::c as screens;
 
 /// The answer of the last panic this library caught, for a function that
 /// could only answer null (docs/core-api.md, "Panics"), given back with
@@ -221,6 +224,41 @@ fn qr_make(text: &[u8]) -> Vec<u8> {
             .map_err(|_| cbb_core::error::Error::msg("the text is not UTF-8"))
             .and_then(answer::modules)
             .map(|modules| Made { modules }),
+    )
+}
+
+/// The digits of a new device in `len` bytes of text at `text`, as a person typed them
+/// in any script that the core reads, for an app that compares them itself (an iPhone
+/// with its watch's): the answer is `{"ok": {"digits": "..."}}`, in ASCII, or an error;
+/// null only when `answer_len` is null or `text` is null with a length.
+///
+/// # Safety
+///
+/// As for [`cbb_qr_make`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn cbb_digits_read(text: *const u8, len: usize, answer_len: *mut usize) -> *mut u8 {
+    if text.is_null() && len != 0 {
+        return core::ptr::null_mut();
+    }
+    let bytes: &[u8] = if len == 0 {
+        &[]
+    } else {
+        // SAFETY: the caller gives len readable bytes at text, not null.
+        unsafe { core::slice::from_raw_parts(text, len) }
+    };
+    to_c(guard::answer(|| digits_read(bytes)), answer_len)
+}
+
+/// What `cbb_digits_read` answers.
+fn digits_read(text: &[u8]) -> Vec<u8> {
+    #[derive(serde::Serialize)]
+    struct Read {
+        digits: String,
+    }
+    let read = core::str::from_utf8(text).ok().and_then(|t| cbb_core::bus::joining::typed(t).ok());
+    let digits = read.and_then(|d| String::from_utf8(d.to_vec()).ok());
+    answer::answer(
+        digits.map(|digits| Read { digits }).ok_or_else(|| cbb_core::error::Error::msg("these are no digits")),
     )
 }
 
@@ -425,6 +463,19 @@ mod tests {
             assert_eq!(got["error"]["message"], "the text is not UTF-8");
             assert!(cbb_qr_make(core::ptr::null(), 1, &mut n).is_null());
             assert!(cbb_qr_make(text.as_ptr(), text.len(), core::ptr::null_mut()).is_null());
+        }
+        // SAFETY: the texts live for each call; n is writable.
+        unsafe {
+            for text in ["4907 2273", "٤٩٠٧-٢٢٧٣", "۴۹۰۷۲۲۷۳", "४९०७ २२७३"] {
+                let got = error(cbb_digits_read(text.as_ptr(), text.len(), &mut n), n);
+                assert_eq!(got["ok"]["digits"], "49072273", "{text}");
+            }
+            for text in [&b""[..], b"cbb://watch?aB3_", &[0xff, 0xfe]] {
+                let got = error(cbb_digits_read(text.as_ptr(), text.len(), &mut n), n);
+                assert_eq!(got["error"]["message"], "these are no digits");
+            }
+            assert!(cbb_digits_read(core::ptr::null(), 1, &mut n).is_null());
+            assert!(cbb_digits_read(b"1".as_ptr(), 1, core::ptr::null_mut()).is_null());
         }
         // SAFETY: p is an answer of n bytes, freed once.
         unsafe {

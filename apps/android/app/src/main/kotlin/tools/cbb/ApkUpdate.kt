@@ -344,6 +344,9 @@ class ApkUpdate(private val context: Context, private val roots: List<Releases.K
             }
         }.getOrNull()
 
+        /** The current keys.json from the project's own server, unchecked. */
+        fun keys(): Releases.File = Releases.File(get(url(MIRROR, KEYS_FILE, null), Releases.MAX_FILE))
+
         private fun open(url: String): HttpURLConnection {
             var u = URL(url)
             repeat(5) {

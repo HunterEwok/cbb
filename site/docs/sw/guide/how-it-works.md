@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: c9f8fb83e865 -->
+<!-- source: 63e74cdc73e9 -->
 # Jinsi inavyofanya kazi
 
 Kwa yeyote anayetaka kuelewa kinachotokea kwa nakala zake na jinsi Connect Beyond Borders inavyounganisha vifaa vyake. Connect Beyond Borders hushiriki ubao mmoja wa kunakili kati ya vifaa vyako mwenyewe bila akaunti na bila wingu linalohifadhi nakala zako.
@@ -39,13 +39,13 @@ Kila kifaa kina jukumu katika kikundi:
 | Jukumu | Vifaa vipi | Kinafanya nini |
 |---|---|---|
 | **Kifaa kikuu** (kinaitwa *root* katika zana za mstari wa amri) | Simu inayounda kikundi, au kompyuta unapoendesha [bila programu](without-app.md) | Hushikilia ufunguo mkuu wa kikundi, huongeza na kuondoa vifaa, huchagua wasimamizi, na kuweka kanuni za kikundi |
-| **Msimamizi** | Simu nyingine au kompyuta iliyochaguliwa na kifaa kikuu | Kompyuta huanza kuongeza kifaa kwa `cbb pair`: hupokea msimbo wa kifaa kipya, nawe [unakithibitisha kwenye kifaa kikuu](without-app.md#3-add-a-second-admin-and-keep-your-recovery-sheet-safe). Hutuma vitendo kama [kubandika kwa mbali](remote-paste.md). Haondoi, habadilishi jina wala haaliki yeyote |
+| **Msimamizi** | Simu nyingine au kompyuta iliyochaguliwa na kifaa kikuu | Huanza kuongeza kifaa: hupokea msimbo wa kifaa kipya, nawe [unakithibitisha kwenye kifaa kikuu](apps.md#add-a-device-on-an-admin). Hutuma vitendo kama [kubandika kwa mbali](remote-paste.md). Haondoi, habadilishi jina wala haaliki yeyote |
 | **Mwanachama** | Kila kompyuta, simu, na kifaa kidogo (kama kipanga njia au Raspberry Pi; tazama [vifaa vidogo](../../member/README.md)) | Husawazisha ubao wa kunakili |
 | **Mwanachama bila root** | Kompyuta ya Linux iliyosakinishwa bila haki za msimamizi (`sudo`) | Husawazisha kama mwanachama yeyote, lakini haiwezi kuwa kifaa kikuu wala msimamizi ([wanachama bila root](#rootless-members)) |
 
 [Seva](#over-the-internet-the-server) ambako vifaa vyako hukutana kupitia intaneti haina jukumu katika kikundi. Si kifaa cha kikundi na haipati nakala zozote.
 
-Apple Watch, saa ya Wear OS, au saa ya HarmonyOS iliyooanishwa hufanya kazi kupitia simu yake kuonyesha vifaa vya kikundi na kuwasha au kuzima usawazishaji kupitia intaneti; tazama [Programu](apps.md).
+Apple Watch, saa ya Wear OS, au saa ya HarmonyOS iliyooanishwa hufanya kazi kupitia simu yake kuonyesha vifaa vya kikundi na kuwasha au kuzima usawazishaji kupitia intaneti; Apple Watch hufanya kazi pia bila iPhone yake. Tazama [Programu](apps.md).
 
 Mahali kifaa kinapohifadhi funguo zake huamua kile mwizi anachoweza kuchukua kifaa kikiibiwa:
 
@@ -120,6 +120,6 @@ Kwa hatua za usanidi, tazama [Kupitia intaneti](over-the-internet.md).
 
 Connect Beyond Borders haitumii akaunti, hifadhi ya wingu, wala telemetria. Usawazishaji kupitia intaneti ukiwa umezimwa, huduma kwenye kompyuta huwasiliana kwenye mtandao wa karibu pekee. Usawazishaji kupitia intaneti ukiwa umewashwa, huduma huwasiliana na mtandao wako wa karibu na seva ya kikundi chako pekee. Programu hutekeleza mpaka huu kwenye kila mfumo, na Linux na Windows pia huutekeleza kwa kanuni za mtandao za mfumo.
 
-Programu ya simu ikiwa imefungwa na arifa zikiwa zimewashwa, vifaa vyako vinaweza kuiamsha simu kwa arifa iliyofungwa inayotumwa kupitia `cbb.tools` na huduma ya arifa ya simu. Ni simu yako pekee inayoweza kufungua arifa hiyo; hakuna huduma yoyote ya arifa kati ya hizo mbili inayoweza kusoma nakala zako.
+Programu ya simu ikiwa imefungwa na arifa zikiwa zimewashwa, kifaa kinachohitaji simu kinaweza kuiamsha, kwa mfano kwa ajili ya faili iliyotumwa kwake. Kinaomba hivyo kwa `cbb.tools` na huduma ya arifa za kusukuma ya simu. Arifa hiyo haina chochote cha nakala zako wala kikundi chako: simu huchukua kinachosubiri kutoka kwa vifaa vyako mwenyewe. Nakala ya kikundi kizima haiamshi simu yoyote.
 
 Kwa orodha kamili ya kile pande nyingine (kama mtandao wako wa Wi-Fi, ukaguzi wa masasisho, na maduka ya programu) zinaweza kuona, soma [Faragha: nani anaona nini](privacy.md). Kwa maelezo kamili ya kiufundi, tazama [Muundo](../design.md) na [Itifaki](../protocol.md).

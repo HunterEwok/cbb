@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: ecca94da4c7e -->
+<!-- source: c3839d337f94 -->
 # Vitendo vya haraka
 
 Kwa yeyote anayetaka kufunga, kulaza, kuwasha upya, kuzima, au kuendesha programu maalum kwenye kompyuta kutoka kwenye simu au kompyuta nyingine katika kikundi.
@@ -95,7 +95,7 @@ sudo cbb action remove backup
 
   **Matokeo:** `cbb` huchapisha kama kitendo kiliendeshwa au kwa nini kifaa lengwa kilikikataa.
 
-- **Kutoka kwenye kifaa kikuu au simu ya msimamizi:**
+- **Kutoka kwenye simu:**
   1. Fungua **CBB** na uguse kompyuta lengwa iliyo mtandaoni kwenye **Mwanzo**.
   2. Chini ya **Vitendo vya haraka**, gusa kitendo unachotaka kuendesha.
   3. Thibitisha kwa uso wako, alama ya kidole, nambari ya siri, au (kwenye Aurora OS) PIN yako ya msimamizi. `reboot` na `shutdown` huomba uthibitisho wa pili.
@@ -117,7 +117,7 @@ sudo cbb action remove backup
   sudo cbb action off -all           # every computer in the group
   ```
 
-- **Kwa mbali kutoka kwenye kifaa kikuu au simu ya msimamizi:** Fungua ukurasa wa kifaa kwenye **Mwanzo** na uguse **Zima vyote**.
+- **Kwa mbali kutoka kwenye simu:** Fungua ukurasa wa kifaa kwenye **Mwanzo** na uguse **Zima vyote**.
 
 **Matokeo:** Kila kitendo cha haraka kwenye kompyuta zilizoathirika huzimwa mara moja. Ni mtumiaji wa kila kompyuta pekee anayeweza kuviwasha tena kwenye kompyuta yenyewe.
 

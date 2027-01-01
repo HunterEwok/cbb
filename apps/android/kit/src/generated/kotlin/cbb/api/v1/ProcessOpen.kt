@@ -356,6 +356,18 @@ public class ProcessOpen(
       schemaIndex = 3,
     )
     public val digits: String = "",
+    /**
+     * The app carries the connection to the device of joiner, a watch that
+     * shows cbb://watch?… (host.wire.open). Without it such a code is
+     * refused (join/watch): nobody else reaches that device.
+     */
+    @field:WireField(
+      tag = 6,
+      adapter = "com.squareup.wire.ProtoAdapter#BOOL",
+      label = WireField.Label.OMIT_IDENTITY,
+      schemaIndex = 4,
+    )
+    public val carries: Boolean = false,
     unknownFields: ByteString = ByteString.EMPTY,
   ) : Message<AddDevice, Nothing>(ADAPTER, unknownFields) {
     /**
@@ -385,6 +397,7 @@ public class ProcessOpen(
       if (addrs != other.addrs) return false
       if (joiner != other.joiner) return false
       if (digits != other.digits) return false
+      if (carries != other.carries) return false
       return true
     }
 
@@ -396,6 +409,7 @@ public class ProcessOpen(
         result = result * 37 + addrs.hashCode()
         result = result * 37 + joiner.hashCode()
         result = result * 37 + digits.hashCode()
+        result = result * 37 + carries.hashCode()
         super.hashCode = result
       }
       return result
@@ -407,6 +421,7 @@ public class ProcessOpen(
       if (addrs.isNotEmpty()) result += """addrs=${sanitize(addrs)}"""
       result += """joiner=${sanitize(joiner)}"""
       result += """digits=${sanitize(digits)}"""
+      result += """carries=$carries"""
       return result.joinToString(prefix = "AddDevice{", separator = ", ", postfix = "}")
     }
 
@@ -415,8 +430,9 @@ public class ProcessOpen(
       addrs: List<String> = this.addrs,
       joiner: String = this.joiner,
       digits: String = this.digits,
+      carries: Boolean = this.carries,
       unknownFields: ByteString = this.unknownFields,
-    ): AddDevice = AddDevice(expires_s, addrs, joiner, digits, unknownFields)
+    ): AddDevice = AddDevice(expires_s, addrs, joiner, digits, carries, unknownFields)
 
     public companion object {
       @JvmField
@@ -440,6 +456,9 @@ public class ProcessOpen(
           if (value.digits != "") {
             size += ProtoAdapter.STRING.encodedSizeWithTag(5, value.digits)
           }
+          if (value.carries != false) {
+            size += ProtoAdapter.BOOL.encodedSizeWithTag(6, value.carries)
+          }
           return size
         }
 
@@ -454,11 +473,17 @@ public class ProcessOpen(
           if (value.digits != "") {
             ProtoAdapter.STRING.encodeWithTag(writer, 5, value.digits)
           }
+          if (value.carries != false) {
+            ProtoAdapter.BOOL.encodeWithTag(writer, 6, value.carries)
+          }
           writer.writeBytes(value.unknownFields)
         }
 
         override fun encode(writer: ReverseProtoWriter, `value`: AddDevice) {
           writer.writeBytes(value.unknownFields)
+          if (value.carries != false) {
+            ProtoAdapter.BOOL.encodeWithTag(writer, 6, value.carries)
+          }
           if (value.digits != "") {
             ProtoAdapter.STRING.encodeWithTag(writer, 5, value.digits)
           }
@@ -476,10 +501,11 @@ public class ProcessOpen(
           val addrs = mutableListOf<String>()
           var joiner: String = ""
           var digits: String = ""
+          var carries: Boolean = false
           val unknownFields = reader.forEachTag { tag ->
             if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
               when (tag) {
-                1 -> {
+                1, 6 -> {
                   reader.readUnknownField(tag)
                   return@forEachTag Unit
                 }
@@ -490,6 +516,7 @@ public class ProcessOpen(
               2 -> addrs.add(ProtoAdapter.STRING.decode(reader))
               4 -> joiner = ProtoAdapter.STRING.decode(reader)
               5 -> digits = ProtoAdapter.STRING.decode(reader)
+              6 -> carries = ProtoAdapter.BOOL.decode(reader)
               else -> reader.readUnknownField(tag)
             }
           }
@@ -498,6 +525,7 @@ public class ProcessOpen(
             addrs = addrs,
             joiner = joiner,
             digits = digits,
+            carries = carries,
             unknownFields = unknownFields
           )
         }
@@ -756,6 +784,18 @@ public class ProcessOpen(
     }
 
     public class OwnCode(
+      /**
+       * The app carries the connection, since this device has no network of
+       * its own: the code names no place (cbb://watch?…), and only the phone
+       * that the app reaches takes it.
+       */
+      @field:WireField(
+        tag = 1,
+        adapter = "com.squareup.wire.ProtoAdapter#BOOL",
+        label = WireField.Label.OMIT_IDENTITY,
+        schemaIndex = 0,
+      )
+      public val carried: Boolean = false,
       unknownFields: ByteString = ByteString.EMPTY,
     ) : Message<OwnCode, Nothing>(ADAPTER, unknownFields) {
       @Deprecated(
@@ -768,14 +808,27 @@ public class ProcessOpen(
         if (other === this) return true
         if (other !is OwnCode) return false
         if (unknownFields != other.unknownFields) return false
+        if (carried != other.carried) return false
         return true
       }
 
-      override fun hashCode(): Int = unknownFields.hashCode()
+      override fun hashCode(): Int {
+        var result = super.hashCode
+        if (result == 0) {
+          result = unknownFields.hashCode()
+          result = result * 37 + carried.hashCode()
+          super.hashCode = result
+        }
+        return result
+      }
 
-      override fun toString(): String = "OwnCode{}"
+      override fun toString(): String {
+        val result = mutableListOf<String>()
+        result += """carried=$carried"""
+        return result.joinToString(prefix = "OwnCode{", separator = ", ", postfix = "}")
+      }
 
-      public fun copy(unknownFields: ByteString = this.unknownFields): OwnCode = OwnCode(unknownFields)
+      public fun copy(carried: Boolean = this.carried, unknownFields: ByteString = this.unknownFields): OwnCode = OwnCode(carried, unknownFields)
 
       public companion object {
         @JvmField
@@ -787,19 +840,46 @@ public class ProcessOpen(
           null,
           "cbb/api/v1/process.proto"
         ) {
-          override fun encodedSize(`value`: OwnCode): Int = value.unknownFields.size
+          override fun encodedSize(`value`: OwnCode): Int {
+            var size = value.unknownFields.size
+            if (value.carried != false) {
+              size += ProtoAdapter.BOOL.encodedSizeWithTag(1, value.carried)
+            }
+            return size
+          }
 
           override fun encode(writer: ProtoWriter, `value`: OwnCode) {
+            if (value.carried != false) {
+              ProtoAdapter.BOOL.encodeWithTag(writer, 1, value.carried)
+            }
             writer.writeBytes(value.unknownFields)
           }
 
           override fun encode(writer: ReverseProtoWriter, `value`: OwnCode) {
             writer.writeBytes(value.unknownFields)
+            if (value.carried != false) {
+              ProtoAdapter.BOOL.encodeWithTag(writer, 1, value.carried)
+            }
           }
 
           override fun decode(reader: ProtoReader): OwnCode {
-            val unknownFields = reader.forEachTag(reader::readUnknownField)
+            var carried: Boolean = false
+            val unknownFields = reader.forEachTag { tag ->
+              if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
+                when (tag) {
+                  1 -> {
+                    reader.readUnknownField(tag)
+                    return@forEachTag Unit
+                  }
+                }
+              }
+              when (tag) {
+                1 -> carried = ProtoAdapter.BOOL.decode(reader)
+                else -> reader.readUnknownField(tag)
+              }
+            }
             return OwnCode(
+              carried = carried,
               unknownFields = unknownFields
             )
           }

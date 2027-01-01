@@ -625,7 +625,7 @@ private fun Modifier.groupDrop(model: AppModel): Modifier {
 @Composable
 internal fun Modifier.pasteDrop(d: LiveGroup.Device): Modifier {
     val model = LocalTileDrop.current ?: return this
-    if (!model.isAdmin || !d.takesPaste) return this
+    if (!d.takesPaste) return this
     val activity = LocalActivity.current
     val scope = rememberCoroutineScope()
     var over by remember { mutableStateOf(false) }
@@ -656,9 +656,9 @@ internal fun Modifier.chosen(d: LiveGroup.Device): Modifier {
     return border(2.dp, LocalPalette.current.accent, RoundedCornerShape(LocalStyle.current.radiusTile)).semantics { selected = true }
 }
 
-/** Whether it takes remote paste: members; the phones take none in 0.6. */
+/** Whether it takes a paste from this phone now, as the engine says. */
 internal val LiveGroup.Device.takesPaste: Boolean
-    get() = !isSelf && role == "member"
+    get() = !isSelf && "paste" in may
 
 /** The widest a part of Settings stands beside the sidebar, for lines a person reads at a glance. */
 private val readableWidth = 640.dp

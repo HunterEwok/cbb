@@ -1089,9 +1089,16 @@ func (w *window) notices(t *testing.T) {
 	}
 }
 
-// anAdmin: a computer that is an admin and not the main device is offered
-// what the service lists and nothing that only the main device does.
+// anAdmin: a computer that is not the main device, an admin or not, is
+// offered what the service lists, to mute another device among it, and
+// nothing that only the main device does.
 func (w *window) anAdmin(t *testing.T) {
+	for _, admin := range []bool{true, false} {
+		w.notTheMainDevice(t, admin)
+	}
+}
+
+func (w *window) notTheMainDevice(t *testing.T, admin bool) {
 	w.t = t
 	w.svc.mu.Lock()
 	devices := w.svc.devices
@@ -1099,6 +1106,9 @@ func (w *window) anAdmin(t *testing.T) {
 	for i := range w.svc.devices {
 		w.svc.devices[i].Root = w.svc.devices[i].ID == "iphone"
 		w.svc.devices[i].Actions = []string{"mute"}
+		if w.svc.devices[i].Self {
+			w.svc.devices[i].Admin, w.svc.devices[i].Actions = admin, nil
+		}
 	}
 	w.svc.mu.Unlock()
 	defer func() {
@@ -1107,13 +1117,13 @@ func (w *window) anAdmin(t *testing.T) {
 		w.svc.mu.Unlock()
 	}()
 	w.open("en")
-	w.wait(`$all("#devices .tile").length === 14`)
+	w.wait(`$all("#devices .tile").length === 14 && $q('.mute-corner[data-mute="tv"]')`)
 	w.eval(`$click('.tile[data-id="tv"]')`, nil)
 	w.wait(`!$q("#detail").hidden && $q('[data-action="mute"]')`)
 	var offered int
 	w.eval(`document.querySelectorAll('[data-action="rename"], [data-action="remove"], [data-action="admin"], [data-action="take-admin"]').length`, &offered)
 	if offered != 0 {
-		t.Errorf("%d changes of the group are offered to an admin", offered)
+		t.Errorf("%d changes of the group are offered, admin %v", offered, admin)
 	}
 	w.eval(`$click("#settings"); true`, nil)
 	w.wait(`$q("#settings-dialog").open && $q("#group-box").hidden`)
@@ -1167,8 +1177,8 @@ func (w *window) switches(t *testing.T) {
 	}
 	w.eval(`$click('.mute-corner[data-mute="self"]')`, nil)
 	w.wait(`$q('.mute-corner[data-mute="self"]').getAttribute("aria-pressed") === "false" && $q("#message").textContent.startsWith("Sync is on here")`)
-	// On another device's tile, held, it asks how long the admin mutes it
-	// for the group, and opens no tile menu.
+	// On another device's tile, held, it asks how long to mute it for the
+	// group, and opens no tile menu.
 	w.eval(`$q('.mute-corner[data-mute="mac"]').dispatchEvent(new MouseEvent("contextmenu", {bubbles: true, cancelable: true})); true`, nil)
 	w.wait(`$q("#mute-dialog").open && !$q("#tile-menu")?.open`)
 	w.eval(`$clickText("#mute-dialog .menu-items button", "For 15 minutes")`, nil)
@@ -1476,17 +1486,28 @@ func newFakeService(t *testing.T) *fakeService {
 	return s
 }
 
-// rootActions is what the service's list lets this computer, the root, do
-// to d (roster::actions in the member), with every device that is no admin
-// having its keys in hardware.
+// rootActions is what the service's list lets this computer, the main
+// device, do to d, with every device that is no admin having its keys in
+// hardware: to mute another one only while it is online.
 func rootActions(d control.Device) []string {
+	mute := "mute"
+	if d.Muted {
+		mute = "unmute"
+	}
 	if d.Self {
-		return []string{"rename", "mute"}
+		if d.Muted {
+			return []string{"rename", mute}
+		}
+		return []string{"rename"}
 	}
+	can := []string{"rename", "remove", "make_admin"}
 	if d.Admin {
-		return []string{"rename", "remove", "mute", "take_admin"}
+		can[2] = "take_admin"
 	}
-	return []string{"rename", "remove", "mute", "make_admin"}
+	if d.Online {
+		can = append(can, mute)
+	}
+	return can
 }
 
 // online counts the devices online, this one with them.

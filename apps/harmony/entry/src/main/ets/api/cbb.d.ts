@@ -320,14 +320,50 @@ export namespace cbb {
 
             interface IClipFilesResult {
                 files?: (cbb.api.v1.IFiles[]|null);
+                moving?: (cbb.api.v1.IFilesMoving[]|null);
             }
 
             class ClipFilesResult implements IClipFilesResult {
                 constructor(properties?: cbb.api.v1.IClipFilesResult);
                 public files: cbb.api.v1.IFiles[];
+                public moving: cbb.api.v1.IFilesMoving[];
                 public static create(properties?: cbb.api.v1.IClipFilesResult): cbb.api.v1.ClipFilesResult;
                 public static encode(message: cbb.api.v1.IClipFilesResult, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ClipFilesResult;
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            interface IFilesMoving {
+                id?: (Uint8Array|null);
+                device?: (cbb.api.v1.IDeviceRef|null);
+                incoming?: (boolean|null);
+                done?: (number|null);
+                total?: (number|null);
+            }
+
+            class FilesMoving implements IFilesMoving {
+                constructor(properties?: cbb.api.v1.IFilesMoving);
+                public id: Uint8Array;
+                public device?: (cbb.api.v1.IDeviceRef|null);
+                public incoming: boolean;
+                public done: number;
+                public total: number;
+                public static create(properties?: cbb.api.v1.IFilesMoving): cbb.api.v1.FilesMoving;
+                public static encode(message: cbb.api.v1.IFilesMoving, writer?: $protobuf.Writer): $protobuf.Writer;
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.FilesMoving;
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            interface IClipFilesMoving {
+                moving?: (cbb.api.v1.IFilesMoving[]|null);
+            }
+
+            class ClipFilesMoving implements IClipFilesMoving {
+                constructor(properties?: cbb.api.v1.IClipFilesMoving);
+                public moving: cbb.api.v1.IFilesMoving[];
+                public static create(properties?: cbb.api.v1.IClipFilesMoving): cbb.api.v1.ClipFilesMoving;
+                public static encode(message: cbb.api.v1.IClipFilesMoving, writer?: $protobuf.Writer): $protobuf.Writer;
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ClipFilesMoving;
                 public static getTypeUrl(typeUrlPrefix?: string): string;
             }
 
@@ -1256,38 +1292,6 @@ export namespace cbb {
                 public static getTypeUrl(typeUrlPrefix?: string): string;
             }
 
-            interface IDevicesAddWatch {
-                key?: (Uint8Array|null);
-                name?: (string|null);
-                os?: (string|null);
-                member?: (Uint8Array|null);
-            }
-
-            class DevicesAddWatch implements IDevicesAddWatch {
-                constructor(properties?: cbb.api.v1.IDevicesAddWatch);
-                public key: Uint8Array;
-                public name: string;
-                public os: string;
-                public member: Uint8Array;
-                public static create(properties?: cbb.api.v1.IDevicesAddWatch): cbb.api.v1.DevicesAddWatch;
-                public static encode(message: cbb.api.v1.IDevicesAddWatch, writer?: $protobuf.Writer): $protobuf.Writer;
-                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.DevicesAddWatch;
-                public static getTypeUrl(typeUrlPrefix?: string): string;
-            }
-
-            interface IDevicesAddWatchResult {
-                device?: (cbb.api.v1.IDeviceRef|null);
-            }
-
-            class DevicesAddWatchResult implements IDevicesAddWatchResult {
-                constructor(properties?: cbb.api.v1.IDevicesAddWatchResult);
-                public device?: (cbb.api.v1.IDeviceRef|null);
-                public static create(properties?: cbb.api.v1.IDevicesAddWatchResult): cbb.api.v1.DevicesAddWatchResult;
-                public static encode(message: cbb.api.v1.IDevicesAddWatchResult, writer?: $protobuf.Writer): $protobuf.Writer;
-                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.DevicesAddWatchResult;
-                public static getTypeUrl(typeUrlPrefix?: string): string;
-            }
-
             interface IEngineHello {
                 app?: (string|null);
                 appVersion?: (string|null);
@@ -1641,7 +1645,6 @@ export namespace cbb {
                 devicesArrange?: (cbb.api.v1.IDevicesArrange|null);
                 devicesDisplayName?: (cbb.api.v1.IDevicesDisplayName|null);
                 devicesWhy?: (cbb.api.v1.IDevicesWhy|null);
-                devicesAddWatch?: (cbb.api.v1.IDevicesAddWatch|null);
                 groupSnapshot?: (cbb.api.v1.IGroupSnapshot|null);
                 groupNotices?: (cbb.api.v1.IGroupNotices|null);
                 groupDismiss?: (cbb.api.v1.IGroupDismiss|null);
@@ -1692,17 +1695,16 @@ export namespace cbb {
                 hostQrRead?: (cbb.api.v1.IHostQrRead|null);
                 hostCard?: (cbb.api.v1.IHostCard|null);
                 hostNetwork?: (cbb.api.v1.IHostNetwork|null);
+                hostWireOpen?: (cbb.api.v1.IHostWireOpen|null);
+                hostWireCame?: (cbb.api.v1.IHostWireCame|null);
+                hostWireTook?: (cbb.api.v1.IHostWireTook|null);
+                hostWireClose?: (cbb.api.v1.IHostWireClose|null);
                 hostAttestEvidence?: (cbb.api.v1.IHostAttestEvidence|null);
                 hostAttestStatus?: (cbb.api.v1.IHostAttestStatus|null);
                 hostAttestVerify?: (cbb.api.v1.IHostAttestVerify|null);
-                hostPushFace?: (cbb.api.v1.IHostPushFace|null);
-                hostPushKey?: (cbb.api.v1.IHostPushKey|null);
-                hostPushLimits?: (cbb.api.v1.IHostPushLimits|null);
-                hostPushRegistration?: (cbb.api.v1.IHostPushRegistration|null);
-                hostPushSend?: (cbb.api.v1.IHostPushSend|null);
-                hostPushRenewals?: (cbb.api.v1.IHostPushRenewals|null);
-                hostPushOpen?: (cbb.api.v1.IHostPushOpen|null);
-                hostPushOpening?: (cbb.api.v1.IHostPushOpening|null);
+                hostPush?: (cbb.api.v1.IHostPush|null);
+                hostRequestServer?: (cbb.api.v1.IHostRequestServer|null);
+                hostRequestAnswer?: (cbb.api.v1.IHostRequestAnswer|null);
                 hostBugOutbox?: (cbb.api.v1.IHostBugOutbox|null);
                 hostBugSent?: (cbb.api.v1.IHostBugSent|null);
                 hostReleaseCheck?: (cbb.api.v1.IHostReleaseCheck|null);
@@ -1745,7 +1747,6 @@ export namespace cbb {
                 public devicesArrange?: (cbb.api.v1.IDevicesArrange|null);
                 public devicesDisplayName?: (cbb.api.v1.IDevicesDisplayName|null);
                 public devicesWhy?: (cbb.api.v1.IDevicesWhy|null);
-                public devicesAddWatch?: (cbb.api.v1.IDevicesAddWatch|null);
                 public groupSnapshot?: (cbb.api.v1.IGroupSnapshot|null);
                 public groupNotices?: (cbb.api.v1.IGroupNotices|null);
                 public groupDismiss?: (cbb.api.v1.IGroupDismiss|null);
@@ -1796,17 +1797,16 @@ export namespace cbb {
                 public hostQrRead?: (cbb.api.v1.IHostQrRead|null);
                 public hostCard?: (cbb.api.v1.IHostCard|null);
                 public hostNetwork?: (cbb.api.v1.IHostNetwork|null);
+                public hostWireOpen?: (cbb.api.v1.IHostWireOpen|null);
+                public hostWireCame?: (cbb.api.v1.IHostWireCame|null);
+                public hostWireTook?: (cbb.api.v1.IHostWireTook|null);
+                public hostWireClose?: (cbb.api.v1.IHostWireClose|null);
                 public hostAttestEvidence?: (cbb.api.v1.IHostAttestEvidence|null);
                 public hostAttestStatus?: (cbb.api.v1.IHostAttestStatus|null);
                 public hostAttestVerify?: (cbb.api.v1.IHostAttestVerify|null);
-                public hostPushFace?: (cbb.api.v1.IHostPushFace|null);
-                public hostPushKey?: (cbb.api.v1.IHostPushKey|null);
-                public hostPushLimits?: (cbb.api.v1.IHostPushLimits|null);
-                public hostPushRegistration?: (cbb.api.v1.IHostPushRegistration|null);
-                public hostPushSend?: (cbb.api.v1.IHostPushSend|null);
-                public hostPushRenewals?: (cbb.api.v1.IHostPushRenewals|null);
-                public hostPushOpen?: (cbb.api.v1.IHostPushOpen|null);
-                public hostPushOpening?: (cbb.api.v1.IHostPushOpening|null);
+                public hostPush?: (cbb.api.v1.IHostPush|null);
+                public hostRequestServer?: (cbb.api.v1.IHostRequestServer|null);
+                public hostRequestAnswer?: (cbb.api.v1.IHostRequestAnswer|null);
                 public hostBugOutbox?: (cbb.api.v1.IHostBugOutbox|null);
                 public hostBugSent?: (cbb.api.v1.IHostBugSent|null);
                 public hostReleaseCheck?: (cbb.api.v1.IHostReleaseCheck|null);
@@ -1818,7 +1818,7 @@ export namespace cbb {
                 public hostReleaseWanted?: (cbb.api.v1.IHostReleaseWanted|null);
                 public hostAdminConfirm?: (cbb.api.v1.IHostAdminConfirm|null);
                 public hostAdminRegisterKey?: (cbb.api.v1.IHostAdminRegisterKey|null);
-                public op?: ("engineHello"|"engineStatus"|"eventsSubscribe"|"settingsGet"|"settingsSet"|"engineBug"|"engineBugAnswer"|"engineBugReport"|"clipSend"|"clipSendMedia"|"clipCurrent"|"clipMedia"|"clipButton"|"clipOpened"|"clipTook"|"clipSync"|"clipStanding"|"clipFiles"|"clipFilesTook"|"devicesList"|"devicesView"|"devicesArrange"|"devicesDisplayName"|"devicesWhy"|"devicesAddWatch"|"groupSnapshot"|"groupNotices"|"groupDismiss"|"groupRootChangeSeen"|"groupLeave"|"groupLifetimes"|"groupKeyLevel"|"recoveryErase"|"membersRemove"|"membersRights"|"membersSecrets"|"membersCommands"|"adminsMake"|"adminsTake"|"adminsAlone"|"adminsAskAgain"|"membersKeepCopy"|"commandSend"|"actionsList"|"actionsSet"|"actionsRemove"|"awayStatus"|"awaySet"|"awayServer"|"networkHome"|"processOpen"|"processAnswer"|"processNext"|"processClose"|"processReadInvite"|"computerPasteReceive"|"computerKeyboard"|"computerTv"|"stateWatch"|"stateGet"|"intentCancel"|"hostFound"|"hostLost"|"hostListen"|"hostPause"|"hostResume"|"hostWait"|"hostNear"|"hostAbilities"|"hostEntered"|"hostNewDeviceKey"|"hostSignDigest"|"hostQrRead"|"hostCard"|"hostNetwork"|"hostAttestEvidence"|"hostAttestStatus"|"hostAttestVerify"|"hostPushFace"|"hostPushKey"|"hostPushLimits"|"hostPushRegistration"|"hostPushSend"|"hostPushRenewals"|"hostPushOpen"|"hostPushOpening"|"hostBugOutbox"|"hostBugSent"|"hostReleaseCheck"|"hostReleaseNamed"|"hostReleaseOffer"|"hostReleaseHeld"|"hostReleaseStore"|"hostReleaseGet"|"hostReleaseWanted"|"hostAdminConfirm"|"hostAdminRegisterKey");
+                public op?: ("engineHello"|"engineStatus"|"eventsSubscribe"|"settingsGet"|"settingsSet"|"engineBug"|"engineBugAnswer"|"engineBugReport"|"clipSend"|"clipSendMedia"|"clipCurrent"|"clipMedia"|"clipButton"|"clipOpened"|"clipTook"|"clipSync"|"clipStanding"|"clipFiles"|"clipFilesTook"|"devicesList"|"devicesView"|"devicesArrange"|"devicesDisplayName"|"devicesWhy"|"groupSnapshot"|"groupNotices"|"groupDismiss"|"groupRootChangeSeen"|"groupLeave"|"groupLifetimes"|"groupKeyLevel"|"recoveryErase"|"membersRemove"|"membersRights"|"membersSecrets"|"membersCommands"|"adminsMake"|"adminsTake"|"adminsAlone"|"adminsAskAgain"|"membersKeepCopy"|"commandSend"|"actionsList"|"actionsSet"|"actionsRemove"|"awayStatus"|"awaySet"|"awayServer"|"networkHome"|"processOpen"|"processAnswer"|"processNext"|"processClose"|"processReadInvite"|"computerPasteReceive"|"computerKeyboard"|"computerTv"|"stateWatch"|"stateGet"|"intentCancel"|"hostFound"|"hostLost"|"hostListen"|"hostPause"|"hostResume"|"hostWait"|"hostNear"|"hostAbilities"|"hostEntered"|"hostNewDeviceKey"|"hostSignDigest"|"hostQrRead"|"hostCard"|"hostNetwork"|"hostWireOpen"|"hostWireCame"|"hostWireTook"|"hostWireClose"|"hostAttestEvidence"|"hostAttestStatus"|"hostAttestVerify"|"hostPush"|"hostRequestServer"|"hostRequestAnswer"|"hostBugOutbox"|"hostBugSent"|"hostReleaseCheck"|"hostReleaseNamed"|"hostReleaseOffer"|"hostReleaseHeld"|"hostReleaseStore"|"hostReleaseGet"|"hostReleaseWanted"|"hostAdminConfirm"|"hostAdminRegisterKey");
                 public static create(properties?: cbb.api.v1.IRequest): cbb.api.v1.Request;
                 public static encode(message: cbb.api.v1.IRequest, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.Request;
@@ -1855,7 +1855,6 @@ export namespace cbb {
                 devicesView?: (cbb.api.v1.IDevicesViewResult|null);
                 devicesDisplayName?: (cbb.api.v1.IDevicesDisplayNameResult|null);
                 devicesWhy?: (cbb.api.v1.IDevicesWhyResult|null);
-                devicesAddWatch?: (cbb.api.v1.IDevicesAddWatchResult|null);
                 groupSnapshot?: (cbb.api.v1.IGroupSnapshotResult|null);
                 groupNotices?: (cbb.api.v1.IGroupNoticesResult|null);
                 groupLifetimes?: (cbb.api.v1.IGroupLifetimesResult|null);
@@ -1886,13 +1885,6 @@ export namespace cbb {
                 hostCard?: (cbb.api.v1.IHostCardResult|null);
                 hostAttestStatus?: (cbb.api.v1.IHostAttestStatusResult|null);
                 hostAttestVerify?: (cbb.api.v1.IHostAttestVerifyResult|null);
-                hostPushFace?: (cbb.api.v1.IHostPushFaceResult|null);
-                hostPushKey?: (cbb.api.v1.IHostPushKeyResult|null);
-                hostPushLimits?: (cbb.api.v1.IHostPushLimitsResult|null);
-                hostPushRegistration?: (cbb.api.v1.IHostPushRegistrationResult|null);
-                hostPushRenewals?: (cbb.api.v1.IHostPushRenewalsResult|null);
-                hostPushOpen?: (cbb.api.v1.IHostPushOpenResult|null);
-                hostPushOpening?: (cbb.api.v1.IHostPushOpeningResult|null);
                 hostBugOutbox?: (cbb.api.v1.IHostBugOutboxResult|null);
                 hostReleaseCheck?: (cbb.api.v1.IHostReleaseCheckResult|null);
                 hostReleaseNamed?: (cbb.api.v1.IHostReleaseNamedResult|null);
@@ -1921,7 +1913,6 @@ export namespace cbb {
                 public devicesView?: (cbb.api.v1.IDevicesViewResult|null);
                 public devicesDisplayName?: (cbb.api.v1.IDevicesDisplayNameResult|null);
                 public devicesWhy?: (cbb.api.v1.IDevicesWhyResult|null);
-                public devicesAddWatch?: (cbb.api.v1.IDevicesAddWatchResult|null);
                 public groupSnapshot?: (cbb.api.v1.IGroupSnapshotResult|null);
                 public groupNotices?: (cbb.api.v1.IGroupNoticesResult|null);
                 public groupLifetimes?: (cbb.api.v1.IGroupLifetimesResult|null);
@@ -1952,20 +1943,13 @@ export namespace cbb {
                 public hostCard?: (cbb.api.v1.IHostCardResult|null);
                 public hostAttestStatus?: (cbb.api.v1.IHostAttestStatusResult|null);
                 public hostAttestVerify?: (cbb.api.v1.IHostAttestVerifyResult|null);
-                public hostPushFace?: (cbb.api.v1.IHostPushFaceResult|null);
-                public hostPushKey?: (cbb.api.v1.IHostPushKeyResult|null);
-                public hostPushLimits?: (cbb.api.v1.IHostPushLimitsResult|null);
-                public hostPushRegistration?: (cbb.api.v1.IHostPushRegistrationResult|null);
-                public hostPushRenewals?: (cbb.api.v1.IHostPushRenewalsResult|null);
-                public hostPushOpen?: (cbb.api.v1.IHostPushOpenResult|null);
-                public hostPushOpening?: (cbb.api.v1.IHostPushOpeningResult|null);
                 public hostBugOutbox?: (cbb.api.v1.IHostBugOutboxResult|null);
                 public hostReleaseCheck?: (cbb.api.v1.IHostReleaseCheckResult|null);
                 public hostReleaseNamed?: (cbb.api.v1.IHostReleaseNamedResult|null);
                 public hostReleaseHeld?: (cbb.api.v1.IHostReleaseHeldResult|null);
                 public hostReleaseWanted?: (cbb.api.v1.IHostReleaseWantedResult|null);
                 public hostAdminConfirm?: (cbb.api.v1.IHostAdminConfirmResult|null);
-                public result?: ("error"|"done"|"engineHello"|"engineStatus"|"settings"|"engineBug"|"clipSend"|"clipSendMedia"|"clipCurrent"|"clipMedia"|"clipButton"|"standing"|"clipFiles"|"devicesList"|"devicesView"|"devicesDisplayName"|"devicesWhy"|"devicesAddWatch"|"groupSnapshot"|"groupNotices"|"groupLifetimes"|"groupKeyLevel"|"groupLeave"|"recoveryErase"|"membersRemove"|"membersRights"|"adminsMake"|"adminsTake"|"adminsAlone"|"adminsAskAgain"|"membersKeepCopy"|"actionsList"|"away"|"processOpen"|"processState"|"processReadInvite"|"computerPasteReceive"|"computerKeyboard"|"computerTv"|"state"|"hostListen"|"hostWait"|"hostNewDeviceKey"|"hostSignDigest"|"hostQrRead"|"hostCard"|"hostAttestStatus"|"hostAttestVerify"|"hostPushFace"|"hostPushKey"|"hostPushLimits"|"hostPushRegistration"|"hostPushRenewals"|"hostPushOpen"|"hostPushOpening"|"hostBugOutbox"|"hostReleaseCheck"|"hostReleaseNamed"|"hostReleaseHeld"|"hostReleaseWanted"|"hostAdminConfirm");
+                public result?: ("error"|"done"|"engineHello"|"engineStatus"|"settings"|"engineBug"|"clipSend"|"clipSendMedia"|"clipCurrent"|"clipMedia"|"clipButton"|"standing"|"clipFiles"|"devicesList"|"devicesView"|"devicesDisplayName"|"devicesWhy"|"groupSnapshot"|"groupNotices"|"groupLifetimes"|"groupKeyLevel"|"groupLeave"|"recoveryErase"|"membersRemove"|"membersRights"|"adminsMake"|"adminsTake"|"adminsAlone"|"adminsAskAgain"|"membersKeepCopy"|"actionsList"|"away"|"processOpen"|"processState"|"processReadInvite"|"computerPasteReceive"|"computerKeyboard"|"computerTv"|"state"|"hostListen"|"hostWait"|"hostNewDeviceKey"|"hostSignDigest"|"hostQrRead"|"hostCard"|"hostAttestStatus"|"hostAttestVerify"|"hostBugOutbox"|"hostReleaseCheck"|"hostReleaseNamed"|"hostReleaseHeld"|"hostReleaseWanted"|"hostAdminConfirm");
                 public static create(properties?: cbb.api.v1.IResponse): cbb.api.v1.Response;
                 public static encode(message: cbb.api.v1.IResponse, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.Response;
@@ -1976,6 +1960,7 @@ export namespace cbb {
                 clipArrived?: (cbb.api.v1.ICopy|null);
                 clipStanding?: (cbb.api.v1.IStanding|null);
                 clipFilesArrived?: (cbb.api.v1.IFiles|null);
+                clipFilesMoving?: (cbb.api.v1.IClipFilesMoving|null);
                 groupChanged?: (cbb.api.v1.IGroupSnapshotResult|null);
                 groupNotice?: (cbb.api.v1.INotice|null);
                 groupRootChanged?: (cbb.api.v1.Event.IRootChanged|null);
@@ -1983,6 +1968,8 @@ export namespace cbb {
                 groupJoinRequest?: (cbb.api.v1.Event.IJoinRequest|null);
                 process?: (cbb.api.v1.IProcessState|null);
                 stateChanged?: (cbb.api.v1.IAppState|null);
+                hostWire?: (cbb.api.v1.IHostWire|null);
+                hostRequest?: (cbb.api.v1.IHostRequest|null);
                 engineLog?: (string|null);
                 engineBug?: (cbb.api.v1.IError|null);
             }
@@ -1992,6 +1979,7 @@ export namespace cbb {
                 public clipArrived?: (cbb.api.v1.ICopy|null);
                 public clipStanding?: (cbb.api.v1.IStanding|null);
                 public clipFilesArrived?: (cbb.api.v1.IFiles|null);
+                public clipFilesMoving?: (cbb.api.v1.IClipFilesMoving|null);
                 public groupChanged?: (cbb.api.v1.IGroupSnapshotResult|null);
                 public groupNotice?: (cbb.api.v1.INotice|null);
                 public groupRootChanged?: (cbb.api.v1.Event.IRootChanged|null);
@@ -1999,9 +1987,11 @@ export namespace cbb {
                 public groupJoinRequest?: (cbb.api.v1.Event.IJoinRequest|null);
                 public process?: (cbb.api.v1.IProcessState|null);
                 public stateChanged?: (cbb.api.v1.IAppState|null);
+                public hostWire?: (cbb.api.v1.IHostWire|null);
+                public hostRequest?: (cbb.api.v1.IHostRequest|null);
                 public engineLog?: (string|null);
                 public engineBug?: (cbb.api.v1.IError|null);
-                public event?: ("clipArrived"|"clipStanding"|"clipFilesArrived"|"groupChanged"|"groupNotice"|"groupRootChanged"|"groupHalted"|"groupJoinRequest"|"process"|"stateChanged"|"engineLog"|"engineBug");
+                public event?: ("clipArrived"|"clipStanding"|"clipFilesArrived"|"clipFilesMoving"|"groupChanged"|"groupNotice"|"groupRootChanged"|"groupHalted"|"groupJoinRequest"|"process"|"stateChanged"|"hostWire"|"hostRequest"|"engineLog"|"engineBug");
                 public static create(properties?: cbb.api.v1.IEvent): cbb.api.v1.Event;
                 public static encode(message: cbb.api.v1.IEvent, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.Event;
@@ -2633,6 +2623,221 @@ export namespace cbb {
                 public static getTypeUrl(typeUrlPrefix?: string): string;
             }
 
+            interface IHostWireOpen {
+                wire?: (string|null);
+                dials?: (cbb.api.v1.HostWireOpen.Dials|null);
+            }
+
+            class HostWireOpen implements IHostWireOpen {
+                constructor(properties?: cbb.api.v1.IHostWireOpen);
+                public wire: string;
+                public dials: cbb.api.v1.HostWireOpen.Dials;
+                public static create(properties?: cbb.api.v1.IHostWireOpen): cbb.api.v1.HostWireOpen;
+                public static encode(message: cbb.api.v1.IHostWireOpen, writer?: $protobuf.Writer): $protobuf.Writer;
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostWireOpen;
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            namespace HostWireOpen {
+
+                enum Dials {
+                    DIALS_NO = 0,
+                    DIALS_GROUP = 1,
+                    DIALS_NEW = 2
+                }
+            }
+
+            interface IHostWireCame {
+                wire?: (string|null);
+                bytes?: (Uint8Array|null);
+            }
+
+            class HostWireCame implements IHostWireCame {
+                constructor(properties?: cbb.api.v1.IHostWireCame);
+                public wire: string;
+                public bytes: Uint8Array;
+                public static create(properties?: cbb.api.v1.IHostWireCame): cbb.api.v1.HostWireCame;
+                public static encode(message: cbb.api.v1.IHostWireCame, writer?: $protobuf.Writer): $protobuf.Writer;
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostWireCame;
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            interface IHostWireTook {
+                wire?: (string|null);
+            }
+
+            class HostWireTook implements IHostWireTook {
+                constructor(properties?: cbb.api.v1.IHostWireTook);
+                public wire: string;
+                public static create(properties?: cbb.api.v1.IHostWireTook): cbb.api.v1.HostWireTook;
+                public static encode(message: cbb.api.v1.IHostWireTook, writer?: $protobuf.Writer): $protobuf.Writer;
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostWireTook;
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            interface IHostWireClose {
+                wire?: (string|null);
+            }
+
+            class HostWireClose implements IHostWireClose {
+                constructor(properties?: cbb.api.v1.IHostWireClose);
+                public wire: string;
+                public static create(properties?: cbb.api.v1.IHostWireClose): cbb.api.v1.HostWireClose;
+                public static encode(message: cbb.api.v1.IHostWireClose, writer?: $protobuf.Writer): $protobuf.Writer;
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostWireClose;
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            interface IHostWire {
+                wire?: (string|null);
+                bytes?: (Uint8Array|null);
+                over?: (boolean|null);
+            }
+
+            class HostWire implements IHostWire {
+                constructor(properties?: cbb.api.v1.IHostWire);
+                public wire: string;
+                public bytes?: (Uint8Array|null);
+                public over?: (boolean|null);
+                public says?: ("bytes"|"over");
+                public static create(properties?: cbb.api.v1.IHostWire): cbb.api.v1.HostWire;
+                public static encode(message: cbb.api.v1.IHostWire, writer?: $protobuf.Writer): $protobuf.Writer;
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostWire;
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            interface IHostRequest {
+                request?: (number|null);
+                send?: (cbb.api.v1.HostRequest.ISend|null);
+                over?: (boolean|null);
+            }
+
+            class HostRequest implements IHostRequest {
+                constructor(properties?: cbb.api.v1.IHostRequest);
+                public request: number;
+                public send?: (cbb.api.v1.HostRequest.ISend|null);
+                public over?: (boolean|null);
+                public does?: ("send"|"over");
+                public static create(properties?: cbb.api.v1.IHostRequest): cbb.api.v1.HostRequest;
+                public static encode(message: cbb.api.v1.IHostRequest, writer?: $protobuf.Writer): $protobuf.Writer;
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostRequest;
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            namespace HostRequest {
+
+                interface ISend {
+                    url?: (string|null);
+                    method?: (string|null);
+                    fields?: (cbb.api.v1.HostRequest.IField[]|null);
+                    body?: (Uint8Array|null);
+                }
+
+                class Send implements ISend {
+                    constructor(properties?: cbb.api.v1.HostRequest.ISend);
+                    public url: string;
+                    public method: string;
+                    public fields: cbb.api.v1.HostRequest.IField[];
+                    public body: Uint8Array;
+                    public static create(properties?: cbb.api.v1.HostRequest.ISend): cbb.api.v1.HostRequest.Send;
+                    public static encode(message: cbb.api.v1.HostRequest.ISend, writer?: $protobuf.Writer): $protobuf.Writer;
+                    public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostRequest.Send;
+                    public static getTypeUrl(typeUrlPrefix?: string): string;
+                }
+
+                interface IField {
+                    name?: (string|null);
+                    value?: (string|null);
+                }
+
+                class Field implements IField {
+                    constructor(properties?: cbb.api.v1.HostRequest.IField);
+                    public name: string;
+                    public value: string;
+                    public static create(properties?: cbb.api.v1.HostRequest.IField): cbb.api.v1.HostRequest.Field;
+                    public static encode(message: cbb.api.v1.HostRequest.IField, writer?: $protobuf.Writer): $protobuf.Writer;
+                    public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostRequest.Field;
+                    public static getTypeUrl(typeUrlPrefix?: string): string;
+                }
+            }
+
+            interface IHostRequestServer {
+                request?: (number|null);
+                certificates?: (Uint8Array[]|null);
+            }
+
+            class HostRequestServer implements IHostRequestServer {
+                constructor(properties?: cbb.api.v1.IHostRequestServer);
+                public request: number;
+                public certificates: Uint8Array[];
+                public static create(properties?: cbb.api.v1.IHostRequestServer): cbb.api.v1.HostRequestServer;
+                public static encode(message: cbb.api.v1.IHostRequestServer, writer?: $protobuf.Writer): $protobuf.Writer;
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostRequestServer;
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            interface IHostRequestAnswer {
+                request?: (number|null);
+                sent?: (boolean|null);
+                head?: (cbb.api.v1.HostRequestAnswer.IHead|null);
+                bytes?: (Uint8Array|null);
+                end?: (cbb.api.v1.HostRequestAnswer.IEnd|null);
+            }
+
+            class HostRequestAnswer implements IHostRequestAnswer {
+                constructor(properties?: cbb.api.v1.IHostRequestAnswer);
+                public request: number;
+                public sent?: (boolean|null);
+                public head?: (cbb.api.v1.HostRequestAnswer.IHead|null);
+                public bytes?: (Uint8Array|null);
+                public end?: (cbb.api.v1.HostRequestAnswer.IEnd|null);
+                public says?: ("sent"|"head"|"bytes"|"end");
+                public static create(properties?: cbb.api.v1.IHostRequestAnswer): cbb.api.v1.HostRequestAnswer;
+                public static encode(message: cbb.api.v1.IHostRequestAnswer, writer?: $protobuf.Writer): $protobuf.Writer;
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostRequestAnswer;
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            namespace HostRequestAnswer {
+
+                interface IHead {
+                    status?: (number|null);
+                    retryAfter?: (string|null);
+                }
+
+                class Head implements IHead {
+                    constructor(properties?: cbb.api.v1.HostRequestAnswer.IHead);
+                    public status: number;
+                    public retryAfter: string;
+                    public static create(properties?: cbb.api.v1.HostRequestAnswer.IHead): cbb.api.v1.HostRequestAnswer.Head;
+                    public static encode(message: cbb.api.v1.HostRequestAnswer.IHead, writer?: $protobuf.Writer): $protobuf.Writer;
+                    public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostRequestAnswer.Head;
+                    public static getTypeUrl(typeUrlPrefix?: string): string;
+                }
+
+                interface IEnd {
+                    why?: (cbb.api.v1.HostRequestAnswer.Why|null);
+                    details?: (string|null);
+                }
+
+                class End implements IEnd {
+                    constructor(properties?: cbb.api.v1.HostRequestAnswer.IEnd);
+                    public why: cbb.api.v1.HostRequestAnswer.Why;
+                    public details: string;
+                    public static create(properties?: cbb.api.v1.HostRequestAnswer.IEnd): cbb.api.v1.HostRequestAnswer.End;
+                    public static encode(message: cbb.api.v1.HostRequestAnswer.IEnd, writer?: $protobuf.Writer): $protobuf.Writer;
+                    public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostRequestAnswer.End;
+                    public static getTypeUrl(typeUrlPrefix?: string): string;
+                }
+
+                enum Why {
+                    WHY_DONE = 0,
+                    WHY_UNREACHABLE = 1,
+                    WHY_CUT = 2,
+                    WHY_SYSTEM = 3
+                }
+            }
+
             interface IHostWait {
                 timeoutMs?: (number|null);
             }
@@ -2884,127 +3089,27 @@ export namespace cbb {
                 public static getTypeUrl(typeUrlPrefix?: string): string;
             }
 
-            interface IHostPushFace {
+            interface IHostPush {
+                apple?: (Uint8Array|null);
+                appleSandbox?: (Uint8Array|null);
+                google?: (string|null);
+                unifiedpush?: (cbb.api.v1.HostPush.IUnifiedPush|null);
             }
 
-            class HostPushFace implements IHostPushFace {
-                constructor(properties?: cbb.api.v1.IHostPushFace);
-                public static create(properties?: cbb.api.v1.IHostPushFace): cbb.api.v1.HostPushFace;
-                public static encode(message: cbb.api.v1.IHostPushFace, writer?: $protobuf.Writer): $protobuf.Writer;
-                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostPushFace;
+            class HostPush implements IHostPush {
+                constructor(properties?: cbb.api.v1.IHostPush);
+                public apple?: (Uint8Array|null);
+                public appleSandbox?: (Uint8Array|null);
+                public google?: (string|null);
+                public unifiedpush?: (cbb.api.v1.HostPush.IUnifiedPush|null);
+                public token?: ("apple"|"appleSandbox"|"google"|"unifiedpush");
+                public static create(properties?: cbb.api.v1.IHostPush): cbb.api.v1.HostPush;
+                public static encode(message: cbb.api.v1.IHostPush, writer?: $protobuf.Writer): $protobuf.Writer;
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostPush;
                 public static getTypeUrl(typeUrlPrefix?: string): string;
             }
 
-            interface IHostPushFaceResult {
-                face?: (Uint8Array|null);
-            }
-
-            class HostPushFaceResult implements IHostPushFaceResult {
-                constructor(properties?: cbb.api.v1.IHostPushFaceResult);
-                public face: Uint8Array;
-                public static create(properties?: cbb.api.v1.IHostPushFaceResult): cbb.api.v1.HostPushFaceResult;
-                public static encode(message: cbb.api.v1.IHostPushFaceResult, writer?: $protobuf.Writer): $protobuf.Writer;
-                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostPushFaceResult;
-                public static getTypeUrl(typeUrlPrefix?: string): string;
-            }
-
-            interface IHostPushKey {
-            }
-
-            class HostPushKey implements IHostPushKey {
-                constructor(properties?: cbb.api.v1.IHostPushKey);
-                public static create(properties?: cbb.api.v1.IHostPushKey): cbb.api.v1.HostPushKey;
-                public static encode(message: cbb.api.v1.IHostPushKey, writer?: $protobuf.Writer): $protobuf.Writer;
-                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostPushKey;
-                public static getTypeUrl(typeUrlPrefix?: string): string;
-            }
-
-            interface IHostPushKeyResult {
-                key?: (Uint8Array|null);
-                sendKey?: (Uint8Array|null);
-                slot?: (Uint8Array|null);
-            }
-
-            class HostPushKeyResult implements IHostPushKeyResult {
-                constructor(properties?: cbb.api.v1.IHostPushKeyResult);
-                public key: Uint8Array;
-                public sendKey: Uint8Array;
-                public slot: Uint8Array;
-                public static create(properties?: cbb.api.v1.IHostPushKeyResult): cbb.api.v1.HostPushKeyResult;
-                public static encode(message: cbb.api.v1.IHostPushKeyResult, writer?: $protobuf.Writer): $protobuf.Writer;
-                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostPushKeyResult;
-                public static getTypeUrl(typeUrlPrefix?: string): string;
-            }
-
-            interface IHostPushLimits {
-                env?: (number|null);
-            }
-
-            class HostPushLimits implements IHostPushLimits {
-                constructor(properties?: cbb.api.v1.IHostPushLimits);
-                public env: number;
-                public static create(properties?: cbb.api.v1.IHostPushLimits): cbb.api.v1.HostPushLimits;
-                public static encode(message: cbb.api.v1.IHostPushLimits, writer?: $protobuf.Writer): $protobuf.Writer;
-                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostPushLimits;
-                public static getTypeUrl(typeUrlPrefix?: string): string;
-            }
-
-            interface IHostPushLimitsResult {
-                known?: (boolean|null);
-                body?: (number|null);
-                token?: (number|null);
-                kinds?: (number|null);
-            }
-
-            class HostPushLimitsResult implements IHostPushLimitsResult {
-                constructor(properties?: cbb.api.v1.IHostPushLimitsResult);
-                public known: boolean;
-                public body: number;
-                public token: number;
-                public kinds: number;
-                public static create(properties?: cbb.api.v1.IHostPushLimitsResult): cbb.api.v1.HostPushLimitsResult;
-                public static encode(message: cbb.api.v1.IHostPushLimitsResult, writer?: $protobuf.Writer): $protobuf.Writer;
-                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostPushLimitsResult;
-                public static getTypeUrl(typeUrlPrefix?: string): string;
-            }
-
-            interface IHostPushRegistration {
-                nowMs?: (number|null);
-                highestSeq?: (number|null);
-                restart?: (boolean|null);
-                kinds?: (number|null);
-                env?: (number|null);
-                key?: (Uint8Array|null);
-                sendKey?: (Uint8Array|null);
-                slot?: (Uint8Array|null);
-                face?: (Uint8Array|null);
-                challenge?: (Uint8Array|null);
-                token?: (Uint8Array|null);
-                unifiedpush?: (cbb.api.v1.HostPushRegistration.IUnifiedPush|null);
-            }
-
-            class HostPushRegistration implements IHostPushRegistration {
-                constructor(properties?: cbb.api.v1.IHostPushRegistration);
-                public nowMs: number;
-                public highestSeq: number;
-                public restart: boolean;
-                public kinds: number;
-                public env: number;
-                public key: Uint8Array;
-                public sendKey: Uint8Array;
-                public slot: Uint8Array;
-                public face: Uint8Array;
-                public challenge: Uint8Array;
-                public token?: (Uint8Array|null);
-                public unifiedpush?: (cbb.api.v1.HostPushRegistration.IUnifiedPush|null);
-                public target?: ("token"|"unifiedpush");
-                public static create(properties?: cbb.api.v1.IHostPushRegistration): cbb.api.v1.HostPushRegistration;
-                public static encode(message: cbb.api.v1.IHostPushRegistration, writer?: $protobuf.Writer): $protobuf.Writer;
-                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostPushRegistration;
-                public static getTypeUrl(typeUrlPrefix?: string): string;
-            }
-
-            namespace HostPushRegistration {
+            namespace HostPush {
 
                 interface IUnifiedPush {
                     url?: (string|null);
@@ -3013,280 +3118,13 @@ export namespace cbb {
                 }
 
                 class UnifiedPush implements IUnifiedPush {
-                    constructor(properties?: cbb.api.v1.HostPushRegistration.IUnifiedPush);
+                    constructor(properties?: cbb.api.v1.HostPush.IUnifiedPush);
                     public url: string;
                     public p256dh: Uint8Array;
                     public auth: Uint8Array;
-                    public static create(properties?: cbb.api.v1.HostPushRegistration.IUnifiedPush): cbb.api.v1.HostPushRegistration.UnifiedPush;
-                    public static encode(message: cbb.api.v1.HostPushRegistration.IUnifiedPush, writer?: $protobuf.Writer): $protobuf.Writer;
-                    public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostPushRegistration.UnifiedPush;
-                    public static getTypeUrl(typeUrlPrefix?: string): string;
-                }
-            }
-
-            interface IHostPushRegistrationResult {
-                frame?: (Uint8Array|null);
-                seq?: (number|null);
-                highest?: (number|null);
-                keyHint?: (Uint8Array|null);
-            }
-
-            class HostPushRegistrationResult implements IHostPushRegistrationResult {
-                constructor(properties?: cbb.api.v1.IHostPushRegistrationResult);
-                public frame: Uint8Array;
-                public seq: number;
-                public highest: number;
-                public keyHint: Uint8Array;
-                public static create(properties?: cbb.api.v1.IHostPushRegistrationResult): cbb.api.v1.HostPushRegistrationResult;
-                public static encode(message: cbb.api.v1.IHostPushRegistrationResult, writer?: $protobuf.Writer): $protobuf.Writer;
-                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostPushRegistrationResult;
-                public static getTypeUrl(typeUrlPrefix?: string): string;
-            }
-
-            interface IHostPushSend {
-                frame?: (Uint8Array|null);
-            }
-
-            class HostPushSend implements IHostPushSend {
-                constructor(properties?: cbb.api.v1.IHostPushSend);
-                public frame: Uint8Array;
-                public static create(properties?: cbb.api.v1.IHostPushSend): cbb.api.v1.HostPushSend;
-                public static encode(message: cbb.api.v1.IHostPushSend, writer?: $protobuf.Writer): $protobuf.Writer;
-                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostPushSend;
-                public static getTypeUrl(typeUrlPrefix?: string): string;
-            }
-
-            interface IHostPushRenewals {
-            }
-
-            class HostPushRenewals implements IHostPushRenewals {
-                constructor(properties?: cbb.api.v1.IHostPushRenewals);
-                public static create(properties?: cbb.api.v1.IHostPushRenewals): cbb.api.v1.HostPushRenewals;
-                public static encode(message: cbb.api.v1.IHostPushRenewals, writer?: $protobuf.Writer): $protobuf.Writer;
-                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostPushRenewals;
-                public static getTypeUrl(typeUrlPrefix?: string): string;
-            }
-
-            interface IHostPushRenewalsResult {
-                renewals?: (cbb.api.v1.HostPushRenewalsResult.IRenewal[]|null);
-            }
-
-            class HostPushRenewalsResult implements IHostPushRenewalsResult {
-                constructor(properties?: cbb.api.v1.IHostPushRenewalsResult);
-                public renewals: cbb.api.v1.HostPushRenewalsResult.IRenewal[];
-                public static create(properties?: cbb.api.v1.IHostPushRenewalsResult): cbb.api.v1.HostPushRenewalsResult;
-                public static encode(message: cbb.api.v1.IHostPushRenewalsResult, writer?: $protobuf.Writer): $protobuf.Writer;
-                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostPushRenewalsResult;
-                public static getTypeUrl(typeUrlPrefix?: string): string;
-            }
-
-            namespace HostPushRenewalsResult {
-
-                interface IRenewal {
-                    slot?: (Uint8Array|null);
-                    ahead?: (boolean|null);
-                }
-
-                class Renewal implements IRenewal {
-                    constructor(properties?: cbb.api.v1.HostPushRenewalsResult.IRenewal);
-                    public slot: Uint8Array;
-                    public ahead: boolean;
-                    public static create(properties?: cbb.api.v1.HostPushRenewalsResult.IRenewal): cbb.api.v1.HostPushRenewalsResult.Renewal;
-                    public static encode(message: cbb.api.v1.HostPushRenewalsResult.IRenewal, writer?: $protobuf.Writer): $protobuf.Writer;
-                    public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostPushRenewalsResult.Renewal;
-                    public static getTypeUrl(typeUrlPrefix?: string): string;
-                }
-            }
-
-            interface IHostPushOpen {
-                keys?: (cbb.api.v1.HostPushOpen.IKey[]|null);
-                body?: (Uint8Array|null);
-                me?: (Uint8Array|null);
-                origins?: (cbb.api.v1.HostPushOpen.IOrigin[]|null);
-                sealing?: (cbb.api.v1.HostPushOpen.ISealing[]|null);
-                tooOld?: (boolean|null);
-                halted?: (boolean|null);
-                hintsOnly?: (boolean|null);
-                nowMs?: (number|null);
-                windowMs?: (number|null);
-            }
-
-            class HostPushOpen implements IHostPushOpen {
-                constructor(properties?: cbb.api.v1.IHostPushOpen);
-                public keys: cbb.api.v1.HostPushOpen.IKey[];
-                public body: Uint8Array;
-                public me: Uint8Array;
-                public origins: cbb.api.v1.HostPushOpen.IOrigin[];
-                public sealing: cbb.api.v1.HostPushOpen.ISealing[];
-                public tooOld: boolean;
-                public halted: boolean;
-                public hintsOnly: boolean;
-                public nowMs: number;
-                public windowMs: number;
-                public static create(properties?: cbb.api.v1.IHostPushOpen): cbb.api.v1.HostPushOpen;
-                public static encode(message: cbb.api.v1.IHostPushOpen, writer?: $protobuf.Writer): $protobuf.Writer;
-                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostPushOpen;
-                public static getTypeUrl(typeUrlPrefix?: string): string;
-            }
-
-            namespace HostPushOpen {
-
-                interface IKey {
-                    key?: (Uint8Array|null);
-                    seq?: (number|null);
-                }
-
-                class Key implements IKey {
-                    constructor(properties?: cbb.api.v1.HostPushOpen.IKey);
-                    public key: Uint8Array;
-                    public seq: number;
-                    public static create(properties?: cbb.api.v1.HostPushOpen.IKey): cbb.api.v1.HostPushOpen.Key;
-                    public static encode(message: cbb.api.v1.HostPushOpen.IKey, writer?: $protobuf.Writer): $protobuf.Writer;
-                    public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostPushOpen.Key;
-                    public static getTypeUrl(typeUrlPrefix?: string): string;
-                }
-
-                interface IOrigin {
-                    key?: (Uint8Array|null);
-                    rights?: (number|null);
-                }
-
-                class Origin implements IOrigin {
-                    constructor(properties?: cbb.api.v1.HostPushOpen.IOrigin);
-                    public key: Uint8Array;
-                    public rights: number;
-                    public static create(properties?: cbb.api.v1.HostPushOpen.IOrigin): cbb.api.v1.HostPushOpen.Origin;
-                    public static encode(message: cbb.api.v1.HostPushOpen.IOrigin, writer?: $protobuf.Writer): $protobuf.Writer;
-                    public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostPushOpen.Origin;
-                    public static getTypeUrl(typeUrlPrefix?: string): string;
-                }
-
-                interface ISealing {
-                    epoch?: (number|null);
-                    secret?: (Uint8Array|null);
-                }
-
-                class Sealing implements ISealing {
-                    constructor(properties?: cbb.api.v1.HostPushOpen.ISealing);
-                    public epoch: number;
-                    public secret: Uint8Array;
-                    public static create(properties?: cbb.api.v1.HostPushOpen.ISealing): cbb.api.v1.HostPushOpen.Sealing;
-                    public static encode(message: cbb.api.v1.HostPushOpen.ISealing, writer?: $protobuf.Writer): $protobuf.Writer;
-                    public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostPushOpen.Sealing;
-                    public static getTypeUrl(typeUrlPrefix?: string): string;
-                }
-            }
-
-            interface IHostPushOpening {
-            }
-
-            class HostPushOpening implements IHostPushOpening {
-                constructor(properties?: cbb.api.v1.IHostPushOpening);
-                public static create(properties?: cbb.api.v1.IHostPushOpening): cbb.api.v1.HostPushOpening;
-                public static encode(message: cbb.api.v1.IHostPushOpening, writer?: $protobuf.Writer): $protobuf.Writer;
-                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostPushOpening;
-                public static getTypeUrl(typeUrlPrefix?: string): string;
-            }
-
-            interface IHostPushOpeningResult {
-                sealing?: (cbb.api.v1.HostPushOpen.ISealing[]|null);
-                origins?: (cbb.api.v1.HostPushOpen.IOrigin[]|null);
-                windowMs?: (number|null);
-                halted?: (boolean|null);
-                tooOld?: (boolean|null);
-            }
-
-            class HostPushOpeningResult implements IHostPushOpeningResult {
-                constructor(properties?: cbb.api.v1.IHostPushOpeningResult);
-                public sealing: cbb.api.v1.HostPushOpen.ISealing[];
-                public origins: cbb.api.v1.HostPushOpen.IOrigin[];
-                public windowMs: number;
-                public halted: boolean;
-                public tooOld: boolean;
-                public static create(properties?: cbb.api.v1.IHostPushOpeningResult): cbb.api.v1.HostPushOpeningResult;
-                public static encode(message: cbb.api.v1.IHostPushOpeningResult, writer?: $protobuf.Writer): $protobuf.Writer;
-                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostPushOpeningResult;
-                public static getTypeUrl(typeUrlPrefix?: string): string;
-            }
-
-            interface IHostPushOpenResult {
-                keyIndex?: (number|null);
-                copy?: (cbb.api.v1.HostPushOpenResult.IPushCopy|null);
-                waits?: (cbb.api.v1.HostPushOpenResult.IPushWaits|null);
-                event?: (cbb.api.v1.HostPushOpenResult.IPushEvent|null);
-                hint?: (boolean|null);
-            }
-
-            class HostPushOpenResult implements IHostPushOpenResult {
-                constructor(properties?: cbb.api.v1.IHostPushOpenResult);
-                public keyIndex: number;
-                public copy?: (cbb.api.v1.HostPushOpenResult.IPushCopy|null);
-                public waits?: (cbb.api.v1.HostPushOpenResult.IPushWaits|null);
-                public event?: (cbb.api.v1.HostPushOpenResult.IPushEvent|null);
-                public hint?: (boolean|null);
-                public kind?: ("copy"|"waits"|"event"|"hint");
-                public static create(properties?: cbb.api.v1.IHostPushOpenResult): cbb.api.v1.HostPushOpenResult;
-                public static encode(message: cbb.api.v1.IHostPushOpenResult, writer?: $protobuf.Writer): $protobuf.Writer;
-                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostPushOpenResult;
-                public static getTypeUrl(typeUrlPrefix?: string): string;
-            }
-
-            namespace HostPushOpenResult {
-
-                interface IPushCopy {
-                    id?: (Uint8Array|null);
-                    origin?: (Uint8Array|null);
-                    type?: (string|null);
-                    secret?: (boolean|null);
-                    ttlMs?: (number|null);
-                    text?: (string|null);
-                }
-
-                class PushCopy implements IPushCopy {
-                    constructor(properties?: cbb.api.v1.HostPushOpenResult.IPushCopy);
-                    public id: Uint8Array;
-                    public origin: Uint8Array;
-                    public type: string;
-                    public secret: boolean;
-                    public ttlMs: number;
-                    public text: string;
-                    public static create(properties?: cbb.api.v1.HostPushOpenResult.IPushCopy): cbb.api.v1.HostPushOpenResult.PushCopy;
-                    public static encode(message: cbb.api.v1.HostPushOpenResult.IPushCopy, writer?: $protobuf.Writer): $protobuf.Writer;
-                    public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostPushOpenResult.PushCopy;
-                    public static getTypeUrl(typeUrlPrefix?: string): string;
-                }
-
-                interface IPushWaits {
-                    id?: (Uint8Array|null);
-                    origin?: (Uint8Array|null);
-                }
-
-                class PushWaits implements IPushWaits {
-                    constructor(properties?: cbb.api.v1.HostPushOpenResult.IPushWaits);
-                    public id: Uint8Array;
-                    public origin: Uint8Array;
-                    public static create(properties?: cbb.api.v1.HostPushOpenResult.IPushWaits): cbb.api.v1.HostPushOpenResult.PushWaits;
-                    public static encode(message: cbb.api.v1.HostPushOpenResult.IPushWaits, writer?: $protobuf.Writer): $protobuf.Writer;
-                    public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostPushOpenResult.PushWaits;
-                    public static getTypeUrl(typeUrlPrefix?: string): string;
-                }
-
-                interface IPushEvent {
-                    id?: (Uint8Array|null);
-                    event?: (number|null);
-                    device?: (Uint8Array|null);
-                    timeMs?: (number|null);
-                }
-
-                class PushEvent implements IPushEvent {
-                    constructor(properties?: cbb.api.v1.HostPushOpenResult.IPushEvent);
-                    public id: Uint8Array;
-                    public event: number;
-                    public device: Uint8Array;
-                    public timeMs: number;
-                    public static create(properties?: cbb.api.v1.HostPushOpenResult.IPushEvent): cbb.api.v1.HostPushOpenResult.PushEvent;
-                    public static encode(message: cbb.api.v1.HostPushOpenResult.IPushEvent, writer?: $protobuf.Writer): $protobuf.Writer;
-                    public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostPushOpenResult.PushEvent;
+                    public static create(properties?: cbb.api.v1.HostPush.IUnifiedPush): cbb.api.v1.HostPush.UnifiedPush;
+                    public static encode(message: cbb.api.v1.HostPush.IUnifiedPush, writer?: $protobuf.Writer): $protobuf.Writer;
+                    public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostPush.UnifiedPush;
                     public static getTypeUrl(typeUrlPrefix?: string): string;
                 }
             }
@@ -3357,6 +3195,7 @@ export namespace cbb {
             interface IHostReleaseCheck {
                 release?: (Uint8Array|null);
                 status?: (Uint8Array|null);
+                vapid?: (string|null);
                 keys?: (Uint8Array|null);
                 channel?: (Uint8Array|null);
                 name?: (string|null);
@@ -3369,13 +3208,14 @@ export namespace cbb {
                 constructor(properties?: cbb.api.v1.IHostReleaseCheck);
                 public release?: (Uint8Array|null);
                 public status?: (Uint8Array|null);
+                public vapid?: (string|null);
                 public keys: Uint8Array;
                 public channel: Uint8Array;
                 public name: string;
                 public nowMs: number;
                 public seen: Uint8Array;
                 public roots: cbb.api.v1.HostReleaseCheck.IRoot[];
-                public what?: ("release"|"status");
+                public what?: ("release"|"status"|"vapid");
                 public static create(properties?: cbb.api.v1.IHostReleaseCheck): cbb.api.v1.HostReleaseCheck;
                 public static encode(message: cbb.api.v1.IHostReleaseCheck, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostReleaseCheck;
@@ -3621,6 +3461,7 @@ export namespace cbb {
                     addrs?: (string[]|null);
                     joiner?: (string|null);
                     digits?: (string|null);
+                    carries?: (boolean|null);
                 }
 
                 class AddDevice implements IAddDevice {
@@ -3629,6 +3470,7 @@ export namespace cbb {
                     public addrs: string[];
                     public joiner: string;
                     public digits: string;
+                    public carries: boolean;
                     public static create(properties?: cbb.api.v1.ProcessOpen.IAddDevice): cbb.api.v1.ProcessOpen.AddDevice;
                     public static encode(message: cbb.api.v1.ProcessOpen.IAddDevice, writer?: $protobuf.Writer): $protobuf.Writer;
                     public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessOpen.AddDevice;
@@ -3662,10 +3504,12 @@ export namespace cbb {
                 namespace Join {
 
                     interface IOwnCode {
+                        carried?: (boolean|null);
                     }
 
                     class OwnCode implements IOwnCode {
                         constructor(properties?: cbb.api.v1.ProcessOpen.Join.IOwnCode);
+                        public carried: boolean;
                         public static create(properties?: cbb.api.v1.ProcessOpen.Join.IOwnCode): cbb.api.v1.ProcessOpen.Join.OwnCode;
                         public static encode(message: cbb.api.v1.ProcessOpen.Join.IOwnCode, writer?: $protobuf.Writer): $protobuf.Writer;
                         public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessOpen.Join.OwnCode;
@@ -4055,11 +3899,13 @@ export namespace cbb {
 
                 interface IConnecting {
                     name?: (string|null);
+                    carried?: (boolean|null);
                 }
 
                 class Connecting implements IConnecting {
                     constructor(properties?: cbb.api.v1.ProcessState.IConnecting);
                     public name: string;
+                    public carried: boolean;
                     public static create(properties?: cbb.api.v1.ProcessState.IConnecting): cbb.api.v1.ProcessState.Connecting;
                     public static encode(message: cbb.api.v1.ProcessState.IConnecting, writer?: $protobuf.Writer): $protobuf.Writer;
                     public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessState.Connecting;
@@ -4073,6 +3919,7 @@ export namespace cbb {
                     key?: (cbb.api.v1.KeyLevel|null);
                     kind?: (cbb.api.v1.DeviceKind|null);
                     thenAlone?: (boolean|null);
+                    agreed?: (boolean|null);
                 }
 
                 class Confirm implements IConfirm {
@@ -4083,6 +3930,7 @@ export namespace cbb {
                     public key: cbb.api.v1.KeyLevel;
                     public kind: cbb.api.v1.DeviceKind;
                     public thenAlone: boolean;
+                    public agreed: boolean;
                     public static create(properties?: cbb.api.v1.ProcessState.IConfirm): cbb.api.v1.ProcessState.Confirm;
                     public static encode(message: cbb.api.v1.ProcessState.IConfirm, writer?: $protobuf.Writer): $protobuf.Writer;
                     public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessState.Confirm;
@@ -4222,6 +4070,7 @@ export namespace cbb {
                         os?: (string|null);
                         outcome?: (string|null);
                         main?: (boolean|null);
+                        me?: (boolean|null);
                     }
 
                     class Row implements IRow {
@@ -4230,6 +4079,7 @@ export namespace cbb {
                         public os: string;
                         public outcome: string;
                         public main: boolean;
+                        public me: boolean;
                         public static create(properties?: cbb.api.v1.ProcessState.Preview.IRow): cbb.api.v1.ProcessState.Preview.Row;
                         public static encode(message: cbb.api.v1.ProcessState.Preview.IRow, writer?: $protobuf.Writer): $protobuf.Writer;
                         public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessState.Preview.Row;
@@ -4500,6 +4350,935 @@ export namespace cbb {
                 public static encode(message: cbb.api.v1.IHostEntered, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostEntered;
                 public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            interface IScreenInput {
+                open?: (cbb.api.v1.IScreenOpen|null);
+                press?: (cbb.api.v1.IScreenPress|null);
+                close?: (cbb.api.v1.IScreenClose|null);
+                answer?: (cbb.api.v1.IResponse|null);
+                event?: (cbb.api.v1.IEvent|null);
+                engineGone?: (cbb.api.v1.ScreenInput.IEngineGone|null);
+                engineBack?: (cbb.api.v1.ScreenInput.IEngineBack|null);
+            }
+
+            class ScreenInput implements IScreenInput {
+                constructor(properties?: cbb.api.v1.IScreenInput);
+                public open?: (cbb.api.v1.IScreenOpen|null);
+                public press?: (cbb.api.v1.IScreenPress|null);
+                public close?: (cbb.api.v1.IScreenClose|null);
+                public answer?: (cbb.api.v1.IResponse|null);
+                public event?: (cbb.api.v1.IEvent|null);
+                public engineGone?: (cbb.api.v1.ScreenInput.IEngineGone|null);
+                public engineBack?: (cbb.api.v1.ScreenInput.IEngineBack|null);
+                public input?: ("open"|"press"|"close"|"answer"|"event"|"engineGone"|"engineBack");
+                public static create(properties?: cbb.api.v1.IScreenInput): cbb.api.v1.ScreenInput;
+                public static encode(message: cbb.api.v1.IScreenInput, writer?: $protobuf.Writer): $protobuf.Writer;
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ScreenInput;
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            namespace ScreenInput {
+
+                interface IEngineGone {
+                }
+
+                class EngineGone implements IEngineGone {
+                    constructor(properties?: cbb.api.v1.ScreenInput.IEngineGone);
+                    public static create(properties?: cbb.api.v1.ScreenInput.IEngineGone): cbb.api.v1.ScreenInput.EngineGone;
+                    public static encode(message: cbb.api.v1.ScreenInput.IEngineGone, writer?: $protobuf.Writer): $protobuf.Writer;
+                    public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ScreenInput.EngineGone;
+                    public static getTypeUrl(typeUrlPrefix?: string): string;
+                }
+
+                interface IEngineBack {
+                }
+
+                class EngineBack implements IEngineBack {
+                    constructor(properties?: cbb.api.v1.ScreenInput.IEngineBack);
+                    public static create(properties?: cbb.api.v1.ScreenInput.IEngineBack): cbb.api.v1.ScreenInput.EngineBack;
+                    public static encode(message: cbb.api.v1.ScreenInput.IEngineBack, writer?: $protobuf.Writer): $protobuf.Writer;
+                    public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ScreenInput.EngineBack;
+                    public static getTypeUrl(typeUrlPrefix?: string): string;
+                }
+            }
+
+            interface IScreenOpen {
+                screen?: (string|null);
+                camera?: (cbb.api.v1.ScreenOpen.Camera|null);
+                name?: (string|null);
+                request?: (string|null);
+                files?: (cbb.api.v1.IScreenFiles|null);
+                device?: (Uint8Array|null);
+                closed?: (string[]|null);
+                agreed?: (boolean|null);
+                link?: (string|null);
+                carries?: (boolean|null);
+            }
+
+            class ScreenOpen implements IScreenOpen {
+                constructor(properties?: cbb.api.v1.IScreenOpen);
+                public screen: string;
+                public camera: cbb.api.v1.ScreenOpen.Camera;
+                public name: string;
+                public request: string;
+                public files?: (cbb.api.v1.IScreenFiles|null);
+                public device: Uint8Array;
+                public closed: string[];
+                public agreed: boolean;
+                public link: string;
+                public carries: boolean;
+                public static create(properties?: cbb.api.v1.IScreenOpen): cbb.api.v1.ScreenOpen;
+                public static encode(message: cbb.api.v1.IScreenOpen, writer?: $protobuf.Writer): $protobuf.Writer;
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ScreenOpen;
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            namespace ScreenOpen {
+
+                enum Camera {
+                    CAMERA_UNSPECIFIED = 0,
+                    THERE = 1,
+                    FIRST = 2
+                }
+            }
+
+            interface IScreenFiles {
+                lot?: (string|null);
+                parts?: (cbb.api.v1.IMediaPart[]|null);
+                device?: (Uint8Array|null);
+            }
+
+            class ScreenFiles implements IScreenFiles {
+                constructor(properties?: cbb.api.v1.IScreenFiles);
+                public lot: string;
+                public parts: cbb.api.v1.IMediaPart[];
+                public device: Uint8Array;
+                public static create(properties?: cbb.api.v1.IScreenFiles): cbb.api.v1.ScreenFiles;
+                public static encode(message: cbb.api.v1.IScreenFiles, writer?: $protobuf.Writer): $protobuf.Writer;
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ScreenFiles;
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            interface IScreenPress {
+                screen?: (string|null);
+                version?: (number|null);
+                button?: (string|null);
+                sheet?: (cbb.api.v1.ProcessAnswer.ISheet|null);
+                card?: (cbb.api.v1.ProcessAnswer.ICard|null);
+                device?: (cbb.api.v1.ScreenPress.IDeviceChoice|null);
+                code?: (string|null);
+                media?: (cbb.api.v1.IClipMedia|null);
+                files?: (cbb.api.v1.IScreenFiles|null);
+                going?: (number|null);
+                name?: (string|null);
+                forMs?: (number|null);
+                action?: (string|null);
+                paste?: (cbb.api.v1.ScreenPress.IPaste|null);
+                mute?: (cbb.api.v1.ScreenPress.IMute|null);
+                notice?: (cbb.api.v1.ScreenPress.IOfNotice|null);
+            }
+
+            class ScreenPress implements IScreenPress {
+                constructor(properties?: cbb.api.v1.IScreenPress);
+                public screen: string;
+                public version: number;
+                public button: string;
+                public sheet?: (cbb.api.v1.ProcessAnswer.ISheet|null);
+                public card?: (cbb.api.v1.ProcessAnswer.ICard|null);
+                public device?: (cbb.api.v1.ScreenPress.IDeviceChoice|null);
+                public code?: (string|null);
+                public media?: (cbb.api.v1.IClipMedia|null);
+                public files?: (cbb.api.v1.IScreenFiles|null);
+                public going?: (number|null);
+                public name?: (string|null);
+                public forMs?: (number|null);
+                public action?: (string|null);
+                public paste?: (cbb.api.v1.ScreenPress.IPaste|null);
+                public mute?: (cbb.api.v1.ScreenPress.IMute|null);
+                public notice?: (cbb.api.v1.ScreenPress.IOfNotice|null);
+                public with_?: ("sheet"|"card"|"device"|"code"|"media"|"files"|"going"|"name"|"forMs"|"action"|"paste"|"mute"|"notice");
+                public static create(properties?: cbb.api.v1.IScreenPress): cbb.api.v1.ScreenPress;
+                public static encode(message: cbb.api.v1.IScreenPress, writer?: $protobuf.Writer): $protobuf.Writer;
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ScreenPress;
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            namespace ScreenPress {
+
+                interface IDeviceChoice {
+                    device?: (Uint8Array|null);
+                    stays?: (boolean|null);
+                }
+
+                class DeviceChoice implements IDeviceChoice {
+                    constructor(properties?: cbb.api.v1.ScreenPress.IDeviceChoice);
+                    public device: Uint8Array;
+                    public stays: boolean;
+                    public static create(properties?: cbb.api.v1.ScreenPress.IDeviceChoice): cbb.api.v1.ScreenPress.DeviceChoice;
+                    public static encode(message: cbb.api.v1.ScreenPress.IDeviceChoice, writer?: $protobuf.Writer): $protobuf.Writer;
+                    public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ScreenPress.DeviceChoice;
+                    public static getTypeUrl(typeUrlPrefix?: string): string;
+                }
+
+                interface IPaste {
+                    text?: (string|null);
+                    parts?: (cbb.api.v1.IMediaPart[]|null);
+                    secret?: (boolean|null);
+                    enter?: (boolean|null);
+                }
+
+                class Paste implements IPaste {
+                    constructor(properties?: cbb.api.v1.ScreenPress.IPaste);
+                    public text: string;
+                    public parts: cbb.api.v1.IMediaPart[];
+                    public secret: boolean;
+                    public enter: boolean;
+                    public static create(properties?: cbb.api.v1.ScreenPress.IPaste): cbb.api.v1.ScreenPress.Paste;
+                    public static encode(message: cbb.api.v1.ScreenPress.IPaste, writer?: $protobuf.Writer): $protobuf.Writer;
+                    public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ScreenPress.Paste;
+                    public static getTypeUrl(typeUrlPrefix?: string): string;
+                }
+
+                interface IMute {
+                    device?: (Uint8Array|null);
+                    on?: (boolean|null);
+                    forMs?: (number|null);
+                }
+
+                class Mute implements IMute {
+                    constructor(properties?: cbb.api.v1.ScreenPress.IMute);
+                    public device: Uint8Array;
+                    public on: boolean;
+                    public forMs: number;
+                    public static create(properties?: cbb.api.v1.ScreenPress.IMute): cbb.api.v1.ScreenPress.Mute;
+                    public static encode(message: cbb.api.v1.ScreenPress.IMute, writer?: $protobuf.Writer): $protobuf.Writer;
+                    public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ScreenPress.Mute;
+                    public static getTypeUrl(typeUrlPrefix?: string): string;
+                }
+
+                interface IOfNotice {
+                    id?: (string|null);
+                    card?: (cbb.api.v1.ProcessAnswer.ICard|null);
+                }
+
+                class OfNotice implements IOfNotice {
+                    constructor(properties?: cbb.api.v1.ScreenPress.IOfNotice);
+                    public id: string;
+                    public card?: (cbb.api.v1.ProcessAnswer.ICard|null);
+                    public static create(properties?: cbb.api.v1.ScreenPress.IOfNotice): cbb.api.v1.ScreenPress.OfNotice;
+                    public static encode(message: cbb.api.v1.ScreenPress.IOfNotice, writer?: $protobuf.Writer): $protobuf.Writer;
+                    public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ScreenPress.OfNotice;
+                    public static getTypeUrl(typeUrlPrefix?: string): string;
+                }
+            }
+
+            interface IScreenClose {
+                screen?: (string|null);
+            }
+
+            class ScreenClose implements IScreenClose {
+                constructor(properties?: cbb.api.v1.IScreenClose);
+                public screen: string;
+                public static create(properties?: cbb.api.v1.IScreenClose): cbb.api.v1.ScreenClose;
+                public static encode(message: cbb.api.v1.IScreenClose, writer?: $protobuf.Writer): $protobuf.Writer;
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ScreenClose;
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            interface IScreenOutput {
+                requests?: (cbb.api.v1.IRequest[]|null);
+                screens?: (cbb.api.v1.IScreen[]|null);
+                bug?: (cbb.api.v1.IError|null);
+            }
+
+            class ScreenOutput implements IScreenOutput {
+                constructor(properties?: cbb.api.v1.IScreenOutput);
+                public requests: cbb.api.v1.IRequest[];
+                public screens: cbb.api.v1.IScreen[];
+                public bug?: (cbb.api.v1.IError|null);
+                public static create(properties?: cbb.api.v1.IScreenOutput): cbb.api.v1.ScreenOutput;
+                public static encode(message: cbb.api.v1.IScreenOutput, writer?: $protobuf.Writer): $protobuf.Writer;
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ScreenOutput;
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            interface IScreen {
+                name?: (string|null);
+                version?: (number|null);
+                buttons?: (cbb.api.v1.Screen.IButton[]|null);
+                problem?: (cbb.api.v1.IError|null);
+                wait?: (cbb.api.v1.Screen.IWait|null);
+                now?: (string|null);
+                move?: (cbb.api.v1.IMoveScreen|null);
+                joining?: (cbb.api.v1.IJoiningScreen|null);
+                create?: (cbb.api.v1.ICreateScreen|null);
+                leave?: (cbb.api.v1.ILeaveScreen|null);
+                files?: (cbb.api.v1.IFilesScreen|null);
+                send?: (cbb.api.v1.ISendScreen|null);
+                device?: (cbb.api.v1.IDeviceScreen|null);
+                paste?: (cbb.api.v1.IPasteScreen|null);
+                copies?: (cbb.api.v1.ICopiesScreen|null);
+                notices?: (cbb.api.v1.INoticesScreen|null);
+                home?: (cbb.api.v1.IHomeScreen|null);
+                why?: (cbb.api.v1.IWhyScreen|null);
+                server?: (cbb.api.v1.IServerScreen|null);
+            }
+
+            class Screen implements IScreen {
+                constructor(properties?: cbb.api.v1.IScreen);
+                public name: string;
+                public version: number;
+                public buttons: cbb.api.v1.Screen.IButton[];
+                public problem?: (cbb.api.v1.IError|null);
+                public wait?: (cbb.api.v1.Screen.IWait|null);
+                public now: string;
+                public move?: (cbb.api.v1.IMoveScreen|null);
+                public joining?: (cbb.api.v1.IJoiningScreen|null);
+                public create?: (cbb.api.v1.ICreateScreen|null);
+                public leave?: (cbb.api.v1.ILeaveScreen|null);
+                public files?: (cbb.api.v1.IFilesScreen|null);
+                public send?: (cbb.api.v1.ISendScreen|null);
+                public device?: (cbb.api.v1.IDeviceScreen|null);
+                public paste?: (cbb.api.v1.IPasteScreen|null);
+                public copies?: (cbb.api.v1.ICopiesScreen|null);
+                public notices?: (cbb.api.v1.INoticesScreen|null);
+                public home?: (cbb.api.v1.IHomeScreen|null);
+                public why?: (cbb.api.v1.IWhyScreen|null);
+                public server?: (cbb.api.v1.IServerScreen|null);
+                public content?: ("move"|"joining"|"create"|"leave"|"files"|"send"|"device"|"paste"|"copies"|"notices"|"home"|"why"|"server");
+                public static create(properties?: cbb.api.v1.IScreen): cbb.api.v1.Screen;
+                public static encode(message: cbb.api.v1.IScreen, writer?: $protobuf.Writer): $protobuf.Writer;
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.Screen;
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            namespace Screen {
+
+                interface IButton {
+                    name?: (string|null);
+                    can?: (boolean|null);
+                    confirm?: (boolean|null);
+                }
+
+                class Button implements IButton {
+                    constructor(properties?: cbb.api.v1.Screen.IButton);
+                    public name: string;
+                    public can: boolean;
+                    public confirm: boolean;
+                    public static create(properties?: cbb.api.v1.Screen.IButton): cbb.api.v1.Screen.Button;
+                    public static encode(message: cbb.api.v1.Screen.IButton, writer?: $protobuf.Writer): $protobuf.Writer;
+                    public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.Screen.Button;
+                    public static getTypeUrl(typeUrlPrefix?: string): string;
+                }
+
+                interface IWait {
+                    what?: (cbb.api.v1.Screen.Wait.What|null);
+                }
+
+                class Wait implements IWait {
+                    constructor(properties?: cbb.api.v1.Screen.IWait);
+                    public what: cbb.api.v1.Screen.Wait.What;
+                    public static create(properties?: cbb.api.v1.Screen.IWait): cbb.api.v1.Screen.Wait;
+                    public static encode(message: cbb.api.v1.Screen.IWait, writer?: $protobuf.Writer): $protobuf.Writer;
+                    public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.Screen.Wait;
+                    public static getTypeUrl(typeUrlPrefix?: string): string;
+                }
+
+                namespace Wait {
+
+                    enum What {
+                        WHAT_UNSPECIFIED = 0,
+                        MOMENT = 1,
+                        COPY = 2,
+                        CARD = 3,
+                        MOVE = 4,
+                        ENGINE = 5,
+                        LOOKS = 6,
+                        ADDS = 7,
+                        SERVER = 8,
+                        MAIN_AWAY = 9,
+                        MAIN_LOOKS = 10,
+                        MAIN_ASKS = 11,
+                        LEAVES = 12,
+                        CLOSES = 13,
+                        DEVICE = 14
+                    }
+                }
+            }
+
+            interface IMoveScreen {
+                step?: (cbb.api.v1.MoveScreen.Step|null);
+                restores?: (boolean|null);
+                devices?: (cbb.api.v1.MoveScreen.IRow[]|null);
+                madeMs?: (number|null);
+                from?: (string|null);
+                older?: (boolean|null);
+                alone?: (boolean|null);
+                again?: (boolean|null);
+                kept?: (boolean|null);
+                key?: (cbb.api.v1.ProcessState.IShowRecovery|null);
+            }
+
+            class MoveScreen implements IMoveScreen {
+                constructor(properties?: cbb.api.v1.IMoveScreen);
+                public step: cbb.api.v1.MoveScreen.Step;
+                public restores: boolean;
+                public devices: cbb.api.v1.MoveScreen.IRow[];
+                public madeMs: number;
+                public from: string;
+                public older: boolean;
+                public alone: boolean;
+                public again: boolean;
+                public kept: boolean;
+                public key?: (cbb.api.v1.ProcessState.IShowRecovery|null);
+                public static create(properties?: cbb.api.v1.IMoveScreen): cbb.api.v1.MoveScreen;
+                public static encode(message: cbb.api.v1.IMoveScreen, writer?: $protobuf.Writer): $protobuf.Writer;
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.MoveScreen;
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            namespace MoveScreen {
+
+                enum Step {
+                    STEP_UNSPECIFIED = 0,
+                    BEGIN = 1,
+                    KEYS_IN_FILE = 2,
+                    KEY = 3,
+                    DEVICES = 4,
+                    NEW_KEY = 5,
+                    DONE = 6
+                }
+
+                interface IRow {
+                    device?: (cbb.api.v1.IDeviceRef|null);
+                    stays?: (boolean|null);
+                    me?: (boolean|null);
+                    main?: (boolean|null);
+                }
+
+                class Row implements IRow {
+                    constructor(properties?: cbb.api.v1.MoveScreen.IRow);
+                    public device?: (cbb.api.v1.IDeviceRef|null);
+                    public stays: boolean;
+                    public me: boolean;
+                    public main: boolean;
+                    public static create(properties?: cbb.api.v1.MoveScreen.IRow): cbb.api.v1.MoveScreen.Row;
+                    public static encode(message: cbb.api.v1.MoveScreen.IRow, writer?: $protobuf.Writer): $protobuf.Writer;
+                    public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.MoveScreen.Row;
+                    public static getTypeUrl(typeUrlPrefix?: string): string;
+                }
+            }
+
+            interface IJoiningScreen {
+                step?: (cbb.api.v1.JoiningScreen.Step|null);
+                camera?: (boolean|null);
+                admin?: (boolean|null);
+                main?: (string|null);
+                name?: (string|null);
+                code?: (cbb.api.v1.ProcessState.IShowCode|null);
+                asks?: (cbb.api.v1.ProcessState.IConfirm|null);
+                fingerprint?: (string|null);
+                secretPath?: (boolean|null);
+                strange?: (boolean|null);
+                carries?: (boolean|null);
+            }
+
+            class JoiningScreen implements IJoiningScreen {
+                constructor(properties?: cbb.api.v1.IJoiningScreen);
+                public step: cbb.api.v1.JoiningScreen.Step;
+                public camera: boolean;
+                public admin: boolean;
+                public main: string;
+                public name: string;
+                public code?: (cbb.api.v1.ProcessState.IShowCode|null);
+                public asks?: (cbb.api.v1.ProcessState.IConfirm|null);
+                public fingerprint: string;
+                public secretPath: boolean;
+                public strange: boolean;
+                public carries: boolean;
+                public static create(properties?: cbb.api.v1.IJoiningScreen): cbb.api.v1.JoiningScreen;
+                public static encode(message: cbb.api.v1.IJoiningScreen, writer?: $protobuf.Writer): $protobuf.Writer;
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.JoiningScreen;
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            namespace JoiningScreen {
+
+                enum Step {
+                    STEP_UNSPECIFIED = 0,
+                    WAITS = 1,
+                    TAKE = 2,
+                    SHOW = 3,
+                    INVITATION = 4,
+                    SEND = 5,
+                    ASKS = 6,
+                    FINGERPRINT = 7,
+                    DONE = 8,
+                    OVER = 9,
+                    CLOSED = 10
+                }
+            }
+
+            interface ICreateScreen {
+                step?: (cbb.api.v1.CreateScreen.Step|null);
+                key?: (cbb.api.v1.ProcessState.IShowRecovery|null);
+            }
+
+            class CreateScreen implements ICreateScreen {
+                constructor(properties?: cbb.api.v1.ICreateScreen);
+                public step: cbb.api.v1.CreateScreen.Step;
+                public key?: (cbb.api.v1.ProcessState.IShowRecovery|null);
+                public static create(properties?: cbb.api.v1.ICreateScreen): cbb.api.v1.CreateScreen;
+                public static encode(message: cbb.api.v1.ICreateScreen, writer?: $protobuf.Writer): $protobuf.Writer;
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.CreateScreen;
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            namespace CreateScreen {
+
+                enum Step {
+                    STEP_UNSPECIFIED = 0,
+                    BEGIN = 1,
+                    KEYS_IN_FILE = 2,
+                    KEY = 3,
+                    DONE = 4,
+                    OVER = 5
+                }
+            }
+
+            interface ILeaveScreen {
+                step?: (cbb.api.v1.LeaveScreen.Step|null);
+                others?: (string[]|null);
+                closed?: (boolean|null);
+                recovery?: (boolean|null);
+            }
+
+            class LeaveScreen implements ILeaveScreen {
+                constructor(properties?: cbb.api.v1.ILeaveScreen);
+                public step: cbb.api.v1.LeaveScreen.Step;
+                public others: string[];
+                public closed: boolean;
+                public recovery: boolean;
+                public static create(properties?: cbb.api.v1.ILeaveScreen): cbb.api.v1.LeaveScreen;
+                public static encode(message: cbb.api.v1.ILeaveScreen, writer?: $protobuf.Writer): $protobuf.Writer;
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.LeaveScreen;
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            namespace LeaveScreen {
+
+                enum Step {
+                    STEP_UNSPECIFIED = 0,
+                    LEAVE = 1,
+                    CLOSE = 2,
+                    BEHIND = 3,
+                    LEFT = 4,
+                    CLOSED = 5
+                }
+            }
+
+            interface IFilesScreen {
+                came?: (cbb.api.v1.FilesScreen.ICame[]|null);
+                coming?: (cbb.api.v1.IFilesMoving[]|null);
+                going?: (cbb.api.v1.FilesScreen.IGoing[]|null);
+                opened?: (cbb.api.v1.FilesScreen.IOpened|null);
+            }
+
+            class FilesScreen implements IFilesScreen {
+                constructor(properties?: cbb.api.v1.IFilesScreen);
+                public came: cbb.api.v1.FilesScreen.ICame[];
+                public coming: cbb.api.v1.IFilesMoving[];
+                public going: cbb.api.v1.FilesScreen.IGoing[];
+                public opened?: (cbb.api.v1.FilesScreen.IOpened|null);
+                public static create(properties?: cbb.api.v1.IFilesScreen): cbb.api.v1.FilesScreen;
+                public static encode(message: cbb.api.v1.IFilesScreen, writer?: $protobuf.Writer): $protobuf.Writer;
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.FilesScreen;
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            namespace FilesScreen {
+
+                interface ICame {
+                    id?: (Uint8Array|null);
+                    origin?: (cbb.api.v1.IDeviceRef|null);
+                    sum?: (cbb.api.v1.FilesScreen.ISum|null);
+                    timeMs?: (number|null);
+                }
+
+                class Came implements ICame {
+                    constructor(properties?: cbb.api.v1.FilesScreen.ICame);
+                    public id: Uint8Array;
+                    public origin?: (cbb.api.v1.IDeviceRef|null);
+                    public sum?: (cbb.api.v1.FilesScreen.ISum|null);
+                    public timeMs: number;
+                    public static create(properties?: cbb.api.v1.FilesScreen.ICame): cbb.api.v1.FilesScreen.Came;
+                    public static encode(message: cbb.api.v1.FilesScreen.ICame, writer?: $protobuf.Writer): $protobuf.Writer;
+                    public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.FilesScreen.Came;
+                    public static getTypeUrl(typeUrlPrefix?: string): string;
+                }
+
+                interface ISum {
+                    names?: (string[]|null);
+                    files?: (number|null);
+                    size?: (number|null);
+                }
+
+                class Sum implements ISum {
+                    constructor(properties?: cbb.api.v1.FilesScreen.ISum);
+                    public names: string[];
+                    public files: number;
+                    public size: number;
+                    public static create(properties?: cbb.api.v1.FilesScreen.ISum): cbb.api.v1.FilesScreen.Sum;
+                    public static encode(message: cbb.api.v1.FilesScreen.ISum, writer?: $protobuf.Writer): $protobuf.Writer;
+                    public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.FilesScreen.Sum;
+                    public static getTypeUrl(typeUrlPrefix?: string): string;
+                }
+
+                interface IGoing {
+                    number?: (number|null);
+                    lot?: (string|null);
+                    device?: (cbb.api.v1.IDeviceRef|null);
+                    sum?: (cbb.api.v1.FilesScreen.ISum|null);
+                    done?: (number|null);
+                    total?: (number|null);
+                    problem?: (cbb.api.v1.IError|null);
+                }
+
+                class Going implements IGoing {
+                    constructor(properties?: cbb.api.v1.FilesScreen.IGoing);
+                    public number: number;
+                    public lot: string;
+                    public device?: (cbb.api.v1.IDeviceRef|null);
+                    public sum?: (cbb.api.v1.FilesScreen.ISum|null);
+                    public done: number;
+                    public total: number;
+                    public problem?: (cbb.api.v1.IError|null);
+                    public static create(properties?: cbb.api.v1.FilesScreen.IGoing): cbb.api.v1.FilesScreen.Going;
+                    public static encode(message: cbb.api.v1.FilesScreen.IGoing, writer?: $protobuf.Writer): $protobuf.Writer;
+                    public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.FilesScreen.Going;
+                    public static getTypeUrl(typeUrlPrefix?: string): string;
+                }
+
+                interface IOpened {
+                    id?: (Uint8Array|null);
+                    parts?: (cbb.api.v1.IMediaPart[]|null);
+                }
+
+                class Opened implements IOpened {
+                    constructor(properties?: cbb.api.v1.FilesScreen.IOpened);
+                    public id: Uint8Array;
+                    public parts: cbb.api.v1.IMediaPart[];
+                    public static create(properties?: cbb.api.v1.FilesScreen.IOpened): cbb.api.v1.FilesScreen.Opened;
+                    public static encode(message: cbb.api.v1.FilesScreen.IOpened, writer?: $protobuf.Writer): $protobuf.Writer;
+                    public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.FilesScreen.Opened;
+                    public static getTypeUrl(typeUrlPrefix?: string): string;
+                }
+            }
+
+            interface ISendScreen {
+                step?: (cbb.api.v1.SendScreen.Step|null);
+                lot?: (string|null);
+                sum?: (cbb.api.v1.FilesScreen.ISum|null);
+                devices?: (cbb.api.v1.SendScreen.IRow[]|null);
+            }
+
+            class SendScreen implements ISendScreen {
+                constructor(properties?: cbb.api.v1.ISendScreen);
+                public step: cbb.api.v1.SendScreen.Step;
+                public lot: string;
+                public sum?: (cbb.api.v1.FilesScreen.ISum|null);
+                public devices: cbb.api.v1.SendScreen.IRow[];
+                public static create(properties?: cbb.api.v1.ISendScreen): cbb.api.v1.SendScreen;
+                public static encode(message: cbb.api.v1.ISendScreen, writer?: $protobuf.Writer): $protobuf.Writer;
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.SendScreen;
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            namespace SendScreen {
+
+                enum Step {
+                    STEP_UNSPECIFIED = 0,
+                    CHOOSE = 1,
+                    GOES = 2
+                }
+
+                interface IRow {
+                    device?: (cbb.api.v1.IDeviceRef|null);
+                    can?: (boolean|null);
+                    why?: (string|null);
+                }
+
+                class Row implements IRow {
+                    constructor(properties?: cbb.api.v1.SendScreen.IRow);
+                    public device?: (cbb.api.v1.IDeviceRef|null);
+                    public can: boolean;
+                    public why: string;
+                    public static create(properties?: cbb.api.v1.SendScreen.IRow): cbb.api.v1.SendScreen.Row;
+                    public static encode(message: cbb.api.v1.SendScreen.IRow, writer?: $protobuf.Writer): $protobuf.Writer;
+                    public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.SendScreen.Row;
+                    public static getTypeUrl(typeUrlPrefix?: string): string;
+                }
+            }
+
+            interface IDeviceScreen {
+                device?: (cbb.api.v1.IDevice|null);
+                left?: (boolean|null);
+                waits?: (cbb.api.v1.IPending|null);
+                grey?: (cbb.api.v1.DeviceScreen.IGrey[]|null);
+                actions?: (cbb.api.v1.DeviceScreen.IAction[]|null);
+                done?: (string|null);
+                stays?: (boolean|null);
+                manages?: (boolean|null);
+            }
+
+            class DeviceScreen implements IDeviceScreen {
+                constructor(properties?: cbb.api.v1.IDeviceScreen);
+                public device?: (cbb.api.v1.IDevice|null);
+                public left: boolean;
+                public waits?: (cbb.api.v1.IPending|null);
+                public grey: cbb.api.v1.DeviceScreen.IGrey[];
+                public actions: cbb.api.v1.DeviceScreen.IAction[];
+                public done: string;
+                public stays: boolean;
+                public manages: boolean;
+                public static create(properties?: cbb.api.v1.IDeviceScreen): cbb.api.v1.DeviceScreen;
+                public static encode(message: cbb.api.v1.IDeviceScreen, writer?: $protobuf.Writer): $protobuf.Writer;
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.DeviceScreen;
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            namespace DeviceScreen {
+
+                interface IGrey {
+                    button?: (string|null);
+                    why?: (string|null);
+                }
+
+                class Grey implements IGrey {
+                    constructor(properties?: cbb.api.v1.DeviceScreen.IGrey);
+                    public button: string;
+                    public why: string;
+                    public static create(properties?: cbb.api.v1.DeviceScreen.IGrey): cbb.api.v1.DeviceScreen.Grey;
+                    public static encode(message: cbb.api.v1.DeviceScreen.IGrey, writer?: $protobuf.Writer): $protobuf.Writer;
+                    public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.DeviceScreen.Grey;
+                    public static getTypeUrl(typeUrlPrefix?: string): string;
+                }
+
+                interface IAction {
+                    id?: (string|null);
+                    twice?: (boolean|null);
+                }
+
+                class Action implements IAction {
+                    constructor(properties?: cbb.api.v1.DeviceScreen.IAction);
+                    public id: string;
+                    public twice: boolean;
+                    public static create(properties?: cbb.api.v1.DeviceScreen.IAction): cbb.api.v1.DeviceScreen.Action;
+                    public static encode(message: cbb.api.v1.DeviceScreen.IAction, writer?: $protobuf.Writer): $protobuf.Writer;
+                    public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.DeviceScreen.Action;
+                    public static getTypeUrl(typeUrlPrefix?: string): string;
+                }
+            }
+
+            interface IPasteScreen {
+                device?: (cbb.api.v1.IDeviceRef|null);
+                done?: (boolean|null);
+            }
+
+            class PasteScreen implements IPasteScreen {
+                constructor(properties?: cbb.api.v1.IPasteScreen);
+                public device?: (cbb.api.v1.IDeviceRef|null);
+                public done: boolean;
+                public static create(properties?: cbb.api.v1.IPasteScreen): cbb.api.v1.PasteScreen;
+                public static encode(message: cbb.api.v1.IPasteScreen, writer?: $protobuf.Writer): $protobuf.Writer;
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.PasteScreen;
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            interface ICopiesScreen {
+                devices?: (cbb.api.v1.CopiesScreen.IRow[]|null);
+                alone?: (boolean|null);
+                recovery?: (boolean|null);
+            }
+
+            class CopiesScreen implements ICopiesScreen {
+                constructor(properties?: cbb.api.v1.ICopiesScreen);
+                public devices: cbb.api.v1.CopiesScreen.IRow[];
+                public alone: boolean;
+                public recovery: boolean;
+                public static create(properties?: cbb.api.v1.ICopiesScreen): cbb.api.v1.CopiesScreen;
+                public static encode(message: cbb.api.v1.ICopiesScreen, writer?: $protobuf.Writer): $protobuf.Writer;
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.CopiesScreen;
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            namespace CopiesScreen {
+
+                interface IRow {
+                    device?: (cbb.api.v1.IDeviceRef|null);
+                    state?: (cbb.api.v1.CopiesScreen.State|null);
+                    keeps?: (boolean|null);
+                    can?: (boolean|null);
+                }
+
+                class Row implements IRow {
+                    constructor(properties?: cbb.api.v1.CopiesScreen.IRow);
+                    public device?: (cbb.api.v1.IDeviceRef|null);
+                    public state: cbb.api.v1.CopiesScreen.State;
+                    public keeps: boolean;
+                    public can: boolean;
+                    public static create(properties?: cbb.api.v1.CopiesScreen.IRow): cbb.api.v1.CopiesScreen.Row;
+                    public static encode(message: cbb.api.v1.CopiesScreen.IRow, writer?: $protobuf.Writer): $protobuf.Writer;
+                    public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.CopiesScreen.Row;
+                    public static getTypeUrl(typeUrlPrefix?: string): string;
+                }
+
+                enum State {
+                    STATE_UNSPECIFIED = 0,
+                    NONE = 1,
+                    OLD = 2,
+                    PRESENT = 3
+                }
+            }
+
+            interface INoticesScreen {
+                notices?: (cbb.api.v1.NoticesScreen.IRow[]|null);
+                closed?: (string[]|null);
+            }
+
+            class NoticesScreen implements INoticesScreen {
+                constructor(properties?: cbb.api.v1.INoticesScreen);
+                public notices: cbb.api.v1.NoticesScreen.IRow[];
+                public closed: string[];
+                public static create(properties?: cbb.api.v1.INoticesScreen): cbb.api.v1.NoticesScreen;
+                public static encode(message: cbb.api.v1.INoticesScreen, writer?: $protobuf.Writer): $protobuf.Writer;
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.NoticesScreen;
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            namespace NoticesScreen {
+
+                interface IRow {
+                    notice?: (cbb.api.v1.INotice|null);
+                    device?: (string|null);
+                    buttons?: (string[]|null);
+                }
+
+                class Row implements IRow {
+                    constructor(properties?: cbb.api.v1.NoticesScreen.IRow);
+                    public notice?: (cbb.api.v1.INotice|null);
+                    public device: string;
+                    public buttons: string[];
+                    public static create(properties?: cbb.api.v1.NoticesScreen.IRow): cbb.api.v1.NoticesScreen.Row;
+                    public static encode(message: cbb.api.v1.NoticesScreen.IRow, writer?: $protobuf.Writer): $protobuf.Writer;
+                    public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.NoticesScreen.Row;
+                    public static getTypeUrl(typeUrlPrefix?: string): string;
+                }
+            }
+
+            interface IHomeScreen {
+                mark?: (cbb.api.v1.HomeScreen.Mark|null);
+                on?: (boolean|null);
+                offUntilMs?: (number|null);
+                internet?: (boolean|null);
+                asks?: (boolean|null);
+                agreed?: (boolean|null);
+            }
+
+            class HomeScreen implements IHomeScreen {
+                constructor(properties?: cbb.api.v1.IHomeScreen);
+                public mark: cbb.api.v1.HomeScreen.Mark;
+                public on: boolean;
+                public offUntilMs: number;
+                public internet: boolean;
+                public asks: boolean;
+                public agreed: boolean;
+                public static create(properties?: cbb.api.v1.IHomeScreen): cbb.api.v1.HomeScreen;
+                public static encode(message: cbb.api.v1.IHomeScreen, writer?: $protobuf.Writer): $protobuf.Writer;
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HomeScreen;
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            namespace HomeScreen {
+
+                enum Mark {
+                    MARK_UNSPECIFIED = 0,
+                    GOOD = 1,
+                    LOCAL = 2,
+                    OFF = 3,
+                    TROUBLE = 4
+                }
+            }
+
+            interface IWhyScreen {
+                reasons?: (cbb.api.v1.WhyScreen.IRow[]|null);
+                over?: (boolean|null);
+            }
+
+            class WhyScreen implements IWhyScreen {
+                constructor(properties?: cbb.api.v1.IWhyScreen);
+                public reasons: cbb.api.v1.WhyScreen.IRow[];
+                public over: boolean;
+                public static create(properties?: cbb.api.v1.IWhyScreen): cbb.api.v1.WhyScreen;
+                public static encode(message: cbb.api.v1.IWhyScreen, writer?: $protobuf.Writer): $protobuf.Writer;
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.WhyScreen;
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            namespace WhyScreen {
+
+                interface IRow {
+                    why?: (cbb.api.v1.IWhy|null);
+                    button?: (string|null);
+                }
+
+                class Row implements IRow {
+                    constructor(properties?: cbb.api.v1.WhyScreen.IRow);
+                    public why?: (cbb.api.v1.IWhy|null);
+                    public button: string;
+                    public static create(properties?: cbb.api.v1.WhyScreen.IRow): cbb.api.v1.WhyScreen.Row;
+                    public static encode(message: cbb.api.v1.WhyScreen.IRow, writer?: $protobuf.Writer): $protobuf.Writer;
+                    public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.WhyScreen.Row;
+                    public static getTypeUrl(typeUrlPrefix?: string): string;
+                }
+            }
+
+            interface IServerScreen {
+                server?: (cbb.api.v1.IEndpoint|null);
+                main?: (boolean|null);
+                next?: (cbb.api.v1.ServerScreen.INext|null);
+                changed?: (boolean|null);
+            }
+
+            class ServerScreen implements IServerScreen {
+                constructor(properties?: cbb.api.v1.IServerScreen);
+                public server?: (cbb.api.v1.IEndpoint|null);
+                public main: boolean;
+                public next?: (cbb.api.v1.ServerScreen.INext|null);
+                public changed: boolean;
+                public static create(properties?: cbb.api.v1.IServerScreen): cbb.api.v1.ServerScreen;
+                public static encode(message: cbb.api.v1.IServerScreen, writer?: $protobuf.Writer): $protobuf.Writer;
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ServerScreen;
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            namespace ServerScreen {
+
+                interface INext {
+                    address?: (string|null);
+                    project?: (boolean|null);
+                }
+
+                class Next implements INext {
+                    constructor(properties?: cbb.api.v1.ServerScreen.INext);
+                    public address: string;
+                    public project: boolean;
+                    public static create(properties?: cbb.api.v1.ServerScreen.INext): cbb.api.v1.ServerScreen.Next;
+                    public static encode(message: cbb.api.v1.ServerScreen.INext, writer?: $protobuf.Writer): $protobuf.Writer;
+                    public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ServerScreen.Next;
+                    public static getTypeUrl(typeUrlPrefix?: string): string;
+                }
             }
         }
     }

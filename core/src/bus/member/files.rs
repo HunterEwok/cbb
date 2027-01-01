@@ -7,7 +7,7 @@
 //! for it, and gets only what was named to it.
 
 use alloc::boxed::Box;
-use alloc::collections::BTreeSet;
+use alloc::collections::BTreeMap;
 use alloc::format;
 use alloc::string::String;
 use alloc::sync::Arc;
@@ -22,13 +22,14 @@ use crate::bus::command::{End, Order, Outcome, Paste, What as Pastes};
 use crate::bus::content::{Act, Fetch, Giving, Item, Over, Sink, object, objects, read_list, write_list};
 use crate::bus::error::Error;
 use crate::bus::group_copy::Edition;
-use crate::bus::limits::{GIVING, INSIDE, MESSAGE, OFFER_MS, OUTCOME_MS, SETTLES_MS, SHORT};
+use crate::bus::limits::{GIVING, INSIDE, MESSAGE, OFFER_MS, OUTCOME_MS, SETTLES_MS, SHORT, WAKE_MS};
 use crate::bus::message::{
     Arrived, Bring, Code, Copy, Do, Get, Id, List, Made, Object, Offer, Purpose, Request, Text, Took,
 };
 use crate::bus::message::{Given, code};
 use crate::bus::node::data::Data;
 use crate::bus::node::{Answer, ExchangeId, RequestHandle, Way};
+use crate::gather;
 use crate::media::Manifest;
 use crate::refusal;
 
@@ -54,11 +55,41 @@ pub(super) struct Lent {
 pub(super) struct Offered {
     id: Id,
     to: DeviceId,
-    files: BTreeSet<Object>,
+    /// Each file with how many bytes of it the device has.
+    files: BTreeMap<Object, u64>,
+    /// How many that are together, and how many there are.
+    done: u64,
+    total: u64,
     /// The paste that follows once the files are there.
     then: Option<Order>,
     until: u64,
     end: Option<End>,
+}
+
+/// How far the files went that this device sends to another one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Going {
+    /// The offer, by the ID that [`Member::send_files`] gave.
+    pub id: Id,
+    /// Who gets them.
+    pub to: DeviceId,
+    /// The bytes that are there, as that device says. They only grow, and are never
+    /// more than `total`.
+    pub done: u64,
+    /// The bytes of all files, the same content counted once.
+    pub total: u64,
+}
+
+impl Offered {
+    /// The device has `bytes` of the file `o`, or had more of it before. What it says
+    /// never counts for more than the file is long.
+    fn has(&mut self, o: &Object, bytes: u64) {
+        if let Some(had) = self.files.get_mut(o) {
+            let more = bytes.min(o.length).saturating_sub(*had);
+            *had = had.saturating_add(more);
+            self.done = self.done.saturating_add(more);
+        }
+    }
 }
 
 /// Something that is here once the contents it names are.
@@ -171,17 +202,39 @@ impl Member<'_> {
     ) -> Result<Id, Error> {
         let list = write_list(media).ok_or(Error::Unsaved)?;
         let id = Id::random()?;
+        // For a phone that comes once it is woken the time begins then.
+        let lives = OFFER_MS.saturating_add(if purpose == Purpose::Files { WAKE_MS } else { 0 });
         let list = if list.len() <= LIST_INSIDE {
             List::Here(list)
         } else {
-            List::Object(self.lend(now, Some(to), &list, OFFER_MS))
+            List::Object(self.lend(now, Some(to), &list, lives))
         };
         let paste = |enter| Order::Paste(Paste { what: Pastes::Offer(id), hidden: false, typed: false, enter });
-        let (files, until) = (objects(media), now.saturating_add(OFFER_MS));
-        self.offers.push(Offered { id, to, files, then: enter.map(paste), until, end: Some(end) });
+        let files = gather::map(objects(media).into_iter().map(|o| (o, 0)));
+        let total = files.keys().fold(0, |sum: u64, f| sum.saturating_add(f.length));
+        let (then, until) = (enter.map(paste), now.saturating_add(lives));
+        self.offers.push(Offered { id, to, files, done: 0, total, then, until, end: Some(end) });
         self.send(now, to, What::Offer(Offer { id, purpose, list, made: Made::default() }));
         self.drive(now)?;
         Ok(id)
+    }
+
+    /// The offer `id` went to `to`.
+    pub(super) fn offer_goes(&mut self, now: u64, to: DeviceId, id: Id) {
+        self.offers.iter_mut().filter(|o| (o.id, o.to) == (id, to)).for_each(|o| {
+            o.until = now.saturating_add(OFFER_MS);
+        });
+    }
+
+    /// How far the files went that this device sends, each until the device they are for
+    /// says how they arrived.
+    pub fn going(&self) -> impl Iterator<Item = Going> {
+        self.offers.iter().map(|o| Going { id: o.id, to: o.to, done: o.done, total: o.total })
+    }
+
+    /// `to` has `bytes` of the content `o`.
+    fn has(&mut self, to: DeviceId, o: &Object, bytes: u64) {
+        self.offers.iter_mut().filter(|f| f.to == to).for_each(|f| f.has(o, bytes));
     }
 
     /// What became of the offer `id` for `to`: the device takes the files and says
@@ -315,7 +368,7 @@ impl Member<'_> {
             let rest = usize::try_from(at).ok().and_then(|at| whole.get(at..)).unwrap_or_default();
             return Ok(Zeroizing::new(rest.iter().take(READ).copied().collect()));
         }
-        if let Some(offer) = self.offers.iter_mut().find(|f| f.to == from && f.files.contains(o)) {
+        if let Some(offer) = self.offers.iter_mut().find(|f| f.to == from && f.files.contains_key(o)) {
             offer.until = now.saturating_add(OFFER_MS);
         } else if !self.of_release(o) {
             return absent("nothing with this hash was given to this device");
@@ -349,6 +402,9 @@ impl Member<'_> {
             Ok(_) => return self.node.fail(now, request, code::ABSENT, "the file is another one now"),
             Err((code, why)) => return self.node.fail(now, request, code, why),
         };
+        // What goes in the answer is there with it: nothing else would say so.
+        let there = if rest <= SHORT as u64 { g.object.length } else { at };
+        self.has(from, &g.object, there);
         if rest <= SHORT as u64 {
             return self.node.reply(now, request, &Given::Here(first).encode());
         }
@@ -374,8 +430,9 @@ impl Member<'_> {
                 g.took(now, t)
             }
         {
-            let o = g.object;
+            let (o, there) = (g.object, g.there());
             self.goes_on(now, from, &o);
+            self.has(from, &o, there);
         }
     }
 
@@ -418,7 +475,12 @@ impl Member<'_> {
                 return Ok(false);
             };
             *moved = true;
-            if !self.node.give(now, g.to, (g.transfer, packet, last), bytes)? || g.went(packet) {
+            if !self.node.give(now, g.to, (g.transfer, packet, last), bytes)? {
+                return Ok(false);
+            }
+            if g.went(packet) {
+                // It went because the device has all the others.
+                self.has(g.to, &g.object, g.object.length);
                 return Ok(false);
             }
         }
@@ -558,6 +620,24 @@ impl Member<'_> {
     pub(super) fn done(&mut self, now: u64, request: Option<RequestHandle>) {
         if let Some(r) = request {
             self.node.reply(now, r, &[]);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn no_file_counts_for_more_than_it_is_long() {
+        let [a, b] = [b"abcde".as_slice(), b"xyz"].map(object);
+        let files = gather::map([(a, 0), (b, 0)]);
+        let (id, to) = (Id([1; 16]), DeviceId([2; 32]));
+        let mut o = Offered { id, to, files, done: 0, total: 8, then: None, until: 0, end: None };
+        for (file, bytes, done) in [(a, 2, 2), (a, 1, 2), (a, 9, 5), (a, u64::MAX, 5), (b, 4, 8), (object(b"no"), 2, 8)]
+        {
+            o.has(&file, bytes);
+            assert_eq!(o.done, done, "{bytes} of {}", file.length);
         }
     }
 }

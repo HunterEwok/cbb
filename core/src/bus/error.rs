@@ -8,7 +8,6 @@
 use alloc::boxed::Box;
 use alloc::format;
 use alloc::string::String;
-use core::ffi::CStr;
 use core::fmt;
 
 use cpb::device::failure::Failure;
@@ -17,6 +16,7 @@ use cpb::device::names::StopReason;
 use cpb::status::{ErrorClass, Status};
 use cpb_application_protocols::Refusal;
 
+use crate::bus::memory::value;
 use crate::bus::moving::Refused;
 use crate::bus::records::{RecordError, RecordName};
 
@@ -145,7 +145,7 @@ impl Error {
                 f.rule.name(),
                 f.section.to_string_lossy(),
                 f.underlying_code,
-                place(f.source_location)
+                f.source_location.to_string_lossy()
             ),
         }
     }
@@ -312,24 +312,16 @@ pub(crate) fn cause(l: &LogRecord) -> String {
     };
     put("message kind", l.message_kind);
     put("packet kind", l.packet_kind);
-    put("transfer", l.transfer_number);
-    put("packet", l.packet_number);
+    put("transfer", value(l.transfer_number));
+    put("packet", value(l.packet_number));
     if let Some(d) = crate::bus::DeviceId::from_reference(l.device.as_bytes()) {
         s.push_str(&format!(", device {d:?}"));
     }
     if l.underlying_code != 0 {
         s.push_str(&format!(", code {}", l.underlying_code));
     }
-    s.push_str(", at ");
-    s.push_str(place(l.source_location));
+    s.push_str(&format!(", at {}", l.source_location.to_string_lossy()));
     s
-}
-
-/// A place in the bus's source without the folders of the computer that
-/// built it.
-fn place(location: &CStr) -> &str {
-    let at = location.to_str().unwrap_or("");
-    at.find("ciphered-private-bus").and_then(|i| at.get(i..)).unwrap_or(at)
 }
 
 #[cfg(test)]
@@ -416,13 +408,8 @@ mod tests {
         let e = Error::failure("configure the bus", &f);
         assert_eq!(e.code(), "bus/invalid_argument");
         assert!(e.details().starts_with("configure the bus: CPB_STATUS_INVALID_ARGUMENT ("), "{}", e.details());
-        assert!(e.details().contains(", at ciphered-private-bus-"), "{}", e.details());
-    }
-
-    #[test]
-    fn a_place_says_nothing_of_the_computer_that_built_it() {
-        let at = c"/home/somebody/.cargo/registry/src/x/ciphered-private-bus-1.0.0/src/device/core.rs:7";
-        assert_eq!(place(at), "ciphered-private-bus-1.0.0/src/device/core.rs:7");
-        assert_eq!(place(c"elsewhere.rs:1"), "elsewhere.rs:1");
+        // The file and the line, and nothing of the computer that built the bus.
+        let (_, at) = e.details().split_once(", at ").map(|(a, b)| (a.to_owned(), b.to_owned())).unwrap();
+        assert!(at.starts_with("config.rs:") && !at.contains(['/', '\\']), "{at}");
     }
 }

@@ -69,7 +69,7 @@ Each device has a role in the group:
 | Role | Which devices | What it does |
 |---|---|---|
 | **Main device** (called *root* in command-line tools) | The phone that creates the group, or a computer when you run [without the app](without-app.md) | Holds the group's main key, adds and removes devices, chooses admins, and sets group rules |
-| **Admin** | Another phone or a computer chosen by the main device | A computer starts adding a device with `cbb pair`: it takes the code of the new one, and you [confirm it on the main device](without-app.md#3-add-a-second-admin-and-keep-your-recovery-sheet-safe). Sends actions such as [remote paste](remote-paste.md). It removes, renames and invites nobody |
+| **Admin** | Another phone or a computer chosen by the main device | Starts adding a device: it takes the code of the new one, and you [confirm it on the main device](apps.md#add-a-device-on-an-admin). Sends actions such as [remote paste](remote-paste.md). It removes, renames and invites nobody |
 | **Member** | Every computer, phone, and small device (such as a router or Raspberry Pi; see [small devices](../../member/README.md)) | Syncs the clipboard |
 | **Rootless member** | A Linux computer installed without administrator rights (`sudo`) | Syncs like any member, but cannot be the main device or an admin ([rootless members](#rootless-members)) |
 
@@ -77,7 +77,7 @@ The [server](#over-the-internet-the-server) where your devices meet over the int
 device of it and gets no copies.
 
 A paired Apple Watch, Wear OS watch, or HarmonyOS watch works through its phone to show the
-group's devices and toggle syncing over the internet; see [The apps](apps.md).
+group's devices and toggle syncing over the internet; an Apple Watch also works without its iPhone. See [The apps](apps.md).
 
 Where a device keeps its keys determines what a thief can take if the device is stolen:
 
@@ -186,9 +186,9 @@ over the internet is on, the service communicates only with your local network a
 group. The program enforces this boundary on every system, and Linux and
 Windows also enforce it with system network rules.
 
-When a phone app is closed and notifications are on, your devices can wake the phone with a
-sealed push notice sent through `cbb.tools` and the phone's push service. Only your phone can
-open the notice; neither push service can read your copies.
+When a phone app is closed and notifications are on, a device that needs the phone can wake it, for a
+file sent to it, say. It asks `cbb.tools` and the phone's push service for that. The push holds nothing of
+your copies or your group: the phone takes what waits from your own devices. A copy for the whole group wakes no phone.
 
 For a complete list of what other parties (such as your Wi-Fi network, update checks, and app
 stores) can see, read [Privacy: who sees what](privacy.md). For the full technical

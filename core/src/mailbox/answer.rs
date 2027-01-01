@@ -69,6 +69,13 @@ impl Failure {
         Failure::own("server/another", Kind::Refused, crate::en!("This is not the right server."), details)
     }
 
+    /// The system of this device, a watch, takes only a server whose certificate a
+    /// public CA signed.
+    pub fn system(details: &str) -> Failure {
+        let m = crate::en!("This device takes only a server whose certificate a public authority signed.");
+        Failure::own("server/certificate", Kind::Refused, m, details)
+    }
+
     /// The connection broke off before the answer was there.
     pub fn cut(details: &str) -> Failure {
         Failure::own("server/cut", Kind::Failed, crate::en!("The connection to the server broke off."), details)

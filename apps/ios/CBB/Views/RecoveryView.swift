@@ -1,25 +1,41 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import CBBKit
+import CBBScreens
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-/// The recovery key of a group being made, shown once (docs/apps.md, "The
-/// recovery sheet"): the person writes it on a sheet (printed or saved to
-/// Files), onto a YubiKey, or both; leaving with neither asks first. The
-/// group is made with the key written to a YubiKey or as the view closes, and
-/// the phone keeps no copy of the key then.
+/// The recovery key of a group being made, or of one that moves to this phone,
+/// shown once (docs/apps.md, "The recovery sheet"): the person writes it on a
+/// sheet (printed or saved to Files), onto a YubiKey, or both; leaving with
+/// neither asks first. The group is made, or moves, with the key written to a
+/// YubiKey or as the view closes, and the phone keeps no copy of the key then.
 struct RecoverySheetView: View {
     let sheet: RecoverySheet
     let made: Date
-    /// Ends the group's making, with whether the person kept the key; the
-    /// view stays when that failed.
-    let done: (Bool) async -> Void
+    /// The group moves to this phone with the key.
+    var moves = false
+    /// Why the group is not made, or did not move.
+    var problem: String?
+    /// What the screen waits for: nothing can be answered then, but it can
+    /// be left while `cancel` is there.
+    var waits: SharedScreen.Wait.What?
+    /// The screen of the shared logic that has the key.
+    var name = Screens.MV.name
+    /// Writes the key to a YubiKey with this PIN; false when it did not.
+    let seal: (String) async -> Bool
+    /// Leaves with nothing changed; nil where that is no choice.
+    var cancel: (() -> Void)?
+    /// Ends the making or the move, with whether the person kept the key;
+    /// false when that failed, and the view stays.
+    let done: (Bool) async -> Bool
     @Environment(\.palette) private var palette
     @Environment(\.scenePhase) private var phase
     @Environment(\.themeStyle) private var style
     @EnvironmentObject private var model: AppModel
+
+    private var busy: Bool { model.busy || waits != nil }
 
     private enum Step { case choice, sheet, yubikey }
     @State private var step = Step.choice
@@ -46,7 +62,18 @@ struct RecoverySheetView: View {
                     case .sheet: sheetStep
                     case .yubikey: yubikeyStep
                     }
-                    if let m = model.message {
+                    if let waits {
+                        HStack(spacing: Tokens.spacingMedium) {
+                            ProgressView()
+                            MoveView.waiting(waits).fixedSize(horizontal: false, vertical: true)
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier(name + ".wait")
+                    }
+                    if let problem {
+                        Text(verbatim: problem).foregroundStyle(palette.danger).multilineTextAlignment(.center)
+                            .accessibilityIdentifier(name + ".problem")
+                    } else if let m = model.message {
                         Text(m).multilineTextAlignment(.center).foregroundStyle(palette.textDim)
                     }
                     if let failure {
@@ -60,8 +87,20 @@ struct RecoverySheetView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if step == .choice {
+                    if let cancel {
+                        // Between two buttons its longer translations need
+                        // smaller letters.
+                        ToolbarItem(placement: .principal) {
+                            Text("Recovery key").font(.headline).lineLimit(1).minimumScaleFactor(0.7)
+                        }
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button { cancel() } label: { Text("Cancel").modifier(DimsWhenDisabled()) }
+                                .disabled(model.busy)
+                                .accessibilityIdentifier("MV7")
+                        }
+                    }
                     ToolbarItem(placement: .confirmationAction) {
-                        Button { leave() } label: { Text("Done") }.disabled(model.busy)
+                        Button { leave() } label: { Text("Done").modifier(DimsWhenDisabled()) }.disabled(busy).accessibilityIdentifier(name + ".done")
                     }
                 } else {
                     ToolbarItem(placement: .cancellationAction) {
@@ -73,13 +112,13 @@ struct RecoverySheetView: View {
                 Button { close(kept: true) } label: { Text("I kept it") }
                 Button(role: .cancel) {} label: { Text("Back") }
             } message: {
-                Text("This phone forgets the key now. To get a sheet again, make a new recovery key.")
+                Text("This device forgets the key now. To get a sheet again, make a new recovery key.")
             }
             .alert(Text("Leave without saving the recovery key?"), isPresented: $askingUnsaved) {
                 Button(role: .destructive) { close(kept: false) } label: { Text("Leave without saving") }
                 Button(role: .cancel) {} label: { Text("Back") }
             } message: {
-                Text("Without it, losing this phone means making a new group and joining every device to it again.")
+                Text("Without it, losing this device means making a new group and joining every device to it again.")
             }
             .fileExporter(isPresented: $saving, document: pdf.flatMap { try? PDFFile(url: $0) }, contentType: .pdf,
                           defaultFilename: String(localized: "CBB recovery key", bundle: .app)) { result in
@@ -110,14 +149,19 @@ struct RecoverySheetView: View {
     /// The first step: the sheet, the YubiKey, or both.
     @ViewBuilder private var choice: some View {
         Text("Save the group's recovery key").font(.title2.weight(.bold)).multilineTextAlignment(.center)
-        Text("Save it on a sheet, on a YubiKey, or both. Only with it can the group move to another main device if this phone is lost. It is shown only now.")
+        Text("Save it on a sheet, on a YubiKey, or both. Only with it can the group move to another main device if this device is lost. It is shown only now.")
             .multilineTextAlignment(.center)
             .foregroundStyle(palette.textDim)
+        if moves, !onCard {
+            Text("This is the group's new recovery key. The group moves to this device when you are done here.")
+                .multilineTextAlignment(.center)
+        }
         Button { step = .sheet; sheetSeen = true } label: { Label { Text("Write on a sheet") } icon: { Image(systemName: "doc.text") } }
             .buttonStyle(GlassButtonStyle())
         Button { step = .yubikey; failure = nil; model.message = nil } label: { Label { Text("Write to YubiKey") } icon: { Image(systemName: "key") } }
             .buttonStyle(GlassButtonStyle())
-            .disabled(onCard || model.busy)
+            .disabled(onCard || busy)
+            .accessibilityIdentifier(name + ".yubikey")
     }
 
     /// The sheet: printing it, or saving it as a PDF to Files.
@@ -134,7 +178,7 @@ struct RecoverySheetView: View {
         Button { saving = true } label: { Label { Text("Save to Files") } icon: { Image(systemName: "folder") } }
             .buttonStyle(GlassButtonStyle())
             .disabled(pdf == nil)
-        Text("A saved file is the group's key: copy it off the phone to paper or a drive kept safe, then delete it here.")
+        Text("A saved file is the group's key: copy it off this device to paper or a drive kept safe, then delete it here.")
             .multilineTextAlignment(.center)
             .foregroundStyle(palette.textDim)
     }
@@ -143,11 +187,12 @@ struct RecoverySheetView: View {
     /// otherwise the PIN comes first and Scan with NFC opens the system's
     /// NFC sheet.
     @ViewBuilder private var yubikeyStep: some View {
-        Text("Insert your YubiKey or hold it to the phone.")
+        // No iPad has NFC.
+        (YubiKeyNfc.available ? Text("Insert your YubiKey or hold it to the phone.") : Text("Plug the YubiKey in and type its PIN. Touch it when it blinks."))
             .multilineTextAlignment(.center)
             .foregroundStyle(palette.textDim)
         YubiKeyPinField(pin: $pin)
-            .onSubmit { seal() }
+            .onSubmit { write() }
             .submitLabel(.go)
             .padding(Tokens.spacingMedium)
             .background(palette.surface, in: RoundedRectangle(cornerRadius: style.radiusCard, style: .continuous))
@@ -155,13 +200,13 @@ struct RecoverySheetView: View {
             Text("Type the YubiKey's PIN.")
                 .multilineTextAlignment(.center)
                 .foregroundStyle(palette.textDim)
-            Button { seal() } label: { Text("Continue") }
+            Button { write() } label: { Text("Continue") }
                 .buttonStyle(GlassButtonStyle())
-                .disabled(!YubiKeyPinField.fits(pin) || model.busy)
+                .disabled(!YubiKeyPinField.fits(pin) || busy)
         } else if YubiKeyNfc.available {
-            Button { seal() } label: { Label { Text("Scan with NFC") } icon: { Image(systemName: "wave.3.right") } }
+            Button { write() } label: { Label { Text("Scan with NFC") } icon: { Image(systemName: "wave.3.right") } }
                 .buttonStyle(GlassButtonStyle())
-                .disabled(!YubiKeyPinField.fits(pin) || model.busy)
+                .disabled(!YubiKeyPinField.fits(pin) || busy)
         }
         // A key plugged in while this step shows is found within a second.
         Color.clear.frame(height: 0).task(id: step) {
@@ -211,14 +256,14 @@ struct RecoverySheetView: View {
     }
 
     /// Seals the group's recovery key onto the YubiKey, in the group's slot,
-    /// which makes the group.
-    private func seal() {
+    /// which makes the group, or moves it.
+    private func write() {
         guard YubiKeyPinField.fits(pin) else { return }
         let pin = pin
         self.pin = ""
         failure = nil
         Task {
-            if await model.sealOnCard(pin: pin) {
+            if await seal(pin) {
                 onCard = true
                 step = .choice
             }
@@ -229,8 +274,7 @@ struct RecoverySheetView: View {
     /// with the view.
     private func close(kept: Bool) {
         Task {
-            await done(kept)
-            guard model.newSheet == nil else { return }
+            guard await done(kept) else { return }
             RecoveryPage.removePDF()
             pdf = nil
         }
@@ -264,15 +308,14 @@ struct RecoveryPage: View {
             Text("Made on \(made.formatted(date: .long, time: .omitted)).")
             HStack {
                 Spacer()
-                if let image = QRImage.make(sheet.qr) {
-                    Image(uiImage: image).interpolation(.none).resizable().scaledToFit().frame(maxWidth: 260)
-                        .accessibilityLabel(Text("QR code of the recovery key"))
+                if let image = CodeImage.make(sheet.qr) {
+                    Image(image, scale: 1, label: Text("QR code of the recovery key")).interpolation(.none).resizable().scaledToFit().frame(maxWidth: 260)
                 }
                 Spacer()
             }
             Text(rows).font(.system(.body, design: .monospaced).weight(.semibold)).textSelection(.disabled)
             Text("Keep this sheet somewhere safe, away from your phones. Anyone who has it can make any device the group's main device.")
-            Text("To restore the group on another device: on a phone, choose Restore a group on its start screen, or Move the group to this phone in its settings, and scan the code; on a computer, run cbb recovery and type the key.")
+            Text("To restore the group on another device, choose Restore a group on its start screen, or moving the group in its settings, and scan the code or type the key.")
         }
         .foregroundStyle(.black)
         .padding(24)

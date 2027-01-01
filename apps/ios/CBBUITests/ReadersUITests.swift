@@ -288,7 +288,7 @@ final class ReadersUITests: XCTestCase {
             let app = launch(language: language)
             let create = app.buttons[tr("Create a group", language)]
             XCTAssertTrue(create.waitForExistence(timeout: 30), "\(language): no Create a group in \(app.debugDescription)")
-            XCTAssertTrue(app.staticTexts[tr("One clipboard for this phone and your computers.", language)].exists, "\(language): the tagline is not translated")
+            XCTAssertTrue(app.staticTexts[tr("One clipboard for this device and your computers.", language)].exists, "\(language): the tagline is not translated")
             let settings = app.buttons[tr("Settings", language)]
             let menu = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", tr("Language", language))).firstMatch
             XCTAssertTrue(settings.exists && menu.exists, "\(language): no Settings or language menu")
@@ -333,8 +333,8 @@ final class ReadersUITests: XCTestCase {
 
     /// Home's cards about the group itself, with the debug build's made-up
     /// group (-showcase -showcaseAlerts): the member's notices,
-    /// each in its sentence, pass the audit in English and in Arabic; Hide hides the notice that may be
-    /// hidden and only it. The group lists no devices (-showcaseNoDevices):
+    /// each in its sentence, pass the audit in English and in Arabic; Close closes the notice that may be
+    /// closed and only it. The group lists no devices (-showcaseNoDevices):
     /// the audit counts text that runs past the screen's edge as clipped,
     /// and the tiles under the cards do at the larger text sizes; the tiles
     /// are audited where they are on the screen whole (PadUITests and the
@@ -346,17 +346,20 @@ final class ReadersUITests: XCTestCase {
         UIPasteboard.general.string = "cbb"
         for language in ["en", "ar"] {
             let app = launch(language: language, extra: ["-showcase", "-showcaseAlerts", "-showcaseNoDevices", "-PasteChoice", "button"])
-            let recovery = app.staticTexts[tr("The group's recovery key is not saved yet: without it, losing this phone means making the group again.", language)]
+            let recovery = app.staticTexts[tr("The group's recovery key is not saved yet: without it, losing this device means making the group again.", language)]
             XCTAssertTrue(recovery.waitForExistence(timeout: 30), "\(language): no notice of the recovery key in \(app.debugDescription)")
             let change = app.staticTexts[tr("A change of the group's main device is on its way.", language)]
-            XCTAssertFalse(change.exists, "\(language): two notices at once")
+            // This one stays until the change is here: it has no button.
+            XCTAssertTrue(change.exists, "\(language): no notice of the change")
+            XCTAssertEqual(app.buttons.matching(identifier: "NT9").count, 1, "\(language): buttons that close a notice")
             picture("group-cards-\(language)")
             audit(app, checks, "Home's cards about the group in \(language)", settled: true)
 
-            // Each notice closes, one at a time, the next showing then.
-            app.buttons["close-notice"].tap()
+            // Close hides the notice it stands beside, and no other.
+            app.buttons["NT9"].tap()
             XCTAssertTrue(recovery.waitForNonExistence(timeout: 10), "\(language): Close did not close the notice")
-            XCTAssertTrue(change.waitForExistence(timeout: 10), "\(language): no next notice after Close")
+            XCTAssertTrue(change.exists, "\(language): Close took the other notice too")
+            XCTAssertFalse(app.buttons["NT9"].exists, "\(language): a button on a notice that stays")
             app.terminate()
         }
     }

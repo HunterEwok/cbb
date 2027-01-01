@@ -193,16 +193,16 @@
         <translation>जारी रखें</translation>
     </message>
     <message>
-        <source>Make this phone the main device</source>
-        <translation>इस फ़ोन को मुख्य डिवाइस बनाएँ</translation>
+        <source>Make this device the main device</source>
+        <translation>इस डिवाइस को मुख्य डिवाइस बनाएँ</translation>
     </message>
     <message>
         <source>Making this phone the main device</source>
         <translation>इस फ़ोन को मुख्य डिवाइस बनाया जा रहा है</translation>
     </message>
     <message>
-        <source>Move the group to this phone</source>
-        <translation>समूह को इस फ़ोन पर ले आएँ</translation>
+        <source>Move the group to this device</source>
+        <translation>समूह को इस डिवाइस पर ले आएँ</translation>
     </message>
     <message>
         <source>Next</source>
@@ -245,8 +245,8 @@
         <translation>समूह में कौन रहेगा</translation>
     </message>
     <message>
-        <source>With the group's recovery key, this phone becomes the main device, for example when the old one is lost.</source>
-        <translation>समूह की रिकवरी कुंजी से यह फ़ोन मुख्य डिवाइस बन जाता है, जैसे जब पुराना खो जाए।</translation>
+        <source>With the group's recovery key, this device becomes the main device, for example when the old one is lost.</source>
+        <translation>समूह की रिकवरी कुंजी से यह डिवाइस मुख्य डिवाइस बन जाता है, जैसे जब पुराना खो जाए।</translation>
     </message>
 </context>
 <context>
@@ -833,6 +833,10 @@
         <translation>यह डिवाइस पहले से एक समूह में है।</translation>
     </message>
     <message>
+        <source>This device is in a group already. Leave it first to join another.</source>
+        <translation>यह डिवाइस पहले से एक समूह में है। दूसरे में शामिल होने के लिए पहले इसे छोड़ें।</translation>
+    </message>
+    <message>
         <source>This device is in no group.</source>
         <translation>यह डिवाइस किसी समूह में नहीं है।</translation>
     </message>
@@ -843,6 +847,10 @@
     <message>
         <source>This device keeps its keys in a file, so it cannot make a group.</source>
         <translation>यह डिवाइस अपनी कुंजियाँ फ़ाइल में रखता है, इसलिए यह समूह नहीं बना सकता।</translation>
+    </message>
+    <message>
+        <source>This device's security chip did not answer. Try again.</source>
+        <translation>इस डिवाइस की सुरक्षा चिप ने जवाब नहीं दिया। फिर से कोशिश करें।</translation>
     </message>
     <message>
         <source>This device's security chip does not have the key to its group.</source>
@@ -877,20 +885,12 @@
         <translation>इस फ़ोन में कुंजियों के लिए सुरक्षित तत्व नहीं है।</translation>
     </message>
     <message>
-        <source>This phone is in a group already. Leave it first to join another.</source>
-        <translation>यह फ़ोन पहले से एक समूह में है। दूसरे में जुड़ने के लिए पहले इसे छोड़ें।</translation>
-    </message>
-    <message>
         <source>This phone keeps no keys for apps.</source>
         <translation>यह फ़ोन ऐप्स के लिए कुंजियाँ नहीं रखता।</translation>
     </message>
     <message>
-        <source>This phone's security chip did not answer. Try again.</source>
-        <translation>इस फ़ोन की सुरक्षा चिप ने जवाब नहीं दिया। फिर से कोशिश करें।</translation>
-    </message>
-    <message>
-        <source>This quick action is off on %1. Its user turns it on there with sudo cbb action enable.</source>
-        <translation>%1 पर यह त्वरित क्रिया बंद है। उसका उपयोगकर्ता उसे वहाँ sudo cbb action enable से चालू करता है।</translation>
+        <source>This quick action is off on %1. Its user turns it on there.</source>
+        <translation>%1 पर यह त्वरित क्रिया बंद है। उसका उपयोगकर्ता उसे वहाँ चालू करता है।</translation>
     </message>
     <message>
         <source>This text is too long.</source>
@@ -1049,8 +1049,8 @@
         <translation>यह नहीं</translation>
     </message>
     <message>
-        <source>On a new phone, open CBB, tap Join with an invitation and scan the code. On a computer, run cbb pair -invite - and paste its text. It works once, until %1.</source>
-        <translation>नए फ़ोन पर CBB खोलें, निमंत्रण से जुड़ें पर टैप करें और कोड स्कैन करें। कंप्यूटर पर cbb pair -invite - चलाएँ और इसका पाठ पेस्ट करें। यह एक बार, %1 तक काम करता है।</translation>
+        <source>On the new device, open CBB, choose Join with an invitation and scan the code or paste its text. It works once, until %1.</source>
+        <translation>नए डिवाइस पर CBB खोलें, “निमंत्रण से जुड़ें” चुनें और कोड स्कैन करें या उसका टेक्स्ट पेस्ट करें। यह एक बार, %1 तक काम करता है।</translation>
     </message>
     <message>
         <source>Opening the invitation on the group's server…</source>
@@ -1155,7 +1155,7 @@
     </message>
     <message>
         <source>On the new device, choose Join a group, then scan this code there. If it shows digits, type them here.</source>
-        <translation>नए डिवाइस पर ‘समूह में शामिल हों’ चुनें, फिर वहाँ यह कोड स्कैन करें। अगर वह अंक दिखाए, तो उन्हें यहाँ टाइप करें।</translation>
+        <translation>नए डिवाइस पर “समूह से जुड़ें” चुनें, फिर वहाँ यह कोड स्कैन करें। अगर वह अंक दिखाए, तो उन्हें यहाँ टाइप करें।</translation>
     </message>
     <message>
         <source>Show QR Code</source>
@@ -1379,7 +1379,7 @@
     </message>
     <message>
         <source>Join a group</source>
-        <translation>समूह में शामिल हों</translation>
+        <translation>समूह से जुड़ें</translation>
     </message>
     <message>
         <source>Join with an invitation</source>
@@ -1707,8 +1707,8 @@
 <context>
     <name>RecoveryPage</name>
     <message>
-        <source>A saved file is the group's key: copy it off the phone to paper or a drive kept safe, then delete it here.</source>
-        <translation>सहेजी गई फ़ाइल ही समूह की कुंजी है: इसे फ़ोन से काग़ज़ या सुरक्षित रखी ड्राइव पर ले जाएँ, फिर यहाँ से हटा दें।</translation>
+        <source>A saved file is the group's key: copy it off this device to paper or a drive kept safe, then delete it here.</source>
+        <translation>सहेजी गई फ़ाइल ही समूह की कुंजी है: इसे इस डिवाइस से काग़ज़ या सुरक्षित रखी ड्राइव पर ले जाएँ, फिर यहाँ से हटा दें।</translation>
     </message>
     <message>
         <source>Back</source>
@@ -1759,8 +1759,8 @@
         <translation>PDF के रूप में सहेजें</translation>
     </message>
     <message>
-        <source>Save it on a sheet, on a YubiKey, or both. Only with it can the group move to another main device if this phone is lost. It is shown only now.</source>
-        <translation>इसे काग़ज़ पर, YubiKey पर, या दोनों पर सहेजें। यह फ़ोन खो जाने पर समूह इसी से किसी दूसरे मुख्य डिवाइस पर जा सकता है। यह केवल अभी दिखाई जाती है।</translation>
+        <source>Save it on a sheet, on a YubiKey, or both. Only with it can the group move to another main device if this device is lost. It is shown only now.</source>
+        <translation>इसे काग़ज़ पर, YubiKey पर, या दोनों पर सहेजें। यह डिवाइस खो जाने पर समूह इसी से किसी दूसरे मुख्य डिवाइस पर जा सकता है। यह केवल अभी दिखाई जाती है।</translation>
     </message>
     <message>
         <source>Save the group's recovery key</source>
@@ -1783,8 +1783,8 @@
         <translation>शीट Documents में सहेजी गई है।</translation>
     </message>
     <message>
-        <source>Without it, losing this phone means making a new group and joining every device to it again.</source>
-        <translation>इसके बिना, यह फ़ोन खोने का मतलब है नया समूह बनाना और हर डिवाइस को फिर से उससे जोड़ना।</translation>
+        <source>Without it, losing this device means making a new group and joining every device to it again.</source>
+        <translation>इसके बिना, यह डिवाइस खोने का मतलब है नया समूह बनाना और हर डिवाइस को फिर से उससे जोड़ना।</translation>
     </message>
     <message>
         <source>Write on a sheet</source>
@@ -1928,8 +1928,8 @@
         <translation>बनाई गई</translation>
     </message>
     <message>
-        <source>Move the group to this phone</source>
-        <translation>समूह को इस फ़ोन पर ले आएँ</translation>
+        <source>Move the group to this device</source>
+        <translation>समूह को इस डिवाइस पर ले आएँ</translation>
     </message>
     <message>
         <source>None yet</source>

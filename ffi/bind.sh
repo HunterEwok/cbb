@@ -18,6 +18,8 @@
 #                         simulator, the only one the watch app builds for
 #                         (apps/ios/project.yml): what the iPhone app's simulator
 #                         build links
+#   bind.sh mac OUT       OUT/libcbb_screens.a, the shared logic of the screens
+#                         (docs/screens.md) for the Mac app, which links no core
 #   bind.sh host OUT      OUT/libcbb_ffi.a, for the Swift kit's tests on this computer:
 #                         swift test -Xlinker -LOUT
 #   bind.sh aurora OUT    OUT/arm/libcbb_ffi.a and OUT/arm64/libcbb_ffi.a, for the
@@ -29,7 +31,7 @@
 # tests build the host's shared library themselves (apps/android/kit).
 set -eu
 if [ $# -ne 2 ]; then
-	echo "usage: bind.sh ios|ios-sim|watch|watch-sim|android|host|aurora|harmony OUT" >&2
+	echo "usage: bind.sh ios|ios-sim|watch|watch-sim|mac|android|host|aurora|harmony OUT" >&2
 	exit 2
 fi
 target=$1
@@ -109,6 +111,14 @@ android)
 	for abi in arm64-v8a armeabi-v7a x86 x86_64; do
 		cargo ndk --platform 29 -t "$abi" -o "$out/jniLibs" build --locked -p cbb-ffi --release
 	done
+	;;
+mac)
+	for t in aarch64-apple-darwin x86_64-apple-darwin; do
+		rustup target add "$t" >/dev/null
+		MACOSX_DEPLOYMENT_TARGET=14.0 cargo rustc --locked -p cbb-screens --lib --release --target "$t" --crate-type staticlib
+	done
+	lipo -create target/aarch64-apple-darwin/release/libcbb_screens.a target/x86_64-apple-darwin/release/libcbb_screens.a \
+		-output "$out/libcbb_screens.a"
 	;;
 host)
 	# Only the static library: the linker would take a shared one beside it,

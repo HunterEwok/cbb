@@ -37,7 +37,10 @@ mod newcomer;
 mod orders;
 mod pairing;
 mod processes;
+mod progress;
 mod releases;
+#[cfg(all(test, unix))]
+mod screens;
 #[cfg(any(all(test, unix), feature = "testhooks"))]
 mod testgroup;
 #[cfg(all(test, unix))]
@@ -193,6 +196,8 @@ struct Service {
     clipboard: clipboard::Clipboard,
     /// The app API's subscribers and the app's state (api.rs).
     api: api::Api,
+    /// The files that programs here send to other devices.
+    sendings: Arc<progress::Sendings>,
     watchers: Mutex<Vec<Watcher>>,
     /// The pace of each user's confirmation prompts (confirm.rs).
     prompts: crate::confirm::Pace,
@@ -541,6 +546,7 @@ impl Service {
             clipboard: clipboard::Clipboard::default(),
             watchers: Mutex::new(Vec::new()),
             api: api::Api::default(),
+            sendings: Arc::default(),
             prompts: crate::confirm::Pace::new(),
             #[cfg(unix)]
             agents: chip::Agents::new(log.clone()),
@@ -845,7 +851,8 @@ impl Service {
         }
         if matches!(m.header.op.as_str(), "copy_media" | "copied_media" | "send_media") {
             let mut sends = true;
-            let answer = match self.take_media(&m, &mut r, &mut sends) {
+            let by = progress::By { who: peer::uid(&out), hears: m.header.moved.and_then(|_| out.try_clone().ok()) };
+            let answer = match self.take_media(&m, &mut r, by, &mut sends) {
                 Ok(answer) => answer,
                 Err(e) => {
                     (self.log)(&cbb_core::said!("cbb: {}: {}", m.header.op, e.for_log()));

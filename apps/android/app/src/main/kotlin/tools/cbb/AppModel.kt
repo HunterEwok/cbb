@@ -943,8 +943,8 @@ class AppModel(private val app: Context) {
     fun shownMuted(d: LiveGroup.Device): Boolean =
         pendingMute[d.id] ?: if (d.isSelf) d.syncOff != null else d.muted != null
 
-    /** Whether this phone may mute the device from its tile: its own sync always, another device only as an admin. */
-    fun mayMute(d: LiveGroup.Device): Boolean = d.isSelf || isAdmin
+    /** Whether the device's tile has the button: this phone's own sync always, another device that the engine lets it mute or unmute now. */
+    fun mayMute(d: LiveGroup.Device): Boolean = d.isSelf || "mute" in d.may || "unmute" in d.may
 
     /** The button in a tile's corner: this phone's sync off or on, or another device muted for the group or unmuted. */
     suspend fun muteFromTile(d: LiveGroup.Device, on: Boolean, forMS: Long = 0) {

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import CBBModel
+import CBBScreens
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -21,8 +23,6 @@ enum DeviceLayout: String {
 struct HomeView: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @State private var adding = false
-    @State private var inviting = false
     @AppStorage(AppModel.pasteChoiceKey) private var pasteChoice: String?
     @StateObject private var arrange = ArrangeState()
 
@@ -33,21 +33,25 @@ struct HomeView: View {
     var body: some View {
         Group {
             if wide {
-                PadHome(adding: $adding, inviting: $inviting)
+                PadHome()
             } else {
-                PhoneHome(adding: $adding, inviting: $inviting)
+                PhoneHome()
             }
         }
-        .sheet(isPresented: $inviting) { InviteSheet() }
         .sheet(isPresented: Binding(get: { pasteChoice == nil && model.phase == .home }, set: { _ in })) { PasteNote() }
-        .sheet(isPresented: $adding) { AddDeviceView() }
-        // A joining device's code a link opened (AppModel.open).
-        .onChange(of: model.linkedJoiner, initial: true) { _, j in if j != nil { adding = true } }
+        .sheet(item: $model.joins) { JoiningSheet(opens: $0, screens: model.screens) }
+        // The code of a new device that a link opened (AppModel.open).
+        .onChange(of: model.linked, initial: true) { _, linked in
+            guard let linked else { return }
+            (model.linked, model.joins) = (nil, linked)
+        }
         .sheet(item: Binding(get: { arrange.pasting.flatMap { id in model.devices.first { $0.id == id } } },
                              set: { if $0 == nil { arrange.pasting = nil } })) { d in
             PasteView(device: d)
         }
+        .sheet(item: $model.server) { ServerSheet(opens: $0) }
         .modifier(ArrangePrompts())
+        .modifier(InternetQuestion(screens: model.screens))
         // The live dots come with each revision of the app's state; Home
         // reads it once as it opens.
         .task { await model.refresh() }
@@ -55,18 +59,17 @@ struct HomeView: View {
     }
 }
 
-/// The phone's page: how many devices are online with the two switches,
-/// Local network and Internet, the diagnostics button only when something
-/// stops sync, an alert only when there is one, and every device of the
-/// group as tiles or a list, this device first; a device opens its card on
-/// the next page (docs/apps.md, "The reference apps").
+/// The phone's page: the connection mark, which opens the reasons, how many
+/// devices are online and the two switches, Internet and CBB, an alert only
+/// when there is one, and every device of the group as tiles or a list, this
+/// device first; a device opens its card on the next page (docs/apps.md, "The
+/// reference apps").
 struct PhoneHome: View {
-    @Binding var adding: Bool
-    @Binding var inviting: Bool
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var arrange: ArrangeState
     @Environment(\.palette) private var palette
     @AppStorage(DeviceLayout.key) private var layout = DeviceLayout.tiles
+    @State private var path = NavigationPath()
     @State private var settings = false
     @State private var query = ""
     @State private var filter: DeviceFilter?
@@ -77,11 +80,12 @@ struct PhoneHome: View {
     private var searching: Bool { many && (!query.isEmpty || filter != nil) }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: Tokens.spacingLarge) {
                     GroupHeader()
-                    AlertsCard()
+                    AlertsCard { path.append($0) }
+                    HomeFiles(files: model.files, screens: model.screens)
                     if let message = model.message {
                         Text(message).foregroundStyle(palette.textDim)
                     }
@@ -113,7 +117,7 @@ struct PhoneHome: View {
             .navigationDestination(isPresented: $settings) { SettingsView() }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { menu }
-                ToolbarItem(placement: .primaryAction) { AddMenu(adding: $adding, inviting: $inviting) }
+                ToolbarItem(placement: .primaryAction) { AddMenu() }
             }
             // Arrange mode is off while a search or a filter is on.
             .onChange(of: searching) { _, on in if on { arrange.on = false } }
@@ -139,31 +143,30 @@ struct PhoneHome: View {
     }
 }
 
-/// "+" for an admin: scan a device's code, or, on the main device, send an
-/// invitation.
+/// "+" for an admin: a new device, whose code goes to the main device, or, on
+/// the main device, an invitation too.
 struct AddMenu: View {
-    @Binding var adding: Bool
-    @Binding var inviting: Bool
     @EnvironmentObject private var model: AppModel
     @Environment(\.palette) private var palette
 
     var body: some View {
-        if model.isRoot {
+        if model.isAdmin {
             Menu {
-                Button { adding = true } label: {
+                Button { model.joins = .init(screen: Screens.AD.name) } label: {
                     Label { Text("Add a device") } icon: { Image(systemName: "qrcode.viewfinder") }
                 }
-                Button { inviting = true } label: {
-                    Label { Text("Send an invitation") } icon: { Image(systemName: "envelope") }
+                if model.isRoot {
+                    Button { model.joins = .init(screen: Screens.IN.name) } label: {
+                        Label { Text("Send an invitation") } icon: { Image(systemName: "envelope") }
+                    }
                 }
             } label: {
                 Image(systemName: "plus").fontWeight(.semibold).accessibilityLabel(Text("Add a device"))
                     // Once, right after the group was made (CR6).
                     .symbolEffect(.pulse, options: .repeating, isActive: model.highlightAdd)
             } primaryAction: {
-                adding = true
+                model.joins = .init(screen: Screens.AD.name)
             }
-            .onChange(of: adding || inviting) { _, pressed in if pressed { model.highlightAdd = false } }
             // In the accent colour, the screen's main action.
             .menuStyle(.button)
             .buttonStyle(.borderedProminent)
@@ -201,11 +204,8 @@ extension AppModel.Computer {
         query.isEmpty || name.localizedCaseInsensitiveContains(query) || (system?.localizedCaseInsensitiveContains(query) ?? false)
     }
 
-    /// Whether it takes remote paste: members, and Android and Aurora
-    /// phones; iPhones and iPads cannot.
-    var takesPaste: Bool {
-        !isSelf && (role == "member" || (role == "phone" && ["android", "aurora", "sailfish"].contains(os)))
-    }
+    /// Whether it takes a paste from this phone now, as the engine says.
+    var takesPaste: Bool { !isSelf && may.contains("paste") }
 }
 
 extension Optional where Wrapped == DeviceFilter {
@@ -219,34 +219,53 @@ extension Optional where Wrapped == DeviceFilter {
 }
 
 /// How many devices are online, of how many, with the two switches beside
-/// it; under them what holds now: an admin's mute.
+/// it; under them what holds now: an admin's mute, and why the last press of
+/// Home's buttons did not work.
 struct GroupHeader: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.palette) private var palette
 
     var body: some View {
-        let online = model.devices.filter(\.online).count
-        VStack(alignment: .leading, spacing: 2) {
-            // One layout at every text size and width: the switches keep
-            // their size, and the count wraps beside them. A layout that
-            // changed between two text sizes made the accessibility audit,
-            // which steps through the sizes itself, report the texts it had
-            // taken down as clipped, at random.
-            HStack(spacing: Tokens.spacingSmall) {
-                Text("\(online) of \(model.devices.count) online").font(.title3.weight(.semibold))
-                    // Wraps instead of standing on one clipped line.
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                SyncSwitches()
-            }
-            // An admin's mute of this phone, which an admin ends.
-            if let m = model.devices.first(where: \.isSelf)?.muted {
-                (m.until.map { Text("This device is muted until \($0.formatted(date: .abbreviated, time: .shortened)): its copies do not reach the group.") }
-                    ?? Text("This device is muted: its copies do not reach the group."))
-                    .font(.footnote)
-                    .foregroundStyle(palette.danger)
+        WithScreen(screens: model.screens, name: Screens.HM.name) { screen in
+            let online = model.devices.filter(\.online).count
+            VStack(alignment: .leading, spacing: 2) {
+                // One layout at every text size and width: the switches keep
+                // their size, and the count wraps beside them. A layout that
+                // changed between two text sizes made the accessibility audit,
+                // which steps through the sizes itself, report the texts it had
+                // taken down as clipped, at random.
+                HStack(spacing: Tokens.spacingSmall) {
+                    Text("\(online) of \(model.devices.count) online").font(.title3.weight(.semibold))
+                        // Wraps instead of standing on one clipped line.
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if let screen { SyncSwitches(screen: screen, press: press) }
+                }
+                if let problem = screen.flatMap(model.problem) {
+                    Text(verbatim: problem).font(.footnote).foregroundStyle(palette.danger)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("HM.problem")
+                }
+                // Another device muted this one; any device ends the mute, this
+                // one too.
+                if let me = model.devices.first(where: \.isSelf), let m = me.muted {
+                    (m.until.map { Text("This device is muted until \($0.formatted(date: .abbreviated, time: .shortened)): its copies do not reach the group.") }
+                        ?? Text("This device is muted: its copies do not reach the group."))
+                        .font(.footnote)
+                        .foregroundStyle(palette.danger)
+                    if me.may.contains("unmute") {
+                        Button { Task { await model.screens.mute(me.id, false) } } label: { Text("Unmute").frame(minHeight: 44) }
+                            .buttonStyle(.bordered)
+                            .disabled(screen?.can(Screens.HM.mute) != true)
+                    }
+                }
             }
         }
+    }
+
+    private func press(_ button: String) {
+        model.message = nil
+        Task { await model.screens.press(button, on: Screens.HM.name) }
     }
 }
 
@@ -297,52 +316,6 @@ struct LostPhoneCard: View {
     }
 }
 
-/// The two switches, as on the Mac (docs/apps.md, "The reference apps"):
-/// the globe turns sync over the internet on or off, the power symbol CBB on
-/// this phone. While CBB is off the globe waits, pale, and keeps its
-/// position. Internet asks once, the first time (HM8).
-struct SyncSwitches: View {
-    @EnvironmentObject private var model: AppModel
-    @Environment(\.palette) private var palette
-    @State private var askingAway = false
-    /// The person said yes to Internet once on this phone (HM8): later it
-    /// turns on without the question.
-    @AppStorage("InternetConsented") private var consented = false
-
-    var body: some View {
-        // A closed group syncs nothing, whatever the switch was.
-        let off = model.syncOff != nil || model.groupClosed
-        HStack(spacing: 10) {
-            if let away = model.away {
-                RoundSwitch(kind: .internet, on: away.on, ink: palette.accent, ground: palette.soft) { on in
-                    if on, !consented {
-                        askingAway = true
-                    } else {
-                        Task { await model.setAway(on) }
-                    }
-                }
-                .disabled(off || model.busy)
-            }
-            RoundSwitch(kind: .power, on: !off, ink: palette.accent, ground: palette.soft) { model.turnSync($0) }
-                .disabled(model.groupClosed)
-        }
-        .alert(Text("Turn sync over the internet on?"), isPresented: $askingAway) {
-            Button {
-                consented = true
-                Task { await model.setAway(true) }
-            } label: { Text("Turn on") }
-            Button(role: .cancel) {} label: { Text("Cancel") }
-        } message: {
-            Text("When this device is not on the local network, it syncs through the group's server, encrypted end to end.")
-        }
-    }
-
-    static func syncOffTitle(until: Date?) -> String {
-        guard let until = MuteTime.until(until) else { return String(localized: "Sync off", bundle: .app) }
-        return String(localized: "Sync off until \(until)", bundle: .app)
-    }
-}
-
 /// How this phone's exchange stands, always at the bottom of Home. While CBB
 /// is off or something is wrong, a tap opens why, with what to do
 /// (docs/apps.md, "Why it does not sync").
@@ -350,7 +323,12 @@ struct ConnectionButton: View {
     @EnvironmentObject private var model: AppModel
 
     var body: some View {
-        let mark = ConnectionMark(state: model.connection)
+        WithScreen(screens: model.screens, name: Screens.HM.name) { screen in
+            way(ConnectionMark(state: Connection(screen)))
+        }
+    }
+
+    @ViewBuilder private func way(_ mark: ConnectionMark) -> some View {
         if mark.state.explained {
             NavigationLink { WhyScreen() } label: {
                 mark
@@ -417,7 +395,7 @@ struct DeviceCollection: View {
 /// A device's tile or row as a way to its card: the next page on a phone,
 /// the pane beside on a big screen, where the chosen one is outlined. The
 /// pointer lifts it, and text, a picture or files dropped on it are pasted
-/// there (PasteDrop).
+/// there, or sent to it (DropOnTile).
 struct DeviceLink<Content: View>: View {
     let device: AppModel.Computer
     let select: ((AppModel.Computer.ID) -> Void)?
@@ -444,7 +422,7 @@ struct DeviceLink<Content: View>: View {
             }
         }
         .hoverEffect(.lift)
-        .modifier(PasteDrop(device: device))
+        .modifier(DropOnTile(device: device))
     }
 }
 
@@ -481,7 +459,7 @@ struct DeviceTile: View {
                 .font(metrics.name)
                 .lineLimit(textSize.isAccessibilitySize ? nil : 1)
             HStack(alignment: .bottom, spacing: Tokens.spacingSmall) {
-                DeviceSubtitle(device: device)
+                DeviceSubtitle(device: device, font: metrics.detail)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 DeviceChips(device: device, words: false)
             }
@@ -509,7 +487,7 @@ struct DeviceTile: View {
 }
 
 /// The small button in another device's tile corner (docs/apps.md,
-/// "Muting from the tile"): an admin mutes it for the group or unmutes it.
+/// "Muting from the tile"): mutes it for the group or unmutes it.
 /// This phone's own tile has none: sync on this phone is the switch at the
 /// top of Home (HM12 is gone). A tap holds until undone; touch and hold
 /// picks a time. The tile shows the new state at once.
@@ -553,7 +531,7 @@ struct MuteCorner: View {
     }
 
     private func set(_ on: Bool, forMS: Int64) {
-        Task { await model.setMuted(device.id, on, forMS: forMS) }
+        Task { await model.screens.mute(device.id, on, forMS: forMS) }
     }
 }
 
@@ -570,6 +548,7 @@ struct DeviceRow: View {
                 DeviceSubtitle(device: device)
             }
             Spacer()
+            DeviceChips(device: device, words: false)
             Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(palette.textDim)
         }
         .padding(.horizontal, Tokens.spacingMedium)
@@ -589,6 +568,8 @@ struct DeviceRow: View {
 /// its mark (DeviceChips), not a word here.
 struct DeviceSubtitle: View {
     let device: AppModel.Computer
+    /// The tile's own (TileMetrics.detail), which grows with a large tile.
+    var font: Font = .caption
     @EnvironmentObject private var model: AppModel
     @Environment(\.palette) private var palette
     @Environment(\.dynamicTypeSize) private var textSize
@@ -605,7 +586,7 @@ struct DeviceSubtitle: View {
                 .lineLimit(1)
             }
         }
-        .font(.caption)
+        .font(font)
         .foregroundStyle(palette.textDim)
     }
 
@@ -617,7 +598,7 @@ struct DeviceSubtitle: View {
         }
         if device.isSelf, let off = device.syncOff {
             if dots { Text(verbatim: "·") }
-            Text(verbatim: SyncSwitches.syncOffTitle(until: off.until))
+            Text(verbatim: SyncSwitches.offTitle(until: off.until, .app))
                 .foregroundStyle(palette.danger)
         }
         if device.muted != nil {

@@ -25,7 +25,8 @@ use super::posts::Posts;
 use super::running::Waker;
 use super::{Cpb, bus_error, lock};
 use crate::error;
-use crate::mailbox::{Clients, Keeper, News, Start, api_error};
+use crate::mailbox::app::{App, Out};
+use crate::mailbox::{Client, Clients, Keeper, News, Start, api_error};
 use crate::{Answer, Log};
 
 /// What the group wants of its server.
@@ -126,6 +127,8 @@ struct Shared {
     /// The mailbox, the posts and every other request share the connections.
     clients: Clients,
     posts: Posts,
+    /// The requests that the app sends, where this device has no sockets.
+    app: Option<Arc<App>>,
     /// The app has something new to show.
     changed: Box<dyn Fn() + Send + Sync>,
     log: Log,
@@ -136,11 +139,18 @@ pub struct Mail(Arc<Shared>);
 
 impl Mail {
     /// None is open before [`Mail::want`]. `changed` runs when
-    /// [`Mail::link`] answers something else, on a thread of the mailbox too.
-    pub fn new(changed: Box<dyn Fn() + Send + Sync>, log: Log) -> Mail {
-        let clients = Clients::default();
+    /// [`Mail::link`] answers something else, on a thread of the mailbox too. With `out`
+    /// the app sends all requests.
+    pub fn new(changed: Box<dyn Fn() + Send + Sync>, log: Log, out: Option<Out>) -> Mail {
+        let app = out.map(App::new);
+        let clients = app.clone().map_or_else(Clients::default, Clients::over);
         let posts = Posts::new(clients.clone(), log.clone());
-        Mail(Arc::new(Shared { state: Mutex::default(), clients, posts, changed, log }))
+        Mail(Arc::new(Shared { state: Mutex::default(), clients, posts, app, changed, log }))
+    }
+
+    /// The requests that the app sends, if it does.
+    pub fn app(&self) -> Option<&Arc<App>> {
+        self.0.app.as_ref()
     }
 
     /// The switch or the server changed.
@@ -173,6 +183,11 @@ impl Mail {
         } else {
             self.0.close_doors();
         }
+    }
+
+    /// The requests to a service at `at`.
+    pub fn client(&self, at: &Address) -> Client {
+        self.0.clients.to(at)
     }
 
     /// This device is on another network, or it slept. Off the network nothing goes
@@ -522,7 +537,7 @@ mod tests {
                 *lock(&tell.0) += 1;
                 tell.1.notify_all();
             };
-            Watched(Mail::new(Box::new(changed), Arc::new(|_| ())), news)
+            Watched(Mail::new(Box::new(changed), Arc::new(|_| ()), None), news)
         }
 
         fn want(&self, server: Address, secret: u8) {
@@ -646,7 +661,7 @@ mod tests {
     #[test]
     fn another_network_wakes_nobody_who_is_off() {
         let (address, calls) = hangs_up();
-        let mail = Mail::new(Box::new(|| ()), Arc::new(|_: &str| ()));
+        let mail = Mail::new(Box::new(|| ()), Arc::new(|_: &str| ()), None);
         let silent = || {
             let before = calls.load(SeqCst);
             for _ in 0..3 {
@@ -672,7 +687,7 @@ mod tests {
     #[test]
     fn another_network_wakes_the_door_alone() {
         let (address, calls) = hangs_up();
-        let mail = Mail::new(Box::new(|| ()), Arc::new(|_: &str| ()));
+        let mail = Mail::new(Box::new(|| ()), Arc::new(|_: &str| ()), None);
         mail.want(Want { door: Some((address, own(8))), ..Want::default() });
         // The next wait is 4 seconds long.
         comes_to(&calls, 3);

@@ -14,8 +14,8 @@ use cbb_core::bus::error::Error;
 use cbb_core::bus::group::{self, Came};
 use cbb_core::bus::joining::{CODE_S, Link, Over, Step};
 use cbb_core::bus::mark::{KeyPlace, Says};
-use cbb_core::bus::node::Signer as _;
 use cbb_core::bus::node::joining::Shown;
+use cbb_core::bus::node::{Role, Signer as _};
 use cbb_core::bus::owner::OwnerKey;
 use cbb_core::bus::records::{MemoryRecords, RecordName, Records as _};
 use cbb_core::bus::transport::{Door, Nowhere, To, Transport};
@@ -50,6 +50,7 @@ fn a_device_joins_by_the_code_it_shows() {
     let mut home = Home::new();
     let (new, shown) = home.new_device("Phone", None);
     home.run();
+    assert_eq!(home.devices[new].member.standing().group, (0, 0), "it holds the state of no group");
     home.take(Came::Link(&shown.link));
     let (id, name) = home.asks();
     assert_eq!((id, name.as_str()), (home.devices[new].id(), "Phone"));
@@ -766,6 +767,52 @@ fn a_request_that_is_not_saved_is_asked_again() {
         home.admit(id, "Tablet");
         home.is_in(new);
         assert_eq!(home.host().devices().len(), 1);
+    }
+}
+
+/// The group is closed on the network, by the signature of its owner, while the host
+/// shows a code, looks for the digits of a new device, or asks its person about one.
+/// The joining ends because of the closure and nothing else, and the new device hears
+/// that it is not let in.
+#[test]
+fn a_joining_ends_with_its_group() {
+    for way in ["code", "digits", "asked"] {
+        let (records, owner) = (MemoryRecords::default(), OwnerKey::random().unwrap());
+        let signs = Box::new(OwnerKey::of(owner.private(), owner.public_key()).unwrap());
+        let new = parts(&records, Box::new(Nowhere), &Lines::default(), "host");
+        let made = group::create(1, new, signs, "Mac", laptop().says()).unwrap();
+        let mut home = Home::of(&records, owner);
+        let (now, host) = (home.now, home.devices[HOST].id());
+        let mut new = None;
+        match way {
+            "code" => drop(home.host().make_code(now, CODE_S, Vec::new()).unwrap()),
+            "digits" => {
+                // No device here shows them.
+                let (at, shown) = home.new_device("Phone", None);
+                home.part(at, true);
+                home.take(Came::Digits(&shown.digits));
+            }
+            _ => {
+                let (at, shown) = home.new_device("Phone", None);
+                home.take(Came::Link(&shown.link));
+                home.asks();
+                assert_eq!(home.devices[at].steps(), [Step::Waits]);
+                new = Some(at);
+            }
+        }
+        let mut somebody = home.net.join(DeviceId([9; 32]));
+        home.net.set(DeviceId([9; 32]), true);
+        somebody.send(To::Device(host, None), &made.closure).unwrap();
+        home.run();
+        assert_eq!(home.host().standing().role, Role::HostAfterClosure);
+        assert_eq!(home.devices[HOST].steps(), [Step::Over(Over::Ended)], "{way}: {}", home.said());
+        assert_eq!(home.net.door(host), Some(Door::Closed), "{way}");
+        if let Some(at) = new {
+            assert_eq!(home.devices[at].steps(), [Step::Refused], "{}", home.said());
+        }
+        // The time of the code passes, and nothing more is said.
+        home.wait(2 * u64::from(CODE_S) * 1_000);
+        assert_eq!(home.devices[HOST].steps(), [], "{way}");
     }
 }
 

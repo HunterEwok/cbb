@@ -22,6 +22,7 @@ pub struct Request {
     pub wire: usize,
     pub stream: u32,
     pub method: String,
+    pub path: String,
     /// The bytes of its path and its fields.
     pub size: usize,
 }
@@ -52,8 +53,7 @@ pub struct Front {
     pub address: Address,
     wires: Wires,
     pub requests: Receiver<Request>,
-    /// The length of each body.
-    pub bodies: Receiver<usize>,
+    pub bodies: Receiver<Vec<u8>>,
     /// The kind of each frame, and the length of what is in it.
     pub frames: Receiver<(u8, usize)>,
 }
@@ -116,8 +116,13 @@ impl Front {
 
     /// Answers with this body.
     pub fn answers(&self, r: &Request, body: &[u8]) {
+        self.says(r, 200, body);
+    }
+
+    /// The same with this status.
+    pub fn says(&self, r: &Request, status: u16, body: &[u8]) {
         self.on(r.wire, |h2| {
-            h2.respond(r.stream, 200, &[], false).unwrap();
+            h2.respond(r.stream, status, &[], false).unwrap();
             h2.send(r.stream, body, true).unwrap();
         });
     }
@@ -136,13 +141,13 @@ impl Front {
     }
 }
 
-type Tells<'a> = (&'a Sender<Request>, &'a Sender<usize>, &'a Sender<(u8, usize)>);
+type Tells<'a> = (&'a Sender<Request>, &'a Sender<Vec<u8>>, &'a Sender<(u8, usize)>);
 
 fn reads(n: usize, mut tcp: TcpStream, wire: &Mutex<Wire>, (ask, tell, say): Tells<'_>) {
     let mut buf = [0; 16 << 10];
     // Behind what a client says first.
     let (mut plain, mut at) = (Vec::new(), 24);
-    let mut bodies = std::collections::BTreeMap::<u32, usize>::new();
+    let mut bodies = std::collections::BTreeMap::<u32, Vec<u8>>::new();
     while let Ok(got @ 1..) = tcp.read(&mut buf) {
         let mut wire = wire.lock().unwrap();
         let fine = wire.tls.feed(&buf[..got]).is_ok();
@@ -165,14 +170,15 @@ fn reads(n: usize, mut tcp: TcpStream, wire: &Mutex<Wire>, (ask, tell, say): Tel
                             wire: n,
                             stream,
                             method: String::from_utf8_lossy(&head.method).into(),
+                            path: String::from_utf8_lossy(&head.path).into(),
                             size,
                         }));
                     }
                     Event::Data { stream, data } => {
-                        *bodies.entry(stream).or_default() += data.len();
+                        bodies.entry(stream).or_default().extend_from_slice(&data);
                         wire.h2.consumed(stream, data.len());
                     }
-                    Event::End { stream } => drop(tell.send(bodies.remove(&stream).unwrap_or(0))),
+                    Event::End { stream } => drop(tell.send(bodies.remove(&stream).unwrap_or_default())),
                     _ => {}
                 }
             }

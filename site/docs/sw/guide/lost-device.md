@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 9a6d042374ae -->
+<!-- source: b01a490cdabb -->
 # Kifaa kikipotea au kuibwa
 
 Kwa yeyote ambaye simu, kompyuta, au kifaa kingine cha kikundi chake kimepotea au kuibwa. Kwenye ukurasa huu, unaondoa kifaa kilichopotea, unahamishia kikundi kwenye kifaa kikuu kipya ikiwa kifaa chako kikuu kimepotea, na unazima vipengele vya mbali kwenye vifaa vyako vilivyobaki.
@@ -34,7 +34,7 @@ Uhamisho hukipa kikundi ufunguo mpya wa urejeshaji: uuhifadhi mahali salama. Har
 
 Baada ya uhamisho, angalia orodha ya vifaa. Ikiwa ina kifaa ulichokiondoa awali, kiondoe tena.
 
-Ikiwa kifaa kikuu kipya pia kitapotea, kabla CBB haijataja kifaa chenye nakala mpya ya kikundi, unahitaji funguo zote mbili za urejeshaji: ule uliohamisha nao kikundi, na ule uliopewa na uhamisho huo. Tumia kifaa kilichokuwa kimezimwa au mahali pengine wakati wa uhamisho huo, au kipya; `cbb recovery` huomba ufunguo wa pili. Vifaa vilivyoongezwa na kifaa kikuu kilichopotea lazima viongezwe tena.
+Ikiwa kifaa kikuu kipya pia kitapotea, kabla CBB haijataja kifaa chenye nakala mpya ya kikundi, unahitaji funguo zote mbili za urejeshaji: ule uliohamisha nao kikundi, na ule uliopewa na uhamisho huo. Tumia kifaa kilichokuwa kimezimwa au mahali pengine wakati wa uhamisho huo, au kipya; `cbb recovery` huomba ufunguo wa pili, na programu za iPhone, iPad na Mac huupokea chini ya orodha ya vifaa (**Ongeza ufunguo wa awali**). Vifaa vilivyoongezwa na kifaa kikuu kilichopotea lazima viongezwe tena.
 
 Ili kuona ni simu na kompyuta zipi zina nakala mpya zaidi ya kikundi, inayohitajika kwa uhamisho, endesha `cbb group-copy` kwenye kifaa kikuu ikiwa ni kompyuta.
 
@@ -42,12 +42,14 @@ Hakuna anayeweza kuhamisha kikundi bila ufunguo wa urejeshaji, hata msimamizi. I
 
 ### Hamishia kikundi kwenye simu iliyo kwenye kikundi
 
-1. Kwenye simu nyingine ambayo tayari iko kwenye kikundi chako, fungua **CBB** na uende **Mipangilio > Hamishia kikundi kwenye simu hii**.
+1. Kwenye simu nyingine ambayo tayari iko kwenye kikundi chako, fungua **CBB** na uende **Mipangilio > Hamishia kikundi kwenye kifaa hiki**.
 2. Toa ufunguo wa urejeshaji:
    - **Karatasi ya urejeshaji:** Changanua msimbo wa QR ulio kwenye karatasi au andika maandishi yake.
    - **YubiKey:** Shikilia YubiKey kwenye simu (NFC) au ichomeke kwenye mlango wa USB-C (kwenye Aurora OS, USB-C pekee), weka PIN yake, na uguse YubiKey unapoombwa.
-3. Kagua orodha ya vifaa vilivyo kwenye kikundi na uondoe alama kwenye kifaa kikuu kilichopotea (na kifaa kingine chochote unachotaka kukitoa).
-4. Gusa **Fanya simu hii kuwa kifaa kikuu** na uthibitishe kwa uso wako, alama ya kidole, nambari ya siri, au (kwenye Aurora OS) PIN yako ya msimamizi.
+3. Kagua orodha ya vifaa vilivyo kwenye kikundi na uondoe alama kwenye kifaa kikuu kilichopotea (na kifaa kingine chochote unachotaka kukitoa). Kisha gusa **Endelea**.
+4. Hifadhi ufunguo mpya wa urejeshaji wa kikundi: **Andika kwenye karatasi** au **Andika kwenye YubiKey**. Kisha thibitisha kwa uso wako, alama ya kidole au nambari ya siri.
+
+Kwenye Mac hatua ni zile zile: **Mipangilio > Hamishia kikundi kwenye kifaa hiki**. Kwenye iPhone, iPad au Mac isiyo katika kikundi chochote, chagua **Rejesha kikundi** kwenye skrini ya kuanzia. Kwa sasa programu za Android, HarmonyOS na Aurora OS husimama baada ya hatua ya 3 na hakuna kinachobadilika kwenye kikundi: hamishia kikundi kwenye iPhone, iPad au kompyuta.
 
 **Matokeo:** Simu hii inakuwa kifaa kikuu cha kikundi mara moja ikiwa na ufunguo mkuu mpya. Kila kifaa chenye alama kinabaki kwenye kikundi na kufuata kifaa kikuu kipya mara tu kinapounganishwa; kila kifaa kisicho na alama kinatolewa na kukataliwa na kikundi.
 

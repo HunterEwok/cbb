@@ -68,6 +68,12 @@ uint8_t *cbb_qr_read(const uint8_t *gray, size_t width, size_t height, size_t st
 uint8_t *cbb_qr_make(const uint8_t *text, size_t len, size_t *answer_len);
 
 /*
+ * The digits of a new device in len bytes of UTF-8 text, as a person typed them in any script that the core reads: the
+ * answer is {"ok":{"digits":"..."}}, in ASCII, or an error.
+ */
+uint8_t *cbb_digits_read(const uint8_t *text, size_t len, size_t *answer_len);
+
+/*
  * The app API's engine (src/engine.rs, docs/api.md, "The engine inside the
  * app"): Protobuf bytes, not JSON. config is an encoded EngineConfig; the
  * answers are encoded Responses, given back with cbb_free. Its fake runs

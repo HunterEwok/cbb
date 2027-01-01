@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! A table the service shares among everyone who sends to it, bounded so
-//! that no one payer (an address, an IPv6 /64) can fill it for the others:
+//! A table the service shares among everyone who asks it, bounded so
+//! that no one payer (an IPv4 address, an IPv6 /64) can fill it for the others:
 //! when it is full, the oldest entry of the payer with the most entries
 //! gives way. It never refuses everyone.
 

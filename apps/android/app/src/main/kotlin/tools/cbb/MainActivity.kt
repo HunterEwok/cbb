@@ -18,7 +18,6 @@ class CBBApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        // Push while the app is closed: the platform's token, when on.
         runCatching { PushSetup.start(this) }.onFailure { PushSetup.failed(this, it) }
     }
 }
@@ -47,6 +46,7 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         // A copy that arrives goes on the clipboard while the app is in front.
         model.group.setForeground(true)
+        PushSetup.shown(this, model.group.hasGroup)
         // Turning the screen makes the activity again; that is no opening.
         if (!model.turning) model.sentOnOpen = false
         model.turning = false
@@ -56,6 +56,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         model.turning = isChangingConfigurations
         model.group.setForeground(false)
+        PushSetup.hidden()
         super.onStop()
     }
 

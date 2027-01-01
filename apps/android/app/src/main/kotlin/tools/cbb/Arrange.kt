@@ -332,12 +332,12 @@ private fun ArrangeMenu(model: AppModel, ref: Tiles.Ref, level: List<Tiles.Ref>,
     }
     DropdownMenu(expanded = open && !into, onDismissRequest = close) {
         if (ref is Tiles.Ref.Device) {
-            // What an admin does with the device at once: paste on it, mute it or end its mute.
-            model.devices.firstOrNull { it.id == ref.id }?.takeIf { model.isAdmin }?.let { d ->
+            // What this phone does with the device at once: paste on it, mute it or end its mute.
+            model.devices.firstOrNull { it.id == ref.id }?.takeIf { it.takesPaste || "mute" in it.may || "unmute" in it.may }?.let { d ->
                 if (d.takesPaste) MenuItem(R.string.paste_on_it, close) { pasting = true }
-                if (d.muted != null) {
+                if ("unmute" in d.may) {
                     MenuItem(R.string.unmute, close) { scope.launch { model.setMuted(d.id, false) } }
-                } else {
+                } else if ("mute" in d.may) {
                     MenuItem(R.string.mute, close) { muting = true }
                 }
                 HorizontalDivider(color = LocalPalette.current.grid)

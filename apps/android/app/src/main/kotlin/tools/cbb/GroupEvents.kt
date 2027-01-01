@@ -149,24 +149,7 @@ class Notifier(private val context: Context) {
         ) {
             return
         }
-        val nm = context.getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.channel_events), NotificationManager.IMPORTANCE_DEFAULT))
-        val open = PendingIntent.getActivity(
-            context,
-            0,
-            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            PendingIntent.FLAG_IMMUTABLE,
-        )
-        val n = Notification.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(context.getString(R.string.cbb_name))
-            .setContentText(text)
-            .setStyle(Notification.BigTextStyle().bigText(text))
-            .setContentIntent(open)
-            .setAutoCancel(true)
-            .setGroup(e.kind.key)
-            .build()
-        runCatching { nm.notify(next++, n) }.onFailure { Log.e(TAG, "notification not posted", it) }
+        show(context, next++, text, e.kind.key)
     }
 
     companion object {
@@ -175,7 +158,29 @@ class Notifier(private val context: Context) {
         private const val SEEN = "events.seen"
         const val SERVER_GRACE_MS = 120_000L
 
-        /** Ids above the service's own notification. */
+        /** Ids above those of the service and of a push. */
         private var next = 100
+
+        /** Shows one line, which opens the app. */
+        internal fun show(context: Context, id: Int, text: String, group: String) {
+            val nm = context.getSystemService(NotificationManager::class.java)
+            nm.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.channel_events), NotificationManager.IMPORTANCE_DEFAULT))
+            val open = PendingIntent.getActivity(
+                context,
+                0,
+                Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                PendingIntent.FLAG_IMMUTABLE,
+            )
+            val n = Notification.Builder(context, CHANNEL)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(context.getString(R.string.cbb_name))
+                .setContentText(text)
+                .setStyle(Notification.BigTextStyle().bigText(text))
+                .setContentIntent(open)
+                .setAutoCancel(true)
+                .setGroup(group)
+                .build()
+            runCatching { nm.notify(id, n) }.onFailure { Log.e(TAG, "notification not posted", it) }
+        }
     }
 }
