@@ -760,7 +760,8 @@ All notable changes to cbb are documented in this file. The format follows
 - With the internet off a device sends nothing to a server: what it copied still went to the mailboxes of devices in
   other networks, sealed as always. Those see now that it is away.
 - **Add a device** on the iPhone, iPad and Mac takes the digits of a new device as a keyboard for Arabic, Persian or Hindi
-  writes them. It said that this was not a code of CBB.
+  writes them, and so the iPhone finds the code of its watch by the watch's digits. It said that this was not a code
+  of CBB.
 - The Mac app no longer fails now and then when a screen with the camera's picture closes, and does not turn the camera on
   when the person allows it after closing the screen. The iPhone and iPad app stops the camera as soon as its picture goes.
 - A Mac on which CBB may not use the camera adds and joins devices as one without a camera, instead of an empty place

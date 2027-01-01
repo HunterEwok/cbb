@@ -133,6 +133,11 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(WatchState.JoinCode(" cbb://watch?aB3_\n"), code)
         XCTAssertEqual(code?.digits, "49082273")
         XCTAssertNotEqual(WatchState.JoinCode("cbb://watch?aB3-")?.digits, code?.digits)
+        // Typed as the watch shows them, or with the digits of another script.
+        for typed in ["49082273", "4908 2273", "٤٩٠٨ ٢٢٧٣", "۴۹۰۸-۲۲۷۳", "४९०८२२७३"] {
+            XCTAssertEqual(code?.isNamed(by: typed), true, typed)
+        }
+        for typed in ["", "49082274", "4908", "cbb://watch?aB3_"] { XCTAssertEqual(code?.isNamed(by: typed), false, typed) }
         for text in ["", "cbb://watch?", "cbb://joiner?aB3_", "cbb://watch/aB3_", "12345678"] {
             XCTAssertNil(WatchState.JoinCode(text), text)
         }

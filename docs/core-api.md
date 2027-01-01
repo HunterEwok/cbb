@@ -83,6 +83,12 @@ scanner, such as Aurora OS). `width` and `height` must be between `1` and `4096`
 error correction M, without the quiet zone; text that is not UTF-8 is an error. The Apple Watch
 app draws its codes with it, since watchOS has no QR code filter.
 
+### Typed digits (`cbb_digits_read`)
+
+`cbb_digits_read(text, len, answer_len)` (`ffi/src/lib.rs`) answers the digits of a new device that a person typed, in
+ASCII, as `{"ok": {"digits": "..."}}`: the core's own reading of them, without spaces and hyphens and in any
+script that it knows. Text that is none is an error. The iPhone app finds its watch's code by them.
+
 ## The control socket's operations
 
 A computer's control socket ([Protocol](protocol.md), section 8) takes these operations. Text and

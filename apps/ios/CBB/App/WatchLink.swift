@@ -84,7 +84,7 @@ final class WatchLink: NSObject {
     /// with these eight digits; nil for any other code.
     func joinCode(named text: String) -> WatchState.JoinCode? {
         if let code = WatchState.JoinCode(text) { return code }
-        return shownCode?.digits == text.filter { !$0.isWhitespace } ? shownCode : nil
+        return shownCode.flatMap { $0.isNamed(by: text) ? $0 : nil }
     }
 
     /// Asks the watch, whose app must be open, for its code. With `shown`,
@@ -597,4 +597,9 @@ extension WatchLink: WCSessionDelegate {
             reply(Self.state(model).data)
         }
     }
+}
+
+extension WatchState.JoinCode {
+    /// Whether these are its eight digits, as the core reads what a person types.
+    func isNamed(by typed: String) -> Bool { typedDigits(typed) == digits }
 }
