@@ -37,6 +37,7 @@ type Case struct {
 	Name     string
 	Duration time.Duration
 	Skipped  string // why, when the case did not run
+	Busy     string // why, when it ran and measured nothing: the computer was too busy
 	Failure  string // the user-facing reason, empty when it passed
 	Details  string // the commands' output behind a failure
 }
@@ -63,8 +64,11 @@ func (r *Report) run(name string, f func() error) error {
 	err := caught(f)
 	c := Case{Name: name, Duration: time.Since(start)}
 	var skip skipError
+	var busy busyError
 	if errors.As(err, &skip) {
 		c.Skipped = string(skip)
+	} else if errors.As(err, &busy) {
+		c.Busy = string(busy)
 	} else if err != nil {
 		c.Failure = err.Error()
 		var re interface{ Details() string }
@@ -114,6 +118,15 @@ type skipError string
 
 func (e skipError) Error() string { return string(e) }
 
+// NotMeasured is an error for Do: the case ran, and its number says nothing of
+// cbb, since the computer held the devices up meanwhile, as why tells. It did
+// not fail and did not pass, and the run is not a good one.
+func NotMeasured(why string) error { return busyError(why) }
+
+type busyError string
+
+func (e busyError) Error() string { return "not measured, the server is busy: " + string(e) }
+
 // Skip records a case that did not run.
 func (r *Report) Skip(name, why string) { r.add(Case{Name: name, Skipped: why}) }
 
@@ -150,6 +163,8 @@ func (r *Report) add(c Case) {
 	switch {
 	case c.Skipped != "":
 		_, _ = fmt.Fprintf(r.out, "SKIP %s: %s\n", c.Name, c.Skipped)
+	case c.Busy != "":
+		_, _ = fmt.Fprintf(r.out, "BUSY %s (%.1fs): %s\n", c.Name, c.Duration.Seconds(), busyError(c.Busy))
 	case c.Failure != "":
 		_, _ = fmt.Fprintf(r.out, "FAIL %s (%.1fs): %s\n", c.Name, c.Duration.Seconds(), c.Failure)
 		if r.debug && c.Details != "" {
@@ -161,12 +176,17 @@ func (r *Report) add(c Case) {
 }
 
 // Failed counts the failed cases.
-func (r *Report) Failed() int {
+func (r *Report) Failed() int { return r.count(func(c Case) bool { return c.Failure != "" }) }
+
+// Unmeasured counts the cases that measured nothing (NotMeasured).
+func (r *Report) Unmeasured() int { return r.count(func(c Case) bool { return c.Busy != "" }) }
+
+func (r *Report) count(is func(Case) bool) int {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	n := 0
 	for _, c := range r.cases {
-		if c.Failure != "" {
+		if is(c) {
 			n++
 		}
 	}
@@ -182,6 +202,7 @@ type junitRun struct {
 	Name     string      `xml:"name,attr"`
 	Tests    int         `xml:"tests,attr"`
 	Failures int         `xml:"failures,attr"`
+	Errors   int         `xml:"errors,attr"`
 	Skipped  int         `xml:"skipped,attr"`
 	Time     float64     `xml:"time,attr"`
 	Cases    []junitCase `xml:"testcase"`
@@ -192,6 +213,7 @@ type junitCase struct {
 	Class   string        `xml:"classname,attr"`
 	Time    float64       `xml:"time,attr"`
 	Failure *junitFailure `xml:"failure,omitempty"`
+	Error   *junitFailure `xml:"error,omitempty"`
 	Skipped *junitFailure `xml:"skipped,omitempty"`
 }
 
@@ -217,6 +239,10 @@ func (r *Report) Write(dir string) error {
 			run.Skipped++
 			jc.Skipped = &junitFailure{Message: c.Skipped}
 			fmt.Fprintf(&txt, "SKIP %s: %s\n", c.Name, c.Skipped)
+		case c.Busy != "":
+			run.Errors++ // JUnit's word for a case that came to no result
+			jc.Error = &junitFailure{Message: busyError(c.Busy).Error()}
+			fmt.Fprintf(&txt, "BUSY %s: %s\n", c.Name, busyError(c.Busy))
 		case c.Failure != "":
 			run.Failures++
 			jc.Failure = &junitFailure{Message: c.Failure, Text: c.Details}

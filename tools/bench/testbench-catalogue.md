@@ -469,7 +469,7 @@ it is a server of the group's own or the project's.
 | E9 | Restarts during everything: members killed at random every 30 s for 10 minutes while copying | fleet | |
 | E10 | Soak for 24 h: a copy every 30 s from a random member, a fault every hour, two copies at the same moment every hour after which all have one, memory and descriptors sampled every 5 minutes; flat, no restarts; a line of progress every 10 minutes [Soak] | real, fleet | |
 | E11 | The service hung [F13]: SIGSTOP; commands answer within seconds; after SIGCONT it catches up | real | |
-| E12 | Small-device budgets: a small device capped as a Raspberry Pi Zero (512 MiB, 0.25 CPU) and as a router (128 MiB, 0.25 CPU) joins a group; idle memory and CPU, 20-copy arrival p95, memory after 200 more copies, and container peak stay within each class's budget (`fleetbudget.go`); a real Pi Zero and router confirm measurements before a release | fleet, real | |
+| E12 | Small-device budgets: a small device capped as a Raspberry Pi Zero (512 MiB, 0.25 CPU) and as a router (128 MiB, 0.25 CPU) joins a group; idle memory and CPU, 20-copy arrival p95, memory after 200 more copies, and container peak stay within each class's budget (`fleetbudget.go`); a p95 that a busy computer held up does not count (`fleetheld.go`); a real Pi Zero and router confirm measurements before a release | fleet, real | |
 
 ## 16. What the bench needs
 

@@ -135,41 +135,21 @@ func budgetOf(ctx context.Context, r *Report, g *benchGroup, main, d *Device, b 
 		return nil
 	})
 
-	const file = "/tmp/cbbbench-seen"
-	var took []time.Duration
+	round := 0
+	var p95 time.Duration
 	if r.Do(p+"copies", func() error {
-		if err := watchClipboard(ctx, d, file); err != nil {
-			return err
-		}
-		defer func() { _, _ = Run(context.WithoutCancel(ctx), d, "pkill -f cbbbench-seen || true", "") }()
-		sent := map[string]int64{}
-		for i := range 20 {
-			text := fmt.Sprintf("cbb-bench %s e12 %s %d", g.run, b.class, i)
-			t, err := nowNS(ctx, main)
+		var err error
+		p95, err = measured(func() (time.Duration, string, error) {
+			round++
+			trips, held, err := tripsTo(ctx, main, d, fmt.Sprintf("cbb-bench %s e12 %s %d", g.run, b.class, round))
 			if err != nil {
-				return err
+				return 0, "", err
 			}
-			if err := Copy(ctx, main, text); err != nil {
-				return err
-			}
-			sent[text] = t
-			time.Sleep(time.Second)
-		}
-		time.Sleep(5 * time.Second)
-		seen, err := seenAt(ctx, d, file)
-		if err != nil {
-			return err
-		}
-		for text, t := range sent {
-			at, ok := seen[text]
-			if !ok {
-				return fmt.Errorf("%q never reached the %s", text, b.class)
-			}
-			took = append(took, time.Duration(at-t))
-		}
-		return nil
+			return tripTimes(trips, held, time.Duration(b.p95)*time.Millisecond)
+		}, func(s string) { r.Note(p+"copies", s) })
+		return err
 	}) == nil {
-		b.within(r, p, "p95", "ms", float64(percentile(took, 95).Milliseconds()), b.p95)
+		b.within(r, p, "p95", "ms", float64(p95.Milliseconds()), b.p95)
 	}
 
 	if r.Do(p+"many-copies", func() error {
@@ -204,4 +184,50 @@ func budgetOf(ctx context.Context, r *Report, g *benchGroup, main, d *Device, b 
 	} else {
 		r.Note(p+"peak", "the kernel keeps no peak for the container's cgroup")
 	}
+}
+
+// tripsTo makes 20 copies on from, a second apart, whose texts begin with text,
+// and returns the trip of each to d, and when the computer held the two up.
+func tripsTo(ctx context.Context, from, d *Device, text string) ([]trip, []span, error) {
+	const file = "/tmp/cbbbench-seen"
+	if _, err := Run(ctx, d, "rm -f "+file, ""); err != nil {
+		return nil, nil, err
+	}
+	if err := watchClipboard(ctx, d, file); err != nil {
+		return nil, nil, err
+	}
+	defer func() { _, _ = Run(context.WithoutCancel(ctx), d, "pkill -f cbbbench-seen || true", "") }()
+	held, err := beat(ctx, from, d)
+	if err != nil {
+		return nil, nil, err
+	}
+	texts, made := make([]string, 20), make([]int64, 20)
+	for i := range texts {
+		texts[i] = fmt.Sprintf("%s %d", text, i)
+		// The time is taken where the copy is made, right before it: how long
+		// Docker takes to start a command is not the copy's.
+		out, err := Run(ctx, from, "date +%s%N; exec "+cbbCmd(from)+" copy", texts[i])
+		if err == nil {
+			made[i], err = strconv.ParseInt(firstLine(out), 10, 64)
+		}
+		if err != nil {
+			_, _ = held()
+			return nil, nil, err
+		}
+		time.Sleep(time.Second)
+	}
+	time.Sleep(5 * time.Second)
+	spans, err := held()
+	if err != nil {
+		return nil, nil, err
+	}
+	seen, err := seenAt(ctx, d, file)
+	if err != nil {
+		return nil, nil, err
+	}
+	trips := make([]trip, len(texts))
+	for i, t := range texts {
+		trips[i] = trip{made[i], seen[t]}
+	}
+	return trips, spans, nil
 }

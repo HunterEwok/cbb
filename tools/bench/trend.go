@@ -134,7 +134,7 @@ func (r *Report) Flaky() []Flaky {
 	counts := map[string]*Flaky{}
 	var order []string
 	for _, c := range r.cases {
-		if c.Skipped != "" {
+		if c.Skipped != "" || c.Busy != "" {
 			continue
 		}
 		name := runPrefix.ReplaceAllString(c.Name, "")

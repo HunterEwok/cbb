@@ -388,6 +388,11 @@ without the terminal, and shows the log. The last line is the result. When a cas
 report has the logs of the scenario's devices and what `cbb status` said on each, in `report/devices`: at most 5 MiB
 of a log, from its end. One that shows an invitation, a key or a copied text is not kept, and fails a case of its own.
 
+A case waits for an event, such as a copy that reached the other device, and its time limit only keeps it from
+waiting for ever. Where the speed itself is the question (E12), a small control job runs beside `cbb` in the same
+containers. A measurement in which the computer held the job up is made again, at most three times in all. When none
+counts, the case says `BUSY` and why: it did not fail and did not pass, and the run ends with status 3 when nothing failed.
+
 ```sh
 sh tools/bench/long.sh fleet                       # every scenario in containers
 sh tools/bench/long.sh repeat G7-two-at-once 22    # one scenario 22 times
