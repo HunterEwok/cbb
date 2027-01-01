@@ -108,11 +108,11 @@ impl Node<'_> {
         let id = |r: &KeyReference| DeviceId::from_reference(r.as_bytes());
         match event {
             BusEvent::PacketAccepted { transfer: t, packet_number: packet, .. } => {
-                let (transfer, packet, bytes) = (t.transfer_number, *packet, payload);
+                let (transfer, packet, bytes) = (t.transfer_number.get(), packet.get(), payload);
                 self.data.extend(id(&t.device).map(|from| Data { from, transfer, packet, bytes }));
             }
             BusEvent::TransferEnded { transfer: t, .. } => {
-                let (transfer, mine) = (t.transfer_number, t.direction == Direction::Outgoing);
+                let (transfer, mine) = (t.transfer_number.get(), t.direction == Direction::Outgoing);
                 self.happened.extend(id(&t.device).map(|with| Happened::ContentOver { with, transfer, mine }));
             }
             _ => {}

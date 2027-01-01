@@ -64,7 +64,8 @@ pub struct Made {
 }
 
 impl Made {
-    fn read(file: &[u8]) -> Made {
+    /// The group in a file like [`FILE`].
+    pub fn read(file: &[u8]) -> Made {
         let (ids, mut rest) = file.split_at(4 * 32);
         let ids = std::array::from_fn(|d| DeviceId(ids[d * 32..][..32].try_into().unwrap()));
         let records: [MemoryRecords; 4] = Default::default();

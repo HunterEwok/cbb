@@ -103,6 +103,33 @@ fn a_change_without_a_signature_that_holds_is_not_made() {
     home.host().owner_signs(now, Some(&signature)).unwrap();
 }
 
+/// A group whose disk did not take the record of its closure: its host, and
+/// what it keeps.
+fn closing() -> (Home, MemoryRecords) {
+    let (records, owner) = (MemoryRecords::default(), OwnerKey::random().unwrap());
+    let signs = Box::new(OwnerKey::of(owner.private(), owner.public_key()).unwrap());
+    let new = parts(&records, Box::new(Nowhere), &Lines::default(), "host");
+    let made = group::create(1, new, signs, "Mac", laptop().says()).unwrap();
+    let mut home = Home::of(&records, owner);
+    let now = home.now;
+    records.slip(0, 28);
+    assert_eq!(home.host().close(now, &made.closure).unwrap_err().code(), "group/unfinished");
+    (home, records)
+}
+
+/// The closure waits for its record when the person changes the group once more.
+/// The disk takes the record now, so the person hears that the group is closed,
+/// and is not asked.
+#[test]
+fn nobody_is_asked_about_a_group_that_closes() {
+    let (mut home, _) = closing();
+    let (now, key) = (home.now, chip(&home));
+    let e = home.host().set_lifetimes(now, key, Some(10 * 60_000), None).unwrap_err();
+    assert_eq!(e.code(), "group/closed");
+    assert!(home.host().to_sign().is_none());
+    assert_eq!(home.host().standing().role, Role::HostAfterClosure);
+}
+
 /// The group is closed while the person is asked: the disk was full when its
 /// closure came, and takes the record once the question is on the screen. The
 /// person hears that the group is closed, whatever they said, and the host goes
@@ -110,16 +137,11 @@ fn a_change_without_a_signature_that_holds_is_not_made() {
 #[test]
 fn a_question_ends_with_its_group() {
     for yes in [true, false] {
-        let (records, owner) = (MemoryRecords::default(), OwnerKey::random().unwrap());
-        let signs = Box::new(OwnerKey::of(owner.private(), owner.public_key()).unwrap());
-        let new = parts(&records, Box::new(Nowhere), &Lines::default(), "host");
-        let made = group::create(1, new, signs, "Mac", laptop().says()).unwrap();
-        let mut home = Home::of(&records, owner);
-        let now = home.now;
-        records.fail(Some(28));
-        assert_eq!(home.host().close(now, &made.closure).unwrap_err().code(), "group/unfinished");
-        records.fail(None);
-        let key = chip(&home);
+        let (mut home, records) = closing();
+        // The record fails once more before the question.
+        records.slip(0, 28);
+        home.devices[0].full = true;
+        let (now, key) = (home.now, chip(&home));
         assert_eq!(home.host().set_lifetimes(now, key, Some(10 * 60_000), None), Err(Error::Awaits));
         assert_eq!(home.host().standing().role, Role::Host);
         home.wait(60_000);

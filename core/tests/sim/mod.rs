@@ -198,6 +198,8 @@ struct World<'m> {
     change: Option<Change>,
     /// The device they remove on the host that is on, until it is done.
     removing: Option<usize>,
+    /// A change that the host holds in memory alone.
+    held: Option<Held>,
     /// One write of the device failed, or is about to.
     slipped: [bool; 4],
     /// The moves of the group; None in a run without any.
@@ -227,6 +229,16 @@ struct World<'m> {
     knows: [Knows; 4],
 }
 
+/// A change that the owner signed on a host whose disk did not take the first record of
+/// it. The host makes it as soon as the disk does, and it is gone when the host goes off
+/// before that.
+struct Held {
+    host: usize,
+    /// The group state it makes, and what the owner signed.
+    number: (u16, u32),
+    content: Vec<u8>,
+}
+
 impl<'m> World<'m> {
     fn new(number: u64, close: bool, moves: bool, spare: [Vec<&'m mut Memory<'m>>; 4]) -> World<'m> {
         let mut g = Group::new();
@@ -248,6 +260,7 @@ impl<'m> World<'m> {
             closure: None,
             change: None,
             removing: None,
+            held: None,
             slipped: [false; 4],
             road: moves.then(Road::default),
             again: None,
@@ -372,7 +385,7 @@ impl<'m> World<'m> {
                 Ok(())
             }
             46..54 => {
-                self.stop(d);
+                self.stop(d)?;
                 Ok(())
             }
             54..68 => self.start(d),
@@ -477,18 +490,41 @@ impl<'m> World<'m> {
         self.g.records[d].cut(after, kept, move || net.set(id, false));
     }
 
-    fn stop(&mut self, d: usize) {
+    fn stop(&mut self, d: usize) -> Result<(), String> {
         if self.on(d) {
             self.tell(format!("{} goes off", NAMES[d]));
         }
         self.g.stop(d);
         self.due[d] = None;
+        if let Some(h) = self.held.take_if(|h| h.host == d) {
+            let there = h.number <= self.state_of(d)?;
+            self.g.desk.signed_there(h.number, h.content, there)?;
+        }
+        Ok(())
+    }
+
+    /// The group state that the host `d` comes to from its records.
+    fn state_of(&self, d: usize) -> Result<(u16, u32), String> {
+        let key = if d == OUTSIDE { KeyLocation::External } else { KeyLocation::InLibrary };
+        Desk::state_of(&self.g.records[d], key, self.g.now + self.g.ahead[d])
+    }
+
+    /// Whether the host still holds a change that is not on its disk.
+    fn holds(&mut self) -> Result<bool, String> {
+        let Some(h) = self.held.take() else { return Ok(false) };
+        let waits = h.number > self.state_of(h.host)?;
+        if waits {
+            self.held = Some(h);
+        } else {
+            self.g.desk.signed_there(h.number, h.content, true)?;
+        }
+        Ok(waits)
     }
 
     /// Turns a device on; one that is on starts again. Its clock begins
     /// anywhere.
     fn start(&mut self, d: usize) -> Result<(), String> {
-        self.stop(d);
+        self.stop(d)?;
         if self.over[d].is_some() {
             // It is in no group.
             return Ok(());
@@ -604,8 +640,9 @@ impl<'m> World<'m> {
         let signed = hand.signed.clone();
         let (now, before) = (self.g.now + self.g.ahead[self.g.host], self.g.member(self.g.host).standing().group);
         let (host, id) = (self.g.host, self.g.ids[self.g.host]);
-        let key = if host == OUTSIDE { KeyLocation::External } else { KeyLocation::InLibrary };
-        let was = Desk::state_of(&self.g.records[host], key, now)?;
+        let was = self.state_of(host)?;
+        // What the host holds comes first.
+        let was = if self.holds()? { self.held.as_ref().map_or(was, |h| h.number) } else { was };
         self.knows[host].look(self.g.members[host].as_ref().unwrap(), id);
         let (owner, waits): (Box<dyn Signer>, _) =
             if self.chip { (Box::new(InChip::new(hand.public_key())), Some(hand)) } else { (Box::new(hand), None) };
@@ -615,7 +652,6 @@ impl<'m> World<'m> {
             let Some(late) = self.confirms(hand)? else { return Ok((Ok(()), true)) };
             answer = late;
         }
-        let now = self.g.now + self.g.ahead[host];
         let approved = RecordName::Bus { kind: RecordKind::ApprovedChange.value(), index: 0 };
         let group = self.g.member(self.g.host).standing().group;
         let (done, stored) = (group != before, self.g.records[self.g.host].load().unwrap());
@@ -624,11 +660,18 @@ impl<'m> World<'m> {
         // first: a signature is there once its records lead to its own state.
         let signed = std::mem::take(&mut *signed.lock().unwrap());
         let mut there = signed.is_empty() && (done || waits);
-        let is = Desk::state_of(&self.g.records[self.g.host], key, now)?;
-        for (number, content) in (was.1 + 1..).zip(signed) {
-            let has = (was.0, number) <= is;
+        let is = self.state_of(host)?;
+        there |= self.holds()?;
+        let unwritten = |e: &Error| matches!(e, Error::Unfinished(e) if matches!(**e, Error::Record { name, .. } if name == approved));
+        for (number, content) in (was.1 + 1..).map(|n| (was.0, n)).zip(signed) {
+            let has = number <= is;
             there |= has;
-            self.g.desk.signed_there((was.0, number), content, has)?;
+            if !has && self.held.is_none() && self.on(host) && answer.as_ref().is_err_and(unwritten) {
+                there = true;
+                self.held = Some(Held { host, number, content });
+                continue;
+            }
+            self.g.desk.signed_there(number, content, has)?;
         }
         self.tell(format!("the host answers {answer:?}, refused: {refuses}, it is in force: {done}"));
         match &answer {
@@ -712,7 +755,7 @@ impl<'m> World<'m> {
         if let Some(Change::Keys(epoch)) = self.change {
             self.watch.owner(epoch);
         }
-        self.stop(self.g.host);
+        self.stop(self.g.host)?;
         if self.random.of(60) {
             let (after, kept) = (self.random.below(16) as usize, self.random.of(50));
             self.tell(format!("the power goes after {after} records of the owner's change, that one kept: {kept}"));
@@ -804,7 +847,7 @@ impl<'m> World<'m> {
             Ok(due) => self.due[d] = due.map(|t| t.saturating_sub(ahead)),
             Err(e) => {
                 self.excuse(d, "go on", &e)?;
-                self.stop(d);
+                self.stop(d)?;
             }
         }
         self.after(d)
@@ -866,7 +909,7 @@ impl<'m> World<'m> {
         if self.g.records[d].dark() && self.on(d) {
             self.cuts += 1;
             self.tell(format!("the power of {} went", NAMES[d]));
-            self.stop(d);
+            self.stop(d)?;
         }
         over.map_or(Ok(()), |reason| self.erase(d, reason))?;
         if self.again.is_none() && self.g.net.closed() {
@@ -888,7 +931,7 @@ impl<'m> World<'m> {
         if !right {
             return Err(format!("{} would erase its group: {reason:?}", NAMES[d]));
         }
-        self.stop(d);
+        self.stop(d)?;
         if self.random.of(30) {
             self.tell(format!("the power of {} goes before it erases its group", NAMES[d]));
             return Ok(());
@@ -979,7 +1022,7 @@ impl<'m> World<'m> {
             }
         }
         if self.change.is_some() {
-            self.stop(self.g.host);
+            self.stop(self.g.host)?;
         }
         for d in ALL {
             // One may lose its power once more before it erases its group.
@@ -1063,6 +1106,9 @@ impl<'m> World<'m> {
     }
 
     fn check(&mut self) -> Result<(), String> {
+        if self.closure.is_none() && self.holds()? && self.held.as_ref().is_some_and(|h| h.host == self.g.host) {
+            return Err("the host did not finish a change that it said it would".into());
+        }
         let host = self.g.member(self.g.host).standing();
         let settings = self.g.member(self.g.host).settings().clone();
         let closed = self.closure.is_some();

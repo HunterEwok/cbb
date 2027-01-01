@@ -23,6 +23,7 @@ use cpb::status::Status;
 use super::{Node, is};
 use crate::bus::DeviceId;
 use crate::bus::error::Error;
+use crate::bus::memory::value;
 use crate::bus::transport::{Address, To, announces};
 use crate::bytes::sha256;
 
@@ -199,7 +200,7 @@ impl Node<'_> {
         let Some(l) = self.core.last_error().filter(|l| l.rule == Rule::Once) else { return };
         let device = DeviceId::from_reference(l.device.as_bytes());
         let straight = self.straight();
-        self.notice.within(self.core.state().boot_count);
+        self.notice.within(value(self.core.state().boot_count));
         for answer in self.notice.again(now, from, message, device) {
             self.go(&straight, To::Reply(from), &answer);
         }

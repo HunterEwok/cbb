@@ -478,6 +478,8 @@ pub enum Over {
     Used,
     /// The same: the server has no such door any more, so the host closed it.
     Closed,
+    /// On the host: the group is closed, so nobody comes into it.
+    Ended,
 }
 
 #[cfg(test)]

@@ -14,7 +14,7 @@ use cbb_core::bus::node::Signer;
 use cbb_core::bus::owner::{OwnerKey, SEED, Seed};
 use cbb_core::bus::records::{MemoryRecords, RecordName, Records};
 use cbb_core::sheet::secret;
-use cpb::codec::MessageKind;
+use cpb::codec::{MessageKind, Number};
 use cpb::device::config::{Config, Limits};
 use cpb::device::names::{KeyLocation, RecordKind, Role, StoreOperation};
 use cpb::device::transmit::Destination;
@@ -265,7 +265,7 @@ impl Desk {
             }
             if !moved {
                 let s = core.state();
-                return Ok((s.epoch, s.group_state_number));
+                return Ok((s.epoch, s.group_state_number.map_or(0, Number::get)));
             }
         }
     }
@@ -277,7 +277,7 @@ impl Desk {
         drop(held);
         core.start_session(1).map_err(|s| format!("the copy of the host does not start: {s:?}"))?;
         let s = core.state();
-        Ok((s.epoch, s.group_state_number))
+        Ok((s.epoch, s.group_state_number.map_or(0, Number::get)))
     }
 
     /// The copy of the group that a host with these records has for others; None
