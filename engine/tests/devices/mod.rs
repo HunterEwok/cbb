@@ -3,6 +3,7 @@
 
 //! Devices with a disk and real connections, as their apps see them.
 
+pub mod app;
 pub mod chip;
 
 use std::net::{Ipv4Addr, SocketAddr};
@@ -519,6 +520,11 @@ pub fn until(what: &str, all: &[&Device], mut f: impl FnMut() -> bool) {
         assert!(Instant::now() < end, "never: {what}\n{lines:#?}");
         std::thread::sleep(Duration::from_millis(20));
     }
+}
+
+/// Whether the engine told how a process ended.
+pub fn is_end(e: &E) -> bool {
+    matches!(e, E::Process(s) if matches!(s.state, Some(State::Done(_) | State::Closed(_) | State::Failed(_))))
 }
 
 pub fn scanned(joiner: &str) -> Kind {

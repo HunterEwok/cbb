@@ -28,7 +28,7 @@ final class ScreenPicturesTests: XCTestCase {
             XCTAssertGreaterThan(screens.count, 4)
             for (i, screen) in screens.enumerated() {
                 // The sheets of the steps and of the recovery key.
-                let step = Self.step(of: screen)
+                let step = ExamplesView<EmptyView>.step(of: screen)
                 let width: CGFloat = switch name {
                 case "mv", "cr", "gc", "wh", "sv": 480
                 // The panel beside the devices.
@@ -67,27 +67,6 @@ final class ScreenPicturesTests: XCTestCase {
 
     private static func text(_ why: ApiFailure, _ bundle: Bundle) -> String {
         moveText(why, bundle) ?? filesText(why, bundle) ?? serverText(why, bundle) ?? joiningText(why, bundle) ?? MacModel.summary(why).0
-    }
-
-    private static func step(of screen: SharedScreen) -> String {
-        switch screen.content {
-        case let .move(s): "\(s.step)"
-        case let .joining(s): "\(s.step)"
-        case let .create(s): "\(s.step)"
-        case let .leave(s): "\(s.step)"
-        case let .send(s): "\(s.step)"
-        case let .files(s): s.hasOpened ? "opened" : s.came.isEmpty && s.coming.isEmpty && s.going.isEmpty ? "empty" : "cards"
-        case let .device(s):
-            // A card without buttons has nothing to show on this device and on one whom an admin may do nothing to.
-            s.left ? "left" : s.hasWaits ? "waits" : screen.buttons.isEmpty && (s.manages || s.device.self_p) && !s.device.standing.muted ? "empty" : "card"
-        case let .copies(s): s.alone ? "alone" : "copies"
-        case let .notices(s): s.notices.isEmpty ? "empty" : s.notices.map(\.notice.kind).joined(separator: "+")
-        case let .home(s): "\(s.mark)"
-        case let .why(s): s.over ? "over" : s.reasons.map(\.why.code).joined(separator: "+")
-        case let .server(s): s.hasNext ? "next" : s.main ? "main" : "other"
-        case .paste: "paste"
-        case nil: "none"
-        }
     }
 
     /// The view as it lies in a window, and how many colors its picture has.

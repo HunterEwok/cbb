@@ -41,6 +41,11 @@ impl Server {
         (screen, asks)
     }
 
+    /// Whether `text` is in the link that the person gave, for the yes to come.
+    pub fn holds(&self, text: &str) -> bool {
+        self.next.as_ref().is_some_and(|(_, link)| link.contains(text))
+    }
+
     /// The engine reads the link whole once the person says yes; here it is
     /// the address that they see before.
     fn take(&mut self, link: Zeroizing<String>) {

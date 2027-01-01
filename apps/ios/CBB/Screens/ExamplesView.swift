@@ -11,7 +11,8 @@ import SwiftUI
 /// The screens of the shared logic's examples (screens/examples), one after
 /// the other, for the UI tests and for a look at every state (docs/screens.md),
 /// in debug builds only: the app starts with it when launched with
-/// -screenExamples and the file's path. Nothing is behind the buttons.
+/// -screenExamples and the file's path, and with -screenSteps YES shows each
+/// step once, and once with an error. Nothing is behind the buttons.
 struct ExamplesView<NewKey: View>: View {
     /// The new recovery key of a screen, if this step has it.
     static func key(of screen: SharedScreen) -> Cbb_Api_V1_ProcessState.ShowRecovery? {
@@ -27,7 +28,9 @@ struct ExamplesView<NewKey: View>: View {
     init?(why: @escaping (ApiFailure) -> String, @ViewBuilder newKey: @escaping (SharedScreen) -> NewKey) {
         guard let path = UserDefaults.standard.string(forKey: "screenExamples") else { return nil }
         do {
-            screens = try Self.read(path)
+            let all = try Self.read(path)
+            var seen: Set<String> = []
+            screens = UserDefaults.standard.bool(forKey: "screenSteps") ? all.filter { seen.insert(Self.step(of: $0) + ($0.hasProblem ? " with an error" : "")).inserted } : all
         } catch {
             fatalError("-screenExamples \(path): \(error)")
         }
@@ -58,6 +61,28 @@ struct ExamplesView<NewKey: View>: View {
             }
         }
         return shown
+    }
+
+    /// What the screen shows, in a word for the names of pictures.
+    static func step(of screen: SharedScreen) -> String {
+        switch screen.content {
+        case let .move(s): "\(s.step)"
+        case let .joining(s): "\(s.step)"
+        case let .create(s): "\(s.step)"
+        case let .leave(s): "\(s.step)"
+        case let .send(s): "\(s.step)"
+        case let .files(s): s.hasOpened ? "opened" : s.came.isEmpty && s.coming.isEmpty && s.going.isEmpty ? "empty" : "cards"
+        case let .device(s):
+            // A card without buttons has nothing to show on this device and on one whom an admin may do nothing to.
+            s.left ? "left" : s.hasWaits ? "waits" : screen.buttons.isEmpty && (s.manages || s.device.self_p) && !s.device.standing.muted ? "empty" : "card"
+        case let .copies(s): s.alone ? "alone" : "copies"
+        case let .notices(s): s.notices.isEmpty ? "empty" : s.notices.map(\.notice.kind).joined(separator: "+")
+        case let .home(s): "\(s.mark)"
+        case let .why(s): s.over ? "over" : s.reasons.map(\.why.code).joined(separator: "+")
+        case let .server(s): s.hasNext ? "next" : s.main ? "main" : "other"
+        case .paste: "paste"
+        case nil: "none"
+        }
     }
 
     /// The new recovery key that the engine gave in these inputs.

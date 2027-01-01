@@ -15,7 +15,7 @@ use std::sync::{Arc, Mutex};
 
 use cbb_api::v1::process_open::{AddDevice, Invite, Join, join::Code};
 use cbb_api::v1::process_state::{self as state, ShowCode, State};
-use cbb_api::v1::{self as api, event::Event as E, response::Result as R};
+use cbb_api::v1::{self as api, response::Result as R};
 use cbb_core::bus::DeviceId;
 use cbb_core::bus::group::Came;
 use cbb_core::bus::joining::{CODE_S, INVITE_MAX_S, INVITE_S, Invite as Invitation, Over, Step};
@@ -380,13 +380,13 @@ impl Cpb {
                 return Err(e);
             }
             *lock(&me.request) = None;
-            me.processes.with(
+            me.tells(
                 |p| p.id == id,
                 |p| {
                     if let Doing::LetsIn(l) = &mut p.doing {
                         (l.asks, l.admitted) = (None, true);
                     }
-                    p.go(State::Connecting(state::Connecting { name: told }));
+                    Some(State::Connecting(state::Connecting { name: told }))
                 },
             );
             Ok(brought)
@@ -479,14 +479,13 @@ impl Inner {
 
     /// Changes what this new device shows.
     fn shows(&self, id: &str, f: impl FnOnce(&mut ShowCode)) {
-        self.processes.with(
+        self.tells(
             |p| p.id == id,
             |p| {
-                if let State::ShowCode(c) = &p.state {
-                    let mut c = c.clone();
-                    f(&mut c);
-                    p.go(State::ShowCode(c));
-                }
+                let State::ShowCode(c) = &p.state else { return None };
+                let mut c = c.clone();
+                f(&mut c);
+                Some(State::ShowCode(c))
             },
         );
     }
@@ -526,8 +525,7 @@ impl Inner {
                     || State::SentToRoot(state::SentToRoot::default()),
                     |me| State::ShowFingerprint(state::ShowFingerprint { fingerprint: me.fingerprint() }),
                 );
-                self.processes.with(|p| p.id == id, |p| p.go(waits));
-                return;
+                return self.tells(|p| p.id == id, |_| Some(waits));
             }
             Step::In(_) => None,
             Step::Refused => {
@@ -695,16 +693,13 @@ impl Inner {
             }
             Step::Wrong | Step::Waits | Step::Digits(_) | Step::Refused => None,
         };
-        let ended = self.processes.with(
+        self.tells(
             |p| matches!(&p.doing, Doing::LetsIn(l) if l.begun),
             |p| {
                 let Doing::LetsIn(l) = &mut p.doing else { return None };
-                let next = state(l, &p.state)?;
-                p.go(next);
-                p.ended().then(|| p.shown())
+                state(l, &p.state)
             },
         );
-        ended.flatten().into_iter().for_each(|s| self.emit(E::Process(s)));
     }
 
     /// The group stopped by `e` or is closed, so nobody comes into it.

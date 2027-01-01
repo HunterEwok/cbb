@@ -193,14 +193,7 @@ impl Inner {
     /// The code this admin gave stands otherwise. It runs on the group's thread.
     pub(super) fn carried(&self, m: &Member<'_>, c: Carried) {
         let state = shown(m, &self.names(m), c);
-        let ended = self.processes.with(
-            |p| matches!(p.doing, Doing::Carries),
-            |p| {
-                p.go(state);
-                p.ended().then(|| p.shown())
-            },
-        );
-        ended.flatten().into_iter().for_each(|s| self.emit(E::Process(s)));
+        self.tells(|p| matches!(p.doing, Doing::Carries), |_| Some(state));
     }
 
     /// The person at this admin closed the screen: nobody asks how the code

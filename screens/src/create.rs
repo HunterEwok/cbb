@@ -19,7 +19,7 @@ use cbb_api::v1::{self as api, request::Op};
 
 use crate::mv::{KEYS_IN_FILE, UNKNOWN};
 use crate::names::{self, cr as name};
-use crate::{Asks as AsksOf, Known, close, problem, wipe};
+use crate::{Asks as AsksOf, Followed, Known, close, problem, wipe};
 
 /// What the screen asked the engine.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -45,8 +45,7 @@ pub struct Create {
     step: Step,
     /// The app has the person confirm the step at once.
     now: bool,
-    /// The process and the version of its state.
-    process: Option<(String, u64)>,
+    process: Option<Followed>,
     /// What the engine has not answered.
     asked: Option<Ask>,
     waits: Option<What>,
@@ -83,7 +82,7 @@ impl Create {
 
     /// What ends the process.
     pub fn closes(self) -> Option<Op> {
-        self.process.map(|(p, _)| close(p))
+        self.process.map(|p| close(p.id))
     }
 
     fn ask(&mut self, ask: Ask, op: Op, waits: What) -> Asks {
@@ -114,7 +113,7 @@ impl Create {
             (name::KEY_CARD, Some(With::Card(c))) => (Answer::Card(c), What::Card),
             _ => return Vec::new(),
         };
-        let Some((process, version)) = self.process.clone() else { return Vec::new() };
+        let Some(Followed { id: process, version, .. }) = self.process.clone() else { return Vec::new() };
         let answer = api::ProcessAnswer { process, version, answer: Some(answer) };
         self.ask(Ask::Answer, Op::ProcessAnswer(answer), waits)
     }
@@ -126,7 +125,7 @@ impl Create {
         (self.asked, self.waits) = (None, None);
         match (ask, result) {
             (Ask::Open, Some(R::ProcessOpen(o))) => {
-                self.process = Some((o.process, 0));
+                self.process = Some(Followed::new(o.process));
                 self.stand(o.state.unwrap_or_default())
             }
             (Ask::Next, Some(R::ProcessState(s))) => self.stand(s),
@@ -159,18 +158,19 @@ impl Create {
 
     fn made(&mut self) -> Asks {
         (self.step, self.problem) = (Step::Done, None);
-        self.process.take().map(|(p, _)| (Ask::Close, close(p))).into_iter().collect()
+        self.process.take().map(|p| (Ask::Close, close(p.id))).into_iter().collect()
     }
 
     fn over(&mut self, why: api::Error) -> Asks {
         (self.step, self.problem) = (Step::Over, Some(why));
-        self.process.take().map(|(p, _)| (Ask::Close, close(p))).into_iter().collect()
+        self.process.take().map(|p| (Ask::Close, close(p.id))).into_iter().collect()
     }
 
     /// The process stands so now.
-    fn stand(&mut self, s: api::ProcessState) -> Asks {
-        if let Some((_, version)) = &mut self.process {
-            *version = s.version;
+    fn stand(&mut self, mut s: api::ProcessState) -> Asks {
+        if self.process.as_mut().is_some_and(|p| !p.stands_at(s.version)) {
+            wipe::state(&mut s);
+            return self.stands();
         }
         match s.state {
             Some(State::ShowRecovery(k)) => {
@@ -195,7 +195,7 @@ impl Create {
     /// While a request is under way its answer says all; else the process goes
     /// on by itself only after the engine was out of reach.
     pub fn event(&mut self, mut s: api::ProcessState) -> Asks {
-        let newer = self.process.as_ref().is_some_and(|(p, version)| *p == s.process && s.version > *version);
+        let newer = self.process.as_mut().is_some_and(|p| p.goes_on(&s));
         if newer && !self.gone && self.asked.is_none() && self.waits.is_some() {
             self.waits = None;
             return self.stand(s);
@@ -216,7 +216,12 @@ impl Create {
             return Vec::new();
         }
         self.waits = None;
-        let Some((process, _)) = self.process.clone() else { return Vec::new() };
+        self.stands()
+    }
+
+    /// Asks how the process stands.
+    fn stands(&mut self) -> Asks {
+        let Some(Followed { id: process, .. }) = self.process.clone() else { return Vec::new() };
         self.ask(Ask::Next, Op::ProcessNext(api::ProcessNext { process, version: 0, timeout_ms: 0 }), What::Moment)
     }
 

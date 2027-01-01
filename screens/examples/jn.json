@@ -2,7 +2,8 @@
   "comment": "JN, this device joins a group. Written as Protobuf's JSON (docs/screens.md, \"Examples\"). Codes and invitations are made up.",
   "secrets": [
     "cbb://pair?code-of-the-main-device",
-    "cbb://join#invitation-of-the-examples"
+    "cbb://join#invitation-of-the-examples",
+    "cbb://joiner?code-of-the-new-device"
   ],
   "begins": {},
   "examples": [
@@ -261,7 +262,10 @@
             "wait": {
               "what": "LOOKS"
             }
-          }
+          },
+          "keeps": [
+            "cbb://pair?code-of-the-main-device"
+          ]
         },
         {
           "in": {
@@ -285,6 +289,9 @@
                 "process": "p1"
               }
             }
+          ],
+          "keeps": [
+            "cbb://pair?code-of-the-main-device"
           ]
         },
         {
@@ -547,7 +554,10 @@
             "wait": {
               "what": "LOOKS"
             }
-          }
+          },
+          "keeps": [
+            "cbb://pair?code-of-the-main-device"
+          ]
         },
         {
           "in": {
@@ -571,6 +581,9 @@
                 "process": "p2"
               }
             }
+          ],
+          "keeps": [
+            "cbb://pair?code-of-the-main-device"
           ]
         },
         {
@@ -1645,7 +1658,10 @@
             "wait": {
               "what": "LOOKS"
             }
-          }
+          },
+          "keeps": [
+            "cbb://pair?code-of-the-main-device"
+          ]
         },
         {
           "in": {
@@ -1669,6 +1685,9 @@
                 "process": "p1"
               }
             }
+          ],
+          "keeps": [
+            "cbb://pair?code-of-the-main-device"
           ]
         },
         {
@@ -1819,7 +1838,10 @@
             "wait": {
               "what": "LOOKS"
             }
-          }
+          },
+          "keeps": [
+            "cbb://joiner?code-of-the-new-device"
+          ]
         },
         {
           "in": {
@@ -1930,7 +1952,10 @@
             "wait": {
               "what": "LOOKS"
             }
-          }
+          },
+          "keeps": [
+            "cbb://join#invitation-of-the-examples"
+          ]
         },
         {
           "in": {
@@ -1959,7 +1984,10 @@
             },
             "name": "JN",
             "version": "3"
-          }
+          },
+          "keeps": [
+            "cbb://join#invitation-of-the-examples"
+          ]
         },
         {
           "in": {
@@ -1991,7 +2019,10 @@
             "wait": {
               "what": "SERVER"
             }
-          }
+          },
+          "keeps": [
+            "cbb://join#invitation-of-the-examples"
+          ]
         },
         {
           "in": {
@@ -2015,6 +2046,9 @@
                 "process": "p1"
               }
             }
+          ],
+          "keeps": [
+            "cbb://join#invitation-of-the-examples"
           ]
         },
         {
@@ -2027,7 +2061,10 @@
                 "version": "1"
               }
             }
-          }
+          },
+          "keeps": [
+            "cbb://join#invitation-of-the-examples"
+          ]
         },
         {
           "in": {
@@ -2051,7 +2088,10 @@
             "wait": {
               "what": "MAIN_ASKS"
             }
-          }
+          },
+          "keeps": [
+            "cbb://join#invitation-of-the-examples"
+          ]
         }
       ]
     },
@@ -2218,7 +2258,10 @@
             "wait": {
               "what": "LOOKS"
             }
-          }
+          },
+          "keeps": [
+            "cbb://join#invitation-of-the-examples"
+          ]
         },
         {
           "in": {
@@ -2247,7 +2290,10 @@
             },
             "name": "JN",
             "version": "4"
-          }
+          },
+          "keeps": [
+            "cbb://join#invitation-of-the-examples"
+          ]
         },
         {
           "in": {

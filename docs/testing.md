@@ -435,7 +435,8 @@ Every app is verified across all eight project languages (`zh`, `en`, `es`, `ru`
   mark, which a test reads in each state, light and dark.
 - **The shared screens (`ExamplesUITests`, iPhone and Mac)**: Launches a debug build with `-screenExamples` and the
   path of a file in `screens/examples` ([The shared screens](screens.md#the-examples)), goes through its screens in
-  English and Russian, checks each button and takes a picture of each.
+  English and Russian, checks each button and takes a picture of each. On the iPhone and iPad it also goes
+  through the steps at the largest text in Spanish and, in the dark, in Hindi, and no text is cut.
 - **iPhone Home (`PhoneHomeUITests`, skipped on iPad)**: Launches the same `-showcase` group with
   the tiles in every language and opens a device's card in English, attaching each screen
   (`phone-home-<language>`, `phone-card-en`) for the App Store's iPhone screenshots. It also checks

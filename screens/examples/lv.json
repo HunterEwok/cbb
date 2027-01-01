@@ -2018,6 +2018,313 @@
           }
         }
       ]
+    },
+    {
+      "name": "a key is gone and nothing was to be closed",
+      "rows": [
+        "LV1"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "name": "Mac",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  }
+                ],
+                "group": {
+                  "role": "MEMBER",
+                  "root": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  }
+                },
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "LV"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "LV1"
+              }
+            ],
+            "leave": {
+              "step": "LEAVE"
+            },
+            "name": "LV",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "LV1",
+              "screen": "LV",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "groupLeave": {},
+              "id": "1"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "LV1"
+              }
+            ],
+            "leave": {
+              "step": "LEAVE"
+            },
+            "name": "LV",
+            "version": "2",
+            "wait": {
+              "what": "LEAVES"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "records/key_lost",
+                "kind": "REFUSED",
+                "message": "The key of this device is gone."
+              },
+              "id": "1"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "LV1"
+              }
+            ],
+            "leave": {
+              "step": "LEAVE"
+            },
+            "name": "LV",
+            "problem": {
+              "code": "records/key_lost",
+              "kind": "REFUSED",
+              "message": "The key of this device is gone."
+            },
+            "version": "3"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the engine refused, and then there is no group",
+      "rows": [
+        "LV1"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "name": "Mac",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  }
+                ],
+                "group": {
+                  "role": "MEMBER",
+                  "root": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  }
+                },
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "LV"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "LV1"
+              }
+            ],
+            "leave": {
+              "step": "LEAVE"
+            },
+            "name": "LV",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "LV1",
+              "screen": "LV",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "groupLeave": {},
+              "id": "1"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "LV1"
+              }
+            ],
+            "leave": {
+              "step": "LEAVE"
+            },
+            "name": "LV",
+            "version": "2",
+            "wait": {
+              "what": "LEAVES"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "group/halted",
+                "kind": "REFUSED",
+                "message": "The group is halted."
+              },
+              "id": "1"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "LV1"
+              }
+            ],
+            "leave": {
+              "step": "LEAVE"
+            },
+            "name": "LV",
+            "problem": {
+              "code": "group/halted",
+              "kind": "REFUSED",
+              "message": "The group is halted."
+            },
+            "version": "3"
+          }
+        },
+        {
+          "in": {
+            "engineGone": {}
+          },
+          "screen": {
+            "buttons": [
+              {
+                "name": "LV1"
+              }
+            ],
+            "leave": {
+              "step": "LEAVE"
+            },
+            "name": "LV",
+            "problem": {
+              "code": "group/halted",
+              "kind": "REFUSED",
+              "message": "The group is halted."
+            },
+            "version": "4",
+            "wait": {
+              "what": "ENGINE"
+            }
+          }
+        },
+        {
+          "in": {
+            "engineBack": {}
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "stateGet": {}
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "LV1"
+              }
+            ],
+            "leave": {
+              "step": "LEAVE"
+            },
+            "name": "LV",
+            "version": "5",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "2",
+              "state": {
+                "revision": "3"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "LV1"
+              }
+            ],
+            "leave": {
+              "step": "LEAVE"
+            },
+            "name": "LV",
+            "version": "6"
+          }
+        }
+      ]
     }
   ]
 }

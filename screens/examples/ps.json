@@ -1,7 +1,9 @@
 {
   "comment": "PS, paste on a device. Written as Protobuf's JSON (docs/screens.md, \"Examples\").",
   "secrets": [
-    "a text that is a secret 7391"
+    "a text that is a secret 7391",
+    "ls -l",
+    "hello"
   ],
   "begins": {
     "paste": [

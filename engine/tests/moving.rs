@@ -33,7 +33,7 @@ use cbb_engine::cpb::lan::copies;
 use cbb_engine::cpb::moving::Found;
 use cbb_engine::whole::faults::{self, How};
 use cbb_engine::{Engine, error};
-use devices::{Device, ERASED, File, SERIAL, exchange, let_in, scanned, until};
+use devices::{Device, ERASED, File, SERIAL, exchange, is_end, let_in, scanned, until};
 
 const CHANGE: Kind = Kind::ChangeRoot(ChangeRoot { keys_in_file: true, owner_key_sealed: false });
 
@@ -1109,8 +1109,10 @@ fn a_move_the_disk_refused_may_come_again() {
     exchange(&host, &one, "in between");
     one.answer(&process, list(&one, &process).0, ask).unwrap();
     assert_eq!(one.hello().role(), Role::Root);
-    let ends = one.events.lock().unwrap().iter().filter(|e| matches!(e, E::Process(_))).count();
-    assert_eq!(ends, 2, "of the joining and of the move");
+    let events = one.events.lock().unwrap();
+    assert_eq!(events.iter().filter(|e| is_end(e)).count(), 2, "of the joining and of the move");
+    let of_the_move = events.iter().filter(|e| matches!(e, E::Process(s) if s.process == process));
+    assert_eq!(of_the_move.count(), 1, "it has a recovery key, so the event tells its end alone");
 }
 
 fn list_or_zero(d: &Device, process: &str) -> u64 {

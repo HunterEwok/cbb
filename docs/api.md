@@ -304,16 +304,16 @@ Field numbers of `Request.op` and `Response.result` are grouped by section:
 
 ### Processes
 
-A process (pairing, joining, an invitation, creating a group, changing the main device) is
-opened with `process.open`, moves through `ProcessState` states sent as the event `process`,
-takes the person's answers with `process.answer`, and ends `done`, `failed` or `closed`. An
-engine without an event stream answers `process.next`. Before the person joins by a remote invitation,
-`process.read_invite` says whether its text is one; any device joins by an invitation. Changing the main
-device shows a preview of who stays; leaving devices out (`leave_out`) shows it again, and
-`confirm` accepts the list with the `version` it showed. The process then shows a new recovery key, and the change
-is written once that is `saved` or skipped ([Moving the group](bus-owner.md#moving-the-group)). An answer to
-a `confirm` state (a device that used an invitation) carries that state's `version` too; one for another version is
-refused with `process/stale`, so a late answer never admits the next device.
+A process (pairing, joining, an invitation, creating a group, changing the main device) is opened with `process.open`,
+moves through `ProcessState` states sent as the event `process`, takes the person's answers with `process.answer`, and
+ends `done`, `failed` or `closed`. An engine without an event stream answers `process.next`. Of a process that shows or
+asks for a recovery key (`create_group`, `change_root`) the event tells only the end: the app asks `process.next` after
+each answer. An event may overtake an answer: the higher `version` is the later state. Before the person joins by a remote
+invitation, `process.read_invite` says whether its text is one; any device joins by an invitation. Changing the main
+device shows a preview of who stays; leaving devices out (`leave_out`) shows it again, and `confirm` accepts the list with
+the `version` it showed. The process then shows a new recovery key, and the change is written once that is `saved` or
+skipped ([Moving the group](bus-owner.md#moving-the-group)). An answer to a `confirm` state carries that state's
+`version` too, and for another one is refused with `process/stale`: a late answer never admits the next device.
 
 [Joining](bus-joining.md) has two processes. On the new device `join` with `own_code` shows its QR code and eight
 digits (`show_code`), and with `qr` it takes the code of the main device. With `invite` and the consent to the internet it

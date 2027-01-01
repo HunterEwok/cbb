@@ -1,7 +1,12 @@
 {
   "comment": "SV, the server of the group. Written as Protobuf's JSON (docs/screens.md, \"Examples\").",
   "secrets": [
-    "winter-harbour-51"
+    "winter-harbour-51",
+    "cbb://server?addr=relay.example%3A8443&path=winter-harbour-51",
+    "https://relay.example",
+    "cbb://server?path=winter-harbour-51",
+    "cbb://server?addr=%zz",
+    "cbb://server?addr=relay.example&path="
   ],
   "begins": {},
   "examples": [
@@ -116,7 +121,11 @@
               }
             },
             "version": "2"
-          }
+          },
+          "keeps": [
+            "winter-harbour-51",
+            "cbb://server?addr=relay.example%3A8443&path=winter-harbour-51"
+          ]
         },
         {
           "in": {
@@ -179,7 +188,11 @@
               }
             },
             "version": "4"
-          }
+          },
+          "keeps": [
+            "winter-harbour-51",
+            "cbb://server?addr=relay.example%3A8443&path=winter-harbour-51"
+          ]
         },
         {
           "in": {
@@ -225,7 +238,11 @@
             "wait": {
               "what": "SERVER"
             }
-          }
+          },
+          "keeps": [
+            "winter-harbour-51",
+            "cbb://server?addr=relay.example%3A8443&path=winter-harbour-51"
+          ]
         },
         {
           "in": {
@@ -268,7 +285,11 @@
               }
             },
             "version": "6"
-          }
+          },
+          "keeps": [
+            "winter-harbour-51",
+            "cbb://server?addr=relay.example%3A8443&path=winter-harbour-51"
+          ]
         },
         {
           "in": {
@@ -314,7 +335,11 @@
             "wait": {
               "what": "SERVER"
             }
-          }
+          },
+          "keeps": [
+            "winter-harbour-51",
+            "cbb://server?addr=relay.example%3A8443&path=winter-harbour-51"
+          ]
         },
         {
           "in": {
@@ -740,7 +765,10 @@
               }
             },
             "version": "4"
-          }
+          },
+          "keeps": [
+            "cbb://server?addr=relay.example&path="
+          ]
         },
         {
           "in": {
@@ -786,7 +814,10 @@
             "wait": {
               "what": "SERVER"
             }
-          }
+          },
+          "keeps": [
+            "cbb://server?addr=relay.example&path="
+          ]
         },
         {
           "in": {
@@ -906,7 +937,11 @@
               }
             },
             "version": "1"
-          }
+          },
+          "keeps": [
+            "winter-harbour-51",
+            "cbb://server?addr=relay.example%3A8443&path=winter-harbour-51"
+          ]
         },
         {
           "in": {
@@ -1133,7 +1168,11 @@
               }
             },
             "version": "1"
-          }
+          },
+          "keeps": [
+            "winter-harbour-51",
+            "cbb://server?addr=relay.example%3A8443&path=winter-harbour-51"
+          ]
         },
         {
           "in": {
@@ -1179,7 +1218,11 @@
             "wait": {
               "what": "SERVER"
             }
-          }
+          },
+          "keeps": [
+            "winter-harbour-51",
+            "cbb://server?addr=relay.example%3A8443&path=winter-harbour-51"
+          ]
         },
         {
           "in": {
@@ -1211,7 +1254,11 @@
             "wait": {
               "what": "ENGINE"
             }
-          }
+          },
+          "keeps": [
+            "winter-harbour-51",
+            "cbb://server?addr=relay.example%3A8443&path=winter-harbour-51"
+          ]
         },
         {
           "in": {
@@ -1242,7 +1289,11 @@
               }
             },
             "version": "4"
-          }
+          },
+          "keeps": [
+            "winter-harbour-51",
+            "cbb://server?addr=relay.example%3A8443&path=winter-harbour-51"
+          ]
         },
         {
           "in": {

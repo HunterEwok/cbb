@@ -21,7 +21,7 @@ use cbb_api::v1::{self as api, request::Op};
 use zeroize::Zeroizing;
 
 use crate::names::{self, ad, r#in as invite, ji, jn};
-use crate::{Asks as AsksOf, Known, close, problem, wipe};
+use crate::{Asks as AsksOf, Followed, Known, close, problem, wipe};
 
 /// The code of the engine for an invitation that the person has not agreed to.
 const CONSENT: &str = "away/consent";
@@ -91,8 +91,7 @@ pub struct Joining {
     /// The new device that the screen asks about.
     request: Option<String>,
     step: Step,
-    /// The process and the version of its state.
-    process: Option<(String, u64)>,
+    process: Option<Followed>,
     /// What the engine has not answered.
     asked: Option<Ask>,
     waits: Option<What>,
@@ -173,7 +172,7 @@ impl Joining {
     /// What ends the process. The device that waits for the person hears a no,
     /// unless an admin brought its code: that one asks on in a notice.
     pub fn closes(self) -> Vec<Op> {
-        let Some((process, version)) = self.process else { return Vec::new() };
+        let Some(Followed { id: process, version, .. }) = self.process else { return Vec::new() };
         let no = (self.step == Step::Asks && self.way == Way::Add && self.request.is_none())
             .then(|| answer(&process, version, Answer::Confirm(false)));
         no.into_iter().chain([close(process)]).collect()
@@ -230,7 +229,7 @@ impl Joining {
                 Kind::Join(Join { name: self.name.clone(), consent, code: Some(code) })
             }
         };
-        let replaces = self.process.as_ref().map(|(p, _)| p.clone()).unwrap_or_default();
+        let replaces = self.process.as_ref().map(|p| p.id.clone()).unwrap_or_default();
         (self.step, self.code, self.invited) = (Step::Waits, None, begins == Begins::Invited);
         self.other.clear();
         let waits = match begins {
@@ -246,14 +245,19 @@ impl Joining {
         self.given.as_ref().map(|g| g.0.to_string()).unwrap_or_default()
     }
 
+    /// Whether `text` is what the person gave, and it is not erased yet.
+    pub fn holds(&self, text: &str) -> bool {
+        self.given.as_ref().is_some_and(|g| *g.0 == text)
+    }
+
     /// Asks how the process stands.
     fn stands(&mut self, waits: What) -> Asks {
-        let Some((process, _)) = self.process.clone() else { return self.begin() };
+        let Some(Followed { id: process, .. }) = self.process.clone() else { return self.begin() };
         self.ask(Ask::Next, Op::ProcessNext(api::ProcessNext { process, version: 0, timeout_ms: 0 }), waits)
     }
 
     fn give(&mut self, what: Answer) -> Asks {
-        let Some((process, version)) = self.process.clone() else { return Vec::new() };
+        let Some(Followed { id: process, version, .. }) = self.process.clone() else { return Vec::new() };
         self.ask(Ask::Answer, answer(&process, version, what), What::Moment)
     }
 
@@ -281,10 +285,7 @@ impl Joining {
             }
             (ad::SEND, _) => self.start(Begins::Given),
             (ji::JOIN, _) => self.start(Begins::Invited),
-            (ji::DECLINE, _) => {
-                self.given = None;
-                self.closed()
-            }
+            (ji::DECLINE, _) => self.closed(),
             (jn::NEW_DIGITS, _) => self.give(Answer::Digits(true)),
             (ad::ADD | invite::ACCEPT, _) => self.give(Answer::Confirm(true)),
             (ad::REFUSE | invite::DECLINE, _) => self.give(Answer::Confirm(false)),
@@ -335,7 +336,7 @@ impl Joining {
         };
         match (ask, result) {
             (Ask::Open(_), Ok(Some(R::ProcessOpen(o)))) => {
-                self.process = Some((o.process, 0));
+                self.process = Some(Followed::new(o.process));
                 // It may be further already.
                 self.stands(waits)
             }
@@ -398,14 +399,14 @@ impl Joining {
     fn ends(&mut self, why: api::Error) -> Asks {
         let process = self.process.take();
         self.over(Some(why));
-        process.into_iter().map(|(p, _)| (Ask::Close, close(p))).collect()
+        process.into_iter().map(|p| (Ask::Close, close(p.id))).collect()
     }
 
     /// The engine has no such process any more, as after a restart.
     fn lost(&mut self, known: &Known) -> Asks {
         let why = self.trouble.take().filter(|e| e.code != UNKNOWN);
         if matches!(self.way, Way::Join | Way::JoinInvited) && known.in_group {
-            (self.step, self.process, self.waits) = (Step::Done, None, None);
+            (self.step, self.process, self.waits, self.given) = (Step::Done, None, None, None);
             return Vec::new();
         }
         let m = "This was interrupted. Begin again.";
@@ -423,7 +424,7 @@ impl Joining {
     }
 
     fn closed(&mut self) -> Asks {
-        (self.step, self.waits) = (Step::Closed, None);
+        (self.step, self.waits, self.given) = (Step::Closed, None, None);
         Vec::new()
     }
 
@@ -434,8 +435,8 @@ impl Joining {
 
     /// The process stands so now.
     fn stand(&mut self, s: api::ProcessState) -> Asks {
-        if let Some((_, version)) = &mut self.process {
-            *version = s.version;
+        if self.process.as_mut().is_some_and(|p| !p.stands_at(s.version)) {
+            return self.stands(self.waits.unwrap_or(What::Moment));
         }
         (self.waits, self.code, self.strange) = (None, None, false);
         // The engine has it now, or told what was wrong with it.
@@ -483,7 +484,7 @@ impl Joining {
                 if let Some(device) = d.device.filter(|d| !d.name.is_empty()) {
                     self.other = device.name;
                 }
-                (self.step, self.problem) = (Step::Done, None);
+                (self.step, self.problem, self.given) = (Step::Done, None, None);
             }
             Some(State::Failed(f)) => {
                 let e = f.error.unwrap_or_else(|| problem("engine/bug", "It failed."));
@@ -533,8 +534,8 @@ impl Joining {
     }
 
     pub fn event(&mut self, s: api::ProcessState) -> Asks {
-        let newer = self.process.as_ref().is_some_and(|(p, version)| *p == s.process && s.version > *version);
-        // The answer under way is followed by the question how it stands.
+        let newer = self.process.as_mut().is_some_and(|p| p.goes_on(&s));
+        // What is under way ends with how the process stands.
         if newer && !self.gone && self.asked.is_none() { self.stand(s) } else { Vec::new() }
     }
 

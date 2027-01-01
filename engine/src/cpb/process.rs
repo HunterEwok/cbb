@@ -8,7 +8,9 @@
 //! ([`Disk::stand`]).
 //!
 //! Whoever knows the ID of a process sees its recovery key or its code, so the
-//! ID is random, and only the state a process ended in goes to every listener.
+//! ID is random. Each state goes to the listener of the engine, the app or the
+//! service, which tells it to the programs of one user alone; of a process with a
+//! recovery key only the one that it ended in.
 
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, TryLockError};
 use std::time::{Duration, Instant};
@@ -222,6 +224,18 @@ pub(super) fn unfit() -> api::Error {
 }
 
 impl Inner {
+    /// Has the process that `finds` finds go to the state that `next` gives, and
+    /// tells it to the app. Only for a process without a recovery key: of the
+    /// others the app hears by events how they ended.
+    pub(super) fn tells(&self, finds: impl FnOnce(&Process) -> bool, next: impl FnOnce(&mut Process) -> Option<State>) {
+        let told = self.processes.with(finds, |p| {
+            let state = next(p)?;
+            p.go(state);
+            Some(p.shown())
+        });
+        told.flatten().into_iter().for_each(|s| self.emit(E::Process(s)));
+    }
+
     /// Ends the process there is, and what is only begun with it, as another one
     /// begins: who follows it hears so. Whoever calls holds `making`, unless the
     /// engine closes.
