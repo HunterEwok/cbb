@@ -220,7 +220,11 @@ function node(place, what, args, body, attributes) {
     return;
   }
   const own = typeof what === 'function';
-  const n = new Node(own ? what.name : what, args, parent, place + (parent.turn ?? ''));
+  // A builder that is called twice in one place draws the same lines twice.
+  const at = place + (parent.turn ?? '');
+  const same = parent.children.filter((c) => c.at === at).length;
+  const n = new Node(own ? what.name : what, args, parent, same === 0 ? at : `${at}*${same}`);
+  n.at = at;
   parent.children.push(n);
   if (attributes) {
     const a = new Proxy({}, { get: (_, k) => (...v) => { n.attrs[k] = v; return a; } });
@@ -346,6 +350,7 @@ function words(v) {
 // kits answer in the turns of Node's loop that settled() waits for.
 function mount(what, params = {}) {
   const type = typeof what === 'string' ? structs.get(what) : what;
+  if (type === undefined) throw new Error(`no component ${what} is loaded`);
   const m = {
     kept: new Map(), items: new Map(), seen: new Set(), root: undefined,
     draw() {
@@ -420,7 +425,7 @@ function install(g) {
     'PasteButtonOnClickResult', 'PasteDescription', 'PasteIconStyle', 'SaveButtonOnClickResult', 'SaveDescription', 'SaveIconStyle',
     'GradientDirection', 'BorderStyle', 'Placement', 'ModalTransition', 'KeyType', 'MouseButton', 'MouseAction', 'SafeAreaType',
     'SafeAreaEdge', 'HitTestMode', 'TitleHeight', 'BlurStyle', 'EdgeEffect', 'KeyCode', 'NavDestinationMode', 'DividerMode',
-    'AccessibilityRoleType', 'LineCapStyle', 'LineJoinStyle']) {
+    'AccessibilityRoleType', 'LineCapStyle', 'LineJoinStyle', 'GridDirection', 'DismissReason']) {
     g[e] = new Proxy({}, { get: (_, k) => (typeof k === 'string' ? `${e}.${k}` : undefined) });
   }
   g.NavPathStack = class {
@@ -430,16 +435,28 @@ function install(g) {
     pop() { return this.places.pop(); }
     clear() { this.places = []; }
     size() { return this.places.length; }
+    removeByName(name) { const n = this.places.length; this.places = this.places.filter((p) => p.name !== name); return n - this.places.length; }
     getAllPathName() { return this.places.map((p) => p.name); }
   };
   g.LongPressGesture = g.TapGesture = () => ({ onAction: (fn) => ({ fn }) });
-  for (const c of ['Scroller', 'TextInputController', 'TextAreaController', 'RenderingContextSettings', 'CanvasRenderingContext2D']) {
+  for (const c of ['Scroller', 'TextInputController', 'TextAreaController', 'RenderingContextSettings']) {
     g[c] ??= class {};
   }
+  // A drawing takes every call and keeps none of them.
+  g.CanvasRenderingContext2D ??= class {
+    constructor() {
+      return new Proxy(this, { get: (t, k) => (k in t ? t[k] : () => ({ addColorStop: () => {} })) });
+    }
+  };
   g.canIUse ??= () => false;
   g.vp2px = (v) => v;
   g.cbbUi = {
-    getHostContext: () => ({ resourceManager: manager, cacheDir: '/nowhere', tempDir: '/nowhere' }),
+    context: { resourceManager: manager, cacheDir: '/nowhere', tempDir: '/nowhere' },
+    // The last sheet of actions, and the last dialog.
+    sheet: undefined,
+    getHostContext() { return this.context; },
+    showActionSheet(s) { this.sheet = s; },
+    showAlertDialog(s) { this.sheet = s; },
     getPromptAction: () => ({ showToast: () => {}, showDialog: () => Promise.resolve({ index: 0 }) }),
     getRouter: () => ({}),
     px2vp: (v) => v,

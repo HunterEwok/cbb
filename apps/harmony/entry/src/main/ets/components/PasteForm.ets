@@ -27,16 +27,29 @@ export struct SwitchRow {
   @Param able: boolean = true;
   @Param tag: string = '';
   @Event change: (on: boolean) => void = () => {};
+  // As the switch stands. It goes back when the change did not happen: able
+  // changes as one begins and ends.
+  @Local shown: boolean = false;
+
+  aboutToAppear(): void {
+    this.shown = this.on;
+  }
+
+  @Monitor('on', 'able')
+  again(): void {
+    this.shown = this.on;
+  }
 
   build() {
     Row({ space: 12 }) {
       Text(this.title).fontSize(16).fontColor($r('app.color.text')).layoutWeight(1)
-      Toggle({ type: ToggleType.Switch, isOn: this.on })
+      Toggle({ type: ToggleType.Switch, isOn: this.shown })
         .id(this.tag)
         .accessibilityText(this.title)
         .enabled(this.able)
         .selectedColor($r('app.color.accent'))
         .onChange((on: boolean) => {
+          this.shown = on;
           // The system calls it too when the app turns the switch.
           if (on !== this.on) {
             this.change(on);

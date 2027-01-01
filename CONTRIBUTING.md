@@ -367,7 +367,11 @@ computer. The engine (`engineOpen`, `engineCall`) runs the core's fake engine th
 `core-call engine`, in the scenario a test puts in `globalThis.cbbScenario` (`no_group`,
 `member` or `root`), with device keys kept in memory. Beside them, `nodetest/member.test.cjs` tests the phone's
 model of its group on that fake engine and on a scripted one, and `nodetest/app.test.cjs` the app's
-model around it (joining, inviting, a pairing window, notifications, bug reports, the Share menu);
+model around it (its start, the group's settings, notifications, bug reports, the Share menu).
+`nodetest/arkui.cjs` stands in for ArkUI: it builds what a view draws as a tree, where a test reads
+texts and presses buttons. On it `nodetest/examples.test.cjs` draws every step of `screens/examples`
+([The shared screens](docs/screens.md)), and on the whole app of `nodetest/whole.cjs`
+`nodetest/walk.test.cjs` goes through the screens as a person does, and `nodetest/files.test.cjs` through the files;
 `nodetest/keyboard.test.cjs` the phone as a Bluetooth keyboard, `nodetest/yubikey.test.cjs` its
 YubiKey, `nodetest/phone-watch.test.cjs` the phone's side of its watch,
 `nodetest/pieces.test.cjs` the smaller pieces (devices, widgets, keys, sharing, errors in debug

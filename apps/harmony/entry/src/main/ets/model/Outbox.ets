@@ -11,6 +11,7 @@ import { util } from '@kit.ArkTS';
 import { cbb } from '../api/cbb';
 import { buffer } from '../core/Engine';
 import { Errors, Failure } from '../core/Errors';
+import { OUTBOX } from '../core/Membership';
 import { bytesOf, fitsPath, freeName } from '../core/FileNames';
 import { Refusal } from '../core/ScreenLogic';
 import { t } from '../core/Text';
@@ -84,6 +85,11 @@ export function removeFolder(dir: string): void {
 }
 
 export class Outbox {
+  // The outbox in the app's folder dir.
+  static of(dir: string): string {
+    return `${dir}/${OUTBOX}`;
+  }
+
   private readonly dir: string;
   private readonly own: string;
   private readonly most: number;

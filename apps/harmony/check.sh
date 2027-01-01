@@ -43,7 +43,7 @@ for module in entry wearable; do
 	mkdir -p "$w"
 	main=$w/main
 	cp -R "$here/$module/src/main" "$main"
-	sed -i "s#import BuildProfile from 'BuildProfile';#import BuildProfile from './BuildProfileStub';#" "$main/ets/core/Errors.ets"
+	grep -rl "from 'BuildProfile'" "$main/ets" | xargs sed -i "s#from 'BuildProfile'#from '../core/BuildProfileStub'#"
 	printf 'export default class BuildProfile {\n  static readonly DEBUG: boolean = true;\n}\n' >"$main/ets/core/BuildProfileStub.ets"
 	if [ -d "$main/cpp" ]; then
 		mkdir -p "$main/ets/napi"

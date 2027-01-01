@@ -49,6 +49,7 @@ const util = {
     decodeSync(text) { return new Uint8Array(Buffer.from(text, 'base64')); }
   },
   TextEncoder: class { encodeInto(s) { return new TextEncoder().encode(s); } },
+  generateRandomUUID: () => crypto.randomUUID(),
   TextDecoder: { create: () => ({ decodeToString: (d) => new TextDecoder().decode(d) }) },
 };
 
@@ -73,6 +74,7 @@ const ok = (o) => Promise.resolve(JSON.stringify({ ok: o }));
 function engineOpen(config, onEvent, onLog) {
   const { cbb } = require(path.join(process.env.CBB_TEST_OUT, 'entry/src/main/ets/api/cbb.js'));
   const cfg = cbb.api.v1.EngineConfig.decode(new Uint8Array(config));
+  engineOpen.config = cbb.api.v1.EngineConfig.decode(new Uint8Array(config));
   cfg.fake = { scenario: globalThis.cbbScenario || 'member', stepMs: 0 };
   const child = spawn(core, ['engine'], { stdio: ['pipe', 'pipe', 'inherit'] });
   const e = { child, seq: 0, waiting: new Map(), closed: new Promise((r) => child.on('exit', r)) };
@@ -209,7 +211,7 @@ Module._load = function (request, ...rest) {
   if (request === '@ohos/hypium') return hypium;
   if (request === 'BuildProfile') return { __esModule: true, default: buildProfile };
   if (request === 'libcbb_napi.so') return napi;
-  if (request === '@kit.ArkTS') return { util };
+  if (request === '@kit.ArkTS') return { util, buffer: { byteLength: (text) => Buffer.byteLength(text) } };
   if (request.startsWith('@kit.') || request.startsWith('@ohos.')) return new Proxy({}, { get: (_, k) => (k === '__esModule' ? false : nothing()) });
   return load.call(this, request, ...rest);
 };

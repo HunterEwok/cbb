@@ -6,31 +6,27 @@
 // its level, into and out of a collection, and on a collection its name and
 // ungrouping. Nothing leaves the phone.
 
-import { router } from '@kit.ArkUI';
 import { t } from '../core/Text';
 import { move, tilesOf } from '../common/Arrange';
 import { nameOf } from '../common/Devices';
 import { app, Tile } from '../model/AppModel';
 import { Device } from '../model/Member';
-import { ErrorText, PageTitle } from '../components/Common';
+import { At, places } from '../model/Places';
+import { NoteLine, PageTitle } from './Common';
 
 interface Choice {
   label: string;
   act: () => void;
 }
 
-@Entry
 @ComponentV2
-struct Arrange {
-  @Local device: string = '';
-  @Local collection: string = '';
+export struct ArrangePage {
+  @Param @Require device: string = '';
+  @Param @Require collection: string = '';
   @Local choices: Choice[] = [];
   @Local title: string = '';
 
   aboutToAppear(): void {
-    const params = router.getParams() as Record<string, Object> | undefined;
-    this.device = params !== undefined && params['device'] !== undefined ? String(params['device']) : '';
-    this.collection = params !== undefined && params['collection'] !== undefined ? String(params['collection']) : '';
     this.makeChoices();
   }
 
@@ -38,7 +34,7 @@ struct Arrange {
     if (op !== undefined) {
       app.arrange(op);
     }
-    router.back();
+    places.back();
   }
 
   // The tile, its level and where it is in it.
@@ -90,14 +86,19 @@ struct Arrange {
         }
       }
       add(inCollection.length === 0, t('collection_new'), () => {
-        router.replaceUrl({ url: 'pages/CollectionName', params: { 'device': id } as Record<string, Object> });
+        const at = new At();
+        at.device = id;
+        places.rename(at);
       });
       add(inCollection.length > 0, t('arrange_out'), () => {
         this.apply({ 'op': 'out', 'device': id } as Record<string, Object>);
       });
     } else {
       add(true, t('arrange_rename'), () => {
-        router.replaceUrl({ url: 'pages/CollectionName', params: { 'collection': item.id, 'name': item.name } as Record<string, Object> });
+        const at = new At();
+        at.collection = item.id;
+        at.name = item.name;
+        places.rename(at);
       });
       add(true, t('arrange_ungroup'), () => {
         this.apply({ 'op': 'ungroup', 'collection': item.id } as Record<string, Object>);
@@ -109,7 +110,7 @@ struct Arrange {
   build() {
     Column({ space: 8 }) {
       PageTitle({ title: this.title, back: () => {
-        router.back();
+        places.back();
       } })
       Text($r('app.string.arrange_title')).fontSize(13).fontColor($r('app.color.secondary'))
       List() {
@@ -124,7 +125,7 @@ struct Arrange {
       }
       .divider({ strokeWidth: 1, color: $r('app.color.surface') })
       .layoutWeight(1)
-      ErrorText({ text: app.error })
+      NoteLine({ text: app.message, failed: app.failed })
     }
     .padding(24)
     .alignItems(HorizontalAlign.Start)

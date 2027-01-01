@@ -9,7 +9,6 @@ import { describe, expect, it } from '@ohos/hypium';
 import { versionLine } from '../../../main/ets/core/Core';
 import { fromBase64, shortLine } from '../../../main/ets/core/Bytes';
 import { move } from '../../../main/ets/common/Arrange';
-import { whyAction, whyDetail, whyTitle } from '../../../main/ets/common/Why';
 import { Tile } from '../../../main/ets/model/AppModel';
 import { between, GroupEvent, Seen } from '../../../main/ets/model/Events';
 import { Device, imageFits, MAX_IMAGE_PIXELS } from '../../../main/ets/model/Member';
@@ -50,14 +49,6 @@ export default function modelTest() {
       // By name, removals last: Laptop joined, Mac an admin, Phone took
       // over, Pi removed.
       expect(kinds.join(',')).assertEqual('devices,admins,takeover,devices');
-    });
-
-    it('says_why_it_does_not_sync', 0, () => {
-      expect(whyTitle({ code: 'something_new' })).assertEqual('something_new');
-      expect(whyAction({ code: 'something_new' })).assertEqual('');
-      expect(whyAction({ code: 'update', value: '0.7.0' })).assertEqual('');
-      expect(whyAction({ code: 'sync_off' }).length > 0).assertTrue();
-      expect(whyDetail({ code: 'alone', detail: 'no peer' })).assertEqual('alone: no peer');
     });
 
     it('reads_bytes_in_base64', 0, () => {

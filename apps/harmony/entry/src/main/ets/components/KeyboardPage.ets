@@ -7,16 +7,15 @@
 // installed. The system asks the user about a
 // new device's pairing.
 
-import { router } from '@kit.ArkUI';
 import { t } from '../core/Text';
 import { clipboardText } from '../common/Clipboard';
 import { app } from '../model/AppModel';
 import { LAYOUTS, RATES } from '../model/Keyboard';
-import { ErrorText, PageTitle } from '../components/Common';
+import { places } from '../model/Places';
+import { ErrorText, PageTitle } from './Common';
 
-@Entry
 @ComponentV2
-struct Keyboard {
+export struct KeyboardPage {
   layoutName(code: string): string {
     return code === 'ru' ? t('keyboard_layout_ru') : t('keyboard_layout_us');
   }
@@ -55,7 +54,7 @@ struct Keyboard {
     Scroll() {
       Column({ space: 12 }) {
         PageTitle({ title: $r('app.string.keyboard'), back: () => {
-          router.back();
+          places.back();
         } })
 
         this.switchRow(t('keyboard_switch'), t('keyboard_body'), app.keyboard.on, (on: boolean) => {

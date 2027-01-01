@@ -132,7 +132,6 @@ Object.assign(globalThis.cbbKits, {
 const { out, buildProfile, napi } = require('./shim.cjs');
 const ets = path.join(out, 'entry/src/main/ets');
 const D = require(path.join(ets, 'common/Devices.js'));
-const { whyTitle, whyAction, whyDetail } = require(path.join(ets, 'common/Why.js'));
 const { ref, move, tilesOf } = require(path.join(ets, 'common/Arrange.js'));
 const W = require(path.join(ets, 'common/Widgets.js'));
 const { Live } = require(path.join(ets, 'model/Live.js'));
@@ -151,6 +150,8 @@ const B = require(path.join(ets, 'core/Bytes.js'));
 const P = require(path.join(ets, 'core/Phone.js'));
 const { setResources, t } = require(path.join(ets, 'core/Text.js'));
 const { Tile, app } = require(path.join(ets, 'model/AppModel.js'));
+const { Joins } = require(path.join(ets, 'model/Flows.js'));
+const { Outbox } = require(path.join(ets, 'model/Outbox.js'));
 const { Membership } = require(path.join(ets, 'core/Membership.js'));
 const { Result } = require(path.join(ets, 'core/Core.js'));
 const { cbb } = require(path.join(ets, 'api/cbb.js'));
@@ -199,7 +200,7 @@ describe('the words for a device', () => {
       ['device_keys_file', 'device_keys_hardware', 'device_keys_proven', 'device_keys_unknown']);
   });
 
-  it('its mark, role and status, the first that holds', () => {
+  it('its mark and role, the first that holds', () => {
     assert.strictEqual(D.mark(dev({ self: true, root: true })), 'device_mark_self');
     assert.strictEqual(D.mark(dev({ root: true, admin: true })), 'device_mark_root');
     assert.strictEqual(D.mark(dev({ admin: true })), 'device_mark_admin');
@@ -209,9 +210,6 @@ describe('the words for a device', () => {
     assert.strictEqual(D.role(dev({ admin: true })), 'device_role_admin');
     assert.strictEqual(D.role(dev({})), 'device_role_unlisted');
     assert.strictEqual(D.role(dev({ listed: true })), 'device_role_member');
-    assert.strictEqual(D.status(dev({ self: true, online: false })), 'device_status_self');
-    assert.strictEqual(D.status(dev({ online: true })), 'device_status_online');
-    assert.strictEqual(D.status(dev({})), 'device_status_offline');
   });
 
   it('its line and its name', () => {
@@ -226,45 +224,6 @@ describe('the words for a device', () => {
     const K = cbb.api.v1.DeviceKind;
     assert.deepStrictEqual([K.COMPUTER, K.PHONE, K.WATCH, K.SMALL, K.DEVICE_KIND_UNSPECIFIED, 99].map((k) => D.saidKind(k)),
       ['device_kind_computer', 'device_kind_phone', 'device_kind_watch', 'device_kind_board', 'kind_unknown', 'kind_unknown']);
-    assert.deepStrictEqual(['file', 'hardware', 'proven', '', undefined].map((k) => D.keyPlace(k)),
-      ['device_keys_file', 'device_keys_hardware', 'device_keys_proven', 'device_keys_unknown', 'device_keys_unknown']);
-    assert.strictEqual(D.adminAsk(dev({ role: 'phone', keys: 'file' })), 'device_make_admin_phone_confirm device_make_admin_file_confirm');
-    assert.strictEqual(D.adminAsk(dev({ role: 'phone', keys: 'hardware' })), 'device_make_admin_phone_confirm');
-    assert.strictEqual(D.adminAsk(dev({ role: 'member', keys: '' })), 'device_make_admin_confirm');
-  });
-});
-
-describe('why it does not sync', () => {
-  it('says each code in the app\'s words, with what fills them', () => {
-    setResources(named);
-    assert.strictEqual(whyTitle({ code: 'later_code' }), 'later_code', 'a code the app does not know shows as it is');
-    assert.strictEqual(whyAction({ code: 'later_code' }), '');
-    assert.strictEqual(whyTitle({ code: 'host_silent', device: 'Mac' }), 'why_host_silent_t|Mac');
-    assert.strictEqual(whyTitle({ code: 'host_silent' }), 'why_host_silent_unknown_t');
-    assert.strictEqual(whyTitle({ code: 'behind' }), 'why_behind_t');
-    assert.strictEqual(whyAction({ code: 'behind' }), 'why_behind_d');
-    assert.strictEqual(whyTitle({ code: 'group_older' }), 'why_group_older_t');
-    assert.strictEqual(whyAction({ code: 'group_older' }), 'why_group_older_d');
-    assert.strictEqual(whyTitle({ code: 'damaged' }), 'why_damaged_t');
-    assert.strictEqual(whyAction({ code: 'damaged' }), 'why_key_lost_d');
-    assert.strictEqual(whyTitle({ code: 'disk_full' }), 'why_disk_full_t');
-    assert.strictEqual(whyAction({ code: 'disk_full' }), 'why_disk_full_d');
-    assert.strictEqual(whyTitle({ code: 'sync_off' }), 'why_sync_off_t');
-    const until = 1800000000000;
-    assert.strictEqual(whyTitle({ code: 'muted', until_ms: until }), `why_muted_until_t|${new Date(until).toLocaleString()}`);
-    assert.strictEqual(whyTitle({ code: 'devices_offline', devices: ['Mac', 'PC'] }), 'why_devices_offline_t|Mac, PC');
-    assert.strictEqual(whyTitle({ code: 'devices_offline' }), 'why_devices_offline_t|');
-    assert.strictEqual(whyTitle({ code: 'update', value: '0.7.0' }), 'why_update_t|0.7.0');
-    assert.strictEqual(whyTitle({ code: 'update' }), 'why_update_t|');
-    assert.strictEqual(whyTitle({ code: 'removed' }), 'why_removed_t');
-    assert.strictEqual(whyAction({ code: 'removed' }), 'why_not_in_group_d');
-    assert.strictEqual(whyTitle({ code: 'group_closed' }), 'why_group_closed_t');
-    assert.strictEqual(whyAction({ code: 'group_closed' }), 'why_group_closed_d');
-    for (const code of ['devices_offline', 'devices_sync_off', 'devices_muted', 'update']) {
-      assert.strictEqual(whyAction({ code }), '', `${code} has nothing to do`);
-    }
-    assert.strictEqual(whyDetail({ code: 'alone', detail: 'nobody answers' }), 'alone: nobody answers');
-    assert.strictEqual(whyDetail({ code: 'alone' }), 'alone');
   });
 });
 
@@ -431,8 +390,8 @@ describe('what the app shows outside its window', () => {
     app.member.paused = false;
     app.member.devices = [];
     app.member.awayOn = false;
-    app.joining.step = 'idle';
-    app.joining.error = '';
+    app.flows.joins = undefined;
+    app.screens.shown.clear();
   });
 
   it('the widget\'s state, a device being added and sync over the internet', async () => {
@@ -448,16 +407,26 @@ describe('what the app shows outside its window', () => {
     glance.look();
     assert.strictEqual(forms.updates.length, 1);
     // A device being added, then added.
-    app.joining.adds = true;
-    app.joining.step = 'shows';
+    const { Step } = cbb.api.v1.JoiningScreen;
+    const adds = (step, problem) => app.screens.shown.set('AD', new cbb.api.v1.Screen({ name: 'AD', joining: { step }, problem }));
+    app.flows.joins = new Joins('AD');
+    adds(Step.SHOW);
     glance.look();
     await until(() => lives.calls.some((c) => c[0] === 'start' && c[1].id === 1));
-    app.joining.step = 'over';
-    app.joining.error = 'The code did not match.\n\ndetails';
+    adds(Step.OVER, { code: 'join/wrong_digits', message: 'No.' });
     glance.look();
     await until(() => lives.calls.some((c) => c[0] === 'stop' && c[1].id === 1));
-    assert.strictEqual(lives.calls.find((c) => c[0] === 'stop')[1].liveViewData.primary.content[0].text, 'The code did not match.',
+    assert.strictEqual(lives.calls.find((c) => c[0] === 'stop')[1].liveViewData.primary.content[0].text, 'join_wrong_digits',
       'the error\'s first line');
+    // The next one comes in.
+    lives.calls.length = 0;
+    adds(Step.WAITS);
+    glance.look();
+    app.flows.added++;
+    app.flows.joins = undefined;
+    glance.look();
+    await until(() => lives.calls.some((c) => c[0] === 'stop' && c[1].id === 1));
+    assert.strictEqual(lives.calls.find((c) => c[0] === 'stop')[1].liveViewData.primary.content[0].text, 'live_added');
   });
 
   it('the quick actions: sync, as a secret, and sync on or off', async () => {
@@ -495,69 +464,37 @@ describe('what the app shows outside its window', () => {
     const stage = { loadContent: (page, done) => { loaded.push(page); done({ code: 9, message: 'no page' }); } };
     const r = new SyncIntent().onExecuteInUIAbilityForegroundMode('ToggleSync', {}, stage);
     assert.deepStrictEqual(r, { code: 0, result: {} });
-    assert.deepStrictEqual(loaded, ['pages/Start'], 'no group: the start page');
-    assert.match(logs(), /intent: pages\/Start did not load: 9 no page/);
+    assert.deepStrictEqual(loaded, ['pages/Main']);
+    assert.match(logs(), /intent: the page did not load: 9 no page/);
     assert.match(logs(), /intent: ToggleSync/);
     app.membership = Membership.of(ME, 'g', false);
     // An engine open already, which runs no group: the sync does nothing.
     app.member.engine = { call: async () => Result.failed(new Failure('x', 'x')), keys: () => {}, close: async () => {} };
     new SyncIntent().onExecuteInUIAbilityForegroundMode('SyncClipboard', {}, { loadContent: (page, done) => { loaded.push(page); done({ code: 0 }); } });
-    assert.deepStrictEqual(loaded, ['pages/Start', 'pages/Main']);
+    assert.deepStrictEqual(loaded, ['pages/Main', 'pages/Main']);
   });
 });
 
 describe('the Share menu', () => {
-  it('names a shared file by its last part, never as a path', () => {
-    assert.strictEqual(S.nameOf('file://media/Photo/12/IMG%201.jpg', []), 'IMG 1.jpg');
-    assert.strictEqual(S.nameOf('file://docs/a%5C..%5Cb.txt', []), 'b.txt', 'a backslash inside the name');
-    assert.strictEqual(S.nameOf('file://docs/%2E%2E', []), 'file-1');
-    assert.strictEqual(S.nameOf('file://docs/.', ['x']), 'file-2');
-    assert.strictEqual(S.nameOf('file://docs/', []), 'file-1');
-    assert.strictEqual(S.nameOf('file://docs/bad%0Aname', []), 'file-1', 'a control character');
-    assert.strictEqual(S.nameOf('file://docs/%E0%A4%A', []), 'file-1', 'what does not decode');
-    assert.strictEqual(S.nameOf('file://docs/a.txt', ['a.txt', 'file-2']), 'file-3', 'taken, and file-2 too');
-  });
-
-  it('copies the files in, and logs one it cannot read', () => {
-    const src = folder();
-    fs.writeFileSync(path.join(src, 'a.png'), 'png');
-    fs.writeFileSync(path.join(src, 'b.JPG'), 'jpg');
-    fs.writeFileSync(path.join(src, 'c.gif'), 'gif');
-    fs.writeFileSync(path.join(src, 'd.pdf'), 'pdf');
-    const dir = path.join(folder(), 'in');
-    const got = new S.Shared();
-    S.copyIn(['a.png', 'b.JPG', 'c.gif', 'd.pdf', 'gone.txt'].map((n) => path.join(src, n)), dir, got);
-    assert.deepStrictEqual(got.files.map((f) => path.basename(f)), ['a.png', 'b.JPG', 'c.gif', 'd.pdf']);
-    assert.deepStrictEqual(got.types, ['image/png', 'image/jpeg', 'image/gif', 'application/octet-stream']);
-    assert.strictEqual(fs.readFileSync(path.join(dir, 'b.JPG'), 'utf8'), 'jpg');
-    assert.match(logs(), /share: could not read gone\.txt/);
-    // Nothing to copy: no folder.
-    const none = path.join(folder(), 'none');
-    S.copyIn([], none, new S.Shared());
-    assert.strictEqual(fs.existsSync(none), false);
-  });
-
   it('reads the texts, links and files shared, and nothing from another action', async () => {
-    assert.strictEqual(await S.sharedOf({ action: 'ohos.want.action.viewData' }, folder()), undefined);
-    const src = folder();
-    fs.writeFileSync(path.join(src, 'f.txt'), 'file');
+    assert.strictEqual(await S.sharedOf({ action: 'ohos.want.action.viewData' }), undefined);
     shares.records = [
       { utd: 'general.plain-text', content: 'one' },
       { utd: 'general.hyperlink', content: 'https://cbb.tools' },
       { utd: 'general.text', content: '' },
-      { utd: 'general.file', uri: path.join(src, 'f.txt') },
+      { utd: 'general.file', uri: 'file://docs/f.txt' },
       { utd: 'general.file', uri: '' },
     ];
-    const got = await S.sharedOf({ action: 'ohos.want.action.sendData' }, folder());
+    const got = await S.sharedOf({ action: 'ohos.want.action.sendData' });
     assert.strictEqual(got.text, 'one\nhttps://cbb.tools');
-    assert.deepStrictEqual(got.files.map((f) => path.basename(f)), ['f.txt']);
+    assert.deepStrictEqual(got.uris, ['file://docs/f.txt']);
   });
 
   describe('its sheet', () => {
     // The ability as the system makes it, with its folders.
     function ability() {
       const a = new ShareExtAbility();
-      a.context = { cacheDir: folder(), filesDir: folder(), resourceManager: undefined };
+      a.context = { filesDir: folder(), resourceManager: undefined, applicationInfo: { name: 'tools.cbb.ark' } };
       const session = { loaded: [], closed: 0, closeFails: null };
       session.loadContent = (p) => session.loaded.push(p);
       session.terminateSelf = async () => { session.closed++; if (session.closeFails) throw session.closeFails; };
@@ -585,11 +522,29 @@ describe('the Share menu', () => {
       await until(() => logs().includes('share: closing: already closed'));
     });
 
-    it('keeps files at once, and says why it kept nothing', async () => {
+    it('keeps files for the app, which asks for their device', async () => {
       const { a, session } = ability();
+      assert.strictEqual(Membership.of(ME, 'g', false).save(a.context.filesDir), undefined);
       const src = folder();
       fs.writeFileSync(path.join(src, 'p.png'), 'png');
-      shares.records = [{ utd: 'general.file', uri: path.join(src, 'p.png') }];
+      shares.records = [{ utd: 'general.image', uri: `file://media${src}/p.png` }];
+      a.onSessionCreate(send, session);
+      await until(() => sheet.phase === 'sent');
+      assert.strictEqual(sheet.message, 'share_files_wait');
+      const [lot] = new Outbox(Outbox.of(a.context.filesDir), 'tools.cbb.ark').lots();
+      assert.deepStrictEqual(lot.parts.map((p) => [p.path, fs.readFileSync(p.file, 'utf8')]), [['p.png', 'png']]);
+      assert.strictEqual(session.closed, 0, 'the person reads it first');
+      // One that does not read leaves nothing.
+      shares.records.push({ utd: 'general.file', uri: 'file://docs/gone.txt' });
+      a.onSessionCreate(send, session);
+      await until(() => sheet.phase === 'failed');
+      assert.match(sheet.message, /^files_not_read/);
+      assert.strictEqual(new Outbox(Outbox.of(a.context.filesDir), 'tools.cbb.ark').lots().length, 1);
+    });
+
+    it('says why it kept nothing', async () => {
+      const { a, session } = ability();
+      shares.records = [{ utd: 'general.file', uri: 'file://docs/p.png' }];
       a.onSessionCreate(send, session);
       await until(() => sheet.phase === 'failed');
       assert.strictEqual(sheet.message, 'share_no_group\n\nshare: no member.json', 'no group: nothing kept, with the details in debug');
@@ -609,25 +564,25 @@ describe('the Share menu', () => {
 });
 
 describe('the keys', () => {
-  it('asks the user before the admin key signs, and says what they chose', async () => {
+  it('the key of the group owner asks the person, and says what they chose', async () => {
     let auth;
     const kept = napi.setAuth;
     napi.setAuth = (f) => { auth = f; };
     try {
-      K.setPrompt('Confirm it is you');
+      K.setOwnerConsent(() => K.askUser('Confirm it is you'));
       auths.result = userAuth.UserAuthResultCode.SUCCESS;
       const token = await auth(new Uint8Array([1, 2, 3]).buffer);
       assert.deepStrictEqual([...new Uint8Array(token)], [9, 8, 7]);
       const [param, widget] = auths.asked[0];
-      assert.deepStrictEqual([...param.challenge], [1, 2, 3]);
       assert.deepStrictEqual(param.authType, [2, 4, 1], 'face, fingerprint or PIN');
       assert.strictEqual(param.authTrustLevel, 30000);
       assert.deepStrictEqual(widget, { title: 'Confirm it is you' });
       auths.result = userAuth.UserAuthResultCode.FAIL;
-      await assert.rejects(auth(new ArrayBuffer(1)), (e) => e === 'auth: the user did not confirm (12500001)');
+      await assert.rejects(auth(new ArrayBuffer(1)), (e) => e === 'auth: the user did not confirm (the result of the question is 12500001)');
+      auths.result = 12500002;
+      await assert.rejects(auth(new ArrayBuffer(1)), (e) => e.startsWith('auth: the phone could not ask the user'));
       auths.fails = new Error('busy');
-      await assert.rejects(auth(new ArrayBuffer(1)), (e) => e === 'auth: Error: busy');
-      assert.match(logs(), /auth: could not ask the user: Error: busy/);
+      await assert.rejects(auth(new ArrayBuffer(1)), (e) => e === 'auth: the phone could not ask the user (Error: busy)');
     } finally {
       napi.setAuth = kept;
     }

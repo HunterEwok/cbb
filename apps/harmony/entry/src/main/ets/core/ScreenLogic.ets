@@ -30,9 +30,9 @@ function library(input: cbb.api.v1.IScreenInput): cbb.api.v1.ScreenOutput {
   bytes.fill(0);
   try {
     const output = new Uint8Array(native.screensTake(given));
-    const read = cbb.api.v1.ScreenOutput.decode(output);
-    output.fill(0);
-    return read;
+    // The message keeps views of these bytes (the ids of the devices), so they
+    // are not wiped.
+    return cbb.api.v1.ScreenOutput.decode(output);
   } catch (e) {
     const bug: cbb.api.v1.IError = {
       code: 'screens/bytes',

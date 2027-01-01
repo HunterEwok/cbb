@@ -27,6 +27,9 @@ export class Live {
   private open: WantAgent | undefined = undefined;
   private running: Set<number> = new Set<number>();
   private sequence: number = 0;
+  // What was asked of the system last: one after another, so that a Live View
+  // that ends before the system has shown it ends all the same.
+  private last: Promise<void> = Promise.resolve();
 
   async init(context: common.UIAbilityContext): Promise<void> {
     this.context = context;
@@ -92,12 +95,16 @@ export class Live {
     }
   }
 
+  private next(work: () => Promise<void>): void {
+    this.last = this.last.then(work);
+  }
+
   adding(since: number): void {
-    this.show(ADMIT_ID, t('admit_title'), t('live_adding'), since);
+    this.next(() => this.show(ADMIT_ID, t('admit_title'), t('live_adding'), since));
   }
 
   added(ok: boolean, why: string): void {
-    this.end(ADMIT_ID, t('admit_title'), ok ? t('live_added') : why, RESULT_S);
+    this.next(() => this.end(ADMIT_ID, t('admit_title'), ok ? t('live_added') : why, RESULT_S));
   }
 
   async synced(text: string): Promise<void> {

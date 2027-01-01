@@ -4,31 +4,24 @@
 // A collection's devices (docs/apps.md, "Collections and the order of the
 // tiles"): a tap opens a device, a long press arranges it; and ungrouping.
 
-import { router } from '@kit.ArkUI';
 import { t } from '../core/Text';
 import { line, mark, nameOf, glyph } from '../common/Devices';
 import { app, Tile } from '../model/AppModel';
 import { Device, Member } from '../model/Member';
-import { NORMAL_BUTTON, PageTitle } from '../components/Common';
+import { Places, places } from '../model/Places';
+import { NORMAL_BUTTON, PageTitle } from './Common';
 
-@Entry
 @ComponentV2
-struct Collection {
+export struct CollectionPage {
   @Local member: Member = app.member;
-  @Local collectionId: string = '';
+  @Param @Require collectionId: string = '';
   @Local tile: Tile | undefined = undefined;
 
   aboutToAppear(): void {
-    const params = router.getParams() as Record<string, Object> | undefined;
-    this.collectionId = params !== undefined && params['collection'] !== undefined ? String(params['collection']) : '';
     this.refresh();
   }
 
-  onPageShow(): void {
-    this.refresh();
-  }
-
-  @Monitor('member.devices')
+  @Monitor('member.devices', 'member.view')
   refresh(): void {
     this.tile = app.arranged(app.member.devices).find((x: Tile) => x.kind === 'collection' && x.id === this.collectionId);
   }
@@ -36,7 +29,7 @@ struct Collection {
   build() {
     Column({ space: 8 }) {
       PageTitle({ title: this.tile?.name ?? '', back: () => {
-        router.back();
+        places.back();
       } })
       if (this.tile !== undefined) {
         List() {
@@ -57,10 +50,10 @@ struct Collection {
               .width('100%')
             }
             .onClick(() => {
-              router.pushUrl({ url: 'pages/Device', params: { 'device': d.id } as Record<string, Object> });
+              places.device(Places.DEVICE, d.id);
             })
             .gesture(LongPressGesture().onAction(() => {
-              router.pushUrl({ url: 'pages/Arrange', params: { 'device': d.id } as Record<string, Object> });
+              places.device(Places.ARRANGE, d.id);
             }))
           }, (d: Device) => JSON.stringify(d))
         }
@@ -69,7 +62,7 @@ struct Collection {
           .width('100%')
           .onClick(() => {
             app.arrange({ 'op': 'ungroup', 'collection': this.collectionId } as Record<string, Object>);
-            router.back();
+            places.back();
           })
       } else {
         Text($r('app.string.collection_gone')).fontColor($r('app.color.secondary'))

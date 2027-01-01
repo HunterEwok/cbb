@@ -457,8 +457,8 @@ Every app is verified across all eight project languages (`zh`, `en`, `es`, `ru`
 - **iOS CI image**: `iPhone app` runs on GitHub's `xcode-27` image with Xcode 27.2 and the latest
   iOS runtime so clipped-text audits handle Devanagari conjuncts and Chinese punctuation accurately.
 - **Other big screens**: Android `TabletHomeTest` verifies sidebar section state across restarts.
-  HarmonyOS ArkTS (including sidebar, keys, and drops) is compiled and linted by
-  `apps/harmony/check.sh`.
+  HarmonyOS ArkTS is compiled and linted by `apps/harmony/check.sh`, and `walk.test.cjs` tries its
+  sidebar, keys, and drops.
 
 Pixel screenshot comparisons run where rendering is deterministic across machines: the tray app on
 Linux with Noto fonts (`fonts-noto-core`, `fonts-noto-mono`, `fonts-droid-fallback`) and Android
