@@ -261,3 +261,12 @@ The server is removed, with its key: its link does not work any more.	أُزيل
 The server is removed. Its key and the path of its link stay in %s for a reinstall; --purge removes them.	أُزيل الخادم. يبقى مفتاحه ومسار رابطه في %s لإعادة التثبيت؛ يحذفهما --purge.
 --server goes with no other option	لا يُستخدم --server مع أي خيار آخر
 there is no server for MIPS	لا يوجد خادم لمعمارية MIPS
+this system's AppArmor does not take CBB's profiles: %s	لا يقبل AppArmor في هذا النظام ملفات تعريف CBB: %s
+AppArmor did not load CBB's profiles: %s	لم يحمّل AppArmor ملفات تعريف CBB: %s
+this system's SELinux does not take CBB's module, which needs SELinux's tools 3.6 or newer: %s	لا يقبل SELinux في هذا النظام وحدة CBB، فهي تحتاج إلى أدوات SELinux بالإصدار 3.6 أو أحدث: %s
+SELinux did not label CBB's program: %s	لم يضع SELinux وسمًا على برنامج CBB: %s
+The service no longer checks the labels of programs: any program of a user in the cbb group counts as CBB's.	لم تعد الخدمة تتحقق من وسوم البرامج: كل برنامج لمستخدم في مجموعة cbb يُعدّ من برامج CBB.
+no labels here: the rights of the service's socket decide	لا توجد وسوم هنا: صلاحيات مقبس الخدمة هي التي تحدد
+%s now labels CBB's programs, and the service refuses others the app API, remote pastes and quick actions.	يضع %s الآن وسمًا على برامج CBB، وترفض الخدمة منح البرامج الأخرى واجهة API للتطبيقات واللصق عن بُعد والإجراءات السريعة.
+%s now labels CBB's programs, and the service only logs others: journalctl -u cbb	يضع %s الآن وسمًا على برامج CBB، وتكتفي الخدمة بتسجيل البرامج الأخرى في السجل: journalctl -u cbb
+the labels of CBB's programs were not set up; the rights of the service's socket decide	لم يتم إعداد وسوم برامج CBB؛ صلاحيات مقبس الخدمة هي التي تحدد

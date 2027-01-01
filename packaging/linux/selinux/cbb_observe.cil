@@ -1,0 +1,7 @@
+; SPDX-License-Identifier: AGPL-3.0-only
+; Copyright (C) 2026 HunterEwok
+
+; While labels.sh only observes, SELinux logs what the service's domain does
+; not allow and lets it pass.
+
+(typepermissive cbb_t)

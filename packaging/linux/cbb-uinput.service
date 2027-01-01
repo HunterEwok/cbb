@@ -28,6 +28,9 @@ RuntimeDirectoryMode=0755
 SupplementaryGroups=cbb
 CapabilityBoundingSet=
 NoNewPrivileges=yes
+# It starts the system's tools, which cbb's own profile would let out of it, and
+# this unit does not let a program change its rights.
+AppArmorProfile=-unconfined
 ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes

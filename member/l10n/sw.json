@@ -1130,5 +1130,6 @@
  "the keyboard mapping has no spare keycode to type with": "mpangilio wa kibodi hauna msimbo wa kitufe ulio wazi wa kuandikia",
  "the keyboard mapping has no Shift key": "mpangilio wa kibodi hauna kitufe cha Shift",
  "wayland: the compositor offers no data-control protocol": "wayland: kitungishi hakitoi itifaki ya data-control",
- "cannot read the clipboard": "haiwezi kusoma ubao wa kunakili"
+ "cannot read the clipboard": "haiwezi kusoma ubao wa kunakili",
+ "process {} has the label {}, not that of a program of CBB": "mchakato {} una lebo {}, si ya programu ya CBB"
 }

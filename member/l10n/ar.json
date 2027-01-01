@@ -1130,5 +1130,6 @@
  "the keyboard mapping has no spare keycode to type with": "لا يوجد في تخطيط لوحة المفاتيح رمز مفتاح شاغر للكتابة به",
  "the keyboard mapping has no Shift key": "لا يوجد مفتاح Shift في تخطيط لوحة المفاتيح",
  "wayland: the compositor offers no data-control protocol": "wayland: لا يوفّر المركِّب بروتوكول data-control",
- "cannot read the clipboard": "تعذّرت قراءة الحافظة"
+ "cannot read the clipboard": "تعذّرت قراءة الحافظة",
+ "process {} has the label {}, not that of a program of CBB": "العملية {} تحمل الوسم {} وليس وسم برنامج من CBB"
 }

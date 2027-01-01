@@ -22,6 +22,11 @@ UMask=0007
 Restart=on-failure
 RestartSec=2s
 
+# The profile and the domain of labels.sh, where AppArmor or SELinux has
+# them; without them the service runs all the same.
+AppArmorProfile=-cbb-service
+SELinuxContext=-system_u:system_r:cbb_t:s0
+
 # The service needs no privileges: it listens on a port above 1024 and on
 # UDP 5353, which it shares with avahi-daemon or systemd-resolved.
 NoNewPrivileges=yes

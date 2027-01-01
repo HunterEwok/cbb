@@ -367,6 +367,9 @@ All notable changes to cbb are documented in this file. The format follows
   Cloudflare Worker (`packaging/cloudflare/digest-mail`).
 - A twelfth color theme, **Paper**: dark ink on warm paper, and pale ink on dark. It is in the
   iPhone, iPad, Mac, Android and tray apps.
+- On Linux the service tells CBB's programs from a user's others by the label of AppArmor or SELinux
+  ([docs/admin/hardening.md](docs/admin/hardening.md#label-cbbs-programs-on-linux)). The installer only logs the others;
+  `labels.sh enforce` refuses them the app API, remote pastes and quick actions. Without labels the `cbb` group decides.
 
 ### Changed
 - The desktop agent of every computer is `cbb` itself: the clipboard, remote paste into

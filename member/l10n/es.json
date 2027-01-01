@@ -1130,5 +1130,6 @@
  "the keyboard mapping has no spare keycode to type with": "el mapa del teclado no tiene un código de tecla libre con el que escribir",
  "the keyboard mapping has no Shift key": "el mapa del teclado no tiene la tecla Mayús",
  "wayland: the compositor offers no data-control protocol": "wayland: el compositor no ofrece el protocolo data-control",
- "cannot read the clipboard": "no se puede leer el portapapeles"
+ "cannot read the clipboard": "no se puede leer el portapapeles",
+ "process {} has the label {}, not that of a program of CBB": "el proceso {} tiene la etiqueta {}, no la de un programa de CBB"
 }

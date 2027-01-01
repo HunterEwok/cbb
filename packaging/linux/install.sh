@@ -472,6 +472,14 @@ if [ "$port" != 8764 ]; then
 	say "CBB uses TCP port %s instead of 8764. If a firewall on the network limits incoming connections, allow TCP %s from the local network." "$port" "$port"
 fi
 
+# AppArmor's or SELinux's labels of CBB's programs, in the mode chosen with
+# labels.sh before; without them cbb runs as well.
+install -m 0644 "$here/labels.sh" "$share/labels.sh"
+install -m 0644 "$here/agents.sh" "$share/agents.sh"
+rm -rf "$share/apparmor" "$share/selinux"
+cp -R "$here/apparmor" "$here/selinux" "$share/"
+sh "$share/labels.sh" setup || note install.sh "the labels of CBB's programs were not set up; the rights of the service's socket decide"
+
 systemctl daemon-reload
 # systemd starts a unit five times in ten seconds and then refuses, and a
 # restart does not lift that: a binary that kept failing (an update that cbb
@@ -507,24 +515,11 @@ answers() { # cbb
 }
 answers "$cbb" || true
 
-# The agents running in desktop sessions still run the old binary: stop
-# them, and start the user unit again in each session that has one, so the
-# clipboard links again without logging out and in. A desktop without
-# graphical-session.target starts the agent again at its next login.
+# The agents running in desktop sessions still run the old binary.
 if [ "$helper" = yes ]; then
-	if command -v pkill >/dev/null 2>&1; then
-		pkill -x -f "$cbb agent" >/dev/null 2>&1 || true
-	fi
-	for dir in /run/user/*/systemd; do
-		[ -d "$dir" ] || continue
-		user=$(stat -c %U "$dir") || continue
-		if systemctl --user -M "$user@" is-active -q graphical-session.target 2>/dev/null; then
-			systemctl --user -M "$user@" daemon-reload >/dev/null 2>&1 || true
-			systemctl --user -M "$user@" reset-failed cbb-agent.service >/dev/null 2>&1 || true
-			systemctl --user -M "$user@" restart cbb-agent.service >/dev/null 2>&1 ||
-				note install.sh "the desktop agent of %s did not start again; it starts at their next login" "$user"
-		fi
-	done
+	# shellcheck source=packaging/linux/agents.sh
+	. "$here/agents.sh"
+	restart_agents "$cbb"
 fi
 # A limit that cbb global wrote is brought in line with what the service
 # asks for, once it answers.

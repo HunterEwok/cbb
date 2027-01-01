@@ -1,0 +1,256 @@
+; SPDX-License-Identifier: AGPL-3.0-only
+; Copyright (C) 2026 HunterEwok
+
+; The SELinux module of CBB for the targeted policy of Fedora and RHEL
+; (docs/design.md, "Labels on Linux"). labels.sh installs it; its deny rules
+; need SELinux's tools 3.6 or newer.
+;
+;   cbb_t         the service
+;   cbb_client_t  cbb as a user runs it: the commands and the desktop agent.
+;                 The service takes this label for CBB's own programs.
+;   cbb_exec_t    the program file, which alone leads into cbb_client_t
+;   cbb_label_t   the one domain that may put cbb_exec_t on a file, which
+;                 only systemd starts
+;
+; A window of CBB's own is a domain beside cbb_client_t, with its own type of
+; program file and the same deny rules, and its name in member/src/labels.rs.
+
+(type cbb_t)
+(type cbb_client_t)
+(type cbb_label_t)
+(type cbb_exec_t)
+(type cbb_var_lib_t)
+(type cbb_runtime_t)
+(roletype object_r cbb_exec_t)
+(roletype object_r cbb_var_lib_t)
+(roletype object_r cbb_runtime_t)
+(roletype system_r cbb_t)
+(roletype system_r cbb_label_t)
+(roletype unconfined_r cbb_client_t)
+(roletype system_r cbb_client_t)
+
+(typeattributeset domain (cbb_t cbb_client_t cbb_label_t))
+(typeattributeset corenet_unlabeled_type (cbb_t cbb_client_t))
+(typeattributeset file_type (cbb_exec_t cbb_var_lib_t cbb_runtime_t))
+(typeattributeset non_security_file_type (cbb_exec_t cbb_var_lib_t cbb_runtime_t))
+(typeattributeset non_auth_file_type (cbb_exec_t cbb_var_lib_t cbb_runtime_t))
+(typeattributeset exec_type (cbb_exec_t))
+(typeattributeset entry_type (cbb_exec_t))
+(typeattributeset application_exec_type (cbb_exec_t))
+(typeattributeset pidfile (cbb_runtime_t))
+
+(filecon "/usr/local/bin/cbb" file (system_u object_r cbb_exec_t ((s0) (s0))))
+(filecon "/var/lib/cbb(/.*)?" any (system_u object_r cbb_var_lib_t ((s0) (s0))))
+(filecon "/run/cbb(/.*)?" any (system_u object_r cbb_runtime_t ((s0) (s0))))
+
+; Off, the service only logs the programs without the label; on, it refuses
+; them the app API, remote pastes and quick actions.
+(boolean cbb_check_labels false)
+
+;
+; The clients: cbb may do all that the user's other programs may, since it
+; copies any file of the user's. Its label says what runs, not what it may do.
+;
+(typeattributeset application_domain_type (cbb_client_t))
+(typeattributeset unconfined_domain_type (cbb_client_t))
+(typeattributeset kern_unconfined (cbb_client_t))
+(typeattributeset corenet_unconfined_type (cbb_client_t))
+(typeattributeset devices_unconfined_type (cbb_client_t))
+(typeattributeset files_unconfined_type (cbb_client_t))
+(typeattributeset filesystem_unconfined_type (cbb_client_t))
+(typeattributeset selinux_unconfined_type (cbb_client_t))
+(typeattributeset can_change_object_identity (cbb_client_t))
+(typeattributeset process_uncond_exempt (cbb_client_t))
+(typeattributeset mcssetcats (cbb_client_t))
+(typeattributeset named_filetrans_domain (cbb_client_t))
+(typeattributeset userdom_filetrans_type (cbb_client_t))
+(typeattributeset ubacproc (cbb_client_t))
+(optional cbb_client_dbus
+	(typeattributeset dbusd_unconfined (cbb_client_t))
+	(allow cbb_client_t system_dbusd_t (dbus (acquire_svc send_msg)))
+	(allow cbb_client_t self (dbus (acquire_svc send_msg))))
+(optional cbb_client_x
+	(typeattributeset x_domain (cbb_client_t))
+	(typeattributeset xserver_unconfined_type (cbb_client_t)))
+(optional cbb_client_storage
+	(typeattributeset storage_unconfined_type (cbb_client_t)))
+
+; From the user's other programs into the label, by the program file alone.
+(allow unconfined_t cbb_exec_t (file (ioctl read getattr map execute open)))
+(allow unconfined_t cbb_client_t (process (transition)))
+(allow cbb_client_t cbb_exec_t (file (ioctl read getattr lock map execute execute_no_trans open entrypoint)))
+(allow cbb_client_t unconfined_t (fd (use)))
+(allow cbb_client_t unconfined_t (process (sigchld)))
+(typetransition unconfined_t cbb_exec_t process cbb_client_t)
+
+; And out of it again with every other program that cbb starts, such as the
+; commands of the user's own actions: they are no part of CBB. (abrt's helper
+; has a domain of its own from every program.)
+(typeattribute cbb_other_exec)
+(typeattributeset cbb_other_exec
+	(and (or exec_type (or application_exec_type (or user_home_type (or bin_t usr_t)))) (not (or cbb_exec_t abrt_helper_exec_t))))
+(typetransition cbb_client_t cbb_other_exec process unconfined_t)
+(allow cbb_client_t unconfined_t (process (transition siginh rlimitinh)))
+(allow unconfined_t cbb_other_exec (file (entrypoint)))
+(allow unconfined_t cbb_client_t (fd (use)))
+(allow unconfined_t cbb_client_t (process (sigchld)))
+(typeattribute cbb_every_other_type)
+(typeattributeset cbb_every_other_type (not cbb_exec_t))
+(deny cbb_client_t cbb_every_other_type (file (execute_no_trans)))
+
+;
+; What keeps the label CBB's own. The targeted policy lets a user's programs
+; do all of this to every domain and file, so it is taken away.
+;
+; No program steers one with the label: not as its debugger, not with a
+; library of its own through the environment, and none takes the label on
+; without starting the program file. A program file on a disk that the user
+; brought along leads nowhere.
+(deny domain cbb_client_t (process (ptrace dyntransition noatsecure share)))
+(deny domain cbb_client_t (process2 (nosuid_transition)))
+
+; Nobody puts the type of CBB's program file on a file of their own. The
+; tools that set labels belong to the user too, who runs them with a list of
+; labels of their own; so it takes a domain that only systemd starts, for the
+; administrator, and no user's program passes for systemd.
+(typeattribute cbb_not_label)
+(typeattributeset cbb_not_label (and domain (not cbb_label_t)))
+(deny cbb_not_label cbb_exec_t (file (create relabelto)))
+(typeattribute cbb_not_init)
+(typeattributeset cbb_not_init (and domain (not init_t)))
+(deny cbb_not_init cbb_label_t (process (transition dyntransition)))
+(deny domain cbb_label_t (process (ptrace noatsecure)))
+(deny unconfined_t init_t (process (transition dyntransition)))
+(constrain (process (transition))
+	(or (neq t2 cbb_label_t) (and (eq u1 system_u) (eq r1 system_r))))
+
+; chcon, as labels.sh has systemd start it.
+(allow init_t cbb_label_t (process (transition siginh rlimitinh)))
+(allow init_t cbb_label_t (process2 (nnp_transition nosuid_transition)))
+(allow cbb_label_t bin_t (file (ioctl read getattr map execute open entrypoint)))
+(allow cbb_label_t domain (fd (use)))
+(allow cbb_label_t init_t (process (sigchld)))
+(allow cbb_label_t init_t (unix_stream_socket (read write getattr ioctl)))
+(allow cbb_label_t domain (fifo_file (read write getattr append)))
+(allow cbb_label_t file_type (dir (read getattr open search)))
+(allow cbb_label_t file_type (lnk_file (read getattr)))
+(allow cbb_label_t base_ro_file_type (file (read getattr map execute open)))
+(allow cbb_label_t etc_t (file (read getattr open)))
+(allow cbb_label_t locale_t (file (read getattr map open)))
+(allow cbb_label_t self (capability (fowner dac_read_search)))
+(allow cbb_label_t bin_t (file (relabelfrom)))
+(allow cbb_label_t cbb_exec_t (file (getattr relabelfrom relabelto)))
+(allow cbb_label_t security_t (filesystem (getattr)))
+(allow cbb_label_t security_t (dir (read getattr open search)))
+(allow cbb_label_t security_t (file (read write getattr map open)))
+(allow cbb_label_t security_t (security (check_context)))
+(allow cbb_label_t filesystem_type (filesystem (getattr)))
+(allow cbb_label_t proc_t (dir (getattr open search)))
+(allow cbb_label_t proc_t (file (read getattr open)))
+(allow cbb_label_t self (process (fork sigchld getattr)))
+(allow cbb_label_t self (dir (read getattr open search)))
+(allow cbb_label_t self (file (read getattr open)))
+(allow cbb_label_t self (lnk_file (read getattr)))
+
+;
+; The service. cbb.service names its domain; the other units that start cbb
+; run as root and stay as they were.
+;
+(typeattributeset daemon (cbb_t))
+(typeattributeset netlabel_peer_type (cbb_t))
+(typeattributeset kernel_system_state_reader (cbb_t))
+(typeattributeset nsswitch_domain (cbb_t))
+(typeattributeset syslog_client_type (cbb_t))
+(allow init_t cbb_t (process (transition siginh rlimitinh)))
+(allow init_t cbb_t (process2 (nnp_transition nosuid_transition)))
+(allow cbb_t cbb_exec_t (file (ioctl read getattr lock map execute execute_no_trans open entrypoint)))
+(allow cbb_t init_t (fd (use)))
+(allow cbb_t init_t (process (sigchld)))
+(allow cbb_t init_t (unix_stream_socket (ioctl read write getattr getopt connectto)))
+(allow cbb_t init_t (unix_dgram_socket (sendto)))
+(typetransition init_t cbb_exec_t process unconfined_service_t)
+(allow unconfined_service_t cbb_exec_t (file (ioctl read getattr lock map execute open entrypoint)))
+
+; Its state, and its sockets with the users who may reach them.
+(allow init_t cbb_var_lib_t (dir (create getattr setattr read open search write add_name relabelfrom relabelto mounton)))
+(allow init_t cbb_runtime_t (dir (create getattr setattr read open search write add_name remove_name rmdir relabelfrom relabelto mounton)))
+(allow cbb_t cbb_var_lib_t (dir (ioctl read write create getattr setattr lock unlink link rename open watch watch_reads add_name remove_name reparent search rmdir)))
+(allow cbb_t cbb_var_lib_t (file (ioctl read write create getattr setattr lock append unlink link rename open map watch watch_reads)))
+(allow cbb_t cbb_runtime_t (dir (ioctl read write create getattr setattr lock unlink link rename open watch watch_reads add_name remove_name reparent search rmdir)))
+(allow cbb_t cbb_runtime_t (file (ioctl read write create getattr setattr lock append unlink link rename open)))
+(allow cbb_t cbb_runtime_t (sock_file (read write create getattr setattr append unlink link rename open)))
+(typetransition init_t var_lib_t dir "cbb" cbb_var_lib_t)
+(typetransition init_t var_run_t dir "cbb" cbb_runtime_t)
+(allow userdomain cbb_runtime_t (dir (getattr open search)))
+(allow userdomain cbb_runtime_t (sock_file (write getattr append open)))
+(allow userdomain cbb_t (unix_stream_socket (connectto)))
+
+; The network: devices, the group's server, mDNS.
+(allow cbb_t self (tcp_socket (ioctl read write create getattr setattr append bind connect listen accept getopt setopt shutdown)))
+(allow cbb_t self (udp_socket (ioctl read write create getattr setattr append bind connect getopt setopt shutdown)))
+(allow cbb_t self (netlink_route_socket (ioctl read write create getattr setattr append bind connect getopt setopt shutdown nlmsg_read)))
+(allow cbb_t node_t (tcp_socket (node_bind)))
+(allow cbb_t node_t (udp_socket (node_bind)))
+(allow cbb_t port_type (tcp_socket (name_connect)))
+(allow cbb_t unreserved_port_type (tcp_socket (name_bind)))
+(allow cbb_t unreserved_port_type (udp_socket (name_bind)))
+(allow cbb_t howl_port_t (udp_socket (name_bind)))
+
+; Itself, its helper and the system's tools for quick actions and consent
+; (systemctl, loginctl, shutdown, pkcheck), which ask over D-Bus.
+(allow cbb_t self (process (fork sigchld sigkill sigstop signull signal getsched setsched setrlimit getattr)))
+(allow cbb_t self (fifo_file (ioctl read write getattr lock append open)))
+(allow cbb_t self (unix_stream_socket (ioctl read write create getattr setattr append bind connect listen accept getopt setopt shutdown connectto)))
+(allow cbb_t self (unix_dgram_socket (ioctl read write create getattr setattr append bind connect getopt setopt shutdown sendto)))
+(allow cbb_t bin_t (file (ioctl read getattr lock map execute execute_no_trans open)))
+(allow cbb_t shell_exec_t (file (ioctl read getattr lock map execute execute_no_trans open)))
+(allow cbb_t systemd_systemctl_exec_t (file (ioctl read getattr lock map execute execute_no_trans open)))
+(allow cbb_t systemd_unit_file_type (dir (read getattr open search)))
+(optional cbb_service_dbus
+	(allow cbb_t system_dbusd_var_run_t (dir (getattr open search)))
+	(allow cbb_t system_dbusd_var_run_t (sock_file (write getattr append open)))
+	(allow cbb_t system_dbusd_t (unix_stream_socket (connectto)))
+	(allow cbb_t self (dbus (send_msg)))
+	(allow cbb_t system_dbusd_t (dbus (send_msg)))
+	(allow system_dbusd_t cbb_t (dbus (send_msg))))
+(optional cbb_service_logind
+	(allow cbb_t systemd_logind_t (dbus (send_msg)))
+	(allow systemd_logind_t cbb_t (dbus (send_msg)))
+	(allow cbb_t systemd_logind_t (fd (use)))
+	(allow cbb_t systemd_logind_t (system (halt reboot)))
+	(allow cbb_t systemd_logind_var_run_t (dir (read getattr open search)))
+	(allow cbb_t systemd_logind_var_run_t (file (read getattr open)))
+	(allow systemd_logind_t cbb_t (dir (read getattr open search)))
+	(allow systemd_logind_t cbb_t (file (read getattr open)))
+	(allow systemd_logind_t cbb_t (process (getattr))))
+(optional cbb_service_polkit
+	(allow cbb_t policykit_t (dbus (send_msg)))
+	(allow policykit_t cbb_t (dbus (send_msg)))
+	(allow policykit_t cbb_t (dir (read getattr open search)))
+	(allow policykit_t cbb_t (file (read getattr open)))
+	(allow policykit_t cbb_t (process (getattr))))
+(optional cbb_service_bluetooth
+	(allow cbb_t bluetooth_t (dbus (send_msg)))
+	(allow bluetooth_t cbb_t (dbus (send_msg))))
+
+; What it reads of the system, and of the programs that talk to it.
+(allow cbb_t domain (dir (ioctl read getattr lock open search)))
+(allow cbb_t domain (file (ioctl read getattr lock open)))
+(allow cbb_t domain (lnk_file (read getattr)))
+(allow cbb_t pidfile (dir (getattr open search)))
+(allow cbb_t init_var_run_t (dir (read getattr open search)))
+(allow cbb_t init_var_run_t (sock_file (write getattr append open)))
+(allow cbb_t cgroup_t (dir (getattr open search)))
+(allow cbb_t cgroup_t (file (ioctl read getattr lock open)))
+(allow cbb_t security_t (dir (read getattr open search)))
+(allow cbb_t boolean_type (dir (read getattr open search)))
+(allow cbb_t boolean_type (file (read getattr open)))
+(allow cbb_t security_t (file (read getattr open)))
+(allow cbb_t tpm_device_t (chr_file (ioctl read write getattr lock append open)))
+(allow cbb_t urandom_device_t (chr_file (ioctl read getattr lock open)))
+(typeattribute cbb_reads)
+(typeattributeset cbb_reads
+	(etc_t etc_runtime_t usr_t lib_t bin_t cert_t locale_t net_conf_t proc_t proc_net_t sysfs_t var_t var_lib_t var_run_t tmpfs_t device_t))
+(allow cbb_t cbb_reads (dir (ioctl read getattr lock open search)))
+(allow cbb_t cbb_reads (file (ioctl read getattr lock map open)))
+(allow cbb_t cbb_reads (lnk_file (read getattr)))

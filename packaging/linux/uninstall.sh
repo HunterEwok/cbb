@@ -104,6 +104,9 @@ if command -v pkill >/dev/null 2>&1; then
 	pkill -x -f "$cbb agent" >/dev/null 2>&1 || true
 	pkill -x cbb-desktop >/dev/null 2>&1 || true
 fi
+if [ -f "$share/labels.sh" ]; then
+	sh "$share/labels.sh" remove || true
+fi
 if [ -f "$share/firewall.sh" ]; then
 	sh "$share/firewall.sh" close
 fi

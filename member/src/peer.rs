@@ -57,6 +57,17 @@ pub fn same_user(a: Who, b: Who) -> bool {
 /// The user of the process at the other end of s, from the kernel.
 #[cfg(any(target_os = "linux", target_os = "android"))]
 pub fn uid(s: &UnixStream) -> Option<Who> {
+    cred(s).map(|c| c.uid)
+}
+
+/// The process at the other end of s, which may have ended since.
+#[cfg(target_os = "linux")]
+pub fn pid(s: &UnixStream) -> Option<i32> {
+    cred(s).map(|c| c.pid)
+}
+
+#[cfg(any(target_os = "linux", target_os = "android"))]
+fn cred(s: &UnixStream) -> Option<libc::ucred> {
     let mut cred = libc::ucred { pid: 0, uid: 0, gid: 0 };
     let mut len = std::mem::size_of::<libc::ucred>() as libc::socklen_t;
     // SAFETY: cred and len are valid for the kernel to write a ucred, and
@@ -64,7 +75,7 @@ pub fn uid(s: &UnixStream) -> Option<Who> {
     let ok = unsafe {
         libc::getsockopt(s.as_raw_fd(), libc::SOL_SOCKET, libc::SO_PEERCRED, (&raw mut cred).cast(), &mut len)
     } == 0;
-    ok.then_some(cred.uid)
+    ok.then_some(cred)
 }
 
 /// The user of the process at the other end of s, from the kernel.
