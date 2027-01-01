@@ -1,10 +1,10 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 17c2ca2ea6b6 -->
+<!-- source: 7995b82771bf -->
 # Por internet
 
 Para cualquiera que quiera que sus dispositivos sigan sincronizando fuera de su red local. En esta página activas **Internet** en tus dispositivos y eliges el servidor en el que se encuentran.
 
-> Con la versión 0.6.3 un grupo sale a internet de otra manera, y esa versión no puede conectarse con la versión de esta página. Sus pasos están en [su propia guía](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/guide/over-the-internet.md).
+> Con la versión 0.6.3 un grupo sale a internet de otra manera, y esa versión no puede conectarse con la versión de esta página. Sus pasos están en [su propia guía](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/README.md).
 
 En la red local, tus dispositivos se conectan directamente. Por internet, se encuentran en un **servidor**: transmite lo que tus dispositivos se envían entre sí y lo guarda hasta una hora para un dispositivo en reposo. El servidor no puede leer nada de eso. Consulta [Cómo funciona](how-it-works.md#over-the-internet-the-server) y [Privacidad: quién ve qué](privacy.md).
 
