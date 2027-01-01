@@ -3,6 +3,7 @@
 
 import CBBAPI
 import CBBModel
+import Darwin
 import XCTest
 @testable import CBB
 
@@ -31,7 +32,7 @@ final class FileSenderTests: XCTestCase {
         addr.sun_family = sa_family_t(AF_UNIX)
         withUnsafeMutableBytes(of: &addr.sun_path) { $0.copyBytes(from: Array(path.utf8) + [0]) }
         let bound = withUnsafePointer(to: &addr) {
-            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(fd, $0, socklen_t(MemoryLayout<sockaddr_un>.size)) }
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { Darwin.bind(fd, $0, socklen_t(MemoryLayout<sockaddr_un>.size)) }
         }
         XCTAssertGreaterThanOrEqual(fd, 0)
         XCTAssertEqual(bound, 0)

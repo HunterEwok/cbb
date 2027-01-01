@@ -75,7 +75,7 @@ final class FilesTests: XCTestCase {
     }
 
     /// iOS's time in the background, as the test gives it.
-    private final class Time {
+    @MainActor private final class Time {
         var asked = 0, givenBack = 0, left = 0
         var over: (@MainActor () async -> Void)?
         lazy var files = FilesInBackground(ask: { [unowned self] over in
