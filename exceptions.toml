@@ -99,6 +99,14 @@ review = 2027-06-01
 
 [[exception]]
 kind = "rust-ignore"
+file = "ffi/src/engine/phone/tests.rs"
+what = "a_phone_takes_files_and_keeps_them_for_the_person"
+reason = "left out of Miri alone: three phones on a real network take over half a day there, and the group counts real seconds; it reaches no unsafe code of ours that another test does not reach under Miri"
+runs = "CI: the cbb (Rust) job (ci.yml); nightly under AddressSanitizer (nightly.yml)"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-ignore"
 file = "member/tests/cli_commands.rs"
 what = "paste_write_error"
 reason = "left out of macOS alone, which has no /dev/full"

@@ -32,12 +32,12 @@ use cbb_engine::json::{At, Kind, b64_field, core_error, json_answer, put};
 use cbb_engine::{Answer, Log, capability};
 use cbb_member::bugs::Bugs;
 use cbb_member::copies::Limits;
-use cbb_member::nearby::{self, Around, of_phone};
+use cbb_member::nearby::{self, Around};
 use serde_json::{Value, json};
 use zeroize::Zeroizing;
 
 use super::chip::Chip;
-use super::near::{Near, Own, OwnNetworks};
+use super::near::{Near, Own, OwnNetworks, System};
 use super::owner::Person;
 use super::{Host, host};
 
@@ -149,7 +149,7 @@ fn near(start: &Start, c: &api::EngineConfig, own: Own, log: &Log) -> Result<Opt
     // Sailfish OS let one that is minimized run; iOS and HarmonyOS stop it
     // soon after it left the screen.
     let goes_on = matches!(c.os.as_str(), "android" | "aurora" | "sailfish");
-    let near = Near::start(lan.clone(), own, goes_on, log.clone());
+    let near = Near::start(lan.clone(), own, goes_on, System::PHONE, log.clone());
     near.map(Some).map_err(|e| error::bug("engine/thread", e.to_string()))
 }
 
@@ -329,12 +329,12 @@ impl Place for App {
     fn copies(&self) -> Box<dyn Copies> {
         // An app that finds the devices itself names them as its peers.
         let peers = self.config.peers.iter().filter_map(|p| p.parse().ok()).collect();
-        let (at, mdns) = (of_phone(), !self.config.no_mdns);
+        let (at, mdns) = ((System::PHONE.networks)(), System::PHONE.mdns && !self.config.no_mdns);
         Box::new(Around { at, peers, mdns, home: Local { cgnat: false }, log: self.log.clone() })
     }
 
     fn reached(&self, lan: &Lan) -> Vec<SocketAddr> {
-        nearby::reached(lan, &of_phone(), PORT, &*self.log)
+        nearby::reached(lan, &(System::PHONE.networks)(), PORT, &*self.log)
     }
 
     fn start(&self, disk: Disk) -> Result<Start, api::Error> {

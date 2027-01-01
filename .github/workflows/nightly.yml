@@ -392,23 +392,43 @@ jobs:
         run: |
           rustup toolchain install
           sh .github/reproducible.sh "$TARGET"
+  # Miri runs the code of the phones' library step by step and far more slowly than a
+  # processor: a test that makes a group takes an hour or more, the longest about two and a
+  # half. So every test has its own process, two at a time, and each of the parts runs a
+  # share of them.
   miri:
     if: github.event.schedule != '41 3 * * 1'
-    name: miri (the C functions of ffi)
+    name: miri (the C functions of ffi, part ${{ matrix.part }}/8)
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
+    env:
+      NEXTEST: 0.9.151
+      NEXTEST_SHA256: 1d4ce302b820c41f4b89c5fb9bce45f0f0c94882c1cf08fc360caf08be6e7df4
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: the nightly toolchain with Miri
         run: rustup toolchain install nightly --profile minimal --component miri,rust-src
-      - name: cargo miri test
+      - name: cargo-nextest, its release build (downloaded by hash)
+        run: |
+          curl -fsSL --retry 3 -o nextest.tar.gz "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-$NEXTEST/cargo-nextest-$NEXTEST-x86_64-unknown-linux-gnu.tar.gz"
+          echo "$NEXTEST_SHA256  nextest.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/tools"
+          tar -xzf nextest.tar.gz -C "$RUNNER_TEMP/tools"
+          rm nextest.tar.gz
+          echo "$RUNNER_TEMP/tools" >>"$GITHUB_PATH"
+      - name: cargo miri nextest run
         # The phone's engine keeps files and asks the clock, which Miri runs
         # only with its isolation off.
         env:
           MIRIFLAGS: -Zmiri-disable-isolation
-        run: cargo +nightly miri test --locked -p cbb-ffi --lib
+          PART: ${{ matrix.part }}
+        run: cargo +nightly miri nextest run --locked -p cbb-ffi --lib --no-fail-fast -j 2 --partition "slice:$PART/8"
 
   asan:
     if: github.event.schedule != '41 3 * * 1'

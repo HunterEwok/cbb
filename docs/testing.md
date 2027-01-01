@@ -582,9 +582,11 @@ summary, and fails if `all` grows more than 10% over baseline. Intentional size 
 only in `member/src` and `mailbox/src` (OS syscalls) and `ffi/src` (C ABI entry points) and is checked nightly in
 `.github/workflows/nightly.yml`:
 
-- **Miri (`miri (the C functions of ffi)`)**: Runs
-  `cargo +nightly miri test --locked -p cbb-ffi --lib` with Miri's isolation off, as the phone's
-  engine keeps files, to validate FFI pointer handling.
+- **Miri (`miri (the C functions of ffi, part 1/8)` and on)**: Runs
+  `cargo +nightly miri nextest run --locked -p cbb-ffi --lib` with Miri's isolation off, as the phone's
+  engine keeps files, to validate FFI pointer handling. Miri is slow, so each test has its own process and
+  each part runs a share of them. It has no networks to ask for and no multicast: the phone's engine gets
+  one fixed network there and no mDNS.
 - **AddressSanitizer (`address sanitizer (the Rust cbb and ffi)`)**: Runs Rust tests for
   `cbb-member` and `cbb-ffi` and runs `go test -timeout 60m ./internal/service`
   against an ASan-instrumented `cbb` binary, covering OS syscalls that Miri cannot execute.
