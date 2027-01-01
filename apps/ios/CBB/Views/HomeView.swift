@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import CBBKit
+import CBBModel
 import CBBScreens
 import SwiftUI
 import UniformTypeIdentifiers

@@ -144,7 +144,10 @@ final class FileDesk: ObservableObject {
             if !screen.files.hasOpened { shut() }
             sweep()
             let now = screen.files.came.map(\.id)
-            if screen.version > 1, now != waiting { (waiting = now, waits(now)) }
+            if screen.version > 1, now != waiting {
+                waiting = now
+                waits(now)
+            }
             if pressed != nil { Task { await openPressed() } }
         default: break
         }

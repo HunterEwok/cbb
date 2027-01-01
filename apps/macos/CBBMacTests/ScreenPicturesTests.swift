@@ -77,7 +77,9 @@ final class ScreenPicturesTests: XCTestCase {
         case let .leave(s): "\(s.step)"
         case let .send(s): "\(s.step)"
         case let .files(s): s.hasOpened ? "opened" : s.came.isEmpty && s.coming.isEmpty && s.going.isEmpty ? "empty" : "cards"
-        case let .device(s): s.left ? "left" : s.hasWaits ? "waits" : "card"
+        case let .device(s):
+            // A card without buttons has nothing to show on this device and on one whom an admin may do nothing to.
+            s.left ? "left" : s.hasWaits ? "waits" : screen.buttons.isEmpty && (s.manages || s.device.self_p) && !s.device.standing.muted ? "empty" : "card"
         case let .copies(s): s.alone ? "alone" : "copies"
         case let .notices(s): s.notices.isEmpty ? "empty" : s.notices.map(\.notice.kind).joined(separator: "+")
         case let .home(s): "\(s.mark)"

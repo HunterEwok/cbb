@@ -241,29 +241,33 @@ final class AppModelTests: XCTestCase {
         XCTAssertNil(auth.context(), "a clock set back does not stretch it")
     }
 
-    /// A notice names a device the group lists by its name, and one it
-    /// does not list by its ID.
+    /// A notice names its device as the shared logic does, and the one whose
+    /// command this device refused by its name, or else by its ID.
     func testNoticeNamesTheDevice() {
-        var n = Notice()
-        (n.id, n.kind, n.args) = ("s", "action_refused", ["device": "deck"])
-        XCTAssertEqual(NoticesCard.text(n, names: ["deck": "steamdeck"]),
-                       String(localized: "\("steamdeck") refused it.", bundle: .app))
-        XCTAssertEqual(NoticesCard.text(n, names: [:]),
-                       String(localized: "\("deck") refused it.", bundle: .app))
+        var row = Cbb_Api_V1_NoticesScreen.Row()
+        row.device = "steamdeck"
+        (row.notice.id, row.notice.kind, row.notice.args) = ("s", "action_refused", ["device": "deck", "code": "command/locked"])
+        XCTAssertEqual(noticeText(row, names: [:], .app), commandText("locked", on: "steamdeck", .app))
+        XCTAssertTrue(noticeText(row, names: [:], .app).contains("steamdeck"))
+        (row.notice.kind, row.notice.args) = ("refused", ["by": "deck", "why": "paste_off"])
+        XCTAssertTrue(noticeText(row, names: ["deck": "steamdeck"], .app).hasPrefix("steamdeck "))
+        XCTAssertTrue(noticeText(row, names: [:], .app).hasPrefix("deck "))
     }
 
     /// After a move: whether the recovery key that was used is needed, and
     /// where it is.
-    func testNoticesOfTheUsedRecoveryKey() throws {
-        func text(_ kind: String, _ args: [String: String] = [:]) throws -> String {
-            var n = Notice()
-            (n.id, n.kind, n.args) = ("k", kind, args)
-            return try XCTUnwrap(NoticesCard.text(n, names: [:]), kind)
+    func testNoticesOfTheUsedRecoveryKey() {
+        func text(_ kind: String, _ args: [String: String] = [:]) -> String {
+            var row = Cbb_Api_V1_NoticesScreen.Row()
+            (row.notice.id, row.notice.kind, row.notice.args) = ("k", kind, args)
+            let text = noticeText(row, names: [:], .app)
+            XCTAssertNotEqual(text, kind, "it has no words")
+            return text
         }
-        XCTAssertFalse(try text("last_recovery_key").isEmpty)
-        let sheet = try text("former_recovery_key", ["name": "Studio"])
+        XCTAssertFalse(text("last_recovery_key").isEmpty)
+        let sheet = text("former_recovery_key", ["name": "Studio"])
         XCTAssertTrue(sheet.contains("Studio"), sheet)
-        let card = try text("former_recovery_key", ["name": "Studio", "yubikey": "1234567", "slot": "95"])
+        let card = text("former_recovery_key", ["name": "Studio", "yubikey": "1234567", "slot": "95"])
         XCTAssertTrue(card.contains("Studio") && card.contains("1234567"), card)
         XCTAssertNotEqual(sheet, card)
     }

@@ -23,10 +23,14 @@ final class FileSenderTests: XCTestCase {
     /// What the service got, and the line of each message.
     private final class Got: @unchecked Sendable { var ops: [String] = [], parts: [Control.Part] = [], bytes = Data(), device = "" }
 
+    /// How many services the test has had, each at a path of its own.
+    private var services = 0
+
     /// A service for one request: it takes the files, all of them or only
     /// the request, and answers with lines.
     private func service(takesAll: Bool = true, _ lines: [String]) throws -> (ControlClient, Got) {
-        let path = dir.appendingPathComponent("s").path
+        services += 1
+        let path = dir.appendingPathComponent("s\(services)").path
         let fd = socket(AF_UNIX, SOCK_STREAM, 0)
         var addr = sockaddr_un()
         addr.sun_family = sa_family_t(AF_UNIX)
