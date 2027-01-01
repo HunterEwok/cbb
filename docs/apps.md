@@ -503,8 +503,8 @@ Below the screens:
 - **Files of another device** are opened into the temporary folder (`OpenedFiles`), which on iOS closes while the
   phone is locked, and which is erased when the person is done and at the app's next start. They go to Files or to another app through the
   system's sheets (`FileSheets.swift`), or to Photos when all are images and videos (`Gallery`). On Android **Save to
-  Photos** puts images and videos into `Pictures/CBB` and `Movies/CBB`, and **Save to Files** the files into `Download/CBB`
-  (`Files.save`). The phone
+  the gallery** puts images and videos into `Pictures/CBB` and `Movies/CBB`, and **Save to Downloads** the files into
+  `Download/CBB` at once, without the system's question where (`Files.save`). The phone
   forgets them (`clip.files_took`) only after one of these went well, or when the person deletes them.
 - **A notification** says **Files from NAME** when they come while the app is not in front, and never what they
   are. It goes once the person has them.
