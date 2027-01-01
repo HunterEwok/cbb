@@ -1044,6 +1044,7 @@
  "Not sent: images and files do not go through the free server. They go inside one network or through your own server.": "Не отправлено: картинки и файлы через бесплатный сервер не идут. Они идут внутри одной сети или через свой сервер.",
  "The server cannot be reached.": "Сервер недоступен.",
  "This is not the right server.": "Это не тот сервер.",
+ "This device takes only a server whose certificate a public authority signed.": "Это устройство принимает только сервер с сертификатом публичного центра сертификации.",
  "The connection to the server broke off.": "Соединение с сервером оборвалось.",
  "The server answered something that cbb does not know.": "Сервер ответил то, чего cbb не понимает.",
  "The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.": "Сервер не поддерживает HTTP/2. Если он ваш, включите HTTP/2 на веб-сервере перед ним.",
