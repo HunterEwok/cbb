@@ -74,7 +74,7 @@ implementers, and security reviewers.
 | [The server with mailboxes](mailbox.md) | The requests and answers between a device and the server. |
 | [The settings of that server](mailbox-settings.md) | The file with everything that the server may hold, and what is not in it. |
 | [The device's side of that server](mailbox-client.md) | How a device checks the server, asks it, waits, connects again, and what it says when that fails. |
-| [Waking a closed phone](wake.md) | The service that asks Apple, Google and UnifiedPush to wake a phone: its requests, the address of a phone, and what it writes down and sees. |
+| [Waking a closed phone](wake.md) | The service that asks Apple, Google, Huawei and UnifiedPush to wake a phone: its requests, the address of a phone, and what it writes down and sees. |
 | [Protocol](protocol.md) | The texts and files beside the bus: names, the control socket, the recovery sheet, signed releases, attestations, and registries. |
 | [The core's entry point](core-api.md) | Byte-in/byte-out ABI (`cbb_core::api` through `ffi/`) used by phone apps and external bindings, plus error codes. |
 | [The app API](api.md) | The Protobuf messages between an app's screens and its engine (in the `cbb` service, in the app through `ffi/`, or a fake), errors, compatibility, and the contract vectors. |

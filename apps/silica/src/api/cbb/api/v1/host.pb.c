@@ -123,6 +123,9 @@ PB_BIND(cbb_api_v1_HostPush, cbb_api_v1_HostPush, AUTO)
 PB_BIND(cbb_api_v1_HostPush_UnifiedPush, cbb_api_v1_HostPush_UnifiedPush, AUTO)
 
 
+PB_BIND(cbb_api_v1_HostPush_Huawei, cbb_api_v1_HostPush_Huawei, AUTO)
+
+
 PB_BIND(cbb_api_v1_HostBugOutbox, cbb_api_v1_HostBugOutbox, AUTO)
 
 

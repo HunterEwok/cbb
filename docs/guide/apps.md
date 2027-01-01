@@ -211,7 +211,8 @@ Basic settings appear first on the **Settings** screen:
   changes, main-device changes, and problems with the connection to the server (on iPhone, under
   **Advanced settings**, **Notify me when**). On Android, **Notify me when the app is closed**
   lets your devices wake the phone when they need it, with a push that holds nothing of your copies; the switch says
-  what Google and the project's push service learn. On iPhone, **Turn on notifications** shows
+  what Google and the project's push service learn. HarmonyOS has the same switch, with Huawei in Google's place, and
+  Huawei delivers such notifications only in mainland China. On iPhone, **Turn on notifications** shows
   while notifications are off and says what Apple and the project's push service learn; once you
   allow them, your devices can wake the phone in the same way, and they turn off in iOS's settings.
 - **Recovery key** (on the main device), or on other phones **Move the group to this device**

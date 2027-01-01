@@ -93,7 +93,8 @@ These variables do not affect standard installations. See
 | `CBB_PF_CONF` | FreeBSD firewall script | Alternate `pf.conf` path instead of `/etc/pf.conf` for testing. |
 | `CBB_PICTURES` | `ExamplesUITests`, `ScreenPicturesTests` (iPhone, iPad, Mac) | `1` leaves a picture of every step of the shared screens, not only of one that fails. Give it to `xcodebuild` as `TEST_RUNNER_CBB_PICTURES`. |
 | `CBB_PI` | ZX Spectrum Next `drvtest` install tests | Alternate Pi binary path in place of `build/PIBRIDGE`. |
-| `CBB_PUSH_LIVE_ROOTS` | Live test of the push platforms | CA certificate bundle for checking Apple's sandbox APNs server. |
+| `CBB_PUSH_LIVE_AT` | Live test of Huawei's Push Kit | `IP:PORT` of a tunnel to Huawei's server, for a network that reaches it only so. |
+| `CBB_PUSH_LIVE_ROOTS` | Live tests of the push platforms | CA certificate bundle for checking Apple's sandbox APNs server and Huawei's. |
 | `CBB_RELEASE_BUILD` | Release workflow Rust build | `1` causes compilation to fail if any test-only feature (`testhooks`, `fuzzing`) is enabled. |
 | `CBB_RELEASE_DIR` | `get.sh`, `get.ps1`, `cbb update` (`testhooks` build only) | Local directory supplying release files instead of downloading over the network. Ignored by release builds of `cbb`. |
 | `CBB_RELEASE_PQ_DIR` | `tools/release-sign` | Directory holding age-encrypted post-quantum halves of hardware release keys (`~/.config/cbb-release/pq` by default). |

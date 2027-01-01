@@ -386,7 +386,7 @@
   "What every screen has in common": "Lo que tienen en común todas las pantallas",
   "The scenario's states on every screen, the actions that wait for another device, and the kinds of devices.": "Los estados del escenario en cada pantalla, las acciones que esperan a otro dispositivo y los tipos de dispositivos.",
   "The server with mailboxes": "El servidor con buzones",
-  "The service that asks Apple, Google and UnifiedPush to wake a phone: its requests, the address of a phone, and what it writes down and sees.": "El servicio que pide a Apple, Google y UnifiedPush que despierten un teléfono: sus solicitudes, la dirección de un teléfono y lo que anota y ve.",
+  "The service that asks Apple, Google, Huawei and UnifiedPush to wake a phone: its requests, the address of a phone, and what it writes down and sees.": "El servicio que pide a Apple, Google, Huawei y UnifiedPush que despierten un teléfono: sus solicitudes, la dirección de un teléfono y lo que anota y ve.",
   "Waking a closed phone": "Despertar un teléfono cerrado",
   "The requests and answers between a device and the server.": "Las solicitudes y respuestas entre un dispositivo y el servidor.",
   "Whenever your phone or laptop comes on, the computer is there to sync with.": "Cada vez que se enciende tu teléfono o tu portátil, el ordenador está ahí para sincronizar con él.",

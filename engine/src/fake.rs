@@ -1430,9 +1430,13 @@ impl Engine for Fake {
                 Some(_) => Ok(R::ProcessReadInvite(api::ProcessReadInviteResult {})),
                 None => Err(error::refused("join/not_invite", "This is not an invitation of CBB.")),
             },
-            Op::HostPause(_) | Op::HostResume(_) | Op::HostNetwork(_) | Op::HostFound(_) | Op::HostLost(_) => {
-                Ok(R::Done(api::Done {}))
-            }
+            Op::HostPause(_)
+            | Op::HostResume(_)
+            | Op::HostNetwork(_)
+            | Op::HostFound(_)
+            | Op::HostLost(_)
+            | Op::HostAbilities(_)
+            | Op::HostPush(_) => Ok(R::Done(api::Done {})),
             Op::HostWireOpen(_)
             | Op::HostWireCame(_)
             | Op::HostWireTook(_)

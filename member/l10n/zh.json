@@ -1086,5 +1086,6 @@
  "this device has not reached the group's server yet; try again in a moment": "此设备尚未连接到群组的服务器；请稍后重试",
  "this invitation is no longer valid; ask for a new one": "此邀请不再有效；请索取新的邀请",
  "this is not an invitation of CBB": "这不是 CBB 邀请",
- "{} is there already: give another file with -o": "{} 已存在：请用 -o 指定另一个文件"
+ "{} is there already: give another file with -o": "{} 已存在：请用 -o 指定另一个文件",
+ "New in your group. Open the app.": "你的群组有新内容。请打开应用。"
 }

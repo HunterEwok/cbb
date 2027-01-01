@@ -1086,5 +1086,6 @@
  "this device has not reached the group's server yet; try again in a moment": "لم يصل هذا الجهاز إلى خادم المجموعة بعد؛ حاول مجددًا بعد قليل",
  "this invitation is no longer valid; ask for a new one": "لم تعد هذه الدعوة صالحة؛ اطلب دعوة جديدة",
  "this is not an invitation of CBB": "هذه ليست دعوة CBB",
- "{} is there already: give another file with -o": "{} موجود بالفعل: حدّد ملفًا آخر بـ -o"
+ "{} is there already: give another file with -o": "{} موجود بالفعل: حدّد ملفًا آخر بـ -o",
+ "New in your group. Open the app.": "هناك جديد في مجموعتك. افتح التطبيق."
 }

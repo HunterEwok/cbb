@@ -1086,5 +1086,6 @@
  "this device has not reached the group's server yet; try again in a moment": "המכשיר הזה עוד לא הגיע לשרת של הקבוצה; נסו שוב בעוד רגע",
  "this invitation is no longer valid; ask for a new one": "ההזמנה הזו כבר לא בתוקף; בקשו הזמנה חדשה",
  "this is not an invitation of CBB": "זו לא הזמנה של CBB",
- "{} is there already: give another file with -o": "{} כבר קיים: ציינו קובץ אחר עם -o"
+ "{} is there already: give another file with -o": "{} כבר קיים: ציינו קובץ אחר עם -o",
+ "New in your group. Open the app.": "יש משהו חדש בקבוצה שלכם. פתחו את האפליקציה."
 }

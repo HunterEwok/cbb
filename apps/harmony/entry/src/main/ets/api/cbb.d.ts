@@ -4352,7 +4352,8 @@ export namespace cbb {
                 appleSandbox?: (Uint8Array|null);
                 google?: (string|null);
                 unifiedpush?: (cbb.api.v1.HostPush.UnifiedPush.$Properties|null);
-                token?: ("apple"|"appleSandbox"|"google"|"unifiedpush");
+                huawei?: (cbb.api.v1.HostPush.Huawei.$Properties|null);
+                token?: ("apple"|"appleSandbox"|"google"|"unifiedpush"|"huawei");
                 static encode(message: cbb.api.v1.HostPush.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
                 static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostPush & cbb.api.v1.HostPush.$Shape;
             }
@@ -4363,7 +4364,8 @@ export namespace cbb {
                     appleSandbox?: (Uint8Array|null);
                     google?: (string|null);
                     unifiedpush?: (cbb.api.v1.HostPush.UnifiedPush.$Properties|null);
-                    token?: ("apple"|"appleSandbox"|"google"|"unifiedpush");
+                    huawei?: (cbb.api.v1.HostPush.Huawei.$Properties|null);
+                    token?: ("apple"|"appleSandbox"|"google"|"unifiedpush"|"huawei");
                     $unknowns?: Uint8Array[];
                 }
                 type $Shape = {
@@ -4371,9 +4373,10 @@ export namespace cbb {
                   appleSandbox?: Uint8Array|null;
                   google?: string|null;
                   unifiedpush?: cbb.api.v1.HostPush.UnifiedPush.$Shape|null;
+                  huawei?: cbb.api.v1.HostPush.Huawei.$Shape|null;
                   $unknowns?: Uint8Array[];
                 } & (
-                  ({ token?: undefined; apple?: null; appleSandbox?: null; google?: null; unifiedpush?: null }|{ token?: "apple"; apple: Uint8Array; appleSandbox?: null; google?: null; unifiedpush?: null }|{ token?: "appleSandbox"; apple?: null; appleSandbox: Uint8Array; google?: null; unifiedpush?: null }|{ token?: "google"; apple?: null; appleSandbox?: null; google: string; unifiedpush?: null }|{ token?: "unifiedpush"; apple?: null; appleSandbox?: null; google?: null; unifiedpush: cbb.api.v1.HostPush.UnifiedPush.$Shape })
+                  ({ token?: undefined; apple?: null; appleSandbox?: null; google?: null; unifiedpush?: null; huawei?: null }|{ token?: "apple"; apple: Uint8Array; appleSandbox?: null; google?: null; unifiedpush?: null; huawei?: null }|{ token?: "appleSandbox"; apple?: null; appleSandbox: Uint8Array; google?: null; unifiedpush?: null; huawei?: null }|{ token?: "google"; apple?: null; appleSandbox?: null; google: string; unifiedpush?: null; huawei?: null }|{ token?: "unifiedpush"; apple?: null; appleSandbox?: null; google?: null; unifiedpush: cbb.api.v1.HostPush.UnifiedPush.$Shape; huawei?: null }|{ token?: "huawei"; apple?: null; appleSandbox?: null; google?: null; unifiedpush?: null; huawei: cbb.api.v1.HostPush.Huawei.$Shape })
                 );
 
                 interface IUnifiedPush extends cbb.api.v1.HostPush.UnifiedPush.$Properties {
@@ -4397,6 +4400,27 @@ export namespace cbb {
                         $unknowns?: Uint8Array[];
                     }
                     type $Shape = cbb.api.v1.HostPush.UnifiedPush.$Properties;
+                }
+
+                interface IHuawei extends cbb.api.v1.HostPush.Huawei.$Properties {
+                }
+
+                class Huawei {
+                    constructor(properties?: cbb.api.v1.HostPush.Huawei.$Properties);
+                    $unknowns?: Uint8Array[];
+                    token: string;
+                    language: string;
+                    static encode(message: cbb.api.v1.HostPush.Huawei.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+                    static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostPush.Huawei & cbb.api.v1.HostPush.Huawei.$Shape;
+                }
+
+                namespace Huawei {
+                    interface $Properties {
+                        token?: (string|null);
+                        language?: (string|null);
+                        $unknowns?: Uint8Array[];
+                    }
+                    type $Shape = cbb.api.v1.HostPush.Huawei.$Properties;
                 }
             }
 

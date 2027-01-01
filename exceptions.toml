@@ -163,6 +163,14 @@ reason = "reaches Apple's push sandbox on the internet"
 runs = "by hand before a release that touches pushd"
 review = 2027-06-01
 
+[[exception]]
+kind = "rust-ignore"
+file = "member/src/pushd/pushkit_tests.rs"
+what = "live_push_kit_refuses_the_key_of_no_project"
+reason = "reaches Huawei's push server on the internet"
+runs = "by hand before a release that touches pushd"
+review = 2027-06-01
+
 
 # Go tests that skip
 
@@ -641,6 +649,14 @@ file = "api/src/lib.rs"
 what = "missing_docs"
 reason = "the module is prost's generated code from cbb/api/v1/*.proto, which follows none of the workspace lints"
 review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "member/src/pushd/tls12.rs"
+what = "clippy::expect_used"
+count = 2
+reason = "HMAC takes a key of any length, and rustls cuts the cipher's key to the 16 bytes that the suite names"
+review = 2027-12-01
 
 [[exception]]
 kind = "rust-allow"

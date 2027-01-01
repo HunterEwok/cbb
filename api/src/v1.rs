@@ -2136,7 +2136,7 @@ pub struct HostAttestVerifyResult {
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct HostPush {
     /// Without one no push wakes this phone.
-    #[prost(oneof = "host_push::Token", tags = "1, 2, 3, 4")]
+    #[prost(oneof = "host_push::Token", tags = "1, 2, 3, 4, 5")]
     pub token: ::core::option::Option<host_push::Token>,
 }
 /// Nested message and enum types in `HostPush`.
@@ -2152,6 +2152,15 @@ pub mod host_push {
         #[prost(bytes = "vec", tag = "3")]
         pub auth: ::prost::alloc::vec::Vec<u8>,
     }
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct Huawei {
+        /// What Push Kit gave.
+        #[prost(string, tag = "1")]
+        pub token: ::prost::alloc::string::String,
+        /// The language that the app shows itself in, such as "zh": a notification comes in it.
+        #[prost(string, tag = "2")]
+        pub language: ::prost::alloc::string::String,
+    }
     /// Without one no push wakes this phone.
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
     pub enum Token {
@@ -2166,6 +2175,8 @@ pub mod host_push {
         Google(::prost::alloc::string::String),
         #[prost(message, tag = "4")]
         Unifiedpush(UnifiedPush),
+        #[prost(message, tag = "5")]
+        Huawei(Huawei),
     }
 }
 /// host.bug.outbox (an engine inside the app, which posts nothing itself):

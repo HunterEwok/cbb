@@ -90,15 +90,15 @@ hkdf = "0.13"
 # The session with the TPM (src/tpm/session.rs).
 hmac = { version = "0.13", default-features = false, features = ["zeroize"] }
 aes = { version = "0.9", features = ["zeroize"] }
-# The way to FCM (src/pushd/fcm.rs): a Google service
-# account's key is RSA, and its OAuth assertion RS256. Signing only, in
+# The ways to FCM and to Push Kit (src/pushd/fcm.rs, pushkit.rs): the key of a
+# service account at Google and at Huawei is RSA. Signing only, in
 # constant time on crypto-bigint, which the core already brings.
 rsa = { version = "0.10.0", default-features = false, features = ["std", "encoding", "pkcs1v15"], optional = true }
 aes-gcm = { version = "0.11", default-features = false, features = ["aes", "alloc"] }
 # A YubiKey's management key (src/piv/recovery.rs): Triple DES up to firmware
 # 5.6, AES (the aes above) from 5.7, for the PIV challenge and response only.
 des = "0.9"
-getrandom = { version = "0.4", features = ["std"] }
+getrandom = { version = "0.4", features = ["std", "sys_rng"] }
 # The texts of the clipboard are wiped when they go (src/service/clipboard.rs).
 zeroize = { version = "1.9", default-features = false, features = ["alloc"] }
 # The ready-made test group of a build for tests (src/service/testgroup.rs).
@@ -106,7 +106,9 @@ cpb = { workspace = true, optional = true }
 ml-dsa = { workspace = true, optional = true }
 base64 = "0.23.1"
 # The servers' HTTPS (src/tls.rs), with the core's provider.
-rustls = { version = "0.23.46", default-features = false, features = ["std"], optional = true }
+# TLS 1.2 is for Huawei's push server alone (src/pushd/tls12.rs): the core's
+# provider has no suite of it, so nothing else speaks it.
+rustls = { version = "0.23.46", default-features = false, features = ["std", "tls12"], optional = true }
 
 # AF_UNIX sockets, the socket's access list, the process's user and the
 # service's control on Windows (src/sys).
@@ -129,8 +131,6 @@ cbb-engine = { path = "../engine", features = ["cpb", "faults"] }
 cbb-screens = { path = "../screens" }
 # Signs the releases the update tests check.
 p256 = { version = "0.14", default-features = false, features = ["alloc", "arithmetic", "ecdsa", "pkcs8"] }
-# The random numbers of the tests' RSA key (src/pushd/fcm.rs).
-getrandom = { version = "0.4", features = ["std", "sys_rng"] }
 # Holds a port for a server under test (tests/common/port.rs).
 socket2 = "0.6.7"
 

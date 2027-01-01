@@ -1086,5 +1086,6 @@
  "this device has not reached the group's server yet; try again in a moment": "kifaa hiki bado hakijafikia seva ya kikundi; jaribu tena baada ya muda mfupi",
  "this invitation is no longer valid; ask for a new one": "mwaliko huu si halali tena; omba mpya",
  "this is not an invitation of CBB": "huu si mwaliko wa CBB",
- "{} is there already: give another file with -o": "{} tayari ipo: taja faili nyingine kwa -o"
+ "{} is there already: give another file with -o": "{} tayari ipo: taja faili nyingine kwa -o",
+ "New in your group. Open the app.": "Kuna jambo jipya katika kikundi chako. Fungua programu."
 }

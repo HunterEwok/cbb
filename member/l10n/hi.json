@@ -1086,5 +1086,6 @@
  "this device has not reached the group's server yet; try again in a moment": "यह डिवाइस अभी समूह के सर्वर तक नहीं पहुँचा है; थोड़ी देर में फिर कोशिश करें",
  "this invitation is no longer valid; ask for a new one": "यह निमंत्रण अब मान्य नहीं है; नया माँगें",
  "this is not an invitation of CBB": "यह CBB का निमंत्रण नहीं है",
- "{} is there already: give another file with -o": "{} पहले से मौजूद है: -o से दूसरी फ़ाइल दें"
+ "{} is there already: give another file with -o": "{} पहले से मौजूद है: -o से दूसरी फ़ाइल दें",
+ "New in your group. Open the app.": "आपके समूह में कुछ नया है। ऐप खोलें।"
 }

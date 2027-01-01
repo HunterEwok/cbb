@@ -387,7 +387,7 @@
   "What every screen has in common": "所有屏幕的共同点",
   "The scenario's states on every screen, the actions that wait for another device, and the kinds of devices.": "场景在每个屏幕上的状态、等待其他设备的操作以及设备的种类。",
   "The server with mailboxes": "邮箱服务器",
-  "The service that asks Apple, Google and UnifiedPush to wake a phone: its requests, the address of a phone, and what it writes down and sees.": "请 Apple、Google 和 UnifiedPush 唤醒手机的服务：它的请求、手机的地址，以及它记录和看到的内容。",
+  "The service that asks Apple, Google, Huawei and UnifiedPush to wake a phone: its requests, the address of a phone, and what it writes down and sees.": "请 Apple、Google、华为和 UnifiedPush 唤醒手机的服务：它的请求、手机的地址，以及它记录和看到的内容。",
   "Waking a closed phone": "唤醒已关闭的手机应用",
   "The requests and answers between a device and the server.": "设备与服务器之间的请求和响应。",
   "Whenever your phone or laptop comes on, the computer is there to sync with.": "每当你的手机或笔记本开启时，这台电脑就在那里与它同步。",

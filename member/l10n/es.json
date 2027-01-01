@@ -1086,5 +1086,6 @@
  "this device has not reached the group's server yet; try again in a moment": "este dispositivo aún no ha llegado al servidor del grupo; vuelve a intentarlo en un momento",
  "this invitation is no longer valid; ask for a new one": "esta invitación ya no es válida; pide una nueva",
  "this is not an invitation of CBB": "esto no es una invitación de CBB",
- "{} is there already: give another file with -o": "{} ya existe: indica otro archivo con -o"
+ "{} is there already: give another file with -o": "{} ya existe: indica otro archivo con -o",
+ "New in your group. Open the app.": "Hay algo nuevo en tu grupo. Abre la app."
 }

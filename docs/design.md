@@ -489,10 +489,10 @@ at once. On the iPhone the app learns of them while it is open or refreshes in t
 A phone whose app is closed is woken only when a device needs it, for files or a switch of it, say
 ([Waking a device](bus-exchange.md#waking-a-device)). The push holds nothing of the group: the phone shows one phrase
 of its own and takes what waits once the app is open. It goes through the project's [service](wake.md) at
-`cbb.tools`, since only the app's developer holds the key for Apple's push service. The user agrees to it first, after
+`cbb.tools`, since only the app's developer holds the keys for the push services of Apple, Google and Huawei. The user agrees to it first, after
 being told what the platform and `cbb.tools` learn (the push token, the address of the device that asks and the time of
 each push), with the item "Turn on notifications" on the iPhone, which says it before the system's prompt ("Notify me
-when the app is closed" on Android). Without it nothing wakes the phone. The lock screen shows the full text of an
+when the app is closed" on Android and HarmonyOS). Without it nothing wakes the phone. The lock screen shows the full text of an
 event, and the app points to the system setting that hides previews until the phone is unlocked.
 
 ### The one button

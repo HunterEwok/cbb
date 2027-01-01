@@ -33,7 +33,7 @@ impl Drop for Folder {
 }
 
 /// A certificate and its key, made up for one test.
-fn made_up() -> (Vec<u8>, Vec<u8>) {
+pub(super) fn made_up() -> (Vec<u8>, Vec<u8>) {
     let key = certs::new_key().unwrap();
     (certs::self_signed("test", &certs::signing_key(&key).unwrap()).unwrap(), key)
 }

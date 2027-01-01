@@ -386,7 +386,7 @@
   "What every screen has in common": "Kile ambacho skrini zote zinashiriki",
   "The scenario's states on every screen, the actions that wait for another device, and the kinds of devices.": "Hali za matumizi kwenye kila skrini, vitendo vinavyosubiri kifaa kingine, na aina za vifaa.",
   "The server with mailboxes": "Seva yenye visanduku vya barua",
-  "The service that asks Apple, Google and UnifiedPush to wake a phone: its requests, the address of a phone, and what it writes down and sees.": "Huduma inayoomba Apple, Google na UnifiedPush ziamshe simu: maombi yake, anwani ya simu, na inachoandika na kuona.",
+  "The service that asks Apple, Google, Huawei and UnifiedPush to wake a phone: its requests, the address of a phone, and what it writes down and sees.": "Huduma inayoomba Apple, Google, Huawei na UnifiedPush ziamshe simu: maombi yake, anwani ya simu, na inachoandika na kuona.",
   "Waking a closed phone": "Kuamsha simu iliyofungwa",
   "The requests and answers between a device and the server.": "Maombi na majibu kati ya kifaa na seva.",
   "Whenever your phone or laptop comes on, the computer is there to sync with.": "Wakati wowote simu au kompyuta mpakato yako inapowashwa, kompyuta ipo tayari kusawazisha nayo.",

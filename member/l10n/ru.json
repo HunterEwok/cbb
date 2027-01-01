@@ -1086,5 +1086,6 @@
  "this device has not reached the group's server yet; try again in a moment": "это устройство ещё не связалось с сервером группы; попробуйте снова чуть позже",
  "this invitation is no longer valid; ask for a new one": "это приглашение больше не действует; попросите новое",
  "this is not an invitation of CBB": "это не приглашение CBB",
- "{} is there already: give another file with -o": "{} уже есть: укажите другой файл через -o"
+ "{} is there already: give another file with -o": "{} уже есть: укажите другой файл через -o",
+ "New in your group. Open the app.": "В вашей группе что-то новое. Откройте приложение."
 }

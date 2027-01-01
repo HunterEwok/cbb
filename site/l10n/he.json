@@ -387,7 +387,7 @@
   "What every screen has in common": "מה משותף לכל המסכים",
   "The scenario's states on every screen, the actions that wait for another device, and the kinds of devices.": "המצבים של התרחיש בכל מסך, הפעולות שממתינות למכשיר אחר וסוגי המכשירים.",
   "The server with mailboxes": "השרת עם תיבות הדואר",
-  "The service that asks Apple, Google and UnifiedPush to wake a phone: its requests, the address of a phone, and what it writes down and sees.": "השירות שמבקש מ-Apple, מ-Google ומ-UnifiedPush להעיר טלפון: הבקשות שלו, הכתובת של טלפון, ומה הוא רושם ורואה.",
+  "The service that asks Apple, Google, Huawei and UnifiedPush to wake a phone: its requests, the address of a phone, and what it writes down and sees.": "השירות שמבקש מ-Apple, מ-Google, מ-Huawei ומ-UnifiedPush להעיר טלפון: הבקשות שלו, הכתובת של טלפון, ומה הוא רושם ורואה.",
   "Waking a closed phone": "הערת טלפון סגור",
   "The requests and answers between a device and the server.": "הבקשות והתשובות בין מכשיר לשרת.",
   "Whenever your phone or laptop comes on, the computer is there to sync with.": "בכל פעם שהטלפון או המחשב הנייד שלכם נדלקים, המחשב שם כדי להסתנכרן איתם.",

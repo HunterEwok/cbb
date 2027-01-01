@@ -17017,9 +17017,10 @@ HostPush.prototype.apple = null;
 HostPush.prototype.appleSandbox = null;
 HostPush.prototype.google = null;
 HostPush.prototype.unifiedpush = null;
+HostPush.prototype.huawei = null;
 let $oneOfFields;
 $Object.defineProperty(HostPush.prototype, "token", {
-get: $util.oneOfGetter($oneOfFields = ["apple", "appleSandbox", "google", "unifiedpush"]),
+get: $util.oneOfGetter($oneOfFields = ["apple", "appleSandbox", "google", "unifiedpush", "huawei"]),
 set: $util.oneOfSetter($oneOfFields)
 });
 HostPush.encode = function (message, writer, _depth) {
@@ -17037,6 +17038,8 @@ if (message.google != null && $Object.hasOwnProperty.call(message, "google"))
 writer.uint32(26).string(message.google);
 if (message.unifiedpush != null && $Object.hasOwnProperty.call(message, "unifiedpush"))
 v1.HostPush.UnifiedPush.encode(message.unifiedpush, writer.uint32(34).fork(), _depth + 1).ldelim();
+if (message.huawei != null && $Object.hasOwnProperty.call(message, "huawei"))
+v1.HostPush.Huawei.encode(message.huawei, writer.uint32(42).fork(), _depth + 1).ldelim();
 if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
 for (let i = 0; i < message.$unknowns.length; ++i)
 writer.raw(message.$unknowns[i]);
@@ -17095,6 +17098,13 @@ if (wireType !== 2)
 break;
 message.unifiedpush = v1.HostPush.UnifiedPush.decode(reader, reader.size(), $undefined, _depth + 1, message.unifiedpush);
 message.token = "unifiedpush";
+continue;
+}
+case 5: {
+if (wireType !== 2)
+break;
+message.huawei = v1.HostPush.Huawei.decode(reader, reader.size(), $undefined, _depth + 1, message.huawei);
+message.token = "huawei";
 continue;
 }
 }
@@ -17212,6 +17222,94 @@ throw $Error("missing end group");
 return message;
 };
 return UnifiedPush;
+})();
+HostPush.Huawei = (function() {
+const Huawei = function (properties) {
+if (properties)
+for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+if (properties[keys[i]] != null && keys[i] !== "__proto__")
+this[keys[i]] = properties[keys[i]];
+};
+Huawei.prototype.token = "";
+Huawei.prototype.language = "";
+Huawei.encode = function (message, writer, _depth) {
+if (!writer)
+writer = $Writer.create();
+if (_depth === $undefined)
+_depth = 0;
+if (_depth > $util.recursionLimit)
+throw $Error("max depth exceeded");
+if (message.token != null && $Object.hasOwnProperty.call(message, "token") && message.token !== "")
+writer.uint32(10).string(message.token);
+if (message.language != null && $Object.hasOwnProperty.call(message, "language") && message.language !== "")
+writer.uint32(18).string(message.language);
+if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+for (let i = 0; i < message.$unknowns.length; ++i)
+writer.raw(message.$unknowns[i]);
+return writer;
+};
+Huawei.decode = function (reader, length, _end, _depth, _target) {
+if (!(reader instanceof $Reader))
+reader = $Reader.create(reader);
+if (_depth === $undefined)
+_depth = 0;
+if (_depth > $Reader.recursionLimit)
+throw $Error("max depth exceeded");
+let end, message, value;
+if (length === $undefined)
+end = reader.len;
+else {
+end = reader.pos + length;
+if (end > reader.len)
+throw $RangeError("index out of range");
+length = reader.len;
+reader.len = end;
+}
+message = _target || new v1.HostPush.Huawei();
+while (reader.pos < end) {
+let start = reader.pos;
+let tag = reader.tag();
+if (tag === _end) {
+_end = $undefined;
+break;
+}
+let wireType = tag & 7;
+switch (tag >>>= 3) {
+case 1: {
+if (wireType !== 2)
+break;
+if ((value = reader.stringVerify()).length)
+message.token = value;
+else
+delete message.token;
+continue;
+}
+case 2: {
+if (wireType !== 2)
+break;
+if ((value = reader.stringVerify()).length)
+message.language = value;
+else
+delete message.language;
+continue;
+}
+}
+reader.skipType(wireType, _depth, tag);
+if (!reader.discardUnknown) {
+$util.makeProp(message, "$unknowns", false);
+(message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+}
+}
+if (length !== $undefined) {
+if (reader.pos !== end)
+throw $RangeError("index out of range");
+reader.len = length;
+}
+if (_end !== $undefined)
+throw $Error("missing end group");
+return message;
+};
+return Huawei;
 })();
 return HostPush;
 })();
