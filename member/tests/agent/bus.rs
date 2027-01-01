@@ -13,11 +13,31 @@ use std::sync::{Arc, Mutex};
 use crate::fds::{self, Incoming};
 use crate::session::{Server, Session};
 
-/// Starts the session's bus.
+/// Starts the session's bus. The system's own configuration names the folders
+/// of the services that the bus starts when somebody calls them, so a desktop
+/// portal installed on the computer would answer beside the test's, and call
+/// it too. This one names none: only what the test plays is on the bus.
 pub fn start(s: &mut Session) -> Server {
-    let at = format!("--address=unix:path={}", s.dir.join("run/bus").display());
+    let (at, conf) = (s.dir.join("run/bus"), s.dir.join("bus.conf"));
+    let text = format!(
+        r#"<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
+<busconfig>
+  <type>session</type>
+  <listen>unix:path={}</listen>
+  <auth>EXTERNAL</auth>
+  <policy context="default">
+    <allow send_destination="*" eavesdrop="true"/>
+    <allow eavesdrop="true"/>
+    <allow own="*"/>
+  </policy>
+</busconfig>
+"#,
+        at.display()
+    );
+    std::fs::write(&conf, text).unwrap();
     let mut daemon = Command::new("dbus-daemon");
-    daemon.args(["--session", "--nofork", "--print-address=1", &at]);
+    daemon.arg(format!("--config-file={}", conf.display())).args(["--nofork", "--print-address=1"]);
     let (server, address) = Server::start(&mut daemon);
     s.set("DBUS_SESSION_BUS_ADDRESS", &address);
     server
