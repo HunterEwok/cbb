@@ -405,7 +405,7 @@ private struct PadCard: Hashable {
 /// focus is, as from its card (PasteView); any other device that takes files
 /// saves them (FL10). The tile is outlined while something is over it. Arrange
 /// mode's own drag of a tile is left alone.
-struct TileDrop: ViewModifier {
+struct DropOnTile: ViewModifier {
     let device: AppModel.Computer
     @EnvironmentObject private var model: AppModel
     @Environment(\.themeStyle) private var style

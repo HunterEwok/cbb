@@ -126,6 +126,8 @@ Take DC, the card of a device, as the example.
 6. **The examples.** Write `screens/examples/dc.json` with the inputs: each row, each error, the engine gone at each step,
    a press that comes too late. `CBB_SCREENS_WRITE=1 cargo test -p cbb-screens --test examples` writes what follows from
    them; read all of it before you commit it.
+   Their words of the engine are written by hand, so the path of the screen also gets a test over the real engine:
+   `engine/tests/cpb/screens.rs`.
 7. **The texts.** Add them to `apps/l10n` in all eight languages and run `go run ./tools/strings`.
 8. **The views.** Draw the screen from `SharedScreen` in `apps/ios/CBB/Screens`, which both apps compile, and leave to
    each app what differs: the sheet around it, the camera, the YubiKey. Give each control its name as the

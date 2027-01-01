@@ -9,6 +9,8 @@
 #[path = "../../core/tests/group/mod.rs"]
 #[allow(dead_code, reason = "the tests of bus/ use the rest of it")]
 mod group;
+#[path = "cpb/screens.rs"]
+mod screens;
 
 use std::path::{Path as File, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};

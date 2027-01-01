@@ -798,7 +798,7 @@ final class MacModel: ObservableObject {
     }
 
     /// Why the files that a person picked do not go.
-    nonisolated static func filesText(_ f: FileTree.Failure) -> String {
+    nonisolated static func treeText(_ f: FileTree.Failure) -> String {
         switch f {
         case .nothing: String(localized: "There are no files to send.")
         case .tooLarge: String(localized: "The files are larger than 1 GB together.")
@@ -817,7 +817,7 @@ final class MacModel: ObservableObject {
         case Control.Failure.refused(let text, let detail):
             return (text, detail ?? String(reflecting: error))
         case let f as FileTree.Failure:
-            return (filesText(f), String(reflecting: f))
+            return (treeText(f), String(reflecting: f))
         case let f as ApiFailure:
             // The app's own words by the error's code, as the iPhone's: the
             // service's English goes to the details (docs/api.md, "Errors
