@@ -27,6 +27,8 @@ use crate::mailbox::names::{Name, Token};
 use crate::mailbox::tiers::UNIT_LIFE;
 use crate::names::{device_ok, is_hidden};
 
+mod digits;
+
 /// How long a code is good, unless the caller says otherwise, in seconds; and
 /// how long the digits of a new device are.
 pub const CODE_S: u32 = 300;
@@ -303,20 +305,11 @@ fn addrs(mut rest: &[u8]) -> Result<Vec<SocketAddr>, Error> {
     Ok(all)
 }
 
-/// The digits as a person typed them, without what is there for the eye.
-pub(crate) fn typed(digits: &str) -> Result<Zeroizing<Vec<u8>>, Error> {
-    let kept = Zeroizing::new(digits.chars().filter(|c| !matches!(c, ' ' | '-' | '\u{a0}')).collect::<String>());
-    let ascii: Option<Vec<u8>> = kept.chars().map(ascii_digit).collect();
+/// The digits as a person typed them, in ASCII.
+pub(crate) fn typed(text: &str) -> Result<Zeroizing<Vec<u8>>, Error> {
+    let ascii: Option<Vec<u8>> = digits::read(text).collect();
     let ascii = ascii.map(Zeroizing::new).filter(|d| (1..=MAX_DIGITS).contains(&d.len()));
     ascii.ok_or(NO_DIGITS)
-}
-
-/// The digit `c` as ASCII has it. A keyboard for Arabic, Persian or Hindi may
-/// write the digits of its own script.
-fn ascii_digit(c: char) -> Option<u8> {
-    let starts = [0x30, 0x660, 0x6f0, 0x966];
-    let digit = starts.iter().find_map(|s| u32::from(c).checked_sub(*s).filter(|d| *d < 10));
-    digit.and_then(|d| u8::try_from(d).ok()).map(|d| b'0'.saturating_add(d))
 }
 
 /// What was typed cannot be the digits of a device: it has another length, or it

@@ -33,7 +33,8 @@ The logic has these screens, which the iPhone, iPad and Mac apps draw:
 
 - **The crate `screens/`** (`cbb-screens`) has one function, `Screens::take`: an input goes in, and out come
   requests for the engine and the screens that changed, each whole. It has no thread, no clock, no network and no
-  disk, and does not know the core: the same inputs always give the same outputs.
+  disk, and does not know the core: the same inputs always give the same outputs. One small file of the core is compiled
+  into it, which reads the digits of a new device, so that no screen refuses what the core takes.
 - **The messages** are in `api/proto/cbb/api/v1/screen.proto`. A `Screen` has a version, its buttons (a button that
   is not listed is not shown, `can` says whether it can be pressed), the problem of the last step, what it waits for,
   and its own content, such as `MoveScreen`.

@@ -210,7 +210,7 @@ fn digits_go_by_the_screens() {
     joins.sees(&new, "other digits", |a| a.waits().is_none() && !a.code().digits.is_empty());
     assert_ne!(joins.code().digits, digits);
 
-    adds.presses(&host, ad::CODE, code(&joins.code().digits));
+    adds.presses(&host, ad::CODE, code(&script(&joins.code().digits, '\u{660}')));
     adds.sees(&host, "the question", |a| {
         host.hears_of(&new);
         a.joining().step() == Step::Asks
@@ -218,6 +218,11 @@ fn digits_go_by_the_screens() {
     adds.presses(&host, ad::ADD, None);
     adds.comes_to(&host, Step::Done);
     joins.comes_to(&new, Step::Done);
+}
+
+/// The digits as a keyboard writes them whose zero is `zero`.
+fn script(digits: &str, zero: char) -> String {
+    digits.bytes().map(|d| char::from_u32(u32::from(zero) + u32::from(d - b'0')).unwrap()).collect()
 }
 
 fn wrong(digits: &str) -> String {
@@ -277,7 +282,8 @@ fn an_admin_forwards_a_device_by_the_screens() {
             joins.presses(&new, jn::NEW_DIGITS, None);
         }
         joins.sees(&new, "other digits", |a| a.waits().is_none() && !a.code().digits.is_empty());
-        sends(&mut adds, &joins.code().digits.clone());
+        // The digits as a keyboard for Hindi writes them.
+        sends(&mut adds, &script(&joins.code().digits, '\u{966}'));
         until("the request at the main device", &[&host, &admin, &new], || {
             host.hears_of(&new);
             !host.requests().is_empty()
