@@ -451,6 +451,7 @@ impl Device {
         let asks = |s: &State| if let State::Confirm(c) = s { Some(c.clone()) } else { None };
         let (version, c) = self.follow(process, "question", asks);
         assert_eq!((c.key(), c.kind()), (KeyLevel::KeyFiles, DeviceKind::Computer), "{c:?}");
+        assert!(!c.agreed, "the person decides: {c:?}");
         (version, c.name)
     }
 

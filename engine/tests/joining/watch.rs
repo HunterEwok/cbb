@@ -224,6 +224,28 @@ fn another_watch_does_not_come_in_for_the_one_of_the_code() {
     assert!(l.devices.len() == 2 && l.devices.iter().any(|d| d.id == id), "{l:?}");
 }
 
+/// The code of a watch is a yes to this watch alone: the phone that took one asks the
+/// person about the next device, which came by a code of its own.
+#[test]
+fn a_device_that_is_no_watch_is_asked_about_beside_one() {
+    let (phone, new) = (Device::host("beside-watch"), Device::new("beside-watch", "Pixel"));
+    let mine = watch("beside-watch-1", "Watch");
+    let (_, line) = shows(&mine);
+    let mut app = given(&phone, &line);
+    app.sees(&phone, "that it carries", |a| a.joining().carries);
+    app.closes(&phone);
+
+    let (joins, code) = new.shows();
+    let mut app = given(&phone, &code.qr);
+    app.sees(&phone, "the question", |a| a.joining().step() == Step::Asks);
+    let shown = app.shown.as_ref().unwrap();
+    assert_eq!((shown.now.as_str(), app.joining().carries), ("", false), "{shown:?}");
+    assert!(!app.joining().asks.as_ref().unwrap().agreed);
+    assert!(!new.hello().in_group);
+    app.presses(&phone, ad::ADD, None);
+    new.done(&joins);
+}
+
 /// The link breaks after any of the pieces of a joining, and comes back: the watch
 /// joins all the same.
 #[test]
