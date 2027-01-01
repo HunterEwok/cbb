@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 88966cdc4a75 -->
+<!-- source: f64cfa2b10f8 -->
 # Programu
 
 Kwa yeyote anayetumia programu za Connect Beyond Borders kwenye simu, kompyuta kibao, saa, TV, au kompyuta. Kwa kusakinisha huduma ya chinichini kwenye kompyuta, vipanga njia, na seva, tazama [Kusakinisha](install.md). Kwa maelezo ya kihandisi, tazama [Vipimo vya programu](../apps.md).
@@ -89,10 +89,26 @@ Ukurasa wa kifaa una vitufe ambavyo simu yako inaweza kutumia juu yake:
 - **Sawazisha** au **Nyamazisha / Ondoa unyamazishaji:** Washa au zima usawazishaji kwenye kompyuta iliyounganishwa, au nyamazisha kifaa chochote kwa dakika 15, saa 1, saa 8, au hadi unyamazishaji uondolewe (unaweza pia kunyamazisha moja kwa moja kutoka kitufe cha kona kwenye kigae cha kifaa).
 - **Bandika:** Tuma maandishi, picha, au faili moja kwa moja kwenye programu iliyolengwa kwenye kompyuta iliyowasha kubandika kwa mbali ([Kubandika kwa mbali](remote-paste.md)).
 - **Vitendo vya haraka:** Endesha vitendo vilivyoruhusiwa kama kufunga au kulaza kompyuta ([Vitendo vya haraka](quick-actions.md)).
-- **Kifanye msimamizi** (kifaa kikuu pekee): Kompyuta ya msimamizi [huanza kuongeza vifaa kwa `cbb pair`](without-app.md#3-add-a-second-admin-and-keep-your-recovery-sheet-safe), nawe unathibitisha kila kimoja kwenye kifaa kikuu. Programu huongeza vifaa kwenye kifaa kikuu pekee. Mac zenye Apple silicon au chipu ya T2 huhifadhi funguo zake kwenye Secure Enclave, na kompyuta za Linux na Windows zenye TPM huzihifadhi kwenye TPM. Yeyote anayenakili funguo za kifaa kinachozihifadhi kwenye faili anaweza kutenda kama msimamizi huyu, na programu husema hivyo kwanza ([Funguo na uthibitisho](keys.md#admins-and-attestation)).
+- **Kifanye msimamizi** (kifaa kikuu pekee): Ruhusu simu nyingine au kompyuta [kuanza kuongeza vifaa](#add-a-device-on-an-admin). Unathibitisha kila kimoja kwenye kifaa kikuu. Mac zenye Apple silicon au chipu ya T2 huhifadhi funguo zake kwenye Secure Enclave, na kompyuta za Linux na Windows zenye TPM huzihifadhi kwenye TPM. Yeyote anayenakili funguo za kifaa kinachozihifadhi kwenye faili anaweza kutenda kama msimamizi huyu, na programu husema hivyo kwanza ([Funguo na uthibitisho](keys.md#admins-and-attestation)).
 - **Badilisha jina** na **Ondoa** (kifaa kikuu pekee): Kipe kifaa jina lingine, au kiondoe kwenye kikundi.
 
 Kila kitendo kinachobadilisha kikundi huomba uso wako, alama ya kidole, nambari ya siri, au (kwenye Aurora OS 5) PIN yako ya msimamizi. Kipengele salama cha simu hutekeleza PIN hiyo, na PIN saba zisizo sahihi hufunga kabisa hifadhi ya funguo iliyo nyuma yake. Simu haiwezi tena kubadilisha kikundi. Kwa kuwa kufungwa huko hubaki hata baada ya kuondoka kwenye kikundi, simu inaweza kuwa kifaa kikuu tena baada tu ya **CBB** kusakinishwa upya.
+
+### Kuongeza kifaa kwenye msimamizi
+
+Kifaa kikuu kisipokuwa karibu, msimamizi huanza kuongeza kifaa, nawe unakithibitisha kwenye kifaa kikuu:
+
+1. Kwenye kifaa kipya chagua **Jiunge na kikundi**. Kinaonyesha msimbo wa QR na tarakimu nane.
+2. Kwenye msimamizi chagua **Ongeza kifaa**, kisha changanua msimbo au andika tarakimu, na uthibitishe kwa uso, alama ya kidole au nambari ya siri. Simu inahitaji kufunga skrini kwa ajili ya hilo.
+3. Kwenye kifaa kikuu fungua **CBB**. **Mwanzo** husema **JINA inaomba kujiunga na kikundi. Imetumwa na MSIMAMIZI.** Gusa **Jibu**, hakikisha kwamba hiki ndicho kifaa unachoongeza, na uguse **Ongeza**.
+
+**Matokeo:** Kifaa kipya, msimamizi na kifaa kikuu vyote husema kwamba kimejiunga.
+
+- Msimbo unatumika kwa dakika 5. Ikiwa kifaa kikuu kilikuwa kimezimwa kwa muda mrefu zaidi, anza tena.
+- Kifaa kikuu na kifaa kipya lazima viwe kwenye mtandao mmoja wa ndani. Msimamizi hupeleka msimbo tu.
+- Swali ambalo hukulianzisha likitokea, gusa **Usiongeze**, na uangalie kama msimamizi bado uko mikononi mwako.
+- **Bila swali:** washa **Mipangilio > Mipangilio ya kina > Ongeza bila kuuliza** kwenye kifaa kikuu. Kisha kinauliza mara moja kuhusu kila msimamizi, ambaye kifaa chake kinaweza kufungua ufunguo wa kikundi tangu hapo.
+- Programu za iPhone, iPad na Mac hufanya hivi. Kwenye kompyuta nyingine tumia `cbb pair` ([Bila programu](without-app.md#3-add-a-second-admin-and-keep-your-recovery-sheet-safe)).
 
 ### Simu ya pili na simu iliyopotea
 

@@ -1,0 +1,1873 @@
+{
+  "comment": "JI, this device joins by an invitation. Written as Protobuf's JSON (docs/screens.md, \"Examples\"). Codes and invitations are made up.",
+  "secrets": [
+    "cbb://join#invitation-of-the-examples"
+  ],
+  "begins": {},
+  "examples": [
+    {
+      "name": "the person joins",
+      "rows": [
+        "JI1",
+        "JI3",
+        "JI5",
+        "JI6"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "camera": "FIRST",
+              "name": "iPad",
+              "screen": "JI"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JI1.code"
+              }
+            ],
+            "joining": {
+              "camera": true,
+              "step": "TAKE"
+            },
+            "name": "JI",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "JI1.code",
+              "code": "cbb://join#invitation-of-the-examples",
+              "screen": "JI",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processReadInvite": {
+                "invite": "cbb://join#invitation-of-the-examples"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "JI1.code"
+              }
+            ],
+            "joining": {
+              "camera": true,
+              "step": "TAKE"
+            },
+            "name": "JI",
+            "version": "2",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "1",
+              "processReadInvite": {}
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JI5"
+              },
+              {
+                "can": true,
+                "name": "JI4"
+              }
+            ],
+            "joining": {
+              "step": "INVITATION"
+            },
+            "name": "JI",
+            "version": "3"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "JI5",
+              "screen": "JI",
+              "version": "3"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processOpen": {
+                "join": {
+                  "consent": true,
+                  "invite": "cbb://join#invitation-of-the-examples",
+                  "name": "iPad"
+                }
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "JI",
+            "version": "4",
+            "wait": {
+              "what": "SERVER"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "2",
+              "processOpen": {
+                "process": "p1",
+                "state": {
+                  "connecting": {},
+                  "process": "p1",
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "3",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "3",
+              "processState": {
+                "connecting": {},
+                "process": "p1",
+                "version": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "process": "p1",
+                "showFingerprint": {
+                  "fingerprint": "12345 67890 12345 67890 12345 67890"
+                },
+                "version": "2"
+              }
+            }
+          },
+          "screen": {
+            "joining": {
+              "fingerprint": "12345 67890 12345 67890 12345 67890",
+              "step": "FINGERPRINT"
+            },
+            "name": "JI",
+            "version": "5",
+            "wait": {
+              "what": "MAIN_ASKS"
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "done": {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "iPad"
+                  },
+                  "group": "ABCD"
+                },
+                "process": "p1",
+                "version": "3"
+              }
+            }
+          },
+          "screen": {
+            "joining": {
+              "name": "iPad",
+              "step": "DONE"
+            },
+            "name": "JI",
+            "version": "6"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the camera of a computer reads it",
+      "rows": [
+        "JI1"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "camera": "THERE",
+              "name": "iPad",
+              "screen": "JI"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JI1.code"
+              },
+              {
+                "can": true,
+                "name": "JI1.scan"
+              }
+            ],
+            "joining": {
+              "step": "TAKE"
+            },
+            "name": "JI",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "JI1.scan",
+              "screen": "JI",
+              "version": "1"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JI1.code"
+              }
+            ],
+            "joining": {
+              "camera": true,
+              "step": "TAKE"
+            },
+            "name": "JI",
+            "version": "2"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "JI1.code",
+              "code": "cbb://join#invitation-of-the-examples",
+              "screen": "JI",
+              "version": "2"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processReadInvite": {
+                "invite": "cbb://join#invitation-of-the-examples"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "JI1.code"
+              }
+            ],
+            "joining": {
+              "camera": true,
+              "step": "TAKE"
+            },
+            "name": "JI",
+            "version": "3",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "1",
+              "processReadInvite": {}
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JI5"
+              },
+              {
+                "can": true,
+                "name": "JI4"
+              }
+            ],
+            "joining": {
+              "step": "INVITATION"
+            },
+            "name": "JI",
+            "version": "4"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the text is no invitation",
+      "rows": [
+        "JI2"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "name": "iPad",
+              "screen": "JI"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JI1.code"
+              }
+            ],
+            "joining": {
+              "step": "TAKE"
+            },
+            "name": "JI",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "JI1.code",
+              "code": "hello",
+              "screen": "JI",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processReadInvite": {
+                "invite": "hello"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "JI1.code"
+              }
+            ],
+            "joining": {
+              "step": "TAKE"
+            },
+            "name": "JI",
+            "version": "2",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "join/not_invite",
+                "kind": "REFUSED",
+                "message": "The engine says why."
+              },
+              "id": "1"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JI1.code"
+              }
+            ],
+            "joining": {
+              "step": "TAKE"
+            },
+            "name": "JI",
+            "problem": {
+              "code": "join/not_invite",
+              "kind": "REFUSED",
+              "message": "The engine says why."
+            },
+            "version": "3"
+          }
+        }
+      ]
+    },
+    {
+      "name": "its time is over",
+      "rows": [
+        "JI2"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "name": "iPad",
+              "screen": "JI"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JI1.code"
+              }
+            ],
+            "joining": {
+              "step": "TAKE"
+            },
+            "name": "JI",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "JI1.code",
+              "code": "cbb://join#invitation-of-the-examples",
+              "screen": "JI",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processReadInvite": {
+                "invite": "cbb://join#invitation-of-the-examples"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "JI1.code"
+              }
+            ],
+            "joining": {
+              "step": "TAKE"
+            },
+            "name": "JI",
+            "version": "2",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "join/invite_late",
+                "kind": "FAILED",
+                "message": "The engine says why."
+              },
+              "id": "1"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JI1.code"
+              }
+            ],
+            "joining": {
+              "step": "TAKE"
+            },
+            "name": "JI",
+            "problem": {
+              "code": "join/invite_late",
+              "kind": "FAILED",
+              "message": "The engine says why."
+            },
+            "version": "3"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the person declines",
+      "rows": [
+        "JI4"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "name": "iPad",
+              "screen": "JI"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JI1.code"
+              }
+            ],
+            "joining": {
+              "step": "TAKE"
+            },
+            "name": "JI",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "JI1.code",
+              "code": "cbb://join#invitation-of-the-examples",
+              "screen": "JI",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processReadInvite": {
+                "invite": "cbb://join#invitation-of-the-examples"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "JI1.code"
+              }
+            ],
+            "joining": {
+              "step": "TAKE"
+            },
+            "name": "JI",
+            "version": "2",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "1",
+              "processReadInvite": {}
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JI5"
+              },
+              {
+                "can": true,
+                "name": "JI4"
+              }
+            ],
+            "joining": {
+              "step": "INVITATION"
+            },
+            "name": "JI",
+            "version": "3"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "JI4",
+              "screen": "JI",
+              "version": "3"
+            }
+          },
+          "screen": {
+            "joining": {
+              "step": "CLOSED"
+            },
+            "name": "JI",
+            "version": "4"
+          }
+        },
+        {
+          "in": {
+            "close": {
+              "screen": "JI"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "they refused",
+      "rows": [
+        "JI7"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "name": "iPad",
+              "screen": "JI"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JI1.code"
+              }
+            ],
+            "joining": {
+              "step": "TAKE"
+            },
+            "name": "JI",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "JI1.code",
+              "code": "cbb://join#invitation-of-the-examples",
+              "screen": "JI",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processReadInvite": {
+                "invite": "cbb://join#invitation-of-the-examples"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "JI1.code"
+              }
+            ],
+            "joining": {
+              "step": "TAKE"
+            },
+            "name": "JI",
+            "version": "2",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "1",
+              "processReadInvite": {}
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JI5"
+              },
+              {
+                "can": true,
+                "name": "JI4"
+              }
+            ],
+            "joining": {
+              "step": "INVITATION"
+            },
+            "name": "JI",
+            "version": "3"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "JI5",
+              "screen": "JI",
+              "version": "3"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processOpen": {
+                "join": {
+                  "consent": true,
+                  "invite": "cbb://join#invitation-of-the-examples",
+                  "name": "iPad"
+                }
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "JI",
+            "version": "4",
+            "wait": {
+              "what": "SERVER"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "2",
+              "processOpen": {
+                "process": "p1",
+                "state": {
+                  "connecting": {},
+                  "process": "p1",
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "3",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "3",
+              "processState": {
+                "connecting": {},
+                "process": "p1",
+                "version": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "process": "p1",
+                "showFingerprint": {
+                  "fingerprint": "12345 67890 12345 67890 12345 67890"
+                },
+                "version": "2"
+              }
+            }
+          },
+          "screen": {
+            "joining": {
+              "fingerprint": "12345 67890 12345 67890 12345 67890",
+              "step": "FINGERPRINT"
+            },
+            "name": "JI",
+            "version": "5",
+            "wait": {
+              "what": "MAIN_ASKS"
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "failed": {
+                  "error": {
+                    "code": "join/refused",
+                    "kind": "REFUSED",
+                    "message": "The engine says why."
+                  }
+                },
+                "process": "p1",
+                "version": "3"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JI7"
+              }
+            ],
+            "joining": {
+              "step": "OVER"
+            },
+            "name": "JI",
+            "problem": {
+              "code": "join/refused",
+              "kind": "REFUSED",
+              "message": "The engine says why."
+            },
+            "version": "6"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "JI7",
+              "screen": "JI",
+              "version": "6"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JI1.code"
+              }
+            ],
+            "joining": {
+              "step": "TAKE"
+            },
+            "name": "JI",
+            "version": "7"
+          }
+        }
+      ]
+    },
+    {
+      "name": "another device used it",
+      "rows": [
+        "JI7"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "name": "iPad",
+              "screen": "JI"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JI1.code"
+              }
+            ],
+            "joining": {
+              "step": "TAKE"
+            },
+            "name": "JI",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "JI1.code",
+              "code": "cbb://join#invitation-of-the-examples",
+              "screen": "JI",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processReadInvite": {
+                "invite": "cbb://join#invitation-of-the-examples"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "JI1.code"
+              }
+            ],
+            "joining": {
+              "step": "TAKE"
+            },
+            "name": "JI",
+            "version": "2",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "1",
+              "processReadInvite": {}
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JI5"
+              },
+              {
+                "can": true,
+                "name": "JI4"
+              }
+            ],
+            "joining": {
+              "step": "INVITATION"
+            },
+            "name": "JI",
+            "version": "3"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "JI5",
+              "screen": "JI",
+              "version": "3"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processOpen": {
+                "join": {
+                  "consent": true,
+                  "invite": "cbb://join#invitation-of-the-examples",
+                  "name": "iPad"
+                }
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "JI",
+            "version": "4",
+            "wait": {
+              "what": "SERVER"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "2",
+              "processOpen": {
+                "process": "p1",
+                "state": {
+                  "connecting": {},
+                  "process": "p1",
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "3",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "3",
+              "processState": {
+                "connecting": {},
+                "process": "p1",
+                "version": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "failed": {
+                  "error": {
+                    "code": "join/invite_used",
+                    "kind": "FAILED",
+                    "message": "The engine says why."
+                  }
+                },
+                "process": "p1",
+                "version": "2"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JI7"
+              }
+            ],
+            "joining": {
+              "step": "OVER"
+            },
+            "name": "JI",
+            "problem": {
+              "code": "join/invite_used",
+              "kind": "FAILED",
+              "message": "The engine says why."
+            },
+            "version": "5"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the server does not answer, and the person tries again",
+      "rows": [
+        "JI7"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "name": "iPad",
+              "screen": "JI"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JI1.code"
+              }
+            ],
+            "joining": {
+              "step": "TAKE"
+            },
+            "name": "JI",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "JI1.code",
+              "code": "cbb://join#invitation-of-the-examples",
+              "screen": "JI",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processReadInvite": {
+                "invite": "cbb://join#invitation-of-the-examples"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "JI1.code"
+              }
+            ],
+            "joining": {
+              "step": "TAKE"
+            },
+            "name": "JI",
+            "version": "2",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "1",
+              "processReadInvite": {}
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JI5"
+              },
+              {
+                "can": true,
+                "name": "JI4"
+              }
+            ],
+            "joining": {
+              "step": "INVITATION"
+            },
+            "name": "JI",
+            "version": "3"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "JI5",
+              "screen": "JI",
+              "version": "3"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processOpen": {
+                "join": {
+                  "consent": true,
+                  "invite": "cbb://join#invitation-of-the-examples",
+                  "name": "iPad"
+                }
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "JI",
+            "version": "4",
+            "wait": {
+              "what": "SERVER"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "2",
+              "processOpen": {
+                "process": "p1",
+                "state": {
+                  "connecting": {},
+                  "process": "p1",
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "3",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "3",
+              "processState": {
+                "connecting": {},
+                "process": "p1",
+                "version": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "failed": {
+                  "error": {
+                    "code": "away/unreachable",
+                    "kind": "FAILED",
+                    "message": "The engine says why."
+                  }
+                },
+                "process": "p1",
+                "version": "2"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JI7"
+              }
+            ],
+            "joining": {
+              "step": "OVER"
+            },
+            "name": "JI",
+            "problem": {
+              "code": "away/unreachable",
+              "kind": "FAILED",
+              "message": "The engine says why."
+            },
+            "version": "5"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "JI7",
+              "screen": "JI",
+              "version": "5"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "4",
+              "processOpen": {
+                "join": {
+                  "consent": true,
+                  "invite": "cbb://join#invitation-of-the-examples",
+                  "name": "iPad"
+                }
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "JI",
+            "version": "6",
+            "wait": {
+              "what": "SERVER"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "4",
+              "processOpen": {
+                "process": "p2",
+                "state": {
+                  "connecting": {},
+                  "process": "p2",
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "5",
+              "processNext": {
+                "process": "p2"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "5",
+              "processState": {
+                "connecting": {},
+                "process": "p2",
+                "version": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "process": {
+                "process": "p2",
+                "showFingerprint": {
+                  "fingerprint": "12345 67890 12345 67890 12345 67890"
+                },
+                "version": "2"
+              }
+            }
+          },
+          "screen": {
+            "joining": {
+              "fingerprint": "12345 67890 12345 67890 12345 67890",
+              "step": "FINGERPRINT"
+            },
+            "name": "JI",
+            "version": "7",
+            "wait": {
+              "what": "MAIN_ASKS"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "the person does not confirm it to the computer",
+      "rows": [
+        "JI5"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "name": "iPad",
+              "screen": "JI"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JI1.code"
+              }
+            ],
+            "joining": {
+              "step": "TAKE"
+            },
+            "name": "JI",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "JI1.code",
+              "code": "cbb://join#invitation-of-the-examples",
+              "screen": "JI",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processReadInvite": {
+                "invite": "cbb://join#invitation-of-the-examples"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "JI1.code"
+              }
+            ],
+            "joining": {
+              "step": "TAKE"
+            },
+            "name": "JI",
+            "version": "2",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "1",
+              "processReadInvite": {}
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JI5"
+              },
+              {
+                "can": true,
+                "name": "JI4"
+              }
+            ],
+            "joining": {
+              "step": "INVITATION"
+            },
+            "name": "JI",
+            "version": "3"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "JI5",
+              "screen": "JI",
+              "version": "3"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processOpen": {
+                "join": {
+                  "consent": true,
+                  "invite": "cbb://join#invitation-of-the-examples",
+                  "name": "iPad"
+                }
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "JI",
+            "version": "4",
+            "wait": {
+              "what": "SERVER"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "owner/declined",
+                "kind": "REFUSED",
+                "message": "The engine says why."
+              },
+              "id": "2"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JI7"
+              }
+            ],
+            "joining": {
+              "step": "OVER"
+            },
+            "name": "JI",
+            "problem": {
+              "code": "owner/declined",
+              "kind": "REFUSED",
+              "message": "The engine says why."
+            },
+            "version": "5"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "JI7",
+              "screen": "JI",
+              "version": "5"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "3",
+              "processOpen": {
+                "join": {
+                  "consent": true,
+                  "invite": "cbb://join#invitation-of-the-examples",
+                  "name": "iPad"
+                }
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "JI",
+            "version": "6",
+            "wait": {
+              "what": "SERVER"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "3",
+              "processOpen": {
+                "process": "p1",
+                "state": {
+                  "connecting": {},
+                  "process": "p1",
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "4",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "4",
+              "processState": {
+                "connecting": {},
+                "process": "p1",
+                "version": "1"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "the service stops while it joins",
+      "rows": [
+        "JI5"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "name": "iPad",
+              "screen": "JI"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JI1.code"
+              }
+            ],
+            "joining": {
+              "step": "TAKE"
+            },
+            "name": "JI",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "JI1.code",
+              "code": "cbb://join#invitation-of-the-examples",
+              "screen": "JI",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processReadInvite": {
+                "invite": "cbb://join#invitation-of-the-examples"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "JI1.code"
+              }
+            ],
+            "joining": {
+              "step": "TAKE"
+            },
+            "name": "JI",
+            "version": "2",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "1",
+              "processReadInvite": {}
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "JI5"
+              },
+              {
+                "can": true,
+                "name": "JI4"
+              }
+            ],
+            "joining": {
+              "step": "INVITATION"
+            },
+            "name": "JI",
+            "version": "3"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "JI5",
+              "screen": "JI",
+              "version": "3"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "processOpen": {
+                "join": {
+                  "consent": true,
+                  "invite": "cbb://join#invitation-of-the-examples",
+                  "name": "iPad"
+                }
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "JI",
+            "version": "4",
+            "wait": {
+              "what": "SERVER"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "2",
+              "processOpen": {
+                "process": "p1",
+                "state": {
+                  "connecting": {},
+                  "process": "p1",
+                  "version": "1"
+                }
+              }
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "3",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "3",
+              "processState": {
+                "connecting": {},
+                "process": "p1",
+                "version": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "engineGone": {}
+          },
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "JI",
+            "version": "5",
+            "wait": {
+              "what": "ENGINE"
+            }
+          }
+        },
+        {
+          "in": {
+            "engineBack": {}
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "4",
+              "processNext": {
+                "process": "p1"
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "JI",
+            "version": "6",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "4",
+              "processState": {
+                "process": "p1",
+                "showFingerprint": {
+                  "fingerprint": "12345 67890 12345 67890 12345 67890"
+                },
+                "version": "2"
+              }
+            }
+          },
+          "screen": {
+            "joining": {
+              "fingerprint": "12345 67890 12345 67890 12345 67890",
+              "step": "FINGERPRINT"
+            },
+            "name": "JI",
+            "version": "7",
+            "wait": {
+              "what": "MAIN_ASKS"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

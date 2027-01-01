@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import CBBScreens
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -21,8 +22,6 @@ enum DeviceLayout: String {
 struct HomeView: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @State private var adding = false
-    @State private var inviting = false
     @AppStorage(AppModel.pasteChoiceKey) private var pasteChoice: String?
     @StateObject private var arrange = ArrangeState()
 
@@ -33,16 +32,18 @@ struct HomeView: View {
     var body: some View {
         Group {
             if wide {
-                PadHome(adding: $adding, inviting: $inviting)
+                PadHome()
             } else {
-                PhoneHome(adding: $adding, inviting: $inviting)
+                PhoneHome()
             }
         }
-        .sheet(isPresented: $inviting) { InviteSheet() }
         .sheet(isPresented: Binding(get: { pasteChoice == nil && model.phase == .home }, set: { _ in })) { PasteNote() }
-        .sheet(isPresented: $adding) { AddDeviceView() }
-        // A joining device's code a link opened (AppModel.open).
-        .onChange(of: model.linkedJoiner, initial: true) { _, j in if j != nil { adding = true } }
+        .sheet(item: $model.joins) { JoiningSheet(opens: $0, screens: model.screens) }
+        // The code of a new device that a link opened (AppModel.open).
+        .onChange(of: model.linked, initial: true) { _, linked in
+            guard let linked else { return }
+            (model.linked, model.joins) = (nil, linked)
+        }
         .sheet(item: Binding(get: { arrange.pasting.flatMap { id in model.devices.first { $0.id == id } } },
                              set: { if $0 == nil { arrange.pasting = nil } })) { d in
             PasteView(device: d)
@@ -61,8 +62,6 @@ struct HomeView: View {
 /// device first; a device opens its card on the next page (docs/apps.md, "The
 /// reference apps").
 struct PhoneHome: View {
-    @Binding var adding: Bool
-    @Binding var inviting: Bool
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var arrange: ArrangeState
     @Environment(\.palette) private var palette
@@ -113,7 +112,7 @@ struct PhoneHome: View {
             .navigationDestination(isPresented: $settings) { SettingsView() }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { menu }
-                ToolbarItem(placement: .primaryAction) { AddMenu(adding: $adding, inviting: $inviting) }
+                ToolbarItem(placement: .primaryAction) { AddMenu() }
             }
             // Arrange mode is off while a search or a filter is on.
             .onChange(of: searching) { _, on in if on { arrange.on = false } }
@@ -139,31 +138,30 @@ struct PhoneHome: View {
     }
 }
 
-/// "+" for an admin: scan a device's code, or, on the main device, send an
-/// invitation.
+/// "+" for an admin: a new device, whose code goes to the main device, or, on
+/// the main device, an invitation too.
 struct AddMenu: View {
-    @Binding var adding: Bool
-    @Binding var inviting: Bool
     @EnvironmentObject private var model: AppModel
     @Environment(\.palette) private var palette
 
     var body: some View {
-        if model.isRoot {
+        if model.isAdmin {
             Menu {
-                Button { adding = true } label: {
+                Button { model.joins = .init(screen: Screens.AD.name) } label: {
                     Label { Text("Add a device") } icon: { Image(systemName: "qrcode.viewfinder") }
                 }
-                Button { inviting = true } label: {
-                    Label { Text("Send an invitation") } icon: { Image(systemName: "envelope") }
+                if model.isRoot {
+                    Button { model.joins = .init(screen: Screens.IN.name) } label: {
+                        Label { Text("Send an invitation") } icon: { Image(systemName: "envelope") }
+                    }
                 }
             } label: {
                 Image(systemName: "plus").fontWeight(.semibold).accessibilityLabel(Text("Add a device"))
                     // Once, right after the group was made (CR6).
                     .symbolEffect(.pulse, options: .repeating, isActive: model.highlightAdd)
             } primaryAction: {
-                adding = true
+                model.joins = .init(screen: Screens.AD.name)
             }
-            .onChange(of: adding || inviting) { _, pressed in if pressed { model.highlightAdd = false } }
             // In the accent colour, the screen's main action.
             .menuStyle(.button)
             .buttonStyle(.borderedProminent)

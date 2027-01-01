@@ -73,7 +73,7 @@ func (s *Source) Generate() map[string][]byte {
 			sw.WriteString("\n")
 		}
 		fmt.Fprintf(&rs, "/// %s.\npub const %s: &str = %q;\n\n", screen.What, screen.Name, screen.Name)
-		fmt.Fprintf(&rs, "/// The buttons of [`%s`].\npub mod %s {\n", screen.Name, strings.ToLower(screen.Name))
+		fmt.Fprintf(&rs, "/// The buttons of [`%s`].\npub mod %s {\n", screen.Name, rustName(screen.Name))
 		fmt.Fprintf(&sw, "    /// %s.\n    public enum %s {\n        public static let name = %q\n", screen.What, screen.Name, screen.Name)
 		for _, b := range screen.Buttons {
 			fmt.Fprintf(&rs, "    /// %s.\n    pub const %s: &str = %q;\n", b.What, snake(b.Const), b.Name)
@@ -96,6 +96,14 @@ func snake(s string) string {
 		out.WriteRune(unicode.ToUpper(r))
 	}
 	return out.String()
+}
+
+// rustName is the module of a screen; IN would be a word of the language.
+func rustName(screen string) string {
+	if screen == "IN" {
+		return "r#in"
+	}
+	return strings.ToLower(screen)
 }
 
 // rowRE is the first cell of a row in a table of docs/scenario.md.

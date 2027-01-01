@@ -72,6 +72,11 @@ struct RecoverySheetView: View {
             .toolbar {
                 if step == .choice {
                     if let cancel {
+                        // Between two buttons its longer translations need
+                        // smaller letters.
+                        ToolbarItem(placement: .principal) {
+                            Text("Recovery key").font(.headline).lineLimit(1).minimumScaleFactor(0.7)
+                        }
                         ToolbarItem(placement: .cancellationAction) {
                             Button { cancel() } label: { Text("Cancel") }
                                 .disabled(model.busy)
@@ -285,9 +290,8 @@ struct RecoveryPage: View {
             Text("Made on \(made.formatted(date: .long, time: .omitted)).")
             HStack {
                 Spacer()
-                if let image = QRImage.make(sheet.qr) {
-                    Image(uiImage: image).interpolation(.none).resizable().scaledToFit().frame(maxWidth: 260)
-                        .accessibilityLabel(Text("QR code of the recovery key"))
+                if let image = CodeImage.make(sheet.qr) {
+                    Image(image, scale: 1, label: Text("QR code of the recovery key")).interpolation(.none).resizable().scaledToFit().frame(maxWidth: 260)
                 }
                 Spacer()
             }

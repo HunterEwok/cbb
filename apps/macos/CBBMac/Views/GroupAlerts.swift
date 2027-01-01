@@ -2,6 +2,7 @@
 
 import CBBAPI
 import CBBModel
+import CBBScreens
 import SwiftUI
 
 /// What stops the group, from cbb status, and this Mac's mute, which it
@@ -83,6 +84,12 @@ struct GroupNotices: View {
                         if s.notice.kind == "root_changed" {
                             Button(role: .destructive) { notMe = true } label: { Text("This wasn't me") }
                         }
+                        // A new device that an admin brought: it goes only by
+                        // the person's answer, or once its time is over.
+                        if s.notice.kind == "asks_to_join" {
+                            Button { model.joins = .init(screen: Screens.AD.name, request: s.notice.args["request"] ?? "") } label: { Text("Answer") }
+                                .accessibilityIdentifier("answer-notice")
+                        }
                         if s.notice.kind == "refused", Refusals.lift(s.notice.args["why"] ?? "") != nil {
                             Button { Task { await model.lift(why: s.notice.args["why"] ?? "", notice: s.notice.id) } } label: { Text("Allow") }
                                 .disabled(model.busy)
@@ -129,6 +136,8 @@ struct GroupNotices: View {
         switch n.kind {
         case "change_arriving":
             return String(localized: "A change of the group's main device is on its way.")
+        case "asks_to_join":
+            return String(localized: "\(n.args["name"] ?? "") asks to join the group. Forwarded by \(n.args["by"] ?? "").")
         case "admins_chip_key":
             // The group moved here, and its admins added devices alone before.
             return String(localized: "The owner key is in the security chip of this device, so you confirm each device yourself.")

@@ -149,9 +149,8 @@ A device's page has the buttons that your phone may use on it:
   remote paste enabled ([Remote paste](remote-paste.md)).
 - **Quick actions:** Run allowed actions such as locking or sleeping a computer
   ([Quick actions](quick-actions.md)).
-- **Make it an admin** (main device only): An admin computer
-  [starts adding devices with `cbb pair`](without-app.md#3-add-a-second-admin-and-keep-your-recovery-sheet-safe), and you
-  confirm each one on the main device. The apps add devices on the main device alone. Macs with
+- **Make it an admin** (main device only): Let another phone or
+  computer [start adding devices](#add-a-device-on-an-admin). You confirm each one on the main device. Macs with
   Apple silicon or a T2 chip keep their keys in the Secure Enclave, and Linux and
   Windows PCs with a TPM keep them in the TPM. Whoever copies the keys of a device that keeps them in a
   file can act as this admin, and the app says so first
@@ -164,6 +163,28 @@ admin PIN. The phone's secure element enforces the PIN, and
 seven wrong PINs permanently lock the key storage behind it. The phone cannot change the group any
 more. Because the lock outlives leaving the group, the phone can be a main device again only after
 **CBB** is reinstalled.
+
+### Add a device on an admin
+
+When the main device is not at hand, an admin starts adding a device, and you confirm it on the main
+device:
+
+1. On the new device choose **Join a group**. It shows a QR code and eight digits.
+2. On the admin choose **Add a device**, then scan the code or type the digits, and confirm with your
+   face, fingerprint or passcode. The phone needs a screen lock for that.
+3. On the main device open **CBB**. **Home** says **NAME asks to join the group. Forwarded by ADMIN.** Tap
+   **Answer**, check that this is the device you are adding, and tap **Add**.
+
+**Result:** The new device, the admin and the main device all say that it joined.
+
+- The code is good for 5 minutes. When the main device was off for longer, begin again.
+- The main device and the new one have to be on the same local network. The admin only carries the code.
+- If a question comes up that you did not start, tap **Don't add**, and see whether the admin is still in your
+  hands.
+- **Without the question:** turn on **Settings > Advanced settings > Add without asking** on the main device. It then
+  asks once about each admin, whose device can open the group's key from there on.
+- The iPhone, iPad and Mac apps do this. On other computers, `cbb pair` does
+  ([Without the app](without-app.md#3-add-a-second-admin-and-keep-your-recovery-sheet-safe)).
 
 ### A second phone and a lost phone
 

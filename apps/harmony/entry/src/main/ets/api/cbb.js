@@ -23955,6 +23955,9 @@ this[keys[i]] = properties[keys[i]];
 }
 
 ScreenOpen.prototype.screen = "";
+ScreenOpen.prototype.camera = 0;
+ScreenOpen.prototype.name = "";
+ScreenOpen.prototype.request = "";
 
 ScreenOpen.create = function create(properties) {
 return new ScreenOpen(properties);
@@ -23969,6 +23972,12 @@ if (q > $util.recursionLimit)
 throw Error("max depth exceeded");
 if (message.screen != null && Object.hasOwnProperty.call(message, "screen"))
 writer.uint32(10).string(message.screen);
+if (message.camera != null && Object.hasOwnProperty.call(message, "camera"))
+writer.uint32(16).int32(message.camera);
+if (message.name != null && Object.hasOwnProperty.call(message, "name"))
+writer.uint32(26).string(message.name);
+if (message.request != null && Object.hasOwnProperty.call(message, "request"))
+writer.uint32(34).string(message.request);
 return writer;
 };
 
@@ -23999,6 +24008,18 @@ case 1: {
 message.screen = reader.string();
 break;
 }
+case 2: {
+message.camera = reader.int32();
+break;
+}
+case 3: {
+message.name = reader.string();
+break;
+}
+case 4: {
+message.request = reader.string();
+break;
+}
 default:
 reader.skipType(tag & 7, long);
 break;
@@ -24019,6 +24040,14 @@ typeUrlPrefix = "type.googleapis.com";
 return typeUrlPrefix + "/cbb.api.v1.ScreenOpen";
 };
 
+ScreenOpen.Camera = (function() {
+const valuesById = {}, values = Object.create(valuesById);
+values[valuesById[0] = "CAMERA_UNSPECIFIED"] = 0;
+values[valuesById[1] = "THERE"] = 1;
+values[valuesById[2] = "FIRST"] = 2;
+return values;
+})();
+
 return ScreenOpen;
 })();
 
@@ -24037,11 +24066,12 @@ ScreenPress.prototype.button = "";
 ScreenPress.prototype.sheet = null;
 ScreenPress.prototype.card = null;
 ScreenPress.prototype.device = null;
+ScreenPress.prototype.code = null;
 
 let $oneOfFields;
 
 Object.defineProperty(ScreenPress.prototype, "with", {
-get: $util.oneOfGetter($oneOfFields = ["sheet", "card", "device"]),
+get: $util.oneOfGetter($oneOfFields = ["sheet", "card", "device", "code"]),
 set: $util.oneOfSetter($oneOfFields)
 });
 
@@ -24068,6 +24098,8 @@ if (message.card != null && Object.hasOwnProperty.call(message, "card"))
 $root.cbb.api.v1.ProcessAnswer.Card.encode(message.card, writer.uint32(42).fork(), q + 1).ldelim();
 if (message.device != null && Object.hasOwnProperty.call(message, "device"))
 $root.cbb.api.v1.ScreenPress.DeviceChoice.encode(message.device, writer.uint32(50).fork(), q + 1).ldelim();
+if (message.code != null && Object.hasOwnProperty.call(message, "code"))
+writer.uint32(58).string(message.code);
 return writer;
 };
 
@@ -24116,6 +24148,10 @@ break;
 }
 case 6: {
 message.device = $root.cbb.api.v1.ScreenPress.DeviceChoice.decode(reader, reader.uint32(), undefined, long + 1);
+break;
+}
+case 7: {
+message.code = reader.string();
 break;
 }
 default:
@@ -24416,12 +24452,14 @@ Screen.prototype.version = $util.Long ? $util.Long.fromBits(0,0,true) : 0;
 Screen.prototype.buttons = $util.emptyArray;
 Screen.prototype.problem = null;
 Screen.prototype.wait = null;
+Screen.prototype.now = "";
 Screen.prototype.move = null;
+Screen.prototype.joining = null;
 
 let $oneOfFields;
 
 Object.defineProperty(Screen.prototype, "content", {
-get: $util.oneOfGetter($oneOfFields = ["move"]),
+get: $util.oneOfGetter($oneOfFields = ["move", "joining"]),
 set: $util.oneOfSetter($oneOfFields)
 });
 
@@ -24447,8 +24485,12 @@ if (message.problem != null && Object.hasOwnProperty.call(message, "problem"))
 $root.cbb.api.v1.Error.encode(message.problem, writer.uint32(34).fork(), q + 1).ldelim();
 if (message.wait != null && Object.hasOwnProperty.call(message, "wait"))
 $root.cbb.api.v1.Screen.Wait.encode(message.wait, writer.uint32(42).fork(), q + 1).ldelim();
+if (message.now != null && Object.hasOwnProperty.call(message, "now"))
+writer.uint32(50).string(message.now);
 if (message.move != null && Object.hasOwnProperty.call(message, "move"))
 $root.cbb.api.v1.MoveScreen.encode(message.move, writer.uint32(82).fork(), q + 1).ldelim();
+if (message.joining != null && Object.hasOwnProperty.call(message, "joining"))
+$root.cbb.api.v1.JoiningScreen.encode(message.joining, writer.uint32(90).fork(), q + 1).ldelim();
 return writer;
 };
 
@@ -24497,8 +24539,16 @@ case 5: {
 message.wait = $root.cbb.api.v1.Screen.Wait.decode(reader, reader.uint32(), undefined, long + 1);
 break;
 }
+case 6: {
+message.now = reader.string();
+break;
+}
 case 10: {
 message.move = $root.cbb.api.v1.MoveScreen.decode(reader, reader.uint32(), undefined, long + 1);
+break;
+}
+case 11: {
+message.joining = $root.cbb.api.v1.JoiningScreen.decode(reader, reader.uint32(), undefined, long + 1);
 break;
 }
 default:
@@ -24694,6 +24744,12 @@ values[valuesById[2] = "COPY"] = 2;
 values[valuesById[3] = "CARD"] = 3;
 values[valuesById[4] = "MOVE"] = 4;
 values[valuesById[5] = "ENGINE"] = 5;
+values[valuesById[6] = "LOOKS"] = 6;
+values[valuesById[7] = "ADDS"] = 7;
+values[valuesById[8] = "SERVER"] = 8;
+values[valuesById[9] = "MAIN_AWAY"] = 9;
+values[valuesById[10] = "MAIN_LOOKS"] = 10;
+values[valuesById[11] = "MAIN_ASKS"] = 11;
 return values;
 })();
 
@@ -24955,6 +25011,162 @@ return Row;
 })();
 
 return MoveScreen;
+})();
+
+v1.JoiningScreen = (function() {
+
+function JoiningScreen(properties) {
+if (properties)
+for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+if (properties[keys[i]] != null && keys[i] !== "__proto__")
+this[keys[i]] = properties[keys[i]];
+}
+
+JoiningScreen.prototype.step = 0;
+JoiningScreen.prototype.camera = false;
+JoiningScreen.prototype.admin = false;
+JoiningScreen.prototype.main = "";
+JoiningScreen.prototype.name = "";
+JoiningScreen.prototype.code = null;
+JoiningScreen.prototype.asks = null;
+JoiningScreen.prototype.fingerprint = "";
+JoiningScreen.prototype.secretPath = false;
+JoiningScreen.prototype.strange = false;
+
+JoiningScreen.create = function create(properties) {
+return new JoiningScreen(properties);
+};
+
+JoiningScreen.encode = function encode(message, writer, q) {
+if (!writer)
+writer = $Writer.create();
+if (q === undefined)
+q = 0;
+if (q > $util.recursionLimit)
+throw Error("max depth exceeded");
+if (message.step != null && Object.hasOwnProperty.call(message, "step"))
+writer.uint32(8).int32(message.step);
+if (message.camera != null && Object.hasOwnProperty.call(message, "camera"))
+writer.uint32(16).bool(message.camera);
+if (message.admin != null && Object.hasOwnProperty.call(message, "admin"))
+writer.uint32(24).bool(message.admin);
+if (message.main != null && Object.hasOwnProperty.call(message, "main"))
+writer.uint32(34).string(message.main);
+if (message.name != null && Object.hasOwnProperty.call(message, "name"))
+writer.uint32(42).string(message.name);
+if (message.code != null && Object.hasOwnProperty.call(message, "code"))
+$root.cbb.api.v1.ProcessState.ShowCode.encode(message.code, writer.uint32(50).fork(), q + 1).ldelim();
+if (message.asks != null && Object.hasOwnProperty.call(message, "asks"))
+$root.cbb.api.v1.ProcessState.Confirm.encode(message.asks, writer.uint32(58).fork(), q + 1).ldelim();
+if (message.fingerprint != null && Object.hasOwnProperty.call(message, "fingerprint"))
+writer.uint32(66).string(message.fingerprint);
+if (message.secretPath != null && Object.hasOwnProperty.call(message, "secretPath"))
+writer.uint32(72).bool(message.secretPath);
+if (message.strange != null && Object.hasOwnProperty.call(message, "strange"))
+writer.uint32(80).bool(message.strange);
+return writer;
+};
+
+JoiningScreen.decode = function decode(reader, length, error, long) {
+if (!(reader instanceof $Reader))
+reader = $Reader.create(reader);
+if (long === undefined)
+long = 0;
+if (long > $Reader.recursionLimit)
+throw Error("maximum nesting depth exceeded");
+let end, message;
+if (length === undefined)
+end = reader.len;
+else {
+end = reader.pos + length;
+if (end > reader.len)
+throw RangeError("index out of range");
+length = reader.len;
+reader.len = end;
+}
+message = new $root.cbb.api.v1.JoiningScreen();
+while (reader.pos < end) {
+let tag = reader.uint32();
+if (tag === error)
+break;
+switch (tag >>> 3) {
+case 1: {
+message.step = reader.int32();
+break;
+}
+case 2: {
+message.camera = reader.bool();
+break;
+}
+case 3: {
+message.admin = reader.bool();
+break;
+}
+case 4: {
+message.main = reader.string();
+break;
+}
+case 5: {
+message.name = reader.string();
+break;
+}
+case 6: {
+message.code = $root.cbb.api.v1.ProcessState.ShowCode.decode(reader, reader.uint32(), undefined, long + 1);
+break;
+}
+case 7: {
+message.asks = $root.cbb.api.v1.ProcessState.Confirm.decode(reader, reader.uint32(), undefined, long + 1);
+break;
+}
+case 8: {
+message.fingerprint = reader.string();
+break;
+}
+case 9: {
+message.secretPath = reader.bool();
+break;
+}
+case 10: {
+message.strange = reader.bool();
+break;
+}
+default:
+reader.skipType(tag & 7, long);
+break;
+}
+}
+if (length !== undefined) {
+if (reader.pos !== end)
+throw RangeError("index out of range");
+reader.len = length;
+}
+return message;
+};
+
+JoiningScreen.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+if (typeUrlPrefix === undefined) {
+typeUrlPrefix = "type.googleapis.com";
+}
+return typeUrlPrefix + "/cbb.api.v1.JoiningScreen";
+};
+
+JoiningScreen.Step = (function() {
+const valuesById = {}, values = Object.create(valuesById);
+values[valuesById[0] = "STEP_UNSPECIFIED"] = 0;
+values[valuesById[1] = "WAITS"] = 1;
+values[valuesById[2] = "TAKE"] = 2;
+values[valuesById[3] = "SHOW"] = 3;
+values[valuesById[4] = "INVITATION"] = 4;
+values[valuesById[5] = "SEND"] = 5;
+values[valuesById[6] = "ASKS"] = 6;
+values[valuesById[7] = "FINGERPRINT"] = 7;
+values[valuesById[8] = "DONE"] = 8;
+values[valuesById[9] = "OVER"] = 9;
+values[valuesById[10] = "CLOSED"] = 10;
+return values;
+})();
+
+return JoiningScreen;
 })();
 
 return v1;

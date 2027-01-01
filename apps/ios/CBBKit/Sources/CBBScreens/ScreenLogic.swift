@@ -34,9 +34,9 @@ public final class ScreenLogic {
         (self.log, self.send) = (log, send)
     }
 
-    public func open(_ screen: String) async {
-        screens[screen] = nil
-        await take { $0.open.screen = screen }
+    public func open(_ open: Cbb_Api_V1_ScreenOpen) async {
+        screens[open.screen] = nil
+        await take { $0.open = open }
     }
 
     /// Hands the press of a button on, and returns once the engine answered all

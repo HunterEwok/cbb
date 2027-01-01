@@ -30,7 +30,7 @@ PB_BIND(cbb_api_v1_ScreenClose, cbb_api_v1_ScreenClose, AUTO)
 PB_BIND(cbb_api_v1_ScreenOutput, cbb_api_v1_ScreenOutput, AUTO)
 
 
-PB_BIND(cbb_api_v1_Screen, cbb_api_v1_Screen, AUTO)
+PB_BIND(cbb_api_v1_Screen, cbb_api_v1_Screen, 2)
 
 
 PB_BIND(cbb_api_v1_Screen_Button, cbb_api_v1_Screen_Button, AUTO)
@@ -43,6 +43,13 @@ PB_BIND(cbb_api_v1_MoveScreen, cbb_api_v1_MoveScreen, AUTO)
 
 
 PB_BIND(cbb_api_v1_MoveScreen_Row, cbb_api_v1_MoveScreen_Row, AUTO)
+
+
+PB_BIND(cbb_api_v1_JoiningScreen, cbb_api_v1_JoiningScreen, AUTO)
+
+
+
+
 
 
 

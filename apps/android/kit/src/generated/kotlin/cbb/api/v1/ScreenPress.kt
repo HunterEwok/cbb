@@ -82,11 +82,23 @@ public class ScreenPress(
     schemaIndex = 5,
   )
   public val device: DeviceChoice? = null,
+  /**
+   * The code of the other device, its digits, or an invitation, as it was
+   * typed or read.
+   */
+  @SecretOption(true)
+  @field:WireField(
+    tag = 7,
+    adapter = "com.squareup.wire.ProtoAdapter#STRING",
+    oneofName = "with",
+    schemaIndex = 6,
+  )
+  public val code: String? = null,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<ScreenPress, Nothing>(ADAPTER, unknownFields) {
   init {
-    require(countNonNull(sheet, card, device) <= 1) {
-      "At most one of sheet, card, device may be non-null"
+    require(countNonNull(sheet, card, device, code) <= 1) {
+      "At most one of sheet, card, device, code may be non-null"
     }
   }
 
@@ -106,6 +118,7 @@ public class ScreenPress(
     if (sheet != other.sheet) return false
     if (card != other.card) return false
     if (device != other.device) return false
+    if (code != other.code) return false
     return true
   }
 
@@ -119,6 +132,7 @@ public class ScreenPress(
       result = result * 37 + (sheet?.hashCode() ?: 0)
       result = result * 37 + (card?.hashCode() ?: 0)
       result = result * 37 + (device?.hashCode() ?: 0)
+      result = result * 37 + (code?.hashCode() ?: 0)
       super.hashCode = result
     }
     return result
@@ -132,6 +146,7 @@ public class ScreenPress(
     if (sheet != null) result += """sheet=$sheet"""
     if (card != null) result += """card=$card"""
     if (device != null) result += """device=$device"""
+    if (code != null) result += """code=${sanitize(code)}"""
     return result.joinToString(prefix = "ScreenPress{", separator = ", ", postfix = "}")
   }
 
@@ -142,8 +157,9 @@ public class ScreenPress(
     sheet: ProcessAnswer.Sheet? = this.sheet,
     card: ProcessAnswer.Card? = this.card,
     device: DeviceChoice? = this.device,
+    code: String? = this.code,
     unknownFields: ByteString = this.unknownFields,
-  ): ScreenPress = ScreenPress(screen, version, button, sheet, card, device, unknownFields)
+  ): ScreenPress = ScreenPress(screen, version, button, sheet, card, device, code, unknownFields)
 
   public companion object {
     @JvmField
@@ -169,6 +185,7 @@ public class ScreenPress(
         size += ProcessAnswer.Sheet.ADAPTER.encodedSizeWithTag(4, value.sheet)
         size += ProcessAnswer.Card.ADAPTER.encodedSizeWithTag(5, value.card)
         size += DeviceChoice.ADAPTER.encodedSizeWithTag(6, value.device)
+        size += ProtoAdapter.STRING.encodedSizeWithTag(7, value.code)
         return size
       }
 
@@ -185,11 +202,13 @@ public class ScreenPress(
         ProcessAnswer.Sheet.ADAPTER.encodeWithTag(writer, 4, value.sheet)
         ProcessAnswer.Card.ADAPTER.encodeWithTag(writer, 5, value.card)
         DeviceChoice.ADAPTER.encodeWithTag(writer, 6, value.device)
+        ProtoAdapter.STRING.encodeWithTag(writer, 7, value.code)
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: ScreenPress) {
         writer.writeBytes(value.unknownFields)
+        ProtoAdapter.STRING.encodeWithTag(writer, 7, value.code)
         DeviceChoice.ADAPTER.encodeWithTag(writer, 6, value.device)
         ProcessAnswer.Card.ADAPTER.encodeWithTag(writer, 5, value.card)
         ProcessAnswer.Sheet.ADAPTER.encodeWithTag(writer, 4, value.sheet)
@@ -211,6 +230,7 @@ public class ScreenPress(
         var sheet: ProcessAnswer.Sheet? = null
         var card: ProcessAnswer.Card? = null
         var device: DeviceChoice? = null
+        var code: String? = null
         var with_tag: Int = 0
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
@@ -249,6 +269,11 @@ public class ScreenPress(
               with_tag = 6
             }
 
+            7 -> run {
+              code = ProtoAdapter.STRING.decode(reader)
+              with_tag = 7
+            }
+
             else -> reader.readUnknownField(tag)
           }
         }
@@ -259,6 +284,7 @@ public class ScreenPress(
           sheet = if (with_tag == 4) sheet else null,
           card = if (with_tag == 5) card else null,
           device = if (with_tag == 6) device else null,
+          code = if (with_tag == 7) code else null,
           unknownFields = unknownFields
         )
       }

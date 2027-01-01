@@ -4192,7 +4192,7 @@
               "error": {
                 "code": "recovery/card",
                 "kind": "REFUSED",
-                "message": "The PIN is wrong."
+                "message": "wrong PIN for the YubiKey; 2 attempts left before it is blocked"
               },
               "id": "6"
             }
@@ -4264,7 +4264,7 @@
             "problem": {
               "code": "recovery/card",
               "kind": "REFUSED",
-              "message": "The PIN is wrong."
+              "message": "wrong PIN for the YubiKey; 2 attempts left before it is blocked"
             },
             "version": "8"
           }

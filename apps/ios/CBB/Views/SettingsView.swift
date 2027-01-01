@@ -90,6 +90,10 @@ struct SettingsView: View {
         if part == nil ? advanced : part == .group {
             if (model.isRoot && model.phase == .home) || model.keyLevel != nil {
                 groupSection
+                if model.phase == .home, let now = model.adminsAlone {
+                    AdminsAloneSection(now: now) { on in Task { await model.setAdminsAlone(on) } }
+                        .listRowBackground(palette.surface)
+                }
             }
         }
         // Among the advanced ones (AV12): a rare step, for a lost main

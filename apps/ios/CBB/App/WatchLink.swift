@@ -291,13 +291,13 @@ extension WatchLink {
                     }
                     defer { UIApplication.shared.endBackgroundTask(task) }
                     let joined = await LiveGroup.$watchPassword.withValue(ask.password) {
-                        await model.join(Joining.add()) { j in
+                        await model.addForWatch { j in
                             switch j.step {
                             case .shows:
                                 if once.take() { c.resume(returning: WatchState.Window(qr: j.qr)) }
                             case let .asks(name, kind, key):
                                 self.tell([WatchState.windowAskKey: name, WatchState.windowKindKey: kind.rawValue, WatchState.windowLevelKey: key.rawValue])
-                            case .failed, .over:
+                            case .over:
                                 // The watch gives no code: it asks again.
                                 let why = j.why ?? Engine.Failure(code: "process/closed", kind: .failed, message: "it ended")
                                 if once.take() {

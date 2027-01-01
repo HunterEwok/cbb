@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: c9f8fb83e865 -->
+<!-- source: 6d4d39e7bec0 -->
 # Jinsi inavyofanya kazi
 
 Kwa yeyote anayetaka kuelewa kinachotokea kwa nakala zake na jinsi Connect Beyond Borders inavyounganisha vifaa vyake. Connect Beyond Borders hushiriki ubao mmoja wa kunakili kati ya vifaa vyako mwenyewe bila akaunti na bila wingu linalohifadhi nakala zako.
@@ -39,7 +39,7 @@ Kila kifaa kina jukumu katika kikundi:
 | Jukumu | Vifaa vipi | Kinafanya nini |
 |---|---|---|
 | **Kifaa kikuu** (kinaitwa *root* katika zana za mstari wa amri) | Simu inayounda kikundi, au kompyuta unapoendesha [bila programu](without-app.md) | Hushikilia ufunguo mkuu wa kikundi, huongeza na kuondoa vifaa, huchagua wasimamizi, na kuweka kanuni za kikundi |
-| **Msimamizi** | Simu nyingine au kompyuta iliyochaguliwa na kifaa kikuu | Kompyuta huanza kuongeza kifaa kwa `cbb pair`: hupokea msimbo wa kifaa kipya, nawe [unakithibitisha kwenye kifaa kikuu](without-app.md#3-add-a-second-admin-and-keep-your-recovery-sheet-safe). Hutuma vitendo kama [kubandika kwa mbali](remote-paste.md). Haondoi, habadilishi jina wala haaliki yeyote |
+| **Msimamizi** | Simu nyingine au kompyuta iliyochaguliwa na kifaa kikuu | Huanza kuongeza kifaa: hupokea msimbo wa kifaa kipya, nawe [unakithibitisha kwenye kifaa kikuu](apps.md#add-a-device-on-an-admin). Hutuma vitendo kama [kubandika kwa mbali](remote-paste.md). Haondoi, habadilishi jina wala haaliki yeyote |
 | **Mwanachama** | Kila kompyuta, simu, na kifaa kidogo (kama kipanga njia au Raspberry Pi; tazama [vifaa vidogo](../../member/README.md)) | Husawazisha ubao wa kunakili |
 | **Mwanachama bila root** | Kompyuta ya Linux iliyosakinishwa bila haki za msimamizi (`sudo`) | Husawazisha kama mwanachama yeyote, lakini haiwezi kuwa kifaa kikuu wala msimamizi ([wanachama bila root](#rootless-members)) |
 

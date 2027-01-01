@@ -22,6 +22,65 @@
       "elsewhere": {
         "MV8": "The engine hands every screen the whole state anew; the screen of a move has no part in it."
       }
+    },
+    {
+      "name": "JN",
+      "what": "Join a group",
+      "buttons": [
+        {"name": "JN4", "const": "ownCode", "what": "Show this device's own code"},
+        {"name": "JN6.scan", "const": "scan", "what": "Read the code of the main device with the camera"},
+        {"name": "JN6.code", "const": "code", "what": "The code of the main device, scanned or typed"},
+        {"name": "JN8", "const": "newDigits", "what": "Show other digits"},
+        {"name": "JN10", "const": "again", "what": "Try again"}
+      ],
+      "elsewhere": {
+        "JN1": "The sheet before the screen is the app's: it opens the screen after it.",
+        "JN2": "The sheet before the screen is the app's.",
+        "JN3": "The app keeps that the person has seen the sheet.",
+        "JN11": "The app closes the screen, which ends the process."
+      }
+    },
+    {
+      "name": "JI",
+      "what": "Join by an invitation",
+      "buttons": [
+        {"name": "JI1.scan", "const": "scan", "what": "Read the invitation with the camera"},
+        {"name": "JI1.code", "const": "code", "what": "The invitation, scanned, pasted or from a file"},
+        {"name": "JI4", "const": "decline", "what": "Do not join"},
+        {"name": "JI5", "const": "join", "what": "Join by the invitation"},
+        {"name": "JI7", "const": "again", "what": "Try again"}
+      ]
+    },
+    {
+      "name": "AD",
+      "what": "Add a device",
+      "buttons": [
+        {"name": "AD1", "const": "scan", "what": "Read the code of the new device with the camera"},
+        {"name": "AD2", "const": "code", "what": "The code or the digits of the new device"},
+        {"name": "AD3", "const": "add", "what": "Let the device in"},
+        {"name": "AD4", "const": "refuse", "what": "Do not let it in"},
+        {"name": "AD5", "const": "ownCode", "what": "Show this device's own code"},
+        {"name": "AD8", "const": "again", "what": "Open again"},
+        {"name": "AD12", "const": "trust", "what": "The network this computer is on is the group's"},
+        {"name": "AD13", "const": "send", "what": "Send the code to the main device"}
+      ],
+      "elsewhere": {
+        "AD10": "The app closes the screen, which ends the process.",
+        "AD18": "The app closes the screen; the engine keeps the code.",
+        "AD19": "The notice is the app's; its button opens the screen with the request."
+      }
+    },
+    {
+      "name": "IN",
+      "what": "Send an invitation",
+      "buttons": [
+        {"name": "IN5", "const": "accept", "what": "Let the device in"},
+        {"name": "IN6.decline", "const": "decline", "what": "Do not let it in, which ends the invitation"},
+        {"name": "IN6.again", "const": "again", "what": "Make a new invitation"}
+      ],
+      "elsewhere": {
+        "IN3": "The system's sheet shares the invitation."
+      }
     }
   ]
 }

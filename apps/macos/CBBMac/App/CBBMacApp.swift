@@ -2,6 +2,7 @@
 
 import CBBAPI
 import CBBModel
+import CBBScreens
 import ServiceManagement
 import SwiftUI
 
@@ -87,9 +88,9 @@ struct WindowCommands: Commands {
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
-            Button { model.addingShown = true } label: { Text("Add a Device…") }
+            Button { model.joins = .init(screen: Screens.AD.name) } label: { Text("Add a Device…") }
                 .keyboardShortcut("n")
-                .disabled(!model.inGroup)
+                .disabled(!model.inGroup || !model.isAdmin)
         }
         CommandGroup(after: .textEditing) {
             Button { model.findAsked = true } label: { Text("Find Devices") }

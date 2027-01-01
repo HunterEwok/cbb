@@ -202,6 +202,8 @@ struct SettingsView: View {
                 } header: { Text("Advanced") }
                 if model.inGroup, model.isRoot {
                     groupSection
+                    AdminsAloneSection(now: model.status?.adminsAlone ?? .asks) { on in Task { await model.setAdminsAlone(on) } }
+                        .disabled(model.busy)
                 }
                 // Among the advanced ones, as on the iPhone (AV12): the group
                 // moves here with its recovery key, for example when the main

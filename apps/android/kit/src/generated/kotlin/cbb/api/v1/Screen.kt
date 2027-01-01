@@ -19,6 +19,7 @@ import com.squareup.wire.WireEnum
 import com.squareup.wire.WireField
 import com.squareup.wire.`internal`.JvmField
 import com.squareup.wire.`internal`.JvmStatic
+import com.squareup.wire.`internal`.countNonNull
 import com.squareup.wire.`internal`.decodeMessageOrMerge
 import com.squareup.wire.`internal`.immutableCopyOf
 import com.squareup.wire.`internal`.redactElements
@@ -76,13 +77,32 @@ public class Screen(
     schemaIndex = 4,
   )
   public val wait: Wait? = null,
+  /**
+   * A button with confirm that the person has pressed already, by what they
+   * gave before: the app has them confirm it at once. When they do not, the
+   * button is there to press. It comes once.
+   */
+  @field:WireField(
+    tag = 6,
+    adapter = "com.squareup.wire.ProtoAdapter#STRING",
+    label = WireField.Label.OMIT_IDENTITY,
+    schemaIndex = 5,
+  )
+  public val now: String = "",
   @field:WireField(
     tag = 10,
     adapter = "cbb.api.v1.MoveScreen#ADAPTER",
     oneofName = "content",
-    schemaIndex = 5,
+    schemaIndex = 6,
   )
   public val move: MoveScreen? = null,
+  @field:WireField(
+    tag = 11,
+    adapter = "cbb.api.v1.JoiningScreen#ADAPTER",
+    oneofName = "content",
+    schemaIndex = 7,
+  )
+  public val joining: JoiningScreen? = null,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<Screen, Nothing>(ADAPTER, unknownFields) {
   /**
@@ -97,6 +117,9 @@ public class Screen(
   public val buttons: List<Button> = immutableCopyOf("buttons", buttons)
 
   init {
+    require(countNonNull(move, joining) <= 1) {
+      "At most one of move, joining may be non-null"
+    }
   }
 
   @Deprecated(
@@ -114,7 +137,9 @@ public class Screen(
     if (buttons != other.buttons) return false
     if (problem != other.problem) return false
     if (wait != other.wait) return false
+    if (now != other.now) return false
     if (move != other.move) return false
+    if (joining != other.joining) return false
     return true
   }
 
@@ -127,7 +152,9 @@ public class Screen(
       result = result * 37 + buttons.hashCode()
       result = result * 37 + (problem?.hashCode() ?: 0)
       result = result * 37 + (wait?.hashCode() ?: 0)
+      result = result * 37 + now.hashCode()
       result = result * 37 + (move?.hashCode() ?: 0)
+      result = result * 37 + (joining?.hashCode() ?: 0)
       super.hashCode = result
     }
     return result
@@ -140,7 +167,9 @@ public class Screen(
     if (buttons.isNotEmpty()) result += """buttons=$buttons"""
     if (problem != null) result += """problem=$problem"""
     if (wait != null) result += """wait=$wait"""
+    result += """now=${sanitize(now)}"""
     if (move != null) result += """move=$move"""
+    if (joining != null) result += """joining=$joining"""
     return result.joinToString(prefix = "Screen{", separator = ", ", postfix = "}")
   }
 
@@ -150,9 +179,11 @@ public class Screen(
     buttons: List<Button> = this.buttons,
     problem: Error? = this.problem,
     wait: Wait? = this.wait,
+    now: String = this.now,
     move: MoveScreen? = this.move,
+    joining: JoiningScreen? = this.joining,
     unknownFields: ByteString = this.unknownFields,
-  ): Screen = Screen(name, version, buttons, problem, wait, move, unknownFields)
+  ): Screen = Screen(name, version, buttons, problem, wait, now, move, joining, unknownFields)
 
   public companion object {
     @JvmField
@@ -179,7 +210,11 @@ public class Screen(
         if (value.wait != null) {
           size += Wait.ADAPTER.encodedSizeWithTag(5, value.wait)
         }
+        if (value.now != "") {
+          size += ProtoAdapter.STRING.encodedSizeWithTag(6, value.now)
+        }
         size += MoveScreen.ADAPTER.encodedSizeWithTag(10, value.move)
+        size += JoiningScreen.ADAPTER.encodedSizeWithTag(11, value.joining)
         return size
       }
 
@@ -197,13 +232,21 @@ public class Screen(
         if (value.wait != null) {
           Wait.ADAPTER.encodeWithTag(writer, 5, value.wait)
         }
+        if (value.now != "") {
+          ProtoAdapter.STRING.encodeWithTag(writer, 6, value.now)
+        }
         MoveScreen.ADAPTER.encodeWithTag(writer, 10, value.move)
+        JoiningScreen.ADAPTER.encodeWithTag(writer, 11, value.joining)
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: Screen) {
         writer.writeBytes(value.unknownFields)
+        JoiningScreen.ADAPTER.encodeWithTag(writer, 11, value.joining)
         MoveScreen.ADAPTER.encodeWithTag(writer, 10, value.move)
+        if (value.now != "") {
+          ProtoAdapter.STRING.encodeWithTag(writer, 6, value.now)
+        }
         if (value.wait != null) {
           Wait.ADAPTER.encodeWithTag(writer, 5, value.wait)
         }
@@ -225,7 +268,10 @@ public class Screen(
         val buttons = mutableListOf<Button>()
         var problem: Error? = null
         var wait: Wait? = null
+        var now: String = ""
         var move: MoveScreen? = null
+        var joining: JoiningScreen? = null
+        var content_tag: Int = 0
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
             when (tag) {
@@ -241,8 +287,21 @@ public class Screen(
             3 -> buttons.add(Button.ADAPTER.decode(reader))
             4 -> problem = decodeMessageOrMerge(Error.ADAPTER, reader, problem)
             5 -> wait = decodeMessageOrMerge(Wait.ADAPTER, reader, wait)
+            6 -> now = ProtoAdapter.STRING.decode(reader)
             10 -> run {
+              if (content_tag != 10) {
+                move = null
+              }
               move = decodeMessageOrMerge(MoveScreen.ADAPTER, reader, move)
+              content_tag = 10
+            }
+
+            11 -> run {
+              if (content_tag != 11) {
+                joining = null
+              }
+              joining = decodeMessageOrMerge(JoiningScreen.ADAPTER, reader, joining)
+              content_tag = 11
             }
 
             else -> reader.readUnknownField(tag)
@@ -254,7 +313,9 @@ public class Screen(
           buttons = buttons,
           problem = problem,
           wait = wait,
-          move = move,
+          now = now,
+          move = if (content_tag == 10) move else null,
+          joining = if (content_tag == 11) joining else null,
           unknownFields = unknownFields
         )
       }
@@ -264,6 +325,7 @@ public class Screen(
         problem = value.problem?.let(Error.ADAPTER::redact),
         wait = value.wait?.let(Wait.ADAPTER::redact),
         move = value.move?.let(MoveScreen.ADAPTER::redact),
+        joining = value.joining?.let(JoiningScreen.ADAPTER::redact),
         unknownFields = ByteString.EMPTY
       )
     }
@@ -562,6 +624,30 @@ public class Screen(
        * The engine is out of reach.
        */
       ENGINE(5),
+      /**
+       * This device looks for the other one.
+       */
+      LOOKS(6),
+      /**
+       * The new device gets all that it needs.
+       */
+      ADDS(7),
+      /**
+       * This device reaches the server of the group.
+       */
+      SERVER(8),
+      /**
+       * CBB has to be open on the main device.
+       */
+      MAIN_AWAY(9),
+      /**
+       * The main device looks for the new one.
+       */
+      MAIN_LOOKS(10),
+      /**
+       * The person at the main device decides.
+       */
+      MAIN_ASKS(11),
       ;
 
       public companion object {
@@ -582,6 +668,12 @@ public class Screen(
           3 -> CARD
           4 -> MOVE
           5 -> ENGINE
+          6 -> LOOKS
+          7 -> ADDS
+          8 -> SERVER
+          9 -> MAIN_AWAY
+          10 -> MAIN_LOOKS
+          11 -> MAIN_ASKS
           else -> null
         }
       }

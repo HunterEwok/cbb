@@ -36,3 +36,73 @@ pub mod mv {
     /// The key that an earlier move made, on a YubiKey.
     pub const EARLIER_CARD: &str = "MV10.card";
 }
+
+/// Join a group.
+pub const JN: &str = "JN";
+
+/// The buttons of [`JN`].
+pub mod jn {
+    /// Show this device's own code.
+    pub const OWN_CODE: &str = "JN4";
+    /// Read the code of the main device with the camera.
+    pub const SCAN: &str = "JN6.scan";
+    /// The code of the main device, scanned or typed.
+    pub const CODE: &str = "JN6.code";
+    /// Show other digits.
+    pub const NEW_DIGITS: &str = "JN8";
+    /// Try again.
+    pub const AGAIN: &str = "JN10";
+}
+
+/// Join by an invitation.
+pub const JI: &str = "JI";
+
+/// The buttons of [`JI`].
+pub mod ji {
+    /// Read the invitation with the camera.
+    pub const SCAN: &str = "JI1.scan";
+    /// The invitation, scanned, pasted or from a file.
+    pub const CODE: &str = "JI1.code";
+    /// Do not join.
+    pub const DECLINE: &str = "JI4";
+    /// Join by the invitation.
+    pub const JOIN: &str = "JI5";
+    /// Try again.
+    pub const AGAIN: &str = "JI7";
+}
+
+/// Add a device.
+pub const AD: &str = "AD";
+
+/// The buttons of [`AD`].
+pub mod ad {
+    /// Read the code of the new device with the camera.
+    pub const SCAN: &str = "AD1";
+    /// The code or the digits of the new device.
+    pub const CODE: &str = "AD2";
+    /// Let the device in.
+    pub const ADD: &str = "AD3";
+    /// Do not let it in.
+    pub const REFUSE: &str = "AD4";
+    /// Show this device's own code.
+    pub const OWN_CODE: &str = "AD5";
+    /// Open again.
+    pub const AGAIN: &str = "AD8";
+    /// The network this computer is on is the group's.
+    pub const TRUST: &str = "AD12";
+    /// Send the code to the main device.
+    pub const SEND: &str = "AD13";
+}
+
+/// Send an invitation.
+pub const IN: &str = "IN";
+
+/// The buttons of [`IN`].
+pub mod r#in {
+    /// Let the device in.
+    pub const ACCEPT: &str = "IN5";
+    /// Do not let it in, which ends the invitation.
+    pub const DECLINE: &str = "IN6.decline";
+    /// Make a new invitation.
+    pub const AGAIN: &str = "IN6.again";
+}

@@ -6,8 +6,13 @@ app: what the person can press now, what the screen waits for, why a step failed
 Each app draws them with its own system's controls. What a person sees and does is in
 [the app scenario](scenario.md); the messages of the engine are on [The app API](api.md).
 
-The logic has one screen so far: MV, [Move the group to this device](scenario.md#mv-move-the-group-to-this-device).
-The iPhone, iPad and Mac apps draw it.
+The logic has these screens, which the iPhone, iPad and Mac apps draw:
+
+| Screen | What it is | Its logic |
+|---|---|---|
+| MV | Move the group to this device, or restore it there | `screens/src/mv.rs` |
+| AD, IN | Add a device, send an invitation | `screens/src/joining.rs` |
+| JN, JI | Join a group, by a code or by an invitation | `screens/src/joining.rs` |
 
 ## How it works
 
@@ -26,9 +31,13 @@ The iPhone, iPad and Mac apps draw it.
 - **The app** sends the requests to its engine, hands every answer and event back, and says when the engine is out of
   reach and when it is back (`EngineGone`, `EngineBack`). It adds no rule of its own: no "if this step, hide that
   button" in a view.
+- **How it opens.** `ScreenOpen` says which screen, whether this device has a camera and shows it first, and the
+  `request` of a notice that the screen answers. An open screen takes the code of a link as a press, as if it was scanned.
 - **Rights, reasons and limits** come from the engine. The logic does not work them out again.
 - **A confirmation.** A button with `confirm` changes the group. On a phone the app has the person confirm it with their
   face, finger or code before it hands the press on. On a computer the service asks (`host.admin.confirm`).
+  A screen with `now` names a button that the person pressed already by what they gave before, as an admin who scanned
+  a code: the app presses it at once, with the same confirmation.
 - **Texts** are the app's: it has one for each wait, each step and each error code that it words itself, in
   `apps/l10n`.
 
@@ -69,33 +78,34 @@ an example or a button has no row.
 
 ## The examples
 
-`screens/examples/mv.json` has, step by step, what goes in, what the engine is asked and what the screen then
+A file in `screens/examples` for each screen has, step by step, what goes in, what the engine is asked and what the screen then
 is. `cargo test -p cbb-screens` runs them, and the apps draw them:
 
 - A debug build of the iPhone or the Mac app that starts with `-screenExamples PATH` shows each screen of the
   file, one after another, without an engine.
-- `ExamplesUITests` goes through them in English and Russian, checks that exactly the listed buttons are there and
-  can be pressed when they should be, and takes a picture of each.
+- `ExamplesUITests` goes through them on the iPhone in English and Russian, checks that exactly the listed buttons are
+  there and can be pressed when they should be, and takes a picture of each.
+- `ScreenPicturesTests` draws them as the Mac does, in a window that never shows: it takes no screen, mouse or keyboard.
 
 ## How to add a screen
 
-Take AV, adding a device, as the example.
+Take CR, making a group, as the example.
 
 1. **The scenario.** Correct its rows in `docs/scenario.md` first: what the person presses, what happens, what each error
    says. The code follows them.
 2. **The names.** Add the screen and its buttons to `screens/names.json`. A row that no example can show goes under
    `elsewhere` with the reason. Run `go run ./tools/screens`.
-3. **The messages.** Add `AddScreen` to `Screen.content` in `screen.proto`, with what the view draws and nothing
+3. **The messages.** Add `CreateScreen` to `Screen.content` in `screen.proto`, with what the view draws and nothing
    else, and what a press carries to `ScreenPress.with`. Write the code of each language anew
    ([The app API](api.md#the-generated-code-and-the-checks)).
-4. **The logic.** Write `screens/src/av.rs` after `mv.rs`: `open`, `press`, `answer`, `event`, `gone`, `back`,
-   `buttons`, `shown`. Hold it in `Screens` beside `mv`, with its own `For::Av(Ask)`. Three rules keep it simple:
+4. **The logic.** Write `screens/src/cr.rs` after `mv.rs`: `open`, `press`, `answer`, `event`, `gone`, `back`,
+   `buttons`, `shown`. Hold it in `Screens` beside `mv`, with its own `For::Cr(Ask)`. Three rules keep it simple:
    - one request at a time, and only the engine's state after an answer moves the screen;
    - while an answer is pending, an event changes only what the screen waits for;
    - a press that does not fit the screen does nothing. A yes to a list carries the version that the person saw.
 5. **The secrets.** What the messages carry in secret fields goes into `wipe.rs`, and its value into `secrets` of the
    examples: the test looks for it in every other output.
-6. **The examples.** Write `screens/examples/av.json` with the inputs: each row, each error, the engine gone at each step,
+6. **The examples.** Write `screens/examples/cr.json` with the inputs: each row, each error, the engine gone at each step,
    a press that comes too late. `CBB_SCREENS_WRITE=1 cargo test -p cbb-screens --test examples` writes what follows from
    them; read all of it before you commit it.
 7. **The texts.** Add them to `apps/l10n` in all eight languages and run `go run ./tools/strings`.

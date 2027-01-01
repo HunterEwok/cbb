@@ -2,6 +2,7 @@
 
 import CBBAPI
 import CBBModel
+import CBBScreens
 import SwiftUI
 
 /// How the window shows the devices; the View menu switches
@@ -65,7 +66,6 @@ struct MainView: View {
         return model.this?.id
     }
     @State private var recovering = false
-    @State private var joiningByInvite = false
     @StateObject private var arrange = ArrangeState()
     @State private var query = ""
     @State private var filter: DeviceFilter?
@@ -84,7 +84,7 @@ struct MainView: View {
                 } else if model.status == nil {
                     ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if !model.inGroup {
-                    StartView(recovering: $recovering, joining: $model.joiningShown, joiningByInvite: $joiningByInvite)
+                    StartView(recovering: $recovering)
                 } else {
                     header
                     UpdateCard()
@@ -132,12 +132,9 @@ struct MainView: View {
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { windowHeight = $0 }
         .toolbar {
-            if model.inGroup {
+            if model.inGroup, model.isAdmin {
                 ToolbarItem {
-                    Button {
-                        model.highlightAdd = false
-                        model.addingShown = true
-                    } label: {
+                    Button { model.joins = .init(screen: Screens.AD.name) } label: {
                         Label { Text("Add a device") } icon: {
                             // Once, right after the group was made (CR6).
                             Image(systemName: "plus").symbolEffect(.pulse, options: .repeating, isActive: model.highlightAdd)
@@ -174,11 +171,13 @@ struct MainView: View {
             // The UI tests keep the Dock icon (-WindowAtLaunch YES).
             if !UserDefaults.standard.bool(forKey: "WindowAtLaunch") { NSApp.setActivationPolicy(.accessory) }
         }
-        .sheet(isPresented: $model.addingShown) { JoiningSheet(adds: true).modifier(Themed()) }
-        .sheet(isPresented: Binding(get: { model.inviting }, set: { if !$0 { model.cancelInvite() } })) { InviteSheet().modifier(Themed()) }
+        .sheet(item: $model.joins) { JoiningSheet(opens: $0, screens: model.screens).modifier(Themed()) }
+        // The code of a new device that a link opened (MacModel.open).
+        .onChange(of: model.linked, initial: true) { _, linked in
+            guard let linked, linked.screen == Screens.AD.name else { return }
+            (model.linked, model.joins) = (nil, linked)
+        }
         .sheet(isPresented: $recovering) { MoveSheet(screens: model.screens).modifier(Themed()) }
-        .sheet(isPresented: $model.joiningShown) { JoiningSheet(adds: false).modifier(Themed()) }
-        .sheet(isPresented: $joiningByInvite) { JoinInviteSheet().modifier(Themed()) }
         .sheet(isPresented: $model.settingsShown) { SettingsView(maxHeight: windowHeight).environmentObject(model).modifier(Themed()) }
         // The recovery sheet goes only with the user's word that it is kept.
         .sheet(item: Binding(get: { model.newSheet }, set: { _ in })) { NewGroupSheet(sheet: $0) { await model.sheetKept($0) }.modifier(Themed()) }

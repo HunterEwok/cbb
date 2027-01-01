@@ -69,7 +69,7 @@ Each device has a role in the group:
 | Role | Which devices | What it does |
 |---|---|---|
 | **Main device** (called *root* in command-line tools) | The phone that creates the group, or a computer when you run [without the app](without-app.md) | Holds the group's main key, adds and removes devices, chooses admins, and sets group rules |
-| **Admin** | Another phone or a computer chosen by the main device | A computer starts adding a device with `cbb pair`: it takes the code of the new one, and you [confirm it on the main device](without-app.md#3-add-a-second-admin-and-keep-your-recovery-sheet-safe). Sends actions such as [remote paste](remote-paste.md). It removes, renames and invites nobody |
+| **Admin** | Another phone or a computer chosen by the main device | Starts adding a device: it takes the code of the new one, and you [confirm it on the main device](apps.md#add-a-device-on-an-admin). Sends actions such as [remote paste](remote-paste.md). It removes, renames and invites nobody |
 | **Member** | Every computer, phone, and small device (such as a router or Raspberry Pi; see [small devices](../../member/README.md)) | Syncs the clipboard |
 | **Rootless member** | A Linux computer installed without administrator rights (`sudo`) | Syncs like any member, but cannot be the main device or an admin ([rootless members](#rootless-members)) |
 

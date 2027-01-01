@@ -47,6 +47,10 @@ protocol GroupController: AnyObject {
     var keyLevel: String? { get }
     /// Sets the group's key level; only the root phone does.
     func setKeyLevel(_ level: String) async throws
+    /// Whether admins add devices without a question here; nil where this
+    /// phone is not the main device.
+    var adminsAlone: AdminsAlone? { get }
+    func setAdminsAlone(_ on: Bool) async throws
     /// How long a copy and a secret live, in milliseconds.
     var ttlMS: (copy: Int64, secret: Int64) { get }
     /// Sets either, nil keeping it; the root and the admin phones do.
@@ -105,9 +109,6 @@ protocol GroupController: AnyObject {
     func runAction(_ id: String, name: String) async throws
     /// Turns every quick action off on a device; only an admin phone does.
     func actionsOff(_ id: String) async throws
-    /// Joins a group from afar by a remote invitation the user accepted;
-    /// shown gets the fingerprint the inviting admin compares.
-    func joinByInvite(_ text: String, shown: @escaping @MainActor (String) -> Void) async throws
     /// The one button: swaps what the phone holds, board or the
     /// clipboard read, with the group's copy; secret sends a text as a
     /// secret (Send as a secret).
@@ -150,11 +151,6 @@ protocol GroupController: AnyObject {
     /// One pass of the background refresh begins (true) or ends: the
     /// member connects for it, and lets go again after.
     func backgroundPass(_ running: Bool)
-    /// Opens a remote invitation through the group's server, for a device
-    /// far away; ask asks the user about the device that uses it, ended gets
-    /// its name or why it ended without one.
-    func invite(lifetime: Int, ask: @escaping @MainActor (Asking) async -> Bool,
-                ended: @escaping @MainActor (Result<String, Error>) -> Void) async throws -> AppModel.Invitation
     /// Why the phone does not sync, the reason that stops the most first.
     func why() async -> [WhyReason]
     /// The member's notices about the group (docs/apps.md, "Notices"),
@@ -177,23 +173,22 @@ protocol GroupController: AnyObject {
     /// Seals the new group's recovery key on a YubiKey instead of the
     /// sheet; plugged tells when the key was found.
     func sealOnCard(pin: String, plugged: @escaping @MainActor () -> Void) async throws
-    /// Checks that text is a remote invitation of CBB; throws when it is
-    /// none.
-    func readInvite(_ text: String) throws
     /// The shared logic of the screens (docs/screens.md), on this group's
     /// engine.
     var logic: ScreenLogic { get }
-    /// Runs the work of a button on screen that the person confirms with Face
-    /// ID or the passcode; throws when they did not.
-    func confirming(_ screen: String, _ work: () async -> Void) async throws
+    /// Runs the work of a button of the screens that the person confirms with
+    /// Face ID or the passcode; throws when they did not.
+    func confirming(_ button: String, _ work: () async -> Void) async throws
     /// The group moved to this phone; with `restored` it was in none before.
     func moved(restored: Bool) async throws
     /// The person left the move, made or not.
     func moveLeft()
-    /// One call of the process of a device that joins (JoiningRun), and its
-    /// end: with `joins` this phone is in the group now.
+    /// This phone joined a group.
+    func joinedHere() throws
+    /// One call of the process that adds a device for the watch (JoiningRun),
+    /// and its end.
     func joining(_ op: ApiRequest.OneOf_Op) async throws -> ApiResponse.OneOf_Result?
-    func joiningEnded(joins: Bool) async throws
+    func joiningEnded()
 }
 
 extension GroupController {
@@ -210,12 +205,12 @@ extension GroupController {
     func newGroup() async throws -> RecoverySheet { throw PendingGroup.Failure.notReady }
     func sheetKept(_ kept: Bool) async throws {}
     func sealOnCard(pin: String, plugged: @escaping @MainActor () -> Void) async throws { throw PendingGroup.Failure.notReady }
-    func readInvite(_ text: String) throws { throw PendingGroup.Failure.notReady }
-    func confirming(_ screen: String, _ work: () async -> Void) async throws { await work() }
+    func confirming(_ button: String, _ work: () async -> Void) async throws { await work() }
     func moved(restored: Bool) async throws {}
     func moveLeft() {}
     func joining(_ op: ApiRequest.OneOf_Op) async throws -> ApiResponse.OneOf_Result? { throw PendingGroup.Failure.notReady }
-    func joiningEnded(joins: Bool) async throws {}
+    func joiningEnded() {}
+    func joinedHere() throws {}
     var notices: [Notice] { [] }
     func dismissNotice(_ id: String) async throws {}
     var rootChanged: AppModel.RootChange? { nil }
@@ -229,13 +224,14 @@ extension GroupController {
     var isRoot: Bool { false }
     var keyLevel: String? { nil }
     func setKeyLevel(_ level: String) async throws { throw LiveGroup.Failure.notRoot }
+    var adminsAlone: AdminsAlone? { nil }
+    func setAdminsAlone(_ on: Bool) async throws { throw LiveGroup.Failure.notRoot }
     var ttlMS: (copy: Int64, secret: Int64) { (Records.defaultTtlMS, Records.defaultSecretTtlMS) }
     func setTtl(ms: Int64?, secretMS: Int64?) async throws { throw LiveGroup.Failure.notAdmin }
     func opened(mayRead: Bool) async throws -> AppModel.SyncResult? { nil }
     func copyReceived(_ id: String) async throws -> AppModel.SyncResult? { nil }
     func addWatch(_ request: WatchState.KeyRequest) async throws -> WatchState.Admission { throw LiveGroup.Failure.notAdmin }
     var groupID: String? { hasGroup ? "67726f7570" : nil }
-    func joinByInvite(_ text: String, shown: @escaping @MainActor (String) -> Void) async throws { throw PendingGroup.Failure.notReady }
     func rename(_ id: String, to name: String) async throws {}
     func setMode(_ id: String, to mode: String) async throws {}
     func setSync(_ on: Bool, forMS: Int64) throws {}
@@ -254,10 +250,6 @@ extension GroupController {
     func setBackground(_ on: Bool) {}
     func backgroundPass(_ running: Bool) {}
     func waitConnected(timeoutMS: UInt32) async -> Bool { computers.contains { $0.online } }
-    func invite(lifetime: Int, ask: @escaping @MainActor (Asking) async -> Bool,
-                ended: @escaping @MainActor (Result<String, Error>) -> Void) async throws -> AppModel.Invitation {
-        throw LiveGroup.Failure.notConnected
-    }
     func why() async -> [WhyReason] { hasGroup ? [] : [WhyReason(code: "not_in_group", level: "stop")] }
 }
 
@@ -296,7 +288,7 @@ final class AppModel: ObservableObject {
         return AppModel(group: LiveGroup(), notifies: true)
     }()
 
-    enum Phase: Equatable { case start, joining, home }
+    enum Phase: Equatable { case start, home }
 
     /// A device of the group: a computer, or this phone.
     struct Computer: Identifiable, Equatable {
@@ -492,22 +484,12 @@ final class AppModel: ObservableObject {
     /// broke"); in debug mode a break shows whole in `message` instead.
     @Published private(set) var bug: BugReports.Offer?
     @Published private(set) var busy = false
-    /// A remote invitation the user scanned, opened or pasted, which waits
-    /// to be accepted or declined (docs/apps.md, Start).
-    struct PendingInvite: Equatable, Identifiable {
-        let text: String
-        var id: String { text }
-    }
-    @Published var pendingInvite: PendingInvite?
-    /// The invitation the join screen joins by, once accepted.
-    @Published private(set) var joiningInvite: PendingInvite?
-    /// The fingerprint this phone shows while it joins by an invitation.
-    @Published private(set) var inviteFingerprint: String?
     @Published private(set) var isAdmin = true
     /// Whether this phone holds the group's root.
     @Published private(set) var isRoot = false
     /// The group's key level on the root phone; nil elsewhere.
     @Published private(set) var keyLevel: String?
+    @Published private(set) var adminsAlone: AdminsAlone?
     /// The member's notices about the group, newest first.
     @Published private(set) var notices: [Notice] = []
     /// A change of the group's root the person has not seen yet.
@@ -534,36 +516,6 @@ final class AppModel: ObservableObject {
 
     @Published private(set) var away: Away?
 
-    /// An open remote invitation: its text, when it expires, and how to
-    /// cancel it.
-    struct Invitation {
-        var text: String
-        var expires: Date
-        /// The text holds the secret path of the group's own server too.
-        var ownServer: Bool
-        var cancel: () -> Void
-    }
-
-    /// A remote invitation as Settings shows it: when it expires, the file
-    /// to share, and the device waiting for the user's answer.
-    struct Invite {
-        /// The invitation's text, for its QR code.
-        var text: String
-        var expires: Date
-        var file: URL
-        var ownServer: Bool
-        var request: Asking?
-    }
-
-    @Published private(set) var invite: Invite?
-    /// How the last invitation ended, or why it did not open.
-    @Published private(set) var inviteNote: String?
-    private var invitation: Invitation?
-    private var answer: CheckedContinuation<Bool, Never>?
-    /// How long an invitation from the phone is valid: an hour, as cbb
-    /// invite's default.
-    static let inviteLifetime = 3600
-
     let group: GroupController
     /// The screens of the shared logic (docs/screens.md).
     let screens: ScreenStore
@@ -578,7 +530,7 @@ final class AppModel: ObservableObject {
     init(group: GroupController? = nil, defaults: UserDefaults = .standard, notifies: Bool = false) {
         let group = group ?? PendingGroup()
         self.group = group
-        screens = ScreenStore(group.logic) { [weak group] screen, work in try await group?.confirming(screen, work) }
+        screens = ScreenStore(group.logic) { [weak group] button, work in try await group?.confirming(button, work) }
         self.defaults = defaults
         self.notifies = notifies
         phase = group.hasGroup ? .home : .start
@@ -706,190 +658,125 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// Opens the screen that joins a group, always as a member.
-    func startJoining() {
-        message = nil
-        joiningInvite = nil
-        phase = .joining
-    }
-
-    /// Reads a remote invitation the user scanned, opened or pasted, for
-    /// the screen that accepts or declines it; false with a message when it
-    /// is none or the phone is in a group already. Any device joins by an
-    /// invitation. It carries no expiry: the group refuses one whose time is over.
-    func readInvitation(_ text: String) -> Bool {
-        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard phase == .start else {
-            message = String(localized: "This phone is in a group already. Leave it first to join another.", bundle: .app)
-            return false
-        }
-        do {
-            try group.readInvite(text)
-            message = nil
-            pendingInvite = PendingInvite(text: text)
-            return true
-        } catch let f as Engine.Failure where f.code == "join/not_invite" {
-            let summary = String(localized: "This is not a CBB invitation.", bundle: .app)
-            message = Self.showsErrorDetails ? summary + "\n\n" + f.message : summary
-            return false
-        } catch {
-            message = Self.describe(error)
-            return false
-        }
-    }
-
-    /// The user declined the invitation: nothing is sent.
-    func declineInvitation() { pendingInvite = nil }
-
-    /// The user accepted the invitation: the join screen joins by it.
-    func acceptInvitation() {
-        guard let p = pendingInvite else { return }
-        pendingInvite = nil
-        message = nil
-        joiningInvite = p
-        phase = .joining
-    }
-
-    /// Joins by the accepted invitation: shows the fingerprint for the
-    /// inviting admin to compare, then goes Home once admitted. The join
-    /// screen runs it as its task, so leaving the screen cancels it.
-    func joinByInvite() async {
-        guard let p = joiningInvite else { return }
-        do {
-            try await group.joinByInvite(p.text) { [weak self] fp in self?.inviteFingerprint = fp }
-            computers = group.computers
-            devices = group.devices
-            isAdmin = group.isAdmin
-            joiningInvite = nil
-            phase = .home
-            message = String(localized: "This phone is in the group. Over the internet it syncs through the group's server.", bundle: .app)
-        } catch is CancellationError {
-        } catch {
-            message = Self.describe(error)
-        }
-        inviteFingerprint = nil
-    }
-
-    // MARK: A device that joins
-
     /// The recovery sheet of the group of 0.6 this phone just made, shown
     /// once until the person says it is kept.
     @Published var newSheet: RecoverySheet?
     /// The group was just made here: "+" is highlighted until its first
     /// press or until the app closes, and never again (CR6).
     @Published var highlightAdd = false
-    /// How far a device that joins is, on this phone or through it, and the
-    /// line that says what went wrong; joiningRun follows it.
+
+    // MARK: A device that joins (docs/scenario.md, AD, IN, JN and JI)
+
+    /// The one that is open. Start and Home show it as a sheet.
+    @Published var joins: Joins? {
+        didSet { if joins?.screen == Screens.AD.name || joins?.screen == Screens.IN.name { highlightAdd = false } }
+    }
+    /// The one that a link opens; Start shows its notice first.
+    @Published var linked: Joins?
+    /// The files that wait here (Files.id) whose notification was pressed.
+    @Published var pressedFiles: Data?
+
+    /// Opens the screen in the shared logic. A phone without a group that adds
+    /// a device makes the group first, and its recovery sheet shows over the
+    /// screen. False when the group was not made.
+    func openJoining(_ it: Joins) async -> Bool {
+        message = nil
+        if it.screen == Screens.AD.name, !group.hasGroup {
+            do { try await makeGroup() } catch {
+                if !(error is CancellationError) { message = Self.describe(error) }
+                return false
+            }
+        }
+        var open = Cbb_Api_V1_ScreenOpen()
+        (open.screen, open.request) = (it.screen, it.request)
+        open.camera = QRScanner.available ? .first : .unspecified
+        await screens.open(open)
+        await giveCode(of: it)
+        return true
+    }
+
+    /// Hands the code of a link to the open screen.
+    func giveCode(of it: Joins) async {
+        if let code = it.code { await screens.press(it.codeButton, on: it.screen, with: .code(code)) }
+    }
+
+    /// The device is in the group: this phone, or one that it let in.
+    private func joiningDone(_ screen: SharedScreen) async {
+        let name = screen.joining.name
+        let here = screen.name == Screens.JN.name || screen.name == Screens.JI.name
+        var failed: String?
+        if here {
+            do { try group.joinedHere() } catch { failed = Self.describe(error) }
+        }
+        await refresh()
+        joins = nil
+        if here { phase = .home }
+        message = switch screen.name {
+        case _ where failed != nil: failed
+        case Screens.AD.name where !name.isEmpty: String(localized: "\(name) joined the group.", bundle: .app)
+        case Screens.JI.name: String(localized: "This phone is in the group. Over the internet it syncs through the group's server.", bundle: .app)
+        case Screens.JN.name: nil
+        default: String(localized: "The device joined the group; it appears in the list once it connects.", bundle: .app)
+        }
+    }
+
+    /// The person left the screen. A phone that made its group for a new
+    /// device goes Home now.
+    func joiningLeft(_ screen: String) {
+        Task {
+            await screens.close(screen)
+            if group.hasGroup, phase == .start, over == nil { phase = .home }
+        }
+    }
+
+    /// A cbb:// link the system opened in the app (docs/apps.md, "Links").
+    func open(_ url: URL) {
+        let text = url.absoluteString.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let screen = JoiningLink.screen(text) else {
+            log.notice("a link this app does not open: \(url.scheme ?? "", privacy: .public)")
+            return
+        }
+        if screen == Screens.AD.name {
+            guard !group.hasGroup || group.isAdmin else {
+                message = String(localized: "Add the device on the group's main device.", bundle: .app)
+                return
+            }
+        } else if phase != .start {
+            message = String(localized: "This phone is in a group already. Leave it first to join another.", bundle: .app)
+            return
+        }
+        linked = Joins(screen: screen, code: text)
+    }
+
+    // MARK: A device that the watch adds
+
+    /// How far it is; joiningRun follows it.
     @Published private(set) var joining = Joining()
-    @Published private(set) var joiningWhy: String?
     private(set) var joiningRun: JoiningRun?
 
-    /// Adds a device to the group of this phone, or joins one, as `kind`
-    /// says; `seen` gets each step. The screen runs it as its task, so leaving
-    /// it leaves the joining. True once the device is in the group.
-    ///
-    /// Adding one on a phone without a group makes the group first; its
-    /// recovery sheet shows over the screen. Such a phone goes Home only once
-    /// the joining ends: Start shows the screen.
-    func join(_ kind: Cbb_Api_V1_ProcessOpen.OneOf_Kind, seen: (@MainActor (Joining) -> Void)? = nil) async -> Bool {
-        // The screen before this one still closes its process.
+    /// Adds a device to the group of this phone for its watch
+    /// (WatchLink.openWindow), which gets each step. True once the device is
+    /// in the group.
+    func addForWatch(seen: @escaping @MainActor (Joining) -> Void) async -> Bool {
+        // The one before this still closes its process.
         while joiningRun != nil {
             if Task.isCancelled { return false }
             try? await Task.sleep(for: .milliseconds(50))
         }
         message = nil
-        let adds = if case .addDevice = kind { true } else { false }
-        let run = JoiningRun(ask: { [group] in try await group.joining($0) }, changed: { [weak self] j in
-            self?.show(j)
-            seen?(j)
+        let run = JoiningRun(ask: { [group] in try await group.joining($0) }, changed: { [weak self] in
+            self?.joining = $0
+            seen($0)
         })
-        joiningRun = run
-        show(Joining())
-        var made = false
+        (joiningRun, joining) = (run, Joining())
         defer {
             joiningRun = nil
-            if made, phase == .start { phase = .home }
+            group.joiningEnded()
         }
-        do {
-            if adds, !group.hasGroup {
-                try await makeGroup()
-                made = true
-            }
-            let ok = await run.run(kind)
-            try await group.joiningEnded(joins: ok && !adds)
-            guard ok, case let .done(name) = joining.step else {
-                if !adds { await refresh() }
-                return false
-            }
-            await refresh()
-            if adds {
-                message = String(localized: "\(name) joined the group.", bundle: .app)
-            } else {
-                // A member: the root makes it an admin later.
-                isAdmin = group.isAdmin
-                phase = .home
-            }
-            return true
-        } catch {
-            if !(error is CancellationError) {
-                var j = Joining()
-                (j.step, j.why) = (.over, error)
-                show(j)
-                seen?(j)
-            }
-            return false
-        }
-    }
-
-    private func show(_ j: Joining) {
-        joining = j
-        // describe writes each one to the log.
-        joiningWhy = j.why.map { Self.describe($0) }
-    }
-
-    /// A code this phone scanned that is of no use here.
-    func passed(_ error: Error) -> String { Self.describe(error) }
-
-    /// The code of a device that joins that a link opened (open), for Add a
-    /// device, and the code of a group's main device, for the join screen.
-    @Published var linkedJoiner: String?
-    @Published var linkedMain: String?
-    /// The files that wait here (Files.id) whose notification was pressed.
-    @Published var pressedFiles: Data?
-
-    /// A cbb:// link the system opened in the app (docs/apps.md, "Links"):
-    /// an invitation goes to the screen that accepts it, the code of a
-    /// group's main device to the join screen, that of a joining one to Add
-    /// a device.
-    func open(_ url: URL) {
-        let text = url.absoluteString.trimmingCharacters(in: .whitespacesAndNewlines)
-        if text.lowercased().hasPrefix("cbb://join#") {
-            _ = readInvitation(text)
-            return
-        }
-        switch Joining.code(text) {
-        case let .pair(code)?:
-            guard phase == .start else {
-                message = String(localized: "This phone is in a group already. Leave it first to join another.", bundle: .app)
-                return
-            }
-            linkedMain = code
-        case let .joiner(code)?:
-            guard !group.hasGroup || group.isRoot else {
-                message = String(localized: "Add the device on the group's main device.", bundle: .app)
-                return
-            }
-            linkedJoiner = code
-        default: break
-        }
-    }
-
-    /// Leaves the join screen without joining.
-    func cancelJoin() {
-        joiningInvite = nil
-        inviteFingerprint = nil
-        message = nil
-        phase = .start
+        guard await run.run(), case let .done(name) = joining.step else { return false }
+        await refresh()
+        message = String(localized: "\(name) joined the group.", bundle: .app)
+        return true
     }
 
     /// The one big button: the paste button hands over board; a button
@@ -1138,6 +1025,7 @@ final class AppModel: ObservableObject {
         keep(\.notices, group.notices)
         keep(\.rootChanged, group.rootChanged)
         keep(\.keyLevel, group.keyLevel)
+        keep(\.adminsAlone, group.adminsAlone)
         let ttl = group.ttlMS
         keep(\.ttlMS, ttl.0)
         keep(\.secretTtlMS, ttl.1)
@@ -1173,68 +1061,6 @@ final class AppModel: ObservableObject {
         keep(\.away, Away(on: a.on, status: a.status, error: failing.map {
             Self.describe($0, summary: String(localized: "The server does not answer.", bundle: .app), log: false)
         }))
-    }
-
-    /// Opens a remote invitation for a device far away (docs/protocol.md,
-    /// section 12), valid for an hour: Settings shares its file, and asks
-    /// the user about the device that uses it.
-    func openInvite() async {
-        guard invite == nil else { return }
-        do {
-            let inv = try await group.invite(lifetime: Self.inviteLifetime, ask: { [weak self] req in
-                await self?.ask(req) ?? false
-            }, ended: { [weak self] r in self?.inviteEnded(r) })
-            let file = try Self.inviteFile(inv.text)
-            (invitation, invite, inviteNote) = (inv, Invite(text: inv.text, expires: inv.expires, file: file, ownServer: inv.ownServer), nil)
-        } catch {
-            inviteNote = Self.describe(error)
-        }
-    }
-
-    /// The invitation as a file of one line, cbb.cbbinvite, as
-    /// cbb pair -invite reads it; it goes when the invitation ends.
-    private static func inviteFile(_ text: String) throws -> URL {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("invites", isDirectory: true)
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let url = dir.appendingPathComponent("cbb.cbbinvite")
-        try Data((text + "\n").utf8).write(to: url, options: [.atomic, .completeFileProtection])
-        return url
-    }
-
-    /// Asks the user about a device that used the invitation, until they
-    /// answer or the invitation ends.
-    private func ask(_ req: Asking) async -> Bool {
-        answer?.resume(returning: false)
-        invite?.request = req
-        let yes = await withTaskCancellationHandler {
-            await withCheckedContinuation { answer = $0 }
-        } onCancel: {
-            Task { @MainActor [weak self] in self?.answer(false) }
-        }
-        invite?.request = nil
-        return yes
-    }
-
-    /// The user's answer about the device that used the invitation.
-    func answer(_ yes: Bool) {
-        answer?.resume(returning: yes)
-        answer = nil
-    }
-
-    /// Cancels the open invitation.
-    func cancelInvite() { invitation?.cancel() }
-
-    private func inviteEnded(_ r: Result<String, Error>) {
-        if let f = invite?.file { try? FileManager.default.removeItem(at: f) }
-        answer(false)
-        (invite, invitation) = (nil, nil)
-        switch r {
-        case .success:
-            inviteNote = String(localized: "The device joined the group; it appears in the list once it connects.", bundle: .app)
-            Task { await refresh() }
-        case .failure(let e):
-            inviteNote = Self.describe(e)
-        }
     }
 
     /// Turns sync over the internet on or off.
@@ -1448,10 +1274,12 @@ final class AppModel: ObservableObject {
 
     /// A screen of the shared logic changed.
     private func changed(_ screen: SharedScreen) {
-        guard screen.name == Screens.MV.name, screen.move.step == .done else { return }
-        Task {
-            do { try await group.moved(restored: screen.move.restores) } catch { message = Self.describe(error) }
+        if screen.name == Screens.MV.name, screen.move.step == .done {
+            Task {
+                do { try await group.moved(restored: screen.move.restores) } catch { message = Self.describe(error) }
+            }
         }
+        if screen.joining.step == .done { Task { await joiningDone(screen) } }
     }
 
     /// Takes an admin's rights back; the device stays in the group.
@@ -1753,6 +1581,17 @@ final class AppModel: ObservableObject {
         keyLevel = group.keyLevel
     }
 
+    /// Lets the devices that admins bring in without the question here, or not.
+    func setAdminsAlone(_ on: Bool) async {
+        do {
+            try await group.setAdminsAlone(on)
+            message = String(localized: "Saved. Every device of the group follows it.", bundle: .app)
+        } catch {
+            message = Self.describe(error)
+        }
+        adminsAlone = group.adminsAlone
+    }
+
     /// Makes a computer an admin.
     func makeAdmin(_ id: String) async {
         guard !waiting.contains(id) else { return }
@@ -1963,6 +1802,9 @@ final class AppModel: ObservableObject {
             default: break
             }
         }
+        if (error as? LAError)?.code == .passcodeNotSet {
+            return String(localized: "Turn on the passcode on this device first: CBB asks for it to confirm this.", bundle: .app)
+        }
         if (error as? LAError)?.code == .userCancel {
             return String(localized: "You did not confirm it, so nothing changed.", bundle: .app)
         }
@@ -1993,7 +1835,7 @@ final class AppModel: ObservableObject {
         }
         if let f = error as? Engine.Failure {
             if let text = moveText(f, .app) { return text }
-            if f.code == "join/not_invite" { return String(localized: "This is not a CBB invitation.", bundle: .app) }
+            if let text = joiningText(f, .app) { return text }
             if f.code == "rights/not_root" { return String(localized: "Only the group's main device can do this.", bundle: .app) }
             if f.code == "rights/admins" { return String(localized: "The group has 16 admins, and it can have no more.", bundle: .app) }
             if f.code.hasPrefix("rights/") { return String(localized: "Only the main device or an admin can do this.", bundle: .app) }
@@ -2019,34 +1861,6 @@ final class AppModel: ObservableObject {
             case "records/key_lost": return String(localized: "This device's security chip does not have the key to its group.", bundle: .app)
             case "records/damaged", "bus/broken_record": return String(localized: "The saved group of this device is damaged. Leave the group here, then join again.", bundle: .app)
             case "records/full": return String(localized: "This device's storage is full. Free up some space, then try again. If that does not help, restart this device.", bundle: .app)
-            case "join/not_code": return String(localized: "This is not a code of CBB.", bundle: .app)
-            case "join/newer": return String(localized: "This code is of a newer version of CBB. Update CBB on this device.", bundle: .app)
-            case "join/digits": return String(localized: "These are not the digits of a new device. Type all that it shows.", bundle: .app)
-            case "join/own_code": return String(localized: "This is the code of a new device. Scan it with a device that is in the group.", bundle: .app)
-            case "join/group_code": return String(localized: "This is the code of a group. Scan it with the new device.", bundle: .app)
-            case "join/digits_wrong": return String(localized: "Other digits were typed on the main device. Show new digits here.", bundle: .app)
-            case "join/digits_late": return String(localized: "These digits are over. Show new digits here.", bundle: .app)
-            case "join/digits_tried": return String(localized: "Wrong digits were typed too often. Show new digits here.", bundle: .app)
-            case "join/wrong_digits": return String(localized: "These are not the digits of the new device. Show new digits on it, and type them here.", bundle: .app)
-            case "join/refused": return String(localized: "The person at the main device did not let this device in.", bundle: .app)
-            case "join/invite_over": return String(localized: "This invitation is no longer valid. Ask for a new one.", bundle: .app)
-            case "join/invite_late": return String(localized: "The time of this invitation is over. Ask for a new one.", bundle: .app)
-            case "join/invite_used": return String(localized: "Another device used this invitation first. Tell the person who invited you, and ask for a new one.", bundle: .app)
-            case "join/invite_refused": return String(localized: "The device was not let in, and the invitation is no longer valid. Make a new one.", bundle: .app)
-            case "join/invite_ended": return String(localized: "The invitation is no longer valid: this device uses another server now, or none. Make a new one.", bundle: .app)
-            case "away/off": return String(localized: "Sync over the internet is off on this device. Turn it on to invite from another network.", bundle: .app)
-            case "away/not_yet": return String(localized: "This device has not reached the group's server yet. Try again in a moment.", bundle: .app)
-            case "server/another": return String(localized: "Another server answered in place of the group's. Try again from another network.", bundle: .app)
-            case "server/old_http": return String(localized: "The server does not support HTTP/2. If it is your own, turn on HTTP/2 in the web server in front of it.", bundle: .app)
-            case "server/full", "share/full", "mailbox/full", "mailbox/busy": return String(localized: "The group's server has no room now. Try again later.", bundle: .app)
-            case let c where c.hasPrefix("server/"): return String(localized: "The group's server did not answer. Check that this device is online, then try again.", bundle: .app)
-            case "join/lost": return String(localized: "The main device is out of reach. Add this device once more.", bundle: .app)
-            case "join/no_answer": return String(localized: "The main device did not answer. Show a new code on it, then try again.", bundle: .app)
-            case "join/late": return String(localized: "No device joined in time. Add the device again.", bundle: .app)
-            case "join/tried": return String(localized: "The code was wrong too often. Add the device again.", bundle: .app)
-            case "join/not_saved": return String(localized: "This device could not save the request of the new one. Check its disk, then add the device again.", bundle: .app)
-            case "join/unfinished": return String(localized: "The device is in the group, but it did not get all it needs. Remove it, and add it again.", bundle: .app)
-            case "join/no_network": return String(localized: "This device is on no local network where others reach it. Connect it to the network of the other device.", bundle: .app)
             case "process/unknown", "process/closed": return String(localized: "This was not finished. Start it again.", bundle: .app)
             case "records/key", "owner/chip": return String(localized: "This phone's security chip did not answer. Try again.", bundle: .app)
             case "admins/chip_key": return String(localized: "The owner key is in the security chip of this device, so you confirm each device yourself.", bundle: .app)

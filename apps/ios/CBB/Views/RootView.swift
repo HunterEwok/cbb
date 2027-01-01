@@ -70,7 +70,6 @@ struct RootView: View {
     @ViewBuilder private var screen: some View {
         switch model.phase {
         case .start: StartView()
-        case .joining: JoinView()
         case .home: HomeView()
         }
     }

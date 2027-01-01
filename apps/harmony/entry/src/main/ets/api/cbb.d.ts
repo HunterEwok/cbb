@@ -4595,15 +4595,30 @@ export namespace cbb {
 
             interface IScreenOpen {
                 screen?: (string|null);
+                camera?: (cbb.api.v1.ScreenOpen.Camera|null);
+                name?: (string|null);
+                request?: (string|null);
             }
 
             class ScreenOpen implements IScreenOpen {
                 constructor(properties?: cbb.api.v1.IScreenOpen);
                 public screen: string;
+                public camera: cbb.api.v1.ScreenOpen.Camera;
+                public name: string;
+                public request: string;
                 public static create(properties?: cbb.api.v1.IScreenOpen): cbb.api.v1.ScreenOpen;
                 public static encode(message: cbb.api.v1.IScreenOpen, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ScreenOpen;
                 public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            namespace ScreenOpen {
+
+                enum Camera {
+                    CAMERA_UNSPECIFIED = 0,
+                    THERE = 1,
+                    FIRST = 2
+                }
             }
 
             interface IScreenPress {
@@ -4613,6 +4628,7 @@ export namespace cbb {
                 sheet?: (cbb.api.v1.ProcessAnswer.ISheet|null);
                 card?: (cbb.api.v1.ProcessAnswer.ICard|null);
                 device?: (cbb.api.v1.ScreenPress.IDeviceChoice|null);
+                code?: (string|null);
             }
 
             class ScreenPress implements IScreenPress {
@@ -4623,7 +4639,8 @@ export namespace cbb {
                 public sheet?: (cbb.api.v1.ProcessAnswer.ISheet|null);
                 public card?: (cbb.api.v1.ProcessAnswer.ICard|null);
                 public device?: (cbb.api.v1.ScreenPress.IDeviceChoice|null);
-                public with_?: ("sheet"|"card"|"device");
+                public code?: (string|null);
+                public with_?: ("sheet"|"card"|"device"|"code");
                 public static create(properties?: cbb.api.v1.IScreenPress): cbb.api.v1.ScreenPress;
                 public static encode(message: cbb.api.v1.IScreenPress, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ScreenPress;
@@ -4684,7 +4701,9 @@ export namespace cbb {
                 buttons?: (cbb.api.v1.Screen.IButton[]|null);
                 problem?: (cbb.api.v1.IError|null);
                 wait?: (cbb.api.v1.Screen.IWait|null);
+                now?: (string|null);
                 move?: (cbb.api.v1.IMoveScreen|null);
+                joining?: (cbb.api.v1.IJoiningScreen|null);
             }
 
             class Screen implements IScreen {
@@ -4694,8 +4713,10 @@ export namespace cbb {
                 public buttons: cbb.api.v1.Screen.IButton[];
                 public problem?: (cbb.api.v1.IError|null);
                 public wait?: (cbb.api.v1.Screen.IWait|null);
+                public now: string;
                 public move?: (cbb.api.v1.IMoveScreen|null);
-                public content?: "move";
+                public joining?: (cbb.api.v1.IJoiningScreen|null);
+                public content?: ("move"|"joining");
                 public static create(properties?: cbb.api.v1.IScreen): cbb.api.v1.Screen;
                 public static encode(message: cbb.api.v1.IScreen, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.Screen;
@@ -4742,7 +4763,13 @@ export namespace cbb {
                         COPY = 2,
                         CARD = 3,
                         MOVE = 4,
-                        ENGINE = 5
+                        ENGINE = 5,
+                        LOOKS = 6,
+                        ADDS = 7,
+                        SERVER = 8,
+                        MAIN_AWAY = 9,
+                        MAIN_LOOKS = 10,
+                        MAIN_ASKS = 11
                     }
                 }
             }
@@ -4807,6 +4834,54 @@ export namespace cbb {
                     public static encode(message: cbb.api.v1.MoveScreen.IRow, writer?: $protobuf.Writer): $protobuf.Writer;
                     public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.MoveScreen.Row;
                     public static getTypeUrl(typeUrlPrefix?: string): string;
+                }
+            }
+
+            interface IJoiningScreen {
+                step?: (cbb.api.v1.JoiningScreen.Step|null);
+                camera?: (boolean|null);
+                admin?: (boolean|null);
+                main?: (string|null);
+                name?: (string|null);
+                code?: (cbb.api.v1.ProcessState.IShowCode|null);
+                asks?: (cbb.api.v1.ProcessState.IConfirm|null);
+                fingerprint?: (string|null);
+                secretPath?: (boolean|null);
+                strange?: (boolean|null);
+            }
+
+            class JoiningScreen implements IJoiningScreen {
+                constructor(properties?: cbb.api.v1.IJoiningScreen);
+                public step: cbb.api.v1.JoiningScreen.Step;
+                public camera: boolean;
+                public admin: boolean;
+                public main: string;
+                public name: string;
+                public code?: (cbb.api.v1.ProcessState.IShowCode|null);
+                public asks?: (cbb.api.v1.ProcessState.IConfirm|null);
+                public fingerprint: string;
+                public secretPath: boolean;
+                public strange: boolean;
+                public static create(properties?: cbb.api.v1.IJoiningScreen): cbb.api.v1.JoiningScreen;
+                public static encode(message: cbb.api.v1.IJoiningScreen, writer?: $protobuf.Writer): $protobuf.Writer;
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.JoiningScreen;
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            namespace JoiningScreen {
+
+                enum Step {
+                    STEP_UNSPECIFIED = 0,
+                    WAITS = 1,
+                    TAKE = 2,
+                    SHOW = 3,
+                    INVITATION = 4,
+                    SEND = 5,
+                    ASKS = 6,
+                    FINGERPRINT = 7,
+                    DONE = 8,
+                    OVER = 9,
+                    CLOSED = 10
                 }
             }
         }

@@ -17,10 +17,10 @@ use cbb_api::v1::process_state::{Preview, ShowRecovery, State};
 use cbb_api::v1::response::Result as R;
 use cbb_api::v1::screen::{self, Button, Content, wait::What};
 use cbb_api::v1::screen_press::With;
-use cbb_api::v1::{self as api, error, request::Op};
+use cbb_api::v1::{self as api, request::Op};
 
 use crate::names::{self, mv as name};
-use crate::{Asks as AsksOf, Known, wipe};
+use crate::{Asks as AsksOf, Known, close, problem, wipe};
 
 /// The code of the engine for a device without hardware for the keys.
 const KEYS_IN_FILE: &str = "group/keys_in_file";
@@ -79,12 +79,8 @@ pub struct Move {
     drawn: Option<api::Screen>,
 }
 
-pub fn close(process: String) -> Op {
-    Op::ProcessClose(api::ProcessClose { process })
-}
-
 impl Move {
-    pub fn open(known: Known) -> (Move, Asks) {
+    pub fn open(known: &Known) -> (Move, Asks) {
         let mut mv = Move {
             restores: !known.in_group,
             in_file: false,
@@ -203,7 +199,7 @@ impl Move {
         if self.asked.is_some() { Vec::new() } else { self.leave_out() }
     }
 
-    pub fn answer(&mut self, ask: Ask, result: Option<R>, known: Known) -> Asks {
+    pub fn answer(&mut self, ask: Ask, result: Option<R>, known: &Known) -> Asks {
         self.asked = None;
         let result = match result {
             Some(R::Error(e)) => Err(e),
@@ -240,7 +236,7 @@ impl Move {
     }
 
     /// The engine has no such process any more, as after a restart.
-    fn lost(&mut self, known: Known) -> Asks {
+    fn lost(&mut self, known: &Known) -> Asks {
         // The answer before may have said why.
         self.problem = self.trouble.take().filter(|e| e.code != UNKNOWN);
         if self.moving && known.main {
@@ -394,6 +390,7 @@ impl Move {
             buttons: self.buttons(),
             problem: self.problem.clone(),
             wait: self.waits.map(|w| screen::Wait { what: w as i32 }),
+            now: String::new(),
             content: Some(Content::Move(content)),
         };
         if self.key.is_none() && self.drawn.as_ref() == Some(&screen) {
@@ -413,9 +410,4 @@ impl Move {
 /// saw.
 fn changed(was: &Preview, now: &Preview) -> bool {
     was.rows != now.rows
-}
-
-fn problem(code: &str, message: &str) -> api::Error {
-    let kind = if code == "engine/bug" { error::Kind::Bug } else { error::Kind::Refused };
-    api::Error { code: code.into(), kind: kind as i32, message: message.into(), details: String::new() }
 }
