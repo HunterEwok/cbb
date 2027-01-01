@@ -114,21 +114,20 @@ final class AppModelTests: XCTestCase {
         let text = { AppModel.describe(Engine.Failure(code: $0, kind: .failed, message: "no"), details: false, log: false) }
         for code in ["not_code", "newer", "digits", "own_code", "group_code", "digits_wrong", "digits_late", "digits_tried", "wrong_digits",
                      "refused", "lost", "late", "tried", "not_saved", "unfinished", "no_network", "main_away", "main_late", "file", "not_invite",
-                     "interrupted", "carrying", "request_over"] {
+                     "interrupted", "carrying", "request_over", "watch", "watch_main"] {
             XCTAssertNotEqual(text("join/" + code), text("join/other"), code)
         }
     }
 
-    /// A watch's code: its name and nonce read back as written, and a text
-    /// with a short, long or non-hex nonce is no watch's code.
+    /// A watch's code as its engine gives it, without what a copied text
+    /// has around it, and the eight digits that name it; another device's
+    /// code is no watch's.
     func testWatchJoinCode() {
-        let nonce = String(repeating: "0f", count: 16)
-        let code = WatchState.JoinCode(name: "Ewok's Watch & co", nonce: nonce)
-        XCTAssertTrue(code.text.hasPrefix(WatchState.JoinCode.prefix))
-        XCTAssertEqual(WatchState.JoinCode(code.text), code)
-        XCTAssertEqual(WatchState.JoinCode(" cbb://watch?c=\(nonce.uppercased())\n"), WatchState.JoinCode(name: "", nonce: nonce))
-        for text in ["", "cbb://watch?n=x", "cbb://watch?c=0f", "cbb://watch?c=\(nonce)0f", "cbb://watch?c=\(String(repeating: "zz", count: 16))",
-                     "cbb://joiner?c=\(nonce)"] {
+        let code = WatchState.JoinCode("cbb://watch?aB3_")
+        XCTAssertEqual(WatchState.JoinCode(" cbb://watch?aB3_\n"), code)
+        XCTAssertEqual(code?.digits, "49082273")
+        XCTAssertNotEqual(WatchState.JoinCode("cbb://watch?aB3-")?.digits, code?.digits)
+        for text in ["", "cbb://watch?", "cbb://joiner?aB3_", "cbb://watch/aB3_", "12345678"] {
             XCTAssertNil(WatchState.JoinCode(text), text)
         }
     }
@@ -138,8 +137,8 @@ final class AppModelTests: XCTestCase {
     func testLinksOpen() {
         let g = FakeGroup()
         let m = AppModel(group: g, defaults: freshDefaults())
-        let code = "cbb://joiner?aB3_", invitation = "cbb://join#aB3_"
-        for (link, screen) in [(qr, Screens.JN.name), (code, Screens.AD.name), (invitation, Screens.JI.name)] {
+        let code = "cbb://joiner?aB3_", watch = "cbb://watch?aB3_", invitation = "cbb://join#aB3_"
+        for (link, screen) in [(qr, Screens.JN.name), (code, Screens.AD.name), (watch, Screens.AD.name), (invitation, Screens.JI.name)] {
             m.open(URL(string: link)!)
             XCTAssertEqual(m.linked, Joins(screen: screen, code: link))
             m.linked = nil

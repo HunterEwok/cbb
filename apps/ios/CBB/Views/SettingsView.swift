@@ -362,10 +362,8 @@ struct SwatchGrid: Layout {
 }
 
 extension SettingsView {
-    /// The root or an admin phone adds its paired watch to the group, with a key in the
-    /// watch's Secure Enclave (docs/protocol.md, section 10), and the watch approves
-    /// this iPhone's actions from then on; the watch's card makes it an admin, as any
-    /// device's.
+    /// The paired watch: the main device lets it into the group as any other
+    /// device, and its card makes it an admin.
     @ViewBuilder var watchSection: some View {
         let watches = model.devices.filter { $0.role == "watch" }
         Section {
@@ -379,19 +377,15 @@ extension SettingsView {
             }
             if model.isAdmin, watches.isEmpty {
                 Button { Task { await model.addWatch() } } label: { Text("Add Apple Watch") }
+                    .disabled(model.watchWaiting)
+                if model.watchWaiting { waitsForWatch }
             }
             if model.isAdmin, model.group.keyHasPassword {
                 Toggle(isOn: Binding(get: { model.group.watchActsNear }, set: { on in Task { await model.watchApproves(on) } })) {
                     Text("Approve with Apple Watch")
                 }
                 .disabled(model.watchWaiting)
-                if model.watchWaiting {
-                    HStack(spacing: Tokens.spacingSmall) {
-                        ProgressView()
-                        Text("Waiting for the watch…").foregroundStyle(palette.textDim)
-                    }
-                    .accessibilityElement(children: .combine)
-                }
+                if model.watchWaiting, !watches.isEmpty { waitsForWatch }
             }
             if let note = model.watchNote, !model.watchWaiting {
                 Text(verbatim: note).font(.footnote).foregroundStyle(palette.textDim).textSelection(.enabled)
@@ -408,6 +402,14 @@ extension SettingsView {
             }
         }
         .listRowBackground(palette.surface)
+    }
+
+    private var waitsForWatch: some View {
+        HStack(spacing: Tokens.spacingSmall) {
+            ProgressView()
+            Text("Waiting for the watch…").foregroundStyle(palette.textDim)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 

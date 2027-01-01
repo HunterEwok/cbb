@@ -1703,52 +1703,6 @@
         }
       }
     },
-    "A sealed notice goes through Apple's push service; only this device opens it, and neither Apple nor CBB's service sees your copies. They learn this device's push token, the address of the device that sends it and when.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يمر إشعار مختوم عبر خدمة الإشعارات من Apple؛ لا يفتحه إلا هذا الجهاز، ولا ترى Apple ولا خدمة CBB ما تنسخه. لكنها تعرف رمز الإشعارات لهذا الجهاز وعنوان الجهاز الذي يرسله ووقت إرساله."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un aviso sellado pasa por el servicio de notificaciones de Apple; solo este dispositivo lo abre, y ni Apple ni el servicio de CBB ven tus copias. Sí conocen el token de notificaciones de este dispositivo, la dirección del dispositivo que lo envía y cuándo."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הודעה מוצפנת עוברת דרך שירות ההתראות של Apple; רק המכשיר הזה פותח אותה, ולא Apple ולא השירות של CBB רואים את ההעתקות שלכם. הם כן יודעים את אסימון ההתראות של המכשיר הזה, את הכתובת של המכשיר ששולח ומתי."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "एक सील की हुई सूचना Apple की पुश सेवा से आती है; उसे केवल यह डिवाइस खोलता है, और न Apple न CBB की सेवा आपकी कॉपियाँ देखती है। वे इस डिवाइस का पुश टोकन, भेजने वाले डिवाइस का पता और समय जानती हैं।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Запечатанное уведомление идёт через службу push Apple; открыть его может только это устройство, и ни Apple, ни служба CBB не видят ваших копий. Они узнают push-токен этого устройства, адрес отправившего устройства и время."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arifa iliyofungwa hupitia huduma ya arifa ya Apple; ni kifaa hiki tu kinachoifungua, na wala Apple wala huduma ya CBB haioni nakala zako. Zinajua tokeni ya arifa ya kifaa hiki, anwani ya kifaa kinachoituma na wakati."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "一则加密封装的通知经由 Apple 的推送服务送达；只有此设备能打开它，Apple 和 CBB 的服务都看不到你的副本。它们会知道此设备的推送令牌、发送设备的地址和发送时间。"
-          }
-        }
-      }
-    },
     "A secret": {
       "localizations": {
         "ar": {
@@ -2343,52 +2297,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "请在群组的主设备上添加设备。"
-          }
-        }
-      }
-    },
-    "Add the watch to your group": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "إضافة الساعة إلى مجموعتك"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Añadir el reloj a tu grupo"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הוספת השעון לקבוצה שלכם"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "घड़ी को अपने समूह में जोड़ें"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Добавить часы в вашу группу"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ongeza saa kwenye kikundi chako"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "将手表添加到群组"
           }
         }
       }
@@ -15184,6 +15092,52 @@
         }
       }
     },
+    "Only the main device adds a watch.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يضيف ساعة إلا الجهاز الرئيسي."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo el dispositivo principal añade un reloj."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רק המכשיר הראשי מוסיף שעון."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "घड़ी को केवल मुख्य डिवाइस जोड़ता है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Часы добавляет только главное устройство."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kifaa kikuu pekee huongeza saa."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有主设备可以添加手表。"
+          }
+        }
+      }
+    },
     "Only the main device or an admin can do this.": {
       "localizations": {
         "ar": {
@@ -26178,186 +26132,48 @@
         }
       }
     },
-    "The watch does not show these digits. On the watch, open CBB and tap Join a group.": {
+    "The watch is in another group. Leave that group on the watch first.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "الساعة لا تعرض هذه الأرقام. على الساعة، افتح CBB واضغط «الانضمام إلى مجموعة»."
+            "value": "الساعة في مجموعة أخرى. غادر تلك المجموعة على الساعة أولًا."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El reloj no muestra estos dígitos. En el reloj, abre CBB y toca «Unirse a un grupo»."
+            "value": "El reloj está en otro grupo. Sal antes de ese grupo en el reloj."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "השעון לא מציג את הספרות האלה. בשעון, פתחו את CBB והקישו ״הצטרפות לקבוצה״."
+            "value": "השעון בקבוצה אחרת. צאו קודם מהקבוצה הזאת בשעון."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "घड़ी ये अंक नहीं दिखा रही। घड़ी पर CBB खोलें और “समूह से जुड़ें” पर टैप करें।"
+            "value": "घड़ी किसी दूसरे समूह में है। पहले घड़ी पर वह समूह छोड़ें।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Часы не показывают эти цифры. На часах откройте CBB и нажмите «Вступить в группу»."
+            "value": "Часы в другой группе. Сначала выйдите из неё на часах."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Saa haionyeshi tarakimu hizi. Kwenye saa, fungua CBB kisha gusa Jiunge na kikundi."
+            "value": "Saa iko kwenye kikundi kingine. Kwanza ondoka kwenye kikundi hicho kwenye saa."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "手表没有显示这些数字。请在手表上打开 CBB，然后轻点“加入群组”。"
-          }
-        }
-      }
-    },
-    "The watch is in your group and approves this iPhone's actions.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "الساعة في مجموعتك وتوافق على إجراءات هذا الـ iPhone."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El reloj está en tu grupo y aprueba las acciones de este iPhone."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "השעון בקבוצה שלך ומאשר את הפעולות של ה-iPhone הזה."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "घड़ी आपके समूह में है और इस iPhone की कार्रवाइयों को स्वीकृति देती है।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Часы в вашей группе и подтверждают действия этого iPhone."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saa iko kwenye kikundi chako na inaidhinisha vitendo vya iPhone hii."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "手表已在你的群组中，并会批准这部 iPhone 的操作。"
-          }
-        }
-      }
-    },
-    "The watch is in your group.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "الساعة في مجموعتك."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El reloj está en tu grupo."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "השעון בקבוצה שלכם."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "घड़ी आपके समूह में है।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Часы в вашей группе."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saa iko kwenye kikundi chako."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "手表已加入群组。"
-          }
-        }
-      }
-    },
-    "The watch is in your group. Turn on Approve with Apple Watch in Settings when it is near.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "الساعة في مجموعتك. شغّل «الموافقة باستخدام Apple Watch» في الإعدادات عندما تكون قريبة."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El reloj está en tu grupo. Activa «Aprobar con el Apple Watch» en Ajustes cuando esté cerca."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "השעון בקבוצה שלך. הפעל את ״אישור באמצעות Apple Watch״ בהגדרות כשהוא בקרבת מקום."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "घड़ी आपके समूह में है। पास होने पर सेटिंग्स में “Apple Watch से स्वीकृति दें” चालू करें।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Часы в вашей группе. Включите «Подтверждать с Apple Watch» в Настройках, когда они будут рядом."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saa iko kwenye kikundi chako. Washa “Idhinisha kwa Apple Watch” katika Mipangilio ikiwa karibu."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "手表已在你的群组中。手表在附近时，请在设置中打开“使用 Apple Watch 批准”。"
+            "value": "手表已在另一个群组中。请先在手表上退出该群组。"
           }
         }
       }
@@ -29858,52 +29674,6 @@
         }
       }
     },
-    "This watch cannot keep a key in its Secure Enclave.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "لا تستطيع هذه الساعة الاحتفاظ بمفتاح في Secure Enclave الخاص بها."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Este reloj no puede guardar una clave en su Secure Enclave."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "השעון הזה לא יכול לשמור מפתח ב-Secure Enclave שלו."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "यह घड़ी अपने Secure Enclave में कुंजी नहीं रख सकती।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Эти часы не могут хранить ключ в Secure Enclave."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saa hii haiwezi kuhifadhi ufunguo kwenye Secure Enclave yake."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这块手表无法在其安全隔区中保存密钥。"
-          }
-        }
-      }
-    },
     "Tile size": {
       "localizations": {
         "ar": {
@@ -32710,6 +32480,52 @@
         }
       }
     },
+    "Your devices wake this device when they need it. The push says nothing about your copies or your group. Apple and CBB's service learn this device's push token, the address of the device that asks and when.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "توقظ أجهزتك هذا الجهاز عندما تحتاج إليه. لا يذكر الإشعار شيئًا عمّا تنسخه أو عن مجموعتك. تعرف Apple وخدمة CBB رمز الإشعارات لهذا الجهاز وعنوان الجهاز الذي يطلب ذلك ووقت الطلب."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus dispositivos despiertan este dispositivo cuando lo necesitan. El aviso no dice nada de tus copias ni de tu grupo. Apple y el servicio de CBB conocen el token de notificaciones de este dispositivo, la dirección del dispositivo que lo pide y cuándo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המכשירים שלכם מעירים את המכשיר הזה כשהם צריכים אותו. ההתראה לא אומרת דבר על ההעתקות או על הקבוצה שלכם. Apple והשירות של CBB יודעים את אסימון ההתראות של המכשיר הזה, את הכתובת של המכשיר שמבקש ומתי."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपके डिवाइस ज़रूरत पड़ने पर इस डिवाइस को जगाते हैं। पुश में आपकी कॉपियों या समूह के बारे में कुछ नहीं होता। Apple और CBB की सेवा इस डिवाइस का पुश टोकन, अनुरोध करने वाले डिवाइस का पता और समय जानती हैं।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ваши устройства будят это устройство, когда оно им нужно. В вызове нет ничего о ваших копиях и группе. Apple и служба CBB узнают push-токен этого устройства, адрес устройства, которое его будит, и время."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vifaa vyako huamsha kifaa hiki vinapokihitaji. Arifa haisemi lolote kuhusu nakala zako au kikundi chako. Apple na huduma ya CBB zinajua tokeni ya arifa ya kifaa hiki, anwani ya kifaa kinachoomba na wakati."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的设备需要此设备时会唤醒它。推送中不含任何关于你的副本或群组的内容。Apple 和 CBB 的服务会知道此设备的推送令牌、发出请求的设备的地址和时间。"
+          }
+        }
+      }
+    },
     "YubiKey PIN": {
       "localizations": {
         "ar": {
@@ -33120,52 +32936,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "在线"
-          }
-        }
-      }
-    },
-    "the watch": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "الساعة"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "el reloj"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "השעון"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "घड़ी"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "часы"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "saa"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "该手表"
           }
         }
       }

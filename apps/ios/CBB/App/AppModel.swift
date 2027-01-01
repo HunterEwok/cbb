@@ -54,9 +54,9 @@ protocol GroupController: AnyObject {
     func takeAdmin(_ id: String) async throws
     /// Whether this phone holds the group's root.
     var isRoot: Bool { get }
-    /// Adds the paired watch to the group with the key it made, with the
-    /// role watch; only the root phone does. Returns what the watch keeps.
-    func addWatch(_ request: WatchState.KeyRequest) async throws -> WatchState.Admission
+    /// The connection of the phone's engine with its watch's, which the two
+    /// apps carry; nil without an engine.
+    var watchWire: AppWire? { get }
     /// The group's ID, hex; nil without a group.
     var groupID: String? { get }
     /// Whether the watch near this phone may act with the phone's rights:
@@ -174,7 +174,7 @@ extension GroupController {
     func setTtl(ms: Int64?, secretMS: Int64?) async throws { throw LiveGroup.Failure.notAdmin }
     func opened(mayRead: Bool) async throws -> AppModel.SyncResult? { nil }
     func copyReceived(_ id: String) async throws -> AppModel.SyncResult? { nil }
-    func addWatch(_ request: WatchState.KeyRequest) async throws -> WatchState.Admission { throw LiveGroup.Failure.notAdmin }
+    var watchWire: AppWire? { nil }
     var groupID: String? { hasGroup ? "67726f7570" : nil }
     func setSync(_ on: Bool, forMS: Int64) throws {}
     func setMuted(_ id: String, _ on: Bool, forMS: Int64) async throws {}
@@ -610,6 +610,8 @@ final class AppModel: ObservableObject {
         var open = Cbb_Api_V1_ScreenOpen()
         (open.screen, open.request) = (it.screen, it.request)
         open.camera = QRScanner.available ? .first : .unspecified
+        open.carries = it.screen == Screens.AD.name && WatchLink.shared.watchApp
+        watchProblem = nil
         await screens.open(open)
         await giveCode(of: it)
         return true
@@ -617,7 +619,24 @@ final class AppModel: ObservableObject {
 
     /// Hands the code of a link to the open screen.
     func giveCode(of it: Joins) async {
-        if let code = it.code { await screens.press(it.codeButton, on: it.screen, with: .code(code)) }
+        if let code = it.code { await give(code, by: it.codeButton, on: it.screen) }
+    }
+
+    /// Hands the open screen a code that the person read, typed or opened. The
+    /// code of a watch, or its digits, goes to the engine once the paired watch
+    /// says that it shows it.
+    func give(_ code: String, by button: String, on screen: String) async {
+        watchProblem = nil
+        var given = code
+        if screen == Screens.AD.name, let shown = WatchLink.shared.joinCode(named: code) {
+            watchWaiting = true
+            defer { watchWaiting = false }
+            do { given = try await WatchLink.shared.joinCode(shown).text } catch {
+                watchProblem = Self.ofWatch(error)
+                return
+            }
+        }
+        await screens.press(button, on: screen, with: .code(given))
     }
 
     /// The device is in the group: this phone, or one that it let in.
@@ -1173,6 +1192,7 @@ final class AppModel: ObservableObject {
                 do { try await group.moved(restored: screen.move.restores) } catch { message = Self.describe(error) }
             }
         }
+        if screen.name == Screens.AD.name { WatchLink.shared.carry() }
         if screen.joining.step == .done { Task { await joiningDone(screen) } }
         if screen.name == Screens.CR.name { changedCreate(screen) }
         if screen.name == Screens.LV.name { changedLeave(screen) }
@@ -1240,59 +1260,34 @@ final class AppModel: ObservableObject {
         devices = group.devices
     }
 
-    /// Adds the paired Apple Watch to the group with a key of its own
-    /// (docs/protocol.md, section 10): the watch, whose app is open,
-    /// makes the key in its Secure Enclave, and the root signs after
-    /// Face ID. The watch is a member, which the root makes an admin as
-    /// any device. With code, the nonce of the code the person scanned
-    /// on a watch's Join a group screen: only the watch paired with
-    /// this iPhone, showing that code, makes a key. True once the watch
-    /// is in the group.
-    @discardableResult
-    func addWatch(code: String? = nil) async -> Bool {
-        watchNote = nil
-        defer { watchNote = message }
+    /// Settings' Add Apple Watch: asks the watch, whose app is open, for its
+    /// code and opens Add a device with it, which goes on as with any other
+    /// device (docs/scenario.md, AD).
+    func addWatch() async {
+        (watchNote, watchWaiting) = (nil, true)
+        defer { watchWaiting = false }
         do {
-            let request = try await WatchLink.shared.keyRequest(code: code)
-            let admission = try await group.addWatch(request)
-            try await WatchLink.shared.admit(admission)
-            devices = group.devices
-            // One step for the person: the watch approves this iPhone's
-            // actions from now on, as the switch below says.
-            if isAdmin, group.keyHasPassword, !group.watchActsNear {
-                do {
-                    try await WatchLink.shared.handPassword(true, self)
-                } catch {
-                    message = String(localized: "The watch is in your group. Turn on Approve with Apple Watch in Settings when it is near.", bundle: .app)
-                    log.error("watch: no password after adding it: \(String(reflecting: error), privacy: .public)")
-                    devices = group.devices
-                    return true
-                }
-                message = String(localized: "The watch is in your group and approves this iPhone's actions.", bundle: .app)
-            } else {
-                message = String(localized: "The watch is in your group.", bundle: .app)
-            }
-            return true
-        } catch WatchLink.Failure.notThisWatch {
-            message = Self.describe(WatchLink.Failure.notThisWatch,
-                                    summary: String(localized: "Only the iPhone this watch is paired with can add it.", bundle: .app))
-        } catch WatchLink.Failure.notReachable {
-            message = Self.describe(WatchLink.Failure.notReachable,
-                                    summary: String(localized: "Open CBB on the watch, then try again.", bundle: .app))
-        } catch WatchLink.Failure.notProtected {
-            message = String(localized: "The watch needs a passcode and wrist detection, and must be on your wrist. Turn them on in the Watch app on this iPhone.", bundle: .app)
-        } catch WatchLink.Failure.noSecureEnclave {
-            message = Self.describe(WatchLink.Failure.noSecureEnclave, summary: String(localized: "This watch cannot keep a key in its Secure Enclave.", bundle: .app))
-        } catch {
-            message = Self.describe(error)
-        }
-        devices = group.devices
-        return false
+            joins = Joins(screen: Screens.AD.name, code: try await WatchLink.shared.joinCode().text)
+        } catch { watchNote = Self.ofWatch(error) }
     }
 
-    /// True while the phone waits for the watch to take or forget the
-    /// password: Settings says so under the switch.
+    /// Why the watch gave no code, in words.
+    private static func ofWatch(_ error: Error) -> String {
+        let summary: String? = switch error as? WatchLink.Failure {
+        case .notThisWatch?: String(localized: "Only the iPhone this watch is paired with can add it.", bundle: .app)
+        case .notReachable?: String(localized: "Open CBB on the watch, then try again.", bundle: .app)
+        case .notProtected?: String(localized: "The watch needs a passcode and wrist detection, and must be on your wrist. Turn them on in the Watch app on this iPhone.", bundle: .app)
+        case .hasGroup?: String(localized: "The watch is in another group. Leave that group on the watch first.", bundle: .app)
+        case .refused?, nil: nil
+        }
+        return describe(error, summary: summary)
+    }
+
+    /// True while the phone waits for the watch: for its code, or to take or
+    /// forget the password.
     @Published private(set) var watchWaiting = false
+    /// Why the watch gave no code for Add a device.
+    @Published private(set) var watchProblem: String?
     /// What adding the watch or its switch said last: Settings shows it
     /// under them, where the person looks, as well as at the top.
     @Published var watchNote: String?

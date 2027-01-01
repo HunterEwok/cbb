@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: ec4d5c6ada32 -->
+<!-- source: c9db7859751b -->
 # Programu
 
 Kwa yeyote anayetumia programu za Connect Beyond Borders kwenye simu, kompyuta kibao, saa, TV, au kompyuta. Kwa kusakinisha huduma ya chinichini kwenye kompyuta, vipanga njia, na seva, tazama [Kusakinisha](install.md). Kwa maelezo ya kihandisi, tazama [Vipimo vya programu](../apps.md).
@@ -142,7 +142,7 @@ Kusakinisha APK ya Android kwenye Android TV, Google TV, au Fire OS hutoa kioles
 
 ## Saa
 
-Programu za **Apple Watch**, **Wear OS**, na **saa ya HarmonyOS** hufanya kazi kupitia simu yake iliyooanishwa na kamwe hazishikilii ubao wako wa kunakili. Kila programu ya saa huonyesha:
+Programu za **Apple Watch**, **Wear OS**, na **saa ya HarmonyOS** hufanya kazi kupitia simu yake iliyooanishwa na kamwe hazionyeshi ubao wako wa kunakili. Kila programu ya saa huonyesha:
 
 - Vifaa vingapi viko mtandaoni na orodha ya vifaa (iliyopangwa kulingana na mikusanyiko ya simu yako)
 - Matukio ya karibuni ya kikundi (saa za Wear OS na HarmonyOS)
@@ -152,7 +152,7 @@ Apple Watch hutumia rangi za iPhone yako na ina kurasa mbili. Wa kwanza una alam
 
 Kwenye Apple Watch kila kifaa hufungua kadi yake, ambapo vitendo vya msimamizi vya iPhone (kukifanya msimamizi, au kurudisha hilo) huiomba iPhone yako ivifanye; fungua CBB kwenye iPhone ikiwa saa inasema hivyo.
 
-Ili kuongeza Apple Watch, fungua CBB kwenye saa na uguse **Jiunge na kikundi**: inaonyesha msimbo, ambao unauchanganua kwenye iPhone yake kwa **Ongeza kifaa**.
+Ili kuongeza Apple Watch, fungua CBB kwenye saa na uguse **Jiunge na kikundi**: inaonyesha msimbo, ambao unauchanganua kwenye iPhone yake kwa **Ongeza kifaa**. iPhone hiyo lazima iwe kifaa kikuu cha kikundi. Saa ni kifaa kinachojitegemea na hubaki kwenye kikundi iPhone inapokiacha.
 
 ## Programu za kompyuta
 

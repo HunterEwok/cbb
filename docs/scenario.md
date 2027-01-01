@@ -217,6 +217,8 @@ main device sends invitations.
 | AD19 | Main device: an admin's new device asks | A notice, "NAME asks to join the group. Forwarded by ADMIN.", with "Answer", which opens AD with the question; so does "+" |
 | AD20 | Main device: that question | "Add NAME?", "Forwarded by ADMIN", and what the device says of itself; "Add" as AD3. "Don't add" tells the new device and the admin, then HM. Where a yes also lets the next devices of that admin in without a question, a line says so |
 | AD21 | Main device: close that question | HM; the notice stays until the 5 minutes are over |
+| AD22 | The code of the paired watch is scanned, or its digits typed, or "Add Apple Watch" pressed in SE, on a phone that is the main device | "Waiting for the watch…", then human confirmation at once, as AD3: whoever gave the code has answered already |
+| AD23 | The code of a watch that is not this phone's own, or the phone is not the main device | One line with the reason; the screen stays |
 
 ### IN. Send an invitation
 

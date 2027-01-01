@@ -481,7 +481,7 @@ enum JoiningLink {
     /// that of a main device JN, an invitation JI. Nil for another link.
     static func screen(_ link: String) -> String? {
         let link = link.lowercased()
-        if link.hasPrefix("cbb://joiner?") { return Screens.AD.name }
+        if ["cbb://joiner?", "cbb://watch?"].contains(where: link.hasPrefix) { return Screens.AD.name }
         if link.hasPrefix("cbb://pair?") { return Screens.JN.name }
         return link.hasPrefix("cbb://join#") ? Screens.JI.name : nil
     }

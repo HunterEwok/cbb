@@ -308,7 +308,7 @@
     {
       "name": "the phone adds its watch, whose code the person gave",
       "rows": [
-        "AD2",
+        "AD22",
         "AD6"
       ],
       "steps": [
@@ -618,6 +618,125 @@
               }
             }
           ]
+        }
+      ]
+    },
+    {
+      "name": "the code of a watch that this device cannot reach",
+      "rows": [
+        "AD23"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  }
+                },
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "camera": "FIRST",
+              "screen": "AD"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "AD2"
+              },
+              {
+                "can": true,
+                "name": "AD5"
+              }
+            ],
+            "joining": {
+              "camera": true,
+              "step": "TAKE"
+            },
+            "name": "AD",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "AD2",
+              "code": "cbb://watch?code-of-the-watch",
+              "screen": "AD",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "processOpen": {
+                "addDevice": {
+                  "joiner": "cbb://watch?code-of-the-watch"
+                }
+              }
+            }
+          ],
+          "screen": {
+            "joining": {
+              "step": "WAITS"
+            },
+            "name": "AD",
+            "version": "2",
+            "wait": {
+              "what": "LOOKS"
+            }
+          },
+          "keeps": [
+            "cbb://watch?code-of-the-watch"
+          ]
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "join/watch",
+                "kind": "REFUSED",
+                "message": "The engine says why."
+              },
+              "id": "1"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "AD2"
+              },
+              {
+                "can": true,
+                "name": "AD5"
+              }
+            ],
+            "joining": {
+              "camera": true,
+              "step": "TAKE"
+            },
+            "name": "AD",
+            "problem": {
+              "code": "join/watch",
+              "kind": "REFUSED",
+              "message": "The engine says why."
+            },
+            "version": "3"
+          }
         }
       ]
     },

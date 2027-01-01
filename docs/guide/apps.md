@@ -254,7 +254,7 @@ scans or types, and runs as a receive-only member.
 ## Watches
 
 The **Apple Watch**, **Wear OS**, and **HarmonyOS watch** apps work through their paired phone
-and never hold your clipboard. Each watch app displays:
+and never show your clipboard. Each watch app displays:
 
 - How many devices are online and the device list (organized by your phone's collections)
 - Recent group events (Wear OS and HarmonyOS watches)
@@ -270,7 +270,8 @@ admin, or take that back) ask your iPhone to do them; open CBB on the iPhone if 
 so.
 
 To add an Apple Watch, open CBB on the watch and tap **Join a group**: it shows a code, which you
-scan on its own iPhone with **Add a device**.
+scan on its own iPhone with **Add a device**. That iPhone has to be the group's main device. The watch is
+a device of its own and stays in the group when the iPhone leaves it.
 
 ## Desktop apps
 

@@ -251,6 +251,7 @@ targets:
         buildPhase: resources
       - Watch
       - Shared/WatchState.swift
+      - Shared/WatchWire.swift
       # The phone's colours, the connection symbol with the two switches, the
       # reasons in words, and what a new device says.
       - CBB/Theme

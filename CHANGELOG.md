@@ -286,8 +286,11 @@ All notable changes to cbb are documented in this file. The format follows
   the report as for its own.
 - The Apple Watch has **Leave the group**: after its passcode, its iPhone removes it from the
   group, and the watch deletes its keys and shows **Join a group** again.
-- The Apple Watch joins as any device without a camera: in no group it shows **Join a group**, a code
-  its own iPhone scans on **Add a device**.
+- The Apple Watch is a device of the group of its own, with its own engine and key ([docs/apps.md](docs/apps.md#apple-watch)).
+  In no group it shows **Join a group**: a QR code that its own iPhone scans on **Add a device**, and eight digits. **Add
+  Apple Watch** in the iPhone's Settings does the same without a code. The iPhone has to be the main device, and asks for Face ID
+  at once. Near the iPhone the two apps carry the watch's connection, and the watch stays in the group when the
+  iPhone leaves it.
 - Joining at home, whoever has the camera scans: a computer (`cbb pair` alone, the Mac and tray
   apps) or an iPhone that joins shows its own code, a phone of the group scans it on **Add a
   device** and confirms the device's name, and the device joins; **Show digits** and a window's
@@ -303,11 +306,9 @@ All notable changes to cbb are documented in this file. The format follows
   `cbb-backup.timer`), the backup computer's pull into restic with a weekly test restore and
   Telegram alerts (`site/deploy/cbb-backup-pull.sh`), and the steps to restore a file or the whole
   server (maintaining, "Backups").
-- **Sync without iPhone** on the Apple Watch, off by default: while its iPhone is out of reach the
+- **Sync without iPhone** on the Apple Watch, on by default: while its iPhone is out of reach the
   watch runs the engine itself on its own Wi-Fi or cellular network, its XHTTP through URLSession,
   and goes back through the iPhone once it is in reach.
-- An Apple Watch makes a member key of its own in its Secure Enclave when its iPhone adds it, for
-  its own network, and the group knows the watch by it (`DevicesAddWatch.member`).
 - Online means one thing on every device: reached now, through the group or over a link of
   the app's own that wakes the other app, never only by a push. The app API's `host.near` names
   such devices and `Device.near` marks them; an iPhone and its Apple Watch show each other online
@@ -341,7 +342,6 @@ All notable changes to cbb are documented in this file. The format follows
   SLH-DSA half with a stand-in (never in a release), which makes a run about three times faster.
 - `prcheck` fails a pull request with a commit whose signature GitHub did not verify, which
   main's ruleset would refuse at the merge.
-- Apple Watch: the main iPhone adds the watch in Settings (**Add Apple Watch**).
 - The core builds for watchOS: `ffi/bind.sh watch` and `watch-sim`, from
   source with a pinned nightly Rust.
 - A debug build of an unsigned service on a Mac or Windows (`cargo build` without `--release`)
@@ -460,14 +460,8 @@ All notable changes to cbb are documented in this file. The format follows
   [Over the internet](docs/guide/over-the-internet.md). `tools/repocheck` refuses the old words in every language.
 - The phones' gesture, widget and **Sync clipboard** shortcut only swap the clipboard with the
   group's copy and say "Done." at once; the copy goes to the group in the background (on the
-  iPhone for up to 30 seconds), and one not delivered by then goes at the next opening,
-  background refresh or push. A text copied while no computer is connected waits on the phone
+  iPhone for up to 30 seconds), and one not delivered by then goes at the next opening. A text copied while no computer is connected waits on the phone
   instead of failing.
-- A copy for the group reaches a phone that is not connected as a silent push, which wakes the
-  app and shows nothing. Of the group's events only a new main device, the group stopping and the
-  phone's own removal show a notification; the others come silently. `push/send` gets the
-  optional field 13 `silent`, which the push service sends on APNs as a background push; a
-  service without it sends a visible push as before.
 - The Mac's device card stands beside the tiles as a framed panel in the window's own color, no
   longer a lighter pane.
 - The iPhone and iPad app shows "Turn on notifications" only while iOS does not let it notify,

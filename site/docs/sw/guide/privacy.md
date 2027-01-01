@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: cbb850ca2b0c -->
+<!-- source: 8b64bfa6a97d -->
 # Faragha: nani anaona nini
 
 Kwa yeyote anayetaka kujua data gani inaondoka kwenye vifaa vyake, kile ambacho kila seva na jukwaa vinaweza kuona, na jinsi ya kupunguza au kuzima kila ufichuzi.
@@ -29,7 +29,7 @@ Seva haihifadhi kumbukumbu ya hayo yote, na `cbb.tools` huendesha programu ileil
 Baadhi ya vipengele vinahusisha njia zilizo nje ya muhuri wa mwisho hadi mwisho wa Connect Beyond Borders. Kila kimoja kinahitaji chaguo lako wazi:
 
 - **Rimoti ya televisheni ya Roku (`cbb remote add -roku -consent`):** Itifaki ya Udhibiti wa Nje ya Roku hutumia HTTP isiyosimbwa kwenye mtandao wa karibu. Usitume nywila kwa Roku ([Kibodi na televisheni](keyboards-and-tvs.md#a-computer-as-the-tvs-remote)).
-- **Saa zilizooanishwa (Apple Watch, Wear OS, saa ya HarmonyOS):** Saa huwasiliana na simu iliyooanishwa nayo kupitia njia iliyosimbwa ya mfumo wa uendeshaji kati ya simu na saa (WatchConnectivity, Wearable Data Layer, au Wear Engine) na huonyesha hali ya vifaa, matukio, na swichi badala ya maudhui ya ubao wako wa kunakili.
+- **Saa zilizooanishwa (Apple Watch, Wear OS, saa ya HarmonyOS):** Saa huwasiliana na simu iliyooanishwa nayo kupitia njia iliyosimbwa ya mfumo wa uendeshaji kati ya simu na saa (WatchConnectivity, Wearable Data Layer, au Wear Engine) na huonyesha hali ya vifaa, matukio, na swichi badala ya maudhui ya ubao wako wa kunakili. Apple Watch ni kifaa cha kikundi chako: programu yake ikiwa wazi hupokea nakala za kikundi zikiwa zimesimbwa mwanzo hadi mwisho, lakini haizionyeshi wala haizihifadhi kwenye diski yake.
 - **Kibodi za Bluetooth na USB:** Maandishi yanayoandikwa kupitia simu, kompyuta ya Linux, au kibodi ya Arduino Nano ESP32 husafiri kupitia Bluetooth au USB moja kwa moja kwenda kifaa lengwa kilichooanishwa.
 
 ## Kila mtu aliye nje ya kikundi chako

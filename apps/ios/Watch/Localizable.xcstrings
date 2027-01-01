@@ -2715,48 +2715,48 @@
         }
       }
     },
-    "On the iPhone this watch is paired with, open CBB, tap Add a device and scan this code or type the six digits.": {
+    "On the iPhone this watch is paired with, open CBB, tap Add a device and scan this code or type the eight digits.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "على iPhone المقترن بهذه الساعة، افتح CBB واضغط «إضافة جهاز» وامسح هذا الرمز أو اكتب الأرقام الستة."
+            "value": "على iPhone المقترن بهذه الساعة، افتح CBB واضغط «إضافة جهاز» وامسح هذا الرمز أو اكتب الأرقام الثمانية."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En el iPhone con el que está enlazado este reloj, abre CBB, toca Añadir un dispositivo y escanea este código o escribe los seis dígitos."
+            "value": "En el iPhone con el que está enlazado este reloj, abre CBB, toca Añadir un dispositivo y escanea este código o escribe los ocho dígitos."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "ב-iPhone שהשעון הזה מצומד אליו, פתחו את CBB, הקישו ״הוספת מכשיר״ וסרקו את הקוד הזה או הקלידו את שש הספרות."
+            "value": "ב-iPhone שהשעון הזה מצומד אליו, פתחו את CBB, הקישו ״הוספת מכשיר״ וסרקו את הקוד הזה או הקלידו את שמונה הספרות."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "जिस iPhone से यह घड़ी जुड़ी है, उस पर CBB खोलें, डिवाइस जोड़ें पर टैप करें और यह कोड स्कैन करें या छह अंक टाइप करें।"
+            "value": "जिस iPhone से यह घड़ी जुड़ी है, उस पर CBB खोलें, डिवाइस जोड़ें पर टैप करें और यह कोड स्कैन करें या आठ अंक टाइप करें।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "На iPhone, с которым связаны эти часы, откройте CBB, нажмите «Добавить устройство» и отсканируйте этот код или введите шесть цифр."
+            "value": "На iPhone, с которым связаны эти часы, откройте CBB, нажмите «Добавить устройство» и отсканируйте этот код или введите восемь цифр."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kwenye iPhone ambayo saa hii imeoanishwa nayo, fungua CBB, gusa Ongeza kifaa kisha changanua msimbo huu au andika tarakimu sita."
+            "value": "Kwenye iPhone ambayo saa hii imeoanishwa nayo, fungua CBB, gusa Ongeza kifaa kisha changanua msimbo huu au andika tarakimu nane."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在与这只手表配对的 iPhone 上打开 CBB，轻点“添加设备”，然后扫描此代码或输入这六位数字。"
+            "value": "在与这只手表配对的 iPhone 上打开 CBB，轻点“添加设备”，然后扫描此代码或输入这八位数字。"
           }
         }
       }
@@ -4413,6 +4413,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "此设备保存的群组已损坏。"
+          }
+        }
+      }
+    },
+    "The watch needs a passcode and wrist detection, and must be on your wrist. Turn them on in the Watch app on the iPhone.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تحتاج الساعة إلى رمز دخول واكتشاف المعصم، ويجب أن تكون على معصمك. شغّلهما في تطبيق Watch على الـ iPhone."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El reloj necesita un código y la detección de muñeca, y debe estar en tu muñeca. Actívalos en la app Watch del iPhone."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השעון צריך קוד גישה וזיהוי פרק יד, וחייב להיות על פרק היד שלכם. הפעילו אותם באפליקציית Watch ב-iPhone."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "घड़ी को पासकोड और कलाई पहचान चाहिए, और उसका आपकी कलाई पर होना ज़रूरी है। इन्हें iPhone के Watch ऐप में चालू करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Часам нужны код-пароль и распознавание запястья, и они должны быть на руке. Включите их в приложении Watch на iPhone."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saa inahitaji nambari ya siri na utambuzi wa kifundo cha mkono, na lazima iwe kwenye kifundo chako. Viwashe katika programu ya Watch kwenye iPhone."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手表需要密码和手腕检测，并且必须戴在手腕上。请在 iPhone 的 Watch 应用中开启它们。"
           }
         }
       }

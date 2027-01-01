@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: ec4d5c6ada32 -->
+<!-- source: c9db7859751b -->
 # 应用
 
 写给在手机、平板电脑、手表、电视或电脑上使用 Connect Beyond Borders 应用的人。在电脑、路由器和服务器上安装后台服务见[安装](install.md)。工程细节见[应用规格说明](../apps.md)。
@@ -142,7 +142,7 @@ Connect Beyond Borders 为手机、平板电脑、手表、Android TV 和桌面�
 
 ## 手表
 
-**Apple Watch**、**Wear OS** 和 **HarmonyOS 手表**应用均通过配对的手机工作，从不保存你的剪贴板。每款手表应用都会显示：
+**Apple Watch**、**Wear OS** 和 **HarmonyOS 手表**应用均通过配对的手机工作，从不显示你的剪贴板。每款手表应用都会显示：
 
 - 在线设备数量和设备列表（按手机上的合集分组）
 - 最近的群组事件（Wear OS 和 HarmonyOS 手表）
@@ -152,7 +152,7 @@ Apple Watch 采用 iPhone 的颜色，共有两页。第一页显示与 iPhone �
 
 在 Apple Watch 上，每台设备都会打开自己的卡片，其中来自 iPhone 的管理员操作（将其设为管理员，或撤销）会请你的 iPhone 来执行；如果手表提示，请在 iPhone 上打开 CBB。
 
-要添加 Apple Watch，请在手表上打开 CBB 并轻点**加入群组**：手表会显示一个代码，请在与它配对的 iPhone 上通过**添加设备**扫描。
+要添加 Apple Watch，请在手表上打开 CBB 并轻点**加入群组**：手表会显示一个代码，请在与它配对的 iPhone 上通过**添加设备**扫描。这部 iPhone 必须是群组的主设备。手表本身也是一台设备，iPhone 离开群组后，手表仍留在群组中。
 
 ## 桌面应用
 

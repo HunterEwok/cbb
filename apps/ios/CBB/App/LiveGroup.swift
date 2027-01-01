@@ -153,6 +153,10 @@ final class LiveGroup: GroupController {
         }
     }
 
+    /// The connection of this engine with the watch's, which the two apps
+    /// carry.
+    private(set) var watchWire: AppWire?
+
     /// How long the button waits for a computer to connect before it says
     /// none is, in milliseconds.
     static let connectWaitMS: UInt32 = 5000
@@ -440,6 +444,7 @@ final class LiveGroup: GroupController {
         (hello.app, hello.appVersion) = ("ios", c.version)
         let h = try? e.ask(.engineHello(hello), "engine.hello") { if case let .engineHello(h) = $0 { h } else { nil } }
         engine = e
+        watchWire = WatchWire.make(call: { _ = try e.call($0) }, log: { syncLog.notice("watch: \($0, privacy: .public)") })
         syncLog.notice("the engine is open, in a group: \(h?.inGroup == true, privacy: .public)")
         let was = inGroup || Shared.hasGroup
         over = nil
@@ -478,8 +483,9 @@ final class LiveGroup: GroupController {
 
     /// Forgets the group beside the engine's folder, and stops the engine.
     private func forget() {
+        watchWire?.lost()
         engine?.close()
-        engine = nil
+        (engine, watchWire) = (nil, nil)
         deleteKeys([Self.caLabel, Self.memberLabel])
         deleteBesideEngine()
         authorization.end()
@@ -528,6 +534,8 @@ final class LiveGroup: GroupController {
         switch e.event {
         case .process?:
             logic.event(e)
+        case let .hostWire(w)?:
+            watchWire?.event(w)
         case let .clipArrived(c)?:
             copyArrived(c)
         case let .clipStanding(s)?:
@@ -1006,23 +1014,6 @@ final class LiveGroup: GroupController {
         var a = Cbb_Api_V1_AdminsAlone()
         a.on = on
         try await admin(String(localized: "Change whether admins add devices without asking", bundle: .app), .adminsAlone(a))
-    }
-
-    /// Adds the group's watch with its key (docs/protocol.md, section 10):
-    /// the root's key, after Face ID, signs its device record with the
-    /// role watch, a member until the root makes it an admin as any
-    /// device.
-    func addWatch(_ request: WatchState.KeyRequest) async throws -> WatchState.Admission {
-        guard inGroup, isAdmin else { throw Failure.notAdmin }
-        var w = Cbb_Api_V1_DevicesAddWatch()
-        // Its one key: the group knows the watch by it.
-        (w.key, w.member, w.name, w.os) = (request.key, request.key, request.name, "watchos")
-        let r = try await asking(String(localized: "Add the watch to your group", bundle: .app)) {
-            try await ask(.devicesAddWatch(w), "devices.add_watch") { if case let .devicesAddWatch(r) = $0 { r } else { nil } }
-        }
-        await refresh()
-        return WatchState.Admission(device: r.device.id.isEmpty ? request.device : r.device.id.hex, group: groupID ?? "",
-                                    request: request.device)
     }
 
     /// The group's ID, hex; nil without a group.
