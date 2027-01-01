@@ -212,7 +212,13 @@ struct ExampleScreen: View {
                 } header: {
                     question.title
                 } footer: {
-                    question.message.fixedSize(horizontal: false, vertical: true).accessibilityElement(children: .combine)
+                    if screen.leave.step == .behind {
+                        VStack(alignment: .leading, spacing: Tokens.spacingMedium) {
+                            ForEach(question.behind, id: \.self) { Text(verbatim: $0).fixedSize(horizontal: false, vertical: true) }
+                        }
+                    } else {
+                        question.message.fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 if let problem {
                     Section { Text(verbatim: problem).foregroundStyle(.red).accessibilityIdentifier("LV.problem") } header: { question.failed }
