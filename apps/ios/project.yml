@@ -146,6 +146,7 @@ targets:
       - ShareExtension
       - Shared/Shared.swift
       - Shared/Images.swift
+      - Shared/HandedFiles.swift
     dependencies:
       - package: CBBKit
     info:

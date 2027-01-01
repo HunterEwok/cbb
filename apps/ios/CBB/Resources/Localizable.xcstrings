@@ -3454,6 +3454,52 @@
         }
       }
     },
+    "CBB may not add to Photos. Allow it in the Settings app, or save to Files.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يُسمح لـ CBB بالإضافة إلى الصور. اسمح بذلك في تطبيق الإعدادات، أو احفظ في الملفات."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB no puede añadir a Fotos. Permítelo en la app Ajustes o guarda en Archivos."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין ל־CBB הרשאה להוסיף לתמונות. אשרו זאת ביישום ״הגדרות״, או שמרו ב״קבצים״."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB को फ़ोटो में जोड़ने की अनुमति नहीं है। सेटिंग ऐप में अनुमति दें, या Files में सहेजें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB нельзя добавлять в «Фото». Разрешите это в приложении «Настройки» или сохраните в «Файлы»."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB hairuhusiwi kuongeza kwenye Picha. Iruhusu katika programu ya Mipangilio, au hifadhi kwenye Faili."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB 无权添加到“照片”。请在“设置”App 中允许，或存储到“文件”。"
+          }
+        }
+      }
+    },
     "CBB recovery key": {
       "localizations": {
         "ar": {
@@ -5934,6 +5980,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "获取其他设备在最近一分钟复制的内容，或把文本（如来自“获取剪贴板”的文本）发送到你的设备。"
+          }
+        }
+      }
+    },
+    "Files from %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ملفات من %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archivos de %@"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קבצים מאת %@"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ से फ़ाइलें"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файлы с %@"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faili kutoka %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来自 %@ 的文件"
           }
         }
       }
@@ -10718,6 +10810,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "普通磁贴"
+          }
+        }
+      }
+    },
+    "Not sent: CBB was not on the screen, and iOS stops a large transfer then. Send the files again, and keep CBB open until they are there.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يُرسل: لم يكن CBB ظاهرًا على الشاشة، وiOS يوقف حينها نقل الملفات الكبيرة. أرسل الملفات مرة أخرى وأبقِ CBB مفتوحًا حتى تصل."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se envió: CBB no estaba en pantalla y iOS detiene entonces las transferencias grandes. Envía los archivos de nuevo y mantén CBB abierto hasta que lleguen."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא נשלח: CBB לא היה על המסך, ו־iOS עוצר אז העברה של קבצים גדולים. שלחו את הקבצים שוב והשאירו את CBB פתוח עד שיגיעו."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "नहीं भेजा गया: CBB स्क्रीन पर नहीं था, और तब iOS बड़ी फ़ाइलों का भेजना रोक देता है। फ़ाइलें फिर से भेजें और उनके पहुँचने तक CBB खुला रखें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не отправлено: CBB не был на экране, а iOS останавливает тогда передачу больших файлов. Отправьте файлы снова и не закрывайте CBB, пока они не дойдут."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haikutumwa: CBB haikuwa kwenye skrini, na iOS husimamisha uhamishaji mkubwa wakati huo. Tuma faili tena na uache CBB ikiwa wazi hadi zifike."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未发送：CBB 不在屏幕上，此时 iOS 会停止大文件的传输。请重新发送，并在送达之前保持 CBB 打开。"
           }
         }
       }
@@ -18358,6 +18496,52 @@
         }
       }
     },
+    "The files are larger than 1 GB together.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حجم الملفات معًا أكبر من 1 غيغابايت."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los archivos pesan más de 1 GB en total."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקבצים יחד גדולים מ־1 GB."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "फ़ाइलें मिलाकर 1 GB से बड़ी हैं।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файлы вместе больше 1 ГБ."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faili kwa pamoja ni kubwa kuliko GB 1."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这些文件合计大于 1 GB。"
+          }
+        }
+      }
+    },
     "The files are larger than 100 MB together.": {
       "localizations": {
         "ar": {
@@ -18400,6 +18584,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "这些文件合计大于 100 MB。"
+          }
+        }
+      }
+    },
+    "The files could not be read. Try again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّرت قراءة الملفات. حاول مرة أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudieron leer los archivos. Inténtalo de nuevo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא ניתן לקרוא את הקבצים. נסו שוב."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "फ़ाइलें पढ़ी नहीं जा सकीं। फिर से कोशिश करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось прочитать файлы. Попробуйте снова."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faili hazikuweza kusomwa. Jaribu tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取文件。请重试。"
           }
         }
       }
@@ -19784,6 +20014,52 @@
         }
       }
     },
+    "The names of the files and folders are too long.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أسماء الملفات والمجلدات طويلة جدًا."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los nombres de los archivos y las carpetas son demasiado largos."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שמות הקבצים והתיקיות ארוכים מדי."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "फ़ाइलों और फ़ोल्डरों के नाम बहुत लंबे हैं।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Имена файлов и папок слишком длинные."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Majina ya faili na folda ni marefu mno."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件和文件夹的名称太长。"
+          }
+        }
+      }
+    },
     "The owner key is in the security chip of this device, so you confirm each device yourself.": {
       "localizations": {
         "ar": {
@@ -20658,6 +20934,98 @@
         }
       }
     },
+    "There are no files to send.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا توجد ملفات لإرسالها."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay archivos que enviar."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין קבצים לשליחה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "भेजने के लिए कोई फ़ाइल नहीं है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет файлов для отправки."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hakuna faili za kutuma."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有要发送的文件。"
+          }
+        }
+      }
+    },
+    "These are more than 10,000 files. Send fewer at once.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذه أكثر من 10,000 ملف. أرسل عددًا أقل في المرة الواحدة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son más de 10 000 archivos. Envía menos a la vez."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "יש כאן יותר מ־10,000 קבצים. שלחו פחות בבת אחת."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ये 10,000 से ज़्यादा फ़ाइलें हैं। एक बार में कम भेजें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Здесь больше 10 000 файлов. Отправьте за один раз меньше."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hizi ni zaidi ya faili 10,000. Tuma chache kwa mara moja."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件超过 10,000 个。请一次少发一些。"
+          }
+        }
+      }
+    },
     "These are not the digits of a new device. Type all that it shows.": {
       "localizations": {
         "ar": {
@@ -20792,6 +21160,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "这些数字已过期。请在此处显示新的数字。"
+          }
+        }
+      }
+    },
+    "These files are no longer on this device.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم تعد هذه الملفات على هذا الجهاز."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estos archivos ya no están en este dispositivo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקבצים האלה כבר לא במכשיר הזה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ये फ़ाइलें अब इस डिवाइस पर नहीं हैं।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этих файлов больше нет на этом устройстве."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faili hizi hazipo tena kwenye kifaa hiki."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这些文件已不在此设备上。"
           }
         }
       }

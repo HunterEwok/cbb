@@ -14445,6 +14445,144 @@
         }
       }
     },
+    "The files are larger than 1 GB together.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حجم الملفات معًا أكبر من 1 غيغابايت."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los archivos pesan más de 1 GB en total."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקבצים יחד גדולים מ־1 GB."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "फ़ाइलें मिलाकर 1 GB से बड़ी हैं।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файлы вместе больше 1 ГБ."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faili kwa pamoja ni kubwa kuliko GB 1."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这些文件合计大于 1 GB。"
+          }
+        }
+      }
+    },
+    "The files are more than this device sends at once. Send fewer.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الملفات أكثر مما يرسله هذا الجهاز دفعة واحدة. أرسل أقل."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los archivos son más de lo que este dispositivo envía a la vez. Envía menos."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקבצים גדולים ממה שהמכשיר הזה שולח בבת אחת. שלחו פחות."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "फ़ाइलें इस डिवाइस की एक बार में भेजने की सीमा से ज़्यादा हैं। कम भेजें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файлы больше, чем это устройство отправляет за один раз. Отправьте меньше."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faili ni nyingi kuliko kifaa hiki kinavyotuma kwa mara moja. Tuma chache."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件超过此设备一次可发送的大小。请少发一些。"
+          }
+        }
+      }
+    },
+    "The files could not be read. Try again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّرت قراءة الملفات. حاول مرة أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudieron leer los archivos. Inténtalo de nuevo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא ניתן לקרוא את הקבצים. נסו שוב."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "फ़ाइलें पढ़ी नहीं जा सकीं। फिर से कोशिश करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось прочитать файлы. Попробуйте снова."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faili hazikuweza kusomwa. Jaribu tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取文件。请重试。"
+          }
+        }
+      }
+    },
     "The group does not allow this now.": {
       "localizations": {
         "ar": {
@@ -15733,6 +15871,52 @@
         }
       }
     },
+    "The names of the files and folders are too long.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أسماء الملفات والمجلدات طويلة جدًا."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los nombres de los archivos y las carpetas son demasiado largos."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שמות הקבצים והתיקיות ארוכים מדי."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "फ़ाइलों और फ़ोल्डरों के नाम बहुत लंबे हैं।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Имена файлов и папок слишком длинные."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Majina ya faili na folda ni marefu mno."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件和文件夹的名称太长。"
+          }
+        }
+      }
+    },
     "The new language shows once CBB opens again.": {
       "localizations": {
         "ar": {
@@ -16285,6 +16469,98 @@
         }
       }
     },
+    "There are no files to send.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا توجد ملفات لإرسالها."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay archivos que enviar."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין קבצים לשליחה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "भेजने के लिए कोई फ़ाइल नहीं है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет файлов для отправки."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hakuna faili za kutuma."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有要发送的文件。"
+          }
+        }
+      }
+    },
+    "These are more than 10,000 files. Send fewer at once.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذه أكثر من 10,000 ملف. أرسل عددًا أقل في المرة الواحدة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son más de 10 000 archivos. Envía menos a la vez."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "יש כאן יותר מ־10,000 קבצים. שלחו פחות בבת אחת."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ये 10,000 से ज़्यादा फ़ाइलें हैं। एक बार में कम भेजें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Здесь больше 10 000 файлов. Отправьте за один раз меньше."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hizi ni zaidi ya faili 10,000. Tuma chache kwa mara moja."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件超过 10,000 个。请一次少发一些。"
+          }
+        }
+      }
+    },
     "These are not the digits of a new device. Type all that it shows.": {
       "localizations": {
         "ar": {
@@ -16419,6 +16695,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "这些数字已过期。请在此处显示新的数字。"
+          }
+        }
+      }
+    },
+    "These files are no longer on this device.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم تعد هذه الملفات على هذا الجهاز."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estos archivos ya no están en este dispositivo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקבצים האלה כבר לא במכשיר הזה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ये फ़ाइलें अब इस डिवाइस पर नहीं हैं।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этих файлов больше нет на этом устройстве."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faili hizi hazipo tena kwenye kifaa hiki."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这些文件已不在此设备上。"
           }
         }
       }

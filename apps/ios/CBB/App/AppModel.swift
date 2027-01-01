@@ -88,6 +88,18 @@ protocol GroupController: AnyObject {
     func paste(_ id: String, text: String, method: String, enter: Bool, secret: Bool) async throws
     /// Pastes a picture or files where a computer's focus is; only an admin phone does.
     func pasteMedia(_ id: String, parts: [Cbb_Api_V1_MediaPart], enter: Bool) async throws
+    /// Sends files to one device, which saves them; returns once it has
+    /// them all. They leave the outbox then, and stay after an error.
+    func sendFiles(_ lot: Outbox.Lot, to id: String) async throws
+    /// The files of other devices that wait on this phone, and those on
+    /// their way, here or to another device.
+    func files() async throws -> Cbb_Api_V1_ClipFilesResult
+    /// Opens files that wait, for the person to save or share; the caller
+    /// closes them.
+    func openFiles(_ id: Data) async throws -> OpenedFiles
+    /// The person has these files, or does not want them: the phone keeps
+    /// them no longer.
+    func tookFiles(_ id: Data) async throws
     /// Runs a quick action on a device; only an admin phone does.
     func runAction(_ id: String, name: String) async throws
     /// Turns every quick action off on a device; only an admin phone does.
@@ -236,6 +248,10 @@ extension GroupController {
     func setMuted(_ id: String, _ on: Bool, forMS: Int64) async throws {}
     func paste(_ id: String, text: String, method: String, enter: Bool, secret: Bool) async throws {}
     func pasteMedia(_ id: String, parts: [Cbb_Api_V1_MediaPart], enter: Bool) async throws {}
+    func sendFiles(_ lot: Outbox.Lot, to id: String) async throws { throw PendingGroup.Failure.notReady }
+    func files() async throws -> Cbb_Api_V1_ClipFilesResult { .init() }
+    func openFiles(_ id: Data) async throws -> OpenedFiles { throw PendingGroup.Failure.notReady }
+    func tookFiles(_ id: Data) async throws {}
     func runAction(_ id: String, name: String) async throws {}
     func actionsOff(_ id: String) async throws {}
     func awayStatus() async -> (on: Bool, status: ServerLink.Status, error: Error?)? { nil }
@@ -253,14 +269,17 @@ extension GroupController {
 
 /// What the app shows and does; the views only read it and call it.
 /// Time iOS gives the app in the background, ended once, by the work or
-/// by iOS when the time is up.
+/// by iOS when the time is up: `over` runs then, for a moment at most.
 @MainActor
 final class BackgroundTime {
     private var id = UIBackgroundTaskIdentifier.invalid
 
-    init(name: String) {
+    init(name: String, over: @escaping @MainActor () async -> Void = {}) {
         id = UIApplication.shared.beginBackgroundTask(withName: name) { [weak self] in
-            Task { @MainActor in self?.end() }
+            Task { @MainActor in
+                await over()
+                self?.end()
+            }
         }
     }
 
@@ -860,6 +879,8 @@ final class AppModel: ObservableObject {
     /// device, and the code of a group's main device, for the join screen.
     @Published var linkedJoiner: String?
     @Published var linkedMain: String?
+    /// The files that wait here (Files.id) whose notification was pressed.
+    @Published var pressedFiles: Data?
 
     /// A cbb:// link the system opened in the app (docs/apps.md, "Links"):
     /// an invitation goes to the screen that accepts it, the code of a
@@ -1972,6 +1993,21 @@ final class AppModel: ObservableObject {
         if let r = error as? LiveGroup.CommandRefused {
             return refusal(r.why, on: r.device)
         }
+        if error is LiveGroup.FilesCutOff {
+            return String(localized: "Not sent: CBB was not on the screen, and iOS stops a large transfer then. Send the files again, and keep CBB open until they are there.", bundle: .app)
+        }
+        if error is Gallery.NotAllowed {
+            return String(localized: "CBB may not add to Photos. Allow it in the Settings app, or save to Files.", bundle: .app)
+        }
+        if let f = error as? FileTree.Failure {
+            switch f {
+            case .nothing: return String(localized: "There are no files to send.", bundle: .app)
+            case .tooLarge: return String(localized: "The files are larger than 1 GB together.", bundle: .app)
+            case .tooMany: return String(localized: "These are more than 10,000 files. Send fewer at once.", bundle: .app)
+            case .longPath: return String(localized: "The names of the files and folders are too long.", bundle: .app)
+            case .unread: return String(localized: "The files could not be read. Try again.", bundle: .app)
+            }
+        }
         if let f = error as? Engine.Failure {
             if f.code == "join/not_invite" { return String(localized: "This is not a CBB invitation.", bundle: .app) }
             if f.code == "rights/not_root" { return String(localized: "Only the group's main device can do this.", bundle: .app) }
@@ -1992,6 +2028,8 @@ final class AppModel: ObservableObject {
             case "clip/too_long": return String(localized: "This text is too long.", bundle: .app)
             case "clip/over_limit": return String(localized: "Not sent: this text is too large for the free server. More goes through a server of your own.", bundle: .app)
             case "clip/no_files": return String(localized: "Not sent: images and files do not go through the free server. They go inside one network or through a server of your own.", bundle: .app)
+            case "clip/files": return String(localized: "The files could not be read. Try again.", bundle: .app)
+            case "clip/gone": return String(localized: "These files are no longer on this device.", bundle: .app)
             case "records/newer": return String(localized: "A newer version of CBB saved this group. Update CBB on this device.", bundle: .app)
             case "records/older": return String(localized: "An earlier version of CBB made this group.", bundle: .app)
             case "records/key_lost": return String(localized: "This device's security chip does not have the key to its group.", bundle: .app)

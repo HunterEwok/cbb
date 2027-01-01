@@ -80,6 +80,12 @@ final class LiveGroup: GroupController {
         let device: String
     }
 
+    /// iOS ended the app's time in the background while files went to
+    /// another device; underlying is how the sending ended then.
+    struct FilesCutOff: Error {
+        let underlying: Error
+    }
+
     /// The clipboard holds something the app could not read as text: the
     /// paste was not allowed, or it is not text. The button leaves it as it
     /// is rather than put an older text over it.
@@ -196,6 +202,11 @@ final class LiveGroup: GroupController {
     /// Whether the app is in the background, where the member closes its
     /// connections and makes none, but for a background refresh.
     private var background = false
+    /// Files on their way keep the phone on the network in the background.
+    private lazy var filesInBackground = FilesInBackground { [weak self] in
+        guard let self, background else { return }
+        _ = try? await call(.hostPause(.init()))
+    }
     /// This phone's own sync mode.
     let modeBox: ModeBox
     /// The user's last Face ID check, good for authorizedFor.
@@ -392,7 +403,7 @@ final class LiveGroup: GroupController {
     /// Share left for it, and an old group's files.
     private func deleteBesideEngine() {
         let dir = file.deletingLastPathComponent()
-        for name in ["credentials.json", "entries.json", "attest-status", "share-queue", "mute.json"] {
+        for name in ["credentials.json", "entries.json", "attest-status", "share-queue", Outbox.folder, "mute.json"] {
             try? FileManager.default.removeItem(at: dir.appendingPathComponent(name))
         }
     }
@@ -483,6 +494,8 @@ final class LiveGroup: GroupController {
         deleteKeys([Self.caLabel, Self.memberLabel])
         deleteBesideEngine()
         authorization.end()
+        filesInBackground.moving(false)
+        Task { await Notifier.shared.filesWait([]) }
         (inGroup, snapshot, list, me, standing, notices, creating) = (false, nil, [], nil, nil, [], nil)
     }
 
@@ -527,6 +540,11 @@ final class LiveGroup: GroupController {
             copyArrived(c)
         case let .clipStanding(s)?:
             standingChanged(s)
+        case let .clipFilesArrived(f)?:
+            // In front the app shows them itself.
+            if !foreground { Notifier.shared.filesArrived(f) }
+        case let .clipFilesMoving(m)?:
+            filesInBackground.moving(!m.moving.isEmpty)
         case let .stateChanged(s)?:
             if apply(s) { onChange?() }
         case let .groupNotice(n)?:
@@ -1270,6 +1288,37 @@ final class LiveGroup: GroupController {
         try await command(String(localized: "Paste on a device", bundle: .app), id, c)
     }
 
+    /// Sends the files of lot to a device, which saves them, and waits until
+    /// it has them all. In the background they go on for as long as iOS lets
+    /// the app run.
+    func sendFiles(_ lot: Outbox.Lot, to id: String) async throws {
+        guard inGroup else { throw Failure.notConnected }
+        try notMuted()
+        var m = Cbb_Api_V1_ClipSendMedia()
+        m.parts = lot.parts
+        m.device = Data(hex: id) ?? Data()
+        try await filesInBackground.sending {
+            try await answered(id) { _ = try await call(.clipSendMedia(m)) }
+        }
+        Outbox.shared.remove(lot)
+    }
+
+    func files() async throws -> Cbb_Api_V1_ClipFilesResult {
+        let r: Cbb_Api_V1_ClipFilesResult = try await ask(.clipFiles(.init()), "clip.files") { if case let .clipFiles(r) = $0 { r } else { nil } }
+        await Notifier.shared.filesWait(r.files)
+        return r
+    }
+
+    func openFiles(_ id: Data) async throws -> OpenedFiles { try await unseal(id, limit: 0, whileLocked: false) }
+
+    func tookFiles(_ id: Data) async throws {
+        var t = Cbb_Api_V1_ClipFilesTook()
+        t.id = id
+        try await call(.clipFilesTook(t))
+        // Its notification goes too.
+        _ = try? await files()
+    }
+
     /// Runs a quick action on a device (docs/protocol.md, section 15): an
     /// action command names it; the device defines what it does and runs it
     /// only when its user turned it on there.
@@ -1606,7 +1655,9 @@ final class LiveGroup: GroupController {
         // In the background the keys sign without asking no more: the
         // next signing action asks for Face ID again.
         if on { authorization.end() }
+        if !on { filesInBackground.cameBack() }
         guard inGroup else { return }
+        if on, filesInBackground.wentAway() { return }
         // iOS may stop the app as soon as it is out of sight, and the goodbye
         // to the network takes a moment.
         let time = on ? BackgroundTime(name: "leaving the network") : nil
@@ -1619,7 +1670,7 @@ final class LiveGroup: GroupController {
     /// One pass of the background refresh (BackgroundRefresh): the member
     /// connects while it runs, and in the background lets go again after.
     func backgroundPass(_ running: Bool) {
-        guard inGroup, background else { return }
+        guard inGroup, background, !filesInBackground.holds else { return }
         Task { _ = try? await call(running ? .hostResume(.init()) : .hostPause(.init())) }
     }
 
@@ -1988,21 +2039,26 @@ final class LiveGroup: GroupController {
         return on
     }
 
-    /// Fetches the images or files of the copy c into a new folder of its
-    /// own, which the caller removes; each part with the file it is in.
-    private func fetch(_ c: Cbb_Api_V1_Copy, limit: Int64) async throws -> (dir: URL, parts: [Cbb_Api_V1_MediaPart]) {
+    /// Fetches the images or files of the copy c; the caller closes them.
+    private func fetch(_ c: Cbb_Api_V1_Copy, limit: Int64) async throws -> OpenedFiles {
         let size = c.media.reduce(Int64(0)) { $0 + Int64(clamping: $1.size) }
         if size > limit { throw Content.Failure.tooLarge(size: size, limit: limit) }
         if c.unread { throw Content.Failure.unread }
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("cbb-fetch-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        // The app may get a copy while the phone is locked.
+        return try await unseal(c.id, limit: UInt64(limit), whileLocked: true)
+    }
+
+    /// Opens a copy, or files that wait here, of at most limit bytes, or of
+    /// any size with 0.
+    private func unseal(_ id: Data, limit: UInt64, whileLocked: Bool) async throws -> OpenedFiles {
+        var opened = try OpenedFiles(whileLocked: whileLocked)
         do {
             var m = Cbb_Api_V1_ClipMedia()
-            (m.copy, m.into, m.max) = (c.id, dir.appendingPathComponent("copy", isDirectory: true).path, UInt64(limit))
-            let parts = try await ask(.clipMedia(m), "clip.media") { if case let .clipMedia(r) = $0 { r.parts } else { nil } }
-            return (dir, parts)
+            (m.copy, m.into, m.max) = (id, opened.into.path, limit)
+            opened.opened(try await ask(.clipMedia(m), "clip.media") { if case let .clipMedia(r) = $0 { r.parts } else { nil } })
+            return opened
         } catch {
-            try? FileManager.default.removeItem(at: dir)
+            opened.close()
             throw error
         }
     }
@@ -2030,10 +2086,10 @@ final class LiveGroup: GroupController {
         }
         // The engine fetches the copy's files, opens and checks them before
         // any is placed.
-        let (dir, parts) = try await fetch(c, limit: Images.maxCopy)
-        defer { try? fm.removeItem(at: dir) }
-        if await Gallery.add(parts, of: c.media) { return true }
-        for p in parts where !p.path.isEmpty {
+        let opened = try await fetch(c, limit: Images.maxCopy)
+        defer { opened.close() }
+        if await Gallery.add(opened.parts, of: c.media) { return true }
+        for p in opened.parts where !p.path.isEmpty {
             let url = target(p.path)
             if p.dir {
                 try fm.createDirectory(at: url, withIntermediateDirectories: true)
@@ -2049,9 +2105,9 @@ final class LiveGroup: GroupController {
     /// clipboard, with its text, unless a copy newer than the one at the place
     /// over came meanwhile.
     private func receive(_ c: Cbb_Api_V1_Copy, image part: Cbb_Api_V1_MediaPart, over: UInt64) async throws {
-        let (dir, parts) = try await fetch(c, limit: Images.maxCopy)
-        defer { try? FileManager.default.removeItem(at: dir) }
-        guard let got = parts.first(where: { !$0.dir && $0.type == part.type }) else { throw Content.Failure.noParts }
+        let opened = try await fetch(c, limit: Images.maxCopy)
+        defer { opened.close() }
+        guard let got = opened.parts.first(where: { !$0.dir && $0.type == part.type }) else { throw Content.Failure.noParts }
         let data = try Data(contentsOf: URL(fileURLWithPath: got.file))
         let type = part.type.isEmpty ? "image/png" : part.type
         let key = Images.Copied(type: type, data: data).key

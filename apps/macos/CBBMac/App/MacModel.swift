@@ -1066,6 +1066,9 @@ final class MacModel: ObservableObject {
         case "clip/too_long": return String(localized: "This text is too long.")
         case "clip/over_limit": return String(localized: "Not sent: this text is too large for the free server. More goes through a server of your own.")
         case "clip/no_files": return String(localized: "Not sent: images and files do not go through the free server. They go inside one network or through a server of your own.")
+        case "clip/too_large": return String(localized: "The files are more than this device sends at once. Send fewer.")
+        case "clip/files": return String(localized: "The files could not be read. Try again.")
+        case "clip/gone": return String(localized: "These files are no longer on this device.")
         case "process/unknown": return String(localized: "This was not finished. Start it again.")
         case "records/newer": return String(localized: "A newer version of CBB saved this group. Update CBB on this device.")
         case "records/older": return String(localized: "An earlier version of CBB made this group.")
@@ -1129,6 +1132,17 @@ final class MacModel: ObservableObject {
         }
     }
 
+    /// Why the files that a person picked do not go.
+    nonisolated static func filesText(_ f: FileTree.Failure) -> String {
+        switch f {
+        case .nothing: String(localized: "There are no files to send.")
+        case .tooLarge: String(localized: "The files are larger than 1 GB together.")
+        case .tooMany: String(localized: "These are more than 10,000 files. Send fewer at once.")
+        case .longPath: String(localized: "The names of the files and folders are too long.")
+        case .unread: String(localized: "The files could not be read. Try again.")
+        }
+    }
+
     nonisolated static func summary(_ error: Error) -> (String, String) {
         switch error {
         case Control.Failure.notRunning(let why):
@@ -1137,6 +1151,8 @@ final class MacModel: ObservableObject {
             return (String(localized: "No permission to use the service: add your user to the _cbb group and log in again."), "EACCES")
         case Control.Failure.refused(let text, let detail):
             return (text, detail ?? String(reflecting: error))
+        case let f as FileTree.Failure:
+            return (filesText(f), String(reflecting: f))
         case let r as CommandRefused:
             return (refusal(r.why, on: r.device), "\(r.why): \(r.reason)")
         case let f as ApiFailure:

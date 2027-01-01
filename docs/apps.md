@@ -451,6 +451,33 @@ their screens, words and behaviour. What they share:
 - **Apple Watch.** Every device opens its card; the iPhone's admin actions are in the code,
   though nothing is approved from the watch yet ([Apple Watch](#apple-watch)).
 
+### Files on the iPhone, iPad and Mac
+
+What the apps do with files below their screens. The screens are not written yet: an iPhone says no
+`media.receive` and takes no files of others, and **Share** sends the person to the app for images and files.
+
+- **What goes** is one choice of the person (`FileTree` in `CBBModel`): files, and folders with all that is in
+  them, without links. Each gets a name that every system takes, and two of one name a number. More than 1 GiB or
+  10,000 files go nowhere.
+- **The outbox** (`Outbox` in `CBBKit`) holds the choices on an iPhone and iPad, in the app group: Share and the
+  app copy the files there in pieces, as an extension gets little memory, and the app sends them from
+  there. A choice that was not copied whole is not sent. The folder stays out of the backups, its files close when
+  the phone is locked, and leaving the group erases it. A choice goes once it was sent, or after a day.
+- **Where files come from:** another app through Share or a drop (`HandedFiles`), Photos, as they were taken, and
+  Files, also from iCloud Drive (`PickedFiles`). On the Mac it is the system's panel (`FileSender.pick`). The Mac
+  app reads the files itself, since the service may not open what the person keeps in private, and sends
+  their bytes to the service ([core-api.md](core-api.md), `send_media`).
+- **In the background** iOS lets an app run for about half a minute. While files are on their way, in either
+  direction, the iPhone stays on the network for that time (`FilesInBackground`), and leaves it when the last is
+  there. A longer transfer to another device stops, and the app says that it was not on the screen. So a large one
+  needs the app open.
+- **Files of another device** are opened into the temporary folder (`OpenedFiles`), which closes while the
+  phone is locked and is erased when the person is done and at the app's next start. They go to Files or to another app through the
+  system's sheets (`FileSheets.swift`), or to Photos when all are images and videos (`Gallery`). The phone
+  forgets them (`clip.files_took`) only after one of these went well.
+- **A notification** says **Files from NAME** when they come while the app is not in front, and never what they
+  are. It goes once the person has them.
+
 ## Why it does not sync
 
 Every app (iPhone, Android, Aurora OS, HarmonyOS, macOS, and the tray app) includes a
@@ -625,7 +652,8 @@ snapshot, posting local notifications for each enabled event kind (all enabled b
   Otherwise, `BackgroundRefresh` requests iOS `BGAppRefreshTask` (`tools.cbb.refresh`),
   waiting up to 20 seconds for an online peer plus 3 seconds for records without touching the
   clipboard. Turning the switch on requests notification permission (`PushSetup.set(on:)`);
-  otherwise `Notifier.askOnce()` asks when first joining a group.
+  otherwise `Notifier.askOnce()` asks when first joining a group. Files that came have
+  a notification of their own ([Files](#files-on-the-iphone-ipad-and-mac)).
 - **Android** (`apps/android/app/src/main/kotlin/tools/cbb/GroupEvents.kt`, `SyncService.kt`,
   `PushSetup.kt`, `PushPlatform.kt`): Same 5 switches and 7 events (sorted by name, removals last,
   2 minutes for the server) posted on channel `"The group's events"`. The foreground service (`SyncService`,

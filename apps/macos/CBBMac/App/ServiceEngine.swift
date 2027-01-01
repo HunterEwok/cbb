@@ -40,7 +40,7 @@ final class ServiceEngine: @unchecked Sendable {
     static func reads(_ op: ApiRequest.OneOf_Op) -> Bool {
         switch op {
         case .engineHello, .engineStatus, .engineBug, .devicesList, .devicesView, .devicesWhy, .groupSnapshot,
-             .groupNotices, .awayStatus, .clipCurrent, .actionsList, .processNext, .processReadInvite, .processClose,
+             .groupNotices, .awayStatus, .clipCurrent, .clipFiles, .actionsList, .processNext, .processReadInvite, .processClose,
              .hostAdminConfirm, .stateWatch, .stateGet:
             true
         default:

@@ -77,7 +77,7 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 | Group notices and removed/changed-root cards | yes | yes | yes | yes | Driven by core `notices` and `root_changed` |
 | Error details switch without developer tools | yes | yes | yes | yes | Revealed by tapping version 7 times in Settings |
 | Dynamic wallpaper color theme | yes (Material You) | **OS** | System ambience | no | Material You is Android-only |
-| Images, files, and sending remote paste to computers | yes | yes | yes | yes | Phones send images and files and take none until their apps have a screen for them ([Files on a phone](api.md#files-on-a-phone)). Phones do not receive remote paste; iOS forbids apps from typing into other apps (**OS**) |
+| Images, files, and sending remote paste to computers | yes | yes | yes | yes | Phones send images and files and take none until their apps have a screen for them ([Files on a phone](api.md#files-on-a-phone)). What the iPhone and iPad need below such screens is written ([Files](apps.md#files-on-the-iphone-ipad-and-mac)) and not tried on real devices; the other phones have none of it. Phones do not receive remote paste; iOS forbids apps from typing into other apps (**OS**) |
 | Invite and join [from another network](bus-joining.md#from-another-network) | yes | yes | yes | yes | Any phone joins by an invitation, and the main device sends one; not tried on real phones yet |
 | Arrange tiles and local collections | yes | yes | yes | yes | Stored locally per installation; mirrored to paired watches |
 | Act as a Bluetooth LE keyboard | yes (where OEM includes HID profile) | **OS** | yes (BlueZ) | yes (HID over GATT, without LED reports) | iOS reserves Bluetooth HID for the OS |

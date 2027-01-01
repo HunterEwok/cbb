@@ -28,11 +28,15 @@ const OFFER_AGAIN: Duration = Duration::from_secs(60);
 /// How many bytes of a part go in one data message.
 const CHUNK: usize = 1 << 20;
 
+/// With the engine's code, by which an app says it in its own words.
 fn too_large(limit: i64) -> Error {
-    Error::msg(cbb_core::en!(
+    let text = cbb_core::en!(
         "the copy is larger than this device's limit of {}; cbb config max-copy SIZE raises it, up to 1 GiB",
         copies::size_text(limit)
-    ))
+    );
+    let code =
+        api::Error { code: "clip/too_large".into(), kind: api::error::Kind::Refused.into(), ..Default::default() };
+    Error::with(text, control::EngineError(code))
 }
 
 /// What a clipboard takes besides text, or what a copy has.

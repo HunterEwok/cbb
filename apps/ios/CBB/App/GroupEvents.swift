@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import CBBKit
 import Foundation
 import os
 import UserNotifications
@@ -137,6 +138,34 @@ final class Notifier {
         }
     }
 
+    /// The name of the notification about the files id, and what it carries
+    /// for the press on it.
+    private static func filesKey(_ id: Data) -> String { "files." + id.hex }
+    nonisolated static let filesID = "files"
+
+    /// Says that files of another device wait here. What they are is not
+    /// shown on a locked phone.
+    func filesArrived(_ files: Cbb_Api_V1_Files) {
+        let content = UNMutableNotificationContent()
+        content.title = "CBB"
+        content.body = String(localized: "Files from \(files.origin.name)", bundle: .app)
+        content.sound = .default
+        content.threadIdentifier = Self.filesID
+        content.userInfo = [Self.filesID: files.id.hex]
+        // Under the files' own name, so that they are told of once.
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: Self.filesKey(files.id), content: content, trigger: nil)) { error in
+            if let error { log.error("notification not posted: \(String(reflecting: error), privacy: .public)") }
+        }
+    }
+
+    /// Takes back the notifications about files that do not wait any more.
+    func filesWait(_ files: [Cbb_Api_V1_Files]) async {
+        let center = UNUserNotificationCenter.current()
+        let waiting = Set(files.map { Self.filesKey($0.id) })
+        let shown = await center.deliveredNotifications().map(\.request.identifier)
+        center.removeDeliveredNotifications(withIdentifiers: shown.filter { $0.hasPrefix(Self.filesKey(Data())) && !waiting.contains($0) })
+    }
+
     func post(_ event: GroupEvent) {
         guard event.kind.on(defaults) else { return }
         let content = UNMutableNotificationContent()
@@ -156,5 +185,16 @@ final class ForegroundNotifications: NSObject, UNUserNotificationCenterDelegate,
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
         [.banner, .list, .sound]
+    }
+
+    /// A press on the notification about files opens the app at them. The
+    /// system wants its answer on the main thread, where it asks.
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                withCompletionHandler done: @escaping () -> Void) {
+        let id = response.notification.request.content.userInfo[Notifier.filesID] as? String
+        if let id = id.flatMap({ Data(hex: $0) }) {
+            Task { @MainActor in AppModel.shared.pressedFiles = id }
+        }
+        done()
     }
 }

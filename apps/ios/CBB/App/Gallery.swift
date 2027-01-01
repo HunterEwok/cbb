@@ -69,6 +69,29 @@ enum Gallery {
         }
     }
 
+    /// What Photos takes of files at the top: their kinds, or nil when one
+    /// of them is no image and no video.
+    static func kinds(of files: [URL]) -> [(URL, Kind)]? {
+        let all = files.compactMap { f in f.hasDirectoryPath ? nil : kind(path: f.path).map { (f, $0) } }
+        return all.isEmpty || all.count < files.count ? nil : all
+    }
+
+    /// The user does not let the app add to Photos.
+    struct NotAllowed: Error {}
+
+    /// Adds images and videos to Photos, all or none of them, each under its
+    /// own name; the files stay where they are.
+    static func add(_ files: [(URL, Kind)]) async throws {
+        guard await allowed() else { throw NotAllowed() }
+        try await PHPhotoLibrary.shared().performChanges {
+            for (url, kind) in files {
+                let o = PHAssetResourceCreationOptions()
+                o.originalFilename = url.lastPathComponent
+                PHAssetCreationRequest.forAsset().addResource(with: kind.resource, fileURL: url, options: o)
+            }
+        }
+    }
+
     /// Keeps an image the button fetched for the clipboard in Photos too,
     /// when the user allows it; a failure only goes to the log.
     static func keep(_ data: Data, type: String) async {

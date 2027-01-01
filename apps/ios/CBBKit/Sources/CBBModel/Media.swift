@@ -112,6 +112,27 @@ public enum Media {
         }
     }
 
+    /// The names of files the user shared, side by side without folders:
+    /// each made one every system takes (cleanName), and a name taken
+    /// already, in any case, given " (2)" and so on before its extension.
+    public static func names(_ given: [String]) -> [String] {
+        var taken = Set<String>()
+        return given.map { free($0, taken: &taken) }
+    }
+
+    /// One of those names, beside the ones taken before it.
+    static func free(_ given: String, taken: inout Set<String>) -> String {
+        let clean = cleanName(given)
+        var name = clean
+        var n = 2
+        while !taken.insert(name.lowercased()).inserted {
+            let dot = clean.lastIndex(of: ".").flatMap { $0 > clean.startIndex ? $0 : nil } ?? clean.endIndex
+            name = cleanName(String(clean[..<dot]) + " (\(n))" + String(clean[dot...]))
+            n += 1
+        }
+        return name
+    }
+
     /// Gives a device name of Windows "_" after its base and one that ends
     /// in a dot or a space "_" after it.
     private static func fixName(_ given: String) -> String {

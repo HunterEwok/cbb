@@ -37,6 +37,10 @@ All notable changes to cbb are documented in this file. The format follows
   Images and files that somebody copies stay on that device.
 - An app hears how far files are that go to another device or come from it, and `cbb send -on` and `cbb paste -on`
   show it on a terminal ([docs/api.md](docs/api.md), "Files on a phone").
+- The iPhone, iPad and Mac apps have what sending and saving files needs below the screens
+  ([docs/apps.md](docs/apps.md), "Files on the iPhone, iPad and Mac"): copying what was shared or picked into a
+  folder that is erased after a day, saving to Files and Photos, a notification about files that came, and time in
+  the background for files on their way. No screen uses it yet.
 - The engine of the phones takes files that another device sends, once the app has a screen for them
   ([docs/api.md](docs/api.md), "Files on a phone"): they wait sealed until the person has them, also over a
   restart and after the phone left its group. The largest copy is a setting on the phones too. No app has the screen

@@ -1108,6 +1108,8 @@ mod tests {
         };
         let h = refused(cbb_core::refusal::PASTE_OFF);
         assert_eq!((h.error.as_str(), h.why.as_str()), ("desk: paste is off", cbb_core::refusal::PASTE_OFF));
+        // The apps read the code there, and say the error in their own words.
+        assert!(h.details.starts_with("command/paste_off: paste is off"), "{}", h.details);
         assert_eq!(refused("").why, "");
         assert_eq!(failure(&Error::msg("broke")).header.why, "");
     }
