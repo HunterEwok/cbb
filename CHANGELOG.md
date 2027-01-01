@@ -730,7 +730,7 @@ All notable changes to cbb are documented in this file. The format follows
   its page, its model, its simulation and their tools; `docs/protocol.md` keeps the texts and files
   beside the bus. The core keeps what the bus does not do.
 - The push service `cbb-push` and its unit, and the phones' push keys. A phone hands its push token
-  to the core, which answers "not written yet"; the notification extension shows its neutral text.
+  to the core, which answers "not written yet". The iPhone app has no notification extension any more: a push carries nothing to open.
   The push server of 0.6 stays on release 0.6.3.
 - What the apps still showed of the way over the internet of 0.6: **Servers and networks** with
   **Strict networks** and **Blind relay**, the hub's tunnel and forwarder on its card and in the

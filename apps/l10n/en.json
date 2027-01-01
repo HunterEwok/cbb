@@ -593,7 +593,7 @@
   "New collection [aurora:CollectionNameDialog]": {"en": "New collection", "in": ["aurora:CollectionNameDialog"]},
   "New collection…": {"in": ["android:collection_new", "harmony:collection_new", "ios", "mac", "tray"]},
   "New collection… [aurora:MainPage]": {"en": "New collection…", "in": ["aurora:ArrangePage", "aurora:MainPage"]},
-  "New in your group. Open the app.": {"in": ["ios", "ios-push"]},
+  "New in your group. Open the app.": {"in": ["ios"]},
   "New invitation": {"in": ["ios", "mac"]},
   "New server": {"in": ["ios", "mac"]},
   "Next": {"in": ["harmony:next", "android:change_root_next", "harmony:change_root_next", "aurora:ChangeRootPage"]},
