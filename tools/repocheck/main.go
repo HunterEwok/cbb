@@ -263,8 +263,8 @@ func git(args ...string) (string, error) {
 var androidTranslation = regexp.MustCompile(`(^|/)res/values-[a-z]{2,3}(-r[A-Z]{2})?/strings\.xml$`)
 
 // desktopTranslation matches the texts of a language other than English
-// in the tray app.
-var desktopTranslation = regexp.MustCompile(`^apps/desktop/frontend/l10n/[a-z]{2,3}\.json$`)
+// in the tray app and in the Windows app.
+var desktopTranslation = regexp.MustCompile(`^apps/(?:desktop/frontend/l10n|windows/Core/Texts)/[a-z]{2,3}\.json$`)
 
 // siteTranslation matches the texts of a language other than English on
 // the website.

@@ -5,7 +5,8 @@
 // the files each app's platform reads: the String Catalogs of the iPhone,
 // Watch and Mac apps, the Android app's and the watch's res/values*/strings.xml,
 // the Aurora app's Qt translations, the HarmonyOS app's
-// resources/*/element/string.json and the tray app's frontend/l10n.
+// resources/*/element/string.json, the Windows app's Core/Texts and the tray
+// app's frontend/l10n.
 //
 // apps/l10n/en.json lists every string once: its ID (the English text, or the
 // text with the first place in brackets where the same English needs another
@@ -16,6 +17,7 @@
 //
 //	ios, ios-share, ios-watch, ios-widgets, mac                  the String Catalogs, keyed by the English
 //	ios-plist:KEY                                                          the iPhone app's InfoPlist catalog, keyed by KEY
+//	windows                                                                the Windows app, keyed by the English
 //	tray                                                                   the tray app, keyed by the English
 //	aurora:NAME                                                            the Aurora app's text with the ID NAME (Qt's text IDs)
 //	android:NAME, wear:NAME                                                the Android app's and the watch's resource NAME
@@ -108,7 +110,7 @@ var androidName = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 func place(p string) (kind, key string, err error) {
 	kind, key, _ = strings.Cut(p, ":")
 	switch kind {
-	case "ios", "ios-share", "ios-watch", "ios-widgets", "mac", "tray":
+	case "ios", "ios-share", "ios-watch", "ios-widgets", "mac", "windows", "tray":
 		if key != "" {
 			return "", "", fmt.Errorf("place %q takes no key", p)
 		}
@@ -250,7 +252,8 @@ func (src Source) Generate() map[string][]byte {
 		out[file] = src.xcstrings(kind)
 	}
 	for _, l := range Languages {
-		out["apps/desktop/frontend/l10n/"+l+".json"] = src.tray(l)
+		out["apps/desktop/frontend/l10n/"+l+".json"] = src.byEnglish("tray", l)
+		out["apps/windows/Core/Texts/"+l+".json"] = src.byEnglish("windows", l)
 		out["apps/silica/translations/cbb-"+l+".ts"] = src.qt(l)
 	}
 	out["apps/silica/translations/cbb-en.ts"] = src.qt("")
@@ -387,11 +390,14 @@ func (src Source) xcstrings(kind string) []byte {
 	return b.Bytes()
 }
 
-// tray writes the tray app's texts of a language, keyed by the English.
-func (src Source) tray(l string) []byte {
+// byEnglish writes an app's texts of a language, keyed by the English: the
+// Windows app's and the tray app's.
+func (src Source) byEnglish(kind, l string) []byte {
 	var o ordered
-	for _, k := range src.at("tray") {
-		o = append(o, [2]string{k.s.EN, k.s.Texts[l]})
+	for _, k := range src.at(kind) {
+		if !k.s.Fixed {
+			o = append(o, [2]string{k.s.EN, k.s.Texts[l]})
+		}
 	}
 	return o.json()
 }

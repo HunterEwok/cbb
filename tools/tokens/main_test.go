@@ -94,6 +94,25 @@ func TestHarmony(t *testing.T) {
 	}
 }
 
+// TestWindows: the C# file has the themes, the default first, in the order of
+// colours that Palette takes them.
+func TestWindows(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "..", tokensFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cs, err := generateWindows(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Count(string(cs), "new(Dark: true") != 12 || strings.Index(string(cs), `"board"`) > strings.Index(string(cs), `"blueprint"`) {
+		t.Errorf("not twelve themes, board first, in\n%s", cs)
+	}
+	if !strings.Contains(string(cs), "new(Dark: true, 0x0B2545, 0x0D2A4F, 0x163A63, 0x3E6E99, 0xE6F0FF, 0x9DB8DA, 0x7FD1FF, 0x0B2545, 0xFF9B8A)") {
+		t.Errorf("no blueprint palette in\n%s", cs)
+	}
+}
+
 func TestContrast(t *testing.T) {
 	if r, _ := contrast("#000000", "#FFFFFF"); r < 20.9 || r > 21.1 {
 		t.Errorf("black on white is %.2f:1, want 21:1", r)
