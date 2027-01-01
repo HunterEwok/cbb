@@ -9,6 +9,7 @@
 //! need gets one loud push at most, whatever became of it, and a copy for everybody gets
 //! none.
 
+use alloc::collections::BTreeSet;
 use alloc::vec::Vec;
 
 use sha2::{Digest, Sha256};
@@ -229,8 +230,7 @@ pub struct Reached {
 }
 
 /// What an address is for: the `token` of the system, and the devices that hear of it.
-pub fn of(token: &[u8], mut devices: Vec<DeviceId>) -> [u8; 32] {
-    devices.sort_unstable();
+pub(crate) fn of(token: &[u8], devices: &BTreeSet<DeviceId>) -> [u8; 32] {
     let mut h = Sha256::new();
     h.update(Sha256::digest(token));
     devices.iter().for_each(|d| h.update(d.0));
@@ -385,16 +385,16 @@ mod tests {
     #[test]
     fn an_address_is_renewed_by_age_token_and_group() {
         let d = |n: u8| DeviceId([n; 32]);
-        let for_two = of(b"token", Vec::from([d(1), d(2)]));
-        assert_eq!(for_two, of(b"token", Vec::from([d(2), d(1)])));
+        let for_two = of(b"token", &BTreeSet::from([d(1), d(2)]));
+        assert_eq!(for_two, of(b"token", &BTreeSet::from([d(2), d(1)])));
         let r = Reached { address: Zeroizing::default(), made_ms: 1_000, of: for_two };
         let renew = |wall, of| Reached::renew(Some(&r), wall, &of);
         assert_eq!(renew(1_000, for_two), Renew::No);
         assert_eq!(renew(999 + ADDRESS_MS, for_two), Renew::No);
         assert_eq!(renew(1_000 + ADDRESS_MS, for_two), Renew::Again);
         assert_eq!(renew(0, for_two), Renew::Again, "the clock went back");
-        assert_eq!(renew(1_000, of(b"token", Vec::from([d(1)]))), Renew::Voids);
-        assert_eq!(renew(1_000, of(b"other", Vec::from([d(1), d(2)]))), Renew::Voids);
+        assert_eq!(renew(1_000, of(b"token", &BTreeSet::from([d(1)]))), Renew::Voids);
+        assert_eq!(renew(1_000, of(b"other", &BTreeSet::from([d(1), d(2)]))), Renew::Voids);
         assert_eq!(Reached::renew(None, 1_000, &for_two), Renew::Voids);
     }
 }
