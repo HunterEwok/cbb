@@ -10,10 +10,15 @@ syntax = "proto3";
 
 package cbb.api.v1;
 
+import "cbb/api/v1/away.proto";
 import "cbb/api/v1/clip.proto";
 import "cbb/api/v1/common.proto";
+import "cbb/api/v1/devices.proto";
+import "cbb/api/v1/engine.proto";
 import "cbb/api/v1/envelope.proto";
+import "cbb/api/v1/group.proto";
 import "cbb/api/v1/process.proto";
+import "cbb/api/v1/state.proto";
 
 message ScreenInput {
   oneof input {
@@ -48,6 +53,16 @@ message ScreenOpen {
   string request = 4;
   // The files that another app shared (SF). Their device is not chosen yet.
   ScreenFiles files = 5;
+  // The device that the screen is about (DC, PS).
+  bytes device = 6;
+  // The notices that the person closed here, as NoticesScreen.closed gave
+  // them (NT).
+  repeated string closed = 7;
+  // The person agreed once that this device syncs over the internet, as
+  // HomeScreen.agreed gave it (HM).
+  bool agreed = 8;
+  // The link of a server that the system or the camera gave (SV).
+  string link = 9 [(cbb.api.v1.secret) = true];
 
   enum Camera {
     // None.
@@ -90,12 +105,48 @@ message ScreenPress {
     ScreenFiles files = 9;
     // FilesScreen.Going.number (FL9).
     uint64 going = 10;
+    // The new name of the device (DC1).
+    string name = 11;
+    // For how long, in milliseconds; 0 until the person turns it back (DC2,
+    // HM5).
+    uint64 for_ms = 12;
+    // DeviceScreen.Action.id (DC5).
+    string action = 13;
+    Paste paste = 14;
+    Mute mute = 15;
+    // On NT.
+    OfNotice notice = 16;
   }
 
   message DeviceChoice {
     bytes device = 1;
     // The device stays in the group.
     bool stays = 2;
+  }
+
+  // What goes to the place where the person writes on the device: the text
+  // (PS1), or else the files (PS3).
+  message Paste {
+    string text = 1 [(cbb.api.v1.secret) = true];
+    repeated MediaPart parts = 2;
+    // The text is a secret.
+    bool secret = 3;
+    // Press Enter after it.
+    bool enter = 4;
+  }
+
+  // The tile of a device is muted or not (HM11).
+  message Mute {
+    bytes device = 1;
+    bool on = 2;
+    uint64 for_ms = 3;
+  }
+
+  message OfNotice {
+    // Notice.id.
+    string id = 1;
+    // The YubiKey with the key that goes (NT12.erase).
+    ProcessAnswer.Card card = 2;
   }
 }
 
@@ -135,6 +186,13 @@ message Screen {
     LeaveScreen leave = 13;
     FilesScreen files = 14;
     SendScreen send = 15;
+    DeviceScreen device = 16;
+    PasteScreen paste = 17;
+    CopiesScreen copies = 18;
+    NoticesScreen notices = 19;
+    HomeScreen home = 20;
+    WhyScreen why = 21;
+    ServerScreen server = 22;
   }
 
   message Button {
@@ -178,6 +236,8 @@ message Screen {
       LEAVES = 12;
       // The group ends for every device.
       CLOSES = 13;
+      // The other device does it, or says why not.
+      DEVICE = 14;
     }
   }
 }
@@ -395,5 +455,139 @@ message SendScreen {
     bool can = 2;
     // Why not now, as Allowed.why.
     string why = 3;
+  }
+}
+
+// DC: one device, and what this one may do to it.
+message DeviceScreen {
+  Device device = 1;
+  // The device left the group: the app leaves the screen.
+  bool left = 2;
+  // What waits for the device, if anything does.
+  Pending waits = 3;
+  // Why a button cannot be pressed, as Allowed.why.
+  repeated Grey grey = 4;
+  // The quick actions (DC5).
+  repeated Action actions = 5;
+  // The button whose work the device did; empty for one whose outcome the
+  // screen shows itself.
+  string done = 6;
+  // `problem` is about a cancel: what was cancelled stays (DC21).
+  bool stays = 7;
+  // This device is the main one or an admin.
+  bool manages = 8;
+
+  message Grey {
+    string button = 1;
+    string why = 2;
+  }
+
+  message Action {
+    string id = 1;
+    // The app asks the person once more.
+    bool twice = 2;
+  }
+}
+
+// PS: a text or files go to the place where the person writes on a device.
+message PasteScreen {
+  DeviceRef device = 1;
+  // It is there: the app leaves the screen.
+  bool done = 2;
+}
+
+// GC: which devices keep a copy of the group, on the main device.
+message CopiesScreen {
+  repeated Row devices = 1;
+  // No other device has the present copy: with this one the group is lost.
+  bool alone = 2;
+  // Somebody kept the recovery key. Without one no device keeps a copy.
+  bool recovery = 3;
+
+  message Row {
+    DeviceRef device = 1;
+    State state = 2;
+    // The main device lets it keep one.
+    bool keeps = 3;
+    bool can = 4;
+  }
+
+  enum State {
+    STATE_UNSPECIFIED = 0;
+    NONE = 1;
+    OLD = 2;
+    PRESENT = 3;
+  }
+}
+
+// NT: the notices that Home shows now. It is open for as long as this device
+// is in a group.
+message NoticesScreen {
+  repeated Row notices = 1;
+  // Those that the person closed here, for the app to keep.
+  repeated string closed = 2;
+
+  message Row {
+    Notice notice = 1;
+    // The name of the device that it is about, if it is about one.
+    string device = 2;
+    // The buttons that it has.
+    repeated string buttons = 3;
+  }
+}
+
+// HM: how the exchange of this device stands. It is open for as long as this
+// device is in a group; the tiles come from AppState.
+message HomeScreen {
+  Mark mark = 1;
+  // CBB is on.
+  bool on = 2;
+  // Until when it is off, in Unix milliseconds; 0 until the person turns it
+  // on.
+  uint64 off_until_ms = 3;
+  bool internet = 4;
+  // The person presses HM9.on for the first time: do they agree (HM8)?
+  bool asks = 5;
+  // They agreed once, for the app to keep.
+  bool agreed = 6;
+
+  enum Mark {
+    MARK_UNSPECIFIED = 0;
+    GOOD = 1;
+    // Only the local network.
+    LOCAL = 2;
+    OFF = 3;
+    TROUBLE = 4;
+  }
+}
+
+// WH: why this device does not sync.
+message WhyScreen {
+  // The one that stops the most first.
+  repeated Row reasons = 1;
+  // The last reason went: the app leaves the screen.
+  bool over = 2;
+
+  message Row {
+    Why why = 1;
+    // What helps; empty where a text says it all.
+    string button = 2;
+  }
+}
+
+// SV: the server of the group.
+message ServerScreen {
+  Endpoint server = 1;
+  // Only the main device changes it.
+  bool main = 2;
+  // The server that the group goes to once the person says yes (SV4).
+  Next next = 3;
+  // The group is there.
+  bool changed = 4;
+
+  message Next {
+    string address = 1;
+    // The project's own one.
+    bool project = 2;
   }
 }

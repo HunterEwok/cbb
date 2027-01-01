@@ -13,6 +13,7 @@
 //! screen, and neither stays.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use cbb_api::v1::engine_hello_result::Role;
 use cbb_api::v1::error::Kind;
@@ -22,14 +23,22 @@ use cbb_api::v1::send_screen::Row;
 use cbb_api::v1::{self as api, event::Event as E, request::Op};
 
 pub mod c;
+mod copies;
 mod create;
+mod device;
 mod files;
+mod home;
 mod joining;
 mod leave;
 mod mv;
 pub mod names;
+mod notices;
+mod page;
 mod send;
+mod server;
 mod wipe;
+
+use page::Page;
 
 pub use wipe::wipe;
 
@@ -48,7 +57,17 @@ pub struct Screens {
     lv: Option<leave::Leave>,
     fl: Option<files::Files>,
     sf: Option<send::Send>,
+    dc: Option<device::Device>,
+    ps: Option<device::Paste>,
+    gc: Option<copies::Copies>,
+    nt: Option<notices::Notices>,
+    hm: Option<home::Home>,
+    wh: Option<home::Why>,
+    sv: Option<server::Server>,
 }
+
+/// The screens that stand on the state of the engine.
+const PAGES: [&str; 7] = [names::DC, names::PS, names::GC, names::NT, names::HM, names::WH, names::SV];
 
 /// What the engine said of the group last.
 #[derive(Debug, Default, Clone)]
@@ -73,6 +92,8 @@ struct Known {
     names: BTreeMap<Vec<u8>, String>,
     /// The other devices that take files.
     takes: Vec<Row>,
+    /// All of it.
+    state: Arc<api::AppState>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -82,6 +103,8 @@ enum For {
     Cr(create::Ask),
     Lv(leave::Ask),
     Fl(files::Ask),
+    /// One of [`PAGES`].
+    Page(&'static str, page::Ask),
     /// A screen that was closed meanwhile: a process that begins ends at once.
     Nobody,
 }
@@ -114,6 +137,7 @@ impl Screens {
             Input::Open(o) if o.screen == names::SF => {
                 self.sf = Some(send::Send::open(o.files.unwrap_or_default(), &known));
             }
+            Input::Open(o) if PAGES.contains(&o.screen.as_str()) => self.open_page(o, &mut asks),
             Input::Open(o) => {
                 if let Some((screen, first)) = joining::Joining::open(o, known) {
                     self.leave_joining(&mut asks);
@@ -126,6 +150,7 @@ impl Screens {
             Input::Close(c) if c.screen == names::LV => self.leave_lv(),
             Input::Close(c) if c.screen == names::FL => self.leave_fl(),
             Input::Close(c) if c.screen == names::SF => self.sf = None,
+            Input::Close(c) if PAGES.contains(&c.screen.as_str()) => self.leave_page(&c.screen),
             Input::Close(c) if self.is_joining(&c.screen) => self.leave_joining(&mut asks),
             Input::Press(mut p) if !self.is_open(&p.screen) => wipe::press(&mut p),
             Input::Press(p) if p.screen == names::MV && p.button == names::mv::CANCEL => {
@@ -152,6 +177,7 @@ impl Screens {
                 }
                 None => wipe::press(&mut p),
             },
+            Input::Press(p) if PAGES.contains(&p.screen.as_str()) => self.press_page(p, &mut asks),
             Input::Press(p) => self.joining(&mut asks, |j| j.press(p)),
             Input::Answer(a) => match self.asked.remove(&a.id) {
                 Some(For::Mv(ask)) => self.mv(&mut asks, |mv| mv.answer(ask, a.result, &known)),
@@ -159,6 +185,12 @@ impl Screens {
                 Some(For::Cr(ask)) => self.cr(&mut asks, |cr| cr.answer(ask, a.result, &known)),
                 Some(For::Lv(ask)) => self.lv(&mut asks, |lv| lv.answer(ask, a.result)),
                 Some(For::Fl(ask)) => self.fl(&mut asks, |fl| fl.answer(ask, a.result)),
+                Some(For::Page(name, ask)) => {
+                    self.page(name, &mut asks, |page| page.answer(ask, a.result));
+                    if let (true, Some(dc)) = (self.ps.as_ref().is_some_and(|ps| ps.done), &mut self.dc) {
+                        dc.pasted();
+                    }
+                }
                 Some(For::Nobody) => {
                     if let Some(R::ProcessOpen(o)) = a.result {
                         asks.push((For::Nobody, close(o.process)));
@@ -172,6 +204,11 @@ impl Screens {
                     if let Some(sf) = &mut self.sf {
                         sf.state(&self.known);
                     }
+                    if let Some(dc) = &mut self.dc {
+                        dc.pastes = self.ps.is_some();
+                    }
+                    let known = self.known.clone();
+                    PAGES.iter().for_each(|name| self.page(name, &mut asks, |page| page.state(&known)));
                 }
                 Some(E::Process(p)) => {
                     self.joining(&mut asks, |j| j.event(p.clone()));
@@ -193,6 +230,7 @@ impl Screens {
                 self.lv(&mut asks, leave::Leave::gone);
                 self.fl(&mut asks, files::Files::gone);
                 self.sf.iter_mut().for_each(|sf| sf.gone(true));
+                self.pages().for_each(|(_, page)| page.gone(true));
             }
             Input::EngineBack(_) => {
                 self.mv(&mut asks, mv::Move::back);
@@ -201,6 +239,7 @@ impl Screens {
                 self.lv(&mut asks, leave::Leave::back);
                 self.fl(&mut asks, files::Files::back);
                 self.sf.iter_mut().for_each(|sf| sf.gone(false));
+                self.pages().for_each(|(_, page)| page.gone(false));
             }
             Input::Close(_) => {}
         }
@@ -211,8 +250,89 @@ impl Screens {
         let lv = self.lv.as_mut().and_then(leave::Leave::shown);
         let sf = self.sf.as_mut().and_then(send::Send::shown);
         let fl = self.fl.as_mut().and_then(files::Files::shown);
-        let screens = [mv, joining, cr, lv, sf, fl].into_iter().flatten().collect();
+        if let Some(nt) = &mut self.nt {
+            nt.covered = self.dc.as_ref().map(|dc| dc.id.clone());
+        }
+        let pages: Vec<_> = self.pages().filter_map(|(_, page)| page.shown()).collect();
+        let screens = [mv, joining, cr, lv, sf, fl].into_iter().flatten().chain(pages).collect();
         api::ScreenOutput { requests, screens, bug: None }
+    }
+
+    fn pages(&mut self) -> impl Iterator<Item = (&'static str, &mut dyn Page)> {
+        fn one(page: &mut Option<impl Page + 'static>) -> Option<&mut dyn Page> {
+            page.as_mut().map(|p| p as &mut dyn Page)
+        }
+        let all = [
+            one(&mut self.dc),
+            one(&mut self.ps),
+            one(&mut self.gc),
+            one(&mut self.nt),
+            one(&mut self.hm),
+            one(&mut self.wh),
+            one(&mut self.sv),
+        ];
+        PAGES.into_iter().zip(all).filter_map(|(name, page)| Some((name, page?)))
+    }
+
+    fn page(&mut self, name: &str, asks: &mut Asks<For>, f: impl FnOnce(&mut dyn Page) -> page::Asks) {
+        if let Some((name, page)) = self.pages().find(|(n, _)| *n == name) {
+            asks.extend(f(page).into_iter().map(|(ask, op)| (For::Page(name, ask), op)));
+        }
+    }
+
+    fn open_page(&mut self, o: api::ScreenOpen, asks: &mut Asks<For>) {
+        /// Puts the new screen in its place.
+        fn to<P>(place: &mut Option<P>, (page, first): (P, page::Asks)) -> page::Asks {
+            *place = Some(page);
+            first
+        }
+        self.leave_page(&o.screen);
+        let known = self.known.clone();
+        let (name, first) = match o.screen.as_str() {
+            names::DC => (names::DC, to(&mut self.dc, device::Device::open(o.device, &known))),
+            names::PS => (names::PS, to(&mut self.ps, device::Paste::open(o.device, &known))),
+            names::GC => (names::GC, to(&mut self.gc, copies::Copies::open(&known))),
+            names::NT => (names::NT, to(&mut self.nt, notices::Notices::open(o.closed, &known))),
+            names::HM => (names::HM, to(&mut self.hm, home::Home::open(o.agreed, &known))),
+            names::WH => (names::WH, to(&mut self.wh, home::Why::open(&known))),
+            _ => (names::SV, to(&mut self.sv, server::Server::open(o.link, &known))),
+        };
+        asks.extend(first.into_iter().map(|(ask, op)| (For::Page(name, ask), op)));
+    }
+
+    /// The app leaves the screen: what it asked the engine goes on.
+    fn leave_page(&mut self, name: &str) {
+        match name {
+            names::DC => self.dc = None,
+            names::PS => self.ps = None,
+            names::GC => self.gc = None,
+            names::NT => self.nt = None,
+            names::HM => self.hm = None,
+            names::WH => self.wh = None,
+            _ => self.sv = None,
+        }
+        let its = |who: &&mut For| matches!(who, For::Page(n, _) if *n == name);
+        self.asked.values_mut().filter(its).for_each(|who| *who = For::Nobody);
+    }
+
+    fn press_page(&mut self, mut p: api::ScreenPress, asks: &mut Asks<For>) {
+        let can = |page: &dyn Page, button: &str| page.buttons().iter().any(|b| b.can && b.name == button);
+        if !self.pages().any(|(name, page)| name == p.screen && can(page, &p.button)) {
+            return wipe::press(&mut p);
+        }
+        // The switches are those of HM.
+        let (screen, button) = match p.button.as_str() {
+            names::wh::ON => (names::HM, names::hm::ON),
+            names::wh::INTERNET_ON => (names::HM, names::hm::INTERNET_ON),
+            _ => {
+                let screen = p.screen.clone();
+                return self.page(&screen, asks, |page| page.press(p));
+            }
+        };
+        let p = api::ScreenPress { screen: screen.into(), button: button.into(), ..Default::default() };
+        if self.hm.as_ref().is_some_and(|hm| can(hm, button)) {
+            self.page(names::HM, asks, |page| page.press(p));
+        }
     }
 
     fn mv(&mut self, asks: &mut Asks<For>, f: impl FnOnce(&mut mv::Move) -> Asks<mv::Ask>) {
@@ -272,6 +392,15 @@ impl Screens {
             names::LV => self.lv.is_some(),
             names::FL => self.fl.is_some(),
             names::SF => self.sf.is_some(),
+            _ if PAGES.contains(&screen) => match screen {
+                names::DC => self.dc.is_some(),
+                names::PS => self.ps.is_some(),
+                names::GC => self.gc.is_some(),
+                names::NT => self.nt.is_some(),
+                names::HM => self.hm.is_some(),
+                names::WH => self.wh.is_some(),
+                _ => self.sv.is_some(),
+            },
             _ => self.is_joining(screen),
         }
     }
@@ -323,7 +452,18 @@ impl Known {
             request: asks.filter_map(|n| n.args.get("request").cloned()).next(),
             names: s.devices.iter().map(|d| (d.id.clone(), shown_name(d))).collect(),
             takes: takes(s),
+            state: Arc::new(s.clone()),
         }
+    }
+
+    /// What the engine says of an action on the device.
+    fn allowed(&self, device: &[u8], action: &str) -> Option<&api::Allowed> {
+        let all = self.state.can.as_ref()?.devices.iter().find(|c| c.device == device)?;
+        all.actions.iter().find(|a| a.action == action)
+    }
+
+    fn may(&self, device: &[u8], action: &str) -> bool {
+        self.allowed(device, action).is_some_and(|a| a.allowed)
     }
 
     /// The name that screens show for the device; empty for a strange one.
@@ -352,6 +492,13 @@ fn takes(s: &api::AppState) -> Vec<Row> {
 /// The name that screens show for a device.
 fn shown_name(d: &api::Device) -> String {
     if d.display_name.is_empty() { d.name.clone() } else { d.display_name.clone() }
+}
+
+/// The bytes that `s` writes in hex.
+fn unhex(s: &str) -> Option<Vec<u8>> {
+    let two = |p: &[u8]| std::str::from_utf8(p).ok().and_then(|t| u8::from_str_radix(t, 16).ok());
+    let (pairs, rest) = s.as_bytes().as_chunks::<2>();
+    pairs.iter().map(|p| two(p)).collect::<Option<Vec<u8>>>().filter(|_| rest.is_empty())
 }
 
 fn close(process: String) -> Op {

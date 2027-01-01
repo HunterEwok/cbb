@@ -56,7 +56,7 @@ the screen reads them from the state.
 
 ## Screens
 
-The scenario has 18 screens. A screen's code starts its row numbers.
+The scenario has 20 screens. A screen's code starts its row numbers.
 
 | Code | Screen | Opens from | Who sees it |
 |---|---|---|---|
@@ -77,6 +77,8 @@ The scenario has 18 screens. A screen's code starts its row numbers.
 | MV | Move the group to this device | AV, ST | a device with a hardware key that is not the main device, or in no group |
 | LV | Leave the group | SE | everyone |
 | NT | Group notices | over HM | everyone |
+| GC | Copies of the group | SE | the main device |
+| SV | Server | SE, WH, a link | everyone; the main device changes it |
 | OS | Outside the app | the system: widget, shortcut, Share | phones, watches |
 
 ## Screens and rows
@@ -262,6 +264,7 @@ buttons.
 | DC19 | Close | HM |
 | DC20 | "Cancel" while waiting | The waiting ends at once; the card shows the earlier state and "Cancelling…". If the device did carry out the action, the engine sends the reverse by itself; if it did not within 30 seconds, it sends nothing. The mark goes when the earlier state is confirmed |
 | DC21 | The reverse after a cancel failed | "Cancelling…" goes; the card shows what is true, with one line giving the reason; the reverse button is available |
+| DC22 | "Ask again" (main device, on an admin whose devices come in without a question) | Human confirmation; the main device asks about the next device that this admin brings |
 
 ### FL. Files
 
@@ -319,11 +322,11 @@ the list and its order. The screen exists only while there is a reason of level 
 |---|---|---|
 | WH1 | Reason "sync is off" | "Turn on", then HM7 |
 | WH2 | Reason "nobody on this network" | "Turn on Internet", then HM8 |
-| WH3 | Reason "the server does not answer" | The text; with "Internet" off, the switch |
+| WH3 | Reason "the server does not answer" | The text; for a server of the group's own its address, and "Server": SV |
 | WH4 | Reason "a new network" (computer) | "Trust this network", confirmed by the system |
-| WH6 | Reason "the group stopped, the main device decides" | On the main device the action that decides; on others the text |
+| WH6 | Reason "the group's data on this device is damaged" (main device) | "Bring the group back": MV with the recovery key. On another device the text and "Leave the group" (WH12) |
 | WH7 | Reason "an update is needed" | The update button, where the system allows it |
-| WH12 | Reason "this device was away for too long" | The text: leave the group here, and add this device again |
+| WH12 | Reason "this device was away for too long" | The text: leave the group here, and add this device again; "Leave the group": LV |
 | WH11 | Reason "the group was closed" (main device) | The text: leave the group here when the others have all been on |
 | WH8 | A reason went | Its line goes; when the last one goes, the screen closes to HM and the symbol on HM goes |
 | WH9 | "Show error details" is on | Under each reason its code and detail |
@@ -415,6 +418,40 @@ not close while their cause remains.
 | NT7 | This is the main device | Once "Lost your phone?": only the recovery key moves the group, so keep it apart from this device; a link to the guide, closable |
 | NT8 | A device refused or did not answer, and the action's screen is closed | A notice with the device's name and the reason, closable. On success nothing shows: the tile shows the new state |
 | NT9 | Close | It no longer shows on this device |
+| NT10 | An admin brought a new device (main device) | "NAME asks to join the group. Forwarded by ADMIN", "Answer": AD asks about it. It goes with the answer, or once its time is over |
+| NT11 | The group moved here, and no other device has its new copy | "Save the former recovery key too"; no button. It goes once another device has the copy |
+| NT12 | Another device has the new copy, and a former recovery key still acts for the group | It names the device. For a sheet "The sheet is destroyed"; for a YubiKey its number, "Erase from the YubiKey" and "This YubiKey is gone". It stays until the person presses one |
+| NT13 | Two main devices act for the group | The explanation, "Move the group": MV. It stays until one of them is left |
+| NT14 | The key of a device was copied | "Another device uses the key of NAME too", "Open the device": DC, to remove it. It stays until then |
+| NT15 | Nobody kept the recovery key (main device) | What is lost with this device, closable |
+| NT16 | The group moved to a device with its key in the security chip | Each new device needs the person's yes from now on, closable |
+
+### GC. Copies of the group
+
+Shows, on the main device: each phone and computer of the group with its copy, "up to date", "out of
+date" or "none", and a switch "Keep a copy". With the recovery key a copy brings the group back when
+the main device is lost.
+
+| Row | Press or event | What happens |
+|---|---|---|
+| GC1 | "Keep a copy" on | Human confirmation; the device gets a copy when it is on |
+| GC2 | "Keep a copy" off | Human confirmation; the device erases its copy |
+| GC3 | No other device has the present copy | The warning: if this device is lost, nothing brings the group back |
+| GC4 | Nobody kept the recovery key | The text: without it no device keeps a copy |
+
+### SV. Server
+
+Shows: the server of the group, "cbb.tools" or an address; whether it is connected, or why not; for
+a link with a secret path the line that whoever knows the link can use the server.
+
+| Row | Press or event | What happens |
+|---|---|---|
+| SV1 | The screen opens on a device that is not the main one | The same, and the line that the main device changes the server |
+| SV2 | "Scan the QR code" or "Paste the link" (main device) | SV4 with the address; text that is no link of a server is refused with the reason |
+| SV3 | "Back to cbb.tools" (main device with a server of its own) | SV4 |
+| SV4 | "Change the server" | It says first that every device of the group goes there, one that is off once it meets the group. Human confirmation; then the new server, or why the group stays with the old one |
+| SV5 | "Cancel" | Nothing changes |
+| SV6 | A link `cbb://server?…` from the system | On the main device SV4; on another one SV1. The link alone changes nothing |
 
 ### OS. Outside the app
 

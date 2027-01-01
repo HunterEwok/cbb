@@ -155,4 +155,121 @@ public enum Screens {
         /// The files go to this device.
         public static let device = "SF2"
     }
+
+    /// The card of a device.
+    public enum DC {
+        public static let name = "DC"
+        /// The device gets a new name.
+        public static let rename = "DC1"
+        /// Its copies reach no device of the group.
+        public static let mute = "DC2"
+        /// Its copies reach the group again.
+        public static let unmute = "DC3"
+        /// Paste on the device: open PS.
+        public static let paste = "DC4"
+        /// Run a quick action there.
+        public static let action = "DC5"
+        /// Turn every quick action off there.
+        public static let actionsOff = "DC5.off"
+        /// Make it an admin.
+        public static let makeAdmin = "DC6"
+        /// Remove admin rights.
+        public static let takeAdmin = "DC7"
+        /// Send files to it: the files go with FL10.
+        public static let sendFiles = "DC8"
+        /// Remove it from the group.
+        public static let remove = "DC12"
+        /// Cancel what waits for the device.
+        public static let cancel = "DC15"
+        /// Ask this person again about what the admin brings.
+        public static let askAgain = "DC22"
+    }
+
+    /// Paste on a device.
+    public enum PS {
+        public static let name = "PS"
+        /// The text goes there.
+        public static let paste = "PS1"
+        /// The files go there.
+        public static let files = "PS3"
+    }
+
+    /// The copies of the group.
+    public enum GC {
+        public static let name = "GC"
+        /// The device keeps a copy.
+        public static let keep = "GC1"
+        /// The device erases its copy.
+        public static let drop = "GC2"
+    }
+
+    /// Notices of the group.
+    public enum NT {
+        public static let name = "NT"
+        /// The change of the main device was not the person's: the app says what it means and opens LV.
+        public static let notMe = "NT2"
+        /// Close the notice.
+        public static let close = "NT9"
+        /// Answer for the new device: open AD.
+        public static let answer = "NT10"
+        /// Erase the former recovery key from the YubiKey.
+        public static let erase = "NT12.erase"
+        /// The former recovery key is destroyed, or its YubiKey is gone.
+        public static let gone = "NT12.gone"
+        /// Move the group here: open MV.
+        public static let move = "NT13"
+        /// Open DC of the device.
+        public static let device = "NT14"
+    }
+
+    /// Home.
+    public enum HM {
+        public static let name = "HM"
+        /// Turn CBB off on this device.
+        public static let off = "HM5"
+        /// Turn CBB on.
+        public static let on = "HM7"
+        /// Sync over the internet, for the first time.
+        public static let agree = "HM8.yes"
+        /// Do not sync over the internet.
+        public static let decline = "HM8.no"
+        /// Turn sync over the internet on.
+        public static let internetOn = "HM9.on"
+        /// Turn it off.
+        public static let internetOff = "HM9.off"
+        /// Mute a device from its tile, or unmute it.
+        public static let mute = "HM11"
+    }
+
+    /// Why it does not sync.
+    public enum WH {
+        public static let name = "WH"
+        /// Turn CBB on.
+        public static let on = "WH1"
+        /// Turn sync over the internet on.
+        public static let internetOn = "WH2"
+        /// Open SV.
+        public static let server = "WH3"
+        /// The network this computer is on is the group's.
+        public static let trust = "WH4"
+        /// Bring the group back: open MV.
+        public static let restore = "WH6"
+        /// Update CBB.
+        public static let update = "WH7"
+        /// Leave the group: open LV.
+        public static let leave = "WH12"
+    }
+
+    /// The server of the group.
+    public enum SV {
+        public static let name = "SV"
+        /// The link of another server, scanned or pasted.
+        public static let link = "SV2"
+        /// Back to the project's own server.
+        public static let project = "SV3"
+        /// The group goes to that server.
+        public static let change = "SV4"
+        /// The server stays.
+        public static let stay = "SV5"
+    }
 }

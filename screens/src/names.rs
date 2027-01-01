@@ -172,3 +172,134 @@ pub mod sf {
     /// The files go to this device.
     pub const DEVICE: &str = "SF2";
 }
+
+/// The card of a device.
+pub const DC: &str = "DC";
+
+/// The buttons of [`DC`].
+pub mod dc {
+    /// The device gets a new name.
+    pub const RENAME: &str = "DC1";
+    /// Its copies reach no device of the group.
+    pub const MUTE: &str = "DC2";
+    /// Its copies reach the group again.
+    pub const UNMUTE: &str = "DC3";
+    /// Paste on the device: open PS.
+    pub const PASTE: &str = "DC4";
+    /// Run a quick action there.
+    pub const ACTION: &str = "DC5";
+    /// Turn every quick action off there.
+    pub const ACTIONS_OFF: &str = "DC5.off";
+    /// Make it an admin.
+    pub const MAKE_ADMIN: &str = "DC6";
+    /// Remove admin rights.
+    pub const TAKE_ADMIN: &str = "DC7";
+    /// Send files to it: the files go with FL10.
+    pub const SEND_FILES: &str = "DC8";
+    /// Remove it from the group.
+    pub const REMOVE: &str = "DC12";
+    /// Cancel what waits for the device.
+    pub const CANCEL: &str = "DC15";
+    /// Ask this person again about what the admin brings.
+    pub const ASK_AGAIN: &str = "DC22";
+}
+
+/// Paste on a device.
+pub const PS: &str = "PS";
+
+/// The buttons of [`PS`].
+pub mod ps {
+    /// The text goes there.
+    pub const PASTE: &str = "PS1";
+    /// The files go there.
+    pub const FILES: &str = "PS3";
+}
+
+/// The copies of the group.
+pub const GC: &str = "GC";
+
+/// The buttons of [`GC`].
+pub mod gc {
+    /// The device keeps a copy.
+    pub const KEEP: &str = "GC1";
+    /// The device erases its copy.
+    pub const DROP: &str = "GC2";
+}
+
+/// Notices of the group.
+pub const NT: &str = "NT";
+
+/// The buttons of [`NT`].
+pub mod nt {
+    /// The change of the main device was not the person's: the app says what it means and opens LV.
+    pub const NOT_ME: &str = "NT2";
+    /// Close the notice.
+    pub const CLOSE: &str = "NT9";
+    /// Answer for the new device: open AD.
+    pub const ANSWER: &str = "NT10";
+    /// Erase the former recovery key from the YubiKey.
+    pub const ERASE: &str = "NT12.erase";
+    /// The former recovery key is destroyed, or its YubiKey is gone.
+    pub const GONE: &str = "NT12.gone";
+    /// Move the group here: open MV.
+    pub const MOVE: &str = "NT13";
+    /// Open DC of the device.
+    pub const DEVICE: &str = "NT14";
+}
+
+/// Home.
+pub const HM: &str = "HM";
+
+/// The buttons of [`HM`].
+pub mod hm {
+    /// Turn CBB off on this device.
+    pub const OFF: &str = "HM5";
+    /// Turn CBB on.
+    pub const ON: &str = "HM7";
+    /// Sync over the internet, for the first time.
+    pub const AGREE: &str = "HM8.yes";
+    /// Do not sync over the internet.
+    pub const DECLINE: &str = "HM8.no";
+    /// Turn sync over the internet on.
+    pub const INTERNET_ON: &str = "HM9.on";
+    /// Turn it off.
+    pub const INTERNET_OFF: &str = "HM9.off";
+    /// Mute a device from its tile, or unmute it.
+    pub const MUTE: &str = "HM11";
+}
+
+/// Why it does not sync.
+pub const WH: &str = "WH";
+
+/// The buttons of [`WH`].
+pub mod wh {
+    /// Turn CBB on.
+    pub const ON: &str = "WH1";
+    /// Turn sync over the internet on.
+    pub const INTERNET_ON: &str = "WH2";
+    /// Open SV.
+    pub const SERVER: &str = "WH3";
+    /// The network this computer is on is the group's.
+    pub const TRUST: &str = "WH4";
+    /// Bring the group back: open MV.
+    pub const RESTORE: &str = "WH6";
+    /// Update CBB.
+    pub const UPDATE: &str = "WH7";
+    /// Leave the group: open LV.
+    pub const LEAVE: &str = "WH12";
+}
+
+/// The server of the group.
+pub const SV: &str = "SV";
+
+/// The buttons of [`SV`].
+pub mod sv {
+    /// The link of another server, scanned or pasted.
+    pub const LINK: &str = "SV2";
+    /// Back to the project's own server.
+    pub const PROJECT: &str = "SV3";
+    /// The group goes to that server.
+    pub const CHANGE: &str = "SV4";
+    /// The server stays.
+    pub const STAY: &str = "SV5";
+}

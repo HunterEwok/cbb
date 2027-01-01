@@ -18,10 +18,22 @@ PB_BIND(cbb_api_v1_ScreenInput_EngineBack, cbb_api_v1_ScreenInput_EngineBack, AU
 PB_BIND(cbb_api_v1_ScreenOpen, cbb_api_v1_ScreenOpen, AUTO)
 
 
+PB_BIND(cbb_api_v1_ScreenFiles, cbb_api_v1_ScreenFiles, AUTO)
+
+
 PB_BIND(cbb_api_v1_ScreenPress, cbb_api_v1_ScreenPress, AUTO)
 
 
 PB_BIND(cbb_api_v1_ScreenPress_DeviceChoice, cbb_api_v1_ScreenPress_DeviceChoice, AUTO)
+
+
+PB_BIND(cbb_api_v1_ScreenPress_Paste, cbb_api_v1_ScreenPress_Paste, AUTO)
+
+
+PB_BIND(cbb_api_v1_ScreenPress_Mute, cbb_api_v1_ScreenPress_Mute, AUTO)
+
+
+PB_BIND(cbb_api_v1_ScreenPress_OfNotice, cbb_api_v1_ScreenPress_OfNotice, AUTO)
 
 
 PB_BIND(cbb_api_v1_ScreenClose, cbb_api_v1_ScreenClose, AUTO)
@@ -52,6 +64,72 @@ PB_BIND(cbb_api_v1_CreateScreen, cbb_api_v1_CreateScreen, AUTO)
 
 
 PB_BIND(cbb_api_v1_LeaveScreen, cbb_api_v1_LeaveScreen, AUTO)
+
+
+PB_BIND(cbb_api_v1_FilesScreen, cbb_api_v1_FilesScreen, AUTO)
+
+
+PB_BIND(cbb_api_v1_FilesScreen_Came, cbb_api_v1_FilesScreen_Came, AUTO)
+
+
+PB_BIND(cbb_api_v1_FilesScreen_Sum, cbb_api_v1_FilesScreen_Sum, AUTO)
+
+
+PB_BIND(cbb_api_v1_FilesScreen_Going, cbb_api_v1_FilesScreen_Going, AUTO)
+
+
+PB_BIND(cbb_api_v1_FilesScreen_Opened, cbb_api_v1_FilesScreen_Opened, AUTO)
+
+
+PB_BIND(cbb_api_v1_SendScreen, cbb_api_v1_SendScreen, AUTO)
+
+
+PB_BIND(cbb_api_v1_SendScreen_Row, cbb_api_v1_SendScreen_Row, AUTO)
+
+
+PB_BIND(cbb_api_v1_DeviceScreen, cbb_api_v1_DeviceScreen, 2)
+
+
+PB_BIND(cbb_api_v1_DeviceScreen_Grey, cbb_api_v1_DeviceScreen_Grey, AUTO)
+
+
+PB_BIND(cbb_api_v1_DeviceScreen_Action, cbb_api_v1_DeviceScreen_Action, AUTO)
+
+
+PB_BIND(cbb_api_v1_PasteScreen, cbb_api_v1_PasteScreen, AUTO)
+
+
+PB_BIND(cbb_api_v1_CopiesScreen, cbb_api_v1_CopiesScreen, AUTO)
+
+
+PB_BIND(cbb_api_v1_CopiesScreen_Row, cbb_api_v1_CopiesScreen_Row, AUTO)
+
+
+PB_BIND(cbb_api_v1_NoticesScreen, cbb_api_v1_NoticesScreen, AUTO)
+
+
+PB_BIND(cbb_api_v1_NoticesScreen_Row, cbb_api_v1_NoticesScreen_Row, AUTO)
+
+
+PB_BIND(cbb_api_v1_HomeScreen, cbb_api_v1_HomeScreen, AUTO)
+
+
+PB_BIND(cbb_api_v1_WhyScreen, cbb_api_v1_WhyScreen, AUTO)
+
+
+PB_BIND(cbb_api_v1_WhyScreen_Row, cbb_api_v1_WhyScreen_Row, AUTO)
+
+
+PB_BIND(cbb_api_v1_ServerScreen, cbb_api_v1_ServerScreen, AUTO)
+
+
+PB_BIND(cbb_api_v1_ServerScreen_Next, cbb_api_v1_ServerScreen_Next, AUTO)
+
+
+
+
+
+
 
 
 

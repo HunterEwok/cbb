@@ -783,7 +783,7 @@ fn offered(d: &api::Device) -> Vec<&'static str> {
         out.push("send_files");
     }
     out.push(if d.admin { "take_admin" } else { "make_admin" });
-    out.extend(["keep_copy", "drop_copy"].into_iter().filter(|a| d.actions.iter().any(|b| a == b)));
+    out.extend(["keep_copy", "drop_copy", "ask_again"].into_iter().filter(|a| d.actions.iter().any(|b| a == b)));
     out
 }
 
@@ -798,10 +798,11 @@ fn can(state: &api::AppState) -> api::Can {
             let actions = offered(d)
                 .into_iter()
                 .map(|a| {
-                    let allowed = !waiting && d.actions.iter().any(|x| x == a);
+                    let may = d.actions.iter().any(|x| x == a);
+                    let allowed = may && !waiting;
                     let why = if allowed {
                         ""
-                    } else if waiting {
+                    } else if may {
                         "waiting"
                     } else if a == "make_admin" && d.key == api::KeyLevel::KeyFiles as i32 {
                         "file_key"

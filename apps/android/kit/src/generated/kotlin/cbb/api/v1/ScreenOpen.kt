@@ -19,6 +19,8 @@ import com.squareup.wire.WireEnum
 import com.squareup.wire.WireField
 import com.squareup.wire.`internal`.JvmField
 import com.squareup.wire.`internal`.JvmStatic
+import com.squareup.wire.`internal`.decodeMessageOrMerge
+import com.squareup.wire.`internal`.immutableCopyOf
 import com.squareup.wire.`internal`.sanitize
 import kotlin.Any
 import kotlin.AssertionError
@@ -31,6 +33,7 @@ import kotlin.Nothing
 import kotlin.String
 import kotlin.Suppress
 import kotlin.Unit
+import kotlin.collections.List
 import okio.ByteString
 
 /**
@@ -78,8 +81,63 @@ public class ScreenOpen(
     schemaIndex = 3,
   )
   public val request: String = "",
+  /**
+   * The files that another app shared (SF). Their device is not chosen yet.
+   */
+  @field:WireField(
+    tag = 5,
+    adapter = "cbb.api.v1.ScreenFiles#ADAPTER",
+    label = WireField.Label.OMIT_IDENTITY,
+    schemaIndex = 4,
+  )
+  public val files: ScreenFiles? = null,
+  /**
+   * The device that the screen is about (DC, PS).
+   */
+  @field:WireField(
+    tag = 6,
+    adapter = "com.squareup.wire.ProtoAdapter#BYTES",
+    label = WireField.Label.OMIT_IDENTITY,
+    schemaIndex = 5,
+  )
+  public val device: ByteString = ByteString.EMPTY,
+  closed: List<String> = emptyList(),
+  /**
+   * The person agreed once that this device syncs over the internet, as
+   * HomeScreen.agreed gave it (HM).
+   */
+  @field:WireField(
+    tag = 8,
+    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
+    label = WireField.Label.OMIT_IDENTITY,
+    schemaIndex = 7,
+  )
+  public val agreed: Boolean = false,
+  /**
+   * The link of a server that the system or the camera gave (SV).
+   */
+  @SecretOption(true)
+  @field:WireField(
+    tag = 9,
+    adapter = "com.squareup.wire.ProtoAdapter#STRING",
+    label = WireField.Label.OMIT_IDENTITY,
+    schemaIndex = 8,
+  )
+  public val link: String = "",
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<ScreenOpen, Nothing>(ADAPTER, unknownFields) {
+  /**
+   * The notices that the person closed here, as NoticesScreen.closed gave
+   * them (NT).
+   */
+  @field:WireField(
+    tag = 7,
+    adapter = "com.squareup.wire.ProtoAdapter#STRING",
+    label = WireField.Label.REPEATED,
+    schemaIndex = 6,
+  )
+  public val closed: List<String> = immutableCopyOf("closed", closed)
+
   @Deprecated(
     message = "Shouldn't be used in Kotlin",
     level = DeprecationLevel.HIDDEN,
@@ -94,6 +152,11 @@ public class ScreenOpen(
     if (camera != other.camera) return false
     if (name != other.name) return false
     if (request != other.request) return false
+    if (files != other.files) return false
+    if (device != other.device) return false
+    if (closed != other.closed) return false
+    if (agreed != other.agreed) return false
+    if (link != other.link) return false
     return true
   }
 
@@ -105,6 +168,11 @@ public class ScreenOpen(
       result = result * 37 + camera.hashCode()
       result = result * 37 + name.hashCode()
       result = result * 37 + request.hashCode()
+      result = result * 37 + (files?.hashCode() ?: 0)
+      result = result * 37 + device.hashCode()
+      result = result * 37 + closed.hashCode()
+      result = result * 37 + agreed.hashCode()
+      result = result * 37 + link.hashCode()
       super.hashCode = result
     }
     return result
@@ -116,6 +184,11 @@ public class ScreenOpen(
     result += """camera=$camera"""
     result += """name=${sanitize(name)}"""
     result += """request=${sanitize(request)}"""
+    if (files != null) result += """files=$files"""
+    result += """device=$device"""
+    if (closed.isNotEmpty()) result += """closed=${sanitize(closed)}"""
+    result += """agreed=$agreed"""
+    result += """link=${sanitize(link)}"""
     return result.joinToString(prefix = "ScreenOpen{", separator = ", ", postfix = "}")
   }
 
@@ -124,8 +197,13 @@ public class ScreenOpen(
     camera: Camera = this.camera,
     name: String = this.name,
     request: String = this.request,
+    files: ScreenFiles? = this.files,
+    device: ByteString = this.device,
+    closed: List<String> = this.closed,
+    agreed: Boolean = this.agreed,
+    link: String = this.link,
     unknownFields: ByteString = this.unknownFields,
-  ): ScreenOpen = ScreenOpen(screen, camera, name, request, unknownFields)
+  ): ScreenOpen = ScreenOpen(screen, camera, name, request, files, device, closed, agreed, link, unknownFields)
 
   public companion object {
     @JvmField
@@ -151,6 +229,19 @@ public class ScreenOpen(
         if (value.request != "") {
           size += ProtoAdapter.STRING.encodedSizeWithTag(4, value.request)
         }
+        if (value.files != null) {
+          size += ScreenFiles.ADAPTER.encodedSizeWithTag(5, value.files)
+        }
+        if (value.device != okio.ByteString.EMPTY) {
+          size += ProtoAdapter.BYTES.encodedSizeWithTag(6, value.device)
+        }
+        size += ProtoAdapter.STRING.asRepeated().encodedSizeWithTag(7, value.closed)
+        if (value.agreed != false) {
+          size += ProtoAdapter.BOOL.encodedSizeWithTag(8, value.agreed)
+        }
+        if (value.link != "") {
+          size += ProtoAdapter.STRING.encodedSizeWithTag(9, value.link)
+        }
         return size
       }
 
@@ -167,11 +258,37 @@ public class ScreenOpen(
         if (value.request != "") {
           ProtoAdapter.STRING.encodeWithTag(writer, 4, value.request)
         }
+        if (value.files != null) {
+          ScreenFiles.ADAPTER.encodeWithTag(writer, 5, value.files)
+        }
+        if (value.device != okio.ByteString.EMPTY) {
+          ProtoAdapter.BYTES.encodeWithTag(writer, 6, value.device)
+        }
+        ProtoAdapter.STRING.asRepeated().encodeWithTag(writer, 7, value.closed)
+        if (value.agreed != false) {
+          ProtoAdapter.BOOL.encodeWithTag(writer, 8, value.agreed)
+        }
+        if (value.link != "") {
+          ProtoAdapter.STRING.encodeWithTag(writer, 9, value.link)
+        }
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: ScreenOpen) {
         writer.writeBytes(value.unknownFields)
+        if (value.link != "") {
+          ProtoAdapter.STRING.encodeWithTag(writer, 9, value.link)
+        }
+        if (value.agreed != false) {
+          ProtoAdapter.BOOL.encodeWithTag(writer, 8, value.agreed)
+        }
+        ProtoAdapter.STRING.asRepeated().encodeWithTag(writer, 7, value.closed)
+        if (value.device != okio.ByteString.EMPTY) {
+          ProtoAdapter.BYTES.encodeWithTag(writer, 6, value.device)
+        }
+        if (value.files != null) {
+          ScreenFiles.ADAPTER.encodeWithTag(writer, 5, value.files)
+        }
         if (value.request != "") {
           ProtoAdapter.STRING.encodeWithTag(writer, 4, value.request)
         }
@@ -191,10 +308,15 @@ public class ScreenOpen(
         var camera: Camera = Camera.CAMERA_UNSPECIFIED
         var name: String = ""
         var request: String = ""
+        var files: ScreenFiles? = null
+        var device: ByteString = ByteString.EMPTY
+        val closed = mutableListOf<String>()
+        var agreed: Boolean = false
+        var link: String = ""
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
             when (tag) {
-              2 -> {
+              2, 8 -> {
                 reader.readUnknownField(tag)
                 return@forEachTag Unit
               }
@@ -209,6 +331,11 @@ public class ScreenOpen(
             }
             3 -> name = ProtoAdapter.STRING.decode(reader)
             4 -> request = ProtoAdapter.STRING.decode(reader)
+            5 -> files = decodeMessageOrMerge(ScreenFiles.ADAPTER, reader, files)
+            6 -> device = ProtoAdapter.BYTES.decode(reader)
+            7 -> closed.add(ProtoAdapter.STRING.decode(reader))
+            8 -> agreed = ProtoAdapter.BOOL.decode(reader)
+            9 -> link = ProtoAdapter.STRING.decode(reader)
             else -> reader.readUnknownField(tag)
           }
         }
@@ -217,11 +344,17 @@ public class ScreenOpen(
           camera = camera,
           name = name,
           request = request,
+          files = files,
+          device = device,
+          closed = closed,
+          agreed = agreed,
+          link = link,
           unknownFields = unknownFields
         )
       }
 
       override fun redact(`value`: ScreenOpen): ScreenOpen = value.copy(
+        files = value.files?.let(ScreenFiles.ADAPTER::redact),
         unknownFields = ByteString.EMPTY
       )
     }

@@ -117,6 +117,69 @@ public class Screen(
     schemaIndex = 9,
   )
   public val leave: LeaveScreen? = null,
+  @field:WireField(
+    tag = 14,
+    adapter = "cbb.api.v1.FilesScreen#ADAPTER",
+    oneofName = "content",
+    schemaIndex = 10,
+  )
+  public val files: FilesScreen? = null,
+  @field:WireField(
+    tag = 15,
+    adapter = "cbb.api.v1.SendScreen#ADAPTER",
+    oneofName = "content",
+    schemaIndex = 11,
+  )
+  public val send: SendScreen? = null,
+  @field:WireField(
+    tag = 16,
+    adapter = "cbb.api.v1.DeviceScreen#ADAPTER",
+    oneofName = "content",
+    schemaIndex = 12,
+  )
+  public val device: DeviceScreen? = null,
+  @field:WireField(
+    tag = 17,
+    adapter = "cbb.api.v1.PasteScreen#ADAPTER",
+    oneofName = "content",
+    schemaIndex = 13,
+  )
+  public val paste: PasteScreen? = null,
+  @field:WireField(
+    tag = 18,
+    adapter = "cbb.api.v1.CopiesScreen#ADAPTER",
+    oneofName = "content",
+    schemaIndex = 14,
+  )
+  public val copies: CopiesScreen? = null,
+  @field:WireField(
+    tag = 19,
+    adapter = "cbb.api.v1.NoticesScreen#ADAPTER",
+    oneofName = "content",
+    schemaIndex = 15,
+  )
+  public val notices: NoticesScreen? = null,
+  @field:WireField(
+    tag = 20,
+    adapter = "cbb.api.v1.HomeScreen#ADAPTER",
+    oneofName = "content",
+    schemaIndex = 16,
+  )
+  public val home: HomeScreen? = null,
+  @field:WireField(
+    tag = 21,
+    adapter = "cbb.api.v1.WhyScreen#ADAPTER",
+    oneofName = "content",
+    schemaIndex = 17,
+  )
+  public val why: WhyScreen? = null,
+  @field:WireField(
+    tag = 22,
+    adapter = "cbb.api.v1.ServerScreen#ADAPTER",
+    oneofName = "content",
+    schemaIndex = 18,
+  )
+  public val server: ServerScreen? = null,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<Screen, Nothing>(ADAPTER, unknownFields) {
   /**
@@ -131,8 +194,8 @@ public class Screen(
   public val buttons: List<Button> = immutableCopyOf("buttons", buttons)
 
   init {
-    require(countNonNull(move, joining, create, leave) <= 1) {
-      "At most one of move, joining, create, leave may be non-null"
+    require(countNonNull(move, joining, create, leave, files, send, device, paste, copies, notices, home, why, server) <= 1) {
+      "At most one of move, joining, create, leave, files, send, device, paste, copies, notices, home, why, server may be non-null"
     }
   }
 
@@ -156,6 +219,15 @@ public class Screen(
     if (joining != other.joining) return false
     if (create != other.create) return false
     if (leave != other.leave) return false
+    if (files != other.files) return false
+    if (send != other.send) return false
+    if (device != other.device) return false
+    if (paste != other.paste) return false
+    if (copies != other.copies) return false
+    if (notices != other.notices) return false
+    if (home != other.home) return false
+    if (why != other.why) return false
+    if (server != other.server) return false
     return true
   }
 
@@ -173,6 +245,15 @@ public class Screen(
       result = result * 37 + (joining?.hashCode() ?: 0)
       result = result * 37 + (create?.hashCode() ?: 0)
       result = result * 37 + (leave?.hashCode() ?: 0)
+      result = result * 37 + (files?.hashCode() ?: 0)
+      result = result * 37 + (send?.hashCode() ?: 0)
+      result = result * 37 + (device?.hashCode() ?: 0)
+      result = result * 37 + (paste?.hashCode() ?: 0)
+      result = result * 37 + (copies?.hashCode() ?: 0)
+      result = result * 37 + (notices?.hashCode() ?: 0)
+      result = result * 37 + (home?.hashCode() ?: 0)
+      result = result * 37 + (why?.hashCode() ?: 0)
+      result = result * 37 + (server?.hashCode() ?: 0)
       super.hashCode = result
     }
     return result
@@ -190,6 +271,15 @@ public class Screen(
     if (joining != null) result += """joining=$joining"""
     if (create != null) result += """create=$create"""
     if (leave != null) result += """leave=$leave"""
+    if (files != null) result += """files=$files"""
+    if (send != null) result += """send=$send"""
+    if (device != null) result += """device=$device"""
+    if (paste != null) result += """paste=$paste"""
+    if (copies != null) result += """copies=$copies"""
+    if (notices != null) result += """notices=$notices"""
+    if (home != null) result += """home=$home"""
+    if (why != null) result += """why=$why"""
+    if (server != null) result += """server=$server"""
     return result.joinToString(prefix = "Screen{", separator = ", ", postfix = "}")
   }
 
@@ -204,8 +294,17 @@ public class Screen(
     joining: JoiningScreen? = this.joining,
     create: CreateScreen? = this.create,
     leave: LeaveScreen? = this.leave,
+    files: FilesScreen? = this.files,
+    send: SendScreen? = this.send,
+    device: DeviceScreen? = this.device,
+    paste: PasteScreen? = this.paste,
+    copies: CopiesScreen? = this.copies,
+    notices: NoticesScreen? = this.notices,
+    home: HomeScreen? = this.home,
+    why: WhyScreen? = this.why,
+    server: ServerScreen? = this.server,
     unknownFields: ByteString = this.unknownFields,
-  ): Screen = Screen(name, version, buttons, problem, wait, now, move, joining, create, leave, unknownFields)
+  ): Screen = Screen(name, version, buttons, problem, wait, now, move, joining, create, leave, files, send, device, paste, copies, notices, home, why, server, unknownFields)
 
   public companion object {
     @JvmField
@@ -239,6 +338,15 @@ public class Screen(
         size += JoiningScreen.ADAPTER.encodedSizeWithTag(11, value.joining)
         size += CreateScreen.ADAPTER.encodedSizeWithTag(12, value.create)
         size += LeaveScreen.ADAPTER.encodedSizeWithTag(13, value.leave)
+        size += FilesScreen.ADAPTER.encodedSizeWithTag(14, value.files)
+        size += SendScreen.ADAPTER.encodedSizeWithTag(15, value.send)
+        size += DeviceScreen.ADAPTER.encodedSizeWithTag(16, value.device)
+        size += PasteScreen.ADAPTER.encodedSizeWithTag(17, value.paste)
+        size += CopiesScreen.ADAPTER.encodedSizeWithTag(18, value.copies)
+        size += NoticesScreen.ADAPTER.encodedSizeWithTag(19, value.notices)
+        size += HomeScreen.ADAPTER.encodedSizeWithTag(20, value.home)
+        size += WhyScreen.ADAPTER.encodedSizeWithTag(21, value.why)
+        size += ServerScreen.ADAPTER.encodedSizeWithTag(22, value.server)
         return size
       }
 
@@ -263,11 +371,29 @@ public class Screen(
         JoiningScreen.ADAPTER.encodeWithTag(writer, 11, value.joining)
         CreateScreen.ADAPTER.encodeWithTag(writer, 12, value.create)
         LeaveScreen.ADAPTER.encodeWithTag(writer, 13, value.leave)
+        FilesScreen.ADAPTER.encodeWithTag(writer, 14, value.files)
+        SendScreen.ADAPTER.encodeWithTag(writer, 15, value.send)
+        DeviceScreen.ADAPTER.encodeWithTag(writer, 16, value.device)
+        PasteScreen.ADAPTER.encodeWithTag(writer, 17, value.paste)
+        CopiesScreen.ADAPTER.encodeWithTag(writer, 18, value.copies)
+        NoticesScreen.ADAPTER.encodeWithTag(writer, 19, value.notices)
+        HomeScreen.ADAPTER.encodeWithTag(writer, 20, value.home)
+        WhyScreen.ADAPTER.encodeWithTag(writer, 21, value.why)
+        ServerScreen.ADAPTER.encodeWithTag(writer, 22, value.server)
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: Screen) {
         writer.writeBytes(value.unknownFields)
+        ServerScreen.ADAPTER.encodeWithTag(writer, 22, value.server)
+        WhyScreen.ADAPTER.encodeWithTag(writer, 21, value.why)
+        HomeScreen.ADAPTER.encodeWithTag(writer, 20, value.home)
+        NoticesScreen.ADAPTER.encodeWithTag(writer, 19, value.notices)
+        CopiesScreen.ADAPTER.encodeWithTag(writer, 18, value.copies)
+        PasteScreen.ADAPTER.encodeWithTag(writer, 17, value.paste)
+        DeviceScreen.ADAPTER.encodeWithTag(writer, 16, value.device)
+        SendScreen.ADAPTER.encodeWithTag(writer, 15, value.send)
+        FilesScreen.ADAPTER.encodeWithTag(writer, 14, value.files)
         LeaveScreen.ADAPTER.encodeWithTag(writer, 13, value.leave)
         CreateScreen.ADAPTER.encodeWithTag(writer, 12, value.create)
         JoiningScreen.ADAPTER.encodeWithTag(writer, 11, value.joining)
@@ -301,6 +427,15 @@ public class Screen(
         var joining: JoiningScreen? = null
         var create: CreateScreen? = null
         var leave: LeaveScreen? = null
+        var files: FilesScreen? = null
+        var send: SendScreen? = null
+        var device: DeviceScreen? = null
+        var paste: PasteScreen? = null
+        var copies: CopiesScreen? = null
+        var notices: NoticesScreen? = null
+        var home: HomeScreen? = null
+        var why: WhyScreen? = null
+        var server: ServerScreen? = null
         var content_tag: Int = 0
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
@@ -350,6 +485,78 @@ public class Screen(
               content_tag = 13
             }
 
+            14 -> run {
+              if (content_tag != 14) {
+                files = null
+              }
+              files = decodeMessageOrMerge(FilesScreen.ADAPTER, reader, files)
+              content_tag = 14
+            }
+
+            15 -> run {
+              if (content_tag != 15) {
+                send = null
+              }
+              send = decodeMessageOrMerge(SendScreen.ADAPTER, reader, send)
+              content_tag = 15
+            }
+
+            16 -> run {
+              if (content_tag != 16) {
+                device = null
+              }
+              device = decodeMessageOrMerge(DeviceScreen.ADAPTER, reader, device)
+              content_tag = 16
+            }
+
+            17 -> run {
+              if (content_tag != 17) {
+                paste = null
+              }
+              paste = decodeMessageOrMerge(PasteScreen.ADAPTER, reader, paste)
+              content_tag = 17
+            }
+
+            18 -> run {
+              if (content_tag != 18) {
+                copies = null
+              }
+              copies = decodeMessageOrMerge(CopiesScreen.ADAPTER, reader, copies)
+              content_tag = 18
+            }
+
+            19 -> run {
+              if (content_tag != 19) {
+                notices = null
+              }
+              notices = decodeMessageOrMerge(NoticesScreen.ADAPTER, reader, notices)
+              content_tag = 19
+            }
+
+            20 -> run {
+              if (content_tag != 20) {
+                home = null
+              }
+              home = decodeMessageOrMerge(HomeScreen.ADAPTER, reader, home)
+              content_tag = 20
+            }
+
+            21 -> run {
+              if (content_tag != 21) {
+                why = null
+              }
+              why = decodeMessageOrMerge(WhyScreen.ADAPTER, reader, why)
+              content_tag = 21
+            }
+
+            22 -> run {
+              if (content_tag != 22) {
+                server = null
+              }
+              server = decodeMessageOrMerge(ServerScreen.ADAPTER, reader, server)
+              content_tag = 22
+            }
+
             else -> reader.readUnknownField(tag)
           }
         }
@@ -364,6 +571,15 @@ public class Screen(
           joining = if (content_tag == 11) joining else null,
           create = if (content_tag == 12) create else null,
           leave = if (content_tag == 13) leave else null,
+          files = if (content_tag == 14) files else null,
+          send = if (content_tag == 15) send else null,
+          device = if (content_tag == 16) device else null,
+          paste = if (content_tag == 17) paste else null,
+          copies = if (content_tag == 18) copies else null,
+          notices = if (content_tag == 19) notices else null,
+          home = if (content_tag == 20) home else null,
+          why = if (content_tag == 21) why else null,
+          server = if (content_tag == 22) server else null,
           unknownFields = unknownFields
         )
       }
@@ -376,6 +592,15 @@ public class Screen(
         joining = value.joining?.let(JoiningScreen.ADAPTER::redact),
         create = value.create?.let(CreateScreen.ADAPTER::redact),
         leave = value.leave?.let(LeaveScreen.ADAPTER::redact),
+        files = value.files?.let(FilesScreen.ADAPTER::redact),
+        send = value.send?.let(SendScreen.ADAPTER::redact),
+        device = value.device?.let(DeviceScreen.ADAPTER::redact),
+        paste = value.paste?.let(PasteScreen.ADAPTER::redact),
+        copies = value.copies?.let(CopiesScreen.ADAPTER::redact),
+        notices = value.notices?.let(NoticesScreen.ADAPTER::redact),
+        home = value.home?.let(HomeScreen.ADAPTER::redact),
+        why = value.why?.let(WhyScreen.ADAPTER::redact),
+        server = value.server?.let(ServerScreen.ADAPTER::redact),
         unknownFields = ByteString.EMPTY
       )
     }
@@ -707,6 +932,10 @@ public class Screen(
        * The group ends for every device.
        */
       CLOSES(13),
+      /**
+       * The other device does it, or says why not.
+       */
+      DEVICE(14),
       ;
 
       public companion object {
@@ -735,6 +964,7 @@ public class Screen(
           11 -> MAIN_ASKS
           12 -> LEAVES
           13 -> CLOSES
+          14 -> DEVICE
           else -> null
         }
       }

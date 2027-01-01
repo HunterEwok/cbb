@@ -1,0 +1,2099 @@
+{
+  "comment": "NT, the notices of the group. Written as Protobuf's JSON (docs/screens.md, \"Examples\").",
+  "secrets": [
+    "738201"
+  ],
+  "begins": {},
+  "examples": [
+    {
+      "name": "one of two notices at a time",
+      "rows": [
+        "NT1",
+        "NT2",
+        "NT3",
+        "NT9"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "MEMBER",
+                  "root": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "cbb.tools:443",
+                    "project": true
+                  }
+                },
+                "notices": [
+                  {
+                    "args": {
+                      "from": "iPhone",
+                      "name": "Mac"
+                    },
+                    "dismissable": true,
+                    "id": "state/root/2",
+                    "kind": "root_changed"
+                  },
+                  {
+                    "args": {
+                      "device": "07070707",
+                      "name": "Old PC"
+                    },
+                    "dismissable": true,
+                    "id": "device_left/07",
+                    "kind": "device_left"
+                  }
+                ],
+                "revision": "1",
+                "standing": {}
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "closed": [
+                "device_left/06"
+              ],
+              "screen": "NT"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "NT2"
+              },
+              {
+                "can": true,
+                "name": "NT9"
+              }
+            ],
+            "name": "NT",
+            "notices": {
+              "closed": [
+                "device_left/06"
+              ],
+              "notices": [
+                {
+                  "buttons": [
+                    "NT2",
+                    "NT9"
+                  ],
+                  "device": "Mac",
+                  "notice": {
+                    "args": {
+                      "from": "iPhone",
+                      "name": "Mac"
+                    },
+                    "dismissable": true,
+                    "id": "state/root/2",
+                    "kind": "root_changed"
+                  }
+                }
+              ]
+            },
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "NT2",
+              "notice": {
+                "id": "state/root/2"
+              },
+              "screen": "NT",
+              "version": "1"
+            }
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "NT9",
+              "notice": {
+                "id": "state/root/2"
+              },
+              "screen": "NT",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "groupDismiss": {
+                "id": "state/root/2"
+              },
+              "id": "1"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "NT9"
+              }
+            ],
+            "name": "NT",
+            "notices": {
+              "closed": [
+                "device_left/06"
+              ],
+              "notices": [
+                {
+                  "buttons": [
+                    "NT9"
+                  ],
+                  "device": "Old PC",
+                  "notice": {
+                    "args": {
+                      "device": "07070707",
+                      "name": "Old PC"
+                    },
+                    "dismissable": true,
+                    "id": "device_left/07",
+                    "kind": "device_left"
+                  }
+                }
+              ]
+            },
+            "version": "2"
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "done": {},
+              "id": "1"
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "MEMBER",
+                  "root": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "cbb.tools:443",
+                    "project": true
+                  }
+                },
+                "notices": [
+                  {
+                    "args": {
+                      "device": "07070707",
+                      "name": "Old PC"
+                    },
+                    "dismissable": true,
+                    "id": "device_left/07",
+                    "kind": "device_left"
+                  }
+                ],
+                "revision": "2",
+                "standing": {}
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "NT9",
+              "notice": {
+                "id": "device_left/07"
+              },
+              "screen": "NT",
+              "version": "2"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "groupDismiss": {
+                "id": "device_left/07"
+              },
+              "id": "2"
+            }
+          ],
+          "screen": {
+            "name": "NT",
+            "notices": {
+              "closed": [
+                "device_left/06",
+                "device_left/07"
+              ]
+            },
+            "version": "3"
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "done": {},
+              "id": "2"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "a notice that was closed before, and one of an unknown kind",
+      "rows": [
+        "NT9"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "cbb.tools:443",
+                    "project": true
+                  }
+                },
+                "notices": [
+                  {
+                    "args": {
+                      "device": "07070707",
+                      "name": "Old PC"
+                    },
+                    "dismissable": true,
+                    "id": "device_left/07",
+                    "kind": "device_left"
+                  },
+                  {
+                    "args": {},
+                    "dismissable": true,
+                    "id": "later/1",
+                    "kind": "later"
+                  }
+                ],
+                "revision": "1",
+                "standing": {}
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "closed": [
+                "device_left/07"
+              ],
+              "screen": "NT"
+            }
+          },
+          "screen": {
+            "name": "NT",
+            "notices": {
+              "closed": [
+                "device_left/07"
+              ]
+            },
+            "version": "1"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a change is on its way, and a new device waits",
+      "rows": [
+        "NT6",
+        "NT10"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "cbb.tools:443",
+                    "project": true
+                  }
+                },
+                "notices": [
+                  {
+                    "args": {},
+                    "id": "change",
+                    "kind": "change_arriving"
+                  },
+                  {
+                    "args": {
+                      "by": "iPad",
+                      "name": "New Mac",
+                      "request": "r1"
+                    },
+                    "id": "asks/r1",
+                    "kind": "asks_to_join"
+                  }
+                ],
+                "revision": "1",
+                "standing": {}
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "NT"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "NT10"
+              }
+            ],
+            "name": "NT",
+            "notices": {
+              "notices": [
+                {
+                  "notice": {
+                    "id": "change",
+                    "kind": "change_arriving"
+                  }
+                },
+                {
+                  "buttons": [
+                    "NT10"
+                  ],
+                  "device": "New Mac",
+                  "notice": {
+                    "args": {
+                      "by": "iPad",
+                      "name": "New Mac",
+                      "request": "r1"
+                    },
+                    "id": "asks/r1",
+                    "kind": "asks_to_join"
+                  }
+                }
+              ]
+            },
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "NT10",
+              "notice": {
+                "id": "asks/r1"
+              },
+              "screen": "NT",
+              "version": "1"
+            }
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "NT9",
+              "notice": {
+                "id": "asks/r1"
+              },
+              "screen": "NT",
+              "version": "1"
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "cbb.tools:443",
+                    "project": true
+                  }
+                },
+                "notices": [],
+                "revision": "2",
+                "standing": {}
+              }
+            }
+          },
+          "screen": {
+            "name": "NT",
+            "notices": {},
+            "version": "2"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the former recovery key goes once another device has the copy",
+      "rows": [
+        "NT11",
+        "NT12"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "cbb.tools:443",
+                    "project": true
+                  }
+                },
+                "notices": [
+                  {
+                    "args": {},
+                    "id": "last_recovery_key/01",
+                    "kind": "last_recovery_key"
+                  }
+                ],
+                "revision": "1",
+                "standing": {}
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "NT"
+            }
+          },
+          "screen": {
+            "name": "NT",
+            "notices": {
+              "notices": [
+                {
+                  "notice": {
+                    "id": "last_recovery_key/01",
+                    "kind": "last_recovery_key"
+                  }
+                }
+              ]
+            },
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "cbb.tools:443",
+                    "project": true
+                  }
+                },
+                "notices": [
+                  {
+                    "args": {
+                      "name": "Mac",
+                      "slot": "95",
+                      "yubikey": "12345678"
+                    },
+                    "dismissable": true,
+                    "id": "former_recovery_key/aa",
+                    "kind": "former_recovery_key"
+                  },
+                  {
+                    "args": {
+                      "name": "Mac"
+                    },
+                    "dismissable": true,
+                    "id": "former_recovery_key/bb",
+                    "kind": "former_recovery_key"
+                  }
+                ],
+                "revision": "2",
+                "standing": {}
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "NT12.erase"
+              },
+              {
+                "can": true,
+                "name": "NT12.gone"
+              }
+            ],
+            "name": "NT",
+            "notices": {
+              "notices": [
+                {
+                  "buttons": [
+                    "NT12.erase",
+                    "NT12.gone"
+                  ],
+                  "device": "Mac",
+                  "notice": {
+                    "args": {
+                      "name": "Mac",
+                      "slot": "95",
+                      "yubikey": "12345678"
+                    },
+                    "dismissable": true,
+                    "id": "former_recovery_key/aa",
+                    "kind": "former_recovery_key"
+                  }
+                },
+                {
+                  "buttons": [
+                    "NT12.gone"
+                  ],
+                  "device": "Mac",
+                  "notice": {
+                    "args": {
+                      "name": "Mac"
+                    },
+                    "dismissable": true,
+                    "id": "former_recovery_key/bb",
+                    "kind": "former_recovery_key"
+                  }
+                }
+              ]
+            },
+            "version": "2"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "NT12.erase",
+              "notice": {
+                "card": {
+                  "pin": "738201"
+                },
+                "id": "former_recovery_key/aa"
+              },
+              "screen": "NT",
+              "version": "2"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "recoveryErase": {
+                "card": {
+                  "pin": "738201"
+                },
+                "id": "former_recovery_key/aa"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "NT12.erase"
+              },
+              {
+                "name": "NT12.gone"
+              }
+            ],
+            "name": "NT",
+            "notices": {
+              "notices": [
+                {
+                  "buttons": [
+                    "NT12.erase",
+                    "NT12.gone"
+                  ],
+                  "device": "Mac",
+                  "notice": {
+                    "args": {
+                      "name": "Mac",
+                      "slot": "95",
+                      "yubikey": "12345678"
+                    },
+                    "dismissable": true,
+                    "id": "former_recovery_key/aa",
+                    "kind": "former_recovery_key"
+                  }
+                },
+                {
+                  "buttons": [
+                    "NT12.gone"
+                  ],
+                  "device": "Mac",
+                  "notice": {
+                    "args": {
+                      "name": "Mac"
+                    },
+                    "dismissable": true,
+                    "id": "former_recovery_key/bb",
+                    "kind": "former_recovery_key"
+                  }
+                }
+              ]
+            },
+            "version": "3",
+            "wait": {
+              "what": "CARD"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "recovery/no_yubikey",
+                "kind": "REFUSED",
+                "message": "No YubiKey is there."
+              },
+              "id": "1"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "NT12.erase"
+              },
+              {
+                "can": true,
+                "name": "NT12.gone"
+              }
+            ],
+            "name": "NT",
+            "notices": {
+              "notices": [
+                {
+                  "buttons": [
+                    "NT12.erase",
+                    "NT12.gone"
+                  ],
+                  "device": "Mac",
+                  "notice": {
+                    "args": {
+                      "name": "Mac",
+                      "slot": "95",
+                      "yubikey": "12345678"
+                    },
+                    "dismissable": true,
+                    "id": "former_recovery_key/aa",
+                    "kind": "former_recovery_key"
+                  }
+                },
+                {
+                  "buttons": [
+                    "NT12.gone"
+                  ],
+                  "device": "Mac",
+                  "notice": {
+                    "args": {
+                      "name": "Mac"
+                    },
+                    "dismissable": true,
+                    "id": "former_recovery_key/bb",
+                    "kind": "former_recovery_key"
+                  }
+                }
+              ]
+            },
+            "problem": {
+              "code": "recovery/no_yubikey",
+              "kind": "REFUSED",
+              "message": "No YubiKey is there."
+            },
+            "version": "4"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "NT12.erase",
+              "notice": {
+                "card": {
+                  "pin": "738201"
+                },
+                "id": "former_recovery_key/aa"
+              },
+              "screen": "NT",
+              "version": "4"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "recoveryErase": {
+                "card": {
+                  "pin": "738201"
+                },
+                "id": "former_recovery_key/aa"
+              }
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "NT12.erase"
+              },
+              {
+                "name": "NT12.gone"
+              }
+            ],
+            "name": "NT",
+            "notices": {
+              "notices": [
+                {
+                  "buttons": [
+                    "NT12.erase",
+                    "NT12.gone"
+                  ],
+                  "device": "Mac",
+                  "notice": {
+                    "args": {
+                      "name": "Mac",
+                      "slot": "95",
+                      "yubikey": "12345678"
+                    },
+                    "dismissable": true,
+                    "id": "former_recovery_key/aa",
+                    "kind": "former_recovery_key"
+                  }
+                },
+                {
+                  "buttons": [
+                    "NT12.gone"
+                  ],
+                  "device": "Mac",
+                  "notice": {
+                    "args": {
+                      "name": "Mac"
+                    },
+                    "dismissable": true,
+                    "id": "former_recovery_key/bb",
+                    "kind": "former_recovery_key"
+                  }
+                }
+              ]
+            },
+            "version": "5",
+            "wait": {
+              "what": "CARD"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "2",
+              "recoveryErase": {}
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "NT12.erase"
+              },
+              {
+                "can": true,
+                "name": "NT12.gone"
+              }
+            ],
+            "name": "NT",
+            "notices": {
+              "notices": [
+                {
+                  "buttons": [
+                    "NT12.erase",
+                    "NT12.gone"
+                  ],
+                  "device": "Mac",
+                  "notice": {
+                    "args": {
+                      "name": "Mac",
+                      "slot": "95",
+                      "yubikey": "12345678"
+                    },
+                    "dismissable": true,
+                    "id": "former_recovery_key/aa",
+                    "kind": "former_recovery_key"
+                  }
+                },
+                {
+                  "buttons": [
+                    "NT12.gone"
+                  ],
+                  "device": "Mac",
+                  "notice": {
+                    "args": {
+                      "name": "Mac"
+                    },
+                    "dismissable": true,
+                    "id": "former_recovery_key/bb",
+                    "kind": "former_recovery_key"
+                  }
+                }
+              ]
+            },
+            "version": "6"
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "cbb.tools:443",
+                    "project": true
+                  }
+                },
+                "notices": [
+                  {
+                    "args": {
+                      "name": "Mac"
+                    },
+                    "dismissable": true,
+                    "id": "former_recovery_key/bb",
+                    "kind": "former_recovery_key"
+                  }
+                ],
+                "revision": "3",
+                "standing": {}
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "NT12.gone"
+              }
+            ],
+            "name": "NT",
+            "notices": {
+              "notices": [
+                {
+                  "buttons": [
+                    "NT12.gone"
+                  ],
+                  "device": "Mac",
+                  "notice": {
+                    "args": {
+                      "name": "Mac"
+                    },
+                    "dismissable": true,
+                    "id": "former_recovery_key/bb",
+                    "kind": "former_recovery_key"
+                  }
+                }
+              ]
+            },
+            "version": "7"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "NT12.gone",
+              "notice": {
+                "id": "former_recovery_key/bb"
+              },
+              "screen": "NT",
+              "version": "7"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "groupDismiss": {
+                "id": "former_recovery_key/bb"
+              },
+              "id": "3"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "NT12.gone"
+              }
+            ],
+            "name": "NT",
+            "notices": {
+              "notices": [
+                {
+                  "buttons": [
+                    "NT12.gone"
+                  ],
+                  "device": "Mac",
+                  "notice": {
+                    "args": {
+                      "name": "Mac"
+                    },
+                    "dismissable": true,
+                    "id": "former_recovery_key/bb",
+                    "kind": "former_recovery_key"
+                  }
+                }
+              ]
+            },
+            "version": "8",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "done": {},
+              "id": "3"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "NT12.gone"
+              }
+            ],
+            "name": "NT",
+            "notices": {
+              "notices": [
+                {
+                  "buttons": [
+                    "NT12.gone"
+                  ],
+                  "device": "Mac",
+                  "notice": {
+                    "args": {
+                      "name": "Mac"
+                    },
+                    "dismissable": true,
+                    "id": "former_recovery_key/bb",
+                    "kind": "former_recovery_key"
+                  }
+                }
+              ]
+            },
+            "version": "9"
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "cbb.tools:443",
+                    "project": true
+                  }
+                },
+                "notices": [],
+                "revision": "4",
+                "standing": {}
+              }
+            }
+          },
+          "screen": {
+            "name": "NT",
+            "notices": {},
+            "version": "10"
+          }
+        }
+      ]
+    },
+    {
+      "name": "two main devices, and a copied key",
+      "rows": [
+        "NT13",
+        "NT14"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "MEMBER",
+                  "root": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "cbb.tools:443",
+                    "project": true
+                  }
+                },
+                "notices": [
+                  {
+                    "args": {},
+                    "id": "group_conflict/1.2",
+                    "kind": "group_conflict"
+                  },
+                  {
+                    "args": {
+                      "device": "02020202",
+                      "name": "Mac"
+                    },
+                    "id": "device_key_copied/02020202",
+                    "kind": "device_key_copied"
+                  }
+                ],
+                "revision": "1",
+                "standing": {}
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "NT"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "NT13"
+              },
+              {
+                "can": true,
+                "name": "NT14"
+              }
+            ],
+            "name": "NT",
+            "notices": {
+              "notices": [
+                {
+                  "buttons": [
+                    "NT13"
+                  ],
+                  "notice": {
+                    "id": "group_conflict/1.2",
+                    "kind": "group_conflict"
+                  }
+                },
+                {
+                  "buttons": [
+                    "NT14"
+                  ],
+                  "device": "Mac",
+                  "notice": {
+                    "args": {
+                      "device": "02020202",
+                      "name": "Mac"
+                    },
+                    "id": "device_key_copied/02020202",
+                    "kind": "device_key_copied"
+                  }
+                }
+              ]
+            },
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "NT13",
+              "notice": {
+                "id": "group_conflict/1.2"
+              },
+              "screen": "NT",
+              "version": "1"
+            }
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "NT14",
+              "notice": {
+                "id": "device_key_copied/02020202"
+              },
+              "screen": "NT",
+              "version": "1"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "no recovery key; then each device needs the person",
+      "rows": [
+        "NT15",
+        "NT16"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "cbb.tools:443",
+                    "project": true
+                  }
+                },
+                "notices": [
+                  {
+                    "args": {},
+                    "dismissable": true,
+                    "id": "recovery_not_saved/01",
+                    "kind": "recovery_not_saved"
+                  },
+                  {
+                    "args": {},
+                    "dismissable": true,
+                    "id": "admins_chip_key/p1",
+                    "kind": "admins_chip_key"
+                  }
+                ],
+                "revision": "1",
+                "standing": {}
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "NT"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "NT9"
+              }
+            ],
+            "name": "NT",
+            "notices": {
+              "notices": [
+                {
+                  "buttons": [
+                    "NT9"
+                  ],
+                  "notice": {
+                    "dismissable": true,
+                    "id": "recovery_not_saved/01",
+                    "kind": "recovery_not_saved"
+                  }
+                }
+              ]
+            },
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "NT9",
+              "notice": {
+                "id": "recovery_not_saved/01"
+              },
+              "screen": "NT",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "groupDismiss": {
+                "id": "recovery_not_saved/01"
+              },
+              "id": "1"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "NT9"
+              }
+            ],
+            "name": "NT",
+            "notices": {
+              "closed": [
+                "recovery_not_saved/01"
+              ],
+              "notices": [
+                {
+                  "buttons": [
+                    "NT9"
+                  ],
+                  "notice": {
+                    "dismissable": true,
+                    "id": "admins_chip_key/p1",
+                    "kind": "admins_chip_key"
+                  }
+                }
+              ]
+            },
+            "version": "2"
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "done": {},
+              "id": "1"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "how an action ended, unless the card of the device shows it",
+      "rows": [
+        "NT8"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "cbb.tools:443",
+                    "project": true
+                  }
+                },
+                "notices": [
+                  {
+                    "args": {
+                      "action": "mute",
+                      "code": "command/refused",
+                      "device": "02020202"
+                    },
+                    "dismissable": true,
+                    "id": "state/i4",
+                    "kind": "action_refused"
+                  }
+                ],
+                "revision": "1",
+                "standing": {}
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "NT"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "NT9"
+              }
+            ],
+            "name": "NT",
+            "notices": {
+              "notices": [
+                {
+                  "buttons": [
+                    "NT9"
+                  ],
+                  "device": "Mac",
+                  "notice": {
+                    "args": {
+                      "action": "mute",
+                      "code": "command/refused",
+                      "device": "02020202"
+                    },
+                    "dismissable": true,
+                    "id": "state/i4",
+                    "kind": "action_refused"
+                  }
+                }
+              ]
+            },
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "NT9",
+              "notice": {
+                "id": "state/i4"
+              },
+              "screen": "NT",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "groupDismiss": {
+                "id": "state/i4"
+              },
+              "id": "1"
+            }
+          ],
+          "screen": {
+            "name": "NT",
+            "notices": {},
+            "version": "2"
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "done": {},
+              "id": "1"
+            }
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "cbb.tools:443",
+                    "project": true
+                  }
+                },
+                "notices": [],
+                "revision": "2",
+                "standing": {}
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "device": "AgICAg==",
+              "screen": "DC"
+            }
+          },
+          "screen": {
+            "device": {
+              "device": {
+                "id": "AgICAg==",
+                "kind": "COMPUTER",
+                "name": "Mac",
+                "online": true,
+                "os": "macos"
+              },
+              "manages": true
+            },
+            "name": "DC",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "cbb.tools:443",
+                    "project": true
+                  }
+                },
+                "notices": [
+                  {
+                    "args": {
+                      "action": "mute",
+                      "device": "02020202"
+                    },
+                    "dismissable": true,
+                    "id": "state/i5",
+                    "kind": "action_no_answer"
+                  }
+                ],
+                "revision": "3",
+                "standing": {}
+              }
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "groupDismiss": {
+                "id": "state/i5"
+              },
+              "id": "2"
+            }
+          ],
+          "screen": {
+            "device": {
+              "device": {
+                "id": "AgICAg==",
+                "kind": "COMPUTER",
+                "name": "Mac",
+                "online": true,
+                "os": "macos"
+              },
+              "manages": true
+            },
+            "name": "DC",
+            "problem": {
+              "code": "command/no_answer",
+              "kind": "REFUSED",
+              "message": "The device did not do it."
+            },
+            "version": "2"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the engine goes away",
+      "rows": [],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "cbb.tools:443",
+                    "project": true
+                  }
+                },
+                "notices": [
+                  {
+                    "args": {
+                      "name": "Mac"
+                    },
+                    "dismissable": true,
+                    "id": "former_recovery_key/bb",
+                    "kind": "former_recovery_key"
+                  }
+                ],
+                "revision": "1",
+                "standing": {}
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "NT"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "NT12.gone"
+              }
+            ],
+            "name": "NT",
+            "notices": {
+              "notices": [
+                {
+                  "buttons": [
+                    "NT12.gone"
+                  ],
+                  "device": "Mac",
+                  "notice": {
+                    "args": {
+                      "name": "Mac"
+                    },
+                    "dismissable": true,
+                    "id": "former_recovery_key/bb",
+                    "kind": "former_recovery_key"
+                  }
+                }
+              ]
+            },
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "NT12.gone",
+              "notice": {
+                "id": "former_recovery_key/bb"
+              },
+              "screen": "NT",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "groupDismiss": {
+                "id": "former_recovery_key/bb"
+              },
+              "id": "1"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "NT12.gone"
+              }
+            ],
+            "name": "NT",
+            "notices": {
+              "notices": [
+                {
+                  "buttons": [
+                    "NT12.gone"
+                  ],
+                  "device": "Mac",
+                  "notice": {
+                    "args": {
+                      "name": "Mac"
+                    },
+                    "dismissable": true,
+                    "id": "former_recovery_key/bb",
+                    "kind": "former_recovery_key"
+                  }
+                }
+              ]
+            },
+            "version": "2",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "engineGone": {}
+          },
+          "screen": {
+            "buttons": [
+              {
+                "name": "NT12.gone"
+              }
+            ],
+            "name": "NT",
+            "notices": {
+              "notices": [
+                {
+                  "buttons": [
+                    "NT12.gone"
+                  ],
+                  "device": "Mac",
+                  "notice": {
+                    "args": {
+                      "name": "Mac"
+                    },
+                    "dismissable": true,
+                    "id": "former_recovery_key/bb",
+                    "kind": "former_recovery_key"
+                  }
+                }
+              ]
+            },
+            "version": "3",
+            "wait": {
+              "what": "ENGINE"
+            }
+          }
+        },
+        {
+          "in": {
+            "engineBack": {}
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "NT12.gone"
+              }
+            ],
+            "name": "NT",
+            "notices": {
+              "notices": [
+                {
+                  "buttons": [
+                    "NT12.gone"
+                  ],
+                  "device": "Mac",
+                  "notice": {
+                    "args": {
+                      "name": "Mac"
+                    },
+                    "dismissable": true,
+                    "id": "former_recovery_key/bb",
+                    "kind": "former_recovery_key"
+                  }
+                }
+              ]
+            },
+            "version": "4"
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": []
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "kind": "PHONE",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "kind": "COMPUTER",
+                    "name": "Mac",
+                    "online": true,
+                    "os": "macos"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone"
+                  }
+                },
+                "internet": {
+                  "on": true,
+                  "server": {
+                    "connected": true,
+                    "endpoint": "cbb.tools:443",
+                    "project": true
+                  }
+                },
+                "notices": [
+                  {
+                    "args": {
+                      "name": "Mac"
+                    },
+                    "dismissable": true,
+                    "id": "former_recovery_key/bb",
+                    "kind": "former_recovery_key"
+                  }
+                ],
+                "revision": "2",
+                "standing": {}
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "close": {
+              "screen": "NT"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

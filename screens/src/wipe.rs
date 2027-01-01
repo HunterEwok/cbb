@@ -3,6 +3,7 @@
 
 //! Erases the keys and PINs of messages that are done with.
 
+use cbb_api::v1::command_send::{Command, paste::What as Pastes};
 use cbb_api::v1::process_answer::{Answer, Card, Sheet, sheet};
 use cbb_api::v1::process_open::{Kind, join::Code};
 use cbb_api::v1::process_state::State;
@@ -33,6 +34,15 @@ pub fn wipe(out: &mut api::ScreenOutput) {
             },
             Some(Op::ProcessReadInvite(i)) => i.invite.zeroize(),
             Some(Op::ClipSendMedia(m)) => of_parts(&mut m.parts),
+            Some(Op::CommandSend(c)) => {
+                if let Some(Command::Paste(p)) = &mut c.command
+                    && let Some(Pastes::Text(t)) = &mut p.what
+                {
+                    t.zeroize();
+                }
+            }
+            Some(Op::AwayServer(s)) => s.link.zeroize(),
+            Some(Op::RecoveryErase(e)) => e.card.iter_mut().for_each(of_card),
             _ => {}
         }
     }
@@ -42,7 +52,18 @@ pub fn wipe(out: &mut api::ScreenOutput) {
             Some(Content::Joining(j)) => j.code.iter_mut().for_each(of_code),
             Some(Content::Create(c)) => c.key.iter_mut().for_each(of_recovery),
             Some(Content::Files(f)) => f.opened.iter_mut().for_each(|o| of_parts(&mut o.parts)),
-            Some(Content::Leave(_) | Content::Send(_)) | None => {}
+            Some(
+                Content::Leave(_)
+                | Content::Send(_)
+                | Content::Device(_)
+                | Content::Paste(_)
+                | Content::Copies(_)
+                | Content::Notices(_)
+                | Content::Home(_)
+                | Content::Why(_)
+                | Content::Server(_),
+            )
+            | None => {}
         }
     }
 }
@@ -56,6 +77,11 @@ pub fn press(p: &mut api::ScreenPress) {
         Some(With::Card(c)) => of_card(c),
         Some(With::Code(c)) => c.zeroize(),
         Some(With::Files(f)) => of_parts(&mut f.parts),
+        Some(With::Paste(p)) => {
+            p.text.zeroize();
+            of_parts(&mut p.parts);
+        }
+        Some(With::Notice(n)) => n.card.iter_mut().for_each(of_card),
         _ => {}
     }
 }
@@ -151,6 +177,15 @@ mod tests {
             open(Kind::AddDevice(adds)),
             Op::ProcessReadInvite(api::ProcessReadInvite { invite: KEY.into() }),
             Op::ClipSendMedia(api::ClipSendMedia { parts: parts(), ..Default::default() }),
+            Op::CommandSend(api::CommandSend {
+                command: Some(Command::Paste(api::command_send::Paste {
+                    what: Some(Pastes::Text(KEY.into())),
+                    ..Default::default()
+                })),
+                ..Default::default()
+            }),
+            Op::AwayServer(api::AwayServer { link: KEY.into(), consent: true }),
+            Op::RecoveryErase(api::RecoveryErase { card: Some(card()), ..Default::default() }),
         ];
         let ops = sheets().map(|s| answer(Answer::Sheet(s))).into_iter().chain(joins).chain(others);
         let requests = ops.map(|op| api::Request { op: Some(op), ..Default::default() }).collect();
@@ -187,7 +222,10 @@ mod tests {
     fn a_press_that_leads_nowhere_keeps_no_key() {
         let [text, qr] = sheets().map(With::Sheet);
         let files = api::ScreenFiles { parts: parts(), ..Default::default() };
-        for with in [text, qr, With::Card(card()), With::Code(KEY.into()), With::Files(files)] {
+        let paste = api::screen_press::Paste { text: KEY.into(), parts: parts(), ..Default::default() };
+        let notice = api::screen_press::OfNotice { id: "former_recovery_key/aa".into(), card: Some(card()) };
+        let rest = [With::Code(KEY.into()), With::Files(files), With::Paste(paste), With::Notice(notice)];
+        for with in [text, qr, With::Card(card())].into_iter().chain(rest) {
             let mut p = api::ScreenPress { with: Some(with), ..Default::default() };
             press(&mut p);
             erased(&p);
@@ -206,7 +244,7 @@ mod tests {
     #[test]
     fn the_screens_erase_what_they_do_not_take() {
         use api::screen_input::Input;
-        for name in [names::MV, names::CR, names::JN, names::AD, names::FL, names::SF] {
+        for name in [names::MV, names::CR, names::JN, names::AD, names::FL, names::SF].into_iter().chain(crate::PAGES) {
             let mut screens = Screens::default();
             let press = || {
                 let with = Some(With::Card(card()));

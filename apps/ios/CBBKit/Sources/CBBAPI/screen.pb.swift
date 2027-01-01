@@ -172,6 +172,20 @@ public nonisolated struct Cbb_Api_V1_ScreenOpen: Sendable {
   /// Clears the value of `files`. Subsequent reads from it will return its default value.
   public mutating func clearFiles() {self._files = nil}
 
+  /// The device that the screen is about (DC, PS).
+  public var device: Data = Data()
+
+  /// The notices that the person closed here, as NoticesScreen.closed gave
+  /// them (NT).
+  public var closed: [String] = []
+
+  /// The person agreed once that this device syncs over the internet, as
+  /// HomeScreen.agreed gave it (HM).
+  public var agreed: Bool = false
+
+  /// The link of a server that the system or the camera gave (SV).
+  public var link: String = String()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum Camera: SwiftProtobuf.Enum, Swift.CaseIterable {
@@ -321,6 +335,59 @@ public nonisolated struct Cbb_Api_V1_ScreenPress: Sendable {
     set {with = .going(newValue)}
   }
 
+  /// The new name of the device (DC1).
+  public var name: String {
+    get {
+      if case .name(let v)? = with {return v}
+      return String()
+    }
+    set {with = .name(newValue)}
+  }
+
+  /// For how long, in milliseconds; 0 until the person turns it back (DC2,
+  /// HM5).
+  public var forMs: UInt64 {
+    get {
+      if case .forMs(let v)? = with {return v}
+      return 0
+    }
+    set {with = .forMs(newValue)}
+  }
+
+  /// DeviceScreen.Action.id (DC5).
+  public var action: String {
+    get {
+      if case .action(let v)? = with {return v}
+      return String()
+    }
+    set {with = .action(newValue)}
+  }
+
+  public var paste: Cbb_Api_V1_ScreenPress.Paste {
+    get {
+      if case .paste(let v)? = with {return v}
+      return Cbb_Api_V1_ScreenPress.Paste()
+    }
+    set {with = .paste(newValue)}
+  }
+
+  public var mute: Cbb_Api_V1_ScreenPress.Mute {
+    get {
+      if case .mute(let v)? = with {return v}
+      return Cbb_Api_V1_ScreenPress.Mute()
+    }
+    set {with = .mute(newValue)}
+  }
+
+  /// On NT.
+  public var notice: Cbb_Api_V1_ScreenPress.OfNotice {
+    get {
+      if case .notice(let v)? = with {return v}
+      return Cbb_Api_V1_ScreenPress.OfNotice()
+    }
+    set {with = .notice(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   /// What the person gave with it.
@@ -337,6 +404,17 @@ public nonisolated struct Cbb_Api_V1_ScreenPress: Sendable {
     case files(Cbb_Api_V1_ScreenFiles)
     /// FilesScreen.Going.number (FL9).
     case going(UInt64)
+    /// The new name of the device (DC1).
+    case name(String)
+    /// For how long, in milliseconds; 0 until the person turns it back (DC2,
+    /// HM5).
+    case forMs(UInt64)
+    /// DeviceScreen.Action.id (DC5).
+    case action(String)
+    case paste(Cbb_Api_V1_ScreenPress.Paste)
+    case mute(Cbb_Api_V1_ScreenPress.Mute)
+    /// On NT.
+    case notice(Cbb_Api_V1_ScreenPress.OfNotice)
 
   }
 
@@ -353,6 +431,70 @@ public nonisolated struct Cbb_Api_V1_ScreenPress: Sendable {
     public var unknownFields = SwiftProtobuf.UnknownStorage()
 
     public init() {}
+  }
+
+  /// What goes to the place where the person writes on the device: the text
+  /// (PS1), or else the files (PS3).
+  public nonisolated struct Paste: Sendable {
+    // SwiftProtobuf.Message conformance is added in an extension below. See the
+    // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+    // methods supported on all messages.
+
+    public var text: String = String()
+
+    public var parts: [Cbb_Api_V1_MediaPart] = []
+
+    /// The text is a secret.
+    public var secret: Bool = false
+
+    /// Press Enter after it.
+    public var enter: Bool = false
+
+    public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+    public init() {}
+  }
+
+  /// The tile of a device is muted or not (HM11).
+  public nonisolated struct Mute: Sendable {
+    // SwiftProtobuf.Message conformance is added in an extension below. See the
+    // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+    // methods supported on all messages.
+
+    public var device: Data = Data()
+
+    public var on: Bool = false
+
+    public var forMs: UInt64 = 0
+
+    public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+    public init() {}
+  }
+
+  public nonisolated struct OfNotice: Sendable {
+    // SwiftProtobuf.Message conformance is added in an extension below. See the
+    // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+    // methods supported on all messages.
+
+    /// Notice.id.
+    public var id: String = String()
+
+    /// The YubiKey with the key that goes (NT12.erase).
+    public var card: Cbb_Api_V1_ProcessAnswer.Card {
+      get {_card ?? Cbb_Api_V1_ProcessAnswer.Card()}
+      set {_card = newValue}
+    }
+    /// Returns true if `card` has been explicitly set.
+    public var hasCard: Bool {self._card != nil}
+    /// Clears the value of `card`. Subsequent reads from it will return its default value.
+    public mutating func clearCard() {self._card = nil}
+
+    public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+    public init() {}
+
+    fileprivate var _card: Cbb_Api_V1_ProcessAnswer.Card? = nil
   }
 
   public init() {}
@@ -503,6 +645,62 @@ public nonisolated struct Cbb_Api_V1_Screen: @unchecked Sendable {
     set {_uniqueStorage()._content = .send(newValue)}
   }
 
+  public var device: Cbb_Api_V1_DeviceScreen {
+    get {
+      if case .device(let v)? = _storage._content {return v}
+      return Cbb_Api_V1_DeviceScreen()
+    }
+    set {_uniqueStorage()._content = .device(newValue)}
+  }
+
+  public var paste: Cbb_Api_V1_PasteScreen {
+    get {
+      if case .paste(let v)? = _storage._content {return v}
+      return Cbb_Api_V1_PasteScreen()
+    }
+    set {_uniqueStorage()._content = .paste(newValue)}
+  }
+
+  public var copies: Cbb_Api_V1_CopiesScreen {
+    get {
+      if case .copies(let v)? = _storage._content {return v}
+      return Cbb_Api_V1_CopiesScreen()
+    }
+    set {_uniqueStorage()._content = .copies(newValue)}
+  }
+
+  public var notices: Cbb_Api_V1_NoticesScreen {
+    get {
+      if case .notices(let v)? = _storage._content {return v}
+      return Cbb_Api_V1_NoticesScreen()
+    }
+    set {_uniqueStorage()._content = .notices(newValue)}
+  }
+
+  public var home: Cbb_Api_V1_HomeScreen {
+    get {
+      if case .home(let v)? = _storage._content {return v}
+      return Cbb_Api_V1_HomeScreen()
+    }
+    set {_uniqueStorage()._content = .home(newValue)}
+  }
+
+  public var why: Cbb_Api_V1_WhyScreen {
+    get {
+      if case .why(let v)? = _storage._content {return v}
+      return Cbb_Api_V1_WhyScreen()
+    }
+    set {_uniqueStorage()._content = .why(newValue)}
+  }
+
+  public var server: Cbb_Api_V1_ServerScreen {
+    get {
+      if case .server(let v)? = _storage._content {return v}
+      return Cbb_Api_V1_ServerScreen()
+    }
+    set {_uniqueStorage()._content = .server(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_Content: Equatable, Sendable {
@@ -512,6 +710,13 @@ public nonisolated struct Cbb_Api_V1_Screen: @unchecked Sendable {
     case leave(Cbb_Api_V1_LeaveScreen)
     case files(Cbb_Api_V1_FilesScreen)
     case send(Cbb_Api_V1_SendScreen)
+    case device(Cbb_Api_V1_DeviceScreen)
+    case paste(Cbb_Api_V1_PasteScreen)
+    case copies(Cbb_Api_V1_CopiesScreen)
+    case notices(Cbb_Api_V1_NoticesScreen)
+    case home(Cbb_Api_V1_HomeScreen)
+    case why(Cbb_Api_V1_WhyScreen)
+    case server(Cbb_Api_V1_ServerScreen)
 
   }
 
@@ -586,6 +791,9 @@ public nonisolated struct Cbb_Api_V1_Screen: @unchecked Sendable {
 
       /// The group ends for every device.
       case closes // = 13
+
+      /// The other device does it, or says why not.
+      case device // = 14
       case UNRECOGNIZED(Int)
 
       public init() {
@@ -608,6 +816,7 @@ public nonisolated struct Cbb_Api_V1_Screen: @unchecked Sendable {
         case 11: self = .mainAsks
         case 12: self = .leaves
         case 13: self = .closes
+        case 14: self = .device
         default: self = .UNRECOGNIZED(rawValue)
         }
       }
@@ -628,6 +837,7 @@ public nonisolated struct Cbb_Api_V1_Screen: @unchecked Sendable {
         case .mainAsks: return 11
         case .leaves: return 12
         case .closes: return 13
+        case .device: return 14
         case .UNRECOGNIZED(let i): return i
         }
       }
@@ -648,6 +858,7 @@ public nonisolated struct Cbb_Api_V1_Screen: @unchecked Sendable {
         .mainAsks,
         .leaves,
         .closes,
+        .device,
       ]
 
     }
@@ -1388,6 +1599,417 @@ public nonisolated struct Cbb_Api_V1_SendScreen: Sendable {
   fileprivate var _sum: Cbb_Api_V1_FilesScreen.Sum? = nil
 }
 
+/// DC: one device, and what this one may do to it.
+public nonisolated struct Cbb_Api_V1_DeviceScreen: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var device: Cbb_Api_V1_Device {
+    get {_device ?? Cbb_Api_V1_Device()}
+    set {_device = newValue}
+  }
+  /// Returns true if `device` has been explicitly set.
+  public var hasDevice: Bool {self._device != nil}
+  /// Clears the value of `device`. Subsequent reads from it will return its default value.
+  public mutating func clearDevice() {self._device = nil}
+
+  /// The device left the group: the app leaves the screen.
+  public var left: Bool = false
+
+  /// What waits for the device, if anything does.
+  public var waits: Cbb_Api_V1_Pending {
+    get {_waits ?? Cbb_Api_V1_Pending()}
+    set {_waits = newValue}
+  }
+  /// Returns true if `waits` has been explicitly set.
+  public var hasWaits: Bool {self._waits != nil}
+  /// Clears the value of `waits`. Subsequent reads from it will return its default value.
+  public mutating func clearWaits() {self._waits = nil}
+
+  /// Why a button cannot be pressed, as Allowed.why.
+  public var grey: [Cbb_Api_V1_DeviceScreen.Grey] = []
+
+  /// The quick actions (DC5).
+  public var actions: [Cbb_Api_V1_DeviceScreen.Action] = []
+
+  /// The button whose work the device did; empty for one whose outcome the
+  /// screen shows itself.
+  public var done: String = String()
+
+  /// `problem` is about a cancel: what was cancelled stays (DC21).
+  public var stays: Bool = false
+
+  /// This device is the main one or an admin.
+  public var manages: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public nonisolated struct Grey: Sendable {
+    // SwiftProtobuf.Message conformance is added in an extension below. See the
+    // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+    // methods supported on all messages.
+
+    public var button: String = String()
+
+    public var why: String = String()
+
+    public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+    public init() {}
+  }
+
+  public nonisolated struct Action: Sendable {
+    // SwiftProtobuf.Message conformance is added in an extension below. See the
+    // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+    // methods supported on all messages.
+
+    public var id: String = String()
+
+    /// The app asks the person once more.
+    public var twice: Bool = false
+
+    public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+    public init() {}
+  }
+
+  public init() {}
+
+  fileprivate var _device: Cbb_Api_V1_Device? = nil
+  fileprivate var _waits: Cbb_Api_V1_Pending? = nil
+}
+
+/// PS: a text or files go to the place where the person writes on a device.
+public nonisolated struct Cbb_Api_V1_PasteScreen: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var device: Cbb_Api_V1_DeviceRef {
+    get {_device ?? Cbb_Api_V1_DeviceRef()}
+    set {_device = newValue}
+  }
+  /// Returns true if `device` has been explicitly set.
+  public var hasDevice: Bool {self._device != nil}
+  /// Clears the value of `device`. Subsequent reads from it will return its default value.
+  public mutating func clearDevice() {self._device = nil}
+
+  /// It is there: the app leaves the screen.
+  public var done: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _device: Cbb_Api_V1_DeviceRef? = nil
+}
+
+/// GC: which devices keep a copy of the group, on the main device.
+public nonisolated struct Cbb_Api_V1_CopiesScreen: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var devices: [Cbb_Api_V1_CopiesScreen.Row] = []
+
+  /// No other device has the present copy: with this one the group is lost.
+  public var alone: Bool = false
+
+  /// Somebody kept the recovery key. Without one no device keeps a copy.
+  public var recovery: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public nonisolated enum State: SwiftProtobuf.Enum, Swift.CaseIterable {
+    public typealias RawValue = Int
+    case unspecified // = 0
+    case none // = 1
+    case old // = 2
+    case present // = 3
+    case UNRECOGNIZED(Int)
+
+    public init() {
+      self = .unspecified
+    }
+
+    public init?(rawValue: Int) {
+      switch rawValue {
+      case 0: self = .unspecified
+      case 1: self = .none
+      case 2: self = .old
+      case 3: self = .present
+      default: self = .UNRECOGNIZED(rawValue)
+      }
+    }
+
+    public var rawValue: Int {
+      switch self {
+      case .unspecified: return 0
+      case .none: return 1
+      case .old: return 2
+      case .present: return 3
+      case .UNRECOGNIZED(let i): return i
+      }
+    }
+
+    // The compiler won't synthesize support with the UNRECOGNIZED case.
+    public static let allCases: [Cbb_Api_V1_CopiesScreen.State] = [
+      .unspecified,
+      .none,
+      .old,
+      .present,
+    ]
+
+  }
+
+  public nonisolated struct Row: Sendable {
+    // SwiftProtobuf.Message conformance is added in an extension below. See the
+    // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+    // methods supported on all messages.
+
+    public var device: Cbb_Api_V1_DeviceRef {
+      get {_device ?? Cbb_Api_V1_DeviceRef()}
+      set {_device = newValue}
+    }
+    /// Returns true if `device` has been explicitly set.
+    public var hasDevice: Bool {self._device != nil}
+    /// Clears the value of `device`. Subsequent reads from it will return its default value.
+    public mutating func clearDevice() {self._device = nil}
+
+    public var state: Cbb_Api_V1_CopiesScreen.State = .unspecified
+
+    /// The main device lets it keep one.
+    public var keeps: Bool = false
+
+    public var can: Bool = false
+
+    public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+    public init() {}
+
+    fileprivate var _device: Cbb_Api_V1_DeviceRef? = nil
+  }
+
+  public init() {}
+}
+
+/// NT: the notices that Home shows now. It is open for as long as this device
+/// is in a group.
+public nonisolated struct Cbb_Api_V1_NoticesScreen: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var notices: [Cbb_Api_V1_NoticesScreen.Row] = []
+
+  /// Those that the person closed here, for the app to keep.
+  public var closed: [String] = []
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public nonisolated struct Row: Sendable {
+    // SwiftProtobuf.Message conformance is added in an extension below. See the
+    // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+    // methods supported on all messages.
+
+    public var notice: Cbb_Api_V1_Notice {
+      get {_notice ?? Cbb_Api_V1_Notice()}
+      set {_notice = newValue}
+    }
+    /// Returns true if `notice` has been explicitly set.
+    public var hasNotice: Bool {self._notice != nil}
+    /// Clears the value of `notice`. Subsequent reads from it will return its default value.
+    public mutating func clearNotice() {self._notice = nil}
+
+    /// The name of the device that it is about, if it is about one.
+    public var device: String = String()
+
+    /// The buttons that it has.
+    public var buttons: [String] = []
+
+    public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+    public init() {}
+
+    fileprivate var _notice: Cbb_Api_V1_Notice? = nil
+  }
+
+  public init() {}
+}
+
+/// HM: how the exchange of this device stands. It is open for as long as this
+/// device is in a group; the tiles come from AppState.
+public nonisolated struct Cbb_Api_V1_HomeScreen: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var mark: Cbb_Api_V1_HomeScreen.Mark = .unspecified
+
+  /// CBB is on.
+  public var on: Bool = false
+
+  /// Until when it is off, in Unix milliseconds; 0 until the person turns it
+  /// on.
+  public var offUntilMs: UInt64 = 0
+
+  public var internet: Bool = false
+
+  /// The person presses HM9.on for the first time: do they agree (HM8)?
+  public var asks: Bool = false
+
+  /// They agreed once, for the app to keep.
+  public var agreed: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public nonisolated enum Mark: SwiftProtobuf.Enum, Swift.CaseIterable {
+    public typealias RawValue = Int
+    case unspecified // = 0
+    case good // = 1
+
+    /// Only the local network.
+    case local // = 2
+    case off // = 3
+    case trouble // = 4
+    case UNRECOGNIZED(Int)
+
+    public init() {
+      self = .unspecified
+    }
+
+    public init?(rawValue: Int) {
+      switch rawValue {
+      case 0: self = .unspecified
+      case 1: self = .good
+      case 2: self = .local
+      case 3: self = .off
+      case 4: self = .trouble
+      default: self = .UNRECOGNIZED(rawValue)
+      }
+    }
+
+    public var rawValue: Int {
+      switch self {
+      case .unspecified: return 0
+      case .good: return 1
+      case .local: return 2
+      case .off: return 3
+      case .trouble: return 4
+      case .UNRECOGNIZED(let i): return i
+      }
+    }
+
+    // The compiler won't synthesize support with the UNRECOGNIZED case.
+    public static let allCases: [Cbb_Api_V1_HomeScreen.Mark] = [
+      .unspecified,
+      .good,
+      .local,
+      .off,
+      .trouble,
+    ]
+
+  }
+
+  public init() {}
+}
+
+/// WH: why this device does not sync.
+public nonisolated struct Cbb_Api_V1_WhyScreen: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// The one that stops the most first.
+  public var reasons: [Cbb_Api_V1_WhyScreen.Row] = []
+
+  /// The last reason went: the app leaves the screen.
+  public var over: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public nonisolated struct Row: Sendable {
+    // SwiftProtobuf.Message conformance is added in an extension below. See the
+    // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+    // methods supported on all messages.
+
+    public var why: Cbb_Api_V1_Why {
+      get {_why ?? Cbb_Api_V1_Why()}
+      set {_why = newValue}
+    }
+    /// Returns true if `why` has been explicitly set.
+    public var hasWhy: Bool {self._why != nil}
+    /// Clears the value of `why`. Subsequent reads from it will return its default value.
+    public mutating func clearWhy() {self._why = nil}
+
+    /// What helps; empty where a text says it all.
+    public var button: String = String()
+
+    public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+    public init() {}
+
+    fileprivate var _why: Cbb_Api_V1_Why? = nil
+  }
+
+  public init() {}
+}
+
+/// SV: the server of the group.
+public nonisolated struct Cbb_Api_V1_ServerScreen: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var server: Cbb_Api_V1_Endpoint {
+    get {_server ?? Cbb_Api_V1_Endpoint()}
+    set {_server = newValue}
+  }
+  /// Returns true if `server` has been explicitly set.
+  public var hasServer: Bool {self._server != nil}
+  /// Clears the value of `server`. Subsequent reads from it will return its default value.
+  public mutating func clearServer() {self._server = nil}
+
+  /// Only the main device changes it.
+  public var main: Bool = false
+
+  /// The server that the group goes to once the person says yes (SV4).
+  public var next: Cbb_Api_V1_ServerScreen.Next {
+    get {_next ?? Cbb_Api_V1_ServerScreen.Next()}
+    set {_next = newValue}
+  }
+  /// Returns true if `next` has been explicitly set.
+  public var hasNext: Bool {self._next != nil}
+  /// Clears the value of `next`. Subsequent reads from it will return its default value.
+  public mutating func clearNext() {self._next = nil}
+
+  /// The group is there.
+  public var changed: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public nonisolated struct Next: Sendable {
+    // SwiftProtobuf.Message conformance is added in an extension below. See the
+    // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+    // methods supported on all messages.
+
+    public var address: String = String()
+
+    /// The project's own one.
+    public var project: Bool = false
+
+    public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+    public init() {}
+  }
+
+  public init() {}
+
+  fileprivate var _server: Cbb_Api_V1_Endpoint? = nil
+  fileprivate var _next: Cbb_Api_V1_ServerScreen.Next? = nil
+}
+
 // MARK: - Code below here is support for the SwiftProtobuf runtime.
 
 fileprivate nonisolated let _protobuf_package = "cbb.api.v1"
@@ -1584,7 +2206,7 @@ nonisolated extension Cbb_Api_V1_ScreenInput.EngineBack: SwiftProtobuf.Message, 
 
 nonisolated extension Cbb_Api_V1_ScreenOpen: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ScreenOpen"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}screen\0\u{1}camera\0\u{1}name\0\u{1}request\0\u{1}files\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}screen\0\u{1}camera\0\u{1}name\0\u{1}request\0\u{1}files\0\u{1}device\0\u{1}closed\0\u{1}agreed\0\u{1}link\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1597,6 +2219,10 @@ nonisolated extension Cbb_Api_V1_ScreenOpen: SwiftProtobuf.Message, SwiftProtobu
       case 3: try { try decoder.decodeSingularStringField(value: &self.name) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.request) }()
       case 5: try { try decoder.decodeSingularMessageField(value: &self._files) }()
+      case 6: try { try decoder.decodeSingularBytesField(value: &self.device) }()
+      case 7: try { try decoder.decodeRepeatedStringField(value: &self.closed) }()
+      case 8: try { try decoder.decodeSingularBoolField(value: &self.agreed) }()
+      case 9: try { try decoder.decodeSingularStringField(value: &self.link) }()
       default: break
       }
     }
@@ -1622,6 +2248,18 @@ nonisolated extension Cbb_Api_V1_ScreenOpen: SwiftProtobuf.Message, SwiftProtobu
     try { if let v = self._files {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
     } }()
+    if !self.device.isEmpty {
+      try visitor.visitSingularBytesField(value: self.device, fieldNumber: 6)
+    }
+    if !self.closed.isEmpty {
+      try visitor.visitRepeatedStringField(value: self.closed, fieldNumber: 7)
+    }
+    if self.agreed != false {
+      try visitor.visitSingularBoolField(value: self.agreed, fieldNumber: 8)
+    }
+    if !self.link.isEmpty {
+      try visitor.visitSingularStringField(value: self.link, fieldNumber: 9)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -1631,6 +2269,10 @@ nonisolated extension Cbb_Api_V1_ScreenOpen: SwiftProtobuf.Message, SwiftProtobu
     if lhs.name != rhs.name {return false}
     if lhs.request != rhs.request {return false}
     if lhs._files != rhs._files {return false}
+    if lhs.device != rhs.device {return false}
+    if lhs.closed != rhs.closed {return false}
+    if lhs.agreed != rhs.agreed {return false}
+    if lhs.link != rhs.link {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -1682,7 +2324,7 @@ nonisolated extension Cbb_Api_V1_ScreenFiles: SwiftProtobuf.Message, SwiftProtob
 
 nonisolated extension Cbb_Api_V1_ScreenPress: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ScreenPress"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}screen\0\u{1}version\0\u{1}button\0\u{1}sheet\0\u{1}card\0\u{1}device\0\u{1}code\0\u{1}media\0\u{1}files\0\u{1}going\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}screen\0\u{1}version\0\u{1}button\0\u{1}sheet\0\u{1}card\0\u{1}device\0\u{1}code\0\u{1}media\0\u{1}files\0\u{1}going\0\u{1}name\0\u{3}for_ms\0\u{1}action\0\u{1}paste\0\u{1}mute\0\u{1}notice\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1774,6 +2416,69 @@ nonisolated extension Cbb_Api_V1_ScreenPress: SwiftProtobuf.Message, SwiftProtob
           self.with = .going(v)
         }
       }()
+      case 11: try {
+        var v: String?
+        try decoder.decodeSingularStringField(value: &v)
+        if let v = v {
+          if self.with != nil {try decoder.handleConflictingOneOf()}
+          self.with = .name(v)
+        }
+      }()
+      case 12: try {
+        var v: UInt64?
+        try decoder.decodeSingularUInt64Field(value: &v)
+        if let v = v {
+          if self.with != nil {try decoder.handleConflictingOneOf()}
+          self.with = .forMs(v)
+        }
+      }()
+      case 13: try {
+        var v: String?
+        try decoder.decodeSingularStringField(value: &v)
+        if let v = v {
+          if self.with != nil {try decoder.handleConflictingOneOf()}
+          self.with = .action(v)
+        }
+      }()
+      case 14: try {
+        var v: Cbb_Api_V1_ScreenPress.Paste?
+        var hadOneofValue = false
+        if let current = self.with {
+          hadOneofValue = true
+          if case .paste(let m) = current {v = m; self.with = nil}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.with = .paste(v)
+        }
+      }()
+      case 15: try {
+        var v: Cbb_Api_V1_ScreenPress.Mute?
+        var hadOneofValue = false
+        if let current = self.with {
+          hadOneofValue = true
+          if case .mute(let m) = current {v = m; self.with = nil}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.with = .mute(v)
+        }
+      }()
+      case 16: try {
+        var v: Cbb_Api_V1_ScreenPress.OfNotice?
+        var hadOneofValue = false
+        if let current = self.with {
+          hadOneofValue = true
+          if case .notice(let m) = current {v = m; self.with = nil}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.with = .notice(v)
+        }
+      }()
       default: break
       }
     }
@@ -1822,6 +2527,30 @@ nonisolated extension Cbb_Api_V1_ScreenPress: SwiftProtobuf.Message, SwiftProtob
       guard case .going(let v)? = self.with else { preconditionFailure() }
       try visitor.visitSingularUInt64Field(value: v, fieldNumber: 10)
     }()
+    case .name?: try {
+      guard case .name(let v)? = self.with else { preconditionFailure() }
+      try visitor.visitSingularStringField(value: v, fieldNumber: 11)
+    }()
+    case .forMs?: try {
+      guard case .forMs(let v)? = self.with else { preconditionFailure() }
+      try visitor.visitSingularUInt64Field(value: v, fieldNumber: 12)
+    }()
+    case .action?: try {
+      guard case .action(let v)? = self.with else { preconditionFailure() }
+      try visitor.visitSingularStringField(value: v, fieldNumber: 13)
+    }()
+    case .paste?: try {
+      guard case .paste(let v)? = self.with else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 14)
+    }()
+    case .mute?: try {
+      guard case .mute(let v)? = self.with else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 15)
+    }()
+    case .notice?: try {
+      guard case .notice(let v)? = self.with else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 16)
+    }()
     case nil: break
     }
     try unknownFields.traverse(visitor: &visitor)
@@ -1867,6 +2596,130 @@ nonisolated extension Cbb_Api_V1_ScreenPress.DeviceChoice: SwiftProtobuf.Message
   public static func ==(lhs: Cbb_Api_V1_ScreenPress.DeviceChoice, rhs: Cbb_Api_V1_ScreenPress.DeviceChoice) -> Bool {
     if lhs.device != rhs.device {return false}
     if lhs.stays != rhs.stays {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_ScreenPress.Paste: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = Cbb_Api_V1_ScreenPress.protoMessageName + ".Paste"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}text\0\u{1}parts\0\u{1}secret\0\u{1}enter\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.text) }()
+      case 2: try { try decoder.decodeRepeatedMessageField(value: &self.parts) }()
+      case 3: try { try decoder.decodeSingularBoolField(value: &self.secret) }()
+      case 4: try { try decoder.decodeSingularBoolField(value: &self.enter) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.text.isEmpty {
+      try visitor.visitSingularStringField(value: self.text, fieldNumber: 1)
+    }
+    if !self.parts.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.parts, fieldNumber: 2)
+    }
+    if self.secret != false {
+      try visitor.visitSingularBoolField(value: self.secret, fieldNumber: 3)
+    }
+    if self.enter != false {
+      try visitor.visitSingularBoolField(value: self.enter, fieldNumber: 4)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_ScreenPress.Paste, rhs: Cbb_Api_V1_ScreenPress.Paste) -> Bool {
+    if lhs.text != rhs.text {return false}
+    if lhs.parts != rhs.parts {return false}
+    if lhs.secret != rhs.secret {return false}
+    if lhs.enter != rhs.enter {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_ScreenPress.Mute: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = Cbb_Api_V1_ScreenPress.protoMessageName + ".Mute"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}device\0\u{1}on\0\u{3}for_ms\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularBytesField(value: &self.device) }()
+      case 2: try { try decoder.decodeSingularBoolField(value: &self.on) }()
+      case 3: try { try decoder.decodeSingularUInt64Field(value: &self.forMs) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.device.isEmpty {
+      try visitor.visitSingularBytesField(value: self.device, fieldNumber: 1)
+    }
+    if self.on != false {
+      try visitor.visitSingularBoolField(value: self.on, fieldNumber: 2)
+    }
+    if self.forMs != 0 {
+      try visitor.visitSingularUInt64Field(value: self.forMs, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_ScreenPress.Mute, rhs: Cbb_Api_V1_ScreenPress.Mute) -> Bool {
+    if lhs.device != rhs.device {return false}
+    if lhs.on != rhs.on {return false}
+    if lhs.forMs != rhs.forMs {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_ScreenPress.OfNotice: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = Cbb_Api_V1_ScreenPress.protoMessageName + ".OfNotice"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}card\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.id) }()
+      case 2: try { try decoder.decodeSingularMessageField(value: &self._card) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if !self.id.isEmpty {
+      try visitor.visitSingularStringField(value: self.id, fieldNumber: 1)
+    }
+    try { if let v = self._card {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    } }()
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_ScreenPress.OfNotice, rhs: Cbb_Api_V1_ScreenPress.OfNotice) -> Bool {
+    if lhs.id != rhs.id {return false}
+    if lhs._card != rhs._card {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -1948,7 +2801,7 @@ nonisolated extension Cbb_Api_V1_ScreenOutput: SwiftProtobuf.Message, SwiftProto
 
 nonisolated extension Cbb_Api_V1_Screen: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Screen"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{1}version\0\u{1}buttons\0\u{1}problem\0\u{1}wait\0\u{1}now\0\u{2}\u{4}move\0\u{1}joining\0\u{1}create\0\u{1}leave\0\u{1}files\0\u{1}send\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{1}version\0\u{1}buttons\0\u{1}problem\0\u{1}wait\0\u{1}now\0\u{2}\u{4}move\0\u{1}joining\0\u{1}create\0\u{1}leave\0\u{1}files\0\u{1}send\0\u{1}device\0\u{1}paste\0\u{1}copies\0\u{1}notices\0\u{1}home\0\u{1}why\0\u{1}server\0")
 
   fileprivate class _StorageClass {
     var _name: String = String()
@@ -2077,6 +2930,97 @@ nonisolated extension Cbb_Api_V1_Screen: SwiftProtobuf.Message, SwiftProtobuf._M
             _storage._content = .send(v)
           }
         }()
+        case 16: try {
+          var v: Cbb_Api_V1_DeviceScreen?
+          var hadOneofValue = false
+          if let current = _storage._content {
+            hadOneofValue = true
+            if case .device(let m) = current {v = m; _storage._content = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._content = .device(v)
+          }
+        }()
+        case 17: try {
+          var v: Cbb_Api_V1_PasteScreen?
+          var hadOneofValue = false
+          if let current = _storage._content {
+            hadOneofValue = true
+            if case .paste(let m) = current {v = m; _storage._content = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._content = .paste(v)
+          }
+        }()
+        case 18: try {
+          var v: Cbb_Api_V1_CopiesScreen?
+          var hadOneofValue = false
+          if let current = _storage._content {
+            hadOneofValue = true
+            if case .copies(let m) = current {v = m; _storage._content = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._content = .copies(v)
+          }
+        }()
+        case 19: try {
+          var v: Cbb_Api_V1_NoticesScreen?
+          var hadOneofValue = false
+          if let current = _storage._content {
+            hadOneofValue = true
+            if case .notices(let m) = current {v = m; _storage._content = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._content = .notices(v)
+          }
+        }()
+        case 20: try {
+          var v: Cbb_Api_V1_HomeScreen?
+          var hadOneofValue = false
+          if let current = _storage._content {
+            hadOneofValue = true
+            if case .home(let m) = current {v = m; _storage._content = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._content = .home(v)
+          }
+        }()
+        case 21: try {
+          var v: Cbb_Api_V1_WhyScreen?
+          var hadOneofValue = false
+          if let current = _storage._content {
+            hadOneofValue = true
+            if case .why(let m) = current {v = m; _storage._content = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._content = .why(v)
+          }
+        }()
+        case 22: try {
+          var v: Cbb_Api_V1_ServerScreen?
+          var hadOneofValue = false
+          if let current = _storage._content {
+            hadOneofValue = true
+            if case .server(let m) = current {v = m; _storage._content = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._content = .server(v)
+          }
+        }()
         default: break
         }
       }
@@ -2131,6 +3075,34 @@ nonisolated extension Cbb_Api_V1_Screen: SwiftProtobuf.Message, SwiftProtobuf._M
       case .send?: try {
         guard case .send(let v)? = _storage._content else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 15)
+      }()
+      case .device?: try {
+        guard case .device(let v)? = _storage._content else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 16)
+      }()
+      case .paste?: try {
+        guard case .paste(let v)? = _storage._content else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 17)
+      }()
+      case .copies?: try {
+        guard case .copies(let v)? = _storage._content else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 18)
+      }()
+      case .notices?: try {
+        guard case .notices(let v)? = _storage._content else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 19)
+      }()
+      case .home?: try {
+        guard case .home(let v)? = _storage._content else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 20)
+      }()
+      case .why?: try {
+        guard case .why(let v)? = _storage._content else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 21)
+      }()
+      case .server?: try {
+        guard case .server(let v)? = _storage._content else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 22)
       }()
       case nil: break
       }
@@ -2230,7 +3202,7 @@ nonisolated extension Cbb_Api_V1_Screen.Wait: SwiftProtobuf.Message, SwiftProtob
 }
 
 nonisolated extension Cbb_Api_V1_Screen.Wait.What: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0WHAT_UNSPECIFIED\0\u{1}MOMENT\0\u{1}COPY\0\u{1}CARD\0\u{1}MOVE\0\u{1}ENGINE\0\u{1}LOOKS\0\u{1}ADDS\0\u{1}SERVER\0\u{1}MAIN_AWAY\0\u{1}MAIN_LOOKS\0\u{1}MAIN_ASKS\0\u{1}LEAVES\0\u{1}CLOSES\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0WHAT_UNSPECIFIED\0\u{1}MOMENT\0\u{1}COPY\0\u{1}CARD\0\u{1}MOVE\0\u{1}ENGINE\0\u{1}LOOKS\0\u{1}ADDS\0\u{1}SERVER\0\u{1}MAIN_AWAY\0\u{1}MAIN_LOOKS\0\u{1}MAIN_ASKS\0\u{1}LEAVES\0\u{1}CLOSES\0\u{1}DEVICE\0")
 }
 
 nonisolated extension Cbb_Api_V1_MoveScreen: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
@@ -2923,6 +3895,573 @@ nonisolated extension Cbb_Api_V1_SendScreen.Row: SwiftProtobuf.Message, SwiftPro
     if lhs._device != rhs._device {return false}
     if lhs.can != rhs.can {return false}
     if lhs.why != rhs.why {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_DeviceScreen: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".DeviceScreen"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}device\0\u{1}left\0\u{1}waits\0\u{1}grey\0\u{1}actions\0\u{1}done\0\u{1}stays\0\u{1}manages\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularMessageField(value: &self._device) }()
+      case 2: try { try decoder.decodeSingularBoolField(value: &self.left) }()
+      case 3: try { try decoder.decodeSingularMessageField(value: &self._waits) }()
+      case 4: try { try decoder.decodeRepeatedMessageField(value: &self.grey) }()
+      case 5: try { try decoder.decodeRepeatedMessageField(value: &self.actions) }()
+      case 6: try { try decoder.decodeSingularStringField(value: &self.done) }()
+      case 7: try { try decoder.decodeSingularBoolField(value: &self.stays) }()
+      case 8: try { try decoder.decodeSingularBoolField(value: &self.manages) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._device {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    } }()
+    if self.left != false {
+      try visitor.visitSingularBoolField(value: self.left, fieldNumber: 2)
+    }
+    try { if let v = self._waits {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+    } }()
+    if !self.grey.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.grey, fieldNumber: 4)
+    }
+    if !self.actions.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.actions, fieldNumber: 5)
+    }
+    if !self.done.isEmpty {
+      try visitor.visitSingularStringField(value: self.done, fieldNumber: 6)
+    }
+    if self.stays != false {
+      try visitor.visitSingularBoolField(value: self.stays, fieldNumber: 7)
+    }
+    if self.manages != false {
+      try visitor.visitSingularBoolField(value: self.manages, fieldNumber: 8)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_DeviceScreen, rhs: Cbb_Api_V1_DeviceScreen) -> Bool {
+    if lhs._device != rhs._device {return false}
+    if lhs.left != rhs.left {return false}
+    if lhs._waits != rhs._waits {return false}
+    if lhs.grey != rhs.grey {return false}
+    if lhs.actions != rhs.actions {return false}
+    if lhs.done != rhs.done {return false}
+    if lhs.stays != rhs.stays {return false}
+    if lhs.manages != rhs.manages {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_DeviceScreen.Grey: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = Cbb_Api_V1_DeviceScreen.protoMessageName + ".Grey"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}button\0\u{1}why\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.button) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.why) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.button.isEmpty {
+      try visitor.visitSingularStringField(value: self.button, fieldNumber: 1)
+    }
+    if !self.why.isEmpty {
+      try visitor.visitSingularStringField(value: self.why, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_DeviceScreen.Grey, rhs: Cbb_Api_V1_DeviceScreen.Grey) -> Bool {
+    if lhs.button != rhs.button {return false}
+    if lhs.why != rhs.why {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_DeviceScreen.Action: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = Cbb_Api_V1_DeviceScreen.protoMessageName + ".Action"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}twice\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.id) }()
+      case 2: try { try decoder.decodeSingularBoolField(value: &self.twice) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.id.isEmpty {
+      try visitor.visitSingularStringField(value: self.id, fieldNumber: 1)
+    }
+    if self.twice != false {
+      try visitor.visitSingularBoolField(value: self.twice, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_DeviceScreen.Action, rhs: Cbb_Api_V1_DeviceScreen.Action) -> Bool {
+    if lhs.id != rhs.id {return false}
+    if lhs.twice != rhs.twice {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_PasteScreen: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".PasteScreen"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}device\0\u{1}done\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularMessageField(value: &self._device) }()
+      case 2: try { try decoder.decodeSingularBoolField(value: &self.done) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._device {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    } }()
+    if self.done != false {
+      try visitor.visitSingularBoolField(value: self.done, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_PasteScreen, rhs: Cbb_Api_V1_PasteScreen) -> Bool {
+    if lhs._device != rhs._device {return false}
+    if lhs.done != rhs.done {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_CopiesScreen: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".CopiesScreen"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}devices\0\u{1}alone\0\u{1}recovery\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeRepeatedMessageField(value: &self.devices) }()
+      case 2: try { try decoder.decodeSingularBoolField(value: &self.alone) }()
+      case 3: try { try decoder.decodeSingularBoolField(value: &self.recovery) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.devices.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.devices, fieldNumber: 1)
+    }
+    if self.alone != false {
+      try visitor.visitSingularBoolField(value: self.alone, fieldNumber: 2)
+    }
+    if self.recovery != false {
+      try visitor.visitSingularBoolField(value: self.recovery, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_CopiesScreen, rhs: Cbb_Api_V1_CopiesScreen) -> Bool {
+    if lhs.devices != rhs.devices {return false}
+    if lhs.alone != rhs.alone {return false}
+    if lhs.recovery != rhs.recovery {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_CopiesScreen.State: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0STATE_UNSPECIFIED\0\u{1}NONE\0\u{1}OLD\0\u{1}PRESENT\0")
+}
+
+nonisolated extension Cbb_Api_V1_CopiesScreen.Row: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = Cbb_Api_V1_CopiesScreen.protoMessageName + ".Row"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}device\0\u{1}state\0\u{1}keeps\0\u{1}can\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularMessageField(value: &self._device) }()
+      case 2: try { try decoder.decodeSingularEnumField(value: &self.state) }()
+      case 3: try { try decoder.decodeSingularBoolField(value: &self.keeps) }()
+      case 4: try { try decoder.decodeSingularBoolField(value: &self.can) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._device {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    } }()
+    if self.state != .unspecified {
+      try visitor.visitSingularEnumField(value: self.state, fieldNumber: 2)
+    }
+    if self.keeps != false {
+      try visitor.visitSingularBoolField(value: self.keeps, fieldNumber: 3)
+    }
+    if self.can != false {
+      try visitor.visitSingularBoolField(value: self.can, fieldNumber: 4)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_CopiesScreen.Row, rhs: Cbb_Api_V1_CopiesScreen.Row) -> Bool {
+    if lhs._device != rhs._device {return false}
+    if lhs.state != rhs.state {return false}
+    if lhs.keeps != rhs.keeps {return false}
+    if lhs.can != rhs.can {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_NoticesScreen: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".NoticesScreen"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}notices\0\u{1}closed\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeRepeatedMessageField(value: &self.notices) }()
+      case 2: try { try decoder.decodeRepeatedStringField(value: &self.closed) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.notices.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.notices, fieldNumber: 1)
+    }
+    if !self.closed.isEmpty {
+      try visitor.visitRepeatedStringField(value: self.closed, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_NoticesScreen, rhs: Cbb_Api_V1_NoticesScreen) -> Bool {
+    if lhs.notices != rhs.notices {return false}
+    if lhs.closed != rhs.closed {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_NoticesScreen.Row: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = Cbb_Api_V1_NoticesScreen.protoMessageName + ".Row"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}notice\0\u{1}device\0\u{1}buttons\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularMessageField(value: &self._notice) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.device) }()
+      case 3: try { try decoder.decodeRepeatedStringField(value: &self.buttons) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._notice {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    } }()
+    if !self.device.isEmpty {
+      try visitor.visitSingularStringField(value: self.device, fieldNumber: 2)
+    }
+    if !self.buttons.isEmpty {
+      try visitor.visitRepeatedStringField(value: self.buttons, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_NoticesScreen.Row, rhs: Cbb_Api_V1_NoticesScreen.Row) -> Bool {
+    if lhs._notice != rhs._notice {return false}
+    if lhs.device != rhs.device {return false}
+    if lhs.buttons != rhs.buttons {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_HomeScreen: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".HomeScreen"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}mark\0\u{1}on\0\u{3}off_until_ms\0\u{1}internet\0\u{1}asks\0\u{1}agreed\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularEnumField(value: &self.mark) }()
+      case 2: try { try decoder.decodeSingularBoolField(value: &self.on) }()
+      case 3: try { try decoder.decodeSingularUInt64Field(value: &self.offUntilMs) }()
+      case 4: try { try decoder.decodeSingularBoolField(value: &self.internet) }()
+      case 5: try { try decoder.decodeSingularBoolField(value: &self.asks) }()
+      case 6: try { try decoder.decodeSingularBoolField(value: &self.agreed) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.mark != .unspecified {
+      try visitor.visitSingularEnumField(value: self.mark, fieldNumber: 1)
+    }
+    if self.on != false {
+      try visitor.visitSingularBoolField(value: self.on, fieldNumber: 2)
+    }
+    if self.offUntilMs != 0 {
+      try visitor.visitSingularUInt64Field(value: self.offUntilMs, fieldNumber: 3)
+    }
+    if self.internet != false {
+      try visitor.visitSingularBoolField(value: self.internet, fieldNumber: 4)
+    }
+    if self.asks != false {
+      try visitor.visitSingularBoolField(value: self.asks, fieldNumber: 5)
+    }
+    if self.agreed != false {
+      try visitor.visitSingularBoolField(value: self.agreed, fieldNumber: 6)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_HomeScreen, rhs: Cbb_Api_V1_HomeScreen) -> Bool {
+    if lhs.mark != rhs.mark {return false}
+    if lhs.on != rhs.on {return false}
+    if lhs.offUntilMs != rhs.offUntilMs {return false}
+    if lhs.internet != rhs.internet {return false}
+    if lhs.asks != rhs.asks {return false}
+    if lhs.agreed != rhs.agreed {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_HomeScreen.Mark: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0MARK_UNSPECIFIED\0\u{1}GOOD\0\u{1}LOCAL\0\u{1}OFF\0\u{1}TROUBLE\0")
+}
+
+nonisolated extension Cbb_Api_V1_WhyScreen: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".WhyScreen"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}reasons\0\u{1}over\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeRepeatedMessageField(value: &self.reasons) }()
+      case 2: try { try decoder.decodeSingularBoolField(value: &self.over) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.reasons.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.reasons, fieldNumber: 1)
+    }
+    if self.over != false {
+      try visitor.visitSingularBoolField(value: self.over, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_WhyScreen, rhs: Cbb_Api_V1_WhyScreen) -> Bool {
+    if lhs.reasons != rhs.reasons {return false}
+    if lhs.over != rhs.over {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_WhyScreen.Row: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = Cbb_Api_V1_WhyScreen.protoMessageName + ".Row"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}why\0\u{1}button\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularMessageField(value: &self._why) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.button) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._why {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    } }()
+    if !self.button.isEmpty {
+      try visitor.visitSingularStringField(value: self.button, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_WhyScreen.Row, rhs: Cbb_Api_V1_WhyScreen.Row) -> Bool {
+    if lhs._why != rhs._why {return false}
+    if lhs.button != rhs.button {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_ServerScreen: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".ServerScreen"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}server\0\u{1}main\0\u{1}next\0\u{1}changed\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularMessageField(value: &self._server) }()
+      case 2: try { try decoder.decodeSingularBoolField(value: &self.main) }()
+      case 3: try { try decoder.decodeSingularMessageField(value: &self._next) }()
+      case 4: try { try decoder.decodeSingularBoolField(value: &self.changed) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._server {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    } }()
+    if self.main != false {
+      try visitor.visitSingularBoolField(value: self.main, fieldNumber: 2)
+    }
+    try { if let v = self._next {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+    } }()
+    if self.changed != false {
+      try visitor.visitSingularBoolField(value: self.changed, fieldNumber: 4)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_ServerScreen, rhs: Cbb_Api_V1_ServerScreen) -> Bool {
+    if lhs._server != rhs._server {return false}
+    if lhs.main != rhs.main {return false}
+    if lhs._next != rhs._next {return false}
+    if lhs.changed != rhs.changed {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_ServerScreen.Next: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = Cbb_Api_V1_ServerScreen.protoMessageName + ".Next"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}address\0\u{1}project\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.address) }()
+      case 2: try { try decoder.decodeSingularBoolField(value: &self.project) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.address.isEmpty {
+      try visitor.visitSingularStringField(value: self.address, fieldNumber: 1)
+    }
+    if self.project != false {
+      try visitor.visitSingularBoolField(value: self.project, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_ServerScreen.Next, rhs: Cbb_Api_V1_ServerScreen.Next) -> Bool {
+    if lhs.address != rhs.address {return false}
+    if lhs.project != rhs.project {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

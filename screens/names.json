@@ -133,6 +133,120 @@
       "elsewhere": {
         "SF3": "The app closes the screen and erases the files."
       }
+    },
+    {
+      "name": "DC",
+      "what": "The card of a device",
+      "buttons": [
+        {"name": "DC1", "const": "rename", "what": "The device gets a new name"},
+        {"name": "DC2", "const": "mute", "what": "Its copies reach no device of the group"},
+        {"name": "DC3", "const": "unmute", "what": "Its copies reach the group again"},
+        {"name": "DC4", "const": "paste", "what": "Paste on the device: open PS"},
+        {"name": "DC5", "const": "action", "what": "Run a quick action there"},
+        {"name": "DC5.off", "const": "actionsOff", "what": "Turn every quick action off there"},
+        {"name": "DC6", "const": "makeAdmin", "what": "Make it an admin"},
+        {"name": "DC7", "const": "takeAdmin", "what": "Remove admin rights"},
+        {"name": "DC8", "const": "sendFiles", "what": "Send files to it: the files go with FL10"},
+        {"name": "DC12", "const": "remove", "what": "Remove it from the group"},
+        {"name": "DC15", "const": "cancel", "what": "Cancel what waits for the device"},
+        {"name": "DC22", "const": "askAgain", "what": "Ask this person again about what the admin brings"}
+      ],
+      "elsewhere": {
+        "DC17": "The app copies the ID.",
+        "DC19": "The app closes the screen."
+      }
+    },
+    {
+      "name": "PS",
+      "what": "Paste on a device",
+      "buttons": [
+        {"name": "PS1", "const": "paste", "what": "The text goes there"},
+        {"name": "PS3", "const": "files", "what": "The files go there"}
+      ],
+      "elsewhere": {
+        "PS2": "The app reads the clipboard and gives its text with PS1.",
+        "PS6": "The app closes the screen."
+      }
+    },
+    {
+      "name": "GC",
+      "what": "The copies of the group",
+      "buttons": [
+        {"name": "GC1", "const": "keep", "what": "The device keeps a copy"},
+        {"name": "GC2", "const": "drop", "what": "The device erases its copy"}
+      ]
+    },
+    {
+      "name": "NT",
+      "what": "Notices of the group",
+      "buttons": [
+        {"name": "NT2", "const": "notMe", "what": "The change of the main device was not the person's: the app says what it means and opens LV"},
+        {"name": "NT9", "const": "close", "what": "Close the notice"},
+        {"name": "NT10", "const": "answer", "what": "Answer for the new device: open AD"},
+        {"name": "NT12.erase", "const": "erase", "what": "Erase the former recovery key from the YubiKey"},
+        {"name": "NT12.gone", "const": "gone", "what": "The former recovery key is destroyed, or its YubiKey is gone"},
+        {"name": "NT13", "const": "move", "what": "Move the group here: open MV"},
+        {"name": "NT14", "const": "device", "what": "Open DC of the device"}
+      ],
+      "elsewhere": {
+        "NT4": "The app turns the switch on, which needs rights of its own at the system.",
+        "NT7": "The app keeps that the person closed it."
+      }
+    },
+    {
+      "name": "HM",
+      "what": "Home",
+      "buttons": [
+        {"name": "HM5", "const": "off", "what": "Turn CBB off on this device"},
+        {"name": "HM7", "const": "on", "what": "Turn CBB on"},
+        {"name": "HM8.yes", "const": "agree", "what": "Sync over the internet, for the first time"},
+        {"name": "HM8.no", "const": "decline", "what": "Do not sync over the internet"},
+        {"name": "HM9.on", "const": "internetOn", "what": "Turn sync over the internet on"},
+        {"name": "HM9.off", "const": "internetOff", "what": "Turn it off"},
+        {"name": "HM11", "const": "mute", "what": "Mute a device from its tile, or unmute it"}
+      ],
+      "elsewhere": {
+        "HM1": "The app reads the clipboard.",
+        "HM2": "The app writes the clipboard.",
+        "HM3": "The app writes the clipboard.",
+        "HM4": "The state has the last copy.",
+        "HM10": "The app opens DC.",
+        "HM13": "The app opens AD.",
+        "HM14": "The app opens IN.",
+        "HM15": "The app opens WH.",
+        "HM16": "The app opens SE.",
+        "HM17": "NT9 is the button.",
+        "HM18": "The state has the devices.",
+        "HM19": "NT has the card.",
+        "HM20": "The engine keeps the order."
+      }
+    },
+    {
+      "name": "WH",
+      "what": "Why it does not sync",
+      "buttons": [
+        {"name": "WH1", "const": "on", "what": "Turn CBB on"},
+        {"name": "WH2", "const": "internetOn", "what": "Turn sync over the internet on"},
+        {"name": "WH3", "const": "server", "what": "Open SV"},
+        {"name": "WH4", "const": "trust", "what": "The network this computer is on is the group's"},
+        {"name": "WH6", "const": "restore", "what": "Bring the group back: open MV"},
+        {"name": "WH7", "const": "update", "what": "Update CBB"},
+        {"name": "WH12", "const": "leave", "what": "Leave the group: open LV"}
+      ],
+      "elsewhere": {
+        "WH9": "The app shows the code and the detail of each reason.",
+        "WH10": "The app closes the screen."
+      }
+    },
+    {
+      "name": "SV",
+      "what": "The server of the group",
+      "buttons": [
+        {"name": "SV2", "const": "link", "what": "The link of another server, scanned or pasted"},
+        {"name": "SV3", "const": "project", "what": "Back to the project's own server"},
+        {"name": "SV4", "const": "change", "what": "The group goes to that server"},
+        {"name": "SV5", "const": "stay", "what": "The server stays"}
+      ]
     }
   ]
 }

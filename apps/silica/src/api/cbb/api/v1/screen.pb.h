@@ -4,9 +4,15 @@
 #ifndef PB_CBB_API_V1_CBB_API_V1_SCREEN_PB_H_INCLUDED
 #define PB_CBB_API_V1_CBB_API_V1_SCREEN_PB_H_INCLUDED
 #include <pb.h>
+#include "cbb/api/v1/away.pb.h"
+#include "cbb/api/v1/clip.pb.h"
 #include "cbb/api/v1/common.pb.h"
+#include "cbb/api/v1/devices.pb.h"
+#include "cbb/api/v1/engine.pb.h"
 #include "cbb/api/v1/envelope.pb.h"
+#include "cbb/api/v1/group.pb.h"
 #include "cbb/api/v1/process.pb.h"
+#include "cbb/api/v1/state.pb.h"
 
 #if PB_PROTO_HEADER_VERSION != 40
 #error Regenerate this file with the current version of nanopb generator.
@@ -50,7 +56,9 @@ typedef enum _cbb_api_v1_Screen_Wait_What {
  screen. */
     cbb_api_v1_Screen_Wait_What_LEAVES = 12,
     /* The group ends for every device. */
-    cbb_api_v1_Screen_Wait_What_CLOSES = 13
+    cbb_api_v1_Screen_Wait_What_CLOSES = 13,
+    /* The other device does it, or says why not. */
+    cbb_api_v1_Screen_Wait_What_DEVICE = 14
 } cbb_api_v1_Screen_Wait_What;
 
 typedef enum _cbb_api_v1_MoveScreen_Step {
@@ -115,6 +123,29 @@ typedef enum _cbb_api_v1_LeaveScreen_Step {
     cbb_api_v1_LeaveScreen_Step_CLOSED = 5
 } cbb_api_v1_LeaveScreen_Step;
 
+typedef enum _cbb_api_v1_SendScreen_Step {
+    cbb_api_v1_SendScreen_Step_STEP_UNSPECIFIED = 0,
+    cbb_api_v1_SendScreen_Step_CHOOSE = 1,
+    /* They are on their way, and FL shows them: the app leaves the screen. */
+    cbb_api_v1_SendScreen_Step_GOES = 2
+} cbb_api_v1_SendScreen_Step;
+
+typedef enum _cbb_api_v1_CopiesScreen_State {
+    cbb_api_v1_CopiesScreen_State_STATE_UNSPECIFIED = 0,
+    cbb_api_v1_CopiesScreen_State_NONE = 1,
+    cbb_api_v1_CopiesScreen_State_OLD = 2,
+    cbb_api_v1_CopiesScreen_State_PRESENT = 3
+} cbb_api_v1_CopiesScreen_State;
+
+typedef enum _cbb_api_v1_HomeScreen_Mark {
+    cbb_api_v1_HomeScreen_Mark_MARK_UNSPECIFIED = 0,
+    cbb_api_v1_HomeScreen_Mark_GOOD = 1,
+    /* Only the local network. */
+    cbb_api_v1_HomeScreen_Mark_LOCAL = 2,
+    cbb_api_v1_HomeScreen_Mark_OFF = 3,
+    cbb_api_v1_HomeScreen_Mark_TROUBLE = 4
+} cbb_api_v1_HomeScreen_Mark;
+
 /* Struct definitions */
 typedef struct _cbb_api_v1_ScreenInput_EngineGone {
     char dummy_field;
@@ -123,6 +154,17 @@ typedef struct _cbb_api_v1_ScreenInput_EngineGone {
 typedef struct _cbb_api_v1_ScreenInput_EngineBack {
     char dummy_field;
 } cbb_api_v1_ScreenInput_EngineBack;
+
+/* Files that the app holds for one device. */
+typedef struct _cbb_api_v1_ScreenFiles {
+    /* The app's own name for them, which the screens give back. The app erases
+ the files once no screen has it. */
+    char *lot;
+    /* Each with the file it is in, never with its bytes. */
+    pb_size_t parts_count;
+    struct _cbb_api_v1_MediaPart *parts;
+    pb_bytes_array_t *device;
+} cbb_api_v1_ScreenFiles;
 
 /* The person opens a screen. One that is open begins anew. */
 typedef struct _cbb_api_v1_ScreenOpen {
@@ -135,6 +177,20 @@ typedef struct _cbb_api_v1_ScreenOpen {
     /* The new device that the notice asks_to_join is about, by its argument
  request (AD). Without it AD asks about the one that waits, if any. */
     char *request;
+    /* The files that another app shared (SF). Their device is not chosen yet. */
+    bool has_files;
+    cbb_api_v1_ScreenFiles files;
+    /* The device that the screen is about (DC, PS). */
+    pb_bytes_array_t *device;
+    /* The notices that the person closed here, as NoticesScreen.closed gave
+ them (NT). */
+    pb_size_t closed_count;
+    char **closed;
+    /* The person agreed once that this device syncs over the internet, as
+ HomeScreen.agreed gave it (HM). */
+    bool agreed;
+    /* The link of a server that the system or the camera gave (SV). */
+    char *link;
 } cbb_api_v1_ScreenOpen;
 
 typedef struct _cbb_api_v1_ScreenPress_DeviceChoice {
@@ -142,6 +198,33 @@ typedef struct _cbb_api_v1_ScreenPress_DeviceChoice {
     /* The device stays in the group. */
     bool stays;
 } cbb_api_v1_ScreenPress_DeviceChoice;
+
+/* What goes to the place where the person writes on the device: the text
+ (PS1), or else the files (PS3). */
+typedef struct _cbb_api_v1_ScreenPress_Paste {
+    char *text;
+    pb_size_t parts_count;
+    struct _cbb_api_v1_MediaPart *parts;
+    /* The text is a secret. */
+    bool secret;
+    /* Press Enter after it. */
+    bool enter;
+} cbb_api_v1_ScreenPress_Paste;
+
+/* The tile of a device is muted or not (HM11). */
+typedef struct _cbb_api_v1_ScreenPress_Mute {
+    pb_bytes_array_t *device;
+    bool on;
+    uint64_t for_ms;
+} cbb_api_v1_ScreenPress_Mute;
+
+typedef struct _cbb_api_v1_ScreenPress_OfNotice {
+    /* Notice.id. */
+    char *id;
+    /* The YubiKey with the key that goes (NT12.erase). */
+    bool has_card;
+    cbb_api_v1_ProcessAnswer_Card card;
+} cbb_api_v1_ScreenPress_OfNotice;
 
 typedef struct _cbb_api_v1_ScreenPress {
     char *screen;
@@ -158,6 +241,23 @@ typedef struct _cbb_api_v1_ScreenPress {
         /* The code of the other device, its digits, or an invitation, as it was
      typed or read. */
         char *code;
+        /* The files to open, and the folder that the app has for them (FL1). */
+        cbb_api_v1_ClipMedia media;
+        /* The files for a device (FL10). */
+        cbb_api_v1_ScreenFiles files;
+        /* FilesScreen.Going.number (FL9). */
+        uint64_t going;
+        /* The new name of the device (DC1). */
+        char *name;
+        /* For how long, in milliseconds; 0 until the person turns it back (DC2,
+     HM5). */
+        uint64_t for_ms;
+        /* DeviceScreen.Action.id (DC5). */
+        char *action;
+        cbb_api_v1_ScreenPress_Paste paste;
+        cbb_api_v1_ScreenPress_Mute mute;
+        /* On NT. */
+        cbb_api_v1_ScreenPress_OfNotice notice;
     } with;
 } cbb_api_v1_ScreenPress;
 
@@ -295,6 +395,222 @@ typedef struct _cbb_api_v1_LeaveScreen {
     bool recovery;
 } cbb_api_v1_LeaveScreen;
 
+/* What a person reads of some files. */
+typedef struct _cbb_api_v1_FilesScreen_Sum {
+    /* The names at the top, files and folders. */
+    pb_size_t names_count;
+    char **names;
+    /* How many files, those in the folders too. */
+    uint32_t files;
+    /* Their bytes. */
+    uint64_t size;
+} cbb_api_v1_FilesScreen_Sum;
+
+typedef struct _cbb_api_v1_FilesScreen_Came {
+    /* Files.id. */
+    pb_bytes_array_t *id;
+    bool has_origin;
+    cbb_api_v1_DeviceRef origin;
+    bool has_sum;
+    cbb_api_v1_FilesScreen_Sum sum;
+    uint64_t time_ms;
+} cbb_api_v1_FilesScreen_Came;
+
+typedef struct _cbb_api_v1_FilesScreen_Going {
+    /* Names them for FL9; 0 for those that another program or a paste sends. */
+    uint64_t number;
+    /* ScreenFiles.lot. */
+    char *lot;
+    bool has_device;
+    cbb_api_v1_DeviceRef device;
+    bool has_sum;
+    cbb_api_v1_FilesScreen_Sum sum;
+    /* The bytes that are there, of total. total is 0 until the first are on
+ their way. */
+    uint64_t done;
+    uint64_t total;
+    /* Why they did not go; the person sends them again or not (FL9). */
+    bool has_problem;
+    cbb_api_v1_Error problem;
+} cbb_api_v1_FilesScreen_Going;
+
+typedef struct _cbb_api_v1_FilesScreen_Opened {
+    pb_bytes_array_t *id;
+    /* Each with the file it is in. */
+    pb_size_t parts_count;
+    struct _cbb_api_v1_MediaPart *parts;
+} cbb_api_v1_FilesScreen_Opened;
+
+/* FL: the files that came for the person, and those on their way. It is open
+ for as long as the app runs, and Home shows it. */
+typedef struct _cbb_api_v1_FilesScreen {
+    /* Those that wait here, the oldest first. */
+    pb_size_t came_count;
+    struct _cbb_api_v1_FilesScreen_Came *came;
+    /* Those on their way to this device. */
+    pb_size_t coming_count;
+    struct _cbb_api_v1_FilesMoving *coming;
+    /* Those on their way to other devices, and those that did not go. */
+    pb_size_t going_count;
+    struct _cbb_api_v1_FilesScreen_Going *going;
+    /* Those of `came` that are open. */
+    bool has_opened;
+    cbb_api_v1_FilesScreen_Opened opened;
+} cbb_api_v1_FilesScreen;
+
+/* SF: the person chooses the device that gets the files another app shared. */
+typedef struct _cbb_api_v1_SendScreen {
+    cbb_api_v1_SendScreen_Step step;
+    /* ScreenFiles.lot. */
+    char *lot;
+    bool has_sum;
+    cbb_api_v1_FilesScreen_Sum sum;
+    /* The devices that may get files. */
+    pb_size_t devices_count;
+    struct _cbb_api_v1_SendScreen_Row *devices;
+} cbb_api_v1_SendScreen;
+
+typedef struct _cbb_api_v1_SendScreen_Row {
+    bool has_device;
+    cbb_api_v1_DeviceRef device;
+    bool can;
+    /* Why not now, as Allowed.why. */
+    char *why;
+} cbb_api_v1_SendScreen_Row;
+
+/* DC: one device, and what this one may do to it. */
+typedef struct _cbb_api_v1_DeviceScreen {
+    bool has_device;
+    cbb_api_v1_Device device;
+    /* The device left the group: the app leaves the screen. */
+    bool left;
+    /* What waits for the device, if anything does. */
+    bool has_waits;
+    cbb_api_v1_Pending waits;
+    /* Why a button cannot be pressed, as Allowed.why. */
+    pb_size_t grey_count;
+    struct _cbb_api_v1_DeviceScreen_Grey *grey;
+    /* The quick actions (DC5). */
+    pb_size_t actions_count;
+    struct _cbb_api_v1_DeviceScreen_Action *actions;
+    /* The button whose work the device did; empty for one whose outcome the
+ screen shows itself. */
+    char *done;
+    /* `problem` is about a cancel: what was cancelled stays (DC21). */
+    bool stays;
+    /* This device is the main one or an admin. */
+    bool manages;
+} cbb_api_v1_DeviceScreen;
+
+typedef struct _cbb_api_v1_DeviceScreen_Grey {
+    char *button;
+    char *why;
+} cbb_api_v1_DeviceScreen_Grey;
+
+typedef struct _cbb_api_v1_DeviceScreen_Action {
+    char *id;
+    /* The app asks the person once more. */
+    bool twice;
+} cbb_api_v1_DeviceScreen_Action;
+
+/* PS: a text or files go to the place where the person writes on a device. */
+typedef struct _cbb_api_v1_PasteScreen {
+    bool has_device;
+    cbb_api_v1_DeviceRef device;
+    /* It is there: the app leaves the screen. */
+    bool done;
+} cbb_api_v1_PasteScreen;
+
+/* GC: which devices keep a copy of the group, on the main device. */
+typedef struct _cbb_api_v1_CopiesScreen {
+    pb_size_t devices_count;
+    struct _cbb_api_v1_CopiesScreen_Row *devices;
+    /* No other device has the present copy: with this one the group is lost. */
+    bool alone;
+    /* Somebody kept the recovery key. Without one no device keeps a copy. */
+    bool recovery;
+} cbb_api_v1_CopiesScreen;
+
+typedef struct _cbb_api_v1_CopiesScreen_Row {
+    bool has_device;
+    cbb_api_v1_DeviceRef device;
+    cbb_api_v1_CopiesScreen_State state;
+    /* The main device lets it keep one. */
+    bool keeps;
+    bool can;
+} cbb_api_v1_CopiesScreen_Row;
+
+/* NT: the notices that Home shows now. It is open for as long as this device
+ is in a group. */
+typedef struct _cbb_api_v1_NoticesScreen {
+    pb_size_t notices_count;
+    struct _cbb_api_v1_NoticesScreen_Row *notices;
+    /* Those that the person closed here, for the app to keep. */
+    pb_size_t closed_count;
+    char **closed;
+} cbb_api_v1_NoticesScreen;
+
+typedef struct _cbb_api_v1_NoticesScreen_Row {
+    bool has_notice;
+    cbb_api_v1_Notice notice;
+    /* The name of the device that it is about, if it is about one. */
+    char *device;
+    /* The buttons that it has. */
+    pb_size_t buttons_count;
+    char **buttons;
+} cbb_api_v1_NoticesScreen_Row;
+
+/* HM: how the exchange of this device stands. It is open for as long as this
+ device is in a group; the tiles come from AppState. */
+typedef struct _cbb_api_v1_HomeScreen {
+    cbb_api_v1_HomeScreen_Mark mark;
+    /* CBB is on. */
+    bool on;
+    /* Until when it is off, in Unix milliseconds; 0 until the person turns it
+ on. */
+    uint64_t off_until_ms;
+    bool internet;
+    /* The person presses HM9.on for the first time: do they agree (HM8)? */
+    bool asks;
+    /* They agreed once, for the app to keep. */
+    bool agreed;
+} cbb_api_v1_HomeScreen;
+
+/* WH: why this device does not sync. */
+typedef struct _cbb_api_v1_WhyScreen {
+    /* The one that stops the most first. */
+    pb_size_t reasons_count;
+    struct _cbb_api_v1_WhyScreen_Row *reasons;
+    /* The last reason went: the app leaves the screen. */
+    bool over;
+} cbb_api_v1_WhyScreen;
+
+typedef struct _cbb_api_v1_WhyScreen_Row {
+    bool has_why;
+    cbb_api_v1_Why why;
+    /* What helps; empty where a text says it all. */
+    char *button;
+} cbb_api_v1_WhyScreen_Row;
+
+typedef struct _cbb_api_v1_ServerScreen_Next {
+    char *address;
+    /* The project's own one. */
+    bool project;
+} cbb_api_v1_ServerScreen_Next;
+
+/* SV: the server of the group. */
+typedef struct _cbb_api_v1_ServerScreen {
+    bool has_server;
+    cbb_api_v1_Endpoint server;
+    /* Only the main device changes it. */
+    bool main;
+    /* The server that the group goes to once the person says yes (SV4). */
+    bool has_next;
+    cbb_api_v1_ServerScreen_Next next;
+    /* The group is there. */
+    bool changed;
+} cbb_api_v1_ServerScreen;
+
 typedef struct _cbb_api_v1_Screen {
     char *name;
     /* Grows with each change. */
@@ -318,6 +634,15 @@ typedef struct _cbb_api_v1_Screen {
         cbb_api_v1_JoiningScreen joining;
         cbb_api_v1_CreateScreen create;
         cbb_api_v1_LeaveScreen leave;
+        cbb_api_v1_FilesScreen files;
+        cbb_api_v1_SendScreen send;
+        cbb_api_v1_DeviceScreen device;
+        cbb_api_v1_PasteScreen paste;
+        cbb_api_v1_CopiesScreen copies;
+        cbb_api_v1_NoticesScreen notices;
+        cbb_api_v1_HomeScreen home;
+        cbb_api_v1_WhyScreen why;
+        cbb_api_v1_ServerScreen server;
     } content;
 } cbb_api_v1_Screen;
 
@@ -332,8 +657,8 @@ extern "C" {
 #define _cbb_api_v1_ScreenOpen_Camera_ARRAYSIZE ((cbb_api_v1_ScreenOpen_Camera)(cbb_api_v1_ScreenOpen_Camera_FIRST+1))
 
 #define _cbb_api_v1_Screen_Wait_What_MIN cbb_api_v1_Screen_Wait_What_WHAT_UNSPECIFIED
-#define _cbb_api_v1_Screen_Wait_What_MAX cbb_api_v1_Screen_Wait_What_CLOSES
-#define _cbb_api_v1_Screen_Wait_What_ARRAYSIZE ((cbb_api_v1_Screen_Wait_What)(cbb_api_v1_Screen_Wait_What_CLOSES+1))
+#define _cbb_api_v1_Screen_Wait_What_MAX cbb_api_v1_Screen_Wait_What_DEVICE
+#define _cbb_api_v1_Screen_Wait_What_ARRAYSIZE ((cbb_api_v1_Screen_Wait_What)(cbb_api_v1_Screen_Wait_What_DEVICE+1))
 
 #define _cbb_api_v1_MoveScreen_Step_MIN cbb_api_v1_MoveScreen_Step_STEP_UNSPECIFIED
 #define _cbb_api_v1_MoveScreen_Step_MAX cbb_api_v1_MoveScreen_Step_DONE
@@ -351,10 +676,26 @@ extern "C" {
 #define _cbb_api_v1_LeaveScreen_Step_MAX cbb_api_v1_LeaveScreen_Step_CLOSED
 #define _cbb_api_v1_LeaveScreen_Step_ARRAYSIZE ((cbb_api_v1_LeaveScreen_Step)(cbb_api_v1_LeaveScreen_Step_CLOSED+1))
 
+#define _cbb_api_v1_SendScreen_Step_MIN cbb_api_v1_SendScreen_Step_STEP_UNSPECIFIED
+#define _cbb_api_v1_SendScreen_Step_MAX cbb_api_v1_SendScreen_Step_GOES
+#define _cbb_api_v1_SendScreen_Step_ARRAYSIZE ((cbb_api_v1_SendScreen_Step)(cbb_api_v1_SendScreen_Step_GOES+1))
+
+#define _cbb_api_v1_CopiesScreen_State_MIN cbb_api_v1_CopiesScreen_State_STATE_UNSPECIFIED
+#define _cbb_api_v1_CopiesScreen_State_MAX cbb_api_v1_CopiesScreen_State_PRESENT
+#define _cbb_api_v1_CopiesScreen_State_ARRAYSIZE ((cbb_api_v1_CopiesScreen_State)(cbb_api_v1_CopiesScreen_State_PRESENT+1))
+
+#define _cbb_api_v1_HomeScreen_Mark_MIN cbb_api_v1_HomeScreen_Mark_MARK_UNSPECIFIED
+#define _cbb_api_v1_HomeScreen_Mark_MAX cbb_api_v1_HomeScreen_Mark_TROUBLE
+#define _cbb_api_v1_HomeScreen_Mark_ARRAYSIZE ((cbb_api_v1_HomeScreen_Mark)(cbb_api_v1_HomeScreen_Mark_TROUBLE+1))
+
 
 
 
 #define cbb_api_v1_ScreenOpen_camera_ENUMTYPE cbb_api_v1_ScreenOpen_Camera
+
+
+
+
 
 
 
@@ -374,13 +715,40 @@ extern "C" {
 #define cbb_api_v1_LeaveScreen_step_ENUMTYPE cbb_api_v1_LeaveScreen_Step
 
 
+
+
+
+
+#define cbb_api_v1_SendScreen_step_ENUMTYPE cbb_api_v1_SendScreen_Step
+
+
+
+
+
+
+
+#define cbb_api_v1_CopiesScreen_Row_state_ENUMTYPE cbb_api_v1_CopiesScreen_State
+
+
+
+#define cbb_api_v1_HomeScreen_mark_ENUMTYPE cbb_api_v1_HomeScreen_Mark
+
+
+
+
+
+
 /* Initializer values for message structs */
 #define cbb_api_v1_ScreenInput_init_default      {0, {cbb_api_v1_ScreenOpen_init_default}}
 #define cbb_api_v1_ScreenInput_EngineGone_init_default {0}
 #define cbb_api_v1_ScreenInput_EngineBack_init_default {0}
-#define cbb_api_v1_ScreenOpen_init_default       {NULL, _cbb_api_v1_ScreenOpen_Camera_MIN, NULL, NULL}
+#define cbb_api_v1_ScreenOpen_init_default       {NULL, _cbb_api_v1_ScreenOpen_Camera_MIN, NULL, NULL, false, cbb_api_v1_ScreenFiles_init_default, NULL, 0, NULL, 0, NULL}
+#define cbb_api_v1_ScreenFiles_init_default      {NULL, 0, NULL, NULL}
 #define cbb_api_v1_ScreenPress_init_default      {NULL, 0, NULL, 0, {cbb_api_v1_ProcessAnswer_Sheet_init_default}}
 #define cbb_api_v1_ScreenPress_DeviceChoice_init_default {NULL, 0}
+#define cbb_api_v1_ScreenPress_Paste_init_default {NULL, 0, NULL, 0, 0}
+#define cbb_api_v1_ScreenPress_Mute_init_default {NULL, 0, 0}
+#define cbb_api_v1_ScreenPress_OfNotice_init_default {NULL, false, cbb_api_v1_ProcessAnswer_Card_init_default}
 #define cbb_api_v1_ScreenClose_init_default      {NULL}
 #define cbb_api_v1_ScreenOutput_init_default     {0, NULL, 0, NULL, false, cbb_api_v1_Error_init_default}
 #define cbb_api_v1_Screen_init_default           {NULL, 0, 0, NULL, false, cbb_api_v1_Error_init_default, false, cbb_api_v1_Screen_Wait_init_default, NULL, 0, {cbb_api_v1_MoveScreen_init_default}}
@@ -391,12 +759,36 @@ extern "C" {
 #define cbb_api_v1_JoiningScreen_init_default    {_cbb_api_v1_JoiningScreen_Step_MIN, 0, 0, NULL, NULL, false, cbb_api_v1_ProcessState_ShowCode_init_default, false, cbb_api_v1_ProcessState_Confirm_init_default, NULL, 0, 0}
 #define cbb_api_v1_CreateScreen_init_default     {_cbb_api_v1_CreateScreen_Step_MIN, false, cbb_api_v1_ProcessState_ShowRecovery_init_default}
 #define cbb_api_v1_LeaveScreen_init_default      {_cbb_api_v1_LeaveScreen_Step_MIN, 0, NULL, 0, 0}
+#define cbb_api_v1_FilesScreen_init_default      {0, NULL, 0, NULL, 0, NULL, false, cbb_api_v1_FilesScreen_Opened_init_default}
+#define cbb_api_v1_FilesScreen_Came_init_default {NULL, false, cbb_api_v1_DeviceRef_init_default, false, cbb_api_v1_FilesScreen_Sum_init_default, 0}
+#define cbb_api_v1_FilesScreen_Sum_init_default  {0, NULL, 0, 0}
+#define cbb_api_v1_FilesScreen_Going_init_default {0, NULL, false, cbb_api_v1_DeviceRef_init_default, false, cbb_api_v1_FilesScreen_Sum_init_default, 0, 0, false, cbb_api_v1_Error_init_default}
+#define cbb_api_v1_FilesScreen_Opened_init_default {NULL, 0, NULL}
+#define cbb_api_v1_SendScreen_init_default       {_cbb_api_v1_SendScreen_Step_MIN, NULL, false, cbb_api_v1_FilesScreen_Sum_init_default, 0, NULL}
+#define cbb_api_v1_SendScreen_Row_init_default   {false, cbb_api_v1_DeviceRef_init_default, 0, NULL}
+#define cbb_api_v1_DeviceScreen_init_default     {false, cbb_api_v1_Device_init_default, 0, false, cbb_api_v1_Pending_init_default, 0, NULL, 0, NULL, NULL, 0, 0}
+#define cbb_api_v1_DeviceScreen_Grey_init_default {NULL, NULL}
+#define cbb_api_v1_DeviceScreen_Action_init_default {NULL, 0}
+#define cbb_api_v1_PasteScreen_init_default      {false, cbb_api_v1_DeviceRef_init_default, 0}
+#define cbb_api_v1_CopiesScreen_init_default     {0, NULL, 0, 0}
+#define cbb_api_v1_CopiesScreen_Row_init_default {false, cbb_api_v1_DeviceRef_init_default, _cbb_api_v1_CopiesScreen_State_MIN, 0, 0}
+#define cbb_api_v1_NoticesScreen_init_default    {0, NULL, 0, NULL}
+#define cbb_api_v1_NoticesScreen_Row_init_default {false, cbb_api_v1_Notice_init_default, NULL, 0, NULL}
+#define cbb_api_v1_HomeScreen_init_default       {_cbb_api_v1_HomeScreen_Mark_MIN, 0, 0, 0, 0, 0}
+#define cbb_api_v1_WhyScreen_init_default        {0, NULL, 0}
+#define cbb_api_v1_WhyScreen_Row_init_default    {false, cbb_api_v1_Why_init_default, NULL}
+#define cbb_api_v1_ServerScreen_init_default     {false, cbb_api_v1_Endpoint_init_default, 0, false, cbb_api_v1_ServerScreen_Next_init_default, 0}
+#define cbb_api_v1_ServerScreen_Next_init_default {NULL, 0}
 #define cbb_api_v1_ScreenInput_init_zero         {0, {cbb_api_v1_ScreenOpen_init_zero}}
 #define cbb_api_v1_ScreenInput_EngineGone_init_zero {0}
 #define cbb_api_v1_ScreenInput_EngineBack_init_zero {0}
-#define cbb_api_v1_ScreenOpen_init_zero          {NULL, _cbb_api_v1_ScreenOpen_Camera_MIN, NULL, NULL}
+#define cbb_api_v1_ScreenOpen_init_zero          {NULL, _cbb_api_v1_ScreenOpen_Camera_MIN, NULL, NULL, false, cbb_api_v1_ScreenFiles_init_zero, NULL, 0, NULL, 0, NULL}
+#define cbb_api_v1_ScreenFiles_init_zero         {NULL, 0, NULL, NULL}
 #define cbb_api_v1_ScreenPress_init_zero         {NULL, 0, NULL, 0, {cbb_api_v1_ProcessAnswer_Sheet_init_zero}}
 #define cbb_api_v1_ScreenPress_DeviceChoice_init_zero {NULL, 0}
+#define cbb_api_v1_ScreenPress_Paste_init_zero   {NULL, 0, NULL, 0, 0}
+#define cbb_api_v1_ScreenPress_Mute_init_zero    {NULL, 0, 0}
+#define cbb_api_v1_ScreenPress_OfNotice_init_zero {NULL, false, cbb_api_v1_ProcessAnswer_Card_init_zero}
 #define cbb_api_v1_ScreenClose_init_zero         {NULL}
 #define cbb_api_v1_ScreenOutput_init_zero        {0, NULL, 0, NULL, false, cbb_api_v1_Error_init_zero}
 #define cbb_api_v1_Screen_init_zero              {NULL, 0, 0, NULL, false, cbb_api_v1_Error_init_zero, false, cbb_api_v1_Screen_Wait_init_zero, NULL, 0, {cbb_api_v1_MoveScreen_init_zero}}
@@ -407,14 +799,51 @@ extern "C" {
 #define cbb_api_v1_JoiningScreen_init_zero       {_cbb_api_v1_JoiningScreen_Step_MIN, 0, 0, NULL, NULL, false, cbb_api_v1_ProcessState_ShowCode_init_zero, false, cbb_api_v1_ProcessState_Confirm_init_zero, NULL, 0, 0}
 #define cbb_api_v1_CreateScreen_init_zero        {_cbb_api_v1_CreateScreen_Step_MIN, false, cbb_api_v1_ProcessState_ShowRecovery_init_zero}
 #define cbb_api_v1_LeaveScreen_init_zero         {_cbb_api_v1_LeaveScreen_Step_MIN, 0, NULL, 0, 0}
+#define cbb_api_v1_FilesScreen_init_zero         {0, NULL, 0, NULL, 0, NULL, false, cbb_api_v1_FilesScreen_Opened_init_zero}
+#define cbb_api_v1_FilesScreen_Came_init_zero    {NULL, false, cbb_api_v1_DeviceRef_init_zero, false, cbb_api_v1_FilesScreen_Sum_init_zero, 0}
+#define cbb_api_v1_FilesScreen_Sum_init_zero     {0, NULL, 0, 0}
+#define cbb_api_v1_FilesScreen_Going_init_zero   {0, NULL, false, cbb_api_v1_DeviceRef_init_zero, false, cbb_api_v1_FilesScreen_Sum_init_zero, 0, 0, false, cbb_api_v1_Error_init_zero}
+#define cbb_api_v1_FilesScreen_Opened_init_zero  {NULL, 0, NULL}
+#define cbb_api_v1_SendScreen_init_zero          {_cbb_api_v1_SendScreen_Step_MIN, NULL, false, cbb_api_v1_FilesScreen_Sum_init_zero, 0, NULL}
+#define cbb_api_v1_SendScreen_Row_init_zero      {false, cbb_api_v1_DeviceRef_init_zero, 0, NULL}
+#define cbb_api_v1_DeviceScreen_init_zero        {false, cbb_api_v1_Device_init_zero, 0, false, cbb_api_v1_Pending_init_zero, 0, NULL, 0, NULL, NULL, 0, 0}
+#define cbb_api_v1_DeviceScreen_Grey_init_zero   {NULL, NULL}
+#define cbb_api_v1_DeviceScreen_Action_init_zero {NULL, 0}
+#define cbb_api_v1_PasteScreen_init_zero         {false, cbb_api_v1_DeviceRef_init_zero, 0}
+#define cbb_api_v1_CopiesScreen_init_zero        {0, NULL, 0, 0}
+#define cbb_api_v1_CopiesScreen_Row_init_zero    {false, cbb_api_v1_DeviceRef_init_zero, _cbb_api_v1_CopiesScreen_State_MIN, 0, 0}
+#define cbb_api_v1_NoticesScreen_init_zero       {0, NULL, 0, NULL}
+#define cbb_api_v1_NoticesScreen_Row_init_zero   {false, cbb_api_v1_Notice_init_zero, NULL, 0, NULL}
+#define cbb_api_v1_HomeScreen_init_zero          {_cbb_api_v1_HomeScreen_Mark_MIN, 0, 0, 0, 0, 0}
+#define cbb_api_v1_WhyScreen_init_zero           {0, NULL, 0}
+#define cbb_api_v1_WhyScreen_Row_init_zero       {false, cbb_api_v1_Why_init_zero, NULL}
+#define cbb_api_v1_ServerScreen_init_zero        {false, cbb_api_v1_Endpoint_init_zero, 0, false, cbb_api_v1_ServerScreen_Next_init_zero, 0}
+#define cbb_api_v1_ServerScreen_Next_init_zero   {NULL, 0}
 
 /* Field tags (for use in manual encoding/decoding) */
+#define cbb_api_v1_ScreenFiles_lot_tag           1
+#define cbb_api_v1_ScreenFiles_parts_tag         2
+#define cbb_api_v1_ScreenFiles_device_tag        3
 #define cbb_api_v1_ScreenOpen_screen_tag         1
 #define cbb_api_v1_ScreenOpen_camera_tag         2
 #define cbb_api_v1_ScreenOpen_name_tag           3
 #define cbb_api_v1_ScreenOpen_request_tag        4
+#define cbb_api_v1_ScreenOpen_files_tag          5
+#define cbb_api_v1_ScreenOpen_device_tag         6
+#define cbb_api_v1_ScreenOpen_closed_tag         7
+#define cbb_api_v1_ScreenOpen_agreed_tag         8
+#define cbb_api_v1_ScreenOpen_link_tag           9
 #define cbb_api_v1_ScreenPress_DeviceChoice_device_tag 1
 #define cbb_api_v1_ScreenPress_DeviceChoice_stays_tag 2
+#define cbb_api_v1_ScreenPress_Paste_text_tag    1
+#define cbb_api_v1_ScreenPress_Paste_parts_tag   2
+#define cbb_api_v1_ScreenPress_Paste_secret_tag  3
+#define cbb_api_v1_ScreenPress_Paste_enter_tag   4
+#define cbb_api_v1_ScreenPress_Mute_device_tag   1
+#define cbb_api_v1_ScreenPress_Mute_on_tag       2
+#define cbb_api_v1_ScreenPress_Mute_for_ms_tag   3
+#define cbb_api_v1_ScreenPress_OfNotice_id_tag   1
+#define cbb_api_v1_ScreenPress_OfNotice_card_tag 2
 #define cbb_api_v1_ScreenPress_screen_tag        1
 #define cbb_api_v1_ScreenPress_version_tag       2
 #define cbb_api_v1_ScreenPress_button_tag        3
@@ -422,6 +851,15 @@ extern "C" {
 #define cbb_api_v1_ScreenPress_card_tag          5
 #define cbb_api_v1_ScreenPress_device_tag        6
 #define cbb_api_v1_ScreenPress_code_tag          7
+#define cbb_api_v1_ScreenPress_media_tag         8
+#define cbb_api_v1_ScreenPress_files_tag         9
+#define cbb_api_v1_ScreenPress_going_tag         10
+#define cbb_api_v1_ScreenPress_name_tag          11
+#define cbb_api_v1_ScreenPress_for_ms_tag        12
+#define cbb_api_v1_ScreenPress_action_tag        13
+#define cbb_api_v1_ScreenPress_paste_tag         14
+#define cbb_api_v1_ScreenPress_mute_tag          15
+#define cbb_api_v1_ScreenPress_notice_tag        16
 #define cbb_api_v1_ScreenClose_screen_tag        1
 #define cbb_api_v1_ScreenInput_open_tag          1
 #define cbb_api_v1_ScreenInput_press_tag         2
@@ -467,6 +905,75 @@ extern "C" {
 #define cbb_api_v1_LeaveScreen_others_tag        2
 #define cbb_api_v1_LeaveScreen_closed_tag        3
 #define cbb_api_v1_LeaveScreen_recovery_tag      4
+#define cbb_api_v1_FilesScreen_Sum_names_tag     1
+#define cbb_api_v1_FilesScreen_Sum_files_tag     2
+#define cbb_api_v1_FilesScreen_Sum_size_tag      3
+#define cbb_api_v1_FilesScreen_Came_id_tag       1
+#define cbb_api_v1_FilesScreen_Came_origin_tag   2
+#define cbb_api_v1_FilesScreen_Came_sum_tag      3
+#define cbb_api_v1_FilesScreen_Came_time_ms_tag  4
+#define cbb_api_v1_FilesScreen_Going_number_tag  1
+#define cbb_api_v1_FilesScreen_Going_lot_tag     2
+#define cbb_api_v1_FilesScreen_Going_device_tag  3
+#define cbb_api_v1_FilesScreen_Going_sum_tag     4
+#define cbb_api_v1_FilesScreen_Going_done_tag    5
+#define cbb_api_v1_FilesScreen_Going_total_tag   6
+#define cbb_api_v1_FilesScreen_Going_problem_tag 7
+#define cbb_api_v1_FilesScreen_Opened_id_tag     1
+#define cbb_api_v1_FilesScreen_Opened_parts_tag  2
+#define cbb_api_v1_FilesScreen_came_tag          1
+#define cbb_api_v1_FilesScreen_coming_tag        2
+#define cbb_api_v1_FilesScreen_going_tag         3
+#define cbb_api_v1_FilesScreen_opened_tag        4
+#define cbb_api_v1_SendScreen_step_tag           1
+#define cbb_api_v1_SendScreen_lot_tag            2
+#define cbb_api_v1_SendScreen_sum_tag            3
+#define cbb_api_v1_SendScreen_devices_tag        4
+#define cbb_api_v1_SendScreen_Row_device_tag     1
+#define cbb_api_v1_SendScreen_Row_can_tag        2
+#define cbb_api_v1_SendScreen_Row_why_tag        3
+#define cbb_api_v1_DeviceScreen_device_tag       1
+#define cbb_api_v1_DeviceScreen_left_tag         2
+#define cbb_api_v1_DeviceScreen_waits_tag        3
+#define cbb_api_v1_DeviceScreen_grey_tag         4
+#define cbb_api_v1_DeviceScreen_actions_tag      5
+#define cbb_api_v1_DeviceScreen_done_tag         6
+#define cbb_api_v1_DeviceScreen_stays_tag        7
+#define cbb_api_v1_DeviceScreen_manages_tag      8
+#define cbb_api_v1_DeviceScreen_Grey_button_tag  1
+#define cbb_api_v1_DeviceScreen_Grey_why_tag     2
+#define cbb_api_v1_DeviceScreen_Action_id_tag    1
+#define cbb_api_v1_DeviceScreen_Action_twice_tag 2
+#define cbb_api_v1_PasteScreen_device_tag        1
+#define cbb_api_v1_PasteScreen_done_tag          2
+#define cbb_api_v1_CopiesScreen_devices_tag      1
+#define cbb_api_v1_CopiesScreen_alone_tag        2
+#define cbb_api_v1_CopiesScreen_recovery_tag     3
+#define cbb_api_v1_CopiesScreen_Row_device_tag   1
+#define cbb_api_v1_CopiesScreen_Row_state_tag    2
+#define cbb_api_v1_CopiesScreen_Row_keeps_tag    3
+#define cbb_api_v1_CopiesScreen_Row_can_tag      4
+#define cbb_api_v1_NoticesScreen_notices_tag     1
+#define cbb_api_v1_NoticesScreen_closed_tag      2
+#define cbb_api_v1_NoticesScreen_Row_notice_tag  1
+#define cbb_api_v1_NoticesScreen_Row_device_tag  2
+#define cbb_api_v1_NoticesScreen_Row_buttons_tag 3
+#define cbb_api_v1_HomeScreen_mark_tag           1
+#define cbb_api_v1_HomeScreen_on_tag             2
+#define cbb_api_v1_HomeScreen_off_until_ms_tag   3
+#define cbb_api_v1_HomeScreen_internet_tag       4
+#define cbb_api_v1_HomeScreen_asks_tag           5
+#define cbb_api_v1_HomeScreen_agreed_tag         6
+#define cbb_api_v1_WhyScreen_reasons_tag         1
+#define cbb_api_v1_WhyScreen_over_tag            2
+#define cbb_api_v1_WhyScreen_Row_why_tag         1
+#define cbb_api_v1_WhyScreen_Row_button_tag      2
+#define cbb_api_v1_ServerScreen_Next_address_tag 1
+#define cbb_api_v1_ServerScreen_Next_project_tag 2
+#define cbb_api_v1_ServerScreen_server_tag       1
+#define cbb_api_v1_ServerScreen_main_tag         2
+#define cbb_api_v1_ServerScreen_next_tag         3
+#define cbb_api_v1_ServerScreen_changed_tag      4
 #define cbb_api_v1_Screen_name_tag               1
 #define cbb_api_v1_Screen_version_tag            2
 #define cbb_api_v1_Screen_buttons_tag            3
@@ -477,6 +984,15 @@ extern "C" {
 #define cbb_api_v1_Screen_joining_tag            11
 #define cbb_api_v1_Screen_create_tag             12
 #define cbb_api_v1_Screen_leave_tag              13
+#define cbb_api_v1_Screen_files_tag              14
+#define cbb_api_v1_Screen_send_tag               15
+#define cbb_api_v1_Screen_device_tag             16
+#define cbb_api_v1_Screen_paste_tag              17
+#define cbb_api_v1_Screen_copies_tag             18
+#define cbb_api_v1_Screen_notices_tag            19
+#define cbb_api_v1_Screen_home_tag               20
+#define cbb_api_v1_Screen_why_tag                21
+#define cbb_api_v1_Screen_server_tag             22
 
 /* Struct field encoding specification for nanopb */
 #define cbb_api_v1_ScreenInput_FIELDLIST(X, a) \
@@ -511,9 +1027,23 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (input,engine_back,input.engine_back),   7)
 X(a, POINTER,  SINGULAR, STRING,   screen,            1) \
 X(a, STATIC,   SINGULAR, UENUM,    camera,            2) \
 X(a, POINTER,  SINGULAR, STRING,   name,              3) \
-X(a, POINTER,  SINGULAR, STRING,   request,           4)
+X(a, POINTER,  SINGULAR, STRING,   request,           4) \
+X(a, STATIC,   OPTIONAL, MESSAGE,  files,             5) \
+X(a, POINTER,  SINGULAR, BYTES,    device,            6) \
+X(a, POINTER,  REPEATED, STRING,   closed,            7) \
+X(a, STATIC,   SINGULAR, BOOL,     agreed,            8) \
+X(a, POINTER,  SINGULAR, STRING,   link,              9)
 #define cbb_api_v1_ScreenOpen_CALLBACK NULL
 #define cbb_api_v1_ScreenOpen_DEFAULT NULL
+#define cbb_api_v1_ScreenOpen_files_MSGTYPE cbb_api_v1_ScreenFiles
+
+#define cbb_api_v1_ScreenFiles_FIELDLIST(X, a) \
+X(a, POINTER,  SINGULAR, STRING,   lot,               1) \
+X(a, POINTER,  REPEATED, MESSAGE,  parts,             2) \
+X(a, POINTER,  SINGULAR, BYTES,    device,            3)
+#define cbb_api_v1_ScreenFiles_CALLBACK NULL
+#define cbb_api_v1_ScreenFiles_DEFAULT NULL
+#define cbb_api_v1_ScreenFiles_parts_MSGTYPE cbb_api_v1_MediaPart
 
 #define cbb_api_v1_ScreenPress_FIELDLIST(X, a) \
 X(a, POINTER,  SINGULAR, STRING,   screen,            1) \
@@ -522,18 +1052,55 @@ X(a, POINTER,  SINGULAR, STRING,   button,            3) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (with,sheet,with.sheet),   4) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (with,card,with.card),   5) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (with,device,with.device),   6) \
-X(a, POINTER,  ONEOF,    STRING,   (with,code,with.code),   7)
+X(a, POINTER,  ONEOF,    STRING,   (with,code,with.code),   7) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (with,media,with.media),   8) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (with,files,with.files),   9) \
+X(a, STATIC,   ONEOF,    UINT64,   (with,going,with.going),  10) \
+X(a, POINTER,  ONEOF,    STRING,   (with,name,with.name),  11) \
+X(a, STATIC,   ONEOF,    UINT64,   (with,for_ms,with.for_ms),  12) \
+X(a, POINTER,  ONEOF,    STRING,   (with,action,with.action),  13) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (with,paste,with.paste),  14) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (with,mute,with.mute),  15) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (with,notice,with.notice),  16)
 #define cbb_api_v1_ScreenPress_CALLBACK NULL
 #define cbb_api_v1_ScreenPress_DEFAULT NULL
 #define cbb_api_v1_ScreenPress_with_sheet_MSGTYPE cbb_api_v1_ProcessAnswer_Sheet
 #define cbb_api_v1_ScreenPress_with_card_MSGTYPE cbb_api_v1_ProcessAnswer_Card
 #define cbb_api_v1_ScreenPress_with_device_MSGTYPE cbb_api_v1_ScreenPress_DeviceChoice
+#define cbb_api_v1_ScreenPress_with_media_MSGTYPE cbb_api_v1_ClipMedia
+#define cbb_api_v1_ScreenPress_with_files_MSGTYPE cbb_api_v1_ScreenFiles
+#define cbb_api_v1_ScreenPress_with_paste_MSGTYPE cbb_api_v1_ScreenPress_Paste
+#define cbb_api_v1_ScreenPress_with_mute_MSGTYPE cbb_api_v1_ScreenPress_Mute
+#define cbb_api_v1_ScreenPress_with_notice_MSGTYPE cbb_api_v1_ScreenPress_OfNotice
 
 #define cbb_api_v1_ScreenPress_DeviceChoice_FIELDLIST(X, a) \
 X(a, POINTER,  SINGULAR, BYTES,    device,            1) \
 X(a, STATIC,   SINGULAR, BOOL,     stays,             2)
 #define cbb_api_v1_ScreenPress_DeviceChoice_CALLBACK NULL
 #define cbb_api_v1_ScreenPress_DeviceChoice_DEFAULT NULL
+
+#define cbb_api_v1_ScreenPress_Paste_FIELDLIST(X, a) \
+X(a, POINTER,  SINGULAR, STRING,   text,              1) \
+X(a, POINTER,  REPEATED, MESSAGE,  parts,             2) \
+X(a, STATIC,   SINGULAR, BOOL,     secret,            3) \
+X(a, STATIC,   SINGULAR, BOOL,     enter,             4)
+#define cbb_api_v1_ScreenPress_Paste_CALLBACK NULL
+#define cbb_api_v1_ScreenPress_Paste_DEFAULT NULL
+#define cbb_api_v1_ScreenPress_Paste_parts_MSGTYPE cbb_api_v1_MediaPart
+
+#define cbb_api_v1_ScreenPress_Mute_FIELDLIST(X, a) \
+X(a, POINTER,  SINGULAR, BYTES,    device,            1) \
+X(a, STATIC,   SINGULAR, BOOL,     on,                2) \
+X(a, STATIC,   SINGULAR, UINT64,   for_ms,            3)
+#define cbb_api_v1_ScreenPress_Mute_CALLBACK NULL
+#define cbb_api_v1_ScreenPress_Mute_DEFAULT NULL
+
+#define cbb_api_v1_ScreenPress_OfNotice_FIELDLIST(X, a) \
+X(a, POINTER,  SINGULAR, STRING,   id,                1) \
+X(a, STATIC,   OPTIONAL, MESSAGE,  card,              2)
+#define cbb_api_v1_ScreenPress_OfNotice_CALLBACK NULL
+#define cbb_api_v1_ScreenPress_OfNotice_DEFAULT NULL
+#define cbb_api_v1_ScreenPress_OfNotice_card_MSGTYPE cbb_api_v1_ProcessAnswer_Card
 
 #define cbb_api_v1_ScreenClose_FIELDLIST(X, a) \
 X(a, POINTER,  SINGULAR, STRING,   screen,            1)
@@ -560,7 +1127,16 @@ X(a, POINTER,  SINGULAR, STRING,   now,               6) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (content,move,content.move),  10) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (content,joining,content.joining),  11) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (content,create,content.create),  12) \
-X(a, STATIC,   ONEOF,    MESSAGE,  (content,leave,content.leave),  13)
+X(a, STATIC,   ONEOF,    MESSAGE,  (content,leave,content.leave),  13) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (content,files,content.files),  14) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (content,send,content.send),  15) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (content,device,content.device),  16) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (content,paste,content.paste),  17) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (content,copies,content.copies),  18) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (content,notices,content.notices),  19) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (content,home,content.home),  20) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (content,why,content.why),  21) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (content,server,content.server),  22)
 #define cbb_api_v1_Screen_CALLBACK NULL
 #define cbb_api_v1_Screen_DEFAULT NULL
 #define cbb_api_v1_Screen_buttons_MSGTYPE cbb_api_v1_Screen_Button
@@ -570,6 +1146,15 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (content,leave,content.leave),  13)
 #define cbb_api_v1_Screen_content_joining_MSGTYPE cbb_api_v1_JoiningScreen
 #define cbb_api_v1_Screen_content_create_MSGTYPE cbb_api_v1_CreateScreen
 #define cbb_api_v1_Screen_content_leave_MSGTYPE cbb_api_v1_LeaveScreen
+#define cbb_api_v1_Screen_content_files_MSGTYPE cbb_api_v1_FilesScreen
+#define cbb_api_v1_Screen_content_send_MSGTYPE cbb_api_v1_SendScreen
+#define cbb_api_v1_Screen_content_device_MSGTYPE cbb_api_v1_DeviceScreen
+#define cbb_api_v1_Screen_content_paste_MSGTYPE cbb_api_v1_PasteScreen
+#define cbb_api_v1_Screen_content_copies_MSGTYPE cbb_api_v1_CopiesScreen
+#define cbb_api_v1_Screen_content_notices_MSGTYPE cbb_api_v1_NoticesScreen
+#define cbb_api_v1_Screen_content_home_MSGTYPE cbb_api_v1_HomeScreen
+#define cbb_api_v1_Screen_content_why_MSGTYPE cbb_api_v1_WhyScreen
+#define cbb_api_v1_Screen_content_server_MSGTYPE cbb_api_v1_ServerScreen
 
 #define cbb_api_v1_Screen_Button_FIELDLIST(X, a) \
 X(a, POINTER,  SINGULAR, STRING,   name,              1) \
@@ -639,12 +1224,191 @@ X(a, STATIC,   SINGULAR, BOOL,     recovery,          4)
 #define cbb_api_v1_LeaveScreen_CALLBACK NULL
 #define cbb_api_v1_LeaveScreen_DEFAULT NULL
 
+#define cbb_api_v1_FilesScreen_FIELDLIST(X, a) \
+X(a, POINTER,  REPEATED, MESSAGE,  came,              1) \
+X(a, POINTER,  REPEATED, MESSAGE,  coming,            2) \
+X(a, POINTER,  REPEATED, MESSAGE,  going,             3) \
+X(a, STATIC,   OPTIONAL, MESSAGE,  opened,            4)
+#define cbb_api_v1_FilesScreen_CALLBACK NULL
+#define cbb_api_v1_FilesScreen_DEFAULT NULL
+#define cbb_api_v1_FilesScreen_came_MSGTYPE cbb_api_v1_FilesScreen_Came
+#define cbb_api_v1_FilesScreen_coming_MSGTYPE cbb_api_v1_FilesMoving
+#define cbb_api_v1_FilesScreen_going_MSGTYPE cbb_api_v1_FilesScreen_Going
+#define cbb_api_v1_FilesScreen_opened_MSGTYPE cbb_api_v1_FilesScreen_Opened
+
+#define cbb_api_v1_FilesScreen_Came_FIELDLIST(X, a) \
+X(a, POINTER,  SINGULAR, BYTES,    id,                1) \
+X(a, STATIC,   OPTIONAL, MESSAGE,  origin,            2) \
+X(a, STATIC,   OPTIONAL, MESSAGE,  sum,               3) \
+X(a, STATIC,   SINGULAR, UINT64,   time_ms,           4)
+#define cbb_api_v1_FilesScreen_Came_CALLBACK NULL
+#define cbb_api_v1_FilesScreen_Came_DEFAULT NULL
+#define cbb_api_v1_FilesScreen_Came_origin_MSGTYPE cbb_api_v1_DeviceRef
+#define cbb_api_v1_FilesScreen_Came_sum_MSGTYPE cbb_api_v1_FilesScreen_Sum
+
+#define cbb_api_v1_FilesScreen_Sum_FIELDLIST(X, a) \
+X(a, POINTER,  REPEATED, STRING,   names,             1) \
+X(a, STATIC,   SINGULAR, UINT32,   files,             2) \
+X(a, STATIC,   SINGULAR, UINT64,   size,              3)
+#define cbb_api_v1_FilesScreen_Sum_CALLBACK NULL
+#define cbb_api_v1_FilesScreen_Sum_DEFAULT NULL
+
+#define cbb_api_v1_FilesScreen_Going_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UINT64,   number,            1) \
+X(a, POINTER,  SINGULAR, STRING,   lot,               2) \
+X(a, STATIC,   OPTIONAL, MESSAGE,  device,            3) \
+X(a, STATIC,   OPTIONAL, MESSAGE,  sum,               4) \
+X(a, STATIC,   SINGULAR, UINT64,   done,              5) \
+X(a, STATIC,   SINGULAR, UINT64,   total,             6) \
+X(a, STATIC,   OPTIONAL, MESSAGE,  problem,           7)
+#define cbb_api_v1_FilesScreen_Going_CALLBACK NULL
+#define cbb_api_v1_FilesScreen_Going_DEFAULT NULL
+#define cbb_api_v1_FilesScreen_Going_device_MSGTYPE cbb_api_v1_DeviceRef
+#define cbb_api_v1_FilesScreen_Going_sum_MSGTYPE cbb_api_v1_FilesScreen_Sum
+#define cbb_api_v1_FilesScreen_Going_problem_MSGTYPE cbb_api_v1_Error
+
+#define cbb_api_v1_FilesScreen_Opened_FIELDLIST(X, a) \
+X(a, POINTER,  SINGULAR, BYTES,    id,                1) \
+X(a, POINTER,  REPEATED, MESSAGE,  parts,             2)
+#define cbb_api_v1_FilesScreen_Opened_CALLBACK NULL
+#define cbb_api_v1_FilesScreen_Opened_DEFAULT NULL
+#define cbb_api_v1_FilesScreen_Opened_parts_MSGTYPE cbb_api_v1_MediaPart
+
+#define cbb_api_v1_SendScreen_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UENUM,    step,              1) \
+X(a, POINTER,  SINGULAR, STRING,   lot,               2) \
+X(a, STATIC,   OPTIONAL, MESSAGE,  sum,               3) \
+X(a, POINTER,  REPEATED, MESSAGE,  devices,           4)
+#define cbb_api_v1_SendScreen_CALLBACK NULL
+#define cbb_api_v1_SendScreen_DEFAULT NULL
+#define cbb_api_v1_SendScreen_sum_MSGTYPE cbb_api_v1_FilesScreen_Sum
+#define cbb_api_v1_SendScreen_devices_MSGTYPE cbb_api_v1_SendScreen_Row
+
+#define cbb_api_v1_SendScreen_Row_FIELDLIST(X, a) \
+X(a, STATIC,   OPTIONAL, MESSAGE,  device,            1) \
+X(a, STATIC,   SINGULAR, BOOL,     can,               2) \
+X(a, POINTER,  SINGULAR, STRING,   why,               3)
+#define cbb_api_v1_SendScreen_Row_CALLBACK NULL
+#define cbb_api_v1_SendScreen_Row_DEFAULT NULL
+#define cbb_api_v1_SendScreen_Row_device_MSGTYPE cbb_api_v1_DeviceRef
+
+#define cbb_api_v1_DeviceScreen_FIELDLIST(X, a) \
+X(a, STATIC,   OPTIONAL, MESSAGE,  device,            1) \
+X(a, STATIC,   SINGULAR, BOOL,     left,              2) \
+X(a, STATIC,   OPTIONAL, MESSAGE,  waits,             3) \
+X(a, POINTER,  REPEATED, MESSAGE,  grey,              4) \
+X(a, POINTER,  REPEATED, MESSAGE,  actions,           5) \
+X(a, POINTER,  SINGULAR, STRING,   done,              6) \
+X(a, STATIC,   SINGULAR, BOOL,     stays,             7) \
+X(a, STATIC,   SINGULAR, BOOL,     manages,           8)
+#define cbb_api_v1_DeviceScreen_CALLBACK NULL
+#define cbb_api_v1_DeviceScreen_DEFAULT NULL
+#define cbb_api_v1_DeviceScreen_device_MSGTYPE cbb_api_v1_Device
+#define cbb_api_v1_DeviceScreen_waits_MSGTYPE cbb_api_v1_Pending
+#define cbb_api_v1_DeviceScreen_grey_MSGTYPE cbb_api_v1_DeviceScreen_Grey
+#define cbb_api_v1_DeviceScreen_actions_MSGTYPE cbb_api_v1_DeviceScreen_Action
+
+#define cbb_api_v1_DeviceScreen_Grey_FIELDLIST(X, a) \
+X(a, POINTER,  SINGULAR, STRING,   button,            1) \
+X(a, POINTER,  SINGULAR, STRING,   why,               2)
+#define cbb_api_v1_DeviceScreen_Grey_CALLBACK NULL
+#define cbb_api_v1_DeviceScreen_Grey_DEFAULT NULL
+
+#define cbb_api_v1_DeviceScreen_Action_FIELDLIST(X, a) \
+X(a, POINTER,  SINGULAR, STRING,   id,                1) \
+X(a, STATIC,   SINGULAR, BOOL,     twice,             2)
+#define cbb_api_v1_DeviceScreen_Action_CALLBACK NULL
+#define cbb_api_v1_DeviceScreen_Action_DEFAULT NULL
+
+#define cbb_api_v1_PasteScreen_FIELDLIST(X, a) \
+X(a, STATIC,   OPTIONAL, MESSAGE,  device,            1) \
+X(a, STATIC,   SINGULAR, BOOL,     done,              2)
+#define cbb_api_v1_PasteScreen_CALLBACK NULL
+#define cbb_api_v1_PasteScreen_DEFAULT NULL
+#define cbb_api_v1_PasteScreen_device_MSGTYPE cbb_api_v1_DeviceRef
+
+#define cbb_api_v1_CopiesScreen_FIELDLIST(X, a) \
+X(a, POINTER,  REPEATED, MESSAGE,  devices,           1) \
+X(a, STATIC,   SINGULAR, BOOL,     alone,             2) \
+X(a, STATIC,   SINGULAR, BOOL,     recovery,          3)
+#define cbb_api_v1_CopiesScreen_CALLBACK NULL
+#define cbb_api_v1_CopiesScreen_DEFAULT NULL
+#define cbb_api_v1_CopiesScreen_devices_MSGTYPE cbb_api_v1_CopiesScreen_Row
+
+#define cbb_api_v1_CopiesScreen_Row_FIELDLIST(X, a) \
+X(a, STATIC,   OPTIONAL, MESSAGE,  device,            1) \
+X(a, STATIC,   SINGULAR, UENUM,    state,             2) \
+X(a, STATIC,   SINGULAR, BOOL,     keeps,             3) \
+X(a, STATIC,   SINGULAR, BOOL,     can,               4)
+#define cbb_api_v1_CopiesScreen_Row_CALLBACK NULL
+#define cbb_api_v1_CopiesScreen_Row_DEFAULT NULL
+#define cbb_api_v1_CopiesScreen_Row_device_MSGTYPE cbb_api_v1_DeviceRef
+
+#define cbb_api_v1_NoticesScreen_FIELDLIST(X, a) \
+X(a, POINTER,  REPEATED, MESSAGE,  notices,           1) \
+X(a, POINTER,  REPEATED, STRING,   closed,            2)
+#define cbb_api_v1_NoticesScreen_CALLBACK NULL
+#define cbb_api_v1_NoticesScreen_DEFAULT NULL
+#define cbb_api_v1_NoticesScreen_notices_MSGTYPE cbb_api_v1_NoticesScreen_Row
+
+#define cbb_api_v1_NoticesScreen_Row_FIELDLIST(X, a) \
+X(a, STATIC,   OPTIONAL, MESSAGE,  notice,            1) \
+X(a, POINTER,  SINGULAR, STRING,   device,            2) \
+X(a, POINTER,  REPEATED, STRING,   buttons,           3)
+#define cbb_api_v1_NoticesScreen_Row_CALLBACK NULL
+#define cbb_api_v1_NoticesScreen_Row_DEFAULT NULL
+#define cbb_api_v1_NoticesScreen_Row_notice_MSGTYPE cbb_api_v1_Notice
+
+#define cbb_api_v1_HomeScreen_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UENUM,    mark,              1) \
+X(a, STATIC,   SINGULAR, BOOL,     on,                2) \
+X(a, STATIC,   SINGULAR, UINT64,   off_until_ms,      3) \
+X(a, STATIC,   SINGULAR, BOOL,     internet,          4) \
+X(a, STATIC,   SINGULAR, BOOL,     asks,              5) \
+X(a, STATIC,   SINGULAR, BOOL,     agreed,            6)
+#define cbb_api_v1_HomeScreen_CALLBACK NULL
+#define cbb_api_v1_HomeScreen_DEFAULT NULL
+
+#define cbb_api_v1_WhyScreen_FIELDLIST(X, a) \
+X(a, POINTER,  REPEATED, MESSAGE,  reasons,           1) \
+X(a, STATIC,   SINGULAR, BOOL,     over,              2)
+#define cbb_api_v1_WhyScreen_CALLBACK NULL
+#define cbb_api_v1_WhyScreen_DEFAULT NULL
+#define cbb_api_v1_WhyScreen_reasons_MSGTYPE cbb_api_v1_WhyScreen_Row
+
+#define cbb_api_v1_WhyScreen_Row_FIELDLIST(X, a) \
+X(a, STATIC,   OPTIONAL, MESSAGE,  why,               1) \
+X(a, POINTER,  SINGULAR, STRING,   button,            2)
+#define cbb_api_v1_WhyScreen_Row_CALLBACK NULL
+#define cbb_api_v1_WhyScreen_Row_DEFAULT NULL
+#define cbb_api_v1_WhyScreen_Row_why_MSGTYPE cbb_api_v1_Why
+
+#define cbb_api_v1_ServerScreen_FIELDLIST(X, a) \
+X(a, STATIC,   OPTIONAL, MESSAGE,  server,            1) \
+X(a, STATIC,   SINGULAR, BOOL,     main,              2) \
+X(a, STATIC,   OPTIONAL, MESSAGE,  next,              3) \
+X(a, STATIC,   SINGULAR, BOOL,     changed,           4)
+#define cbb_api_v1_ServerScreen_CALLBACK NULL
+#define cbb_api_v1_ServerScreen_DEFAULT NULL
+#define cbb_api_v1_ServerScreen_server_MSGTYPE cbb_api_v1_Endpoint
+#define cbb_api_v1_ServerScreen_next_MSGTYPE cbb_api_v1_ServerScreen_Next
+
+#define cbb_api_v1_ServerScreen_Next_FIELDLIST(X, a) \
+X(a, POINTER,  SINGULAR, STRING,   address,           1) \
+X(a, STATIC,   SINGULAR, BOOL,     project,           2)
+#define cbb_api_v1_ServerScreen_Next_CALLBACK NULL
+#define cbb_api_v1_ServerScreen_Next_DEFAULT NULL
+
 extern const pb_msgdesc_t cbb_api_v1_ScreenInput_msg;
 extern const pb_msgdesc_t cbb_api_v1_ScreenInput_EngineGone_msg;
 extern const pb_msgdesc_t cbb_api_v1_ScreenInput_EngineBack_msg;
 extern const pb_msgdesc_t cbb_api_v1_ScreenOpen_msg;
+extern const pb_msgdesc_t cbb_api_v1_ScreenFiles_msg;
 extern const pb_msgdesc_t cbb_api_v1_ScreenPress_msg;
 extern const pb_msgdesc_t cbb_api_v1_ScreenPress_DeviceChoice_msg;
+extern const pb_msgdesc_t cbb_api_v1_ScreenPress_Paste_msg;
+extern const pb_msgdesc_t cbb_api_v1_ScreenPress_Mute_msg;
+extern const pb_msgdesc_t cbb_api_v1_ScreenPress_OfNotice_msg;
 extern const pb_msgdesc_t cbb_api_v1_ScreenClose_msg;
 extern const pb_msgdesc_t cbb_api_v1_ScreenOutput_msg;
 extern const pb_msgdesc_t cbb_api_v1_Screen_msg;
@@ -655,14 +1419,38 @@ extern const pb_msgdesc_t cbb_api_v1_MoveScreen_Row_msg;
 extern const pb_msgdesc_t cbb_api_v1_JoiningScreen_msg;
 extern const pb_msgdesc_t cbb_api_v1_CreateScreen_msg;
 extern const pb_msgdesc_t cbb_api_v1_LeaveScreen_msg;
+extern const pb_msgdesc_t cbb_api_v1_FilesScreen_msg;
+extern const pb_msgdesc_t cbb_api_v1_FilesScreen_Came_msg;
+extern const pb_msgdesc_t cbb_api_v1_FilesScreen_Sum_msg;
+extern const pb_msgdesc_t cbb_api_v1_FilesScreen_Going_msg;
+extern const pb_msgdesc_t cbb_api_v1_FilesScreen_Opened_msg;
+extern const pb_msgdesc_t cbb_api_v1_SendScreen_msg;
+extern const pb_msgdesc_t cbb_api_v1_SendScreen_Row_msg;
+extern const pb_msgdesc_t cbb_api_v1_DeviceScreen_msg;
+extern const pb_msgdesc_t cbb_api_v1_DeviceScreen_Grey_msg;
+extern const pb_msgdesc_t cbb_api_v1_DeviceScreen_Action_msg;
+extern const pb_msgdesc_t cbb_api_v1_PasteScreen_msg;
+extern const pb_msgdesc_t cbb_api_v1_CopiesScreen_msg;
+extern const pb_msgdesc_t cbb_api_v1_CopiesScreen_Row_msg;
+extern const pb_msgdesc_t cbb_api_v1_NoticesScreen_msg;
+extern const pb_msgdesc_t cbb_api_v1_NoticesScreen_Row_msg;
+extern const pb_msgdesc_t cbb_api_v1_HomeScreen_msg;
+extern const pb_msgdesc_t cbb_api_v1_WhyScreen_msg;
+extern const pb_msgdesc_t cbb_api_v1_WhyScreen_Row_msg;
+extern const pb_msgdesc_t cbb_api_v1_ServerScreen_msg;
+extern const pb_msgdesc_t cbb_api_v1_ServerScreen_Next_msg;
 
 /* Defines for backwards compatibility with code written before nanopb-0.4.0 */
 #define cbb_api_v1_ScreenInput_fields &cbb_api_v1_ScreenInput_msg
 #define cbb_api_v1_ScreenInput_EngineGone_fields &cbb_api_v1_ScreenInput_EngineGone_msg
 #define cbb_api_v1_ScreenInput_EngineBack_fields &cbb_api_v1_ScreenInput_EngineBack_msg
 #define cbb_api_v1_ScreenOpen_fields &cbb_api_v1_ScreenOpen_msg
+#define cbb_api_v1_ScreenFiles_fields &cbb_api_v1_ScreenFiles_msg
 #define cbb_api_v1_ScreenPress_fields &cbb_api_v1_ScreenPress_msg
 #define cbb_api_v1_ScreenPress_DeviceChoice_fields &cbb_api_v1_ScreenPress_DeviceChoice_msg
+#define cbb_api_v1_ScreenPress_Paste_fields &cbb_api_v1_ScreenPress_Paste_msg
+#define cbb_api_v1_ScreenPress_Mute_fields &cbb_api_v1_ScreenPress_Mute_msg
+#define cbb_api_v1_ScreenPress_OfNotice_fields &cbb_api_v1_ScreenPress_OfNotice_msg
 #define cbb_api_v1_ScreenClose_fields &cbb_api_v1_ScreenClose_msg
 #define cbb_api_v1_ScreenOutput_fields &cbb_api_v1_ScreenOutput_msg
 #define cbb_api_v1_Screen_fields &cbb_api_v1_Screen_msg
@@ -673,12 +1461,36 @@ extern const pb_msgdesc_t cbb_api_v1_LeaveScreen_msg;
 #define cbb_api_v1_JoiningScreen_fields &cbb_api_v1_JoiningScreen_msg
 #define cbb_api_v1_CreateScreen_fields &cbb_api_v1_CreateScreen_msg
 #define cbb_api_v1_LeaveScreen_fields &cbb_api_v1_LeaveScreen_msg
+#define cbb_api_v1_FilesScreen_fields &cbb_api_v1_FilesScreen_msg
+#define cbb_api_v1_FilesScreen_Came_fields &cbb_api_v1_FilesScreen_Came_msg
+#define cbb_api_v1_FilesScreen_Sum_fields &cbb_api_v1_FilesScreen_Sum_msg
+#define cbb_api_v1_FilesScreen_Going_fields &cbb_api_v1_FilesScreen_Going_msg
+#define cbb_api_v1_FilesScreen_Opened_fields &cbb_api_v1_FilesScreen_Opened_msg
+#define cbb_api_v1_SendScreen_fields &cbb_api_v1_SendScreen_msg
+#define cbb_api_v1_SendScreen_Row_fields &cbb_api_v1_SendScreen_Row_msg
+#define cbb_api_v1_DeviceScreen_fields &cbb_api_v1_DeviceScreen_msg
+#define cbb_api_v1_DeviceScreen_Grey_fields &cbb_api_v1_DeviceScreen_Grey_msg
+#define cbb_api_v1_DeviceScreen_Action_fields &cbb_api_v1_DeviceScreen_Action_msg
+#define cbb_api_v1_PasteScreen_fields &cbb_api_v1_PasteScreen_msg
+#define cbb_api_v1_CopiesScreen_fields &cbb_api_v1_CopiesScreen_msg
+#define cbb_api_v1_CopiesScreen_Row_fields &cbb_api_v1_CopiesScreen_Row_msg
+#define cbb_api_v1_NoticesScreen_fields &cbb_api_v1_NoticesScreen_msg
+#define cbb_api_v1_NoticesScreen_Row_fields &cbb_api_v1_NoticesScreen_Row_msg
+#define cbb_api_v1_HomeScreen_fields &cbb_api_v1_HomeScreen_msg
+#define cbb_api_v1_WhyScreen_fields &cbb_api_v1_WhyScreen_msg
+#define cbb_api_v1_WhyScreen_Row_fields &cbb_api_v1_WhyScreen_Row_msg
+#define cbb_api_v1_ServerScreen_fields &cbb_api_v1_ServerScreen_msg
+#define cbb_api_v1_ServerScreen_Next_fields &cbb_api_v1_ServerScreen_Next_msg
 
 /* Maximum encoded size of messages (where known) */
 /* cbb_api_v1_ScreenInput_size depends on runtime parameters */
 /* cbb_api_v1_ScreenOpen_size depends on runtime parameters */
+/* cbb_api_v1_ScreenFiles_size depends on runtime parameters */
 /* cbb_api_v1_ScreenPress_size depends on runtime parameters */
 /* cbb_api_v1_ScreenPress_DeviceChoice_size depends on runtime parameters */
+/* cbb_api_v1_ScreenPress_Paste_size depends on runtime parameters */
+/* cbb_api_v1_ScreenPress_Mute_size depends on runtime parameters */
+/* cbb_api_v1_ScreenPress_OfNotice_size depends on runtime parameters */
 /* cbb_api_v1_ScreenClose_size depends on runtime parameters */
 /* cbb_api_v1_ScreenOutput_size depends on runtime parameters */
 /* cbb_api_v1_Screen_size depends on runtime parameters */
@@ -686,12 +1498,32 @@ extern const pb_msgdesc_t cbb_api_v1_LeaveScreen_msg;
 /* cbb_api_v1_MoveScreen_size depends on runtime parameters */
 /* cbb_api_v1_JoiningScreen_size depends on runtime parameters */
 /* cbb_api_v1_LeaveScreen_size depends on runtime parameters */
+/* cbb_api_v1_FilesScreen_size depends on runtime parameters */
+/* cbb_api_v1_FilesScreen_Came_size depends on runtime parameters */
+/* cbb_api_v1_FilesScreen_Sum_size depends on runtime parameters */
+/* cbb_api_v1_FilesScreen_Going_size depends on runtime parameters */
+/* cbb_api_v1_FilesScreen_Opened_size depends on runtime parameters */
+/* cbb_api_v1_SendScreen_size depends on runtime parameters */
+/* cbb_api_v1_SendScreen_Row_size depends on runtime parameters */
+/* cbb_api_v1_DeviceScreen_size depends on runtime parameters */
+/* cbb_api_v1_DeviceScreen_Grey_size depends on runtime parameters */
+/* cbb_api_v1_DeviceScreen_Action_size depends on runtime parameters */
+/* cbb_api_v1_CopiesScreen_size depends on runtime parameters */
+/* cbb_api_v1_NoticesScreen_size depends on runtime parameters */
+/* cbb_api_v1_NoticesScreen_Row_size depends on runtime parameters */
+/* cbb_api_v1_WhyScreen_size depends on runtime parameters */
+/* cbb_api_v1_WhyScreen_Row_size depends on runtime parameters */
+/* cbb_api_v1_ServerScreen_size depends on runtime parameters */
+/* cbb_api_v1_ServerScreen_Next_size depends on runtime parameters */
+#define CBB_API_V1_CBB_API_V1_SCREEN_PB_H_MAX_SIZE cbb_api_v1_HomeScreen_size
+#define cbb_api_v1_HomeScreen_size               21
 #define cbb_api_v1_ScreenInput_EngineBack_size   0
 #define cbb_api_v1_ScreenInput_EngineGone_size   0
 #define cbb_api_v1_Screen_Wait_size              2
 #if defined(cbb_api_v1_DeviceRef_size)
-#define CBB_API_V1_CBB_API_V1_SCREEN_PB_H_MAX_SIZE cbb_api_v1_MoveScreen_Row_size
+#define cbb_api_v1_CopiesScreen_Row_size         (12 + cbb_api_v1_DeviceRef_size)
 #define cbb_api_v1_MoveScreen_Row_size           (12 + cbb_api_v1_DeviceRef_size)
+#define cbb_api_v1_PasteScreen_size              (8 + cbb_api_v1_DeviceRef_size)
 #endif
 #if defined(cbb_api_v1_ProcessState_ShowRecovery_size)
 #define cbb_api_v1_CreateScreen_size             (8 + cbb_api_v1_ProcessState_ShowRecovery_size)

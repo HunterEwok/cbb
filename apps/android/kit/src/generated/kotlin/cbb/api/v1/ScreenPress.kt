@@ -18,6 +18,8 @@ import com.squareup.wire.WireField
 import com.squareup.wire.`internal`.JvmField
 import com.squareup.wire.`internal`.countNonNull
 import com.squareup.wire.`internal`.decodeMessageOrMerge
+import com.squareup.wire.`internal`.immutableCopyOf
+import com.squareup.wire.`internal`.redactElements
 import com.squareup.wire.`internal`.sanitize
 import kotlin.Any
 import kotlin.AssertionError
@@ -30,6 +32,7 @@ import kotlin.Nothing
 import kotlin.String
 import kotlin.Suppress
 import kotlin.Unit
+import kotlin.collections.List
 import okio.ByteString
 
 public class ScreenPress(
@@ -94,11 +97,97 @@ public class ScreenPress(
     schemaIndex = 6,
   )
   public val code: String? = null,
+  /**
+   * The files to open, and the folder that the app has for them (FL1).
+   */
+  @field:WireField(
+    tag = 8,
+    adapter = "cbb.api.v1.ClipMedia#ADAPTER",
+    oneofName = "with",
+    schemaIndex = 7,
+  )
+  public val media: ClipMedia? = null,
+  /**
+   * The files for a device (FL10).
+   */
+  @field:WireField(
+    tag = 9,
+    adapter = "cbb.api.v1.ScreenFiles#ADAPTER",
+    oneofName = "with",
+    schemaIndex = 8,
+  )
+  public val files: ScreenFiles? = null,
+  /**
+   * FilesScreen.Going.number (FL9).
+   */
+  @field:WireField(
+    tag = 10,
+    adapter = "com.squareup.wire.ProtoAdapter#UINT64",
+    oneofName = "with",
+    schemaIndex = 9,
+  )
+  public val going: Long? = null,
+  /**
+   * The new name of the device (DC1).
+   */
+  @field:WireField(
+    tag = 11,
+    adapter = "com.squareup.wire.ProtoAdapter#STRING",
+    oneofName = "with",
+    schemaIndex = 10,
+  )
+  public val name: String? = null,
+  /**
+   * For how long, in milliseconds; 0 until the person turns it back (DC2,
+   * HM5).
+   */
+  @field:WireField(
+    tag = 12,
+    adapter = "com.squareup.wire.ProtoAdapter#UINT64",
+    jsonName = "forMs",
+    oneofName = "with",
+    schemaIndex = 11,
+  )
+  public val for_ms: Long? = null,
+  /**
+   * DeviceScreen.Action.id (DC5).
+   */
+  @field:WireField(
+    tag = 13,
+    adapter = "com.squareup.wire.ProtoAdapter#STRING",
+    oneofName = "with",
+    schemaIndex = 12,
+  )
+  public val action: String? = null,
+  @field:WireField(
+    tag = 14,
+    adapter = "cbb.api.v1.ScreenPress${'$'}Paste#ADAPTER",
+    oneofName = "with",
+    schemaIndex = 13,
+  )
+  public val paste: Paste? = null,
+  @field:WireField(
+    tag = 15,
+    adapter = "cbb.api.v1.ScreenPress${'$'}Mute#ADAPTER",
+    oneofName = "with",
+    schemaIndex = 14,
+  )
+  public val mute: Mute? = null,
+  /**
+   * On NT.
+   */
+  @field:WireField(
+    tag = 16,
+    adapter = "cbb.api.v1.ScreenPress${'$'}OfNotice#ADAPTER",
+    oneofName = "with",
+    schemaIndex = 15,
+  )
+  public val notice: OfNotice? = null,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<ScreenPress, Nothing>(ADAPTER, unknownFields) {
   init {
-    require(countNonNull(sheet, card, device, code) <= 1) {
-      "At most one of sheet, card, device, code may be non-null"
+    require(countNonNull(sheet, card, device, code, media, files, going, name, for_ms, action, paste, mute, notice) <= 1) {
+      "At most one of sheet, card, device, code, media, files, going, name, for_ms, action, paste, mute, notice may be non-null"
     }
   }
 
@@ -119,6 +208,15 @@ public class ScreenPress(
     if (card != other.card) return false
     if (device != other.device) return false
     if (code != other.code) return false
+    if (media != other.media) return false
+    if (files != other.files) return false
+    if (going != other.going) return false
+    if (name != other.name) return false
+    if (for_ms != other.for_ms) return false
+    if (action != other.action) return false
+    if (paste != other.paste) return false
+    if (mute != other.mute) return false
+    if (notice != other.notice) return false
     return true
   }
 
@@ -133,6 +231,15 @@ public class ScreenPress(
       result = result * 37 + (card?.hashCode() ?: 0)
       result = result * 37 + (device?.hashCode() ?: 0)
       result = result * 37 + (code?.hashCode() ?: 0)
+      result = result * 37 + (media?.hashCode() ?: 0)
+      result = result * 37 + (files?.hashCode() ?: 0)
+      result = result * 37 + (going?.hashCode() ?: 0)
+      result = result * 37 + (name?.hashCode() ?: 0)
+      result = result * 37 + (for_ms?.hashCode() ?: 0)
+      result = result * 37 + (action?.hashCode() ?: 0)
+      result = result * 37 + (paste?.hashCode() ?: 0)
+      result = result * 37 + (mute?.hashCode() ?: 0)
+      result = result * 37 + (notice?.hashCode() ?: 0)
       super.hashCode = result
     }
     return result
@@ -147,6 +254,15 @@ public class ScreenPress(
     if (card != null) result += """card=$card"""
     if (device != null) result += """device=$device"""
     if (code != null) result += """code=${sanitize(code)}"""
+    if (media != null) result += """media=$media"""
+    if (files != null) result += """files=$files"""
+    if (going != null) result += """going=$going"""
+    if (name != null) result += """name=${sanitize(name)}"""
+    if (for_ms != null) result += """for_ms=$for_ms"""
+    if (action != null) result += """action=${sanitize(action)}"""
+    if (paste != null) result += """paste=$paste"""
+    if (mute != null) result += """mute=$mute"""
+    if (notice != null) result += """notice=$notice"""
     return result.joinToString(prefix = "ScreenPress{", separator = ", ", postfix = "}")
   }
 
@@ -158,8 +274,17 @@ public class ScreenPress(
     card: ProcessAnswer.Card? = this.card,
     device: DeviceChoice? = this.device,
     code: String? = this.code,
+    media: ClipMedia? = this.media,
+    files: ScreenFiles? = this.files,
+    going: Long? = this.going,
+    name: String? = this.name,
+    for_ms: Long? = this.for_ms,
+    action: String? = this.action,
+    paste: Paste? = this.paste,
+    mute: Mute? = this.mute,
+    notice: OfNotice? = this.notice,
     unknownFields: ByteString = this.unknownFields,
-  ): ScreenPress = ScreenPress(screen, version, button, sheet, card, device, code, unknownFields)
+  ): ScreenPress = ScreenPress(screen, version, button, sheet, card, device, code, media, files, going, name, for_ms, action, paste, mute, notice, unknownFields)
 
   public companion object {
     @JvmField
@@ -186,6 +311,15 @@ public class ScreenPress(
         size += ProcessAnswer.Card.ADAPTER.encodedSizeWithTag(5, value.card)
         size += DeviceChoice.ADAPTER.encodedSizeWithTag(6, value.device)
         size += ProtoAdapter.STRING.encodedSizeWithTag(7, value.code)
+        size += ClipMedia.ADAPTER.encodedSizeWithTag(8, value.media)
+        size += ScreenFiles.ADAPTER.encodedSizeWithTag(9, value.files)
+        size += ProtoAdapter.UINT64.encodedSizeWithTag(10, value.going)
+        size += ProtoAdapter.STRING.encodedSizeWithTag(11, value.name)
+        size += ProtoAdapter.UINT64.encodedSizeWithTag(12, value.for_ms)
+        size += ProtoAdapter.STRING.encodedSizeWithTag(13, value.action)
+        size += Paste.ADAPTER.encodedSizeWithTag(14, value.paste)
+        size += Mute.ADAPTER.encodedSizeWithTag(15, value.mute)
+        size += OfNotice.ADAPTER.encodedSizeWithTag(16, value.notice)
         return size
       }
 
@@ -203,11 +337,29 @@ public class ScreenPress(
         ProcessAnswer.Card.ADAPTER.encodeWithTag(writer, 5, value.card)
         DeviceChoice.ADAPTER.encodeWithTag(writer, 6, value.device)
         ProtoAdapter.STRING.encodeWithTag(writer, 7, value.code)
+        ClipMedia.ADAPTER.encodeWithTag(writer, 8, value.media)
+        ScreenFiles.ADAPTER.encodeWithTag(writer, 9, value.files)
+        ProtoAdapter.UINT64.encodeWithTag(writer, 10, value.going)
+        ProtoAdapter.STRING.encodeWithTag(writer, 11, value.name)
+        ProtoAdapter.UINT64.encodeWithTag(writer, 12, value.for_ms)
+        ProtoAdapter.STRING.encodeWithTag(writer, 13, value.action)
+        Paste.ADAPTER.encodeWithTag(writer, 14, value.paste)
+        Mute.ADAPTER.encodeWithTag(writer, 15, value.mute)
+        OfNotice.ADAPTER.encodeWithTag(writer, 16, value.notice)
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: ScreenPress) {
         writer.writeBytes(value.unknownFields)
+        OfNotice.ADAPTER.encodeWithTag(writer, 16, value.notice)
+        Mute.ADAPTER.encodeWithTag(writer, 15, value.mute)
+        Paste.ADAPTER.encodeWithTag(writer, 14, value.paste)
+        ProtoAdapter.STRING.encodeWithTag(writer, 13, value.action)
+        ProtoAdapter.UINT64.encodeWithTag(writer, 12, value.for_ms)
+        ProtoAdapter.STRING.encodeWithTag(writer, 11, value.name)
+        ProtoAdapter.UINT64.encodeWithTag(writer, 10, value.going)
+        ScreenFiles.ADAPTER.encodeWithTag(writer, 9, value.files)
+        ClipMedia.ADAPTER.encodeWithTag(writer, 8, value.media)
         ProtoAdapter.STRING.encodeWithTag(writer, 7, value.code)
         DeviceChoice.ADAPTER.encodeWithTag(writer, 6, value.device)
         ProcessAnswer.Card.ADAPTER.encodeWithTag(writer, 5, value.card)
@@ -231,11 +383,20 @@ public class ScreenPress(
         var card: ProcessAnswer.Card? = null
         var device: DeviceChoice? = null
         var code: String? = null
+        var media: ClipMedia? = null
+        var files: ScreenFiles? = null
+        var going: Long? = null
+        var name: String? = null
+        var for_ms: Long? = null
+        var action: String? = null
+        var paste: Paste? = null
+        var mute: Mute? = null
+        var notice: OfNotice? = null
         var with_tag: Int = 0
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
             when (tag) {
-              2 -> {
+              2, 10, 12 -> {
                 reader.readUnknownField(tag)
                 return@forEachTag Unit
               }
@@ -274,6 +435,66 @@ public class ScreenPress(
               with_tag = 7
             }
 
+            8 -> run {
+              if (with_tag != 8) {
+                media = null
+              }
+              media = decodeMessageOrMerge(ClipMedia.ADAPTER, reader, media)
+              with_tag = 8
+            }
+
+            9 -> run {
+              if (with_tag != 9) {
+                files = null
+              }
+              files = decodeMessageOrMerge(ScreenFiles.ADAPTER, reader, files)
+              with_tag = 9
+            }
+
+            10 -> run {
+              going = ProtoAdapter.UINT64.decode(reader)
+              with_tag = 10
+            }
+
+            11 -> run {
+              name = ProtoAdapter.STRING.decode(reader)
+              with_tag = 11
+            }
+
+            12 -> run {
+              for_ms = ProtoAdapter.UINT64.decode(reader)
+              with_tag = 12
+            }
+
+            13 -> run {
+              action = ProtoAdapter.STRING.decode(reader)
+              with_tag = 13
+            }
+
+            14 -> run {
+              if (with_tag != 14) {
+                paste = null
+              }
+              paste = decodeMessageOrMerge(Paste.ADAPTER, reader, paste)
+              with_tag = 14
+            }
+
+            15 -> run {
+              if (with_tag != 15) {
+                mute = null
+              }
+              mute = decodeMessageOrMerge(Mute.ADAPTER, reader, mute)
+              with_tag = 15
+            }
+
+            16 -> run {
+              if (with_tag != 16) {
+                notice = null
+              }
+              notice = decodeMessageOrMerge(OfNotice.ADAPTER, reader, notice)
+              with_tag = 16
+            }
+
             else -> reader.readUnknownField(tag)
           }
         }
@@ -285,6 +506,15 @@ public class ScreenPress(
           card = if (with_tag == 5) card else null,
           device = if (with_tag == 6) device else null,
           code = if (with_tag == 7) code else null,
+          media = if (with_tag == 8) media else null,
+          files = if (with_tag == 9) files else null,
+          going = if (with_tag == 10) going else null,
+          name = if (with_tag == 11) name else null,
+          for_ms = if (with_tag == 12) for_ms else null,
+          action = if (with_tag == 13) action else null,
+          paste = if (with_tag == 14) paste else null,
+          mute = if (with_tag == 15) mute else null,
+          notice = if (with_tag == 16) notice else null,
           unknownFields = unknownFields
         )
       }
@@ -293,6 +523,11 @@ public class ScreenPress(
         sheet = value.sheet?.let(ProcessAnswer.Sheet.ADAPTER::redact),
         card = value.card?.let(ProcessAnswer.Card.ADAPTER::redact),
         device = value.device?.let(DeviceChoice.ADAPTER::redact),
+        media = value.media?.let(ClipMedia.ADAPTER::redact),
+        files = value.files?.let(ScreenFiles.ADAPTER::redact),
+        paste = value.paste?.let(Paste.ADAPTER::redact),
+        mute = value.mute?.let(Mute.ADAPTER::redact),
+        notice = value.notice?.let(OfNotice.ADAPTER::redact),
         unknownFields = ByteString.EMPTY
       )
     }
@@ -426,6 +661,479 @@ public class ScreenPress(
         }
 
         override fun redact(`value`: DeviceChoice): DeviceChoice = value.copy(
+          unknownFields = ByteString.EMPTY
+        )
+      }
+
+      private const val serialVersionUID: Long = 0L
+    }
+  }
+
+  /**
+   * What goes to the place where the person writes on the device: the text
+   * (PS1), or else the files (PS3).
+   */
+  public class Paste(
+    @SecretOption(true)
+    @field:WireField(
+      tag = 1,
+      adapter = "com.squareup.wire.ProtoAdapter#STRING",
+      label = WireField.Label.OMIT_IDENTITY,
+      schemaIndex = 0,
+    )
+    public val text: String = "",
+    parts: List<MediaPart> = emptyList(),
+    /**
+     * The text is a secret.
+     */
+    @field:WireField(
+      tag = 3,
+      adapter = "com.squareup.wire.ProtoAdapter#BOOL",
+      label = WireField.Label.OMIT_IDENTITY,
+      schemaIndex = 2,
+    )
+    public val secret: Boolean = false,
+    /**
+     * Press Enter after it.
+     */
+    @field:WireField(
+      tag = 4,
+      adapter = "com.squareup.wire.ProtoAdapter#BOOL",
+      label = WireField.Label.OMIT_IDENTITY,
+      schemaIndex = 3,
+    )
+    public val enter: Boolean = false,
+    unknownFields: ByteString = ByteString.EMPTY,
+  ) : Message<Paste, Nothing>(ADAPTER, unknownFields) {
+    @field:WireField(
+      tag = 2,
+      adapter = "cbb.api.v1.MediaPart#ADAPTER",
+      label = WireField.Label.REPEATED,
+      schemaIndex = 1,
+    )
+    public val parts: List<MediaPart> = immutableCopyOf("parts", parts)
+
+    @Deprecated(
+      message = "Shouldn't be used in Kotlin",
+      level = DeprecationLevel.HIDDEN,
+    )
+    override fun newBuilder(): Nothing = throw AssertionError("Builders are deprecated and only available in a javaInterop build; see https://square.github.io/wire/wire_compiler/#kotlin")
+
+    override fun equals(other: Any?): Boolean {
+      if (other === this) return true
+      if (other !is Paste) return false
+      if (unknownFields != other.unknownFields) return false
+      if (text != other.text) return false
+      if (parts != other.parts) return false
+      if (secret != other.secret) return false
+      if (enter != other.enter) return false
+      return true
+    }
+
+    override fun hashCode(): Int {
+      var result = super.hashCode
+      if (result == 0) {
+        result = unknownFields.hashCode()
+        result = result * 37 + text.hashCode()
+        result = result * 37 + parts.hashCode()
+        result = result * 37 + secret.hashCode()
+        result = result * 37 + enter.hashCode()
+        super.hashCode = result
+      }
+      return result
+    }
+
+    override fun toString(): String {
+      val result = mutableListOf<String>()
+      result += """text=${sanitize(text)}"""
+      if (parts.isNotEmpty()) result += """parts=$parts"""
+      result += """secret=$secret"""
+      result += """enter=$enter"""
+      return result.joinToString(prefix = "Paste{", separator = ", ", postfix = "}")
+    }
+
+    public fun copy(
+      text: String = this.text,
+      parts: List<MediaPart> = this.parts,
+      secret: Boolean = this.secret,
+      enter: Boolean = this.enter,
+      unknownFields: ByteString = this.unknownFields,
+    ): Paste = Paste(text, parts, secret, enter, unknownFields)
+
+    public companion object {
+      @JvmField
+      public val ADAPTER: ProtoAdapter<Paste> = object : ProtoAdapter<Paste>(
+        FieldEncoding.LENGTH_DELIMITED,
+        Paste::class,
+        "type.googleapis.com/cbb.api.v1.ScreenPress.Paste",
+        PROTO_3,
+        null,
+        "cbb/api/v1/screen.proto"
+      ) {
+        override fun encodedSize(`value`: Paste): Int {
+          var size = value.unknownFields.size
+          if (value.text != "") {
+            size += ProtoAdapter.STRING.encodedSizeWithTag(1, value.text)
+          }
+          size += MediaPart.ADAPTER.asRepeated().encodedSizeWithTag(2, value.parts)
+          if (value.secret != false) {
+            size += ProtoAdapter.BOOL.encodedSizeWithTag(3, value.secret)
+          }
+          if (value.enter != false) {
+            size += ProtoAdapter.BOOL.encodedSizeWithTag(4, value.enter)
+          }
+          return size
+        }
+
+        override fun encode(writer: ProtoWriter, `value`: Paste) {
+          if (value.text != "") {
+            ProtoAdapter.STRING.encodeWithTag(writer, 1, value.text)
+          }
+          MediaPart.ADAPTER.asRepeated().encodeWithTag(writer, 2, value.parts)
+          if (value.secret != false) {
+            ProtoAdapter.BOOL.encodeWithTag(writer, 3, value.secret)
+          }
+          if (value.enter != false) {
+            ProtoAdapter.BOOL.encodeWithTag(writer, 4, value.enter)
+          }
+          writer.writeBytes(value.unknownFields)
+        }
+
+        override fun encode(writer: ReverseProtoWriter, `value`: Paste) {
+          writer.writeBytes(value.unknownFields)
+          if (value.enter != false) {
+            ProtoAdapter.BOOL.encodeWithTag(writer, 4, value.enter)
+          }
+          if (value.secret != false) {
+            ProtoAdapter.BOOL.encodeWithTag(writer, 3, value.secret)
+          }
+          MediaPart.ADAPTER.asRepeated().encodeWithTag(writer, 2, value.parts)
+          if (value.text != "") {
+            ProtoAdapter.STRING.encodeWithTag(writer, 1, value.text)
+          }
+        }
+
+        override fun decode(reader: ProtoReader): Paste {
+          var text: String = ""
+          val parts = mutableListOf<MediaPart>()
+          var secret: Boolean = false
+          var enter: Boolean = false
+          val unknownFields = reader.forEachTag { tag ->
+            if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
+              when (tag) {
+                3, 4 -> {
+                  reader.readUnknownField(tag)
+                  return@forEachTag Unit
+                }
+              }
+            }
+            when (tag) {
+              1 -> text = ProtoAdapter.STRING.decode(reader)
+              2 -> parts.add(MediaPart.ADAPTER.decode(reader))
+              3 -> secret = ProtoAdapter.BOOL.decode(reader)
+              4 -> enter = ProtoAdapter.BOOL.decode(reader)
+              else -> reader.readUnknownField(tag)
+            }
+          }
+          return Paste(
+            text = text,
+            parts = parts,
+            secret = secret,
+            enter = enter,
+            unknownFields = unknownFields
+          )
+        }
+
+        override fun redact(`value`: Paste): Paste = value.copy(
+          parts = value.parts.redactElements(MediaPart.ADAPTER),
+          unknownFields = ByteString.EMPTY
+        )
+      }
+
+      private const val serialVersionUID: Long = 0L
+    }
+  }
+
+  /**
+   * The tile of a device is muted or not (HM11).
+   */
+  public class Mute(
+    @field:WireField(
+      tag = 1,
+      adapter = "com.squareup.wire.ProtoAdapter#BYTES",
+      label = WireField.Label.OMIT_IDENTITY,
+      schemaIndex = 0,
+    )
+    public val device: ByteString = ByteString.EMPTY,
+    @field:WireField(
+      tag = 2,
+      adapter = "com.squareup.wire.ProtoAdapter#BOOL",
+      label = WireField.Label.OMIT_IDENTITY,
+      schemaIndex = 1,
+    )
+    public val on: Boolean = false,
+    @field:WireField(
+      tag = 3,
+      adapter = "com.squareup.wire.ProtoAdapter#UINT64",
+      label = WireField.Label.OMIT_IDENTITY,
+      jsonName = "forMs",
+      schemaIndex = 2,
+    )
+    public val for_ms: Long = 0L,
+    unknownFields: ByteString = ByteString.EMPTY,
+  ) : Message<Mute, Nothing>(ADAPTER, unknownFields) {
+    @Deprecated(
+      message = "Shouldn't be used in Kotlin",
+      level = DeprecationLevel.HIDDEN,
+    )
+    override fun newBuilder(): Nothing = throw AssertionError("Builders are deprecated and only available in a javaInterop build; see https://square.github.io/wire/wire_compiler/#kotlin")
+
+    override fun equals(other: Any?): Boolean {
+      if (other === this) return true
+      if (other !is Mute) return false
+      if (unknownFields != other.unknownFields) return false
+      if (device != other.device) return false
+      if (on != other.on) return false
+      if (for_ms != other.for_ms) return false
+      return true
+    }
+
+    override fun hashCode(): Int {
+      var result = super.hashCode
+      if (result == 0) {
+        result = unknownFields.hashCode()
+        result = result * 37 + device.hashCode()
+        result = result * 37 + on.hashCode()
+        result = result * 37 + for_ms.hashCode()
+        super.hashCode = result
+      }
+      return result
+    }
+
+    override fun toString(): String {
+      val result = mutableListOf<String>()
+      result += """device=$device"""
+      result += """on=$on"""
+      result += """for_ms=$for_ms"""
+      return result.joinToString(prefix = "Mute{", separator = ", ", postfix = "}")
+    }
+
+    public fun copy(
+      device: ByteString = this.device,
+      on: Boolean = this.on,
+      for_ms: Long = this.for_ms,
+      unknownFields: ByteString = this.unknownFields,
+    ): Mute = Mute(device, on, for_ms, unknownFields)
+
+    public companion object {
+      @JvmField
+      public val ADAPTER: ProtoAdapter<Mute> = object : ProtoAdapter<Mute>(
+        FieldEncoding.LENGTH_DELIMITED,
+        Mute::class,
+        "type.googleapis.com/cbb.api.v1.ScreenPress.Mute",
+        PROTO_3,
+        null,
+        "cbb/api/v1/screen.proto"
+      ) {
+        override fun encodedSize(`value`: Mute): Int {
+          var size = value.unknownFields.size
+          if (value.device != okio.ByteString.EMPTY) {
+            size += ProtoAdapter.BYTES.encodedSizeWithTag(1, value.device)
+          }
+          if (value.on != false) {
+            size += ProtoAdapter.BOOL.encodedSizeWithTag(2, value.on)
+          }
+          if (value.for_ms != 0L) {
+            size += ProtoAdapter.UINT64.encodedSizeWithTag(3, value.for_ms)
+          }
+          return size
+        }
+
+        override fun encode(writer: ProtoWriter, `value`: Mute) {
+          if (value.device != okio.ByteString.EMPTY) {
+            ProtoAdapter.BYTES.encodeWithTag(writer, 1, value.device)
+          }
+          if (value.on != false) {
+            ProtoAdapter.BOOL.encodeWithTag(writer, 2, value.on)
+          }
+          if (value.for_ms != 0L) {
+            ProtoAdapter.UINT64.encodeWithTag(writer, 3, value.for_ms)
+          }
+          writer.writeBytes(value.unknownFields)
+        }
+
+        override fun encode(writer: ReverseProtoWriter, `value`: Mute) {
+          writer.writeBytes(value.unknownFields)
+          if (value.for_ms != 0L) {
+            ProtoAdapter.UINT64.encodeWithTag(writer, 3, value.for_ms)
+          }
+          if (value.on != false) {
+            ProtoAdapter.BOOL.encodeWithTag(writer, 2, value.on)
+          }
+          if (value.device != okio.ByteString.EMPTY) {
+            ProtoAdapter.BYTES.encodeWithTag(writer, 1, value.device)
+          }
+        }
+
+        override fun decode(reader: ProtoReader): Mute {
+          var device: ByteString = ByteString.EMPTY
+          var on: Boolean = false
+          var for_ms: Long = 0L
+          val unknownFields = reader.forEachTag { tag ->
+            if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
+              when (tag) {
+                2, 3 -> {
+                  reader.readUnknownField(tag)
+                  return@forEachTag Unit
+                }
+              }
+            }
+            when (tag) {
+              1 -> device = ProtoAdapter.BYTES.decode(reader)
+              2 -> on = ProtoAdapter.BOOL.decode(reader)
+              3 -> for_ms = ProtoAdapter.UINT64.decode(reader)
+              else -> reader.readUnknownField(tag)
+            }
+          }
+          return Mute(
+            device = device,
+            on = on,
+            for_ms = for_ms,
+            unknownFields = unknownFields
+          )
+        }
+
+        override fun redact(`value`: Mute): Mute = value.copy(
+          unknownFields = ByteString.EMPTY
+        )
+      }
+
+      private const val serialVersionUID: Long = 0L
+    }
+  }
+
+  public class OfNotice(
+    /**
+     * Notice.id.
+     */
+    @field:WireField(
+      tag = 1,
+      adapter = "com.squareup.wire.ProtoAdapter#STRING",
+      label = WireField.Label.OMIT_IDENTITY,
+      schemaIndex = 0,
+    )
+    public val id: String = "",
+    /**
+     * The YubiKey with the key that goes (NT12.erase).
+     */
+    @field:WireField(
+      tag = 2,
+      adapter = "cbb.api.v1.ProcessAnswer${'$'}Card#ADAPTER",
+      label = WireField.Label.OMIT_IDENTITY,
+      schemaIndex = 1,
+    )
+    public val card: ProcessAnswer.Card? = null,
+    unknownFields: ByteString = ByteString.EMPTY,
+  ) : Message<OfNotice, Nothing>(ADAPTER, unknownFields) {
+    @Deprecated(
+      message = "Shouldn't be used in Kotlin",
+      level = DeprecationLevel.HIDDEN,
+    )
+    override fun newBuilder(): Nothing = throw AssertionError("Builders are deprecated and only available in a javaInterop build; see https://square.github.io/wire/wire_compiler/#kotlin")
+
+    override fun equals(other: Any?): Boolean {
+      if (other === this) return true
+      if (other !is OfNotice) return false
+      if (unknownFields != other.unknownFields) return false
+      if (id != other.id) return false
+      if (card != other.card) return false
+      return true
+    }
+
+    override fun hashCode(): Int {
+      var result = super.hashCode
+      if (result == 0) {
+        result = unknownFields.hashCode()
+        result = result * 37 + id.hashCode()
+        result = result * 37 + (card?.hashCode() ?: 0)
+        super.hashCode = result
+      }
+      return result
+    }
+
+    override fun toString(): String {
+      val result = mutableListOf<String>()
+      result += """id=${sanitize(id)}"""
+      if (card != null) result += """card=$card"""
+      return result.joinToString(prefix = "OfNotice{", separator = ", ", postfix = "}")
+    }
+
+    public fun copy(
+      id: String = this.id,
+      card: ProcessAnswer.Card? = this.card,
+      unknownFields: ByteString = this.unknownFields,
+    ): OfNotice = OfNotice(id, card, unknownFields)
+
+    public companion object {
+      @JvmField
+      public val ADAPTER: ProtoAdapter<OfNotice> = object : ProtoAdapter<OfNotice>(
+        FieldEncoding.LENGTH_DELIMITED,
+        OfNotice::class,
+        "type.googleapis.com/cbb.api.v1.ScreenPress.OfNotice",
+        PROTO_3,
+        null,
+        "cbb/api/v1/screen.proto"
+      ) {
+        override fun encodedSize(`value`: OfNotice): Int {
+          var size = value.unknownFields.size
+          if (value.id != "") {
+            size += ProtoAdapter.STRING.encodedSizeWithTag(1, value.id)
+          }
+          if (value.card != null) {
+            size += ProcessAnswer.Card.ADAPTER.encodedSizeWithTag(2, value.card)
+          }
+          return size
+        }
+
+        override fun encode(writer: ProtoWriter, `value`: OfNotice) {
+          if (value.id != "") {
+            ProtoAdapter.STRING.encodeWithTag(writer, 1, value.id)
+          }
+          if (value.card != null) {
+            ProcessAnswer.Card.ADAPTER.encodeWithTag(writer, 2, value.card)
+          }
+          writer.writeBytes(value.unknownFields)
+        }
+
+        override fun encode(writer: ReverseProtoWriter, `value`: OfNotice) {
+          writer.writeBytes(value.unknownFields)
+          if (value.card != null) {
+            ProcessAnswer.Card.ADAPTER.encodeWithTag(writer, 2, value.card)
+          }
+          if (value.id != "") {
+            ProtoAdapter.STRING.encodeWithTag(writer, 1, value.id)
+          }
+        }
+
+        override fun decode(reader: ProtoReader): OfNotice {
+          var id: String = ""
+          var card: ProcessAnswer.Card? = null
+          val unknownFields = reader.forEachTag { tag ->
+            when (tag) {
+              1 -> id = ProtoAdapter.STRING.decode(reader)
+              2 -> card = decodeMessageOrMerge(ProcessAnswer.Card.ADAPTER, reader, card)
+              else -> reader.readUnknownField(tag)
+            }
+          }
+          return OfNotice(
+            id = id,
+            card = card,
+            unknownFields = unknownFields
+          )
+        }
+
+        override fun redact(`value`: OfNotice): OfNotice = value.copy(
+          card = value.card?.let(ProcessAnswer.Card.ADAPTER::redact),
           unknownFields = ByteString.EMPTY
         )
       }
