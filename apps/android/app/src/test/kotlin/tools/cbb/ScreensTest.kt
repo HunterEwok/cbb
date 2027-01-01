@@ -317,6 +317,24 @@ class ScreensTest {
         assertTrue(model.mayMute(mac) && !model.mayMute(nas) && model.shownMuted(phone) && !model.shownMuted(mac))
     }
 
+    /** This phone stays first while the devices are arranged, and no other goes before it. */
+    @Test
+    fun thisPhoneStaysFirst() {
+        model = AppModel(context)
+        val mac = LiveGroup.Device("mac", "MacBook", online = true, os = "macos")
+        model.showcase(listOf(me, nas, mac))
+        compose.setContent {
+            CompositionLocalProvider(LocalModel provides model, LocalArrange provides ArrangeState().apply { on = true }) {
+                ArrangedDevices(model, DeviceLayout.LIST, select = {}, openCollection = {})
+            }
+        }
+        compose.onNodeWithText("phone").assertExists()
+        compose.onNodeWithContentDescription(context.getString(R.string.arrange_menu, "phone")).assertDoesNotExist()
+        compose.onNodeWithContentDescription(context.getString(R.string.arrange_menu, "nas")).performClick()
+        compose.onNodeWithText(str(R.string.move_end)).assertExists()
+        compose.onNodeWithText(str(R.string.move_start)).assertDoesNotExist()
+    }
+
     /** A9: in Russian the Start screen is Russian. */
     @Test
     @Config(qualifiers = "ru")

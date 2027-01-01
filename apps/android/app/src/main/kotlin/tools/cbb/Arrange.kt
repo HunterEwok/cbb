@@ -173,9 +173,9 @@ private class Moves(val ref: Tiles.Ref, val level: List<Tiles.Ref>, val model: A
 }
 
 /**
- * The devices and collections in the user's order, this phone first until
- * it is moved, as tiles or a list; a device opens its details, a collection
- * its page.
+ * The devices and collections in the user's order, as tiles or a list; a
+ * device opens its details, a collection its page. This phone stays first: no
+ * arrangement holds it, and nothing moves before it.
  */
 @Composable
 internal fun ArrangedDevices(model: AppModel, layout: DeviceLayout, select: (String) -> Unit, openCollection: (String) -> Unit) {
@@ -184,10 +184,15 @@ internal fun ArrangedDevices(model: AppModel, layout: DeviceLayout, select: (Str
         Text(stringResource(R.string.no_computers), color = LocalPalette.current.textDim)
         return
     }
-    val level = items.map { it.ref }
+    val level = items.filterNot { it.isSelf }.map { it.ref }
+    val arranging = LocalArrange.current.on
     if (layout == DeviceLayout.LIST) {
         Column(verticalArrangement = Arrangement.spacedBy(Tokens.spacingSmall)) {
             for (item in items) {
+                if (item is AppModel.Arranged.Device && item.isSelf) {
+                    DeviceRow(item.device, Modifier.fillMaxWidth(), open = if (arranging) null else ({ select(item.device.id) }))
+                    continue
+                }
                 when (item) {
                     is AppModel.Arranged.Device -> Arrangeable(model, item.ref, level, item.device.name, Modifier.fillMaxWidth()) { m, open, menu ->
                         DeviceRow(item.device, m, open = if (open) ({ select(item.device.id) }) else null, menu = menu)
@@ -199,7 +204,12 @@ internal fun ArrangedDevices(model: AppModel, layout: DeviceLayout, select: (Str
         return
     }
     TileGrid(items.map { it.key }) { key, m ->
-        when (val item = items.first { it.key == key }) {
+        val item = items.first { it.key == key }
+        if (item is AppModel.Arranged.Device && item.isSelf) {
+            DeviceTile(item.device, m, open = if (arranging) null else ({ select(item.device.id) }))
+            return@TileGrid
+        }
+        when (item) {
             is AppModel.Arranged.Device -> Arrangeable(model, item.ref, level, item.device.name, m) { inner, open, menu ->
                 DeviceTile(item.device, inner, open = if (open) ({ select(item.device.id) }) else null, menu = menu)
             }

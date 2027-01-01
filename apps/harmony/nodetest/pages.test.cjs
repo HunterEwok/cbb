@@ -34,7 +34,7 @@ Object.assign(globalThis.cbbKits['@kit.BasicServicesKit'], {
 
 const arkui = require('./arkui.cjs');
 const { out } = require('./shim.cjs');
-const { start, over, MAC, OFFICE } = require('./whole.cjs');
+const { start, over, ME, MAC, OFFICE } = require('./whole.cjs');
 
 afterEach(async () => {
   await over();
@@ -89,6 +89,18 @@ describe('the order of the devices', () => {
     await choose(p, 'Move into Work');
     await p.until(() => engine.asked.length === 3);
     assert.deepStrictEqual([hex(engine.asked[2].into.device), engine.asked[2].into.collection], [OFFICE, 'c1']);
+  });
+
+  it('this phone stays first, and no device moves before it', async () => {
+    const { p, engine } = await arranged('member', [device(ME), device(MAC), device(OFFICE)]);
+    const tile = (id) => p.m.nodes().find((n) => n.id === `d.${id}`);
+    tile(ME).attrs.gesture[0].fn();
+    await p.m.settled();
+    assert.ok(!top(p), 'nothing to arrange');
+    tile(OFFICE).attrs.gesture[0].fn();
+    await choose(p, 'Move to start');
+    await p.until(() => engine.asked.length === 1);
+    assert.strictEqual(hex(engine.asked[0].move.before.device), MAC);
   });
 
   it('a new collection takes the device that asked for it, once it has a name', async () => {

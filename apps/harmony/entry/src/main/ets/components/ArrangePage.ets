@@ -39,7 +39,8 @@ export struct ArrangePage {
 
   // The tile, its level and where it is in it.
   makeChoices(): void {
-    const view = app.arranged(app.member.devices);
+    // This phone stays first: nothing moves before it.
+    const view = app.arranged(app.member.devices).filter((tile: Tile) => tile.device?.self !== true);
     let level: Tile[] = view;
     let index = -1;
     let inCollection = '';

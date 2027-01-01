@@ -179,7 +179,11 @@ export struct HomeView {
     }
   }
 
+  // This phone stays first, and no arrangement holds it.
   arrangeTile(tile: Tile): void {
+    if (tile.device?.self === true) {
+      return;
+    }
     if (tile.kind === 'collection') {
       places.collection(Places.ARRANGE, tile.id);
     } else {
@@ -211,7 +215,12 @@ export struct HomeView {
         sheets.push({ title: t('device_mute'), action: () => { muteMenu(this.getUIContext(), d.id); } });
       }
     }
-    sheets.push({ title: t('arrange_title'), action: () => { this.arrangeTile(item); } });
+    if (d?.self !== true) {
+      sheets.push({ title: t('arrange_title'), action: () => { this.arrangeTile(item); } });
+    }
+    if (sheets.length === 0) {
+      return;
+    }
     this.getUIContext().showActionSheet({ title: d === undefined ? item.name : nameOf(d), message: '', sheets: sheets });
   }
 

@@ -1122,9 +1122,13 @@ class AppModel(private val app: Context) {
         val key: String
         val ref: Arrangement.Ref
 
+        /** This phone, which stays first. */
+        val isSelf: Boolean get() = false
+
         data class Device(val device: LiveGroup.Device) : Arranged {
             override val key get() = "d:" + device.id
             override val ref get() = Arrangement.Ref.Device(device.id)
+            override val isSelf get() = device.isSelf
         }
 
         data class Collection(val collection: Arrangement.Item.Collection, val devices: List<LiveGroup.Device>) : Arranged {
