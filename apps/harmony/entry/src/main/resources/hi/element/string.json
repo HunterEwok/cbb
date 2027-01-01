@@ -667,6 +667,8 @@
     {"name": "turn_internet", "value": "इंटरनेट चालू करें"},
     {"name": "turn_internet_switch", "value": "इंटरनेट वाला स्विच चालू करें।"},
     {"name": "turn_sync_over", "value": "इंटरनेट से सिंक चालू करें?"},
+    {"name": "unlock", "value": "अनलॉक करें"},
+    {"name": "unlock_cbb", "value": "CBB अनलॉक करें"},
     {"name": "unticked_device_removed", "value": "बिना टिक वाला डिवाइस हटा दिया जाता है, और केवल नए डिवाइस के रूप में फिर जुड़ सकता है।"},
     {"name": "until_i_turn", "value": "जब तक मैं फिर से चालू न करूँ"},
     {"name": "until_tomorrow", "value": "कल तक"},

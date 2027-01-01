@@ -14,6 +14,7 @@ import { can } from '../core/ScreenLogic';
 import { PS } from '../core/Screens';
 import { t } from '../core/Text';
 import { clipboardText } from '../common/Clipboard';
+import { entry } from '../model/Entry';
 import { ErrorText } from './Common';
 import { Hint, LogicButton, Look, Problem, Waiting, waits, waitText, WideButton } from './ScreenParts';
 
@@ -92,11 +93,11 @@ export struct PasteForm {
     try {
       let uris: string[] = [];
       if (pictures) {
-        uris = (await new photoAccessHelper.PhotoViewPicker().select({
+        uris = (await entry.errand(() => new photoAccessHelper.PhotoViewPicker().select({
           MIMEType: photoAccessHelper.PhotoViewMIMETypes.IMAGE_TYPE, maxSelectNumber: MOST
-        })).photoUris;
+        }))).photoUris;
       } else {
-        uris = await new picker.DocumentViewPicker(context).select({ maxSelectNumber: MOST });
+        uris = await entry.errand(() => new picker.DocumentViewPicker(context).select({ maxSelectNumber: MOST }));
       }
       if (uris.length > 0) {
         this.files(uris, this.enter);

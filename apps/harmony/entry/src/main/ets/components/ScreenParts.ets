@@ -10,6 +10,7 @@ import { cbb } from '../api/cbb';
 import { can } from '../core/ScreenLogic';
 import { t } from '../core/Text';
 import { scanQr } from '../common/Scan';
+import { entry } from '../model/Entry';
 import { EMPHASIZED_BUTTON, ErrorText, NORMAL_BUTTON } from './Common';
 
 // The press of a button, with what the person gave.
@@ -313,7 +314,7 @@ export struct CodeScan {
 
   async scan(): Promise<void> {
     this.problem = '';
-    const read = await scanQr(this.getUIContext().getHostContext() as common.Context);
+    const read = await entry.errand(() => scanQr(this.getUIContext().getHostContext() as common.Context));
     if (read.failure !== undefined) {
       this.problem = `${read.failure.message}\n\n${read.failure.details}`;
     }

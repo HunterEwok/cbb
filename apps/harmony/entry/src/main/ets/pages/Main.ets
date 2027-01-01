@@ -9,9 +9,11 @@ import { common } from '@kit.AbilityKit';
 import { cbb } from '../api/cbb';
 import { nameOf } from '../common/Devices';
 import { unhex } from '../core/Engine';
+import { Errors } from '../core/Errors';
 import { GC, PS } from '../core/Screens';
 import { t } from '../core/Text';
 import { app } from '../model/AppModel';
+import { entry } from '../model/Entry';
 import { Device } from '../model/Member';
 import { At, Places, places } from '../model/Places';
 import { ArrangePage } from '../components/ArrangePage';
@@ -22,6 +24,7 @@ import { coverBack, Covers } from '../components/Covers';
 import { DeviceDetail } from '../components/DeviceDetail';
 import { HomeView } from '../components/HomeView';
 import { KeyboardPage } from '../components/KeyboardPage';
+import { LockView } from '../components/LockView';
 import { NamePage } from '../components/NamePage';
 import { PasteForm } from '../components/PasteForm';
 import { OverPage, Waiting, waitText } from '../components/ScreenParts';
@@ -171,9 +174,10 @@ struct Main {
     app.member.context = this.getUIContext().getHostContext() as common.UIAbilityContext;
   }
 
-  // The system's way back: what lies over the app first, then the pages.
+  // The system's way back: what lies over the app first, then the pages. From
+  // the lock it leaves the app.
   onBackPress(): boolean {
-    return coverBack();
+    return !entry.locked && coverBack();
   }
 
   @Builder
@@ -216,6 +220,11 @@ struct Main {
     .onBackPressed(() => coverBack())
   }
 
+  @Builder
+  lock() {
+    LockView()
+  }
+
   build() {
     Stack() {
       Navigation(places.stack) {
@@ -230,9 +239,23 @@ struct Main {
       .hideToolBar(true)
       .navDestination(this.page)
       Covers()
+      // Until the lock is there, which lies over the sheets and dialogs too.
+      if (entry.locked) {
+        Column()
+          .width('100%')
+          .height('100%')
+          .backgroundColor($r('app.color.background'))
+      }
     }
     .width('100%')
     .height('100%')
     .backgroundColor($r('app.color.background'))
+    .bindContentCover(entry.locked, this.lock(), {
+      modalTransition: ModalTransition.NONE, onWillDismiss: () => {
+        (this.getUIContext().getHostContext() as common.UIAbilityContext).moveAbilityToBackground().catch((e: Error) => {
+          Errors.log(`app: does not go back: ${e.message}`);
+        });
+      }
+    })
   }
 }

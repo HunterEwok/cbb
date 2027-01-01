@@ -667,6 +667,8 @@
     {"name": "turn_internet", "value": "تشغيل «الإنترنت»"},
     {"name": "turn_internet_switch", "value": "شغّل مفتاح «الإنترنت»."},
     {"name": "turn_sync_over", "value": "تشغيل المزامنة عبر الإنترنت؟"},
+    {"name": "unlock", "value": "فتح القفل"},
+    {"name": "unlock_cbb", "value": "فتح قفل CBB"},
     {"name": "unticked_device_removed", "value": "يُزال الجهاز غير المحدد، ولا ينضم مجددًا إلا كجهاز جديد."},
     {"name": "until_i_turn", "value": "حتى أعيد تشغيله"},
     {"name": "until_tomorrow", "value": "حتى الغد"},

@@ -205,6 +205,30 @@ describe('the person\'s confirmation', () => {
     assert.deepStrictEqual(a.asked, ['reason_remove']);
   });
 
+  it('the entry into the app counts, also for the keys of the group owner, and once', async () => {
+    const c = consent('root');
+    const opens = () => c.press(DC.remove, async () => { await c.it.owner(); });
+    await c.it.enter();
+    await c.press(DC.mute);
+    await opens();
+    assert.deepStrictEqual(c.asked, ['unlock_cbb']);
+    // The system did not take it, or it is used up: the key asks itself.
+    await opens();
+    assert.deepStrictEqual(c.asked, ['unlock_cbb', 'reason_remove']);
+    await c.it.enter();
+    c.now = 25000;
+    await opens();
+    assert.deepStrictEqual(c.asked.slice(2), ['unlock_cbb', 'reason_remove'], 'too old for the system');
+    // The keys of a group that is made here need a question of their own, and
+    // so does whoever comes next.
+    await c.it.enter();
+    await c.press(CR.create, async () => { await c.it.owner(); });
+    await c.it.enter();
+    c.it.forget();
+    await opens();
+    assert.deepStrictEqual(c.asked.slice(4), ['unlock_cbb', 'start_new_group', 'unlock_cbb', 'reason_remove']);
+  });
+
   it('one question is on the screen at a time', async () => {
     const answers = [];
     const c = consent('root', { says: () => new Promise((r) => answers.push(r)) });

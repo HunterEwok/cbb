@@ -667,6 +667,8 @@
     {"name": "turn_internet", "value": "להפעיל ״אינטרנט״"},
     {"name": "turn_internet_switch", "value": "הפעילו את המתג ״אינטרנט״."},
     {"name": "turn_sync_over", "value": "להפעיל סנכרון דרך האינטרנט?"},
+    {"name": "unlock", "value": "ביטול נעילה"},
+    {"name": "unlock_cbb", "value": "ביטול נעילת CBB"},
     {"name": "unticked_device_removed", "value": "מכשיר שלא מסומן מוסר, ומצטרף שוב רק כמכשיר חדש."},
     {"name": "until_i_turn", "value": "עד שאפעיל מחדש"},
     {"name": "until_tomorrow", "value": "עד מחר"},

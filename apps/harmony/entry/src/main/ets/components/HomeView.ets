@@ -23,6 +23,7 @@ import { Errors } from '../core/Errors';
 import { can } from '../core/ScreenLogic';
 import { AD, HM, IN } from '../core/Screens';
 import { t } from '../core/Text';
+import { entry } from '../model/Entry';
 import { app, Tile } from '../model/AppModel';
 import { Joins } from '../model/Flows';
 import { Device, Member } from '../model/Member';
@@ -247,7 +248,7 @@ export struct HomeView {
   // the settings, Ctrl+N adds a device, the arrows choose one, Esc closes
   // its details.
   handleKey(e: KeyEvent): boolean {
-    if (!this.wide || e.type !== KeyType.Down) {
+    if (!this.wide || entry.locked || e.type !== KeyType.Down) {
       return false;
     }
     const ctrl = e.getModifierKeyState !== undefined && e.getModifierKeyState(['Ctrl']);

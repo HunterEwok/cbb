@@ -667,6 +667,8 @@
     {"name": "turn_internet", "value": "Включить «Интернет»"},
     {"name": "turn_internet_switch", "value": "Включите переключатель «Интернет»."},
     {"name": "turn_sync_over", "value": "Включить синхронизацию через интернет?"},
+    {"name": "unlock", "value": "Разблокировать"},
+    {"name": "unlock_cbb", "value": "Разблокировать CBB"},
     {"name": "unticked_device_removed", "value": "Устройство без галочки удаляется и вернётся только как новое."},
     {"name": "until_i_turn", "value": "Пока не включу снова"},
     {"name": "until_tomorrow", "value": "До завтра"},

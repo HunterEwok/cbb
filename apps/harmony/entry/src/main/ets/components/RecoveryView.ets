@@ -20,6 +20,7 @@ import { can } from '../core/ScreenLogic';
 import { MV } from '../core/Screens';
 import { t } from '../core/Text';
 import { canReachCard } from '../common/YubiKey';
+import { entry } from '../model/Entry';
 import { ErrorText } from './Common';
 import { QrView } from './QrView';
 import { Asked, Hint, Look, OverPage, Problem, Question, Waiting, Waits, WideButton } from './ScreenParts';
@@ -99,7 +100,7 @@ export struct RecoveryView {
     this.failed = '';
     try {
       await this.sheetPicture();
-      await print.print([fileUri.getUriFromPath(this.picture)], this.context());
+      await entry.errand(() => print.print([fileUri.getUriFromPath(this.picture)], this.context()));
       this.saved = true;
     } catch (e) {
       this.failed = Errors.shown(Errors.unexpected(t('recovery_print_failed'), e as Object));
@@ -110,7 +111,9 @@ export struct RecoveryView {
     this.failed = '';
     try {
       const png = await this.sheetPicture();
-      const uris = await new picker.DocumentViewPicker(this.context()).save({ newFileNames: [`${t('recovery_page_title')}.png`] });
+      const uris = await entry.errand(() => new picker.DocumentViewPicker(this.context()).save({
+        newFileNames: [`${t('recovery_page_title')}.png`]
+      }));
       if (uris.length === 0) {
         return;
       }

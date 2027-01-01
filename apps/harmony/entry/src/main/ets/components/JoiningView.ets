@@ -13,6 +13,7 @@ import { AD, IN, JI, JN } from '../core/Screens';
 import { t } from '../core/Text';
 import { saidKind } from '../common/Devices';
 import { readInvitation, shareInvitation } from '../common/Invitation';
+import { entry } from '../model/Entry';
 import { ErrorText } from './Common';
 import { QrView } from './QrView';
 import { CodeScan, Hint, LogicButton, Look, Press, Problem, Waiting, waits, waitText, WideButton } from './ScreenParts';
@@ -225,7 +226,8 @@ export struct JoiningView {
   async openFile(): Promise<void> {
     this.unread = '';
     try {
-      const uris = await new picker.DocumentViewPicker(this.getUIContext().getHostContext() as common.Context).select({ maxSelectNumber: 1 });
+      const context = this.getUIContext().getHostContext() as common.Context;
+      const uris = await entry.errand(() => new picker.DocumentViewPicker(context).select({ maxSelectNumber: 1 }));
       if (uris.length > 0) {
         this.give(readInvitation(uris[0]));
       }
@@ -237,7 +239,8 @@ export struct JoiningView {
   async share(): Promise<void> {
     this.unread = '';
     try {
-      await shareInvitation(this.getUIContext().getHostContext() as common.UIAbilityContext, this.at().code?.invite ?? '');
+      const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
+      await entry.errand(() => shareInvitation(context, this.at().code?.invite ?? ''));
     } catch (e) {
       this.unread = Errors.shown(Errors.unexpected(t('error_generic'), e as Object));
     }

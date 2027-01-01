@@ -213,6 +213,8 @@ const connection = {
 // The question for the person's face, finger or PIN: whether the phone has a
 // PIN and a sensor, what the person answers, and the lines they were asked.
 const person = { pin: true, sensor: true, answers: true, asked: [] };
+// The phone's clock since its start, which tests put on.
+const uptime = { now: 0 };
 const UserAuthResultCode = { SUCCESS: 12500000, FAIL: 12500001, CANCELED: 12500003, TIMEOUT: 12500004, LOCKED: 12500009,
   NOT_ENROLLED: 12500010, CANCELED_FROM_WIDGET: 12500011 };
 const userAuth = {
@@ -237,7 +239,7 @@ const userAuth = {
 
 globalThis.cbbKits = {
   ...(globalThis.cbbKits || {}),
-  '@kit.BasicServicesKit': { pasteboard, deviceInfo: { osFullName: 'HarmonyOS 6.0', marketName: 'Mate', productModel: 'ALN-AL00', sdkApiVersion: 20, abiList: 'arm64-v8a' } },
+  '@kit.BasicServicesKit': { systemDateTime: { TimeType: { STARTUP: 0 }, getUptime: () => uptime.now }, pasteboard, deviceInfo: { osFullName: 'HarmonyOS 6.0', marketName: 'Mate', productModel: 'ALN-AL00', sdkApiVersion: 20, abiList: 'arm64-v8a' } },
   '@kit.ImageKit': { image },
   '@kit.CoreFileKit': { fileIo, fileUri, picker },
   '@kit.MediaLibraryKit': { photoAccessHelper },
@@ -265,6 +267,7 @@ function reset() {
   net.heard = {};
   net.fails = null;
   Object.assign(picks, { files: [], photos: [], saves: [], asked: [] });
+  uptime.now = 0;
   Object.assign(person, { pin: true, sensor: true, answers: true, asked: [] });
 }
 
@@ -277,4 +280,4 @@ async function until(cond) {
   }
 }
 
-module.exports = { later, pasteData, board, pasteboard, images, fileIo, web, net, notes, person, picks, prefs, reset, until };
+module.exports = { later, pasteData, board, pasteboard, images, fileIo, web, net, notes, person, picks, prefs, reset, until, uptime };

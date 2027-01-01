@@ -15,6 +15,7 @@ import { AD, CR, FL, IN, LV, MV, SF, SV } from '../core/Screens';
 import { can } from '../core/ScreenLogic';
 import { t } from '../core/Text';
 import { app } from '../model/AppModel';
+import { entry } from '../model/Entry';
 import { OpenedFiles } from '../model/FileDesk';
 import { Joins, Leaves } from '../model/Flows';
 import { BugCard } from './BugCard';
@@ -366,7 +367,7 @@ export struct Covers {
         action.dismiss();
       }
     })
-    .bindContentCover(app.bugs.asking, this.bug(), {
+    .bindContentCover(app.bugs.asking && !entry.locked, this.bug(), {
       modalTransition: ModalTransition.NONE, onWillDismiss: () => {
       }
     })

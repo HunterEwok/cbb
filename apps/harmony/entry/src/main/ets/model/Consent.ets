@@ -14,6 +14,9 @@ import { t } from '../core/Text';
 
 // For how long one confirmation counts.
 export const KEEP_MS: number = 30000;
+// For how long the system takes the token of the entry for the keys of the
+// group owner: a little less, as cpp/keys.cpp does with the token of a key.
+const TOKEN_MS: number = 25000;
 
 // What a button asks for.
 class Confirms {
@@ -90,6 +93,9 @@ export class Consent {
   private readonly asks: Asks;
   // Until when the last confirmation counts.
   private until: number = 0;
+  // The token of the entry into the app, and until when it opens a key.
+  private token: Uint8Array | undefined = undefined;
+  private tokenUntil: number = 0;
   // The reasons of the actions that the person asked for, which run now.
   private permits: string[] = [];
   // One question is on the screen at a time.
@@ -102,6 +108,17 @@ export class Consent {
   // The app left the screen: whoever opens it next confirms anew.
   forget(): void {
     this.until = 0;
+    this.token = undefined;
+  }
+
+  // The person enters the app, which counts as their confirmation for a while.
+  // Throws when they did not confirm.
+  async enter(): Promise<void> {
+    const token = await this.question('unlock_cbb');
+    const now = this.asks.now();
+    this.until = now + KEEP_MS;
+    this.token = token;
+    this.tokenUntil = now + TOKEN_MS;
   }
 
   // The system's dialog, after the one that is there now.
@@ -156,6 +173,12 @@ export class Consent {
   async owner(): Promise<Uint8Array> {
     if (this.permits.length === 0) {
       throw new Unconfirmed(false, 'nobody asked for an action that the key signs');
+    }
+    // Once: when the system does not take it, the key asks for another.
+    const token = this.token;
+    this.token = undefined;
+    if (token !== undefined && this.asks.now() < this.tokenUntil) {
+      return token;
     }
     return this.question(this.permits[this.permits.length - 1]);
   }

@@ -667,6 +667,8 @@
     {"name": "turn_internet", "value": "Washa Intaneti"},
     {"name": "turn_internet_switch", "value": "Washa swichi ya Intaneti."},
     {"name": "turn_sync_over", "value": "Uwashe kusawazisha kupitia intaneti?"},
+    {"name": "unlock", "value": "Fungua"},
+    {"name": "unlock_cbb", "value": "Fungua CBB"},
     {"name": "unticked_device_removed", "value": "Kifaa kisichowekewa alama kinaondolewa, na kinajiunga tena kama kifaa kipya tu."},
     {"name": "until_i_turn", "value": "Hadi nitakapowasha tena"},
     {"name": "until_tomorrow", "value": "Hadi kesho"},

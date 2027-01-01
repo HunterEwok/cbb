@@ -670,6 +670,8 @@
     {"name": "turn_internet", "value": "Turn on Internet"},
     {"name": "turn_internet_switch", "value": "Turn on the Internet switch."},
     {"name": "turn_sync_over", "value": "Turn sync over the internet on?"},
+    {"name": "unlock", "value": "Unlock"},
+    {"name": "unlock_cbb", "value": "Unlock CBB"},
     {"name": "unticked_device_removed", "value": "An unticked device is removed, and joins again only as a new device."},
     {"name": "until_i_turn", "value": "Until I turn it back on"},
     {"name": "until_tomorrow", "value": "Until tomorrow"},

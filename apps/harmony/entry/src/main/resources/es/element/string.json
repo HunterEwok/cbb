@@ -667,6 +667,8 @@
     {"name": "turn_internet", "value": "Activar Internet"},
     {"name": "turn_internet_switch", "value": "Activa el interruptor Internet."},
     {"name": "turn_sync_over", "value": "¿Activar la sincronización por internet?"},
+    {"name": "unlock", "value": "Desbloquear"},
+    {"name": "unlock_cbb", "value": "Desbloquear CBB"},
     {"name": "unticked_device_removed", "value": "Un dispositivo sin marcar se quita y solo vuelve a unirse como dispositivo nuevo."},
     {"name": "until_i_turn", "value": "Hasta que lo vuelva a activar"},
     {"name": "until_tomorrow", "value": "Hasta mañana"},

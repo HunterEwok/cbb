@@ -249,6 +249,8 @@ export class Member {
   // Whether the app is on the screen: only then does the phone write the
   // group's copies.
   private foreground: boolean = false;
+  // The opening of the app waits for the person to enter it.
+  private opens: boolean = false;
   // The engine did not open the last time: it tries again when the app comes
   // to the screen, with the name it was given then.
   private openFailed: boolean = false;
@@ -608,9 +610,11 @@ export class Member {
   // the pasteboard is as the app last saw it. HarmonyOS lets the app read
   // the pasteboard only on the paste button's tap, so one changed since
   // stays as it is, for the button to send.
-  setForeground(on: boolean): void {
+  // locked: nobody entered the app yet, and the clipboard waits for entered().
+  setForeground(on: boolean, locked: boolean = false): void {
     const opening = on && !this.foreground;
     this.foreground = on;
+    this.opens = false;
     if (opening && this.openFailed) {
       // The key store may answer now, when it did not at the start.
       this.open(this.dir, this.name);
@@ -619,6 +623,22 @@ export class Member {
     this.tellScreen();
     if (opening && this.running) {
       this.tellAbilities();
+      if (locked) {
+        this.opens = true;
+      } else {
+        this.opened();
+      }
+    }
+  }
+
+  // The person entered the app, which the engine takes as their confirmation
+  // until the time until.
+  entered(until: number): void {
+    if (this.engine !== null && this.running) {
+      this.req({ hostEntered: { untilMs: until } }, 'engine: entered');
+    }
+    if (this.opens) {
+      this.opens = false;
       this.opened();
     }
   }

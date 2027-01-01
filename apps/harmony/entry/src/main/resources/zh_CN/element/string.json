@@ -667,6 +667,8 @@
     {"name": "turn_internet", "value": "开启“互联网”"},
     {"name": "turn_internet_switch", "value": "打开“互联网”开关。"},
     {"name": "turn_sync_over", "value": "开启通过互联网同步？"},
+    {"name": "unlock", "value": "解锁"},
+    {"name": "unlock_cbb", "value": "解锁 CBB"},
     {"name": "unticked_device_removed", "value": "未勾选的设备会被移除，只能作为新设备重新加入。"},
     {"name": "until_i_turn", "value": "直到我重新开启"},
     {"name": "until_tomorrow", "value": "直到明天"},

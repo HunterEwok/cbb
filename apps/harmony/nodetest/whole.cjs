@@ -75,8 +75,9 @@ async function start(scenario, before) {
   await before?.(phone);
   app.init(context, prefs);
   app.events.opens(context);
-  await app.shown();
-  app.member.setForeground(true);
+  await app.front();
+  // The entry (ST8), which the person confirmed unless the test says no.
+  if (!from('model/Entry').entry.locked) kits.person.asked.length = 0;
   const m = arkui.mount('Main');
   phone.m = m;
   // A step of the running process that waits for nobody.

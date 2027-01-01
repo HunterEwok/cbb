@@ -110,16 +110,14 @@ export default class EntryAbility extends UIAbility {
         Errors.log(`app: the continuous task did not stop: ${e.message}`);
       });
     }
-    app.shown();
-    app.member.setForeground(true);
+    app.front();
   }
 
   // HarmonyOS suspends an app soon after it leaves the screen: the member
   // goes on as a continuous task while it runs, and otherwise asks for the
   // short delay the system grants and stops when it ends.
   onBackground(): void {
-    app.consent.forget();
-    app.member.setForeground(false);
+    app.hidden();
     if (app.membership !== undefined && app.member.running) {
       this.keepRunning().then((kept: boolean) => {
         if (!kept) {

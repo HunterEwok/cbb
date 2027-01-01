@@ -372,6 +372,7 @@ model around it (its start, the group's settings, notifications, bug reports, th
 texts and presses buttons. On it `nodetest/examples.test.cjs` draws every step of `screens/examples`
 ([The shared screens](docs/screens.md)), and on the whole app of `nodetest/whole.cjs`
 `nodetest/walk.test.cjs` goes through the screens as a person does, and `nodetest/files.test.cjs` through the files;
+`nodetest/entry.test.cjs` tests the lock of the app,
 `nodetest/keyboard.test.cjs` the phone as a Bluetooth keyboard, `nodetest/yubikey.test.cjs` its
 YubiKey, `nodetest/phone-watch.test.cjs` the phone's side of its watch,
 `nodetest/pieces.test.cjs` the smaller pieces (devices, widgets, keys, sharing, errors in debug

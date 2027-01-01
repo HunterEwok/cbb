@@ -15,6 +15,7 @@ import { Errors } from '../core/Errors';
 import { DC } from '../core/Screens';
 import { t } from '../core/Text';
 import { app } from '../model/AppModel';
+import { entry } from '../model/Entry';
 import { Device, Member } from '../model/Member';
 import { Places, places } from '../model/Places';
 import { NoteLine, PageTitle } from './Common';
@@ -40,7 +41,7 @@ async function picked(context: common.Context, what: string): Promise<string[]> 
 export function chooseFiles(ui: UIContext, device: string): void {
   const send = async (what: string): Promise<void> => {
     try {
-      const uris = await picked(ui.getHostContext() as common.Context, what);
+      const uris = await entry.errand(() => picked(ui.getHostContext() as common.Context, what));
       if (uris.length > 0) {
         await app.sendFiles(device, uris);
       }

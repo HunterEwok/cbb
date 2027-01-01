@@ -419,6 +419,51 @@ describe('a cbb:// link that the system opens', () => {
   });
 });
 
+describe('the entry into the app (ST8)', () => {
+  it('shows no screen before the person confirmed, and a link waits for it', async () => {
+    const p = await start('member', ({ app }) => {
+      kits.person.answers = false;
+      app.linked('cbb://joiner?x');
+    });
+    await p.until(() => kits.person.asked.length === 1);
+    assert.ok(p.can('unlock') && p.app.message === '');
+    assert.ok(!p.names().includes('hostEntered'));
+    // The way back leaves the app.
+    assert.strictEqual(await p.back(), false);
+    // After a no the app asks only when the person presses Unlock.
+    await p.m.settled();
+    assert.strictEqual(kits.person.asked.length, 1);
+    kits.person.answers = true;
+    await p.press('unlock');
+    await p.until(() => !p.has('unlock'));
+    assert.deepStrictEqual(kits.person.asked, ['Unlock CBB', 'Unlock CBB']);
+    await p.until(() => p.names().includes('hostEntered'), 'the engine hears that the person is here');
+    const until = Number(p.asked.find(([op]) => op === 'hostEntered')[1].untilMs);
+    assert.ok(until > Date.now() && until <= Date.now() + 30000, `until ${until}`);
+    await p.until(() => p.app.message === p.from('core/Text').t('join_on_main'), 'the link');
+  });
+
+  it('comes back with the app, over what was open', async () => {
+    const p = await start('root');
+    await p.menu('add', 'Add a device');
+    await p.until(() => p.has('joining.close'));
+    p.app.hidden();
+    kits.person.answers = false;
+    p.app.front();
+    await p.until(() => p.can('unlock'));
+    kits.person.answers = true;
+    await p.press('unlock');
+    await p.until(() => !p.has('unlock'));
+    assert.ok(p.has('joining.close'), 'as it was');
+  });
+
+  it('a phone with nothing to ask with opens at once', async () => {
+    const p = await start('member', () => { kits.person.pin = false; });
+    assert.ok(home(p) && !p.has('unlock'));
+    assert.deepStrictEqual(kits.person.asked, []);
+  });
+});
+
 describe('a big screen', () => {
   const wide = async (p, width) => p.m.does('home', 'onAreaChange', {}, { width });
   const key = async (p, name, ctrl = false) => {

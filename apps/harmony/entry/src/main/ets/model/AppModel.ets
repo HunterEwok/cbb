@@ -16,14 +16,15 @@ import { saveToDownloads, saveToGallery, shareFiles } from '../common/Files';
 import { Result } from '../core/Core';
 import { failureOf, hex, unhex } from '../core/Engine';
 import { Errors, Failure } from '../core/Errors';
-import { forget, setOwnerConsent } from '../core/Keys';
+import { forget, hasScreenLock, setOwnerConsent } from '../core/Keys';
 import { Membership } from '../core/Membership';
 import { osVersion, phoneName } from '../core/Phone';
 import { Refusal, ScreenLogic } from '../core/ScreenLogic';
 import { FL, HM, NT, PS } from '../core/Screens';
 import { t } from '../core/Text';
 import { Bugs } from './Bugs';
-import { asksHere, Consent } from './Consent';
+import { asksHere, Consent, KEEP_MS } from './Consent';
+import { entry, uptime } from './Entry';
 import { Events } from './Events';
 import { FileDesk, OpenedFiles } from './FileDesk';
 import { Flows } from './Flows';
@@ -99,8 +100,8 @@ export class AppModel {
   // came, which already shows what its action changed: once it stands
   // otherwise, the message goes off the screen.
   private messageIn: string = '';
-  // The link that opened the app, until the engine runs the group of this
-  // phone: what it opens depends on that.
+  // The link that opened the app, until the person entered and the engine runs
+  // the group of this phone: what it opens depends on that.
   private link: string = '';
 
   init(context: common.Context, prefs: preferences.Preferences): void {
@@ -129,6 +130,7 @@ export class AppModel {
     }
     this.flows.home = this.membership !== undefined;
     setOwnerConsent(() => this.consent.owner());
+    entry.init({ asks: hasScreenLock, ask: () => this.consent.enter(), entered: () => this.entered(), now: uptime });
     const files = new FileDesk(this.screens, new Outbox(Outbox.of(dir), context.applicationInfo.name), `${context.cacheDir}/opened`);
     files.failed = (why: Failure) => this.fail(why);
     files.waits = (ids: string[]) => {
@@ -259,6 +261,27 @@ export class AppModel {
     await this.member.stop();
   }
 
+  // The app comes to the front, behind the lock until the person enters.
+  async front(): Promise<void> {
+    entry.comes();
+    const shown = this.shown();
+    this.member.setForeground(true, entry.locked);
+    entry.asksFirst();
+    await shown;
+  }
+
+  // The app is no longer in front.
+  hidden(): void {
+    entry.left();
+    this.consent.forget();
+    this.member.setForeground(false);
+  }
+
+  private entered(): void {
+    this.member.entered(Date.now() + KEEP_MS);
+    this.follow();
+  }
+
   // The app came to the screen: what the files' screen shows is fresh, and the
   // group too.
   async shown(): Promise<void> {
@@ -275,7 +298,7 @@ export class AppModel {
   }
 
   private follow(): void {
-    if (this.link.length === 0 || !this.member.isOpen() || this.member.running !== (this.membership !== undefined)) {
+    if (this.link.length === 0 || entry.locked || !this.member.isOpen() || this.member.running !== (this.membership !== undefined)) {
       return;
     }
     const link = this.link;
@@ -484,11 +507,11 @@ export class AppModel {
       const files = open.files();
       let done = true;
       if (button === FL.photos) {
-        done = await saveToGallery(context, files);
+        done = await entry.errand(() => saveToGallery(context, files));
       } else if (button === FL.saved) {
-        done = await saveToDownloads(context, files);
+        done = await entry.errand(() => saveToDownloads(context, files));
       } else if (button === FL.share) {
-        await shareFiles(context, files);
+        await entry.errand(() => shareFiles(context, files));
       }
       if (done) {
         await this.files.done(button);
@@ -510,7 +533,7 @@ export class AppModel {
         const part: cbb.api.v1.IMediaPart = { path: name, file: `${folder}/${name}` };
         return part;
       });
-      if (files.length > 0 && await saveToDownloads(context, files)) {
+      if (files.length > 0 && await entry.errand(() => saveToDownloads(context, files))) {
         Errors.log(`files: saved ${files.length} of the group's copy`);
       }
     } catch (e) {
