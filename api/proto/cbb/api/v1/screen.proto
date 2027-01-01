@@ -1,0 +1,165 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+// The shared logic of the apps' screens (docs/screens.md): what goes into
+// it and what comes out. It stands between an app and its engine: the app
+// hands it each press and each word of the engine, sends the engine the
+// requests that come out, and draws the screens. Screens and buttons have the
+// names of the rows in docs/scenario.md.
+syntax = "proto3";
+
+package cbb.api.v1;
+
+import "cbb/api/v1/common.proto";
+import "cbb/api/v1/envelope.proto";
+import "cbb/api/v1/process.proto";
+
+message ScreenInput {
+  oneof input {
+    ScreenOpen open = 1;
+    ScreenPress press = 2;
+    ScreenClose close = 3;
+    // The engine's answer to a request of ScreenOutput, by its id.
+    Response answer = 4;
+    // An event of the engine.
+    Event event = 5;
+    // The engine is out of reach, as when the service stops. The requests
+    // under way get no answer.
+    EngineGone engine_gone = 6;
+    // It is there again.
+    EngineBack engine_back = 7;
+  }
+
+  message EngineGone {}
+  message EngineBack {}
+}
+
+// The person opens a screen. One that is open begins anew.
+message ScreenOpen {
+  // As docs/scenario.md names it: "MV".
+  string screen = 1;
+}
+
+message ScreenPress {
+  string screen = 1;
+  // The screen that the person saw (Screen.version). A yes to a list that
+  // has changed since is no yes to the new one.
+  uint64 version = 2;
+  // The button, as Button.name.
+  string button = 3;
+  // What the person gave with it.
+  oneof with {
+    ProcessAnswer.Sheet sheet = 4;
+    ProcessAnswer.Card card = 5;
+    DeviceChoice device = 6;
+  }
+
+  message DeviceChoice {
+    bytes device = 1;
+    // The device stays in the group.
+    bool stays = 2;
+  }
+}
+
+// The person left the screen.
+message ScreenClose {
+  string screen = 1;
+}
+
+message ScreenOutput {
+  // For the engine, in this order. Each answer comes back as an input.
+  repeated Request requests = 1;
+  // The screens that changed, each whole.
+  repeated Screen screens = 2;
+  // A defect of the logic itself, for the log and the bug report. The
+  // screens begin anew with nothing open.
+  Error bug = 3;
+}
+
+message Screen {
+  string name = 1;
+  // Grows with each change.
+  uint64 version = 2;
+  // What the person can press here. A button that is not listed is not shown.
+  repeated Button buttons = 3;
+  // Why the last step did not work.
+  Error problem = 4;
+  // What the screen waits for; absent when it waits for the person.
+  Wait wait = 5;
+  oneof content {
+    MoveScreen move = 10;
+  }
+
+  message Button {
+    string name = 1;
+    bool can = 2;
+    // The app has the person confirm it with their face, finger or code
+    // before it hands the press on, and keeps what that opened until the
+    // requests of the press are answered.
+    bool confirm = 3;
+  }
+
+  message Wait {
+    What what = 1;
+
+    enum What {
+      WHAT_UNSPECIFIED = 0;
+      // The engine answers in a moment.
+      MOMENT = 1;
+      // The engine looks for a copy of the group.
+      COPY = 2;
+      // The person touches the YubiKey.
+      CARD = 3;
+      // This device becomes the main device.
+      MOVE = 4;
+      // The engine is out of reach.
+      ENGINE = 5;
+    }
+  }
+}
+
+// MV: the group moves to this device, or comes back on it.
+message MoveScreen {
+  Step step = 1;
+  // This device was in no group when the screen opened (MV9).
+  bool restores = 2;
+  // On DEVICES: the devices of the copy.
+  repeated Row devices = 3;
+  // When the main device made the copy, in Unix milliseconds; 0 when nobody
+  // knows.
+  uint64 made_ms = 4;
+  // The name of the device that had it.
+  string from = 5;
+  // A device that was removed since may be in the list again.
+  bool older = 6;
+  // No other device answered, so nobody knows whether the group changed since.
+  bool alone = 7;
+  // The person gave the key of an earlier move too (MV10).
+  bool again = 8;
+  // The new recovery key is kept or left already, so the move is next.
+  bool kept = 9;
+  // On NEW_KEY: the new recovery key. It comes once for each time that the
+  // step begins; while the screen waits it is absent.
+  ProcessState.ShowRecovery key = 10 [(cbb.api.v1.secret) = true];
+
+  enum Step {
+    STEP_UNSPECIFIED = 0;
+    // The screen has nothing of the engine yet.
+    BEGIN = 1;
+    // The device has no hardware for the keys: may they lie in a file?
+    KEYS_IN_FILE = 2;
+    KEY = 3;
+    DEVICES = 4;
+    NEW_KEY = 5;
+    DONE = 6;
+  }
+
+  message Row {
+    DeviceRef device = 1;
+    bool stays = 2;
+    // This device, which stays.
+    bool me = 3;
+    // The main device until now.
+    bool main = 4;
+  }
+}

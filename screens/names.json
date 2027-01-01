@@ -1,0 +1,27 @@
+{
+  "comment": "The names of the screens and of what stands on them, by the rows of docs/scenario.md. go run ./tools/screens writes the constants of every language from it.",
+  "screens": [
+    {
+      "name": "MV",
+      "what": "Move the group to this device",
+      "buttons": [
+        {"name": "MV0.retry", "const": "retry", "what": "Try again when nothing began"},
+        {"name": "MV0.file", "const": "keysInFile", "what": "The keys of the group may lie in a file"},
+        {"name": "MV1.sheet", "const": "keySheet", "what": "The recovery key, scanned or typed"},
+        {"name": "MV1.card", "const": "keyCard", "what": "The recovery key on a YubiKey"},
+        {"name": "MV4", "const": "device", "what": "A device stays or is removed"},
+        {"name": "MV5", "const": "devicesNext", "what": "On with these devices"},
+        {"name": "MV6.saved", "const": "newKeySaved", "what": "The new key is on a sheet"},
+        {"name": "MV6.card", "const": "newKeyCard", "what": "The new key goes to a YubiKey"},
+        {"name": "MV6.skip", "const": "newKeySkip", "what": "On without the new key"},
+        {"name": "MV6.again", "const": "moveAgain", "what": "The move after the devices were shown again"},
+        {"name": "MV7", "const": "cancel", "what": "Leave, with nothing changed"},
+        {"name": "MV10.sheet", "const": "earlierSheet", "what": "The key that an earlier move made, scanned or typed"},
+        {"name": "MV10.card", "const": "earlierCard", "what": "The key that an earlier move made, on a YubiKey"}
+      ],
+      "elsewhere": {
+        "MV8": "The engine hands every screen the whole state anew; the screen of a move has no part in it."
+      }
+    }
+  ]
+}

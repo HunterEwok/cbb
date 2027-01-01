@@ -602,6 +602,13 @@ review = 2027-06-01
 
 [[exception]]
 kind = "rust-allow"
+file = "screens/src/c.rs"
+what = "unsafe_code"
+reason = "the crate's C functions, which the apps call from Swift; the pointers and lengths that come over that border need unsafe code, and it stays in this file"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
 file = "core/src/bus/group.rs"
 what = "clippy::too_many_arguments"
 reason = "each argument of Member::sign is of another kind, and it has one caller for each change"

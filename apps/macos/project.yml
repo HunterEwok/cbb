@@ -42,13 +42,18 @@ targets:
       - ../ios/CBB/Views/ConnectionMark.swift
       # The recovery key's grid of fields, shared with the phone.
       - ../ios/CBB/Views/RecoveryKeyField.swift
+      # The screens of the shared logic (docs/screens.md), shared with the phone.
+      - ../ios/CBB/Screens
     dependencies:
-      # The API's messages (CBBAPI) and the tiles and reasons (CBBModel);
-      # the Mac app talks to the service and links no core.
+      # The API's messages (CBBAPI), the tiles and reasons (CBBModel) and the
+      # shared logic of the screens (CBBScreens); the Mac app talks to the
+      # service and links no core.
       - package: CBBKit
         product: CBBAPI
       - package: CBBKit
         product: CBBModel
+      - package: CBBKit
+        product: CBBScreens
     info:
       path: CBBMac/Info.plist
       properties:
@@ -82,6 +87,10 @@ targets:
         # The camera, which the hardened runtime allows only with its right.
         CODE_SIGN_ENTITLEMENTS: CBBMac/CBBMac.entitlements
         PRODUCT_NAME: CBB
+        # The shared logic of the screens, made by
+        # sh ../../ffi/bind.sh mac CbbScreens (not committed).
+        LIBRARY_SEARCH_PATHS: $(SRCROOT)/CbbScreens
+        OTHER_LDFLAGS: -lcbb_screens
         # Drawn by tools/icon.
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # The app talks to the service's control socket and runs cbb, which the
@@ -117,6 +126,8 @@ targets:
     platform: macOS
     sources:
       - CBBMacUITests
+      # The examples of the shared screens, tested as on the phone.
+      - ../ios/CBBUITests/ExamplesUITests.swift
       # The app's texts, to look up what the window shows in each language.
       - path: CBBMac/Resources/Localizable.xcstrings
         buildPhase: resources

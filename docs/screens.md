@@ -1,0 +1,111 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+# The shared screens
+
+For developers who write or change a screen of an app. Some screens have their logic once, in Rust, for every
+app: what the person can press now, what the screen waits for, why a step failed, what the engine is asked next.
+Each app draws them with its own system's controls. What a person sees and does is in
+[the app scenario](scenario.md); the messages of the engine are on [The app API](api.md).
+
+The logic has one screen so far: MV, [Move the group to this device](scenario.md#mv-move-the-group-to-this-device).
+The iPhone, iPad and Mac apps draw it.
+
+## How it works
+
+```
+ the person          the app                    screens/               the engine
+   presses ──► ScreenPress ──► take(ScreenInput) ──► ScreenOutput.requests ──► answers
+   sees    ◄── draws       ◄── ScreenOutput.screens ◄── take(answer, event) ◄──┘
+```
+
+- **The crate `screens/`** (`cbb-screens`) has one function, `Screens::take`: an input goes in, and out come
+  requests for the engine and the screens that changed, each whole. It has no thread, no clock, no network and no
+  disk, and does not know the core: the same inputs always give the same outputs.
+- **The messages** are in `api/proto/cbb/api/v1/screen.proto`. A `Screen` has a version, its buttons (a button that
+  is not listed is not shown, `can` says whether it can be pressed), the problem of the last step, what it waits for,
+  and its own content, such as `MoveScreen`.
+- **The app** sends the requests to its engine, hands every answer and event back, and says when the engine is out of
+  reach and when it is back (`EngineGone`, `EngineBack`). It adds no rule of its own: no "if this step, hide that
+  button" in a view.
+- **Rights, reasons and limits** come from the engine. The logic does not work them out again.
+- **A confirmation.** A button with `confirm` changes the group. On a phone the app has the person confirm it with their
+  face, finger or code before it hands the press on. On a computer the service asks (`host.admin.confirm`).
+- **Texts** are the app's: it has one for each wait, each step and each error code that it words itself, in
+  `apps/l10n`.
+
+### Where it runs
+
+| App | The library | Who hands it the engine's words |
+|---|---|---|
+| iPhone, iPad | in the core's library (`ffi/`) | `LiveGroup` |
+| Mac | `libcbb_screens.a` alone (`ffi/bind.sh mac`), without the core | `MacModel`, over the control socket |
+
+A computer's screens live in its app, not in the service: the service stays small, and a screen outlives a lost
+connection to it. When the connection breaks, the screen says so, and it asks where the process stands once the
+service is back.
+
+The C functions are in `screens/include/cbb_screens.h`: `cbb_screens_take` gets bytes and gives bytes. In Swift,
+`ScreenLogic` (`CBBKit/Sources/CBBScreens`) calls them and `ScreenStore` (`apps/ios/CBB/Screens`) hands the screens to
+the views.
+
+### Keys and PINs
+
+A press may carry a recovery key or a PIN, and a screen may carry a new recovery key. None of them stays in the
+logic: what the person gave goes into one request, and the new key comes in one output. `cbb_screens_take`
+overwrites its input and erases its own copies, and `cbb_screens_done` erases the output. A field with a secret is
+marked in the schema, and no message of these goes to the log. The keys in the examples are made up.
+
+## The names
+
+`screens/names.json` names each screen and button by its row of the scenario: `MV6.saved` is the button "saved" of the
+row MV6. Every app has the same names:
+
+- as constants, which `go run ./tools/screens` writes for each language (`names::mv::NEW_KEY_SAVED`,
+  `Screens.MV.newKeySaved`);
+- as the accessibility identifier of the control, so a test finds it in any app;
+- in the log and in a bug report.
+
+`go run ./tools/screens -check` fails when a constant is out of date, when a row of the screen has no example, or when
+an example or a button has no row.
+
+## The examples
+
+`screens/examples/mv.json` has, step by step, what goes in, what the engine is asked and what the screen then
+is. `cargo test -p cbb-screens` runs them, and the apps draw them:
+
+- A debug build of the iPhone or the Mac app that starts with `-screenExamples PATH` shows each screen of the
+  file, one after another, without an engine.
+- `ExamplesUITests` goes through them in English and Russian, checks that exactly the listed buttons are there and
+  can be pressed when they should be, and takes a picture of each.
+
+## How to add a screen
+
+Take AV, adding a device, as the example.
+
+1. **The scenario.** Correct its rows in `docs/scenario.md` first: what the person presses, what happens, what each error
+   says. The code follows them.
+2. **The names.** Add the screen and its buttons to `screens/names.json`. A row that no example can show goes under
+   `elsewhere` with the reason. Run `go run ./tools/screens`.
+3. **The messages.** Add `AddScreen` to `Screen.content` in `screen.proto`, with what the view draws and nothing
+   else, and what a press carries to `ScreenPress.with`. Write the code of each language anew
+   ([The app API](api.md#the-generated-code-and-the-checks)).
+4. **The logic.** Write `screens/src/av.rs` after `mv.rs`: `open`, `press`, `answer`, `event`, `gone`, `back`,
+   `buttons`, `shown`. Hold it in `Screens` beside `mv`, with its own `For::Av(Ask)`. Three rules keep it simple:
+   - one request at a time, and only the engine's state after an answer moves the screen;
+   - while an answer is pending, an event changes only what the screen waits for;
+   - a press that does not fit the screen does nothing. A yes to a list carries the version that the person saw.
+5. **The secrets.** What the messages carry in secret fields goes into `wipe.rs`, and its value into `secrets` of the
+   examples: the test looks for it in every other output.
+6. **The examples.** Write `screens/examples/av.json` with the inputs: each row, each error, the engine gone at each step,
+   a press that comes too late. `CBB_SCREENS_WRITE=1 cargo test -p cbb-screens --test examples` writes what follows from
+   them; read all of it before you commit it.
+7. **The texts.** Add them to `apps/l10n` in all eight languages and run `go run ./tools/strings`.
+8. **The views.** Draw the screen from `SharedScreen` in `apps/ios/CBB/Screens`, which both apps compile, and leave to
+   each app what differs: the sheet around it, the camera, the YubiKey. Give each control its name as the
+   identifier, and add the file of examples to `ExamplesUITests`.
+9. **The old code goes** in the same change.
+
+### A new platform
+
+It needs the library, the generated messages, the constants (a few lines in `tools/screens/names`), a small class as
+`ScreenLogic` is, and the views. A program in Rust, such as the one for Linux, takes the crate as it is. The test
+that draws the examples comes first: with it each screen is done when its pictures are right.

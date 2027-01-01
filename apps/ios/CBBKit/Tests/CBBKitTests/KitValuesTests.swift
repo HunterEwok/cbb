@@ -69,13 +69,10 @@ final class KitValuesTests: XCTestCase {
         XCTAssertFalse(Media.checkPath(""))
     }
 
-    func testNoticesAndTheListOfAChangeOfRoot() {
+    func testNotices() {
         var n = Notice()
         n.id = "n1"
         XCTAssertEqual(n.id, "n1")
-        var row = ChangePreview.Row()
-        row.device.id = Data([0xab, 0x01])
-        XCTAssertEqual(row.id, "ab01")
     }
 
     func testKeysThatSign() throws {

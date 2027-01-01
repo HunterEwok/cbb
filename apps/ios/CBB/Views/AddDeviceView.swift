@@ -24,7 +24,7 @@ struct AddDeviceView: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             }
             .fullScreenCover(item: Binding(get: { model.newSheet.map(ShownSheet.init) }, set: { _ in })) { s in
-                RecoverySheetView(sheet: s.sheet, made: Date()) { kept in await model.sheetKept(kept) }
+                RecoverySheetView(sheet: s.sheet, made: Date(), seal: { await model.sealOnCard(pin: $0) }, done: { await model.sheetKept($0) })
             }
         }
     }

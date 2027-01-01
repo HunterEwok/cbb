@@ -22013,6 +22013,7 @@ Row.prototype.device = null;
 Row.prototype.os = "";
 Row.prototype.outcome = "";
 Row.prototype.main = false;
+Row.prototype.me = false;
 
 Row.create = function create(properties) {
 return new Row(properties);
@@ -22033,6 +22034,8 @@ if (message.outcome != null && Object.hasOwnProperty.call(message, "outcome"))
 writer.uint32(26).string(message.outcome);
 if (message.main != null && Object.hasOwnProperty.call(message, "main"))
 writer.uint32(32).bool(message.main);
+if (message.me != null && Object.hasOwnProperty.call(message, "me"))
+writer.uint32(40).bool(message.me);
 return writer;
 };
 
@@ -22073,6 +22076,10 @@ break;
 }
 case 4: {
 message.main = reader.bool();
+break;
+}
+case 5: {
+message.me = reader.bool();
 break;
 }
 default:
@@ -23468,6 +23475,1282 @@ return typeUrlPrefix + "/cbb.api.v1.HostEntered";
 };
 
 return HostEntered;
+})();
+
+v1.ScreenInput = (function() {
+
+function ScreenInput(properties) {
+if (properties)
+for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+if (properties[keys[i]] != null && keys[i] !== "__proto__")
+this[keys[i]] = properties[keys[i]];
+}
+
+ScreenInput.prototype.open = null;
+ScreenInput.prototype.press = null;
+ScreenInput.prototype.close = null;
+ScreenInput.prototype.answer = null;
+ScreenInput.prototype.event = null;
+ScreenInput.prototype.engineGone = null;
+ScreenInput.prototype.engineBack = null;
+
+let $oneOfFields;
+
+Object.defineProperty(ScreenInput.prototype, "input", {
+get: $util.oneOfGetter($oneOfFields = ["open", "press", "close", "answer", "event", "engineGone", "engineBack"]),
+set: $util.oneOfSetter($oneOfFields)
+});
+
+ScreenInput.create = function create(properties) {
+return new ScreenInput(properties);
+};
+
+ScreenInput.encode = function encode(message, writer, q) {
+if (!writer)
+writer = $Writer.create();
+if (q === undefined)
+q = 0;
+if (q > $util.recursionLimit)
+throw Error("max depth exceeded");
+if (message.open != null && Object.hasOwnProperty.call(message, "open"))
+$root.cbb.api.v1.ScreenOpen.encode(message.open, writer.uint32(10).fork(), q + 1).ldelim();
+if (message.press != null && Object.hasOwnProperty.call(message, "press"))
+$root.cbb.api.v1.ScreenPress.encode(message.press, writer.uint32(18).fork(), q + 1).ldelim();
+if (message.close != null && Object.hasOwnProperty.call(message, "close"))
+$root.cbb.api.v1.ScreenClose.encode(message.close, writer.uint32(26).fork(), q + 1).ldelim();
+if (message.answer != null && Object.hasOwnProperty.call(message, "answer"))
+$root.cbb.api.v1.Response.encode(message.answer, writer.uint32(34).fork(), q + 1).ldelim();
+if (message.event != null && Object.hasOwnProperty.call(message, "event"))
+$root.cbb.api.v1.Event.encode(message.event, writer.uint32(42).fork(), q + 1).ldelim();
+if (message.engineGone != null && Object.hasOwnProperty.call(message, "engineGone"))
+$root.cbb.api.v1.ScreenInput.EngineGone.encode(message.engineGone, writer.uint32(50).fork(), q + 1).ldelim();
+if (message.engineBack != null && Object.hasOwnProperty.call(message, "engineBack"))
+$root.cbb.api.v1.ScreenInput.EngineBack.encode(message.engineBack, writer.uint32(58).fork(), q + 1).ldelim();
+return writer;
+};
+
+ScreenInput.decode = function decode(reader, length, error, long) {
+if (!(reader instanceof $Reader))
+reader = $Reader.create(reader);
+if (long === undefined)
+long = 0;
+if (long > $Reader.recursionLimit)
+throw Error("maximum nesting depth exceeded");
+let end, message;
+if (length === undefined)
+end = reader.len;
+else {
+end = reader.pos + length;
+if (end > reader.len)
+throw RangeError("index out of range");
+length = reader.len;
+reader.len = end;
+}
+message = new $root.cbb.api.v1.ScreenInput();
+while (reader.pos < end) {
+let tag = reader.uint32();
+if (tag === error)
+break;
+switch (tag >>> 3) {
+case 1: {
+message.open = $root.cbb.api.v1.ScreenOpen.decode(reader, reader.uint32(), undefined, long + 1);
+break;
+}
+case 2: {
+message.press = $root.cbb.api.v1.ScreenPress.decode(reader, reader.uint32(), undefined, long + 1);
+break;
+}
+case 3: {
+message.close = $root.cbb.api.v1.ScreenClose.decode(reader, reader.uint32(), undefined, long + 1);
+break;
+}
+case 4: {
+message.answer = $root.cbb.api.v1.Response.decode(reader, reader.uint32(), undefined, long + 1);
+break;
+}
+case 5: {
+message.event = $root.cbb.api.v1.Event.decode(reader, reader.uint32(), undefined, long + 1);
+break;
+}
+case 6: {
+message.engineGone = $root.cbb.api.v1.ScreenInput.EngineGone.decode(reader, reader.uint32(), undefined, long + 1);
+break;
+}
+case 7: {
+message.engineBack = $root.cbb.api.v1.ScreenInput.EngineBack.decode(reader, reader.uint32(), undefined, long + 1);
+break;
+}
+default:
+reader.skipType(tag & 7, long);
+break;
+}
+}
+if (length !== undefined) {
+if (reader.pos !== end)
+throw RangeError("index out of range");
+reader.len = length;
+}
+return message;
+};
+
+ScreenInput.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+if (typeUrlPrefix === undefined) {
+typeUrlPrefix = "type.googleapis.com";
+}
+return typeUrlPrefix + "/cbb.api.v1.ScreenInput";
+};
+
+ScreenInput.EngineGone = (function() {
+
+function EngineGone(properties) {
+if (properties)
+for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+if (properties[keys[i]] != null && keys[i] !== "__proto__")
+this[keys[i]] = properties[keys[i]];
+}
+
+EngineGone.create = function create(properties) {
+return new EngineGone(properties);
+};
+
+EngineGone.encode = function encode(message, writer, q) {
+if (!writer)
+writer = $Writer.create();
+if (q === undefined)
+q = 0;
+if (q > $util.recursionLimit)
+throw Error("max depth exceeded");
+return writer;
+};
+
+EngineGone.decode = function decode(reader, length, error, long) {
+if (!(reader instanceof $Reader))
+reader = $Reader.create(reader);
+if (long === undefined)
+long = 0;
+if (long > $Reader.recursionLimit)
+throw Error("maximum nesting depth exceeded");
+let end, message;
+if (length === undefined)
+end = reader.len;
+else {
+end = reader.pos + length;
+if (end > reader.len)
+throw RangeError("index out of range");
+length = reader.len;
+reader.len = end;
+}
+message = new $root.cbb.api.v1.ScreenInput.EngineGone();
+while (reader.pos < end) {
+let tag = reader.uint32();
+if (tag === error)
+break;
+switch (tag >>> 3) {
+default:
+reader.skipType(tag & 7, long);
+break;
+}
+}
+if (length !== undefined) {
+if (reader.pos !== end)
+throw RangeError("index out of range");
+reader.len = length;
+}
+return message;
+};
+
+EngineGone.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+if (typeUrlPrefix === undefined) {
+typeUrlPrefix = "type.googleapis.com";
+}
+return typeUrlPrefix + "/cbb.api.v1.ScreenInput.EngineGone";
+};
+
+return EngineGone;
+})();
+
+ScreenInput.EngineBack = (function() {
+
+function EngineBack(properties) {
+if (properties)
+for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+if (properties[keys[i]] != null && keys[i] !== "__proto__")
+this[keys[i]] = properties[keys[i]];
+}
+
+EngineBack.create = function create(properties) {
+return new EngineBack(properties);
+};
+
+EngineBack.encode = function encode(message, writer, q) {
+if (!writer)
+writer = $Writer.create();
+if (q === undefined)
+q = 0;
+if (q > $util.recursionLimit)
+throw Error("max depth exceeded");
+return writer;
+};
+
+EngineBack.decode = function decode(reader, length, error, long) {
+if (!(reader instanceof $Reader))
+reader = $Reader.create(reader);
+if (long === undefined)
+long = 0;
+if (long > $Reader.recursionLimit)
+throw Error("maximum nesting depth exceeded");
+let end, message;
+if (length === undefined)
+end = reader.len;
+else {
+end = reader.pos + length;
+if (end > reader.len)
+throw RangeError("index out of range");
+length = reader.len;
+reader.len = end;
+}
+message = new $root.cbb.api.v1.ScreenInput.EngineBack();
+while (reader.pos < end) {
+let tag = reader.uint32();
+if (tag === error)
+break;
+switch (tag >>> 3) {
+default:
+reader.skipType(tag & 7, long);
+break;
+}
+}
+if (length !== undefined) {
+if (reader.pos !== end)
+throw RangeError("index out of range");
+reader.len = length;
+}
+return message;
+};
+
+EngineBack.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+if (typeUrlPrefix === undefined) {
+typeUrlPrefix = "type.googleapis.com";
+}
+return typeUrlPrefix + "/cbb.api.v1.ScreenInput.EngineBack";
+};
+
+return EngineBack;
+})();
+
+return ScreenInput;
+})();
+
+v1.ScreenOpen = (function() {
+
+function ScreenOpen(properties) {
+if (properties)
+for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+if (properties[keys[i]] != null && keys[i] !== "__proto__")
+this[keys[i]] = properties[keys[i]];
+}
+
+ScreenOpen.prototype.screen = "";
+
+ScreenOpen.create = function create(properties) {
+return new ScreenOpen(properties);
+};
+
+ScreenOpen.encode = function encode(message, writer, q) {
+if (!writer)
+writer = $Writer.create();
+if (q === undefined)
+q = 0;
+if (q > $util.recursionLimit)
+throw Error("max depth exceeded");
+if (message.screen != null && Object.hasOwnProperty.call(message, "screen"))
+writer.uint32(10).string(message.screen);
+return writer;
+};
+
+ScreenOpen.decode = function decode(reader, length, error, long) {
+if (!(reader instanceof $Reader))
+reader = $Reader.create(reader);
+if (long === undefined)
+long = 0;
+if (long > $Reader.recursionLimit)
+throw Error("maximum nesting depth exceeded");
+let end, message;
+if (length === undefined)
+end = reader.len;
+else {
+end = reader.pos + length;
+if (end > reader.len)
+throw RangeError("index out of range");
+length = reader.len;
+reader.len = end;
+}
+message = new $root.cbb.api.v1.ScreenOpen();
+while (reader.pos < end) {
+let tag = reader.uint32();
+if (tag === error)
+break;
+switch (tag >>> 3) {
+case 1: {
+message.screen = reader.string();
+break;
+}
+default:
+reader.skipType(tag & 7, long);
+break;
+}
+}
+if (length !== undefined) {
+if (reader.pos !== end)
+throw RangeError("index out of range");
+reader.len = length;
+}
+return message;
+};
+
+ScreenOpen.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+if (typeUrlPrefix === undefined) {
+typeUrlPrefix = "type.googleapis.com";
+}
+return typeUrlPrefix + "/cbb.api.v1.ScreenOpen";
+};
+
+return ScreenOpen;
+})();
+
+v1.ScreenPress = (function() {
+
+function ScreenPress(properties) {
+if (properties)
+for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+if (properties[keys[i]] != null && keys[i] !== "__proto__")
+this[keys[i]] = properties[keys[i]];
+}
+
+ScreenPress.prototype.screen = "";
+ScreenPress.prototype.version = $util.Long ? $util.Long.fromBits(0,0,true) : 0;
+ScreenPress.prototype.button = "";
+ScreenPress.prototype.sheet = null;
+ScreenPress.prototype.card = null;
+ScreenPress.prototype.device = null;
+
+let $oneOfFields;
+
+Object.defineProperty(ScreenPress.prototype, "with", {
+get: $util.oneOfGetter($oneOfFields = ["sheet", "card", "device"]),
+set: $util.oneOfSetter($oneOfFields)
+});
+
+ScreenPress.create = function create(properties) {
+return new ScreenPress(properties);
+};
+
+ScreenPress.encode = function encode(message, writer, q) {
+if (!writer)
+writer = $Writer.create();
+if (q === undefined)
+q = 0;
+if (q > $util.recursionLimit)
+throw Error("max depth exceeded");
+if (message.screen != null && Object.hasOwnProperty.call(message, "screen"))
+writer.uint32(10).string(message.screen);
+if (message.version != null && Object.hasOwnProperty.call(message, "version"))
+writer.uint32(16).uint64(message.version);
+if (message.button != null && Object.hasOwnProperty.call(message, "button"))
+writer.uint32(26).string(message.button);
+if (message.sheet != null && Object.hasOwnProperty.call(message, "sheet"))
+$root.cbb.api.v1.ProcessAnswer.Sheet.encode(message.sheet, writer.uint32(34).fork(), q + 1).ldelim();
+if (message.card != null && Object.hasOwnProperty.call(message, "card"))
+$root.cbb.api.v1.ProcessAnswer.Card.encode(message.card, writer.uint32(42).fork(), q + 1).ldelim();
+if (message.device != null && Object.hasOwnProperty.call(message, "device"))
+$root.cbb.api.v1.ScreenPress.DeviceChoice.encode(message.device, writer.uint32(50).fork(), q + 1).ldelim();
+return writer;
+};
+
+ScreenPress.decode = function decode(reader, length, error, long) {
+if (!(reader instanceof $Reader))
+reader = $Reader.create(reader);
+if (long === undefined)
+long = 0;
+if (long > $Reader.recursionLimit)
+throw Error("maximum nesting depth exceeded");
+let end, message;
+if (length === undefined)
+end = reader.len;
+else {
+end = reader.pos + length;
+if (end > reader.len)
+throw RangeError("index out of range");
+length = reader.len;
+reader.len = end;
+}
+message = new $root.cbb.api.v1.ScreenPress();
+while (reader.pos < end) {
+let tag = reader.uint32();
+if (tag === error)
+break;
+switch (tag >>> 3) {
+case 1: {
+message.screen = reader.string();
+break;
+}
+case 2: {
+message.version = reader.uint64();
+break;
+}
+case 3: {
+message.button = reader.string();
+break;
+}
+case 4: {
+message.sheet = $root.cbb.api.v1.ProcessAnswer.Sheet.decode(reader, reader.uint32(), undefined, long + 1);
+break;
+}
+case 5: {
+message.card = $root.cbb.api.v1.ProcessAnswer.Card.decode(reader, reader.uint32(), undefined, long + 1);
+break;
+}
+case 6: {
+message.device = $root.cbb.api.v1.ScreenPress.DeviceChoice.decode(reader, reader.uint32(), undefined, long + 1);
+break;
+}
+default:
+reader.skipType(tag & 7, long);
+break;
+}
+}
+if (length !== undefined) {
+if (reader.pos !== end)
+throw RangeError("index out of range");
+reader.len = length;
+}
+return message;
+};
+
+ScreenPress.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+if (typeUrlPrefix === undefined) {
+typeUrlPrefix = "type.googleapis.com";
+}
+return typeUrlPrefix + "/cbb.api.v1.ScreenPress";
+};
+
+ScreenPress.DeviceChoice = (function() {
+
+function DeviceChoice(properties) {
+if (properties)
+for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+if (properties[keys[i]] != null && keys[i] !== "__proto__")
+this[keys[i]] = properties[keys[i]];
+}
+
+DeviceChoice.prototype.device = $util.newBuffer([]);
+DeviceChoice.prototype.stays = false;
+
+DeviceChoice.create = function create(properties) {
+return new DeviceChoice(properties);
+};
+
+DeviceChoice.encode = function encode(message, writer, q) {
+if (!writer)
+writer = $Writer.create();
+if (q === undefined)
+q = 0;
+if (q > $util.recursionLimit)
+throw Error("max depth exceeded");
+if (message.device != null && Object.hasOwnProperty.call(message, "device"))
+writer.uint32(10).bytes(message.device);
+if (message.stays != null && Object.hasOwnProperty.call(message, "stays"))
+writer.uint32(16).bool(message.stays);
+return writer;
+};
+
+DeviceChoice.decode = function decode(reader, length, error, long) {
+if (!(reader instanceof $Reader))
+reader = $Reader.create(reader);
+if (long === undefined)
+long = 0;
+if (long > $Reader.recursionLimit)
+throw Error("maximum nesting depth exceeded");
+let end, message;
+if (length === undefined)
+end = reader.len;
+else {
+end = reader.pos + length;
+if (end > reader.len)
+throw RangeError("index out of range");
+length = reader.len;
+reader.len = end;
+}
+message = new $root.cbb.api.v1.ScreenPress.DeviceChoice();
+while (reader.pos < end) {
+let tag = reader.uint32();
+if (tag === error)
+break;
+switch (tag >>> 3) {
+case 1: {
+message.device = reader.bytes();
+break;
+}
+case 2: {
+message.stays = reader.bool();
+break;
+}
+default:
+reader.skipType(tag & 7, long);
+break;
+}
+}
+if (length !== undefined) {
+if (reader.pos !== end)
+throw RangeError("index out of range");
+reader.len = length;
+}
+return message;
+};
+
+DeviceChoice.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+if (typeUrlPrefix === undefined) {
+typeUrlPrefix = "type.googleapis.com";
+}
+return typeUrlPrefix + "/cbb.api.v1.ScreenPress.DeviceChoice";
+};
+
+return DeviceChoice;
+})();
+
+return ScreenPress;
+})();
+
+v1.ScreenClose = (function() {
+
+function ScreenClose(properties) {
+if (properties)
+for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+if (properties[keys[i]] != null && keys[i] !== "__proto__")
+this[keys[i]] = properties[keys[i]];
+}
+
+ScreenClose.prototype.screen = "";
+
+ScreenClose.create = function create(properties) {
+return new ScreenClose(properties);
+};
+
+ScreenClose.encode = function encode(message, writer, q) {
+if (!writer)
+writer = $Writer.create();
+if (q === undefined)
+q = 0;
+if (q > $util.recursionLimit)
+throw Error("max depth exceeded");
+if (message.screen != null && Object.hasOwnProperty.call(message, "screen"))
+writer.uint32(10).string(message.screen);
+return writer;
+};
+
+ScreenClose.decode = function decode(reader, length, error, long) {
+if (!(reader instanceof $Reader))
+reader = $Reader.create(reader);
+if (long === undefined)
+long = 0;
+if (long > $Reader.recursionLimit)
+throw Error("maximum nesting depth exceeded");
+let end, message;
+if (length === undefined)
+end = reader.len;
+else {
+end = reader.pos + length;
+if (end > reader.len)
+throw RangeError("index out of range");
+length = reader.len;
+reader.len = end;
+}
+message = new $root.cbb.api.v1.ScreenClose();
+while (reader.pos < end) {
+let tag = reader.uint32();
+if (tag === error)
+break;
+switch (tag >>> 3) {
+case 1: {
+message.screen = reader.string();
+break;
+}
+default:
+reader.skipType(tag & 7, long);
+break;
+}
+}
+if (length !== undefined) {
+if (reader.pos !== end)
+throw RangeError("index out of range");
+reader.len = length;
+}
+return message;
+};
+
+ScreenClose.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+if (typeUrlPrefix === undefined) {
+typeUrlPrefix = "type.googleapis.com";
+}
+return typeUrlPrefix + "/cbb.api.v1.ScreenClose";
+};
+
+return ScreenClose;
+})();
+
+v1.ScreenOutput = (function() {
+
+function ScreenOutput(properties) {
+this.requests = [];
+this.screens = [];
+if (properties)
+for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+if (properties[keys[i]] != null && keys[i] !== "__proto__")
+this[keys[i]] = properties[keys[i]];
+}
+
+ScreenOutput.prototype.requests = $util.emptyArray;
+ScreenOutput.prototype.screens = $util.emptyArray;
+ScreenOutput.prototype.bug = null;
+
+ScreenOutput.create = function create(properties) {
+return new ScreenOutput(properties);
+};
+
+ScreenOutput.encode = function encode(message, writer, q) {
+if (!writer)
+writer = $Writer.create();
+if (q === undefined)
+q = 0;
+if (q > $util.recursionLimit)
+throw Error("max depth exceeded");
+if (message.requests != null && message.requests.length)
+for (let i = 0; i < message.requests.length; ++i)
+$root.cbb.api.v1.Request.encode(message.requests[i], writer.uint32(10).fork(), q + 1).ldelim();
+if (message.screens != null && message.screens.length)
+for (let i = 0; i < message.screens.length; ++i)
+$root.cbb.api.v1.Screen.encode(message.screens[i], writer.uint32(18).fork(), q + 1).ldelim();
+if (message.bug != null && Object.hasOwnProperty.call(message, "bug"))
+$root.cbb.api.v1.Error.encode(message.bug, writer.uint32(26).fork(), q + 1).ldelim();
+return writer;
+};
+
+ScreenOutput.decode = function decode(reader, length, error, long) {
+if (!(reader instanceof $Reader))
+reader = $Reader.create(reader);
+if (long === undefined)
+long = 0;
+if (long > $Reader.recursionLimit)
+throw Error("maximum nesting depth exceeded");
+let end, message;
+if (length === undefined)
+end = reader.len;
+else {
+end = reader.pos + length;
+if (end > reader.len)
+throw RangeError("index out of range");
+length = reader.len;
+reader.len = end;
+}
+message = new $root.cbb.api.v1.ScreenOutput();
+while (reader.pos < end) {
+let tag = reader.uint32();
+if (tag === error)
+break;
+switch (tag >>> 3) {
+case 1: {
+if (!(message.requests && message.requests.length))
+message.requests = [];
+message.requests.push($root.cbb.api.v1.Request.decode(reader, reader.uint32(), undefined, long + 1));
+break;
+}
+case 2: {
+if (!(message.screens && message.screens.length))
+message.screens = [];
+message.screens.push($root.cbb.api.v1.Screen.decode(reader, reader.uint32(), undefined, long + 1));
+break;
+}
+case 3: {
+message.bug = $root.cbb.api.v1.Error.decode(reader, reader.uint32(), undefined, long + 1);
+break;
+}
+default:
+reader.skipType(tag & 7, long);
+break;
+}
+}
+if (length !== undefined) {
+if (reader.pos !== end)
+throw RangeError("index out of range");
+reader.len = length;
+}
+return message;
+};
+
+ScreenOutput.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+if (typeUrlPrefix === undefined) {
+typeUrlPrefix = "type.googleapis.com";
+}
+return typeUrlPrefix + "/cbb.api.v1.ScreenOutput";
+};
+
+return ScreenOutput;
+})();
+
+v1.Screen = (function() {
+
+function Screen(properties) {
+this.buttons = [];
+if (properties)
+for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+if (properties[keys[i]] != null && keys[i] !== "__proto__")
+this[keys[i]] = properties[keys[i]];
+}
+
+Screen.prototype.name = "";
+Screen.prototype.version = $util.Long ? $util.Long.fromBits(0,0,true) : 0;
+Screen.prototype.buttons = $util.emptyArray;
+Screen.prototype.problem = null;
+Screen.prototype.wait = null;
+Screen.prototype.move = null;
+
+let $oneOfFields;
+
+Object.defineProperty(Screen.prototype, "content", {
+get: $util.oneOfGetter($oneOfFields = ["move"]),
+set: $util.oneOfSetter($oneOfFields)
+});
+
+Screen.create = function create(properties) {
+return new Screen(properties);
+};
+
+Screen.encode = function encode(message, writer, q) {
+if (!writer)
+writer = $Writer.create();
+if (q === undefined)
+q = 0;
+if (q > $util.recursionLimit)
+throw Error("max depth exceeded");
+if (message.name != null && Object.hasOwnProperty.call(message, "name"))
+writer.uint32(10).string(message.name);
+if (message.version != null && Object.hasOwnProperty.call(message, "version"))
+writer.uint32(16).uint64(message.version);
+if (message.buttons != null && message.buttons.length)
+for (let i = 0; i < message.buttons.length; ++i)
+$root.cbb.api.v1.Screen.Button.encode(message.buttons[i], writer.uint32(26).fork(), q + 1).ldelim();
+if (message.problem != null && Object.hasOwnProperty.call(message, "problem"))
+$root.cbb.api.v1.Error.encode(message.problem, writer.uint32(34).fork(), q + 1).ldelim();
+if (message.wait != null && Object.hasOwnProperty.call(message, "wait"))
+$root.cbb.api.v1.Screen.Wait.encode(message.wait, writer.uint32(42).fork(), q + 1).ldelim();
+if (message.move != null && Object.hasOwnProperty.call(message, "move"))
+$root.cbb.api.v1.MoveScreen.encode(message.move, writer.uint32(82).fork(), q + 1).ldelim();
+return writer;
+};
+
+Screen.decode = function decode(reader, length, error, long) {
+if (!(reader instanceof $Reader))
+reader = $Reader.create(reader);
+if (long === undefined)
+long = 0;
+if (long > $Reader.recursionLimit)
+throw Error("maximum nesting depth exceeded");
+let end, message;
+if (length === undefined)
+end = reader.len;
+else {
+end = reader.pos + length;
+if (end > reader.len)
+throw RangeError("index out of range");
+length = reader.len;
+reader.len = end;
+}
+message = new $root.cbb.api.v1.Screen();
+while (reader.pos < end) {
+let tag = reader.uint32();
+if (tag === error)
+break;
+switch (tag >>> 3) {
+case 1: {
+message.name = reader.string();
+break;
+}
+case 2: {
+message.version = reader.uint64();
+break;
+}
+case 3: {
+if (!(message.buttons && message.buttons.length))
+message.buttons = [];
+message.buttons.push($root.cbb.api.v1.Screen.Button.decode(reader, reader.uint32(), undefined, long + 1));
+break;
+}
+case 4: {
+message.problem = $root.cbb.api.v1.Error.decode(reader, reader.uint32(), undefined, long + 1);
+break;
+}
+case 5: {
+message.wait = $root.cbb.api.v1.Screen.Wait.decode(reader, reader.uint32(), undefined, long + 1);
+break;
+}
+case 10: {
+message.move = $root.cbb.api.v1.MoveScreen.decode(reader, reader.uint32(), undefined, long + 1);
+break;
+}
+default:
+reader.skipType(tag & 7, long);
+break;
+}
+}
+if (length !== undefined) {
+if (reader.pos !== end)
+throw RangeError("index out of range");
+reader.len = length;
+}
+return message;
+};
+
+Screen.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+if (typeUrlPrefix === undefined) {
+typeUrlPrefix = "type.googleapis.com";
+}
+return typeUrlPrefix + "/cbb.api.v1.Screen";
+};
+
+Screen.Button = (function() {
+
+function Button(properties) {
+if (properties)
+for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+if (properties[keys[i]] != null && keys[i] !== "__proto__")
+this[keys[i]] = properties[keys[i]];
+}
+
+Button.prototype.name = "";
+Button.prototype.can = false;
+Button.prototype.confirm = false;
+
+Button.create = function create(properties) {
+return new Button(properties);
+};
+
+Button.encode = function encode(message, writer, q) {
+if (!writer)
+writer = $Writer.create();
+if (q === undefined)
+q = 0;
+if (q > $util.recursionLimit)
+throw Error("max depth exceeded");
+if (message.name != null && Object.hasOwnProperty.call(message, "name"))
+writer.uint32(10).string(message.name);
+if (message.can != null && Object.hasOwnProperty.call(message, "can"))
+writer.uint32(16).bool(message.can);
+if (message.confirm != null && Object.hasOwnProperty.call(message, "confirm"))
+writer.uint32(24).bool(message.confirm);
+return writer;
+};
+
+Button.decode = function decode(reader, length, error, long) {
+if (!(reader instanceof $Reader))
+reader = $Reader.create(reader);
+if (long === undefined)
+long = 0;
+if (long > $Reader.recursionLimit)
+throw Error("maximum nesting depth exceeded");
+let end, message;
+if (length === undefined)
+end = reader.len;
+else {
+end = reader.pos + length;
+if (end > reader.len)
+throw RangeError("index out of range");
+length = reader.len;
+reader.len = end;
+}
+message = new $root.cbb.api.v1.Screen.Button();
+while (reader.pos < end) {
+let tag = reader.uint32();
+if (tag === error)
+break;
+switch (tag >>> 3) {
+case 1: {
+message.name = reader.string();
+break;
+}
+case 2: {
+message.can = reader.bool();
+break;
+}
+case 3: {
+message.confirm = reader.bool();
+break;
+}
+default:
+reader.skipType(tag & 7, long);
+break;
+}
+}
+if (length !== undefined) {
+if (reader.pos !== end)
+throw RangeError("index out of range");
+reader.len = length;
+}
+return message;
+};
+
+Button.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+if (typeUrlPrefix === undefined) {
+typeUrlPrefix = "type.googleapis.com";
+}
+return typeUrlPrefix + "/cbb.api.v1.Screen.Button";
+};
+
+return Button;
+})();
+
+Screen.Wait = (function() {
+
+function Wait(properties) {
+if (properties)
+for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+if (properties[keys[i]] != null && keys[i] !== "__proto__")
+this[keys[i]] = properties[keys[i]];
+}
+
+Wait.prototype.what = 0;
+
+Wait.create = function create(properties) {
+return new Wait(properties);
+};
+
+Wait.encode = function encode(message, writer, q) {
+if (!writer)
+writer = $Writer.create();
+if (q === undefined)
+q = 0;
+if (q > $util.recursionLimit)
+throw Error("max depth exceeded");
+if (message.what != null && Object.hasOwnProperty.call(message, "what"))
+writer.uint32(8).int32(message.what);
+return writer;
+};
+
+Wait.decode = function decode(reader, length, error, long) {
+if (!(reader instanceof $Reader))
+reader = $Reader.create(reader);
+if (long === undefined)
+long = 0;
+if (long > $Reader.recursionLimit)
+throw Error("maximum nesting depth exceeded");
+let end, message;
+if (length === undefined)
+end = reader.len;
+else {
+end = reader.pos + length;
+if (end > reader.len)
+throw RangeError("index out of range");
+length = reader.len;
+reader.len = end;
+}
+message = new $root.cbb.api.v1.Screen.Wait();
+while (reader.pos < end) {
+let tag = reader.uint32();
+if (tag === error)
+break;
+switch (tag >>> 3) {
+case 1: {
+message.what = reader.int32();
+break;
+}
+default:
+reader.skipType(tag & 7, long);
+break;
+}
+}
+if (length !== undefined) {
+if (reader.pos !== end)
+throw RangeError("index out of range");
+reader.len = length;
+}
+return message;
+};
+
+Wait.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+if (typeUrlPrefix === undefined) {
+typeUrlPrefix = "type.googleapis.com";
+}
+return typeUrlPrefix + "/cbb.api.v1.Screen.Wait";
+};
+
+Wait.What = (function() {
+const valuesById = {}, values = Object.create(valuesById);
+values[valuesById[0] = "WHAT_UNSPECIFIED"] = 0;
+values[valuesById[1] = "MOMENT"] = 1;
+values[valuesById[2] = "COPY"] = 2;
+values[valuesById[3] = "CARD"] = 3;
+values[valuesById[4] = "MOVE"] = 4;
+values[valuesById[5] = "ENGINE"] = 5;
+return values;
+})();
+
+return Wait;
+})();
+
+return Screen;
+})();
+
+v1.MoveScreen = (function() {
+
+function MoveScreen(properties) {
+this.devices = [];
+if (properties)
+for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+if (properties[keys[i]] != null && keys[i] !== "__proto__")
+this[keys[i]] = properties[keys[i]];
+}
+
+MoveScreen.prototype.step = 0;
+MoveScreen.prototype.restores = false;
+MoveScreen.prototype.devices = $util.emptyArray;
+MoveScreen.prototype.madeMs = $util.Long ? $util.Long.fromBits(0,0,true) : 0;
+MoveScreen.prototype.from = "";
+MoveScreen.prototype.older = false;
+MoveScreen.prototype.alone = false;
+MoveScreen.prototype.again = false;
+MoveScreen.prototype.kept = false;
+MoveScreen.prototype.key = null;
+
+MoveScreen.create = function create(properties) {
+return new MoveScreen(properties);
+};
+
+MoveScreen.encode = function encode(message, writer, q) {
+if (!writer)
+writer = $Writer.create();
+if (q === undefined)
+q = 0;
+if (q > $util.recursionLimit)
+throw Error("max depth exceeded");
+if (message.step != null && Object.hasOwnProperty.call(message, "step"))
+writer.uint32(8).int32(message.step);
+if (message.restores != null && Object.hasOwnProperty.call(message, "restores"))
+writer.uint32(16).bool(message.restores);
+if (message.devices != null && message.devices.length)
+for (let i = 0; i < message.devices.length; ++i)
+$root.cbb.api.v1.MoveScreen.Row.encode(message.devices[i], writer.uint32(26).fork(), q + 1).ldelim();
+if (message.madeMs != null && Object.hasOwnProperty.call(message, "madeMs"))
+writer.uint32(32).uint64(message.madeMs);
+if (message.from != null && Object.hasOwnProperty.call(message, "from"))
+writer.uint32(42).string(message.from);
+if (message.older != null && Object.hasOwnProperty.call(message, "older"))
+writer.uint32(48).bool(message.older);
+if (message.alone != null && Object.hasOwnProperty.call(message, "alone"))
+writer.uint32(56).bool(message.alone);
+if (message.again != null && Object.hasOwnProperty.call(message, "again"))
+writer.uint32(64).bool(message.again);
+if (message.kept != null && Object.hasOwnProperty.call(message, "kept"))
+writer.uint32(72).bool(message.kept);
+if (message.key != null && Object.hasOwnProperty.call(message, "key"))
+$root.cbb.api.v1.ProcessState.ShowRecovery.encode(message.key, writer.uint32(82).fork(), q + 1).ldelim();
+return writer;
+};
+
+MoveScreen.decode = function decode(reader, length, error, long) {
+if (!(reader instanceof $Reader))
+reader = $Reader.create(reader);
+if (long === undefined)
+long = 0;
+if (long > $Reader.recursionLimit)
+throw Error("maximum nesting depth exceeded");
+let end, message;
+if (length === undefined)
+end = reader.len;
+else {
+end = reader.pos + length;
+if (end > reader.len)
+throw RangeError("index out of range");
+length = reader.len;
+reader.len = end;
+}
+message = new $root.cbb.api.v1.MoveScreen();
+while (reader.pos < end) {
+let tag = reader.uint32();
+if (tag === error)
+break;
+switch (tag >>> 3) {
+case 1: {
+message.step = reader.int32();
+break;
+}
+case 2: {
+message.restores = reader.bool();
+break;
+}
+case 3: {
+if (!(message.devices && message.devices.length))
+message.devices = [];
+message.devices.push($root.cbb.api.v1.MoveScreen.Row.decode(reader, reader.uint32(), undefined, long + 1));
+break;
+}
+case 4: {
+message.madeMs = reader.uint64();
+break;
+}
+case 5: {
+message.from = reader.string();
+break;
+}
+case 6: {
+message.older = reader.bool();
+break;
+}
+case 7: {
+message.alone = reader.bool();
+break;
+}
+case 8: {
+message.again = reader.bool();
+break;
+}
+case 9: {
+message.kept = reader.bool();
+break;
+}
+case 10: {
+message.key = $root.cbb.api.v1.ProcessState.ShowRecovery.decode(reader, reader.uint32(), undefined, long + 1);
+break;
+}
+default:
+reader.skipType(tag & 7, long);
+break;
+}
+}
+if (length !== undefined) {
+if (reader.pos !== end)
+throw RangeError("index out of range");
+reader.len = length;
+}
+return message;
+};
+
+MoveScreen.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+if (typeUrlPrefix === undefined) {
+typeUrlPrefix = "type.googleapis.com";
+}
+return typeUrlPrefix + "/cbb.api.v1.MoveScreen";
+};
+
+MoveScreen.Step = (function() {
+const valuesById = {}, values = Object.create(valuesById);
+values[valuesById[0] = "STEP_UNSPECIFIED"] = 0;
+values[valuesById[1] = "BEGIN"] = 1;
+values[valuesById[2] = "KEYS_IN_FILE"] = 2;
+values[valuesById[3] = "KEY"] = 3;
+values[valuesById[4] = "DEVICES"] = 4;
+values[valuesById[5] = "NEW_KEY"] = 5;
+values[valuesById[6] = "DONE"] = 6;
+return values;
+})();
+
+MoveScreen.Row = (function() {
+
+function Row(properties) {
+if (properties)
+for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+if (properties[keys[i]] != null && keys[i] !== "__proto__")
+this[keys[i]] = properties[keys[i]];
+}
+
+Row.prototype.device = null;
+Row.prototype.stays = false;
+Row.prototype.me = false;
+Row.prototype.main = false;
+
+Row.create = function create(properties) {
+return new Row(properties);
+};
+
+Row.encode = function encode(message, writer, q) {
+if (!writer)
+writer = $Writer.create();
+if (q === undefined)
+q = 0;
+if (q > $util.recursionLimit)
+throw Error("max depth exceeded");
+if (message.device != null && Object.hasOwnProperty.call(message, "device"))
+$root.cbb.api.v1.DeviceRef.encode(message.device, writer.uint32(10).fork(), q + 1).ldelim();
+if (message.stays != null && Object.hasOwnProperty.call(message, "stays"))
+writer.uint32(16).bool(message.stays);
+if (message.me != null && Object.hasOwnProperty.call(message, "me"))
+writer.uint32(24).bool(message.me);
+if (message.main != null && Object.hasOwnProperty.call(message, "main"))
+writer.uint32(32).bool(message.main);
+return writer;
+};
+
+Row.decode = function decode(reader, length, error, long) {
+if (!(reader instanceof $Reader))
+reader = $Reader.create(reader);
+if (long === undefined)
+long = 0;
+if (long > $Reader.recursionLimit)
+throw Error("maximum nesting depth exceeded");
+let end, message;
+if (length === undefined)
+end = reader.len;
+else {
+end = reader.pos + length;
+if (end > reader.len)
+throw RangeError("index out of range");
+length = reader.len;
+reader.len = end;
+}
+message = new $root.cbb.api.v1.MoveScreen.Row();
+while (reader.pos < end) {
+let tag = reader.uint32();
+if (tag === error)
+break;
+switch (tag >>> 3) {
+case 1: {
+message.device = $root.cbb.api.v1.DeviceRef.decode(reader, reader.uint32(), undefined, long + 1);
+break;
+}
+case 2: {
+message.stays = reader.bool();
+break;
+}
+case 3: {
+message.me = reader.bool();
+break;
+}
+case 4: {
+message.main = reader.bool();
+break;
+}
+default:
+reader.skipType(tag & 7, long);
+break;
+}
+}
+if (length !== undefined) {
+if (reader.pos !== end)
+throw RangeError("index out of range");
+reader.len = length;
+}
+return message;
+};
+
+Row.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+if (typeUrlPrefix === undefined) {
+typeUrlPrefix = "type.googleapis.com";
+}
+return typeUrlPrefix + "/cbb.api.v1.MoveScreen.Row";
+};
+
+return Row;
+})();
+
+return MoveScreen;
 })();
 
 return v1;

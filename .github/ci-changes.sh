@@ -50,6 +50,8 @@ for f in $files; do
 	# The Rust core's rules, which the phone kits and the Aurora app link.
 	core/*) rust=true; ios=true; android=true; silica=true; harmony=true ;;
 	ffi/* | Cargo.toml | Cargo.lock) rust=true; ios=true; android=true; silica=true; harmony=true ;;
+	# The shared logic of the screens, which the apps link.
+	screens/*) rust=true; ios=true; macos=true; android=true; silica=true; harmony=true ;;
 	# The computers' cbb, which the kits' interop tests run as the computer.
 	member/*) rust=true; ios=true; android=true; harmony=true ;;
 	esp32/* | .cargo/* | deny.toml | rustfmt.toml) rust=true ;;

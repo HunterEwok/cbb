@@ -1473,6 +1473,52 @@
         }
       }
     },
+    "Add an earlier key": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إضافة مفتاح سابق"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir una clave anterior"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוספת מפתח קודם"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "पुरानी कुंजी जोड़ें"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавить прежний ключ"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ongeza ufunguo wa awali"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加之前的密钥"
+          }
+        }
+      }
+    },
     "Add one with the + button.": {
       "localizations": {
         "ar": {
@@ -3125,6 +3171,98 @@
           "stringUnit": {
             "state": "translated",
             "value": "CBB 无法请你确认此操作。请一分钟后重试。"
+          }
+        }
+      }
+    },
+    "CBB did not answer. Try again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يستجب CBB. حاول مرة أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB no respondió. Vuelve a intentarlo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "‏CBB לא הגיב. נסו שוב."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB ने जवाब नहीं दिया। फिर कोशिश करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB не ответил. Попробуйте снова."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB haikujibu. Jaribu tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB 未响应。请重试。"
+          }
+        }
+      }
+    },
+    "CBB does not answer. This goes on by itself once it is back.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "‏CBB لا يستجيب. ستستمر العملية تلقائيًا عند عودته."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB no responde. Esto continuará solo en cuanto vuelva."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "‏CBB לא מגיב. כשהוא יחזור, התהליך יימשך מעצמו."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB जवाब नहीं दे रहा। उसके वापस आते ही यह अपने आप आगे बढ़ेगा।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB не отвечает. Когда он снова заработает, всё продолжится само."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB haijibu. Hii itaendelea yenyewe ikirudi."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB 没有响应。恢复后会自动继续。"
           }
         }
       }
@@ -5015,6 +5153,52 @@
         }
       }
     },
+    "Every place for keys on this YubiKey is in use. Use another YubiKey or the sheet.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كل أماكن المفاتيح في هذا الـ YubiKey مستخدمة. استخدم YubiKey آخر أو الورقة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todos los espacios para claves de esta YubiKey están en uso. Usa otra YubiKey o la hoja."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כל המקומות למפתחות ב-YubiKey הזה תפוסים. השתמשו ב-YubiKey אחר או בדף."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस YubiKey पर कुंजियों की सभी जगहें भरी हैं। दूसरी YubiKey या शीट इस्तेमाल करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Все места для ключей на этом YubiKey заняты. Используйте другой YubiKey или лист."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nafasi zote za funguo kwenye YubiKey hii zinatumika. Tumia YubiKey nyingine au karatasi."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个 YubiKey 上存放密钥的位置都已占用。请换一个 YubiKey 或使用恢复单。"
+          }
+        }
+      }
+    },
     "Everything syncs.": {
       "localizations": {
         "ar": {
@@ -5563,6 +5747,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "如果其磁盘原先在另一台电脑中，请将它装回那台电脑。否则，请在此设备上退出群组，然后重新加入。"
+          }
+        }
+      }
+    },
+    "If the group moved to the lost main device with this same recovery key, give the key that was made then.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إذا كانت المجموعة قد نُقلت إلى الجهاز الرئيسي المفقود بمفتاح الاسترداد نفسه، فأدخل المفتاح الذي أُنشئ حينها."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si el grupo se trasladó al dispositivo principal perdido con esta misma clave de recuperación, indica la clave que se creó entonces."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אם הקבוצה הועברה למכשיר הראשי שאבד באותו מפתח שחזור, הזינו את המפתח שנוצר אז."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अगर समूह इसी रिकवरी कुंजी से खोए हुए मुख्य डिवाइस पर ले जाया गया था, तो उस समय बनी कुंजी दें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если группу перенесли на потерянное главное устройство этим же ключом восстановления, укажите ключ, который был создан тогда."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ikiwa kikundi kilihamishiwa kwenye kifaa kikuu kilichopotea kwa ufunguo huu huu wa urejeshaji, toa ufunguo uliotengenezwa wakati huo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如果曾用同一恢复密钥将群组移至丢失的主设备，请提供当时生成的密钥。"
           }
         }
       }
@@ -7729,6 +7959,52 @@
         }
       }
     },
+    "Looking for a copy of the group…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ البحث عن نسخة من المجموعة…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscando una copia del grupo…"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מחפשים עותק של הקבוצה…"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "समूह की कॉपी खोजी जा रही है…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ищем копию группы…"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inatafuta nakala ya kikundi…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在查找群组副本…"
+          }
+        }
+      }
+    },
     "Looking for the device…": {
       "localizations": {
         "ar": {
@@ -7913,6 +8189,52 @@
         }
       }
     },
+    "Main device until now": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الجهاز الرئيسي حتى الآن"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dispositivo principal hasta ahora"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המכשיר הראשי עד כה"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अब तक का मुख्य डिवाइस"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "До сих пор главное устройство"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kifaa kikuu hadi sasa"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此前的主设备"
+          }
+        }
+      }
+    },
     "Make %@ an admin?": {
       "localizations": {
         "ar": {
@@ -8047,6 +8369,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "把此设备设为主设备"
+          }
+        }
+      }
+    },
+    "Making this device the main device…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ جعل هذا الجهاز الجهاز الرئيسي…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Convirtiendo este dispositivo en el principal…"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הופכים את המכשיר הזה למכשיר הראשי…"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस डिवाइस को मुख्य डिवाइस बनाया जा रहा है…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Делаем это устройство главным устройством…"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inafanya kifaa hiki kuwa kifaa kikuu…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在将本设备设为主设备…"
           }
         }
       }
@@ -8879,6 +9247,52 @@
         }
       }
     },
+    "No copy of the group was found. Turn on another device of the group, then try again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يُعثر على نسخة من المجموعة. شغّل جهازًا آخر من المجموعة ثم حاول مرة أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se encontró ninguna copia del grupo. Enciende otro dispositivo del grupo y vuelve a intentarlo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא נמצא עותק של הקבוצה. הפעילו מכשיר אחר של הקבוצה ונסו שוב."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "समूह की कोई कॉपी नहीं मिली। समूह का कोई दूसरा डिवाइस चालू करें, फिर कोशिश करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Копия группы не найдена. Включите другое устройство группы и попробуйте снова."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hakuna nakala ya kikundi iliyopatikana. Washa kifaa kingine cha kikundi, kisha ujaribu tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未找到群组副本。请打开群组中的另一台设备，然后重试。"
+          }
+        }
+      }
+    },
     "No device joined in time. Add the device again.": {
       "localizations": {
         "ar": {
@@ -9013,6 +9427,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "没有匹配的设备。"
+          }
+        }
+      }
+    },
+    "No other device of the group answered, so the group may have changed since this copy was made.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يستجب أي جهاز آخر من المجموعة، لذا ربما تغيّرت المجموعة منذ إنشاء هذه النسخة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ningún otro dispositivo del grupo respondió, así que el grupo puede haber cambiado desde que se hizo esta copia."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אף מכשיר אחר של הקבוצה לא הגיב, ולכן ייתכן שהקבוצה השתנתה מאז שנוצר העותק הזה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "समूह के किसी और डिवाइस ने जवाब नहीं दिया, इसलिए हो सकता है कि इस कॉपी के बाद समूह बदल गया हो।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Другие устройства группы не ответили, поэтому после этой копии группа могла измениться."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hakuna kifaa kingine cha kikundi kilichojibu, kwa hiyo huenda kikundi kimebadilika tangu nakala hii ilipotengenezwa."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "群组中没有其他设备响应，因此此副本生成后群组可能已更改。"
           }
         }
       }
@@ -9657,6 +10117,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "在新设备上打开 CBB，选择“通过邀请加入”，然后扫描二维码或粘贴其文本。只向要加入的人出示或发送它。"
+          }
+        }
+      }
+    },
+    "One moment…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لحظة…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un momento…"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רגע…"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "एक पल…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Минутку…"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subiri kidogo…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请稍候…"
           }
         }
       }
@@ -10489,6 +10995,98 @@
         }
       }
     },
+    "Plug the YubiKey in and type its PIN. Touch it when it blinks.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وصّل YubiKey وأدخل رقم PIN الخاص به. المسه عندما يومض."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conecta la YubiKey y escribe su PIN. Tócala cuando parpadee."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חברו את ה-YubiKey והקלידו את ה-PIN שלו. געו בו כשהוא מהבהב."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YubiKey लगाएँ और उसका PIN टाइप करें। झपकने पर उसे छुएँ।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подключите YubiKey и введите его PIN. Когда он замигает, коснитесь его."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chomeka YubiKey na uandike PIN yake. Iguse inapowaka-waka."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "插入 YubiKey 并输入其 PIN。闪烁时触摸它。"
+          }
+        }
+      }
+    },
+    "Plug the YubiKey in, type its PIN, then touch it when it blinks.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وصّل YubiKey، وأدخل رقم PIN الخاص به، ثم المسه عندما يومض."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conecta la YubiKey, escribe su PIN y tócala cuando parpadee."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חברו את ה-YubiKey, הקלידו את ה-PIN שלו, וגעו בו כשהוא מהבהב."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YubiKey लगाएँ, उसका PIN टाइप करें, फिर झपकने पर उसे छुएँ।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подключите YubiKey, введите его PIN и коснитесь его, когда он замигает."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chomeka YubiKey, andika PIN yake, kisha iguse inapowaka-waka."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "插入 YubiKey，输入其 PIN，然后在闪烁时触摸它。"
+          }
+        }
+      }
+    },
     "Precise": {
       "localizations": {
         "ar": {
@@ -11041,6 +11639,52 @@
         }
       }
     },
+    "Removed": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يُزال"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitado"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוסר"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "हटाया जाएगा"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалено"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kimeondolewa"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已移除"
+          }
+        }
+      }
+    },
     "Removed from the group.": {
       "localizations": {
         "ar": {
@@ -11501,52 +12145,6 @@
         }
       }
     },
-    "Restore the group": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "استعادة المجموعة"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restaurar el grupo"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "לשחזר את הקבוצה"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "समूह बहाल करें"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Восстановить группу"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rejesha kikundi"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "恢复群组"
-          }
-        }
-      }
-    },
     "Retro": {
       "localizations": {
         "ar": {
@@ -11911,6 +12509,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "扫描二维码"
+          }
+        }
+      }
+    },
+    "Scan again": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المسح مرة أخرى"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escanear de nuevo"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סריקה חוזרת"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "फिर स्कैन करें"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сканировать снова"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changanua tena"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新扫描"
           }
         }
       }
@@ -12693,6 +13337,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "创建一个群组或加入一个群组。"
+          }
+        }
+      }
+    },
+    "Stays": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يبقى"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se queda"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נשאר"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "रहेगा"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Остаётся"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kinabaki"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "留下"
           }
         }
       }
@@ -13801,6 +14491,52 @@
         }
       }
     },
+    "The YubiKey did not answer as expected. Plug it in again and try again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يستجب YubiKey كما هو متوقع. أعد توصيله وحاول مرة أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La YubiKey no respondió como se esperaba. Vuelve a conectarla e inténtalo de nuevo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ה-YubiKey לא ענה כמצופה. חברו אותו מחדש ונסו שוב."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YubiKey ने अपेक्षित जवाब नहीं दिया। उसे फिर से लगाएँ और दोबारा कोशिश करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YubiKey ответил не так, как ожидалось. Подключите его заново и попробуйте снова."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YubiKey haikujibu kama ilivyotarajiwa. Ichomeke tena na ujaribu tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YubiKey 的响应不符合预期。请重新插入后重试。"
+          }
+        }
+      }
+    },
     "The YubiKey's PIN": {
       "localizations": {
         "ar": {
@@ -13843,6 +14579,98 @@
           "stringUnit": {
             "state": "translated",
             "value": "YubiKey 的 PIN"
+          }
+        }
+      }
+    },
+    "The YubiKey's PIN is blocked. Unblock it with its PUK in Yubico Authenticator, then try again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رمز PIN لـ YubiKey محظور. ألغِ حظره بالـ PUK الخاص به في Yubico Authenticator، ثم حاول مرة أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El PIN de la YubiKey está bloqueado. Desbloquéalo con su PUK en Yubico Authenticator y vuelve a intentarlo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ה-PIN של ה-YubiKey חסום. שחררו אותו עם ה-PUK שלו ב-Yubico Authenticator ונסו שוב."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YubiKey का PIN ब्लॉक है। Yubico Authenticator में उसके PUK से इसे अनब्लॉक करें, फिर दोबारा कोशिश करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PIN YubiKey заблокирован. Разблокируйте его PUK-кодом в Yubico Authenticator и попробуйте снова."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PIN ya YubiKey imezuiwa. Ifungue kwa PUK yake katika Yubico Authenticator, kisha ujaribu tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YubiKey 的 PIN 已被锁定。请在 Yubico Authenticator 中用 PUK 解锁，然后重试。"
+          }
+        }
+      }
+    },
+    "The app cannot use this YubiKey's management key. Use the printed sheet instead.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يستطيع التطبيق استخدام مفتاح الإدارة لهذا الـ YubiKey. استخدم الورقة المطبوعة بدلًا منه."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La app no puede usar la clave de administración de esta YubiKey. Usa la hoja impresa."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "האפליקציה לא יכולה להשתמש במפתח הניהול של ה-YubiKey הזה. השתמשו בדף המודפס במקום זאת."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ऐप इस YubiKey की प्रबंधन कुंजी का उपयोग नहीं कर सकता। इसके बजाय छपी हुई शीट का उपयोग करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приложение не может использовать ключ управления этого YubiKey. Используйте распечатанный лист."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Programu haiwezi kutumia ufunguo wa usimamizi wa YubiKey hii. Tumia karatasi iliyochapishwa badala yake."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用无法使用此 YubiKey 的管理密钥。请改用打印的恢复单。"
           }
         }
       }
@@ -14073,6 +14901,98 @@
           "stringUnit": {
             "state": "translated",
             "value": "代码错误次数过多。请重新添加设备。"
+          }
+        }
+      }
+    },
+    "The copy of the group is damaged.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نسخة المجموعة تالفة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La copia del grupo está dañada."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "העותק של הקבוצה פגום."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "समूह की कॉपी क्षतिग्रस्त है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Копия группы повреждена."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nakala ya kikundi imeharibika."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "群组副本已损坏。"
+          }
+        }
+      }
+    },
+    "The copy of the group: %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نسخة المجموعة: %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La copia del grupo: %@"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "העותק של הקבוצה: %@"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "समूह की कॉपी: %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Копия группы: %@"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nakala ya kikundi: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "群组副本：%@"
           }
         }
       }
@@ -14399,6 +15319,52 @@
         }
       }
     },
+    "The devices that the lost main device added are not in this list. Add them again after the move.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الأجهزة التي أضافها الجهاز الرئيسي المفقود ليست في هذه القائمة. أضفها من جديد بعد النقل."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los dispositivos que añadió el dispositivo principal perdido no están en esta lista. Vuelve a añadirlos después del traslado."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המכשירים שהוסיף המכשיר הראשי שאבד אינם ברשימה הזאת. הוסיפו אותם שוב אחרי ההעברה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "खोए हुए मुख्य डिवाइस ने जो डिवाइस जोड़े थे, वे इस सूची में नहीं हैं। समूह को यहाँ लाने के बाद उन्हें फिर से जोड़ें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Устройств, которые добавило потерянное главное устройство, в этом списке нет. Добавьте их заново после переноса."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vifaa vilivyoongezwa na kifaa kikuu kilichopotea havimo kwenye orodha hii. Viongeze tena baada ya kuhamisha."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "丢失的主设备添加的设备不在此列表中。请在移动后重新添加。"
+          }
+        }
+      }
+    },
     "The digits or the code of the new device": {
       "localizations": {
         "ar": {
@@ -14533,6 +15499,98 @@
           "stringUnit": {
             "state": "translated",
             "value": "群组已有 16 名管理员，不能再多了。"
+          }
+        }
+      }
+    },
+    "The group has changed since this copy was made: a device that was removed meanwhile may be in the list again. Untick it.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تغيّرت المجموعة منذ إنشاء هذه النسخة: قد يظهر في القائمة مجددًا جهاز أُزيل منذ ذلك الحين. ألغِ تحديده."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El grupo ha cambiado desde que se hizo esta copia: un dispositivo quitado desde entonces puede volver a aparecer en la lista. Desmárcalo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקבוצה השתנתה מאז שנוצר העותק הזה: מכשיר שהוסר בינתיים עשוי להופיע שוב ברשימה. בטלו את הסימון שלו."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह कॉपी बनने के बाद समूह बदल गया है: इस बीच हटाया गया डिवाइस सूची में फिर से हो सकता है। उसका निशान हटाएँ।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Группа изменилась после этой копии: удалённое с тех пор устройство может снова быть в списке. Снимите с него отметку."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kikundi kimebadilika tangu nakala hii ilipotengenezwa: kifaa kilichoondolewa baadaye kinaweza kuwa kwenye orodha tena. Kiondolee alama."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此副本生成后群组已更改：在此期间移除的设备可能再次出现在列表中。请取消勾选。"
+          }
+        }
+      }
+    },
+    "The group has changed. Look at its devices again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تغيّرت المجموعة. راجع أجهزتها مرة أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El grupo ha cambiado. Vuelve a revisar sus dispositivos."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקבוצה השתנתה. בדקו שוב את המכשירים שלה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "समूह बदल गया है। उसके डिवाइस फिर से देखें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Группа изменилась. Посмотрите на её устройства ещё раз."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kikundi kimebadilika. Angalia tena vifaa vyake."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "群组已更改。请重新查看其设备。"
           }
         }
       }
@@ -14859,48 +15917,94 @@
         }
       }
     },
-    "The group is restored: this device is its main device, and every device stays.": {
+    "The group is moving to this device. Try again in a moment.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "تمت استعادة المجموعة: هذا الجهاز هو جهازها الرئيسي، وبقيت كل الأجهزة فيها."
+            "value": "يجري نقل المجموعة إلى هذا الجهاز. حاول مرة أخرى بعد قليل."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El grupo está restaurado: este dispositivo es su dispositivo principal y todos los dispositivos se quedan."
+            "value": "El grupo está pasando a este dispositivo. Vuelve a intentarlo en un momento."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הקבוצה שוחזרה: המכשיר הזה הוא המכשיר הראשי שלה, וכל המכשירים נשארו בה."
+            "value": "הקבוצה עוברת עכשיו למכשיר הזה. נסו שוב עוד רגע."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "समूह बहाल हो गया: यह डिवाइस उसका मुख्य डिवाइस है, और हर डिवाइस समूह में है।"
+            "value": "समूह इस डिवाइस पर लाया जा रहा है। थोड़ी देर में फिर कोशिश करें।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Группа восстановлена: это устройство — её главное устройство, все устройства остались в ней."
+            "value": "Группа сейчас переходит на это устройство. Попробуйте чуть позже."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kikundi kimerejeshwa: kifaa hiki ndicho kifaa chake kikuu, na kila kifaa kinabaki."
+            "value": "Kikundi kinahamia kwenye kifaa hiki. Jaribu tena baada ya muda mfupi."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "群组已恢复：此设备是它的主设备，所有设备都保留。"
+            "value": "群组正在移至本设备。请稍后重试。"
+          }
+        }
+      }
+    },
+    "The group is restored: this device is its main device. Check the list of devices. Keep the recovery key you used until another phone or computer of the group has the new copy, then destroy it.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استُعيدت المجموعة: هذا الجهاز هو جهازها الرئيسي. تحقق من قائمة الأجهزة. احتفظ بمفتاح الاسترداد الذي استخدمته حتى تصل النسخة الجديدة إلى هاتف أو كمبيوتر آخر في المجموعة، ثم أتلفه."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El grupo se ha restaurado: este dispositivo es su dispositivo principal. Revisa la lista de dispositivos. Guarda la clave de recuperación que usaste hasta que otro teléfono u ordenador del grupo tenga la copia nueva; después, destrúyela."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקבוצה שוחזרה: המכשיר הזה הוא המכשיר הראשי שלה. בדקו את רשימת המכשירים. שמרו את מפתח השחזור שבו השתמשתם עד שהעותק החדש יהיה בטלפון או במחשב אחר של הקבוצה, ואז השמידו אותו."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "समूह बहाल हो गया: यह डिवाइस उसका मुख्य डिवाइस है। डिवाइस की सूची देख लें। इस्तेमाल की गई रिकवरी कुंजी तब तक रखें जब तक समूह के किसी दूसरे फ़ोन या कंप्यूटर पर नई कॉपी न पहुँच जाए, फिर उसे नष्ट कर दें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Группа восстановлена: это устройство — её главное устройство. Проверьте список устройств. Храните использованный ключ восстановления, пока новая копия группы не появится на другом телефоне или компьютере группы, затем уничтожьте его."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kikundi kimerejeshwa: kifaa hiki ni kifaa chake kikuu. Angalia orodha ya vifaa. Tunza ufunguo wa urejeshaji uliotumia hadi simu au kompyuta nyingine ya kikundi iwe na nakala mpya, kisha uuharibu."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "群组已恢复：本设备是其主设备。请检查设备列表。在群组的另一部手机或电脑获得新副本之前，请保留已使用的恢复密钥，然后销毁它。"
           }
         }
       }
@@ -15871,6 +16975,52 @@
         }
       }
     },
+    "The recovery key is on the YubiKey. The YubiKey and the sheet hold the same key: keep both, in different places.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مفتاح الاسترداد على YubiKey. يحمل YubiKey والورقة المفتاح نفسه: احتفظ بكليهما في مكانين مختلفين."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La clave de recuperación está en la YubiKey. La YubiKey y la hoja guardan la misma clave: guarda ambas en lugares distintos."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מפתח השחזור נמצא על ה-YubiKey. ה-YubiKey והדף מחזיקים באותו מפתח: שמרו את שניהם, במקומות שונים."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "रिकवरी कुंजी YubiKey पर है। YubiKey और शीट में एक ही कुंजी है: दोनों को अलग-अलग जगह रखें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ключ восстановления на YubiKey. YubiKey и лист хранят один и тот же ключ: храните оба, в разных местах."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ufunguo wa urejeshaji uko kwenye YubiKey. YubiKey na karatasi vina ufunguo uleule: hifadhi vyote viwili, mahali tofauti."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复密钥已存入 YubiKey。YubiKey 和这张纸保存的是同一个密钥：请把两者分开保存。"
+          }
+        }
+      }
+    },
     "The saved group of this device is damaged.": {
       "localizations": {
         "ar": {
@@ -16423,6 +17573,190 @@
         }
       }
     },
+    "This YubiKey holds no recovery key.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يحمل هذا الـ YubiKey أي مفتاح استرداد."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta YubiKey no contiene ninguna clave de recuperación."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ה-YubiKey הזה לא מחזיק מפתח שחזור."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस YubiKey में कोई रिकवरी कुंजी नहीं है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На этом YubiKey нет ключа восстановления."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YubiKey hii haina ufunguo wa urejeshaji."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 YubiKey 中没有恢复密钥。"
+          }
+        }
+      }
+    },
+    "This YubiKey holds this group's recovery key already.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يحمل هذا الـ YubiKey مفتاح الاسترداد لهذه المجموعة بالفعل."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta YubiKey ya tiene la clave de recuperación de este grupo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ב-YubiKey הזה כבר יש את מפתח השחזור של הקבוצה הזו."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस YubiKey पर इस समूह की रिकवरी कुंजी पहले से है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На этом YubiKey уже есть ключ восстановления этой группы."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YubiKey hii tayari ina ufunguo wa urejeshaji wa kikundi hiki."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个 YubiKey 上已有本群组的恢复密钥。"
+          }
+        }
+      }
+    },
+    "This YubiKey holds two recovery keys for this group. Use the sheet instead.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يحمل هذا الـ YubiKey مفتاحَي استرداد لهذه المجموعة. استخدم الورقة بدلًا منه."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta YubiKey tiene dos claves de recuperación de este grupo. Usa la hoja."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ב-YubiKey הזה יש שני מפתחות שחזור של הקבוצה הזו. השתמשו בדף במקומו."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस YubiKey पर इस समूह की दो रिकवरी कुंजियाँ हैं। इसके बजाय शीट इस्तेमाल करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На этом YubiKey два ключа восстановления этой группы. Используйте лист."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YubiKey hii ina funguo mbili za urejeshaji za kikundi hiki. Tumia karatasi badala yake."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个 YubiKey 上有本群组的两个恢复密钥。请改用恢复单。"
+          }
+        }
+      }
+    },
+    "This YubiKey is older than firmware 5.3, which the recovery key needs. Use the printed sheet instead.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إصدار البرنامج الثابت لهذا الـ YubiKey أقدم من 5.3 الذي يحتاجه مفتاح الاسترداد. استخدم الورقة المطبوعة بدلًا منه."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta YubiKey tiene un firmware anterior al 5.3, que la clave de recuperación necesita. Usa la hoja impresa."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקושחה של ה-YubiKey הזה ישנה מ-5.3, שמפתח השחזור צריך. השתמשו בדף המודפס במקום זאת."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस YubiKey का फ़र्मवेयर 5.3 से पुराना है, जिसकी रिकवरी कुंजी को ज़रूरत है। इसके बजाय छपी हुई शीट का उपयोग करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прошивка этого YubiKey старше 5.3, а ключу восстановления нужна 5.3. Используйте распечатанный лист."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YubiKey hii ina programu dhibiti ya zamani kuliko 5.3, ambayo ufunguo wa urejeshaji unahitaji. Tumia karatasi iliyochapishwa badala yake."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 YubiKey 的固件早于恢复密钥所需的 5.3。请改用打印的恢复单。"
+          }
+        }
+      }
+    },
     "This code is of a newer version of CBB. Update CBB on this device.": {
       "localizations": {
         "ar": {
@@ -16695,6 +18029,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "此设备暂时无法执行此操作。"
+          }
+        }
+      }
+    },
+    "This device cannot take the group from this copy. Use a device that was off during the last move, or a new one.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يمكن لهذا الجهاز أخذ المجموعة من هذه النسخة. استخدم جهازًا كان متوقفًا أثناء النقل الأخير، أو جهازًا جديدًا."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este dispositivo no puede tomar el grupo de esta copia. Usa un dispositivo que estuviera apagado durante el último traslado, o uno nuevo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המכשיר הזה לא יכול לקבל את הקבוצה מהעותק הזה. השתמשו במכשיר שהיה כבוי בזמן ההעברה האחרונה, או במכשיר חדש."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह डिवाइस इस कॉपी से समूह नहीं ले सकता। ऐसा डिवाइस लें जो पिछली बार समूह ले जाते समय बंद था, या कोई नया डिवाइस।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это устройство не может взять группу из этой копии. Возьмите устройство, которое было выключено при последнем переносе, или новое."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kifaa hiki hakiwezi kuchukua kikundi kutoka nakala hii. Tumia kifaa kilichokuwa kimezimwa wakati wa uhamisho wa mwisho, au kipya."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本设备无法从此副本接管群组。请使用上次移动时处于关闭状态的设备或新设备。"
           }
         }
       }
@@ -17159,48 +18539,94 @@
         }
       }
     },
-    "This device is the group's main device now.": {
+    "This device is the group's main device already.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "أصبح هذا الجهاز الآن الجهاز الرئيسي للمجموعة."
+            "value": "هذا هو الجهاز الرئيسي للمجموعة بالفعل."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ahora este dispositivo es el dispositivo principal del grupo."
+            "value": "Este ya es el dispositivo principal del grupo."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "המכשיר הזה הוא עכשיו המכשיר הראשי של הקבוצה."
+            "value": "המכשיר הזה כבר המכשיר הראשי של הקבוצה."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "अब यह डिवाइस समूह का मुख्य डिवाइस है।"
+            "value": "यह पहले से ही समूह का मुख्य डिवाइस है।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Теперь это устройство — главное устройство группы."
+            "value": "Это устройство уже — главное устройство группы."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kifaa hiki sasa ndicho kifaa kikuu cha kikundi."
+            "value": "Hiki tayari ni kifaa kikuu cha kikundi."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "此设备现在是群组的主设备。"
+            "value": "本设备已经是群组的主设备。"
+          }
+        }
+      }
+    },
+    "This device is the group's main device now. Check the list of devices. Keep the recovery key you used until another phone or computer of the group has the new copy, then destroy it.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذا الجهاز هو الآن الجهاز الرئيسي للمجموعة. تحقق من قائمة الأجهزة. احتفظ بمفتاح الاسترداد الذي استخدمته حتى تصل النسخة الجديدة إلى هاتف أو كمبيوتر آخر في المجموعة، ثم أتلفه."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este dispositivo es ahora el dispositivo principal del grupo. Revisa la lista de dispositivos. Guarda la clave de recuperación que usaste hasta que otro teléfono u ordenador del grupo tenga la copia nueva; después, destrúyela."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המכשיר הזה הוא עכשיו המכשיר הראשי של הקבוצה. בדקו את רשימת המכשירים. שמרו את מפתח השחזור שבו השתמשתם עד שהעותק החדש יהיה בטלפון או במחשב אחר של הקבוצה, ואז השמידו אותו."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह डिवाइस अब समूह का मुख्य डिवाइस है। डिवाइस की सूची देख लें। इस्तेमाल की गई रिकवरी कुंजी तब तक रखें जब तक समूह के किसी दूसरे फ़ोन या कंप्यूटर पर नई कॉपी न पहुँच जाए, फिर उसे नष्ट कर दें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Теперь это устройство — главное устройство группы. Проверьте список устройств. Храните использованный ключ восстановления, пока новая копия группы не появится на другом телефоне или компьютере группы, затем уничтожьте его."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kifaa hiki sasa ni kifaa kikuu cha kikundi. Angalia orodha ya vifaa. Tunza ufunguo wa urejeshaji uliotumia hadi simu au kompyuta nyingine ya kikundi iwe na nakala mpya, kisha uuharibu."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本设备现在是群组的主设备。请检查设备列表。在群组的另一部手机或电脑获得新副本之前，请保留已使用的恢复密钥，然后销毁它。"
           }
         }
       }
@@ -17339,6 +18765,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "此设备已被移出群组。它可以再次加入群组。"
+          }
+        }
+      }
+    },
+    "This device was removed from the group. Leave the group here, then use the recovery key again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أُزيل هذا الجهاز من المجموعة. غادر المجموعة هنا، ثم استخدم مفتاح الاسترداد مرة أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este dispositivo se quitó del grupo. Abandona el grupo aquí y vuelve a usar la clave de recuperación."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המכשיר הזה הוסר מהקבוצה. צאו כאן מהקבוצה, ואז השתמשו שוב במפתח השחזור."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह डिवाइस समूह से हटा दिया गया था। यहाँ समूह छोड़ें, फिर रिकवरी कुंजी दोबारा इस्तेमाल करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это устройство удалено из группы. Выйдите здесь из группы, затем снова используйте ключ восстановления."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kifaa hiki kiliondolewa kwenye kikundi. Ondoka kwenye kikundi hapa, kisha tumia tena ufunguo wa urejeshaji."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本设备已从群组中移除。请先在此退出群组，然后再次使用恢复密钥。"
           }
         }
       }
@@ -17757,6 +19229,52 @@
         }
       }
     },
+    "This is not a recovery key of CBB, or it has a mistake. Check it against the sheet.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذا ليس مفتاح استرداد من CBB، أو فيه خطأ. قارنه بالورقة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No es una clave de recuperación de CBB o tiene un error. Compárala con la hoja."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "זה לא מפתח שחזור של CBB, או שיש בו טעות. השוו אותו לדף."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह CBB की रिकवरी कुंजी नहीं है, या इसमें गलती है। इसे शीट से मिलाएँ।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это не ключ восстановления CBB, или в нём ошибка. Сверьте его с листом."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Huu si ufunguo wa urejeshaji wa CBB, au una kosa. Ulinganishe na karatasi."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这不是 CBB 的恢复密钥，或其中有误。请与纸张上的内容核对。"
+          }
+        }
+      }
+    },
     "This is the code of a group. Scan it with the new device.": {
       "localizations": {
         "ar": {
@@ -17941,6 +19459,98 @@
         }
       }
     },
+    "This is the group's new recovery key. The group moves to this device when you are done here.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذا هو مفتاح الاسترداد الجديد للمجموعة. ستنتقل المجموعة إلى هذا الجهاز عندما تنتهي هنا."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta es la nueva clave de recuperación del grupo. El grupo pasará a este dispositivo cuando termines aquí."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "זהו מפתח השחזור החדש של הקבוצה. הקבוצה תעבור למכשיר הזה כשתסיימו כאן."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह समूह की नई रिकवरी कुंजी है। यहाँ काम पूरा होने पर समूह इस डिवाइस पर आ जाएगा।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это новый ключ восстановления группы. Группа перейдёт на это устройство, когда вы закончите здесь."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Huu ni ufunguo mpya wa urejeshaji wa kikundi. Kikundi kitahamia kwenye kifaa hiki ukimaliza hapa."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这是群组的新恢复密钥。您在此完成后，群组将移至本设备。"
+          }
+        }
+      }
+    },
+    "This is the same recovery key again. Give the one that the lost main device made.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذا مفتاح الاسترداد نفسه مرة أخرى. أدخل المفتاح الذي أنشأه الجهاز الرئيسي المفقود."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es otra vez la misma clave de recuperación. Indica la que creó el dispositivo principal perdido."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "זה שוב אותו מפתח שחזור. הזינו את המפתח שיצר המכשיר הראשי שאבד."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह फिर वही रिकवरी कुंजी है। वह कुंजी दें जो खोए हुए मुख्य डिवाइस ने बनाई थी।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это снова тот же ключ восстановления. Укажите тот, который создало потерянное главное устройство."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Huu ni ufunguo uleule wa urejeshaji tena. Toa ule uliotengenezwa na kifaa kikuu kilichopotea."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这仍是同一个恢复密钥。请提供丢失的主设备生成的密钥。"
+          }
+        }
+      }
+    },
     "This network is trusted now.": {
       "localizations": {
         "ar": {
@@ -18033,6 +19643,98 @@
         }
       }
     },
+    "This recovery key does not open the group.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مفتاح الاسترداد هذا لا يفتح المجموعة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta clave de recuperación no abre el grupo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מפתח השחזור הזה לא פותח את הקבוצה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह रिकवरी कुंजी समूह को नहीं खोलती।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот ключ восстановления не открывает группу."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ufunguo huu wa urejeshaji haufungui kikundi."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此恢复密钥无法打开该群组。"
+          }
+        }
+      }
+    },
+    "This recovery key has moved the group already. Use the newer recovery key.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سبق أن نُقلت المجموعة بمفتاح الاسترداد هذا. استخدم المفتاح الأحدث."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con esta clave de recuperación ya se trasladó el grupo. Usa la clave más reciente."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקבוצה כבר הועברה בעזרת מפתח השחזור הזה. השתמשו במפתח החדש יותר."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस रिकवरी कुंजी से समूह पहले ही ले जाया जा चुका है। नई रिकवरी कुंजी इस्तेमाल करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этим ключом восстановления группу уже переносили. Используйте более новый ключ."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ufunguo huu wa urejeshaji tayari umehamisha kikundi. Tumia ufunguo mpya zaidi."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此恢复密钥已用于移动过群组。请使用较新的恢复密钥。"
+          }
+        }
+      }
+    },
     "This text is too long.": {
       "localizations": {
         "ar": {
@@ -18075,6 +19777,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "此文本过长。"
+          }
+        }
+      }
+    },
+    "This was interrupted, and the group did not move. Begin again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "انقطعت العملية ولم تنتقل المجموعة. ابدأ من جديد."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El traslado se interrumpió y el grupo no se movió. Empieza de nuevo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התהליך נקטע והקבוצה לא עברה. התחילו מחדש."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह बीच में रुक गया और समूह नहीं आया। फिर से शुरू करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перенос прервался, группа осталась на месте. Начните заново."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hili lilikatizwa, na kikundi hakikuhama. Anza tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "过程中断，群组未移动。请重新开始。"
           }
         }
       }
@@ -18351,6 +20099,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "同时发给 %@ 的太多了。请稍等片刻后重试。"
+          }
+        }
+      }
+    },
+    "Touch the YubiKey when it blinks, and keep it plugged in until this message goes.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المس YubiKey عندما يومض، وأبقِه موصولًا حتى تختفي هذه الرسالة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca la YubiKey cuando parpadee y mantenla conectada hasta que desaparezca este mensaje."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "געו ב-YubiKey כשהוא מהבהב, והשאירו אותו מחובר עד שההודעה הזו תיעלם."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YubiKey के चमकने पर उसे छुएँ, और यह संदेश जाने तक उसे लगाए रखें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Коснитесь YubiKey, когда он замигает, и не вынимайте его, пока это сообщение не исчезнет."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gusa YubiKey inapomweka, na uiache imechomekwa hadi ujumbe huu uondoke."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YubiKey 闪烁时请触摸它，并保持插入，直到此消息消失。"
           }
         }
       }
@@ -18907,94 +20701,48 @@
         }
       }
     },
-    "Type the key from the sheet, or paste its QR code's text. This device becomes the group's main device at once.": {
+    "Type the recovery key from the sheet, or paste its QR code's text. The key stays on this device only for this change.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "اكتب المفتاح من الورقة، أو الصق نص رمز QR الخاص بها. يصبح هذا الجهاز الجهاز الرئيسي للمجموعة فورًا."
+            "value": "اكتب مفتاح الاسترداد من الورقة، أو الصق نص رمز QR الخاص به. يبقى المفتاح على هذا الجهاز لهذا التغيير فقط."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escribe la clave de la hoja, o pega el texto de su código QR. Este dispositivo pasa a ser el dispositivo principal del grupo al instante."
+            "value": "Escribe la clave de recuperación de la hoja o pega el texto de su código QR. La clave permanece en este dispositivo solo durante este cambio."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הקלידו את המפתח מהדף, או הדביקו את הטקסט של קוד ה-QR שלו. המכשיר הזה הופך מיד למכשיר הראשי של הקבוצה."
+            "value": "הקלידו את מפתח השחזור מהדף, או הדביקו את הטקסט של קוד ה-QR שלו. המפתח נשאר במכשיר הזה רק לצורך השינוי הזה."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "शीट से कुंजी लिखें, या उसके QR कोड का टेक्स्ट पेस्ट करें। यह डिवाइस तुरंत समूह का मुख्य डिवाइस बन जाता है।"
+            "value": "शीट से रिकवरी कुंजी टाइप करें, या उसके QR कोड का टेक्स्ट पेस्ट करें। कुंजी इस डिवाइस पर सिर्फ़ इसी बदलाव तक रहती है।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Введите ключ с листа или вставьте текст его QR-кода. Это устройство сразу станет главным устройством группы."
+            "value": "Введите ключ восстановления с листа или вставьте текст его QR-кода. Ключ останется на этом устройстве только на время переноса."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Andika ufunguo kutoka kwenye karatasi, au bandika maandishi ya msimbo wake wa QR. Kifaa hiki kinakuwa kifaa kikuu cha kikundi mara moja."
+            "value": "Andika ufunguo wa urejeshaji kutoka kwenye karatasi, au bandika maandishi ya msimbo wake wa QR. Ufunguo hubaki kwenye kifaa hiki kwa badiliko hili tu."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "输入恢复单上的密钥，或粘贴其二维码的文本。此设备会立即成为群组的主设备。"
-          }
-        }
-      }
-    },
-    "Type the key from the sheet, or paste its QR code's text. This device becomes the group's main device, and every device stays. A device of the group must be on, on the same network as this device.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "اكتب المفتاح من الورقة أو الصق نص رمز QR الخاص بها. يصبح هذا الجهاز الجهاز الرئيسي للمجموعة، وتبقى كل الأجهزة فيها. يجب أن يكون أحد أجهزة المجموعة قيد التشغيل وعلى الشبكة نفسها التي عليها هذا الجهاز."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Escribe la clave de la hoja o pega el texto de su código QR. Este dispositivo pasa a ser el dispositivo principal del grupo y todos los dispositivos se quedan. Un dispositivo del grupo debe estar encendido, en la misma red que este dispositivo."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הקלידו את המפתח מהדף, או הדביקו את הטקסט של קוד ה-QR שלו. המכשיר הזה יהפוך למכשיר הראשי של הקבוצה, וכל המכשירים יישארו בה. אחד ממכשירי הקבוצה צריך להיות דלוק, באותה רשת כמו המכשיר הזה."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "शीट से कुंजी टाइप करें, या उसके QR कोड का टेक्स्ट पेस्ट करें। यह डिवाइस समूह का मुख्य डिवाइस बन जाता है, और हर डिवाइस समूह में रहता है। समूह का कोई डिवाइस चालू होना चाहिए, इसी डिवाइस वाले नेटवर्क पर।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Введите ключ с листа или вставьте текст его QR-кода. Это устройство станет главным устройством группы, и все устройства останутся в ней. Одно из устройств группы должно быть включено и находиться в одной сети с этим."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Andika ufunguo kutoka kwenye karatasi, au bandika maandishi ya msimbo wake wa QR. Kifaa hiki kinakuwa kifaa kikuu cha kikundi, na kila kifaa kinabaki. Kifaa kimoja cha kikundi lazima kiwe kimewashwa, kwenye mtandao uleule na kifaa hiki."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "输入恢复页上的密钥，或粘贴其二维码的文本。此设备将成为群组的主设备，所有设备都会保留。群组中的一台设备必须开着，并与此设备在同一网络中。"
+            "value": "输入纸张上的恢复密钥，或粘贴其二维码的文本。密钥仅在此次更改期间保留在本设备上。"
           }
         }
       }
@@ -19409,6 +21157,98 @@
           "stringUnit": {
             "state": "translated",
             "value": "改用 YubiKey"
+          }
+        }
+      }
+    },
+    "Use the YubiKey": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استخدام YubiKey"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar la YubiKey"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שימוש ב-YubiKey"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YubiKey इस्तेमाल करें"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Использовать YubiKey"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tumia YubiKey"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 YubiKey"
+          }
+        }
+      }
+    },
+    "Use the sheet instead": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استخدام الورقة بدلًا من ذلك"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar la hoja"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שימוש בדף במקום"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इसके बजाय शीट इस्तेमाल करें"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Использовать лист"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tumia karatasi badala yake"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改用纸张"
           }
         }
       }
@@ -19919,6 +21759,98 @@
         }
       }
     },
+    "Write to YubiKey": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كتابته على YubiKey"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribir en la YubiKey"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לכתוב ל-YubiKey"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YubiKey पर लिखें"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Записать на YubiKey"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andika kwenye YubiKey"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写入 YubiKey"
+          }
+        }
+      }
+    },
+    "Wrong PIN. Tries left before the YubiKey blocks it: %lld.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رمز PIN خاطئ. المحاولات المتبقية قبل أن يحظره YubiKey: %lld."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PIN incorrecto. Intentos restantes antes de que la YubiKey lo bloquee: %lld."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PIN שגוי. ניסיונות שנותרו לפני שה-YubiKey חוסם אותו: %lld."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ग़लत PIN। YubiKey के ब्लॉक करने से पहले बची कोशिशें: %lld।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Неверный PIN. Попыток до блокировки YubiKey: %lld."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PIN si sahihi. Majaribio yaliyobaki kabla YubiKey iizuie: %lld."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PIN 错误。YubiKey 锁定前剩余尝试次数：%lld。"
+          }
+        }
+      }
+    },
     "Wrong digits were typed too often. Show new digits here.": {
       "localizations": {
         "ar": {
@@ -19961,6 +21893,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "输入错误数字的次数过多。请在此处显示新的数字。"
+          }
+        }
+      }
+    },
+    "You did not confirm it, so nothing changed.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم تؤكد ذلك، لذا لم يتغير شيء."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No lo confirmaste, así que no ha cambiado nada."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא אישרתם, ולכן דבר לא השתנה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपने पुष्टि नहीं की, इसलिए कुछ नहीं बदला।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вы не подтвердили, поэтому ничего не изменилось."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hukuthibitisha, kwa hiyo hakuna kilichobadilika."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你没有确认，因此没有任何更改。"
           }
         }
       }

@@ -88,6 +88,10 @@ permanent vector.
   same. The exchange itself is tested in Rust between the four devices of the ready-made group
   (`core/tests/bus.rs`, `ffi/src/engine/phone/tests.rs`).
 
+- **The shared screens**: `cargo test -p cbb-screens` runs the examples in `screens/examples`, and looks for each secret
+  of theirs in every output but the one that hands it on. `ScreenLogicTests` of the Swift kit drives the same library
+  through its C functions.
+
 ## Service and system tests
 
 - **Go service tests (`internal/service`)**: Start the built `cbb` with `cbb-helper` beside it as the
@@ -427,6 +431,9 @@ Every app is verified across all eight project languages (`zh`, `en`, `es`, `ru`
   Command-1, portrait layout, Arabic right-to-left card placement, and largest-text clipping.
   On both, `-showcaseConnection` with `local`, `off` or `trouble` sets the state of the connection
   mark, which a test reads in each state, light and dark.
+- **The shared screens (`ExamplesUITests`, iPhone and Mac)**: Launches a debug build with `-screenExamples` and the
+  path of a file in `screens/examples` ([The shared screens](screens.md#the-examples)), goes through its screens in
+  English and Russian, checks each button and takes a picture of each.
 - **iPhone Home (`PhoneHomeUITests`, skipped on iPad)**: Launches the same `-showcase` group with
   the tiles in every language and opens a device's card in English, attaching each screen
   (`phone-home-<language>`, `phone-card-en`) for the App Store's iPhone screenshots. It also checks

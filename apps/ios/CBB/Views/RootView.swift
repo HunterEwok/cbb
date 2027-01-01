@@ -17,11 +17,11 @@ struct RootView: View {
             AppBackground()
             // A screen under a cover is none a person reads.
             Group {
-                switch model.phase {
-                case .start: StartView()
-                case .joining: JoinView()
-                case .home: HomeView()
-                }
+                #if DEBUG
+                if let examples { examples } else { screen }
+                #else
+                screen
+                #endif
             }
             .accessibilityHidden(locked || model.covering != nil)
             // While a change of the whole screen runs, such as leaving,
@@ -65,4 +65,22 @@ struct RootView: View {
             BugView(offer: offer).environment(\.palette, palette)
         }
     }
+
+    @ViewBuilder private var screen: some View {
+        switch model.phase {
+        case .start: StartView()
+        case .joining: JoinView()
+        case .home: HomeView()
+        }
+    }
+
+    #if DEBUG
+    /// The examples of the shared screens (docs/screens.md), when asked for.
+    private var examples: (some View)? {
+        ExamplesView(why: { AppModel.describe($0, log: false) }, newKey: { screen in
+            RecoverySheetView(sheet: RecoverySheet(screen.move.key), made: Date(), moves: true,
+                              seal: { _ in false }, cancel: {}, done: { _ in false })
+        })
+    }
+    #endif
 }

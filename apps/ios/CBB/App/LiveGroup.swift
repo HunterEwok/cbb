@@ -2,6 +2,7 @@
 
 import AVFoundation
 import CBBKit
+import CBBScreens
 import CryptoKit
 import Foundation
 import LocalAuthentication
@@ -25,12 +26,10 @@ struct RecoverySheet: Equatable, Sendable {
     var text: String
 }
 
-/// The recovery key the person gives to change the root: the sheet's QR
-/// code or its typed text, or the PIN of a YubiKey that holds it.
-enum RecoveryInput: Equatable, Sendable {
-    case qr(String)
-    case text(String)
-    case card(pin: String)
+extension RecoverySheet {
+    init(_ key: Cbb_Api_V1_ProcessState.ShowRecovery) {
+        self.init(qr: key.qr, text: key.text.flatMap { $0.split(separator: " ").map(String.init) }.joined(separator: "-"))
+    }
 }
 
 /// A device that proved it knows an invitation's secret, which the person
@@ -484,6 +483,7 @@ final class LiveGroup: GroupController {
         deleteBesideEngine()
         authorization.end()
         (inGroup, snapshot, list, me, standing, notices, creating) = (false, nil, [], nil, nil, [], nil)
+        tellLogic(.init())
     }
 
     /// The engine runs a group now, made or joined or kept from before: the
@@ -523,6 +523,8 @@ final class LiveGroup: GroupController {
     /// What the engine's events change on the main actor.
     private func onEvent(_ e: ApiEvent) {
         switch e.event {
+        case .process?:
+            logic.event(e)
         case let .clipArrived(c)?:
             copyArrived(c)
         case let .clipStanding(s)?:
@@ -626,6 +628,7 @@ final class LiveGroup: GroupController {
     private func apply(_ s: Cbb_Api_V1_AppState) -> Bool {
         if let old = state, old.epoch == s.epoch, old.revision >= s.revision { return false }
         state = s
+        tellLogic(s)
         // A state from before this group came may still arrive in it.
         if inGroup, !s.hasGroup, let why = whyOver() {
             over = why
@@ -638,6 +641,13 @@ final class LiveGroup: GroupController {
         if s.hasStanding { standingChanged(s.standing) }
         notices = s.notices
         return true
+    }
+
+    /// The shared logic of the screens knows the group by the same states.
+    private func tellLogic(_ s: Cbb_Api_V1_AppState) {
+        var e = ApiEvent()
+        e.stateChanged = s
+        logic.event(e)
     }
 
     /// The devices with an action that waits for them (docs/api.md,
@@ -842,7 +852,7 @@ final class LiveGroup: GroupController {
         if case let .failed(f)? = opened.state.state { throw Engine.Failure(f.error) }
         guard case let .showRecovery(sheet)? = opened.state.state else { throw Engine.Mismatch("process.open create_group") }
         creating = opened.process
-        return RecoverySheet(qr: sheet.qr, text: sheet.text.flatMap { $0.split(separator: " ").map(String.init) }.joined(separator: "-"))
+        return RecoverySheet(sheet)
     }
 
     /// The person kept the new group's recovery sheet, or with kept false
@@ -872,14 +882,20 @@ final class LiveGroup: GroupController {
     /// engine's card; the core's refusal becomes a RecoveryCard.Failure.
     private func onCard<T: Sendable>(prompt: String, done: String, plugged: @escaping @MainActor () -> Void,
                                      _ body: @escaping @Sendable (Engine) throws -> T) async throws -> T {
+        do {
+            return try await withCard(prompt: prompt, done: done, plugged: plugged, body)
+        } catch let f as Engine.Failure {
+            throw RecoveryCard.Failure.of(message: f.message, details: f.error.details)
+        }
+    }
+
+    /// The same, with the engine's own error.
+    private func withCard<T: Sendable>(prompt: String, done: String, plugged: @escaping @MainActor () -> Void,
+                                       _ body: @escaping @Sendable (Engine) throws -> T) async throws -> T {
         guard let e = engine else { throw Failure.unreachable }
         let host = host
         return try await YubiKeys.withCard(prompt: prompt, done: done, plugged: plugged) { (card: SmartCard) throws -> T in
-            do {
-                return try host.with(card: card) { try body(e) }
-            } catch let f as Engine.Failure {
-                throw RecoveryCard.Failure.of(message: f.message, details: f.error.details)
-            }
+            try host.with(card: card) { try body(e) }
         }
     }
 
@@ -1137,7 +1153,7 @@ final class LiveGroup: GroupController {
     /// Removes a device from the group: a removal confirmed by this phone's
     /// person with Face ID, which the member sends to every
     /// member; they refuse the device from then on. The root changes only
-    /// by the recovery key (changeRoot).
+    /// by the recovery key.
     func remove(_ id: String) async throws {
         var r = Cbb_Api_V1_MembersRemove()
         r.device = Data(hex: id) ?? Data()
@@ -1345,149 +1361,58 @@ final class LiveGroup: GroupController {
         return id.hex
     }
 
-    // MARK: Changing the root
+    // MARK: The shared screens
 
-    /// The change of root under way: its process, the recovery key it read,
-    /// the devices left out last and the version of the list shown; nil when
-    /// none is.
-    private var changing: (process: String, recovery: RecoveryInput, leftOut: [String], version: UInt64)?
+    /// The shared logic of the screens (docs/screens.md). Its requests go to
+    /// the engine, and the engine's events to it, in their order.
+    private(set) lazy var logic = ScreenLogic(log: { syncLog.error("\($0, privacy: .public)") },
+                                              send: { [weak self] op in try await self?.answer(op) })
 
-    /// The engine asks for a step that no screen here shows yet, as the
-    /// group's new recovery key.
-    private static func notYet(_ step: String) -> Engine.Failure {
-        var e = Cbb_Api_V1_Error()
-        (e.code, e.kind, e.message) = ("bus/not_built", .refused, "This app has no screen for this step yet.")
-        e.details = "change_root: \(step)"
-        return Engine.Failure(e)
-    }
-
-    /// Who stays after moving the group's root to this phone with the
-    /// recovery key (docs/design.md, "Changing the root"): the list the
-    /// engine writes, with leaveOut unticked. A new key opens a new change;
-    /// the same key only changes who is left out. plugged is called when a
-    /// YubiKey on USB waits for its touch.
-    func changePreview(_ recovery: RecoveryInput, leaveOut: [String],
-                       plugged: @escaping @MainActor () -> Void) async throws -> ChangePreview {
-        if changing?.recovery != recovery {
-            cancelChangeRoot()
-            var open = Cbb_Api_V1_ProcessOpen()
-            open.changeRoot = .init()
-            let p = try await ask(.processOpen(open), "process.open") { if case let .processOpen(o) = $0 { o.process } else { nil } }
-            changing = (p, recovery, [], 0)
-            do {
-                var a = Cbb_Api_V1_ProcessAnswer()
-                a.process = p
-                switch recovery {
-                case let .qr(t):
-                    a.sheet.qr = t
-                    try await call(.processAnswer(a))
-                case let .text(t):
-                    a.sheet.text = t
-                    try await call(.processAnswer(a))
-                case let .card(pin):
-                    (a.card.pin, a.card.transport) = (pin, "apdu")
-                    let answer = a
-                    try await onCard(prompt: String(localized: "Hold the YubiKey with the recovery key to the top of the phone.", bundle: .app),
-                                     done: String(localized: "The YubiKey opened the recovery key.", bundle: .app), plugged: plugged) { e in
-                        _ = try e.call(.processAnswer(answer))
-                    }
-                }
-            } catch {
-                cancelChangeRoot()
-                throw error
-            }
-        }
-        guard let c = changing else { throw Failure.unreachable }
-        if c.leftOut != leaveOut {
-            var a = Cbb_Api_V1_ProcessAnswer()
-            a.process = c.process
-            a.leaveOut.devices = leaveOut.compactMap { Data(hex: $0) }
-            try await call(.processAnswer(a))
-            changing?.leftOut = leaveOut
-        }
-        let st = try await next(c.process, 0, timeoutMS: 0)
-        if case let .failed(f)? = st.state { throw Engine.Failure(f.error) }
-        guard case let .preview(p)? = st.state else { throw Engine.Mismatch("process.next change_root") }
-        changing?.version = st.version
-        return p
-    }
-
-    /// Moves the group's root to this phone as the preview of recovery and
-    /// leaveOut showed it: a new key in the Secure Enclave behind Face
-    /// ID for the keys of the group owner, which the recovery key gives.
-    func changeRoot(_ recovery: RecoveryInput, leaveOut: [String]) async throws {
-        _ = try await changePreview(recovery, leaveOut: leaveOut, plugged: {})
-        guard let c = changing else { throw Failure.unreachable }
-        let p = c.process
-        let token = try await unlockOwnerKey(reason: String(localized: "Make this phone the group's main device", bundle: .app), anew: true)
-        defer { host.lock(token) }
-        var a = Cbb_Api_V1_ProcessAnswer()
-        (a.process, a.version, a.confirm) = (p, c.version, true)
-        try await call(.processAnswer(a))
-        let st = try await next(p, 0, timeoutMS: 0)
-        if case let .failed(f)? = st.state { throw Engine.Failure(f.error) }
-        // Whatever else it is, the group has not moved.
-        cancelChangeRoot()
-        guard case .done? = st.state else { throw Self.notYet("after the list") }
-        await refresh()
-    }
-
-    /// Ends a change of root the person left.
-    func cancelChangeRoot() {
-        guard let c = changing else { return }
-        changing = nil
-        closeProcess(c.process)
-    }
-
-    // MARK: Restoring the group
-
-    /// Restores the group with its recovery key on this phone in no group
-    /// (docs/protocol.md, section 6): a new key
-    /// in the Secure Enclave behind Face ID for the keys of the group owner, then the engine reads the key,
-    /// looks on the local network for the devices of the group the sheet
-    /// names, takes the group from the first that answers and makes this
-    /// phone its main device. Every device stays; the group runs at once.
-    func restoreGroup(_ recovery: RecoveryInput) async throws {
-        guard !inGroup, engine != nil else { return }
-        let token = try await unlockOwnerKey(reason: String(localized: "Make this phone the group's main device", bundle: .app), anew: true)
-        defer { host.lock(token) }
+    /// Sends the engine a request of the shared logic. The phone holds the
+    /// YubiKey for one that needs it: plugged in, or over NFC.
+    private func answer(_ op: ApiRequest.OneOf_Op) async throws -> ApiResponse.OneOf_Result? {
+        guard case var .processAnswer(a) = op, case .card? = a.answer else { return try await call(op) }
+        a.card.transport = "apdu"
+        let given = ApiRequest.OneOf_Op.processAnswer(a)
+        let writes = logic.screens.values.contains { $0.move.step == .newKey }
         do {
-            var open = Cbb_Api_V1_ProcessOpen()
-            open.changeRoot = .init()
-            let opened = try await ask(.processOpen(open), "process.open") { if case let .processOpen(o) = $0 { o } else { nil } }
-            let p = opened.process
-            defer { closeProcess(p) }
-            var a = Cbb_Api_V1_ProcessAnswer()
-            a.process = p
-            switch recovery {
-            case let .qr(t): a.sheet.qr = t
-            case let .text(t): a.sheet.text = t
-            case .card: throw Failure.unreachable
-            }
-            try await call(.processAnswer(a))
-            var st = try await next(p, 0, timeoutMS: 0)
-            while true {
-                try Task.checkCancellation()
-                switch st.state {
-                case .done?:
-                    try modeBox.newDevice()
-                    joined()
-                    return
-                case let .failed(f)?:
-                    throw Engine.Failure(f.error)
-                case .closed?:
-                    throw Failure.timedOut
-                case .preview?, .showRecovery?:
-                    throw Self.notYet("the list and the new recovery key")
-                default:
-                    break
-                }
-                st = try await next(p, st.version)
-            }
+            return try await withCard(
+                prompt: writes ? String(localized: "Hold the YubiKey to the top of the phone.", bundle: .app)
+                    : String(localized: "Hold the YubiKey with the recovery key to the top of the phone.", bundle: .app),
+                done: writes ? String(localized: "The recovery key is on the YubiKey.", bundle: .app)
+                    : String(localized: "The YubiKey opened the recovery key.", bundle: .app),
+                plugged: {}
+            ) { try $0.call(given) }
+        } catch let f as Engine.Failure {
+            throw f
         } catch {
-            KeychainIdentity.removeKey(label: Self.caLabel)
-            throw error
+            // Core NFC and CryptoTokenKit, before the engine had the card.
+            let code = switch error {
+            case YubiKeyNfc.Failure.unavailable: "recovery/no_nfc"
+            case YubiKeyNfc.Failure.noCard, is CancellationError: "recovery/no_card"
+            default: "recovery/card"
+            }
+            throw Engine.Failure(code: code, kind: .refused, message: "The YubiKey was not read.", details: String(reflecting: error))
         }
+    }
+
+    /// The keys of a group that is made or moves here need a check of their
+    /// own.
+    func confirming(_ screen: String, _ work: () async -> Void) async throws {
+        let token = try await unlockOwnerKey(reason: String(localized: "Make this phone the group's main device", bundle: .app), anew: true)
+        defer { host.lock(token) }
+        await work()
+    }
+
+    func moved(restored: Bool) async throws {
+        guard restored else { return await refresh() }
+        defer { joined() }
+        try modeBox.newDevice()
+    }
+
+    /// A key that was made for a group that did not come is of no use.
+    func moveLeft() {
+        if !inGroup, creating == nil { KeychainIdentity.removeKey(label: Self.caLabel) }
     }
 
     // MARK: Internet

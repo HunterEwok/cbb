@@ -61,7 +61,7 @@ struct SettingsView: View {
         .scrollContentBackground(.hidden)
         .background(AppBackground())
         .navigationTitle(part?.title ?? Text("Settings"))
-        .sheet(isPresented: $changeRoot) { ChangeRootView() }
+        .sheet(isPresented: $changeRoot) { MoveSheet(screens: model.screens) }
     }
 
     /// The settings that concern this phone in its group.
@@ -97,7 +97,7 @@ struct SettingsView: View {
         if part == nil ? advanced : part == .recovery, !model.isRoot, model.phase == .home {
             Section {
                 Button { changeRoot = true } label: { Text("Move the group to this phone") }
-                    .accessibilityIdentifier("change-root")
+                    .accessibilityIdentifier("MV")
             } footer: {
                 Text("With the group's recovery key, this phone becomes the main device, for example when the old one is lost.")
             }

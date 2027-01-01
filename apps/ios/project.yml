@@ -58,6 +58,11 @@ targets:
       - Shared
     dependencies:
       - package: CBBKit
+        product: CBBKit
+      # The shared logic of the screens (docs/screens.md). Its C functions are
+      # in the kit's library.
+      - package: CBBKit
+        product: CBBScreens
       # Share and the text selection menu's Share (docs/apps.md).
       - target: ShareExtension
       # Opens a push body while the app is closed.

@@ -120,14 +120,15 @@ final class ServiceEngine: @unchecked Sendable {
 
     /// The service's events on a connection of their own (events.subscribe),
     /// each handed to `take` off the main thread; `connected` runs each time
-    /// the stream begins, and the stream begins again a moment after the
-    /// service went. Runs until the app quits.
-    func events(connected: @escaping @Sendable () -> Void, take: @escaping @Sendable (ApiEvent) -> Void) {
+    /// the stream begins, and `lost` each time it ends; it begins again a
+    /// moment after the service went. Runs until the app quits.
+    func events(connected: @escaping @Sendable () -> Void, lost: @escaping @Sendable () -> Void,
+                take: @escaping @Sendable (ApiEvent) -> Void) {
         Thread.detachNewThread { [self] in
             var pause: UInt32 = 1
             while true {
                 do {
-                    try stream(connected: connected, take: take)
+                    try stream(connected: connected, lost: lost, take: take)
                     pause = 1
                 } catch {
                     // The service restarts or is not installed yet: the
@@ -139,7 +140,7 @@ final class ServiceEngine: @unchecked Sendable {
         }
     }
 
-    private func stream(connected: @Sendable () -> Void, take: @Sendable (ApiEvent) -> Void) throws {
+    private func stream(connected: @Sendable () -> Void, lost: @Sendable () -> Void, take: @Sendable (ApiEvent) -> Void) throws {
         var r = ApiRequest()
         r.api = 1
         r.id = nextID()
@@ -150,6 +151,7 @@ final class ServiceEngine: @unchecked Sendable {
         var buffer = Data()
         var chunk = [UInt8](repeating: 0, count: 64 << 10)
         var answered = false
+        defer { if answered { lost() } }
         while true {
             while let body = try ApiFrames.take(&buffer) {
                 if !answered {

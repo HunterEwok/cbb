@@ -18,7 +18,7 @@ struct CBBMacApp: App {
 
     var body: some Scene {
         Window(Text("CBB"), id: "main") {
-            MainView().environmentObject(model).modifier(Themed())
+            window.environmentObject(model).modifier(Themed())
         }
         .defaultSize(width: 920, height: 620)
         .commands {
@@ -35,6 +35,24 @@ struct CBBMacApp: App {
                     if let url = n.object as? URL { model.open(url) }
                 }
         }
+    }
+}
+
+extension CBBMacApp {
+    @ViewBuilder fileprivate var window: some View {
+        #if DEBUG
+        // The examples of the shared screens (docs/screens.md), when asked for.
+        if let examples = ExamplesView(why: { MacModel.describe($0) }, newKey: { screen in
+            NewGroupSheet(sheet: .init(lines: screen.move.key.text, qr: screen.move.key.qr), moves: true,
+                          seal: { _ in false }, cancel: {}, done: { _ in })
+        }) {
+            examples
+        } else {
+            MainView()
+        }
+        #else
+        MainView()
+        #endif
     }
 }
 

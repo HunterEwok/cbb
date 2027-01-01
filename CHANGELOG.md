@@ -231,6 +231,14 @@ All notable changes to cbb are documented in this file. The format follows
 - The group's recovery key restores the group on a device in no group, without joining first, with the
   same steps as on a device of the group. The iPhone, iPad and Mac offer it on Start as
   **Restore a group**.
+- The iPhone, iPad and Mac move a group to themselves to the end ([docs/scenario.md](docs/scenario.md), "MV"), which
+  stopped after the list of devices before. They show the devices of the copy with its date and the former main device,
+  then the group's new recovery key, for a sheet or a YubiKey. They take the key of an earlier move too when that main
+  device is lost as well. A step that fails says why and can be tried again, and the screen goes on when the service
+  on the Mac stopped and is back. **Restore a group** on the iPhone and iPad takes a YubiKey too.
+- The logic of the apps' screens begins to move to one place, the crate `screens/`
+  ([docs/screens.md](docs/screens.md)): the apps draw what it says, and every screen and button has one name in
+  all of them.
 - Apple Watch without its iPhone: with **Sync without iPhone** on and the iPhone out of reach, the
   watch shows the state of its own engine and runs an admin watch's actions, their cancel and
   **Leave the group** on it, signed with the watch's own keys after its passcode.

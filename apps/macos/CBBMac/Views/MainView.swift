@@ -176,12 +176,12 @@ struct MainView: View {
         }
         .sheet(isPresented: $model.addingShown) { JoiningSheet(adds: true).modifier(Themed()) }
         .sheet(isPresented: Binding(get: { model.inviting }, set: { if !$0 { model.cancelInvite() } })) { InviteSheet().modifier(Themed()) }
-        .sheet(isPresented: $recovering) { RecoverySheet().modifier(Themed()) }
+        .sheet(isPresented: $recovering) { MoveSheet(screens: model.screens).modifier(Themed()) }
         .sheet(isPresented: $model.joiningShown) { JoiningSheet(adds: false).modifier(Themed()) }
         .sheet(isPresented: $joiningByInvite) { JoinInviteSheet().modifier(Themed()) }
         .sheet(isPresented: $model.settingsShown) { SettingsView(maxHeight: windowHeight).environmentObject(model).modifier(Themed()) }
         // The recovery sheet goes only with the user's word that it is kept.
-        .sheet(item: Binding(get: { model.newSheet }, set: { _ in })) { NewGroupSheet(sheet: $0).modifier(Themed()) }
+        .sheet(item: Binding(get: { model.newSheet }, set: { _ in })) { NewGroupSheet(sheet: $0) { await model.sheetKept($0) }.modifier(Themed()) }
         .sheet(item: Binding(get: { model.bug }, set: { if $0 == nil, model.bug != nil { Task { await model.cancelBug() } } })) {
             BugSheet(offer: $0).modifier(Themed())
         }

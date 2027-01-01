@@ -23,6 +23,7 @@ cbb-engine = { path = "../engine", features = ["cpb"] }
 # The bug reports, a YubiKey and the writing of files; of its member of 0.6
 # nothing runs here.
 cbb-member = { path = "../member", default-features = false }
+cbb-screens = { path = "../screens" }
 prost = { version = "0.14", default-features = false, features = ["derive", "std"] }
 qrcode = { version = "0.15.0", default-features = false }
 rqrr = { version = "0.11.0", default-features = false }

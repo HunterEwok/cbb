@@ -3,6 +3,7 @@
 import AppKit
 import CBBAPI
 import CBBModel
+import CBBScreens
 import os
 import SwiftUI
 import UserNotifications
@@ -102,6 +103,10 @@ final class MacModel: ObservableObject {
 
     private let defaults: UserDefaults
     private let engine = ServiceEngine()
+    /// The shared logic of the screens (docs/screens.md), which talks to the
+    /// service through this app, and its screens.
+    private let logic: ScreenLogic
+    let screens: ScreenStore
     private let pasteTarget = PasteTarget()
     private var started = false
     /// What engine.hello said last; the state's revisions come without it.
@@ -111,6 +116,13 @@ final class MacModel: ObservableObject {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        let engine = engine
+        logic = ScreenLogic(log: { Self.log.error("\($0, privacy: .public)") }, send: { op in
+            do { return try await engine.call(op) } catch is ServiceEngine.Cancelled {
+                throw ApiFailure(code: "owner/declined", kind: .refused, message: "You did not confirm it, so nothing changed.")
+            }
+        })
+        screens = ScreenStore(logic)
     }
 
     var inGroup: Bool { status?.group.isEmpty == false }
@@ -139,11 +151,26 @@ final class MacModel: ObservableObject {
         // Each revision of the app's state comes as the service sends it;
         // nothing asks on a timer. A stream that begins again reads the
         // whole state, which may have changed meanwhile.
+        // The main queue keeps their order, which tasks do not.
+        let here = { (work: @escaping @MainActor () -> Void) in DispatchQueue.main.async { MainActor.assumeIsolated(work) } }
         engine.events(connected: { [weak self] in
-            Task { @MainActor in await self?.refresh() }
+            here {
+                Task {
+                    // The screens go on with the state of now.
+                    await self?.refresh()
+                    self?.logic.engineBack()
+                }
+            }
+        }, lost: { [weak self] in
+            here { self?.logic.engineGone() }
         }, take: { [weak self] e in
-            guard case let .stateChanged(s)? = e.event else { return }
-            Task { @MainActor in self?.take(s) }
+            here {
+                switch e.event {
+                case let .stateChanged(s)?: self?.take(s)
+                case .process?: self?.logic.event(e)
+                default: break
+                }
+            }
         })
         // Back from System Settings: show the leave to press keys at once.
         NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
@@ -172,6 +199,9 @@ final class MacModel: ObservableObject {
         if let at = shown, at.epoch == s.epoch, at.revision >= s.revision { return }
         guard let hello else { return }
         shown = (s.epoch, s.revision)
+        var event = ApiEvent()
+        event.stateChanged = s
+        logic.event(event)
         var st = s.engine
         st.why = s.why
         st.standing = s.standing
@@ -417,70 +447,43 @@ final class MacModel: ObservableObject {
         if updated { AppUpdate.openAnew(quietly: false) }
     }
 
-    /// Moves the group to this Mac with its recovery key, typed from the
-    /// sheet or its QR code's text; this Mac is the group's main device at
-    /// once. The devices in leave (their IDs) leave the group in the same
-    /// act; with card, secret is the PIN of the YubiKey that holds the key.
-    func recover(_ secret: String, leave: [String] = [], card: Bool = false) async {
-        let secret = secret.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !secret.isEmpty else { return }
-        await act { [self] in
-            var o = Cbb_Api_V1_ProcessOpen()
-            o.kind = .changeRoot(.init())
-            let opened = try await engine.ask(.processOpen(o), "process.open") { if case let .processOpen(r) = $0 { r } else { nil } }
-            let p = opened.process
-            do {
-                var out = Cbb_Api_V1_ProcessAnswer.LeaveOut()
-                out.devices = leave.compactMap { Data(hex: $0) }
-                try await answer(p, .leaveOut(out))
-                if card {
-                    var c = Cbb_Api_V1_ProcessAnswer.Card()
-                    c.pin = secret
-                    try await answer(p, .card(c))
-                } else {
-                    var s = Cbb_Api_V1_ProcessAnswer.Sheet()
-                    s.sheet = .text(secret)
-                    try await answer(p, .sheet(s))
-                }
-                _ = try await follow(p, version: opened.state.version) { _ in }
-            } catch {
-                await close(p)
-                throw error
-            }
-            return String(localized: "This device is the group's main device now.")
-        }
+    // MARK: Moving the group here (docs/scenario.md, MV)
+
+    /// Why the last step of a screen of the shared logic did not work. The
+    /// cause is in the log already.
+    func problem(of screen: SharedScreen) -> String? {
+        guard screen.hasProblem else { return nil }
+        let (text, detail) = Self.summary(ApiFailure(screen.problem))
+        return Self.showsErrorDetails ? text + "\n\n" + detail : text
     }
 
-    /// Restores the group with its recovery key on this Mac in no group:
-    /// the service finds a device of the group on the local network
-    /// and takes the group from it; this Mac becomes its main device and
-    /// every device stays. The key is the sheet's text, or the YubiKey's
-    /// PIN when card.
-    func restore(_ secret: String, card: Bool = false) async {
-        let secret = secret.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !secret.isEmpty, !inGroup else { return }
-        await act { [self] in
-            var o = Cbb_Api_V1_ProcessOpen()
-            o.kind = .changeRoot(.init())
-            let opened = try await engine.ask(.processOpen(o), "process.open") { if case let .processOpen(r) = $0 { r } else { nil } }
-            let p = opened.process
-            do {
-                if card {
-                    var c = Cbb_Api_V1_ProcessAnswer.Card()
-                    c.pin = secret
-                    try await answer(p, .card(c))
-                } else {
-                    var s = Cbb_Api_V1_ProcessAnswer.Sheet()
-                    s.sheet = .text(secret)
-                    try await answer(p, .sheet(s))
-                }
-                _ = try await follow(p, version: opened.state.version) { _ in }
-            } catch {
-                await close(p)
-                throw error
-            }
-            return String(localized: "The group is restored: this device is its main device, and every device stays.")
-        }
+    /// Presses a button under the new recovery key, whose view shows
+    /// `message`.
+    func pressMove(_ button: String, with: Cbb_Api_V1_ScreenPress.OneOf_With? = nil) async {
+        guard !busy else { return }
+        (busy, message) = (true, nil)
+        defer { busy = false }
+        await screens.press(button, on: Screens.MV.name, with: with)
+        message = screens.screens[Screens.MV.name].flatMap(problem)
+    }
+
+    /// Writes the new recovery key to a YubiKey, which moves the group; true
+    /// once it did.
+    func sealMovedKey(pin: String) async -> Bool {
+        var card = Cbb_Api_V1_ProcessAnswer.Card()
+        card.pin = pin
+        await pressMove(Screens.MV.newKeyCard, with: .card(card))
+        guard screens.screens[Screens.MV.name]?.move.step == .done else { return false }
+        message = String(localized: "The recovery key is on the YubiKey. The YubiKey and the sheet hold the same key: keep both, in different places.")
+        return true
+    }
+
+    /// The group is on this Mac, and the user is done with the new key.
+    func moveEnded(restored: Bool) async {
+        await refresh()
+        message = restored
+            ? String(localized: "The group is restored: this device is its main device. Check the list of devices. Keep the recovery key you used until another phone or computer of the group has the new copy, then destroy it.")
+            : String(localized: "This device is the group's main device now. Check the list of devices. Keep the recovery key you used until another phone or computer of the group has the new copy, then destroy it.")
     }
 
     /// Sets how long a copy and a secret live in the group, in
@@ -904,13 +907,13 @@ final class MacModel: ObservableObject {
         _ = try? await engine.call(.processClose(c))
     }
 
-    /// Follows the process p from its state first (or from version) until
+    /// Follows the process p from its state first until
     /// it ends, handing each state to `seen`: its last state, Done or
     /// Closed; a Failed one that does not try again throws its error.
-    private func follow(_ p: String, first: Cbb_Api_V1_ProcessState? = nil, version: UInt64 = 0,
+    private func follow(_ p: String, first: Cbb_Api_V1_ProcessState,
                         _ seen: @escaping @MainActor (Cbb_Api_V1_ProcessState.OneOf_State) -> Void) async throws -> Cbb_Api_V1_ProcessState.OneOf_State {
-        var at = first?.version ?? version
-        var state = first?.state
+        var at = first.version
+        var state = first.state
         var stateVersion = at
         while true {
             if let s = state {
@@ -1052,6 +1055,7 @@ final class MacModel: ObservableObject {
 
     /// The app's own text for an engine's error, by its code and kind.
     nonisolated static func ownText(_ f: ApiFailure) -> String {
+        if let text = moveText(f, .main) { return text }
         if f.code == "host/authorize" { return String(localized: "macOS did not confirm it.") }
         if f.code == "join/not_invite" { return String(localized: "This is not a CBB invitation.") }
         if let text = joiningText(f.code) { return text }

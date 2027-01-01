@@ -298,6 +298,7 @@ Field numbers of `Request.op` and `Response.result` are grouped by section:
 | 110–119 | processes: pairing, joining, invitations, a new group, a new main device | `process.proto` |
 | 120–129 | the computer's own functions: remote paste, keyboard, TV remotes | `computer.proto` |
 | 130–139 | the app's state: `state.watch`, `state.get`, `intent.cancel` | `state.proto` |
+| — | the shared logic of the screens, between an app and its engine; no request of the API ([The shared screens](screens.md)) | `screen.proto` |
 | 200–299 | host: what the app's platform code does for the engine; screens never call it | `host.proto` |
 
 ### Processes

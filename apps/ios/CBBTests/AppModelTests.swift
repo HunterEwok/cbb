@@ -3,6 +3,7 @@
 @testable import CBB
 import AppIntents
 import CBBKit
+import CBBScreens
 import LocalAuthentication
 import SwiftUI
 import XCTest
@@ -229,6 +230,7 @@ final class AppModelTests: XCTestCase {
     /// A group that admits and syncs as told.
     @MainActor
     final class FakeGroup: GroupController {
+        let logic = ScreenLogic(log: { _ in }, send: { _ in throw Refused() })
         var hasGroup = false
         /// The member's view, the changes sent to it, and whether it refuses them.
         var tiles: Arrangement.View<String>?
