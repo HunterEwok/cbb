@@ -12,6 +12,7 @@ import Vision
 /// the person says no to the first question, a struck-out camera takes the
 /// place of the picture.
 struct QRScanner: View {
+    @Environment(\.usesCamera) private var uses
     @State private var refused = false
 
     let found: @MainActor (String) -> Void
@@ -26,7 +27,7 @@ struct QRScanner: View {
     }
 
     var body: some View {
-        if refused {
+        if refused || !uses {
             NoCamera()
         } else {
             CameraPicture(found: found) { refused = true }
@@ -65,6 +66,9 @@ private struct CameraPicture: NSViewRepresentable {
         var preview: AVCaptureVideoPreviewLayer?
         /// Every fifth frame is read: enough for a code held up, light on the CPU.
         private var frame = 0
+        /// The picture is gone. Read and written on the queue: the person's
+        /// yes to the camera may come after it.
+        private var stopped = false
 
         init(found: @escaping @MainActor (String) -> Void, refused: @escaping @MainActor () -> Void) {
             self.found = found
@@ -91,7 +95,7 @@ private struct CameraPicture: NSViewRepresentable {
         }
 
         private func configure() {
-            guard let device = AVCaptureDevice.default(for: .video),
+            guard !stopped, let device = AVCaptureDevice.default(for: .video),
                   let input = try? AVCaptureDeviceInput(device: device), session.canAddInput(input) else { return }
             session.beginConfiguration()
             session.addInput(input)
@@ -103,8 +107,15 @@ private struct CameraPicture: NSViewRepresentable {
             session.startRunning()
         }
 
+        /// The session draws into the layer until it stops, which takes a
+        /// moment on the queue: the layer is kept until then, and let go on
+        /// the main thread, where views live.
         func stop() {
-            queue.async { [session] in session.stopRunning() }
+            queue.async {
+                self.stopped = true
+                self.session.stopRunning()
+                DispatchQueue.main.async { self.preview = nil }
+            }
         }
 
         func captureOutput(_ output: AVCaptureOutput, didOutput sample: CMSampleBuffer, from connection: AVCaptureConnection) {

@@ -749,6 +749,8 @@ All notable changes to cbb are documented in this file. The format follows
   before.
 
 ### Fixed
+- The Mac app no longer fails now and then when a screen with the camera's picture closes, and does not turn the camera on
+  when the person allows it after closing the screen. The iPhone and iPad app stops the camera as soon as its picture goes.
 - A Mac on which CBB may not use the camera adds and joins devices as one without a camera, instead of an empty place
   where the picture would be. When the person says no to the question for the camera, a struck-out camera stands there, on
   the iPhone and iPad too.

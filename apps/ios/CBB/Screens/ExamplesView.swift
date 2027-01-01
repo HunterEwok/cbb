@@ -110,6 +110,7 @@ struct ExamplesView<NewKey: View>: View {
             .padding(Tokens.spacingMedium)
         }
         .background(AppBackground())
+        .environment(\.usesCamera, false)
     }
 }
 

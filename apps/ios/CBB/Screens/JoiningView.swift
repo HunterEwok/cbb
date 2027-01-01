@@ -496,3 +496,16 @@ struct NoCamera: View {
             .accessibilityHidden(true)
     }
 }
+
+private struct UsesCameraKey: EnvironmentKey {
+    static let defaultValue = true
+}
+
+extension EnvironmentValues {
+    /// Whether the scanner may open the camera. The pictures of the screens
+    /// do without it: nobody holds a code up there.
+    var usesCamera: Bool {
+        get { self[UsesCameraKey.self] }
+        set { self[UsesCameraKey.self] = newValue }
+    }
+}

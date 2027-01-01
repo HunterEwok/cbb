@@ -6,6 +6,7 @@ import VisionKit
 /// VisionKit's live QR code scanner. When the person says no to the first
 /// question, a struck-out camera takes the place of the picture.
 struct QRScanner: View {
+    @Environment(\.usesCamera) private var uses
     @State private var refused = false
 
     let found: (String) -> Void
@@ -13,7 +14,7 @@ struct QRScanner: View {
     @MainActor static var available: Bool { DataScannerViewController.isSupported && DataScannerViewController.isAvailable }
 
     var body: some View {
-        if refused { NoCamera() } else { CameraPicture(found: found) { refused = true } }
+        if refused || !uses { NoCamera() } else { CameraPicture(found: found) { refused = true } }
     }
 }
 
@@ -32,6 +33,10 @@ private struct CameraPicture: UIViewControllerRepresentable {
     }
 
     func updateUIViewController(_ vc: DataScannerViewController, context: Context) {}
+
+    static func dismantleUIViewController(_ vc: DataScannerViewController, coordinator: Coordinator) {
+        vc.stopScanning()
+    }
 
     func makeCoordinator() -> Coordinator { Coordinator(found: found, refused: refused) }
 
