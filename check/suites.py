@@ -270,7 +270,14 @@ def others():
     lint = "cargo clippy --version >/dev/null 2>&1 || { echo 'MISSING clippy'; exit 77; }\ncargo clippy --locked "
     linted, strict = WORK / "target-clippy", " -- -D warnings"
     built = "build for the phones' tests"
-    qt = "pkg-config --exists Qt5Core Qt5Gui Qt5Test || { echo 'MISSING Qt5'; exit 77; }\n"
+    # The Aurora app's tests draw its pages with desktop Qt 5 and its QML modules.
+    qt = ("pkg-config --exists Qt5Core Qt5Gui Qt5Network Qt5DBus Qt5Qml Qt5Quick Qt5Test || "
+          "{ echo 'MISSING Qt 5 to build with (qtdeclarative5-dev)'; exit 77; }\n"
+          'tools=$(pkg-config --variable=host_bins Qt5Core)\n'
+          '[ -x "$tools/lrelease" ] || { echo "MISSING lrelease (qttools5-dev-tools)"; exit 77; }\n'
+          'qml=$("$tools/qmake" -query QT_INSTALL_QML)\n'
+          '[ -d "$qml/QtQuick.2" ] && [ -d "$qml/QtQuick/Window.2" ] || '
+          '{ echo "MISSING the QML modules (qml-module-qtquick2, qml-module-qtquick-window2)"; exit 77; }\n')
     return [
         Step("Go", "go test -timeout 60m ./...", go, again=failed_packages),
         Step("go vet", "go vet ./...", go),
@@ -294,7 +301,8 @@ def others():
              again=lambda _: "go test -count=1 -v ./internal/connector"),
         Step(built, "cargo build --locked -p cbb-ffi", ("cargo", "cc"), BUILD),
         Step("HarmonyOS", "sh apps/harmony/nodetest/run.sh", ("node", "npm", "cc"), built, {"CBB_FFI_LIB": phones}),
-        Step("Aurora", qt + "sh apps/silica/tests/qt/run.sh", ("c++", "pkg-config"), built, {"CBB_FFI_LIB": phones}),
+        Step("Aurora", qt + "sh apps/silica/tests/qt/run.sh", ("c++", "pkg-config", "make", "dbus-daemon"), built,
+             {"CBB_FFI_LIB": phones}),
         Step("Android", ANDROID + "./gradlew --console=plain -p kit test --continue && ./gradlew --console=plain "
              ":app:testFullDebugUnitTest :app:testFdroidDebugUnitTest :shared:testDebugUnitTest --continue"
              + GRADLE_COUNT),

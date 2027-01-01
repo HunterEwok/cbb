@@ -9,7 +9,8 @@
 #
 #     check/tools.sh
 #
-# Aurora's tests need Qt 5 of the system: apt-get install qtbase5-dev, as root.
+# Aurora's tests need Qt 5 of the system, as root: apt-get install qtdeclarative5-dev
+# qttools5-dev-tools qml-module-qtquick2 qml-module-qtquick-window2 dbus-daemon.
 set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)
