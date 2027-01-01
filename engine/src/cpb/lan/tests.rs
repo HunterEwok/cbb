@@ -456,26 +456,28 @@ fn another_network() {
 }
 
 /// The app between two devices: it brings what one says to the other, one piece of a
-/// way at a time, each a little later. Gives the two ends and how many pieces went.
-fn carried(a: &End, b: &End, dials: Option<Way>) -> Arc<AtomicUsize> {
-    let pieces = Arc::new(AtomicUsize::new(0));
+/// way at a time, each a little later. Gives how many pieces went, and how often
+/// one end said that it is over.
+fn carried(a: &End, b: &End, dials: Option<Way>) -> Arc<[AtomicUsize; 2]> {
+    let heard = Arc::new([AtomicUsize::new(0), AtomicUsize::new(0)]);
     let (to_b, at_b) = std::sync::mpsc::channel();
     let (to_a, at_a) = std::sync::mpsc::channel();
     for (from, to, says) in [(a, b, at_b), (b, a, at_a)] {
-        let (from, to, pieces) = (from.lan.clone(), to.lan.clone(), pieces.clone());
+        let (from, to, heard) = (from.lan.clone(), to.lan.clone(), heard.clone());
         std::thread::spawn(move || {
             for said in says {
                 let other = to.carried("w");
                 match said {
                     wire::Says::Bytes(bytes) => {
                         assert!((1..=wire::PIECE).contains(&bytes.len()));
-                        pieces.fetch_add(1, Ordering::SeqCst);
+                        heard[0].fetch_add(1, Ordering::SeqCst);
                         std::thread::sleep(Duration::from_millis(1));
                         if other.is_some_and(|o| o.came(&bytes)) {
                             from.carried("w").iter().for_each(|w| w.took());
                         }
                     }
                     wire::Says::Over => {
+                        heard[1].fetch_add(1, Ordering::SeqCst);
                         other.iter().for_each(|o| o.ended());
                         return;
                     }
@@ -485,7 +487,7 @@ fn carried(a: &End, b: &End, dials: Option<Way>) -> Arc<AtomicUsize> {
     }
     assert!(b.lan.carry("w", None, Box::new(move |s| drop(to_a.send(s)))).unwrap());
     assert!(a.lan.carry("w", dials, Box::new(move |s| drop(to_b.send(s)))).unwrap());
-    pieces
+    heard
 }
 
 /// Two devices without a network between them: the app carries what they say, and the
@@ -493,7 +495,7 @@ fn carried(a: &End, b: &End, dials: Option<Way>) -> Arc<AtomicUsize> {
 #[test]
 fn the_app_carries_a_connection() {
     let (mut a, mut b) = (end(A, home()), end(B, home()));
-    let pieces = carried(&a, &b, Some(Way::Group));
+    let heard = carried(&a, &b, Some(Way::Group));
     meet(&mut a, &mut b);
     assert!(a.says("connected to ") && a.says("over the app"));
     let nothing = || Box::new(|_| panic!("it has no connection"));
@@ -510,7 +512,7 @@ fn the_app_carries_a_connection() {
         at_a.len() == big.len() && at_b.len() == big.len()
     });
     assert!(at_a == big && at_b == big, "whole and in order");
-    assert!(pieces.load(Ordering::SeqCst) > 2 * 200_000 / wire::PIECE);
+    assert!(heard[0].load(Ordering::SeqCst) > 2 * 200_000 / wire::PIECE);
 
     // One end closes: both know, and the name is free again.
     a.lan.pause();
@@ -518,6 +520,7 @@ fn the_app_carries_a_connection() {
         b.takes();
         !sees(&b, A) && a.lan.carried("w").is_none() && b.lan.carried("w").is_none()
     });
+    until("the app hears of the end", || heard[1].load(Ordering::SeqCst) > 0);
     assert!(!a.lan.carry("w", Some(Way::Group), nothing()).unwrap(), "it is paused");
     a.lan.resume();
     carried(&a, &b, Some(Way::Group));
