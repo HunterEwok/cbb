@@ -521,6 +521,11 @@ pub fn until(what: &str, all: &[&Device], mut f: impl FnMut() -> bool) {
     }
 }
 
+/// Whether the engine told how a process ended.
+pub fn is_end(e: &E) -> bool {
+    matches!(e, E::Process(s) if matches!(s.state, Some(State::Done(_) | State::Closed(_) | State::Failed(_))))
+}
+
 pub fn scanned(joiner: &str) -> Kind {
     Kind::AddDevice(AddDevice { joiner: joiner.into(), ..Default::default() })
 }
