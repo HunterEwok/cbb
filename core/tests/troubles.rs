@@ -704,6 +704,47 @@ fn a_group_closes_while_a_change_waits_for_its_records() {
     assert!(waited > 0);
 }
 
+/// The disk stays full while a change waits for its records: the person who closes
+/// the group hears of the disk, and not that the bus takes no closure now.
+#[test]
+fn a_group_that_cannot_close_says_what_the_change_before_waits_for() {
+    let mut g = managed(&[ONE, TWO]);
+    let closure = g.closure_in(EPOCH + 1);
+    // The group copy and the change are on the disk, the new group state is not: the bus
+    // takes no closure before it is.
+    unfinished(&mut g, ONE, 3);
+    g.records[HOST].fail(Some(28));
+    assert_eq!(g.close(&closure).unwrap_err().code(), "records/full");
+    g.records[HOST].fail(None);
+    g.close(&closure).unwrap();
+    g.pass(MINUTE);
+    assert_eq!(g.member(TWO).waiting(), Some(Waiting::Stopped(StopReason::GroupClosed)), "{}", g.log(TWO));
+}
+
+/// The host tries a full disk more and more seldom. Once the disk took a record, the
+/// next one that fails is tried again within a minute.
+#[test]
+fn a_disk_that_works_again_is_tried_soon() {
+    let mut g = managed(&[ONE, TWO]);
+    unfinished(&mut g, ONE, 1);
+    g.records[HOST].fail(Some(28));
+    g.pass(2 * HOUR);
+    assert!(g.listed(ONE));
+    g.records[HOST].fail(None);
+    g.pass(11 * MINUTE);
+    assert!(!g.listed(ONE), "{}", g.log(HOST));
+    unfinished(&mut g, TWO, 1);
+    g.pass(MINUTE + 1_000);
+    assert!(!g.listed(TWO), "{}", g.log(HOST));
+}
+
+/// Removes `device` while one record of the change fails, after `written` more of them:
+/// the change waits for it.
+fn unfinished(g: &mut Group, device: usize, written: usize) {
+    g.records[HOST].slip(written, 28);
+    assert_eq!(g.remove(device).unwrap_err().code(), "group/unfinished");
+}
+
 /// A removed device that did not hear of it is connected again: what is copied
 /// after the removal is not even tried with it.
 #[test]
@@ -783,6 +824,20 @@ fn the_host_closes_the_group() {
     g.start(TWO).unwrap();
     g.pass(MINUTE);
     assert_eq!((g.member(HOST).waiting(), g.member(TWO).waiting()), (closed, closed), "{}", g.log(TWO));
+}
+
+/// A group closes while nobody else is there: the app hears at once that its devices
+/// are to be looked at again.
+#[test]
+fn an_app_hears_that_its_group_closed() {
+    let mut g = managed(&[]);
+    let closure = g.closure_in(EPOCH + 1);
+    g.events[HOST].clear();
+    g.close(&closure).unwrap();
+    g.settle();
+    for event in [Event::Standing, Event::Devices] {
+        assert!(g.events[HOST].contains(&event), "{:?}", g.events[HOST]);
+    }
 }
 
 /// The power goes at the record of the closure: the group is closed or as it

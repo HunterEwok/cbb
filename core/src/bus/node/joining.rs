@@ -449,7 +449,6 @@ impl Node<'_> {
 
     /// The group is closed: the bus closed the code and deleted the request.
     pub(super) fn nobody_joins(&mut self) {
-        self.came = None;
         let Some(h) = self.lets_in() else { return };
         if let Some(r) = h.asks.take() {
             self.send_away(r.device);
