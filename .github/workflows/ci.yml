@@ -1610,6 +1610,19 @@ jobs:
           & "$env:ProgramFiles\cbb\cbb.exe" status
           if ($LASTEXITCODE -ne 0) { throw 'cbb status failed after the reinstalls' }
           Get-Content "$env:ProgramData\cbb\logs\service.log"
+          # Beside an installed service the agent finds the service's account, which may then
+          # see who runs it. The installer's own agent is cbbw, and a session takes one.
+          Get-Process cbbw -ErrorAction SilentlyContinue | Stop-Process -Force
+          Get-Process cbbw -ErrorAction SilentlyContinue | Wait-Process -Timeout 30
+          $said = "$env:RUNNER_TEMP\agent.txt"
+          $agent = Start-Process "$env:ProgramFiles\cbb\cbb.exe" -ArgumentList agent -RedirectStandardError $said -NoNewWindow -PassThru
+          for ($i = 0; $i -lt 150 -and -not (Select-String -Quiet -SimpleMatch 'linked the clipboard' $said); $i++) { Start-Sleep -Milliseconds 200 }
+          Stop-Process $agent -Force
+          Wait-Process -InputObject $agent -Timeout 30
+          $lines = Get-Content $said -Raw
+          Write-Host $lines
+          if ($lines -notmatch 'linked the clipboard') { throw 'the installed agent did not link the clipboard' }
+          if ($lines -match 'may not see who runs this agent') { throw 'the installed agent did not find the service''s account' }
 
           powershell -NoProfile -ExecutionPolicy Bypass -File "$env:ProgramFiles\cbb\uninstall.ps1" -Purge
           if ($LASTEXITCODE -ne 0) { exit 1 }
