@@ -7,14 +7,14 @@ using System.Text.Json.Nodes;
 namespace Cbb.Local;
 
 /// <summary>What the app keeps for itself on this computer: a JSON file of the user's.</summary>
-public sealed class Settings
+public sealed class AppSettings
 {
     private readonly string? _file;
     private readonly Action<string> _log;
     private readonly JsonObject _values;
 
     /// <param name="file">Where they lie; null keeps them only while the app runs.</param>
-    public Settings(string? file, Action<string> log)
+    public AppSettings(string? file, Action<string> log)
     {
         (_file, _log, _values) = (file, log, []);
         try

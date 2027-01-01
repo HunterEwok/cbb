@@ -21,7 +21,7 @@ public interface IEngine : IAsyncDisposable
 
     /// <summary>
     /// Begins the engine and its events. They come on any thread, in their
-    /// order, and begin with <see cref="EngineSays.Back"/>.
+    /// order; the ones of the engine begin after <see cref="EngineSays.Back"/>.
     /// </summary>
     void Start(Action<EngineSays> says);
 }
@@ -32,7 +32,7 @@ public abstract record EngineSays
     /// <summary>It is there, for the first time or again.</summary>
     public sealed record Back : EngineSays;
 
-    /// <summary>It is out of reach.</summary>
+    /// <summary>It is out of reach; said again after each try that did not reach it.</summary>
     public sealed record Gone(Exception? Why) : EngineSays;
 
     public sealed record Came(Event Event) : EngineSays;

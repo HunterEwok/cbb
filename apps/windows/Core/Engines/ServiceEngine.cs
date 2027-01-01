@@ -135,7 +135,6 @@ public sealed class ServiceEngine(ServiceSocket socket, IConfirm confirm) : IEng
         var pause = TimeSpan.FromSeconds(1);
         while (!_stop.IsCancellationRequested)
         {
-            bool there = false;
             Exception? why = null;
             try
             {
@@ -143,7 +142,6 @@ public sealed class ServiceEngine(ServiceSocket socket, IConfirm confirm) : IEng
                 var subscribe = new Request { Api = 1, Id = Interlocked.Increment(ref _last), EventsSubscribe = new EventsSubscribe() };
                 await stream.WriteAsync(Frames.Write(subscribe), _stop.Token).ConfigureAwait(false);
                 Read(await Frames.Read(stream, _stop.Token).ConfigureAwait(false));
-                there = true;
                 pause = TimeSpan.FromSeconds(1);
                 says(new EngineSays.Back());
                 while (await Frames.Read(stream, _stop.Token).ConfigureAwait(false) is { } frame)
@@ -160,10 +158,7 @@ public sealed class ServiceEngine(ServiceSocket socket, IConfirm confirm) : IEng
                 // The service restarts, or is not installed yet.
                 why = e;
             }
-            if (there || why is EngineError)
-            {
-                says(new EngineSays.Gone(why));
-            }
+            says(new EngineSays.Gone(why));
             try
             {
                 await Task.Delay(pause < LongestPause ? pause : LongestPause, _stop.Token).ConfigureAwait(false);

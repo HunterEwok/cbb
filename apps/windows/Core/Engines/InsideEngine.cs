@@ -91,10 +91,6 @@ public sealed class InsideEngine : IEngine
 
     private unsafe nint Open(EngineConfig config)
     {
-        if (!Native.HasCore)
-        {
-            throw new EngineError("host/library", Error.Types.Kind.Unavailable, "The core's library is missing.", Native.Core);
-        }
         var host = new Native.Host
         {
             Context = GCHandle.ToIntPtr(_self),

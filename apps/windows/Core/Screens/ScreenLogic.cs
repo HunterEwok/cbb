@@ -172,14 +172,11 @@ public static class ScreenReads
 }
 
 /// <summary>
-/// The library of the shared logic: <c>cbb_screens</c> beside the app, or the
-/// core's library, which has the same functions. Its bytes may have a key of
-/// the group, so none stay.
+/// The functions of the shared logic in the app's library. Their bytes may
+/// have a key of the group, so none stay.
 /// </summary>
 public sealed unsafe partial class ScreenLibrary : IScreenFunction, IDisposable
 {
-    public const string Name = "cbb_screens";
-
     private nint _screens = cbb_screens_new();
 
     public ScreenOutput Take(ScreenInput input)
@@ -223,15 +220,15 @@ public sealed unsafe partial class ScreenLibrary : IScreenFunction, IDisposable
         Collector.SuppressFinalize(this);
     }
 
-    [LibraryImport(Name)]
+    [LibraryImport(Native.Core)]
     private static partial nint cbb_screens_new();
 
-    [LibraryImport(Name)]
+    [LibraryImport(Native.Core)]
     private static partial void cbb_screens_free(nint screens);
 
-    [LibraryImport(Name)]
+    [LibraryImport(Native.Core)]
     private static partial byte* cbb_screens_take(nint screens, byte* input, nuint length, out nuint outputLength);
 
-    [LibraryImport(Name)]
+    [LibraryImport(Native.Core)]
     private static partial void cbb_screens_done(byte* output, nuint length);
 }

@@ -9,34 +9,26 @@ using System.Text;
 namespace Cbb.Engines;
 
 /// <summary>
-/// The Rust libraries of the app. The one with the service has
-/// <c>cbb_screens</c> alone, without the core; the one with the engine inside
-/// has the core's <c>cbb_ffi</c>, in which the same functions are.
+/// The app's one Rust library: the shared screens, the QR codes, and the core
+/// for the engine inside the app.
 /// </summary>
 public static unsafe partial class Native
 {
     public const string Core = "cbb_ffi";
 
-    /// <summary>The folder of the libraries when they are not beside the app, as in the tests.</summary>
+    /// <summary>The folder of the library when it is not beside the app, as in the tests.</summary>
     private static readonly string? Folder = Environment.GetEnvironmentVariable("CBB_NATIVE");
 
-    private static readonly Lazy<nint> Ffi = new(() => Find(Core));
-
-    /// <summary>Whether the engine can run inside this app.</summary>
-    public static bool HasCore => Ffi.Value != 0;
-
-#pragma warning disable CA2255 // The one place where the app's libraries are found.
+#pragma warning disable CA2255 // The one place where the app's library is found.
     [ModuleInitializer]
 #pragma warning restore CA2255
     internal static void Begin() => NativeLibrary.SetDllImportResolver(typeof(Native).Assembly, Resolve);
 
-    private static nint Resolve(string name, Assembly assembly, DllImportSearchPath? path) =>
-        name == Core ? Ffi.Value : Find(name) is var alone and not 0 ? alone : name == Screens.ScreenLibrary.Name ? Ffi.Value : 0;
-
-    private static nint Find(string name)
+    private static nint Resolve(string name, Assembly assembly, DllImportSearchPath? path)
     {
         string file = OperatingSystem.IsWindows() ? name + ".dll" : OperatingSystem.IsMacOS() ? $"lib{name}.dylib" : $"lib{name}.so";
-        return NativeLibrary.TryLoad(Path.Combine(Folder ?? AppContext.BaseDirectory, file), out nint library) ? library : 0;
+        // Its whole path, so that no other folder can slip in another one.
+        return NativeLibrary.Load(Path.Combine(Folder ?? AppContext.BaseDirectory, file));
     }
 
     /// <summary>The bytes that the core answered, which go back to it.</summary>
@@ -68,6 +60,12 @@ public static unsafe partial class Native
 
     [LibraryImport(Core)]
     internal static partial byte* cbb_last_panic(out nuint length);
+
+    [LibraryImport(Core)]
+    internal static partial byte* cbb_qr_read(byte* gray, nuint width, nuint height, nuint stride, out nuint length);
+
+    [LibraryImport(Core)]
+    internal static partial byte* cbb_qr_make(byte* text, nuint size, out nuint length);
 
     [LibraryImport(Core)]
     internal static partial nint cbb_engine_open(byte* config, nuint length, Host* host, out byte* answer, out nuint answerLength);
