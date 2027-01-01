@@ -58,7 +58,7 @@ public class ScreenOpen(
   )
   public val camera: Camera = Camera.CAMERA_UNSPECIFIED,
   /**
-   * The name of this device in the group that it joins (JN, JI).
+   * The name of this device in the group that it makes or joins (CR, JN, JI).
    */
   @field:WireField(
     tag = 3,

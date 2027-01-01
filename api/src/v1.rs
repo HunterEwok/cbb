@@ -3622,7 +3622,7 @@ pub struct ScreenOpen {
     /// What this device reads codes with (AD, JN, JI).
     #[prost(enumeration = "screen_open::Camera", tag = "2")]
     pub camera: i32,
-    /// The name of this device in the group that it joins (JN, JI).
+    /// The name of this device in the group that it makes or joins (CR, JN, JI).
     #[prost(string, tag = "3")]
     pub name: ::prost::alloc::string::String,
     /// The new device that the notice asks_to_join is about, by its argument
@@ -3755,7 +3755,7 @@ pub struct Screen {
     /// button is there to press. It comes once.
     #[prost(string, tag = "6")]
     pub now: ::prost::alloc::string::String,
-    #[prost(oneof = "screen::Content", tags = "10, 11")]
+    #[prost(oneof = "screen::Content", tags = "10, 11, 12, 13")]
     pub content: ::core::option::Option<screen::Content>,
 }
 /// Nested message and enum types in `Screen`.
@@ -3815,6 +3815,11 @@ pub mod screen {
             MainLooks = 10,
             /// The person at the main device decides.
             MainAsks = 11,
+            /// This device leaves the group. This wait and the next cover every other
+            /// screen.
+            Leaves = 12,
+            /// The group ends for every device.
+            Closes = 13,
         }
         impl What {
             /// String value of the enum field names used in the ProtoBuf definition.
@@ -3835,6 +3840,8 @@ pub mod screen {
                     Self::MainAway => "MAIN_AWAY",
                     Self::MainLooks => "MAIN_LOOKS",
                     Self::MainAsks => "MAIN_ASKS",
+                    Self::Leaves => "LEAVES",
+                    Self::Closes => "CLOSES",
                 }
             }
             /// Creates an enum from field names used in the ProtoBuf definition.
@@ -3852,6 +3859,8 @@ pub mod screen {
                     "MAIN_AWAY" => Some(Self::MainAway),
                     "MAIN_LOOKS" => Some(Self::MainLooks),
                     "MAIN_ASKS" => Some(Self::MainAsks),
+                    "LEAVES" => Some(Self::Leaves),
+                    "CLOSES" => Some(Self::Closes),
                     _ => None,
                 }
             }
@@ -3863,6 +3872,10 @@ pub mod screen {
         Move(super::MoveScreen),
         #[prost(message, tag = "11")]
         Joining(super::JoiningScreen),
+        #[prost(message, tag = "12")]
+        Create(super::CreateScreen),
+        #[prost(message, tag = "13")]
+        Leave(super::LeaveScreen),
     }
 }
 /// MV: the group moves to this device, or comes back on it.
@@ -4074,6 +4087,141 @@ pub mod joining_screen {
                 "FINGERPRINT" => Some(Self::Fingerprint),
                 "DONE" => Some(Self::Done),
                 "OVER" => Some(Self::Over),
+                "CLOSED" => Some(Self::Closed),
+                _ => None,
+            }
+        }
+    }
+}
+/// CR: this device makes a group and is its main device.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CreateScreen {
+    #[prost(enumeration = "create_screen::Step", tag = "1")]
+    pub step: i32,
+    /// On KEY: the recovery key of the group. It comes once.
+    #[prost(message, optional, tag = "2")]
+    pub key: ::core::option::Option<process_state::ShowRecovery>,
+}
+/// Nested message and enum types in `CreateScreen`.
+pub mod create_screen {
+    #[derive(
+        Clone,
+        Copy,
+        Debug,
+        PartialEq,
+        Eq,
+        Hash,
+        PartialOrd,
+        Ord,
+        ::prost::Enumeration
+    )]
+    #[repr(i32)]
+    pub enum Step {
+        Unspecified = 0,
+        /// The person confirms it, and the engine makes the keys.
+        Begin = 1,
+        /// The device has no hardware for the keys: may they lie in a file?
+        KeysInFile = 2,
+        Key = 3,
+        /// The group is made, and this device is in it.
+        Done = 4,
+        /// There is no group: the app leaves the screen and says why on ST.
+        Over = 5,
+    }
+    impl Step {
+        /// String value of the enum field names used in the ProtoBuf definition.
+        ///
+        /// The values are not transformed in any way and thus are considered stable
+        /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+        pub fn as_str_name(&self) -> &'static str {
+            match self {
+                Self::Unspecified => "STEP_UNSPECIFIED",
+                Self::Begin => "BEGIN",
+                Self::KeysInFile => "KEYS_IN_FILE",
+                Self::Key => "KEY",
+                Self::Done => "DONE",
+                Self::Over => "OVER",
+            }
+        }
+        /// Creates an enum from field names used in the ProtoBuf definition.
+        pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+            match value {
+                "STEP_UNSPECIFIED" => Some(Self::Unspecified),
+                "BEGIN" => Some(Self::Begin),
+                "KEYS_IN_FILE" => Some(Self::KeysInFile),
+                "KEY" => Some(Self::Key),
+                "DONE" => Some(Self::Done),
+                "OVER" => Some(Self::Over),
+                _ => None,
+            }
+        }
+    }
+}
+/// LV: this device leaves the group, or ends it as its main device.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LeaveScreen {
+    #[prost(enumeration = "leave_screen::Step", tag = "1")]
+    pub step: i32,
+    /// On CLOSE and BEHIND: the names of the other devices.
+    #[prost(string, repeated, tag = "2")]
+    pub others: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// On LEAVE: the group is closed, and this is its main device (LV3).
+    #[prost(bool, tag = "3")]
+    pub closed: bool,
+    /// On BEHIND: somebody kept the recovery key of the group.
+    #[prost(bool, tag = "4")]
+    pub recovery: bool,
+}
+/// Nested message and enum types in `LeaveScreen`.
+pub mod leave_screen {
+    #[derive(
+        Clone,
+        Copy,
+        Debug,
+        PartialEq,
+        Eq,
+        Hash,
+        PartialOrd,
+        Ord,
+        ::prost::Enumeration
+    )]
+    #[repr(i32)]
+    pub enum Step {
+        Unspecified = 0,
+        /// Does this device leave the group?
+        Leave = 1,
+        /// Does the group end for every device?
+        Close = 2,
+        /// The group cannot be closed: does this device leave it to the others?
+        Behind = 3,
+        /// This device is in no group.
+        Left = 4,
+        /// The group is closed, and this device is still in it.
+        Closed = 5,
+    }
+    impl Step {
+        /// String value of the enum field names used in the ProtoBuf definition.
+        ///
+        /// The values are not transformed in any way and thus are considered stable
+        /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+        pub fn as_str_name(&self) -> &'static str {
+            match self {
+                Self::Unspecified => "STEP_UNSPECIFIED",
+                Self::Leave => "LEAVE",
+                Self::Close => "CLOSE",
+                Self::Behind => "BEHIND",
+                Self::Left => "LEFT",
+                Self::Closed => "CLOSED",
+            }
+        }
+        /// Creates an enum from field names used in the ProtoBuf definition.
+        pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+            match value {
+                "STEP_UNSPECIFIED" => Some(Self::Unspecified),
+                "LEAVE" => Some(Self::Leave),
+                "CLOSE" => Some(Self::Close),
+                "BEHIND" => Some(Self::Behind),
+                "LEFT" => Some(Self::Left),
                 "CLOSED" => Some(Self::Closed),
                 _ => None,
             }

@@ -34,10 +34,14 @@ final class ScreenLogicTests: XCTestCase {
     /// The logic over the engine, which knows the app's state as an app says it.
     private func logic(_ e: Engine) throws -> ScreenLogic {
         let logic = ScreenLogic(log: { [weak self] in self?.logged.append($0) }, send: { try e.call($0) })
+        try tell(logic, e)
+        return logic
+    }
+
+    private func tell(_ l: ScreenLogic, _ e: Engine) throws {
         var state = ApiEvent()
         state.stateChanged = try e.ask(.stateGet(.init()), "state.get") { if case let .state(s) = $0 { s } else { nil } }
-        logic.event(state)
-        return logic
+        l.event(state)
     }
 
     private func move(_ l: ScreenLogic) throws -> Cbb_Api_V1_MoveScreen {
@@ -91,6 +95,49 @@ final class ScreenLogicTests: XCTestCase {
         XCTAssertTrue(try e.ask(.engineHello(.init()), "hello") { if case let .engineHello(h) = $0 { h } else { nil } }.inGroup)
     }
 
+    /// A group is made, closed for its devices, and left at last.
+    func testAGroupIsMadeAndLeft() async throws {
+        let e = try engine("no_group")
+        defer { e.close() }
+        let l = try logic(e)
+        var open = Cbb_Api_V1_ScreenOpen()
+        open.screen = Screens.CR.name
+        await l.open(open)
+        XCTAssertEqual(l.screens[Screens.CR.name]?.now, Screens.CR.create, "the app asks for the confirmation at once")
+        await l.press(Screens.CR.create, on: Screens.CR.name)
+        XCTAssertEqual(l.screens[Screens.CR.name]?.create.step, .key)
+        XCTAssertEqual(l.screens[Screens.CR.name]?.create.key.text.count, 4)
+        await l.press(Screens.CR.keySaved, on: Screens.CR.name)
+        XCTAssertEqual(l.screens[Screens.CR.name]?.create.step, .done)
+        XCTAssertTrue(try e.ask(.engineHello(.init()), "hello") { if case let .engineHello(h) = $0 { h } else { nil } }.inGroup)
+        await l.close(Screens.CR.name)
+        try tell(l, e)
+        open.screen = Screens.LV.name
+        await l.open(open)
+        await l.press(Screens.LV.leave, on: Screens.LV.name)
+        XCTAssertEqual(l.screens[Screens.LV.name]?.leave.step, .left)
+        XCTAssertFalse(try e.ask(.engineHello(.init()), "hello") { if case let .engineHello(h) = $0 { h } else { nil } }.inGroup)
+        XCTAssertEqual(logged, [])
+    }
+
+    /// The main device whose key for closing is gone: each refusal of the
+    /// engine leads to the next question.
+    func testTheQuestionsOfLeavingFollowTheEngine() async throws {
+        let e = try engine("root_key_lost")
+        defer { e.close() }
+        let l = try logic(e)
+        var open = Cbb_Api_V1_ScreenOpen()
+        open.screen = Screens.LV.name
+        await l.open(open)
+        let first = try XCTUnwrap(l.screens[Screens.LV.name]?.leave)
+        XCTAssertEqual(first.step, .close)
+        XCTAssertFalse(first.others.isEmpty)
+        await l.press(Screens.LV.close, on: Screens.LV.name)
+        XCTAssertEqual(l.screens[Screens.LV.name]?.leave.step, .behind)
+        await l.press(Screens.LV.leaveOpen, on: Screens.LV.name)
+        XCTAssertEqual(l.screens[Screens.LV.name]?.leave.step, .left)
+    }
+
     /// The way to the engine breaks: the screen says so, the log has the cause,
     /// and the person goes on once it is back.
     func testTheEngineIsOutOfReach() async throws {
@@ -113,5 +160,34 @@ final class ScreenLogicTests: XCTestCase {
         await l.press(Screens.MV.retry, on: Screens.MV.name)
         XCTAssertEqual(try move(l).step, .key)
         XCTAssertFalse(try XCTUnwrap(l.screens[Screens.MV.name]).hasProblem)
+    }
+
+    /// A defect of the logic closes the screens: the app hears of it, the log
+    /// has the cause, and the screen opens again.
+    func testADefectClosesTheScreens() async throws {
+        let e = try engine("member")
+        defer { e.close() }
+        let library = ScreenLogic.library()
+        var defect: ApiFailure?
+        let l = ScreenLogic(log: { [weak self] in self?.logged.append($0) }, take: { input in
+            guard let defect else { return library(input) }
+            var output = Cbb_Api_V1_ScreenOutput()
+            output.bug = defect.error
+            return output
+        }, send: { try e.call($0) })
+        try tell(l, e)
+        var (changes, broke): ([String], [ApiFailure]) = ([], [])
+        await l.open(Self.move)
+        (l.changed, l.broke) = ({ changes.append($0) }, { broke.append($0) })
+        defect = ApiFailure(code: "screens/panic", message: "closed", details: "the line of the defect")
+        await l.press(Screens.MV.keySheet, on: Screens.MV.name, with: key())
+        XCTAssertTrue(l.screens.isEmpty)
+        XCTAssertEqual(changes, [Screens.MV.name])
+        XCTAssertEqual(broke.map(\.code), ["screens/panic"])
+        XCTAssertEqual(logged.count, 1)
+        XCTAssertTrue(logged[0].contains("screens/panic") && logged[0].contains("the line of the defect"), logged[0])
+        defect = nil
+        await l.open(Self.move)
+        XCTAssertEqual(try move(l).step, .key)
     }
 }

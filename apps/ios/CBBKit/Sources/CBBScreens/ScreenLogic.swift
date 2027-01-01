@@ -23,15 +23,28 @@ public final class ScreenLogic {
     public private(set) var screens: [String: SharedScreen] = [:]
     /// Runs after a screen changed, with its name.
     public var changed: (String) -> Void = { _ in }
+    /// Runs after a defect of the logic, which closed every screen: the app
+    /// says so (docs/screens.md, "A defect of the logic").
+    public var broke: (ApiFailure) -> Void = { _ in }
 
-    private let logic = Logic()
+    /// The C function: an input goes in, an output comes out.
+    public typealias Take = (Cbb_Api_V1_ScreenInput) -> Cbb_Api_V1_ScreenOutput
+
+    private let logic: Take
     private let send: Send
     private let log: (String) -> Void
 
     /// `log` gets every problem that a screen shows, and every defect, with its
-    /// cause.
-    public init(log: @escaping (String) -> Void, send: @escaping Send) {
+    /// cause. `take` is another function than the library's only in the tests.
+    public init(log: @escaping (String) -> Void, take: Take? = nil, send: @escaping Send) {
         (self.log, self.send) = (log, send)
+        logic = take ?? Self.library()
+    }
+
+    /// The library's function, with no screen open.
+    public static func library() -> Take {
+        let library = Library()
+        return { library.take($0) }
     }
 
     public func open(_ open: Cbb_Api_V1_ScreenOpen) async {
@@ -101,12 +114,14 @@ public final class ScreenLogic {
     private func given(_ fill: (inout Cbb_Api_V1_ScreenInput) -> Void) -> [ApiRequest] {
         var input = Cbb_Api_V1_ScreenInput()
         fill(&input)
-        let output = logic.take(input)
+        let output = logic(input)
         if output.hasBug {
-            log("the screens: \(ApiFailure(output.bug))")
+            let bug = ApiFailure(output.bug)
+            log("the screens: \(bug)")
             let open = screens.keys
             screens = [:]
             open.forEach(changed)
+            broke(bug)
         }
         for screen in output.screens {
             if screen.hasProblem, screens[screen.name]?.problem != screen.problem {
@@ -120,7 +135,7 @@ public final class ScreenLogic {
 }
 
 /// The C functions. Their bytes may have a key, so none stay.
-private final class Logic {
+private final class Library {
     private let handle = cbb_screens_new()
 
     deinit { cbb_screens_free(handle) }

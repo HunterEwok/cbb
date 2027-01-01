@@ -16,7 +16,9 @@ final class ExamplesUITests: XCTestCase {
         }
         var move: [String: Any] { json["move"] as? [String: Any] ?? [:] }
         var joining: [String: Any]? { json["joining"] as? [String: Any] }
-        var step: String { (joining ?? move)["step"] as? String ?? "" }
+        /// What CR and LV have.
+        var other: [String: Any]? { (json["create"] ?? json["leave"]) as? [String: Any] }
+        var step: String { (joining ?? other ?? move)["step"] as? String ?? "" }
         var devices: [[String: Any]] { move["devices"] as? [[String: Any]] ?? [] }
     }
 
@@ -46,6 +48,8 @@ final class ExamplesUITests: XCTestCase {
     func testAddingRussian() throws { try look("ad", "ru", atLeast: 20) }
     func testJoiningEnglish() throws { for name in ["jn", "ji", "in"] { try look(name, "en", atLeast: 5) } }
     func testJoiningRussian() throws { for name in ["jn", "ji", "in"] { try look(name, "ru", atLeast: 5) } }
+    func testCreatingEnglish() throws { for name in ["cr", "lv"] { try look(name, "en", atLeast: 8) } }
+    func testCreatingRussian() throws { for name in ["cr", "lv"] { try look(name, "ru", atLeast: 8) } }
 
     private func look(_ file: String, _ language: String, atLeast: Int) throws {
         let examples = try examples(file)
@@ -63,7 +67,9 @@ final class ExamplesUITests: XCTestCase {
             XCTAssertTrue(at.waitForExistence(timeout: 30), "no example \(i + 1)")
             let number = at.label.isEmpty ? at.value as? String ?? "" : at.label
             XCTAssertEqual(number, "\(i + 1)/\(examples.count)")
-            if example.joining == nil { check(example, in: app, "\(i + 1)") } else { check(example, of: names, in: app, "\(file) \(i + 1)") }
+            if example.other != nil { checkOther(example, of: names, in: app, "\(file) \(i + 1)") }
+            else if example.joining == nil { check(example, in: app, "\(i + 1)") }
+            else { check(example, of: names, in: app, "\(file) \(i + 1)") }
             let picture = XCTAttachment(screenshot: app.screenshot())
             picture.name = String(format: "%@-%@-%02d-%@", file, language, i + 1, example.step)
             picture.lifetime = .keepAlways
@@ -127,6 +133,23 @@ final class ExamplesUITests: XCTestCase {
             XCTAssertEqual(button.exists, there, "\(which): \(name) is there")
             // Nothing is typed, so no code goes on.
             if there { XCTAssertEqual(button.isEnabled, takes.contains(name) ? false : example.buttons[name] == true, "\(which): \(name) can be pressed") }
+        }
+    }
+
+    /// Making a group and leaving one. The recovery key's view has its own
+    /// buttons for its answers, and the sheet around CR the one to cancel.
+    private func checkOther(_ example: Example, of names: Set<String>, in app: XCUIApplication, _ which: String) {
+        let screen = example.json["name"] as? String ?? "", key = example.other?["key"] != nil
+        XCTAssertEqual(app.descendants(matching: .any)[screen + ".problem"].exists, example.json["problem"] != nil, "\(which): problem")
+        guard !key else { return XCTAssertTrue(app.staticTexts.element(boundBy: 0).exists, "\(which): the recovery key") }
+        let wait = (example.json["wait"] as? [String: Any])?["what"] as? String
+        // LV waits under what covers the whole screen, which only its own two waits do.
+        let waits = screen == "LV" ? wait == "LEAVES" || wait == "CLOSES" : wait != nil
+        XCTAssertEqual(app.descendants(matching: .any)[screen + ".wait"].exists, waits, "\(which): wait")
+        guard !(screen == "LV" && waits) else { return }
+        for name in names.sorted() where !["CR1.cancel", "CR3", "CR4", "CR5"].contains(name) {
+            XCTAssertEqual(app.buttons[name].exists, example.buttons[name] != nil, "\(which): \(name) is there")
+            if let can = example.buttons[name] { XCTAssertEqual(app.buttons[name].isEnabled, can, "\(which): \(name) can be pressed") }
         }
     }
 

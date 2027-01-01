@@ -36,6 +36,34 @@ public enum Screens {
         public static let earlierCard = "MV10.card"
     }
 
+    /// Create a group.
+    public enum CR {
+        public static let name = "CR"
+        /// Make the keys of the group.
+        public static let create = "CR1"
+        /// The keys of the group may lie in a file.
+        public static let keysInFile = "CR1.file"
+        /// Leave, without a group.
+        public static let cancel = "CR1.cancel"
+        /// The recovery key goes to a YubiKey.
+        public static let keyCard = "CR3"
+        /// The recovery key is on a sheet.
+        public static let keySaved = "CR4"
+        /// On without the recovery key.
+        public static let keySkip = "CR5"
+    }
+
+    /// Leave the group.
+    public enum LV {
+        public static let name = "LV"
+        /// Leave the group.
+        public static let leave = "LV1"
+        /// Close the group for every device.
+        public static let close = "LV2"
+        /// Leave the group to the others, without closing it.
+        public static let leaveOpen = "LV7"
+    }
+
     /// Join a group.
     public enum JN {
         public static let name = "JN"

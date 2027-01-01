@@ -45,10 +45,8 @@ struct StartView: View {
             if linked.screen == Screens.AD.name { model.joins = linked } else { join(linked) }
         }
         .sheet(isPresented: $restoring) { MoveSheet(screens: model.screens) }
-        // The group being made: its recovery sheet, once; Home comes after.
-        .fullScreenCover(item: Binding(get: { model.joins != nil ? nil : model.newSheet.map(NewSheet.init) }, set: { _ in })) { s in
-            RecoverySheetView(sheet: s.sheet, made: Date(), seal: { await model.sealOnCard(pin: $0) }, done: { await model.sheetKept($0) })
-        }
+        // The group being made, with its recovery key; Home comes after.
+        .fullScreenCover(isPresented: Binding(get: { model.joins == nil && model.creates }, set: { _ in })) { CreateSheet(screens: model.screens) }
         .sheet(item: $notice) { it in
             JoinNotice(go: { notice = nil; enter(it) }, cancel: { notice = nil })
         }
@@ -57,11 +55,6 @@ struct StartView: View {
         // last row at its lower edge, in view.
         .sheet(isPresented: Binding(get: { settings && sizeClass != .regular }, set: { settings = $0 })) { settingsPage }
         .fullScreenCover(isPresented: Binding(get: { settings && sizeClass == .regular }, set: { settings = $0 })) { settingsPage }
-    }
-
-    private struct NewSheet: Identifiable {
-        let sheet: RecoverySheet
-        var id: String { sheet.qr }
     }
 
     /// Joins the way chosen, after the notice unless it was hidden.

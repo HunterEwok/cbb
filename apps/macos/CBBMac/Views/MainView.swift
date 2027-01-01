@@ -180,7 +180,7 @@ struct MainView: View {
         .sheet(isPresented: $recovering) { MoveSheet(screens: model.screens).modifier(Themed()) }
         .sheet(isPresented: $model.settingsShown) { SettingsView(maxHeight: windowHeight).environmentObject(model).modifier(Themed()) }
         // The recovery sheet goes only with the user's word that it is kept.
-        .sheet(item: Binding(get: { model.newSheet }, set: { _ in })) { NewGroupSheet(sheet: $0) { await model.sheetKept($0) }.modifier(Themed()) }
+        .sheet(isPresented: Binding(get: { model.creates }, set: { _ in })) { CreateSheet(screens: model.screens).modifier(Themed()) }
         .sheet(item: Binding(get: { model.bug }, set: { if $0 == nil, model.bug != nil { Task { await model.cancelBug() } } })) {
             BugSheet(offer: $0).modifier(Themed())
         }
@@ -447,61 +447,9 @@ extension Notice where Actions == EmptyView {
 }
 
 extension View {
-    /// Asks before this Mac leaves its group, then leaves.
-    func leaveDialog(isPresented: Binding<Bool>) -> some View {
-        modifier(LeaveDialog(isPresented: isPresented))
-    }
-}
-
-private struct LeaveDialog: ViewModifier {
-    @Binding var isPresented: Bool
-    @EnvironmentObject private var model: MacModel
-
-    /// The other devices for which the group ends: the main device closes it
-    /// instead of leaving, and names them from its list, or the service named
-    /// them when it refused to leave. One dialog asks in every case, also when
-    /// the key for closing is gone (model.keysGone): a second dialog opened from the first never shows.
-    private var others: [String] {
-        if !model.closesFor.isEmpty { return model.closesFor }
-        return model.closes ? model.others.map(\.name) : []
-    }
-
-    func body(content: Content) -> some View {
-        let names = others
-        let closes = !names.isEmpty
-        let behind = model.keysGone
-        let title = behind ? Text("Leave the group without closing it?") : closes ? Text("Close the group?") : Text("Leave the group?")
-        return content.confirmationDialog(title, isPresented: shown) {
-            Button(role: .destructive) {
-                Task { await model.leave(behind ? .withoutClosing : closes ? .close : .leave) }
-            } label: { behind ? Text("Leave without closing") : closes ? Text("Close the group") : Text("Leave") }
-        } message: {
-            if behind {
-                Text(verbatim: leavesBehind(names))
-            } else if closes {
-                Text("This is the group's main device, so the group ends for every device: \(names.formatted(.list(type: .and))). Devices that are on erase it now, those that are off when they next reach this device. Nothing undoes this. This device stays in the closed group until you leave it.")
-            } else if model.groupClosed {
-                Text("The group is closed. Devices that were off learn it only from this device: once it leaves, they do not. The keys and the group's data on this device are deleted; the settings stay.")
-            } else {
-                Text("This device's keys and the group's files here are deleted, and remote paste and the quick actions are turned off; the rest of the settings stay. It can then join this group or another one. The group lists it until an admin removes it.")
-            }
-        }
-    }
-
-    private var shown: Binding<Bool> {
-        Binding(get: { isPresented || !model.closesFor.isEmpty || model.keysGone },
-                set: { if !$0 { isPresented = false; model.closesFor = []; model.keysGone = false } })
-    }
-
-    /// What leaving without closing means. The recovery key comes first,
-    /// unless the group says that nobody kept one.
-    private func leavesBehind(_ names: [String]) -> String {
-        var parts = [String(localized: "The key that closes the group is gone from this device for good, so the group cannot be closed.")]
-        if model.status?.notices.contains(where: { $0.kind == "recovery_not_saved" }) != true {
-            parts.append(String(localized: "If you have the group's recovery key, use it first: with it, another device of the group becomes the main one, and the group goes on."))
-        }
-        parts.append(String(localized: "If this device leaves now, the others do not hear of it. They keep the group, without a main device, until you leave it on each of them: \(names.formatted(.list(type: .and)))."))
-        return parts.joined(separator: "\n\n")
+    /// Asks before this Mac leaves its group, then leaves (docs/scenario.md, LV).
+    func leaveDialog(_ model: MacModel, asks: Binding<Bool>) -> some View {
+        modifier(LeaveDialog(screens: model.screens, asks: asks, bundle: .main, problem: { model.problem(of: $0) }, press: { await model.leave($0) }))
     }
 }
 
@@ -509,12 +457,12 @@ private struct LeaveDialog: ViewModifier {
 /// other devices closes it, and its question.
 struct LeaveButton: View {
     @EnvironmentObject private var model: MacModel
-    @State private var asking = false
+    @State private var asks = false
 
     var body: some View {
-        Button(role: .destructive) { asking = true } label: { model.closes ? Text("Close the group") : Text("Leave the group") }
+        Button(role: .destructive) { asks = true } label: { model.closes ? Text("Close the group") : Text("Leave the group") }
             .disabled(model.busy)
-            .leaveDialog(isPresented: $asking)
+            .leaveDialog(model, asks: $asks)
     }
 }
 

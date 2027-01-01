@@ -9158,6 +9158,52 @@
         }
       }
     },
+    "Leave": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مغادرة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salir"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עזיבה"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "छोड़ें"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выйти"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ondoka"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "离开"
+          }
+        }
+      }
+    },
     "Leave the group": {
       "localizations": {
         "ar": {
@@ -17346,6 +17392,52 @@
         }
       }
     },
+    "Something in CBB broke, and the screen closed. Open it again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حدث عطل في CBB وأُغلقت الشاشة. افتحها مرة أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Algo ha fallado en CBB y la pantalla se ha cerrado. Ábrela de nuevo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "משהו השתבש ב-CBB והמסך נסגר. פתחו אותו שוב."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB में कुछ गड़बड़ हुई और स्क्रीन बंद हो गई। इसे फिर से खोलें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В CBB что-то сломалось, и экран закрылся. Откройте его снова."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kitu kimeharibika katika CBB, na skrini imefungwa. Ifungue tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CBB 出现故障，界面已关闭。请重新打开。"
+          }
+        }
+      }
+    },
     "Something in CBB broke. It started again.": {
       "localizations": {
         "ar": {
@@ -22176,52 +22268,6 @@
         }
       }
     },
-    "The phone did not leave the group": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "لم يغادر الهاتف المجموعة"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El teléfono no abandonó el grupo"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הטלפון לא עזב את הקבוצה"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "फ़ोन ने समूह नहीं छोड़ा"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Телефон не вышел из группы"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Simu haikuondoka kwenye kikundi"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "手机没有退出群组"
-          }
-        }
-      }
-    },
     "The picture could not be read, or is larger than 100 MB.": {
       "localizations": {
         "ar": {
@@ -23878,6 +23924,52 @@
         }
       }
     },
+    "This device did not leave the group": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يغادر هذا الجهاز المجموعة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este dispositivo no ha salido del grupo"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המכשיר הזה לא יצא מהקבוצה"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह डिवाइस समूह से बाहर नहीं हुआ"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это устройство не вышло из группы"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kifaa hiki hakikuondoka kwenye kikundi"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此设备未退出群组"
+          }
+        }
+      }
+    },
     "This device has not reached the group's server yet. Try again in a moment.": {
       "localizations": {
         "ar": {
@@ -25212,52 +25304,6 @@
         }
       }
     },
-    "This is the group's main device: close the group instead of leaving it.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "هذا هو الجهاز الرئيسي للمجموعة: أغلق المجموعة بدلًا من مغادرتها."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Este es el dispositivo principal del grupo: en vez de abandonarlo, cierra el grupo."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "זה המכשיר הראשי של הקבוצה: במקום לעזוב את הקבוצה, סגרו אותה."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "यह समूह का मुख्य डिवाइस है: समूह छोड़ने के बजाय उसे बंद करें।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Это главное устройство группы: вместо выхода закройте группу."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hiki ni kifaa kikuu cha kikundi: badala ya kuondoka, funga kikundi."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这是群组的主设备：请关闭群组，而不是退出。"
-          }
-        }
-      }
-    },
     "This is the group's new recovery key. The group moves to this phone when you are done here.": {
       "localizations": {
         "ar": {
@@ -25990,6 +26036,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "此文本过长。"
+          }
+        }
+      }
+    },
+    "This was interrupted, and no group was made. Destroy the recovery key, and begin again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "توقفت العملية ولم تُنشأ أي مجموعة. أتلف مفتاح الاسترداد وابدأ من جديد."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se ha interrumpido y no se ha creado ningún grupo. Destruye la clave de recuperación y empieza de nuevo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הפעולה נקטעה ולא נוצרה קבוצה. השמידו את מפתח השחזור והתחילו מחדש."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह बीच में रुक गया और कोई समूह नहीं बना। रिकवरी कुंजी नष्ट करें और फिर से शुरू करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Создание прервалось, группы нет. Уничтожьте ключ восстановления и начните заново."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hili lilikatizwa, na hakuna kikundi kilichoundwa. Haribu ufunguo wa urejeshaji, kisha anza tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "操作已中断，未创建群组。请销毁恢复密钥，然后重新开始。"
           }
         }
       }
@@ -28566,52 +28658,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "写入 YubiKey"
-          }
-        }
-      }
-    },
-    "Writing to the YubiKey. Keep it plugged in until it is done.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "جارٍ الكتابة على YubiKey. أبقِه موصولًا حتى تنتهي."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Escribiendo en la YubiKey. Mantenla conectada hasta que termine."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "כותבים ל-YubiKey. השאירו אותו מחובר עד הסיום."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "YubiKey पर लिखा जा रहा है। पूरा होने तक इसे लगा रहने दें।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Идёт запись на YubiKey. Не вынимайте его, пока она не закончится."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inaandika kwenye YubiKey. Iache imechomekwa hadi imalize."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在写入 YubiKey。完成前请保持插入。"
           }
         }
       }

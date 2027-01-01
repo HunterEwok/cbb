@@ -16,8 +16,15 @@ final class ScreenStore: ObservableObject {
     /// Why the last press did not go to the logic, by the screen: the person
     /// did not confirm it.
     @Published private(set) var unconfirmed: [String: any Error] = [:]
+    /// How many times a defect of the logic closed the screens. The view of a
+    /// screen goes when it changes.
+    @Published private(set) var defects = 0
     /// Runs after a screen changed.
     var changed: (SharedScreen) -> Void = { _ in }
+    /// Runs after a defect of the logic closed the screens; the log has it.
+    var broke: (ApiFailure) -> Void = { _ in }
+    /// Runs after the person did not confirm a button of a screen.
+    var refused: (_ screen: String, _ why: any Error) -> Void = { _, _ in }
 
     /// Runs the work of the press of a button with what the person's face,
     /// finger or code opened for it. Throws when they did not confirm.
@@ -37,6 +44,10 @@ final class ScreenStore: ObservableObject {
             changed(screen)
             // The person pressed it already, by what they gave before.
             if !screen.now.isEmpty { Task { await self.press(screen.now, on: name) } }
+        }
+        logic.broke = { [weak self] why in
+            self?.defects += 1
+            self?.broke(why)
         }
     }
 
@@ -61,6 +72,7 @@ final class ScreenStore: ObservableObject {
         } catch {
             Self.log.error("\(button, privacy: .public) was not confirmed: \(String(reflecting: error), privacy: .public)")
             unconfirmed[screen] = error
+            refused(screen, error)
         }
     }
 

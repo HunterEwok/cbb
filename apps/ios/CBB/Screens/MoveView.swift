@@ -50,7 +50,7 @@ struct MoveView: View {
                 }
             }
             switch move.step {
-            case .keysInFile: keysInFile
+            case .keysInFile: KeysInFile(name: Name.keysInFile, can: screen.can(Name.keysInFile)) { press($0, nil) }
             case .key: key(sheet: Name.keySheet, card: Name.keyCard)
             case .devices where addsEarlier && screen.button(Name.earlierSheet) != nil: earlier
             case .devices: devices
@@ -73,16 +73,6 @@ struct MoveView: View {
     @ViewBuilder private var again: some View {
         if screen.can(Name.retry) {
             Section { button(Name.retry) { Text("Try again") } }
-        }
-    }
-
-    private var keysInFile: some View {
-        Section {
-            button(Name.keysInFile) { Text("Continue") }
-        } header: {
-            Text("Keep the group's keys in a file?")
-        } footer: {
-            Text("This computer has no hardware that keeps them. Whoever copies that file can act as the group's main device. A group made on a phone keeps its keys in the phone's hardware.")
         }
     }
 

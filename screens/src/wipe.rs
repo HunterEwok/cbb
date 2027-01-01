@@ -39,13 +39,16 @@ pub fn wipe(out: &mut api::ScreenOutput) {
         match &mut s.content {
             Some(Content::Move(m)) => m.key.iter_mut().for_each(of_recovery),
             Some(Content::Joining(j)) => j.code.iter_mut().for_each(of_code),
-            None => {}
+            Some(Content::Create(c)) => c.key.iter_mut().for_each(of_recovery),
+            Some(Content::Leave(_)) | None => {}
         }
     }
 }
 
 /// Erases what a press that leads nowhere carries.
 pub fn press(p: &mut api::ScreenPress) {
+    #[cfg(test)]
+    tests::ERASED.with(|n| n.set(n.get() + 1));
     match &mut p.with {
         Some(With::Sheet(s)) => of_sheet(s),
         Some(With::Card(c)) => of_card(c),
@@ -56,9 +59,16 @@ pub fn press(p: &mut api::ScreenPress) {
 
 /// Erases the new recovery key of a state that no screen shows.
 pub fn state(s: &mut api::ProcessState) {
+    #[cfg(test)]
+    tests::ERASED.with(|n| n.set(n.get() + 1));
     if let Some(State::ShowRecovery(r)) = &mut s.state {
         of_recovery(r);
     }
+}
+
+/// Erases a recovery key that the person has already.
+pub fn recovery(mut r: api::process_state::ShowRecovery) {
+    of_recovery(&mut r);
 }
 
 fn of_sheet(s: &mut Sheet) {
@@ -83,4 +93,134 @@ fn of_recovery(r: &mut api::process_state::ShowRecovery) {
     r.text.zeroize();
     r.qr.zeroize();
     r.modules.zeroize();
+}
+
+#[cfg(test)]
+mod tests {
+    use cbb_api::v1::process_open::{AddDevice, Join};
+    use cbb_api::v1::process_state::{ShowCode, ShowRecovery};
+
+    use super::*;
+    use crate::{Screens, names};
+
+    thread_local! {
+        /// How many presses and states were erased: nobody sees it from outside.
+        pub(super) static ERASED: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+    }
+
+    const KEY: &str = "made-up key of the tests";
+
+    fn recovery_key() -> ShowRecovery {
+        ShowRecovery { text: vec![KEY.into(), KEY.into()], qr: KEY.into(), modules: vec![KEY.into()] }
+    }
+
+    fn sheets() -> [Sheet; 2] {
+        [sheet::Sheet::Text(KEY.into()), sheet::Sheet::Qr(KEY.into())].map(|s| Sheet { sheet: Some(s) })
+    }
+
+    fn card() -> Card {
+        Card { pin: KEY.into(), management: KEY.into(), ..Default::default() }
+    }
+
+    /// Nothing of the key is left in `m`.
+    fn erased<M: prost::Message + std::fmt::Debug>(m: &M) {
+        let bytes = m.encode_to_vec();
+        assert!(!bytes.windows(KEY.len()).any(|w| w == KEY.as_bytes()), "{m:?}");
+    }
+
+    #[test]
+    fn a_request_keeps_no_key() {
+        let answer = |a| Op::ProcessAnswer(api::ProcessAnswer { answer: Some(a), ..Default::default() });
+        let open = |kind| Op::ProcessOpen(api::ProcessOpen { kind: Some(kind), ..Default::default() });
+        let codes = [Code::Qr(KEY.into()), Code::Digits(KEY.into()), Code::Invite(KEY.into())];
+        let joins = codes.map(|c| open(Kind::Join(Join { code: Some(c), ..Default::default() })));
+        let adds = AddDevice { joiner: KEY.into(), digits: KEY.into(), ..Default::default() };
+        let others = [
+            answer(Answer::Card(card())),
+            open(Kind::AddDevice(adds)),
+            Op::ProcessReadInvite(api::ProcessReadInvite { invite: KEY.into() }),
+        ];
+        let ops = sheets().map(|s| answer(Answer::Sheet(s))).into_iter().chain(joins).chain(others);
+        let requests = ops.map(|op| api::Request { op: Some(op), ..Default::default() }).collect();
+        let mut out = api::ScreenOutput { requests, ..Default::default() };
+        wipe(&mut out);
+        out.requests.iter().for_each(erased);
+    }
+
+    #[test]
+    fn a_screen_keeps_no_key() {
+        let code = ShowCode {
+            qr: KEY.into(),
+            digits: KEY.into(),
+            invite: KEY.into(),
+            modules: vec![KEY.into()],
+            ..Default::default()
+        };
+        let contents = [
+            Content::Move(api::MoveScreen { key: Some(recovery_key()), ..Default::default() }),
+            Content::Create(api::CreateScreen { key: Some(recovery_key()), ..Default::default() }),
+            Content::Joining(api::JoiningScreen { code: Some(code), ..Default::default() }),
+        ];
+        let screens = contents.map(|c| api::Screen { content: Some(c), ..Default::default() }).into();
+        let mut out = api::ScreenOutput { screens, ..Default::default() };
+        wipe(&mut out);
+        out.screens.iter().for_each(erased);
+    }
+
+    #[test]
+    fn a_press_that_leads_nowhere_keeps_no_key() {
+        let [text, qr] = sheets().map(With::Sheet);
+        for with in [text, qr, With::Card(card()), With::Code(KEY.into())] {
+            let mut p = api::ScreenPress { with: Some(with), ..Default::default() };
+            press(&mut p);
+            erased(&p);
+        }
+    }
+
+    /// How many messages the screens erase with this input.
+    fn erases(screens: &mut Screens, input: api::screen_input::Input) -> u32 {
+        let before = ERASED.get();
+        screens.take(api::ScreenInput { input: Some(input) });
+        ERASED.get() - before
+    }
+
+    /// A press for which no button is there, at each screen and at none, and a
+    /// new key that comes while the screen looks at something else.
+    #[test]
+    fn the_screens_erase_what_they_do_not_take() {
+        use api::screen_input::Input;
+        for name in [names::MV, names::CR, names::JN, names::AD] {
+            let mut screens = Screens::default();
+            let press = || {
+                let with = Some(With::Card(card()));
+                Input::Press(api::ScreenPress {
+                    screen: name.into(),
+                    button: "none".into(),
+                    with,
+                    ..Default::default()
+                })
+            };
+            assert_eq!(erases(&mut screens, press()), 1, "{name} is closed");
+            screens.take(api::ScreenInput {
+                input: Some(Input::Open(api::ScreenOpen { screen: name.into(), ..Default::default() })),
+            });
+            assert_eq!(erases(&mut screens, press()), 1, "{name} is open");
+        }
+        let mut screens = Screens::default();
+        for name in [names::MV, names::CR] {
+            screens.take(api::ScreenInput {
+                input: Some(Input::Open(api::ScreenOpen { screen: name.into(), ..Default::default() })),
+            });
+        }
+        let shows = api::ProcessState { state: Some(State::ShowRecovery(recovery_key())), ..Default::default() };
+        let event = api::Event { event: Some(api::event::Event::Process(shows)) };
+        assert_eq!(erases(&mut screens, Input::Event(event)), 2, "the process is of neither");
+    }
+
+    #[test]
+    fn a_state_that_no_screen_shows_keeps_no_key() {
+        let mut s = api::ProcessState { state: Some(State::ShowRecovery(recovery_key())), ..Default::default() };
+        state(&mut s);
+        erased(&s);
+    }
 }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
+import CBBAPI
 import CBBModel
 import CBBScreens
 import Foundation
@@ -12,6 +13,11 @@ import SwiftUI
 /// in debug builds only: the app starts with it when launched with
 /// -screenExamples and the file's path. Nothing is behind the buttons.
 struct ExamplesView<NewKey: View>: View {
+    /// The new recovery key of a screen, if this step has it.
+    static func key(of screen: SharedScreen) -> Cbb_Api_V1_ProcessState.ShowRecovery? {
+        screen.move.hasKey ? screen.move.key : screen.create.hasKey ? screen.create.key : nil
+    }
+
     private let screens: [SharedScreen]
     private let why: (ApiFailure) -> String
     private let newKey: (SharedScreen) -> NewKey
@@ -42,18 +48,10 @@ struct ExamplesView<NewKey: View>: View {
     }
 
     var body: some View {
-        let screen = screens[at]
+        let screen = screens[at], problem = screen.hasProblem ? why(ApiFailure(screen.problem)) : nil
         VStack(spacing: 0) {
             Group {
-                if screen.joining.step != .unspecified {
-                    ScrollView {
-                        JoiningView(screen: screen, problem: screen.hasProblem ? why(ApiFailure(screen.problem)) : nil,
-                                    describe: { String(reflecting: $0) }) { _, _ in }
-                            .padding(Tokens.spacingLarge)
-                    }
-                } else if screen.move.hasKey { newKey(screen) } else {
-                    MoveView(screen: screen, problem: screen.hasProblem ? why(ApiFailure(screen.problem)) : nil) { _, _ in }
-                }
+                if Self.key(of: screen) != nil { newKey(screen) } else { ExampleScreen(screen: screen, problem: problem) }
             }
             .id(at)
             HStack {
@@ -64,6 +62,53 @@ struct ExamplesView<NewKey: View>: View {
             .padding(Tokens.spacingMedium)
         }
         .background(AppBackground())
+    }
+}
+
+/// A screen of the shared logic as the apps draw it, without what each app has
+/// around it. The dialog of LV lies here as a list, which a picture can show.
+struct ExampleScreen: View {
+    let screen: SharedScreen
+    let problem: String?
+
+    var body: some View {
+        switch screen.content {
+        case .joining:
+            ScrollView {
+                JoiningView(screen: screen, problem: problem, describe: { String(reflecting: $0) }) { _, _ in }.padding(Tokens.spacingLarge)
+            }
+        case .create: CreateView(screen: screen, problem: problem) { _ in }
+        case .leave: leave
+        default: MoveView(screen: screen, problem: problem) { _, _ in }
+        }
+    }
+
+    private var leave: some View {
+        let question = LeaveQuestion(screen: screen, bundle: .main)
+        return Form {
+            if let text = LeaveQuestion.covering(screen, .main) {
+                HStack {
+                    ProgressView()
+                    Text(verbatim: text)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("LV.wait")
+            } else if let button = question.button {
+                Section {
+                    Button(role: .destructive) {} label: { question.action }
+                        .disabled(!screen.can(button))
+                        .accessibilityIdentifier(button)
+                } header: {
+                    question.title
+                } footer: {
+                    question.message.fixedSize(horizontal: false, vertical: true)
+                }
+                if let problem {
+                    Section { Text(verbatim: problem).accessibilityIdentifier("LV.problem") } header: { question.failed }
+                }
+            }
+        }
+        .formStyle(.grouped)
     }
 }
 #endif

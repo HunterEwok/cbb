@@ -231,6 +231,8 @@ final class CBBMacTests: XCTestCase {
             XCTAssertTrue(detail.contains(code), detail)
         }
         let own = [
+            "screens/panic": String(localized: "Something in CBB broke, and the screen closed. Open it again."),
+            "screens/bytes": String(localized: "Something in CBB broke, and the screen closed. Open it again."),
             "commands/not_done": String(localized: "The device is not connected. Try again when it shows as connected."),
             "clip/too_long": String(localized: "This text is too long."),
             "clip/over_limit": String(localized: "Not sent: this text is too large for the free server. More goes through a server of your own."),
@@ -298,7 +300,10 @@ final class CBBMacTests: XCTestCase {
         (st.device, st.group) = ("01", "g1")
         var me = Cbb_Api_V1_Device()
         (me.id, me.self_p, me.admin) = (Data([1]), true, true)
-        model.show(status: st, devices: [me], view: .init())
+        var (view, tile) = (Cbb_Api_V1_DevicesViewResult(), Cbb_Api_V1_Tile())
+        tile.device = me.id
+        view.tiles = [tile]
+        model.show(status: st, devices: [me], view: view)
         XCTAssertEqual(try opens(code), Screens.AD.name)
         XCTAssertNil(try opens(main))
         XCTAssertNil(try opens(invitation))

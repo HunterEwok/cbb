@@ -4704,6 +4704,8 @@ export namespace cbb {
                 now?: (string|null);
                 move?: (cbb.api.v1.IMoveScreen|null);
                 joining?: (cbb.api.v1.IJoiningScreen|null);
+                create?: (cbb.api.v1.ICreateScreen|null);
+                leave?: (cbb.api.v1.ILeaveScreen|null);
             }
 
             class Screen implements IScreen {
@@ -4716,7 +4718,9 @@ export namespace cbb {
                 public now: string;
                 public move?: (cbb.api.v1.IMoveScreen|null);
                 public joining?: (cbb.api.v1.IJoiningScreen|null);
-                public content?: ("move"|"joining");
+                public create?: (cbb.api.v1.ICreateScreen|null);
+                public leave?: (cbb.api.v1.ILeaveScreen|null);
+                public content?: ("move"|"joining"|"create"|"leave");
                 public static create(properties?: cbb.api.v1.IScreen): cbb.api.v1.Screen;
                 public static encode(message: cbb.api.v1.IScreen, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.Screen;
@@ -4769,7 +4773,9 @@ export namespace cbb {
                         SERVER = 8,
                         MAIN_AWAY = 9,
                         MAIN_LOOKS = 10,
-                        MAIN_ASKS = 11
+                        MAIN_ASKS = 11,
+                        LEAVES = 12,
+                        CLOSES = 13
                     }
                 }
             }
@@ -4882,6 +4888,64 @@ export namespace cbb {
                     DONE = 8,
                     OVER = 9,
                     CLOSED = 10
+                }
+            }
+
+            interface ICreateScreen {
+                step?: (cbb.api.v1.CreateScreen.Step|null);
+                key?: (cbb.api.v1.ProcessState.IShowRecovery|null);
+            }
+
+            class CreateScreen implements ICreateScreen {
+                constructor(properties?: cbb.api.v1.ICreateScreen);
+                public step: cbb.api.v1.CreateScreen.Step;
+                public key?: (cbb.api.v1.ProcessState.IShowRecovery|null);
+                public static create(properties?: cbb.api.v1.ICreateScreen): cbb.api.v1.CreateScreen;
+                public static encode(message: cbb.api.v1.ICreateScreen, writer?: $protobuf.Writer): $protobuf.Writer;
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.CreateScreen;
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            namespace CreateScreen {
+
+                enum Step {
+                    STEP_UNSPECIFIED = 0,
+                    BEGIN = 1,
+                    KEYS_IN_FILE = 2,
+                    KEY = 3,
+                    DONE = 4,
+                    OVER = 5
+                }
+            }
+
+            interface ILeaveScreen {
+                step?: (cbb.api.v1.LeaveScreen.Step|null);
+                others?: (string[]|null);
+                closed?: (boolean|null);
+                recovery?: (boolean|null);
+            }
+
+            class LeaveScreen implements ILeaveScreen {
+                constructor(properties?: cbb.api.v1.ILeaveScreen);
+                public step: cbb.api.v1.LeaveScreen.Step;
+                public others: string[];
+                public closed: boolean;
+                public recovery: boolean;
+                public static create(properties?: cbb.api.v1.ILeaveScreen): cbb.api.v1.LeaveScreen;
+                public static encode(message: cbb.api.v1.ILeaveScreen, writer?: $protobuf.Writer): $protobuf.Writer;
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.LeaveScreen;
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            namespace LeaveScreen {
+
+                enum Step {
+                    STEP_UNSPECIFIED = 0,
+                    LEAVE = 1,
+                    CLOSE = 2,
+                    BEHIND = 3,
+                    LEFT = 4,
+                    CLOSED = 5
                 }
             }
         }

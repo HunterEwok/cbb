@@ -66,7 +66,7 @@ pub unsafe extern "C" fn cbb_screens_take(
     let mut screens = unsafe { &*screens }.0.lock().unwrap_or_else(PoisonError::into_inner);
     let mut out = match read {
         Ok(read) => taken(&mut screens, |s| s.take(read)),
-        Err(e) => bug("api/decode", "The input of the screens could not be read.", e.to_string()),
+        Err(e) => bug("screens/bytes", "The input of the screens could not be read.", e.to_string()),
     };
     let written = out.encode_to_vec().into_boxed_slice();
     wipe(&mut out);
@@ -75,13 +75,16 @@ pub unsafe extern "C" fn cbb_screens_take(
     Box::into_raw(written).cast()
 }
 
-/// What `f` makes of the screens, or the defect that it ran into.
+/// What `f` makes of the screens, or the defect that it ran into. The screens
+/// are closed then. What the engine said of the group stays, since it says it
+/// again only when it changes, and so does the count of the requests: an answer
+/// to one from before belongs to none of the later ones.
 fn taken(screens: &mut Screens, f: impl FnOnce(&mut Screens) -> api::ScreenOutput) -> api::ScreenOutput {
     catch_unwind(AssertUnwindSafe(|| f(screens))).unwrap_or_else(|what| {
-        *screens = Screens::default();
+        *screens = Screens { known: std::mem::take(&mut screens.known), last: screens.last, ..Screens::default() };
         let text = what.downcast_ref::<&str>().map(|s| (*s).to_owned());
         let text = text.or_else(|| what.downcast_ref::<String>().cloned());
-        bug("screens/panic", "The screens had an error and begin anew.", text.unwrap_or_default())
+        bug("screens/panic", "The screens had an error and closed.", text.unwrap_or_default())
     })
 }
 
@@ -128,17 +131,32 @@ mod tests {
         let out = take(screens, &mut bytes);
         assert_eq!((out.requests.len(), out.screens.len(), out.bug), (1, 1, None));
         assert!(bytes.iter().all(|b| *b == 0));
-        assert_eq!(take(screens, &mut [0xff]).bug.expect("a defect").code, "api/decode");
+        assert_eq!(take(screens, &mut [0xff]).bug.expect("a defect").code, "screens/bytes");
         // SAFETY: nobody uses it any more.
         unsafe { cbb_screens_free(screens) };
     }
 
     #[test]
-    fn a_defect_is_said_and_the_screens_begin_anew() {
-        let mut screens = Screens { last: 7, ..Screens::default() };
+    fn a_defect_is_said_and_closes_the_screens() {
+        let mut screens = Screens::default();
+        let root = api::engine_hello_result::Role::Root as i32;
+        let group = Some(api::GroupSnapshotResult { role: root, ..Default::default() });
+        let state = api::AppState { group, ..Default::default() };
+        let event = api::Event { event: Some(api::event::Event::StateChanged(state)) };
+        screens.take(api::ScreenInput { input: Some(api::screen_input::Input::Event(event)) });
+        let open = api::ScreenOpen { screen: "MV".into(), ..Default::default() };
+        let first = screens.take(api::ScreenInput { input: Some(api::screen_input::Input::Open(open.clone())) });
+        let late = first.requests[0].id;
         let out = taken(&mut screens, |_| panic!("a defect of the test"));
         let bug = out.bug.expect("a defect");
         assert_eq!((bug.code.as_str(), bug.details.as_str()), ("screens/panic", "a defect of the test"));
-        assert_eq!(screens.last, 0);
+        let error = Some(api::response::Result::Error(api::Error::default()));
+        let answer = api::Response { id: late, result: error };
+        let out = screens.take(api::ScreenInput { input: Some(api::screen_input::Input::Answer(answer)) });
+        assert_eq!(out, api::ScreenOutput::default(), "the screen that asked is closed");
+        let out = screens.take(api::ScreenInput { input: Some(api::screen_input::Input::Open(open)) });
+        assert!(out.requests[0].id > late);
+        let Some(api::screen::Content::Move(m)) = &out.screens[0].content else { panic!("{out:?}") };
+        assert!(!m.restores, "the group is known still");
     }
 }

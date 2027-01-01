@@ -1,0 +1,2023 @@
+{
+  "comment": "LV, leaving the group and closing it. Written as Protobuf's JSON (docs/screens.md, \"Examples\").",
+  "secrets": [],
+  "begins": {},
+  "examples": [
+    {
+      "name": "a plain device",
+      "rows": [
+        "LV1"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "name": "Mac",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  }
+                ],
+                "group": {
+                  "role": "MEMBER",
+                  "root": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  }
+                },
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "LV"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "LV1"
+              }
+            ],
+            "leave": {
+              "step": "LEAVE"
+            },
+            "name": "LV",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "LV1",
+              "screen": "LV",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "groupLeave": {},
+              "id": "1"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "LV1"
+              }
+            ],
+            "leave": {
+              "step": "LEAVE"
+            },
+            "name": "LV",
+            "version": "2",
+            "wait": {
+              "what": "LEAVES"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "groupLeave": {},
+              "id": "1"
+            }
+          },
+          "screen": {
+            "leave": {
+              "step": "LEFT"
+            },
+            "name": "LV",
+            "version": "3"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the main device closes the group",
+      "rows": [
+        "LV2"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "name": "Mac",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  {
+                    "id": "AwMDAw==",
+                    "name": "iPad"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  }
+                },
+                "revision": "2"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "LV"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "confirm": true,
+                "name": "LV2"
+              }
+            ],
+            "leave": {
+              "others": [
+                "iPhone",
+                "iPad"
+              ],
+              "step": "CLOSE"
+            },
+            "name": "LV",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "LV2",
+              "screen": "LV",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "groupLeave": {
+                "close": true
+              },
+              "id": "1"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "LV2"
+              }
+            ],
+            "leave": {
+              "others": [
+                "iPhone",
+                "iPad"
+              ],
+              "step": "CLOSE"
+            },
+            "name": "LV",
+            "version": "2",
+            "wait": {
+              "what": "CLOSES"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "groupLeave": {
+                "closed": true
+              },
+              "id": "1"
+            }
+          },
+          "screen": {
+            "leave": {
+              "step": "CLOSED"
+            },
+            "name": "LV",
+            "version": "3"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the main device of a closed group",
+      "rows": [
+        "LV3",
+        "LV1"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "name": "Mac",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  {
+                    "id": "AwMDAw==",
+                    "name": "iPad"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  }
+                },
+                "revision": "2",
+                "why": [
+                  {
+                    "code": "group_closed",
+                    "level": "STOP"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "LV"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "LV1"
+              }
+            ],
+            "leave": {
+              "closed": true,
+              "step": "LEAVE"
+            },
+            "name": "LV",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "LV1",
+              "screen": "LV",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "groupLeave": {},
+              "id": "1"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "LV1"
+              }
+            ],
+            "leave": {
+              "closed": true,
+              "step": "LEAVE"
+            },
+            "name": "LV",
+            "version": "2",
+            "wait": {
+              "what": "LEAVES"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "groupLeave": {},
+              "id": "1"
+            }
+          },
+          "screen": {
+            "leave": {
+              "step": "LEFT"
+            },
+            "name": "LV",
+            "version": "3"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the main device alone",
+      "rows": [
+        "LV1"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "name": "Mac",
+                    "self": true
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  }
+                },
+                "revision": "2"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "LV"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "LV1"
+              }
+            ],
+            "leave": {
+              "step": "LEAVE"
+            },
+            "name": "LV",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "LV1",
+              "screen": "LV",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "groupLeave": {},
+              "id": "1"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "LV1"
+              }
+            ],
+            "leave": {
+              "step": "LEAVE"
+            },
+            "name": "LV",
+            "version": "2",
+            "wait": {
+              "what": "LEAVES"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "groupLeave": {},
+              "id": "1"
+            }
+          },
+          "screen": {
+            "leave": {
+              "step": "LEFT"
+            },
+            "name": "LV",
+            "version": "3"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a device joined meanwhile",
+      "rows": [
+        "LV2"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "name": "Mac",
+                    "self": true
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  }
+                },
+                "revision": "2"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "LV"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "LV1"
+              }
+            ],
+            "leave": {
+              "step": "LEAVE"
+            },
+            "name": "LV",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "LV1",
+              "screen": "LV",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "groupLeave": {},
+              "id": "1"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "LV1"
+              }
+            ],
+            "leave": {
+              "step": "LEAVE"
+            },
+            "name": "LV",
+            "version": "2",
+            "wait": {
+              "what": "LEAVES"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "group/root_leaves",
+                "details": "iPhone\niPad",
+                "kind": "REFUSED",
+                "message": "This is the main device of the group."
+              },
+              "id": "1"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "confirm": true,
+                "name": "LV2"
+              }
+            ],
+            "leave": {
+              "others": [
+                "iPhone",
+                "iPad"
+              ],
+              "step": "CLOSE"
+            },
+            "name": "LV",
+            "version": "3"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "LV2",
+              "screen": "LV",
+              "version": "3"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "groupLeave": {
+                "close": true
+              },
+              "id": "2"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "LV2"
+              }
+            ],
+            "leave": {
+              "others": [
+                "iPhone",
+                "iPad"
+              ],
+              "step": "CLOSE"
+            },
+            "name": "LV",
+            "version": "4",
+            "wait": {
+              "what": "CLOSES"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "groupLeave": {
+                "closed": true
+              },
+              "id": "2"
+            }
+          },
+          "screen": {
+            "leave": {
+              "step": "CLOSED"
+            },
+            "name": "LV",
+            "version": "5"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the closing is not confirmed",
+      "rows": [
+        "LV4"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "name": "Mac",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  {
+                    "id": "AwMDAw==",
+                    "name": "iPad"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  }
+                },
+                "revision": "2"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "LV"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "confirm": true,
+                "name": "LV2"
+              }
+            ],
+            "leave": {
+              "others": [
+                "iPhone",
+                "iPad"
+              ],
+              "step": "CLOSE"
+            },
+            "name": "LV",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "LV2",
+              "screen": "LV",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "groupLeave": {
+                "close": true
+              },
+              "id": "1"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "LV2"
+              }
+            ],
+            "leave": {
+              "others": [
+                "iPhone",
+                "iPad"
+              ],
+              "step": "CLOSE"
+            },
+            "name": "LV",
+            "version": "2",
+            "wait": {
+              "what": "CLOSES"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "owner/declined",
+                "kind": "REFUSED",
+                "message": "You did not confirm it, so nothing changed."
+              },
+              "id": "1"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "confirm": true,
+                "name": "LV2"
+              }
+            ],
+            "leave": {
+              "others": [
+                "iPhone",
+                "iPad"
+              ],
+              "step": "CLOSE"
+            },
+            "name": "LV",
+            "problem": {
+              "code": "owner/declined",
+              "kind": "REFUSED",
+              "message": "You did not confirm it, so nothing changed."
+            },
+            "version": "3"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "LV2",
+              "screen": "LV",
+              "version": "3"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "groupLeave": {
+                "close": true
+              },
+              "id": "2"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "LV2"
+              }
+            ],
+            "leave": {
+              "others": [
+                "iPhone",
+                "iPad"
+              ],
+              "step": "CLOSE"
+            },
+            "name": "LV",
+            "version": "4",
+            "wait": {
+              "what": "CLOSES"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "groupLeave": {
+                "closed": true
+              },
+              "id": "2"
+            }
+          },
+          "screen": {
+            "leave": {
+              "step": "CLOSED"
+            },
+            "name": "LV",
+            "version": "5"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the key for closing is gone",
+      "rows": [
+        "LV7"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "name": "Mac",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  {
+                    "id": "AwMDAw==",
+                    "name": "iPad"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  }
+                },
+                "revision": "2"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "LV"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "confirm": true,
+                "name": "LV2"
+              }
+            ],
+            "leave": {
+              "others": [
+                "iPhone",
+                "iPad"
+              ],
+              "step": "CLOSE"
+            },
+            "name": "LV",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "LV2",
+              "screen": "LV",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "groupLeave": {
+                "close": true
+              },
+              "id": "1"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "LV2"
+              }
+            ],
+            "leave": {
+              "others": [
+                "iPhone",
+                "iPad"
+              ],
+              "step": "CLOSE"
+            },
+            "name": "LV",
+            "version": "2",
+            "wait": {
+              "what": "CLOSES"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "records/key_lost",
+                "kind": "REFUSED",
+                "message": "The key that closes the group is gone."
+              },
+              "id": "1"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "confirm": true,
+                "name": "LV7"
+              }
+            ],
+            "leave": {
+              "others": [
+                "iPhone",
+                "iPad"
+              ],
+              "recovery": true,
+              "step": "BEHIND"
+            },
+            "name": "LV",
+            "version": "3"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "LV7",
+              "screen": "LV",
+              "version": "3"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "groupLeave": {
+                "withoutClosing": true
+              },
+              "id": "2"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "LV7"
+              }
+            ],
+            "leave": {
+              "others": [
+                "iPhone",
+                "iPad"
+              ],
+              "recovery": true,
+              "step": "BEHIND"
+            },
+            "name": "LV",
+            "version": "4",
+            "wait": {
+              "what": "LEAVES"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "groupLeave": {},
+              "id": "2"
+            }
+          },
+          "screen": {
+            "leave": {
+              "step": "LEFT"
+            },
+            "name": "LV",
+            "version": "5"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the key is gone and nobody kept the recovery key",
+      "rows": [
+        "LV7"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "name": "Mac",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  {
+                    "id": "AwMDAw==",
+                    "name": "iPad"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  }
+                },
+                "notices": [
+                  {
+                    "id": "n1",
+                    "kind": "recovery_not_saved"
+                  }
+                ],
+                "revision": "2"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "LV"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "confirm": true,
+                "name": "LV2"
+              }
+            ],
+            "leave": {
+              "others": [
+                "iPhone",
+                "iPad"
+              ],
+              "step": "CLOSE"
+            },
+            "name": "LV",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "LV2",
+              "screen": "LV",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "groupLeave": {
+                "close": true
+              },
+              "id": "1"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "LV2"
+              }
+            ],
+            "leave": {
+              "others": [
+                "iPhone",
+                "iPad"
+              ],
+              "step": "CLOSE"
+            },
+            "name": "LV",
+            "version": "2",
+            "wait": {
+              "what": "CLOSES"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "records/key_lost",
+                "kind": "REFUSED",
+                "message": "The key that closes the group is gone."
+              },
+              "id": "1"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "confirm": true,
+                "name": "LV7"
+              }
+            ],
+            "leave": {
+              "others": [
+                "iPhone",
+                "iPad"
+              ],
+              "step": "BEHIND"
+            },
+            "name": "LV",
+            "version": "3"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the person leaves the question",
+      "rows": [
+        "LV5"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "name": "Mac",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  }
+                ],
+                "group": {
+                  "role": "MEMBER",
+                  "root": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  }
+                },
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "LV"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "LV1"
+              }
+            ],
+            "leave": {
+              "step": "LEAVE"
+            },
+            "name": "LV",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "close": {
+              "screen": "LV"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "the service stops and the device left",
+      "rows": [
+        "LV1"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "name": "Mac",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  }
+                ],
+                "group": {
+                  "role": "MEMBER",
+                  "root": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  }
+                },
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "LV"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "LV1"
+              }
+            ],
+            "leave": {
+              "step": "LEAVE"
+            },
+            "name": "LV",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "LV1",
+              "screen": "LV",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "groupLeave": {},
+              "id": "1"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "LV1"
+              }
+            ],
+            "leave": {
+              "step": "LEAVE"
+            },
+            "name": "LV",
+            "version": "2",
+            "wait": {
+              "what": "LEAVES"
+            }
+          }
+        },
+        {
+          "in": {
+            "engineGone": {}
+          },
+          "screen": {
+            "buttons": [
+              {
+                "name": "LV1"
+              }
+            ],
+            "leave": {
+              "step": "LEAVE"
+            },
+            "name": "LV",
+            "version": "3",
+            "wait": {
+              "what": "ENGINE"
+            }
+          }
+        },
+        {
+          "in": {
+            "engineBack": {}
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "stateGet": {}
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "LV1"
+              }
+            ],
+            "leave": {
+              "step": "LEAVE"
+            },
+            "name": "LV",
+            "version": "4",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "2",
+              "state": {
+                "revision": "1"
+              }
+            }
+          },
+          "screen": {
+            "leave": {
+              "step": "LEFT"
+            },
+            "name": "LV",
+            "version": "5"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the service stops before the group is closed",
+      "rows": [
+        "LV2"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "name": "Mac",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  {
+                    "id": "AwMDAw==",
+                    "name": "iPad"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  }
+                },
+                "revision": "2"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "LV"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "confirm": true,
+                "name": "LV2"
+              }
+            ],
+            "leave": {
+              "others": [
+                "iPhone",
+                "iPad"
+              ],
+              "step": "CLOSE"
+            },
+            "name": "LV",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "LV2",
+              "screen": "LV",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "groupLeave": {
+                "close": true
+              },
+              "id": "1"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "LV2"
+              }
+            ],
+            "leave": {
+              "others": [
+                "iPhone",
+                "iPad"
+              ],
+              "step": "CLOSE"
+            },
+            "name": "LV",
+            "version": "2",
+            "wait": {
+              "what": "CLOSES"
+            }
+          }
+        },
+        {
+          "in": {
+            "engineGone": {}
+          },
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "LV2"
+              }
+            ],
+            "leave": {
+              "others": [
+                "iPhone",
+                "iPad"
+              ],
+              "step": "CLOSE"
+            },
+            "name": "LV",
+            "version": "3",
+            "wait": {
+              "what": "ENGINE"
+            }
+          }
+        },
+        {
+          "in": {
+            "engineBack": {}
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "stateGet": {}
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "LV2"
+              }
+            ],
+            "leave": {
+              "others": [
+                "iPhone",
+                "iPad"
+              ],
+              "step": "CLOSE"
+            },
+            "name": "LV",
+            "version": "4",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "2",
+              "state": {
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "name": "Mac",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  {
+                    "id": "AwMDAw==",
+                    "name": "iPad"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT"
+                },
+                "revision": "1"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "confirm": true,
+                "name": "LV2"
+              }
+            ],
+            "leave": {
+              "others": [
+                "iPhone",
+                "iPad"
+              ],
+              "step": "CLOSE"
+            },
+            "name": "LV",
+            "version": "5"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the service stops after the group is closed",
+      "rows": [
+        "LV2"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "name": "Mac",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  {
+                    "id": "AwMDAw==",
+                    "name": "iPad"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT",
+                  "root": {
+                    "id": "AQEBAQ==",
+                    "name": "Mac"
+                  }
+                },
+                "revision": "2"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "LV"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "confirm": true,
+                "name": "LV2"
+              }
+            ],
+            "leave": {
+              "others": [
+                "iPhone",
+                "iPad"
+              ],
+              "step": "CLOSE"
+            },
+            "name": "LV",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "LV2",
+              "screen": "LV",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "groupLeave": {
+                "close": true
+              },
+              "id": "1"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "LV2"
+              }
+            ],
+            "leave": {
+              "others": [
+                "iPhone",
+                "iPad"
+              ],
+              "step": "CLOSE"
+            },
+            "name": "LV",
+            "version": "2",
+            "wait": {
+              "what": "CLOSES"
+            }
+          }
+        },
+        {
+          "in": {
+            "engineGone": {}
+          },
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "LV2"
+              }
+            ],
+            "leave": {
+              "others": [
+                "iPhone",
+                "iPad"
+              ],
+              "step": "CLOSE"
+            },
+            "name": "LV",
+            "version": "3",
+            "wait": {
+              "what": "ENGINE"
+            }
+          }
+        },
+        {
+          "in": {
+            "engineBack": {}
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "stateGet": {}
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "confirm": true,
+                "name": "LV2"
+              }
+            ],
+            "leave": {
+              "others": [
+                "iPhone",
+                "iPad"
+              ],
+              "step": "CLOSE"
+            },
+            "name": "LV",
+            "version": "4",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "2",
+              "state": {
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "name": "Mac",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  },
+                  {
+                    "id": "AwMDAw==",
+                    "name": "iPad"
+                  }
+                ],
+                "group": {
+                  "role": "ROOT"
+                },
+                "revision": "1",
+                "why": [
+                  {
+                    "code": "group_closed",
+                    "level": "STOP"
+                  }
+                ]
+              }
+            }
+          },
+          "screen": {
+            "leave": {
+              "step": "CLOSED"
+            },
+            "name": "LV",
+            "version": "5"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the answer is lost and the device left",
+      "rows": [
+        "LV1"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "name": "Mac",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  }
+                ],
+                "group": {
+                  "role": "MEMBER",
+                  "root": {
+                    "id": "AgICAg==",
+                    "name": "iPhone"
+                  }
+                },
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "LV"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "LV1"
+              }
+            ],
+            "leave": {
+              "step": "LEAVE"
+            },
+            "name": "LV",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "LV1",
+              "screen": "LV",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "groupLeave": {},
+              "id": "1"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "LV1"
+              }
+            ],
+            "leave": {
+              "step": "LEAVE"
+            },
+            "name": "LV",
+            "version": "2",
+            "wait": {
+              "what": "LEAVES"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "host/unreachable",
+                "kind": "FAILED",
+                "message": "CBB did not answer. Try again."
+              },
+              "id": "1"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "LV1"
+              }
+            ],
+            "leave": {
+              "step": "LEAVE"
+            },
+            "name": "LV",
+            "problem": {
+              "code": "host/unreachable",
+              "kind": "FAILED",
+              "message": "CBB did not answer. Try again."
+            },
+            "version": "3"
+          }
+        },
+        {
+          "in": {
+            "engineGone": {}
+          },
+          "screen": {
+            "buttons": [
+              {
+                "name": "LV1"
+              }
+            ],
+            "leave": {
+              "step": "LEAVE"
+            },
+            "name": "LV",
+            "problem": {
+              "code": "host/unreachable",
+              "kind": "FAILED",
+              "message": "CBB did not answer. Try again."
+            },
+            "version": "4",
+            "wait": {
+              "what": "ENGINE"
+            }
+          }
+        },
+        {
+          "in": {
+            "engineBack": {}
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "2",
+              "stateGet": {}
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "LV1"
+              }
+            ],
+            "leave": {
+              "step": "LEAVE"
+            },
+            "name": "LV",
+            "version": "5",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "2",
+              "state": {
+                "revision": "1"
+              }
+            }
+          },
+          "screen": {
+            "leave": {
+              "step": "LEFT"
+            },
+            "name": "LV",
+            "version": "6"
+          }
+        }
+      ]
+    },
+    {
+      "name": "nobody said yet that there is a group",
+      "rows": [
+        "LV5"
+      ],
+      "steps": [
+        {
+          "in": {
+            "open": {
+              "screen": "LV"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "LV1"
+              }
+            ],
+            "leave": {
+              "step": "LEAVE"
+            },
+            "name": "LV",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "engineGone": {}
+          },
+          "screen": {
+            "buttons": [
+              {
+                "name": "LV1"
+              }
+            ],
+            "leave": {
+              "step": "LEAVE"
+            },
+            "name": "LV",
+            "version": "2",
+            "wait": {
+              "what": "ENGINE"
+            }
+          }
+        },
+        {
+          "in": {
+            "engineBack": {}
+          },
+          "asks": [
+            {
+              "api": 1,
+              "id": "1",
+              "stateGet": {}
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "LV1"
+              }
+            ],
+            "leave": {
+              "step": "LEAVE"
+            },
+            "name": "LV",
+            "version": "3",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "id": "1",
+              "state": {
+                "revision": "1"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "LV1"
+              }
+            ],
+            "leave": {
+              "step": "LEAVE"
+            },
+            "name": "LV",
+            "version": "4"
+          }
+        }
+      ]
+    }
+  ]
+}

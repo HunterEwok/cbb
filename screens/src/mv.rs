@@ -23,9 +23,9 @@ use crate::names::{self, mv as name};
 use crate::{Asks as AsksOf, Known, close, problem, wipe};
 
 /// The code of the engine for a device without hardware for the keys.
-const KEYS_IN_FILE: &str = "group/keys_in_file";
+pub(crate) const KEYS_IN_FILE: &str = "group/keys_in_file";
 /// The code of the engine for a process that is gone.
-const UNKNOWN: &str = "process/unknown";
+pub(crate) const UNKNOWN: &str = "process/unknown";
 
 /// What the screen asked the engine.
 #[derive(Debug, Clone, Copy, PartialEq)]

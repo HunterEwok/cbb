@@ -54,8 +54,6 @@ final class MacModel: ObservableObject {
     /// The window asks before Internet turns on; the menu bar's item sets it
     /// and opens the window.
     @Published var askingAway = false
-    /// The question whether this Mac may keep a new group's keys in a file.
-    @Published var askingKeysInFile = false
     /// The person said yes to Internet once on this Mac (HM8): later it
     /// turns on without the question.
     @AppStorage("InternetConsented") var internetConsented = false
@@ -75,16 +73,13 @@ final class MacModel: ObservableObject {
     /// The bug report the window asks about (BugSheet), in release mode.
     @Published private(set) var bug: BugOffer?
     private var askingBug = false
-    /// The recovery sheet of a group made here (NewGroupSheet), until the
-    /// user kept it.
+    /// The screen CR is open: the window shows CreateSheet.
+    @Published private(set) var creates = false
+    /// The recovery key of the group being made, shown once until the user
+    /// says it is kept.
     @Published private(set) var newSheet: NewSheet?
     /// Whether macOS lets the app press keys for remote paste.
     @Published private(set) var pasteAllowed = Injector.allowed
-
-    /// The processes open now, by what they are: closing a sheet closes its
-    /// process.
-    private var processes: [Flow: String] = [:]
-    private enum Flow { case newGroup }
 
     private let defaults: UserDefaults
     private let engine = ServiceEngine()
@@ -109,9 +104,11 @@ final class MacModel: ObservableObject {
         })
         screens = ScreenStore(logic)
         screens.changed = { [weak self] screen in
-            guard screen.joining.step == .done else { return }
-            Task { await self?.joiningDone(screen) }
+            if screen.joining.step == .done { Task { await self?.joiningDone(screen) } }
+            if screen.name == Screens.CR.name { self?.changedCreate(screen) }
+            if screen.name == Screens.LV.name { self?.changedLeave(screen) }
         }
+        screens.broke = { [weak self] in self?.screensBroke($0) }
     }
 
     var inGroup: Bool { status?.group.isEmpty == false }
@@ -372,55 +369,68 @@ final class MacModel: ObservableObject {
         var id: String { qr }
     }
 
-    /// Begins a new group with this Mac as its main device: the window shows
-    /// the recovery sheet (NewGroupSheet) until sheetKept made the group. A
-    /// Mac without hardware for the group's keys keeps them in a file, only
-    /// with the person's yes (askingKeysInFile), which is `keysInFile` here.
-    func createGroup(keysInFile: Bool = false) async {
-        await act { [self] in
-            var c = Cbb_Api_V1_ProcessOpen()
-            var group = Cbb_Api_V1_ProcessOpen.CreateGroup()
-            group.keysInFile = keysInFile
-            c.kind = .createGroup(group)
-            let opened: Cbb_Api_V1_ProcessOpenResult
-            do {
-                opened = try await engine.ask(.processOpen(c), "process.open") { if case let .processOpen(o) = $0 { o } else { nil } }
-            } catch let f as ApiFailure where f.code == "group/keys_in_file" && !keysInFile {
-                askingKeysInFile = true
-                return ""
-            }
-            processes[.newGroup] = opened.process
-            if case let .showRecovery(r)? = opened.state.state {
-                newSheet = NewSheet(lines: r.text, qr: r.qr)
-            }
-            return ""
+    // MARK: Making a group (docs/scenario.md, CR)
+
+    /// Opens CR: the window shows CreateSheet until the group is made, or none
+    /// is.
+    func createGroup() {
+        guard !creates, !busy else { return }
+        (creates, message) = (true, nil)
+        Task { await screens.open(Screens.CR.name) }
+    }
+
+    /// The key goes to a YubiKey: its sheet stays to be printed too.
+    private var seals = false
+
+    private func changedCreate(_ screen: SharedScreen) {
+        if screen.create.hasKey { newSheet = NewSheet(lines: screen.create.key.text, qr: screen.create.key.qr) }
+        switch screen.create.step {
+        case .done: if !seals { created() }
+        case .over: createEnded(problem(of: screen))
+        default: break
         }
     }
+
+    private func created() {
+        highlightAdd = true
+        createEnded(String(localized: "The group is made: this device is its main device. Add a device with the + button."))
+    }
+
+    /// The screen goes, and with it the recovery key; `text` says how it ended.
+    private func createEnded(_ text: String?) {
+        (creates, newSheet, message) = (false, nil, text)
+        Task {
+            await screens.close(Screens.CR.name)
+            await refresh()
+        }
+    }
+
+    /// The user left CR before there was a recovery key.
+    func createLeft() { createEnded(nil) }
 
     /// The user kept the recovery sheet, or with kept false goes on without
     /// one, and the group is made. The sheet stays after an error, since
     /// there is no group yet and the answer can be given again.
     func sheetKept(_ kept: Bool) async {
-        guard !busy, let p = processes[.newGroup] else { return }
-        await act { [self] in
-            do {
-                try await answer(p, kept ? .saved(true) : .skip(true))
-            } catch let f as ApiFailure where f.code == "process/unknown" {
-                // The service started again meanwhile: the key on the sheet
-                // is no group's.
-                endNewGroup()
-                throw f
-            }
-            endNewGroup()
-            await close(p)
-            highlightAdd = true
-            return String(localized: "The group is made: this device is its main device. Add a device with the + button.")
-        }
+        guard !busy else { return }
+        if screens.screens[Screens.CR.name]?.create.step == .done { return created() }
+        (busy, message) = (true, nil)
+        defer { busy = false }
+        await screens.press(kept ? Screens.CR.keySaved : Screens.CR.keySkip, on: Screens.CR.name)
     }
 
-    private func endNewGroup() {
-        processes[.newGroup] = nil
-        newSheet = nil
+    /// Writes the recovery key of the group being made to a YubiKey, which
+    /// makes the group; true once it did.
+    func sealNewKey(pin: String) async -> Bool {
+        guard !busy else { return false }
+        (busy, seals, message) = (true, true, nil)
+        defer { (busy, seals) = (false, false) }
+        var card = Cbb_Api_V1_ProcessAnswer.Card()
+        card.pin = pin
+        await screens.press(Screens.CR.keyCard, on: Screens.CR.name, with: .card(card))
+        guard screens.screens[Screens.CR.name]?.create.step == .done else { return false }
+        message = String(localized: "The recovery key is on the YubiKey. The YubiKey and the sheet hold the same key: keep both, in different places.")
+        return true
     }
 
     /// Installs the newest signed release the group passed around, as cbb
@@ -441,9 +451,21 @@ final class MacModel: ObservableObject {
     /// Why the last step of a screen of the shared logic did not work. The
     /// cause is in the log already.
     func problem(of screen: SharedScreen) -> String? {
-        guard screen.hasProblem else { return nil }
-        let (text, detail) = Self.summary(ApiFailure(screen.problem))
-        return Self.showsErrorDetails ? text + "\n\n" + detail : text
+        screen.hasProblem ? Self.told(ApiFailure(screen.problem)) : nil
+    }
+
+    /// The same for an error of the shared logic, which logs it itself.
+    private static func told(_ why: ApiFailure) -> String {
+        let (text, detail) = summary(why)
+        return showsErrorDetails ? text + "\n\n" + detail : text
+    }
+
+    /// A defect of the shared logic closed its screens: what shows them goes,
+    /// and the person reads why.
+    private func screensBroke(_ why: ApiFailure) {
+        (joins, covering) = (nil, nil)
+        if creates { createEnded(nil) }
+        message = Self.told(why)
     }
 
     /// Presses a button under the new recovery key.
@@ -533,15 +555,6 @@ final class MacModel: ObservableObject {
         await change(.adminsTake(a), done: String(localized: "It is no admin any more: it stays in the group."))
     }
 
-    /// The other devices for which the group ends when this Mac closes it, as
-    /// the service named them when it refused to leave; empty otherwise.
-    /// LeaveDialog asks about them.
-    @Published var closesFor: [String] = []
-
-    /// The key that closes the group is gone from this Mac for good:
-    /// LeaveDialog asks whether to leave the group to the others.
-    @Published var keysGone = false
-
     /// The group is closed and this Mac still in it, so that the devices that
     /// were off learn it.
     var groupClosed: Bool { inGroup && status?.why.contains { $0.code == "group_closed" } == true }
@@ -555,34 +568,35 @@ final class MacModel: ObservableObject {
     /// screen; nil otherwise.
     @Published private(set) var covering: String?
 
-    /// Takes this Mac out of its group: its keys and the group's
-    /// files go, its settings stay, and it may join again. The main device
-    /// of a group with other devices closes the group instead, after the
-    /// person saw them (closesFor), and stays in it. Where the key for that
-    /// is gone, keysGone asks once more.
-    func leave(_ how: Leaving = .leave) async {
-        closesFor = []
-        keysGone = false
-        covering = how == .close ? String(localized: "Closing the group…") : String(localized: "Leaving the group…")
-        defer { covering = nil }
-        var left = false
-        // Out of the group, Settings close and the window shows Start. With
-        // the group closed they close too: the window says it.
-        defer { if left { settingsShown = false } }
-        left = await act { [self] in
-            do {
-                let r = try await engine.call(.groupLeave(how.request))
-                if case let .groupLeave(done)? = r, done.closed {
-                    return String(localized: "The group is closed. Keep this device on until the others have all been on, then leave the group.")
-                }
-                return String(localized: "Left the group. This device can join a group again.")
-            } catch let f as ApiFailure where f.code == "group/root_leaves" && how != .close {
-                closesFor = f.error.details.split(separator: "\n").map(String.init)
-                throw ServiceEngine.Cancelled()
-            } catch where how.keysGone(error) {
-                keysGone = true
-                throw ServiceEngine.Cancelled()
-            }
+    /// Presses the button of a question of LV (docs/scenario.md); returns once
+    /// the service answered. Out of the group the window shows Start. The main
+    /// device that closed the group stays in it.
+    func leave(_ button: String) async {
+        guard !busy else { return }
+        busy = true
+        defer { busy = false }
+        await screens.press(button, on: Screens.LV.name)
+        await leaving?.value
+    }
+
+    /// What follows once the service did it.
+    private var leaving: Task<Void, Never>?
+
+    private func changedLeave(_ screen: SharedScreen) {
+        let text: String
+        switch screen.leave.step {
+        case .left: text = String(localized: "Left the group. This device can join a group again.")
+        case .closed: text = String(localized: "The group is closed. Keep this device on until the others have all been on, then leave the group.")
+        default:
+            if let text = LeaveQuestion.covering(screen, .main) { covering = text } else if !screen.hasWait { covering = nil }
+            return
+        }
+        leaving = Task {
+            await refresh()
+            // Out of the group, Settings close and the window shows Start. With
+            // the group closed they close too: the window says it.
+            (message, settingsShown, covering) = (text, false, nil)
+            await screens.close(screen.name)
         }
     }
 
@@ -766,27 +780,6 @@ final class MacModel: ObservableObject {
     }
 
     // MARK: Processes
-
-    /// Answers the process p.
-    /// The version of each process's state that the user was last shown.
-    private var shownVersions: [String: UInt64] = [:]
-
-    private func answer(_ p: String, _ a: Cbb_Api_V1_ProcessAnswer.OneOf_Answer) async throws {
-        var r = Cbb_Api_V1_ProcessAnswer()
-        r.process = p
-        r.answer = a
-        // The version of the state the user answers, so that a late answer
-        // never answers a later question.
-        r.version = shownVersions[p] ?? 0
-        try await engine.call(.processAnswer(r))
-    }
-
-    /// Closes the process p; one that ended already is gone.
-    private func close(_ p: String) async {
-        var c = Cbb_Api_V1_ProcessClose()
-        c.process = p
-        _ = try? await engine.call(.processClose(c))
-    }
 
     // MARK: Actions
 

@@ -24,6 +24,33 @@
       }
     },
     {
+      "name": "CR",
+      "what": "Create a group",
+      "buttons": [
+        {"name": "CR1", "const": "create", "what": "Make the keys of the group"},
+        {"name": "CR1.file", "const": "keysInFile", "what": "The keys of the group may lie in a file"},
+        {"name": "CR1.cancel", "const": "cancel", "what": "Leave, without a group"},
+        {"name": "CR3", "const": "keyCard", "what": "The recovery key goes to a YubiKey"},
+        {"name": "CR4", "const": "keySaved", "what": "The recovery key is on a sheet"},
+        {"name": "CR5", "const": "keySkip", "what": "On without the recovery key"}
+      ],
+      "elsewhere": {
+        "CR6": "HM has the button."
+      }
+    },
+    {
+      "name": "LV",
+      "what": "Leave the group",
+      "buttons": [
+        {"name": "LV1", "const": "leave", "what": "Leave the group"},
+        {"name": "LV2", "const": "close", "what": "Close the group for every device"},
+        {"name": "LV7", "const": "leaveOpen", "what": "Leave the group to the others, without closing it"}
+      ],
+      "elsewhere": {
+        "LV6": "The engine erases the group, and the app shows ST."
+      }
+    },
+    {
       "name": "JN",
       "what": "Join a group",
       "buttons": [
