@@ -240,12 +240,15 @@ struct Work<'a, 'm> {
 impl Desk {
     /// The group state that a host with these records comes to: a change that is
     /// approved there is taken first. Nothing of that is written, and nobody hears
-    /// of it.
-    pub fn state_of(records: &MemoryRecords, key: KeyLocation, now: u64) -> Result<(u16, u32), String> {
+    /// of it. None when the device was taken out of the group: it is no host any more.
+    pub fn state_of(records: &MemoryRecords, key: KeyLocation, now: u64) -> Result<Option<(u16, u32)>, String> {
         lift!(core, held, records, key);
         drop(held);
         if core.state().role != Role::HostWithoutGroupState {
-            core.start_session(now).map_err(|s| format!("the copy of the host does not start: {s:?}"))?;
+            match core.start_session(now) {
+                Err(Status::Stopped) => return Ok(None),
+                begun => begun.map_err(|s| format!("the copy of the host does not start: {s:?}"))?,
+            }
         }
         core.handle_timeout(now).map_err(|s| format!("the copy of the host does not go on: {s:?}"))?;
         loop {
@@ -265,7 +268,7 @@ impl Desk {
             }
             if !moved {
                 let s = core.state();
-                return Ok((s.epoch, s.group_state_number.map_or(0, Number::get)));
+                return Ok(Some((s.epoch, s.group_state_number.map_or(0, Number::get))));
             }
         }
     }
@@ -472,7 +475,8 @@ impl Work<'_, '_> {
                         self.desk.copied &= !there;
                         if there && self.fresh.iter().any(|s| s.kind == MessageKind::GroupState) {
                             // Its number is what the host comes to with it.
-                            let number = Desk::state_of(&self.records, KeyLocation::InLibrary, self.now)?;
+                            let number = Desk::state_of(&self.records, KeyLocation::InLibrary, self.now)?
+                                .ok_or("the host is out of the group")?;
                             let states = self.fresh.iter_mut().filter(|s| s.kind == MessageKind::GroupState);
                             states.for_each(|s| s.number = number);
                         }
