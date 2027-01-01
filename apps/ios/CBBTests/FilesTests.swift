@@ -41,10 +41,16 @@ final class FilesTests: XCTestCase {
         let draft = try box.draft()
         let a = try XCTUnwrap(NSItemProvider(contentsOf: make("a.pdf", "first")))
         let b = try XCTUnwrap(NSItemProvider(contentsOf: make("b.txt", "second")))
-        try await HandedFiles.add([a, b], to: draft)
+        let named = try XCTUnwrap(NSItemProvider(contentsOf: make("c.pdf", "third")))
+        named.suggestedName = "Report"
+        let trip = dir.appendingPathComponent("trip", isDirectory: true)
+        try FileManager.default.createDirectory(at: trip, withIntermediateDirectories: true)
+        _ = try make("trip/1.txt", "fourth")
+        let folder = try XCTUnwrap(NSItemProvider(contentsOf: trip))
+        try await HandedFiles.add([a, b, named, folder], to: draft)
         let parts = try draft.finish().parts
-        XCTAssertEqual(parts.map(\.path), ["a.pdf", "b.txt"])
-        XCTAssertEqual(try parts.map { try String(contentsOfFile: $0.file, encoding: .utf8) }, ["first", "second"])
+        XCTAssertEqual(parts.map(\.path), ["a.pdf", "b.txt", "Report.pdf", "trip", "trip/1.txt"])
+        XCTAssertEqual(try parts.filter { !$0.dir }.map { try String(contentsOfFile: $0.file, encoding: .utf8) }, ["first", "second", "third", "fourth"])
 
         let link = NSItemProvider(object: try XCTUnwrap(NSURL(string: "https://example.com")))
         let none = try box.draft()

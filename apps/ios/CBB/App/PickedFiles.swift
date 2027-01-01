@@ -25,19 +25,7 @@ enum PickedFiles {
     /// Copies what was picked in Files into draft: files and folders, of
     /// other apps and of the iCloud Drive too.
     static func add(_ urls: [URL], to draft: Outbox.Draft) async throws {
-        for url in urls {
-            let scoped = url.startAccessingSecurityScopedResource()
-            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-            // The coordinator waits until a file that is only in the cloud
-            // is here, and until the app that writes it is done.
-            var refused: NSError?
-            var read: Result<Void, Error>?
-            NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &refused) { at in
-                read = Result { try draft.add(at, named: url.lastPathComponent) }
-            }
-            if let refused { throw refused }
-            try read?.get()
-        }
+        for url in urls { try HandedFiles.add(url, to: draft) }
     }
 
     /// A photo or a video as a file. Photos takes its own file back once it
