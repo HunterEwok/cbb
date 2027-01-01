@@ -3,11 +3,25 @@
 import SwiftUI
 import VisionKit
 
-/// VisionKit's live QR code scanner.
-struct QRScanner: UIViewControllerRepresentable {
+/// VisionKit's live QR code scanner. When the person says no to the first
+/// question, a struck-out camera takes the place of the picture.
+struct QRScanner: View {
+    @State private var refused = false
+
     let found: (String) -> Void
 
     @MainActor static var available: Bool { DataScannerViewController.isSupported && DataScannerViewController.isAvailable }
+
+    var body: some View {
+        if refused { NoCamera() } else { CameraPicture(found: found) { refused = true } }
+    }
+}
+
+/// The camera's picture, and the codes in it.
+private struct CameraPicture: UIViewControllerRepresentable {
+    let found: (String) -> Void
+    /// The app may not use the camera.
+    let refused: () -> Void
 
     func makeUIViewController(context: Context) -> DataScannerViewController {
         let vc = DataScannerViewController(recognizedDataTypes: [.barcode(symbologies: [.qr])],
@@ -19,11 +33,20 @@ struct QRScanner: UIViewControllerRepresentable {
 
     func updateUIViewController(_ vc: DataScannerViewController, context: Context) {}
 
-    func makeCoordinator() -> Coordinator { Coordinator(found: found) }
+    func makeCoordinator() -> Coordinator { Coordinator(found: found, refused: refused) }
 
     final class Coordinator: NSObject, DataScannerViewControllerDelegate {
         let found: (String) -> Void
-        init(found: @escaping (String) -> Void) { self.found = found }
+        let refused: () -> Void
+        init(found: @escaping (String) -> Void, refused: @escaping () -> Void) {
+            self.found = found
+            self.refused = refused
+        }
+
+        func dataScanner(_ scanner: DataScannerViewController,
+                         becameUnavailableWithError error: DataScannerViewController.ScanningUnavailable) {
+            refused()
+        }
 
         func dataScanner(_ scanner: DataScannerViewController, didAdd items: [RecognizedItem], allItems: [RecognizedItem]) {
             for case let .barcode(code) in items {

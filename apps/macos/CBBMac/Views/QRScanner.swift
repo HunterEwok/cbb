@@ -8,15 +8,37 @@ import Vision
 /// The Mac's camera reading QR codes, for the rare Mac with one (docs/scenario.md,
 /// "Capabilities"): computers join and add devices without a camera by
 /// default, and "Scan QR Code" shows only where a camera exists. Vision
-/// finds the code in the camera's frames; found gets each code's text.
-struct QRScanner: NSViewRepresentable {
+/// finds the code in the camera's frames; found gets each code's text. When
+/// the person says no to the first question, a struck-out camera takes the
+/// place of the picture.
+struct QRScanner: View {
+    @State private var refused = false
+
     let found: @MainActor (String) -> Void
 
-    /// Whether this Mac has a camera at all: a built-in one, or one plugged in.
+    /// Whether this Mac has a camera, a built-in one or one plugged in, that
+    /// the app may use or may still ask for.
     static var available: Bool {
-        !AVCaptureDevice.DiscoverySession(deviceTypes: [.builtInWideAngleCamera, .external],
+        let access = AVCaptureDevice.authorizationStatus(for: .video)
+        guard access != .denied, access != .restricted else { return false }
+        return !AVCaptureDevice.DiscoverySession(deviceTypes: [.builtInWideAngleCamera, .external],
                                           mediaType: .video, position: .unspecified).devices.isEmpty
     }
+
+    var body: some View {
+        if refused {
+            NoCamera()
+        } else {
+            CameraPicture(found: found) { refused = true }
+        }
+    }
+}
+
+/// The camera's picture, and the codes in it.
+private struct CameraPicture: NSViewRepresentable {
+    let found: @MainActor (String) -> Void
+    /// The person did not allow the camera.
+    let refused: @MainActor () -> Void
 
     func makeNSView(context: Context) -> NSView {
         let view = NSView()
@@ -33,17 +55,21 @@ struct QRScanner: NSViewRepresentable {
         coordinator.stop()
     }
 
-    func makeCoordinator() -> Coordinator { Coordinator(found: found) }
+    func makeCoordinator() -> Coordinator { Coordinator(found: found, refused: refused) }
 
     final class Coordinator: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
         let found: @MainActor (String) -> Void
+        let refused: @MainActor () -> Void
         let session = AVCaptureSession()
         let queue = DispatchQueue(label: "cbb.qr")
         var preview: AVCaptureVideoPreviewLayer?
         /// Every fifth frame is read: enough for a code held up, light on the CPU.
         private var frame = 0
 
-        init(found: @escaping @MainActor (String) -> Void) { self.found = found }
+        init(found: @escaping @MainActor (String) -> Void, refused: @escaping @MainActor () -> Void) {
+            self.found = found
+            self.refused = refused
+        }
 
         /// Asks for the camera the first time (NSCameraUsageDescription),
         /// then shows it in view.
@@ -54,7 +80,12 @@ struct QRScanner: NSViewRepresentable {
             view.layer?.addSublayer(layer)
             preview = layer
             AVCaptureDevice.requestAccess(for: .video) { [weak self] granted in
-                guard granted, let self else { return }
+                guard let self else { return }
+                guard granted else {
+                    let refused = self.refused
+                    Task { @MainActor in refused() }
+                    return
+                }
                 self.queue.async { self.configure() }
             }
         }

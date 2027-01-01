@@ -172,7 +172,8 @@ In the user interface, the device that holds the group's root key is called the 
    [admin](bus-joining.md#an-admin-carries-the-code) too, which elsewhere does it with `cbb pair` alone. Opens the camera for the
    QR code of the new device, beside a field for its eight digits. **Show QR Code** shows this phone's code instead, for a new device with a
    camera. The app then asks **Add <name>?**, and the owner key opens after the person's yes. Wrong digits and a code
-   of another kind say so, and the camera or the field stays. One screen does both ends: on iOS and the Mac
+   of another kind say so, and the camera or the field stays. An iPhone, iPad or Mac on which the app may not use the camera
+   counts as one without a camera. One screen does both ends: on iOS and the Mac
    [the shared logic](screens.md) leads it and `JoiningView.swift` draws it, with the invitations; on Android it is `Joining.kt` and
    `JoiningSteps.kt`, on Aurora OS `joining.cpp` and `JoiningPage.qml`, on HarmonyOS `Joining.ets`. Another code
    replaces the joining before it (`ProcessOpen.replaces`), and leaving the screen ends it.
