@@ -61,6 +61,7 @@ mod releases;
 mod send;
 mod state;
 
+pub use files::Going;
 use files::{Getting, Lent, Offered, Thing};
 use send::{Fate, Sending, What};
 use state::Meeting;

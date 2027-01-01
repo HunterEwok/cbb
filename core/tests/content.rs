@@ -368,6 +368,85 @@ fn files_are_pasted_once_they_are_there() {
     assert_eq!(ends(&e), Some(Outcome::Done));
 }
 
+impl Folder {
+    /// How much of what ONE sends is there, of each offer.
+    fn going(&mut self) -> Vec<(Id, u64, u64)> {
+        self.g.member(ONE).going().map(|g| (g.id, g.done, g.total)).collect()
+    }
+}
+
+/// While files go, the sender knows how much of them is there: never more than the
+/// device has, never less than before, and all of it only when it has all.
+#[test]
+fn the_sender_knows_how_far_its_files_are() {
+    let mut f = Folder::new(&[3 << 20, 5_000, 0]);
+    assert_eq!(f.going(), []);
+    // The same content twice goes once.
+    let mut again = Manifest::clone(&f.media);
+    again.parts.push(Part { path: "the same.bin".into(), ..again.parts[1].clone() });
+    again.size += 3 << 20;
+    f.media = Arc::new(again);
+    let (id, e) = f.send(TWO);
+    let total = (3 << 20) + 5_000;
+    f.g.settle();
+    assert_eq!(f.going(), [(id, 0, total)], "it asked for nothing yet");
+    let items = f.files[..2].iter().map(|f| Item { sha256: sha256(f), size: f.len() as u64 }).collect();
+    let (now, source, basket) = (f.g.now, f.g.ids[ONE], Basket::default());
+    f.g.member(TWO).fetch(now, source, items, Box::new(basket.clone()));
+    let mut seen = vec![0];
+    while basket.ended().is_none() {
+        // One that goes away for a while still has what it had.
+        if seen.len() == 6 {
+            f.g.path(ONE, false);
+            f.g.pass(5_000);
+            f.g.path(ONE, true);
+            f.g.settle();
+        }
+        f.g.now += 1;
+        for d in [TWO, ONE] {
+            let now = f.g.now;
+            f.g.member(d).drive(now).unwrap();
+        }
+        let [(_, done, _)] = f.going()[..] else { panic!("{:?}", f.going()) };
+        assert!(done >= *seen.last().unwrap(), "it fell: {seen:?}, {done}");
+        // The short one goes in the answer, and waits there for the one before it.
+        let came = basket.length() as u64;
+        assert!(done <= came + 5_000, "{done} of {came} that came");
+        if done > *seen.last().unwrap() {
+            seen.push(done);
+        }
+        assert!(f.g.now < now + 60_000, "it does not end: {seen:?}");
+    }
+    assert!(seen.len() > 5, "{seen:?}");
+    f.g.settle();
+    assert_eq!(f.going(), [(id, total, total)]);
+    f.says(TWO, id, Arrived::Saved);
+    f.g.settle();
+    assert_eq!((f.going(), ends(&e)), (vec![], Some(Outcome::Done)));
+}
+
+/// What goes to one device says nothing of what goes to another, and what another asks
+/// for anew does not go back.
+#[test]
+fn each_offer_has_its_own_count() {
+    let mut f = Folder::new(&[20_000, 300]);
+    let (to_two, _) = f.send(TWO);
+    let (to_host, _) = f.send(HOST);
+    f.g.settle();
+    let basket = f.fetch(TWO, Basket::default());
+    f.g.pass(1_000);
+    f.whole(&basket);
+    assert_eq!(f.going(), [(to_two, 20_300, 20_300), (to_host, 0, 20_300)]);
+    let basket = f.fetch(TWO, Basket::default());
+    f.steps();
+    assert_eq!(f.going()[0].1, 20_300);
+    f.g.pass(1_000);
+    f.whole(&basket);
+    f.says(TWO, to_two, Arrived::Failed);
+    f.g.settle();
+    assert_eq!(f.going(), [(to_host, 0, 20_300)]);
+}
+
 /// Many small files do not wait for each other.
 #[test]
 fn many_small_files_come_together() {
