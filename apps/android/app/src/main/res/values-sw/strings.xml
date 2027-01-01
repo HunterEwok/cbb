@@ -670,6 +670,8 @@
     <string name="turn_sync_over">Uwashe kusawazisha kupitia intaneti?</string>
     <string name="type">Aina</string>
     <string name="type_recovery_key">Andika ufunguo wa urejeshaji kutoka kwenye karatasi, au bandika maandishi ya msimbo wake wa QR. Ufunguo hubaki kwenye kifaa hiki kwa badiliko hili tu.</string>
+    <string name="unlock">Fungua</string>
+    <string name="unlock_cbb">Fungua CBB</string>
     <string name="unmute">Ondoa unyamazishaji</string>
     <string name="unticked_device_removed">Kifaa kisichowekewa alama kinaondolewa, na kinajiunga tena kama kifaa kipya tu.</string>
     <string name="until_i_turn">Hadi nitakapowasha tena</string>

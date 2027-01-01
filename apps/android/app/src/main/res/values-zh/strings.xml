@@ -670,6 +670,8 @@
     <string name="turn_sync_over">开启通过互联网同步？</string>
     <string name="type">类型</string>
     <string name="type_recovery_key">输入恢复单上的恢复密钥，或粘贴其二维码的文本。密钥仅在此次更改期间保留在本设备上。</string>
+    <string name="unlock">解锁</string>
+    <string name="unlock_cbb">解锁 CBB</string>
     <string name="unmute">取消静音</string>
     <string name="unticked_device_removed">未勾选的设备会被移除，只能作为新设备重新加入。</string>
     <string name="until_i_turn">直到我重新开启</string>

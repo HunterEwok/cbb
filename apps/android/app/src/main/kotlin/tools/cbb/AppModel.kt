@@ -287,6 +287,12 @@ class AppModel(private val app: Context) {
     /** The one that a link opens; Start shows its notice first. */
     internal var linked by mutableStateOf<Joins?>(null)
 
+    /** A cbb:// link that the system handed over; it opens once the person entered the app. */
+    var link by mutableStateOf<String?>(null)
+
+    /** The entry to the app; a TV has nobody to ask, and the TV apps of others ask nothing either. */
+    internal val entry = Entry(scope, asks = { !Tv.isTv(app) && !Keys.asksNobody(app) }) { group.enter() }
+
     /** What SV opens with; null while it is not open. A link opens it, or what WH advises. */
     internal data class ServerOpens(val link: String = "")
 

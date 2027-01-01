@@ -120,7 +120,7 @@ internal fun OverPage(title: String, leave: String, tag: String, left: () -> Uni
 /** The widest a page's text stands, for lines a person reads at a glance. */
 internal val READABLE = 640.dp
 
-/** What the app opens over Start and Home, each while its state says so. */
+/** What the person opened over Start and Home, each while its state says so. */
 @Composable
 internal fun Overs(model: AppModel) {
     val joins = model.joins
@@ -129,8 +129,14 @@ internal fun Overs(model: AppModel) {
     if (model.creates) CreatePage(model)
     if (model.moves) MovePage(model)
     model.server?.let { ServerPage(model, it) }
-    FilesPages(model)
     LeaveDialog(model)
+}
+
+/** What opens by itself, or by a press outside the app, such as on a notification. */
+@Composable
+internal fun OwnOvers(model: AppModel) {
+    BugDialog(model)
+    FilesPages(model)
     InternetQuestion(model.screens[HM.name]) { model.screens.pressing(it, HM.name) }
 }
 

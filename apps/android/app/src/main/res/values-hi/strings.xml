@@ -670,6 +670,8 @@
     <string name="turn_sync_over">इंटरनेट से सिंक चालू करें?</string>
     <string name="type">प्रकार</string>
     <string name="type_recovery_key">शीट से रिकवरी कुंजी टाइप करें, या उसके QR कोड का टेक्स्ट पेस्ट करें। कुंजी इस डिवाइस पर सिर्फ़ इसी बदलाव तक रहती है।</string>
+    <string name="unlock">अनलॉक करें</string>
+    <string name="unlock_cbb">CBB अनलॉक करें</string>
     <string name="unmute">अनम्यूट करें</string>
     <string name="unticked_device_removed">बिना टिक वाला डिवाइस हटा दिया जाता है, और केवल नए डिवाइस के रूप में फिर जुड़ सकता है।</string>
     <string name="until_i_turn">जब तक मैं फिर से चालू न करूँ</string>

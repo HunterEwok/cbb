@@ -670,6 +670,8 @@
     <string name="turn_sync_over">להפעיל סנכרון דרך האינטרנט?</string>
     <string name="type">סוג</string>
     <string name="type_recovery_key">הקלידו את מפתח השחזור מהדף, או הדביקו את הטקסט של קוד ה-QR שלו. המפתח נשאר במכשיר הזה רק לצורך השינוי הזה.</string>
+    <string name="unlock">ביטול נעילה</string>
+    <string name="unlock_cbb">ביטול נעילת CBB</string>
     <string name="unmute">ביטול השתקה</string>
     <string name="unticked_device_removed">מכשיר שלא מסומן מוסר, ומצטרף שוב רק כמכשיר חדש.</string>
     <string name="until_i_turn">עד שאפעיל מחדש</string>

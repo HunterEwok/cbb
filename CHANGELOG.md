@@ -43,6 +43,8 @@ All notable changes to cbb are documented in this file. The format follows
   Files or Photos, shared or deleted; until then CBB keeps them. A notification says that files came, and iOS gives
   half a minute in the background for those on their way. The largest size is a setting on both, one for the local
   network and one for the internet.
+- Android asks for the fingerprint, the face or the screen lock each time the app comes to the front on a phone or a tablet, as
+  the iPhone does ([docs/apps.md](docs/apps.md), "Entering the app"). The tile, the widget and sharing a text work without it.
 - The iPhone, iPad, Mac and Android show and change the server of the group ([docs/scenario.md](docs/scenario.md), SV): on the main
   device by the link or the QR code that a server of your own prints, after the new server answered. The link opens the
   app too.

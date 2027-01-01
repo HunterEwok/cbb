@@ -3,12 +3,15 @@
 
 package tools.cbb
 
+import android.app.KeyguardManager
 import android.app.UiModeManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -25,6 +28,7 @@ import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.RoborazziTaskType
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import java.io.File
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -148,6 +152,23 @@ class PagesTest(private val form: String, private val lang: String, private val 
         home(mark, StoreScreenshotsTest.card)
         compose.onNodeWithText("studio-mac").performClick()
         look("device")
+    }
+
+    /** No screen shows, and nothing opens, before the person entered (docs/apps.md, "Entering the app"). A TV asks nobody. */
+    @Test
+    fun entry() {
+        home(mark)
+        shadowOf(context.getSystemService(KeyguardManager::class.java)).setIsDeviceSecure(true)
+        model.entry.comes(0)
+        compose.setContent { Root(model) }
+        val link = "cbb://server?a=example.org"
+        model.link = link
+        compose.waitForIdle()
+        compose.onAllNodesWithTag("unlock").assertCountEquals(if (form == "tv") 0 else 1)
+        if (form == "tv") return
+        look("entry")
+        assertEquals(link, model.link)
+        assertEquals(null, model.server)
     }
 
     @Test

@@ -111,8 +111,14 @@ import tools.cbb.kit.Screens.SV
 fun Root(model: AppModel) {
     AppTheme(model.theme, model.appearance) {
         AppBackground {
+            val locked = model.entry.locked
+            LaunchedEffect(model.link, locked) {
+                val link = model.link ?: return@LaunchedEffect
+                if (locked) return@LaunchedEffect
+                model.link = null
+                model.open(link)
+            }
             LocalNetworkPermission(model)
-            BugDialog(model)
             Box(Modifier.safeDrawingPadding()) {
                 when (model.phase) {
                     AppModel.Phase.START -> StartScreen(model)
@@ -122,6 +128,14 @@ fun Root(model: AppModel) {
             Overs(model)
             // While the phone leaves or closes the group, the old screen goes at once.
             model.covering?.let { CoverScreen(it) }
+            // These come by themselves, so they wait for the person; whatever
+            // was open stays as it was, under the lock.
+            if (locked) {
+                AppBackground {}
+                LockOver(model.entry)
+            } else {
+                OwnOvers(model)
+            }
         }
     }
 }

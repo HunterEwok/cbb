@@ -42,6 +42,7 @@ import cbb.api.v1.GroupLifetimes
 import cbb.api.v1.GroupSnapshotResult
 import cbb.api.v1.HostAbilities
 import cbb.api.v1.HostAttestEvidence
+import cbb.api.v1.HostEntered
 import cbb.api.v1.HostFound
 import cbb.api.v1.HostNetwork
 import cbb.api.v1.HostPause
@@ -404,6 +405,21 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         }
         withContext(Dispatchers.IO) { ask(reason, null) }
         person.opened(SystemClock.elapsedRealtime())
+    }
+
+    /**
+     * The person enters the app, which counts as their confirmation for the
+     * same 30 seconds; the engine hears it (docs/api.md, `host.entered`).
+     * Throws when they did not confirm.
+     */
+    internal suspend fun enter() {
+        askPerson(R.string.unlock_cbb)
+        if (!hasGroup) return
+        try {
+            withContext(Dispatchers.IO) { call(Request(host_entered = HostEntered(until_ms = System.currentTimeMillis() + Keys.KEEP_SECONDS * 1000L))) }
+        } catch (e: Engine.Failure) {
+            Log.w(TAG, "the engine does not know of the entry", e)
+        }
     }
 
     /** The keys that the keys of the group owner are sealed to, on the main device. */

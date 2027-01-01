@@ -354,12 +354,15 @@ engine sends the reverse by itself once the device's outcome is known.
 
 ### Entering the app
 
-The iPhone and iPad app asks for Face ID, Touch ID or the passcode each time it comes to the front
-from the background or starts, and shows no screen before (a lock and **Unlock**, which asks
-again after a cancel). A device with no passcode set enters at once. The check counts as human
+The phone and tablet apps ask for the face, the finger or the passcode each time they come to the front
+from the background or start, and show no screen before (a lock and **Unlock**, which asks
+again after a cancel): the iPhone and iPad with Face ID or Touch ID, Android with its own prompt (`Entry.kt`).
+What was open stays as it was under the lock. A device with no passcode set enters at once, and so does a TV.
+Whoever comes back to the Android app within two minutes from a choice of files, which is another app there,
+is not asked again. The check counts as human
 confirmation for the next 30 seconds: the group's keys sign with it, and the engine hears it as
-`host.entered`. The opening's sync runs after the entry. The widget, Share, Back Tap
-and shortcuts do not open the app and work without it. The Mac has no entry; the watch asks its
+`host.entered`. The opening's sync runs after the entry. The widget, Share, Back Tap,
+the tile and shortcuts do not open the app and work without it; files shared to one device of the group from Android do open it. The Mac has no entry; the watch asks its
 own passcode per action.
 
 ### A message that no longer holds

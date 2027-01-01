@@ -670,6 +670,8 @@
     <string name="turn_sync_over">تشغيل المزامنة عبر الإنترنت؟</string>
     <string name="type">النوع</string>
     <string name="type_recovery_key">اكتب مفتاح الاسترداد من الورقة، أو الصق نص رمز QR الخاص به. يبقى المفتاح على هذا الجهاز لهذا التغيير فقط.</string>
+    <string name="unlock">فتح القفل</string>
+    <string name="unlock_cbb">فتح قفل CBB</string>
     <string name="unmute">إلغاء الكتم</string>
     <string name="unticked_device_removed">يُزال الجهاز غير المحدد، ولا ينضم مجددًا إلا كجهاز جديد.</string>
     <string name="until_i_turn">حتى أعيد تشغيله</string>

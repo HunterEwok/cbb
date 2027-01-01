@@ -670,6 +670,8 @@
     <string name="turn_sync_over">¿Activar la sincronización por internet?</string>
     <string name="type">Tipo</string>
     <string name="type_recovery_key">Escribe la clave de recuperación de la hoja o pega el texto de su código QR. La clave permanece en este dispositivo solo durante este cambio.</string>
+    <string name="unlock">Desbloquear</string>
+    <string name="unlock_cbb">Desbloquear CBB</string>
     <string name="unmute">Quitar silencio</string>
     <string name="unticked_device_removed">Un dispositivo sin marcar se quita y solo vuelve a unirse como dispositivo nuevo.</string>
     <string name="until_i_turn">Hasta que lo vuelva a activar</string>

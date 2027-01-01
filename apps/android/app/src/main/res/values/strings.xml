@@ -673,6 +673,8 @@
     <string name="turn_sync_over">Turn sync over the internet on?</string>
     <string name="type">Type</string>
     <string name="type_recovery_key">Type the recovery key from the sheet, or paste its QR code\'s text. The key stays on this device only for this change.</string>
+    <string name="unlock">Unlock</string>
+    <string name="unlock_cbb">Unlock CBB</string>
     <string name="unmute">Unmute</string>
     <string name="unticked_device_removed">An unticked device is removed, and joins again only as a new device.</string>
     <string name="until_i_turn">Until I turn it back on</string>

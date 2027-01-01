@@ -670,6 +670,8 @@
     <string name="turn_sync_over">Включить синхронизацию через интернет?</string>
     <string name="type">Тип</string>
     <string name="type_recovery_key">Введите ключ восстановления с листа или вставьте текст его QR-кода. Ключ останется на этом устройстве только на время переноса.</string>
+    <string name="unlock">Разблокировать</string>
+    <string name="unlock_cbb">Разблокировать CBB</string>
     <string name="unmute">Снять заглушение</string>
     <string name="unticked_device_removed">Устройство без галочки удаляется и вернётся только как новое.</string>
     <string name="until_i_turn">Пока не включу снова</string>
