@@ -480,6 +480,16 @@ func TestCheckMessage(t *testing.T) {
 	}
 }
 
+func TestLastState(t *testing.T) {
+	logs := "1 cbb: the copy of the group is 0.7: 35639 bytes\n2 cbb: the copy of the group is 0.8: 35639 bytes\n3 cbb: other\n"
+	if got := lastState(logs); got != "2 cbb: the copy of the group is 0.8" {
+		t.Errorf("lastState = %q", got)
+	}
+	if got := lastState("cbb: the copy of the group is gone: this device keeps none\n"); !strings.Contains(got, "no state") {
+		t.Errorf("lastState = %q", got)
+	}
+}
+
 func TestWithDebug(t *testing.T) {
 	for _, c := range []struct {
 		os, cmd, mode, want string
