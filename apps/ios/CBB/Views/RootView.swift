@@ -79,6 +79,7 @@ struct RootView: View {
     private var examples: (some View)? {
         ExamplesView(why: { AppModel.describe($0, log: false) }, newKey: { screen in
             RecoverySheetView(sheet: RecoverySheet(screen.move.key), made: Date(), moves: true,
+                              problem: screen.hasProblem ? AppModel.describe(ApiFailure(screen.problem), log: false) : nil,
                               seal: { _ in false }, cancel: {}, done: { _ in false })
         })
     }

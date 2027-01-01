@@ -407,12 +407,12 @@ final class AppModelTests: XCTestCase {
             while m.newSheet == nil { await Task.yield() }
             XCTAssertEqual(m.phase, .start)
             g.makingFails = Engine.Failure(code: "records/files", kind: .failed, message: "no room")
-            await m.sheetKept(keep)
+            _ = await m.sheetKept(keep)
             XCTAssertNotNil(m.newSheet)
             XCTAssertNotNil(m.message)
             XCTAssertFalse(g.hasGroup)
             g.makingFails = nil
-            await m.sheetKept(keep)
+            _ = await m.sheetKept(keep)
             await making.value
             XCTAssertNil(m.newSheet)
             XCTAssertNil(m.message)
@@ -431,7 +431,7 @@ final class AppModelTests: XCTestCase {
         let making = Task { await m.createGroup() }
         while m.newSheet == nil { await Task.yield() }
         g.makingFails = Engine.Failure(code: "process/unknown", kind: .refused, message: "no such process")
-        await m.sheetKept(true)
+        _ = await m.sheetKept(true)
         await making.value
         XCTAssertNil(m.newSheet)
         XCTAssertFalse(g.hasGroup)

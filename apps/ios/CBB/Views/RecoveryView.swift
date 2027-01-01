@@ -15,6 +15,8 @@ struct RecoverySheetView: View {
     let made: Date
     /// The group moves to this phone with the key.
     var moves = false
+    /// Why the move did not go on.
+    var problem: String?
     /// Writes the key to a YubiKey with this PIN; false when it did not.
     let seal: (String) async -> Bool
     /// Leaves with nothing changed; nil where that is no choice.
@@ -52,7 +54,10 @@ struct RecoverySheetView: View {
                     case .sheet: sheetStep
                     case .yubikey: yubikeyStep
                     }
-                    if let m = model.message {
+                    if let problem {
+                        Text(verbatim: problem).foregroundStyle(palette.danger).multilineTextAlignment(.center)
+                            .accessibilityIdentifier("MV.problem")
+                    } else if let m = model.message {
                         Text(m).multilineTextAlignment(.center).foregroundStyle(palette.textDim)
                     }
                     if let failure {

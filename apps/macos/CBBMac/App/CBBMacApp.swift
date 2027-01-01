@@ -44,6 +44,7 @@ extension CBBMacApp {
         // The examples of the shared screens (docs/screens.md), when asked for.
         if let examples = ExamplesView(why: { MacModel.describe($0) }, newKey: { screen in
             NewGroupSheet(sheet: .init(lines: screen.move.key.text, qr: screen.move.key.qr), moves: true,
+                          problem: screen.hasProblem ? MacModel.describe(ApiFailure(screen.problem)) : nil,
                           seal: { _ in false }, cancel: {}, done: { _ in })
         }) {
             examples

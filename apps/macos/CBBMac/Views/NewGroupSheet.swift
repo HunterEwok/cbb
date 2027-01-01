@@ -14,6 +14,8 @@ struct NewGroupSheet: View {
     let sheet: MacModel.NewSheet
     /// The group moves here with the key.
     var moves = false
+    /// Why the move did not go on.
+    var problem: String?
     /// Writes the key to a YubiKey with this PIN; false when it did not. Nil
     /// where no YubiKey takes it.
     var seal: ((String) async -> Bool)?
@@ -46,7 +48,13 @@ struct NewGroupSheet: View {
                 .font(.callout)
                 .fixedSize(horizontal: false, vertical: true)
             // What went wrong when the group could not be made.
-            if let message = model.message {
+            if let problem {
+                Text(verbatim: problem)
+                    .font(.callout)
+                    .foregroundStyle(palette.danger)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("MV.problem")
+            } else if let message = model.message {
                 Text(verbatim: message)
                     .font(.callout)
                     .fixedSize(horizontal: false, vertical: true)
