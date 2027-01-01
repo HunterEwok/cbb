@@ -1,0 +1,667 @@
+{
+	"collect": [
+		{
+			"entries": [
+				{
+					"path": "trip",
+					"kind": "dir",
+					"size": 0
+				},
+				{
+					"path": "trip/day 1",
+					"kind": "dir",
+					"size": 0
+				},
+				{
+					"path": "trip/day 1/a.jpg",
+					"kind": "file",
+					"size": 4
+				},
+				{
+					"path": "trip/notes.",
+					"kind": "file",
+					"size": 1
+				},
+				{
+					"path": "trip/link",
+					"kind": "link",
+					"size": 0
+				},
+				{
+					"path": "trip/empty",
+					"kind": "dir",
+					"size": 0
+				},
+				{
+					"path": "trip/Z",
+					"kind": "file",
+					"size": 0
+				},
+				{
+					"path": "trip/.hidden",
+					"kind": "file",
+					"size": 2
+				},
+				{
+					"path": "con.txt",
+					"kind": "file",
+					"size": 2
+				},
+				{
+					"path": "CON.TXT",
+					"kind": "file",
+					"size": 3
+				},
+				{
+					"path": "a:b",
+					"kind": "file",
+					"size": 1
+				}
+			],
+			"paths": [
+				"trip",
+				"con.txt"
+			],
+			"want": {
+				"parts": [
+					{
+						"path": "trip",
+						"kind": "dir",
+						"size": 0
+					},
+					{
+						"path": "trip/.hidden",
+						"kind": "file",
+						"size": 2
+					},
+					{
+						"path": "trip/Z",
+						"kind": "file",
+						"size": 0
+					},
+					{
+						"path": "trip/day 1",
+						"kind": "dir",
+						"size": 0
+					},
+					{
+						"path": "trip/day 1/a.jpg",
+						"kind": "file",
+						"size": 4
+					},
+					{
+						"path": "trip/empty",
+						"kind": "dir",
+						"size": 0
+					},
+					{
+						"path": "trip/notes._",
+						"kind": "file",
+						"size": 1
+					},
+					{
+						"path": "con_.txt",
+						"kind": "file",
+						"size": 2
+					}
+				],
+				"skipped": 1
+			}
+		},
+		{
+			"entries": [
+				{
+					"path": "trip",
+					"kind": "dir",
+					"size": 0
+				},
+				{
+					"path": "trip/day 1",
+					"kind": "dir",
+					"size": 0
+				},
+				{
+					"path": "trip/day 1/a.jpg",
+					"kind": "file",
+					"size": 4
+				},
+				{
+					"path": "trip/notes.",
+					"kind": "file",
+					"size": 1
+				},
+				{
+					"path": "trip/link",
+					"kind": "link",
+					"size": 0
+				},
+				{
+					"path": "trip/empty",
+					"kind": "dir",
+					"size": 0
+				},
+				{
+					"path": "trip/Z",
+					"kind": "file",
+					"size": 0
+				},
+				{
+					"path": "trip/.hidden",
+					"kind": "file",
+					"size": 2
+				},
+				{
+					"path": "con.txt",
+					"kind": "file",
+					"size": 2
+				},
+				{
+					"path": "CON.TXT",
+					"kind": "file",
+					"size": 3
+				},
+				{
+					"path": "a:b",
+					"kind": "file",
+					"size": 1
+				}
+			],
+			"paths": [
+				"con.txt"
+			],
+			"want": {
+				"parts": [
+					{
+						"path": "con_.txt",
+						"kind": "file",
+						"size": 2
+					}
+				],
+				"skipped": 0
+			}
+		},
+		{
+			"entries": [
+				{
+					"path": "trip",
+					"kind": "dir",
+					"size": 0
+				},
+				{
+					"path": "trip/day 1",
+					"kind": "dir",
+					"size": 0
+				},
+				{
+					"path": "trip/day 1/a.jpg",
+					"kind": "file",
+					"size": 4
+				},
+				{
+					"path": "trip/notes.",
+					"kind": "file",
+					"size": 1
+				},
+				{
+					"path": "trip/link",
+					"kind": "link",
+					"size": 0
+				},
+				{
+					"path": "trip/empty",
+					"kind": "dir",
+					"size": 0
+				},
+				{
+					"path": "trip/Z",
+					"kind": "file",
+					"size": 0
+				},
+				{
+					"path": "trip/.hidden",
+					"kind": "file",
+					"size": 2
+				},
+				{
+					"path": "con.txt",
+					"kind": "file",
+					"size": 2
+				},
+				{
+					"path": "CON.TXT",
+					"kind": "file",
+					"size": 3
+				},
+				{
+					"path": "a:b",
+					"kind": "file",
+					"size": 1
+				}
+			],
+			"paths": [
+				"a:b"
+			],
+			"want": {
+				"parts": [
+					{
+						"path": "a_b",
+						"kind": "file",
+						"size": 1
+					}
+				],
+				"skipped": 0
+			}
+		},
+		{
+			"entries": [
+				{
+					"path": "trip",
+					"kind": "dir",
+					"size": 0
+				},
+				{
+					"path": "trip/day 1",
+					"kind": "dir",
+					"size": 0
+				},
+				{
+					"path": "trip/day 1/a.jpg",
+					"kind": "file",
+					"size": 4
+				},
+				{
+					"path": "trip/notes.",
+					"kind": "file",
+					"size": 1
+				},
+				{
+					"path": "trip/link",
+					"kind": "link",
+					"size": 0
+				},
+				{
+					"path": "trip/empty",
+					"kind": "dir",
+					"size": 0
+				},
+				{
+					"path": "trip/Z",
+					"kind": "file",
+					"size": 0
+				},
+				{
+					"path": "trip/.hidden",
+					"kind": "file",
+					"size": 2
+				},
+				{
+					"path": "con.txt",
+					"kind": "file",
+					"size": 2
+				},
+				{
+					"path": "CON.TXT",
+					"kind": "file",
+					"size": 3
+				},
+				{
+					"path": "a:b",
+					"kind": "file",
+					"size": 1
+				}
+			],
+			"paths": [
+				"con.txt",
+				"con.txt"
+			],
+			"want": null
+		},
+		{
+			"entries": [
+				{
+					"path": "trip",
+					"kind": "dir",
+					"size": 0
+				},
+				{
+					"path": "trip/day 1",
+					"kind": "dir",
+					"size": 0
+				},
+				{
+					"path": "trip/day 1/a.jpg",
+					"kind": "file",
+					"size": 4
+				},
+				{
+					"path": "trip/notes.",
+					"kind": "file",
+					"size": 1
+				},
+				{
+					"path": "trip/link",
+					"kind": "link",
+					"size": 0
+				},
+				{
+					"path": "trip/empty",
+					"kind": "dir",
+					"size": 0
+				},
+				{
+					"path": "trip/Z",
+					"kind": "file",
+					"size": 0
+				},
+				{
+					"path": "trip/.hidden",
+					"kind": "file",
+					"size": 2
+				},
+				{
+					"path": "con.txt",
+					"kind": "file",
+					"size": 2
+				},
+				{
+					"path": "CON.TXT",
+					"kind": "file",
+					"size": 3
+				},
+				{
+					"path": "a:b",
+					"kind": "file",
+					"size": 1
+				}
+			],
+			"paths": [
+				"con.txt",
+				"CON.TXT"
+			],
+			"want": {
+				"parts": [
+					{
+						"path": "con_.txt",
+						"kind": "file",
+						"size": 2
+					},
+					{
+						"path": "CON_.TXT",
+						"kind": "file",
+						"size": 3
+					}
+				],
+				"skipped": 0
+			}
+		},
+		{
+			"entries": [
+				{
+					"path": "trip",
+					"kind": "dir",
+					"size": 0
+				},
+				{
+					"path": "trip/day 1",
+					"kind": "dir",
+					"size": 0
+				},
+				{
+					"path": "trip/day 1/a.jpg",
+					"kind": "file",
+					"size": 4
+				},
+				{
+					"path": "trip/notes.",
+					"kind": "file",
+					"size": 1
+				},
+				{
+					"path": "trip/link",
+					"kind": "link",
+					"size": 0
+				},
+				{
+					"path": "trip/empty",
+					"kind": "dir",
+					"size": 0
+				},
+				{
+					"path": "trip/Z",
+					"kind": "file",
+					"size": 0
+				},
+				{
+					"path": "trip/.hidden",
+					"kind": "file",
+					"size": 2
+				},
+				{
+					"path": "con.txt",
+					"kind": "file",
+					"size": 2
+				},
+				{
+					"path": "CON.TXT",
+					"kind": "file",
+					"size": 3
+				},
+				{
+					"path": "a:b",
+					"kind": "file",
+					"size": 1
+				}
+			],
+			"paths": [
+				"gone"
+			],
+			"want": null
+		},
+		{
+			"entries": [
+				{
+					"path": "trip",
+					"kind": "dir",
+					"size": 0
+				},
+				{
+					"path": "trip/day 1",
+					"kind": "dir",
+					"size": 0
+				},
+				{
+					"path": "trip/day 1/a.jpg",
+					"kind": "file",
+					"size": 4
+				},
+				{
+					"path": "trip/notes.",
+					"kind": "file",
+					"size": 1
+				},
+				{
+					"path": "trip/link",
+					"kind": "link",
+					"size": 0
+				},
+				{
+					"path": "trip/empty",
+					"kind": "dir",
+					"size": 0
+				},
+				{
+					"path": "trip/Z",
+					"kind": "file",
+					"size": 0
+				},
+				{
+					"path": "trip/.hidden",
+					"kind": "file",
+					"size": 2
+				},
+				{
+					"path": "con.txt",
+					"kind": "file",
+					"size": 2
+				},
+				{
+					"path": "CON.TXT",
+					"kind": "file",
+					"size": 3
+				},
+				{
+					"path": "a:b",
+					"kind": "file",
+					"size": 1
+				}
+			],
+			"paths": [],
+			"want": {
+				"parts": [],
+				"skipped": 0
+			}
+		}
+	],
+	"saved_name": [
+		{
+			"type": "",
+			"path": "a",
+			"want": "a"
+		},
+		{
+			"type": "",
+			"path": "a/b.txt",
+			"want": "a/b.txt"
+		},
+		{
+			"type": "",
+			"path": "",
+			"want": null
+		},
+		{
+			"type": "",
+			"path": "../x",
+			"want": null
+		},
+		{
+			"type": "",
+			"path": "/etc/x",
+			"want": null
+		},
+		{
+			"type": "",
+			"path": "a/../b",
+			"want": null
+		},
+		{
+			"type": "",
+			"path": "a//b",
+			"want": null
+		},
+		{
+			"type": "",
+			"path": "a/",
+			"want": null
+		},
+		{
+			"type": "",
+			"path": ".",
+			"want": null
+		},
+		{
+			"type": "",
+			"path": "a\\b",
+			"want": null
+		},
+		{
+			"type": "",
+			"path": "a:b",
+			"want": null
+		},
+		{
+			"type": "",
+			"path": "com0/con .txt",
+			"want": "com0_/con _.txt"
+		},
+		{
+			"type": "",
+			"path": "NUL",
+			"want": null
+		},
+		{
+			"type": "",
+			"path": "a\u0000b",
+			"want": null
+		},
+		{
+			"type": "",
+			"path": "trailing.",
+			"want": null
+		},
+		{
+			"type": "",
+			"path": "a/trailing ",
+			"want": null
+		},
+		{
+			"type": "",
+			"path": "-rf",
+			"want": "-rf"
+		},
+		{
+			"type": "",
+			"path": ".hidden",
+			"want": ".hidden"
+		},
+		{
+			"type": "",
+			"path": "файл.txt",
+			"want": "файл.txt"
+		},
+		{
+			"type": "",
+			"path": "line\nbreak",
+			"want": null
+		},
+		{
+			"type": "image/png",
+			"path": "",
+			"want": "image.png"
+		},
+		{
+			"type": "image/jpeg",
+			"path": "",
+			"want": "image.jpg"
+		},
+		{
+			"type": "image/gif",
+			"path": "",
+			"want": "image.gif"
+		},
+		{
+			"type": "text/html",
+			"path": "",
+			"want": "clipboard.html"
+		},
+		{
+			"type": "image/webp",
+			"path": "",
+			"want": null
+		},
+		{
+			"type": "image/png",
+			"path": "../x",
+			"want": "image.png"
+		},
+		{
+			"type": "IMAGE/PNG",
+			"path": "",
+			"want": null
+		},
+		{
+			"type": "text/plain",
+			"path": "",
+			"want": null
+		}
+	]
+}

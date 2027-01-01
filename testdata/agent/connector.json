@@ -1,0 +1,2063 @@
+{
+	"free_name": [
+		{
+			"name": ".profile",
+			"want": ".profile"
+		},
+		{
+			"name": ".profile",
+			"want": ".profile (2)"
+		},
+		{
+			"name": "a.tar.gz",
+			"want": "a.tar.gz"
+		},
+		{
+			"name": "a.tar.gz",
+			"want": "a.tar (2).gz"
+		},
+		{
+			"name": "a.tar.gz",
+			"want": "a.tar (3).gz"
+		},
+		{
+			"name": "b",
+			"want": "b"
+		},
+		{
+			"name": "b",
+			"want": "b (2)"
+		},
+		{
+			"name": "b",
+			"want": "b (3)"
+		},
+		{
+			"name": "b (2)",
+			"want": "b (2) (2)"
+		},
+		{
+			"name": "b (2)",
+			"want": "b (2) (3)"
+		},
+		{
+			"name": "dot.",
+			"want": "dot."
+		},
+		{
+			"name": "dot.",
+			"want": "dot (2)."
+		},
+		{
+			"name": "..x",
+			"want": "..x"
+		},
+		{
+			"name": "..x",
+			"want": ". (2).x"
+		},
+		{
+			"name": "файл.txt",
+			"want": "файл.txt"
+		},
+		{
+			"name": "файл.txt",
+			"want": "файл (2).txt"
+		},
+		{
+			"name": "photo.png",
+			"want": "photo.png"
+		},
+		{
+			"name": "photo.png",
+			"want": "photo (2).png"
+		},
+		{
+			"name": "photo (2).png",
+			"want": "photo (2) (2).png"
+		}
+	],
+	"image_forms": [
+		{
+			"name": "a PNG",
+			"type": "image/png",
+			"data": "cG5n",
+			"forms": [
+				"image/png"
+			],
+			"frame": null
+		},
+		{
+			"name": "a JPEG",
+			"type": "image/jpeg",
+			"data": "anBlZw==",
+			"forms": [
+				"image/jpeg"
+			],
+			"frame": null
+		},
+		{
+			"name": "a GIF of one frame",
+			"type": "image/gif",
+			"data": "R0lGODlhAwACAAAAACH5BAEAAAMALAAAAAADAAIAgQAAAP///8gePAAAAAIDRHRQADs=",
+			"forms": [
+				"image/gif",
+				"image/png"
+			],
+			"frame": {
+				"width": 3,
+				"height": 2,
+				"rgba": "AAAA///////IHjz//////8gePP8AAAD/"
+			}
+		},
+		{
+			"name": "an animated GIF",
+			"type": "image/gif",
+			"data": "R0lGODlhAwACAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQBCgADACwAAAAAAwACAIEAAAD////IHjwAAAACA0R0UAAh+QQBCgADACwAAAAAAwACAIEAAAD////IHjwAAAACAoxfADs=",
+			"forms": [
+				"image/gif",
+				"image/png"
+			],
+			"frame": {
+				"width": 3,
+				"height": 2,
+				"rgba": "AAAA///////IHjz//////8gePP8AAAD/"
+			}
+		},
+		{
+			"name": "a GIF with a transparent color",
+			"type": "image/gif",
+			"data": "R0lGODlhAgACAAAAACH5BAEAAAMALAAAAAACAAIAgQAAAP///8gePAAAAAICnFwAOw==",
+			"forms": [
+				"image/gif",
+				"image/png"
+			],
+			"frame": {
+				"width": 2,
+				"height": 2,
+				"rgba": "AAAAAMgePP8AAAAAyB48/w=="
+			}
+		},
+		{
+			"name": "a GIF whose first frame fills a part of it",
+			"type": "image/gif",
+			"data": "R0lGODlhBAAEAIEAAAAAAP///8gePAAAACH5BAEAAAMALAEAAQACAAIAAAICjFwAOw==",
+			"forms": [
+				"image/gif",
+				"image/png"
+			],
+			"frame": {
+				"width": 2,
+				"height": 2,
+				"rgba": "/////8gePP//////yB48/w=="
+			}
+		},
+		{
+			"name": "a GIF that ends after its first frame",
+			"type": "image/gif",
+			"data": "R0lGODlhAwACAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQBCgADACwAAAAAAwACAIEAAAD////IHjwAAAACA0R0UAAh+QQBCgADACwAAAAAAwACAIEAAAD////IHjwAAAACAoxfAA==",
+			"forms": [
+				"image/gif",
+				"image/png"
+			],
+			"frame": {
+				"width": 3,
+				"height": 2,
+				"rgba": "AAAA///////IHjz//////8gePP8AAAD/"
+			}
+		},
+		{
+			"name": "a GIF cut in its first frame",
+			"type": "image/gif",
+			"data": "R0lGODlhAwACAAAAACH5BAEAAAMALAAAAAADAAIAgQAAAP///8gePAAAAAI=",
+			"forms": [
+				"image/gif"
+			],
+			"frame": null
+		},
+		{
+			"name": "a GIF that is only a header",
+			"type": "image/gif",
+			"data": "R0lGODlh",
+			"forms": [
+				"image/gif"
+			],
+			"frame": null
+		},
+		{
+			"name": "no GIF at all",
+			"type": "image/gif",
+			"data": "cG5n",
+			"forms": [
+				"image/gif"
+			],
+			"frame": null
+		},
+		{
+			"name": "a GIF that says it is larger than 8K by 4K",
+			"type": "image/gif",
+			"data": "R0lGODlh/////wAAACH5BAEAAAMALAAAAAADAAIAgQAAAP///8gePAAAAAIDRHRQADs=",
+			"forms": [
+				"image/gif"
+			],
+			"frame": null
+		}
+	],
+	"put_in": [
+		{
+			"name": "a field that takes the paste",
+			"text": {
+				"text": "hi",
+				"times": 1
+			},
+			"method": "paste",
+			"secret": false,
+			"enter_allowed": false,
+			"types": true,
+			"remote": false,
+			"field": {
+				"ok": true,
+				"secure": false,
+				"takes": true
+			},
+			"paste_fails": "",
+			"want": {
+				"did": [
+					"paste"
+				],
+				"result": "",
+				"reason": "",
+				"why": "",
+				"read": true
+			}
+		},
+		{
+			"name": "a field that took no paste",
+			"text": {
+				"text": "hi",
+				"times": 1
+			},
+			"method": "paste",
+			"secret": false,
+			"enter_allowed": false,
+			"types": true,
+			"remote": false,
+			"field": {
+				"ok": true,
+				"secure": false,
+				"takes": false
+			},
+			"paste_fails": "",
+			"want": {
+				"did": [
+					"paste",
+					"type"
+				],
+				"result": "",
+				"reason": "",
+				"why": "",
+				"read": true
+			}
+		},
+		{
+			"name": "no field to read",
+			"text": {
+				"text": "hi",
+				"times": 1
+			},
+			"method": "paste",
+			"secret": false,
+			"enter_allowed": false,
+			"types": true,
+			"remote": false,
+			"field": null,
+			"paste_fails": "",
+			"want": {
+				"did": [
+					"paste"
+				],
+				"result": "",
+				"reason": "",
+				"why": "",
+				"read": false
+			}
+		},
+		{
+			"name": "a field that cannot be read",
+			"text": {
+				"text": "hi",
+				"times": 1
+			},
+			"method": "paste",
+			"secret": false,
+			"enter_allowed": false,
+			"types": true,
+			"remote": false,
+			"field": {
+				"ok": false,
+				"secure": false,
+				"takes": false
+			},
+			"paste_fails": "",
+			"want": {
+				"did": [
+					"paste"
+				],
+				"result": "",
+				"reason": "",
+				"why": "",
+				"read": true
+			}
+		},
+		{
+			"name": "a password field",
+			"text": {
+				"text": "hi",
+				"times": 1
+			},
+			"method": "paste",
+			"secret": false,
+			"enter_allowed": false,
+			"types": true,
+			"remote": false,
+			"field": {
+				"ok": true,
+				"secure": true,
+				"takes": false
+			},
+			"paste_fails": "",
+			"want": {
+				"did": [
+					"paste"
+				],
+				"result": "",
+				"reason": "",
+				"why": "",
+				"read": true
+			}
+		},
+		{
+			"name": "a secret",
+			"text": {
+				"text": "hi",
+				"times": 1
+			},
+			"method": "paste",
+			"secret": true,
+			"enter_allowed": false,
+			"types": true,
+			"remote": false,
+			"field": {
+				"ok": true,
+				"secure": false,
+				"takes": false
+			},
+			"paste_fails": "",
+			"want": {
+				"did": [
+					"paste"
+				],
+				"result": "",
+				"reason": "",
+				"why": "",
+				"read": false
+			}
+		},
+		{
+			"name": "a secret whose paste fails",
+			"text": {
+				"text": "hi",
+				"times": 1
+			},
+			"method": "paste",
+			"secret": true,
+			"enter_allowed": false,
+			"types": true,
+			"remote": false,
+			"field": {
+				"ok": true,
+				"secure": false,
+				"takes": false
+			},
+			"paste_fails": "error",
+			"want": {
+				"did": [
+					"paste",
+					"type"
+				],
+				"result": "",
+				"reason": "",
+				"why": "",
+				"read": false
+			}
+		},
+		{
+			"name": "a secret whose paste is refused",
+			"text": {
+				"text": "hi",
+				"times": 1
+			},
+			"method": "paste",
+			"secret": true,
+			"enter_allowed": false,
+			"types": true,
+			"remote": false,
+			"field": null,
+			"paste_fails": "refusal",
+			"want": {
+				"did": [
+					"paste"
+				],
+				"result": "refused",
+				"reason": "locked",
+				"why": "locked",
+				"read": false
+			}
+		},
+		{
+			"name": "a secret whose paste fails where nothing types",
+			"text": {
+				"text": "hi",
+				"times": 1
+			},
+			"method": "paste",
+			"secret": true,
+			"enter_allowed": false,
+			"types": false,
+			"remote": false,
+			"field": null,
+			"paste_fails": "error",
+			"want": {
+				"did": [
+					"paste"
+				],
+				"result": "error",
+				"reason": "",
+				"why": "",
+				"read": false
+			}
+		},
+		{
+			"name": "a secret with lines whose paste fails",
+			"text": {
+				"text": "a\nb",
+				"times": 1
+			},
+			"method": "paste",
+			"secret": true,
+			"enter_allowed": false,
+			"types": true,
+			"remote": false,
+			"field": null,
+			"paste_fails": "error",
+			"want": {
+				"did": [
+					"paste"
+				],
+				"result": "error",
+				"reason": "",
+				"why": "",
+				"read": false
+			}
+		},
+		{
+			"name": "a long secret whose paste fails",
+			"text": {
+				"text": "x",
+				"times": 4097
+			},
+			"method": "paste",
+			"secret": true,
+			"enter_allowed": false,
+			"types": true,
+			"remote": false,
+			"field": null,
+			"paste_fails": "error",
+			"want": {
+				"did": [
+					"paste"
+				],
+				"result": "error",
+				"reason": "",
+				"why": "",
+				"read": false
+			}
+		},
+		{
+			"name": "a paste that fails",
+			"text": {
+				"text": "hi",
+				"times": 1
+			},
+			"method": "paste",
+			"secret": false,
+			"enter_allowed": false,
+			"types": true,
+			"remote": false,
+			"field": {
+				"ok": true,
+				"secure": false,
+				"takes": false
+			},
+			"paste_fails": "error",
+			"want": {
+				"did": [
+					"paste"
+				],
+				"result": "error",
+				"reason": "",
+				"why": "",
+				"read": true
+			}
+		},
+		{
+			"name": "a paste that is refused",
+			"text": {
+				"text": "hi",
+				"times": 1
+			},
+			"method": "paste",
+			"secret": false,
+			"enter_allowed": false,
+			"types": true,
+			"remote": false,
+			"field": {
+				"ok": true,
+				"secure": false,
+				"takes": false
+			},
+			"paste_fails": "refusal",
+			"want": {
+				"did": [
+					"paste"
+				],
+				"result": "refused",
+				"reason": "locked",
+				"why": "locked",
+				"read": true
+			}
+		},
+		{
+			"name": "typing asked for",
+			"text": {
+				"text": "hi",
+				"times": 1
+			},
+			"method": "type",
+			"secret": false,
+			"enter_allowed": false,
+			"types": true,
+			"remote": false,
+			"field": {
+				"ok": true,
+				"secure": false,
+				"takes": true
+			},
+			"paste_fails": "",
+			"want": {
+				"did": [
+					"type"
+				],
+				"result": "",
+				"reason": "",
+				"why": "",
+				"read": false
+			}
+		},
+		{
+			"name": "typing asked for where nothing types",
+			"text": {
+				"text": "hi",
+				"times": 1
+			},
+			"method": "type",
+			"secret": false,
+			"enter_allowed": false,
+			"types": false,
+			"remote": false,
+			"field": {
+				"ok": true,
+				"secure": false,
+				"takes": true
+			},
+			"paste_fails": "",
+			"want": {
+				"did": [],
+				"result": "refused",
+				"reason": "this desktop pastes but does not type key by key; send it as a paste",
+				"why": "",
+				"read": false
+			}
+		},
+		{
+			"name": "typing lines asked for",
+			"text": {
+				"text": "a\nb",
+				"times": 1
+			},
+			"method": "type",
+			"secret": false,
+			"enter_allowed": false,
+			"types": true,
+			"remote": false,
+			"field": null,
+			"paste_fails": "",
+			"want": {
+				"did": [
+					"type"
+				],
+				"result": "",
+				"reason": "",
+				"why": "",
+				"read": false
+			}
+		},
+		{
+			"name": "typing a long text asked for",
+			"text": {
+				"text": "x",
+				"times": 4097
+			},
+			"method": "type",
+			"secret": false,
+			"enter_allowed": false,
+			"types": true,
+			"remote": false,
+			"field": null,
+			"paste_fails": "",
+			"want": {
+				"did": [
+					"type"
+				],
+				"result": "",
+				"reason": "",
+				"why": "",
+				"read": false
+			}
+		},
+		{
+			"name": "a remote screen",
+			"text": {
+				"text": "hi",
+				"times": 1
+			},
+			"method": "paste",
+			"secret": false,
+			"enter_allowed": false,
+			"types": true,
+			"remote": true,
+			"field": {
+				"ok": true,
+				"secure": false,
+				"takes": true
+			},
+			"paste_fails": "",
+			"want": {
+				"did": [
+					"type"
+				],
+				"result": "",
+				"reason": "",
+				"why": "",
+				"read": false
+			}
+		},
+		{
+			"name": "a remote screen and a secret",
+			"text": {
+				"text": "hi",
+				"times": 1
+			},
+			"method": "paste",
+			"secret": true,
+			"enter_allowed": false,
+			"types": true,
+			"remote": true,
+			"field": {
+				"ok": true,
+				"secure": false,
+				"takes": true
+			},
+			"paste_fails": "",
+			"want": {
+				"did": [
+					"type"
+				],
+				"result": "",
+				"reason": "",
+				"why": "",
+				"read": false
+			}
+		},
+		{
+			"name": "a remote screen where nothing types",
+			"text": {
+				"text": "hi",
+				"times": 1
+			},
+			"method": "paste",
+			"secret": false,
+			"enter_allowed": false,
+			"types": false,
+			"remote": true,
+			"field": {
+				"ok": true,
+				"secure": false,
+				"takes": true
+			},
+			"paste_fails": "",
+			"want": {
+				"did": [
+					"paste"
+				],
+				"result": "",
+				"reason": "",
+				"why": "",
+				"read": true
+			}
+		},
+		{
+			"name": "a remote screen and the longest typed text",
+			"text": {
+				"text": "x",
+				"times": 4096
+			},
+			"method": "paste",
+			"secret": false,
+			"enter_allowed": false,
+			"types": true,
+			"remote": true,
+			"field": {
+				"ok": true,
+				"secure": false,
+				"takes": true
+			},
+			"paste_fails": "",
+			"want": {
+				"did": [
+					"type"
+				],
+				"result": "",
+				"reason": "",
+				"why": "",
+				"read": false
+			}
+		},
+		{
+			"name": "a remote screen and a long text",
+			"text": {
+				"text": "x",
+				"times": 4097
+			},
+			"method": "paste",
+			"secret": false,
+			"enter_allowed": false,
+			"types": true,
+			"remote": true,
+			"field": {
+				"ok": true,
+				"secure": false,
+				"takes": true
+			},
+			"paste_fails": "",
+			"want": {
+				"did": [
+					"paste"
+				],
+				"result": "",
+				"reason": "",
+				"why": "",
+				"read": true
+			}
+		},
+		{
+			"name": "a remote screen and lines without Enter",
+			"text": {
+				"text": "a\nb",
+				"times": 1
+			},
+			"method": "paste",
+			"secret": false,
+			"enter_allowed": false,
+			"types": true,
+			"remote": true,
+			"field": {
+				"ok": true,
+				"secure": false,
+				"takes": true
+			},
+			"paste_fails": "",
+			"want": {
+				"did": [
+					"paste"
+				],
+				"result": "",
+				"reason": "",
+				"why": "",
+				"read": true
+			}
+		},
+		{
+			"name": "a remote screen and lines with Enter",
+			"text": {
+				"text": "a\nb",
+				"times": 1
+			},
+			"method": "paste",
+			"secret": false,
+			"enter_allowed": true,
+			"types": true,
+			"remote": true,
+			"field": {
+				"ok": true,
+				"secure": false,
+				"takes": true
+			},
+			"paste_fails": "",
+			"want": {
+				"did": [
+					"type"
+				],
+				"result": "",
+				"reason": "",
+				"why": "",
+				"read": false
+			}
+		},
+		{
+			"name": "the longest typed text",
+			"text": {
+				"text": "x",
+				"times": 4096
+			},
+			"method": "paste",
+			"secret": false,
+			"enter_allowed": false,
+			"types": true,
+			"remote": false,
+			"field": {
+				"ok": true,
+				"secure": false,
+				"takes": false
+			},
+			"paste_fails": "",
+			"want": {
+				"did": [
+					"paste",
+					"type"
+				],
+				"result": "",
+				"reason": "",
+				"why": "",
+				"read": true
+			}
+		},
+		{
+			"name": "a long text",
+			"text": {
+				"text": "x",
+				"times": 4097
+			},
+			"method": "paste",
+			"secret": false,
+			"enter_allowed": false,
+			"types": true,
+			"remote": false,
+			"field": {
+				"ok": true,
+				"secure": false,
+				"takes": false
+			},
+			"paste_fails": "",
+			"want": {
+				"did": [
+					"paste"
+				],
+				"result": "refused",
+				"reason": "the field with the focus did not take the paste, and the text is too long to type key by key (at most 4 KB)",
+				"why": "",
+				"read": true
+			}
+		},
+		{
+			"name": "a desktop that does not type",
+			"text": {
+				"text": "hi",
+				"times": 1
+			},
+			"method": "paste",
+			"secret": false,
+			"enter_allowed": false,
+			"types": false,
+			"remote": false,
+			"field": {
+				"ok": true,
+				"secure": false,
+				"takes": false
+			},
+			"paste_fails": "",
+			"want": {
+				"did": [
+					"paste"
+				],
+				"result": "refused",
+				"reason": "the field with the focus did not take the paste, and this desktop does not type key by key",
+				"why": "",
+				"read": true
+			}
+		},
+		{
+			"name": "lines without Enter",
+			"text": {
+				"text": "a\nb",
+				"times": 1
+			},
+			"method": "paste",
+			"secret": false,
+			"enter_allowed": false,
+			"types": true,
+			"remote": false,
+			"field": {
+				"ok": true,
+				"secure": false,
+				"takes": false
+			},
+			"paste_fails": "",
+			"want": {
+				"did": [
+					"paste"
+				],
+				"result": "refused",
+				"reason": "the field with the focus did not take the paste, and typing these lines would press Enter, which this session's user did not allow",
+				"why": "enter_off",
+				"read": true
+			}
+		},
+		{
+			"name": "lines with Enter",
+			"text": {
+				"text": "a\nb",
+				"times": 1
+			},
+			"method": "paste",
+			"secret": false,
+			"enter_allowed": true,
+			"types": true,
+			"remote": false,
+			"field": {
+				"ok": true,
+				"secure": false,
+				"takes": false
+			},
+			"paste_fails": "",
+			"want": {
+				"did": [
+					"paste",
+					"type"
+				],
+				"result": "",
+				"reason": "",
+				"why": "",
+				"read": true
+			}
+		},
+		{
+			"name": "a carriage return without Enter",
+			"text": {
+				"text": "a\r",
+				"times": 1
+			},
+			"method": "paste",
+			"secret": false,
+			"enter_allowed": false,
+			"types": true,
+			"remote": false,
+			"field": {
+				"ok": true,
+				"secure": false,
+				"takes": false
+			},
+			"paste_fails": "",
+			"want": {
+				"did": [
+					"paste"
+				],
+				"result": "refused",
+				"reason": "the field with the focus did not take the paste, and typing these lines would press Enter, which this session's user did not allow",
+				"why": "enter_off",
+				"read": true
+			}
+		},
+		{
+			"name": "long lines without Enter",
+			"text": {
+				"text": "x\n",
+				"times": 4096
+			},
+			"method": "paste",
+			"secret": false,
+			"enter_allowed": false,
+			"types": true,
+			"remote": false,
+			"field": {
+				"ok": true,
+				"secure": false,
+				"takes": false
+			},
+			"paste_fails": "",
+			"want": {
+				"did": [
+					"paste"
+				],
+				"result": "refused",
+				"reason": "the field with the focus did not take the paste, and typing these lines would press Enter, which this session's user did not allow",
+				"why": "enter_off",
+				"read": true
+			}
+		}
+	],
+	"remote_app": [
+		{
+			"name": "C:\\Windows\\System32\\mstsc.exe",
+			"want": true
+		},
+		{
+			"name": "VirtualBoxVM",
+			"want": true
+		},
+		{
+			"name": "org.remmina.Remmina",
+			"want": true
+		},
+		{
+			"name": "/usr/bin/remote-viewer",
+			"want": true
+		},
+		{
+			"name": "C:\\Windows\\notepad.exe",
+			"want": false
+		},
+		{
+			"name": "firefox",
+			"want": false
+		},
+		{
+			"name": "",
+			"want": false
+		},
+		{
+			"name": "/",
+			"want": false
+		},
+		{
+			"name": "/usr/bin/",
+			"want": false
+		},
+		{
+			"name": "REMMINA",
+			"want": true
+		},
+		{
+			"name": "remmina ",
+			"want": false
+		},
+		{
+			"name": "remmina2",
+			"want": false
+		},
+		{
+			"name": "mstsc",
+			"want": false
+		},
+		{
+			"name": "remmina/",
+			"want": true
+		},
+		{
+			"name": "C:/mixed\\qemu-system-x86_64w.exe",
+			"want": true
+		},
+		{
+			"name": "org.gnome.Boxes",
+			"want": true
+		},
+		{
+			"name": "virt-manager",
+			"want": true
+		},
+		{
+			"name": "anydesk",
+			"want": true
+		},
+		{
+			"name": "anydesk.exe",
+			"want": true
+		},
+		{
+			"name": "gnome-boxes",
+			"want": true
+		},
+		{
+			"name": "gnome-connections",
+			"want": true
+		},
+		{
+			"name": "krdc",
+			"want": true
+		},
+		{
+			"name": "msrdc.exe",
+			"want": true
+		},
+		{
+			"name": "mstsc.exe",
+			"want": true
+		},
+		{
+			"name": "org.gnome.boxes",
+			"want": true
+		},
+		{
+			"name": "org.gnome.connections",
+			"want": true
+		},
+		{
+			"name": "org.kde.krdc",
+			"want": true
+		},
+		{
+			"name": "org.remmina.remmina",
+			"want": true
+		},
+		{
+			"name": "parsecd",
+			"want": true
+		},
+		{
+			"name": "parsecd.exe",
+			"want": true
+		},
+		{
+			"name": "qemu",
+			"want": true
+		},
+		{
+			"name": "qemu-system-aarch64",
+			"want": true
+		},
+		{
+			"name": "qemu-system-aarch64.exe",
+			"want": true
+		},
+		{
+			"name": "qemu-system-x86_64",
+			"want": true
+		},
+		{
+			"name": "qemu-system-x86_64.exe",
+			"want": true
+		},
+		{
+			"name": "qemu-system-x86_64w.exe",
+			"want": true
+		},
+		{
+			"name": "remmina",
+			"want": true
+		},
+		{
+			"name": "remote-viewer",
+			"want": true
+		},
+		{
+			"name": "rustdesk",
+			"want": true
+		},
+		{
+			"name": "rustdesk.exe",
+			"want": true
+		},
+		{
+			"name": "sdl-freerdp",
+			"want": true
+		},
+		{
+			"name": "teamviewer",
+			"want": true
+		},
+		{
+			"name": "teamviewer.exe",
+			"want": true
+		},
+		{
+			"name": "tigervnc",
+			"want": true
+		},
+		{
+			"name": "tvnviewer.exe",
+			"want": true
+		},
+		{
+			"name": "vinagre",
+			"want": true
+		},
+		{
+			"name": "virt-manager",
+			"want": true
+		},
+		{
+			"name": "virt-viewer",
+			"want": true
+		},
+		{
+			"name": "virtualboxvm",
+			"want": true
+		},
+		{
+			"name": "virtualboxvm.exe",
+			"want": true
+		},
+		{
+			"name": "vmconnect.exe",
+			"want": true
+		},
+		{
+			"name": "vmplayer",
+			"want": true
+		},
+		{
+			"name": "vmplayer.exe",
+			"want": true
+		},
+		{
+			"name": "vmware",
+			"want": true
+		},
+		{
+			"name": "vmware.exe",
+			"want": true
+		},
+		{
+			"name": "vncviewer",
+			"want": true
+		},
+		{
+			"name": "vncviewer.exe",
+			"want": true
+		},
+		{
+			"name": "windowsapp.exe",
+			"want": true
+		},
+		{
+			"name": "wlfreerdp",
+			"want": true
+		},
+		{
+			"name": "xfreerdp",
+			"want": true
+		}
+	],
+	"report": [
+		{
+			"op": "copied",
+			"text": {
+				"text": "x",
+				"times": 1
+			},
+			"secret": false,
+			"remote": false,
+			"want": {
+				"op": "copied",
+				"kind": "text",
+				"via": "copy"
+			}
+		},
+		{
+			"op": "copied",
+			"text": {
+				"text": "x",
+				"times": 1
+			},
+			"secret": true,
+			"remote": false,
+			"want": {
+				"op": "clipboard",
+				"kind": "secret",
+				"via": "copy"
+			}
+		},
+		{
+			"op": "copied",
+			"text": {
+				"text": "x",
+				"times": 1
+			},
+			"secret": false,
+			"remote": true,
+			"want": {
+				"op": "copied",
+				"kind": "text",
+				"via": "universal-clipboard"
+			}
+		},
+		{
+			"op": "copied",
+			"text": {
+				"text": "x",
+				"times": 1
+			},
+			"secret": true,
+			"remote": true,
+			"want": {
+				"op": "clipboard",
+				"kind": "secret",
+				"via": "universal-clipboard"
+			}
+		},
+		{
+			"op": "copied",
+			"text": {
+				"text": "",
+				"times": 1
+			},
+			"secret": false,
+			"remote": false,
+			"want": null
+		},
+		{
+			"op": "copied",
+			"text": {
+				"text": "",
+				"times": 1
+			},
+			"secret": true,
+			"remote": false,
+			"want": null
+		},
+		{
+			"op": "copied",
+			"text": {
+				"text": "",
+				"times": 1
+			},
+			"secret": false,
+			"remote": true,
+			"want": null
+		},
+		{
+			"op": "copied",
+			"text": {
+				"text": "",
+				"times": 1
+			},
+			"secret": true,
+			"remote": true,
+			"want": null
+		},
+		{
+			"op": "copied",
+			"text": {
+				"text": " \n",
+				"times": 1
+			},
+			"secret": false,
+			"remote": false,
+			"want": {
+				"op": "copied",
+				"kind": "text",
+				"via": "copy"
+			}
+		},
+		{
+			"op": "copied",
+			"text": {
+				"text": " \n",
+				"times": 1
+			},
+			"secret": true,
+			"remote": false,
+			"want": {
+				"op": "clipboard",
+				"kind": "secret",
+				"via": "copy"
+			}
+		},
+		{
+			"op": "copied",
+			"text": {
+				"text": " \n",
+				"times": 1
+			},
+			"secret": false,
+			"remote": true,
+			"want": {
+				"op": "copied",
+				"kind": "text",
+				"via": "universal-clipboard"
+			}
+		},
+		{
+			"op": "copied",
+			"text": {
+				"text": " \n",
+				"times": 1
+			},
+			"secret": true,
+			"remote": true,
+			"want": {
+				"op": "clipboard",
+				"kind": "secret",
+				"via": "universal-clipboard"
+			}
+		},
+		{
+			"op": "copied",
+			"text": {
+				"text": "a\u0000b",
+				"times": 1
+			},
+			"secret": false,
+			"remote": false,
+			"want": {
+				"op": "copied",
+				"kind": "text",
+				"via": "copy"
+			}
+		},
+		{
+			"op": "copied",
+			"text": {
+				"text": "a\u0000b",
+				"times": 1
+			},
+			"secret": true,
+			"remote": false,
+			"want": {
+				"op": "clipboard",
+				"kind": "secret",
+				"via": "copy"
+			}
+		},
+		{
+			"op": "copied",
+			"text": {
+				"text": "a\u0000b",
+				"times": 1
+			},
+			"secret": false,
+			"remote": true,
+			"want": {
+				"op": "copied",
+				"kind": "text",
+				"via": "universal-clipboard"
+			}
+		},
+		{
+			"op": "copied",
+			"text": {
+				"text": "a\u0000b",
+				"times": 1
+			},
+			"secret": true,
+			"remote": true,
+			"want": {
+				"op": "clipboard",
+				"kind": "secret",
+				"via": "universal-clipboard"
+			}
+		},
+		{
+			"op": "copied",
+			"text": {
+				"text": "x",
+				"times": 1048576
+			},
+			"secret": false,
+			"remote": false,
+			"want": {
+				"op": "copied",
+				"kind": "text",
+				"via": "copy"
+			}
+		},
+		{
+			"op": "copied",
+			"text": {
+				"text": "x",
+				"times": 1048576
+			},
+			"secret": true,
+			"remote": false,
+			"want": {
+				"op": "clipboard",
+				"kind": "secret",
+				"via": "copy"
+			}
+		},
+		{
+			"op": "copied",
+			"text": {
+				"text": "x",
+				"times": 1048576
+			},
+			"secret": false,
+			"remote": true,
+			"want": {
+				"op": "copied",
+				"kind": "text",
+				"via": "universal-clipboard"
+			}
+		},
+		{
+			"op": "copied",
+			"text": {
+				"text": "x",
+				"times": 1048576
+			},
+			"secret": true,
+			"remote": true,
+			"want": {
+				"op": "clipboard",
+				"kind": "secret",
+				"via": "universal-clipboard"
+			}
+		},
+		{
+			"op": "copied",
+			"text": {
+				"text": "x",
+				"times": 1048577
+			},
+			"secret": false,
+			"remote": false,
+			"want": null
+		},
+		{
+			"op": "copied",
+			"text": {
+				"text": "x",
+				"times": 1048577
+			},
+			"secret": true,
+			"remote": false,
+			"want": null
+		},
+		{
+			"op": "copied",
+			"text": {
+				"text": "x",
+				"times": 1048577
+			},
+			"secret": false,
+			"remote": true,
+			"want": null
+		},
+		{
+			"op": "copied",
+			"text": {
+				"text": "x",
+				"times": 1048577
+			},
+			"secret": true,
+			"remote": true,
+			"want": null
+		},
+		{
+			"op": "copied",
+			"text": {
+				"text": {
+					"b64": "//4="
+				},
+				"times": 1
+			},
+			"secret": false,
+			"remote": false,
+			"want": null
+		},
+		{
+			"op": "copied",
+			"text": {
+				"text": {
+					"b64": "//4="
+				},
+				"times": 1
+			},
+			"secret": true,
+			"remote": false,
+			"want": null
+		},
+		{
+			"op": "copied",
+			"text": {
+				"text": {
+					"b64": "//4="
+				},
+				"times": 1
+			},
+			"secret": false,
+			"remote": true,
+			"want": null
+		},
+		{
+			"op": "copied",
+			"text": {
+				"text": {
+					"b64": "//4="
+				},
+				"times": 1
+			},
+			"secret": true,
+			"remote": true,
+			"want": null
+		},
+		{
+			"op": "copied",
+			"text": {
+				"text": {
+					"b64": "7aCA"
+				},
+				"times": 1
+			},
+			"secret": false,
+			"remote": false,
+			"want": null
+		},
+		{
+			"op": "copied",
+			"text": {
+				"text": {
+					"b64": "7aCA"
+				},
+				"times": 1
+			},
+			"secret": true,
+			"remote": false,
+			"want": null
+		},
+		{
+			"op": "copied",
+			"text": {
+				"text": {
+					"b64": "7aCA"
+				},
+				"times": 1
+			},
+			"secret": false,
+			"remote": true,
+			"want": null
+		},
+		{
+			"op": "copied",
+			"text": {
+				"text": {
+					"b64": "7aCA"
+				},
+				"times": 1
+			},
+			"secret": true,
+			"remote": true,
+			"want": null
+		},
+		{
+			"op": "clipboard",
+			"text": {
+				"text": "x",
+				"times": 1
+			},
+			"secret": false,
+			"remote": false,
+			"want": {
+				"op": "clipboard",
+				"kind": "text",
+				"via": "copy"
+			}
+		},
+		{
+			"op": "clipboard",
+			"text": {
+				"text": "x",
+				"times": 1
+			},
+			"secret": true,
+			"remote": false,
+			"want": {
+				"op": "clipboard",
+				"kind": "secret",
+				"via": "copy"
+			}
+		},
+		{
+			"op": "clipboard",
+			"text": {
+				"text": "x",
+				"times": 1
+			},
+			"secret": false,
+			"remote": true,
+			"want": {
+				"op": "clipboard",
+				"kind": "text",
+				"via": "universal-clipboard"
+			}
+		},
+		{
+			"op": "clipboard",
+			"text": {
+				"text": "x",
+				"times": 1
+			},
+			"secret": true,
+			"remote": true,
+			"want": {
+				"op": "clipboard",
+				"kind": "secret",
+				"via": "universal-clipboard"
+			}
+		},
+		{
+			"op": "clipboard",
+			"text": {
+				"text": "",
+				"times": 1
+			},
+			"secret": false,
+			"remote": false,
+			"want": null
+		},
+		{
+			"op": "clipboard",
+			"text": {
+				"text": "",
+				"times": 1
+			},
+			"secret": true,
+			"remote": false,
+			"want": null
+		},
+		{
+			"op": "clipboard",
+			"text": {
+				"text": "",
+				"times": 1
+			},
+			"secret": false,
+			"remote": true,
+			"want": null
+		},
+		{
+			"op": "clipboard",
+			"text": {
+				"text": "",
+				"times": 1
+			},
+			"secret": true,
+			"remote": true,
+			"want": null
+		},
+		{
+			"op": "clipboard",
+			"text": {
+				"text": " \n",
+				"times": 1
+			},
+			"secret": false,
+			"remote": false,
+			"want": {
+				"op": "clipboard",
+				"kind": "text",
+				"via": "copy"
+			}
+		},
+		{
+			"op": "clipboard",
+			"text": {
+				"text": " \n",
+				"times": 1
+			},
+			"secret": true,
+			"remote": false,
+			"want": {
+				"op": "clipboard",
+				"kind": "secret",
+				"via": "copy"
+			}
+		},
+		{
+			"op": "clipboard",
+			"text": {
+				"text": " \n",
+				"times": 1
+			},
+			"secret": false,
+			"remote": true,
+			"want": {
+				"op": "clipboard",
+				"kind": "text",
+				"via": "universal-clipboard"
+			}
+		},
+		{
+			"op": "clipboard",
+			"text": {
+				"text": " \n",
+				"times": 1
+			},
+			"secret": true,
+			"remote": true,
+			"want": {
+				"op": "clipboard",
+				"kind": "secret",
+				"via": "universal-clipboard"
+			}
+		},
+		{
+			"op": "clipboard",
+			"text": {
+				"text": "a\u0000b",
+				"times": 1
+			},
+			"secret": false,
+			"remote": false,
+			"want": {
+				"op": "clipboard",
+				"kind": "text",
+				"via": "copy"
+			}
+		},
+		{
+			"op": "clipboard",
+			"text": {
+				"text": "a\u0000b",
+				"times": 1
+			},
+			"secret": true,
+			"remote": false,
+			"want": {
+				"op": "clipboard",
+				"kind": "secret",
+				"via": "copy"
+			}
+		},
+		{
+			"op": "clipboard",
+			"text": {
+				"text": "a\u0000b",
+				"times": 1
+			},
+			"secret": false,
+			"remote": true,
+			"want": {
+				"op": "clipboard",
+				"kind": "text",
+				"via": "universal-clipboard"
+			}
+		},
+		{
+			"op": "clipboard",
+			"text": {
+				"text": "a\u0000b",
+				"times": 1
+			},
+			"secret": true,
+			"remote": true,
+			"want": {
+				"op": "clipboard",
+				"kind": "secret",
+				"via": "universal-clipboard"
+			}
+		},
+		{
+			"op": "clipboard",
+			"text": {
+				"text": "x",
+				"times": 1048576
+			},
+			"secret": false,
+			"remote": false,
+			"want": {
+				"op": "clipboard",
+				"kind": "text",
+				"via": "copy"
+			}
+		},
+		{
+			"op": "clipboard",
+			"text": {
+				"text": "x",
+				"times": 1048576
+			},
+			"secret": true,
+			"remote": false,
+			"want": {
+				"op": "clipboard",
+				"kind": "secret",
+				"via": "copy"
+			}
+		},
+		{
+			"op": "clipboard",
+			"text": {
+				"text": "x",
+				"times": 1048576
+			},
+			"secret": false,
+			"remote": true,
+			"want": {
+				"op": "clipboard",
+				"kind": "text",
+				"via": "universal-clipboard"
+			}
+		},
+		{
+			"op": "clipboard",
+			"text": {
+				"text": "x",
+				"times": 1048576
+			},
+			"secret": true,
+			"remote": true,
+			"want": {
+				"op": "clipboard",
+				"kind": "secret",
+				"via": "universal-clipboard"
+			}
+		},
+		{
+			"op": "clipboard",
+			"text": {
+				"text": "x",
+				"times": 1048577
+			},
+			"secret": false,
+			"remote": false,
+			"want": null
+		},
+		{
+			"op": "clipboard",
+			"text": {
+				"text": "x",
+				"times": 1048577
+			},
+			"secret": true,
+			"remote": false,
+			"want": null
+		},
+		{
+			"op": "clipboard",
+			"text": {
+				"text": "x",
+				"times": 1048577
+			},
+			"secret": false,
+			"remote": true,
+			"want": null
+		},
+		{
+			"op": "clipboard",
+			"text": {
+				"text": "x",
+				"times": 1048577
+			},
+			"secret": true,
+			"remote": true,
+			"want": null
+		},
+		{
+			"op": "clipboard",
+			"text": {
+				"text": {
+					"b64": "//4="
+				},
+				"times": 1
+			},
+			"secret": false,
+			"remote": false,
+			"want": null
+		},
+		{
+			"op": "clipboard",
+			"text": {
+				"text": {
+					"b64": "//4="
+				},
+				"times": 1
+			},
+			"secret": true,
+			"remote": false,
+			"want": null
+		},
+		{
+			"op": "clipboard",
+			"text": {
+				"text": {
+					"b64": "//4="
+				},
+				"times": 1
+			},
+			"secret": false,
+			"remote": true,
+			"want": null
+		},
+		{
+			"op": "clipboard",
+			"text": {
+				"text": {
+					"b64": "//4="
+				},
+				"times": 1
+			},
+			"secret": true,
+			"remote": true,
+			"want": null
+		},
+		{
+			"op": "clipboard",
+			"text": {
+				"text": {
+					"b64": "7aCA"
+				},
+				"times": 1
+			},
+			"secret": false,
+			"remote": false,
+			"want": null
+		},
+		{
+			"op": "clipboard",
+			"text": {
+				"text": {
+					"b64": "7aCA"
+				},
+				"times": 1
+			},
+			"secret": true,
+			"remote": false,
+			"want": null
+		},
+		{
+			"op": "clipboard",
+			"text": {
+				"text": {
+					"b64": "7aCA"
+				},
+				"times": 1
+			},
+			"secret": false,
+			"remote": true,
+			"want": null
+		},
+		{
+			"op": "clipboard",
+			"text": {
+				"text": {
+					"b64": "7aCA"
+				},
+				"times": 1
+			},
+			"secret": true,
+			"remote": true,
+			"want": null
+		}
+	]
+}

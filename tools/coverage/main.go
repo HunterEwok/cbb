@@ -98,6 +98,7 @@ var testFakes = []string{
 	"internal/tpmkey/tpmtest",
 	"internal/tvremote/androidtv/atvtest",
 	"internal/tvremote/appletv/atvtest",
+	"internal/vectortest",
 }
 
 // rustTestOnly are the files and directories of core/src and member/src
