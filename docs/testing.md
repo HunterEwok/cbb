@@ -582,9 +582,11 @@ summary, and fails if `all` grows more than 10% over baseline. Intentional size 
 only in `member/src` and `mailbox/src` (OS syscalls) and `ffi/src` (C ABI entry points) and is checked nightly in
 `.github/workflows/nightly.yml`:
 
-- **Miri (`miri (the C functions of ffi)`)**: Runs
-  `cargo +nightly miri test --locked -p cbb-ffi --lib` with Miri's isolation off, as the phone's
-  engine keeps files, to validate FFI pointer handling.
+- **Miri (`miri (the C functions of ffi, part 1/8)` and on)**: Runs
+  `cargo +nightly miri nextest run --locked -p cbb-ffi --lib` with Miri's isolation off, as the phone's
+  engine keeps files, to validate FFI pointer handling. Miri is slow, so each test has its own process and
+  each part runs a share of them. It has no networks to ask for and no multicast: the phone's engine gets
+  one fixed network there and no mDNS.
 - **AddressSanitizer (`address sanitizer (the Rust cbb and ffi)`)**: Runs Rust tests for
   `cbb-member` and `cbb-ffi` and runs `go test -timeout 60m ./internal/service`
   against an ASan-instrumented `cbb` binary, covering OS syscalls that Miri cannot execute.
@@ -619,13 +621,19 @@ column numbers) and fails on any unlisted surviving mutant. Write a test to kill
 if a mutant is strictly equivalent and unobservable to callers, document why in
 `tools/mutants/missed.txt`.
 
+A mutant can make a loop endless and take memory until the machine stops. `mutants-service` and `mutants-go`
+give each test process 4 GiB (`prlimit --data` and `ulimit -d`), so the mutant dies and counts as caught. The
+tests of the whole core, which `mutants-rust` runs, need more than that by themselves.
+
 To run mutation testing locally:
 
 ```sh
 cargo mutants --in-place -p cbb-core -f core/src/strict.rs
+export CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER="prlimit --data=4294967296"
 cargo mutants --in-place -p cbb-core -f core/src/seal.rs --cargo-test-arg=--lib
 cargo mutants --in-place -p cbb-member -f member/src/control.rs
 tools/mutants/check.sh mutants.out/missed.txt tools/mutants/missed.txt
+ulimit -d 4194304
 GOFLAGS=-count=1 go tool -modfile=.github/tools/go/go.mod gremlins unleash --workers 2 --timeout-coefficient 30 ./internal/mdns
 ```
 

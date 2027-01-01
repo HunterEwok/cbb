@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 
 use cbb_engine::Log;
 use cbb_engine::cpb::lan::{Gate, Home, Lan, PORT, plain};
-use cbb_member::nearby::{At, Nearby, of_phone};
+use cbb_member::nearby::{At, Interface, Nearby, of_phone};
 
 /// How often the thread asks the system for its networks and how soon it
 /// sees a change, while a person looks at the app and while nobody does.
@@ -91,11 +91,34 @@ impl State {
     }
 }
 
+/// What the thread has of the system.
+#[derive(Clone, Copy)]
+pub struct System {
+    /// Says in which local networks the phone is.
+    pub networks: fn() -> Vec<Interface>,
+    /// It has mDNS.
+    pub mdns: bool,
+}
+
+impl System {
+    /// The system of this phone. Miri, which the tests run under as well, has
+    /// neither networks to ask for nor multicast: a phone there is at home and
+    /// only opens its port.
+    pub const PHONE: System =
+        if cfg!(miri) { System { networks: at_home, mdns: false } } else { System { networks: of_phone, mdns: true } };
+}
+
+/// One local network, for where the system tells of none.
+fn at_home() -> Vec<Interface> {
+    vec![Interface { index: 1, name: "wlan0".into(), prefixes: vec![([192, 168, 1, 5].into(), 24)] }]
+}
+
 struct Shared {
     state: Mutex<State>,
     changed: Condvar,
     goes_on: bool,
     own: Own,
+    system: System,
 }
 
 /// The phone's thread on the network; it ends with this or with the group.
@@ -103,10 +126,10 @@ pub struct Near(Arc<Shared>);
 
 impl Near {
     /// Starts it, for an app that is not on the screen yet.
-    pub fn start(lan: Lan, own: Own, goes_on: bool, log: Log) -> std::io::Result<Near> {
-        let shared = Arc::new(Shared { state: Mutex::default(), changed: Condvar::new(), goes_on, own });
+    pub fn start(lan: Lan, own: Own, goes_on: bool, system: System, log: Log) -> std::io::Result<Near> {
+        let shared = Arc::new(Shared { state: Mutex::default(), changed: Condvar::new(), goes_on, own, system });
         let me = shared.clone();
-        let run = move || me.run(&lan, Nearby::new(lan.clone(), true, Arc::new(move |l: &str| log(l))));
+        let run = move || me.run(&lan, Nearby::new(lan.clone(), system.mdns, Arc::new(move |l: &str| log(l))));
         std::thread::Builder::new().name("cbb-near".into()).spawn(run)?;
         Ok(Near(shared))
     }
@@ -163,7 +186,7 @@ impl Shared {
                 at.clear();
                 looked = None;
             } else if moved || does != before || looked.is_none_or(|t| t.elapsed() >= look) {
-                at = of_phone();
+                at = (self.system.networks)();
                 looked = Some(Instant::now());
             }
             *lock(&self.own.0) = at.iter().flat_map(|f| f.prefixes.iter().map(|(ip, _)| *ip)).collect();

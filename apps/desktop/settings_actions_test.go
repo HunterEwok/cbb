@@ -170,6 +170,7 @@ func TestNewDeskReadsSettings(t *testing.T) {
 	t.Setenv("LC_ALL", "")
 	t.Setenv("LC_MESSAGES", "")
 	t.Setenv("LANG", "C")
+	keepLang(t)
 	d := NewDesk()
 	if d.settings.Appearance != "system" || d.settings.Layout != "tiles" || d.lang != "en" {
 		t.Errorf("defaults: %+v, %s", d.settings, d.lang)

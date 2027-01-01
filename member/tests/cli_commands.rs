@@ -2396,7 +2396,8 @@ fn a_reader_that_has_gone_ends_the_command() {
     let out = new.stdout(writer).output().unwrap();
     assert_eq!((out.status.code(), String::from_utf8_lossy(&out.stderr).as_ref()), (Some(141), ""));
     let ops: Vec<String> = got.lock().unwrap().iter().map(|s: &Sent| s.op().to_string()).collect();
-    assert!(ops.contains(&"new".to_string()) && !ops.contains(&"recovery_key".to_string()), "{ops:?}");
+    let asked = |op: &str| ops.iter().any(|o| o == op);
+    assert!(asked("new") && !asked("recovery_key"), "{ops:?}");
     let _ = std::fs::remove_dir_all(&dir);
     #[cfg(target_os = "linux")]
     {

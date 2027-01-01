@@ -14,6 +14,8 @@ import (
 
 // pkexec gets each argument as it is, with CBB_DEBUG through env.
 func TestPkexecArgs(t *testing.T) {
+	keepLang(t)
+	cbbLang.Store("")
 	got := pkexecArgs("/usr/local/bin/cbb", []string{"rename", "ab12", "Bob's $(x)"}, true)
 	want := []string{"/usr/bin/env", "CBB_DEBUG=1", "/usr/local/bin/cbb", "rename", "ab12", "Bob's $(x)"}
 	if !slices.Equal(got, want) {
@@ -152,8 +154,7 @@ func TestRunConfirmedWithoutCbb(t *testing.T) {
 // The cbb the window runs speaks the window's language (CBB_LANG), as the
 // user and through pkexec, which clears the environment.
 func TestCbbSpeaksTheWindowsLanguage(t *testing.T) {
-	before, _ := cbbLang.Load().(string)
-	defer cbbLang.Store(before)
+	keepLang(t)
 	cbbLang.Store("")
 	if got := pkexecArgs("/usr/local/bin/cbb", nil, false); got[0] != "/usr/local/bin/cbb" {
 		t.Fatalf("a language before the window has one: %q", got)
