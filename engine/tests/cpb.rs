@@ -1477,8 +1477,8 @@ fn a_mute_shows_on_both_ends_and_the_device_ends_it() {
     }
 }
 
-/// Remote paste and the quick actions of another computer show as what its
-/// own user lets the others do there, while it is near.
+/// Remote paste, the quick actions and the files of another computer show as
+/// what its own user lets the others do there, while it is near.
 #[test]
 fn a_computer_shows_what_its_user_lets_the_others_do() {
     let mut a = App::start(ONE, &[HOST]);
@@ -1486,18 +1486,21 @@ fn a_computer_shows_what_its_user_lets_the_others_do() {
     let host = a.id(HOST);
     let does = |a: &App| a.devices().into_iter().find(|d| d.id == host).unwrap().actions;
     assert_eq!(does(&a), ["mute"]);
-    for (paste, actions, shows) in [
-        (true, false, vec!["mute", "paste"]),
-        (true, true, vec!["mute", "paste", "actions"]),
-        (false, false, vec!["mute"]),
+    for (paste, actions, files, shows) in [
+        (true, false, false, vec!["mute", "paste"]),
+        (true, true, false, vec!["mute", "paste", "actions"]),
+        (false, false, true, vec!["mute", "send_files"]),
+        (false, false, false, vec!["mute"]),
     ] {
         let now = a.group.now;
         a.group.member(HOST).carries_out(now, Carries { paste, actions });
+        a.group.member(HOST).takes_files(now, files);
         a.until("the app shows it", |a| (does(a) == shows).then_some(()));
     }
     let now = a.group.now;
     a.group.member(HOST).carries_out(now, Carries { paste: true, actions: true });
-    a.until("the app shows it", |a| (does(a).len() == 3).then_some(()));
+    a.group.member(HOST).takes_files(now, true);
+    a.until("the app shows it", |a| (does(a).len() == 4).then_some(()));
     a.group.path(HOST, false);
     a.until("it is away", |a| does(a).is_empty().then_some(()));
 }

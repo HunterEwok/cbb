@@ -7,6 +7,8 @@ All notable changes to cbb are documented in this file. The format follows
 ## [Unreleased]
 
 ### Added
+- An app hears which devices take files now, and can offer to send some only to those ([docs/api.md](docs/api.md), "Files on
+  a phone").
 - The first step of the core on the Ciphered Private Bus ([docs/bus.md](docs/bus.md)): the
   core's module `bus` exchanges texts between the devices of a ready group, and the engine of the
   phones and of the computers' service runs on it. What CBB cannot do yet, renaming a device among
@@ -713,6 +715,7 @@ All notable changes to cbb are documented in this file. The format follows
   before.
 
 ### Fixed
+- What can be done with a device no longer goes for a moment when its connection drops shorter than five seconds.
 - The list of devices on the iPhone, iPad and Mac shows who is the main device and who an admin, as the tiles do, and on
   a large tile of the iPhone and iPad the line under the name is as large as on the Mac.
 - A device or a server with several addresses is found when somebody else has one of them: `cbb` and the apps

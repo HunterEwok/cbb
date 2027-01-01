@@ -79,7 +79,8 @@ impl Dev {
         }
     }
 
-    /// Whether it is of a kind that keeps a copy of the group.
+    /// Whether it is of a kind that keeps a copy of the group: a phone or a
+    /// computer, which alone take files too.
     fn keeps_copy(&self) -> bool {
         matches!(self.kind, api::DeviceKind::Computer | api::DeviceKind::Phone)
     }
@@ -262,6 +263,9 @@ impl State {
             if d.adds_alone {
                 out.push("ask_again");
             }
+        }
+        if !this && d.keeps_copy() && d.online {
+            out.push("send_files");
         }
         out.into_iter().map(str::to_string).collect()
     }

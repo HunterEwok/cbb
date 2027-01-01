@@ -124,7 +124,8 @@ YubiKey, the camera and the bug reports.
 ### Files on a phone
 
 An app that has a screen for received files says `media.receive` in `EngineConfig.host`. Without that the
-sender hears that this device takes no files (`command/no_files`), so none lie here unseen.
+sender hears that this device takes no files (`command/no_files`), so none lie here unseen. Each device tells
+the others whether it takes files: a screen offers to send some only where `Device.actions` has `send_files`.
 
 - **They wait sealed** in the folder `received` of the app's folder until the person has them, also over a new
   start and after the device left its group ([Files and long texts](bus-exchange.md#files-and-long-texts)). Of a lot
@@ -368,7 +369,7 @@ the state differs from the last one sent:
 |---|---|
 | Revisions | `revision` grows by one with each change; changes closer than 100 ms make one revision. With nothing changing, no revision comes. |
 | Epoch | `epoch` is a new random number when the engine starts and when the main device changes (MV6, MV8): pending actions end, one notice `root_changed` names the new main device and the old one (NT1), and a client draws the whole state anew. |
-| Online | A device shows offline once every way to it has been gone for 5 seconds, online at once; `last_seen_ms` is 0 while it is online. |
+| Online | A device shows offline once every way to it has been gone for 5 seconds, online at once; `last_seen_ms` is 0 while it is online, and what it offers online (`Device.actions`) stays until then. |
 | Internet | A change of the connection shows once it lasts a second; turning it on or off shows at once. |
 
 ### Actions that wait
