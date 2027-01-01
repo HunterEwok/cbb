@@ -87,6 +87,10 @@ struct SettingsView: View {
         if part == nil, advanced {
             NotificationKinds()
         }
+        if part == nil ? advanced : part == .group, model.phase == .home {
+            FileSizesSection(settings: { try await model.group.settings($0) }, describe: { AppModel.describe($0) })
+                .listRowBackground(palette.surface)
+        }
         if part == nil ? advanced : part == .group {
             if (model.isRoot && model.phase == .home) || model.keyLevel != nil {
                 groupSection
@@ -421,7 +425,7 @@ enum SettingsPart: String, CaseIterable, Hashable {
         // Moving the group to this phone; the root's recovery key is
         // shown once, when the group is made, and Settings has nothing of it.
         case .recovery: !model.isRoot && model.phase == .home
-        case .group: (model.isAdmin && model.phase == .home) || model.keyLevel != nil
+        case .group: model.phase == .home || model.keyLevel != nil
         default: true
         }
     }

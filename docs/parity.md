@@ -26,7 +26,7 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 | Service, desktop agent, autostart | yes | yes | yes | systemd and desktop autostart; LaunchDaemon and LaunchAgent; Windows Service and sign-in entry |
 | Core `cbb` commands (`pair`, `remove`, `admin`, `recovery`, `group-copy`, `invite`, `global`, `copy`, `send`, `paste`) | yes | yes | yes | Single `cbb` binary across all three platforms |
 | Skip password-manager secrets | yes | yes | yes | X11/Wayland hint, `ConcealedType`, Windows clipboard formats |
-| Send files to one device, take its files | yes | yes | yes | `cbb send -on`, which shows how far they are; no app has a screen for either yet, so phones take none ([Files and long texts](bus-exchange.md#files-and-long-texts)) |
+| Send files to one device, take its files | yes | yes | yes | `cbb send -on`, which shows how far they are; of the apps the iPhone, iPad and Mac have the screens ([Files on the iPhone, iPad and Mac](apps.md#files-on-the-iphone-ipad-and-mac)), not tried on real devices yet, and the others none ([Files and long texts](bus-exchange.md#files-and-long-texts)) |
 | Battery detection | yes | yes | yes | |
 | Installer and uninstaller (`--purge` / `-Purge`) | yes | yes | yes | |
 | One-line installer with checksum and signature verification | yes (`get.sh`) | yes (`get.sh`) | yes (`get.ps1`) | |
@@ -70,14 +70,14 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 | Sync over the internet (**Internet**) | yes (background and foreground) | While app is open (**OS**) | While app runs | While app runs or continuous task | Over [the server of the group](bus-group.md#the-server-of-the-group); not tried on real phones yet; iOS suspends background network connections |
 | Receive copies automatically | yes (foreground service) | **OS** (while app is open) | yes | While app is in foreground | iOS restricts clipboard reads and writes to the foreground |
 | Send copies without a tap | yes (accessibility service) | **OS** | **OS** | **OS** | iOS uses Back Tap / Action button shortcut; Aurora OS and HarmonyOS send when brought to the foreground |
-| Share sheet / share menu | yes (text, images, files up to 100 MiB) | yes (text, links, images, files up to 50 MiB) | yes (text, images, files up to 50 MiB) | yes (text, links, images, files up to 50 MiB) | |
+| Share sheet / share menu | yes (text, images, files up to 100 MiB) | yes (text, links, images, files up to 1 GiB) | yes (text, images, files up to 50 MiB) | yes (text, links, images, files up to 50 MiB) | |
 | Quick control outside the app | Quick Settings tile, notification **Send** button | Control Center switch (iOS 18+) | App cover status and sync actions | App icon shortcuts and Intents Kit | iOS Control Center switches cannot long-press to open the app (**OS**) |
 | Home-screen widget | yes | yes | **OS** (uses app cover) | yes (Form Kit) | |
 | Rename a device | yes | yes | yes | yes | Not built yet ([On the bus](bus.md), "Not built"): the engine does not list the action, so no app offers it |
 | Group notices and removed/changed-root cards | yes | yes | yes | yes | Driven by core `notices` and `root_changed` |
 | Error details switch without developer tools | yes | yes | yes | yes | Revealed by tapping version 7 times in Settings |
 | Dynamic wallpaper color theme | yes (Material You) | **OS** | System ambience | no | Material You is Android-only |
-| Images, files, and sending remote paste to computers | yes | yes | yes | yes | Phones send images and files and take none until their apps have a screen for them ([Files on a phone](api.md#files-on-a-phone)). What the iPhone and iPad need below such screens is written ([Files](apps.md#files-on-the-iphone-ipad-and-mac)) and not tried on real devices; the other phones have none of it. Phones do not receive remote paste; iOS forbids apps from typing into other apps (**OS**) |
+| Images, files, and sending remote paste to computers | yes | yes | yes | yes | The iPhone and iPad send and take files ([Files](apps.md#files-on-the-iphone-ipad-and-mac)), not tried on real devices yet; the other phones take none until their apps have a screen for them ([Files on a phone](api.md#files-on-a-phone)). Phones do not receive remote paste; iOS forbids apps from typing into other apps (**OS**) |
 | Invite and join [from another network](bus-joining.md#from-another-network) | yes | yes | yes | yes | Any phone joins by an invitation, and the main device sends one; not tried on real phones yet |
 | Arrange tiles and local collections | yes | yes | yes | yes | Stored locally per installation; mirrored to paired watches |
 | Act as a Bluetooth LE keyboard | yes (where OEM includes HID profile) | **OS** | yes (BlueZ) | yes (HID over GATT, without LED reports) | iOS reserves Bluetooth HID for the OS |

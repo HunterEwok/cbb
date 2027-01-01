@@ -81,6 +81,7 @@ struct PhoneHome: View {
                 VStack(alignment: .leading, spacing: Tokens.spacingLarge) {
                     GroupHeader()
                     AlertsCard()
+                    HomeFiles(files: model.files, screens: model.screens)
                     if let message = model.message {
                         Text(message).foregroundStyle(palette.textDim)
                     }
@@ -418,7 +419,7 @@ struct DeviceCollection: View {
 /// A device's tile or row as a way to its card: the next page on a phone,
 /// the pane beside on a big screen, where the chosen one is outlined. The
 /// pointer lifts it, and text, a picture or files dropped on it are pasted
-/// there (PasteDrop).
+/// there, or sent to it (TileDrop).
 struct DeviceLink<Content: View>: View {
     let device: AppModel.Computer
     let select: ((AppModel.Computer.ID) -> Void)?
@@ -445,7 +446,7 @@ struct DeviceLink<Content: View>: View {
             }
         }
         .hoverEffect(.lift)
-        .modifier(PasteDrop(device: device))
+        .modifier(TileDrop(device: device))
     }
 }
 

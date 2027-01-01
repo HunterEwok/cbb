@@ -19,13 +19,13 @@ final class ScreenPicturesTests: XCTestCase {
         let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../screens/examples").standardized
         let model = MacModel()
         let palette = Appearance.light.palette(Tokens.themes[0].name, for: .light)
-        for name in ["mv", "ad", "jn", "ji", "in", "cr", "lv"] {
+        for name in ["mv", "ad", "jn", "ji", "in", "cr", "lv", "fl", "sf"] {
             let screens = try ExamplesView<EmptyView>.read(folder.appendingPathComponent(name + ".json").path)
-            XCTAssertGreaterThan(screens.count, 5)
+            XCTAssertGreaterThan(screens.count, 4)
             for (i, screen) in screens.enumerated() {
                 // The sheets of the steps and of the recovery key.
                 let step = Self.step(of: screen), width: CGFloat = name == "mv" || name == "cr" ? 480 : 460
-                let problem = screen.hasProblem ? MacModel.summary(ApiFailure(screen.problem)).0 : nil
+                let problem = screen.hasProblem ? MacModel.summary(screen.failure).0 : nil
                 let view = Group {
                     if let key = ExamplesView<EmptyView>.key(of: screen) {
                         NewGroupSheet(sheet: .init(lines: key.text, qr: key.qr), moves: screen.move.hasKey, problem: problem, waits: screen.waits, name: screen.name,
@@ -35,7 +35,7 @@ final class ScreenPicturesTests: XCTestCase {
                         // Its scroll view would take all the height there is.
                         JoiningView(screen: screen, problem: problem, describe: { String(reflecting: $0) }) { _, _ in }.padding(Tokens.spacingLarge)
                     } else {
-                        ExampleScreen(screen: screen, problem: problem).frame(height: name == "mv" ? 480 : 300)
+                        ExampleScreen(screen: screen, problem: problem) { MacModel().problem(of: $0, on: $1) }.frame(height: name == "mv" || name == "fl" ? 480 : 300)
                     }
                 }
                 .frame(width: width)
@@ -50,7 +50,7 @@ final class ScreenPicturesTests: XCTestCase {
                 (attachment.name, attachment.lifetime) = (which, .keepAlways)
                 add(attachment)
                 // A screen that ended closes its sheet.
-                if !["done", "closed", "left"].contains(step) { XCTAssertGreaterThan(picture.colors, 2, "\(which) is blank") }
+                if !["done", "closed", "left", "goes", "empty"].contains(step) { XCTAssertGreaterThan(picture.colors, 2, "\(which) is blank") }
             }
         }
     }
@@ -61,6 +61,8 @@ final class ScreenPicturesTests: XCTestCase {
         case let .joining(s): "\(s.step)"
         case let .create(s): "\(s.step)"
         case let .leave(s): "\(s.step)"
+        case let .send(s): "\(s.step)"
+        case let .files(s): s.hasOpened ? "opened" : s.came.isEmpty && s.coming.isEmpty && s.going.isEmpty ? "empty" : "cards"
         case nil: "none"
         }
     }

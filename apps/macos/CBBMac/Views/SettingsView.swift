@@ -200,6 +200,9 @@ struct SettingsView: View {
                     }
                     .help(Text("CBB types a paste from another device with the keyboard, which macOS allows in System Settings, Privacy & Security, Accessibility."))
                 } header: { Text("Advanced") }
+                if model.inGroup {
+                    FileSizesSection(settings: { try await model.settings($0) }, describe: { MacModel.describe($0) })
+                }
                 if model.inGroup, model.isRoot {
                     groupSection
                     AdminsAloneSection(now: model.status?.adminsAlone ?? .asks) { on in Task { await model.setAdminsAlone(on) } }

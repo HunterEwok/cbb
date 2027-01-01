@@ -125,4 +125,34 @@ public enum Screens {
         /// Make a new invitation.
         public static let again = "IN6.again"
     }
+
+    /// Files that came, and files on their way.
+    public enum FL {
+        public static let name = "FL"
+        /// Open the files that came.
+        public static let open = "FL1"
+        /// Save to Files: the files are in the folder that the person chose.
+        public static let saved = "FL2"
+        /// Save to Photos: the images and videos are there.
+        public static let photos = "FL3"
+        /// Hand the files to another app.
+        public static let share = "FL4"
+        /// Delete the files.
+        public static let delete = "FL5"
+        /// Close the files; they go on waiting.
+        public static let close = "FL6"
+        /// Send again what did not go.
+        public static let sendAgain = "FL9.again"
+        /// Do not send it.
+        public static let drop = "FL9.drop"
+        /// Send the files chosen for a device.
+        public static let send = "FL10"
+    }
+
+    /// Choose the device for files that another app shared.
+    public enum SF {
+        public static let name = "SF"
+        /// The files go to this device.
+        public static let device = "SF2"
+    }
 }

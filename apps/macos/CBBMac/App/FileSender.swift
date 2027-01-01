@@ -30,40 +30,44 @@ struct FileSender {
         return answer == .OK ? panel.urls : []
     }
 
-    /// Sends the files and folders at urls to the device with this ID and
-    /// name, and returns once it has them all; moved hears how far they are.
-    func send(_ urls: [URL], to id: String, name: String, moved: @escaping @Sendable (Control.Moved) -> Void = { _ in }) async throws {
+    /// Does what clip.send_media does where the engine opens the files itself
+    /// (docs/api.md, "The engine in the service"): returns once the device has
+    /// them all. How far they are the service tells every app
+    /// (clip_files_moving).
+    func send(_ files: Cbb_Api_V1_ClipSendMedia) async throws -> ApiResponse.OneOf_Result? {
         try await Task.detached(priority: .userInitiated) {
-            try sendNow(FileTree(urls), to: id, name: name, moved: moved)
+            do {
+                try sendNow(FileTree(parts: files.parts), to: files.device.hex)
+            } catch let why as FileTree.Failure {
+                throw ApiFailure(code: "clip/files", kind: .failed, message: "The files cannot be read.", details: String(reflecting: why))
+            }
+            return .clipSendMedia(.init())
         }.value
     }
 
-    func sendNow(_ tree: FileTree, to id: String, name: String, moved: (Control.Moved) -> Void) throws {
+    func sendNow(_ tree: FileTree, to id: String) throws {
         // Another device may take long to get them.
         let fd = try client.connect(timeout: 0)
         defer { close(fd) }
+        var rest = Data()
         do {
             try Self.write(tree, to: id) { try ControlClient.send(fd, $0) }
         } catch let broken as Control.Failure {
             // The service may have refused them midway and said why.
-            var rest = Data()
-            if let (answer, _) = try? ControlClient.receive(fd, into: &rest), let why = Self.failure(answer, name) { throw why }
+            if let (answer, _) = try? ControlClient.receive(fd, into: &rest), let why = Self.failure(answer) { throw why }
             throw broken
         }
-        var rest = Data()
-        while let (answer, _) = try ControlClient.receive(fd, into: &rest) {
-            if let why = Self.failure(answer, name) { throw why }
-            guard let m = answer.moved else { return }
-            moved(m)
+        guard let (answer, _) = try ControlClient.receive(fd, into: &rest) else {
+            throw Control.Failure.broken("the service closed the connection")
         }
-        throw Control.Failure.broken("the service closed the connection")
+        if let why = Self.failure(answer) { throw why }
     }
 
     /// The request with its files, message by message: each part, then its
     /// bytes, and the end.
     static func write(_ tree: FileTree, to id: String, _ out: (Data) throws -> Void) throws {
         var h = Control.Header(op: "send_media")
-        (h.device, h.moved) = (id, Control.Moved())
+        h.device = id
         try out(Control.encode(h))
         for item in tree.items {
             var part = Control.Header(op: "part")
@@ -78,14 +82,15 @@ struct FileSender {
     }
 
     /// Why the files did not go, from the service's answer; nil when it is no
-    /// error. The details of an engine's error begin with its code, which
-    /// the app has its own words for.
-    static func failure(_ answer: Control.Header, _ name: String) -> Error? {
+    /// error. A device's refusal comes with its word, and the details of an
+    /// engine's error begin with its code: the app has its own words for both.
+    static func failure(_ answer: Control.Header) -> ApiFailure? {
         guard let error = answer.error else { return nil }
         let details = answer.details ?? ""
-        if let why = answer.why, !why.isEmpty { return MacModel.CommandRefused(why: why, reason: details, device: name) }
+        if let why = answer.why, !why.isEmpty {
+            return ApiFailure(code: "command/" + why, kind: .refused, message: error, details: details)
+        }
         let code = String(details.prefix { $0 != ":" && $0 != " " })
-        guard code.contains("/") else { return Control.Failure.refused(error, detail: answer.details) }
-        return ApiFailure(code: code, kind: .failed, message: error, details: details)
+        return ApiFailure(code: code.contains("/") ? code : "service/refused", kind: .failed, message: error, details: details)
     }
 }

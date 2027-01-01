@@ -32,6 +32,7 @@ pub fn wipe(out: &mut api::ScreenOutput) {
                 _ => {}
             },
             Some(Op::ProcessReadInvite(i)) => i.invite.zeroize(),
+            Some(Op::ClipSendMedia(m)) => of_parts(&mut m.parts),
             _ => {}
         }
     }
@@ -40,7 +41,8 @@ pub fn wipe(out: &mut api::ScreenOutput) {
             Some(Content::Move(m)) => m.key.iter_mut().for_each(of_recovery),
             Some(Content::Joining(j)) => j.code.iter_mut().for_each(of_code),
             Some(Content::Create(c)) => c.key.iter_mut().for_each(of_recovery),
-            Some(Content::Leave(_)) | None => {}
+            Some(Content::Files(f)) => f.opened.iter_mut().for_each(|o| of_parts(&mut o.parts)),
+            Some(Content::Leave(_) | Content::Send(_)) | None => {}
         }
     }
 }
@@ -53,6 +55,7 @@ pub fn press(p: &mut api::ScreenPress) {
         Some(With::Sheet(s)) => of_sheet(s),
         Some(With::Card(c)) => of_card(c),
         Some(With::Code(c)) => c.zeroize(),
+        Some(With::Files(f)) => of_parts(&mut f.parts),
         _ => {}
     }
 }
@@ -82,6 +85,10 @@ fn of_code(c: &mut api::process_state::ShowCode) {
     c.digits.zeroize();
     c.invite.zeroize();
     c.modules.zeroize();
+}
+
+fn of_parts(parts: &mut [api::MediaPart]) {
+    parts.iter_mut().for_each(|p| p.data.zeroize());
 }
 
 fn of_card(c: &mut Card) {
@@ -122,6 +129,10 @@ mod tests {
         Card { pin: KEY.into(), management: KEY.into(), ..Default::default() }
     }
 
+    fn parts() -> Vec<api::MediaPart> {
+        vec![api::MediaPart { data: KEY.into(), ..Default::default() }]
+    }
+
     /// Nothing of the key is left in `m`.
     fn erased<M: prost::Message + std::fmt::Debug>(m: &M) {
         let bytes = m.encode_to_vec();
@@ -139,6 +150,7 @@ mod tests {
             answer(Answer::Card(card())),
             open(Kind::AddDevice(adds)),
             Op::ProcessReadInvite(api::ProcessReadInvite { invite: KEY.into() }),
+            Op::ClipSendMedia(api::ClipSendMedia { parts: parts(), ..Default::default() }),
         ];
         let ops = sheets().map(|s| answer(Answer::Sheet(s))).into_iter().chain(joins).chain(others);
         let requests = ops.map(|op| api::Request { op: Some(op), ..Default::default() }).collect();
@@ -160,6 +172,10 @@ mod tests {
             Content::Move(api::MoveScreen { key: Some(recovery_key()), ..Default::default() }),
             Content::Create(api::CreateScreen { key: Some(recovery_key()), ..Default::default() }),
             Content::Joining(api::JoiningScreen { code: Some(code), ..Default::default() }),
+            Content::Files(api::FilesScreen {
+                opened: Some(api::files_screen::Opened { parts: parts(), ..Default::default() }),
+                ..Default::default()
+            }),
         ];
         let screens = contents.map(|c| api::Screen { content: Some(c), ..Default::default() }).into();
         let mut out = api::ScreenOutput { screens, ..Default::default() };
@@ -170,7 +186,8 @@ mod tests {
     #[test]
     fn a_press_that_leads_nowhere_keeps_no_key() {
         let [text, qr] = sheets().map(With::Sheet);
-        for with in [text, qr, With::Card(card()), With::Code(KEY.into())] {
+        let files = api::ScreenFiles { parts: parts(), ..Default::default() };
+        for with in [text, qr, With::Card(card()), With::Code(KEY.into()), With::Files(files)] {
             let mut p = api::ScreenPress { with: Some(with), ..Default::default() };
             press(&mut p);
             erased(&p);
@@ -189,7 +206,7 @@ mod tests {
     #[test]
     fn the_screens_erase_what_they_do_not_take() {
         use api::screen_input::Input;
-        for name in [names::MV, names::CR, names::JN, names::AD] {
+        for name in [names::MV, names::CR, names::JN, names::AD, names::FL, names::SF] {
             let mut screens = Screens::default();
             let press = || {
                 let with = Some(With::Card(card()));

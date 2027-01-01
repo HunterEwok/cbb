@@ -283,6 +283,7 @@ struct PadDevices: View {
         let orbit = layout == .orbit && section == .all && !arrange.on && query.isEmpty
         VStack(alignment: .leading, spacing: Tokens.spacingMedium) {
             AlertsCard()
+            HomeFiles(files: model.files, screens: model.screens)
             LastReceived()
             if let message = model.message {
                 Text(message).foregroundStyle(palette.textDim)
@@ -398,26 +399,40 @@ private struct PadCard: Hashable {
     let id: AppModel.Computer.ID
 }
 
-/// Text, a picture or files dropped on a device's tile are pasted where its
-/// keyboard focus is, as remote paste from its card does (PasteView): the
-/// tile of a device that takes remote paste now, outlined while
-/// something is over it. Arrange mode's own drag of a tile is left alone.
-struct PasteDrop: ViewModifier {
+/// What is dropped on a device's tile goes there. Where the device takes
+/// remote paste now, text, a picture or files are pasted where its keyboard
+/// focus is, as from its card (PasteView); any other device that takes files
+/// saves them (FL10). The tile is outlined while something is over it. Arrange
+/// mode's own drag of a tile is left alone.
+struct TileDrop: ViewModifier {
     let device: AppModel.Computer
     @EnvironmentObject private var model: AppModel
     @Environment(\.themeStyle) private var style
     @Environment(\.palette) private var palette
     @State private var over = false
 
+    private var types: [UTType] {
+        if device.takesPaste { return [.image, .plainText, .fileURL, .data, .folder] }
+        return !device.isSelf && device.may.contains("send_files") ? [.image, .movie, .fileURL, .data, .folder] : []
+    }
+
     // Self.Content: the kit has a type Content of its own.
     func body(content: Self.Content) -> some View {
-        if device.takesPaste {
+        if types.isEmpty {
             content
-                .onDrop(of: [.image, .plainText, .fileURL, .data], isTargeted: $over) { providers in
-                    // A tile dragged in Arrange mode is no paste.
+        } else {
+            content
+                .onDrop(of: types, isTargeted: $over) { providers in
+                    // A tile dragged in Arrange mode is no file.
                     guard !providers.contains(where: { $0.hasItemConformingToTypeIdentifier(ArrangeState.tileType.identifier) })
                     else { return false }
-                    Task { await deliver(providers) }
+                    Task {
+                        if device.takesPaste {
+                            await paste(providers)
+                        } else {
+                            await model.send(to: device.id) { try await HandedFiles.add(providers, to: $0) }
+                        }
+                    }
                     return true
                 }
                 .overlay {
@@ -427,12 +442,10 @@ struct PasteDrop: ViewModifier {
                             .allowsHitTesting(false)
                     }
                 }
-        } else {
-            content
         }
     }
 
-    private func deliver(_ providers: [NSItemProvider]) async {
+    private func paste(_ providers: [NSItemProvider]) async {
         // One picture as a picture, text as text, anything else as files.
         if providers.count == 1, let p = providers.first, p.hasItemConformingToTypeIdentifier(UTType.image.identifier),
            let data = await Self.data(p, UTType.image), let image = UIImage(data: data) {
@@ -449,41 +462,12 @@ struct PasteDrop: ViewModifier {
             await model.paste(device.id, text: text, method: "paste", enter: false, secret: false)
             return
         }
-        var files: [(name: String, data: Data)] = []
-        var total: Int64 = 0
-        for p in providers {
-            guard let file = await Self.file(p) else {
-                model.message = String(localized: "\(p.suggestedName ?? "") could not be read.", bundle: .app)
-                return
-            }
-            total += Int64(file.data.count)
-            guard total <= Images.maxCopy else {
-                model.message = String(localized: "The files are larger than 100 MB together.", bundle: .app)
-                return
-            }
-            files.append((file.name, file.data))
-        }
-        if !files.isEmpty { await model.pasteMedia(device.id, parts: Cbb_Api_V1_MediaPart.files(files), enter: false) }
+        await model.pasteFiles(device.id, enter: false) { try await HandedFiles.add(providers, to: $0) }
     }
 
     private static func data(_ p: NSItemProvider, _ type: UTType) async -> Data? {
         await withCheckedContinuation { done in
             _ = p.loadDataRepresentation(forTypeIdentifier: type.identifier) { data, _ in done.resume(returning: data) }
-        }
-    }
-
-    /// A dropped item as a file: its bytes, read while the system keeps it,
-    /// and its name.
-    private static func file(_ p: NSItemProvider) async -> (name: String, data: Data)? {
-        // Read before the completion, which may not capture the provider.
-        let suggested = p.suggestedName
-        return await withCheckedContinuation { done in
-            _ = p.loadFileRepresentation(forTypeIdentifier: UTType.data.identifier) { url, _ in
-                guard let url, let data = try? Data(contentsOf: url) else { return done.resume(returning: nil) }
-                done.resume(returning: (suggested.map { name in
-                    url.pathExtension.isEmpty || name.hasSuffix("." + url.pathExtension) ? name : name + "." + url.pathExtension
-                } ?? url.lastPathComponent, data))
-            }
         }
     }
 }

@@ -108,6 +108,9 @@ public struct Outbox: Sendable {
             if !finished { try? FileManager.default.removeItem(at: folder) }
         }
 
+        /// The name that its lot will have (Lot.id).
+        public var id: String { name }
+
         private func at(_ n: Int) -> URL { folder.appendingPathComponent(String(n)) }
 
         /// Copies the file or the folder at url, under name when it is

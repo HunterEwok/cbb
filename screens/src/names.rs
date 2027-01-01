@@ -138,3 +138,37 @@ pub mod r#in {
     /// Make a new invitation.
     pub const AGAIN: &str = "IN6.again";
 }
+
+/// Files that came, and files on their way.
+pub const FL: &str = "FL";
+
+/// The buttons of [`FL`].
+pub mod fl {
+    /// Open the files that came.
+    pub const OPEN: &str = "FL1";
+    /// Save to Files: the files are in the folder that the person chose.
+    pub const SAVED: &str = "FL2";
+    /// Save to Photos: the images and videos are there.
+    pub const PHOTOS: &str = "FL3";
+    /// Hand the files to another app.
+    pub const SHARE: &str = "FL4";
+    /// Delete the files.
+    pub const DELETE: &str = "FL5";
+    /// Close the files; they go on waiting.
+    pub const CLOSE: &str = "FL6";
+    /// Send again what did not go.
+    pub const SEND_AGAIN: &str = "FL9.again";
+    /// Do not send it.
+    pub const DROP: &str = "FL9.drop";
+    /// Send the files chosen for a device.
+    pub const SEND: &str = "FL10";
+}
+
+/// Choose the device for files that another app shared.
+pub const SF: &str = "SF";
+
+/// The buttons of [`SF`].
+pub mod sf {
+    /// The files go to this device.
+    pub const DEVICE: &str = "SF2";
+}

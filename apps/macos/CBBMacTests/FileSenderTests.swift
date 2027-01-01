@@ -21,7 +21,7 @@ final class FileSenderTests: XCTestCase {
     override func tearDown() { try? FileManager.default.removeItem(at: dir) }
 
     /// What the service got, and the line of each message.
-    private final class Got: @unchecked Sendable { var ops: [String] = [], parts: [Control.Part] = [], bytes = Data(), device = "", asks = false }
+    private final class Got: @unchecked Sendable { var ops: [String] = [], parts: [Control.Part] = [], bytes = Data(), device = "" }
 
     /// A service for one request: it takes the files, all of them or only
     /// the request, and answers with lines.
@@ -45,7 +45,7 @@ final class FileSenderTests: XCTestCase {
             while let (h, body) = try? ControlClient.receive(c, into: &rest) {
                 got.ops.append(h.op)
                 if let p = h.part { got.parts.append(p) }
-                if let d = h.device { (got.device, got.asks) = (d, h.moved != nil) }
+                if let d = h.device { got.device = d }
                 got.bytes.append(body)
                 if h.done == true || !takesAll { break }
             }
@@ -58,52 +58,66 @@ final class FileSenderTests: XCTestCase {
         return (ControlClient(path: path), got)
     }
 
-    private func send(_ c: ControlClient, _ moved: @escaping (Control.Moved) -> Void = { _ in }) throws {
-        try FileSender(client: c).sendNow(FileTree([dir.appendingPathComponent("trip")]), to: "ab12", name: "deck", moved: moved)
+    /// What the screen FL asks the engine for.
+    private func send(_ c: ControlClient) async throws {
+        var files = Cbb_Api_V1_ClipSendMedia()
+        (files.parts, files.device) = (try FileTree([dir.appendingPathComponent("trip")]).parts, Data([0xAB, 0x12]))
+        let answer = try await FileSender(client: c).send(files)
+        XCTAssertEqual(answer, .clipSendMedia(.init()))
+    }
+
+    /// The code of the error that the sending ends with.
+    private func code(_ c: ControlClient) async -> String {
+        do { try await send(c) } catch { return (error as? ApiFailure)?.code ?? "\(error)" }
+        return ""
     }
 
     /// The service gets the request, each part with its bytes and the end,
-    /// as from `cbb send -on`, and the app hears how far the files are.
-    func testFilesGo() throws {
-        let (c, got) = try service([#"{"ok":{"moved":{"done":2,"total":5}}}"#, #"{"ok":{"name":"deck"},"done":true}"#])
-        var heard: [Control.Moved] = []
-        try send(c) { heard.append($0) }
-        XCTAssertEqual(heard, [Control.Moved(done: 2, total: 5)])
+    /// as from `cbb send -on`.
+    func testFilesGo() async throws {
+        let (c, got) = try service([#"{"ok":{"name":"deck"},"done":true}"#])
+        try await send(c)
         XCTAssertEqual(got.ops, ["send_media", "part", "part", "data", "part"])
         XCTAssertEqual(got.parts, [Control.Part(path: "trip", dir: true), Control.Part(path: "trip/a.txt", size: 5)])
         XCTAssertEqual(got.bytes, Data("hello".utf8))
         XCTAssertEqual(got.device, "ab12")
-        XCTAssertTrue(got.asks)
     }
 
     /// Why they did not go: what the device said, in the app's words.
-    func testARefusal() throws {
+    @MainActor func testARefusal() async throws {
         let (c, _) = try service([#"{"error":"deck takes no files","details":"command/no_files: none","why":"no_files","done":true}"#])
-        XCTAssertThrowsError(try send(c)) {
-            XCTAssertEqual(MacModel.describe($0, details: false), MacModel.refusal("no_files", on: "deck"))
+        do { try await send(c) } catch let why as ApiFailure {
+            XCTAssertEqual(why.code, "command/no_files")
+            XCTAssertTrue(MacModel().problem(of: why.error, on: "deck").hasPrefix(MacModel.refusal("no_files", on: "deck")))
+            return
         }
+        XCTFail("they went")
     }
 
     /// An error of the engine by its code, also when the service did not
     /// take all the files.
-    func testAnErrorOfTheEngine() throws {
+    func testAnErrorOfTheEngine() async throws {
         let (c, _) = try service(takesAll: false, [#"{"error":"the device is not connected","details":"commands/not_done (EngineError)","done":true}"#])
-        XCTAssertThrowsError(try send(c)) {
-            XCTAssertEqual(($0 as? ApiFailure)?.code, "commands/not_done", "\($0)")
-            XCTAssertTrue(MacModel.describe($0, details: true).contains("EngineError"))
-        }
+        let code = await code(c)
+        XCTAssertEqual(code, "commands/not_done")
     }
 
-    /// An error without a code keeps the service's text, and a connection
-    /// that broke is an error too.
-    func testOtherErrors() throws {
+    /// An error without a code keeps the service's text, a file that changed
+    /// is an error of its own, and so is a connection that broke.
+    func testOtherErrors() async throws {
         var h = Control.Header(op: "reply")
-        XCTAssertNil(FileSender.failure(h, "deck"))
+        XCTAssertNil(FileSender.failure(h))
         (h.error, h.details) = ("no device named deck", "looked: in the group")
-        XCTAssertEqual(FileSender.failure(h, "deck") as? Control.Failure, .refused("no device named deck", detail: "looked: in the group"))
+        let why = try XCTUnwrap(FileSender.failure(h))
+        XCTAssertEqual([why.code, why.message, why.error.details], ["service/refused", "no device named deck", "looked: in the group"])
         let (c, _) = try service([])
-        XCTAssertThrowsError(try send(c)) {
-            guard case .broken? = $0 as? Control.Failure else { return XCTFail("\($0)") }
-        }
+        let broke = await code(c)
+        XCTAssertTrue(broke.contains("broken"), broke)
+        var files = Cbb_Api_V1_ClipSendMedia()
+        files.parts = try FileTree([dir.appendingPathComponent("trip")]).parts
+        try FileManager.default.removeItem(at: dir.appendingPathComponent("trip/a.txt"))
+        let (d, _) = try service(takesAll: false, [])
+        do { _ = try await FileSender(client: d).send(files) } catch { return XCTAssertEqual((error as? ApiFailure)?.code, "clip/files", "\(error)") }
+        XCTFail("they went")
     }
 }

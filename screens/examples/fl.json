@@ -1,0 +1,5041 @@
+{
+  "comment": "FL, the files that came and those on their way. Written as Protobuf's JSON (docs/screens.md, \"Examples\").",
+  "secrets": [],
+  "begins": {
+    "nothing": [
+      {
+        "event": {
+          "stateChanged": {
+            "can": {
+              "devices": [
+                {
+                  "actions": [
+                    {
+                      "action": "send_files",
+                      "allowed": true
+                    }
+                  ],
+                  "device": "AgICAg=="
+                },
+                {
+                  "actions": [
+                    {
+                      "action": "send_files",
+                      "why": "offline"
+                    }
+                  ],
+                  "device": "AwMDAw=="
+                },
+                {
+                  "actions": [
+                    {
+                      "action": "send_files",
+                      "why": "off"
+                    }
+                  ],
+                  "device": "BAQEBA=="
+                }
+              ]
+            },
+            "devices": [
+              {
+                "id": "AQEBAQ==",
+                "name": "iPhone",
+                "self": true
+              },
+              {
+                "id": "AgICAg==",
+                "name": "Mac",
+                "online": true
+              },
+              {
+                "displayName": "iPad in the kitchen",
+                "id": "AwMDAw==",
+                "name": "ipad"
+              },
+              {
+                "id": "BAQEBA==",
+                "name": "Old PC",
+                "online": true
+              }
+            ],
+            "group": {
+              "role": "ADMIN",
+              "root": {
+                "id": "AgICAg==",
+                "name": "Mac"
+              }
+            },
+            "revision": "1"
+          }
+        }
+      },
+      {
+        "open": {
+          "screen": "FL"
+        }
+      },
+      {
+        "answer": {
+          "clipFiles": {},
+          "id": "1"
+        }
+      }
+    ],
+    "photos open": [
+      {
+        "event": {
+          "stateChanged": {
+            "can": {
+              "devices": [
+                {
+                  "actions": [
+                    {
+                      "action": "send_files",
+                      "allowed": true
+                    }
+                  ],
+                  "device": "AgICAg=="
+                },
+                {
+                  "actions": [
+                    {
+                      "action": "send_files",
+                      "why": "offline"
+                    }
+                  ],
+                  "device": "AwMDAw=="
+                },
+                {
+                  "actions": [
+                    {
+                      "action": "send_files",
+                      "why": "off"
+                    }
+                  ],
+                  "device": "BAQEBA=="
+                }
+              ]
+            },
+            "devices": [
+              {
+                "id": "AQEBAQ==",
+                "name": "iPhone",
+                "self": true
+              },
+              {
+                "id": "AgICAg==",
+                "name": "Mac",
+                "online": true
+              },
+              {
+                "displayName": "iPad in the kitchen",
+                "id": "AwMDAw==",
+                "name": "ipad"
+              },
+              {
+                "id": "BAQEBA==",
+                "name": "Old PC",
+                "online": true
+              }
+            ],
+            "group": {
+              "role": "ADMIN",
+              "root": {
+                "id": "AgICAg==",
+                "name": "Mac"
+              }
+            },
+            "revision": "1"
+          }
+        }
+      },
+      {
+        "open": {
+          "screen": "FL"
+        }
+      },
+      {
+        "answer": {
+          "clipFiles": {
+            "files": [
+              {
+                "id": "CQE=",
+                "origin": {
+                  "id": "AwMDAw==",
+                  "name": "iPad in the kitchen"
+                },
+                "parts": [
+                  {
+                    "path": "IMG_0412.HEIC",
+                    "size": "2400000"
+                  },
+                  {
+                    "path": "IMG_0413.mov",
+                    "size": "48000000"
+                  }
+                ],
+                "timeMs": "1767258000000"
+              },
+              {
+                "id": "CQI=",
+                "origin": {
+                  "id": "AgICAg==",
+                  "name": "Mac"
+                },
+                "parts": [
+                  {
+                    "dir": true,
+                    "path": "Tax 2026"
+                  },
+                  {
+                    "path": "Tax 2026/form.pdf",
+                    "size": "310000"
+                  },
+                  {
+                    "path": "Tax 2026/notes.txt",
+                    "size": "1200"
+                  }
+                ],
+                "timeMs": "1767261600000"
+              }
+            ]
+          },
+          "id": "1"
+        }
+      },
+      {
+        "press": {
+          "button": "FL1",
+          "media": {
+            "copy": "CQE=",
+            "into": "/opened/a/files"
+          },
+          "screen": "FL"
+        }
+      },
+      {
+        "answer": {
+          "clipMedia": {
+            "parts": [
+              {
+                "file": "/opened/a/files/IMG_0412.HEIC",
+                "path": "IMG_0412.HEIC",
+                "size": "2400000"
+              },
+              {
+                "file": "/opened/a/files/IMG_0413.mov",
+                "path": "IMG_0413.mov",
+                "size": "48000000"
+              }
+            ]
+          },
+          "id": "2"
+        }
+      }
+    ],
+    "two lots": [
+      {
+        "event": {
+          "stateChanged": {
+            "can": {
+              "devices": [
+                {
+                  "actions": [
+                    {
+                      "action": "send_files",
+                      "allowed": true
+                    }
+                  ],
+                  "device": "AgICAg=="
+                },
+                {
+                  "actions": [
+                    {
+                      "action": "send_files",
+                      "why": "offline"
+                    }
+                  ],
+                  "device": "AwMDAw=="
+                },
+                {
+                  "actions": [
+                    {
+                      "action": "send_files",
+                      "why": "off"
+                    }
+                  ],
+                  "device": "BAQEBA=="
+                }
+              ]
+            },
+            "devices": [
+              {
+                "id": "AQEBAQ==",
+                "name": "iPhone",
+                "self": true
+              },
+              {
+                "id": "AgICAg==",
+                "name": "Mac",
+                "online": true
+              },
+              {
+                "displayName": "iPad in the kitchen",
+                "id": "AwMDAw==",
+                "name": "ipad"
+              },
+              {
+                "id": "BAQEBA==",
+                "name": "Old PC",
+                "online": true
+              }
+            ],
+            "group": {
+              "role": "ADMIN",
+              "root": {
+                "id": "AgICAg==",
+                "name": "Mac"
+              }
+            },
+            "revision": "1"
+          }
+        }
+      },
+      {
+        "open": {
+          "screen": "FL"
+        }
+      },
+      {
+        "answer": {
+          "clipFiles": {
+            "files": [
+              {
+                "id": "CQE=",
+                "origin": {
+                  "id": "AwMDAw==",
+                  "name": "iPad in the kitchen"
+                },
+                "parts": [
+                  {
+                    "path": "IMG_0412.HEIC",
+                    "size": "2400000"
+                  },
+                  {
+                    "path": "IMG_0413.mov",
+                    "size": "48000000"
+                  }
+                ],
+                "timeMs": "1767258000000"
+              },
+              {
+                "id": "CQI=",
+                "origin": {
+                  "id": "AgICAg==",
+                  "name": "Mac"
+                },
+                "parts": [
+                  {
+                    "dir": true,
+                    "path": "Tax 2026"
+                  },
+                  {
+                    "path": "Tax 2026/form.pdf",
+                    "size": "310000"
+                  },
+                  {
+                    "path": "Tax 2026/notes.txt",
+                    "size": "1200"
+                  }
+                ],
+                "timeMs": "1767261600000"
+              }
+            ]
+          },
+          "id": "1"
+        }
+      }
+    ]
+  },
+  "examples": [
+    {
+      "name": "what waits when the app opens",
+      "rows": [
+        "FL1"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": [
+                    {
+                      "actions": [
+                        {
+                          "action": "send_files",
+                          "allowed": true
+                        }
+                      ],
+                      "device": "AgICAg=="
+                    },
+                    {
+                      "actions": [
+                        {
+                          "action": "send_files",
+                          "why": "offline"
+                        }
+                      ],
+                      "device": "AwMDAw=="
+                    },
+                    {
+                      "actions": [
+                        {
+                          "action": "send_files",
+                          "why": "off"
+                        }
+                      ],
+                      "device": "BAQEBA=="
+                    }
+                  ]
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "name": "Mac",
+                    "online": true
+                  },
+                  {
+                    "displayName": "iPad in the kitchen",
+                    "id": "AwMDAw==",
+                    "name": "ipad"
+                  },
+                  {
+                    "id": "BAQEBA==",
+                    "name": "Old PC",
+                    "online": true
+                  }
+                ],
+                "group": {
+                  "role": "ADMIN",
+                  "root": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  }
+                },
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "FL"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "clipFiles": {},
+              "id": "1"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {},
+            "name": "FL",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "clipFiles": {
+                "files": [
+                  {
+                    "id": "CQE=",
+                    "origin": {
+                      "id": "AwMDAw==",
+                      "name": "iPad in the kitchen"
+                    },
+                    "parts": [
+                      {
+                        "path": "IMG_0412.HEIC",
+                        "size": "2400000"
+                      },
+                      {
+                        "path": "IMG_0413.mov",
+                        "size": "48000000"
+                      }
+                    ],
+                    "timeMs": "1767258000000"
+                  },
+                  {
+                    "id": "CQI=",
+                    "origin": {
+                      "id": "AgICAg==",
+                      "name": "Mac"
+                    },
+                    "parts": [
+                      {
+                        "dir": true,
+                        "path": "Tax 2026"
+                      },
+                      {
+                        "path": "Tax 2026/form.pdf",
+                        "size": "310000"
+                      },
+                      {
+                        "path": "Tax 2026/notes.txt",
+                        "size": "1200"
+                      }
+                    ],
+                    "timeMs": "1767261600000"
+                  }
+                ],
+                "moving": [
+                  {
+                    "device": {
+                      "id": "AgICAg==",
+                      "name": "Mac"
+                    },
+                    "done": "400000",
+                    "id": "CQM=",
+                    "incoming": true,
+                    "total": "1000000"
+                  }
+                ]
+              },
+              "id": "1"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL1"
+              },
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "came": [
+                {
+                  "id": "CQE=",
+                  "origin": {
+                    "id": "AwMDAw==",
+                    "name": "iPad in the kitchen"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "IMG_0412.HEIC",
+                      "IMG_0413.mov"
+                    ],
+                    "size": "50400000"
+                  },
+                  "timeMs": "1767258000000"
+                },
+                {
+                  "id": "CQI=",
+                  "origin": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "Tax 2026"
+                    ],
+                    "size": "311200"
+                  },
+                  "timeMs": "1767261600000"
+                }
+              ],
+              "coming": [
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "done": "400000",
+                  "id": "CQM=",
+                  "incoming": true,
+                  "total": "1000000"
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "2"
+          }
+        }
+      ]
+    },
+    {
+      "name": "files come while the app is open",
+      "rows": [
+        "FL7",
+        "FL8"
+      ],
+      "begin": "nothing",
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "clipFilesMoving": {
+                "moving": [
+                  {
+                    "device": {
+                      "id": "AwMDAw==",
+                      "name": "iPad in the kitchen"
+                    },
+                    "id": "CQE=",
+                    "incoming": true,
+                    "total": "50400000"
+                  }
+                ]
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "coming": [
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "iPad in the kitchen"
+                  },
+                  "id": "CQE=",
+                  "incoming": true,
+                  "total": "50400000"
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "2"
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "clipFilesMoving": {
+                "moving": [
+                  {
+                    "device": {
+                      "id": "AwMDAw==",
+                      "name": "iPad in the kitchen"
+                    },
+                    "done": "20160000",
+                    "id": "CQE=",
+                    "incoming": true,
+                    "total": "50400000"
+                  }
+                ]
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "coming": [
+                {
+                  "device": {
+                    "id": "AwMDAw==",
+                    "name": "iPad in the kitchen"
+                  },
+                  "done": "20160000",
+                  "id": "CQE=",
+                  "incoming": true,
+                  "total": "50400000"
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "3"
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "clipFilesArrived": {
+                "id": "CQE=",
+                "origin": {
+                  "id": "AwMDAw==",
+                  "name": "iPad in the kitchen"
+                },
+                "parts": [
+                  {
+                    "path": "IMG_0412.HEIC",
+                    "size": "2400000"
+                  },
+                  {
+                    "path": "IMG_0413.mov",
+                    "size": "48000000"
+                  }
+                ],
+                "timeMs": "1767258000000"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL1"
+              },
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "came": [
+                {
+                  "id": "CQE=",
+                  "origin": {
+                    "id": "AwMDAw==",
+                    "name": "iPad in the kitchen"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "IMG_0412.HEIC",
+                      "IMG_0413.mov"
+                    ],
+                    "size": "50400000"
+                  },
+                  "timeMs": "1767258000000"
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "4"
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "clipFilesMoving": {
+                "moving": []
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "photos to the photo library",
+      "rows": [
+        "FL1",
+        "FL3"
+      ],
+      "begin": "two lots",
+      "steps": [
+        {
+          "in": {
+            "press": {
+              "button": "FL1",
+              "media": {
+                "copy": "CQE=",
+                "into": "/opened/a/files"
+              },
+              "screen": "FL",
+              "version": "2"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "clipMedia": {
+                "copy": "CQE=",
+                "into": "/opened/a/files"
+              },
+              "id": "2"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "FL6"
+              },
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "came": [
+                {
+                  "id": "CQE=",
+                  "origin": {
+                    "id": "AwMDAw==",
+                    "name": "iPad in the kitchen"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "IMG_0412.HEIC",
+                      "IMG_0413.mov"
+                    ],
+                    "size": "50400000"
+                  },
+                  "timeMs": "1767258000000"
+                },
+                {
+                  "id": "CQI=",
+                  "origin": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "Tax 2026"
+                    ],
+                    "size": "311200"
+                  },
+                  "timeMs": "1767261600000"
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "3",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "clipMedia": {
+                "parts": [
+                  {
+                    "file": "/opened/a/files/IMG_0412.HEIC",
+                    "path": "IMG_0412.HEIC",
+                    "size": "2400000"
+                  },
+                  {
+                    "file": "/opened/a/files/IMG_0413.mov",
+                    "path": "IMG_0413.mov",
+                    "size": "48000000"
+                  }
+                ]
+              },
+              "id": "2"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL2"
+              },
+              {
+                "can": true,
+                "name": "FL3"
+              },
+              {
+                "can": true,
+                "name": "FL4"
+              },
+              {
+                "can": true,
+                "name": "FL5"
+              },
+              {
+                "can": true,
+                "name": "FL6"
+              },
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "came": [
+                {
+                  "id": "CQE=",
+                  "origin": {
+                    "id": "AwMDAw==",
+                    "name": "iPad in the kitchen"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "IMG_0412.HEIC",
+                      "IMG_0413.mov"
+                    ],
+                    "size": "50400000"
+                  },
+                  "timeMs": "1767258000000"
+                },
+                {
+                  "id": "CQI=",
+                  "origin": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "Tax 2026"
+                    ],
+                    "size": "311200"
+                  },
+                  "timeMs": "1767261600000"
+                }
+              ],
+              "opened": {
+                "id": "CQE=",
+                "parts": [
+                  {
+                    "file": "/opened/a/files/IMG_0412.HEIC",
+                    "path": "IMG_0412.HEIC",
+                    "size": "2400000"
+                  },
+                  {
+                    "file": "/opened/a/files/IMG_0413.mov",
+                    "path": "IMG_0413.mov",
+                    "size": "48000000"
+                  }
+                ]
+              }
+            },
+            "name": "FL",
+            "version": "4"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "FL3",
+              "screen": "FL",
+              "version": "4"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "clipFilesTook": {
+                "id": "CQE="
+              },
+              "id": "3"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "FL2"
+              },
+              {
+                "name": "FL3"
+              },
+              {
+                "name": "FL4"
+              },
+              {
+                "name": "FL5"
+              },
+              {
+                "name": "FL6"
+              },
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "came": [
+                {
+                  "id": "CQE=",
+                  "origin": {
+                    "id": "AwMDAw==",
+                    "name": "iPad in the kitchen"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "IMG_0412.HEIC",
+                      "IMG_0413.mov"
+                    ],
+                    "size": "50400000"
+                  },
+                  "timeMs": "1767258000000"
+                },
+                {
+                  "id": "CQI=",
+                  "origin": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "Tax 2026"
+                    ],
+                    "size": "311200"
+                  },
+                  "timeMs": "1767261600000"
+                }
+              ],
+              "opened": {
+                "id": "CQE=",
+                "parts": [
+                  {
+                    "file": "/opened/a/files/IMG_0412.HEIC",
+                    "path": "IMG_0412.HEIC",
+                    "size": "2400000"
+                  },
+                  {
+                    "file": "/opened/a/files/IMG_0413.mov",
+                    "path": "IMG_0413.mov",
+                    "size": "48000000"
+                  }
+                ]
+              }
+            },
+            "name": "FL",
+            "version": "5",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "done": {},
+              "id": "3"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL1"
+              },
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "came": [
+                {
+                  "id": "CQI=",
+                  "origin": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "Tax 2026"
+                    ],
+                    "size": "311200"
+                  },
+                  "timeMs": "1767261600000"
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "6"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a folder to Files",
+      "rows": [
+        "FL1",
+        "FL2"
+      ],
+      "begin": "two lots",
+      "steps": [
+        {
+          "in": {
+            "press": {
+              "button": "FL1",
+              "media": {
+                "copy": "CQI=",
+                "into": "/opened/b/files"
+              },
+              "screen": "FL",
+              "version": "2"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "clipMedia": {
+                "copy": "CQI=",
+                "into": "/opened/b/files"
+              },
+              "id": "2"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "FL6"
+              },
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "came": [
+                {
+                  "id": "CQE=",
+                  "origin": {
+                    "id": "AwMDAw==",
+                    "name": "iPad in the kitchen"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "IMG_0412.HEIC",
+                      "IMG_0413.mov"
+                    ],
+                    "size": "50400000"
+                  },
+                  "timeMs": "1767258000000"
+                },
+                {
+                  "id": "CQI=",
+                  "origin": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "Tax 2026"
+                    ],
+                    "size": "311200"
+                  },
+                  "timeMs": "1767261600000"
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "3",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "clipMedia": {
+                "parts": [
+                  {
+                    "dir": true,
+                    "file": "/opened/b/files/Tax 2026",
+                    "path": "Tax 2026"
+                  },
+                  {
+                    "file": "/opened/b/files/Tax 2026/form.pdf",
+                    "path": "Tax 2026/form.pdf",
+                    "size": "310000"
+                  },
+                  {
+                    "file": "/opened/b/files/Tax 2026/notes.txt",
+                    "path": "Tax 2026/notes.txt",
+                    "size": "1200"
+                  }
+                ]
+              },
+              "id": "2"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL2"
+              },
+              {
+                "can": true,
+                "name": "FL4"
+              },
+              {
+                "can": true,
+                "name": "FL5"
+              },
+              {
+                "can": true,
+                "name": "FL6"
+              },
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "came": [
+                {
+                  "id": "CQE=",
+                  "origin": {
+                    "id": "AwMDAw==",
+                    "name": "iPad in the kitchen"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "IMG_0412.HEIC",
+                      "IMG_0413.mov"
+                    ],
+                    "size": "50400000"
+                  },
+                  "timeMs": "1767258000000"
+                },
+                {
+                  "id": "CQI=",
+                  "origin": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "Tax 2026"
+                    ],
+                    "size": "311200"
+                  },
+                  "timeMs": "1767261600000"
+                }
+              ],
+              "opened": {
+                "id": "CQI=",
+                "parts": [
+                  {
+                    "dir": true,
+                    "file": "/opened/b/files/Tax 2026",
+                    "path": "Tax 2026"
+                  },
+                  {
+                    "file": "/opened/b/files/Tax 2026/form.pdf",
+                    "path": "Tax 2026/form.pdf",
+                    "size": "310000"
+                  },
+                  {
+                    "file": "/opened/b/files/Tax 2026/notes.txt",
+                    "path": "Tax 2026/notes.txt",
+                    "size": "1200"
+                  }
+                ]
+              }
+            },
+            "name": "FL",
+            "version": "4"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "FL3",
+              "screen": "FL",
+              "version": "4"
+            }
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "FL2",
+              "screen": "FL",
+              "version": "4"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "clipFilesTook": {
+                "id": "CQI="
+              },
+              "id": "3"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "FL2"
+              },
+              {
+                "name": "FL4"
+              },
+              {
+                "name": "FL5"
+              },
+              {
+                "name": "FL6"
+              },
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "came": [
+                {
+                  "id": "CQE=",
+                  "origin": {
+                    "id": "AwMDAw==",
+                    "name": "iPad in the kitchen"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "IMG_0412.HEIC",
+                      "IMG_0413.mov"
+                    ],
+                    "size": "50400000"
+                  },
+                  "timeMs": "1767258000000"
+                },
+                {
+                  "id": "CQI=",
+                  "origin": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "Tax 2026"
+                    ],
+                    "size": "311200"
+                  },
+                  "timeMs": "1767261600000"
+                }
+              ],
+              "opened": {
+                "id": "CQI=",
+                "parts": [
+                  {
+                    "dir": true,
+                    "file": "/opened/b/files/Tax 2026",
+                    "path": "Tax 2026"
+                  },
+                  {
+                    "file": "/opened/b/files/Tax 2026/form.pdf",
+                    "path": "Tax 2026/form.pdf",
+                    "size": "310000"
+                  },
+                  {
+                    "file": "/opened/b/files/Tax 2026/notes.txt",
+                    "path": "Tax 2026/notes.txt",
+                    "size": "1200"
+                  }
+                ]
+              }
+            },
+            "name": "FL",
+            "version": "5",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "done": {},
+              "id": "3"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL1"
+              },
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "came": [
+                {
+                  "id": "CQE=",
+                  "origin": {
+                    "id": "AwMDAw==",
+                    "name": "iPad in the kitchen"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "IMG_0412.HEIC",
+                      "IMG_0413.mov"
+                    ],
+                    "size": "50400000"
+                  },
+                  "timeMs": "1767258000000"
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "6"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the files are deleted",
+      "rows": [
+        "FL5"
+      ],
+      "begin": "photos open",
+      "steps": [
+        {
+          "in": {
+            "press": {
+              "button": "FL5",
+              "screen": "FL",
+              "version": "4"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "clipFilesTook": {
+                "id": "CQE="
+              },
+              "id": "3"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "FL2"
+              },
+              {
+                "name": "FL3"
+              },
+              {
+                "name": "FL4"
+              },
+              {
+                "name": "FL5"
+              },
+              {
+                "name": "FL6"
+              },
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "came": [
+                {
+                  "id": "CQE=",
+                  "origin": {
+                    "id": "AwMDAw==",
+                    "name": "iPad in the kitchen"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "IMG_0412.HEIC",
+                      "IMG_0413.mov"
+                    ],
+                    "size": "50400000"
+                  },
+                  "timeMs": "1767258000000"
+                },
+                {
+                  "id": "CQI=",
+                  "origin": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "Tax 2026"
+                    ],
+                    "size": "311200"
+                  },
+                  "timeMs": "1767261600000"
+                }
+              ],
+              "opened": {
+                "id": "CQE=",
+                "parts": [
+                  {
+                    "file": "/opened/a/files/IMG_0412.HEIC",
+                    "path": "IMG_0412.HEIC",
+                    "size": "2400000"
+                  },
+                  {
+                    "file": "/opened/a/files/IMG_0413.mov",
+                    "path": "IMG_0413.mov",
+                    "size": "48000000"
+                  }
+                ]
+              }
+            },
+            "name": "FL",
+            "version": "5",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "done": {},
+              "id": "3"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL1"
+              },
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "came": [
+                {
+                  "id": "CQI=",
+                  "origin": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "Tax 2026"
+                    ],
+                    "size": "311200"
+                  },
+                  "timeMs": "1767261600000"
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "6"
+          }
+        }
+      ]
+    },
+    {
+      "name": "shared, then closed: they go on waiting",
+      "rows": [
+        "FL4",
+        "FL6"
+      ],
+      "begin": "photos open",
+      "steps": [
+        {
+          "in": {
+            "press": {
+              "button": "FL4",
+              "screen": "FL",
+              "version": "4"
+            }
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "FL6",
+              "screen": "FL",
+              "version": "4"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL1"
+              },
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "came": [
+                {
+                  "id": "CQE=",
+                  "origin": {
+                    "id": "AwMDAw==",
+                    "name": "iPad in the kitchen"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "IMG_0412.HEIC",
+                      "IMG_0413.mov"
+                    ],
+                    "size": "50400000"
+                  },
+                  "timeMs": "1767258000000"
+                },
+                {
+                  "id": "CQI=",
+                  "origin": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "Tax 2026"
+                    ],
+                    "size": "311200"
+                  },
+                  "timeMs": "1767261600000"
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "5"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "FL2",
+              "screen": "FL",
+              "version": "5"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "they are gone already",
+      "rows": [
+        "FL1"
+      ],
+      "begin": "two lots",
+      "steps": [
+        {
+          "in": {
+            "press": {
+              "button": "FL1",
+              "media": {
+                "copy": "CQE=",
+                "into": "/opened/a/files"
+              },
+              "screen": "FL",
+              "version": "2"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "clipMedia": {
+                "copy": "CQE=",
+                "into": "/opened/a/files"
+              },
+              "id": "2"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "FL6"
+              },
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "came": [
+                {
+                  "id": "CQE=",
+                  "origin": {
+                    "id": "AwMDAw==",
+                    "name": "iPad in the kitchen"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "IMG_0412.HEIC",
+                      "IMG_0413.mov"
+                    ],
+                    "size": "50400000"
+                  },
+                  "timeMs": "1767258000000"
+                },
+                {
+                  "id": "CQI=",
+                  "origin": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "Tax 2026"
+                    ],
+                    "size": "311200"
+                  },
+                  "timeMs": "1767261600000"
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "3",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "clip/gone",
+                "kind": "REFUSED",
+                "message": "No files wait under this ID."
+              },
+              "id": "2"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL1"
+              },
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "came": [
+                {
+                  "id": "CQI=",
+                  "origin": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "Tax 2026"
+                    ],
+                    "size": "311200"
+                  },
+                  "timeMs": "1767261600000"
+                }
+              ]
+            },
+            "name": "FL",
+            "problem": {
+              "code": "clip/gone",
+              "kind": "REFUSED",
+              "message": "No files wait under this ID."
+            },
+            "version": "4"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "FL1",
+              "media": {
+                "copy": "CQI=",
+                "into": "/opened/b/files"
+              },
+              "screen": "FL",
+              "version": "4"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "clipMedia": {
+                "copy": "CQI=",
+                "into": "/opened/b/files"
+              },
+              "id": "3"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "FL6"
+              },
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "came": [
+                {
+                  "id": "CQI=",
+                  "origin": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "Tax 2026"
+                    ],
+                    "size": "311200"
+                  },
+                  "timeMs": "1767261600000"
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "5",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "the disk is full",
+      "rows": [
+        "FL1"
+      ],
+      "begin": "two lots",
+      "steps": [
+        {
+          "in": {
+            "press": {
+              "button": "FL1",
+              "media": {
+                "copy": "CQE=",
+                "into": "/opened/a/files"
+              },
+              "screen": "FL",
+              "version": "2"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "clipMedia": {
+                "copy": "CQE=",
+                "into": "/opened/a/files"
+              },
+              "id": "2"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "FL6"
+              },
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "came": [
+                {
+                  "id": "CQE=",
+                  "origin": {
+                    "id": "AwMDAw==",
+                    "name": "iPad in the kitchen"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "IMG_0412.HEIC",
+                      "IMG_0413.mov"
+                    ],
+                    "size": "50400000"
+                  },
+                  "timeMs": "1767258000000"
+                },
+                {
+                  "id": "CQI=",
+                  "origin": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "Tax 2026"
+                    ],
+                    "size": "311200"
+                  },
+                  "timeMs": "1767261600000"
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "3",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "clip/files",
+                "details": "/opened/a/files/IMG_0413.mov: No space left on device (os error 28)",
+                "kind": "REFUSED",
+                "message": "The files could not be saved."
+              },
+              "id": "2"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL1"
+              },
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "came": [
+                {
+                  "id": "CQE=",
+                  "origin": {
+                    "id": "AwMDAw==",
+                    "name": "iPad in the kitchen"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "IMG_0412.HEIC",
+                      "IMG_0413.mov"
+                    ],
+                    "size": "50400000"
+                  },
+                  "timeMs": "1767258000000"
+                },
+                {
+                  "id": "CQI=",
+                  "origin": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "Tax 2026"
+                    ],
+                    "size": "311200"
+                  },
+                  "timeMs": "1767261600000"
+                }
+              ]
+            },
+            "name": "FL",
+            "problem": {
+              "code": "clip/files",
+              "details": "/opened/a/files/IMG_0413.mov: No space left on device (os error 28)",
+              "kind": "REFUSED",
+              "message": "The files could not be saved."
+            },
+            "version": "4"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "FL1",
+              "media": {
+                "copy": "CQE=",
+                "into": "/opened/c/files"
+              },
+              "screen": "FL",
+              "version": "4"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "clipMedia": {
+                "copy": "CQE=",
+                "into": "/opened/c/files"
+              },
+              "id": "3"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "FL6"
+              },
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "came": [
+                {
+                  "id": "CQE=",
+                  "origin": {
+                    "id": "AwMDAw==",
+                    "name": "iPad in the kitchen"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "IMG_0412.HEIC",
+                      "IMG_0413.mov"
+                    ],
+                    "size": "50400000"
+                  },
+                  "timeMs": "1767258000000"
+                },
+                {
+                  "id": "CQI=",
+                  "origin": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "Tax 2026"
+                    ],
+                    "size": "311200"
+                  },
+                  "timeMs": "1767261600000"
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "5",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "closed while they open",
+      "rows": [
+        "FL6"
+      ],
+      "begin": "two lots",
+      "steps": [
+        {
+          "in": {
+            "press": {
+              "button": "FL1",
+              "media": {
+                "copy": "CQE=",
+                "into": "/opened/a/files"
+              },
+              "screen": "FL",
+              "version": "2"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "clipMedia": {
+                "copy": "CQE=",
+                "into": "/opened/a/files"
+              },
+              "id": "2"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "FL6"
+              },
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "came": [
+                {
+                  "id": "CQE=",
+                  "origin": {
+                    "id": "AwMDAw==",
+                    "name": "iPad in the kitchen"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "IMG_0412.HEIC",
+                      "IMG_0413.mov"
+                    ],
+                    "size": "50400000"
+                  },
+                  "timeMs": "1767258000000"
+                },
+                {
+                  "id": "CQI=",
+                  "origin": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "Tax 2026"
+                    ],
+                    "size": "311200"
+                  },
+                  "timeMs": "1767261600000"
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "3",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "FL6",
+              "screen": "FL",
+              "version": "3"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "clipMedia": {
+                "parts": [
+                  {
+                    "file": "/opened/a/files/IMG_0412.HEIC",
+                    "path": "IMG_0412.HEIC",
+                    "size": "2400000"
+                  },
+                  {
+                    "file": "/opened/a/files/IMG_0413.mov",
+                    "path": "IMG_0413.mov",
+                    "size": "48000000"
+                  }
+                ]
+              },
+              "id": "2"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL2"
+              },
+              {
+                "can": true,
+                "name": "FL3"
+              },
+              {
+                "can": true,
+                "name": "FL4"
+              },
+              {
+                "can": true,
+                "name": "FL5"
+              },
+              {
+                "can": true,
+                "name": "FL6"
+              },
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "came": [
+                {
+                  "id": "CQE=",
+                  "origin": {
+                    "id": "AwMDAw==",
+                    "name": "iPad in the kitchen"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "IMG_0412.HEIC",
+                      "IMG_0413.mov"
+                    ],
+                    "size": "50400000"
+                  },
+                  "timeMs": "1767258000000"
+                },
+                {
+                  "id": "CQI=",
+                  "origin": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "Tax 2026"
+                    ],
+                    "size": "311200"
+                  },
+                  "timeMs": "1767261600000"
+                }
+              ],
+              "opened": {
+                "id": "CQE=",
+                "parts": [
+                  {
+                    "file": "/opened/a/files/IMG_0412.HEIC",
+                    "path": "IMG_0412.HEIC",
+                    "size": "2400000"
+                  },
+                  {
+                    "file": "/opened/a/files/IMG_0413.mov",
+                    "path": "IMG_0413.mov",
+                    "size": "48000000"
+                  }
+                ]
+              }
+            },
+            "name": "FL",
+            "version": "4"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "FL6",
+              "screen": "FL",
+              "version": "4"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL1"
+              },
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "came": [
+                {
+                  "id": "CQE=",
+                  "origin": {
+                    "id": "AwMDAw==",
+                    "name": "iPad in the kitchen"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "IMG_0412.HEIC",
+                      "IMG_0413.mov"
+                    ],
+                    "size": "50400000"
+                  },
+                  "timeMs": "1767258000000"
+                },
+                {
+                  "id": "CQI=",
+                  "origin": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "Tax 2026"
+                    ],
+                    "size": "311200"
+                  },
+                  "timeMs": "1767261600000"
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "5"
+          }
+        }
+      ]
+    },
+    {
+      "name": "CBB could not let go of them",
+      "rows": [
+        "FL2"
+      ],
+      "begin": "photos open",
+      "steps": [
+        {
+          "in": {
+            "press": {
+              "button": "FL2",
+              "screen": "FL",
+              "version": "4"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "clipFilesTook": {
+                "id": "CQE="
+              },
+              "id": "3"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "FL2"
+              },
+              {
+                "name": "FL3"
+              },
+              {
+                "name": "FL4"
+              },
+              {
+                "name": "FL5"
+              },
+              {
+                "name": "FL6"
+              },
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "came": [
+                {
+                  "id": "CQE=",
+                  "origin": {
+                    "id": "AwMDAw==",
+                    "name": "iPad in the kitchen"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "IMG_0412.HEIC",
+                      "IMG_0413.mov"
+                    ],
+                    "size": "50400000"
+                  },
+                  "timeMs": "1767258000000"
+                },
+                {
+                  "id": "CQI=",
+                  "origin": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "Tax 2026"
+                    ],
+                    "size": "311200"
+                  },
+                  "timeMs": "1767261600000"
+                }
+              ],
+              "opened": {
+                "id": "CQE=",
+                "parts": [
+                  {
+                    "file": "/opened/a/files/IMG_0412.HEIC",
+                    "path": "IMG_0412.HEIC",
+                    "size": "2400000"
+                  },
+                  {
+                    "file": "/opened/a/files/IMG_0413.mov",
+                    "path": "IMG_0413.mov",
+                    "size": "48000000"
+                  }
+                ]
+              }
+            },
+            "name": "FL",
+            "version": "5",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "engine/bug",
+                "details": "records: poisoned",
+                "kind": "BUG",
+                "message": "The engine broke."
+              },
+              "id": "3"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL2"
+              },
+              {
+                "can": true,
+                "name": "FL3"
+              },
+              {
+                "can": true,
+                "name": "FL4"
+              },
+              {
+                "can": true,
+                "name": "FL5"
+              },
+              {
+                "can": true,
+                "name": "FL6"
+              },
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "came": [
+                {
+                  "id": "CQE=",
+                  "origin": {
+                    "id": "AwMDAw==",
+                    "name": "iPad in the kitchen"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "IMG_0412.HEIC",
+                      "IMG_0413.mov"
+                    ],
+                    "size": "50400000"
+                  },
+                  "timeMs": "1767258000000"
+                },
+                {
+                  "id": "CQI=",
+                  "origin": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "Tax 2026"
+                    ],
+                    "size": "311200"
+                  },
+                  "timeMs": "1767261600000"
+                }
+              ],
+              "opened": {
+                "id": "CQE=",
+                "parts": [
+                  {
+                    "file": "/opened/a/files/IMG_0412.HEIC",
+                    "path": "IMG_0412.HEIC",
+                    "size": "2400000"
+                  },
+                  {
+                    "file": "/opened/a/files/IMG_0413.mov",
+                    "path": "IMG_0413.mov",
+                    "size": "48000000"
+                  }
+                ]
+              }
+            },
+            "name": "FL",
+            "problem": {
+              "code": "engine/bug",
+              "details": "records: poisoned",
+              "kind": "BUG",
+              "message": "The engine broke."
+            },
+            "version": "6"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "FL2",
+              "screen": "FL",
+              "version": "6"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "clipFilesTook": {
+                "id": "CQE="
+              },
+              "id": "4"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "FL2"
+              },
+              {
+                "name": "FL3"
+              },
+              {
+                "name": "FL4"
+              },
+              {
+                "name": "FL5"
+              },
+              {
+                "name": "FL6"
+              },
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "came": [
+                {
+                  "id": "CQE=",
+                  "origin": {
+                    "id": "AwMDAw==",
+                    "name": "iPad in the kitchen"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "IMG_0412.HEIC",
+                      "IMG_0413.mov"
+                    ],
+                    "size": "50400000"
+                  },
+                  "timeMs": "1767258000000"
+                },
+                {
+                  "id": "CQI=",
+                  "origin": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "Tax 2026"
+                    ],
+                    "size": "311200"
+                  },
+                  "timeMs": "1767261600000"
+                }
+              ],
+              "opened": {
+                "id": "CQE=",
+                "parts": [
+                  {
+                    "file": "/opened/a/files/IMG_0412.HEIC",
+                    "path": "IMG_0412.HEIC",
+                    "size": "2400000"
+                  },
+                  {
+                    "file": "/opened/a/files/IMG_0413.mov",
+                    "path": "IMG_0413.mov",
+                    "size": "48000000"
+                  }
+                ]
+              }
+            },
+            "name": "FL",
+            "version": "7",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "clip/gone",
+                "kind": "REFUSED",
+                "message": "No files wait under this ID."
+              },
+              "id": "4"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL1"
+              },
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "came": [
+                {
+                  "id": "CQI=",
+                  "origin": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "Tax 2026"
+                    ],
+                    "size": "311200"
+                  },
+                  "timeMs": "1767261600000"
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "8"
+          }
+        }
+      ]
+    },
+    {
+      "name": "others come while some are open",
+      "rows": [
+        "FL7"
+      ],
+      "begin": "photos open",
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "clipFilesArrived": {
+                "id": "CQM=",
+                "origin": {
+                  "id": "AgICAg==",
+                  "name": "Mac"
+                },
+                "parts": [
+                  {
+                    "dir": true,
+                    "path": "Tax 2026"
+                  },
+                  {
+                    "path": "Tax 2026/form.pdf",
+                    "size": "310000"
+                  },
+                  {
+                    "path": "Tax 2026/notes.txt",
+                    "size": "1200"
+                  }
+                ],
+                "timeMs": "1767261600000"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL2"
+              },
+              {
+                "can": true,
+                "name": "FL3"
+              },
+              {
+                "can": true,
+                "name": "FL4"
+              },
+              {
+                "can": true,
+                "name": "FL5"
+              },
+              {
+                "can": true,
+                "name": "FL6"
+              },
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "came": [
+                {
+                  "id": "CQE=",
+                  "origin": {
+                    "id": "AwMDAw==",
+                    "name": "iPad in the kitchen"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "IMG_0412.HEIC",
+                      "IMG_0413.mov"
+                    ],
+                    "size": "50400000"
+                  },
+                  "timeMs": "1767258000000"
+                },
+                {
+                  "id": "CQI=",
+                  "origin": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "Tax 2026"
+                    ],
+                    "size": "311200"
+                  },
+                  "timeMs": "1767261600000"
+                },
+                {
+                  "id": "CQM=",
+                  "origin": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "Tax 2026"
+                    ],
+                    "size": "311200"
+                  },
+                  "timeMs": "1767261600000"
+                }
+              ],
+              "opened": {
+                "id": "CQE=",
+                "parts": [
+                  {
+                    "file": "/opened/a/files/IMG_0412.HEIC",
+                    "path": "IMG_0412.HEIC",
+                    "size": "2400000"
+                  },
+                  {
+                    "file": "/opened/a/files/IMG_0413.mov",
+                    "path": "IMG_0413.mov",
+                    "size": "48000000"
+                  }
+                ]
+              }
+            },
+            "name": "FL",
+            "version": "5"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "FL6",
+              "screen": "FL",
+              "version": "5"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL1"
+              },
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "came": [
+                {
+                  "id": "CQE=",
+                  "origin": {
+                    "id": "AwMDAw==",
+                    "name": "iPad in the kitchen"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "IMG_0412.HEIC",
+                      "IMG_0413.mov"
+                    ],
+                    "size": "50400000"
+                  },
+                  "timeMs": "1767258000000"
+                },
+                {
+                  "id": "CQI=",
+                  "origin": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "Tax 2026"
+                    ],
+                    "size": "311200"
+                  },
+                  "timeMs": "1767261600000"
+                },
+                {
+                  "id": "CQM=",
+                  "origin": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "Tax 2026"
+                    ],
+                    "size": "311200"
+                  },
+                  "timeMs": "1767261600000"
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "6"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a file goes to a device",
+      "rows": [
+        "FL10",
+        "FL8"
+      ],
+      "begin": "nothing",
+      "steps": [
+        {
+          "in": {
+            "press": {
+              "button": "FL10",
+              "files": {
+                "device": "AgICAg==",
+                "lot": "lot-1",
+                "parts": [
+                  {
+                    "file": "/outbox/lot-1/book.pdf",
+                    "path": "book.pdf",
+                    "size": "5200000"
+                  }
+                ]
+              },
+              "screen": "FL",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "clipSendMedia": {
+                "device": "AgICAg==",
+                "parts": [
+                  {
+                    "file": "/outbox/lot-1/book.pdf",
+                    "path": "book.pdf",
+                    "size": "5200000"
+                  }
+                ]
+              },
+              "id": "2"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "going": [
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "lot": "lot-1",
+                  "number": "1",
+                  "sum": {
+                    "files": 1,
+                    "names": [
+                      "book.pdf"
+                    ],
+                    "size": "5200000"
+                  }
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "2"
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "clipFilesMoving": {
+                "moving": [
+                  {
+                    "device": {
+                      "id": "AgICAg==",
+                      "name": "Mac"
+                    },
+                    "id": "CQM=",
+                    "total": "5200000"
+                  }
+                ]
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "going": [
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "lot": "lot-1",
+                  "number": "1",
+                  "sum": {
+                    "files": 1,
+                    "names": [
+                      "book.pdf"
+                    ],
+                    "size": "5200000"
+                  },
+                  "total": "5200000"
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "3"
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "clipFilesMoving": {
+                "moving": [
+                  {
+                    "device": {
+                      "id": "AgICAg==",
+                      "name": "Mac"
+                    },
+                    "done": "2600000",
+                    "id": "CQM=",
+                    "total": "5200000"
+                  }
+                ]
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "going": [
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "done": "2600000",
+                  "lot": "lot-1",
+                  "number": "1",
+                  "sum": {
+                    "files": 1,
+                    "names": [
+                      "book.pdf"
+                    ],
+                    "size": "5200000"
+                  },
+                  "total": "5200000"
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "4"
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "clipFilesMoving": {
+                "moving": []
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "going": [
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "lot": "lot-1",
+                  "number": "1",
+                  "sum": {
+                    "files": 1,
+                    "names": [
+                      "book.pdf"
+                    ],
+                    "size": "5200000"
+                  }
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "5"
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "clipSendMedia": {},
+              "id": "2"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {},
+            "name": "FL",
+            "version": "6"
+          }
+        }
+      ]
+    },
+    {
+      "name": "two lots to one device",
+      "rows": [
+        "FL10",
+        "FL8"
+      ],
+      "begin": "nothing",
+      "steps": [
+        {
+          "in": {
+            "press": {
+              "button": "FL10",
+              "files": {
+                "device": "AgICAg==",
+                "lot": "lot-1",
+                "parts": [
+                  {
+                    "file": "/outbox/lot-1/book.pdf",
+                    "path": "book.pdf",
+                    "size": "5200000"
+                  }
+                ]
+              },
+              "screen": "FL",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "clipSendMedia": {
+                "device": "AgICAg==",
+                "parts": [
+                  {
+                    "file": "/outbox/lot-1/book.pdf",
+                    "path": "book.pdf",
+                    "size": "5200000"
+                  }
+                ]
+              },
+              "id": "2"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "going": [
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "lot": "lot-1",
+                  "number": "1",
+                  "sum": {
+                    "files": 1,
+                    "names": [
+                      "book.pdf"
+                    ],
+                    "size": "5200000"
+                  }
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "2"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "FL10",
+              "files": {
+                "device": "AgICAg==",
+                "lot": "lot-2",
+                "parts": [
+                  {
+                    "dir": true,
+                    "path": "trip"
+                  },
+                  {
+                    "file": "/outbox/lot-2/trip/a.jpg",
+                    "path": "trip/a.jpg",
+                    "size": "900000"
+                  },
+                  {
+                    "file": "/outbox/lot-2/trip/b.jpg",
+                    "path": "trip/b.jpg",
+                    "size": "1100000"
+                  }
+                ]
+              },
+              "screen": "FL",
+              "version": "2"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "clipSendMedia": {
+                "device": "AgICAg==",
+                "parts": [
+                  {
+                    "dir": true,
+                    "path": "trip"
+                  },
+                  {
+                    "file": "/outbox/lot-2/trip/a.jpg",
+                    "path": "trip/a.jpg",
+                    "size": "900000"
+                  },
+                  {
+                    "file": "/outbox/lot-2/trip/b.jpg",
+                    "path": "trip/b.jpg",
+                    "size": "1100000"
+                  }
+                ]
+              },
+              "id": "3"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "going": [
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "lot": "lot-1",
+                  "number": "1",
+                  "sum": {
+                    "files": 1,
+                    "names": [
+                      "book.pdf"
+                    ],
+                    "size": "5200000"
+                  }
+                },
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "lot": "lot-2",
+                  "number": "2",
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "trip"
+                    ],
+                    "size": "2000000"
+                  }
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "3"
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "clipFilesMoving": {
+                "moving": [
+                  {
+                    "device": {
+                      "id": "AgICAg==",
+                      "name": "Mac"
+                    },
+                    "done": "500000",
+                    "id": "CQM=",
+                    "total": "2000000"
+                  },
+                  {
+                    "device": {
+                      "id": "AgICAg==",
+                      "name": "Mac"
+                    },
+                    "id": "CQI=",
+                    "total": "5200000"
+                  }
+                ]
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "going": [
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "lot": "lot-1",
+                  "number": "1",
+                  "sum": {
+                    "files": 1,
+                    "names": [
+                      "book.pdf"
+                    ],
+                    "size": "5200000"
+                  },
+                  "total": "5200000"
+                },
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "done": "500000",
+                  "lot": "lot-2",
+                  "number": "2",
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "trip"
+                    ],
+                    "size": "2000000"
+                  },
+                  "total": "2000000"
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "4"
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "clipSendMedia": {},
+              "id": "3"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "going": [
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "lot": "lot-1",
+                  "number": "1",
+                  "sum": {
+                    "files": 1,
+                    "names": [
+                      "book.pdf"
+                    ],
+                    "size": "5200000"
+                  },
+                  "total": "5200000"
+                },
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "done": "500000",
+                  "total": "2000000"
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "5"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a paste of another program is on its way",
+      "rows": [
+        "FL8"
+      ],
+      "begin": "nothing",
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "clipFilesMoving": {
+                "moving": [
+                  {
+                    "device": {
+                      "id": "AgICAg==",
+                      "name": "Mac"
+                    },
+                    "done": "700000",
+                    "id": "CQM=",
+                    "total": "1000000"
+                  }
+                ]
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "going": [
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "done": "700000",
+                  "total": "1000000"
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "2"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the device takes no files, and then it does",
+      "rows": [
+        "FL9",
+        "FL10"
+      ],
+      "begin": "nothing",
+      "steps": [
+        {
+          "in": {
+            "press": {
+              "button": "FL10",
+              "files": {
+                "device": "AgICAg==",
+                "lot": "lot-1",
+                "parts": [
+                  {
+                    "file": "/outbox/lot-1/book.pdf",
+                    "path": "book.pdf",
+                    "size": "5200000"
+                  }
+                ]
+              },
+              "screen": "FL",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "clipSendMedia": {
+                "device": "AgICAg==",
+                "parts": [
+                  {
+                    "file": "/outbox/lot-1/book.pdf",
+                    "path": "book.pdf",
+                    "size": "5200000"
+                  }
+                ]
+              },
+              "id": "2"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "going": [
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "lot": "lot-1",
+                  "number": "1",
+                  "sum": {
+                    "files": 1,
+                    "names": [
+                      "book.pdf"
+                    ],
+                    "size": "5200000"
+                  }
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "2"
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "command/no_files",
+                "details": "no folder for files",
+                "kind": "REFUSED",
+                "message": "The device takes no files."
+              },
+              "id": "2"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL9.again"
+              },
+              {
+                "can": true,
+                "name": "FL9.drop"
+              },
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "going": [
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "lot": "lot-1",
+                  "number": "1",
+                  "problem": {
+                    "code": "command/no_files",
+                    "details": "no folder for files",
+                    "kind": "REFUSED",
+                    "message": "The device takes no files."
+                  },
+                  "sum": {
+                    "files": 1,
+                    "names": [
+                      "book.pdf"
+                    ],
+                    "size": "5200000"
+                  }
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "3"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "FL9.again",
+              "going": "1",
+              "screen": "FL",
+              "version": "3"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "clipSendMedia": {
+                "device": "AgICAg==",
+                "parts": [
+                  {
+                    "file": "/outbox/lot-1/book.pdf",
+                    "path": "book.pdf",
+                    "size": "5200000"
+                  }
+                ]
+              },
+              "id": "3"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "going": [
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "lot": "lot-1",
+                  "number": "1",
+                  "sum": {
+                    "files": 1,
+                    "names": [
+                      "book.pdf"
+                    ],
+                    "size": "5200000"
+                  }
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "4"
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "clipSendMedia": {},
+              "id": "3"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {},
+            "name": "FL",
+            "version": "5"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the device went away, and the files stay here",
+      "rows": [
+        "FL9"
+      ],
+      "begin": "nothing",
+      "steps": [
+        {
+          "in": {
+            "press": {
+              "button": "FL10",
+              "files": {
+                "device": "AgICAg==",
+                "lot": "lot-1",
+                "parts": [
+                  {
+                    "file": "/outbox/lot-1/book.pdf",
+                    "path": "book.pdf",
+                    "size": "5200000"
+                  }
+                ]
+              },
+              "screen": "FL",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "clipSendMedia": {
+                "device": "AgICAg==",
+                "parts": [
+                  {
+                    "file": "/outbox/lot-1/book.pdf",
+                    "path": "book.pdf",
+                    "size": "5200000"
+                  }
+                ]
+              },
+              "id": "2"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "going": [
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "lot": "lot-1",
+                  "number": "1",
+                  "sum": {
+                    "files": 1,
+                    "names": [
+                      "book.pdf"
+                    ],
+                    "size": "5200000"
+                  }
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "2"
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "error": {
+                "code": "clip/away",
+                "kind": "REFUSED",
+                "message": "The other device went away."
+              },
+              "id": "2"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL9.again"
+              },
+              {
+                "can": true,
+                "name": "FL9.drop"
+              },
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "going": [
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "lot": "lot-1",
+                  "number": "1",
+                  "problem": {
+                    "code": "clip/away",
+                    "kind": "REFUSED",
+                    "message": "The other device went away."
+                  },
+                  "sum": {
+                    "files": 1,
+                    "names": [
+                      "book.pdf"
+                    ],
+                    "size": "5200000"
+                  }
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "3"
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "FL9.drop",
+              "going": "7",
+              "screen": "FL",
+              "version": "3"
+            }
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "FL9.drop",
+              "going": "1",
+              "screen": "FL",
+              "version": "3"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {},
+            "name": "FL",
+            "version": "4"
+          }
+        }
+      ]
+    },
+    {
+      "name": "files without a device, and with nothing in them",
+      "rows": [
+        "FL10"
+      ],
+      "begin": "nothing",
+      "steps": [
+        {
+          "in": {
+            "press": {
+              "button": "FL10",
+              "files": {
+                "lot": "lot-3",
+                "parts": [
+                  {
+                    "file": "/outbox/lot-1/book.pdf",
+                    "path": "book.pdf",
+                    "size": "5200000"
+                  }
+                ]
+              },
+              "screen": "FL",
+              "version": "1"
+            }
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "FL10",
+              "files": {
+                "device": "AgICAg==",
+                "lot": "lot-3",
+                "parts": [
+                  {
+                    "path": "a.txt",
+                    "size": "3"
+                  }
+                ]
+              },
+              "screen": "FL",
+              "version": "1"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "the engine goes while files are on their way",
+      "rows": [
+        "FL8",
+        "FL9"
+      ],
+      "begin": "two lots",
+      "steps": [
+        {
+          "in": {
+            "press": {
+              "button": "FL10",
+              "files": {
+                "device": "AgICAg==",
+                "lot": "lot-1",
+                "parts": [
+                  {
+                    "file": "/outbox/lot-1/book.pdf",
+                    "path": "book.pdf",
+                    "size": "5200000"
+                  }
+                ]
+              },
+              "screen": "FL",
+              "version": "2"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "clipSendMedia": {
+                "device": "AgICAg==",
+                "parts": [
+                  {
+                    "file": "/outbox/lot-1/book.pdf",
+                    "path": "book.pdf",
+                    "size": "5200000"
+                  }
+                ]
+              },
+              "id": "2"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL1"
+              },
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "came": [
+                {
+                  "id": "CQE=",
+                  "origin": {
+                    "id": "AwMDAw==",
+                    "name": "iPad in the kitchen"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "IMG_0412.HEIC",
+                      "IMG_0413.mov"
+                    ],
+                    "size": "50400000"
+                  },
+                  "timeMs": "1767258000000"
+                },
+                {
+                  "id": "CQI=",
+                  "origin": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "Tax 2026"
+                    ],
+                    "size": "311200"
+                  },
+                  "timeMs": "1767261600000"
+                }
+              ],
+              "going": [
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "lot": "lot-1",
+                  "number": "1",
+                  "sum": {
+                    "files": 1,
+                    "names": [
+                      "book.pdf"
+                    ],
+                    "size": "5200000"
+                  }
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "3"
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "clipFilesMoving": {
+                "moving": [
+                  {
+                    "device": {
+                      "id": "AgICAg==",
+                      "name": "Mac"
+                    },
+                    "done": "2600000",
+                    "id": "CQM=",
+                    "total": "5200000"
+                  }
+                ]
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL1"
+              },
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "came": [
+                {
+                  "id": "CQE=",
+                  "origin": {
+                    "id": "AwMDAw==",
+                    "name": "iPad in the kitchen"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "IMG_0412.HEIC",
+                      "IMG_0413.mov"
+                    ],
+                    "size": "50400000"
+                  },
+                  "timeMs": "1767258000000"
+                },
+                {
+                  "id": "CQI=",
+                  "origin": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "Tax 2026"
+                    ],
+                    "size": "311200"
+                  },
+                  "timeMs": "1767261600000"
+                }
+              ],
+              "going": [
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "done": "2600000",
+                  "lot": "lot-1",
+                  "number": "1",
+                  "sum": {
+                    "files": 1,
+                    "names": [
+                      "book.pdf"
+                    ],
+                    "size": "5200000"
+                  },
+                  "total": "5200000"
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "4"
+          }
+        },
+        {
+          "in": {
+            "engineGone": {}
+          },
+          "screen": {
+            "buttons": [
+              {
+                "name": "FL1"
+              },
+              {
+                "name": "FL9.again"
+              },
+              {
+                "can": true,
+                "name": "FL9.drop"
+              },
+              {
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "came": [
+                {
+                  "id": "CQE=",
+                  "origin": {
+                    "id": "AwMDAw==",
+                    "name": "iPad in the kitchen"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "IMG_0412.HEIC",
+                      "IMG_0413.mov"
+                    ],
+                    "size": "50400000"
+                  },
+                  "timeMs": "1767258000000"
+                },
+                {
+                  "id": "CQI=",
+                  "origin": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "Tax 2026"
+                    ],
+                    "size": "311200"
+                  },
+                  "timeMs": "1767261600000"
+                }
+              ],
+              "going": [
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "lot": "lot-1",
+                  "number": "1",
+                  "problem": {
+                    "code": "host/unreachable",
+                    "kind": "REFUSED",
+                    "message": "The engine went away while the files were on their way."
+                  },
+                  "sum": {
+                    "files": 1,
+                    "names": [
+                      "book.pdf"
+                    ],
+                    "size": "5200000"
+                  }
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "5",
+            "wait": {
+              "what": "ENGINE"
+            }
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "FL1",
+              "media": {
+                "copy": "CQE=",
+                "into": "/opened/a/files"
+              },
+              "screen": "FL",
+              "version": "5"
+            }
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "FL9.again",
+              "going": "1",
+              "screen": "FL",
+              "version": "5"
+            }
+          }
+        },
+        {
+          "in": {
+            "engineBack": {}
+          },
+          "asks": [
+            {
+              "api": 1,
+              "clipFiles": {},
+              "id": "3"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL1"
+              },
+              {
+                "can": true,
+                "name": "FL9.again"
+              },
+              {
+                "can": true,
+                "name": "FL9.drop"
+              },
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "came": [
+                {
+                  "id": "CQE=",
+                  "origin": {
+                    "id": "AwMDAw==",
+                    "name": "iPad in the kitchen"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "IMG_0412.HEIC",
+                      "IMG_0413.mov"
+                    ],
+                    "size": "50400000"
+                  },
+                  "timeMs": "1767258000000"
+                },
+                {
+                  "id": "CQI=",
+                  "origin": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "Tax 2026"
+                    ],
+                    "size": "311200"
+                  },
+                  "timeMs": "1767261600000"
+                }
+              ],
+              "going": [
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "lot": "lot-1",
+                  "number": "1",
+                  "problem": {
+                    "code": "host/unreachable",
+                    "kind": "REFUSED",
+                    "message": "The engine went away while the files were on their way."
+                  },
+                  "sum": {
+                    "files": 1,
+                    "names": [
+                      "book.pdf"
+                    ],
+                    "size": "5200000"
+                  }
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "6"
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "clipFiles": {
+                "files": [
+                  {
+                    "id": "CQE=",
+                    "origin": {
+                      "id": "AwMDAw==",
+                      "name": "iPad in the kitchen"
+                    },
+                    "parts": [
+                      {
+                        "path": "IMG_0412.HEIC",
+                        "size": "2400000"
+                      },
+                      {
+                        "path": "IMG_0413.mov",
+                        "size": "48000000"
+                      }
+                    ],
+                    "timeMs": "1767258000000"
+                  },
+                  {
+                    "id": "CQI=",
+                    "origin": {
+                      "id": "AgICAg==",
+                      "name": "Mac"
+                    },
+                    "parts": [
+                      {
+                        "dir": true,
+                        "path": "Tax 2026"
+                      },
+                      {
+                        "path": "Tax 2026/form.pdf",
+                        "size": "310000"
+                      },
+                      {
+                        "path": "Tax 2026/notes.txt",
+                        "size": "1200"
+                      }
+                    ],
+                    "timeMs": "1767261600000"
+                  }
+                ]
+              },
+              "id": "3"
+            }
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "FL9.again",
+              "going": "1",
+              "screen": "FL",
+              "version": "6"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "clipSendMedia": {
+                "device": "AgICAg==",
+                "parts": [
+                  {
+                    "file": "/outbox/lot-1/book.pdf",
+                    "path": "book.pdf",
+                    "size": "5200000"
+                  }
+                ]
+              },
+              "id": "4"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL1"
+              },
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "came": [
+                {
+                  "id": "CQE=",
+                  "origin": {
+                    "id": "AwMDAw==",
+                    "name": "iPad in the kitchen"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "IMG_0412.HEIC",
+                      "IMG_0413.mov"
+                    ],
+                    "size": "50400000"
+                  },
+                  "timeMs": "1767258000000"
+                },
+                {
+                  "id": "CQI=",
+                  "origin": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "Tax 2026"
+                    ],
+                    "size": "311200"
+                  },
+                  "timeMs": "1767261600000"
+                }
+              ],
+              "going": [
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "lot": "lot-1",
+                  "number": "1",
+                  "sum": {
+                    "files": 1,
+                    "names": [
+                      "book.pdf"
+                    ],
+                    "size": "5200000"
+                  }
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "7"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the engine goes while some open",
+      "rows": [
+        "FL1"
+      ],
+      "begin": "two lots",
+      "steps": [
+        {
+          "in": {
+            "press": {
+              "button": "FL1",
+              "media": {
+                "copy": "CQE=",
+                "into": "/opened/a/files"
+              },
+              "screen": "FL",
+              "version": "2"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "clipMedia": {
+                "copy": "CQE=",
+                "into": "/opened/a/files"
+              },
+              "id": "2"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "name": "FL6"
+              },
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "came": [
+                {
+                  "id": "CQE=",
+                  "origin": {
+                    "id": "AwMDAw==",
+                    "name": "iPad in the kitchen"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "IMG_0412.HEIC",
+                      "IMG_0413.mov"
+                    ],
+                    "size": "50400000"
+                  },
+                  "timeMs": "1767258000000"
+                },
+                {
+                  "id": "CQI=",
+                  "origin": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "Tax 2026"
+                    ],
+                    "size": "311200"
+                  },
+                  "timeMs": "1767261600000"
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "3",
+            "wait": {
+              "what": "MOMENT"
+            }
+          }
+        },
+        {
+          "in": {
+            "engineGone": {}
+          },
+          "screen": {
+            "buttons": [
+              {
+                "name": "FL1"
+              },
+              {
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "came": [
+                {
+                  "id": "CQE=",
+                  "origin": {
+                    "id": "AwMDAw==",
+                    "name": "iPad in the kitchen"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "IMG_0412.HEIC",
+                      "IMG_0413.mov"
+                    ],
+                    "size": "50400000"
+                  },
+                  "timeMs": "1767258000000"
+                },
+                {
+                  "id": "CQI=",
+                  "origin": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "Tax 2026"
+                    ],
+                    "size": "311200"
+                  },
+                  "timeMs": "1767261600000"
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "4",
+            "wait": {
+              "what": "ENGINE"
+            }
+          }
+        },
+        {
+          "in": {
+            "engineBack": {}
+          },
+          "asks": [
+            {
+              "api": 1,
+              "clipFiles": {},
+              "id": "3"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL1"
+              },
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "came": [
+                {
+                  "id": "CQE=",
+                  "origin": {
+                    "id": "AwMDAw==",
+                    "name": "iPad in the kitchen"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "IMG_0412.HEIC",
+                      "IMG_0413.mov"
+                    ],
+                    "size": "50400000"
+                  },
+                  "timeMs": "1767258000000"
+                },
+                {
+                  "id": "CQI=",
+                  "origin": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "Tax 2026"
+                    ],
+                    "size": "311200"
+                  },
+                  "timeMs": "1767261600000"
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "5"
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "clipMedia": {},
+              "id": "2"
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "clipFiles": {
+                "files": [
+                  {
+                    "id": "CQE=",
+                    "origin": {
+                      "id": "AwMDAw==",
+                      "name": "iPad in the kitchen"
+                    },
+                    "parts": [
+                      {
+                        "path": "IMG_0412.HEIC",
+                        "size": "2400000"
+                      },
+                      {
+                        "path": "IMG_0413.mov",
+                        "size": "48000000"
+                      }
+                    ],
+                    "timeMs": "1767258000000"
+                  }
+                ]
+              },
+              "id": "3"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL1"
+              },
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "came": [
+                {
+                  "id": "CQE=",
+                  "origin": {
+                    "id": "AwMDAw==",
+                    "name": "iPad in the kitchen"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "IMG_0412.HEIC",
+                      "IMG_0413.mov"
+                    ],
+                    "size": "50400000"
+                  },
+                  "timeMs": "1767258000000"
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "6"
+          }
+        }
+      ]
+    },
+    {
+      "name": "an answer that is none",
+      "rows": [
+        "FL8"
+      ],
+      "begin": "nothing",
+      "steps": [
+        {
+          "in": {
+            "press": {
+              "button": "FL10",
+              "files": {
+                "device": "AgICAg==",
+                "lot": "lot-1",
+                "parts": [
+                  {
+                    "file": "/outbox/lot-1/book.pdf",
+                    "path": "book.pdf",
+                    "size": "5200000"
+                  }
+                ]
+              },
+              "screen": "FL",
+              "version": "1"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "clipSendMedia": {
+                "device": "AgICAg==",
+                "parts": [
+                  {
+                    "file": "/outbox/lot-1/book.pdf",
+                    "path": "book.pdf",
+                    "size": "5200000"
+                  }
+                ]
+              },
+              "id": "2"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "going": [
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "lot": "lot-1",
+                  "number": "1",
+                  "sum": {
+                    "files": 1,
+                    "names": [
+                      "book.pdf"
+                    ],
+                    "size": "5200000"
+                  }
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "2"
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "done": {},
+              "id": "2"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL9.again"
+              },
+              {
+                "can": true,
+                "name": "FL9.drop"
+              },
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "going": [
+                {
+                  "device": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "lot": "lot-1",
+                  "number": "1",
+                  "problem": {
+                    "code": "engine/bug",
+                    "kind": "BUG",
+                    "message": "The engine's answer is not the one asked for."
+                  },
+                  "sum": {
+                    "files": 1,
+                    "names": [
+                      "book.pdf"
+                    ],
+                    "size": "5200000"
+                  }
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "3"
+          }
+        }
+      ]
+    },
+    {
+      "name": "files that came before an older list",
+      "rows": [
+        "FL7"
+      ],
+      "steps": [
+        {
+          "in": {
+            "event": {
+              "stateChanged": {
+                "can": {
+                  "devices": [
+                    {
+                      "actions": [
+                        {
+                          "action": "send_files",
+                          "allowed": true
+                        }
+                      ],
+                      "device": "AgICAg=="
+                    },
+                    {
+                      "actions": [
+                        {
+                          "action": "send_files",
+                          "why": "offline"
+                        }
+                      ],
+                      "device": "AwMDAw=="
+                    },
+                    {
+                      "actions": [
+                        {
+                          "action": "send_files",
+                          "why": "off"
+                        }
+                      ],
+                      "device": "BAQEBA=="
+                    }
+                  ]
+                },
+                "devices": [
+                  {
+                    "id": "AQEBAQ==",
+                    "name": "iPhone",
+                    "self": true
+                  },
+                  {
+                    "id": "AgICAg==",
+                    "name": "Mac",
+                    "online": true
+                  },
+                  {
+                    "displayName": "iPad in the kitchen",
+                    "id": "AwMDAw==",
+                    "name": "ipad"
+                  },
+                  {
+                    "id": "BAQEBA==",
+                    "name": "Old PC",
+                    "online": true
+                  }
+                ],
+                "group": {
+                  "role": "ADMIN",
+                  "root": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  }
+                },
+                "revision": "1"
+              }
+            }
+          }
+        },
+        {
+          "in": {
+            "open": {
+              "screen": "FL"
+            }
+          },
+          "asks": [
+            {
+              "api": 1,
+              "clipFiles": {},
+              "id": "1"
+            }
+          ],
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {},
+            "name": "FL",
+            "version": "1"
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "clipFilesArrived": {
+                "id": "CQI=",
+                "origin": {
+                  "id": "AgICAg==",
+                  "name": "Mac"
+                },
+                "parts": [
+                  {
+                    "dir": true,
+                    "path": "Tax 2026"
+                  },
+                  {
+                    "path": "Tax 2026/form.pdf",
+                    "size": "310000"
+                  },
+                  {
+                    "path": "Tax 2026/notes.txt",
+                    "size": "1200"
+                  }
+                ],
+                "timeMs": "1767261600000"
+              }
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL1"
+              },
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "came": [
+                {
+                  "id": "CQI=",
+                  "origin": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "Tax 2026"
+                    ],
+                    "size": "311200"
+                  },
+                  "timeMs": "1767261600000"
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "2"
+          }
+        },
+        {
+          "in": {
+            "event": {
+              "clipFilesMoving": {}
+            }
+          }
+        },
+        {
+          "in": {
+            "answer": {
+              "clipFiles": {
+                "files": [
+                  {
+                    "id": "CQE=",
+                    "origin": {
+                      "id": "AwMDAw==",
+                      "name": "iPad in the kitchen"
+                    },
+                    "parts": [
+                      {
+                        "path": "IMG_0412.HEIC",
+                        "size": "2400000"
+                      },
+                      {
+                        "path": "IMG_0413.mov",
+                        "size": "48000000"
+                      }
+                    ],
+                    "timeMs": "1767258000000"
+                  }
+                ],
+                "moving": [
+                  {
+                    "device": {
+                      "id": "AgICAg==",
+                      "name": "Mac"
+                    },
+                    "done": "300000",
+                    "id": "CQI=",
+                    "incoming": true,
+                    "total": "311200"
+                  }
+                ]
+              },
+              "id": "1"
+            }
+          },
+          "screen": {
+            "buttons": [
+              {
+                "can": true,
+                "name": "FL1"
+              },
+              {
+                "can": true,
+                "name": "FL10"
+              }
+            ],
+            "files": {
+              "came": [
+                {
+                  "id": "CQE=",
+                  "origin": {
+                    "id": "AwMDAw==",
+                    "name": "iPad in the kitchen"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "IMG_0412.HEIC",
+                      "IMG_0413.mov"
+                    ],
+                    "size": "50400000"
+                  },
+                  "timeMs": "1767258000000"
+                },
+                {
+                  "id": "CQI=",
+                  "origin": {
+                    "id": "AgICAg==",
+                    "name": "Mac"
+                  },
+                  "sum": {
+                    "files": 2,
+                    "names": [
+                      "Tax 2026"
+                    ],
+                    "size": "311200"
+                  },
+                  "timeMs": "1767261600000"
+                }
+              ]
+            },
+            "name": "FL",
+            "version": "3"
+          }
+        }
+      ]
+    }
+  ]
+}

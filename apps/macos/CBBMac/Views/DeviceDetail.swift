@@ -282,6 +282,14 @@ struct DeviceDetail: View {
 
     private func actionRows(_ d: Device) -> [AnyView] {
         var rows: [AnyView] = []
+        if !d.isSelf, d.may("send_files") {
+            rows.append(AnyView(action("paperplane", "Send files") {
+                Task {
+                    let urls = await FileSender.pick(for: NSApp.keyWindow)
+                    if !urls.isEmpty { await model.send(urls, to: d.id) }
+                }
+            }.accessibilityIdentifier("DC8")))
+        }
         if d.may("rename") {
             rows.append(AnyView(action("pencil", "Rename") {
                 newName = d.name

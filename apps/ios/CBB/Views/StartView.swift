@@ -128,6 +128,8 @@ struct StartView: View {
             case "group_closed": note(Text("The group was closed. This device can join a group again."))
             default: EmptyView()
             }
+            // Files that came before the phone left its group.
+            HomeFiles(files: model.files, screens: model.screens)
             Spacer()
             Button { Task { await model.createGroup() } } label: {
                 if model.busy { ProgressView() } else { Text("Create a group") }

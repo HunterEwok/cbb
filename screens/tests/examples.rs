@@ -49,6 +49,9 @@ struct Step {
     /// The Screen, if it changed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     screen: Option<Value>,
+    /// The Screen that changed with it, as files go from SF to FL.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    also: Option<Value>,
 }
 
 fn root() -> PathBuf {
@@ -98,14 +101,16 @@ fn the_screens_do_what_the_examples_say() {
                 let at = format!("{}, step {}: {}", x.name, i + 1, step.input);
                 let out = screens.take(read(&pool, "ScreenInput", &step.input));
                 let asks: Vec<_> = out.requests.iter().map(|r| written(&pool, "Request", r)).collect();
-                let screen = out.screens.first().map(|s| written(&pool, "Screen", s));
+                let mut shown = out.screens.iter().map(|s| written(&pool, "Screen", s));
+                let (screen, also) = (shown.next(), shown.next());
                 version = screen.as_ref().map_or(version, |s| s["version"].clone());
-                assert!(out.screens.len() < 2, "{at}: two screens");
+                assert!(out.screens.len() < 3, "{at}: three screens");
                 if write {
-                    (step.asks, step.screen) = (asks, screen);
+                    (step.asks, step.screen, step.also) = (asks, screen, also);
                 } else {
                     assert_eq!(json!(asks), json!(step.asks), "{at}: the requests");
                     assert_eq!(screen, step.screen, "{at}: the screen");
+                    assert_eq!(also, step.also, "{at}: the other screen");
                 }
                 let kept = format!("{screens:?}");
                 for secret in &file.secrets {

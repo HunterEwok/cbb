@@ -41,15 +41,12 @@ enum Control {
         var html: Bool?
         var value: String?
         var part: Part?
-        /// send-media: the device that gets the files, by its ID or name; in
-        /// the request, that the app wants to hear how far they are, and in
-        /// the answers until the last, how far.
+        /// send-media: the device that gets the files, by its ID or name.
         var device: String?
-        var moved: Moved?
 
         enum CodingKeys: String, CodingKey {
             case op, kind, len, error, detail, details, done, name, inject, seq, method, enter, refused, why
-            case images, files, html, value, part, device, moved
+            case images, files, html, value, part, device
             case pasteOnly = "paste_only"
         }
 
@@ -65,12 +62,6 @@ enum Control {
         var path: String?
         var dir: Bool?
         var size: Int64?
-    }
-
-    /// How much of the files a device has.
-    struct Moved: Codable, Equatable {
-        var done: UInt64 = 0
-        var total: UInt64 = 0
     }
 
     /// Why a request failed: the summary for the user, and what lies

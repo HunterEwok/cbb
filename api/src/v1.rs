@@ -3614,7 +3614,7 @@ pub mod screen_input {
     }
 }
 /// The person opens a screen. One that is open begins anew.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ScreenOpen {
     /// As docs/scenario.md names it: "MV".
     #[prost(string, tag = "1")]
@@ -3629,6 +3629,9 @@ pub struct ScreenOpen {
     /// request (AD). Without it AD asks about the one that waits, if any.
     #[prost(string, tag = "4")]
     pub request: ::prost::alloc::string::String,
+    /// The files that another app shared (SF). Their device is not chosen yet.
+    #[prost(message, optional, tag = "5")]
+    pub files: ::core::option::Option<ScreenFiles>,
 }
 /// Nested message and enum types in `ScreenOpen`.
 pub mod screen_open {
@@ -3675,7 +3678,20 @@ pub mod screen_open {
         }
     }
 }
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+/// Files that the app holds for one device.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ScreenFiles {
+    /// The app's own name for them, which the screens give back. The app erases
+    /// the files once no screen has it.
+    #[prost(string, tag = "1")]
+    pub lot: ::prost::alloc::string::String,
+    /// Each with the file it is in, never with its bytes.
+    #[prost(message, repeated, tag = "2")]
+    pub parts: ::prost::alloc::vec::Vec<MediaPart>,
+    #[prost(bytes = "vec", tag = "3")]
+    pub device: ::prost::alloc::vec::Vec<u8>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ScreenPress {
     #[prost(string, tag = "1")]
     pub screen: ::prost::alloc::string::String,
@@ -3687,7 +3703,7 @@ pub struct ScreenPress {
     #[prost(string, tag = "3")]
     pub button: ::prost::alloc::string::String,
     /// What the person gave with it.
-    #[prost(oneof = "screen_press::With", tags = "4, 5, 6, 7")]
+    #[prost(oneof = "screen_press::With", tags = "4, 5, 6, 7, 8, 9, 10")]
     pub with: ::core::option::Option<screen_press::With>,
 }
 /// Nested message and enum types in `ScreenPress`.
@@ -3701,7 +3717,7 @@ pub mod screen_press {
         pub stays: bool,
     }
     /// What the person gave with it.
-    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
+    #[derive(Clone, PartialEq, ::prost::Oneof)]
     pub enum With {
         #[prost(message, tag = "4")]
         Sheet(super::process_answer::Sheet),
@@ -3713,6 +3729,15 @@ pub mod screen_press {
         /// typed or read.
         #[prost(string, tag = "7")]
         Code(::prost::alloc::string::String),
+        /// The files to open, and the folder that the app has for them (FL1).
+        #[prost(message, tag = "8")]
+        Media(super::ClipMedia),
+        /// The files for a device (FL10).
+        #[prost(message, tag = "9")]
+        Files(super::ScreenFiles),
+        /// FilesScreen.Going.number (FL9).
+        #[prost(uint64, tag = "10")]
+        Going(u64),
     }
 }
 /// The person left the screen.
@@ -3755,7 +3780,7 @@ pub struct Screen {
     /// button is there to press. It comes once.
     #[prost(string, tag = "6")]
     pub now: ::prost::alloc::string::String,
-    #[prost(oneof = "screen::Content", tags = "10, 11, 12, 13")]
+    #[prost(oneof = "screen::Content", tags = "10, 11, 12, 13, 14, 15")]
     pub content: ::core::option::Option<screen::Content>,
 }
 /// Nested message and enum types in `Screen`.
@@ -3876,6 +3901,10 @@ pub mod screen {
         Create(super::CreateScreen),
         #[prost(message, tag = "13")]
         Leave(super::LeaveScreen),
+        #[prost(message, tag = "14")]
+        Files(super::FilesScreen),
+        #[prost(message, tag = "15")]
+        Send(super::SendScreen),
     }
 }
 /// MV: the group moves to this device, or comes back on it.
@@ -4223,6 +4252,148 @@ pub mod leave_screen {
                 "BEHIND" => Some(Self::Behind),
                 "LEFT" => Some(Self::Left),
                 "CLOSED" => Some(Self::Closed),
+                _ => None,
+            }
+        }
+    }
+}
+/// FL: the files that came for the person, and those on their way. It is open
+/// for as long as the app runs, and Home shows it.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct FilesScreen {
+    /// Those that wait here, the oldest first.
+    #[prost(message, repeated, tag = "1")]
+    pub came: ::prost::alloc::vec::Vec<files_screen::Came>,
+    /// Those on their way to this device.
+    #[prost(message, repeated, tag = "2")]
+    pub coming: ::prost::alloc::vec::Vec<FilesMoving>,
+    /// Those on their way to other devices, and those that did not go.
+    #[prost(message, repeated, tag = "3")]
+    pub going: ::prost::alloc::vec::Vec<files_screen::Going>,
+    /// Those of `came` that are open.
+    #[prost(message, optional, tag = "4")]
+    pub opened: ::core::option::Option<files_screen::Opened>,
+}
+/// Nested message and enum types in `FilesScreen`.
+pub mod files_screen {
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct Came {
+        /// Files.id.
+        #[prost(bytes = "vec", tag = "1")]
+        pub id: ::prost::alloc::vec::Vec<u8>,
+        #[prost(message, optional, tag = "2")]
+        pub origin: ::core::option::Option<super::DeviceRef>,
+        #[prost(message, optional, tag = "3")]
+        pub sum: ::core::option::Option<Sum>,
+        #[prost(uint64, tag = "4")]
+        pub time_ms: u64,
+    }
+    /// What a person reads of some files.
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct Sum {
+        /// The names at the top, files and folders.
+        #[prost(string, repeated, tag = "1")]
+        pub names: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+        /// How many files, those in the folders too.
+        #[prost(uint32, tag = "2")]
+        pub files: u32,
+        /// Their bytes.
+        #[prost(uint64, tag = "3")]
+        pub size: u64,
+    }
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct Going {
+        /// Names them for FL9; 0 for those that another program or a paste sends.
+        #[prost(uint64, tag = "1")]
+        pub number: u64,
+        /// ScreenFiles.lot.
+        #[prost(string, tag = "2")]
+        pub lot: ::prost::alloc::string::String,
+        #[prost(message, optional, tag = "3")]
+        pub device: ::core::option::Option<super::DeviceRef>,
+        #[prost(message, optional, tag = "4")]
+        pub sum: ::core::option::Option<Sum>,
+        /// The bytes that are there, of total. total is 0 until the first are on
+        /// their way.
+        #[prost(uint64, tag = "5")]
+        pub done: u64,
+        #[prost(uint64, tag = "6")]
+        pub total: u64,
+        /// Why they did not go; the person sends them again or not (FL9).
+        #[prost(message, optional, tag = "7")]
+        pub problem: ::core::option::Option<super::Error>,
+    }
+    #[derive(Clone, PartialEq, ::prost::Message)]
+    pub struct Opened {
+        #[prost(bytes = "vec", tag = "1")]
+        pub id: ::prost::alloc::vec::Vec<u8>,
+        /// Each with the file it is in.
+        #[prost(message, repeated, tag = "2")]
+        pub parts: ::prost::alloc::vec::Vec<super::MediaPart>,
+    }
+}
+/// SF: the person chooses the device that gets the files another app shared.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct SendScreen {
+    #[prost(enumeration = "send_screen::Step", tag = "1")]
+    pub step: i32,
+    /// ScreenFiles.lot.
+    #[prost(string, tag = "2")]
+    pub lot: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "3")]
+    pub sum: ::core::option::Option<files_screen::Sum>,
+    /// The devices that may get files.
+    #[prost(message, repeated, tag = "4")]
+    pub devices: ::prost::alloc::vec::Vec<send_screen::Row>,
+}
+/// Nested message and enum types in `SendScreen`.
+pub mod send_screen {
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct Row {
+        #[prost(message, optional, tag = "1")]
+        pub device: ::core::option::Option<super::DeviceRef>,
+        #[prost(bool, tag = "2")]
+        pub can: bool,
+        /// Why not now, as Allowed.why.
+        #[prost(string, tag = "3")]
+        pub why: ::prost::alloc::string::String,
+    }
+    #[derive(
+        Clone,
+        Copy,
+        Debug,
+        PartialEq,
+        Eq,
+        Hash,
+        PartialOrd,
+        Ord,
+        ::prost::Enumeration
+    )]
+    #[repr(i32)]
+    pub enum Step {
+        Unspecified = 0,
+        Choose = 1,
+        /// They are on their way, and FL shows them: the app leaves the screen.
+        Goes = 2,
+    }
+    impl Step {
+        /// String value of the enum field names used in the ProtoBuf definition.
+        ///
+        /// The values are not transformed in any way and thus are considered stable
+        /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+        pub fn as_str_name(&self) -> &'static str {
+            match self {
+                Self::Unspecified => "STEP_UNSPECIFIED",
+                Self::Choose => "CHOOSE",
+                Self::Goes => "GOES",
+            }
+        }
+        /// Creates an enum from field names used in the ProtoBuf definition.
+        pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+            match value {
+                "STEP_UNSPECIFIED" => Some(Self::Unspecified),
+                "CHOOSE" => Some(Self::Choose),
+                "GOES" => Some(Self::Goes),
                 _ => None,
             }
         }

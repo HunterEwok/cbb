@@ -15,6 +15,8 @@ The logic has these screens, which the iPhone, iPad and Mac apps draw:
 | JN, JI | Join a group, by a code or by an invitation | `screens/src/joining.rs` |
 | CR | Create a group | `screens/src/create.rs` |
 | LV | Leave the group, or close it | `screens/src/leave.rs` |
+| FL | Files that came, files on their way | `screens/src/files.rs` |
+| SF | The device that gets the files | `screens/src/send.rs` |
 
 ## How it works
 
@@ -89,7 +91,8 @@ an example or a button has no row.
 ## The examples
 
 A file in `screens/examples` for each screen has, step by step, what goes in, what the engine is asked and what the screen then
-is. `cargo test -p cbb-screens` runs them, and the apps draw them:
+is. A step that changes two screens at once, as SF does when it hands files to FL, has the second one under `also`.
+`cargo test -p cbb-screens` runs them, and the apps draw them:
 
 - A debug build of the iPhone or the Mac app that starts with `-screenExamples PATH` shows each screen of the
   file, one after another, without an engine.

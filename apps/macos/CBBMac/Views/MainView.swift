@@ -92,6 +92,7 @@ struct MainView: View {
                     ClosedCard()
                     GroupNotices()
                     LostPhoneCard()
+                    FilesHere(screens: model.screens)
                     VStack(spacing: Tokens.spacingMedium) { devices }
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                         .onGeometryChange(for: CGSize.self) { $0.size } action: { space = $0 }
@@ -321,6 +322,7 @@ struct DeviceTile: View {
         .overlay(alignment: .topTrailing) {
             if model.mayMute(device) { MuteCorner(device: device) }
         }
+        .modifier(FileDrop(device: device))
     }
 }
 
@@ -388,6 +390,50 @@ struct MuteCorner: View {
     }
 }
 
+/// The cards of FL over the devices: what this Mac sends, and what did not go.
+struct FilesHere: View {
+    @EnvironmentObject private var model: MacModel
+    @ObservedObject var screens: ScreenStore
+
+    var body: some View {
+        let screen = screens.screens[Screens.FL.name] ?? SharedScreen()
+        // Files for this Mac go to its Downloads, which the service does.
+        FilesCards(screen: screen, problem: nil, why: { model.problem(of: $0, on: $1) }, open: { _ in },
+                   press: { button, with in Task { await screens.press(button, on: Screens.FL.name, with: with) } })
+    }
+}
+
+/// Files dropped on a device that takes them go there (FL10), and it is
+/// outlined while they are over it.
+struct FileDrop: ViewModifier {
+    let device: Device
+    @EnvironmentObject private var model: MacModel
+    @Environment(\.palette) private var palette
+    @Environment(\.themeStyle) private var style
+    @State private var over = false
+
+    func body(content: Content) -> some View {
+        if device.isSelf || !device.may("send_files") {
+            content
+        } else {
+            content
+                .dropDestination(for: URL.self) { urls, _ in
+                    let files = urls.filter(\.isFileURL)
+                    guard !files.isEmpty else { return false }
+                    Task { await model.send(files, to: device.id) }
+                    return true
+                } isTargeted: { over = $0 }
+                .overlay {
+                    if over {
+                        RoundedRectangle(cornerRadius: style.radiusTile, style: .continuous)
+                            .strokeBorder(palette.accent, style: StrokeStyle(lineWidth: 2, dash: [6, 4]))
+                            .allowsHitTesting(false)
+                    }
+                }
+        }
+    }
+}
+
 /// A row of the list.
 struct DeviceRow: View {
     let device: Device
@@ -411,6 +457,7 @@ struct DeviceRow: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityValue(device.online ? Text("online") : Text("offline"))
+        .modifier(FileDrop(device: device))
     }
 }
 

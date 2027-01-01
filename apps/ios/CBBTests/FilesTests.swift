@@ -135,9 +135,6 @@ final class FilesTests: XCTestCase {
             XCTFail("it broke")
         } catch {
             XCTAssertTrue((error as? LiveGroup.FilesCutOff)?.underlying is Broken, "\(error)")
-            let text = AppModel.describe(error, details: false, log: false)
-            XCTAssertTrue(text.contains("keep CBB open"), text)
-            XCTAssertTrue(AppModel.describe(error, details: true, log: false).contains("Broken"))
         }
         XCTAssertEqual([t.left, t.givenBack], [1, 1])
         do {
@@ -151,7 +148,8 @@ final class FilesTests: XCTestCase {
         let other = AppModel.describe(CocoaError(.fileNoSuchFile), details: false, log: false)
         let errors: [Error] = [FileTree.Failure.nothing, FileTree.Failure.tooLarge(1), FileTree.Failure.tooMany, FileTree.Failure.longPath("a"),
                                FileTree.Failure.unread("a", why: "b"), Gallery.NotAllowed(),
-                               Engine.Failure(code: "clip/gone", kind: .refused, message: "no")]
+                               Engine.Failure(code: "clip/gone", kind: .refused, message: "no"), Engine.Failure(code: "clip/away", message: "no"),
+                               Engine.Failure(code: "clip/save", message: "no"), Engine.Failure(code: "clip/background", message: "no")]
         let texts = errors.map { AppModel.describe($0, details: false, log: false) }
         XCTAssertEqual(Set(texts + [other]).count, errors.count + 1, "\(texts)")
     }

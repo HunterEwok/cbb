@@ -31,6 +31,9 @@ what each platform may do differently is in [Platform parity](parity.md).
 - **The reason only on request.** When sync does not work, Home shows only a small symbol. The
   explanation opens only when the person taps it; Settings has no such screen, on every platform.
 
+What holds on every screen (the entry into the app, waiting, errors, online) and how the kinds of devices differ is in
+[What every screen has in common](scenario-common.md).
+
 Rows are numbered by the screen's code and a number, for example **HM4**. The API, the tests and
 requests for differences refer to these numbers. A number that was removed is never used again.
 
@@ -53,7 +56,7 @@ the screen reads them from the state.
 
 ## Screens
 
-The scenario has 16 screens. A screen's code starts its row numbers.
+The scenario has 18 screens. A screen's code starts its row numbers.
 
 | Code | Screen | Opens from | Who sees it |
 |---|---|---|---|
@@ -65,6 +68,8 @@ The scenario has 16 screens. A screen's code starts its row numbers.
 | AD | Add a device | HM, a notice | the main device; admins, whose codes go to it |
 | IN | Send an invitation | HM | the main device |
 | DC | Device card | HM | everyone; actions by rights |
+| FL | Files | HM, a notification | phones and tablets, for what comes; who sends, for what goes |
+| SF | Send files | Share | phones and tablets |
 | PS | Paste on a device | DC | admins, for devices that take remote paste |
 | WH | Why it does not sync | HM, while CBB is off or there is a reason | everyone |
 | SE | Settings | ST, HM | everyone |
@@ -151,7 +156,8 @@ Shows, top to bottom: how many devices are online and two switches beside it, th
 off; one group notice, if any; the last copy received; the devices as tiles, this
 device first, a tile's icon bright while the device is online and dim while it is not; at the
 bottom the connection symbol, always, a legend that names only the marks the tiles show (main
-device, admin, muted); the "+" button for the main device and admins.
+device, admin, muted); the "+" button for the main device and admins. Files that came and files on
+their way stand over the devices (FL).
 
 | Row | Press or event | What happens |
 |---|---|---|
@@ -245,6 +251,7 @@ buttons.
 | DC5 | A quick action from the list | Human confirmation; restart and shut down ask twice; "Waiting for NAME…", then "Done" or the reason |
 | DC6 | "Make it an admin" (main device) | Of a device with its key in a file, a line that whoever copies the file can act as this admin. Human confirmation, "Waiting for NAME…", then the "Admin" mark and "Remove admin rights" |
 | DC7 | "Remove admin rights" | The same, the other way |
+| DC8 | "Send files" | A menu: photos and videos, or files and folders. What the person chooses goes to NAME, which saves it, without another question (FL10). The button shows for a device that takes files |
 | DC12 | "Remove from the group" (main device) | One question, human confirmation; the tile goes, the card closes to HM |
 | DC13 | The device refused | Instead of "Waiting…" one line: what is off on NAME and where to turn it on there |
 | DC14 | The device did not answer in time | Instead of "Waiting…" the line "NAME did not answer", the state as before |
@@ -255,6 +262,38 @@ buttons.
 | DC19 | Close | HM |
 | DC20 | "Cancel" while waiting | The waiting ends at once; the card shows the earlier state and "Cancelling…". If the device did carry out the action, the engine sends the reverse by itself; if it did not within 30 seconds, it sends nothing. The mark goes when the earlier state is confirmed |
 | DC21 | The reverse after a cancel failed | "Cancelling…" goes; the card shows what is true, with one line giving the reason; the reverse button is available |
+
+### FL. Files
+
+Shows, on HM: a card for files that came, "Files from NAME" with how many they are and how large; a card for
+files on their way, here or to another device, with how far they are; a card for files that did not go,
+with the reason. A card that is pressed opens the files: a list with their pictures and the buttons
+below it.
+
+| Row | Press or event | What happens |
+|---|---|---|
+| FL1 | Tap on "Files from NAME", or on the notification | The files open |
+| FL2 | "Save to Files" | The system asks where. Once they are there, CBB keeps them no longer and the screen closes. Who leaves the system's sheet loses nothing |
+| FL3 | "Save to Photos" | The same with the photo library. The button shows where all files are images or videos |
+| FL4 | "Share" | The system's sheet. The files stay until they are saved or deleted |
+| FL5 | "Delete" | One question; then the files are gone |
+| FL6 | Close | The files go on waiting, also over a new start of the app |
+| FL7 | Files come | Their card shows; a notification says so while the app is not open |
+| FL8 | Files are on their way | The card with the name and how far they are; it goes once they are there |
+| FL9 | The other device did not take them, or went away | The card says why, with "Send again" and "Do not send" |
+| FL10 | Files chosen on DC, or dropped on a tile | They go to that device; several lots can be on their way at once. On a tile of a device that takes remote paste they are pasted instead (PS3) |
+
+### SF. Send files
+
+Shows: what was shared (names, how many, how large) and the devices that take files; one that is
+offline is grey with the reason.
+
+| Row | Press or event | What happens |
+|---|---|---|
+| SF1 | CBB opens after images or files were shared to it (OS3) | The screen opens, once for each time the person shared |
+| SF2 | A device | The files go there (FL8), and the screen closes |
+| SF3 | "Do not send" | The files are erased |
+| SF4 | A device comes online or goes | The list changes at once |
 
 ### PS. Paste on a device
 
@@ -312,7 +351,8 @@ the shortcut first runs, the "Advanced settings" switch, "Leave the group", Abou
 ### AV. Advanced settings
 
 Shows: "Notify me when" (a switch per kind of event); on a computer "Paste from other devices"
-with "Enter and line breaks", "Quick actions"; on the main device "Group" (copy
+with "Enter and line breaks", "Quick actions"; "Size of files" (on the local network, over the
+internet); on the main device "Group" (copy
 lifetime, secret lifetime, "Require attestation") and "Admins" ("Add without asking"); "Move the group to
 this device" (a device with a hardware key that is not the main device).
 
@@ -324,6 +364,7 @@ this device" (a device with a hardware key that is not the main device).
 | AV5 | Copy lifetime, secret lifetime | Human confirmation; the new value for the whole group |
 | AV6 | "Require attestation" | Human confirmation; when the group's rules refuse, one line with the reason |
 | AV7 | "Add without asking" | Human confirmation; the devices that admins bring join without AD there. The main device asks once about each admin. Not for an admin with its keys in a file, and not where the owner key is in the chip: the switch is off with the reason under it |
+| AV8 | "Size of files": "On the local network", "Over the internet" | The most that this device sends or takes at once, from 25 MB to 1 GB. Kept on the device; a refusal is said under the row |
 | AV12 | "Move the group to this device" | MV |
 
 ### MV. Move the group to this device
@@ -384,76 +425,13 @@ the app icon.
 |---|---|---|
 | OS1 | The widget, the "Sync clipboard" shortcut or a gesture that runs it | The device's clipboard and the group's copy swap places at once, without opening Home; a short "Done", nothing more. The copy goes to the group in the background; one not delivered by then goes at the next opening, background wake or push |
 | OS2 | The quick settings tile | As "Local network" (HM5, HM7) |
-| OS3 | Share, then CBB: "Send" | Text, a link, images or files go to the group |
-| OS4 | Share, then CBB: "Send as secret" | The same, as a secret |
+| OS3 | Share, then CBB: "Send" | Text or a link goes to the group. Images and files go to one device: CBB keeps them and says to open it, where the person chooses the device (SF1) |
+| OS4 | Share, then CBB: "Send as secret" | A text or a link, as a secret |
 | OS5 | Long press on the icon: "Send as secret" | The clipboard goes as a secret |
 | OS6 | Any of OS1 to OS5 without a group | ST opens |
 | OS7 | A push about a group event the person must know: a new main device, the group stopped, this device removed | Shows; a tap opens the screen the event belongs to. Every other event comes silently |
 | OS8 | A copy for the group while this phone is not connected | A silent push wakes the app in the background; nothing shows; the copy is ready for the next OS1 or opening |
 | OS9 | The device is on another network, or woke up | Nothing shows. The app tells the engine (`host.network`), which checks its connections and makes new ones, so the next copy does not go into a dead one |
-
-## Common states
-
-These rules hold on every screen and are not repeated in the tables.
-
-- **Entering the app.** On a phone the app asks for a face, a finger or the device's passcode at
-  every open; without it no screen shows. The same check is the human confirmation for the next
-  30 seconds. The widget, Share and shortcuts do not open the app and work without the entry. A
-  computer has no entry: signing in to the system takes its place. A watch uses the watch's
-  passcode.
-- **Human confirmation.** An action of the main device or an admin asks for a face, a finger, a
-  passcode or a PIN once. A refusal changes nothing and gives one line with the reason.
-- **Waiting.** An action that needs another device's answer shows "Waiting for NAME…" from the
-  moment it is sent until the answer, at most 30 seconds: then the line "NAME did not answer" and
-  the earlier state. The buttons for that device are disabled meanwhile, except "Cancel". One
-  exception: muting changes the view at once and returns on refusal.
-- **Outcome.** Success shows as the new state, without a message, except for actions that leave no
-  visible trace (paste, quick action): there a short "Done".
-- **A device's refusal.** One line says what is off on NAME and where to turn it on there. The
-  device's own words go to the log.
-- **Error.** One line in plain words with the next step, no blocking window. In debug mode its code
-  and original text show under it ([errors](reference/errors.md)).
-- **Stale message.** An error message leaves the screen when what it depended on changed.
-- **Push.** Every device of the group sends pushes the same way, phones too; only a device that
-  is not connected to the sender gets one, and none says that it came online. A copy and most
-  events go silently (OS8); only OS7 shows.
-- **Online.** A device is online when it is seen or can be reached now through any channel.
-  Reachable only by push means offline. "Offline" is set 5 seconds after the last path is lost;
-  "online" at once.
-- **Fixed point.** When nothing happens, the screen does not change: no blinking, no "updating"
-  counters, no message appearing again.
-- **Secret screens.** The recovery key, the add window and the invitation are hidden from
-  screenshots and the recent apps list, where the system allows it.
-
-### Actions with waiting
-
-One list for all screens. Each such action lives in the engine's state as an intent: sent, waiting
-for the answer, cancelling, outcome or reason. The app only shows it.
-
-| Action | Rows | Reverse | "Cancel" |
-|---|---|---|---|
-| Rename | DC1 | Restore the earlier name | yes |
-| Make it an admin | DC6 | Take back admin rights | yes |
-| Take back admin rights | DC7 | Make it an admin | yes |
-| Remove from the group | DC12 | none: the device joins again | no |
-| Paste on a device | PS1, PS2 | none | no |
-| Quick action, restart, shut down | DC5 | none | no |
-| Mute, unmute | HM11, DC2, DC3 | the opposite | not needed: the view changes at once |
-
-Without a reverse, the waiting ends by itself within 30 seconds. A new action with waiting enters
-this table first.
-
-## Kinds of devices
-
-One scenario; the kind of device changes only the layout and which branches exist.
-
-| Kind | Layout | What differs |
-|---|---|---|
-| Phone | Screens one after another, DC and SE as sheets | The whole scenario; has OS |
-| Tablet | A sidebar, tiles, the card beside them | As a phone |
-| Computer | One window: tiles and an always open card; a symbol in the menu bar or tray | Creates a group only with a hardware key; AV has paste and quick actions; the system confirms, not the app's biometrics |
-| Watch | Two pages: the connection symbol (HM22), the count of devices online or the reason, and the two switches; then the device list, the card, "Settings" at the bottom | No CR, IN, MV, PS, AV; JN shows its own code and eight digits, which the paired phone, when it is the main device, scans or takes typed on AD; admin actions are confirmed with the watch's passcode; "Settings" holds "Sync without iPhone", on by default and used only while the phone is out of reach; a switch turned out of the phone's reach waits and goes once the phone is in reach, with one line "No network: it goes as soon as there is one", never an error |
-| Small device and server | No screen, the console `cbb` | The same steps as commands: JN by code or digits, LV, the state of HM and WH as text; no actions on others with a key in a file |
 
 ## The console
 

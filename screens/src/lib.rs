@@ -18,14 +18,17 @@ use cbb_api::v1::engine_hello_result::Role;
 use cbb_api::v1::error::Kind;
 use cbb_api::v1::response::Result as R;
 use cbb_api::v1::screen_input::Input;
+use cbb_api::v1::send_screen::Row;
 use cbb_api::v1::{self as api, event::Event as E, request::Op};
 
 pub mod c;
 mod create;
+mod files;
 mod joining;
 mod leave;
 mod mv;
 pub mod names;
+mod send;
 mod wipe;
 
 pub use wipe::wipe;
@@ -43,6 +46,8 @@ pub struct Screens {
     joining: Option<joining::Joining>,
     cr: Option<create::Create>,
     lv: Option<leave::Leave>,
+    fl: Option<files::Files>,
+    sf: Option<send::Send>,
 }
 
 /// What the engine said of the group last.
@@ -64,6 +69,10 @@ struct Known {
     secret_path: bool,
     /// The new device that waits for the person of this main one.
     request: Option<String>,
+    /// The names of all devices, by their IDs.
+    names: BTreeMap<Vec<u8>, String>,
+    /// The other devices that take files.
+    takes: Vec<Row>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -72,6 +81,7 @@ enum For {
     Joining(joining::Ask),
     Cr(create::Ask),
     Lv(leave::Ask),
+    Fl(files::Ask),
     /// A screen that was closed meanwhile: a process that begins ends at once.
     Nobody,
 }
@@ -100,6 +110,10 @@ impl Screens {
                 self.leave_lv();
                 self.lv = Some(leave::Leave::open(&known));
             }
+            Input::Open(o) if o.screen == names::FL => self.open_fl(&mut asks),
+            Input::Open(o) if o.screen == names::SF => {
+                self.sf = Some(send::Send::open(o.files.unwrap_or_default(), &known));
+            }
             Input::Open(o) => {
                 if let Some((screen, first)) = joining::Joining::open(o, known) {
                     self.leave_joining(&mut asks);
@@ -110,6 +124,8 @@ impl Screens {
             Input::Close(c) if c.screen == names::MV => self.leave(&mut asks),
             Input::Close(c) if c.screen == names::CR => self.leave_cr(&mut asks),
             Input::Close(c) if c.screen == names::LV => self.leave_lv(),
+            Input::Close(c) if c.screen == names::FL => self.leave_fl(),
+            Input::Close(c) if c.screen == names::SF => self.sf = None,
             Input::Close(c) if self.is_joining(&c.screen) => self.leave_joining(&mut asks),
             Input::Press(mut p) if !self.is_open(&p.screen) => wipe::press(&mut p),
             Input::Press(p) if p.screen == names::MV && p.button == names::mv::CANCEL => {
@@ -125,12 +141,24 @@ impl Screens {
             }
             Input::Press(p) if p.screen == names::CR => self.cr(&mut asks, |cr| cr.press(p)),
             Input::Press(p) if p.screen == names::LV => self.lv(&mut asks, |lv| lv.press(&p)),
+            Input::Press(p) if p.screen == names::FL => self.fl(&mut asks, |fl| fl.press(p, &known)),
+            Input::Press(mut p) if p.screen == names::SF => match self.sf.as_mut().and_then(|sf| sf.press(&p)) {
+                Some(files) => {
+                    // FL shows them on their way.
+                    if self.fl.is_none() {
+                        self.open_fl(&mut asks);
+                    }
+                    self.fl(&mut asks, |fl| fl.send(files, &known));
+                }
+                None => wipe::press(&mut p),
+            },
             Input::Press(p) => self.joining(&mut asks, |j| j.press(p)),
             Input::Answer(a) => match self.asked.remove(&a.id) {
                 Some(For::Mv(ask)) => self.mv(&mut asks, |mv| mv.answer(ask, a.result, &known)),
                 Some(For::Joining(ask)) => self.joining(&mut asks, |j| j.answer(ask, a.result, &known)),
                 Some(For::Cr(ask)) => self.cr(&mut asks, |cr| cr.answer(ask, a.result, &known)),
                 Some(For::Lv(ask)) => self.lv(&mut asks, |lv| lv.answer(ask, a.result)),
+                Some(For::Fl(ask)) => self.fl(&mut asks, |fl| fl.answer(ask, a.result)),
                 Some(For::Nobody) => {
                     if let Some(R::ProcessOpen(o)) = a.result {
                         asks.push((For::Nobody, close(o.process)));
@@ -139,13 +167,23 @@ impl Screens {
                 None => {}
             },
             Input::Event(e) => match e.event {
-                Some(E::StateChanged(s)) => self.known = Known::of(&s),
+                Some(E::StateChanged(s)) => {
+                    self.known = Known::of(&s);
+                    if let Some(sf) = &mut self.sf {
+                        sf.state(&self.known);
+                    }
+                }
                 Some(E::Process(p)) => {
                     self.joining(&mut asks, |j| j.event(p.clone()));
                     self.cr(&mut asks, |cr| cr.event(p.clone()));
                     self.mv(&mut asks, |mv| mv.event(p));
                 }
-                _ => {}
+                Some(e) => {
+                    if let Some(fl) = &mut self.fl {
+                        fl.event(e);
+                    }
+                }
+                None => {}
             },
             Input::EngineGone(_) => {
                 self.asked.clear();
@@ -153,12 +191,16 @@ impl Screens {
                 self.joining(&mut asks, joining::Joining::gone);
                 self.cr(&mut asks, create::Create::gone);
                 self.lv(&mut asks, leave::Leave::gone);
+                self.fl(&mut asks, files::Files::gone);
+                self.sf.iter_mut().for_each(|sf| sf.gone(true));
             }
             Input::EngineBack(_) => {
                 self.mv(&mut asks, mv::Move::back);
                 self.joining(&mut asks, joining::Joining::back);
                 self.cr(&mut asks, create::Create::back);
                 self.lv(&mut asks, leave::Leave::back);
+                self.fl(&mut asks, files::Files::back);
+                self.sf.iter_mut().for_each(|sf| sf.gone(false));
             }
             Input::Close(_) => {}
         }
@@ -167,7 +209,9 @@ impl Screens {
         let mv = self.mv.as_mut().and_then(mv::Move::shown);
         let cr = self.cr.as_mut().and_then(create::Create::shown);
         let lv = self.lv.as_mut().and_then(leave::Leave::shown);
-        let screens = [mv, joining, cr, lv].into_iter().flatten().collect();
+        let sf = self.sf.as_mut().and_then(send::Send::shown);
+        let fl = self.fl.as_mut().and_then(files::Files::shown);
+        let screens = [mv, joining, cr, lv, sf, fl].into_iter().flatten().collect();
         api::ScreenOutput { requests, screens, bug: None }
     }
 
@@ -189,6 +233,25 @@ impl Screens {
         }
     }
 
+    fn fl(&mut self, asks: &mut Asks<For>, f: impl FnOnce(&mut files::Files) -> Asks<files::Ask>) {
+        if let Some(fl) = &mut self.fl {
+            asks.extend(f(fl).into_iter().map(|(ask, op)| (For::Fl(ask), op)));
+        }
+    }
+
+    fn open_fl(&mut self, asks: &mut Asks<For>) {
+        self.leave_fl();
+        let (fl, first) = files::Files::open();
+        self.fl = Some(fl);
+        asks.extend(first.into_iter().map(|(ask, op)| (For::Fl(ask), op)));
+    }
+
+    /// The app leaves FL: what is on its way goes on, and nobody shows it.
+    fn leave_fl(&mut self) {
+        self.fl = None;
+        self.asked.values_mut().filter(|who| matches!(who, For::Fl(_))).for_each(|who| *who = For::Nobody);
+    }
+
     /// The person leaves CR: a process that makes a group ends without one.
     fn leave_cr(&mut self, asks: &mut Asks<For>) {
         let Some(cr) = self.cr.take() else { return };
@@ -207,6 +270,8 @@ impl Screens {
             names::MV => self.mv.is_some(),
             names::CR => self.cr.is_some(),
             names::LV => self.lv.is_some(),
+            names::FL => self.fl.is_some(),
+            names::SF => self.sf.is_some(),
             _ => self.is_joining(screen),
         }
     }
@@ -256,8 +321,32 @@ impl Known {
             recovery: !s.notices.iter().any(|n| n.kind == "recovery_not_saved"),
             secret_path: s.internet.as_ref().and_then(|i| i.server.as_ref()).is_some_and(|s| s.secret_path),
             request: asks.filter_map(|n| n.args.get("request").cloned()).next(),
+            names: s.devices.iter().map(|d| (d.id.clone(), shown_name(d))).collect(),
+            takes: takes(s),
         }
     }
+
+    /// The name that screens show for the device; empty for a strange one.
+    fn name(&self, device: &[u8]) -> String {
+        self.names.get(device).cloned().unwrap_or_default()
+    }
+}
+
+/// The other devices that take files, now or once what is in the way goes.
+fn takes(s: &api::AppState) -> Vec<Row> {
+    let can = |d: &api::Device| {
+        let all = s.can.as_ref()?.devices.iter().find(|c| c.device == d.id)?;
+        all.actions
+            .iter()
+            .find(|a| a.action == "send_files")
+            .filter(|a| a.allowed || matches!(a.why.as_str(), "offline" | "waiting"))
+    };
+    let row = |d: &api::Device| {
+        let a = can(d)?;
+        let device = api::DeviceRef { id: d.id.clone(), name: shown_name(d) };
+        Some(Row { device: Some(device), can: a.allowed, why: a.why.clone() })
+    };
+    s.devices.iter().filter(|d| !d.self_).filter_map(row).collect()
 }
 
 /// The name that screens show for a device.

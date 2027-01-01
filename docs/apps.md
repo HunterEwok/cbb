@@ -116,9 +116,10 @@ In the user interface, the device that holds the group's root key is called the 
      background refresh or push. The **Sync clipboard**
        home-screen widget (`SyncWidget`) opens the app briefly to swap the clipboard. The **Sync** Control Center control (`SyncControl`, iOS 18 and later) toggles
        **Sync** when in a group (it has no long press and does nothing without a group).
-       **Share > Connect Beyond Borders** (`ShareViewController.swift`) accepts text, links, images,
-       or files up to 50 MiB, stores them in `ShareQueue` inside the `group.tools.cbb` app group,
-       and sends them on the next foreground launch. For a text or a link it offers **Send** and
+       **Share > Connect Beyond Borders** (`ShareViewController.swift`) accepts text and links,
+       stores them in `ShareQueue` inside the `group.tools.cbb` app group,
+       and sends them on the next foreground launch; images and files ask for their device there
+       ([Files](#files-on-the-iphone-ipad-and-mac)). For a text or a link it offers **Send** and
        **Send as a secret** (the item's `secret` flag). The quick action **Send as a secret** in the
        menu of a long press on the app's icon (`UIApplicationShortcutItems`, `QuickActions.swift`)
        makes that opening sync as the button does, the clipboard's text going as a secret. Ad-hoc debug builds lack the app group
@@ -158,9 +159,9 @@ In the user interface, the device that holds the group's root key is called the 
      Android). Received files save once when the app is open:
      - **Android:** `Downloads/CBB` for files; `Pictures/CBB` or `Movies/CBB` via MediaStore for a
        single image or video. Share accepts up to 100 MiB.
-     - **iPhone and iPad:** **Files > On My iPhone > CBB > Received** for files; **Photos**
-       (Recents, using write-only `NSPhotoLibraryAddUsageDescription`) for a single image, video, or
-       fetched clipboard image.
+     - **iPhone and iPad:** they wait in CBB until the person saves or deletes them
+       ([Files](#files-on-the-iphone-ipad-and-mac)); a fetched clipboard image goes to **Photos**
+       (write-only `NSPhotoLibraryAddUsageDescription`).
      - **Aurora OS:** `Downloads/CBB/<timestamp>` for files, `Pictures/CBB` for a single image (also
        copied to the clipboard), and `Videos/CBB` for a single video.
      - **HarmonyOS:** Single received image goes to the pasteboard; other files wait for the user to
@@ -216,8 +217,7 @@ In the user interface, the device that holds the group's root key is called the 
        computer types it where the paste does not go in; there is no typing switch), with optional
        Enter and secret flag, or picked images/files to a computer or small
        device by signing a `paste` command. On iOS, `PasteView.swift` reads `UIPasteboard.general`
-       when the text field is left empty and offers `PhotosPicker` and `fileImporter` (up to
-       100 MiB).
+       when the text field is left empty and offers `PhotosPicker` and `fileImporter`.
      - **Quick actions** ([protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 15; iOS and Android): Lists the preset
        and user-defined actions enabled on an online computer; reboot and shutdown ask for a second
        confirmation. **Turn all off** signs `actions-off`.
@@ -469,28 +469,34 @@ their screens, words and behaviour. What they share:
 
 ### Files on the iPhone, iPad and Mac
 
-What the apps do with files below their screens. The screens are not written yet: an iPhone says no
-`media.receive` and takes no files of others, and **Share** sends the person to the app for images and files.
+The logic of the screens FL (files that came, files on their way) and SF (which device gets them) is the
+[shared](screens.md) one; `FilesViews.swift` draws them. On the iPhone and iPad they are cards on the home screen
+and two sheets (`FileSheets.swift`). The Mac shows the cards of what goes; its service saves what comes.
+Below the screens:
 
 - **What goes** is one choice of the person (`FileTree` in `CBBModel`): files, and folders with all that is in
   them, without links. Each gets a name that every system takes, and two of one name a number. More than 1 GiB or
   10,000 files go nowhere.
 - **The outbox** (`Outbox` in `CBBKit`) holds the choices on an iPhone and iPad, in the app group: Share and the
   app copy the files there in pieces, as an extension gets little memory, and the app sends them from
-  there. A choice that was not copied whole is not sent. The folder stays out of the backups, its files close when
+  there. What Share left asks for its device (SF) when the app opens. A choice that was not copied whole is not sent. The folder stays out of the backups, its files close when
   the phone is locked, and leaving the group erases it. A choice goes once it was sent, or after a day.
 - **Where files come from:** another app through Share or a drop (`HandedFiles`), Photos, as they were taken, and
-  Files, also from iCloud Drive (`PickedFiles`). On the Mac it is the system's panel (`FileSender.pick`). The Mac
+  Files, also from iCloud Drive (`PickedFiles`). A device's card and its tile's menu have **Send files**, and files
+  dropped on the tile or the card go to that device. On the Mac it is the system's panel (`FileSender.pick`). The Mac
   app reads the files itself, since the service may not open what the person keeps in private, and sends
   their bytes to the service ([core-api.md](core-api.md), `send_media`).
 - **In the background** iOS lets an app run for about half a minute. While files are on their way, in either
   direction, the iPhone stays on the network for that time (`FilesInBackground`), and leaves it when the last is
   there. A longer transfer to another device stops, and the app says that it was not on the screen. So a large one
   needs the app open.
+- **The person's part** is `FileDesk`: it holds the outbox and the folder of the open files, gives both to the screens
+  by their numbers, and erases what the screens do not need any more.
+- **The largest size** is a setting of each device (`FileSizes.swift`), one for the local network and one for the internet.
 - **Files of another device** are opened into the temporary folder (`OpenedFiles`), which closes while the
   phone is locked and is erased when the person is done and at the app's next start. They go to Files or to another app through the
   system's sheets (`FileSheets.swift`), or to Photos when all are images and videos (`Gallery`). The phone
-  forgets them (`clip.files_took`) only after one of these went well.
+  forgets them (`clip.files_took`) only after one of these went well, or when the person deletes them.
 - **A notification** says **Files from NAME** when they come while the app is not in front, and never what they
   are. It goes once the person has them.
 
@@ -575,7 +581,8 @@ phone-level trust; without both, the device warns before creating a group.
     device, and `Escape` closes the detail card.
   - **Pointer and drag-and-drop:** Tiles lift on hover; right-click or touch-and-hold opens a
     context menu with remote paste, mute/unmute, and arrangement actions. Dropping
-    text, an image, or files onto a tile of a device that takes remote paste now pastes them there;
+    text or an image onto a tile of a device that takes remote paste now pastes it there, and files go to the
+    device ([Files](#files-on-the-iphone-ipad-and-mac));
     dropping text or an image beside tiles copies it to the group.
   - **Narrow windows and platform limits:** Compact widths (Slide Over, split screen) switch to the
     phone layout. Start and Join constrain content to 560 pt (`Tokens.readableWidth`). The iPad app

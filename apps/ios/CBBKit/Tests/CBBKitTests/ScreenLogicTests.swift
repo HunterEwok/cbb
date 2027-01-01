@@ -162,6 +162,34 @@ final class ScreenLogicTests: XCTestCase {
         XCTAssertFalse(try XCTUnwrap(l.screens[Screens.MV.name]).hasProblem)
     }
 
+    /// Files that come, and how far those on their way are, reach the open
+    /// screen without a question of the app.
+    func testTheEventsOfFilesReachTheirScreen() async throws {
+        let l = ScreenLogic(log: { [weak self] in self?.logged.append($0) }, send: { op in
+            if case .clipFiles = op { .clipFiles(.init()) } else { .done(.init()) }
+        })
+        var state = ApiEvent(), open = Cbb_Api_V1_ScreenOpen()
+        state.stateChanged = .init()
+        state.stateChanged.group.role = .member
+        l.event(state)
+        open.screen = Screens.FL.name
+        await l.open(open)
+        XCTAssertEqual(l.screens[Screens.FL.name]?.files.came.count, 0)
+        var arrived = ApiEvent(), files = Cbb_Api_V1_Files(), part = Cbb_Api_V1_MediaPart()
+        (part.path, part.size) = ("a.txt", 5)
+        (files.id, files.origin.name, files.parts) = (Data([7]), "Mac", [part])
+        arrived.clipFilesArrived = files
+        l.event(arrived)
+        var moving = ApiEvent(), one = Cbb_Api_V1_FilesMoving()
+        (one.device.name, one.incoming, one.done, one.total) = ("Mac", true, 1, 9)
+        moving.clipFilesMoving.moving = [one]
+        l.event(moving)
+        for _ in 0..<200 where l.screens[Screens.FL.name]?.files.coming.isEmpty != false { try await Task.sleep(for: .milliseconds(5)) }
+        let screen = try XCTUnwrap(l.screens[Screens.FL.name]?.files)
+        XCTAssertEqual(screen.came.first?.id, Data([7]))
+        XCTAssertEqual(screen.coming.first?.total, 9)
+    }
+
     /// A defect of the logic closes the screens: the app hears of it, the log
     /// has the cause, and the screen opens again.
     func testADefectClosesTheScreens() async throws {

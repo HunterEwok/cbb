@@ -207,6 +207,11 @@ struct DeviceDetailView: View {
                     Button { pasting = true } label: { IconLabel(symbol: "keyboard", title: Text("Paste")) }
                         .buttonStyle(.plain)
                 }
+                if d.may.contains("send_files") {
+                    SendFilesMenu(device: d.id) { IconLabel(symbol: "paperplane", title: Text("Send files")) }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("DC8")
+                }
                 muteIcon(d)
                 if d.may.contains("actions") {
                     actionMenu(d)

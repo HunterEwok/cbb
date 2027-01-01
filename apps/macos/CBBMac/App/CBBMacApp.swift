@@ -46,7 +46,7 @@ extension CBBMacApp {
         if let examples = ExamplesView(why: { MacModel.describe($0) }, newKey: { screen in
             let moves = screen.move.hasKey, key = moves ? screen.move.key : screen.create.key
             NewGroupSheet(sheet: .init(lines: key.text, qr: key.qr), moves: moves,
-                          problem: screen.hasProblem ? MacModel.describe(ApiFailure(screen.problem)) : nil,
+                          problem: screen.hasProblem ? MacModel.describe(screen.failure) : nil,
                           waits: screen.waits, name: screen.name, seal: { _ in false }, cancel: moves ? {} : nil, done: { _ in })
         }) {
             examples

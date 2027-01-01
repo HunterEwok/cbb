@@ -41,7 +41,7 @@ final class ServiceEngine: @unchecked Sendable {
         switch op {
         case .engineHello, .engineStatus, .engineBug, .devicesList, .devicesView, .devicesWhy, .groupSnapshot,
              .groupNotices, .awayStatus, .clipCurrent, .clipFiles, .actionsList, .processNext, .processReadInvite, .processClose,
-             .hostAdminConfirm, .stateWatch, .stateGet:
+             .hostAdminConfirm, .stateWatch, .stateGet, .settingsGet:
             true
         default:
             false

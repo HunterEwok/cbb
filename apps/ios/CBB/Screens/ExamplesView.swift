@@ -71,10 +71,10 @@ struct ExamplesView<NewKey: View>: View {
     }
 
     var body: some View {
-        let screen = screens[at], problem = screen.hasProblem ? why(ApiFailure(screen.problem)) : nil
+        let screen = screens[at], problem = screen.hasProblem ? why(screen.failure) : nil
         VStack(spacing: 0) {
             Group {
-                if Self.key(of: screen) != nil { newKey(screen) } else { ExampleScreen(screen: screen, problem: problem) }
+                if Self.key(of: screen) != nil { newKey(screen) } else { ExampleScreen(screen: screen, problem: problem) { error, _ in why(ApiFailure(error)) } }
             }
             .id(at)
             HStack {
@@ -93,9 +93,22 @@ struct ExamplesView<NewKey: View>: View {
 struct ExampleScreen: View {
     let screen: SharedScreen
     let problem: String?
+    /// Why files did not go to a device.
+    let why: (Cbb_Api_V1_Error, String) -> String
 
     var body: some View {
         switch screen.content {
+        case .files where screen.files.hasOpened:
+            OpenedFilesView(screen: screen, problem: problem) { _ in }.scrollContentBackground(Self.background)
+        case .files:
+            ScrollView {
+                VStack(spacing: Tokens.spacingMedium) {
+                    FilesCards(screen: screen, problem: problem, why: why, open: { _ in }, press: { _, _ in })
+                    Spacer(minLength: 0)
+                }
+                .padding(Tokens.spacingLarge)
+            }
+        case .send: SendFilesView(screen: screen) { _, _ in }.scrollContentBackground(Self.background)
         case .joining:
             ScrollView {
                 JoiningView(screen: screen, problem: problem, describe: { String(reflecting: $0) }) { _, _ in }.padding(Tokens.spacingLarge)

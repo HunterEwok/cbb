@@ -159,9 +159,9 @@ final class Notifier {
     }
 
     /// Takes back the notifications about files that do not wait any more.
-    func filesWait(_ files: [Cbb_Api_V1_Files]) async {
+    func filesWait(_ files: [Data]) async {
         let center = UNUserNotificationCenter.current()
-        let waiting = Set(files.map { Self.filesKey($0.id) })
+        let waiting = Set(files.map(Self.filesKey))
         let shown = await center.deliveredNotifications().map(\.request.identifier)
         center.removeDeliveredNotifications(withIdentifiers: shown.filter { $0.hasPrefix(Self.filesKey(Data())) && !waiting.contains($0) })
     }
@@ -193,7 +193,7 @@ final class ForegroundNotifications: NSObject, UNUserNotificationCenterDelegate,
                                 withCompletionHandler done: @escaping () -> Void) {
         let id = response.notification.request.content.userInfo[Notifier.filesID] as? String
         if let id = id.flatMap({ Data(hex: $0) }) {
-            Task { @MainActor in AppModel.shared.pressedFiles = id }
+            Task { @MainActor in await AppModel.shared.files.press(id) }
         }
         done()
     }

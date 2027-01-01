@@ -85,6 +85,7 @@ implementers, and security reviewers.
 | [Differential fuzzing](differential.md) | How CI compares the three parser implementations (Go, Rust core, Kotlin kit), runs native fuzzers, and promotes failures to test vectors. |
 | [Platform parity](parity.md) | Capability matrix by device class (computers, phones, small devices) and real-hardware testing status. |
 | [The app scenario](scenario.md) | What a person sees and does on every screen of every app and the console, as numbered rows the API and the scenario tests follow. |
+| [What every screen has in common](scenario-common.md) | The scenario's states on every screen, the actions that wait for another device, and the kinds of devices. |
 | [App specification](apps.md) | Behavior and user interface specification for the phone and desktop apps. |
 | [What is planned](planned.md) | What the project intends to build next, by kind of device. |
 | [Contributing](../CONTRIBUTING.md) | Repository conventions, build commands, and test suites for every component. |

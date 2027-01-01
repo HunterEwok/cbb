@@ -430,7 +430,7 @@ final class LiveGroup: GroupController {
         let enclave = KeychainIdentity.inSecureEnclave(label: Self.memberLabel)
         keysLog.info("member key in the Secure Enclave: \(enclave.yes, privacy: .public) (\(enclave.found, privacy: .public))")
         c.keysInFile = !enclave.yes
-        c.host = ["recovery.card", "push"]
+        c.host = ["recovery.card", "push", "media.receive"]
         let e: Engine
         do {
             e = try Engine.open(c, host: host)
@@ -535,9 +535,11 @@ final class LiveGroup: GroupController {
         case let .clipStanding(s)?:
             standingChanged(s)
         case let .clipFilesArrived(f)?:
+            logic.event(e)
             // In front the app shows them itself.
             if !foreground { Notifier.shared.filesArrived(f) }
         case let .clipFilesMoving(m)?:
+            logic.event(e)
             filesInBackground.moving(!m.moving.isEmpty)
         case let .stateChanged(s)?:
             if apply(s) { onChange?() }
@@ -1032,35 +1034,8 @@ final class LiveGroup: GroupController {
         try await command(String(localized: "Paste on a device", bundle: .app), id, c)
     }
 
-    /// Sends the files of lot to a device, which saves them, and waits until
-    /// it has them all. In the background they go on for as long as iOS lets
-    /// the app run.
-    func sendFiles(_ lot: Outbox.Lot, to id: String) async throws {
-        guard inGroup else { throw Failure.notConnected }
-        try notMuted()
-        var m = Cbb_Api_V1_ClipSendMedia()
-        m.parts = lot.parts
-        m.device = Data(hex: id) ?? Data()
-        try await filesInBackground.sending {
-            try await answered(id) { _ = try await call(.clipSendMedia(m)) }
-        }
-        Outbox.shared.remove(lot)
-    }
-
-    func files() async throws -> Cbb_Api_V1_ClipFilesResult {
-        let r: Cbb_Api_V1_ClipFilesResult = try await ask(.clipFiles(.init()), "clip.files") { if case let .clipFiles(r) = $0 { r } else { nil } }
-        await Notifier.shared.filesWait(r.files)
-        return r
-    }
-
-    func openFiles(_ id: Data) async throws -> OpenedFiles { try await unseal(id, limit: 0, whileLocked: false) }
-
-    func tookFiles(_ id: Data) async throws {
-        var t = Cbb_Api_V1_ClipFilesTook()
-        t.id = id
-        try await call(.clipFilesTook(t))
-        // Its notification goes too.
-        _ = try? await files()
+    func settings(_ change: Cbb_Api_V1_SettingsSet?) async throws -> Cbb_Api_V1_Settings {
+        try await ask(change.map { .settingsSet($0) } ?? .settingsGet(.init()), "settings") { if case let .settings(s) = $0 { s } else { nil } }
     }
 
     /// Runs a quick action on a device (docs/protocol.md, section 15): an
@@ -1157,6 +1132,7 @@ final class LiveGroup: GroupController {
     /// Sends the engine a request of the shared logic. The phone holds the
     /// YubiKey for one that needs it: plugged in, or over NFC.
     private func answer(_ op: ApiRequest.OneOf_Op) async throws -> ApiResponse.OneOf_Result? {
+        if case .clipSendMedia = op { return try await send(files: op) }
         guard case var .processAnswer(a) = op, case .card? = a.answer else { return try await call(op) }
         a.card.transport = "apdu"
         let given = ApiRequest.OneOf_Op.processAnswer(a)
@@ -1180,6 +1156,21 @@ final class LiveGroup: GroupController {
             }
             throw Engine.Failure(code: code, kind: .refused, message: "The YubiKey was not read.", details: String(reflecting: error))
         }
+    }
+
+    /// Sends files to the device that op names, which saves them, and returns
+    /// once it has them all. In the background they go on for as long as iOS
+    /// lets the app run.
+    private func send(files op: ApiRequest.OneOf_Op) async throws -> ApiResponse.OneOf_Result? {
+        if mutedUntilMS != nil { throw Engine.Failure(code: "clip/muted", kind: .refused, message: "This device is muted.") }
+        var answer: ApiResponse.OneOf_Result?
+        do {
+            try await filesInBackground.sending { answer = try await call(op) }
+        } catch let cut as FilesCutOff {
+            throw Engine.Failure(code: "clip/background", kind: .refused, message: "iOS stopped the sending in the background.",
+                                 details: String(reflecting: cut.underlying))
+        }
+        return answer
     }
 
     /// The engine has all it signs once the work is done. An admin has nothing

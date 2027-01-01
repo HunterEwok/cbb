@@ -108,6 +108,31 @@
       "elsewhere": {
         "IN3": "The system's sheet shares the invitation."
       }
+    },
+    {
+      "name": "FL",
+      "what": "Files that came, and files on their way",
+      "buttons": [
+        {"name": "FL1", "const": "open", "what": "Open the files that came"},
+        {"name": "FL2", "const": "saved", "what": "Save to Files: the files are in the folder that the person chose"},
+        {"name": "FL3", "const": "photos", "what": "Save to Photos: the images and videos are there"},
+        {"name": "FL4", "const": "share", "what": "Hand the files to another app"},
+        {"name": "FL5", "const": "delete", "what": "Delete the files"},
+        {"name": "FL6", "const": "close", "what": "Close the files; they go on waiting"},
+        {"name": "FL9.again", "const": "sendAgain", "what": "Send again what did not go"},
+        {"name": "FL9.drop", "const": "drop", "what": "Do not send it"},
+        {"name": "FL10", "const": "send", "what": "Send the files chosen for a device"}
+      ]
+    },
+    {
+      "name": "SF",
+      "what": "Choose the device for files that another app shared",
+      "buttons": [
+        {"name": "SF2", "const": "device", "what": "The files go to this device"}
+      ],
+      "elsewhere": {
+        "SF3": "The app closes the screen and erases the files."
+      }
     }
   ]
 }

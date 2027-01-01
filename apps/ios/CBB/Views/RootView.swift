@@ -69,8 +69,8 @@ struct RootView: View {
 
     @ViewBuilder private var screen: some View {
         switch model.phase {
-        case .start: StartView()
-        case .home: HomeView()
+        case .start: StartView().modifier(FileScreens(files: model.files, screens: model.screens))
+        case .home: HomeView().modifier(FileScreens(files: model.files, screens: model.screens))
         }
     }
 
@@ -80,7 +80,7 @@ struct RootView: View {
         ExamplesView(why: { AppModel.describe($0, log: false) }, newKey: { screen in
             let moves = screen.move.hasKey
             RecoverySheetView(sheet: RecoverySheet(moves ? screen.move.key : screen.create.key), made: Date(), moves: moves,
-                              problem: screen.hasProblem ? AppModel.describe(ApiFailure(screen.problem), log: false) : nil,
+                              problem: screen.hasProblem ? AppModel.describe(screen.failure, log: false) : nil,
                               waits: screen.waits, name: screen.name, seal: { _ in false }, cancel: moves ? {} : nil, done: { _ in false })
         })
     }

@@ -18,7 +18,9 @@ final class ExamplesUITests: XCTestCase {
         var joining: [String: Any]? { json["joining"] as? [String: Any] }
         /// What CR and LV have.
         var other: [String: Any]? { (json["create"] ?? json["leave"]) as? [String: Any] }
-        var step: String { (joining ?? other ?? move)["step"] as? String ?? "" }
+        /// What FL and SF have; FL has no steps.
+        var files: [String: Any]? { json["files"] as? [String: Any] ?? json["send"] as? [String: Any] ?? (json["name"] as? String == "FL" ? [:] : nil) }
+        var step: String { (joining ?? other ?? files ?? move)["step"] as? String ?? "" }
         var devices: [[String: Any]] { move["devices"] as? [[String: Any]] ?? [] }
     }
 
@@ -51,6 +53,9 @@ final class ExamplesUITests: XCTestCase {
     func testCreatingEnglish() throws { for name in ["cr", "lv"] { try look(name, "en", atLeast: 8) } }
     func testCreatingRussian() throws { for name in ["cr", "lv"] { try look(name, "ru", atLeast: 8) } }
 
+    func testFilesEnglish() throws { for name in ["fl", "sf"] { try look(name, "en", atLeast: 5) } }
+    func testFilesRussian() throws { for name in ["fl", "sf"] { try look(name, "ru", atLeast: 5) } }
+
     private func look(_ file: String, _ language: String, atLeast: Int) throws {
         let examples = try examples(file)
         XCTAssertGreaterThanOrEqual(examples.count, atLeast)
@@ -67,7 +72,8 @@ final class ExamplesUITests: XCTestCase {
             XCTAssertTrue(at.waitForExistence(timeout: 30), "no example \(i + 1)")
             let number = at.label.isEmpty ? at.value as? String ?? "" : at.label
             XCTAssertEqual(number, "\(i + 1)/\(examples.count)")
-            if example.other != nil { checkOther(example, of: names, in: app, "\(file) \(i + 1)") }
+            if let files = example.files { checkFiles(example, files, in: app, "\(file) \(i + 1)") }
+            else if example.other != nil { checkOther(example, of: names, in: app, "\(file) \(i + 1)") }
             else if example.joining == nil { check(example, in: app, "\(i + 1)") }
             else { check(example, of: names, in: app, "\(file) \(i + 1)") }
             let picture = XCTAttachment(screenshot: app.screenshot())
@@ -150,6 +156,24 @@ final class ExamplesUITests: XCTestCase {
         for name in names.sorted() where !["CR1.cancel", "CR3", "CR4", "CR5"].contains(name) {
             XCTAssertEqual(app.buttons[name].exists, example.buttons[name] != nil, "\(which): \(name) is there")
             if let can = example.buttons[name] { XCTAssertEqual(app.buttons[name].isEnabled, can, "\(which): \(name) can be pressed") }
+        }
+    }
+
+    /// The cards of FL, its open files, and the devices of SF. The sheet around
+    /// the open files has the button that closes them, and a device's card the
+    /// one that sends files.
+    private func checkFiles(_ example: Example, _ files: [String: Any], in app: XCUIApplication, _ which: String) {
+        let opened = files["opened"] != nil, came = (files["came"] as? [Any] ?? []).count
+        let failed = (files["going"] as? [[String: Any]] ?? []).filter { $0["problem"] != nil }.count
+        XCTAssertEqual(app.descendants(matching: .any)["FL.problem"].exists, example.json["problem"] != nil, "\(which): problem")
+        // A card stands for each of the files, also while none can be pressed.
+        let cards = ["FL1": opened ? 0 : came, "FL9.again": opened ? 0 : failed, "FL9.drop": opened ? 0 : failed,
+                     "SF2": (files["devices"] as? [Any] ?? []).count]
+        for name in ["FL1", "FL2", "FL3", "FL4", "FL5", "FL9.again", "FL9.drop", "SF2"] {
+            let buttons = app.buttons.matching(identifier: name), there = cards[name] ?? (example.buttons[name] == nil ? 0 : 1)
+            XCTAssertEqual(buttons.count, there, "\(which): \(name) is there")
+            let can = (0..<buttons.count).contains { buttons.element(boundBy: $0).isEnabled }
+            XCTAssertEqual(can, there > 0 && example.buttons[name] == true, "\(which): \(name) can be pressed")
         }
     }
 

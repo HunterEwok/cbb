@@ -60,7 +60,7 @@ struct PasteView: View {
                 photo = nil
                 Task { await sendPhoto(item) }
             }
-            .fileImporter(isPresented: $importing, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
+            .fileImporter(isPresented: $importing, allowedContentTypes: [.item, .folder], allowsMultipleSelection: true) { result in
                 if case .success(let urls) = result { Task { await sendFiles(urls) } }
             }
             .navigationTitle(Text("Paste on \(device.name)"))
@@ -120,28 +120,11 @@ struct PasteView: View {
         return Images.convert(image)
     }
 
-    /// Sends picked files, read whole, at most 100 MB together.
+    /// Sends picked files and folders as one copy.
     private func sendFiles(_ urls: [URL]) async {
         sending = true
         defer { sending = false }
-        var files: [(name: String, data: Data)] = []
-        var total: Int64 = 0
-        for url in urls {
-            let scoped = url.startAccessingSecurityScopedResource()
-            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-            guard let data = try? Data(contentsOf: url) else {
-                model.message = String(localized: "\(url.lastPathComponent) could not be read.", bundle: .app)
-                return
-            }
-            total += Int64(data.count)
-            guard total <= Images.maxCopy else {
-                model.message = String(localized: "The files are larger than 100 MB together.", bundle: .app)
-                return
-            }
-            files.append((url.lastPathComponent, data))
-        }
-        guard !files.isEmpty else { return }
-        if await model.pasteMedia(device.id, parts: Cbb_Api_V1_MediaPart.files(files), enter: enter) { dismiss() }
+        if await model.pasteFiles(device.id, enter: enter, { try await PickedFiles.add(urls, to: $0) }) { dismiss() }
     }
 
     /// The clipboard's text, read off the main thread: the read waits while

@@ -72,7 +72,7 @@ public final class ScreenLogic {
     /// An event of the engine, in the order they came.
     public func event(_ event: ApiEvent) {
         switch event.event {
-        case .process?, .stateChanged?: later { $0.event = event }
+        case .process?, .stateChanged?, .clipFilesArrived?, .clipFilesMoving?: later { $0.event = event }
         default: break
         }
     }

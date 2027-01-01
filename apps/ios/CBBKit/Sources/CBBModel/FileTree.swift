@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
+import CBBAPI
 import Foundation
 
 /// The files and folders a person picked, as one copy of files carries them
@@ -47,6 +48,22 @@ public struct FileTree: Equatable, Sendable {
     public init(_ urls: [URL]) throws {
         for url in urls { try add(url) }
         if items.isEmpty { throw Failure.nothing }
+    }
+
+    /// The tree that `parts` was made of.
+    public init(parts: [Cbb_Api_V1_MediaPart]) {
+        items = parts.map { Item(path: $0.path, file: URL(fileURLWithPath: $0.file), dir: $0.dir, size: $0.size) }
+        size = items.reduce(0) { $0 + $1.size }
+    }
+
+    /// The files and folders as the engine and the screens take them, each
+    /// with where it is.
+    public var parts: [Cbb_Api_V1_MediaPart] {
+        items.map { i in
+            var p = Cbb_Api_V1_MediaPart()
+            (p.path, p.dir, p.size, p.file) = (i.path, i.dir, i.size, i.file.path)
+            return p
+        }
     }
 
     /// Adds the file or the folder at url, under name when it is given; one

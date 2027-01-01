@@ -88,18 +88,8 @@ protocol GroupController: AnyObject {
     func paste(_ id: String, text: String, method: String, enter: Bool, secret: Bool) async throws
     /// Pastes a picture or files where a computer's focus is; only an admin phone does.
     func pasteMedia(_ id: String, parts: [Cbb_Api_V1_MediaPart], enter: Bool) async throws
-    /// Sends files to one device, which saves them; returns once it has
-    /// them all. They leave the outbox then, and stay after an error.
-    func sendFiles(_ lot: Outbox.Lot, to id: String) async throws
-    /// The files of other devices that wait on this phone, and those on
-    /// their way, here or to another device.
-    func files() async throws -> Cbb_Api_V1_ClipFilesResult
-    /// Opens files that wait, for the person to save or share; the caller
-    /// closes them.
-    func openFiles(_ id: Data) async throws -> OpenedFiles
-    /// The person has these files, or does not want them: the phone keeps
-    /// them no longer.
-    func tookFiles(_ id: Data) async throws
+    /// The engine's settings, after it took the change.
+    func settings(_ change: Cbb_Api_V1_SettingsSet?) async throws -> Cbb_Api_V1_Settings
     /// Runs a quick action on a device; only an admin phone does.
     func runAction(_ id: String, name: String) async throws
     /// Turns every quick action off on a device; only an admin phone does.
@@ -224,10 +214,7 @@ extension GroupController {
     func setMuted(_ id: String, _ on: Bool, forMS: Int64) async throws {}
     func paste(_ id: String, text: String, method: String, enter: Bool, secret: Bool) async throws {}
     func pasteMedia(_ id: String, parts: [Cbb_Api_V1_MediaPart], enter: Bool) async throws {}
-    func sendFiles(_ lot: Outbox.Lot, to id: String) async throws { throw PendingGroup.Failure.notReady }
-    func files() async throws -> Cbb_Api_V1_ClipFilesResult { .init() }
-    func openFiles(_ id: Data) async throws -> OpenedFiles { throw PendingGroup.Failure.notReady }
-    func tookFiles(_ id: Data) async throws {}
+    func settings(_ change: Cbb_Api_V1_SettingsSet?) async throws -> Cbb_Api_V1_Settings { .init() }
     func runAction(_ id: String, name: String) async throws {}
     func actionsOff(_ id: String) async throws {}
     func awayStatus() async -> (on: Bool, status: ServerLink.Status, error: Error?)? { nil }
@@ -664,8 +651,8 @@ final class AppModel: ObservableObject {
     }
     /// The one that a link opens; Start shows its notice first.
     @Published var linked: Joins?
-    /// The files that wait here (Files.id) whose notification was pressed.
-    @Published var pressedFiles: Data?
+    /// The files that came and those that go (docs/scenario.md, FL and SF).
+    private(set) lazy var files = FileDesk(screens) { ids in Task { await Notifier.shared.filesWait(ids) } }
 
     /// Opens the screen in the shared logic. A phone without a group that adds
     /// a device makes the group first, and its recovery sheet shows over the
@@ -840,6 +827,7 @@ final class AppModel: ObservableObject {
     /// it; otherwise the group's copy comes in. It never swaps, and says
     /// only what it did.
     func opened() async {
+        await files.start(inGroup: group.hasGroup)
         guard group.hasGroup else {
             secretPending = false
             return
@@ -1223,7 +1211,7 @@ final class AppModel: ObservableObject {
     /// cause is in the log already, or goes there when the press ends here.
     func problem(of screen: SharedScreen) -> String? {
         if let error = screens.unconfirmed[screen.name] { return Self.describe(error, log: false) }
-        return screen.hasProblem ? Self.describe(Engine.Failure(screen.problem), log: false) : nil
+        return screen.hasProblem ? Self.describe(screen.failure, log: false) : nil
     }
 
     /// Presses a button under the new recovery key.
@@ -1268,7 +1256,9 @@ final class AppModel: ObservableObject {
     private func screensBroke(_ why: Engine.Failure) {
         (joins, covering) = (nil, nil)
         createEnded(why)
+        files.broke()
         message = Self.describe(why, log: false)
+        Task { await files.start(inGroup: group.hasGroup) }
     }
 
     /// A screen of the shared logic changed.
@@ -1281,6 +1271,33 @@ final class AppModel: ObservableObject {
         if screen.joining.step == .done { Task { await joiningDone(screen) } }
         if screen.name == Screens.CR.name { changedCreate(screen) }
         if screen.name == Screens.LV.name { changedLeave(screen) }
+        files.changed(screen)
+    }
+
+    /// Why files did not go to this device.
+    func problem(of error: Cbb_Api_V1_Error, on device: String) -> String {
+        guard error.code.hasPrefix("command/") else { return Self.describe(Engine.Failure(error), log: false) }
+        return Self.describe(LiveGroup.CommandRefused(reason: error.details, why: String(error.code.dropFirst("command/".count)), device: device), log: false)
+    }
+
+    /// Sends the files that `add` copies to a device (FL10).
+    func send(to id: String, _ add: (Outbox.Draft) async throws -> Void) async {
+        message = nil
+        do { try await files.send(to: id, add) } catch { message = Self.describe(error) }
+    }
+
+    /// Pastes the files that `add` copies where a computer's focus is; true
+    /// when it did.
+    @discardableResult
+    func pasteFiles(_ id: String, enter: Bool, _ add: (Outbox.Draft) async throws -> Void) async -> Bool {
+        do {
+            let lot = try await files.copy(add)
+            defer { files.remove(lot) }
+            return await pasteMedia(id, parts: lot.parts, enter: enter)
+        } catch {
+            message = Self.describe(error)
+            return false
+        }
     }
 
     /// Takes an admin's rights back; the device stays in the group.
@@ -1824,9 +1841,6 @@ final class AppModel: ObservableObject {
         if let r = error as? LiveGroup.CommandRefused {
             return refusal(r.why, on: r.device)
         }
-        if error is LiveGroup.FilesCutOff {
-            return String(localized: "Not sent: CBB was not on the screen, and iOS stops a large transfer then. Send the files again, and keep CBB open until they are there.", bundle: .app)
-        }
         if error is Gallery.NotAllowed {
             return String(localized: "CBB may not add to Photos. Allow it in the Settings app, or save to Files.", bundle: .app)
         }
@@ -1842,6 +1856,7 @@ final class AppModel: ObservableObject {
         if let f = error as? Engine.Failure {
             if let text = moveText(f, .app) { return text }
             if let text = joiningText(f, .app) { return text }
+            if let text = filesText(f, .app) { return text }
             if f.code == "rights/not_root" { return String(localized: "Only the group's main device can do this.", bundle: .app) }
             if f.code == "rights/admins" { return String(localized: "The group has 16 admins, and it can have no more.", bundle: .app) }
             if f.code.hasPrefix("rights/") { return String(localized: "Only the main device or an admin can do this.", bundle: .app) }

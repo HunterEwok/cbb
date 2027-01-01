@@ -98,6 +98,8 @@ final class MacModel: ObservableObject {
         self.defaults = defaults
         let engine = engine
         logic = ScreenLogic(log: { Self.log.error("\($0, privacy: .public)") }, send: { op in
+            // The service opens no file that a program names.
+            if case let .clipSendMedia(files) = op { return try await FileSender().send(files) }
             do { return try await engine.call(op) } catch is ServiceEngine.Cancelled {
                 throw ApiFailure(code: "owner/declined", kind: .refused, message: "You did not confirm it, so nothing changed.")
             }
@@ -145,6 +147,7 @@ final class MacModel: ObservableObject {
                     // The screens go on with the state of now.
                     await self?.refresh()
                     self?.logic.engineBack()
+                    await self?.openFiles()
                 }
             }
         }, lost: { [weak self] in
@@ -153,7 +156,7 @@ final class MacModel: ObservableObject {
             here {
                 switch e.event {
                 case let .stateChanged(s)?: self?.take(s)
-                case .process?: self?.logic.event(e)
+                case .process?, .clipFilesArrived?, .clipFilesMoving?: self?.logic.event(e)
                 default: break
                 }
             }
@@ -451,7 +454,39 @@ final class MacModel: ObservableObject {
     /// Why the last step of a screen of the shared logic did not work. The
     /// cause is in the log already.
     func problem(of screen: SharedScreen) -> String? {
-        screen.hasProblem ? Self.told(ApiFailure(screen.problem)) : nil
+        screen.hasProblem ? Self.told(screen.failure) : nil
+    }
+
+    // MARK: Files for another device (docs/scenario.md, FL)
+
+    /// FL is open for as long as the app runs.
+    private func openFiles() async {
+        if screens.screens[Screens.FL.name] == nil { await screens.open(Screens.FL.name) }
+    }
+
+    /// Sends the files and folders at urls to a device (FL10).
+    func send(_ urls: [URL], to id: String) async {
+        message = nil
+        do {
+            var files = Cbb_Api_V1_ScreenFiles()
+            files.parts = try await Task.detached(priority: .userInitiated) { try FileTree(urls).parts }.value
+            files.device = Data(hex: id) ?? Data()
+            await screens.press(Screens.FL.send, on: Screens.FL.name, with: .files(files))
+        } catch {
+            message = Self.describe(error)
+        }
+    }
+
+    /// Why files did not go to this device.
+    func problem(of error: Cbb_Api_V1_Error, on device: String) -> String {
+        guard error.code.hasPrefix("command/") else { return Self.told(ApiFailure(error)) }
+        let (text, detail) = Self.summary(CommandRefused(why: String(error.code.dropFirst("command/".count)), reason: error.details, device: device))
+        return Self.showsErrorDetails ? text + "\n\n" + detail : text
+    }
+
+    /// The service's settings, after it took the change.
+    func settings(_ change: Cbb_Api_V1_SettingsSet?) async throws -> Cbb_Api_V1_Settings {
+        try await engine.ask(change.map { .settingsSet($0) } ?? .settingsGet(.init()), "settings") { if case let .settings(s) = $0 { s } else { nil } }
     }
 
     /// The same for an error of the shared logic, which logs it itself.
@@ -466,6 +501,7 @@ final class MacModel: ObservableObject {
         (joins, covering) = (nil, nil)
         if creates { createEnded(nil) }
         message = Self.told(why)
+        Task { await openFiles() }
     }
 
     /// Presses a button under the new recovery key.
@@ -902,6 +938,7 @@ final class MacModel: ObservableObject {
     /// The app's own text for an engine's error, by its code and kind.
     nonisolated static func ownText(_ f: ApiFailure) -> String {
         if let text = moveText(f, .main) { return text }
+        if let text = filesText(f, .main) { return text }
         if f.code == "host/authorize" { return String(localized: "macOS did not confirm it.") }
         if let text = joiningText(f, .main) { return text }
         if f.code == "process/closed" { return String(localized: "Another program began to add a device, or to join a group.") }

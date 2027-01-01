@@ -10,6 +10,7 @@ syntax = "proto3";
 
 package cbb.api.v1;
 
+import "cbb/api/v1/clip.proto";
 import "cbb/api/v1/common.proto";
 import "cbb/api/v1/envelope.proto";
 import "cbb/api/v1/process.proto";
@@ -45,6 +46,8 @@ message ScreenOpen {
   // The new device that the notice asks_to_join is about, by its argument
   // request (AD). Without it AD asks about the one that waits, if any.
   string request = 4;
+  // The files that another app shared (SF). Their device is not chosen yet.
+  ScreenFiles files = 5;
 
   enum Camera {
     // None.
@@ -54,6 +57,16 @@ message ScreenOpen {
     // One that is on at once: of a phone or a tablet.
     FIRST = 2;
   }
+}
+
+// Files that the app holds for one device.
+message ScreenFiles {
+  // The app's own name for them, which the screens give back. The app erases
+  // the files once no screen has it.
+  string lot = 1;
+  // Each with the file it is in, never with its bytes.
+  repeated MediaPart parts = 2;
+  bytes device = 3;
 }
 
 message ScreenPress {
@@ -71,6 +84,12 @@ message ScreenPress {
     // The code of the other device, its digits, or an invitation, as it was
     // typed or read.
     string code = 7 [(cbb.api.v1.secret) = true];
+    // The files to open, and the folder that the app has for them (FL1).
+    ClipMedia media = 8;
+    // The files for a device (FL10).
+    ScreenFiles files = 9;
+    // FilesScreen.Going.number (FL9).
+    uint64 going = 10;
   }
 
   message DeviceChoice {
@@ -114,6 +133,8 @@ message Screen {
     JoiningScreen joining = 11;
     CreateScreen create = 12;
     LeaveScreen leave = 13;
+    FilesScreen files = 14;
+    SendScreen send = 15;
   }
 
   message Button {
@@ -298,5 +319,81 @@ message LeaveScreen {
     LEFT = 4;
     // The group is closed, and this device is still in it.
     CLOSED = 5;
+  }
+}
+
+// FL: the files that came for the person, and those on their way. It is open
+// for as long as the app runs, and Home shows it.
+message FilesScreen {
+  // Those that wait here, the oldest first.
+  repeated Came came = 1;
+  // Those on their way to this device.
+  repeated FilesMoving coming = 2;
+  // Those on their way to other devices, and those that did not go.
+  repeated Going going = 3;
+  // Those of `came` that are open.
+  Opened opened = 4;
+
+  message Came {
+    // Files.id.
+    bytes id = 1;
+    DeviceRef origin = 2;
+    Sum sum = 3;
+    uint64 time_ms = 4;
+  }
+
+  // What a person reads of some files.
+  message Sum {
+    // The names at the top, files and folders.
+    repeated string names = 1;
+    // How many files, those in the folders too.
+    uint32 files = 2;
+    // Their bytes.
+    uint64 size = 3;
+  }
+
+  message Going {
+    // Names them for FL9; 0 for those that another program or a paste sends.
+    uint64 number = 1;
+    // ScreenFiles.lot.
+    string lot = 2;
+    DeviceRef device = 3;
+    Sum sum = 4;
+    // The bytes that are there, of total. total is 0 until the first are on
+    // their way.
+    uint64 done = 5;
+    uint64 total = 6;
+    // Why they did not go; the person sends them again or not (FL9).
+    Error problem = 7;
+  }
+
+  message Opened {
+    bytes id = 1;
+    // Each with the file it is in.
+    repeated MediaPart parts = 2;
+  }
+}
+
+// SF: the person chooses the device that gets the files another app shared.
+message SendScreen {
+  Step step = 1;
+  // ScreenFiles.lot.
+  string lot = 2;
+  FilesScreen.Sum sum = 3;
+  // The devices that may get files.
+  repeated Row devices = 4;
+
+  enum Step {
+    STEP_UNSPECIFIED = 0;
+    CHOOSE = 1;
+    // They are on their way, and FL shows them: the app leaves the screen.
+    GOES = 2;
+  }
+
+  message Row {
+    DeviceRef device = 1;
+    bool can = 2;
+    // Why not now, as Allowed.why.
+    string why = 3;
   }
 }
