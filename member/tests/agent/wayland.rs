@@ -66,14 +66,17 @@ struct To {
 }
 
 impl To {
-    fn new(socket: UnixStream) -> To {
+    /// It writes at most piece bytes at a time.
+    fn new(socket: UnixStream, piece: usize) -> To {
         let (events, queue) = channel::<(Vec<u8>, Option<OwnedFd>)>();
         let to = socket.try_clone().unwrap();
         std::thread::spawn(move || {
             for (data, fd) in queue {
-                let fd = fd.as_ref().map(AsRawFd::as_raw_fd);
-                if fds::send(&to, &data, fd.as_slice()).is_err() {
-                    return; // the agent is gone
+                let mut fd = fd.as_ref().map(AsRawFd::as_raw_fd);
+                for piece in data.chunks(piece) {
+                    if fds::send(&to, piece, fd.take().as_slice()).is_err() {
+                        return; // the agent is gone
+                    }
                 }
             }
         });
@@ -110,6 +113,7 @@ struct State {
     broken: Option<String>,
     slow: bool,
     deaf: bool,
+    pieces: bool,
 }
 
 /// The compositor: its clipboard, and the field with the focus.
@@ -279,6 +283,11 @@ impl Compositor {
     /// keys that come another way do not.
     pub fn slow(&self) {
         self.lock().slow = true;
+    }
+
+    /// Sends the events to the next client in pieces, which end anywhere.
+    pub fn in_pieces(&self) {
+        self.lock().pieces = true;
     }
 
     /// Answers nothing until it is deaf no more, and then the requests that
@@ -680,7 +689,8 @@ fn serve(shared: &(Mutex<State>, Condvar), stream: UnixStream, globals: &[String
         st.used.clear();
         st.offers.clear();
         st.device = 0;
-        st.to = Some(To::new(stream.try_clone().unwrap()));
+        let piece = if st.pieces { 3 } else { usize::MAX };
+        st.to = Some(To::new(stream.try_clone().unwrap(), piece));
     }
     let mut r = Incoming::new(stream);
     while let Some(head) = r.take(8) {

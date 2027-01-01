@@ -129,6 +129,25 @@ fn hangs(c: &Compositor, w: &mut Conn, before: &str) {
     c.field_holds(&format!("{before}two"));
 }
 
+/// The user's yes is kept in ~/.local/state without XDG_STATE_HOME; where
+/// it cannot be kept the log says so, and the paste goes in.
+#[test]
+fn keeps_the_users_yes_in_the_state_folder() {
+    let mut d = desktop(TWO);
+    d.s.unset("XDG_STATE_HOME");
+    let state = d.s.dir.join("home/.local/state/cbb");
+    let (a, mut w) = d.agent();
+    paste(&mut w, 1, "one, ");
+    assert_eq!(std::fs::read_to_string(state.join("portal-restore-token")).unwrap().trim(), "restore-1");
+    drop((a, w));
+    std::fs::remove_dir_all(&state).unwrap();
+    std::fs::create_dir_all(state.join("portal-restore-token")).unwrap();
+    let (a, mut w) = d.agent();
+    assert_eq!(paste(&mut w, 2, "two").h, json!({"op": "injected", "seq": 2}));
+    a.says("cbb: keeping the portal's restore token: ");
+    assert_eq!(d.portal.restored(), [None, None]);
+}
+
 /// While the user has not answered the portal's dialog, a paste is refused
 /// with the words to paste again; it opens no second dialog.
 #[test]
@@ -183,6 +202,17 @@ fn says_why_the_portal_fails() {
         assert_eq!(log.matches("cbb: the RemoteDesktop portal: ").count(), 2, "the second paste tries again: {log}");
         assert!(log.contains(want), "{log}");
     }
+}
+
+/// A compositor that hands out a connection and no keyboard is given up.
+#[test]
+fn gives_up_a_session_without_a_keyboard() {
+    let d = desktop(Ways { no_keyboard: true, ..TWO });
+    let (a, mut w) = d.agent();
+    assert!(paste(&mut w, 1, "x").h["error"].is_string());
+    a.says("cbb: the RemoteDesktop portal: ei: the server gave no keyboard\n");
+    assert!(paste(&mut w, 2, "x").h["error"].is_string());
+    until("a new session", || (d.portal.starts() == 2).then_some(()));
 }
 
 /// A portal without ei (version 1), or without a bus: no paste target.

@@ -249,6 +249,23 @@ fn opens_the_session_again() {
     assert_eq!(w.expect("copied").payload, b"still here");
 }
 
+/// The compositor's events may come in pieces, and its socket may be named
+/// by its whole path.
+#[test]
+fn reads_events_in_pieces() {
+    let mut s = Session::new();
+    let c = Compositor::start(&mut s, &[EXT]);
+    c.in_pieces();
+    s.set("WAYLAND_DISPLAY", &s.dir.join("run/wayland-7").display().to_string());
+    let _a = s.agent();
+    let mut w = s.service.watch(0);
+    c.copy(&[("UTF8_STRING", b"old"), (TEXT, b"in pieces")]);
+    assert_eq!(w.expect("copied").payload, b"in pieces");
+    write(&mut w, 1, "back");
+    c.holds("back");
+    c.check();
+}
+
 /// A compositor without data-control, as GNOME's: the clipboard goes
 /// through XWayland, and the log says so.
 #[test]
