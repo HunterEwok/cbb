@@ -147,4 +147,20 @@ extension XCUIKeyboardKey {
     /// `.escape` sends no key at all (Xcode 27.2, iPadOS 27.2; a template
     /// app shows the same, and U+241B closes its card, 2026-11-13).
     static let simulatorEscape = XCUIKeyboardKey(rawValue: "\u{241B}")
+
+    /// The connection mark says each of its states, in the light and in the
+    /// dark; the reasons open only from a state that has some.
+    func testConnection() throws {
+        for (state, title, explained) in [("good", "Connected", false), ("local", "Local network only", false),
+                                          ("off", "CBB is off", true), ("trouble", "Connection problem", true)] {
+            for appearance in ["light", "dark"] {
+                let app = try launch(language: "en", extra: ["-showcaseConnection", state, "-appearance", appearance])
+                let mark = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", title)).firstMatch
+                XCTAssertTrue(mark.waitForExistence(timeout: 30), "\(state): no mark '\(title)' in \(app.debugDescription)")
+                XCTAssertEqual(app.buttons["why"].exists, explained, "\(state): whether the mark opens the reasons")
+                picture("pad-connection-\(state)-\(appearance)")
+                app.terminate()
+            }
+        }
+    }
 }

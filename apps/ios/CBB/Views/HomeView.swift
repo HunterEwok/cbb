@@ -55,11 +55,11 @@ struct HomeView: View {
     }
 }
 
-/// The phone's page: how many devices are online with the two switches,
-/// Local network and Internet, the diagnostics button only when something
-/// stops sync, an alert only when there is one, and every device of the
-/// group as tiles or a list, this device first; a device opens its card on
-/// the next page (docs/apps.md, "The reference apps").
+/// The phone's page: the connection mark, which opens the reasons, how many
+/// devices are online and the two switches, Internet and CBB, an alert only
+/// when there is one, and every device of the group as tiles or a list, this
+/// device first; a device opens its card on the next page (docs/apps.md, "The
+/// reference apps").
 struct PhoneHome: View {
     @Binding var adding: Bool
     @Binding var inviting: Bool
@@ -481,7 +481,7 @@ struct DeviceTile: View {
                 .font(metrics.name)
                 .lineLimit(textSize.isAccessibilitySize ? nil : 1)
             HStack(alignment: .bottom, spacing: Tokens.spacingSmall) {
-                DeviceSubtitle(device: device)
+                DeviceSubtitle(device: device, font: metrics.detail)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 DeviceChips(device: device, words: false)
             }
@@ -570,6 +570,7 @@ struct DeviceRow: View {
                 DeviceSubtitle(device: device)
             }
             Spacer()
+            DeviceChips(device: device, words: false)
             Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(palette.textDim)
         }
         .padding(.horizontal, Tokens.spacingMedium)
@@ -589,6 +590,8 @@ struct DeviceRow: View {
 /// its mark (DeviceChips), not a word here.
 struct DeviceSubtitle: View {
     let device: AppModel.Computer
+    /// The tile's own (TileMetrics.detail), which grows with a large tile.
+    var font: Font = .caption
     @EnvironmentObject private var model: AppModel
     @Environment(\.palette) private var palette
     @Environment(\.dynamicTypeSize) private var textSize
@@ -605,7 +608,7 @@ struct DeviceSubtitle: View {
                 .lineLimit(1)
             }
         }
-        .font(.caption)
+        .font(font)
         .foregroundStyle(palette.textDim)
     }
 

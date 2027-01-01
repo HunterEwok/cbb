@@ -457,7 +457,7 @@ their screens, words and behaviour. What they share:
 Every app (iPhone, Android, Aurora OS, HarmonyOS, macOS, and the tray app) includes a
 **Why it does not sync** screen that displays the highest-priority
 reason first in large type and secondary reasons below it. The reference apps (Mac, iPhone, iPad)
-open it from a button on their main screen, shown only while a reason is a warning or a stop; the
+open it from the connection mark on their main screen, which is always there; the
 other apps still open it under **Advanced settings** until they follow them. The engine finds the
 reasons (`engine/src/cpb/show.rs`, in the order of `core/src/why.rs`) and answers a sorted
 list of `{code, level, until_ms?, device?, devices?, value?, detail?}` objects. Desktop apps read
@@ -465,7 +465,7 @@ list of `{code, level, until_ms?, device?, devices?, value?, detail?}` objects. 
 ([core-api.md](core-api.md)), and `cbb status` prints the first blocking reason. When **Show error
 details** is on, each row also shows its code and `detail` text. In the reference apps a reason
 that has one carries its button: **Turn on** for `sync_off`, **Turn on Internet** for `away_off`
-(the consent question the first time), and on the Mac **This is my local network** for
+(the consent question the first time), and on the Mac **Trust this network** for
 `new_network`.
 
 | Code | Level | Parameters | Meaning |

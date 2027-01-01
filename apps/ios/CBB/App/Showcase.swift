@@ -10,17 +10,22 @@ import UIKit
 /// (docs/testing.md, "The apps' languages, accessibility and screenshots").
 /// With -showcaseAlerts too, Home also shows the member's notices. With
 /// -showcaseNoDevices the group lists no devices, so that Home shows those
-/// cards with no tiles under them. Nothing leaves the app; every change
-/// only changes these devices.
+/// cards with no tiles under them. -showcaseConnection with local, off or
+/// trouble shows that state of the connection mark (Connection). Nothing
+/// leaves the app; every change only changes these devices.
 @MainActor
 final class ShowcaseGroup: GroupController {
     /// The group for the launch arguments, if they ask for it.
     static func requested(_ arguments: [String] = ProcessInfo.processInfo.arguments) -> ShowcaseGroup? {
-        arguments.contains("-showcase")
-            ? ShowcaseGroup(alerts: arguments.contains("-showcaseAlerts"), noDevices: arguments.contains("-showcaseNoDevices")) : nil
+        guard arguments.contains("-showcase") else { return nil }
+        let connection = UserDefaults.standard.string(forKey: "showcaseConnection").flatMap(Connection.init) ?? .good
+        return ShowcaseGroup(alerts: arguments.contains("-showcaseAlerts"), noDevices: arguments.contains("-showcaseNoDevices"), connection: connection)
     }
 
-    init(alerts: Bool = false, noDevices: Bool = false) {
+    init(alerts: Bool = false, noDevices: Bool = false, connection: Connection = .good) {
+        internet = connection != .local
+        syncOff = connection == .off ? AppModel.Hold(until: nil) : nil
+        reasons = connection == .trouble ? [WhyReason(code: "clock_off", level: "warn")] : []
         notices = alerts ? Self.someNotices : []
         // Each run shows its notices from the first again.
         if alerts { UserDefaults.standard.removeObject(forKey: NoticesClosed.key) }
@@ -63,6 +68,20 @@ final class ShowcaseGroup: GroupController {
               device: .init(form: "board", osVersion: "Raspberry Pi OS 13", version: "0.6.0"), mode: "all"),
     ]
     private var syncOff: AppModel.Hold?
+    private var internet: Bool
+    private let reasons: [WhyReason]
+
+    func awayStatus() async -> (on: Bool, status: ServerLink.Status, error: Error?)? { (internet, internet ? .connected : .off, nil) }
+    func setInternet(_ on: Bool) async throws { internet = on }
+    func why() async -> [WhyReason] { reasons }
+
+    /// The devices in the group's order, this one first, as Home lists them
+    /// without an engine, and what stops or warns.
+    func view(_ op: Arrangement.Op?) throws -> Arrangement.View<String>? {
+        guard op == nil, !reasons.isEmpty else { return nil }
+        return .init(tiles: devices.map { .device($0.id) }, online: computers.filter(\.online).count, others: computers.count, warnings: reasons)
+    }
+
     var devices: [AppModel.Computer] {
         noDevices ? [] : ([.init(id: "me", name: pad ? "ewok-ipad" : "ewok-iphone", online: true, role: "phone", os: "ios", isSelf: true,
                admin: true, isRoot: true, device: .init(form: pad ? "tablet" : "phone", osVersion: "27.0"), syncOff: syncOff)] + computers)

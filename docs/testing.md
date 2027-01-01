@@ -425,6 +425,8 @@ Every app is verified across all eight project languages (`zh`, `en`, `es`, `ru`
   (`apps/ios/CBB/App/Showcase.swift`, local fixture only) to verify the sidebar, detail card beside
   tiles, arrow keys, Escape (sent via `XCUIKeyboardKey.simulatorEscape`, `U+241B`), Settings,
   Command-1, portrait layout, Arabic right-to-left card placement, and largest-text clipping.
+  On both, `-showcaseConnection` with `local`, `off` or `trouble` sets the state of the connection
+  mark, which a test reads in each state, light and dark.
 - **iPhone Home (`PhoneHomeUITests`, skipped on iPad)**: Launches the same `-showcase` group with
   the tiles in every language and opens a device's card in English, attaching each screen
   (`phone-home-<language>`, `phone-card-en`) for the App Store's iPhone screenshots. It also checks
@@ -433,7 +435,8 @@ Every app is verified across all eight project languages (`zh`, `en`, `es`, `ru`
   drawn as a symbol (`RoundSwitch`) names itself by an accessibility label, since the audit also
   counts a text it only holds for VoiceOver.
 - **Apple Watch (`-showcase`)**: The watch app's debug build launched with `-showcase` lists the
-  same made-up group without a paired iPhone, for the App Store's watch screenshots.
+  same made-up group without a paired iPhone, for the App Store's watch screenshots;
+  `-showcaseConnection` works as on the iPhone.
 - **Android store pictures (`StoreScreenshotsTest`, `TvStoreScreenshotsTest`,
   `TabletStoreScreenshotsTest`, only with `CBB_STORE_SCREENSHOTS` set)**: Draws
   Home, a device's details and Settings on a phone, a TV and a tablet with the same made-up group (`AppModel.showcase`, which

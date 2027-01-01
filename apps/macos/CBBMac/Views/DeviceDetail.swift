@@ -113,8 +113,8 @@ struct DeviceDetail: View {
 
     /// The mute, on an admin, for another device: muted, until when and
     /// the way back; otherwise how long to mute it for, as Slack pauses
-    /// its notifications. This Mac's own sync is the window's On the local network
-    /// switch, not a mute.
+    /// its notifications. This Mac's own sync is the window's CBB switch, not
+    /// a mute.
     @ViewBuilder private func muteCard(_ d: Device) -> some View {
         if !d.isSelf, d.may("mute") || d.may("unmute") {
             Group {

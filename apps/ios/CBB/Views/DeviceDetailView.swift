@@ -174,8 +174,7 @@ struct DeviceDetailView: View {
     }
 
     /// Another device an admin muted: until when, and the way back, as
-    /// Slack shows a pause. This phone's own sync is Home's On the local network
-    /// switch.
+    /// Slack shows a pause. This phone's own sync is Home's CBB switch.
     @ViewBuilder private func mutedLine(_ d: AppModel.Computer) -> some View {
         if !d.isSelf, model.shownMuted(d) {
             HStack(spacing: Tokens.spacingSmall) {

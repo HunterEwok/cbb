@@ -404,6 +404,7 @@ struct DeviceRow: View {
                 Image(systemName: "speaker.slash").foregroundStyle(palette.danger).accessibilityLabel(Text("muted"))
             }
             Text(verbatim: device.system ?? "").foregroundStyle(palette.textDim)
+            DeviceChips(device: device, words: false)
         }
         .padding(.horizontal, Tokens.spacingMedium)
         .frame(minHeight: 44)
