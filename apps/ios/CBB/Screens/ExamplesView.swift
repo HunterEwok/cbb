@@ -11,7 +11,8 @@ import SwiftUI
 /// The screens of the shared logic's examples (screens/examples), one after
 /// the other, for the UI tests and for a look at every state (docs/screens.md),
 /// in debug builds only: the app starts with it when launched with
-/// -screenExamples and the file's path. Nothing is behind the buttons.
+/// -screenExamples and the file's path, and with -screenSteps YES shows each
+/// step once, and once with an error. Nothing is behind the buttons.
 struct ExamplesView<NewKey: View>: View {
     /// The new recovery key of a screen, if this step has it.
     static func key(of screen: SharedScreen) -> Cbb_Api_V1_ProcessState.ShowRecovery? {
@@ -27,7 +28,9 @@ struct ExamplesView<NewKey: View>: View {
     init?(why: @escaping (ApiFailure) -> String, @ViewBuilder newKey: @escaping (SharedScreen) -> NewKey) {
         guard let path = UserDefaults.standard.string(forKey: "screenExamples") else { return nil }
         do {
-            screens = try Self.read(path)
+            let all = try Self.read(path)
+            var seen: Set<String> = []
+            screens = UserDefaults.standard.bool(forKey: "screenSteps") ? all.filter { seen.insert(Self.kind(of: $0)).inserted } : all
         } catch {
             fatalError("-screenExamples \(path): \(error)")
         }
@@ -58,6 +61,17 @@ struct ExamplesView<NewKey: View>: View {
             }
         }
         return shown
+    }
+
+    private static func kind(of screen: SharedScreen) -> String {
+        let step = switch screen.content {
+        case let .move(it): "\(it.step)"
+        case let .joining(it): "\(it.step)"
+        case let .create(it): "\(it.step)"
+        case let .leave(it): "\(it.step)"
+        case nil: ""
+        }
+        return step + (screen.hasProblem ? " with an error" : "")
     }
 
     /// The new recovery key that the engine gave in these inputs.

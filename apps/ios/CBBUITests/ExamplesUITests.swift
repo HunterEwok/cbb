@@ -78,6 +78,51 @@ final class ExamplesUITests: XCTestCase {
         }
     }
 
+    #if !os(macOS)
+    /// The steps of every screen at the largest text, in Spanish, the longest of
+    /// the eight languages, and in Hindi, the tallest script: once light, once
+    /// dark. No text is cut, and each leaves a picture of its start and its end.
+    func testLargestText() throws {
+        for (language, appearance) in [("es", "light"), ("hi", "dark")] {
+            for file in ["mv", "ad", "jn", "ji", "in", "cr", "lv"] {
+                let app = XCUIApplication()
+                app.launchArguments = ["-noEntry", "-AppleLanguages", "(\(language))", "-ShowErrorDetails", "NO", "-appearance", appearance,
+                                       "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+                                       "-screenSteps", "YES", "-screenExamples", Self.file(file).path]
+                app.launch()
+                let at = app.descendants(matching: .any)["example.at"]
+                XCTAssertTrue(at.waitForExistence(timeout: 30), "no example in \(file)")
+                let count = try XCTUnwrap(Int(at.label.split(separator: "/").last ?? ""), at.label)
+                for i in 1...count {
+                    let which = String(format: "large-%@-%@-%@-%02d", language, appearance, file, i)
+                    XCTAssertEqual(at.label, "\(i)/\(count)")
+                    look(at: app, which)
+                    app.swipeUp()
+                    look(at: app, which + "-end")
+                    press(app.buttons["example.next"])
+                }
+                app.terminate()
+            }
+        }
+    }
+
+    private func look(at app: XCUIApplication, _ which: String) {
+        let picture = XCTAttachment(screenshot: app.screenshot())
+        (picture.name, picture.lifetime) = (which, .keepAlways)
+        add(picture)
+        let window = app.windows.firstMatch.frame
+        do {
+            try app.performAccessibilityAudit(for: .textClipped) { issue in
+                // A row half out of view is looked at where it is in view.
+                guard let element = issue.element, element.isHittable, window.contains(element.frame) else { return true }
+                self.continueAfterFailure = true
+                XCTFail("\(which): \(issue.compactDescription): \(element.label)")
+                return true
+            }
+        } catch { XCTFail("\(which): \(error)") }
+    }
+    #endif
+
     private func check(_ example: Example, in app: XCUIApplication, _ which: String) {
         let step = example.step
         XCTAssertEqual(app.descendants(matching: .any)["MV.wait"].exists, example.json["wait"] != nil, "\(which): what it waits for")
