@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 HunterEwok
+
+# The shared logic of the apps' screens (docs/screens.md): bytes in, bytes
+# out, without the core. The phones get it in their library (ffi/); a
+# computer's app links the static library of this crate.
+[package]
+name = "cbb-screens"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "AGPL-3.0-only"
+description = "The shared logic of the screens of cbb's apps"
+publish = false
+
+[lib]
+name = "cbb_screens"
+crate-type = ["lib", "staticlib"]
+
+[dependencies]
+cbb-api = { path = "../api" }
+prost = { version = "0.14", default-features = false, features = ["derive", "std"] }
+zeroize = "1.9"
+
+[dev-dependencies]
+prost-reflect = { version = "0.16", features = ["serde"] }
+protox = "0.10"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

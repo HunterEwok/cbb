@@ -1,0 +1,61 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+//! Erases the keys and PINs of messages that are done with.
+
+use cbb_api::v1::process_answer::{Answer, Card, Sheet, sheet};
+use cbb_api::v1::process_state::State;
+use cbb_api::v1::screen_press::With;
+use cbb_api::v1::{self as api, request::Op, screen::Content};
+use zeroize::Zeroize;
+
+/// Erases what `out` carries, once its bytes are written.
+pub fn wipe(out: &mut api::ScreenOutput) {
+    for r in &mut out.requests {
+        if let Some(Op::ProcessAnswer(a)) = &mut r.op {
+            match &mut a.answer {
+                Some(Answer::Sheet(s)) => of_sheet(s),
+                Some(Answer::Card(c)) => of_card(c),
+                _ => {}
+            }
+        }
+    }
+    for s in &mut out.screens {
+        if let Some(Content::Move(m)) = &mut s.content {
+            m.key.iter_mut().for_each(of_recovery);
+        }
+    }
+}
+
+/// Erases what a press that leads nowhere carries.
+pub fn press(p: &mut api::ScreenPress) {
+    match &mut p.with {
+        Some(With::Sheet(s)) => of_sheet(s),
+        Some(With::Card(c)) => of_card(c),
+        _ => {}
+    }
+}
+
+/// Erases the new recovery key of a state that no screen shows.
+pub fn state(s: &mut api::ProcessState) {
+    if let Some(State::ShowRecovery(r)) = &mut s.state {
+        of_recovery(r);
+    }
+}
+
+fn of_sheet(s: &mut Sheet) {
+    if let Some(sheet::Sheet::Text(t) | sheet::Sheet::Qr(t)) = &mut s.sheet {
+        t.zeroize();
+    }
+}
+
+fn of_card(c: &mut Card) {
+    c.pin.zeroize();
+    c.management.zeroize();
+}
+
+fn of_recovery(r: &mut api::process_state::ShowRecovery) {
+    r.text.zeroize();
+    r.qr.zeroize();
+    r.modules.zeroize();
+}

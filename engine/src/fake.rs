@@ -786,6 +786,7 @@ fn script(st: &State, kind: &api::process_open::Kind) -> Result<(Kind, Vec<Step>
                 os: d.os.clone(),
                 outcome: "stays".into(),
                 main: d.root,
+                me: d.id == st.me().id,
             };
             let mut rows: Vec<_> = st.devices.iter().map(row).collect();
             if !st.in_group {

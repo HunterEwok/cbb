@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import CBBKit
+import CBBScreens
 import Foundation
 import LocalAuthentication
 import os
@@ -166,16 +167,6 @@ protocol GroupController: AnyObject {
     var rootChanged: AppModel.RootChange? { get }
     /// The person saw the change of root.
     func rootChangeSeen()
-    /// Who stays after moving the group's root to this phone with the
-    /// recovery key, before anything is signed; leaveOut are the devices
-    /// the person unticked.
-    /// plugged tells when a YubiKey on USB waits for its touch.
-    func changePreview(_ recovery: RecoveryInput, leaveOut: [String],
-                       plugged: @escaping @MainActor () -> Void) async throws -> ChangePreview
-    /// Moves the group's root to this phone with the recovery key: a new
-    /// root key in the Secure Enclave, Face ID, and leaveOut removed in the
-    /// same act.
-    func changeRoot(_ recovery: RecoveryInput, leaveOut: [String]) async throws
     /// Begins to make a group on this phone and returns its recovery sheet,
     /// which the app shows once: the phone is in the group after `sheetKept`
     /// or `sealOnCard`.
@@ -189,15 +180,20 @@ protocol GroupController: AnyObject {
     /// Checks that text is a remote invitation of CBB; throws when it is
     /// none.
     func readInvite(_ text: String) throws
-    /// Drops a change of root the person did not confirm.
-    func cancelChangeRoot()
+    /// The shared logic of the screens (docs/screens.md), on this group's
+    /// engine.
+    var logic: ScreenLogic { get }
+    /// Runs the work of a button on screen that the person confirms with Face
+    /// ID or the passcode; throws when they did not.
+    func confirming(_ screen: String, _ work: () async -> Void) async throws
+    /// The group moved to this phone; with `restored` it was in none before.
+    func moved(restored: Bool) async throws
+    /// The person left the move, made or not.
+    func moveLeft()
     /// One call of the process of a device that joins (JoiningRun), and its
     /// end: with `joins` this phone is in the group now.
     func joining(_ op: ApiRequest.OneOf_Op) async throws -> ApiResponse.OneOf_Result?
     func joiningEnded(joins: Bool) async throws
-    /// Restores the group with its recovery key on this phone in no group:
-    /// it becomes the group's main device and every device stays.
-    func restoreGroup(_ recovery: RecoveryInput) async throws
 }
 
 extension GroupController {
@@ -215,17 +211,15 @@ extension GroupController {
     func sheetKept(_ kept: Bool) async throws {}
     func sealOnCard(pin: String, plugged: @escaping @MainActor () -> Void) async throws { throw PendingGroup.Failure.notReady }
     func readInvite(_ text: String) throws { throw PendingGroup.Failure.notReady }
-    func cancelChangeRoot() {}
+    func confirming(_ screen: String, _ work: () async -> Void) async throws { await work() }
+    func moved(restored: Bool) async throws {}
+    func moveLeft() {}
     func joining(_ op: ApiRequest.OneOf_Op) async throws -> ApiResponse.OneOf_Result? { throw PendingGroup.Failure.notReady }
     func joiningEnded(joins: Bool) async throws {}
-    func restoreGroup(_ recovery: RecoveryInput) async throws { throw PendingGroup.Failure.notReady }
     var notices: [Notice] { [] }
     func dismissNotice(_ id: String) async throws {}
     var rootChanged: AppModel.RootChange? { nil }
     func rootChangeSeen() {}
-    func changePreview(_ recovery: RecoveryInput, leaveOut: [String],
-                       plugged: @escaping @MainActor () -> Void) async throws -> ChangePreview { throw LiveGroup.Failure.noGroup }
-    func changeRoot(_ recovery: RecoveryInput, leaveOut: [String]) async throws { throw LiveGroup.Failure.noGroup }
     /// A stand-in tag for the tests' and previews' groups.
     var groupTag: String? { hasGroup ? "group" : nil }
     func view(_ op: Arrangement.Op?) throws -> Arrangement.View<String>? { nil }
@@ -571,6 +565,8 @@ final class AppModel: ObservableObject {
     static let inviteLifetime = 3600
 
     let group: GroupController
+    /// The screens of the shared logic (docs/screens.md).
+    let screens: ScreenStore
     private let defaults: UserDefaults
     /// The running app's model notifies of the group's events and tells the
     /// watch; the tests' and previews' do neither.
@@ -582,6 +578,7 @@ final class AppModel: ObservableObject {
     init(group: GroupController? = nil, defaults: UserDefaults = .standard, notifies: Bool = false) {
         let group = group ?? PendingGroup()
         self.group = group
+        screens = ScreenStore(group.logic) { [weak group] screen, work in try await group?.confirming(screen, work) }
         self.defaults = defaults
         self.notifies = notifies
         phase = group.hasGroup ? .home : .start
@@ -590,6 +587,7 @@ final class AppModel: ObservableObject {
         devices = group.devices
         isAdmin = group.isAdmin
         loadTiles()
+        screens.changed = { [weak self] in self?.changed($0) }
         // Each revision of the app's state reaches the screens; nothing asks
         // on a timer (docs/api.md, "The app's state").
         group.observe { [weak self] in Task { await self?.pull() } }
@@ -851,29 +849,6 @@ final class AppModel: ObservableObject {
 
     /// A code this phone scanned that is of no use here.
     func passed(_ error: Error) -> String { Self.describe(error) }
-
-    /// Restores the group with its recovery key, in no group: this
-    /// phone becomes the main device, every device stays, and the app goes
-    /// Home; false, with the message set, when it did not.
-    func restoreGroup(_ recovery: RecoveryInput) async -> Bool {
-        guard phase == .start, !busy else { return false }
-        message = nil
-        busy = true
-        defer { busy = false }
-        do {
-            try await group.restoreGroup(recovery)
-            await refresh()
-            isAdmin = group.isAdmin
-            phase = .home
-            message = String(localized: "The group is restored: this phone is its main device, and every device stays. Remove a lost one from Home.", bundle: .app)
-            return true
-        } catch is CancellationError {
-            return false
-        } catch {
-            message = Self.describe(error)
-            return false
-        }
-    }
 
     /// The code of a device that joins that a link opened (open), for Add a
     /// device, and the code of a group's main device, for the join screen.
@@ -1425,36 +1400,59 @@ final class AppModel: ObservableObject {
         rootChanged = nil
     }
 
-    /// The person left the change of root without making it.
-    func cancelChangeRoot() { group.cancelChangeRoot() }
+    // MARK: Moving the group here (docs/scenario.md, MV)
 
-    /// Who stays after moving the group's root to this phone; nil, with
-    /// the message set, when the key does not fit or the member refuses.
-    /// note gets what the person does with a YubiKey on USB meanwhile.
-    func changePreview(_ recovery: RecoveryInput, leaveOut: [String],
-                       note: @escaping @MainActor (String) -> Void = { _ in }) async -> ChangePreview? {
-        do {
-            return try await group.changePreview(recovery, leaveOut: leaveOut) {
-                note(String(localized: "Touch the YubiKey when it blinks, and keep it plugged in until this message goes.", bundle: .app))
-            }
-        } catch {
-            message = Self.describe(error)
-            return nil
+    /// Why the last step of a screen of the shared logic did not work. The
+    /// cause is in the log already, or goes there when the press ends here.
+    func problem(of screen: SharedScreen) -> String? {
+        if let error = screens.unconfirmed[screen.name] { return Self.describe(error, log: false) }
+        return screen.hasProblem ? Self.describe(Engine.Failure(screen.problem), log: false) : nil
+    }
+
+    /// Presses a button under the new recovery key, whose view shows
+    /// `message`.
+    func pressMove(_ button: String, with: Cbb_Api_V1_ScreenPress.OneOf_With? = nil) async {
+        guard !busy else { return }
+        (busy, message) = (true, nil)
+        defer { busy = false }
+        await screens.press(button, on: Screens.MV.name, with: with)
+        message = screens.screens[Screens.MV.name].flatMap(problem)
+    }
+
+    /// Writes the new recovery key to a YubiKey, which moves the group; true
+    /// once it did.
+    func sealMovedKey(pin: String) async -> Bool {
+        var card = Cbb_Api_V1_ProcessAnswer.Card()
+        card.pin = pin
+        await pressMove(Screens.MV.newKeyCard, with: .card(card))
+        guard screens.screens[Screens.MV.name]?.move.step == .done else { return false }
+        message = String(localized: "The recovery key is on the YubiKey. The YubiKey and the sheet hold the same key: keep both, in different places.", bundle: .app)
+        return true
+    }
+
+    /// The group is on this phone, and the person is done with the new key.
+    func moveEnded(restored: Bool) async {
+        await refresh()
+        isAdmin = group.isAdmin
+        phase = .home
+        message = restored
+            ? String(localized: "The group is restored: this phone is its main device. Check the list of devices. Keep the recovery key you used until another phone or computer of the group has the new copy, then destroy it.", bundle: .app)
+            : String(localized: "This phone is now the group's main device. Check the list of devices. Keep the recovery key you used until another phone or computer of the group has the new copy, then destroy it.", bundle: .app)
+    }
+
+    /// The person left the move.
+    func moveLeft() {
+        Task {
+            await screens.close(Screens.MV.name)
+            group.moveLeft()
         }
     }
 
-    /// Moves the group's root to this phone; true once it is the root.
-    func changeRoot(_ recovery: RecoveryInput, leaveOut: [String]) async -> Bool {
-        busy = true
-        defer { busy = false }
-        do {
-            try await group.changeRoot(recovery, leaveOut: leaveOut)
-            message = String(localized: "This phone is now the group's main device. The other devices hear of it as soon as they connect.", bundle: .app)
-            await refresh()
-            return true
-        } catch {
-            message = Self.describe(error)
-            return false
+    /// A screen of the shared logic changed.
+    private func changed(_ screen: SharedScreen) {
+        guard screen.name == Screens.MV.name, screen.move.step == .done else { return }
+        Task {
+            do { try await group.moved(restored: screen.move.restores) } catch { message = Self.describe(error) }
         }
     }
 
@@ -1705,9 +1703,9 @@ final class AppModel: ObservableObject {
     /// kept false goes on without one, and the group's making ends. The sheet
     /// stays after an error, since no group was made and the answer can be
     /// given again; unless the engine started again meanwhile, when the key
-    /// on the sheet is no group's.
-    func sheetKept(_ kept: Bool) async {
-        guard !busy else { return }
+    /// on the sheet is no group's. True once the sheet is gone.
+    func sheetKept(_ kept: Bool) async -> Bool {
+        guard !busy else { return false }
         busy = true
         defer { busy = false }
         message = nil
@@ -1717,14 +1715,15 @@ final class AppModel: ObservableObject {
             newSheet = nil
             sheetGone?.resume(throwing: f)
             sheetGone = nil
-            return
+            return true
         } catch {
             message = Self.describe(error)
-            return
+            return false
         }
         newSheet = nil
         sheetGone?.resume()
         sheetGone = nil
+        return true
     }
 
     /// How long a copy and a secret live, in milliseconds.
@@ -1969,21 +1968,7 @@ final class AppModel: ObservableObject {
         if (error as? LAError)?.code == .userCancel {
             return String(localized: "You did not confirm it, so nothing changed.", bundle: .app)
         }
-        if let f = error as? RecoveryCard.Failure {
-            let shown: String
-            switch f.kind {
-            case .wrongPIN: shown = String(localized: "Wrong PIN. Tries left before the YubiKey blocks it: \(f.left).", bundle: .app)
-            case .blocked: shown = String(localized: "The YubiKey's PIN is blocked. Unblock it with its PUK in Yubico Authenticator, then try again.", bundle: .app)
-            case .oldFirmware: shown = String(localized: "This YubiKey is older than firmware 5.3, which the recovery key needs. Use the printed sheet instead.", bundle: .app)
-            case .noKey: shown = String(localized: "This YubiKey holds no recovery key.", bundle: .app)
-            case .holdsOne: shown = String(localized: "This YubiKey holds this group's recovery key already.", bundle: .app)
-            case .noFreeSlot: shown = String(localized: "Every place for keys on this YubiKey is in use. Use another YubiKey or the sheet.", bundle: .app)
-            case .twoSlots: shown = String(localized: "This YubiKey holds two recovery keys for this group. Use the sheet instead.", bundle: .app)
-            case .managementKey: shown = String(localized: "The app cannot use this YubiKey's management key. Use the printed sheet instead.", bundle: .app)
-            case .card: shown = String(localized: "The YubiKey did not answer as expected. Hold it still to the phone and try again.", bundle: .app)
-            }
-            return Self.showsErrorDetails ? shown + "\n\n" + f.description : shown
-        }
+        if let f = error as? RecoveryCard.Failure { return cardText(f, .app) }
         if let f = error as? YubiKeyNfc.Failure {
             switch f {
             case .unavailable: return String(localized: "This iPhone cannot read a YubiKey over NFC. Plug the YubiKey into the USB-C port, or use the printed sheet.", bundle: .app)
@@ -2009,6 +1994,7 @@ final class AppModel: ObservableObject {
             }
         }
         if let f = error as? Engine.Failure {
+            if let text = moveText(f, .app) { return text }
             if f.code == "join/not_invite" { return String(localized: "This is not a CBB invitation.", bundle: .app) }
             if f.code == "rights/not_root" { return String(localized: "Only the group's main device can do this.", bundle: .app) }
             if f.code == "rights/admins" { return String(localized: "The group has 16 admins, and it can have no more.", bundle: .app) }
@@ -2067,7 +2053,6 @@ final class AppModel: ObservableObject {
             case "records/key", "owner/chip": return String(localized: "This phone's security chip did not answer. Try again.", bundle: .app)
             case "admins/chip_key": return String(localized: "The owner key is in the security chip of this device, so you confirm each device yourself.", bundle: .app)
             case "owner/asking": return String(localized: "Another change of the group waits for your confirmation.", bundle: .app)
-            case "owner/declined": return String(localized: "You did not confirm it, so nothing changed.", bundle: .app)
             case "group/keys": return String(localized: "This device keeps its keys in a file, so it cannot make a group.", bundle: .app)
             case "group/already": return String(localized: "This device is already in a group.", bundle: .app)
             case "group/settings_full": return String(localized: "The group has no room for another device.", bundle: .app)
@@ -2103,6 +2088,7 @@ final class AppModel: ObservableObject {
 /// Stands in for the group in previews and tests: no group, no computers.
 @MainActor
 final class PendingGroup: GroupController {
+    let logic = ScreenLogic(log: { _ in }, send: { _ in throw Failure.notReady })
     enum Failure: Error { case notReady, noComputers, mediaToOneDevice }
     var hasGroup: Bool { false }
     var isAdmin: Bool { true }

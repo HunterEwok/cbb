@@ -52,7 +52,7 @@ struct SettingsView: View {
         // around a sheet; the form scrolls past it.
         .frame(maxHeight: maxHeight > 0 ? max(maxHeight - 48, 320) : .infinity)
         .fixedSize(horizontal: false, vertical: true)
-        .sheet(isPresented: $recovering) { RecoverySheet().environmentObject(model).modifier(Themed()) }
+        .sheet(isPresented: $recovering) { MoveSheet(screens: model.screens).environmentObject(model).modifier(Themed()) }
     }
 
     /// The choices of a lifetime, as on the phones.

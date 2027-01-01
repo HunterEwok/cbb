@@ -192,9 +192,11 @@ final class CBBMacTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(GroupNotices.text(notice("action_refused", ["device": "ab12"]), names: names)).contains("Studio"))
         XCTAssertTrue(try XCTUnwrap(GroupNotices.text(notice("action_no_answer", ["device": "cd34"]), names: names)).contains("cd34"))
         XCTAssertNil(GroupNotices.text(notice("later"), names: names))
-        for kind in ["change_arriving", "recovery_not_saved", "admins_chip_key"] {
+        for kind in ["change_arriving", "recovery_not_saved", "admins_chip_key", "last_recovery_key", "former_recovery_key"] {
             XCTAssertNotNil(GroupNotices.text(notice(kind), names: [:]), kind)
         }
+        let used = try XCTUnwrap(GroupNotices.text(notice("former_recovery_key", ["name": "Studio", "yubikey": "1234567"]), names: [:]))
+        XCTAssertTrue(used.contains("Studio") && used.contains("1234567"), used)
         // A refusal names its sender; Allow only where the app turns the
         // switch on.
         XCTAssertTrue(try XCTUnwrap(GroupNotices.text(notice("refused", ["why": "paste_off", "by": "iPhone"]), names: names)).contains("iPhone"))

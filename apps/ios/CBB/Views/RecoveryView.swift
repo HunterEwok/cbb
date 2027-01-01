@@ -5,17 +5,23 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-/// The recovery key of a group being made, shown once (docs/apps.md, "The
-/// recovery sheet"): the person writes it on a sheet (printed or saved to
-/// Files), onto a YubiKey, or both; leaving with neither asks first. The
-/// group is made with the key written to a YubiKey or as the view closes, and
-/// the phone keeps no copy of the key then.
+/// The recovery key of a group being made, or of one that moves to this phone,
+/// shown once (docs/apps.md, "The recovery sheet"): the person writes it on a
+/// sheet (printed or saved to Files), onto a YubiKey, or both; leaving with
+/// neither asks first. The group is made, or moves, with the key written to a
+/// YubiKey or as the view closes, and the phone keeps no copy of the key then.
 struct RecoverySheetView: View {
     let sheet: RecoverySheet
     let made: Date
-    /// Ends the group's making, with whether the person kept the key; the
-    /// view stays when that failed.
-    let done: (Bool) async -> Void
+    /// The group moves to this phone with the key.
+    var moves = false
+    /// Writes the key to a YubiKey with this PIN; false when it did not.
+    let seal: (String) async -> Bool
+    /// Leaves with nothing changed; nil where that is no choice.
+    var cancel: (() -> Void)?
+    /// Ends the making or the move, with whether the person kept the key;
+    /// false when that failed, and the view stays.
+    let done: (Bool) async -> Bool
     @Environment(\.palette) private var palette
     @Environment(\.scenePhase) private var phase
     @Environment(\.themeStyle) private var style
@@ -60,6 +66,13 @@ struct RecoverySheetView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if step == .choice {
+                    if let cancel {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button { cancel() } label: { Text("Cancel") }
+                                .disabled(model.busy)
+                                .accessibilityIdentifier("MV7")
+                        }
+                    }
                     ToolbarItem(placement: .confirmationAction) {
                         Button { leave() } label: { Text("Done") }.disabled(model.busy)
                     }
@@ -113,6 +126,10 @@ struct RecoverySheetView: View {
         Text("Save it on a sheet, on a YubiKey, or both. Only with it can the group move to another main device if this phone is lost. It is shown only now.")
             .multilineTextAlignment(.center)
             .foregroundStyle(palette.textDim)
+        if moves, !onCard {
+            Text("This is the group's new recovery key. The group moves to this phone when you are done here.")
+                .multilineTextAlignment(.center)
+        }
         Button { step = .sheet; sheetSeen = true } label: { Label { Text("Write on a sheet") } icon: { Image(systemName: "doc.text") } }
             .buttonStyle(GlassButtonStyle())
         Button { step = .yubikey; failure = nil; model.message = nil } label: { Label { Text("Write to YubiKey") } icon: { Image(systemName: "key") } }
@@ -147,7 +164,7 @@ struct RecoverySheetView: View {
             .multilineTextAlignment(.center)
             .foregroundStyle(palette.textDim)
         YubiKeyPinField(pin: $pin)
-            .onSubmit { seal() }
+            .onSubmit { write() }
             .submitLabel(.go)
             .padding(Tokens.spacingMedium)
             .background(palette.surface, in: RoundedRectangle(cornerRadius: style.radiusCard, style: .continuous))
@@ -155,11 +172,11 @@ struct RecoverySheetView: View {
             Text("Type the YubiKey's PIN.")
                 .multilineTextAlignment(.center)
                 .foregroundStyle(palette.textDim)
-            Button { seal() } label: { Text("Continue") }
+            Button { write() } label: { Text("Continue") }
                 .buttonStyle(GlassButtonStyle())
                 .disabled(!YubiKeyPinField.fits(pin) || model.busy)
         } else if YubiKeyNfc.available {
-            Button { seal() } label: { Label { Text("Scan with NFC") } icon: { Image(systemName: "wave.3.right") } }
+            Button { write() } label: { Label { Text("Scan with NFC") } icon: { Image(systemName: "wave.3.right") } }
                 .buttonStyle(GlassButtonStyle())
                 .disabled(!YubiKeyPinField.fits(pin) || model.busy)
         }
@@ -211,14 +228,14 @@ struct RecoverySheetView: View {
     }
 
     /// Seals the group's recovery key onto the YubiKey, in the group's slot,
-    /// which makes the group.
-    private func seal() {
+    /// which makes the group, or moves it.
+    private func write() {
         guard YubiKeyPinField.fits(pin) else { return }
         let pin = pin
         self.pin = ""
         failure = nil
         Task {
-            if await model.sealOnCard(pin: pin) {
+            if await seal(pin) {
                 onCard = true
                 step = .choice
             }
@@ -229,8 +246,7 @@ struct RecoverySheetView: View {
     /// with the view.
     private func close(kept: Bool) {
         Task {
-            await done(kept)
-            guard model.newSheet == nil else { return }
+            guard await done(kept) else { return }
             RecoveryPage.removePDF()
             pdf = nil
         }

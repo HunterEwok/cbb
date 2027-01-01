@@ -132,8 +132,7 @@ the others whether it takes files: a screen offers to send some only where `Devi
   that did not come whole nothing stays: the next start removes it.
 - **The app hears of a lot** by the event `clip_files_arrived`, and of all that wait by `clip.files`, which it
   asks at its start.
-- **How far files are**, those that come and those that go, the event `clip_files_moving` and `clip.files` say
-  ([How far files are](bus-exchange.md#how-far-files-are)).
+- **How far files are** ([How far files are](bus-exchange.md#how-far-files-are)): `clip_files_moving` and `clip.files`.
 - **`clip.media`** with the ID of a lot saves its files, open, into a new folder of the app, which the app removes.
   `clip.files_took` removes the lot, once the person has the files or does not want them.
 - **How large** a lot may be is `max_copy` on the local network and `max_copy_away` over the internet, 100 MiB and
@@ -300,6 +299,7 @@ Field numbers of `Request.op` and `Response.result` are grouped by section:
 | 110–119 | processes: pairing, joining, invitations, a new group, a new main device | `process.proto` |
 | 120–129 | the computer's own functions: remote paste, keyboard, TV remotes | `computer.proto` |
 | 130–139 | the app's state: `state.watch`, `state.get`, `intent.cancel` | `state.proto` |
+| — | the shared logic of the screens, between an app and its engine; no request of the API ([The shared screens](screens.md)) | `screen.proto` |
 | 200–299 | host: what the app's platform code does for the engine; screens never call it | `host.proto` |
 
 ### Processes

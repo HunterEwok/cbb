@@ -48,10 +48,10 @@ struct StartView: View {
         .onChange(of: model.linkedJoiner, initial: true) { _, j in if j != nil { adding = true } }
         .onChange(of: model.linkedMain, initial: true) { _, c in if c != nil { join(.code) } }
         .sheet(isPresented: $invited) { InvitationView() }
-        .sheet(isPresented: $restoring) { RestoreGroupView() }
+        .sheet(isPresented: $restoring) { MoveSheet(screens: model.screens) }
         // The group being made: its recovery sheet, once; Home comes after.
         .fullScreenCover(item: Binding(get: { adding ? nil : model.newSheet.map(NewSheet.init) }, set: { _ in })) { s in
-            RecoverySheetView(sheet: s.sheet, made: Date()) { kept in await model.sheetKept(kept) }
+            RecoverySheetView(sheet: s.sheet, made: Date(), seal: { await model.sealOnCard(pin: $0) }, done: { await model.sheetKept($0) })
         }
         .sheet(item: $notice) { way in
             JoinNotice(go: { notice = nil; enter(way) }, cancel: { notice = nil })

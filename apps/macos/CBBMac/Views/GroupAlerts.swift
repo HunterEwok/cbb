@@ -151,7 +151,7 @@ struct GroupNotices: View {
             let name = n.args["name"] ?? "", from = n.args["from"] ?? ""
             return String(localized: "\(name) is now the group's main device, in place of \(from).")
         default:
-            return nil
+            return usedKeyText(n.kind, n.args, .main)
         }
     }
 }

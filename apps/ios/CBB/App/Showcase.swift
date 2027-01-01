@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import CBBKit
+import CBBScreens
 import Foundation
 import UIKit
 
@@ -15,6 +16,8 @@ import UIKit
 /// leaves the app; every change only changes these devices.
 @MainActor
 final class ShowcaseGroup: GroupController {
+    let logic = ScreenLogic(log: { _ in }, send: { _ in throw PendingGroup.Failure.notReady })
+
     /// The group for the launch arguments, if they ask for it.
     static func requested(_ arguments: [String] = ProcessInfo.processInfo.arguments) -> ShowcaseGroup? {
         guard arguments.contains("-showcase") else { return nil }

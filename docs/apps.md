@@ -298,7 +298,9 @@ each notice above the device list (under alerts on macOS and the tray app):
 
 Dismissable notices show a **Hide** button that sends `dismiss` over the member or control socket
 without administrator elevation; non-dismissable notices have no button and stay until the
-condition clears. Unknown notice kinds are ignored. The Apple apps show every notice that stays,
+condition clears. Unknown notice kinds are ignored. Of the two on the used
+recovery key the iPhone, iPad and Mac show the text; no app erases that key from a YubiKey yet, `cbb recovery -destroy`
+does. The Apple apps show every notice that stays,
 and of the dismissable ones one at a time, with a close button: a closed notice never shows again
 on that device (its ID kept in `ClosedNotices`).
 
@@ -384,15 +386,16 @@ groups of four characters (`RecoveryKeyField`): a full group moves on to the nex
 capitals, and a key pasted as one line into any group spreads over all of them.
 
 The engine's `change_root` lists the devices of the group, each as it stays or leaves. The user can
-uncheck devices to remove them in the same operation; the previous main device starts unchecked.
-Biometric, passcode, or PIN confirmation signs the change. The process and its new recovery key are in
-[Moving the group](bus-owner.md#moving-the-group); the apps' screens end at the list and do not show that key, and
-until they do the process answers `bus/not_built` there. On Android,
+uncheck devices to remove them in the same operation; the previous main device is named in the list and stays unless
+the user unchecks it. Then comes the group's new recovery key: a sheet, a YubiKey, or **Leave without saving**.
+Biometric, passcode, or PIN confirmation signs the change. The process is in
+[Moving the group](bus-owner.md#moving-the-group), and each step in [the app scenario](scenario.md#mv-move-the-group-to-this-device). The iPhone, iPad and Mac
+take the steps from [the shared screens](screens.md). On Android, HarmonyOS, Aurora OS, Windows and Linux the
+screens end at the list: they do not show the new key, and the move does not happen there. On Android,
 the recovery and change-root dialogs set `SecureFlagPolicy.SecureOn` (`FLAG_SECURE`) to prevent
 screenshots.
 
-On a device in no group, **Restore a group** on Start takes the same key. A YubiKey works on the Mac; on
-the iPhone the sheet's QR code or text.
+On a device in no group, **Restore a group** on Start takes the same key, from the sheet or a YubiKey.
 
 Every device in the group displays a notice naming the new and previous main devices until dismissed,
 with a **This wasn't me** button that explains someone holds the recovery key and offers
@@ -830,7 +833,7 @@ polls status and devices every 4 seconds.
   (`JoiningSheet.swift`: this Mac's own QR code and eight digits, the API's `join` with `own_code`, beside a field
   for the pasted `cbb://pair?...` line, and **Scan QR Code** only on a Mac with a
   camera, `QRScanner.swift`; **Add a device** is the same sheet on the main device, with a field for the eight digits), **Join with an invitation** (`JoinInviteSheet.swift`,
-  the API's `join` with `invite`, showing this Mac's fingerprint while joining), and **Restore a group** (`RecoverySheet` in no group: the recovery key, or a YubiKey).
+  the API's `join` with `invite`, showing this Mac's fingerprint while joining), and **Restore a group** (`MoveSheet.swift`: the recovery key, or a YubiKey).
 - **Main window (`MainView.swift`, `Switches.swift`, `OrbitView.swift`, `Tiles.swift`):** Group
   header with the two round switches, Internet and CBB on this Mac, update banner, alerts card (`GroupAlerts.swift`: a stop, the
   local mute banner, newer records), group notices
@@ -1536,8 +1539,7 @@ actions follow platform sheets (plug in over USB-C, hold to the phone for NFC, t
     listening to both simultaneously.
   - **iPhone and iPad (`App/YubiKeyNfc.swift`, `App/YubiKeyUsb.swift`):** Core NFC sheet (requires
     the NFC entitlement from the Apple developer account; `CBB_NFC=1` in `device.sh`) and
-    CryptoTokenKit (`TKSmartCardSlotManager`) for USB-C. Note that `ChangeRootView.swift` currently
-    gates **Use a YubiKey instead** on `YubiKeyNfc.available`.
+    CryptoTokenKit (`TKSmartCardSlotManager`) for USB-C.
   - **Aurora OS (`PivThread` in `src/app.cpp`):** USB-C only through the system `pcscd` socket
     (transport `pcsc`).
 - Shared user-facing terminology lives in [the glossary](reference/glossary.md) and

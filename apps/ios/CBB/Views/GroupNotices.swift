@@ -79,7 +79,7 @@ struct NoticesCard: View {
         case "recovery_not_saved":
             return String(localized: "The group's recovery key is not saved yet: without it, losing this phone means making the group again.", bundle: .app)
         default:
-            return nil
+            return usedKeyText(n.kind, n.args, .app)
         }
     }
 }

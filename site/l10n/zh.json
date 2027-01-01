@@ -435,6 +435,8 @@
   "Yes. Turn on Internet on your devices, and they meet at a server that cannot read your copies: the project's at cbb.tools, or one of your own. Images and files need the local network or a server of your own.": "可以。在你的设备上开启“互联网”，它们就会在一台无法读取你副本的服务器处相遇：项目在 cbb.tools 上的服务器，或者你自己的服务器。图片和文件需要本地网络或你自己的服务器。",
   "Remove it from the group on the main device. If the lost phone was the main device itself, the recovery key you kept when you made the group moves the group to another device of yours.": "在主设备上把它移出群组。如果丢失的手机是主设备，你创建群组时保存的恢复密钥可以把群组移到你的另一台设备。",
   "A server of your own": "你自己的服务器",
+  "The shared screens": "共用的屏幕",
+  "The logic of the apps' screens in one place: how it works, its names and examples, and how to add a screen.": "各应用屏幕的逻辑集中在一处：它如何工作、名称和示例，以及如何添加一个屏幕。",
   "HTTP/2 in the core": "核心中的 HTTP/2",
   "Run the server where the devices of your group meet over the internet, give the group its link, and move it.": "运行供群组设备通过互联网会合的服务器，把它的链接交给群组，以及迁移它。",
   "Sync outside the local network too, over `cbb.tools` or a server of your own.": "通过 `cbb.tools` 或你自己的服务器，在本地网络之外也能同步。",

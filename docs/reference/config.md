@@ -98,6 +98,7 @@ These variables do not affect standard installations. See
 | `CBB_RELEASE_ROOTS` | `get.sh`, `get.ps1`, `cbb` (`testhooks` build only) | Alternate release root keys file used with `CBB_RELEASE_DIR`. Ignored by release builds of `cbb`. |
 | `CBB_RELEASE_SIGN_DIR` | unset | Folder of `tools/release-sign`'s sources, whose `se.swift` then runs; unset, the copy built into the program runs. |
 | `CBB_RELEASE_TAG` | `internal/release` tests | Set by release workflows so `TestPinnedRootsComplete` requires both signature halves on every pinned root key. |
+| `CBB_SCREENS_WRITE` | `cbb-screens` tests (`screens/tests/examples.rs`) | Any value writes what the shared logic of the screens asks and shows into its examples (`screens/examples/`) instead of checking them ([The shared screens](../screens.md)). |
 | `CBB_SCREENSHOT_OUT` | Tray window tests | Directory for saving failed screenshot diffs (`cbb-screenshots` in the system temp dir by default). |
 | `CBB_SE_TEST` | macOS tests (`member/src/sekey.rs`, `internal/sekey`) | `1` permits tests to create keys in the Mac Secure Enclave. |
 | `CBB_MOVES_FIRST`, `CBB_MOVES_RUNS` | `cbb-engine` tests | The first number and how many runs of a group that [moves through the engine](../testing.md#the-simulation) (from 1, 3 runs by default). |

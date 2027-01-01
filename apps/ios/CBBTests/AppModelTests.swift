@@ -3,6 +3,7 @@
 @testable import CBB
 import AppIntents
 import CBBKit
+import CBBScreens
 import LocalAuthentication
 import SwiftUI
 import XCTest
@@ -172,6 +173,22 @@ final class AppModelTests: XCTestCase {
                        String(localized: "\("deck") refused it.", bundle: .app))
     }
 
+    /// After a move: whether the recovery key that was used is needed, and
+    /// where it is.
+    func testNoticesOfTheUsedRecoveryKey() throws {
+        func text(_ kind: String, _ args: [String: String] = [:]) throws -> String {
+            var n = Notice()
+            (n.id, n.kind, n.args) = ("k", kind, args)
+            return try XCTUnwrap(NoticesCard.text(n, names: [:]), kind)
+        }
+        XCTAssertFalse(try text("last_recovery_key").isEmpty)
+        let sheet = try text("former_recovery_key", ["name": "Studio"])
+        XCTAssertTrue(sheet.contains("Studio"), sheet)
+        let card = try text("former_recovery_key", ["name": "Studio", "yubikey": "1234567", "slot": "95"])
+        XCTAssertTrue(card.contains("Studio") && card.contains("1234567"), card)
+        XCTAssertNotEqual(sheet, card)
+    }
+
     func testSaidNamesWhereAndWhat() {
         XCTAssertEqual(AppModel.said(.sent(to: ["Mac.lan"])), String(localized: "Sent to \("Mac.lan").", bundle: .app))
         XCTAssertEqual(AppModel.said(.fetched(from: "Mac.lan", preview: "hello")),
@@ -229,6 +246,7 @@ final class AppModelTests: XCTestCase {
     /// A group that admits and syncs as told.
     @MainActor
     final class FakeGroup: GroupController {
+        let logic = ScreenLogic(log: { _ in }, send: { _ in throw Refused() })
         var hasGroup = false
         /// The member's view, the changes sent to it, and whether it refuses them.
         var tiles: Arrangement.View<String>?

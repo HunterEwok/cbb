@@ -615,6 +615,8 @@ jobs:
       - name: the phone kit, its warnings errors
         working-directory: apps/ios/CBBKit
         run: swift build --build-tests -Xswiftc -warnings-as-errors -Xlinker -L"$RUNNER_TEMP/core"
+      - name: the shared logic of the screens, which the Mac app links
+        run: sh ffi/bind.sh mac apps/macos/CbbScreens
       - name: the Mac app, its warnings errors
         working-directory: apps/macos
         run: |

@@ -2857,10 +2857,13 @@ pub mod process_state {
             /// "stays" or "out".
             #[prost(string, tag = "3")]
             pub outcome: ::prost::alloc::string::String,
-            /// The main device in this copy of the group. Screens begin with it
-            /// left out (leave_out), since most often it is the lost one.
+            /// The main device in this copy of the group. It stays unless the person
+            /// takes it out, so a screen names it: often it is the lost one.
             #[prost(bool, tag = "4")]
             pub main: bool,
+            /// This device, which stays.
+            #[prost(bool, tag = "5")]
+            pub me: bool,
         }
     }
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -3574,5 +3577,305 @@ pub mod event {
         /// An error of kind BUG, for the bug report.
         #[prost(message, tag = "2")]
         EngineBug(super::Error),
+    }
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ScreenInput {
+    #[prost(oneof = "screen_input::Input", tags = "1, 2, 3, 4, 5, 6, 7")]
+    pub input: ::core::option::Option<screen_input::Input>,
+}
+/// Nested message and enum types in `ScreenInput`.
+pub mod screen_input {
+    #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct EngineGone {}
+    #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct EngineBack {}
+    #[derive(Clone, PartialEq, ::prost::Oneof)]
+    pub enum Input {
+        #[prost(message, tag = "1")]
+        Open(super::ScreenOpen),
+        #[prost(message, tag = "2")]
+        Press(super::ScreenPress),
+        #[prost(message, tag = "3")]
+        Close(super::ScreenClose),
+        /// The engine's answer to a request of ScreenOutput, by its id.
+        #[prost(message, tag = "4")]
+        Answer(super::Response),
+        /// An event of the engine.
+        #[prost(message, tag = "5")]
+        Event(super::Event),
+        /// The engine is out of reach, as when the service stops. The requests
+        /// under way get no answer.
+        #[prost(message, tag = "6")]
+        EngineGone(EngineGone),
+        /// It is there again.
+        #[prost(message, tag = "7")]
+        EngineBack(EngineBack),
+    }
+}
+/// The person opens a screen. One that is open begins anew.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ScreenOpen {
+    /// As docs/scenario.md names it: "MV".
+    #[prost(string, tag = "1")]
+    pub screen: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ScreenPress {
+    #[prost(string, tag = "1")]
+    pub screen: ::prost::alloc::string::String,
+    /// The screen that the person saw (Screen.version). A yes to a list that
+    /// has changed since is no yes to the new one.
+    #[prost(uint64, tag = "2")]
+    pub version: u64,
+    /// The button, as Button.name.
+    #[prost(string, tag = "3")]
+    pub button: ::prost::alloc::string::String,
+    /// What the person gave with it.
+    #[prost(oneof = "screen_press::With", tags = "4, 5, 6")]
+    pub with: ::core::option::Option<screen_press::With>,
+}
+/// Nested message and enum types in `ScreenPress`.
+pub mod screen_press {
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct DeviceChoice {
+        #[prost(bytes = "vec", tag = "1")]
+        pub device: ::prost::alloc::vec::Vec<u8>,
+        /// The device stays in the group.
+        #[prost(bool, tag = "2")]
+        pub stays: bool,
+    }
+    /// What the person gave with it.
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
+    pub enum With {
+        #[prost(message, tag = "4")]
+        Sheet(super::process_answer::Sheet),
+        #[prost(message, tag = "5")]
+        Card(super::process_answer::Card),
+        #[prost(message, tag = "6")]
+        Device(DeviceChoice),
+    }
+}
+/// The person left the screen.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ScreenClose {
+    #[prost(string, tag = "1")]
+    pub screen: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ScreenOutput {
+    /// For the engine, in this order. Each answer comes back as an input.
+    #[prost(message, repeated, tag = "1")]
+    pub requests: ::prost::alloc::vec::Vec<Request>,
+    /// The screens that changed, each whole.
+    #[prost(message, repeated, tag = "2")]
+    pub screens: ::prost::alloc::vec::Vec<Screen>,
+    /// A defect of the logic itself, for the log and the bug report. The
+    /// screens begin anew with nothing open.
+    #[prost(message, optional, tag = "3")]
+    pub bug: ::core::option::Option<Error>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct Screen {
+    #[prost(string, tag = "1")]
+    pub name: ::prost::alloc::string::String,
+    /// Grows with each change.
+    #[prost(uint64, tag = "2")]
+    pub version: u64,
+    /// What the person can press here. A button that is not listed is not shown.
+    #[prost(message, repeated, tag = "3")]
+    pub buttons: ::prost::alloc::vec::Vec<screen::Button>,
+    /// Why the last step did not work.
+    #[prost(message, optional, tag = "4")]
+    pub problem: ::core::option::Option<Error>,
+    /// What the screen waits for; absent when it waits for the person.
+    #[prost(message, optional, tag = "5")]
+    pub wait: ::core::option::Option<screen::Wait>,
+    #[prost(oneof = "screen::Content", tags = "10")]
+    pub content: ::core::option::Option<screen::Content>,
+}
+/// Nested message and enum types in `Screen`.
+pub mod screen {
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct Button {
+        #[prost(string, tag = "1")]
+        pub name: ::prost::alloc::string::String,
+        #[prost(bool, tag = "2")]
+        pub can: bool,
+        /// The app has the person confirm it with their face, finger or code
+        /// before it hands the press on, and keeps what that opened until the
+        /// requests of the press are answered.
+        #[prost(bool, tag = "3")]
+        pub confirm: bool,
+    }
+    #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct Wait {
+        #[prost(enumeration = "wait::What", tag = "1")]
+        pub what: i32,
+    }
+    /// Nested message and enum types in `Wait`.
+    pub mod wait {
+        #[derive(
+            Clone,
+            Copy,
+            Debug,
+            PartialEq,
+            Eq,
+            Hash,
+            PartialOrd,
+            Ord,
+            ::prost::Enumeration
+        )]
+        #[repr(i32)]
+        pub enum What {
+            Unspecified = 0,
+            /// The engine answers in a moment.
+            Moment = 1,
+            /// The engine looks for a copy of the group.
+            Copy = 2,
+            /// The person touches the YubiKey.
+            Card = 3,
+            /// This device becomes the main device.
+            Move = 4,
+            /// The engine is out of reach.
+            Engine = 5,
+        }
+        impl What {
+            /// String value of the enum field names used in the ProtoBuf definition.
+            ///
+            /// The values are not transformed in any way and thus are considered stable
+            /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+            pub fn as_str_name(&self) -> &'static str {
+                match self {
+                    Self::Unspecified => "WHAT_UNSPECIFIED",
+                    Self::Moment => "MOMENT",
+                    Self::Copy => "COPY",
+                    Self::Card => "CARD",
+                    Self::Move => "MOVE",
+                    Self::Engine => "ENGINE",
+                }
+            }
+            /// Creates an enum from field names used in the ProtoBuf definition.
+            pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+                match value {
+                    "WHAT_UNSPECIFIED" => Some(Self::Unspecified),
+                    "MOMENT" => Some(Self::Moment),
+                    "COPY" => Some(Self::Copy),
+                    "CARD" => Some(Self::Card),
+                    "MOVE" => Some(Self::Move),
+                    "ENGINE" => Some(Self::Engine),
+                    _ => None,
+                }
+            }
+        }
+    }
+    #[derive(Clone, PartialEq, ::prost::Oneof)]
+    pub enum Content {
+        #[prost(message, tag = "10")]
+        Move(super::MoveScreen),
+    }
+}
+/// MV: the group moves to this device, or comes back on it.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct MoveScreen {
+    #[prost(enumeration = "move_screen::Step", tag = "1")]
+    pub step: i32,
+    /// This device was in no group when the screen opened (MV9).
+    #[prost(bool, tag = "2")]
+    pub restores: bool,
+    /// On DEVICES: the devices of the copy.
+    #[prost(message, repeated, tag = "3")]
+    pub devices: ::prost::alloc::vec::Vec<move_screen::Row>,
+    /// When the main device made the copy, in Unix milliseconds; 0 when nobody
+    /// knows.
+    #[prost(uint64, tag = "4")]
+    pub made_ms: u64,
+    /// The name of the device that had it.
+    #[prost(string, tag = "5")]
+    pub from: ::prost::alloc::string::String,
+    /// A device that was removed since may be in the list again.
+    #[prost(bool, tag = "6")]
+    pub older: bool,
+    /// No other device answered, so nobody knows whether the group changed since.
+    #[prost(bool, tag = "7")]
+    pub alone: bool,
+    /// The person gave the key of an earlier move too (MV10).
+    #[prost(bool, tag = "8")]
+    pub again: bool,
+    /// The new recovery key is kept or left already, so the move is next.
+    #[prost(bool, tag = "9")]
+    pub kept: bool,
+    /// On NEW_KEY: the new recovery key. It comes once for each time that the
+    /// step begins; while the screen waits it is absent.
+    #[prost(message, optional, tag = "10")]
+    pub key: ::core::option::Option<process_state::ShowRecovery>,
+}
+/// Nested message and enum types in `MoveScreen`.
+pub mod move_screen {
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct Row {
+        #[prost(message, optional, tag = "1")]
+        pub device: ::core::option::Option<super::DeviceRef>,
+        #[prost(bool, tag = "2")]
+        pub stays: bool,
+        /// This device, which stays.
+        #[prost(bool, tag = "3")]
+        pub me: bool,
+        /// The main device until now.
+        #[prost(bool, tag = "4")]
+        pub main: bool,
+    }
+    #[derive(
+        Clone,
+        Copy,
+        Debug,
+        PartialEq,
+        Eq,
+        Hash,
+        PartialOrd,
+        Ord,
+        ::prost::Enumeration
+    )]
+    #[repr(i32)]
+    pub enum Step {
+        Unspecified = 0,
+        /// The screen has nothing of the engine yet.
+        Begin = 1,
+        /// The device has no hardware for the keys: may they lie in a file?
+        KeysInFile = 2,
+        Key = 3,
+        Devices = 4,
+        NewKey = 5,
+        Done = 6,
+    }
+    impl Step {
+        /// String value of the enum field names used in the ProtoBuf definition.
+        ///
+        /// The values are not transformed in any way and thus are considered stable
+        /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+        pub fn as_str_name(&self) -> &'static str {
+            match self {
+                Self::Unspecified => "STEP_UNSPECIFIED",
+                Self::Begin => "BEGIN",
+                Self::KeysInFile => "KEYS_IN_FILE",
+                Self::Key => "KEY",
+                Self::Devices => "DEVICES",
+                Self::NewKey => "NEW_KEY",
+                Self::Done => "DONE",
+            }
+        }
+        /// Creates an enum from field names used in the ProtoBuf definition.
+        pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+            match value {
+                "STEP_UNSPECIFIED" => Some(Self::Unspecified),
+                "BEGIN" => Some(Self::Begin),
+                "KEYS_IN_FILE" => Some(Self::KeysInFile),
+                "KEY" => Some(Self::Key),
+                "DEVICES" => Some(Self::Devices),
+                "NEW_KEY" => Some(Self::NewKey),
+                "DONE" => Some(Self::Done),
+                _ => None,
+            }
+        }
     }
 }

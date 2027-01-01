@@ -435,6 +435,8 @@
   "Yes. Turn on Internet on your devices, and they meet at a server that cannot read your copies: the project's at cbb.tools, or one of your own. Images and files need the local network or a server of your own.": "نعم. شغّل «الإنترنت» على أجهزتك، فتلتقي عند خادم لا يستطيع قراءة نسخك: خادم المشروع على cbb.tools، أو خادم خاص بك. أما الصور والملفات فتحتاج إلى الشبكة المحلية أو إلى خادم خاص بك.",
   "Remove it from the group on the main device. If the lost phone was the main device itself, the recovery key you kept when you made the group moves the group to another device of yours.": "أزله من المجموعة على الجهاز الرئيسي. وإذا كان الهاتف المفقود هو الجهاز الرئيسي نفسه، فإن مفتاح الاسترداد الذي احتفظت به عند إنشائها ينقل المجموعة إلى جهاز آخر لك.",
   "A server of your own": "خادم خاص بك",
+  "The shared screens": "الشاشات المشتركة",
+  "The logic of the apps' screens in one place: how it works, its names and examples, and how to add a screen.": "منطق شاشات التطبيقات في مكان واحد: كيف يعمل، وأسماؤه وأمثلته، وكيف تضيف شاشة.",
   "HTTP/2 in the core": "HTTP/2 في النواة",
   "Run the server where the devices of your group meet over the internet, give the group its link, and move it.": "تشغيل الخادم الذي تلتقي عنده أجهزة مجموعتك عبر الإنترنت، وإعطاء المجموعة رابطه، ونقله.",
   "Sync outside the local network too, over `cbb.tools` or a server of your own.": "المزامنة خارج الشبكة المحلية أيضًا، عبر `cbb.tools` أو خادم خاص بك.",
