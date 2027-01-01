@@ -158,7 +158,7 @@ struct NoticesCard<Extra: View>: View {
 
     private func title(_ name: String, _ n: Cbb_Api_V1_Notice) -> Text {
         switch name {
-        case Name.notMe: Text("This wasn't me")
+        case Name.notMe: Text.hairSpaced(Text("This wasn't me"))
         case Name.answer: Text("Answer")
         case Name.erase: Text("Erase from the YubiKey")
         case Name.gone: n.args["yubikey"] == nil ? Text("The sheet is destroyed") : Text("The YubiKey is gone")

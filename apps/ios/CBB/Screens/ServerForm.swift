@@ -132,10 +132,10 @@ struct ServerForm: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("SV.wait")
             }
-            Button { press(Name.change, nil) } label: { Text("Change the server") }
+            Button { press(Name.change, nil) } label: { Text.hairSpaced(Text("Change the server")) }
                 .disabled(!screen.can(Name.change))
                 .accessibilityIdentifier(Name.change)
-            Button(role: .cancel) { press(Name.stay, nil) } label: { Text("Cancel") }
+            Button(role: .cancel) { press(Name.stay, nil) } label: { Text.hairSpaced(Text("Cancel")) }
                 .disabled(!screen.can(Name.stay))
                 .accessibilityIdentifier(Name.stay)
         } header: {
