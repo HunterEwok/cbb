@@ -13,7 +13,7 @@
 //! when the text is typed.
 
 use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::VecDeque;
 
 use x11rb::connection::{Connection, RequestConnection};
 use x11rb::protocol::screensaver::{self, ConnectionExt as _};
@@ -49,6 +49,28 @@ pub(crate) fn rune_keysym(c: char) -> Keysym {
     }
 }
 
+/// The spare keycodes, each with the keysym it holds now, if any: the one
+/// whose key was pressed longest ago first. A program reads what a key gives
+/// only after the press and X11 does not say when it did, so that one is the
+/// safest to give another keysym.
+struct Spare(VecDeque<(Keycode, Option<Keysym>)>);
+
+impl Spare {
+    /// The keycode to press for ks, and whether it must be given ks first.
+    /// None when there is no spare keycode.
+    fn take(&mut self, ks: Keysym) -> Option<(Keycode, bool)> {
+        let held = self.0.iter().position(|(_, has)| *has == Some(ks));
+        let (code, _) = self.0.remove(held.unwrap_or(0))?;
+        self.0.push_back((code, Some(ks)));
+        Some((code, held.is_none()))
+    }
+
+    /// The keycodes that hold a keysym.
+    fn given(&self) -> impl Iterator<Item = Keycode> {
+        self.0.iter().filter(|(_, has)| has.is_some()).map(|(code, _)| *code)
+    }
+}
+
 /// The keyboard mapping a paste uses.
 struct Keys<'a> {
     b: &'a X11,
@@ -57,11 +79,7 @@ struct Keys<'a> {
     per: u8,
     /// per keysyms for each keycode from min.
     syms: Vec<Keysym>,
-    spare: Vec<Keycode>,
-    /// The spare keycode to give the next keysym.
-    next: usize,
-    /// The spare keycodes that hold a keysym now.
-    given: HashMap<Keysym, Keycode>,
+    spare: Spare,
 }
 
 impl Target for X11 {
@@ -159,6 +177,10 @@ impl X11 {
     }
 }
 
+fn no_spare() -> Error {
+    Error::msg(cbb_core::en!("the keyboard mapping has no spare keycode to type with"))
+}
+
 impl<'a> Keys<'a> {
     /// Reads the keyboard mapping and finds the spare keycodes: those with no
     /// keysym.
@@ -166,18 +188,12 @@ impl<'a> Keys<'a> {
         let (min, max) = (b.x.setup().min_keycode, b.x.setup().max_keycode);
         let got = b.x.get_keyboard_mapping(min, max - min + 1).map_err(x11)?;
         let got = got.reply().context("reading the keyboard mapping")?;
-        let mut keys = Keys {
-            b,
-            min,
-            per: got.keysyms_per_keycode,
-            syms: got.keysyms,
-            spare: Vec::new(),
-            next: 0,
-            given: HashMap::new(),
-        };
-        keys.spare = keys.columns().filter(|(_, syms)| syms.iter().all(|s| *s == 0)).map(|(code, _)| code).collect();
-        if keys.spare.is_empty() {
-            return Err(Error::msg(cbb_core::en!("the keyboard mapping has no spare keycode to type with")));
+        let (per, syms, spare) = (got.keysyms_per_keycode, got.keysyms, Spare(VecDeque::new()));
+        let mut keys = Keys { b, min, per, syms, spare };
+        let spare = keys.columns().filter(|(_, syms)| syms.iter().all(|s| *s == 0)).map(|(code, _)| (code, None));
+        keys.spare = Spare(spare.collect());
+        if keys.spare.0.is_empty() {
+            return Err(no_spare());
         }
         Ok(keys)
     }
@@ -192,19 +208,16 @@ impl<'a> Keys<'a> {
         self.columns().find(|(_, syms)| syms.first() == Some(&ks)).map(|(code, _)| code)
     }
 
-    /// A keycode for ks: a spare one that holds it already, or the next spare
-    /// one, given ks in every column.
+    /// A keycode for ks: a spare one that holds it already, or the one pressed
+    /// longest ago, given ks in every column.
     fn keycode(&mut self, ks: Keysym) -> Result<Keycode> {
-        if let Some(code) = self.given.get(&ks) {
-            return Ok(*code);
+        let (code, give) = self.spare.take(ks).ok_or_else(no_spare)?;
+        if !give {
+            return Ok(code);
         }
-        let code = self.spare[self.next % self.spare.len()];
-        self.next += 1;
-        self.given.retain(|_, c| *c != code);
         let syms = vec![ks; usize::from(self.per)];
         let set = self.b.x.change_keyboard_mapping(1, code, self.per, &syms).map_err(x11)?;
         set.check().context("mapping a keycode for a key")?;
-        self.given.insert(ks, code);
         std::thread::sleep(KEY_PAUSE); // the programs reread the mapping on MappingNotify
         Ok(code)
     }
@@ -241,16 +254,34 @@ impl<'a> Keys<'a> {
 /// Gives the spare keycodes it used no keysym again.
 impl Drop for Keys<'_> {
     fn drop(&mut self) {
-        if self.given.is_empty() {
+        if self.spare.given().next().is_none() {
             return;
         }
         std::thread::sleep(10 * KEY_PAUSE); // let the last key be read with its keysym
         let none = vec![0; usize::from(self.per)];
-        for code in self.given.values() {
-            let _ = self.b.x.change_keyboard_mapping(1, *code, self.per, &none);
+        for code in self.spare.given() {
+            let _ = self.b.x.change_keyboard_mapping(1, code, self.per, &none);
         }
         // So that the X server has the mappings back before the next paste; the
         // answer itself is not needed.
         let _ = self.settle();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A key pressed again a moment ago keeps its keysym; the one pressed
+    /// longest ago gets the next one.
+    #[test]
+    fn the_key_pressed_longest_ago_changes() {
+        let mut spare = Spare([10, 11, 12].map(|code| (code, None)).into());
+        let mut take = |ks| spare.take(ks).unwrap();
+        assert_eq!([take(1), take(2), take(3)], [(10, true), (11, true), (12, true)]);
+        assert_eq!(take(1), (10, false));
+        assert_eq!([take(4), take(1), take(5), take(2)], [(11, true), (10, false), (12, true), (11, true)]);
+        assert_eq!(spare.given().collect::<Vec<_>>(), [10, 12, 11]);
+        assert_eq!(Spare(VecDeque::new()).take(1), None);
     }
 }
