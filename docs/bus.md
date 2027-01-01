@@ -398,7 +398,8 @@ The rest that CBB has not written yet:
 - a screen of the phone apps for [a server of your own](admin/server.md): the link goes to the group on a main device
   that is a computer;
 - the project's server for this version at `cbb.tools`: until it runs there, a group needs a server of its own;
-- pushes and waking: the phones hand their push token to the core already, and a sleeping phone gets
+- the push address of a phone: the devices wake a phone that has one
+  ([Waking a device](bus-exchange.md#waking-a-device)), but the apps do not ask for one yet, so a sleeping phone gets
   what lies in its mailbox once it wakes up by itself.
 
 ## Tests

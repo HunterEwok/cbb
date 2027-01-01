@@ -206,30 +206,37 @@ impl Cpb {
     /// Sends images or files to one device, which saves them. It waits until
     /// that device has them all, or says why not.
     pub fn send_files(&self, device: &[u8], media: Outgoing) -> Result<(), api::Error> {
-        self.gives(device, media, |m, now, to, media, end| m.send_files(now, to, media, end).map(drop))
+        self.gives(device, media, true, |m, now, to, media, end| m.send_files(now, to, media, end).map(drop))
     }
 
     /// Pastes images or files on one device, and Enter after them with `enter`.
     pub fn paste_files(&self, device: &[u8], media: Outgoing, enter: bool) -> Result<(), api::Error> {
-        self.gives(device, media, move |m, now, to, media, end| m.paste_files(now, to, media, enter, end).map(drop))
+        let paste = move |m: &mut Member<'_>, now: u64, to: DeviceId, media: &Manifest, end: End| {
+            m.paste_files(now, to, media, enter, end).map(drop)
+        };
+        self.gives(device, media, false, paste)
     }
 
     fn gives(
         &self,
         device: &[u8],
         media: Outgoing,
+        wakes: bool,
         f: impl FnOnce(&mut Member<'_>, u64, DeviceId, &Manifest, End) -> Result<(), BusError> + Send + 'static,
     ) -> Result<(), api::Error> {
         let s = &self.inner;
-        // Files go from one device to the other only while both are there.
-        let to = self.reached(device, false)?;
+        // Files go from one device to the other only while both are there: a closed phone is
+        // woken first.
+        let to = self.reached(device, false, wakes)?;
         let media = s.shelf()?.put(media)?;
-        self.waits(move |m, now, end| f(m, now, to, &media, end).map_err(|e| bus_error(&e)))
+        self.waits(to, move |m, now, end| f(m, now, to, &media, end).map_err(|e| bus_error(&e)))
     }
 
-    /// Does `f`, and waits for the outcome that it gives to its last argument.
+    /// Does `f` for the device `to`, and waits for the outcome that it gives to its last
+    /// argument.
     pub(super) fn waits(
         &self,
+        to: DeviceId,
         f: impl FnOnce(&mut Member<'_>, u64, End) -> Result<(), api::Error> + Send + 'static,
     ) -> Result<(), api::Error> {
         let (tell, told) = channel();
@@ -237,6 +244,9 @@ impl Cpb {
         self.inner.ask(move |m, now, _| f(m, now, end))??;
         // The core always says one. A group that stopped says nothing any more,
         // and may have sent it.
-        super::orders::ended_as(told.recv().unwrap_or(Outcome::Unknown))
+        let o = told.recv().unwrap_or(Outcome::Unknown);
+        let away = o == Outcome::Away;
+        let ended = super::orders::ended_as(o);
+        if away { ended.map_err(|e| self.inner.wakes.why(to, e)) } else { ended }
     }
 }

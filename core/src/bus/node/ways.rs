@@ -236,6 +236,14 @@ impl Node<'_> {
         self.put(to, Which::Known, messages, life)
     }
 
+    /// Asks the server of `device` whether that one is connected: it passes the
+    /// announcement of this session on, which a device may hear again, and says so in
+    /// [`Happened::Posted`] with this token. None when nothing could be asked.
+    pub fn looks_for(&mut self, device: DeviceId) -> Option<u64> {
+        let (_, announced) = self.announced.clone()?;
+        self.put(device, Which::Known, &[announced], 0)
+    }
+
     fn put(&mut self, to: DeviceId, at: Which, messages: &[Vec<u8>], life: u64) -> Option<u64> {
         let me = self.standing().me?;
         let card = self.ways.card(to, at)?;

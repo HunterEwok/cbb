@@ -22,7 +22,7 @@ use crate::bus::command::{End, Order, Outcome, Paste, What as Pastes};
 use crate::bus::content::{Act, Fetch, Giving, Item, Over, Sink, object, objects, read_list, write_list};
 use crate::bus::error::Error;
 use crate::bus::group_copy::Edition;
-use crate::bus::limits::{GIVING, INSIDE, MESSAGE, OFFER_MS, OUTCOME_MS, SETTLES_MS, SHORT};
+use crate::bus::limits::{GIVING, INSIDE, MESSAGE, OFFER_MS, OUTCOME_MS, SETTLES_MS, SHORT, WAKE_MS};
 use crate::bus::message::{
     Arrived, Bring, Code, Copy, Do, Get, Id, List, Made, Object, Offer, Purpose, Request, Text, Took,
 };
@@ -171,17 +171,26 @@ impl Member<'_> {
     ) -> Result<Id, Error> {
         let list = write_list(media).ok_or(Error::Unsaved)?;
         let id = Id::random()?;
+        // For a phone that comes once it is woken the time begins then.
+        let lives = OFFER_MS.saturating_add(if purpose == Purpose::Files { WAKE_MS } else { 0 });
         let list = if list.len() <= LIST_INSIDE {
             List::Here(list)
         } else {
-            List::Object(self.lend(now, Some(to), &list, OFFER_MS))
+            List::Object(self.lend(now, Some(to), &list, lives))
         };
         let paste = |enter| Order::Paste(Paste { what: Pastes::Offer(id), hidden: false, typed: false, enter });
-        let (files, until) = (objects(media), now.saturating_add(OFFER_MS));
+        let (files, until) = (objects(media), now.saturating_add(lives));
         self.offers.push(Offered { id, to, files, then: enter.map(paste), until, end: Some(end) });
         self.send(now, to, What::Offer(Offer { id, purpose, list, made: Made::default() }));
         self.drive(now)?;
         Ok(id)
+    }
+
+    /// The offer `id` went to `to`.
+    pub(super) fn offer_goes(&mut self, now: u64, to: DeviceId, id: Id) {
+        self.offers.iter_mut().filter(|o| (o.id, o.to) == (id, to)).for_each(|o| {
+            o.until = now.saturating_add(OFFER_MS);
+        });
     }
 
     /// What became of the offer `id` for `to`: the device takes the files and says

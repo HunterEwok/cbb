@@ -62,6 +62,7 @@ mod releases;
 mod running;
 mod show;
 mod tiles;
+mod wakes;
 
 use away::{Mail, Want};
 use chip::OwnerChip;
@@ -121,6 +122,12 @@ pub trait Place: Send + Sync {
     /// group go on; None leaves them as they are.
     fn exchanges(&self, _on: bool) -> Option<bool> {
         None
+    }
+
+    /// Where the service is that wakes closed phones (docs/wake.md): only the developer
+    /// of the phones' apps can run it, so it is the project's whatever server the group has.
+    fn push_service(&self) -> Address {
+        Address::project()
     }
 
     /// The system said that this device is on another network, or that it slept:
@@ -354,6 +361,7 @@ struct Inner {
     request: Mutex<Option<carried::Request>>,
     /// The mailbox of this device.
     mail: Mail,
+    wakes: wakes::Wakes,
     /// Held from a question to the place whether the connections go on until
     /// it is done, so that a later answer is never undone by an earlier one.
     linking: Mutex<()>,
@@ -437,6 +445,7 @@ impl Cpb {
             linking: Mutex::default(),
             leaving: Mutex::default(),
             erasing: Mutex::default(),
+            wakes: wakes::Wakes::default(),
             own: button::Own::default(),
             tiles: Mutex::default(),
             near: Mutex::default(),
@@ -600,6 +609,7 @@ impl Inner {
             Event::Carried(c) => self.carried(m, c),
             Event::Order { from, request, order } => self.asked(m, from, request, order),
             Event::Offer { from, id, purpose, media } => self.offered(m, from, id, purpose, media),
+            Event::Wake { device, push } => self.wakes(m, device, push),
             Event::Problem(e) => {
                 let e = bus_error(&e);
                 (self.setup.log)(&cbb_core::said!("the group: {}: {} ({})", e.code, e.message, e.details));
@@ -970,6 +980,9 @@ impl Engine for Cpb {
         {
             return saved;
         }
+        if wakes::is_of_a_person(&op) {
+            s.person(None);
+        }
         match op {
             Op::EngineStatus(_) => self.status(),
             Op::EventsSubscribe(_) => done(),
@@ -1040,6 +1053,7 @@ impl Engine for Cpb {
                 let group = s.thread()?;
                 let on = matches!(op, Op::HostResume(_));
                 s.link(|place| Some(place.on_screen(on)));
+                s.person(Some(on));
                 group.wake();
                 done()
             }

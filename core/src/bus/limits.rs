@@ -18,8 +18,18 @@ pub const LONG_MS: u64 = 1_000;
 pub const LONG_STEP: usize = 64 << 10;
 /// A thing that did not go out yet, because the bus has no room for it, the
 /// group is changing or the device has not said what it takes, waits this long.
-/// Nothing waits for a device to come.
+/// Nothing waits for a device to come, but for one that is woken: [`WAKE_MS`].
 pub const TAKES_MS: u64 = 10_000;
+
+/// What is for one phone alone waits this long for it to come after it was woken, and
+/// goes once then ([`crate::bus::waking`]).
+pub const WAKE_MS: u64 = 300_000;
+/// A host that a silent push did not bring in this time gets a loud one.
+pub const LOUD_MS: u64 = 30_000;
+/// A person counts as acting at a device for this long after they did something there.
+pub const ACTS_MS: u64 = 60_000;
+/// A phone asks the push service for a new address after this long: 30 days.
+pub const ADDRESS_MS: u64 = 2_592_000_000;
 
 /// What a device says of itself is asked again after this long when no answer
 /// came, then after twice the time, up to [`STATE_MOST_MS`].

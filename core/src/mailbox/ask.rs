@@ -44,6 +44,11 @@ impl Ask {
         Ask { method, path: format!("{ROOT}/{path}"), headers: Vec::new() }
     }
 
+    /// A request of another service at the server, with its whole path.
+    pub fn post(path: &str) -> Ask {
+        Ask { method: "POST", path: path.into(), headers: Vec::new() }
+    }
+
     fn with(mut self, name: &'static str, value: Zeroizing<String>) -> Ask {
         self.headers.push((name, value));
         self
