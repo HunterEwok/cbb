@@ -935,7 +935,7 @@ public nonisolated struct Cbb_Api_V1_HostBugSent: Sendable {
 }
 
 /// host.release.check: verify a fetched release, channel or revocation list
-/// file against the pinned keys.
+/// file against the pinned keys, or read a key out of keys.json alone.
 public nonisolated struct Cbb_Api_V1_HostReleaseCheck: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -959,6 +959,16 @@ public nonisolated struct Cbb_Api_V1_HostReleaseCheck: Sendable {
     set {what = .status(newValue)}
   }
 
+  /// The address of a push service whose VAPID keys (RFC 8292) the app needs, to
+  /// register for its pushes at a UnifiedPush distributor.
+  public var vapid: String {
+    get {
+      if case .vapid(let v)? = what {return v}
+      return String()
+    }
+    set {what = .vapid(newValue)}
+  }
+
   public var keys: Data = Data()
 
   public var channel: Data = Data()
@@ -978,6 +988,9 @@ public nonisolated struct Cbb_Api_V1_HostReleaseCheck: Sendable {
   public nonisolated enum OneOf_What: Equatable, Sendable {
     case release(Data)
     case status(Data)
+    /// The address of a push service whose VAPID keys (RFC 8292) the app needs, to
+    /// register for its pushes at a UnifiedPush distributor.
+    case vapid(String)
 
   }
 
@@ -1008,7 +1021,8 @@ public nonisolated struct Cbb_Api_V1_HostReleaseCheckResult: Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// The verified body, as the core decodes it.
+  /// The verified body, as the core decodes it; for `vapid` the list of the public keys,
+  /// each as a distributor takes it. The first is the one to register under.
   public var value: Data = Data()
 
   public var seen: Data = Data()
@@ -2842,7 +2856,7 @@ nonisolated extension Cbb_Api_V1_HostBugSent: SwiftProtobuf.Message, SwiftProtob
 
 nonisolated extension Cbb_Api_V1_HostReleaseCheck: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".HostReleaseCheck"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}release\0\u{1}status\0\u{2}\u{2}keys\0\u{1}channel\0\u{1}name\0\u{3}now_ms\0\u{1}seen\0\u{1}roots\0\u{b}entries\0\u{c}\u{3}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}release\0\u{1}status\0\u{2}\u{2}keys\0\u{1}channel\0\u{1}name\0\u{3}now_ms\0\u{1}seen\0\u{1}roots\0\u{1}vapid\0\u{b}entries\0\u{c}\u{3}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2872,6 +2886,14 @@ nonisolated extension Cbb_Api_V1_HostReleaseCheck: SwiftProtobuf.Message, SwiftP
       case 7: try { try decoder.decodeSingularUInt64Field(value: &self.nowMs) }()
       case 8: try { try decoder.decodeSingularBytesField(value: &self.seen) }()
       case 9: try { try decoder.decodeRepeatedMessageField(value: &self.roots) }()
+      case 10: try {
+        var v: String?
+        try decoder.decodeSingularStringField(value: &v)
+        if let v = v {
+          if self.what != nil {try decoder.handleConflictingOneOf()}
+          self.what = .vapid(v)
+        }
+      }()
       default: break
       }
     }
@@ -2891,7 +2913,7 @@ nonisolated extension Cbb_Api_V1_HostReleaseCheck: SwiftProtobuf.Message, SwiftP
       guard case .status(let v)? = self.what else { preconditionFailure() }
       try visitor.visitSingularBytesField(value: v, fieldNumber: 2)
     }()
-    case nil: break
+    default: break
     }
     if !self.keys.isEmpty {
       try visitor.visitSingularBytesField(value: self.keys, fieldNumber: 4)
@@ -2911,6 +2933,9 @@ nonisolated extension Cbb_Api_V1_HostReleaseCheck: SwiftProtobuf.Message, SwiftP
     if !self.roots.isEmpty {
       try visitor.visitRepeatedMessageField(value: self.roots, fieldNumber: 9)
     }
+    try { if case .vapid(let v)? = self.what {
+      try visitor.visitSingularStringField(value: v, fieldNumber: 10)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
