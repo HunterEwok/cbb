@@ -69,22 +69,20 @@ final class EngineTests: XCTestCase {
     /// so, leaving is still refused, and leaving without closing works. Where
     /// the key opens, leaving without closing is refused like leaving.
     func testAMainDeviceWithoutItsKeyLeavesWithoutClosing() throws {
-        func refusal(_ e: Engine, _ how: Leaving) -> Error? {
-            do { try e.call(.groupLeave(how.request)) } catch { return error }
+        func refusal(_ e: Engine, close: Bool = false, withoutClosing: Bool = false) -> String? {
+            var l = Cbb_Api_V1_GroupLeave()
+            (l.close, l.withoutClosing) = (close, withoutClosing)
+            do { try e.call(.groupLeave(l)) } catch { return (error as? Engine.Failure)?.code ?? "\(error)" }
             return nil
         }
         let e = try fake("root_key_lost")
         defer { e.close() }
-        let unclosed = try XCTUnwrap(refusal(e, .close))
-        XCTAssertTrue(Leaving.close.keysGone(unclosed), "\(unclosed)")
-        XCTAssertFalse(Leaving.leave.keysGone(unclosed), "only closing asks the question")
-        XCTAssertEqual((refusal(e, .leave) as? Engine.Failure)?.code, "group/root_leaves")
-        XCTAssertNil(refusal(e, .withoutClosing))
+        XCTAssertEqual(refusal(e, close: true), "records/key_lost")
+        XCTAssertEqual(refusal(e), "group/root_leaves")
+        XCTAssertNil(refusal(e, withoutClosing: true))
         let keyed = try fake("root")
         defer { keyed.close() }
-        let refused = try XCTUnwrap(refusal(keyed, .withoutClosing) as? Engine.Failure)
-        XCTAssertEqual(refused.code, "group/root_leaves")
-        XCTAssertFalse(Leaving.close.keysGone(refused))
+        XCTAssertEqual(refusal(keyed, withoutClosing: true), "group/root_leaves")
     }
 
     /// A config the engine refuses throws its Failure, and the Failure says

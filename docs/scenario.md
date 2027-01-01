@@ -107,6 +107,7 @@ Shows, step by step: human confirmation, the recovery key, done.
 | CR4 | "Done", then "I kept it" | The group is made, HM opens |
 | CR5 | Close before CR4 | A warning that the key will not be shown again; on agreement the group is made without a saved key, and HM keeps a notice |
 | CR6 | The group is made, on HM | Nothing is offered and nothing opens by itself. The "+" button is highlighted once, until its first press or until the app closes, and never again |
+| CR7 | CBB stopped between CR3 and CR4 | Back to ST, no group; one line says to destroy the recovery key and begin again |
 
 ### JN. Join
 

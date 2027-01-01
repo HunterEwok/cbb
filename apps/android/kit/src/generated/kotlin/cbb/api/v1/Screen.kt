@@ -103,6 +103,20 @@ public class Screen(
     schemaIndex = 7,
   )
   public val joining: JoiningScreen? = null,
+  @field:WireField(
+    tag = 12,
+    adapter = "cbb.api.v1.CreateScreen#ADAPTER",
+    oneofName = "content",
+    schemaIndex = 8,
+  )
+  public val create: CreateScreen? = null,
+  @field:WireField(
+    tag = 13,
+    adapter = "cbb.api.v1.LeaveScreen#ADAPTER",
+    oneofName = "content",
+    schemaIndex = 9,
+  )
+  public val leave: LeaveScreen? = null,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<Screen, Nothing>(ADAPTER, unknownFields) {
   /**
@@ -117,8 +131,8 @@ public class Screen(
   public val buttons: List<Button> = immutableCopyOf("buttons", buttons)
 
   init {
-    require(countNonNull(move, joining) <= 1) {
-      "At most one of move, joining may be non-null"
+    require(countNonNull(move, joining, create, leave) <= 1) {
+      "At most one of move, joining, create, leave may be non-null"
     }
   }
 
@@ -140,6 +154,8 @@ public class Screen(
     if (now != other.now) return false
     if (move != other.move) return false
     if (joining != other.joining) return false
+    if (create != other.create) return false
+    if (leave != other.leave) return false
     return true
   }
 
@@ -155,6 +171,8 @@ public class Screen(
       result = result * 37 + now.hashCode()
       result = result * 37 + (move?.hashCode() ?: 0)
       result = result * 37 + (joining?.hashCode() ?: 0)
+      result = result * 37 + (create?.hashCode() ?: 0)
+      result = result * 37 + (leave?.hashCode() ?: 0)
       super.hashCode = result
     }
     return result
@@ -170,6 +188,8 @@ public class Screen(
     result += """now=${sanitize(now)}"""
     if (move != null) result += """move=$move"""
     if (joining != null) result += """joining=$joining"""
+    if (create != null) result += """create=$create"""
+    if (leave != null) result += """leave=$leave"""
     return result.joinToString(prefix = "Screen{", separator = ", ", postfix = "}")
   }
 
@@ -182,8 +202,10 @@ public class Screen(
     now: String = this.now,
     move: MoveScreen? = this.move,
     joining: JoiningScreen? = this.joining,
+    create: CreateScreen? = this.create,
+    leave: LeaveScreen? = this.leave,
     unknownFields: ByteString = this.unknownFields,
-  ): Screen = Screen(name, version, buttons, problem, wait, now, move, joining, unknownFields)
+  ): Screen = Screen(name, version, buttons, problem, wait, now, move, joining, create, leave, unknownFields)
 
   public companion object {
     @JvmField
@@ -215,6 +237,8 @@ public class Screen(
         }
         size += MoveScreen.ADAPTER.encodedSizeWithTag(10, value.move)
         size += JoiningScreen.ADAPTER.encodedSizeWithTag(11, value.joining)
+        size += CreateScreen.ADAPTER.encodedSizeWithTag(12, value.create)
+        size += LeaveScreen.ADAPTER.encodedSizeWithTag(13, value.leave)
         return size
       }
 
@@ -237,11 +261,15 @@ public class Screen(
         }
         MoveScreen.ADAPTER.encodeWithTag(writer, 10, value.move)
         JoiningScreen.ADAPTER.encodeWithTag(writer, 11, value.joining)
+        CreateScreen.ADAPTER.encodeWithTag(writer, 12, value.create)
+        LeaveScreen.ADAPTER.encodeWithTag(writer, 13, value.leave)
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: Screen) {
         writer.writeBytes(value.unknownFields)
+        LeaveScreen.ADAPTER.encodeWithTag(writer, 13, value.leave)
+        CreateScreen.ADAPTER.encodeWithTag(writer, 12, value.create)
         JoiningScreen.ADAPTER.encodeWithTag(writer, 11, value.joining)
         MoveScreen.ADAPTER.encodeWithTag(writer, 10, value.move)
         if (value.now != "") {
@@ -271,6 +299,8 @@ public class Screen(
         var now: String = ""
         var move: MoveScreen? = null
         var joining: JoiningScreen? = null
+        var create: CreateScreen? = null
+        var leave: LeaveScreen? = null
         var content_tag: Int = 0
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
@@ -304,6 +334,22 @@ public class Screen(
               content_tag = 11
             }
 
+            12 -> run {
+              if (content_tag != 12) {
+                create = null
+              }
+              create = decodeMessageOrMerge(CreateScreen.ADAPTER, reader, create)
+              content_tag = 12
+            }
+
+            13 -> run {
+              if (content_tag != 13) {
+                leave = null
+              }
+              leave = decodeMessageOrMerge(LeaveScreen.ADAPTER, reader, leave)
+              content_tag = 13
+            }
+
             else -> reader.readUnknownField(tag)
           }
         }
@@ -316,6 +362,8 @@ public class Screen(
           now = now,
           move = if (content_tag == 10) move else null,
           joining = if (content_tag == 11) joining else null,
+          create = if (content_tag == 12) create else null,
+          leave = if (content_tag == 13) leave else null,
           unknownFields = unknownFields
         )
       }
@@ -326,6 +374,8 @@ public class Screen(
         wait = value.wait?.let(Wait.ADAPTER::redact),
         move = value.move?.let(MoveScreen.ADAPTER::redact),
         joining = value.joining?.let(JoiningScreen.ADAPTER::redact),
+        create = value.create?.let(CreateScreen.ADAPTER::redact),
+        leave = value.leave?.let(LeaveScreen.ADAPTER::redact),
         unknownFields = ByteString.EMPTY
       )
     }
@@ -648,6 +698,15 @@ public class Screen(
        * The person at the main device decides.
        */
       MAIN_ASKS(11),
+      /**
+       * This device leaves the group. This wait and the next cover every other
+       * screen.
+       */
+      LEAVES(12),
+      /**
+       * The group ends for every device.
+       */
+      CLOSES(13),
       ;
 
       public companion object {
@@ -674,6 +733,8 @@ public class Screen(
           9 -> MAIN_AWAY
           10 -> MAIN_LOOKS
           11 -> MAIN_ASKS
+          12 -> LEAVES
+          13 -> CLOSES
           else -> null
         }
       }

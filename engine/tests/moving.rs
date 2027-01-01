@@ -10,6 +10,8 @@ mod devices;
 mod in_chip;
 #[path = "moving/many.rs"]
 mod many;
+#[path = "moving/screens.rs"]
+mod screens;
 
 use std::net::Ipv4Addr;
 use std::sync::Arc;

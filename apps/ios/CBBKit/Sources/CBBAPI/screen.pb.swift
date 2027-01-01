@@ -155,7 +155,7 @@ public nonisolated struct Cbb_Api_V1_ScreenOpen: Sendable {
   /// What this device reads codes with (AD, JN, JI).
   public var camera: Cbb_Api_V1_ScreenOpen.Camera = .unspecified
 
-  /// The name of this device in the group that it joins (JN, JI).
+  /// The name of this device in the group that it makes or joins (CR, JN, JI).
   public var name: String = String()
 
   /// The new device that the notice asks_to_join is about, by its argument
@@ -406,11 +406,29 @@ public nonisolated struct Cbb_Api_V1_Screen: @unchecked Sendable {
     set {_uniqueStorage()._content = .joining(newValue)}
   }
 
+  public var create: Cbb_Api_V1_CreateScreen {
+    get {
+      if case .create(let v)? = _storage._content {return v}
+      return Cbb_Api_V1_CreateScreen()
+    }
+    set {_uniqueStorage()._content = .create(newValue)}
+  }
+
+  public var leave: Cbb_Api_V1_LeaveScreen {
+    get {
+      if case .leave(let v)? = _storage._content {return v}
+      return Cbb_Api_V1_LeaveScreen()
+    }
+    set {_uniqueStorage()._content = .leave(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_Content: Equatable, Sendable {
     case move(Cbb_Api_V1_MoveScreen)
     case joining(Cbb_Api_V1_JoiningScreen)
+    case create(Cbb_Api_V1_CreateScreen)
+    case leave(Cbb_Api_V1_LeaveScreen)
 
   }
 
@@ -478,6 +496,13 @@ public nonisolated struct Cbb_Api_V1_Screen: @unchecked Sendable {
 
       /// The person at the main device decides.
       case mainAsks // = 11
+
+      /// This device leaves the group. This wait and the next cover every other
+      /// screen.
+      case leaves // = 12
+
+      /// The group ends for every device.
+      case closes // = 13
       case UNRECOGNIZED(Int)
 
       public init() {
@@ -498,6 +523,8 @@ public nonisolated struct Cbb_Api_V1_Screen: @unchecked Sendable {
         case 9: self = .mainAway
         case 10: self = .mainLooks
         case 11: self = .mainAsks
+        case 12: self = .leaves
+        case 13: self = .closes
         default: self = .UNRECOGNIZED(rawValue)
         }
       }
@@ -516,6 +543,8 @@ public nonisolated struct Cbb_Api_V1_Screen: @unchecked Sendable {
         case .mainAway: return 9
         case .mainLooks: return 10
         case .mainAsks: return 11
+        case .leaves: return 12
+        case .closes: return 13
         case .UNRECOGNIZED(let i): return i
         }
       }
@@ -534,6 +563,8 @@ public nonisolated struct Cbb_Api_V1_Screen: @unchecked Sendable {
         .mainAway,
         .mainLooks,
         .mainAsks,
+        .leaves,
+        .closes,
       ]
 
     }
@@ -853,6 +884,171 @@ public nonisolated struct Cbb_Api_V1_JoiningScreen: @unchecked Sendable {
   public init() {}
 
   fileprivate var _storage = _StorageClass.defaultInstance
+}
+
+/// CR: this device makes a group and is its main device.
+public nonisolated struct Cbb_Api_V1_CreateScreen: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var step: Cbb_Api_V1_CreateScreen.Step = .unspecified
+
+  /// On KEY: the recovery key of the group. It comes once.
+  public var key: Cbb_Api_V1_ProcessState.ShowRecovery {
+    get {_key ?? Cbb_Api_V1_ProcessState.ShowRecovery()}
+    set {_key = newValue}
+  }
+  /// Returns true if `key` has been explicitly set.
+  public var hasKey: Bool {self._key != nil}
+  /// Clears the value of `key`. Subsequent reads from it will return its default value.
+  public mutating func clearKey() {self._key = nil}
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public nonisolated enum Step: SwiftProtobuf.Enum, Swift.CaseIterable {
+    public typealias RawValue = Int
+    case unspecified // = 0
+
+    /// The person confirms it, and the engine makes the keys.
+    case begin // = 1
+
+    /// The device has no hardware for the keys: may they lie in a file?
+    case keysInFile // = 2
+    case key // = 3
+
+    /// The group is made, and this device is in it.
+    case done // = 4
+
+    /// There is no group: the app leaves the screen and says why on ST.
+    case over // = 5
+    case UNRECOGNIZED(Int)
+
+    public init() {
+      self = .unspecified
+    }
+
+    public init?(rawValue: Int) {
+      switch rawValue {
+      case 0: self = .unspecified
+      case 1: self = .begin
+      case 2: self = .keysInFile
+      case 3: self = .key
+      case 4: self = .done
+      case 5: self = .over
+      default: self = .UNRECOGNIZED(rawValue)
+      }
+    }
+
+    public var rawValue: Int {
+      switch self {
+      case .unspecified: return 0
+      case .begin: return 1
+      case .keysInFile: return 2
+      case .key: return 3
+      case .done: return 4
+      case .over: return 5
+      case .UNRECOGNIZED(let i): return i
+      }
+    }
+
+    // The compiler won't synthesize support with the UNRECOGNIZED case.
+    public static let allCases: [Cbb_Api_V1_CreateScreen.Step] = [
+      .unspecified,
+      .begin,
+      .keysInFile,
+      .key,
+      .done,
+      .over,
+    ]
+
+  }
+
+  public init() {}
+
+  fileprivate var _key: Cbb_Api_V1_ProcessState.ShowRecovery? = nil
+}
+
+/// LV: this device leaves the group, or ends it as its main device.
+public nonisolated struct Cbb_Api_V1_LeaveScreen: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var step: Cbb_Api_V1_LeaveScreen.Step = .unspecified
+
+  /// On CLOSE and BEHIND: the names of the other devices.
+  public var others: [String] = []
+
+  /// On LEAVE: the group is closed, and this is its main device (LV3).
+  public var closed: Bool = false
+
+  /// On BEHIND: somebody kept the recovery key of the group.
+  public var recovery: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public nonisolated enum Step: SwiftProtobuf.Enum, Swift.CaseIterable {
+    public typealias RawValue = Int
+    case unspecified // = 0
+
+    /// Does this device leave the group?
+    case leave // = 1
+
+    /// Does the group end for every device?
+    case close // = 2
+
+    /// The group cannot be closed: does this device leave it to the others?
+    case behind // = 3
+
+    /// This device is in no group.
+    case left // = 4
+
+    /// The group is closed, and this device is still in it.
+    case closed // = 5
+    case UNRECOGNIZED(Int)
+
+    public init() {
+      self = .unspecified
+    }
+
+    public init?(rawValue: Int) {
+      switch rawValue {
+      case 0: self = .unspecified
+      case 1: self = .leave
+      case 2: self = .close
+      case 3: self = .behind
+      case 4: self = .left
+      case 5: self = .closed
+      default: self = .UNRECOGNIZED(rawValue)
+      }
+    }
+
+    public var rawValue: Int {
+      switch self {
+      case .unspecified: return 0
+      case .leave: return 1
+      case .close: return 2
+      case .behind: return 3
+      case .left: return 4
+      case .closed: return 5
+      case .UNRECOGNIZED(let i): return i
+      }
+    }
+
+    // The compiler won't synthesize support with the UNRECOGNIZED case.
+    public static let allCases: [Cbb_Api_V1_LeaveScreen.Step] = [
+      .unspecified,
+      .leave,
+      .close,
+      .behind,
+      .left,
+      .closed,
+    ]
+
+  }
+
+  public init() {}
 }
 
 // MARK: - Code below here is support for the SwiftProtobuf runtime.
@@ -1320,7 +1516,7 @@ nonisolated extension Cbb_Api_V1_ScreenOutput: SwiftProtobuf.Message, SwiftProto
 
 nonisolated extension Cbb_Api_V1_Screen: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Screen"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{1}version\0\u{1}buttons\0\u{1}problem\0\u{1}wait\0\u{1}now\0\u{2}\u{4}move\0\u{1}joining\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{1}version\0\u{1}buttons\0\u{1}problem\0\u{1}wait\0\u{1}now\0\u{2}\u{4}move\0\u{1}joining\0\u{1}create\0\u{1}leave\0")
 
   fileprivate class _StorageClass {
     var _name: String = String()
@@ -1397,6 +1593,32 @@ nonisolated extension Cbb_Api_V1_Screen: SwiftProtobuf.Message, SwiftProtobuf._M
             _storage._content = .joining(v)
           }
         }()
+        case 12: try {
+          var v: Cbb_Api_V1_CreateScreen?
+          var hadOneofValue = false
+          if let current = _storage._content {
+            hadOneofValue = true
+            if case .create(let m) = current {v = m; _storage._content = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._content = .create(v)
+          }
+        }()
+        case 13: try {
+          var v: Cbb_Api_V1_LeaveScreen?
+          var hadOneofValue = false
+          if let current = _storage._content {
+            hadOneofValue = true
+            if case .leave(let m) = current {v = m; _storage._content = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._content = .leave(v)
+          }
+        }()
         default: break
         }
       }
@@ -1435,6 +1657,14 @@ nonisolated extension Cbb_Api_V1_Screen: SwiftProtobuf.Message, SwiftProtobuf._M
       case .joining?: try {
         guard case .joining(let v)? = _storage._content else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
+      }()
+      case .create?: try {
+        guard case .create(let v)? = _storage._content else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 12)
+      }()
+      case .leave?: try {
+        guard case .leave(let v)? = _storage._content else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 13)
       }()
       case nil: break
       }
@@ -1534,7 +1764,7 @@ nonisolated extension Cbb_Api_V1_Screen.Wait: SwiftProtobuf.Message, SwiftProtob
 }
 
 nonisolated extension Cbb_Api_V1_Screen.Wait.What: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0WHAT_UNSPECIFIED\0\u{1}MOMENT\0\u{1}COPY\0\u{1}CARD\0\u{1}MOVE\0\u{1}ENGINE\0\u{1}LOOKS\0\u{1}ADDS\0\u{1}SERVER\0\u{1}MAIN_AWAY\0\u{1}MAIN_LOOKS\0\u{1}MAIN_ASKS\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0WHAT_UNSPECIFIED\0\u{1}MOMENT\0\u{1}COPY\0\u{1}CARD\0\u{1}MOVE\0\u{1}ENGINE\0\u{1}LOOKS\0\u{1}ADDS\0\u{1}SERVER\0\u{1}MAIN_AWAY\0\u{1}MAIN_LOOKS\0\u{1}MAIN_ASKS\0\u{1}LEAVES\0\u{1}CLOSES\0")
 }
 
 nonisolated extension Cbb_Api_V1_MoveScreen: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
@@ -1804,4 +2034,96 @@ nonisolated extension Cbb_Api_V1_JoiningScreen: SwiftProtobuf.Message, SwiftProt
 
 nonisolated extension Cbb_Api_V1_JoiningScreen.Step: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0STEP_UNSPECIFIED\0\u{1}WAITS\0\u{1}TAKE\0\u{1}SHOW\0\u{1}INVITATION\0\u{1}SEND\0\u{1}ASKS\0\u{1}FINGERPRINT\0\u{1}DONE\0\u{1}OVER\0\u{1}CLOSED\0")
+}
+
+nonisolated extension Cbb_Api_V1_CreateScreen: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".CreateScreen"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}step\0\u{1}key\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularEnumField(value: &self.step) }()
+      case 2: try { try decoder.decodeSingularMessageField(value: &self._key) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if self.step != .unspecified {
+      try visitor.visitSingularEnumField(value: self.step, fieldNumber: 1)
+    }
+    try { if let v = self._key {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    } }()
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_CreateScreen, rhs: Cbb_Api_V1_CreateScreen) -> Bool {
+    if lhs.step != rhs.step {return false}
+    if lhs._key != rhs._key {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_CreateScreen.Step: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0STEP_UNSPECIFIED\0\u{1}BEGIN\0\u{1}KEYS_IN_FILE\0\u{1}KEY\0\u{1}DONE\0\u{1}OVER\0")
+}
+
+nonisolated extension Cbb_Api_V1_LeaveScreen: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".LeaveScreen"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}step\0\u{1}others\0\u{1}closed\0\u{1}recovery\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularEnumField(value: &self.step) }()
+      case 2: try { try decoder.decodeRepeatedStringField(value: &self.others) }()
+      case 3: try { try decoder.decodeSingularBoolField(value: &self.closed) }()
+      case 4: try { try decoder.decodeSingularBoolField(value: &self.recovery) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.step != .unspecified {
+      try visitor.visitSingularEnumField(value: self.step, fieldNumber: 1)
+    }
+    if !self.others.isEmpty {
+      try visitor.visitRepeatedStringField(value: self.others, fieldNumber: 2)
+    }
+    if self.closed != false {
+      try visitor.visitSingularBoolField(value: self.closed, fieldNumber: 3)
+    }
+    if self.recovery != false {
+      try visitor.visitSingularBoolField(value: self.recovery, fieldNumber: 4)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_LeaveScreen, rhs: Cbb_Api_V1_LeaveScreen) -> Bool {
+    if lhs.step != rhs.step {return false}
+    if lhs.others != rhs.others {return false}
+    if lhs.closed != rhs.closed {return false}
+    if lhs.recovery != rhs.recovery {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_LeaveScreen.Step: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0STEP_UNSPECIFIED\0\u{1}LEAVE\0\u{1}CLOSE\0\u{1}BEHIND\0\u{1}LEFT\0\u{1}CLOSED\0")
 }

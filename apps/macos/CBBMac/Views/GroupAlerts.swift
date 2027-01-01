@@ -118,7 +118,7 @@ struct GroupNotices: View {
             } message: {
                 Text("Only the recovery key changes the main device, and nothing undoes it. Leave the group on each of your devices, then make a new group and join them to it.")
             }
-            .leaveDialog(isPresented: $leaving)
+            .leaveDialog(model, asks: $leaving)
         }
     }
 

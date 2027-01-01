@@ -43,7 +43,9 @@ In the user interface, the device that holds the group's root key is called the 
      a file and say that they cannot make a group. The app displays the recovery
      key screen once (**Write on a sheet** and **Write to YubiKey**), and the group is made as the
      person leaves it: **Leave without saving** asks first, and Home then reminds of it. After an
-     error the screen stays with the message, and the same button tries again. The
+     error the screen stays with the message, and the same button tries again. When CBB stopped before the group was
+     made, the screen closes and Start says to destroy that recovery key. The iPhone, iPad and Mac take the steps from
+     [the shared screens](screens.md) (`CreateView.swift` and each app's `CreateSheet.swift`). The
      phone goes **Home** then, where **+** (**Add a device**, on iOS in the accent color, pulsing
      until its first press while the app stays open, as on the Mac) adds the next device. Because the recovery key is part of the group ID,
      nothing replaces or removes it afterward; losing it prevents changing the main device, so
@@ -273,7 +275,8 @@ In the user interface, the device that holds the group's root key is called the 
      first ([When the key for closing is gone](bus-group.md#when-the-key-for-closing-is-gone)). The Mac app
      and the tray app do the same; the tray app knows it by exit code `78` of `cbb leave -close -yes`. From the answer until it is done, **Leaving the group…** or **Closing the group…** with
      a spinner covers the whole window, so the old screen never stays in sight. If it fails, the app
-     shows why and the button stays.
+     shows why and the button stays. The iPhone, iPad and Mac take the questions and their order from
+     [the shared screens](screens.md) (`LeaveQuestion.swift`).
    - **A group that is over** ([bus-group.md](bus-group.md#when-the-group-is-over)): the engine of a
      removed device, or of one whose group was closed, erases the group by itself. The app hears that
      it is in no group, forgets what it kept of the group as after a leave, and shows **Start**. Until
@@ -811,7 +814,8 @@ polls status and devices every 4 seconds.
   it stays in the menu bar, and opens the window once if not in a group. Closing the window leaves
   it in the menu bar. After `cbb update` replaced the app it opens itself anew (`AppUpdate.swift`;
   [design.md](design.md), "Per platform").
-- **Start window:** When not in a group, offers **Create a group** (`cbb new`), **Join a group**
+- **Start window:** When not in a group, offers **Create a group** (`CreateSheet.swift`: the recovery key goes on a
+  sheet or to a YubiKey plugged in here, `NewGroupSheet.swift`), **Join a group**
   (`JoiningSheet.swift`: this Mac's own QR code and eight digits, beside a field
   for the pasted `cbb://pair?...` line, and **Scan QR Code** only on a Mac with a
   camera, `QRScanner.swift`), **Join with an invitation** (the same sheet: its text, its file or its QR code, then this

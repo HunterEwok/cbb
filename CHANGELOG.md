@@ -243,7 +243,10 @@ All notable changes to cbb are documented in this file. The format follows
   After the move a notice says how long to keep the recovery key that was used, and when it is no longer needed.
 - The logic of the apps' screens begins to move to one place, the crate `screens/`
   ([docs/screens.md](docs/screens.md)): the apps draw what it says, and every screen and button has one name in
-  all of them.
+  all of them. A defect of it closes the screen and is said, with its cause in the log.
+- The Mac writes the recovery key of a new group to a YubiKey, as the phones do ([docs/apps.md](docs/apps.md),
+  "The Mac app"). When the service on the Mac stops while it makes, leaves or closes a group, the app says so, and then
+  how it ended.
 - Apple Watch without its iPhone: with **Sync without iPhone** on and the iPhone out of reach, the
   watch shows the state of its own engine and runs an admin watch's actions, their cancel and
   **Leave the group** on it, signed with the watch's own keys after its passcode.

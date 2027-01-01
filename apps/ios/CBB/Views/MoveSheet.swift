@@ -46,6 +46,7 @@ struct MoveSheet: View {
         .interactiveDismissDisabled(newKey != nil || !screen.can(Name.cancel))
         .task { await screens.open(Name.name) }
         .onChange(of: screen.version) { took(screen.move) }
+        .onChange(of: screens.defects) { dismiss() }
         .onDisappear { model.moveLeft() }
     }
 

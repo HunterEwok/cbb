@@ -13,6 +13,8 @@ The logic has these screens, which the iPhone, iPad and Mac apps draw:
 | MV | Move the group to this device, or restore it there | `screens/src/mv.rs` |
 | AD, IN | Add a device, send an invitation | `screens/src/joining.rs` |
 | JN, JI | Join a group, by a code or by an invitation | `screens/src/joining.rs` |
+| CR | Create a group | `screens/src/create.rs` |
+| LV | Leave the group, or close it | `screens/src/leave.rs` |
 
 ## How it works
 
@@ -56,6 +58,14 @@ The C functions are in `screens/include/cbb_screens.h`: `cbb_screens_take` gets 
 `ScreenLogic` (`CBBKit/Sources/CBBScreens`) calls them and `ScreenStore` (`apps/ios/CBB/Screens`) hands the screens to
 the views.
 
+### A defect of the logic
+
+A panic in `screens/`, or bytes that do not read, comes as `ScreenOutput.bug`, with its code (`screens/panic`,
+`screens/bytes`) and the original text. It closes every screen; what the engine said of the group stays, so each opens
+again. The app writes the defect to the log, takes the sheets away and says **Something in CBB broke, and the screen
+closed. Open it again.** Where the details of errors are on, as in a debug build, the code and the original text stand
+under it. In Swift this is `ScreenLogic.broke`, and `screensBroke` in each app's model.
+
 ### Keys and PINs
 
 A press may carry a recovery key or a PIN, and a screen may carry a new recovery key. None of them stays in the
@@ -89,23 +99,23 @@ is. `cargo test -p cbb-screens` runs them, and the apps draw them:
 
 ## How to add a screen
 
-Take CR, making a group, as the example.
+Take DC, the card of a device, as the example.
 
 1. **The scenario.** Correct its rows in `docs/scenario.md` first: what the person presses, what happens, what each error
    says. The code follows them.
 2. **The names.** Add the screen and its buttons to `screens/names.json`. A row that no example can show goes under
    `elsewhere` with the reason. Run `go run ./tools/screens`.
-3. **The messages.** Add `CreateScreen` to `Screen.content` in `screen.proto`, with what the view draws and nothing
+3. **The messages.** Add `DeviceScreen` to `Screen.content` in `screen.proto`, with what the view draws and nothing
    else, and what a press carries to `ScreenPress.with`. Write the code of each language anew
    ([The app API](api.md#the-generated-code-and-the-checks)).
-4. **The logic.** Write `screens/src/cr.rs` after `mv.rs`: `open`, `press`, `answer`, `event`, `gone`, `back`,
-   `buttons`, `shown`. Hold it in `Screens` beside `mv`, with its own `For::Cr(Ask)`. Three rules keep it simple:
+4. **The logic.** Write `screens/src/device.rs` after `mv.rs`: `open`, `press`, `answer`, `event`, `gone`, `back`,
+   `buttons`, `shown`. Hold it in `Screens` beside `mv`, with its own `For::Dc(Ask)`. Three rules keep it simple:
    - one request at a time, and only the engine's state after an answer moves the screen;
    - while an answer is pending, an event changes only what the screen waits for;
    - a press that does not fit the screen does nothing. A yes to a list carries the version that the person saw.
 5. **The secrets.** What the messages carry in secret fields goes into `wipe.rs`, and its value into `secrets` of the
-   examples: the test looks for it in every other output.
-6. **The examples.** Write `screens/examples/cr.json` with the inputs: each row, each error, the engine gone at each step,
+   examples: the test looks for it in every other output. Add each field to the tests of `wipe.rs`.
+6. **The examples.** Write `screens/examples/dc.json` with the inputs: each row, each error, the engine gone at each step,
    a press that comes too late. `CBB_SCREENS_WRITE=1 cargo test -p cbb-screens --test examples` writes what follows from
    them; read all of it before you commit it.
 7. **The texts.** Add them to `apps/l10n` in all eight languages and run `go run ./tools/strings`.

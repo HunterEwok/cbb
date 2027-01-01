@@ -5,7 +5,7 @@ import CBBModel
 import Foundation
 
 /// What the iPhone app and the Mac app say when the group does not move to this
-/// device, by the code of the engine or of the shared logic. Nil for a code of
+/// device, or a group is not made on it, by the code of the engine or of the shared logic. Nil for a code of
 /// something else.
 func moveText(_ failure: ApiFailure, _ bundle: Bundle) -> String? {
     switch failure.code {
@@ -24,6 +24,8 @@ func moveText(_ failure: ApiFailure, _ bundle: Bundle) -> String? {
         String(localized: "No copy of the group was found. Turn on another device of the group, then try again.", bundle: bundle)
     case "move/going": String(localized: "The group is moving to this device. Try again in a moment.", bundle: bundle)
     case "move/interrupted": String(localized: "This was interrupted, and the group did not move. Begin again.", bundle: bundle)
+    case "create/interrupted":
+        String(localized: "This was interrupted, and no group was made. Destroy the recovery key, and begin again.", bundle: bundle)
     case "recovery/sheet":
         String(localized: "This is not a recovery key of CBB, or it has a mistake. Check it against the sheet.", bundle: bundle)
     case "recovery/card": cardText(.of(message: failure.message, details: failure.error.details), bundle)
@@ -32,6 +34,8 @@ func moveText(_ failure: ApiFailure, _ bundle: Bundle) -> String? {
     case "recovery/no_nfc":
         String(localized: "This iPhone cannot read a YubiKey over NFC. Plug the YubiKey into the USB-C port, or use the printed sheet.", bundle: bundle)
     #endif
+    case "screens/panic", "screens/bytes":
+        String(localized: "Something in CBB broke, and the screen closed. Open it again.", bundle: bundle)
     case "host/unreachable": String(localized: "CBB did not answer. Try again.", bundle: bundle)
     case "owner/declined": String(localized: "You did not confirm it, so nothing changed.", bundle: bundle)
     default: nil

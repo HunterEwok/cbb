@@ -36,11 +36,6 @@ protocol GroupController: AnyObject {
     /// (docs/apps.md): removed or group_closed; nil in a group, and when the
     /// phone left by itself.
     var over: String? { get }
-    /// Takes this phone out of its group: deletes its keys and the
-    /// group's files and keeps the settings. The main device of a group with
-    /// others only closes it: true when the group is closed and this phone
-    /// still in it.
-    func leave(_ how: Leaving) async throws -> Bool
     /// Makes a computer an admin; only the root phone does.
     func makeAdmin(_ id: String) async throws
     /// The group's key level (Records.keyLevels) on the root phone; nil elsewhere.
@@ -151,16 +146,6 @@ protocol GroupController: AnyObject {
     var rootChanged: AppModel.RootChange? { get }
     /// The person saw the change of root.
     func rootChangeSeen()
-    /// Begins to make a group on this phone and returns its recovery sheet,
-    /// which the app shows once: the phone is in the group after `sheetKept`
-    /// or `sealOnCard`.
-    func newGroup() async throws -> RecoverySheet
-    /// The person kept the recovery sheet, or with kept false goes on
-    /// without one.
-    func sheetKept(_ kept: Bool) async throws
-    /// Seals the new group's recovery key on a YubiKey instead of the
-    /// sheet; plugged tells when the key was found.
-    func sealOnCard(pin: String, plugged: @escaping @MainActor () -> Void) async throws
     /// The shared logic of the screens (docs/screens.md), on this group's
     /// engine.
     var logic: ScreenLogic { get }
@@ -169,10 +154,14 @@ protocol GroupController: AnyObject {
     func confirming(_ button: String, _ work: () async -> Void) async throws
     /// The group moved to this phone; with `restored` it was in none before.
     func moved(restored: Bool) async throws
-    /// The person left the move, made or not.
-    func moveLeft()
-    /// This phone joined a group.
+    /// The person left a screen that makes a group here or moves one here: a
+    /// key that was made for a group that did not come goes.
+    func dropUnusedKey()
+    /// This phone made or joined a group.
     func joinedHere() throws
+    /// The engine erased the group that this phone left: what the app has of
+    /// it goes too.
+    func left()
     /// One call of the process that adds a device for the watch (JoiningRun),
     /// and its end.
     func joining(_ op: ApiRequest.OneOf_Op) async throws -> ApiResponse.OneOf_Result?
@@ -190,12 +179,9 @@ extension GroupController {
     func passwordForWatch() async throws -> Data { throw PendingGroup.Failure.notReady }
     func watchKept(_ keeps: Bool) {}
     func near(_ devices: [String]) {}
-    func newGroup() async throws -> RecoverySheet { throw PendingGroup.Failure.notReady }
-    func sheetKept(_ kept: Bool) async throws {}
-    func sealOnCard(pin: String, plugged: @escaping @MainActor () -> Void) async throws { throw PendingGroup.Failure.notReady }
     func confirming(_ button: String, _ work: () async -> Void) async throws { await work() }
     func moved(restored: Bool) async throws {}
-    func moveLeft() {}
+    func dropUnusedKey() {}
     func joining(_ op: ApiRequest.OneOf_Op) async throws -> ApiResponse.OneOf_Result? { throw PendingGroup.Failure.notReady }
     func joiningEnded() {}
     func joinedHere() throws {}
@@ -208,7 +194,7 @@ extension GroupController {
     func view(_ op: Arrangement.Op?) throws -> Arrangement.View<String>? { nil }
     func takeAdmin(_ id: String) async throws { throw LiveGroup.Failure.notRoot }
     var over: String? { nil }
-    func leave(_ how: Leaving) async throws -> Bool { throw LiveGroup.Failure.noGroup }
+    func left() {}
     var isRoot: Bool { false }
     var keyLevel: String? { nil }
     func setKeyLevel(_ level: String) async throws { throw LiveGroup.Failure.notRoot }
@@ -521,6 +507,8 @@ final class AppModel: ObservableObject {
         isAdmin = group.isAdmin
         loadTiles()
         screens.changed = { [weak self] in self?.changed($0) }
+        screens.refused = { [weak self] screen, why in if screen == Screens.CR.name { self?.createEnded(why) } }
+        screens.broke = { [weak self] in self?.screensBroke($0) }
         // Each revision of the app's state reaches the screens; nothing asks
         // on a timer (docs/api.md, "The app's state").
         group.observe { [weak self] in Task { await self?.pull() } }
@@ -639,9 +627,12 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// The recovery sheet of the group of 0.6 this phone just made, shown
-    /// once until the person says it is kept.
-    @Published var newSheet: RecoverySheet?
+    /// The screen CR is open: Start, or the screen that adds a device, shows
+    /// CreateSheet.
+    @Published private(set) var creates = false
+    /// The recovery key of the group being made, shown once until the person
+    /// says it is kept.
+    @Published private(set) var newSheet: RecoverySheet?
     /// The group was just made here: "+" is highlighted until its first
     /// press or until the app closes, and never again (CR6).
     @Published var highlightAdd = false
@@ -1066,15 +1057,6 @@ final class AppModel: ObservableObject {
         isAdmin = group.isAdmin
     }
 
-    /// The other devices for which the group ends when this phone closes it,
-    /// which the engine named when it refused to leave; empty otherwise.
-    /// LeaveButton asks about them.
-    @Published var closesFor: [String] = []
-
-    /// The key that closes the group is gone from this phone for good:
-    /// LeaveButton asks whether to leave the group to the others.
-    @Published var keysGone = false
-
     /// The group is closed and this phone still in it, so that the devices
     /// that were off learn it.
     var groupClosed: Bool { warnings.contains { $0.code == "group_closed" } }
@@ -1127,40 +1109,48 @@ final class AppModel: ObservableObject {
         entered = false
     }
 
-    /// Takes this phone out of its group and goes back to the Start
-    /// screen, with a new key of its own for the next group. True when it
-    /// left. The main device of a group with other devices closes the group
-    /// instead, after the person saw them (closesFor): true once it is
-    /// closed, with the phone still in it. Where the key for that is gone,
-    /// keysGone asks once more.
-    func leave(_ how: Leaving = .leave) async -> Bool {
+    /// Presses the button of a question of LV (docs/scenario.md); returns once
+    /// the engine answered, and the phone is on Start when it left. The main
+    /// device that closed the group stays in it.
+    func leave(_ button: String) async {
+        guard !busy else { return }
         busy = true
-        covering = how == .close ? String(localized: "Closing the group…", bundle: .app) : String(localized: "Leaving the group…", bundle: .app)
-        defer {
-            busy = false
-            covering = nil
+        defer { busy = false }
+        await screens.press(button, on: Screens.LV.name)
+        await leaving?.value
+    }
+
+    /// Leaves with no more questions, as a member; the person said yes already.
+    func leaveAtOnce() async {
+        await screens.open(Screens.LV.name)
+        await leave(Screens.LV.leave)
+        if let screen = screens.screens[Screens.LV.name], let problem = problem(of: screen) { message = problem }
+    }
+
+    /// What follows once the engine did it.
+    private var leaving: Task<Void, Never>?
+
+    private func changedLeave(_ screen: SharedScreen) {
+        switch screen.leave.step {
+        case .left: leaving = Task { await left() }
+        case .closed:
+            leaving = Task {
+                message = String(localized: "The group is closed. Keep this device on until the others have all been on, then leave the group.", bundle: .app)
+                await refresh()
+                covering = nil
+                await screens.close(screen.name)
+            }
+        default:
+            if let text = LeaveQuestion.covering(screen, .app) { covering = text } else if !screen.hasWait { covering = nil }
         }
-        closesFor = []
-        keysGone = false
-        let closed: Bool
-        do {
-            closed = try await group.leave(how)
-        } catch let LiveGroup.Failure.rootLeaves(others) where how != .close {
-            closesFor = others
-            message = Self.describe(LiveGroup.Failure.rootLeaves(others))
-            return false
-        } catch {
-            keysGone = how.keysGone(error)
-            message = Self.describe(error)
-            return false
-        }
-        if closed {
-            message = String(localized: "The group is closed. Keep this device on until the others have all been on, then leave the group.", bundle: .app)
-            await refresh()
-            return true
-        }
+    }
+
+    /// The engine erased the group here: the phone is on Start, with a new key
+    /// of its own for the next group.
+    private func left() async {
         PushSetup.shared.left()
         if notifies { Notifier.shared.forget() }
+        group.left()
         do {
             try group.prepare()
         } catch {
@@ -1171,7 +1161,8 @@ final class AppModel: ObservableObject {
         await refresh()
         isAdmin = group.isAdmin
         if notifies { WatchLink.shared.update(self) }
-        return true
+        covering = nil
+        await screens.close(Screens.LV.name)
     }
 
     /// Gives a device another name.
@@ -1247,8 +1238,16 @@ final class AppModel: ObservableObject {
     func moveLeft() {
         Task {
             await screens.close(Screens.MV.name)
-            group.moveLeft()
+            group.dropUnusedKey()
         }
+    }
+
+    /// A defect of the shared logic closed its screens: what shows them goes,
+    /// and the person reads why.
+    private func screensBroke(_ why: Engine.Failure) {
+        (joins, covering) = (nil, nil)
+        createEnded(why)
+        message = Self.describe(why, log: false)
     }
 
     /// A screen of the shared logic changed.
@@ -1259,6 +1258,8 @@ final class AppModel: ObservableObject {
             }
         }
         if screen.joining.step == .done { Task { await joiningDone(screen) } }
+        if screen.name == Screens.CR.name { changedCreate(screen) }
+        if screen.name == Screens.LV.name { changedLeave(screen) }
     }
 
     /// Takes an admin's rights back; the device stays in the group.
@@ -1445,35 +1446,13 @@ final class AppModel: ObservableObject {
     /// Whether a YubiKey is plugged into the USB-C port now (CryptoTokenKit).
     func yubiKeyPlugged() async -> Bool { await YubiKeyUsb.pluggedSlot() != nil }
 
-    /// Seals the recovery key of the group just made onto a YubiKey
-    /// plugged in or held to the phone (CryptoTokenKit or Core NFC;
-    /// docs/protocol.md, "The recovery key on a YubiKey"), after its
-    /// PIN, into the first empty retired slot named for the group. Sealing
-    /// needs no touch. True once the card holds it.
-    func sealOnCard(pin: String) async -> Bool {
-        guard !busy else { return false }
-        busy = true
-        defer { busy = false }
-        do {
-            try await group.sealOnCard(pin: pin) {
-                self.message = String(localized: "Writing to the YubiKey. Keep it plugged in until it is done.", bundle: .app)
-            }
-            message = String(localized: "The recovery key is on the YubiKey. The YubiKey and the sheet hold the same key: keep both, in different places.", bundle: .app)
-            log.info("yubikey: the recovery key is sealed")
-            return true
-        } catch is CancellationError {
-            return false
-        } catch {
-            message = Self.describe(error)
-            return false
-        }
-    }
+    // MARK: Making a group (docs/scenario.md, CR)
 
     /// Start's Create a group: makes the group and shows its recovery
     /// sheet; the phone goes Home once the sheet is kept, and Add a device
     /// is a button there (docs/apps.md, Start).
     func createGroup() async {
-        guard !group.hasGroup, !busy else { return }
+        guard !group.hasGroup, !creates, !busy else { return }
         message = nil
         do {
             try await makeGroup()
@@ -1485,49 +1464,78 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// Makes a group and shows its recovery sheet; returns once the person
-    /// is done with the sheet and the phone is in the group.
+    /// Opens CR, and returns once the phone is in the group that it made and
+    /// the person is done with the recovery key.
     private func makeGroup() async throws {
-        busy = true
-        do {
-            newSheet = try await group.newGroup()
-            busy = false
-        } catch {
-            busy = false
-            throw error
+        creates = true
+        try await withCheckedThrowingContinuation {
+            made = $0
+            Task { await screens.open(Screens.CR.name) }
         }
-        try await withCheckedThrowingContinuation { sheetGone = $0 }
         await refresh()
         isAdmin = group.isAdmin
     }
 
-    /// What waits until the recovery sheet goes, with the group made or not.
-    private var sheetGone: CheckedContinuation<Void, any Error>?
+    /// What waits until CR is over, with the group made or not.
+    private var made: CheckedContinuation<Void, any Error>?
+    /// The key goes to a YubiKey: its sheet stays to be printed too.
+    private var seals = false
+
+    private func changedCreate(_ screen: SharedScreen) {
+        if screen.create.hasKey { newSheet = RecoverySheet(screen.create.key) }
+        switch screen.create.step {
+        case .done:
+            do { try group.joinedHere() } catch {
+                log.error("the sync mode of a new group: \(String(reflecting: error), privacy: .public)")
+            }
+            if !seals { createEnded(nil) }
+        case .over: createEnded(Engine.Failure(screen.problem))
+        default: break
+        }
+    }
+
+    /// The screen goes, and with it the recovery key. Without a group `why`
+    /// says what kept it.
+    private func createEnded(_ why: (any Error)?) {
+        guard let made else { return }
+        (creates, newSheet, self.made) = (false, nil, nil)
+        Task {
+            await screens.close(Screens.CR.name)
+            if why != nil { group.dropUnusedKey() }
+        }
+        if let why { made.resume(throwing: why) } else { made.resume() }
+    }
+
+    /// The person left CR before there was a recovery key.
+    func createLeft() { createEnded(CancellationError()) }
 
     /// The person kept the recovery sheet of the group being made, or with
-    /// kept false goes on without one, and the group's making ends. The sheet
-    /// stays after an error, since no group was made and the answer can be
-    /// given again; unless the engine started again meanwhile, when the key
-    /// on the sheet is no group's. True once the sheet is gone.
+    /// kept false goes on without one, and the group is made. The sheet stays
+    /// after an error, since no group was made and the answer can be given
+    /// again. True once the sheet is gone.
     func sheetKept(_ kept: Bool) async -> Bool {
         guard !busy else { return false }
-        busy = true
-        defer { busy = false }
-        message = nil
-        do {
-            try await group.sheetKept(kept)
-        } catch let f as Engine.Failure where f.code == "process/unknown" {
-            newSheet = nil
-            sheetGone?.resume(throwing: f)
-            sheetGone = nil
-            return true
-        } catch {
-            message = Self.describe(error)
-            return false
+        if screens.screens[Screens.CR.name]?.create.step == .done { createEnded(nil) } else {
+            (busy, message) = (true, nil)
+            defer { busy = false }
+            await screens.press(kept ? Screens.CR.keySaved : Screens.CR.keySkip, on: Screens.CR.name)
         }
-        newSheet = nil
-        sheetGone?.resume()
-        sheetGone = nil
+        return newSheet == nil
+    }
+
+    /// Writes the recovery key of the group being made to a YubiKey plugged in
+    /// or held to the phone (CryptoTokenKit or Core NFC; docs/protocol.md, "The
+    /// recovery key on a YubiKey"), after its PIN, which makes the group. True
+    /// once the card holds it.
+    func sealNewKey(pin: String) async -> Bool {
+        guard !busy else { return false }
+        (busy, seals, message) = (true, true, nil)
+        defer { (busy, seals) = (false, false) }
+        var card = Cbb_Api_V1_ProcessAnswer.Card()
+        card.pin = pin
+        await screens.press(Screens.CR.keyCard, on: Screens.CR.name, with: .card(card))
+        guard screens.screens[Screens.CR.name]?.create.step == .done else { return false }
+        message = String(localized: "The recovery key is on the YubiKey. The YubiKey and the sheet hold the same key: keep both, in different places.", bundle: .app)
         return true
     }
 
@@ -1776,8 +1784,6 @@ final class AppModel: ObservableObject {
             case .muted: return String(localized: "This device is muted: its copies do not reach the group.", bundle: .app)
             case .belowKeyLevel:
                 return String(localized: "This phone's own key is not proven, so the group cannot ask for proven keys yet.", bundle: .app)
-            case .rootLeaves:
-                return String(localized: "This is the group's main device: close the group instead of leaving it.", bundle: .app)
             default: break
             }
         }

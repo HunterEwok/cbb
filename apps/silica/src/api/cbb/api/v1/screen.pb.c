@@ -48,6 +48,16 @@ PB_BIND(cbb_api_v1_MoveScreen_Row, cbb_api_v1_MoveScreen_Row, AUTO)
 PB_BIND(cbb_api_v1_JoiningScreen, cbb_api_v1_JoiningScreen, AUTO)
 
 
+PB_BIND(cbb_api_v1_CreateScreen, cbb_api_v1_CreateScreen, AUTO)
+
+
+PB_BIND(cbb_api_v1_LeaveScreen, cbb_api_v1_LeaveScreen, AUTO)
+
+
+
+
+
+
 
 
 

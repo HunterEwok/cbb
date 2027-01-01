@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import CBBKit
+import CBBScreens
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
@@ -15,8 +16,10 @@ struct RecoverySheetView: View {
     let made: Date
     /// The group moves to this phone with the key.
     var moves = false
-    /// Why the move did not go on.
+    /// Why the group is not made, or did not move.
     var problem: String?
+    /// The screen of the shared logic that has the key.
+    var name = Screens.MV.name
     /// Writes the key to a YubiKey with this PIN; false when it did not.
     let seal: (String) async -> Bool
     /// Leaves with nothing changed; nil where that is no choice.
@@ -56,7 +59,7 @@ struct RecoverySheetView: View {
                     }
                     if let problem {
                         Text(verbatim: problem).foregroundStyle(palette.danger).multilineTextAlignment(.center)
-                            .accessibilityIdentifier("MV.problem")
+                            .accessibilityIdentifier(name + ".problem")
                     } else if let m = model.message {
                         Text(m).multilineTextAlignment(.center).foregroundStyle(palette.textDim)
                     }

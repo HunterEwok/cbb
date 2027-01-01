@@ -44,9 +44,7 @@ struct JoiningSheet: View {
                 }
             }
             // A phone without a group makes it first.
-            .fullScreenCover(item: Binding(get: { model.newSheet.map(ShownSheet.init) }, set: { _ in })) { s in
-                RecoverySheetView(sheet: s.sheet, made: Date(), seal: { await model.sealOnCard(pin: $0) }, done: { await model.sheetKept($0) })
-            }
+            .fullScreenCover(isPresented: Binding(get: { model.creates }, set: { _ in })) { CreateSheet(screens: model.screens) }
         }
         // Whoever sees the code or the digits can join by them.
         .shielded()
@@ -59,11 +57,6 @@ struct JoiningSheet: View {
         }
         .onChange(of: screen.version) { if screen.joining.step == .closed { model.joins = nil } }
         .onDisappear { model.joiningLeft(opens.screen) }
-    }
-
-    private struct ShownSheet: Identifiable {
-        let sheet: RecoverySheet
-        var id: String { sheet.qr }
     }
 
     private func press(_ button: String, _ with: Cbb_Api_V1_ScreenPress.OneOf_With?) {

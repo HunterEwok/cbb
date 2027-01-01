@@ -58,7 +58,7 @@ final class AppModelTests: XCTestCase {
         let it = Joins(screen: Screens.AD.name)
         m.joins = it
         let opens = Task { await m.openJoining(it) }
-        await until("the recovery sheet") { m.newSheet != nil }
+        await until("the recovery key") { m.newSheet != nil }
         _ = await m.sheetKept(true)
         let opened = await opens.value
         XCTAssertTrue(opened)
@@ -326,7 +326,13 @@ final class AppModelTests: XCTestCase {
     @MainActor
     final class FakeGroup: GroupController {
         lazy var logic: ScreenLogic = {
-            let logic = ScreenLogic(log: { _ in }, send: { [weak self] op in try await self?.engine(op) })
+            let library = ScreenLogic.library()
+            let logic = ScreenLogic(log: { _ in }, take: { [weak self] input in
+                guard let defect = self?.defect else { return library(input) }
+                var output = Cbb_Api_V1_ScreenOutput()
+                output.bug = defect.error
+                return output
+            }, send: { [weak self] op in try await self?.engine(op) })
             // The screens wait for the first state.
             var e = ApiEvent()
             e.stateChanged.revision = 1
@@ -334,6 +340,8 @@ final class AppModelTests: XCTestCase {
             logic.event(e)
             return logic
         }()
+        /// What the screens' logic runs into at every input.
+        var defect: Engine.Failure?
         var hasGroup = false
         /// The member's view, the changes sent to it, and whether it refuses them.
         var tiles: Arrangement.View<String>?
@@ -357,8 +365,36 @@ final class AppModelTests: XCTestCase {
         var codes: [String] = []
         var joinFails: String?
         private var process = Cbb_Api_V1_ProcessState()
+        private var makes = false
         private func engine(_ op: ApiRequest.OneOf_Op) async throws -> ApiResponse.OneOf_Result? {
             switch op {
+            case let .processOpen(o) where o.kind == .createGroup(.init()):
+                if let makingFails { throw makingFails }
+                process = .init()
+                (process.process, process.version, makes) = ("made", 1, true)
+                process.showRecovery.qr = "CBBR"
+                process.showRecovery.text = ["ABCD"]
+                var r = Cbb_Api_V1_ProcessOpenResult()
+                (r.process, r.state) = (process.process, process)
+                return .processOpen(r)
+            case let .processAnswer(a) where makes:
+                if let makingFails { throw makingFails }
+                (makes, isRoot) = (false, true)
+                kept.append(a.saved ? "saved" : a.skip ? "skip" : "card")
+                return .done(.init())
+            case let .groupLeave(l):
+                leaves.append(l)
+                guard hasGroup else { throw Engine.Failure(code: "group/none", kind: .refused, message: "This device is in no group.") }
+                var r = Cbb_Api_V1_GroupLeaveResult()
+                if isRoot, !computers.isEmpty, !closed, !l.withoutClosing {
+                    guard l.close else {
+                        throw Engine.Failure(code: "group/root_leaves", kind: .refused, message: "", details: computers.map(\.name).joined(separator: "\n"))
+                    }
+                    if let e = unclosed { throw e }
+                    (closed, r.closed) = (true, true)
+                    tiles = .init(warnings: [WhyReason(code: "group_closed", level: "stop")])
+                }
+                return .groupLeave(r)
             case let .processOpen(o):
                 let code = o.join.qr
                 codes.append(code)
@@ -422,35 +458,32 @@ final class AppModelTests: XCTestCase {
         var isRoot = false
         /// What the person did with the recovery key of a group being made,
         /// and why making it fails.
-        var kept: [Bool] = []
+        var kept: [String] = []
         var makingFails: Error?
-        func newGroup() async throws -> RecoverySheet {
-            if let makingFails { throw makingFails }
-            return RecoverySheet(qr: "CBBR", text: "ABCD")
-        }
-        func sheetKept(_ k: Bool) async throws {
-            if let makingFails { throw makingFails }
-            kept.append(k)
-            (hasGroup, isRoot) = (true, true)
-        }
         /// The group is closed and this phone still in it.
         var closed = false
         /// What the next close fails with.
         var unclosed: Error?
         /// How the phone was asked to leave.
-        var leaves: [Leaving] = []
-        func leave(_ how: Leaving) async throws -> Bool {
-            leaves.append(how)
-            guard hasGroup else { throw LiveGroup.Failure.noGroup }
-            if isRoot, !computers.isEmpty, !closed, how != .withoutClosing {
-                guard how == .close else { throw LiveGroup.Failure.rootLeaves(computers.map(\.name)) }
-                if let e = unclosed { throw e }
-                closed = true
-                tiles = .init(warnings: [WhyReason(code: "group_closed", level: "stop")])
-                return true
+        var leaves: [Cbb_Api_V1_GroupLeave] = []
+        func left() { (hasGroup, computers, isAdmin, closed) = (false, [], true, false) }
+
+        /// The screens hear how the group stands, as the engine says it.
+        func tell() {
+            var e = ApiEvent()
+            e.stateChanged.revision = 2
+            if hasGroup { e.stateChanged.group.role = isRoot ? .root : .member }
+            e.stateChanged.devices = computers.map { c in
+                var d = Cbb_Api_V1_Device()
+                (d.id, d.name) = (Data(c.id.utf8), c.name)
+                return d
             }
-            (hasGroup, computers, isAdmin, closed) = (false, [], true, false)
-            return false
+            if closed {
+                var why = Cbb_Api_V1_Why()
+                why.code = "group_closed"
+                e.stateChanged.why = [why]
+            }
+            logic.event(e)
         }
     }
 
@@ -501,23 +534,43 @@ final class AppModelTests: XCTestCase {
             let g = FakeGroup()
             let m = AppModel(group: g)
             let making = Task { await m.createGroup() }
-            while m.newSheet == nil { await Task.yield() }
+            await until("the recovery key") { m.newSheet != nil }
             XCTAssertEqual(m.phase, .start)
             g.makingFails = Engine.Failure(code: "records/files", kind: .failed, message: "no room")
             _ = await m.sheetKept(keep)
             XCTAssertNotNil(m.newSheet)
-            XCTAssertNotNil(m.message)
+            XCTAssertNotNil(m.screens.screens[Screens.CR.name].flatMap(m.problem(of:)))
             XCTAssertFalse(g.hasGroup)
             g.makingFails = nil
             _ = await m.sheetKept(keep)
             await making.value
             XCTAssertNil(m.newSheet)
+            XCTAssertFalse(m.creates)
             XCTAssertNil(m.message)
-            XCTAssertEqual(g.kept, [keep])
+            XCTAssertEqual(g.kept, [keep ? "saved" : "skip"])
             XCTAssertEqual(m.phase, .home)
             XCTAssertTrue(m.isRoot)
             XCTAssertTrue(m.highlightAdd)
         }
+    }
+
+    /// A YubiKey that takes the recovery key makes the group; the sheet stays to
+    /// be printed too, until the person is done with it.
+    func testTheKeyOnAYubiKeyMakesTheGroup() async {
+        let g = FakeGroup()
+        let m = AppModel(group: g)
+        let making = Task { await m.createGroup() }
+        await until("the recovery key") { m.newSheet != nil }
+        let sealed = await m.sealNewKey(pin: "123456")
+        XCTAssertTrue(sealed)
+        XCTAssertTrue(g.hasGroup)
+        XCTAssertNotNil(m.newSheet)
+        XCTAssertEqual(m.phase, .start)
+        let gone = await m.sheetKept(true)
+        XCTAssertTrue(gone)
+        await making.value
+        XCTAssertEqual(g.kept, ["card"])
+        XCTAssertEqual(m.phase, .home)
     }
 
     /// The engine that made the group started again while the key showed: the
@@ -526,15 +579,42 @@ final class AppModelTests: XCTestCase {
         let g = FakeGroup()
         let m = AppModel(group: g)
         let making = Task { await m.createGroup() }
-        while m.newSheet == nil { await Task.yield() }
+        await until("the recovery key") { m.newSheet != nil }
         g.makingFails = Engine.Failure(code: "process/unknown", kind: .refused, message: "no such process")
         _ = await m.sheetKept(true)
         await making.value
         XCTAssertNil(m.newSheet)
         XCTAssertFalse(g.hasGroup)
         XCTAssertEqual(m.phase, .start)
-        let said = String(localized: "This was not finished. Start it again.", bundle: .app)
+        let said = String(localized: "This was interrupted, and no group was made. Destroy the recovery key, and begin again.", bundle: .app)
         XCTAssertTrue(m.message?.hasPrefix(said) ?? false, m.message ?? "")
+    }
+
+    /// A defect of the screens' logic takes its screen away, and the person reads
+    /// so: with the cause where the details are on, without it where they are
+    /// off.
+    func testADefectOfTheScreensIsSaid() async {
+        let details = UserDefaults.standard.object(forKey: "ShowErrorDetails")
+        defer { UserDefaults.standard.set(details, forKey: "ShowErrorDetails") }
+        let said = String(localized: "Something in CBB broke, and the screen closed. Open it again.", bundle: .app)
+        for shows in [true, false] {
+            UserDefaults.standard.set(shows, forKey: "ShowErrorDetails")
+            let g = FakeGroup()
+            let m = AppModel(group: g)
+            let making = Task { await m.createGroup() }
+            await until("the recovery key") { m.newSheet != nil }
+            g.defect = Engine.Failure(code: "screens/panic", message: "closed", details: "the line of the defect")
+            _ = await m.sheetKept(true)
+            await making.value
+            XCTAssertNil(m.newSheet)
+            XCTAssertFalse(m.creates)
+            XCTAssertFalse(m.busy)
+            XCTAssertEqual(m.phase, .start)
+            XCTAssertEqual(m.screens.defects > 0, true)
+            XCTAssertTrue(m.message?.hasPrefix(said) ?? false, m.message ?? "")
+            XCTAssertEqual(m.message?.contains("screens/panic"), shows, m.message ?? "")
+            XCTAssertEqual(m.message?.contains("the line of the defect"), shows, m.message ?? "")
+        }
     }
 
     /// A person who does not confirm is back on Start and reads that nothing
@@ -547,6 +627,7 @@ final class AppModelTests: XCTestCase {
             let m = AppModel(group: g)
             await m.createGroup()
             XCTAssertNil(m.newSheet)
+            XCTAssertFalse(m.creates)
             XCTAssertFalse(m.busy)
             XCTAssertEqual(m.phase, .start)
             let said = String(localized: "You did not confirm it, so nothing changed.", bundle: .app)
@@ -554,28 +635,36 @@ final class AppModelTests: XCTestCase {
         }
     }
 
-    /// A phone that leaves is back on Start with a new key; the root leaves
-    /// only alone; a phone in no group has nothing to leave.
+    /// Opens LV on what the engine said of the group, and gives its step.
+    private func asks(_ g: FakeGroup, _ m: AppModel) async -> Cbb_Api_V1_LeaveScreen? {
+        await m.refresh()
+        g.tell()
+        await m.screens.open(Screens.LV.name)
+        return m.screens.screens[Screens.LV.name]?.leave
+    }
+
+    private func leave(_ m: AppModel) -> SharedScreen { m.screens.screens[Screens.LV.name] ?? SharedScreen() }
+
+    /// A phone that leaves is back on Start with a new key; a phone in no group
+    /// has nothing to leave.
     func testLeave() async {
         let g = FakeGroup()
         let m = AppModel(group: g)
         await joined(m)
-        g.isRoot = true
-        var left = await m.leave()
-        XCTAssertFalse(left)
-        XCTAssertEqual(m.phase, .home)
-        XCTAssertTrue(m.message?.contains("pi") ?? false, m.message ?? "")
-        g.isRoot = false
         let prepared = g.prepared
-        left = await m.leave()
-        XCTAssertTrue(left)
+        let asked = await asks(g, m)
+        XCTAssertEqual(asked?.step, .leave)
+        XCTAssertEqual(m.phase, .home, "only the question is there")
+        await m.leave(Screens.LV.leave)
         XCTAssertEqual(m.phase, .start)
         XCTAssertNil(m.over)
+        XCTAssertNil(m.covering)
         XCTAssertEqual(g.prepared, prepared + 1)
         XCTAssertNil(m.message)
-        left = await m.leave()
-        XCTAssertFalse(left)
-        XCTAssertEqual(m.message, AppModel.describe(LiveGroup.Failure.noGroup, log: false))
+        _ = await asks(g, m)
+        await m.leave(Screens.LV.leave)
+        XCTAssertEqual(leave(m).problem.code, "group/none")
+        XCTAssertEqual(g.prepared, prepared + 1)
     }
 
     /// Once the engine erased a group that is over, the phone is back on
@@ -594,9 +683,9 @@ final class AppModelTests: XCTestCase {
             XCTAssertEqual(next.phase, .start)
             XCTAssertEqual(next.over, why)
             g.over = nil
-            await joined(m)
-            XCTAssertNil(m.over)
-            XCTAssertEqual(m.phase, .home)
+            await joined(next)
+            XCTAssertNil(next.over)
+            XCTAssertEqual(next.phase, .home)
         }
     }
 
@@ -610,29 +699,45 @@ final class AppModelTests: XCTestCase {
         g.isRoot = true
         g.computers = [.init(id: "a", name: "pi", online: true), .init(id: "b", name: "tv", online: false)]
         await m.refresh()
-        var left = await m.leave()
-        XCTAssertFalse(left)
-        XCTAssertEqual(m.closesFor, ["pi", "tv"])
+        let asked = await asks(g, m)
+        XCTAssertEqual(asked?.step, .close)
+        XCTAssertEqual(asked?.others, ["pi", "tv"])
         let unfinished = Engine.Failure(code: "group/unfinished", kind: .unavailable, message: "")
         g.unclosed = unfinished
-        left = await m.leave(.close)
-        XCTAssertFalse(left)
-        XCTAssertEqual(m.message, AppModel.describe(unfinished, log: false))
+        await m.leave(Screens.LV.close)
+        XCTAssertEqual(m.problem(of: leave(m)), AppModel.describe(unfinished, log: false))
         XCTAssertEqual(AppModel.describe(unfinished, details: false, log: false),
                        String(localized: "The change is not saved yet. CBB will finish it by itself.", bundle: .app))
+        XCTAssertNil(m.covering)
         g.unclosed = nil
         XCTAssertTrue(m.closes)
-        left = await m.leave(.close)
-        XCTAssertTrue(left)
+        await m.leave(Screens.LV.close)
         XCTAssertEqual(m.phase, .home)
         XCTAssertTrue(m.groupClosed)
         XCTAssertFalse(m.closes, "it only leaves from now on")
-        XCTAssertTrue(m.closesFor.isEmpty)
         XCTAssertEqual(m.message, String(localized: "The group is closed. Keep this device on until the others have all been on, then leave the group.", bundle: .app))
-        left = await m.leave()
-        XCTAssertTrue(left)
+        let last = await asks(g, m)
+        XCTAssertEqual(last?.step, .leave)
+        XCTAssertEqual(last?.closed, true)
+        await m.leave(Screens.LV.leave)
         XCTAssertEqual(m.phase, .start)
         XCTAssertNil(m.message)
+    }
+
+    /// A device that joined since the last state: the engine names the others,
+    /// and the next question is about them.
+    func testAMainDeviceWithANewDeviceIsAskedAgain() async {
+        let g = FakeGroup()
+        let m = AppModel(group: g)
+        await joined(m)
+        (g.isRoot, g.computers) = (true, [])
+        let asked = await asks(g, m)
+        XCTAssertEqual(asked?.step, .leave)
+        g.computers = [.init(id: "a", name: "pi", online: true)]
+        await m.leave(Screens.LV.leave)
+        XCTAssertEqual(leave(m).leave.step, .close)
+        XCTAssertEqual(leave(m).leave.others, ["pi"])
+        XCTAssertEqual(m.phase, .home)
     }
 
     /// The main device whose key for closing is gone is asked once more, and
@@ -645,20 +750,19 @@ final class AppModelTests: XCTestCase {
         g.isRoot = true
         g.computers = [.init(id: "a", name: "pi", online: true)]
         await m.refresh()
+        _ = await asks(g, m)
         g.unclosed = Engine.Failure(code: "records/key", kind: .unavailable, message: "")
-        var left = await m.leave(.close)
-        XCTAssertFalse(left)
-        XCTAssertFalse(m.keysGone, "the key may open later")
+        await m.leave(Screens.LV.close)
+        XCTAssertEqual(leave(m).leave.step, .close, "the key may open later")
         g.unclosed = Engine.Failure(code: "records/key_lost", kind: .unavailable, message: "")
-        left = await m.leave(.close)
-        XCTAssertFalse(left)
-        XCTAssertTrue(m.keysGone)
+        await m.leave(Screens.LV.close)
+        XCTAssertEqual(leave(m).leave.step, .behind)
+        XCTAssertNil(m.problem(of: leave(m)))
         XCTAssertEqual(m.phase, .home)
-        left = await m.leave(.withoutClosing)
-        XCTAssertTrue(left)
-        XCTAssertFalse(m.keysGone)
+        await m.leave(Screens.LV.leaveOpen)
         XCTAssertEqual(m.phase, .start)
-        XCTAssertEqual(g.leaves, [.close, .close, .withoutClosing])
+        XCTAssertEqual(g.leaves.map(\.close), [true, true, false])
+        XCTAssertEqual(g.leaves.map(\.withoutClosing), [false, false, true])
     }
 
     func testRename() async {

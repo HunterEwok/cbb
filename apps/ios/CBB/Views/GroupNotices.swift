@@ -124,7 +124,7 @@ struct RootChangedCard: View {
             .alert(Text("Someone has the group's recovery key"), isPresented: $notMe) {
                 Button(role: .destructive) {
                     Task {
-                        _ = await model.leave()
+                        await model.leaveAtOnce()
                         model.rootChangeSeen()
                     }
                 } label: { Text("Leave the group") }

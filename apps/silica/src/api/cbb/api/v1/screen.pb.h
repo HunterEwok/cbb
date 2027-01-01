@@ -45,7 +45,12 @@ typedef enum _cbb_api_v1_Screen_Wait_What {
     /* The main device looks for the new one. */
     cbb_api_v1_Screen_Wait_What_MAIN_LOOKS = 10,
     /* The person at the main device decides. */
-    cbb_api_v1_Screen_Wait_What_MAIN_ASKS = 11
+    cbb_api_v1_Screen_Wait_What_MAIN_ASKS = 11,
+    /* This device leaves the group. This wait and the next cover every other
+ screen. */
+    cbb_api_v1_Screen_Wait_What_LEAVES = 12,
+    /* The group ends for every device. */
+    cbb_api_v1_Screen_Wait_What_CLOSES = 13
 } cbb_api_v1_Screen_Wait_What;
 
 typedef enum _cbb_api_v1_MoveScreen_Step {
@@ -83,6 +88,33 @@ typedef enum _cbb_api_v1_JoiningScreen_Step {
     cbb_api_v1_JoiningScreen_Step_CLOSED = 10
 } cbb_api_v1_JoiningScreen_Step;
 
+typedef enum _cbb_api_v1_CreateScreen_Step {
+    cbb_api_v1_CreateScreen_Step_STEP_UNSPECIFIED = 0,
+    /* The person confirms it, and the engine makes the keys. */
+    cbb_api_v1_CreateScreen_Step_BEGIN = 1,
+    /* The device has no hardware for the keys: may they lie in a file? */
+    cbb_api_v1_CreateScreen_Step_KEYS_IN_FILE = 2,
+    cbb_api_v1_CreateScreen_Step_KEY = 3,
+    /* The group is made, and this device is in it. */
+    cbb_api_v1_CreateScreen_Step_DONE = 4,
+    /* There is no group: the app leaves the screen and says why on ST. */
+    cbb_api_v1_CreateScreen_Step_OVER = 5
+} cbb_api_v1_CreateScreen_Step;
+
+typedef enum _cbb_api_v1_LeaveScreen_Step {
+    cbb_api_v1_LeaveScreen_Step_STEP_UNSPECIFIED = 0,
+    /* Does this device leave the group? */
+    cbb_api_v1_LeaveScreen_Step_LEAVE = 1,
+    /* Does the group end for every device? */
+    cbb_api_v1_LeaveScreen_Step_CLOSE = 2,
+    /* The group cannot be closed: does this device leave it to the others? */
+    cbb_api_v1_LeaveScreen_Step_BEHIND = 3,
+    /* This device is in no group. */
+    cbb_api_v1_LeaveScreen_Step_LEFT = 4,
+    /* The group is closed, and this device is still in it. */
+    cbb_api_v1_LeaveScreen_Step_CLOSED = 5
+} cbb_api_v1_LeaveScreen_Step;
+
 /* Struct definitions */
 typedef struct _cbb_api_v1_ScreenInput_EngineGone {
     char dummy_field;
@@ -98,7 +130,7 @@ typedef struct _cbb_api_v1_ScreenOpen {
     char *screen;
     /* What this device reads codes with (AD, JN, JI). */
     cbb_api_v1_ScreenOpen_Camera camera;
-    /* The name of this device in the group that it joins (JN, JI). */
+    /* The name of this device in the group that it makes or joins (CR, JN, JI). */
     char *name;
     /* The new device that the notice asks_to_join is about, by its argument
  request (AD). Without it AD asks about the one that waits, if any. */
@@ -243,6 +275,26 @@ typedef struct _cbb_api_v1_JoiningScreen {
     bool strange;
 } cbb_api_v1_JoiningScreen;
 
+/* CR: this device makes a group and is its main device. */
+typedef struct _cbb_api_v1_CreateScreen {
+    cbb_api_v1_CreateScreen_Step step;
+    /* On KEY: the recovery key of the group. It comes once. */
+    bool has_key;
+    cbb_api_v1_ProcessState_ShowRecovery key;
+} cbb_api_v1_CreateScreen;
+
+/* LV: this device leaves the group, or ends it as its main device. */
+typedef struct _cbb_api_v1_LeaveScreen {
+    cbb_api_v1_LeaveScreen_Step step;
+    /* On CLOSE and BEHIND: the names of the other devices. */
+    pb_size_t others_count;
+    char **others;
+    /* On LEAVE: the group is closed, and this is its main device (LV3). */
+    bool closed;
+    /* On BEHIND: somebody kept the recovery key of the group. */
+    bool recovery;
+} cbb_api_v1_LeaveScreen;
+
 typedef struct _cbb_api_v1_Screen {
     char *name;
     /* Grows with each change. */
@@ -264,6 +316,8 @@ typedef struct _cbb_api_v1_Screen {
     union {
         cbb_api_v1_MoveScreen move;
         cbb_api_v1_JoiningScreen joining;
+        cbb_api_v1_CreateScreen create;
+        cbb_api_v1_LeaveScreen leave;
     } content;
 } cbb_api_v1_Screen;
 
@@ -278,8 +332,8 @@ extern "C" {
 #define _cbb_api_v1_ScreenOpen_Camera_ARRAYSIZE ((cbb_api_v1_ScreenOpen_Camera)(cbb_api_v1_ScreenOpen_Camera_FIRST+1))
 
 #define _cbb_api_v1_Screen_Wait_What_MIN cbb_api_v1_Screen_Wait_What_WHAT_UNSPECIFIED
-#define _cbb_api_v1_Screen_Wait_What_MAX cbb_api_v1_Screen_Wait_What_MAIN_ASKS
-#define _cbb_api_v1_Screen_Wait_What_ARRAYSIZE ((cbb_api_v1_Screen_Wait_What)(cbb_api_v1_Screen_Wait_What_MAIN_ASKS+1))
+#define _cbb_api_v1_Screen_Wait_What_MAX cbb_api_v1_Screen_Wait_What_CLOSES
+#define _cbb_api_v1_Screen_Wait_What_ARRAYSIZE ((cbb_api_v1_Screen_Wait_What)(cbb_api_v1_Screen_Wait_What_CLOSES+1))
 
 #define _cbb_api_v1_MoveScreen_Step_MIN cbb_api_v1_MoveScreen_Step_STEP_UNSPECIFIED
 #define _cbb_api_v1_MoveScreen_Step_MAX cbb_api_v1_MoveScreen_Step_DONE
@@ -288,6 +342,14 @@ extern "C" {
 #define _cbb_api_v1_JoiningScreen_Step_MIN cbb_api_v1_JoiningScreen_Step_STEP_UNSPECIFIED
 #define _cbb_api_v1_JoiningScreen_Step_MAX cbb_api_v1_JoiningScreen_Step_CLOSED
 #define _cbb_api_v1_JoiningScreen_Step_ARRAYSIZE ((cbb_api_v1_JoiningScreen_Step)(cbb_api_v1_JoiningScreen_Step_CLOSED+1))
+
+#define _cbb_api_v1_CreateScreen_Step_MIN cbb_api_v1_CreateScreen_Step_STEP_UNSPECIFIED
+#define _cbb_api_v1_CreateScreen_Step_MAX cbb_api_v1_CreateScreen_Step_OVER
+#define _cbb_api_v1_CreateScreen_Step_ARRAYSIZE ((cbb_api_v1_CreateScreen_Step)(cbb_api_v1_CreateScreen_Step_OVER+1))
+
+#define _cbb_api_v1_LeaveScreen_Step_MIN cbb_api_v1_LeaveScreen_Step_STEP_UNSPECIFIED
+#define _cbb_api_v1_LeaveScreen_Step_MAX cbb_api_v1_LeaveScreen_Step_CLOSED
+#define _cbb_api_v1_LeaveScreen_Step_ARRAYSIZE ((cbb_api_v1_LeaveScreen_Step)(cbb_api_v1_LeaveScreen_Step_CLOSED+1))
 
 
 
@@ -307,6 +369,10 @@ extern "C" {
 
 #define cbb_api_v1_JoiningScreen_step_ENUMTYPE cbb_api_v1_JoiningScreen_Step
 
+#define cbb_api_v1_CreateScreen_step_ENUMTYPE cbb_api_v1_CreateScreen_Step
+
+#define cbb_api_v1_LeaveScreen_step_ENUMTYPE cbb_api_v1_LeaveScreen_Step
+
 
 /* Initializer values for message structs */
 #define cbb_api_v1_ScreenInput_init_default      {0, {cbb_api_v1_ScreenOpen_init_default}}
@@ -323,6 +389,8 @@ extern "C" {
 #define cbb_api_v1_MoveScreen_init_default       {_cbb_api_v1_MoveScreen_Step_MIN, 0, 0, NULL, 0, NULL, 0, 0, 0, 0, false, cbb_api_v1_ProcessState_ShowRecovery_init_default}
 #define cbb_api_v1_MoveScreen_Row_init_default   {false, cbb_api_v1_DeviceRef_init_default, 0, 0, 0}
 #define cbb_api_v1_JoiningScreen_init_default    {_cbb_api_v1_JoiningScreen_Step_MIN, 0, 0, NULL, NULL, false, cbb_api_v1_ProcessState_ShowCode_init_default, false, cbb_api_v1_ProcessState_Confirm_init_default, NULL, 0, 0}
+#define cbb_api_v1_CreateScreen_init_default     {_cbb_api_v1_CreateScreen_Step_MIN, false, cbb_api_v1_ProcessState_ShowRecovery_init_default}
+#define cbb_api_v1_LeaveScreen_init_default      {_cbb_api_v1_LeaveScreen_Step_MIN, 0, NULL, 0, 0}
 #define cbb_api_v1_ScreenInput_init_zero         {0, {cbb_api_v1_ScreenOpen_init_zero}}
 #define cbb_api_v1_ScreenInput_EngineGone_init_zero {0}
 #define cbb_api_v1_ScreenInput_EngineBack_init_zero {0}
@@ -337,6 +405,8 @@ extern "C" {
 #define cbb_api_v1_MoveScreen_init_zero          {_cbb_api_v1_MoveScreen_Step_MIN, 0, 0, NULL, 0, NULL, 0, 0, 0, 0, false, cbb_api_v1_ProcessState_ShowRecovery_init_zero}
 #define cbb_api_v1_MoveScreen_Row_init_zero      {false, cbb_api_v1_DeviceRef_init_zero, 0, 0, 0}
 #define cbb_api_v1_JoiningScreen_init_zero       {_cbb_api_v1_JoiningScreen_Step_MIN, 0, 0, NULL, NULL, false, cbb_api_v1_ProcessState_ShowCode_init_zero, false, cbb_api_v1_ProcessState_Confirm_init_zero, NULL, 0, 0}
+#define cbb_api_v1_CreateScreen_init_zero        {_cbb_api_v1_CreateScreen_Step_MIN, false, cbb_api_v1_ProcessState_ShowRecovery_init_zero}
+#define cbb_api_v1_LeaveScreen_init_zero         {_cbb_api_v1_LeaveScreen_Step_MIN, 0, NULL, 0, 0}
 
 /* Field tags (for use in manual encoding/decoding) */
 #define cbb_api_v1_ScreenOpen_screen_tag         1
@@ -391,6 +461,12 @@ extern "C" {
 #define cbb_api_v1_JoiningScreen_fingerprint_tag 8
 #define cbb_api_v1_JoiningScreen_secret_path_tag 9
 #define cbb_api_v1_JoiningScreen_strange_tag     10
+#define cbb_api_v1_CreateScreen_step_tag         1
+#define cbb_api_v1_CreateScreen_key_tag          2
+#define cbb_api_v1_LeaveScreen_step_tag          1
+#define cbb_api_v1_LeaveScreen_others_tag        2
+#define cbb_api_v1_LeaveScreen_closed_tag        3
+#define cbb_api_v1_LeaveScreen_recovery_tag      4
 #define cbb_api_v1_Screen_name_tag               1
 #define cbb_api_v1_Screen_version_tag            2
 #define cbb_api_v1_Screen_buttons_tag            3
@@ -399,6 +475,8 @@ extern "C" {
 #define cbb_api_v1_Screen_now_tag                6
 #define cbb_api_v1_Screen_move_tag               10
 #define cbb_api_v1_Screen_joining_tag            11
+#define cbb_api_v1_Screen_create_tag             12
+#define cbb_api_v1_Screen_leave_tag              13
 
 /* Struct field encoding specification for nanopb */
 #define cbb_api_v1_ScreenInput_FIELDLIST(X, a) \
@@ -480,7 +558,9 @@ X(a, STATIC,   OPTIONAL, MESSAGE,  problem,           4) \
 X(a, STATIC,   OPTIONAL, MESSAGE,  wait,              5) \
 X(a, POINTER,  SINGULAR, STRING,   now,               6) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (content,move,content.move),  10) \
-X(a, STATIC,   ONEOF,    MESSAGE,  (content,joining,content.joining),  11)
+X(a, STATIC,   ONEOF,    MESSAGE,  (content,joining,content.joining),  11) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (content,create,content.create),  12) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (content,leave,content.leave),  13)
 #define cbb_api_v1_Screen_CALLBACK NULL
 #define cbb_api_v1_Screen_DEFAULT NULL
 #define cbb_api_v1_Screen_buttons_MSGTYPE cbb_api_v1_Screen_Button
@@ -488,6 +568,8 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (content,joining,content.joining),  11)
 #define cbb_api_v1_Screen_wait_MSGTYPE cbb_api_v1_Screen_Wait
 #define cbb_api_v1_Screen_content_move_MSGTYPE cbb_api_v1_MoveScreen
 #define cbb_api_v1_Screen_content_joining_MSGTYPE cbb_api_v1_JoiningScreen
+#define cbb_api_v1_Screen_content_create_MSGTYPE cbb_api_v1_CreateScreen
+#define cbb_api_v1_Screen_content_leave_MSGTYPE cbb_api_v1_LeaveScreen
 
 #define cbb_api_v1_Screen_Button_FIELDLIST(X, a) \
 X(a, POINTER,  SINGULAR, STRING,   name,              1) \
@@ -542,6 +624,21 @@ X(a, STATIC,   SINGULAR, BOOL,     strange,          10)
 #define cbb_api_v1_JoiningScreen_code_MSGTYPE cbb_api_v1_ProcessState_ShowCode
 #define cbb_api_v1_JoiningScreen_asks_MSGTYPE cbb_api_v1_ProcessState_Confirm
 
+#define cbb_api_v1_CreateScreen_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UENUM,    step,              1) \
+X(a, STATIC,   OPTIONAL, MESSAGE,  key,               2)
+#define cbb_api_v1_CreateScreen_CALLBACK NULL
+#define cbb_api_v1_CreateScreen_DEFAULT NULL
+#define cbb_api_v1_CreateScreen_key_MSGTYPE cbb_api_v1_ProcessState_ShowRecovery
+
+#define cbb_api_v1_LeaveScreen_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UENUM,    step,              1) \
+X(a, POINTER,  REPEATED, STRING,   others,            2) \
+X(a, STATIC,   SINGULAR, BOOL,     closed,            3) \
+X(a, STATIC,   SINGULAR, BOOL,     recovery,          4)
+#define cbb_api_v1_LeaveScreen_CALLBACK NULL
+#define cbb_api_v1_LeaveScreen_DEFAULT NULL
+
 extern const pb_msgdesc_t cbb_api_v1_ScreenInput_msg;
 extern const pb_msgdesc_t cbb_api_v1_ScreenInput_EngineGone_msg;
 extern const pb_msgdesc_t cbb_api_v1_ScreenInput_EngineBack_msg;
@@ -556,6 +653,8 @@ extern const pb_msgdesc_t cbb_api_v1_Screen_Wait_msg;
 extern const pb_msgdesc_t cbb_api_v1_MoveScreen_msg;
 extern const pb_msgdesc_t cbb_api_v1_MoveScreen_Row_msg;
 extern const pb_msgdesc_t cbb_api_v1_JoiningScreen_msg;
+extern const pb_msgdesc_t cbb_api_v1_CreateScreen_msg;
+extern const pb_msgdesc_t cbb_api_v1_LeaveScreen_msg;
 
 /* Defines for backwards compatibility with code written before nanopb-0.4.0 */
 #define cbb_api_v1_ScreenInput_fields &cbb_api_v1_ScreenInput_msg
@@ -572,6 +671,8 @@ extern const pb_msgdesc_t cbb_api_v1_JoiningScreen_msg;
 #define cbb_api_v1_MoveScreen_fields &cbb_api_v1_MoveScreen_msg
 #define cbb_api_v1_MoveScreen_Row_fields &cbb_api_v1_MoveScreen_Row_msg
 #define cbb_api_v1_JoiningScreen_fields &cbb_api_v1_JoiningScreen_msg
+#define cbb_api_v1_CreateScreen_fields &cbb_api_v1_CreateScreen_msg
+#define cbb_api_v1_LeaveScreen_fields &cbb_api_v1_LeaveScreen_msg
 
 /* Maximum encoded size of messages (where known) */
 /* cbb_api_v1_ScreenInput_size depends on runtime parameters */
@@ -584,12 +685,16 @@ extern const pb_msgdesc_t cbb_api_v1_JoiningScreen_msg;
 /* cbb_api_v1_Screen_Button_size depends on runtime parameters */
 /* cbb_api_v1_MoveScreen_size depends on runtime parameters */
 /* cbb_api_v1_JoiningScreen_size depends on runtime parameters */
+/* cbb_api_v1_LeaveScreen_size depends on runtime parameters */
 #define cbb_api_v1_ScreenInput_EngineBack_size   0
 #define cbb_api_v1_ScreenInput_EngineGone_size   0
 #define cbb_api_v1_Screen_Wait_size              2
 #if defined(cbb_api_v1_DeviceRef_size)
 #define CBB_API_V1_CBB_API_V1_SCREEN_PB_H_MAX_SIZE cbb_api_v1_MoveScreen_Row_size
 #define cbb_api_v1_MoveScreen_Row_size           (12 + cbb_api_v1_DeviceRef_size)
+#endif
+#if defined(cbb_api_v1_ProcessState_ShowRecovery_size)
+#define cbb_api_v1_CreateScreen_size             (8 + cbb_api_v1_ProcessState_ShowRecovery_size)
 #endif
 
 #ifdef __cplusplus

@@ -21,7 +21,9 @@ use cbb_api::v1::screen_input::Input;
 use cbb_api::v1::{self as api, event::Event as E, request::Op};
 
 pub mod c;
+mod create;
 mod joining;
+mod leave;
 mod mv;
 pub mod names;
 mod wipe;
@@ -39,6 +41,8 @@ pub struct Screens {
     mv: Option<mv::Move>,
     /// The one of AD, IN, JN and JI that is open.
     joining: Option<joining::Joining>,
+    cr: Option<create::Create>,
+    lv: Option<leave::Leave>,
 }
 
 /// What the engine said of the group last.
@@ -50,6 +54,12 @@ struct Known {
     /// It is an admin.
     admin: bool,
     main_name: String,
+    /// The group is closed.
+    closed: bool,
+    /// The names of the other devices.
+    others: Vec<String>,
+    /// Somebody kept the recovery key of the group.
+    recovery: bool,
     /// The link of the group's server has a secret path.
     secret_path: bool,
     /// The new device that waits for the person of this main one.
@@ -60,6 +70,8 @@ struct Known {
 enum For {
     Mv(mv::Ask),
     Joining(joining::Ask),
+    Cr(create::Ask),
+    Lv(leave::Ask),
     /// A screen that was closed meanwhile: a process that begins ends at once.
     Nobody,
 }
@@ -80,6 +92,14 @@ impl Screens {
                 self.mv = Some(mv);
                 asks.extend(first.into_iter().map(|(ask, op)| (For::Mv(ask), op)));
             }
+            Input::Open(o) if o.screen == names::CR => {
+                self.leave_cr(&mut asks);
+                self.cr = Some(create::Create::open(o.name));
+            }
+            Input::Open(o) if o.screen == names::LV => {
+                self.leave_lv();
+                self.lv = Some(leave::Leave::open(&known));
+            }
             Input::Open(o) => {
                 if let Some((screen, first)) = joining::Joining::open(o, known) {
                     self.leave_joining(&mut asks);
@@ -88,17 +108,29 @@ impl Screens {
                 }
             }
             Input::Close(c) if c.screen == names::MV => self.leave(&mut asks),
+            Input::Close(c) if c.screen == names::CR => self.leave_cr(&mut asks),
+            Input::Close(c) if c.screen == names::LV => self.leave_lv(),
             Input::Close(c) if self.is_joining(&c.screen) => self.leave_joining(&mut asks),
+            Input::Press(mut p) if !self.is_open(&p.screen) => wipe::press(&mut p),
             Input::Press(p) if p.screen == names::MV && p.button == names::mv::CANCEL => {
                 if self.mv.as_ref().is_some_and(mv::Move::can_cancel) {
                     self.leave(&mut asks);
                 }
             }
             Input::Press(p) if p.screen == names::MV => self.mv(&mut asks, |mv| mv.press(p)),
-            Input::Press(p) if self.is_joining(&p.screen) => self.joining(&mut asks, |j| j.press(p)),
+            Input::Press(p) if p.screen == names::CR && p.button == names::cr::CANCEL => {
+                if self.cr.as_ref().is_some_and(create::Create::can_cancel) {
+                    self.leave_cr(&mut asks);
+                }
+            }
+            Input::Press(p) if p.screen == names::CR => self.cr(&mut asks, |cr| cr.press(p)),
+            Input::Press(p) if p.screen == names::LV => self.lv(&mut asks, |lv| lv.press(&p)),
+            Input::Press(p) => self.joining(&mut asks, |j| j.press(p)),
             Input::Answer(a) => match self.asked.remove(&a.id) {
                 Some(For::Mv(ask)) => self.mv(&mut asks, |mv| mv.answer(ask, a.result, &known)),
                 Some(For::Joining(ask)) => self.joining(&mut asks, |j| j.answer(ask, a.result, &known)),
+                Some(For::Cr(ask)) => self.cr(&mut asks, |cr| cr.answer(ask, a.result, &known)),
+                Some(For::Lv(ask)) => self.lv(&mut asks, |lv| lv.answer(ask, a.result)),
                 Some(For::Nobody) => {
                     if let Some(R::ProcessOpen(o)) = a.result {
                         asks.push((For::Nobody, close(o.process)));
@@ -110,6 +142,7 @@ impl Screens {
                 Some(E::StateChanged(s)) => self.known = Known::of(&s),
                 Some(E::Process(p)) => {
                     self.joining(&mut asks, |j| j.event(p.clone()));
+                    self.cr(&mut asks, |cr| cr.event(p.clone()));
                     self.mv(&mut asks, |mv| mv.event(p));
                 }
                 _ => {}
@@ -118,23 +151,63 @@ impl Screens {
                 self.asked.clear();
                 self.mv(&mut asks, mv::Move::gone);
                 self.joining(&mut asks, joining::Joining::gone);
+                self.cr(&mut asks, create::Create::gone);
+                self.lv(&mut asks, leave::Leave::gone);
             }
             Input::EngineBack(_) => {
                 self.mv(&mut asks, mv::Move::back);
                 self.joining(&mut asks, joining::Joining::back);
+                self.cr(&mut asks, create::Create::back);
+                self.lv(&mut asks, leave::Leave::back);
             }
-            Input::Press(mut p) => wipe::press(&mut p),
             Input::Close(_) => {}
         }
         let requests = asks.into_iter().map(|(who, op)| self.request(who, op)).collect();
         let joining = self.joining.as_mut().and_then(joining::Joining::shown);
-        let screens = self.mv.as_mut().and_then(mv::Move::shown).into_iter().chain(joining).collect();
+        let mv = self.mv.as_mut().and_then(mv::Move::shown);
+        let cr = self.cr.as_mut().and_then(create::Create::shown);
+        let lv = self.lv.as_mut().and_then(leave::Leave::shown);
+        let screens = [mv, joining, cr, lv].into_iter().flatten().collect();
         api::ScreenOutput { requests, screens, bug: None }
     }
 
     fn mv(&mut self, asks: &mut Asks<For>, f: impl FnOnce(&mut mv::Move) -> Asks<mv::Ask>) {
         if let Some(mv) = &mut self.mv {
             asks.extend(f(mv).into_iter().map(|(ask, op)| (For::Mv(ask), op)));
+        }
+    }
+
+    fn cr(&mut self, asks: &mut Asks<For>, f: impl FnOnce(&mut create::Create) -> Asks<create::Ask>) {
+        if let Some(cr) = &mut self.cr {
+            asks.extend(f(cr).into_iter().map(|(ask, op)| (For::Cr(ask), op)));
+        }
+    }
+
+    fn lv(&mut self, asks: &mut Asks<For>, f: impl FnOnce(&mut leave::Leave) -> Asks<leave::Ask>) {
+        if let Some(lv) = &mut self.lv {
+            asks.extend(f(lv).into_iter().map(|(ask, op)| (For::Lv(ask), op)));
+        }
+    }
+
+    /// The person leaves CR: a process that makes a group ends without one.
+    fn leave_cr(&mut self, asks: &mut Asks<For>) {
+        let Some(cr) = self.cr.take() else { return };
+        self.asked.values_mut().filter(|who| matches!(who, For::Cr(_))).for_each(|who| *who = For::Nobody);
+        asks.extend(cr.closes().map(|op| (For::Nobody, op)));
+    }
+
+    /// The person leaves LV: nothing calls back what the engine does already.
+    fn leave_lv(&mut self) {
+        self.lv = None;
+        self.asked.values_mut().filter(|who| matches!(who, For::Lv(_))).for_each(|who| *who = For::Nobody);
+    }
+
+    fn is_open(&self, screen: &str) -> bool {
+        match screen {
+            names::MV => self.mv.is_some(),
+            names::CR => self.cr.is_some(),
+            names::LV => self.lv.is_some(),
+            _ => self.is_joining(screen),
         }
     }
 
@@ -178,10 +251,18 @@ impl Known {
             main: role == Some(Role::Root),
             admin: role == Some(Role::Admin),
             main_name: s.group.as_ref().and_then(|g| g.root.as_ref()).map(|d| d.name.clone()).unwrap_or_default(),
+            closed: s.why.iter().any(|w| w.code == "group_closed"),
+            others: s.devices.iter().filter(|d| !d.self_ && !d.unlisted).map(shown_name).collect(),
+            recovery: !s.notices.iter().any(|n| n.kind == "recovery_not_saved"),
             secret_path: s.internet.as_ref().and_then(|i| i.server.as_ref()).is_some_and(|s| s.secret_path),
             request: asks.filter_map(|n| n.args.get("request").cloned()).next(),
         }
     }
+}
+
+/// The name that screens show for a device.
+fn shown_name(d: &api::Device) -> String {
+    if d.display_name.is_empty() { d.name.clone() } else { d.display_name.clone() }
 }
 
 fn close(process: String) -> Op {

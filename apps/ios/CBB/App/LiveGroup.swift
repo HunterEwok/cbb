@@ -51,7 +51,7 @@ final class LiveGroup: GroupController {
     /// by itself.
     var onPanic: ((String) -> Void)?
     enum Failure: Error, Equatable {
-        case unreachable, noNetwork, timedOut, notAdmin, notRoot, noGroup, rootLeaves([String])
+        case unreachable, noNetwork, timedOut, notAdmin, notRoot, noGroup
         /// The device a command or a fetch needs is not connected.
         case notConnected
         /// This phone is muted: its copies do not reach the group.
@@ -474,7 +474,7 @@ final class LiveGroup: GroupController {
         deleteKeys([Self.caLabel, Self.memberLabel])
         deleteBesideEngine()
         authorization.end()
-        (inGroup, snapshot, list, me, standing, notices, creating) = (false, nil, [], nil, nil, [], nil)
+        (inGroup, snapshot, list, me, standing, notices) = (false, nil, [], nil, nil, [])
         tellLogic(.init())
     }
 
@@ -828,64 +828,8 @@ final class LiveGroup: GroupController {
 
     // MARK: Making and joining
 
-    /// The making of the group that waits until the person did something
-    /// with its recovery key; nil when none waits.
-    private var creating: String?
-
-    /// Begins to make a group on this phone (docs/apps.md, "Making a group"):
-    /// after Face ID a new key in the Secure Enclave, to which the engine
-    /// seals the keys of the group owner, and which it asks to open them once.
-    /// Returns the recovery sheet, which the app shows once and keeps
-    /// nowhere. The phone is in the group once `sheetKept` or `sealOnCard`
-    /// did; an app that ends before leaves no group.
-    func newGroup() async throws -> RecoverySheet {
-        guard !inGroup, engine != nil else { throw Failure.noGroup }
-        let token = try await unlockOwnerKey(reason: String(localized: "Create a group", bundle: .app), anew: true)
-        defer { host.lock(token) }
-        var open = Cbb_Api_V1_ProcessOpen()
-        open.createGroup.name = Self.validName(UIDevice.current.name)
-        let opened = try await ask(.processOpen(open), "process.open") { if case let .processOpen(o) = $0 { o } else { nil } }
-        if case let .failed(f)? = opened.state.state { throw Engine.Failure(f.error) }
-        guard case let .showRecovery(sheet)? = opened.state.state else { throw Engine.Mismatch("process.open create_group") }
-        creating = opened.process
-        return RecoverySheet(sheet)
-    }
-
-    /// The person kept the new group's recovery sheet, or with kept false
-    /// chose to have no copy, which the group then reminds of: the group is
-    /// made. Nothing is left to do after `sealOnCard`.
-    func sheetKept(_ kept: Bool) async throws {
-        guard let p = creating else { return }
-        var a = Cbb_Api_V1_ProcessAnswer()
-        a.process = p
-        if kept { a.saved = true } else { a.skip = true }
-        try await call(.processAnswer(a))
-        made(p)
-    }
-
-    /// The group that process p made runs.
-    private func made(_ p: String) {
-        creating = nil
-        // Let go of the process, and of the recovery key with it.
-        closeProcess(p)
-        do { try modeBox.newDevice() } catch {
-            pairLog.error("the sync mode of a new group: \(String(reflecting: error), privacy: .public)")
-        }
-        joined()
-    }
-
     /// Runs body with the YubiKey plugged in or held to the phone as the
-    /// engine's card; the core's refusal becomes a RecoveryCard.Failure.
-    private func onCard<T: Sendable>(prompt: String, done: String, plugged: @escaping @MainActor () -> Void,
-                                     _ body: @escaping @Sendable (Engine) throws -> T) async throws -> T {
-        do {
-            return try await withCard(prompt: prompt, done: done, plugged: plugged, body)
-        } catch let f as Engine.Failure {
-            throw RecoveryCard.Failure.of(message: f.message, details: f.error.details)
-        }
-    }
-
-    /// The same, with the engine's own error.
+    /// engine's card.
     private func withCard<T: Sendable>(prompt: String, done: String, plugged: @escaping @MainActor () -> Void,
                                        _ body: @escaping @Sendable (Engine) throws -> T) async throws -> T {
         guard let e = engine else { throw Failure.unreachable }
@@ -893,22 +837,6 @@ final class LiveGroup: GroupController {
         return try await YubiKeys.withCard(prompt: prompt, done: done, plugged: plugged) { (card: SmartCard) throws -> T in
             try host.with(card: card) { try body(e) }
         }
-    }
-
-    /// Seals the new group's recovery key onto a YubiKey plugged in or held
-    /// to the phone (docs/protocol.md, "The recovery key on a YubiKey"): the core speaks PIV, behind the card's PIN, and puts it in
-    /// the card's first empty retired slot, named for this group. The
-    /// group is made with it.
-    func sealOnCard(pin: String, plugged: @escaping @MainActor () -> Void) async throws {
-        guard let p = creating else { throw Failure.noGroup }
-        try await onCard(prompt: String(localized: "Hold the YubiKey to the top of the phone.", bundle: .app),
-                         done: String(localized: "The recovery key is on the YubiKey.", bundle: .app), plugged: plugged) { e in
-            var a = Cbb_Api_V1_ProcessAnswer()
-            a.process = p
-            (a.card.pin, a.card.transport) = (pin, "apdu")
-            _ = try e.call(.processAnswer(a))
-        }
-        made(p)
     }
 
     /// What the joining of a device that the watch adds holds: the owner's key,
@@ -937,17 +865,10 @@ final class LiveGroup: GroupController {
         joiningToken = nil
     }
 
-    /// This phone joined a group: it runs here.
+    /// This phone made or joined a group: it runs here.
     func joinedHere() throws {
         defer { joined() }
         try modeBox.newDevice()
-    }
-
-    private func closeProcess(_ p: String) {
-        guard let e = engine else { return }
-        var c = Cbb_Api_V1_ProcessClose()
-        c.process = p
-        Task.detached { _ = try? e.call(.processClose(c)) }
     }
 
     // MARK: Admin actions
@@ -991,40 +912,16 @@ final class LiveGroup: GroupController {
         try await admin(String(localized: "Remove a device from your group", bundle: .app), .membersRemove(r))
     }
 
-    /// Takes this phone out of its group (docs/design.md, "Leaving the
-    /// group"): the engine stops and deletes the group's files, and the phone
-    /// deletes its keys; the sync mode stays. The phone can then make a group
-    /// or join one again, as a new device. The main device of a group with
-    /// other devices does not leave it: `close`, after Face ID, ends the
-    /// group for all of them, and the phone stays in the closed group so that
-    /// those that were off learn it, until it leaves. `leave` the engine
-    /// refuses, naming the others (rootLeaves). A main device whose key for
-    /// closing is gone leaves the group to them (`withoutClosing`). Gives
-    /// whether the group is closed and the phone still in it. The group keeps
-    /// listing a phone that was no main device until an admin removes it.
-    @discardableResult
-    func leave(_ how: Leaving) async throws -> Bool {
-        guard hasGroup else { throw Failure.noGroup }
-        do {
-            let l = ApiRequest.OneOf_Op.groupLeave(how.request)
-            let r = switch how {
-            case .leave: try await call(l)
-            case .close: try await asking(String(localized: "Close the group", bundle: .app)) { try await call(l) }
-            case .withoutClosing: try await asking(String(localized: "Leave without closing", bundle: .app)) { try await call(l) }
-            }
-            if case let .groupLeave(done)? = r, done.closed {
-                keysLog.notice("the group is closed; this phone stays in it to tell the others")
-                return true
-            }
-        } catch let f as Engine.Failure where f.code == "group/root_leaves" {
-            throw Failure.rootLeaves(f.error.details.split(separator: "\n").map(String.init))
-        }
+    /// The engine erased the group that this phone left (docs/design.md,
+    /// "Leaving the group"): the phone deletes its keys and what is left of the
+    /// group's files; the sync mode stays. The phone can then make a group or
+    /// join one again, as a new device.
+    func left() {
         forget()
         try? FileManager.default.removeItem(at: memberDir)
         keysLog.notice("this phone left its group: its keys and the group's files are deleted")
         // A new device key for the next group: the engine opens again on it.
         open()
-        return false
     }
 
     /// Takes an admin's rights back on the root phone, after Face ID: the
@@ -1214,7 +1111,7 @@ final class LiveGroup: GroupController {
         guard case var .processAnswer(a) = op, case .card? = a.answer else { return try await call(op) }
         a.card.transport = "apdu"
         let given = ApiRequest.OneOf_Op.processAnswer(a)
-        let writes = logic.screens.values.contains { $0.move.step == .newKey }
+        let writes = logic.screens.values.contains { $0.move.step == .newKey || $0.create.step == .key }
         do {
             return try await withCard(
                 prompt: writes ? String(localized: "Hold the YubiKey to the top of the phone.", bundle: .app)
@@ -1245,6 +1142,12 @@ final class LiveGroup: GroupController {
             try await unlockGroupKey(reason: String(localized: "Add a device to your group", bundle: .app))
         case Screens.AD.send:
             try await unlockGroupKey(reason: String(localized: "Send the new device's code to the main device", bundle: .app))
+        case Screens.LV.close:
+            try await unlockGroupKey(reason: String(localized: "Close the group", bundle: .app))
+        case Screens.LV.leaveOpen:
+            try await unlockGroupKey(reason: String(localized: "Leave without closing", bundle: .app))
+        case Screens.CR.create:
+            try await unlockOwnerKey(reason: String(localized: "Create a group", bundle: .app), anew: true)
         default:
             try await unlockOwnerKey(reason: String(localized: "Make this phone the group's main device", bundle: .app), anew: true)
         }
@@ -1259,8 +1162,8 @@ final class LiveGroup: GroupController {
     }
 
     /// A key that was made for a group that did not come is of no use.
-    func moveLeft() {
-        if !inGroup, creating == nil { KeychainIdentity.removeKey(label: Self.caLabel) }
+    func dropUnusedKey() {
+        if !inGroup { KeychainIdentity.removeKey(label: Self.caLabel) }
     }
 
     // MARK: Internet

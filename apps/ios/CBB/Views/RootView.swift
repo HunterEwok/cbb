@@ -78,9 +78,10 @@ struct RootView: View {
     /// The examples of the shared screens (docs/screens.md), when asked for.
     private var examples: (some View)? {
         ExamplesView(why: { AppModel.describe($0, log: false) }, newKey: { screen in
-            RecoverySheetView(sheet: RecoverySheet(screen.move.key), made: Date(), moves: true,
+            let moves = screen.move.hasKey
+            RecoverySheetView(sheet: RecoverySheet(moves ? screen.move.key : screen.create.key), made: Date(), moves: moves,
                               problem: screen.hasProblem ? AppModel.describe(ApiFailure(screen.problem), log: false) : nil,
-                              seal: { _ in false }, cancel: {}, done: { _ in false })
+                              name: screen.name, seal: { _ in false }, cancel: moves ? {} : nil, done: { _ in false })
         })
     }
     #endif

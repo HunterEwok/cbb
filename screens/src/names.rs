@@ -37,6 +37,38 @@ pub mod mv {
     pub const EARLIER_CARD: &str = "MV10.card";
 }
 
+/// Create a group.
+pub const CR: &str = "CR";
+
+/// The buttons of [`CR`].
+pub mod cr {
+    /// Make the keys of the group.
+    pub const CREATE: &str = "CR1";
+    /// The keys of the group may lie in a file.
+    pub const KEYS_IN_FILE: &str = "CR1.file";
+    /// Leave, without a group.
+    pub const CANCEL: &str = "CR1.cancel";
+    /// The recovery key goes to a YubiKey.
+    pub const KEY_CARD: &str = "CR3";
+    /// The recovery key is on a sheet.
+    pub const KEY_SAVED: &str = "CR4";
+    /// On without the recovery key.
+    pub const KEY_SKIP: &str = "CR5";
+}
+
+/// Leave the group.
+pub const LV: &str = "LV";
+
+/// The buttons of [`LV`].
+pub mod lv {
+    /// Leave the group.
+    pub const LEAVE: &str = "LV1";
+    /// Close the group for every device.
+    pub const CLOSE: &str = "LV2";
+    /// Leave the group to the others, without closing it.
+    pub const LEAVE_OPEN: &str = "LV7";
+}
+
 /// Join a group.
 pub const JN: &str = "JN";
 

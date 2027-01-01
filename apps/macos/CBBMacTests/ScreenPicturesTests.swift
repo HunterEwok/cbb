@@ -12,60 +12,75 @@ import XCTest
 /// screen, mouse or keyboard. Each fits its sheet and is not blank; the test
 /// leaves a picture of each.
 final class ScreenPicturesTests: XCTestCase {
-    private static let width: CGFloat = 460
-
     @MainActor func testEnglish() throws { try draw("en") }
     @MainActor func testRussian() throws { try draw("ru") }
 
     @MainActor private func draw(_ language: String) throws {
         let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../screens/examples").standardized
+        let model = MacModel()
         let palette = Appearance.light.palette(Tokens.themes[0].name, for: .light)
-        for name in ["mv", "ad", "jn", "ji", "in"] {
+        for name in ["mv", "ad", "jn", "ji", "in", "cr", "lv"] {
             let screens = try ExamplesView<EmptyView>.read(folder.appendingPathComponent(name + ".json").path)
             XCTAssertGreaterThan(screens.count, 5)
-            for (i, screen) in screens.enumerated() where !screen.move.hasKey {
-                let step = name == "mv" ? "\(screen.move.step)" : "\(screen.joining.step)"
+            for (i, screen) in screens.enumerated() {
+                // The sheets of the steps and of the recovery key.
+                let step = Self.step(of: screen), width: CGFloat = name == "mv" || name == "cr" ? 480 : 460
                 let problem = screen.hasProblem ? MacModel.summary(ApiFailure(screen.problem)).0 : nil
                 let view = Group {
-                    if name == "mv" {
-                        MoveView(screen: screen, problem: problem) { _, _ in }.frame(height: 480)
-                    } else {
+                    if let key = ExamplesView<EmptyView>.key(of: screen) {
+                        NewGroupSheet(sheet: .init(lines: key.text, qr: key.qr), moves: screen.move.hasKey, problem: problem, name: screen.name,
+                                      seal: { _ in false }, cancel: screen.move.hasKey ? {} : nil, done: { _ in })
+                            .environmentObject(model)
+                    } else if case .joining = screen.content {
+                        // Its scroll view would take all the height there is.
                         JoiningView(screen: screen, problem: problem, describe: { String(reflecting: $0) }) { _, _ in }.padding(Tokens.spacingLarge)
+                    } else {
+                        ExampleScreen(screen: screen, problem: problem).frame(height: name == "mv" ? 480 : 300)
                     }
                 }
-                .frame(width: Self.width)
+                .frame(width: width)
                 .background(palette.background)
                 .foregroundStyle(palette.text)
                 .environment(\.palette, palette)
                 .environment(\.locale, Locale(identifier: language))
                 .environment(\.colorScheme, .light)
                 let which = String(format: "%@-%@-%02d-%@", name, language, i + 1, step)
-                let picture = try picture(of: view, which)
+                let picture = try picture(of: view, width, which)
                 let attachment = XCTAttachment(image: picture.image)
                 (attachment.name, attachment.lifetime) = (which, .keepAlways)
                 add(attachment)
                 // A screen that ended closes its sheet.
-                if !["done", "closed"].contains(step) { XCTAssertGreaterThan(picture.colors, 2, "\(which) is blank") }
+                if !["done", "closed", "left"].contains(step) { XCTAssertGreaterThan(picture.colors, 2, "\(which) is blank") }
             }
         }
     }
 
+    private static func step(of screen: SharedScreen) -> String {
+        switch screen.content {
+        case let .move(s): "\(s.step)"
+        case let .joining(s): "\(s.step)"
+        case let .create(s): "\(s.step)"
+        case let .leave(s): "\(s.step)"
+        case nil: "none"
+        }
+    }
+
     /// The view as it lies in a window, and how many colors its picture has.
-    @MainActor private func picture(of view: some View, _ which: String) throws -> (image: NSImage, colors: Int) {
+    @MainActor private func picture(of view: some View, _ width: CGFloat, _ which: String) throws -> (image: NSImage, colors: Int) {
         let host = NSHostingView(rootView: view)
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: Self.width, height: 900), styleMask: [.titled], backing: .buffered, defer: false)
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: width, height: 900), styleMask: [.titled], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.contentView = host
         defer {
             window.contentView = nil
             window.close()
         }
-        host.frame = NSRect(origin: .zero, size: NSSize(width: Self.width, height: max(host.fittingSize.height, 1)))
+        host.frame = NSRect(origin: .zero, size: NSSize(width: width, height: max(host.fittingSize.height, 1)))
         host.layoutSubtreeIfNeeded()
         // Lists lay their rows out a turn later.
         RunLoop.main.run(until: Date().addingTimeInterval(0.05))
         host.layoutSubtreeIfNeeded()
-        XCTAssertLessThanOrEqual(host.fittingSize.width, Self.width + 0.5, "\(which) is wider than its sheet")
+        XCTAssertLessThanOrEqual(host.fittingSize.width, width + 0.5, "\(which) is wider than its sheet")
         XCTAssertLessThanOrEqual(host.fittingSize.height, 800, "\(which) is higher than a small screen")
         let bitmap = try XCTUnwrap(host.bitmapImageRepForCachingDisplay(in: host.bounds))
         host.cacheDisplay(in: host.bounds, to: bitmap)

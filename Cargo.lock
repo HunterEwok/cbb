@@ -164,6 +164,7 @@ dependencies = [
  "cbb-api",
  "cbb-core",
  "cbb-mailbox",
+ "cbb-screens",
  "ciphered-private-bus",
  "getrandom 0.4.4",
  "hkdf",

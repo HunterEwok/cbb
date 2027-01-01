@@ -4,9 +4,10 @@
 import AppKit
 import CBBAPI
 import CBBModel
+import CBBScreens
 import SwiftUI
 
-/// The recovery sheet of a group being made here (MacModel.createGroup), or of
+/// The recovery sheet of a group being made here (CreateSheet), or of
 /// one that moves here (MoveSheet): its four lines and its QR code, shown only
 /// this once, to print or save as a PDF. The group is made, or moves, once the
 /// user says the sheet is kept, or leaves without it after a warning.
@@ -14,11 +15,12 @@ struct NewGroupSheet: View {
     let sheet: MacModel.NewSheet
     /// The group moves here with the key.
     var moves = false
-    /// Why the move did not go on.
+    /// Why the group is not made, or did not move.
     var problem: String?
-    /// Writes the key to a YubiKey with this PIN; false when it did not. Nil
-    /// where no YubiKey takes it.
-    var seal: ((String) async -> Bool)?
+    /// The screen of the shared logic that has the key.
+    var name = Screens.MV.name
+    /// Writes the key to a YubiKey with this PIN; false when it did not.
+    let seal: (String) async -> Bool
     /// Leaves with nothing changed; nil where that is no choice.
     var cancel: (() -> Void)?
     /// Ends the making or the move, with whether the user kept the key.
@@ -53,7 +55,7 @@ struct NewGroupSheet: View {
                     .font(.callout)
                     .foregroundStyle(palette.danger)
                     .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("MV.problem")
+                    .accessibilityIdentifier(name + ".problem")
             } else if let message = model.message {
                 Text(verbatim: message)
                     .font(.callout)
@@ -61,10 +63,8 @@ struct NewGroupSheet: View {
             }
             HStack {
                 Button { print() } label: { Label { Text("Print") } icon: { Image(systemName: "printer") } }
-                if seal != nil {
-                    Button { askingPin = true } label: { Label { Text("Write to YubiKey") } icon: { Image(systemName: "key") } }
-                        .disabled(onCard)
-                }
+                Button { askingPin = true } label: { Label { Text("Write to YubiKey") } icon: { Image(systemName: "key") } }
+                    .disabled(onCard)
                 Spacer()
                 if model.busy { ProgressView().controlSize(.small) }
             }
@@ -90,7 +90,7 @@ struct NewGroupSheet: View {
             Button {
                 let typed = pin
                 pin = ""
-                Task { if await seal?(typed) == true { onCard = true } }
+                Task { if await seal(typed) { onCard = true } }
             } label: { Text("Continue") }
                 .disabled(!(6...8).contains(pin.utf8.count))
             Button(role: .cancel) { pin = "" } label: { Text("Cancel") }

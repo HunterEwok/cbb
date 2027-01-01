@@ -40,7 +40,7 @@ message ScreenOpen {
   string screen = 1;
   // What this device reads codes with (AD, JN, JI).
   Camera camera = 2;
-  // The name of this device in the group that it joins (JN, JI).
+  // The name of this device in the group that it makes or joins (CR, JN, JI).
   string name = 3;
   // The new device that the notice asks_to_join is about, by its argument
   // request (AD). Without it AD asks about the one that waits, if any.
@@ -112,6 +112,8 @@ message Screen {
   oneof content {
     MoveScreen move = 10;
     JoiningScreen joining = 11;
+    CreateScreen create = 12;
+    LeaveScreen leave = 13;
   }
 
   message Button {
@@ -150,6 +152,11 @@ message Screen {
       MAIN_LOOKS = 10;
       // The person at the main device decides.
       MAIN_ASKS = 11;
+      // This device leaves the group. This wait and the next cover every other
+      // screen.
+      LEAVES = 12;
+      // The group ends for every device.
+      CLOSES = 13;
     }
   }
 }
@@ -246,5 +253,50 @@ message JoiningScreen {
     OVER = 9;
     // There is nothing more to do here: the app leaves the screen.
     CLOSED = 10;
+  }
+}
+
+// CR: this device makes a group and is its main device.
+message CreateScreen {
+  Step step = 1;
+  // On KEY: the recovery key of the group. It comes once.
+  ProcessState.ShowRecovery key = 2 [(cbb.api.v1.secret) = true];
+
+  enum Step {
+    STEP_UNSPECIFIED = 0;
+    // The person confirms it, and the engine makes the keys.
+    BEGIN = 1;
+    // The device has no hardware for the keys: may they lie in a file?
+    KEYS_IN_FILE = 2;
+    KEY = 3;
+    // The group is made, and this device is in it.
+    DONE = 4;
+    // There is no group: the app leaves the screen and says why on ST.
+    OVER = 5;
+  }
+}
+
+// LV: this device leaves the group, or ends it as its main device.
+message LeaveScreen {
+  Step step = 1;
+  // On CLOSE and BEHIND: the names of the other devices.
+  repeated string others = 2;
+  // On LEAVE: the group is closed, and this is its main device (LV3).
+  bool closed = 3;
+  // On BEHIND: somebody kept the recovery key of the group.
+  bool recovery = 4;
+
+  enum Step {
+    STEP_UNSPECIFIED = 0;
+    // Does this device leave the group?
+    LEAVE = 1;
+    // Does the group end for every device?
+    CLOSE = 2;
+    // The group cannot be closed: does this device leave it to the others?
+    BEHIND = 3;
+    // This device is in no group.
+    LEFT = 4;
+    // The group is closed, and this device is still in it.
+    CLOSED = 5;
   }
 }
