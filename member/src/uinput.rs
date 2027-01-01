@@ -207,14 +207,14 @@ impl Helper {
         let uid = peer_uid(c)?;
         let mut keyboard = self.keyboard.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(why) = (self.refuses)(uid, request, grant) {
-            log(&cbb_core::said!("cbb: refused {} for user {}: {}", name, uid, why));
+            log(&cbb_core::said!("cbb: refused {}: {}", name, why));
             return refuse(why);
         }
         if let Err(e) = keyboard.press(keys) {
             log(&cbb_core::said!("cbb: pressing {}: {}", name, e.for_log()));
             return Err(e.into());
         }
-        log(&cbb_core::said!("cbb: pressed {} for user {}", name, uid));
+        log(&cbb_core::said!("cbb: pressed {} for the session on the screen", name));
         Ok(())
     }
 }
