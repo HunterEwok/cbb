@@ -261,10 +261,10 @@ impl Member<'_> {
             return Ok(None);
         }
         let Some(o) = self.others.get(&s.to).filter(|o| !o.left) else { return Ok(Some(Fate::Gone)) };
-        let (session, hears, straight, passed) = (o.session, o.hears, o.near, o.relay);
+        let (session, hears, straight, passed) = (o.session, o.hears, o.near, o.relay && self.node.uses_internet());
         // A copy needs the word of the device whether it takes one.
         let ready = o.takes.is_some() || !matches!(s.what, What::Copy(_));
-        let life = if there { None } else { self.life(now, s).filter(|_| self.node.card(s.to).is_some()) };
+        let life = if there { None } else { self.life(now, s).filter(|_| self.node.way_to(s.to).is_some()) };
         if let Some(x) = s.exchange.filter(|_| !there) {
             if straight && hears && !self.is_current(s) {
                 return self.send_anew(now, s, x);
@@ -444,7 +444,7 @@ impl Member<'_> {
 
     /// Whether the mailbox of its device takes the request as it went out.
     fn fits(&self, s: &Sending) -> bool {
-        s.rest.is_empty() && self.node.card(s.to).is_some_and(|c| s.length <= room(c.packets))
+        s.rest.is_empty() && self.node.way_to(s.to).is_some_and(|c| s.length <= room(c.packets))
     }
 
     /// The messages that went out go into the mailbox too, for `life` seconds. In
@@ -482,7 +482,7 @@ impl Member<'_> {
 
     /// Gives the mailbox what the bus sealed for `x`.
     fn post(&mut self, now: u64, s: &mut Sending, x: ExchangeId, life: u64) -> Option<Fate> {
-        let limit = self.node.card(s.to).map_or(0, |c| room(c.packets));
+        let limit = self.node.way_to(s.to).map_or(0, |c| room(c.packets));
         s.token = self.node.post(s.to, &core::mem::take(&mut s.sealed), life);
         if !matches!(s.what, What::Do(_)) {
             // Nobody needs its answer: the server says that the thing is there.
@@ -595,7 +595,7 @@ impl Member<'_> {
     /// the bus has them, to a device that can ask for the rest.
     fn most(&self, to: DeviceId, lies: bool) -> Option<usize> {
         let straight = self.others.get(&to).is_some_and(|o| o.near);
-        let packets = self.node.card(to).map(|c| c.packets)?;
+        let packets = self.node.way_to(to).map(|c| c.packets)?;
         let whole = packets >= u64::from(MESSAGE);
         ((lies || !straight) && (lies || !whole)).then(|| room(packets))
     }

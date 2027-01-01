@@ -59,6 +59,8 @@ mod notice;
 mod unfinished;
 mod ways;
 
+pub use ways::Internet;
+
 /// Random bytes given to the bus at a time; it needs 48 for its first seed and
 /// for a key of the group owner.
 const ENTROPY: usize = 64;

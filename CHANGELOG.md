@@ -748,6 +748,8 @@ All notable changes to cbb are documented in this file. The format follows
   before.
 
 ### Fixed
+- With the internet off a device sends nothing to a server: what it copied still went to the mailboxes of devices in
+  other networks, sealed as always. Those see now that it is away.
 - On the iPhone and iPad a button that cannot be pressed looks so: it is paler, as on the Mac. Its name stays
   readable in the dark, and a name of two lines stands in the middle.
 - The iPhone and iPad app says "this device" of the device it runs on, as the Mac app does: on an iPad it spoke of

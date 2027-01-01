@@ -82,9 +82,20 @@ enum Inside {
     All,
 }
 
+/// Whether this device uses the way over the internet.
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub enum Internet {
+    #[default]
+    On,
+    /// It was turned off. Until then the others hear of that, and nothing new goes.
+    Ends(u64),
+    Off,
+}
+
 /// The ways over servers.
 #[derive(Default)]
 pub(super) struct Ways {
+    internet: Internet,
     /// This device's own mailbox, as the others hear of it.
     mine: Option<Card>,
     open: bool,
@@ -204,6 +215,21 @@ impl Node<'_> {
         self.ways.cards.values().map(|c| &c.address)
     }
 
+    /// This device uses the way over the internet, or not.
+    pub fn internet(&mut self, to: Internet) {
+        self.ways.internet = to;
+    }
+
+    /// Whether something new may go over a server.
+    pub fn uses_internet(&self) -> bool {
+        self.ways.internet == Internet::On
+    }
+
+    /// The mailbox of `device` while this device uses the way over the internet.
+    pub fn way_to(&self, device: DeviceId) -> Option<&Card> {
+        self.card(device).filter(|_| self.uses_internet())
+    }
+
     /// The mailbox of `device`, also of one at the door that the host lets in.
     pub fn card(&self, device: DeviceId) -> Option<&Card> {
         self.ways.cards.get(&device).or_else(|| self.shown_card(device))
@@ -211,7 +237,9 @@ impl Node<'_> {
 
     /// Whether `device` is reached over its server now.
     pub fn over_server(&self, device: DeviceId) -> bool {
-        self.ways.open && self.ways.near.iter().any(|(d, _)| *d == device)
+        // The last words of a device that turned the internet off came over a server too.
+        let leads = |(d, at): &(DeviceId, Which)| *d == device && self.ways.card(device, *at).is_some();
+        self.ways.internet != Internet::Off && self.ways.open && self.ways.near.iter().any(leads)
     }
 
     /// Whether this device is connected to its own mailbox.
@@ -233,6 +261,7 @@ impl Node<'_> {
     /// names them in [`Happened::Posted`]; None when there is no such mailbox,
     /// or it does not take so much.
     pub fn post(&mut self, to: DeviceId, messages: &[Vec<u8>], life: u64) -> Option<u64> {
+        self.way_to(to)?;
         self.put(to, Which::Known, messages, life)
     }
 
@@ -240,6 +269,7 @@ impl Node<'_> {
     /// announcement of this session on, which a device may hear again, and says so in
     /// [`Happened::Posted`] with this token. None when nothing could be asked.
     pub fn looks_for(&mut self, device: DeviceId) -> Option<u64> {
+        self.way_to(device)?;
         let (_, announced) = self.announced.clone()?;
         self.put(device, Which::Known, &[announced], 0)
     }
@@ -325,7 +355,11 @@ impl Node<'_> {
     /// Has the servers pass on what was bundled.
     pub(super) fn leave_units(&mut self) {
         self.leave_far();
-        for b in core::mem::take(&mut self.ways.going) {
+        let going = core::mem::take(&mut self.ways.going);
+        if self.ways.internet == Internet::Off {
+            return;
+        }
+        for b in going {
             if self.put(b.to, b.at, &b.messages, 0).is_none() {
                 self.say(&format!("{} messages for {:?} are too long for a server", b.messages.len(), b.to));
             }
@@ -335,6 +369,9 @@ impl Node<'_> {
     /// Takes what came over the servers. It goes to the core with the next
     /// messages.
     pub(super) fn mail(&mut self, now: u64) {
+        if matches!(self.ways.internet, Internet::Ends(at) if at <= now) {
+            self.ways.internet = Internet::Off;
+        }
         self.ways.units.sweep(now);
         while let Some(came) = self.parts.mail.came() {
             match came {
