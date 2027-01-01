@@ -899,6 +899,7 @@
  "the clipboard holds a hidden text; add -hidden to paste it": "в буфере обмена скрытый текст; добавьте -hidden, чтобы вставить его",
  "cbb: left out {} links and special files; only files and folders are sent": "cbb: пропущено {} ссылок и специальных файлов; отправляются только файлы и папки",
  "Delivered to {}.": "Доставлено на {}.",
+ "Sent {}% of {}": "Отправлено {} % из {}",
  "the files are {}; CBB carries at most 1 GiB": "размер файлов — {}; CBB передаёт не более 1 GiB",
  "Nobody is signed in at that computer, and this runs in the session of its user.": "На том компьютере никто не вошёл в систему, а это выполняется в сеансе его пользователя.",
  "That device does not take files.": "То устройство не принимает файлы.",

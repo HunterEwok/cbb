@@ -1599,6 +1599,7 @@ v1.ClipFilesResult = (function() {
 
 function ClipFilesResult(properties) {
 this.files = [];
+this.moving = [];
 if (properties)
 for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
 if (properties[keys[i]] != null && keys[i] !== "__proto__")
@@ -1606,6 +1607,7 @@ this[keys[i]] = properties[keys[i]];
 }
 
 ClipFilesResult.prototype.files = $util.emptyArray;
+ClipFilesResult.prototype.moving = $util.emptyArray;
 
 ClipFilesResult.create = function create(properties) {
 return new ClipFilesResult(properties);
@@ -1621,6 +1623,9 @@ throw Error("max depth exceeded");
 if (message.files != null && message.files.length)
 for (let i = 0; i < message.files.length; ++i)
 $root.cbb.api.v1.Files.encode(message.files[i], writer.uint32(10).fork(), q + 1).ldelim();
+if (message.moving != null && message.moving.length)
+for (let i = 0; i < message.moving.length; ++i)
+$root.cbb.api.v1.FilesMoving.encode(message.moving[i], writer.uint32(18).fork(), q + 1).ldelim();
 return writer;
 };
 
@@ -1653,6 +1658,12 @@ message.files = [];
 message.files.push($root.cbb.api.v1.Files.decode(reader, reader.uint32(), undefined, long + 1));
 break;
 }
+case 2: {
+if (!(message.moving && message.moving.length))
+message.moving = [];
+message.moving.push($root.cbb.api.v1.FilesMoving.decode(reader, reader.uint32(), undefined, long + 1));
+break;
+}
 default:
 reader.skipType(tag & 7, long);
 break;
@@ -1674,6 +1685,192 @@ return typeUrlPrefix + "/cbb.api.v1.ClipFilesResult";
 };
 
 return ClipFilesResult;
+})();
+
+v1.FilesMoving = (function() {
+
+function FilesMoving(properties) {
+if (properties)
+for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+if (properties[keys[i]] != null && keys[i] !== "__proto__")
+this[keys[i]] = properties[keys[i]];
+}
+
+FilesMoving.prototype.id = $util.newBuffer([]);
+FilesMoving.prototype.device = null;
+FilesMoving.prototype.incoming = false;
+FilesMoving.prototype.done = $util.Long ? $util.Long.fromBits(0,0,true) : 0;
+FilesMoving.prototype.total = $util.Long ? $util.Long.fromBits(0,0,true) : 0;
+
+FilesMoving.create = function create(properties) {
+return new FilesMoving(properties);
+};
+
+FilesMoving.encode = function encode(message, writer, q) {
+if (!writer)
+writer = $Writer.create();
+if (q === undefined)
+q = 0;
+if (q > $util.recursionLimit)
+throw Error("max depth exceeded");
+if (message.id != null && Object.hasOwnProperty.call(message, "id"))
+writer.uint32(10).bytes(message.id);
+if (message.device != null && Object.hasOwnProperty.call(message, "device"))
+$root.cbb.api.v1.DeviceRef.encode(message.device, writer.uint32(18).fork(), q + 1).ldelim();
+if (message.incoming != null && Object.hasOwnProperty.call(message, "incoming"))
+writer.uint32(24).bool(message.incoming);
+if (message.done != null && Object.hasOwnProperty.call(message, "done"))
+writer.uint32(32).uint64(message.done);
+if (message.total != null && Object.hasOwnProperty.call(message, "total"))
+writer.uint32(40).uint64(message.total);
+return writer;
+};
+
+FilesMoving.decode = function decode(reader, length, error, long) {
+if (!(reader instanceof $Reader))
+reader = $Reader.create(reader);
+if (long === undefined)
+long = 0;
+if (long > $Reader.recursionLimit)
+throw Error("maximum nesting depth exceeded");
+let end, message;
+if (length === undefined)
+end = reader.len;
+else {
+end = reader.pos + length;
+if (end > reader.len)
+throw RangeError("index out of range");
+length = reader.len;
+reader.len = end;
+}
+message = new $root.cbb.api.v1.FilesMoving();
+while (reader.pos < end) {
+let tag = reader.uint32();
+if (tag === error)
+break;
+switch (tag >>> 3) {
+case 1: {
+message.id = reader.bytes();
+break;
+}
+case 2: {
+message.device = $root.cbb.api.v1.DeviceRef.decode(reader, reader.uint32(), undefined, long + 1);
+break;
+}
+case 3: {
+message.incoming = reader.bool();
+break;
+}
+case 4: {
+message.done = reader.uint64();
+break;
+}
+case 5: {
+message.total = reader.uint64();
+break;
+}
+default:
+reader.skipType(tag & 7, long);
+break;
+}
+}
+if (length !== undefined) {
+if (reader.pos !== end)
+throw RangeError("index out of range");
+reader.len = length;
+}
+return message;
+};
+
+FilesMoving.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+if (typeUrlPrefix === undefined) {
+typeUrlPrefix = "type.googleapis.com";
+}
+return typeUrlPrefix + "/cbb.api.v1.FilesMoving";
+};
+
+return FilesMoving;
+})();
+
+v1.ClipFilesMoving = (function() {
+
+function ClipFilesMoving(properties) {
+this.moving = [];
+if (properties)
+for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+if (properties[keys[i]] != null && keys[i] !== "__proto__")
+this[keys[i]] = properties[keys[i]];
+}
+
+ClipFilesMoving.prototype.moving = $util.emptyArray;
+
+ClipFilesMoving.create = function create(properties) {
+return new ClipFilesMoving(properties);
+};
+
+ClipFilesMoving.encode = function encode(message, writer, q) {
+if (!writer)
+writer = $Writer.create();
+if (q === undefined)
+q = 0;
+if (q > $util.recursionLimit)
+throw Error("max depth exceeded");
+if (message.moving != null && message.moving.length)
+for (let i = 0; i < message.moving.length; ++i)
+$root.cbb.api.v1.FilesMoving.encode(message.moving[i], writer.uint32(10).fork(), q + 1).ldelim();
+return writer;
+};
+
+ClipFilesMoving.decode = function decode(reader, length, error, long) {
+if (!(reader instanceof $Reader))
+reader = $Reader.create(reader);
+if (long === undefined)
+long = 0;
+if (long > $Reader.recursionLimit)
+throw Error("maximum nesting depth exceeded");
+let end, message;
+if (length === undefined)
+end = reader.len;
+else {
+end = reader.pos + length;
+if (end > reader.len)
+throw RangeError("index out of range");
+length = reader.len;
+reader.len = end;
+}
+message = new $root.cbb.api.v1.ClipFilesMoving();
+while (reader.pos < end) {
+let tag = reader.uint32();
+if (tag === error)
+break;
+switch (tag >>> 3) {
+case 1: {
+if (!(message.moving && message.moving.length))
+message.moving = [];
+message.moving.push($root.cbb.api.v1.FilesMoving.decode(reader, reader.uint32(), undefined, long + 1));
+break;
+}
+default:
+reader.skipType(tag & 7, long);
+break;
+}
+}
+if (length !== undefined) {
+if (reader.pos !== end)
+throw RangeError("index out of range");
+reader.len = length;
+}
+return message;
+};
+
+ClipFilesMoving.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+if (typeUrlPrefix === undefined) {
+typeUrlPrefix = "type.googleapis.com";
+}
+return typeUrlPrefix + "/cbb.api.v1.ClipFilesMoving";
+};
+
+return ClipFilesMoving;
 })();
 
 v1.ClipFilesTook = (function() {
@@ -9788,6 +9985,7 @@ this[keys[i]] = properties[keys[i]];
 Event.prototype.clipArrived = null;
 Event.prototype.clipStanding = null;
 Event.prototype.clipFilesArrived = null;
+Event.prototype.clipFilesMoving = null;
 Event.prototype.groupChanged = null;
 Event.prototype.groupNotice = null;
 Event.prototype.groupRootChanged = null;
@@ -9801,7 +9999,7 @@ Event.prototype.engineBug = null;
 let $oneOfFields;
 
 Object.defineProperty(Event.prototype, "event", {
-get: $util.oneOfGetter($oneOfFields = ["clipArrived", "clipStanding", "clipFilesArrived", "groupChanged", "groupNotice", "groupRootChanged", "groupHalted", "groupJoinRequest", "process", "stateChanged", "engineLog", "engineBug"]),
+get: $util.oneOfGetter($oneOfFields = ["clipArrived", "clipStanding", "clipFilesArrived", "clipFilesMoving", "groupChanged", "groupNotice", "groupRootChanged", "groupHalted", "groupJoinRequest", "process", "stateChanged", "engineLog", "engineBug"]),
 set: $util.oneOfSetter($oneOfFields)
 });
 
@@ -9826,6 +10024,8 @@ if (message.clipStanding != null && Object.hasOwnProperty.call(message, "clipSta
 $root.cbb.api.v1.Standing.encode(message.clipStanding, writer.uint32(170).fork(), q + 1).ldelim();
 if (message.clipFilesArrived != null && Object.hasOwnProperty.call(message, "clipFilesArrived"))
 $root.cbb.api.v1.Files.encode(message.clipFilesArrived, writer.uint32(186).fork(), q + 1).ldelim();
+if (message.clipFilesMoving != null && Object.hasOwnProperty.call(message, "clipFilesMoving"))
+$root.cbb.api.v1.ClipFilesMoving.encode(message.clipFilesMoving, writer.uint32(194).fork(), q + 1).ldelim();
 if (message.groupChanged != null && Object.hasOwnProperty.call(message, "groupChanged"))
 $root.cbb.api.v1.GroupSnapshotResult.encode(message.groupChanged, writer.uint32(482).fork(), q + 1).ldelim();
 if (message.groupNotice != null && Object.hasOwnProperty.call(message, "groupNotice"))
@@ -9876,6 +10076,10 @@ break;
 }
 case 23: {
 message.clipFilesArrived = $root.cbb.api.v1.Files.decode(reader, reader.uint32(), undefined, long + 1);
+break;
+}
+case 24: {
+message.clipFilesMoving = $root.cbb.api.v1.ClipFilesMoving.decode(reader, reader.uint32(), undefined, long + 1);
 break;
 }
 case 60: {

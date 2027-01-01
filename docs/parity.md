@@ -26,7 +26,7 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 | Service, desktop agent, autostart | yes | yes | yes | systemd and desktop autostart; LaunchDaemon and LaunchAgent; Windows Service and sign-in entry |
 | Core `cbb` commands (`pair`, `remove`, `admin`, `recovery`, `group-copy`, `invite`, `global`, `copy`, `send`, `paste`) | yes | yes | yes | Single `cbb` binary across all three platforms |
 | Skip password-manager secrets | yes | yes | yes | X11/Wayland hint, `ConcealedType`, Windows clipboard formats |
-| Send files to one device, take its files | yes | yes | yes | `cbb send -on`; no app has a screen for it yet, so phones take none ([Files and long texts](bus-exchange.md#files-and-long-texts)) |
+| Send files to one device, take its files | yes | yes | yes | `cbb send -on`, which shows how far they are; no app has a screen for either yet, so phones take none ([Files and long texts](bus-exchange.md#files-and-long-texts)) |
 | Battery detection | yes | yes | yes | |
 | Installer and uninstaller (`--purge` / `-Purge`) | yes | yes | yes | |
 | One-line installer with checksum and signature verification | yes (`get.sh`) | yes (`get.sh`) | yes (`get.ps1`) | |

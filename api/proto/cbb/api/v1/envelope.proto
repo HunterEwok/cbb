@@ -242,6 +242,9 @@ message Event {
     Standing clip_standing = 21;
     // Files of another device are here whole.
     Files clip_files_arrived = 23;
+    // Files are on their way, go on or ended: at once at the beginning and the
+    // end, and at most twice a second between them.
+    ClipFilesMoving clip_files_moving = 24;
 
     GroupSnapshotResult group_changed = 60;
     Notice group_notice = 61;

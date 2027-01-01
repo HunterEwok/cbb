@@ -515,6 +515,7 @@ impl Inner {
         self.way(super::Lan::close);
         self.no_away();
         group.into_iter().for_each(|g| g.stop());
+        self.no_progress();
     }
 }
 

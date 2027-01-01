@@ -320,14 +320,50 @@ export namespace cbb {
 
             interface IClipFilesResult {
                 files?: (cbb.api.v1.IFiles[]|null);
+                moving?: (cbb.api.v1.IFilesMoving[]|null);
             }
 
             class ClipFilesResult implements IClipFilesResult {
                 constructor(properties?: cbb.api.v1.IClipFilesResult);
                 public files: cbb.api.v1.IFiles[];
+                public moving: cbb.api.v1.IFilesMoving[];
                 public static create(properties?: cbb.api.v1.IClipFilesResult): cbb.api.v1.ClipFilesResult;
                 public static encode(message: cbb.api.v1.IClipFilesResult, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ClipFilesResult;
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            interface IFilesMoving {
+                id?: (Uint8Array|null);
+                device?: (cbb.api.v1.IDeviceRef|null);
+                incoming?: (boolean|null);
+                done?: (number|null);
+                total?: (number|null);
+            }
+
+            class FilesMoving implements IFilesMoving {
+                constructor(properties?: cbb.api.v1.IFilesMoving);
+                public id: Uint8Array;
+                public device?: (cbb.api.v1.IDeviceRef|null);
+                public incoming: boolean;
+                public done: number;
+                public total: number;
+                public static create(properties?: cbb.api.v1.IFilesMoving): cbb.api.v1.FilesMoving;
+                public static encode(message: cbb.api.v1.IFilesMoving, writer?: $protobuf.Writer): $protobuf.Writer;
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.FilesMoving;
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            interface IClipFilesMoving {
+                moving?: (cbb.api.v1.IFilesMoving[]|null);
+            }
+
+            class ClipFilesMoving implements IClipFilesMoving {
+                constructor(properties?: cbb.api.v1.IClipFilesMoving);
+                public moving: cbb.api.v1.IFilesMoving[];
+                public static create(properties?: cbb.api.v1.IClipFilesMoving): cbb.api.v1.ClipFilesMoving;
+                public static encode(message: cbb.api.v1.IClipFilesMoving, writer?: $protobuf.Writer): $protobuf.Writer;
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ClipFilesMoving;
                 public static getTypeUrl(typeUrlPrefix?: string): string;
             }
 
@@ -1976,6 +2012,7 @@ export namespace cbb {
                 clipArrived?: (cbb.api.v1.ICopy|null);
                 clipStanding?: (cbb.api.v1.IStanding|null);
                 clipFilesArrived?: (cbb.api.v1.IFiles|null);
+                clipFilesMoving?: (cbb.api.v1.IClipFilesMoving|null);
                 groupChanged?: (cbb.api.v1.IGroupSnapshotResult|null);
                 groupNotice?: (cbb.api.v1.INotice|null);
                 groupRootChanged?: (cbb.api.v1.Event.IRootChanged|null);
@@ -1992,6 +2029,7 @@ export namespace cbb {
                 public clipArrived?: (cbb.api.v1.ICopy|null);
                 public clipStanding?: (cbb.api.v1.IStanding|null);
                 public clipFilesArrived?: (cbb.api.v1.IFiles|null);
+                public clipFilesMoving?: (cbb.api.v1.IClipFilesMoving|null);
                 public groupChanged?: (cbb.api.v1.IGroupSnapshotResult|null);
                 public groupNotice?: (cbb.api.v1.INotice|null);
                 public groupRootChanged?: (cbb.api.v1.Event.IRootChanged|null);
@@ -2001,7 +2039,7 @@ export namespace cbb {
                 public stateChanged?: (cbb.api.v1.IAppState|null);
                 public engineLog?: (string|null);
                 public engineBug?: (cbb.api.v1.IError|null);
-                public event?: ("clipArrived"|"clipStanding"|"clipFilesArrived"|"groupChanged"|"groupNotice"|"groupRootChanged"|"groupHalted"|"groupJoinRequest"|"process"|"stateChanged"|"engineLog"|"engineBug");
+                public event?: ("clipArrived"|"clipStanding"|"clipFilesArrived"|"clipFilesMoving"|"groupChanged"|"groupNotice"|"groupRootChanged"|"groupHalted"|"groupJoinRequest"|"process"|"stateChanged"|"engineLog"|"engineBug");
                 public static create(properties?: cbb.api.v1.IEvent): cbb.api.v1.Event;
                 public static encode(message: cbb.api.v1.IEvent, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.Event;

@@ -35,6 +35,8 @@ All notable changes to cbb are documented in this file. The format follows
   downloads folder, one without keeps them sealed for `cbb paste -o DIR`, also over a restart. What a broken connection stopped goes on where it was,
   and a long text also comes over a slow line, where nothing is sent twice.
   Images and files that somebody copies stay on that device.
+- An app hears how far files are that go to another device or come from it, and `cbb send -on` and `cbb paste -on`
+  show it on a terminal ([docs/api.md](docs/api.md), "Files on a phone").
 - The engine of the phones takes files that another device sends, once the app has a screen for them
   ([docs/api.md](docs/api.md), "Files on a phone"): they wait sealed until the person has them, also over a
   restart and after the phone left its group. The largest copy is a setting on the phones too. No app has the screen

@@ -18,6 +18,7 @@ use cbb_core::media::Part;
 use cbb_engine::Engine as _;
 use cbb_engine::cpb::content::{Fetched, Outgoing};
 
+use super::progress::By;
 use super::*;
 
 /// The files that wait are offered to the agents again after this long: the
@@ -133,17 +134,18 @@ fn give(out: &mut impl Write, f: &Fetched) -> Result<()> {
 impl Service {
     /// Takes images or files with a request: `copy_media`, a text with its
     /// formatting; `copied_media`, what a watcher saw copied; `send_media`, what
-    /// one device gets. `sends` ends as false once the client has sent all of it.
+    /// one device gets from the program `by`. `sends` ends as false once the client has sent all of it.
     pub(super) fn take_media<T: Read>(
         &self,
         m: &Message,
         r: &mut control::Reader<T>,
+        by: By,
         sends: &mut bool,
     ) -> Result<Message> {
         self.needs_group()?;
         let done = |name: String| control::reply(Header { name, ..Default::default() }, Vec::new());
         if m.header.op == "send_media" {
-            return self.send_media(&m.header, r, sends).map(done);
+            return self.send_media(&m.header, r, by, sends).map(done);
         }
         self.copy_media(m, r, sends).map(|()| done(String::new()))
     }
@@ -160,16 +162,16 @@ impl Service {
 
     /// `cbb send -on`, or with a method `cbb paste -on` with files: its name
     /// once that device has them.
-    fn send_media<T: Read>(&self, h: &Header, r: &mut control::Reader<T>, sends: &mut bool) -> Result<String> {
+    fn send_media<T: Read>(&self, h: &Header, r: &mut control::Reader<T>, by: By, sends: &mut bool) -> Result<String> {
         const HERE: &str = cbb_core::en!("files go to another device; this one has them");
         let pastes = !h.method.is_empty();
         let d = self.other(&h.device, if pastes { group::PASTE_HERE } else { HERE })?;
         let (media, _) = self.receive(r, sends)?;
         let id = crate::releases::unhex(&d.id).unwrap_or_default();
-        let sent = match pastes {
-            true => self.engine().paste_files(&id, media, h.enter),
-            false => self.engine().send_files(&id, media),
-        };
+        let sent = self.sending(by, |began| match pastes {
+            true => self.engine().paste_files(&id, media, h.enter, began),
+            false => self.engine().send_files(&id, media, began),
+        });
         sent.map(|()| d.name).map_err(group::error)
     }
 

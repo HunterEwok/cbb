@@ -899,6 +899,7 @@
  "the clipboard holds a hidden text; add -hidden to paste it": "تحتوي الحافظة على نص مخفي؛ أضف -hidden للصقه",
  "cbb: left out {} links and special files; only files and folders are sent": "cbb: تم استبعاد {} من الروابط والملفات الخاصة؛ لا تُرسل إلا الملفات والمجلدات",
  "Delivered to {}.": "تم التسليم إلى {}.",
+ "Sent {}% of {}": "أُرسل {}% من {}",
  "the files are {}; CBB carries at most 1 GiB": "حجم الملفات {}؛ يحمل CBB بحد أقصى 1 GiB",
  "Nobody is signed in at that computer, and this runs in the session of its user.": "لم يسجّل أحد الدخول على ذلك الكمبيوتر، وهذا يعمل في جلسة مستخدمه.",
  "That device does not take files.": "ذلك الجهاز لا يستقبل الملفات.",

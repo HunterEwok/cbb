@@ -451,7 +451,8 @@ impl Inner {
         let shelf = Shelf::new(start.content.clone());
         let joins = Joins { name, link, addrs };
         let (told, broke) = (Box::new(told), Box::new(broke));
-        let begun = Running::begin(start, Some(joins), self.setup.about.clone(), shelf.clone(), told, broke);
+        let begun =
+            Running::begin(start, Some(joins), self.setup.about.clone(), shelf.clone(), self.looks(), told, broke);
         let (running, shown) = begun?;
         let mut new = Some(New { running: Arc::new(running), begins, shelf, early, invited });
         let modules = shown.as_ref().map(|c| self.place.qr_rows(&c.link)).unwrap_or_default();

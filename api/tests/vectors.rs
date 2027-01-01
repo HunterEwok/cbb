@@ -126,6 +126,13 @@ fn cases() -> Vec<(&'static str, Case)> {
                         parts: vec![api::MediaPart { path: "a.txt".into(), size: 3, ..Default::default() }],
                         time_ms: 1_800_000_000_000,
                     }],
+                    moving: vec![api::FilesMoving {
+                        id: vec![8; 16],
+                        device: Some(dev(2, "Phone")),
+                        incoming: true,
+                        done: 5 << 20,
+                        total: 6 << 20,
+                    }],
                 }),
             ),
         ),

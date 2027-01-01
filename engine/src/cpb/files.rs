@@ -12,6 +12,7 @@ use std::time::{Duration, Instant};
 use cbb_api::v1::{self as api, event::Event as E, response::Result as R};
 use cbb_core::bus::DeviceId;
 use cbb_core::bus::command::{End, Outcome};
+use cbb_core::bus::content::objects;
 use cbb_core::bus::error::Error as BusError;
 use cbb_core::bus::member::Member;
 use cbb_core::bus::message::{Arrived, Id, Purpose};
@@ -118,8 +119,14 @@ impl Inner {
             (self.setup.log)(&cbb_core::said!("files of {} are not taken: others still wait here", name.name));
             return Arrived::NoRoom;
         }
+        // The person waits for files; a paste only shows once it is there.
+        let all = || objects(&media).iter().fold(0, |sum: u64, o| sum.saturating_add(o.length));
+        let comes = (to == Purpose::Files).then(|| self.progress.comes(id, name.clone(), all()));
         let came = self.shelf().and_then(|shelf| {
-            let ask = |items, sink| self.ask(move |m, now, _| m.fetch(now, from, items, sink));
+            let ask = |items, sink| {
+                let sink = comes.iter().fold(sink, |sink, c| c.counts(sink));
+                self.ask(move |m, now, _| m.fetch(now, from, items, sink))
+            };
             Ok(Fetched::sealed(media.clone(), shelf.fetch(&media, u64::MAX, ask)?))
         });
         let kept = match to {
@@ -178,6 +185,11 @@ impl Cpb {
         self.inner.received().map(|r| r.list()).unwrap_or_default()
     }
 
+    /// The files on their way, as the last event said.
+    pub fn moving(&self) -> Vec<api::FilesMoving> {
+        self.inner.progress.said()
+    }
+
     /// The files `id` that wait here, which need no group any more.
     pub fn waiting(&self, id: &[u8]) -> Option<Fetched> {
         self.inner.received()?.get(Id(id.try_into().ok()?))
@@ -204,27 +216,41 @@ impl Cpb {
     }
 
     /// Sends images or files to one device, which saves them. It waits until
-    /// that device has them all, or says why not.
-    pub fn send_files(&self, device: &[u8], media: Outgoing) -> Result<(), api::Error> {
-        self.gives(device, media, |m, now, to, media, end| m.send_files(now, to, media, end).map(drop))
+    /// that device has them all, or says why not. Before any event about them
+    /// `began` gets their ID, on the group's thread.
+    pub fn send_files(
+        &self,
+        device: &[u8],
+        media: Outgoing,
+        began: impl FnOnce(&[u8]) + Send + 'static,
+    ) -> Result<(), api::Error> {
+        self.gives(device, media, |m, now, to, media, end| m.send_files(now, to, media, end), began)
     }
 
-    /// Pastes images or files on one device, and Enter after them with `enter`.
-    pub fn paste_files(&self, device: &[u8], media: Outgoing, enter: bool) -> Result<(), api::Error> {
-        self.gives(device, media, move |m, now, to, media, end| m.paste_files(now, to, media, enter, end).map(drop))
+    /// Pastes images or files on one device, and Enter after them with `enter`;
+    /// `began` is as above.
+    pub fn paste_files(
+        &self,
+        device: &[u8],
+        media: Outgoing,
+        enter: bool,
+        began: impl FnOnce(&[u8]) + Send + 'static,
+    ) -> Result<(), api::Error> {
+        self.gives(device, media, move |m, now, to, media, end| m.paste_files(now, to, media, enter, end), began)
     }
 
     fn gives(
         &self,
         device: &[u8],
         media: Outgoing,
-        f: impl FnOnce(&mut Member<'_>, u64, DeviceId, &Manifest, End) -> Result<(), BusError> + Send + 'static,
+        f: impl FnOnce(&mut Member<'_>, u64, DeviceId, &Manifest, End) -> Result<Id, BusError> + Send + 'static,
+        began: impl FnOnce(&[u8]) + Send + 'static,
     ) -> Result<(), api::Error> {
         let s = &self.inner;
         // Files go from one device to the other only while both are there.
         let to = self.reached(device, false)?;
         let media = s.shelf()?.put(media)?;
-        self.waits(move |m, now, end| f(m, now, to, &media, end).map_err(|e| bus_error(&e)))
+        self.waits(move |m, now, end| f(m, now, to, &media, end).map(|id| began(&id.0)).map_err(|e| bus_error(&e)))
     }
 
     /// Does `f`, and waits for the outcome that it gives to its last argument.

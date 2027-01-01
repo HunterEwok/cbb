@@ -4,6 +4,7 @@
 //! Images and files on the control socket, with the service on the test group.
 
 use super::*;
+use cbb_api::v1::event::Event as E;
 use cbb_core::bus::command::Outcome;
 use cbb_core::bus::member::Event;
 use cbb_core::bus::message::{Arrived, Purpose};
@@ -127,7 +128,12 @@ fn files_go_to_one_device() {
         let wire = stream(&[(part("", "none", 0), b"")]);
         std::thread::spawn(move || {
             let mut sends = true;
-            svc.take_media(&Message::new(h, Vec::new()), &mut control::Reader::new(wire.as_slice()), &mut sends)
+            svc.take_media(
+                &Message::new(h, Vec::new()),
+                &mut control::Reader::new(wire.as_slice()),
+                By::default(),
+                &mut sends,
+            )
         })
     };
     for (how, end) in [(Arrived::Saved, Ok("device 2")), (Arrived::NoRoom, Err("still keeps files"))] {
@@ -156,6 +162,64 @@ fn files_go_to_one_device() {
     assert_eq!(ended(&mut w, "desk"), "files go to another device; this one has them");
     assert!(ended(&mut w, "nobody").contains("nobody"));
     assert!(!ended(&mut w, "device 0").is_empty(), "it takes no files");
+}
+
+/// How far files are that one user sends is for the programs of that user alone; the
+/// command that sends them hears it too when it asks.
+#[cfg(unix)]
+#[test]
+fn only_their_sender_hears_how_far_files_are() {
+    let mut w = World::with("media-moves", ONE, &[HOST, TWO]);
+    let (me, other) = (Some(1000), Some(1001));
+    let hears = |rx: &mpsc::Receiver<api::Event>| -> Vec<Vec<api::FilesMoving>> {
+        let list = |e: api::Event| if let Some(E::ClipFilesMoving(m)) = e.event { Some(m.moving) } else { None };
+        rx.try_iter().filter_map(list).collect()
+    };
+    let now = w.group.now;
+    w.group.member(TWO).takes_files(now, true);
+    let (mine, others, unknown) = (w.svc.subscribe(me), w.svc.subscribe(other), w.svc.subscribe(None));
+    let (ours, theirs) = crate::sys::UnixStream::pair().unwrap();
+    let long = vec![7; 100_000];
+    let (svc, h) = (w.svc.clone(), Header { device: "device 2".into(), ..message("send_media") });
+    let wire = stream(&[(part("", "long", long.len()), &long)]);
+    let by = By { who: me, hears: Some(ours) };
+    let asked = std::thread::spawn(move || {
+        svc.take_media(&Message::new(h, Vec::new()), &mut control::Reader::new(wire.as_slice()), by, &mut true)
+    });
+    let id = w.until("the offer", |w| {
+        w.group.events[TWO].drain(..).find_map(|e| if let Event::Offer { id, .. } = e { Some(id) } else { None })
+    });
+    let first = w.until("its user hears of them", |_| hears(&mine).pop());
+    assert_eq!((first.len(), &first[0].id[..], first[0].done, first[0].total), (1, &id.0[..], 0, 100_000));
+    let listed = |who| w.svc.sendings.heard_by(who, &w.svc.engine().moving()).len();
+    assert_eq!([listed(me), listed(other), listed(None)], [1, 0, 0]);
+    let late = w.svc.subscribe(me);
+
+    let sha256 = cbb_core::bytes::sha256(&long);
+    struct Away;
+    impl cbb_core::bus::content::Sink for Away {
+        fn write(&mut self, _: usize, _: &[u8]) -> Result<(), cbb_core::bus::records::RecordError> {
+            Ok(())
+        }
+        fn end(&mut self, _: Result<(), cbb_core::bus::error::Error>) {}
+    }
+    let (source, item) = (w.group.ids[ONE], cbb_core::bus::content::Item { sha256, size: 100_000 });
+    w.group.member(TWO).fetch(now, source, vec![item], Box::new(Away));
+    w.until("they are there", |_| hears(&mine).pop().filter(|l| l[0].done == 99_999));
+    w.group.member(TWO).arrived(now, source, id, Arrived::Saved).unwrap();
+    w.until("the answer", |_| asked.is_finished().then_some(()));
+    asked.join().unwrap().unwrap();
+    for rx in [&mine, &late] {
+        w.until("its user hears of the end", |_| hears(rx).pop().filter(|l| l.is_empty()));
+    }
+    assert_eq!((hears(&others), hears(&unknown)), (vec![], vec![]), "nor that somebody sends something");
+    let mut told = control::Reader::new(theirs);
+    let mut moved = Vec::new();
+    while let Some(m) = told.read().unwrap() {
+        moved.push(m.header.moved.unwrap());
+    }
+    let (first, last) = (moved[0], moved[moved.len() - 1]);
+    assert_eq!((first.done, last.done, last.total), (0, 99_999, 100_000));
 }
 
 /// Files of another device wait here until somebody saves them.

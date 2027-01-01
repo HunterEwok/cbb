@@ -301,6 +301,37 @@ pub struct ClipFiles {}
 pub struct ClipFilesResult {
     #[prost(message, repeated, tag = "1")]
     pub files: ::prost::alloc::vec::Vec<Files>,
+    /// Those on their way now, as the last clip_files_moving said.
+    #[prost(message, repeated, tag = "2")]
+    pub moving: ::prost::alloc::vec::Vec<FilesMoving>,
+}
+/// Files on their way between this device and another one: sent or pasted there,
+/// or coming here for the person.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct FilesMoving {
+    /// Of files that come here it is Files.id once they are here.
+    #[prost(bytes = "vec", tag = "1")]
+    pub id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(message, optional, tag = "2")]
+    pub device: ::core::option::Option<DeviceRef>,
+    /// They come here; else they go to the device.
+    #[prost(bool, tag = "3")]
+    pub incoming: bool,
+    /// The bytes that are there, as the device that gets them says. They only
+    /// grow and never reach total: once that device saved all files, they are not
+    /// on their way any more.
+    #[prost(uint64, tag = "4")]
+    pub done: u64,
+    /// The bytes of all files, the same content counted once.
+    #[prost(uint64, tag = "5")]
+    pub total: u64,
+}
+/// All files on their way now, in place of what an earlier event said; none
+/// when nothing is.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ClipFilesMoving {
+    #[prost(message, repeated, tag = "1")]
+    pub moving: ::prost::alloc::vec::Vec<FilesMoving>,
 }
 /// clip.files_took: the person has these files, and this device keeps them no
 /// longer.
@@ -3474,7 +3505,7 @@ pub mod response {
 pub struct Event {
     #[prost(
         oneof = "event::Event",
-        tags = "20, 21, 23, 60, 61, 62, 63, 64, 110, 130, 1, 2"
+        tags = "20, 21, 23, 24, 60, 61, 62, 63, 64, 110, 130, 1, 2"
     )]
     pub event: ::core::option::Option<event::Event>,
 }
@@ -3516,6 +3547,10 @@ pub mod event {
         /// Files of another device are here whole.
         #[prost(message, tag = "23")]
         ClipFilesArrived(super::Files),
+        /// Files are on their way, go on or ended: at once at the beginning and the
+        /// end, and at most twice a second between them.
+        #[prost(message, tag = "24")]
+        ClipFilesMoving(super::ClipFilesMoving),
         #[prost(message, tag = "60")]
         GroupChanged(super::GroupSnapshotResult),
         #[prost(message, tag = "61")]
