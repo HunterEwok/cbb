@@ -104,8 +104,9 @@ is. A step that changes two screens at once, as SF does when it hands files to F
 - A debug build of the iPhone or the Mac app that starts with `-screenExamples PATH` shows each screen of the
   file, one after another, without an engine.
 - `ExamplesUITests` goes through them on the iPhone in English and Russian, checks that exactly the listed buttons are
-  there and can be pressed when they should be, and takes a picture of each.
+  there and can be pressed when they should be.
 - `ScreenPicturesTests` draws them as the Mac does, in a window that never shows: it takes no screen, mouse, keyboard or camera.
+- Both leave a picture of a step that fails, and of every step when asked ([Testing](testing.md)).
 
 ## How to add a screen
 
