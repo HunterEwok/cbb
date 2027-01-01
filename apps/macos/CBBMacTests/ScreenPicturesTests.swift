@@ -14,15 +14,16 @@ import XCTest
 final class ScreenPicturesTests: XCTestCase {
     @MainActor func testEnglish() throws { try draw("en") }
     @MainActor func testRussian() throws { try draw("ru") }
+    @MainActor func testRussianInTheDark() throws { try draw("ru", dark: true) }
 
-    @MainActor private func draw(_ language: String) throws {
+    @MainActor private func draw(_ language: String, dark: Bool = false) throws {
         let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../screens/examples").standardized
         // The model's texts follow the system's language, not the view's. English
         // is the source: a bundle without strings gives it.
         let bundle = try XCTUnwrap(Bundle.main.path(forResource: language, ofType: "lproj").flatMap(Bundle.init(path:))
             ?? Bundle(path: NSTemporaryDirectory()))
         let model = MacModel()
-        let palette = Appearance.light.palette(Tokens.themes[0].name, for: .light)
+        let palette = (dark ? Appearance.dark : .light).palette(Tokens.themes[0].name, for: dark ? .dark : .light)
         for name in ["mv", "ad", "jn", "ji", "in", "cr", "lv", "fl", "sf", "dc", "gc", "nt", "hm", "wh", "sv"] {
             let screens = try ExamplesView<EmptyView>.read(folder.appendingPathComponent(name + ".json").path)
             XCTAssertGreaterThan(screens.count, 4)
@@ -53,9 +54,9 @@ final class ScreenPicturesTests: XCTestCase {
                 .foregroundStyle(palette.text)
                 .environment(\.palette, palette)
                 .environment(\.locale, Locale(identifier: language))
-                .environment(\.colorScheme, .light)
-                let which = String(format: "%@-%@-%02d-%@", name, language, i + 1, step)
-                let picture = try picture(of: view, width, which)
+                .environment(\.colorScheme, dark ? .dark : .light)
+                let which = String(format: "%@-%@-%02d-%@", name, dark ? language + "-dark" : language, i + 1, step)
+                let picture = try picture(of: view, width, dark, which)
                 let attachment = XCTAttachment(image: picture.image)
                 (attachment.name, attachment.lifetime) = (which, .keepAlways)
                 add(attachment)
@@ -70,10 +71,12 @@ final class ScreenPicturesTests: XCTestCase {
     }
 
     /// The view as it lies in a window, and how many colors its picture has.
-    @MainActor private func picture(of view: some View, _ width: CGFloat, _ which: String) throws -> (image: NSImage, colors: Int) {
+    @MainActor private func picture(of view: some View, _ width: CGFloat, _ dark: Bool, _ which: String) throws -> (image: NSImage, colors: Int) {
         let host = NSHostingView(rootView: view)
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: width, height: 900), styleMask: [.titled], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
+        // The controls follow the window, not the view's environment.
+        window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
         window.contentView = host
         defer {
             window.contentView = nil
