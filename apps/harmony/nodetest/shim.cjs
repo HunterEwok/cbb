@@ -8,17 +8,21 @@
 // protobuf.js for its OpenHarmony port (@ohos/protobufjs); and
 // libcbb_napi.so's abi and call, which go to the real core through
 // core-call (CBB_CORE_CALL), its engine, which runs the core's fake engine
-// there, and its keys, made in memory. Anything else of the native module
+// there, and the shared logic of the screens; and its keys, made in memory. Anything else of the native module
 // throws. A test puts its own stand-in for a kit in globalThis.cbbKits;
 // what the stand-in leaves out does nothing.
 'use strict';
 const assert = require('node:assert');
 const { execFileSync, spawn } = require('node:child_process');
 const crypto = require('node:crypto');
+const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const Module = require('node:module');
 const test = require('node:test');
 
+// ArkUI, for the pages and components (arkui.cjs).
+require('./arkui.cjs').install(globalThis);
 globalThis.Trace = () => {};
 globalThis.ObservedV2 = (c) => c;
 // ArkUI's AppStorage, the app's values by name.
@@ -123,7 +127,37 @@ async function engineClose(e) {
   await e.closed;
 }
 
+// The shared logic of the screens (docs/screens.md), which answers at once:
+// core-call screens, one for the whole run, over two named pipes. Empty bytes
+// close every screen, for the next test.
+let screens;
+function screensTake(input) {
+  if (screens === undefined) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cbb-screens-'));
+    const [to, from] = [path.join(dir, 'in'), path.join(dir, 'out')];
+    execFileSync('mkfifo', [to, from]);
+    const child = spawn(core, ['screens', to, from], { stdio: ['ignore', 'ignore', 'inherit'] });
+    screens = { to: fs.openSync(to, 'w'), from: fs.openSync(from, 'r') };
+    child.unref();
+    fs.rmSync(dir, { recursive: true });
+  }
+  const head = Buffer.alloc(4);
+  head.writeUInt32LE(input.byteLength, 0);
+  fs.writeSync(screens.to, Buffer.concat([head, Buffer.from(input)]));
+  const read = (n) => {
+    const b = Buffer.alloc(n);
+    for (let at = 0; at < n;) {
+      const got = fs.readSync(screens.from, b, at, n - at);
+      if (got === 0) throw new Error('core-call screens ended');
+      at += got;
+    }
+    return b;
+  };
+  return new Uint8Array(read(read(4).readUInt32LE(0))).buffer;
+}
+
 const napi = new Proxy({
+  screensTake,
   abi: () => Number(execFileSync(core, ['abi'], { encoding: 'utf8' })),
   call: (request) => execFileSync(core, { input: request, encoding: 'utf8' }),
   setAuth: () => {},

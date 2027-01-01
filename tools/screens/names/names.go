@@ -22,6 +22,7 @@ const (
 	rust     = "screens/src/names.rs"
 	swift    = "apps/ios/CBBKit/Sources/CBBScreens/Names.swift"
 	kotlin   = "apps/android/kit/src/main/kotlin/tools/cbb/kit/Screens.kt"
+	arkts    = "apps/harmony/entry/src/main/ets/core/Screens.ets"
 	license  = "// SPDX-License-Identifier: AGPL-3.0-only\n// Copyright (C) 2026 HunterEwok\n\n"
 	written  = "// Written by go run ./tools/screens from screens/names.json; do not edit.\n\n"
 )
@@ -65,32 +66,38 @@ func Load(read func(string) ([]byte, error)) (*Source, error) {
 
 // Generate gives the files of each language by their paths.
 func (s *Source) Generate() map[string][]byte {
-	var rs, sw, kt strings.Builder
+	var rs, sw, kt, ts strings.Builder
 	rs.WriteString(license + "//! The names of the screens and their buttons, by the rows of docs/scenario.md.\n" + written)
 	sw.WriteString(license + "// The names of the screens and their buttons, by the rows of docs/scenario.md.\n" + written + "public enum Screens {\n")
 	kt.WriteString(license + written + "package tools.cbb.kit\n\n/** The names of the screens and their buttons, by the rows of docs/scenario.md. */\nobject Screens {\n")
+	ts.WriteString(license + "// The names of the screens and their buttons, by the rows of docs/scenario.md.\n" + written)
 	for i, screen := range s.Screens {
 		if i > 0 {
 			rs.WriteString("\n")
 			sw.WriteString("\n")
 			kt.WriteString("\n")
+			ts.WriteString("\n")
 		}
 		fmt.Fprintf(&rs, "/// %s.\npub const %s: &str = %q;\n\n", screen.What, screen.Name, screen.Name)
 		fmt.Fprintf(&rs, "/// The buttons of [`%s`].\npub mod %s {\n", screen.Name, rustName(screen.Name))
 		fmt.Fprintf(&sw, "    /// %s.\n    public enum %s {\n        public static let name = %q\n", screen.What, screen.Name, screen.Name)
 		fmt.Fprintf(&kt, "    /** %s. */\n    object %s {\n        const val name = %q\n", screen.What, screen.Name, screen.Name)
+		// A class has a name of its own in JavaScript, so the screen's is screen.
+		fmt.Fprintf(&ts, "// %s.\nexport class %s {\n  static readonly screen: string = '%s';\n", screen.What, screen.Name, screen.Name)
 		for _, b := range screen.Buttons {
 			fmt.Fprintf(&rs, "    /// %s.\n    pub const %s: &str = %q;\n", b.What, snake(b.Const), b.Name)
 			fmt.Fprintf(&sw, "        /// %s.\n        public static let %s = %q\n", b.What, b.Const, b.Name)
 			fmt.Fprintf(&kt, "\n        /** %s. */\n        const val %s = %q\n", b.What, b.Const, b.Name)
+			fmt.Fprintf(&ts, "  // %s.\n  static readonly %s: string = '%s';\n", b.What, b.Const, b.Name)
 		}
 		rs.WriteString("}\n")
 		sw.WriteString("    }\n")
 		kt.WriteString("    }\n")
+		ts.WriteString("}\n")
 	}
 	sw.WriteString("}\n")
 	kt.WriteString("}\n")
-	return map[string][]byte{rust: []byte(rs.String()), swift: []byte(sw.String()), kotlin: []byte(kt.String())}
+	return map[string][]byte{rust: []byte(rs.String()), swift: []byte(sw.String()), kotlin: []byte(kt.String()), arkts: []byte(ts.String())}
 }
 
 // snake writes newKeySaved as NEW_KEY_SAVED.

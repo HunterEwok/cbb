@@ -12,9 +12,14 @@
 // engine off its main thread, and an empty one closes the engine. Out go
 // frames of a type byte, the sequence number, the length and the bytes: O
 // the opening's answer (a byte 1 when the engine started, then its
-// Response), A a request's Response, E an event, L a log line.
+// Response), A a request's Response, E an event, L a log line. With the
+// argument screens and two pipes' paths, it runs the shared logic of the
+// screens: from the first pipe a length and an encoded ScreenInput each, to
+// the second a length and the encoded ScreenOutput. An empty input begins
+// with no screen open.
 
 #include <cbb_core.h>
+#include <cbb_screens.h>
 
 #include <pthread.h>
 #include <stdint.h>
@@ -121,8 +126,46 @@ static int engine(void)
     return 0;
 }
 
+static int screens(const char *from, const char *to)
+{
+    FILE *in = fopen(from, "rb");
+    FILE *out = fopen(to, "wb");
+    if (!in || !out)
+        return 1;
+    cbb_screens *s = cbb_screens_new();
+    uint8_t head[4];
+    while (fread(head, 1, sizeof head, in) == sizeof head) {
+        uint32_t len = 0;
+        for (int i = 0; i < 4; i++)
+            len |= (uint32_t)head[i] << (8 * i);
+        uint8_t *input = malloc(len ? len : 1);
+        if (!input || fread(input, 1, len, in) != len)
+            return 1;
+        size_t n = 0;
+        uint8_t *output = NULL;
+        if (len > 0) {
+            output = cbb_screens_take(s, input, len, &n);
+        } else {
+            cbb_screens_free(s);
+            s = cbb_screens_new();
+        }
+        for (int i = 0; i < 4; i++)
+            head[i] = (uint8_t)(n >> (8 * i));
+        fwrite(head, 1, sizeof head, out);
+        if (n > 0)
+            fwrite(output, 1, n, out);
+        fflush(out);
+        cbb_screens_done(output, n);
+        free(input);
+    }
+    cbb_screens_free(s);
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
+    if (argc == 4 && strcmp(argv[1], "screens") == 0)
+        return screens(argv[2], argv[3]);
     if (argc == 2 && strcmp(argv[1], "engine") == 0)
         return engine();
     if (argc == 2) { // abi

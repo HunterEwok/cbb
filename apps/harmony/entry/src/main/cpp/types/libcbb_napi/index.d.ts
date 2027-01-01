@@ -50,3 +50,7 @@ export const engineOpen: (config: ArrayBuffer,
 export const engineCall: (engine: Handle, request: ArrayBuffer) => Promise<ArrayBuffer>;
 // Stops the engine; its events and log lines stop.
 export const engineClose: (engine: Handle) => Promise<void>;
+
+// The shared logic of the screens (docs/screens.md): an encoded ScreenInput's
+// encoded ScreenOutput, at once. The caller erases both, which may have a key.
+export const screensTake: (input: ArrayBuffer) => ArrayBuffer;
