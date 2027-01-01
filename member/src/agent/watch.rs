@@ -144,7 +144,8 @@ impl<P: Pasteboard> Board for Watch<P> {
 
     fn write(&self, it: &Item) -> Result<()> {
         let mut c = self.lock();
-        c.own = None;
+        // A write that fails before it changes anything leaves the one before
+        // it, which is still to be cleared.
         let count = self.board.write(it)?;
         (c.seen, c.own) = (count, Some(count));
         Ok(())
