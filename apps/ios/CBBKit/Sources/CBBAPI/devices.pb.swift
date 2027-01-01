@@ -686,52 +686,6 @@ public nonisolated struct Cbb_Api_V1_DevicesWhyResult: Sendable {
   public init() {}
 }
 
-/// devices.add_watch: add a watch (core 0.6, the main device or an admin).
-public nonisolated struct Cbb_Api_V1_DevicesAddWatch: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  /// The watch's key, SubjectPublicKeyInfo.
-  public var key: Data = Data()
-
-  public var name: String = String()
-
-  /// "watchos", "wearos" or "harmonyos".
-  public var os: String = String()
-
-  /// The member key the watch made for its own network,
-  /// SubjectPublicKeyInfo: the watch's device ID comes from it. Empty: a
-  /// member key nobody keeps, and the watch reaches the group only through
-  /// its phone.
-  public var member: Data = Data()
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
-public nonisolated struct Cbb_Api_V1_DevicesAddWatchResult: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var device: Cbb_Api_V1_DeviceRef {
-    get {_device ?? Cbb_Api_V1_DeviceRef()}
-    set {_device = newValue}
-  }
-  /// Returns true if `device` has been explicitly set.
-  public var hasDevice: Bool {self._device != nil}
-  /// Clears the value of `device`. Subsequent reads from it will return its default value.
-  public mutating func clearDevice() {self._device = nil}
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-
-  fileprivate var _device: Cbb_Api_V1_DeviceRef? = nil
-}
-
 // MARK: - Code below here is support for the SwiftProtobuf runtime.
 
 fileprivate nonisolated let _protobuf_package = "cbb.api.v1"
@@ -1744,85 +1698,6 @@ nonisolated extension Cbb_Api_V1_DevicesWhyResult: SwiftProtobuf.Message, SwiftP
 
   public static func ==(lhs: Cbb_Api_V1_DevicesWhyResult, rhs: Cbb_Api_V1_DevicesWhyResult) -> Bool {
     if lhs.why != rhs.why {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-nonisolated extension Cbb_Api_V1_DevicesAddWatch: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".DevicesAddWatch"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}key\0\u{1}name\0\u{1}os\0\u{2}\u{2}member\0\u{b}watch\0\u{c}\u{4}\u{1}")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularBytesField(value: &self.key) }()
-      case 2: try { try decoder.decodeSingularStringField(value: &self.name) }()
-      case 3: try { try decoder.decodeSingularStringField(value: &self.os) }()
-      case 5: try { try decoder.decodeSingularBytesField(value: &self.member) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.key.isEmpty {
-      try visitor.visitSingularBytesField(value: self.key, fieldNumber: 1)
-    }
-    if !self.name.isEmpty {
-      try visitor.visitSingularStringField(value: self.name, fieldNumber: 2)
-    }
-    if !self.os.isEmpty {
-      try visitor.visitSingularStringField(value: self.os, fieldNumber: 3)
-    }
-    if !self.member.isEmpty {
-      try visitor.visitSingularBytesField(value: self.member, fieldNumber: 5)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: Cbb_Api_V1_DevicesAddWatch, rhs: Cbb_Api_V1_DevicesAddWatch) -> Bool {
-    if lhs.key != rhs.key {return false}
-    if lhs.name != rhs.name {return false}
-    if lhs.os != rhs.os {return false}
-    if lhs.member != rhs.member {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-nonisolated extension Cbb_Api_V1_DevicesAddWatchResult: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".DevicesAddWatchResult"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}device\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularMessageField(value: &self._device) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    // The use of inline closures is to circumvent an issue where the compiler
-    // allocates stack space for every if/case branch local when no optimizations
-    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-    // https://github.com/apple/swift-protobuf/issues/1182
-    try { if let v = self._device {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
-    } }()
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: Cbb_Api_V1_DevicesAddWatchResult, rhs: Cbb_Api_V1_DevicesAddWatchResult) -> Bool {
-    if lhs._device != rhs._device {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

@@ -141,6 +141,11 @@ public nonisolated struct Cbb_Api_V1_ProcessOpen: Sendable {
     /// The digits a joining device shows, as the person typed them.
     public var digits: String = String()
 
+    /// The app carries the connection to the device of joiner, a watch that
+    /// shows cbb://watch?… (host.wire.open). Without it such a code is
+    /// refused (join/watch): nobody else reaches that device.
+    public var carries: Bool = false
+
     public var unknownFields = SwiftProtobuf.UnknownStorage()
 
     public init() {}
@@ -215,6 +220,11 @@ public nonisolated struct Cbb_Api_V1_ProcessOpen: Sendable {
       // SwiftProtobuf.Message conformance is added in an extension below. See the
       // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
       // methods supported on all messages.
+
+      /// The app carries the connection, since this device has no network of
+      /// its own: the code names no place (cbb://watch?…), and only the phone
+      /// that the app reaches takes it.
+      public var carried: Bool = false
 
       public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -890,6 +900,11 @@ public nonisolated struct Cbb_Api_V1_ProcessState: Sendable {
 
     public var name: String = String()
 
+    /// Of add_device: the app opens the connection to the new device now
+    /// (host.wire.open, DIALS_NEW), and the next one when that ends, until
+    /// this process is over.
+    public var carried: Bool = false
+
     public var unknownFields = SwiftProtobuf.UnknownStorage()
 
     public init() {}
@@ -927,6 +942,10 @@ public nonisolated struct Cbb_Api_V1_ProcessState: Sendable {
     /// With a yes the next devices of the admin accepted_by come in without
     /// this question (admins.alone).
     public var thenAlone: Bool = false
+
+    /// The person agreed already: they gave the code of this watch itself,
+    /// and the key that asks is the one in that code. Never so by a name.
+    public var agreed: Bool = false
 
     public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -1373,7 +1392,7 @@ nonisolated extension Cbb_Api_V1_ProcessOpen: SwiftProtobuf.Message, SwiftProtob
 
 nonisolated extension Cbb_Api_V1_ProcessOpen.AddDevice: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = Cbb_Api_V1_ProcessOpen.protoMessageName + ".AddDevice"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}expires_s\0\u{1}addrs\0\u{2}\u{2}joiner\0\u{1}digits\0\u{b}admin\0\u{c}\u{3}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}expires_s\0\u{1}addrs\0\u{2}\u{2}joiner\0\u{1}digits\0\u{1}carries\0\u{b}admin\0\u{c}\u{3}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1385,6 +1404,7 @@ nonisolated extension Cbb_Api_V1_ProcessOpen.AddDevice: SwiftProtobuf.Message, S
       case 2: try { try decoder.decodeRepeatedStringField(value: &self.addrs) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.joiner) }()
       case 5: try { try decoder.decodeSingularStringField(value: &self.digits) }()
+      case 6: try { try decoder.decodeSingularBoolField(value: &self.carries) }()
       default: break
       }
     }
@@ -1403,6 +1423,9 @@ nonisolated extension Cbb_Api_V1_ProcessOpen.AddDevice: SwiftProtobuf.Message, S
     if !self.digits.isEmpty {
       try visitor.visitSingularStringField(value: self.digits, fieldNumber: 5)
     }
+    if self.carries != false {
+      try visitor.visitSingularBoolField(value: self.carries, fieldNumber: 6)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -1411,6 +1434,7 @@ nonisolated extension Cbb_Api_V1_ProcessOpen.AddDevice: SwiftProtobuf.Message, S
     if lhs.addrs != rhs.addrs {return false}
     if lhs.joiner != rhs.joiner {return false}
     if lhs.digits != rhs.digits {return false}
+    if lhs.carries != rhs.carries {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -1513,18 +1537,29 @@ nonisolated extension Cbb_Api_V1_ProcessOpen.Join: SwiftProtobuf.Message, SwiftP
 
 nonisolated extension Cbb_Api_V1_ProcessOpen.Join.OwnCode: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = Cbb_Api_V1_ProcessOpen.Join.protoMessageName + ".OwnCode"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap()
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}carried\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    // Load everything into unknown fields
-    while try decoder.nextFieldNumber() != nil {}
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularBoolField(value: &self.carried) }()
+      default: break
+      }
+    }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.carried != false {
+      try visitor.visitSingularBoolField(value: self.carried, fieldNumber: 1)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Cbb_Api_V1_ProcessOpen.Join.OwnCode, rhs: Cbb_Api_V1_ProcessOpen.Join.OwnCode) -> Bool {
+    if lhs.carried != rhs.carried {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -2676,7 +2711,7 @@ nonisolated extension Cbb_Api_V1_ProcessState.ShowCode.Announce: SwiftProtobuf.M
 
 nonisolated extension Cbb_Api_V1_ProcessState.Connecting: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = Cbb_Api_V1_ProcessState.protoMessageName + ".Connecting"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{b}browse\0\u{c}\u{2}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{2}\u{2}carried\0\u{b}browse\0\u{c}\u{2}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2685,6 +2720,7 @@ nonisolated extension Cbb_Api_V1_ProcessState.Connecting: SwiftProtobuf.Message,
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.name) }()
+      case 3: try { try decoder.decodeSingularBoolField(value: &self.carried) }()
       default: break
       }
     }
@@ -2694,11 +2730,15 @@ nonisolated extension Cbb_Api_V1_ProcessState.Connecting: SwiftProtobuf.Message,
     if !self.name.isEmpty {
       try visitor.visitSingularStringField(value: self.name, fieldNumber: 1)
     }
+    if self.carried != false {
+      try visitor.visitSingularBoolField(value: self.carried, fieldNumber: 3)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Cbb_Api_V1_ProcessState.Connecting, rhs: Cbb_Api_V1_ProcessState.Connecting) -> Bool {
     if lhs.name != rhs.name {return false}
+    if lhs.carried != rhs.carried {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -2706,7 +2746,7 @@ nonisolated extension Cbb_Api_V1_ProcessState.Connecting: SwiftProtobuf.Message,
 
 nonisolated extension Cbb_Api_V1_ProcessState.Confirm: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = Cbb_Api_V1_ProcessState.protoMessageName + ".Confirm"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{2}\u{2}fingerprint\0\u{3}accepted_by\0\u{1}key\0\u{1}kind\0\u{3}then_alone\0\u{b}os\0\u{c}\u{2}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{2}\u{2}fingerprint\0\u{3}accepted_by\0\u{1}key\0\u{1}kind\0\u{3}then_alone\0\u{1}agreed\0\u{b}os\0\u{c}\u{2}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2720,6 +2760,7 @@ nonisolated extension Cbb_Api_V1_ProcessState.Confirm: SwiftProtobuf.Message, Sw
       case 5: try { try decoder.decodeSingularEnumField(value: &self.key) }()
       case 6: try { try decoder.decodeSingularEnumField(value: &self.kind) }()
       case 7: try { try decoder.decodeSingularBoolField(value: &self.thenAlone) }()
+      case 8: try { try decoder.decodeSingularBoolField(value: &self.agreed) }()
       default: break
       }
     }
@@ -2748,6 +2789,9 @@ nonisolated extension Cbb_Api_V1_ProcessState.Confirm: SwiftProtobuf.Message, Sw
     if self.thenAlone != false {
       try visitor.visitSingularBoolField(value: self.thenAlone, fieldNumber: 7)
     }
+    if self.agreed != false {
+      try visitor.visitSingularBoolField(value: self.agreed, fieldNumber: 8)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -2758,6 +2802,7 @@ nonisolated extension Cbb_Api_V1_ProcessState.Confirm: SwiftProtobuf.Message, Sw
     if lhs.key != rhs.key {return false}
     if lhs.kind != rhs.kind {return false}
     if lhs.thenAlone != rhs.thenAlone {return false}
+    if lhs.agreed != rhs.agreed {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

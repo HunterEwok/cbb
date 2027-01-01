@@ -1039,8 +1039,7 @@ impl Engine for Cpb {
             | Op::DevicesView(_)
             | Op::DevicesArrange(_)
             | Op::DevicesDisplayName(_)
-            | Op::DevicesWhy(_)
-            | Op::DevicesAddWatch(_)) => self.devices(op),
+            | Op::DevicesWhy(_)) => self.devices(op),
             op @ (Op::GroupSnapshot(_)
             | Op::GroupNotices(_)
             | Op::GroupDismiss(_)
@@ -1376,10 +1375,6 @@ impl Cpb {
             Op::DevicesDisplayName(_) => {
                 self.host()?;
                 return Err(bus_error(&Missing::Rename.error()));
-            }
-            Op::DevicesAddWatch(_) => {
-                self.host()?;
-                return Err(not_written("adding a watch"));
             }
             _ => return Err(route("the devices")),
         })

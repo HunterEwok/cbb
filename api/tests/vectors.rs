@@ -288,6 +288,7 @@ fn cases() -> Vec<(&'static str, Case)> {
                     key: api::KeyLevel::KeyFiles as i32,
                     kind: api::DeviceKind::Phone as i32,
                     then_alone: true,
+                    agreed: true,
                 })),
             })),
         ),
@@ -359,6 +360,20 @@ fn cases() -> Vec<(&'static str, Case)> {
                 request::Op::HostWireOpen(api::HostWireOpen {
                     wire: "watch 1".into(),
                     dials: api::host_wire_open::Dials::New as i32,
+                }),
+            ),
+        ),
+        (
+            "process.open add_device of a watch",
+            req(
+                30,
+                request::Op::ProcessOpen(api::ProcessOpen {
+                    kind: Some(api::process_open::Kind::AddDevice(api::process_open::AddDevice {
+                        joiner: "cbb://watch?AQ".into(),
+                        carries: true,
+                        ..Default::default()
+                    })),
+                    replaces: String::new(),
                 }),
             ),
         ),

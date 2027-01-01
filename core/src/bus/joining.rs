@@ -48,6 +48,8 @@ pub(crate) const LOST_FAR_MS: u64 = UNIT_LIFE * 1000;
 
 /// The start of the links.
 const JOINER: &str = "cbb://joiner?";
+/// Of a new device without a network, which only its phone reaches.
+const WATCH: &str = "cbb://watch?";
 const PAIR: &str = "cbb://pair?";
 const INVITE: &str = "cbb://join#";
 /// So far the clocks of two devices may be apart.
@@ -62,6 +64,8 @@ pub(crate) const SECRET: usize = 32;
 /// Where a code of the bus has it: after the version, the kind and the length
 /// of the group's part (format 8.1 of the bus).
 pub(crate) const SECRET_AT: Range<usize> = 7..39;
+/// Where the code of a new device has the name of its key, and what it ends with.
+const DEVICE_AT: Range<usize> = 39..71;
 /// The most addresses a link names.
 const MAX_ADDRS: usize = 6;
 /// The longest link anybody makes.
@@ -74,7 +78,8 @@ pub enum Link {
     Joiner {
         /// The bytes of the code for the bus.
         code: Zeroizing<Vec<u8>>,
-        /// Its addresses, the best one first.
+        /// Its addresses, the best one first. None when an app carries the
+        /// connection to it, as that of a phone does to its watch.
         addrs: Vec<SocketAddr>,
     },
     /// Of a host: too long for a QR code, its code is told over the network, all
@@ -212,7 +217,7 @@ impl Link {
                 // A code of the bus from a new device has less than 256 bytes.
                 bytes.push(u8::try_from(code.len()).unwrap_or(u8::MAX));
                 bytes.extend_from_slice(code);
-                (JOINER, addrs)
+                (if addrs.is_empty() { WATCH } else { JOINER }, addrs)
             }
             Link::Host { secret, hash, addrs } => {
                 bytes.extend_from_slice(secret.as_slice());
@@ -243,10 +248,28 @@ impl Link {
         if joiner { Ok(()) } else { Err(Error::Rule { code: "join/group_code", message }) }
     }
 
+    /// Whether the host reaches the new device when an admin brings its code: only
+    /// the app at the host itself carries a connection to one without an address.
+    pub(crate) fn has_place(&self) -> Result<(), Error> {
+        let watch = matches!(self, Link::Joiner { addrs, .. } if addrs.is_empty());
+        let message = "Only the main device adds a watch.";
+        if watch { Err(Error::Rule { code: "join/watch_main", message }) } else { Ok(()) }
+    }
+
+    /// The device whose code `line` is, when an app has to carry the connection
+    /// to it: the key, which the device itself named there. None for every other
+    /// line.
+    pub fn watch(line: &str) -> Option<DeviceId> {
+        let Ok(Link::Joiner { code, addrs }) = Link::read(line) else { return None };
+        // The bus has nothing after it in a code of this kind.
+        let named = code.get(DEVICE_AT).filter(|_| addrs.is_empty() && code.len() == DEVICE_AT.end)?;
+        DeviceId::from_reference(named)
+    }
+
     /// Reads the line of a QR code.
     pub fn read(text: &str) -> Result<Link, Error> {
         let text = text.trim();
-        let starts = [JOINER, PAIR, INVITE];
+        let starts = [JOINER, WATCH, PAIR, INVITE];
         let (start, rest) = starts.iter().find_map(|s| Some((*s, text.strip_prefix(s)?))).ok_or_else(unread)?;
         if text.len() > MAX_LINK {
             return Err(unread());
@@ -260,10 +283,14 @@ impl Link {
         if start == INVITE {
             return Invite::decode(rest).map(Link::Invite).ok_or_else(unread);
         }
-        if start == JOINER {
+        if start == JOINER || start == WATCH {
             let (length, rest) = rest.split_first().ok_or_else(unread)?;
             let (code, rest) = rest.split_at_checked(usize::from(*length)).ok_or_else(unread)?;
-            return Ok(Link::Joiner { code: Zeroizing::new(code.to_vec()), addrs: addrs(rest)? });
+            let addrs = addrs(rest)?;
+            if start == WATCH && !addrs.is_empty() {
+                return Err(unread());
+            }
+            return Ok(Link::Joiner { code: Zeroizing::new(code.to_vec()), addrs });
         }
         let (secret, rest) = rest.split_first_chunk::<SECRET>().ok_or_else(unread)?;
         let (hash, rest) = rest.split_first_chunk().ok_or_else(unread)?;

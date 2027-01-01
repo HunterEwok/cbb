@@ -63,6 +63,9 @@ message ScreenOpen {
   bool agreed = 8;
   // The link of a server that the system or the camera gave (SV).
   string link = 9 [(cbb.api.v1.secret) = true];
+  // The app carries the connection to a watch, whose code AD takes too
+  // (cbb://watch?…).
+  bool carries = 10;
 
   enum Camera {
     // None.
@@ -312,6 +315,9 @@ message JoiningScreen {
   // This computer is on a network where no new device finds it until the
   // person trusts that network (AD12).
   bool strange = 10;
+  // On WAITS and ASKS: the app opens the connection to the watch that joins
+  // (host.wire.open, DIALS_NEW), and the next one when that ends.
+  bool carries = 11;
 
   enum Step {
     STEP_UNSPECIFIED = 0;

@@ -674,6 +674,7 @@ fn confirm(name: &str, by: Option<api::DeviceRef>) -> Ps {
         key: api::KeyLevel::KeyHardware as i32,
         kind: api::DeviceKind::Phone as i32,
         then_alone: false,
+        agreed: false,
     })
 }
 
@@ -720,7 +721,7 @@ fn script(st: &State, kind: &api::process_open::Kind) -> Result<(Kind, Vec<Step>
                 let e = error::failed("join/wrong_digits", "These are not the digits of the new device.");
                 return Ok((Kind::AddDevice, vec![waits(Ps::Failed(s::Failed { error: Some(e), retry: true }))]));
             };
-            let connecting = Ps::Connecting(s::Connecting { name: "Pixel".into() });
+            let connecting = Ps::Connecting(s::Connecting { name: "Pixel".into(), carried: false });
             let added = done(pixel, Some(me), st.root_generation);
             (Kind::AddDevice, vec![step(first), waits(confirm("Pixel", None)), step(connecting), step(added)])
         }
@@ -731,7 +732,7 @@ fn script(st: &State, kind: &api::process_open::Kind) -> Result<(Kind, Vec<Step>
                 expires_ms: NOW_MS + 3_600_000,
                 ..Default::default()
             });
-            let connecting = Ps::Connecting(s::Connecting { name: "Pixel".into() });
+            let connecting = Ps::Connecting(s::Connecting { name: "Pixel".into(), carried: false });
             let added = done(pixel, Some(me), st.root_generation);
             (Kind::Invite, vec![step(code), step(connecting), waits(confirm("Pixel", None)), step(added)])
         }
@@ -760,7 +761,7 @@ fn script(st: &State, kind: &api::process_open::Kind) -> Result<(Kind, Vec<Step>
                 }
                 Some(Code::Invite(_)) => vec![
                     step(Ps::Starting(s::Starting {})),
-                    step(Ps::Connecting(s::Connecting { name: "Mac".into() })),
+                    step(Ps::Connecting(s::Connecting { name: "Mac".into(), carried: false })),
                     step(Ps::ShowFingerprint(s::ShowFingerprint { fingerprint: FINGERPRINT.into() })),
                 ],
                 _ => vec![step(Ps::Connecting(Default::default()))],
@@ -807,7 +808,7 @@ fn script(st: &State, kind: &api::process_open::Kind) -> Result<(Kind, Vec<Step>
                 return Err(error::refused("join/request_over", "This request is over. Add the device again."));
             }
             let by = st.devices.iter().find(|d| d.admin).map(Dev::r);
-            let connecting = Ps::Connecting(s::Connecting { name: "Pixel".into() });
+            let connecting = Ps::Connecting(s::Connecting { name: "Pixel".into(), carried: false });
             let added = done(pixel, Some(me), st.root_generation);
             (Kind::AddDevice, vec![waits(confirm("Pixel", by)), step(connecting), step(added)])
         }

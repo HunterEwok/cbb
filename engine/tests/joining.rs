@@ -10,6 +10,8 @@ mod devices;
 mod locks;
 #[path = "joining/screens.rs"]
 mod screens;
+#[path = "joining/watch.rs"]
+mod watch;
 
 use std::sync::atomic::Ordering;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -161,7 +163,7 @@ fn who_is_not_let_in_keeps_nothing() {
     let (version, _) = host.asked(&adds);
     host.answer(&adds, version, A::Confirm(false)).unwrap();
     assert_eq!(new.fails(&joins), "join/refused");
-    let own = || Kind::Join(Join { code: Some(join::Code::OwnCode(join::OwnCode {})), ..Default::default() });
+    let own = || Kind::Join(Join { code: Some(join::Code::OwnCode(join::OwnCode::default())), ..Default::default() });
     assert_eq!(new.goes_on(&joins, own()).unwrap_err().code, "process/unknown", "it ended");
     assert_eq!(new.files(), ["lock"]);
     assert!(!new.hello().in_group && new.lan.lock().unwrap().is_none());

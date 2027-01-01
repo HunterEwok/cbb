@@ -412,7 +412,7 @@ impl Device {
 
     /// Shows a code and digits of its own.
     pub fn shows(&self) -> (String, ShowCode) {
-        let code = Some(join::Code::OwnCode(join::OwnCode {}));
+        let code = Some(join::Code::OwnCode(join::OwnCode::default()));
         let (process, state) = self.open_process(Kind::Join(Join { code, ..Default::default() })).unwrap();
         let State::ShowCode(c) = state else { panic!("{state:?}") };
         (process, c)

@@ -358,6 +358,9 @@ impl Node<'_> {
     /// it shows, which the admin `by` brought, or the person here.
     pub(crate) fn take_link(&mut self, now: u64, seconds: u32, link: Link, by: Option<DeviceId>) -> Result<(), Error> {
         link.is_joiner()?;
+        if by.is_some() {
+            link.has_place()?;
+        }
         let Link::Joiner { code, addrs } = link else { return Ok(()) };
         self.close_door(now)?;
         self.room_for_code(now)?;

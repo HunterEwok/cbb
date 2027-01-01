@@ -60,6 +60,7 @@ impl Code {
             Came::Link(line) => {
                 let link = Link::read(line)?;
                 link.is_joiner()?;
+                link.has_place()?;
                 Ok(Code(link.text()))
             }
             Came::Digits(digits) => {
