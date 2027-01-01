@@ -270,6 +270,16 @@
           "in": {
             "press": {
               "button": "DC1",
+              "name": "  ",
+              "screen": "DC",
+              "version": "1"
+            }
+          }
+        },
+        {
+          "in": {
+            "press": {
+              "button": "DC1",
               "name": " Studio ",
               "screen": "DC",
               "version": "1"
