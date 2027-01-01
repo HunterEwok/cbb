@@ -186,9 +186,9 @@ over the internet is on, the service communicates only with your local network a
 group. The program enforces this boundary on every system, and Linux and
 Windows also enforce it with system network rules.
 
-When a phone app is closed and notifications are on, your devices can wake the phone with a
-sealed push notice sent through `cbb.tools` and the phone's push service. Only your phone can
-open the notice; neither push service can read your copies.
+When a phone app is closed and notifications are on, a device that needs the phone can wake it, for a
+file sent to it, say. It asks `cbb.tools` and the phone's push service for that. The push holds nothing of
+your copies or your group: the phone takes what waits from your own devices. A copy for the whole group wakes no phone.
 
 For a complete list of what other parties (such as your Wi-Fi network, update checks, and app
 stores) can see, read [Privacy: who sees what](privacy.md). For the full technical

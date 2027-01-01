@@ -517,6 +517,7 @@ impl Brought {
                 }
             }
             Step::Over(Over::Unsaved) => self.ends(Stands::Closed(Why::Unsaved)),
+            Step::Over(Over::Ended) => self.ends(Stands::Closed(Why::Ended)),
             // Whatever failed on the way, the admin hears of it when the time
             // is up, not when it happened.
             _ => {}

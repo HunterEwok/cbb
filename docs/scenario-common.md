@@ -27,9 +27,6 @@ These rules hold on every screen and are not repeated in the tables of the scena
 - **Error.** One line in plain words with the next step, no blocking window. In debug mode its code
   and original text show under it ([errors](reference/errors.md)).
 - **Stale message.** An error message leaves the screen when what it depended on changed.
-- **Push.** Every device of the group sends pushes the same way, phones too; only a device that
-  is not connected to the sender gets one, and none says that it came online. A copy and most
-  events go silently (OS8); only OS7 shows.
 - **Online.** A device is online when it is seen or can be reached now through any channel.
   Reachable only by push means offline. "Offline" is set 5 seconds after the last path is lost;
   "online" at once.

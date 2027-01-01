@@ -17,9 +17,9 @@ resolver = "3"
 # The Ciphered Private Bus, one exact version that is moved by hand, with the one
 # cipher suite CBB uses: ML-DSA-65 for devices, ML-DSA-87 for the owner, X-Wing,
 # ChaCha20-Poly1305. Only core/src/bus.rs calls it; the tests run its test group.
-cpb = { package = "ciphered-private-bus", version = "=1.0.0-rc.2", default-features = false, features = ["suite-0x0003", "key-in-library"] }
+cpb = { package = "ciphered-private-bus", version = "=1.0.0-rc.3", default-features = false, features = ["host", "suite-0x0003", "key-in-library"] }
 # Requests and answers over the bus, in the form of its own specification.
-cpb-application-protocols = { package = "ciphered-private-bus-protocols", version = "=1.0.0-rc.2" }
+cpb-application-protocols = { package = "ciphered-private-bus-protocols", version = "=1.0.0-rc.3" }
 # The key that the test group (core/tests/group) holds outside the bus; in no
 # release.
 ml-dsa = { version = "=0.1.3", default-features = false }

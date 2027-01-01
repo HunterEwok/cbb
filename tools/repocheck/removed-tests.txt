@@ -2042,6 +2042,9 @@ apps/desktop/join_test.go TestReadAppJoin: the file with the state of a joining 
 member/src/group_cli.rs pair_and_invite_ask_the_service_what_their_usage_says: both commands follow the service while they run; member/src/invite_cli/tests.rs a_wrong_use_asks_the_service_nothing and the_main_device_shows_the_fingerprint_and_asks keep what it checked
 apps/android/app/src/test/kotlin/tools/cbb/ChipOwnerKeyTest.kt oneConfirmationServesFor30Seconds: the chip asks for each signature; asksForEachSignature tests it, and OwnerKeysTest.kt oneConfirmationServesFor30SecondsOnAndroid10 the 30 seconds where they stay
 apps/android/app/src/test/kotlin/tools/cbb/ChipOwnerKeyTest.kt asksAgainWhenTold: the chip asks each time, so nobody tells it to ask again; asksForEachSignature tests that and a person who declines
+core/src/bus/node.rs the_oldest_message_is_given_up_when_too_many_wait: the bus itself asks again for a record that was not written, so no message waits in the core; core/tests/troubles.rs a_device_learns_that_it_was_removed_while_its_disk_was_full and a_removal_goes_on_after_any_record_that_was_not_written test the whole
+core/src/bus/node.rs a_message_that_comes_again_waits_once: no message waits in the core for its record any more; the tests of core/tests/troubles.rs with a full disk stay
+core/src/bus/error.rs a_place_says_nothing_of_the_computer_that_built_it: the bus names a place without its folders; a_core_that_cannot_be_made_says_why tests that
 member/src/pushd/apns.rs the_payload_fits_apples_limit_and_shows_nothing_of_the_body: a push has no body any more; a_loud_push_shows_one_phrase_and_a_silent_one_nothing tests the payload
 member/src/pushd/fcm.rs a_message_is_data_only_and_fits_fcms_limit: a push has no body any more; a_message_is_data_only tests the message
 member/src/pushd/unifiedpush.rs the_message_is_parts_of_a_kind_and_a_length: the message is one byte

@@ -703,6 +703,7 @@ impl Inner {
                             "The device is in the group, but it did not get all it needs. Remove it, and add it again.";
                         error::failed("join/unfinished", m)
                     }
+                    Over::Ended => error::group_closed(),
                     Over::Closed | Over::Used => {
                         let m = "The invitation is no longer valid: this device does not use its server any more. Make a new one.";
                         error::failed("join/invite_ended", m)

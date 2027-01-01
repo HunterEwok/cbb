@@ -342,7 +342,7 @@ the shortcut first runs, the "Advanced settings" switch, "Leave the group", Abou
 |---|---|---|
 | SE1 | Look or theme | Changes at once, kept on the device |
 | SE2 | Language | Changes at once |
-| SE3 | "Turn on notifications" | The system's permission prompt; once allowed, the item goes. If the person refused before, the system's settings open on CBB's page. Notifications turn off in the system's settings; then the item shows again, and the engine takes the device off the push list by itself |
+| SE3 | "Turn on notifications" | The system's permission prompt; once allowed, the item goes. If the person refused before, the system's settings open on CBB's page. Notifications turn off in the system's settings; then the item shows again, and the group no longer wakes this phone |
 | SE4 | "Approve with Apple Watch" | Human confirmation; the watch may approve; on failure one line with the reason |
 | SE6 | "Advanced settings" on | AV appears |
 | SE7 | "Leave the group" | LV |
@@ -460,14 +460,14 @@ the app icon.
 
 | Row | Press or event | What happens |
 |---|---|---|
-| OS1 | The widget, the "Sync clipboard" shortcut or a gesture that runs it | The device's clipboard and the group's copy swap places at once, without opening Home; a short "Done", nothing more. The copy goes to the group in the background; one not delivered by then goes at the next opening, background wake or push |
+| OS1 | The widget, the "Sync clipboard" shortcut or a gesture that runs it | The device's clipboard and the group's copy swap places at once, without opening Home; a short "Done", nothing more. The copy goes to the group in the background; one not delivered by then goes at the next opening or background wake |
 | OS2 | The quick settings tile | As "Local network" (HM5, HM7) |
 | OS3 | Share, then CBB: "Send" | Text or a link goes to the group. Images and files go to one device: CBB keeps them and says to open it, where the person chooses the device (SF1) |
 | OS4 | Share, then CBB: "Send as secret" | A text or a link, as a secret |
 | OS5 | Long press on the icon: "Send as secret" | The clipboard goes as a secret |
 | OS6 | Any of OS1 to OS5 without a group | ST opens |
-| OS7 | A push about a group event the person must know: a new main device, the group stopped, this device removed | Shows; a tap opens the screen the event belongs to. Every other event comes silently |
-| OS8 | A copy for the group while this phone is not connected | A silent push wakes the app in the background; nothing shows; the copy is ready for the next OS1 or opening |
+| OS7 | The app is closed, and a device of the group needs this phone: files or pictures for it, a switch of it, a new device to confirm on the main device | One phrase shows, the same for all: "New in your group. Open the app." A tap opens the app, which takes what waits for it ([when a phone is woken](bus-exchange.md#waking-a-device)) |
+| OS8 | A copy for the group, or an event of it, while this phone is not connected | Nothing wakes the phone and nothing shows. The next OS1 or opening takes the copy, unless it has expired, and shows the event |
 | OS9 | The device is on another network, or woke up | Nothing shows. The app tells the engine (`host.network`), which checks its connections and makes new ones, so the next copy does not go into a dead one |
 
 ## The console

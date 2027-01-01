@@ -267,7 +267,8 @@ takes one try with each digits, so after a wrong one the new device shows other 
 | The code of the host is old or used, or the host is gone | The new device cannot tell which. It looks for five minutes, as long as such a code lives, and says `join/no_answer` |
 | Another program begins to add a device or to join | The process before it is `closed`, with the reason `replaced`, and lets go of its device |
 | The new device is gone when the person says yes | It is in the group and does not know it. The host shows it by the name of the question, and the person removes it |
-| The disk of the host does not take the request | `join/not_saved`, and nobody is asked. The next code has the bus write it again and drops it; while the disk is still full, that code is an error, and the session of the host goes on |
+| The disk of the host does not take the request | `join/not_saved`, and nobody is asked. The bus writes the request later, and the host drops it then. The next code has it written at once; while the disk is still full, that code is an error |
+| The group is closed | The host ends the joining with `group/closed`, and a device that waits for the answer hears that it is not let in |
 | The host has its power cut between the signature and the local secret | The device is in the group and does not know it. The person removes it and adds it again |
 
 A device that asks is no device of the group: no list has it, and nothing is said to it.

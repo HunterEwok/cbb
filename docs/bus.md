@@ -17,7 +17,7 @@ exchanges texts, commands and files in it. The service and the phones' apps run 
 | 2. The core, `cbb-core` | Gives the bus memory, records, time, random bytes and a transport; adds the application protocols of CBB, the order of the copies, the way over a server, and sending again. |
 | 3. The service and the apps | Talk to level 2 through the [app API](api.md), never to the bus. |
 
-The bus comes from its repository at one commit, with one cipher suite, `0x0003`: ML-DSA-65 for
+The bus comes from crates.io in one exact version, with its part of a host and one cipher suite, `0x0003`: ML-DSA-65 for
 devices, ML-DSA-87 for the owner of the group, X-Wing, ChaCha20-Poly1305 and SHA-256. CBB calls its
 Rust interface; no C is built.
 
@@ -49,10 +49,10 @@ twice as many devices as it knows, 16 at least. The stack comes on top.
 
 | Devices of the group | A device that may be the host | Any other |
 |---|---|---|
-| 16 | 5.3 MiB | 4.5 MiB |
-| 256 | 11 MiB | 8.2 MiB |
-| 4,096 | 90 MiB | 44 MiB |
-| 65,535 | 2.7 GiB | 0.6 GiB |
+| 16 | 5.3 MiB | 4.6 MiB |
+| 256 | 11 MiB | 9.1 MiB |
+| 4,096 | 91 MiB | 58 MiB |
+| 65,535 | 2.7 GiB | 0.8 GiB |
 
 Of this, 3.5 MiB in a small group and 5 MiB in others are the places for messages of 128 KiB: 12 or 16 for the
 requests a device waits on, 16 or 24 for what comes to it.
@@ -367,9 +367,11 @@ nothing, a signature shows: at once, then not before a minute has passed, then t
 hour. A phone that is unlocked for some seconds makes up for the answer in them, and one that is locked
 again keeps its session.
 
-A message whose record is not written is given to the bus again each minute until it is; up to 8 wait.
-A record that the bus writes anew by itself takes no place among them. A ninth message takes the place
-of the oldest, and the log says so.
+The bus holds what a record that is not written says, and asks for it again when the core tells it the time. The
+core does so a minute later, then after twice the time, up to 10 minutes, and before the next change of the group.
+
+The name of a device comes in a packet of its own, which the bus sends with each session and does not repeat.
+A device without the name exchanges all the same, and the lists show it without one until the name comes.
 
 ## The end of a group and a new owner key
 

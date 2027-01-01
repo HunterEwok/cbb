@@ -785,7 +785,16 @@ All notable changes to cbb are documented in this file. The format follows
   and no longer about 10 seconds later over a new connection.
 - A device whose network went away shows as offline after 7 seconds of silence, not after 15, and the others
   look for a new way to it at once.
-- A device with a full disk checks an answer of the main device that came many times once a minute, not up to eight times.
+- A change of the group that the owner signed, and whose record did not go onto the disk of the main device, is no
+  longer told as not done and then made a minute later: the main device says that it is not finished
+  ([docs/bus-group.md](docs/bus-group.md#removing-a-device)). A request for a change of a group that is closing says that the group is
+  closed.
+- A device whose disk took no record for a moment takes a suspension and the revocation of a key at once, not with
+  its next session.
+- Two devices exchange also when the name of one of them was lost on its way: the lists show it without a name until
+  the next session.
+- A main device that hears of the closure of its group while it adds a device says so and ends the joining. It went on
+  looking until the time of the code was over.
 - Two devices that cannot follow each other any more, because one was away for too long, no longer send each other the same
   messages every minute.
 - `cbb next image -tape` stops when the ZX Spectrum Next says so also while the Pi's sound stands still
