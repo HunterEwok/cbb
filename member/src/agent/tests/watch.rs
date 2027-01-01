@@ -252,29 +252,34 @@ fn waits_for_a_copy_that_comes_later() {
 #[test]
 fn a_paste_gives_the_clipboard_back() {
     let image = Image { kind: "image/png".into(), data: Arc::new(b"a picture".to_vec()) };
-    for held in [
+    let held = [
         None,
         copy("a text"),
         Some(Item::text(b"marked", true)),
         Some(Item { text: b"alt".to_vec(), image: Some(image), ..Default::default() }),
         Some(Item { files: vec!["/a b".into(), "/c".into()], ..Default::default() }),
         Some(Item { text: b"x".to_vec(), html: b"<b>x</b>".to_vec(), ..Default::default() }),
-    ] {
-        for secret in [false, true] {
-            for presses in [true, false] {
-                let (w, lines) = watch::<false>(held.clone());
-                let press = || {
-                    assert_eq!(w.board.lock().item, Some(Item::text(b"pasted", secret)), "it is there before the keys");
-                    if presses { Ok(()) } else { refuse("locked") }
-                };
-                let got = paste_through(&*w, b"pasted", secret, &press, &w.log);
-                assert_eq!(got.is_ok(), presses);
-                assert_eq!(w.board.lock().item, held);
-                assert_eq!(*lines.lock().unwrap(), [] as [String; 0]);
-                assert_eq!(within(&w, Duration::from_millis(700), |_| {}), None);
+    ];
+    std::thread::scope(|s| {
+        for held in &held {
+            for (secret, presses) in [(false, true), (true, true), (false, false), (true, false)] {
+                s.spawn(move || pastes_over(held, secret, presses));
             }
         }
-    }
+    });
+}
+
+fn pastes_over(held: &Option<Item>, secret: bool, presses: bool) {
+    let (w, lines) = watch::<false>(held.clone());
+    let press = || {
+        assert_eq!(w.board.lock().item, Some(Item::text(b"pasted", secret)), "it is there before the keys");
+        if presses { Ok(()) } else { refuse("locked") }
+    };
+    let got = paste_through(&*w, b"pasted", secret, &press, &w.log);
+    assert_eq!(got.is_ok(), presses);
+    assert_eq!(w.board.lock().item, *held);
+    assert_eq!(*lines.lock().unwrap(), [] as [String; 0]);
+    assert_eq!(told(&w), None);
 }
 
 #[test]
