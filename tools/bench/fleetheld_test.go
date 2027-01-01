@@ -72,12 +72,29 @@ func TestTripTimes(t *testing.T) {
 		"slow by itself":                    {slow(2000), nil, 2 * time.Second, false, false},
 		"slow by itself, held up elsewhere": {slow(2000), []span{{12000 * ms, 14000 * ms}}, 2 * time.Second, false, false},
 		"slow also without the time held":   {slow(3200), frozen, 3200 * time.Millisecond, false, false},
-		"lost while held up":                {lost, frozen, 150 * time.Millisecond, true, false},
-		"lost":                              {lost, nil, 0, false, true},
+		// The next copy, made a second later, is seen 1150 ms after the lost one.
+		"not seen while held up":          {lost, []span{{5050 * ms, 6140 * ms}}, 1150 * time.Millisecond, true, false},
+		"not seen, and held up too short": {lost, []span{{5050 * ms, 5060 * ms}}, 1150 * time.Millisecond, false, false},
+		"never came":                      {lost, nil, 0, false, true},
+		// The bench looked last five seconds after the last copy.
+		"held up until the end":     {func(ts []trip) { ts[19].seen = 0 }, []span{{20050 * ms, 25000 * ms}}, 5 * time.Second, true, false},
+		"the last one did not come": {func(ts []trip) { ts[19].seen = 0 }, []span{{20050 * ms, 21000 * ms}}, 5 * time.Second, false, false},
 	} {
-		p95, busy, err := tripTimes(tripsOf(c.change), c.held, limit)
+		p95, busy, err := tripTimes(tripsOf(c.change), c.held, 25000*ms, limit)
 		if p95 != c.p95 || (busy != "") != c.busy || (err != nil) != c.fails {
 			t.Errorf("%s: %v, %q, %v", name, p95, busy, err)
+		}
+	}
+}
+
+// The excuse of a copy that was not seen follows the limit.
+func TestAMissingCopyKeepsToTheLimit(t *testing.T) {
+	trips := tripsOf(func(ts []trip) { ts[4].seen = 0 })
+	held := []span{{5050 * ms, 5650 * ms}} // leaves 550 ms of cbb's own
+	for limit, busy := range map[time.Duration]bool{600 * time.Millisecond: true, 500 * time.Millisecond: false} {
+		p95, why, err := tripTimes(trips, held, 25000*ms, limit)
+		if err != nil || (why != "") != busy || p95 <= limit {
+			t.Errorf("limit %s: %s, %q, %v", limit, p95, why, err)
 		}
 	}
 }

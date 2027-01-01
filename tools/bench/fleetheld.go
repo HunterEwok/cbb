@@ -100,41 +100,41 @@ func heldIn(spans []span, s span) time.Duration {
 // 0 when it never was.
 type trip struct{ made, seen int64 }
 
-// neverSeen is how long after a copy was made the computer may have kept it from
-// being seen: the next copy takes its place a second later.
-const neverSeen = 2 * time.Second
-
-// tripTimes returns the p95 of the trips, and why they do not count: some were
-// over limit, or never ended, only since the computer held the devices up. A
-// trip that is over the limit without that time too is cbb's own, and then they
-// count. An error is a copy that never came although nothing held it up.
-func tripTimes(trips []trip, held []span, limit time.Duration) (p95 time.Duration, busy string, err error) {
-	var took, own []time.Duration
+// tripTimes returns the p95 of the trips, in the order they were made, and why
+// they do not count: some were over limit, or not seen, only since the computer
+// held the devices up. A trip that is over the limit without that time too is
+// cbb's own, and then they count. An error is a copy that never came although
+// nothing held it up.
+//
+// A copy that was not seen had its place taken by a later one. When that one was
+// seen, this one would have been too, so it took no longer than until then, or
+// until end, when the bench last looked, if none was. The same limit holds for
+// that time, whatever the limit is and however often copies are made.
+func tripTimes(trips []trip, held []span, end int64, limit time.Duration) (p95 time.Duration, busy string, err error) {
+	took, own := make([]time.Duration, len(trips)), make([]time.Duration, len(trips))
 	var most time.Duration
-	missing := 0
-	for _, t := range trips {
+	missing, later := 0, end
+	for i, t := range slices.Backward(trips) {
 		if t.seen == 0 {
-			h := heldIn(held, span{t.made, t.made + int64(neverSeen)})
-			if h == 0 {
-				return 0, "", fmt.Errorf("a copy of %d never arrived", len(trips))
-			}
 			missing++
-			most = max(most, h)
-			continue
+		} else {
+			later = t.seen
 		}
-		h := heldIn(held, span{t.made, t.seen})
+		h := heldIn(held, span{t.made, later})
+		if t.seen == 0 && h == 0 {
+			return 0, "", fmt.Errorf("copy %d of %d never arrived", i+1, len(trips))
+		}
 		most = max(most, h)
-		took = append(took, time.Duration(t.seen-t.made))
-		own = append(own, time.Duration(t.seen-t.made)-h)
+		took[i] = time.Duration(later - t.made)
+		own[i] = took[i] - h
 	}
 	p95 = percentile(took, 95)
-	if percentile(own, 95) > limit {
+	switch {
+	case percentile(own, 95) > limit:
 		return p95, "", nil
-	}
-	if missing > 0 {
-		return p95, fmt.Sprintf("it held the devices up for %s while a copy was on its way, and %d of %d were not seen before the next", most.Round(time.Millisecond), missing, len(trips)), nil
-	}
-	if p95 > limit {
+	case missing > 0:
+		return p95, fmt.Sprintf("the computer held the devices up for %s while a copy was on its way, and %d of %d were not seen before the next", most.Round(time.Millisecond), missing, len(trips)), nil
+	case p95 > limit:
 		return p95, fmt.Sprintf("a copy took %s, and the computer held the devices up for %s of that", p95.Round(time.Millisecond), most.Round(time.Millisecond)), nil
 	}
 	return p95, "", nil
