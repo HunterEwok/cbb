@@ -88,8 +88,10 @@ final class ExamplesUITests: XCTestCase {
         let step = example.step
         XCTAssertEqual(app.descendants(matching: .any)["MV.wait"].exists, example.json["wait"] != nil, "\(which): what it waits for")
         XCTAssertEqual(app.descendants(matching: .any)["MV.problem"].exists, example.json["problem"] != nil, "\(which): why it did not work")
-        // The new key's view has its own buttons for its answers.
-        guard step != "NEW_KEY" else { return }
+        guard step != "NEW_KEY" else {
+            XCTAssertEqual(app.buttons["MV7"].exists, example.buttons["MV7"] == true, "\(which): MV7 is there")
+            return checkNewKey(example, in: app, which)
+        }
         let buttons = example.buttons
         for name in ["MV0.file", "MV5", "MV6.again"] {
             let button = app.buttons[name]
@@ -151,7 +153,7 @@ final class ExamplesUITests: XCTestCase {
         // LV waits under what covers the whole screen, which only its own two waits do.
         let waits = screen == "LV" ? wait == "LEAVES" || wait == "CLOSES" : wait != nil
         XCTAssertEqual(app.descendants(matching: .any)[screen + ".wait"].exists, waits, "\(which): wait")
-        guard !key else { return XCTAssertTrue(app.staticTexts.element(boundBy: 0).exists, "\(which): the recovery key") }
+        guard !key else { return checkNewKey(example, in: app, which) }
         guard !(screen == "LV" && waits) else { return }
         for name in names.sorted() where !["CR1.cancel", "CR3", "CR4", "CR5"].contains(name) {
             XCTAssertEqual(app.buttons[name].exists, example.buttons[name] != nil, "\(which): \(name) is there")
@@ -174,6 +176,16 @@ final class ExamplesUITests: XCTestCase {
             XCTAssertEqual(buttons.count, there, "\(which): \(name) is there")
             let can = (0..<buttons.count).contains { buttons.element(boundBy: $0).isEnabled }
             XCTAssertEqual(can, there > 0 && example.buttons[name] == true, "\(which): \(name) can be pressed")
+        }
+    }
+
+    /// The new key's view has its own buttons for its answers: none can be
+    /// pressed while the screen waits.
+    private func checkNewKey(_ example: Example, in app: XCUIApplication, _ which: String) {
+        for part in ["yubikey", "done"] {
+            let button = app.buttons["\(example.json["name"] as? String ?? "").\(part)"]
+            XCTAssertTrue(button.exists, "\(which): \(part) is there")
+            XCTAssertEqual(button.isEnabled, example.json["wait"] == nil, "\(which): \(part) can be pressed")
         }
     }
 

@@ -17,6 +17,10 @@ final class ScreenPicturesTests: XCTestCase {
 
     @MainActor private func draw(_ language: String) throws {
         let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../screens/examples").standardized
+        // The model's texts follow the system's language, not the view's. English
+        // is the source: a bundle without strings gives it.
+        let bundle = try XCTUnwrap(Bundle.main.path(forResource: language, ofType: "lproj").flatMap(Bundle.init(path:))
+            ?? Bundle(path: NSTemporaryDirectory()))
         let model = MacModel()
         let palette = Appearance.light.palette(Tokens.themes[0].name, for: .light)
         for name in ["mv", "ad", "jn", "ji", "in", "cr", "lv", "fl", "sf"] {
@@ -25,11 +29,11 @@ final class ScreenPicturesTests: XCTestCase {
             for (i, screen) in screens.enumerated() {
                 // The sheets of the steps and of the recovery key.
                 let step = Self.step(of: screen), width: CGFloat = name == "mv" || name == "cr" ? 480 : 460
-                let problem = screen.hasProblem ? MacModel.summary(screen.failure).0 : nil
+                let problem = screen.hasProblem ? Self.text(screen.failure, bundle) : nil
                 let view = Group {
                     if let key = ExamplesView<EmptyView>.key(of: screen) {
                         NewGroupSheet(sheet: .init(lines: key.text, qr: key.qr), moves: screen.move.hasKey, problem: problem, waits: screen.waits, name: screen.name,
-                                      seal: { _ in false }, cancel: screen.move.hasKey ? {} : nil, done: { _ in })
+                                      seal: { _ in false }, cancel: screen.can("MV7") ? {} : nil, done: { _ in })
                             .environmentObject(model)
                     } else if case .joining = screen.content {
                         // Its scroll view would take all the height there is.
@@ -53,6 +57,10 @@ final class ScreenPicturesTests: XCTestCase {
                 if !["done", "closed", "left", "goes", "empty"].contains(step) { XCTAssertGreaterThan(picture.colors, 2, "\(which) is blank") }
             }
         }
+    }
+
+    private static func text(_ why: ApiFailure, _ bundle: Bundle) -> String {
+        moveText(why, bundle) ?? filesText(why, bundle) ?? joiningText(why, bundle) ?? MacModel.summary(why).0
     }
 
     private static func step(of screen: SharedScreen) -> String {

@@ -17,7 +17,8 @@ struct NewGroupSheet: View {
     var moves = false
     /// Why the group is not made, or did not move.
     var problem: String?
-    /// What the screen waits for: nothing can be answered then.
+    /// What the screen waits for: nothing can be answered then, but it can
+    /// be left while `cancel` is there.
     var waits: SharedScreen.Wait.What?
     /// The screen of the shared logic that has the key.
     var name = Screens.MV.name
@@ -76,21 +77,26 @@ struct NewGroupSheet: View {
                 Button { print() } label: { Label { Text("Print") } icon: { Image(systemName: "printer") } }
                 Button { askingPin = true } label: { Label { Text("Write to YubiKey") } icon: { Image(systemName: "key") } }
                     .disabled(onCard)
+                    .accessibilityIdentifier(name + ".yubikey")
                 Spacer()
                 if model.busy, waits == nil { ProgressView().controlSize(.small) }
             }
             .disabled(model.busy || waits != nil)
             HStack {
-                if let cancel { Button(role: .cancel) { cancel() } label: { Text("Cancel") }.accessibilityIdentifier("MV7") }
-                Spacer()
-                if onCard {
-                    Button { Task { await done(true) } } label: { Text("Done") }.keyboardShortcut(.defaultAction)
-                } else {
-                    Button { askingUnsaved = true } label: { Text("Leave without saving") }
-                    Button { askingDone = true } label: { Text("I kept it") }.keyboardShortcut(.defaultAction)
+                if let cancel {
+                    Button(role: .cancel) { cancel() } label: { Text("Cancel") }.disabled(model.busy).accessibilityIdentifier("MV7")
                 }
+                Spacer()
+                Group {
+                    if onCard {
+                        Button { Task { await done(true) } } label: { Text("Done") }.keyboardShortcut(.defaultAction).accessibilityIdentifier(name + ".done")
+                    } else {
+                        Button { askingUnsaved = true } label: { Text("Leave without saving") }
+                        Button { askingDone = true } label: { Text("I kept it") }.keyboardShortcut(.defaultAction).accessibilityIdentifier(name + ".done")
+                    }
+                }
+                .disabled(model.busy || waits != nil)
             }
-            .disabled(model.busy || waits != nil)
         }
         .padding(Tokens.spacingLarge)
         .frame(width: 480)

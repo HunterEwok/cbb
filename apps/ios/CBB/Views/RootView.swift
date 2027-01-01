@@ -81,7 +81,7 @@ struct RootView: View {
             let moves = screen.move.hasKey
             RecoverySheetView(sheet: RecoverySheet(moves ? screen.move.key : screen.create.key), made: Date(), moves: moves,
                               problem: screen.hasProblem ? AppModel.describe(screen.failure, log: false) : nil,
-                              waits: screen.waits, name: screen.name, seal: { _ in false }, cancel: moves ? {} : nil, done: { _ in false })
+                              waits: screen.waits, name: screen.name, seal: { _ in false }, cancel: screen.can("MV7") ? {} : nil, done: { _ in false })
         })
     }
     #endif
