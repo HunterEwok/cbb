@@ -114,8 +114,10 @@ permanent vector.
     the tests play on a private D-Bus. Copies, pastes, secrets, files and lost connections are checked
     from outside, as other programs of the session see them. Its X11 part also runs on FreeBSD
     (`test (freebsd)`). On Windows it runs in the session of the one who starts it, and overwrites the
-    clipboard there only with `CBB_TEST_CLIPBOARD=1`. On a Mac it has a pasteboard of its own. The parts that no desktop shows are tested beside the code
-    (`member/src/agent/tests`, `member/src/uinput/tests.rs`).
+    clipboard there only with `CBB_TEST_CLIPBOARD=1`. On a Mac it has a pasteboard of its own.
+    The parts that no desktop shows are tested beside the code
+    (`member/src/agent/tests`, `member/src/uinput/tests.rs`). The forms of the clipboard of Windows
+    and the quick actions of a Mac are among them, so every system checks them.
 - **Ports**: A test never looks for a free port and gives it to a program, since a connection of
   another test may take the port first. The program takes port 0 and says which one it got. For a
   program that cannot say it the test holds the port (`internal/porttest`,
